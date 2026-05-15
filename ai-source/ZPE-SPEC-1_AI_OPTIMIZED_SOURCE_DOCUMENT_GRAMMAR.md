@@ -329,7 +329,7 @@ RULE_OBJECT_FORMAT:
 - ENFORCEMENT
 
 RULE_TYPE_DEF:
-INVARIANT = Must not be violated unless a newer active doctrine explicitly supersedes it.
+INVARIANT = Must not be violated unless a newer ACTIVE doctrine explicitly supersedes it.
 
 RULE_TYPE_DEF:
 CONTRACT = Official architecture behavior for a bounded system area.
@@ -338,19 +338,31 @@ RULE_TYPE_DEF:
 REQUIREMENT = Required for implementation acceptance.
 
 RULE_TYPE_DEF:
-DEFAULT = Expected behavior unless overridden.
+DEFAULT = Expected behavior unless explicitly overridden by an ACTIVE contract or CHANGE document.
 
 RULE_TYPE_DEF:
-RECOMMENDATION = Strong preference with approved exceptions allowed.
+RECOMMENDATION = Preferred architecture pattern. Exceptions must be explicitly documented in an ACTIVE contract or CHANGE document.
 
 RULE_TYPE_DEF:
-OPTION = Allowed but not required.
+OPTION = Permitted choice with no obligation to implement.
 
 RULE_TYPE_DEF:
-ANTI_PATTERN = Known bad approach.
+ANTI_PATTERN = Known bad approach. Must not be used unless explicitly approved by an ACTIVE CHANGE document.
 
 RULE_TYPE_DEF:
-DEPRECATED = Previously valid but no longer preferred.
+DEPRECATED = Previously valid approach that must not be used for new architecture or implementation work.
+
+RULE_TYPE: REQUIREMENT
+RULE_ID: EXCEPTIONS_MUST_BE_EXPLICIT
+STATEMENT: Any exception to a DEFAULT, RECOMMENDATION, CONTRACT, or ANTI_PATTERN rule must be explicitly documented in an ACTIVE contract or CHANGE document.
+
+RULE_TYPE: REQUIREMENT
+RULE_ID: RULE_TYPES_REQUIRED
+STATEMENT: Important architecture rules must declare RULE_TYPE and RULE_ID.
+
+RULE_TYPE: REQUIREMENT
+RULE_ID: RULE_IDS_STABLE
+STATEMENT: RULE_ID values should remain stable once approved unless intentionally superseded.
 
 ---
 
@@ -413,6 +425,95 @@ RELATIONSHIP_OBJECT_FORMAT:
 RULE_TYPE: REQUIREMENT
 RULE_ID: RELATIONSHIPS_EXPLICIT_WHEN_CROSS_DOMAIN
 STATEMENT: Cross-domain workflows should declare participating systems and dependencies explicitly.
+
+---
+
+SECTION_ID: ENTITY_GRAMMAR
+SECTION_TYPE: CONTRACT
+SECTION_SCOPE:
+- ENTITY_GRAMMAR
+- ONTOLOGY
+- ARCHITECTURE_CONTROL
+
+ENTITY_OBJECT_PURPOSE:
+Entity objects define canonical architecture concepts so AI systems and future contracts use stable meanings and stable references.
+
+ENTITY_OBJECT_RULE:
+Architecture-critical concepts should be declared as ENTITY_OBJECTS whenever practical.
+
+ENTITY_OBJECT_RULE:
+Canonical entities should not have multiple competing definitions across active source documents.
+
+REQUIRED_ENTITY_FIELDS:
+- ENTITY_ID
+- ENTITY_TYPE
+- CANONICAL_NAME
+- OWNED_BY
+- DEFINED_BY
+- DESCRIPTION
+
+OPTIONAL_ENTITY_FIELDS:
+- DEPENDS_ON
+- PARTICIPATES_IN
+- EXPOSED_TO
+- RELATED_ENTITIES
+- LIFECYCLE
+- STATE_TRANSITIONS
+- VALIDATION_RULES
+- MIGRATION_NOTES
+
+APPROVED_ENTITY_TYPES:
+- RUNTIME_STATE
+- WORKFLOW
+- PAYLOAD
+- EVENT
+- LEDGER_RECORD
+- USER_OBJECT
+- SESSION_OBJECT
+- PERMISSION_OBJECT
+- QUEUE_OBJECT
+- SNAPSHOT
+- FRONTEND_STATE
+- BACKEND_STATE
+- EXPORT_OBJECT
+- CONFIG_OBJECT
+- AUDIT_OBJECT
+- SYSTEM_OBJECT
+
+ENTITY_OBJECT_FORMAT:
+- ENTITY_ID
+- ENTITY_TYPE
+- CANONICAL_NAME
+- OWNED_BY
+- DEFINED_BY
+- DESCRIPTION
+
+EXAMPLE_ENTITY_OBJECT:
+
+ENTITY_ID: OFFICIAL_STATE
+ENTITY_TYPE: RUNTIME_STATE
+CANONICAL_NAME: Official Runtime State
+
+OWNED_BY:
+- QUEUE_RUNTIME
+
+DEFINED_BY:
+- FUTURE: ZPE-130_ACTIVITY_RUNTIME
+
+DESCRIPTION:
+Backend-confirmed runtime state that has completed official synchronization and may be used for shared outputs, exports, payload generation, and team-visible calculations.
+
+RULE_TYPE: REQUIREMENT
+RULE_ID: ENTITY_IDS_STABLE
+STATEMENT: ENTITY_ID values should remain stable once approved unless intentionally superseded.
+
+RULE_TYPE: REQUIREMENT
+RULE_ID: CANONICAL_ENTITIES_SINGLE_MEANING
+STATEMENT: Active source documents must not define conflicting meanings for the same ENTITY_ID.
+
+RULE_TYPE: RECOMMENDATION
+RULE_ID: ENTITY_REFERENCE_OVER_DUPLICATE_DEFINITION
+STATEMENT: Contracts should reference canonical entities instead of redefining the same concepts repeatedly.
 
 ---
 
