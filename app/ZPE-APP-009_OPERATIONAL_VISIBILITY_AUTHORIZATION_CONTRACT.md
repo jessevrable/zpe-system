@@ -143,3 +143,422 @@ Route accessibility does not independently establish operational visibility auth
 
 DOCTRINE:
 Export accessibility does not independently establish public operational visibility.
+
+---
+
+SECTION_ID: OPERATIONAL_VISIBILITY_SCOPE_RULES
+SECTION_TYPE: CONTRACT
+SECTION_SCOPE:
+- VISIBILITY_SCOPE_BOUNDARIES
+
+VISIBILITY_SCOPE_DEF:
+LOCAL_PERSONAL_VISIBILITY = Operational visibility restricted to one isolated workflow context.
+
+VISIBILITY_SCOPE_DEF:
+OWN_OPERATIONAL_VISIBILITY = Operational visibility associated with a user's own operational activity scope.
+
+DOCTRINE:
+Own-operational visibility remains bounded by approved operational visibility rules.
+
+VISIBILITY_SCOPE_DEF:
+MANAGER_SUPERVISED_VISIBILITY = Operational visibility bounded to approved supervisory operational scope.
+
+VISIBILITY_SCOPE_DEF:
+TEAM_VISIBILITY = Operational visibility bounded to approved operational team scope.
+
+VISIBILITY_SCOPE_DEF:
+AGENCY_VISIBILITY = Operational visibility bounded to approved agency-level operational scope.
+
+VISIBILITY_SCOPE_DEF:
+PUBLIC_VISIBILITY = Operational visibility exposed outside restricted internal operational visibility boundaries.
+
+VISIBILITY_SCOPE_DEF:
+EXPORT_REPORT_VISIBILITY = Operational visibility exposed through export, reporting, or snapshot behavior.
+
+VISIBILITY_SCOPE_DEF:
+HISTORICAL_RECONSTRUCTABLE_VISIBILITY = Operational visibility associated with reconstructable operational history.
+
+VISIBILITY_SCOPE_DEF:
+RESTRICTED_OPERATIONAL_VISIBILITY = Operational visibility requiring explicit bounded visibility eligibility approval.
+
+RULE_TYPE: INVARIANT
+RULE_ID: VISIBILITY_SCOPES_NOT_IMPLEMENTATION_ROLES
+APPLIES_TO:
+- VISIBILITY_SCOPE_BOUNDARIES
+STATEMENT: Operational visibility scopes must not be interpreted as implementation roles, database roles, claims structures, route structures, or frontend authorization objects.
+RATIONALE: Operational visibility doctrine and implementation structure are separate concerns.
+ENFORCEMENT: Technical representation requires separate approved source ownership.
+
+---
+
+SECTION_ID: VISIBILITY_ELIGIBILITY_RULES
+SECTION_TYPE: CONTRACT
+SECTION_SCOPE:
+- VISIBILITY_ELIGIBILITY
+
+ELIGIBILITY_RULE:
+Operational visibility requires approved visibility eligibility.
+
+ELIGIBILITY_RULE:
+Visibility eligibility may differ across operational visibility scopes.
+
+ELIGIBILITY_RULE:
+Visibility eligibility is separate from mutation authority.
+
+ELIGIBILITY_RULE:
+Visibility eligibility is separate from workflow execution authority.
+
+ELIGIBILITY_RULE:
+Visibility eligibility is separate from synchronization visibility.
+
+ELIGIBILITY_RULE:
+Historical reconstructability does not automatically imply unrestricted visibility eligibility.
+
+ELIGIBILITY_RULE:
+Approved visibility eligibility in one operational scope does not automatically imply visibility eligibility in another operational scope.
+
+RULE_TYPE: INVARIANT
+RULE_ID: VISIBILITY_NOT_MUTATION_AUTHORITY
+APPLIES_TO:
+- VISIBILITY_ELIGIBILITY
+- MUTATION_AUTHORITY
+STATEMENT: Approved operational visibility does not independently establish operational mutation authority.
+RATIONALE: Visibility and operational mutation are separate concerns.
+ENFORCEMENT: Mutation authority requires separate approved authority boundaries.
+
+---
+
+SECTION_ID: VISIBILITY_BOUNDARY_SEPARATION_RULES
+SECTION_TYPE: CONTRACT
+SECTION_SCOPE:
+- VISIBILITY_SCOPE_BOUNDARIES
+- DRIFT_CONTROL
+
+BOUNDARY_RULE:
+Visibility authorization is separate from workflow authority.
+
+BOUNDARY_RULE:
+Visibility authorization is separate from mutation authority.
+
+BOUNDARY_RULE:
+Visibility authorization is separate from operational truth authority.
+
+BOUNDARY_RULE:
+Visibility authorization is separate from synchronization visibility.
+
+BOUNDARY_RULE:
+Visibility authorization is separate from export visibility.
+
+BOUNDARY_RULE:
+Visibility authorization is separate from historical reconstructable visibility.
+
+BOUNDARY_RULE:
+Visibility eligibility in one operational boundary does not automatically imply eligibility in another operational boundary.
+
+RULE_TYPE: INVARIANT
+RULE_ID: SYNCHRONIZATION_NOT_AUTHORIZATION
+APPLIES_TO:
+- VISIBILITY_SCOPE_BOUNDARIES
+- SYNCHRONIZATION_ARCHITECTURE
+STATEMENT: Synchronization behavior must not independently establish operational visibility authorization.
+RATIONALE: Synchronization behavior and visibility authorization are separate concerns.
+ENFORCEMENT: Visibility authorization requires approved visibility eligibility boundaries.
+
+---
+
+SECTION_ID: AUTHORIZATION_CONTEXT_BOUNDARY_RULES
+SECTION_TYPE: CONTRACT
+SECTION_SCOPE:
+- OPERATIONAL_VISIBILITY_AUTHORIZATION
+- VISIBILITY_SCOPE_BOUNDARIES
+
+CONTEXT_RULE:
+Visibility authorization in one operational context does not automatically establish persistent visibility authorization across future operational contexts.
+
+CONTEXT_RULE:
+Temporary operational visibility does not automatically become permanent operational visibility.
+
+CONTEXT_RULE:
+Escalated operational visibility does not automatically establish unrestricted operational visibility.
+
+CONTEXT_RULE:
+Troubleshooting visibility does not automatically establish operational ownership or unrestricted historical visibility.
+
+CONTEXT_RULE:
+Audit review visibility does not automatically establish operational mutation authority.
+
+RULE_TYPE: INVARIANT
+RULE_ID: AUTHORIZATION_CONTEXTS_NOT_RUNTIME_IMPLEMENTATION
+APPLIES_TO:
+- OPERATIONAL_VISIBILITY_AUTHORIZATION
+STATEMENT: Authorization context boundaries must not be interpreted as support tooling, escalation tooling, audit tooling, session mechanics, or runtime authorization implementation.
+RATIONALE: Authorization doctrine and implementation mechanics are separate concerns.
+ENFORCEMENT: Runtime implementation requires separate approved source ownership.
+
+---
+
+SECTION_ID: VISIBILITY_SCOPE_INHERITANCE_RULES
+SECTION_TYPE: CONTRACT
+SECTION_SCOPE:
+- VISIBILITY_SCOPE_BOUNDARIES
+
+INHERITANCE_RULE:
+Visibility inheritance must be explicitly approved.
+
+INHERITANCE_RULE:
+Manager-supervised visibility does not automatically imply unrestricted operational visibility.
+
+INHERITANCE_RULE:
+Agency visibility does not automatically imply public visibility.
+
+INHERITANCE_RULE:
+Export visibility does not automatically imply public visibility.
+
+INHERITANCE_RULE:
+Historical reconstructable visibility does not automatically imply unrestricted visibility.
+
+INHERITANCE_RULE:
+Synchronization visibility does not automatically imply authorized visibility.
+
+RULE_TYPE: INVARIANT
+RULE_ID: HIGHER_SCOPE_NOT_AUTOMATICALLY_UNRESTRICTED
+APPLIES_TO:
+- VISIBILITY_SCOPE_BOUNDARIES
+STATEMENT: Higher operational visibility scope does not automatically establish unrestricted operational visibility eligibility.
+RATIONALE: Visibility scope escalation requires explicit approval boundaries.
+ENFORCEMENT: Visibility inheritance requires explicit operational approval.
+
+---
+
+SECTION_ID: VISIBILITY_LEAKAGE_PREVENTION_RULES
+SECTION_TYPE: CONTRACT
+SECTION_SCOPE:
+- VISIBILITY_SCOPE_BOUNDARIES
+- DRIFT_CONTROL
+
+LEAKAGE_RULE:
+Operational visibility exposure must remain bounded to approved visibility eligibility.
+
+LEAKAGE_RULE:
+Payload synchronization visibility must not independently establish visibility authorization.
+
+LEAKAGE_RULE:
+Export visibility must not independently establish public operational visibility.
+
+LEAKAGE_RULE:
+Historical reconstructable visibility must not independently establish unrestricted operational visibility.
+
+LEAKAGE_RULE:
+UI structure must not independently establish visibility authorization.
+
+LEAKAGE_RULE:
+Operational visibility controls should consider both direct operational visibility and materially derived operational visibility when the distinction materially affects operational interpretation.
+
+RULE_TYPE: INVARIANT
+RULE_ID: VISIBILITY_LEAKAGE_PROHIBITED
+APPLIES_TO:
+- VISIBILITY_SCOPE_BOUNDARIES
+STATEMENT: Operational visibility leakage across unauthorized visibility scopes is prohibited.
+RATIONALE: Visibility exposure must remain bounded to approved visibility authorization.
+ENFORCEMENT: Visibility expansion requires explicit approved visibility eligibility.
+
+---
+
+SECTION_ID: OUTPUT_VISIBILITY_AUTHORIZATION_RULES
+SECTION_TYPE: CONTRACT
+SECTION_SCOPE:
+- OUTPUT_VISIBILITY
+- VISIBILITY_SCOPE_BOUNDARIES
+
+OUTPUT_RULE:
+Shared operational outputs may consume approved operational activity state only within approved operational visibility authorization boundaries.
+
+OUTPUT_RULE:
+Visibility authorization requirements remain applicable to synchronized operational outputs, exports, reports, payloads, and shared operational visibility surfaces.
+
+OUTPUT_RULE:
+Shared-output consumption approval does not independently establish visibility authorization eligibility.
+
+RULE_TYPE: INVARIANT
+RULE_ID: OUTPUT_CONSUMPTION_NOT_VISIBILITY_APPROVAL
+APPLIES_TO:
+- OUTPUT_VISIBILITY
+- VISIBILITY_ELIGIBILITY
+STATEMENT: Approval for operational output consumption does not independently establish operational visibility authorization eligibility.
+RATIONALE: Output consumption doctrine and visibility authorization doctrine are separate concerns.
+ENFORCEMENT: Outputs require both approved state consumption and approved visibility authorization.
+
+---
+
+SECTION_ID: VISIBILITY_AUTHORIZATION_NON_OWNERSHIP_RULES
+SECTION_TYPE: CONTRACT
+SECTION_SCOPE:
+- IMPLEMENTATION_CONTROL
+
+NON_OWNERSHIP_RULE:
+This document does not define Firebase authentication implementation.
+
+NON_OWNERSHIP_RULE:
+This document does not define JWT or session architecture.
+
+NON_OWNERSHIP_RULE:
+This document does not define Firestore security rules.
+
+NON_OWNERSHIP_RULE:
+This document does not define claims implementation.
+
+NON_OWNERSHIP_RULE:
+This document does not define route middleware.
+
+NON_OWNERSHIP_RULE:
+This document does not define frontend authorization implementation.
+
+NON_OWNERSHIP_RULE:
+This document does not define backend authorization implementation.
+
+NON_OWNERSHIP_RULE:
+This document does not define payload schema.
+
+NON_OWNERSHIP_RULE:
+This document does not define user schema.
+
+NON_OWNERSHIP_RULE:
+This document does not define role schema.
+
+NON_OWNERSHIP_RULE:
+This document does not authorize implementation execution.
+
+RULE_TYPE: INVARIANT
+RULE_ID: APP_009_NOT_IMPLEMENTATION_APPROVAL
+APPLIES_TO:
+- IMPLEMENTATION_CONTROL
+STATEMENT: Approval of APP-009 does not authorize runtime authorization implementation, security implementation, schema implementation, deployment work, or execution work.
+RATIONALE: Architecture approval and implementation approval are separate governance controls.
+ENFORCEMENT: Stop at source-definition level unless explicit implementation approval is granted.
+
+---
+
+SECTION_ID: VISIBILITY_AUTHORIZATION_DRIFT_PREVENTION_RULES
+SECTION_TYPE: CONTRACT
+SECTION_SCOPE:
+- DRIFT_CONTROL
+
+DRIFT_RULE:
+Synchronization-implies-visibility behavior is prohibited.
+
+DRIFT_RULE:
+Manager-is-superuser behavior is prohibited.
+
+DRIFT_RULE:
+Visibility-is-mutation-authority behavior is prohibited.
+
+DRIFT_RULE:
+Export-is-public behavior is prohibited.
+
+DRIFT_RULE:
+Payload-is-authorization behavior is prohibited.
+
+DRIFT_RULE:
+Route-access-is-visibility-authority behavior is prohibited.
+
+DRIFT_RULE:
+Historical-reconstructability-is-unrestricted-visibility behavior is prohibited.
+
+DRIFT_RULE:
+UI presence implies visibility authorization behavior is prohibited.
+
+RULE_TYPE: INVARIANT
+RULE_ID: VISIBILITY_DRIFT_REQUIRES_EXPLICIT_RESOLUTION
+APPLIES_TO:
+- DRIFT_CONTROL
+STATEMENT: Operational visibility ambiguity or drift affecting operational interpretation must be explicitly resolved before implementation approval.
+RATIONALE: Hidden visibility assumptions create long-term authorization instability.
+ENFORCEMENT: Resolve through approved source clarification, amendment, or supersession.
+
+---
+
+SECTION_ID: VISIBILITY_AUTHORIZATION_ANTI_PATTERNS
+SECTION_TYPE: ANTI_PATTERN
+SECTION_SCOPE:
+- DRIFT_CONTROL
+
+ANTI_PATTERN:
+Treating successful authentication as automatic operational visibility authorization.
+
+ANTI_PATTERN:
+Treating manager visibility as universal visibility.
+
+ANTI_PATTERN:
+Treating route access as operational visibility approval.
+
+ANTI_PATTERN:
+Treating payload access as visibility authorization.
+
+ANTI_PATTERN:
+Treating export access as public visibility.
+
+ANTI_PATTERN:
+Treating historical reconstructability as unrestricted visibility.
+
+ANTI_PATTERN:
+Treating visibility authorization as mutation authority.
+
+ANTI_PATTERN:
+Treating synchronization visibility as authorization approval.
+
+ANTI_PATTERN:
+Treating UI visibility as proof of approved operational visibility authorization.
+
+ANTI_PATTERN:
+Treating temporary operational visibility as permanent operational visibility.
+
+---
+
+SECTION_ID: VISIBILITY_AUTHORIZATION_ACCEPTANCE_CHECK
+SECTION_TYPE: VALIDATION
+SECTION_SCOPE:
+- QUALITY_CONTROL
+
+ACCEPTANCE_CRITERIA:
+- The document defines operational visibility authorization boundaries.
+- The document defines operational visibility scopes.
+- The document separates visibility authorization from mutation authority.
+- The document separates visibility authorization from workflow authority.
+- The document separates visibility authorization from operational truth authority.
+- The document separates synchronization visibility from visibility authorization.
+- The document prevents unauthorized visibility leakage.
+- The document prevents visibility inheritance drift.
+- The document prevents implementation smuggling.
+- The document does not define Firebase authentication implementation.
+- The document does not define Firestore security rules.
+- The document does not define JWT architecture.
+- The document does not define runtime authorization implementation.
+- The document aligns with APP-005, APP-007, and APP-008.
+
+VALIDATION_STATEMENT:
+This document is valid when future architecture and implementation discussions can determine who may see which operational visibility scopes without conflating visibility authorization, mutation authority, synchronization behavior, workflow authority, or implementation mechanics.
+
+---
+
+SECTION_ID: VISIBILITY_AUTHORIZATION_FINAL_RULES
+SECTION_TYPE: INVARIANT
+SECTION_SCOPE:
+- OPERATIONAL_VISIBILITY_AUTHORIZATION
+- VISIBILITY_SCOPE_BOUNDARIES
+
+RULE_TYPE: INVARIANT
+RULE_ID: VISIBILITY_REQUIRES_APPROVED_ELIGIBILITY
+APPLIES_TO:
+- OPERATIONAL_VISIBILITY_AUTHORIZATION
+- VISIBILITY_ELIGIBILITY
+STATEMENT: Operational visibility requires approved operational visibility eligibility boundaries.
+RATIONALE: Visibility authorization must remain bounded to approved operational visibility doctrine.
+ENFORCEMENT: Operational visibility exposure requires approved visibility eligibility.
+
+RULE_TYPE: INVARIANT
+RULE_ID: VISIBILITY_NOT_IMPLEMENTATION_APPROVAL
+APPLIES_TO:
+- IMPLEMENTATION_CONTROL
+STATEMENT: Approval of APP-009 does not authorize runtime authorization implementation, schema implementation, deployment work, or execution work.
+RATIONALE: Visibility authorization doctrine and implementation execution are separate governance concerns.
+ENFORCEMENT: Stop at architecture-definition level unless explicit implementation approval is granted.
