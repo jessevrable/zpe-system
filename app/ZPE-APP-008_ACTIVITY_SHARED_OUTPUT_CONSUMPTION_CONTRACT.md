@@ -32,49 +32,21 @@ OWNS:
 - ACTIVITY_SHARED_OUTPUT_FINAL_RULES
 
 DOES_NOT_OWN:
-- DOCUMENT_GRAMMAR
-- SECTION_GRAMMAR
-- RULE_GRAMMAR
-- SOURCE_STATUS_BEHAVIOR
-- SUPERSESSION_BEHAVIOR
-- SOURCE_REGISTRY_BEHAVIOR
-- DOMAIN_FOLDER_BEHAVIOR
-- SYSTEM_GRAPH_GRAMMAR
-- WORKFLOW_OBJECT_GRAMMAR
-- AUTHORITY_FLOW_GRAMMAR
-- DATA_FLOW_GRAMMAR
-- STATE_NODE_GRAMMAR
-- IMPACT_ANALYSIS_GRAMMAR
 - FIRESTORE_SCHEMA
-- FIRESTORE_SECURITY_RULES
 - PAYLOAD_SCHEMA
 - EXPORT_FORMATS
 - FRONTEND_IMPLEMENTATION
 - BACKEND_IMPLEMENTATION
 - UI_LAYOUT
-- COMPONENT_DESIGN
-- SECURITY_IMPLEMENTATION
 - BUSINESS_METRIC_DEFINITIONS
 - BUSINESS_FORMULAS
+- SCORING_RULES
 - COMPENSATION_RULES
-- LEADERBOARD_SCORING_RULES
-- COMPETITION_RULES
-- BADGE_RULES
-- MANAGER_GOAL_RULES
-- AUDIT_STORAGE_SCHEMA
-- LEDGER_STORAGE_SCHEMA
 - SYNCHRONIZATION_ARCHITECTURE
 - CACHE_ARCHITECTURE
-- DEPLOYMENT_RUNBOOKS
 - IMPLEMENTATION_EXECUTION
 
 DEPENDS_ON:
-- ZPE-000
-- ZPE-SPEC-1
-- ZPE-001
-- ZPE-002
-- ZPE-003
-- ZPE-004
 - ZPE-APP-001
 - ZPE-APP-002
 - ZPE-APP-003
@@ -83,89 +55,12 @@ DEPENDS_ON:
 - ZPE-APP-006
 - ZPE-APP-007
 
-RELATED_DOCS:
-- README.md
-- app/ZPE-APP-001_APPLICATION_BOUNDARY_CONTRACT.md
-- app/ZPE-APP-002_APPLICATION_RUNTIME_BOUNDARY_CONTRACT.md
-- app/ZPE-APP-003_ACTIVITY_ENTRY_WORKFLOW_CONTRACT.md
-- app/ZPE-APP-004_ACTIVITY_METRIC_BOUNDARY_CONTRACT.md
-- app/ZPE-APP-005_ACTIVITY_STATE_SOURCE_CONTRACT.md
-- app/ZPE-APP-006_ACTIVITY_CORRECTION_AND_SUPERSESSION_WORKFLOW_CONTRACT.md
-- app/ZPE-APP-007_ACTIVITY_AUDIT_AND_TRACE_BOUNDARY_CONTRACT.md
-- system-graph/ZPE-GRAPH-1_RELATIONSHIP_WORKFLOW_GRAMMAR.md
-
-SUPERSEDES:
-- NONE
-
-SUPERSEDED_BY:
-- NONE
-
-ACTIVE_AMENDMENTS:
-- NONE
-
-TAGS:
-- SHARED_OUTPUTS
-- OPERATIONAL_VISIBILITY
-- STATE_CONSUMPTION
-- OUTPUT_RECONCILIATION
-- VISIBILITY_BOUNDARY
-- EXPORT_BOUNDARY
-- ARCHITECTURE_CONTROL
-
----
-
-SECTION_ID: ACTIVITY_SHARED_OUTPUT_PURPOSE
-SECTION_TYPE: PURPOSE
-SECTION_SCOPE:
-- ACTIVITY_SHARED_OUTPUT_BOUNDARY
-- ACTIVITY_SHARED_OUTPUT_CONSUMPTION
-
-STATEMENT:
-ZPE-APP-008 defines the application boundary for shared operational outputs, shared output visibility categories, approved activity-state consumption behavior, reconciliation behavior, and shared operational visibility boundaries before implementation work begins.
-
-GOALS:
-- DEFINE_SHARED_OUTPUT_BOUNDARY
-- DEFINE_SHARED_OUTPUT_VISIBILITY_BOUNDARY
-- DEFINE_SHARED_OUTPUT_CONSUMPTION_BOUNDARY
-- DEFINE_SHARED_OUTPUT_RECONCILIATION_BOUNDARY
-- SEPARATE_SHARED_OUTPUTS_FROM_STATE_AUTHORITY
-- SEPARATE_SHARED_VISIBILITY_FROM_LOCAL_VISIBILITY
-- SEPARATE_EXPORT_VISIBILITY_FROM_SHARED_VISIBILITY
-- PREVENT_SHARED_OUTPUT_TRUTH_DRIFT
-- PREVENT_SHARED_OUTPUT_SCHEMA_SMUGGLING
-- REQUIRE_APPROVED_STATE_CONSUMPTION
-
-NON_GOALS:
-- DEFINE_FIRESTORE_SCHEMA
-- DEFINE_PAYLOAD_SCHEMA
-- DEFINE_EXPORT_FORMATS
-- DEFINE_FRONTEND_COMPONENTS
-- DEFINE_BACKEND_FUNCTIONS
-- DEFINE_UI_LAYOUT
-- DEFINE_SYNC_ARCHITECTURE
-- DEFINE_CACHE_ARCHITECTURE
-- DEFINE_BUSINESS_METRIC_MEANINGS
-- DEFINE_BUSINESS_FORMULAS
-- DEFINE_SCORING_RULES
-- DEFINE_COMPENSATION_RULES
-- DEFINE_MANAGER_GOAL_RULES
-- DEFINE_DEPLOYMENT_STEPS
-- AUTHORIZE_IMPLEMENTATION_PLANNING
-- AUTHORIZE_IMPLEMENTATION_EXECUTION
-
-CORE_BOUNDARY:
-This document defines shared operational output consumption and visibility boundaries.
-
-CORE_BOUNDARY:
-This document does not define operational truth authority ownership.
-
 ---
 
 SECTION_ID: ACTIVITY_SHARED_OUTPUT_DOCTRINE
 SECTION_TYPE: DOCTRINE
 SECTION_SCOPE:
 - ACTIVITY_SHARED_OUTPUT_BOUNDARY
-- ACTIVITY_SHARED_OUTPUT_CONSUMPTION
 - DRIFT_CONTROL
 
 DOCTRINE:
@@ -175,16 +70,22 @@ DOCTRINE:
 Displaying operational activity state does not create official operational activity state.
 
 DOCTRINE:
+Operational visibility and operational authority are separate concerns.
+
+DOCTRINE:
 Payload synchronization behavior does not create operational authority.
 
 DOCTRINE:
 Export generation does not prove operational correctness.
 
-DOCTRINE:
-Shared visibility does not imply mutation authority.
-
-DOCTRINE:
-Operational visibility and operational authority are separate concerns.
+RULE_TYPE: INVARIANT
+RULE_ID: SHARED_OUTPUT_NOT_TRUTH_AUTHORITY
+APPLIES_TO:
+- ACTIVITY_SHARED_OUTPUT_BOUNDARY
+- OFFICIAL_ACTIVITY_STATE
+STATEMENT: Shared operational outputs must not independently become operational truth authority.
+RATIONALE: Visibility systems and authority systems are separate architecture concerns.
+ENFORCEMENT: Official operational truth must remain governed by approved authority boundaries.
 
 RULE_TYPE: INVARIANT
 RULE_ID: SHARED_OUTPUT_NOT_WORKFLOW_ENGINE
@@ -194,3 +95,194 @@ APPLIES_TO:
 STATEMENT: Shared operational outputs must not independently become workflow mutation engines outside approved workflow authority boundaries.
 RATIONALE: Operational visibility systems and operational workflow authority systems are separate concerns.
 ENFORCEMENT: Operational mutations must pass through approved workflow authority paths.
+
+---
+
+SECTION_ID: ACTIVITY_SHARED_OUTPUT_CATEGORY_RULES
+SECTION_TYPE: CONTRACT
+SECTION_SCOPE:
+- ACTIVITY_SHARED_OUTPUT_VISIBILITY_BOUNDARY
+
+SHARED_OUTPUT_CATEGORY_DEF:
+LOCAL_PERSONAL_OUTPUT = Operational visibility limited to one user's isolated workflow context.
+
+SHARED_OUTPUT_CATEGORY_DEF:
+MANAGER_VISIBLE_OUTPUT = Operational visibility exposed to managers or operational supervisors.
+
+SHARED_OUTPUT_CATEGORY_DEF:
+TEAM_VISIBLE_OUTPUT = Operational visibility exposed across team operational scope.
+
+SHARED_OUTPUT_CATEGORY_DEF:
+LEADERBOARD_OUTPUT = Ranking-oriented operational visibility consuming approved operational activity state without defining scoring authority.
+
+SHARED_OUTPUT_CATEGORY_DEF:
+EXPORT_AND_REPORT_OUTPUT = Operational visibility intended for export, reporting, snapshot, or externally consumed operational review.
+
+SHARED_OUTPUT_CATEGORY_DEF:
+SHARED_PAYLOAD_OUTPUT = Shared synchronization or shared-distribution operational visibility consuming approved operational activity state without becoming authority ownership.
+
+CATEGORY_RULE:
+Shared output categories are operational visibility categories rather than implementation schema.
+
+CATEGORY_RULE:
+Shared payload outputs expose approved operational activity state but do not create operational authority.
+
+PAYLOAD_RULE:
+Shared payload outputs must not independently redefine operational activity state through local transformation, local calculation, or synchronization behavior.
+
+RULE_TYPE: INVARIANT
+RULE_ID: PAYLOAD_TRANSFORMATION_NOT_AUTHORITY
+APPLIES_TO:
+- SHARED_PAYLOAD_OUTPUT
+- OFFICIAL_ACTIVITY_STATE
+STATEMENT: Shared payload transformation or synchronization behavior must not independently redefine approved operational activity state.
+RATIONALE: Payload exposure and operational authority ownership are separate concerns.
+ENFORCEMENT: Payload systems must remain downstream consumers of approved operational state authority.
+
+---
+
+SECTION_ID: SHARED_OUTPUT_SCOPE_SEPARATION_RULES
+SECTION_TYPE: CONTRACT
+SECTION_SCOPE:
+- ACTIVITY_SHARED_OUTPUT_VISIBILITY_BOUNDARY
+
+SCOPE_RULE:
+Local-personal operational visibility is separate from shared operational visibility.
+
+SCOPE_RULE:
+Shared operational visibility is separate from export and reporting visibility.
+
+SCOPE_RULE:
+Historical operational visibility is separate from current operational visibility.
+
+SCOPE_RULE:
+Visibility in one operational scope does not automatically grant visibility eligibility in another operational scope.
+
+SCOPE_RULE:
+Optimistic local operational activity state must not automatically become shared-visible operational activity state.
+
+VISIBILITY_RULE:
+Operational filtering, sorting, grouping, ranking, hiding, or scoping behavior does not independently redefine operational activity truth.
+
+RULE_TYPE: INVARIANT
+RULE_ID: VISIBILITY_FILTERING_NOT_TRUTH_MUTATION
+APPLIES_TO:
+- ACTIVITY_SHARED_OUTPUT_BOUNDARY
+- OFFICIAL_ACTIVITY_STATE
+STATEMENT: Visibility filtering behavior must not independently mutate approved operational activity truth.
+RATIONALE: Operational presentation behavior and operational authority behavior are separate concerns.
+ENFORCEMENT: Filtering behavior must remain downstream of approved operational state authority.
+
+---
+
+SECTION_ID: ACTIVITY_SHARED_OUTPUT_CONSUMPTION_RULES
+SECTION_TYPE: CONTRACT
+SECTION_SCOPE:
+- ACTIVITY_SHARED_OUTPUT_CONSUMPTION
+
+CONSUMPTION_DEF:
+Shared-output consumption is the reading, displaying, summarizing, ranking, exposing, exporting, transmitting, or synchronizing of approved operational activity state without becoming operational authority ownership.
+
+CONSUMPTION_RULE:
+Shared operational outputs may consume official operational activity state.
+
+CONSUMPTION_RULE:
+Shared operational outputs must not consume optimistic local operational activity state as current operational truth.
+
+CONSUMPTION_RULE:
+Shared operational outputs must not consume superseded operational activity state as current operational truth.
+
+CONSUMPTION_RULE:
+Shared operational outputs must not consume voided operational activity state as current operational truth.
+
+---
+
+SECTION_ID: ACTIVITY_SHARED_OUTPUT_RECONCILIATION_RULES
+SECTION_TYPE: CONTRACT
+SECTION_SCOPE:
+- ACTIVITY_SHARED_OUTPUT_RECONCILIATION
+
+RECONCILIATION_RULE:
+Shared operational outputs should reconcile to currently approved operational activity state after approved correction workflows complete.
+
+RECONCILIATION_RULE:
+Payload synchronization behavior is reconciliation behavior rather than operational authority creation.
+
+RULE_TYPE: INVARIANT
+RULE_ID: RECONCILIATION_NOT_AUTHORITY_CREATION
+APPLIES_TO:
+- ACTIVITY_SHARED_OUTPUT_RECONCILIATION
+- OFFICIAL_ACTIVITY_STATE
+STATEMENT: Reconciliation, synchronization, refresh, or redistribution behavior must not create operational authority ownership.
+RATIONALE: Synchronization behavior and authority ownership are separate concerns.
+ENFORCEMENT: Operational authority remains workflow-controlled.
+
+---
+
+SECTION_ID: ACTIVITY_SHARED_OUTPUT_EXPORT_AND_REPORT_RULES
+SECTION_TYPE: CONTRACT
+SECTION_SCOPE:
+- EXPORT_AND_REPORT_OUTPUT
+
+EXPORT_RULE:
+Exports, reports, and snapshots consume approved operational activity state without becoming operational authority owners.
+
+EXPORT_RULE:
+Export generation does not prove operational correctness.
+
+SNAPSHOT_RULE:
+Snapshot operational visibility represents bounded historical observation rather than guaranteed current operational truth.
+
+SNAPSHOT_RULE:
+Operational activity state may evolve after snapshot generation.
+
+SNAPSHOT_RULE:
+Snapshot visibility is separate from current approved operational visibility.
+
+RULE_TYPE: INVARIANT
+RULE_ID: SNAPSHOT_NOT_CURRENT_TRUTH
+APPLIES_TO:
+- EXPORT_AND_REPORT_OUTPUT
+- OFFICIAL_ACTIVITY_STATE
+STATEMENT: Snapshot outputs must not automatically be treated as current operational truth outside the snapshot context.
+RATIONALE: Operational activity state may evolve after snapshot generation.
+ENFORCEMENT: Snapshot interpretation must remain bounded to its represented operational timeframe.
+
+---
+
+SECTION_ID: ACTIVITY_SHARED_OUTPUT_DRIFT_PREVENTION_RULES
+SECTION_TYPE: CONTRACT
+SECTION_SCOPE:
+- DRIFT_CONTROL
+
+DRIFT_RULE:
+Leaderboard-as-truth behavior is prohibited.
+
+DRIFT_RULE:
+Manager-view-as-truth behavior is prohibited.
+
+DRIFT_RULE:
+Payload-as-truth behavior is prohibited.
+
+DRIFT_RULE:
+Export-as-proof behavior is prohibited.
+
+DRIFT_RULE:
+Synchronization-as-authority-transfer behavior is prohibited.
+
+---
+
+SECTION_ID: ACTIVITY_SHARED_OUTPUT_FINAL_RULES
+SECTION_TYPE: INVARIANT
+SECTION_SCOPE:
+- ACTIVITY_SHARED_OUTPUT_BOUNDARY
+- OFFICIAL_ACTIVITY_STATE
+
+RULE_TYPE: INVARIANT
+RULE_ID: SHARED_OUTPUTS_CONSUME_BUT_DO_NOT_CREATE_AUTHORITY
+APPLIES_TO:
+- ACTIVITY_SHARED_OUTPUT_BOUNDARY
+- OFFICIAL_ACTIVITY_STATE
+STATEMENT: Shared operational outputs may consume approved operational activity state, expose approved operational visibility, and reconcile operational activity changes without independently creating operational truth authority.
+RATIONALE: Operational visibility systems and operational authority systems are separate architecture concerns.
+ENFORCEMENT: Official operational truth remains governed through approved authority boundaries.
