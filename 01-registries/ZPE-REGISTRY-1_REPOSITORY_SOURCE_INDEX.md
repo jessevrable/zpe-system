@@ -2,7 +2,7 @@ DOC_ID: ZPE-REGISTRY-1
 DOC_TITLE: Repository Source Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 0.2
+VERSION: 0.3
 CREATED_DATE: 2026-05-18
 LAST_UPDATED: 2026-05-18
 LAST_APPROVED: 2026-05-18
@@ -63,7 +63,7 @@ RELATED_DOCS:
 - 01-registries/ZPE-REGISTRY-5_SOURCE_CREATION_PROTOCOL_INDEX.md
 
 SUPERSEDES:
-- SAME_DOC_ID_VERSION_0.1
+- SAME_DOC_ID_VERSION_0.2
 
 SUPERSEDED_BY:
 - NONE
@@ -174,7 +174,7 @@ Domain runtime behavior, implementation code, Firestore schema, UI behavior, or 
 SOURCE_FAMILY_ROUTE:
 ROUTE_ID: REGISTRY_LAYER
 ROUTING_FAMILY: REGISTRIES
-MIGRATION_STATUS: PARTIALLY_CREATED
+MIGRATION_STATUS: MIGRATED_CURRENT
 READ_WHEN:
 - routing source discovery
 - selecting work-type routes
@@ -489,8 +489,8 @@ REGISTRY_LAYER_ENTRY:
 ENTRY_ID: ZPE-REGISTRY-5
 DOC_ID: ZPE-REGISTRY-5
 TARGET_PATH: 01-registries/ZPE-REGISTRY-5_SOURCE_CREATION_PROTOCOL_INDEX.md
-STATUS: REQUIRED_NOT_YET_CREATED
-MIGRATION_STATUS: REQUIRED_NOT_YET_CREATED
+STATUS: ACTIVE
+MIGRATION_STATUS: MIGRATED_CURRENT
 PRIMARY_ROUTING_USE: Define mechanical source creation, verification, and index update protocol.
 READ_WHEN:
 - creating any source document
@@ -618,21 +618,20 @@ SECTION_SCOPE:
 - OPTION_B_MIGRATION
 
 PENDING_MIGRATION_ORDER:
-1. Create remaining required registry layer in `01-registries/`.
-2. Migrate vocabulary source into `02-vocabulary/`.
-3. Migrate system graph source into `03-system-graph/`.
-4. Create `10-domains/` authority-lane domain indexes.
-5. Reclassify application boundary docs into `10-domains/app/`.
-6. Reclassify activity docs into `10-domains/activity/`.
-7. Reclassify output docs into `10-domains/outputs/`.
-8. Reclassify authorization docs into `10-domains/authorization/`.
-9. Reclassify truth docs into `10-domains/truth/`.
-10. Reclassify synchronization docs into `10-domains/synchronization/`.
-11. Reclassify computation docs into `10-domains/computation/`.
-12. Reclassify exception docs into `10-domains/exceptions/`.
-13. Create or defer build-readiness source according to implementation-gating doctrine.
-14. Update README bootstrap protocol.
-15. Verify no obsolete active old-path source remains.
+1. Migrate vocabulary source into `02-vocabulary/`.
+2. Migrate system graph source into `03-system-graph/`.
+3. Create `10-domains/` authority-lane domain indexes.
+4. Reclassify application boundary docs into `10-domains/app/`.
+5. Reclassify activity docs into `10-domains/activity/`.
+6. Reclassify output docs into `10-domains/outputs/`.
+7. Reclassify authorization docs into `10-domains/authorization/`.
+8. Reclassify truth docs into `10-domains/truth/`.
+9. Reclassify synchronization docs into `10-domains/synchronization/`.
+10. Reclassify computation docs into `10-domains/computation/`.
+11. Reclassify exception docs into `10-domains/exceptions/`.
+12. Create or defer build-readiness source according to implementation-gating doctrine.
+13. Update README bootstrap protocol.
+14. Verify no obsolete active old-path source remains.
 
 MIGRATION_RULE:
 This backlog is routing guidance only and must be executed under ZPE-004 change-control rules and ZPE-005 migration acceptance criteria.
@@ -685,7 +684,7 @@ SECTION_SCOPE:
 
 ACCEPTANCE_CRITERIA:
 - The index identifies the source-control foundation.
-- The index identifies the required registry layer.
+- The index identifies the registry layer.
 - The index identifies vocabulary source as pending migration.
 - The index identifies system graph source as pending migration.
 - The index identifies app-domain and authority-lane source families as pending migration.
