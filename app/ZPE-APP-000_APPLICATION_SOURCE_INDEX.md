@@ -2,7 +2,7 @@ DOC_ID: ZPE-APP-000
 DOC_TITLE: Application Source Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 1.0
+VERSION: 1.1
 CREATED_DATE: 2026-05-18
 LAST_UPDATED: 2026-05-18
 LAST_APPROVED: 2026-05-18
@@ -89,12 +89,12 @@ SECTION_SCOPE:
 - APP_DOMAIN_SOURCE_DISCOVERY
 
 STATEMENT:
-ZPE-APP-000 provides a maintained index of active application-domain source documents so future AI sessions can identify current APP contract numbering, source paths, document ownership lanes, and unresolved numbering gaps before creating or modifying application doctrine.
+ZPE-APP-000 provides a maintained index of active application-domain source documents so future AI sessions can identify current APP contract numbering, source paths, document ownership lanes, and active next-number status before creating or modifying application doctrine.
 
 GOALS:
 - ROUTE_APP_DOMAIN_SOURCE_DISCOVERY
 - TRACK_ACTIVE_APP_CONTRACT_NUMBERS
-- IDENTIFY_APP_NUMBERING_GAPS
+- TRACK_NEXT_APP_CONTRACT_NUMBER
 - REDUCE_DUPLICATE_APP_CONTRACT_CREATION
 - SUPPORT_OVERLAP_REVIEW_BEFORE_NEW_APP_DOCS
 - PRESERVE_REPO_FIRST_APP_DISCOVERY
@@ -133,7 +133,7 @@ DISCOVERY_RULE:
 This index may route discovery, but it must not be treated as a substitute for reading owning document metadata.
 
 DISCOVERY_RULE:
-Before creating a new APP document, review current APP number assignments, unresolved numbering gaps, direct ownership lanes, and related source dependencies.
+Before creating a new APP document, review current APP number assignments, direct ownership lanes, and related source dependencies.
 
 DISCOVERY_RULE:
 If repository search fails to surface an APP document referenced by this index, verify by direct path before assuming the document is absent.
@@ -237,6 +237,22 @@ OWNERSHIP_SUMMARY: Defines operational visibility authorization, visibility elig
 PRIMARY_ROUTING_USE: Read before defining what actors can see, what outputs are visible, or how visibility scope is bounded.
 
 INDEX_ENTRY:
+DOC_ID: ZPE-APP-010
+DOC_TITLE: Operational Action Authorization Contract
+PATH: app/ZPE-APP-010_OPERATIONAL_ACTION_AUTHORIZATION_CONTRACT.md
+STATUS: ACTIVE
+OWNERSHIP_SUMMARY: Defines operational action authorization, action eligibility, mutation authority boundaries, workflow execution authorization, override and escalation boundaries, action scope inheritance, and action authority drift prevention.
+PRIMARY_ROUTING_USE: Read before defining who may perform operational actions, mutate state, execute workflow steps, approve or reject requests, perform overrides, escalate decisions, trigger reconciliation, or perform correction actions.
+
+INDEX_ENTRY:
+DOC_ID: ZPE-APP-011
+DOC_TITLE: Operational Role and Scope Boundary Contract
+PATH: app/ZPE-APP-011_OPERATIONAL_ROLE_AND_SCOPE_BOUNDARY_CONTRACT.md
+STATUS: ACTIVE
+OWNERSHIP_SUMMARY: Defines operational role boundaries, operational scope boundaries, role-scope separation, role-permission separation, rep/manager/admin/viewer scope behavior, temporary/elevated scope boundaries, and role inheritance limits.
+PRIMARY_ROUTING_USE: Read before defining operational role meaning, operational scope meaning, role inheritance, manager/admin/viewer scope behavior, or any role-vs-permission boundary.
+
+INDEX_ENTRY:
 DOC_ID: ZPE-APP-012
 DOC_TITLE: Operational Truth and Freshness Semantics Contract
 PATH: app/ZPE-APP-012_OPERATIONAL_TRUTH_AND_FRESHNESS_SEMANTICS_CONTRACT.md
@@ -274,7 +290,7 @@ SECTION_ID: APP_NUMBERING_STATUS_ENTRIES
 SECTION_TYPE: REGISTRY
 SECTION_SCOPE:
 - APP_CONTRACT_NUMBERING_CONTROL
-- NUMBERING_GAPS
+- NUMBERING_STATUS
 
 NUMBERING_STATUS:
 DOC_ID: ZPE-APP-000
@@ -329,15 +345,13 @@ PATH: app/ZPE-APP-009_OPERATIONAL_VISIBILITY_AUTHORIZATION_CONTRACT.md
 
 NUMBERING_STATUS:
 DOC_ID: ZPE-APP-010
-STATUS: UNRESOLVED_GAP
-PATH: NONE_VERIFIED
-NOTES: No active APP-010 file was verified during the 2026-05-18 app index review. Do not assign this number without first confirming repository history and current source status.
+STATUS: ASSIGNED_ACTIVE
+PATH: app/ZPE-APP-010_OPERATIONAL_ACTION_AUTHORIZATION_CONTRACT.md
 
 NUMBERING_STATUS:
 DOC_ID: ZPE-APP-011
-STATUS: UNRESOLVED_GAP
-PATH: NONE_VERIFIED
-NOTES: No active APP-011 file was verified during the 2026-05-18 app index review. Do not assign this number without first confirming repository history and current source status.
+STATUS: ASSIGNED_ACTIVE
+PATH: app/ZPE-APP-011_OPERATIONAL_ROLE_AND_SCOPE_BOUNDARY_CONTRACT.md
 
 NUMBERING_STATUS:
 DOC_ID: ZPE-APP-012
@@ -363,18 +377,9 @@ PATH: app/ZPE-APP-015_AUTHORITATIVE_STATE_LIFECYCLE_AND_INVALIDATION_SEMANTICS_C
 
 NUMBERING_STATUS:
 DOC_ID: ZPE-APP-016
-STATUS: NEXT_PROPOSED_UNASSIGNED
+STATUS: NEXT_UNASSIGNED
 PATH: NONE
-NOTES: Must not be created until APP-010 and APP-011 unresolved gaps are addressed or intentionally reserved by ACTIVE source decision.
-
-RULE_TYPE: REQUIREMENT
-RULE_ID: APP_NUMBERING_GAPS_MUST_BE_RESOLVED_BEFORE_NEXT_ASSIGNMENT
-APPLIES_TO:
-- APP_CONTRACT_NUMBERING_CONTROL
-- SOURCE_DOCUMENT_CREATION
-STATEMENT: APP numbering gaps marked UNRESOLVED_GAP must be resolved, reserved, or explicitly bypassed by ACTIVE source decision before assigning the next new APP contract number.
-RATIONALE: Numbering gaps create retrieval ambiguity and false assumptions about current source state.
-ENFORCEMENT: Future APP document creation must update this index or create an explicit source decision explaining the numbering gap.
+NOTES: Next available APP contract number after current active APP-001 through APP-015 sequence.
 
 RULE_TYPE: REQUIREMENT
 RULE_ID: APP_INDEX_UPDATED_WITH_APP_DOC_CHANGES
@@ -385,6 +390,15 @@ APPLIES_TO:
 STATEMENT: This index must be updated when an APP document is created, renamed, superseded, retired, renumbered, or materially changes its ownership lane.
 RATIONALE: The index is useful only if it reflects current app-domain source routing.
 ENFORCEMENT: APP source changes that do not update this index require follow-up index correction.
+
+RULE_TYPE: REQUIREMENT
+RULE_ID: NEXT_APP_NUMBER_EXPLICIT
+APPLIES_TO:
+- APP_CONTRACT_NUMBERING_CONTROL
+- SOURCE_DOCUMENT_CREATION
+STATEMENT: The next available APP contract number must be explicitly identified in this index.
+RATIONALE: Explicit next-number status prevents accidental reuse, hidden gaps, and incorrect document numbering.
+ENFORCEMENT: Update this index whenever a new APP number is assigned.
 
 ---
 
@@ -399,8 +413,8 @@ OVERLAP_REVIEW_STEPS:
 2. Read this index.
 3. Read APP-001 and APP-002 for application and runtime boundaries.
 4. Read any APP document whose OWNERSHIP_SUMMARY overlaps the proposed scope.
-5. Read APP-012 through APP-015 before creating generalized semantics documents involving truth, freshness, synchronization, computation, lifecycle, invalidation, replacement, survivability, or authority.
-6. Identify whether the new document is domain-specific, cross-domain, semantic, workflow-specific, or topology-specific.
+5. Read APP-009 through APP-015 before creating generalized semantics documents involving authorization, role/scope, truth, freshness, synchronization, computation, lifecycle, invalidation, replacement, survivability, or authority.
+6. Identify whether the new document is domain-specific, cross-domain, semantic, workflow-specific, authorization-specific, role/scope-specific, or topology-specific.
 7. Name any overlaps and declare explicit DOES_NOT_OWN boundaries before drafting the new document.
 8. Update this index after the new document is approved and committed.
 
@@ -428,8 +442,8 @@ UPDATE_THIS_INDEX_WHEN:
 - APP_DOCUMENT_RETIRED
 - APP_DOCUMENT_STATUS_CHANGED
 - APP_DOCUMENT_OWNERSHIP_LANE_MATERIALLY_CHANGED
-- APP_NUMBERING_GAP_RESOLVED
-- APP_NUMBERING_GAP_INTENTIONALLY_RESERVED
+- APP_NUMBER_ASSIGNED
+- NEXT_APP_NUMBER_CHANGED
 
 DO_NOT_UPDATE_THIS_INDEX_FOR:
 - MINOR_WORDING_CHANGES_INSIDE_APP_DOCS
@@ -464,9 +478,9 @@ RULE_TYPE: ANTI_PATTERN
 RULE_ID: UNTRACKED_APP_NUMBER_REUSE
 APPLIES_TO:
 - APP_CONTRACT_NUMBERING_CONTROL
-STATEMENT: Reusing or assigning unresolved APP numbers without updating this index is prohibited.
-RATIONALE: Untracked numbering reuse creates source discovery ambiguity.
-ENFORCEMENT: Resolve numbering in this index before or during APP document creation.
+STATEMENT: Reusing or assigning APP numbers without updating this index is prohibited.
+RATIONALE: Untracked numbering creates source discovery ambiguity.
+ENFORCEMENT: Update this index before or during APP document creation.
 
 ---
 
@@ -479,8 +493,9 @@ SECTION_SCOPE:
 ACCEPTANCE_CRITERIA:
 - The index identifies active APP documents verified during the app-domain review.
 - The index routes future AI sessions to relevant APP documents by ownership lane.
-- The index identifies APP-010 and APP-011 as unresolved gaps instead of silently skipping them.
-- The index identifies APP-016 as proposed/unassigned rather than currently active.
+- The index identifies APP-010 as assigned active.
+- The index identifies APP-011 as assigned active.
+- The index identifies APP-016 as next unassigned.
 - The index does not redefine owning APP contract behavior.
 - The index defines when it must be maintained.
 - The index blocks untracked numbering drift.
@@ -488,7 +503,7 @@ ACCEPTANCE_CRITERIA:
 - The index does not authorize implementation work.
 
 VALIDATION_STATEMENT:
-This document is valid when future AI sessions can use it to discover application-domain source documents, avoid accidental APP numbering drift, identify unresolved gaps, and perform overlap review before creating new APP doctrine.
+This document is valid when future AI sessions can use it to discover application-domain source documents, avoid accidental APP numbering drift, identify the next available APP number, and perform overlap review before creating new APP doctrine.
 
 ---
 
