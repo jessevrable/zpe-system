@@ -1,4 +1,4 @@
-DOC_ID: ZPE-APP-005
+DOC_ID: ZPE-APP-013
 DOC_TITLE: System Synchronization and Propagation Topology Contract
 DOC_TYPE: CONTRACT
 STATUS: ACTIVE
@@ -125,7 +125,7 @@ SECTION_SCOPE:
 - RECALCULATION_DOMAIN_TOPOLOGY
 
 STATEMENT:
-ZPE-APP-005 defines the canonical topology semantics governing how authoritative runtime mutation propagates through synchronized consumers, derived operational outputs, recalculation domains, refresh relationships, invalidation boundaries, and bounded synchronization scopes within the Zimmerman Performance Engine before implementation work begins.
+ZPE-APP-013 defines the canonical topology semantics governing how authoritative runtime mutation propagates through synchronized consumers, derived operational outputs, recalculation domains, refresh relationships, invalidation boundaries, and bounded synchronization scopes within the Zimmerman Performance Engine before implementation work begins.
 
 GOALS:
 - DEFINE_SYNCHRONIZATION_TOPOLOGY
