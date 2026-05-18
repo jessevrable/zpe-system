@@ -2,7 +2,7 @@ DOC_ID: ZPE-APP-000
 DOC_TITLE: Application Source Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 1.1
+VERSION: 1.2
 CREATED_DATE: 2026-05-18
 LAST_UPDATED: 2026-05-18
 LAST_APPROVED: 2026-05-18
@@ -284,6 +284,14 @@ STATUS: ACTIVE
 OWNERSHIP_SUMMARY: Defines authoritative state lifecycle, validity semantics, invalidation semantics, authoritative state transitions, operational state survivability, authoritative replacement, superseded authoritative state, restoration, and state retirement.
 PRIMARY_ROUTING_USE: Read before defining validity, invalidation, replacement, supersession, survivability, restoration, retirement, or authoritative lifecycle interpretation.
 
+INDEX_ENTRY:
+DOC_ID: ZPE-APP-016
+DOC_TITLE: Operational Exception and Override Governance Contract
+PATH: app/ZPE-APP-016_OPERATIONAL_EXCEPTION_AND_OVERRIDE_GOVERNANCE_CONTRACT.md
+STATUS: ACTIVE
+OWNERSHIP_SUMMARY: Defines operational exception governance, operational override governance, operational deviation governance, exception continuity semantics, emergency operational deviation contexts, exception expiration, exception traceability continuity, and exception drift prevention.
+PRIMARY_ROUTING_USE: Read before defining bounded exceptional governance behavior, override interpretation, temporary operational deviations, emergency operational deviation contexts, or exception continuity semantics.
+
 ---
 
 SECTION_ID: APP_NUMBERING_STATUS_ENTRIES
@@ -377,9 +385,14 @@ PATH: app/ZPE-APP-015_AUTHORITATIVE_STATE_LIFECYCLE_AND_INVALIDATION_SEMANTICS_C
 
 NUMBERING_STATUS:
 DOC_ID: ZPE-APP-016
+STATUS: ASSIGNED_ACTIVE
+PATH: app/ZPE-APP-016_OPERATIONAL_EXCEPTION_AND_OVERRIDE_GOVERNANCE_CONTRACT.md
+
+NUMBERING_STATUS:
+DOC_ID: ZPE-APP-017
 STATUS: NEXT_UNASSIGNED
 PATH: NONE
-NOTES: Next available APP contract number after current active APP-001 through APP-015 sequence.
+NOTES: Next available APP contract number after current active APP-001 through APP-016 sequence.
 
 RULE_TYPE: REQUIREMENT
 RULE_ID: APP_INDEX_UPDATED_WITH_APP_DOC_CHANGES
@@ -413,8 +426,8 @@ OVERLAP_REVIEW_STEPS:
 2. Read this index.
 3. Read APP-001 and APP-002 for application and runtime boundaries.
 4. Read any APP document whose OWNERSHIP_SUMMARY overlaps the proposed scope.
-5. Read APP-009 through APP-015 before creating generalized semantics documents involving authorization, role/scope, truth, freshness, synchronization, computation, lifecycle, invalidation, replacement, survivability, or authority.
-6. Identify whether the new document is domain-specific, cross-domain, semantic, workflow-specific, authorization-specific, role/scope-specific, or topology-specific.
+5. Read APP-009 through APP-016 before creating generalized semantics documents involving authorization, role/scope, truth, freshness, synchronization, computation, lifecycle, invalidation, replacement, survivability, exception governance, override governance, or authority.
+6. Identify whether the new document is domain-specific, cross-domain, semantic, workflow-specific, authorization-specific, role/scope-specific, exception-governance-specific, or topology-specific.
 7. Name any overlaps and declare explicit DOES_NOT_OWN boundaries before drafting the new document.
 8. Update this index after the new document is approved and committed.
 
@@ -495,7 +508,8 @@ ACCEPTANCE_CRITERIA:
 - The index routes future AI sessions to relevant APP documents by ownership lane.
 - The index identifies APP-010 as assigned active.
 - The index identifies APP-011 as assigned active.
-- The index identifies APP-016 as next unassigned.
+- The index identifies APP-016 as assigned active.
+- The index identifies APP-017 as next unassigned.
 - The index does not redefine owning APP contract behavior.
 - The index defines when it must be maintained.
 - The index blocks untracked numbering drift.
