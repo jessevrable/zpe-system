@@ -40,6 +40,10 @@ OWNS:
 - AUTHORITATIVE_STATE_LIFECYCLE_ANTI_PATTERNS
 
 DOES_NOT_OWN:
+- DOCUMENT_GRAMMAR
+- SECTION_GRAMMAR
+- SOURCE_STATUS_BEHAVIOR
+- SOURCE_SUPERSESSION_BEHAVIOR
 - OPERATIONAL_TRUTH_SEMANTICS
 - OFFICIALITY_SEMANTICS
 - FRESHNESS_SEMANTICS
@@ -49,6 +53,7 @@ DOES_NOT_OWN:
 - RECALCULATION_TOPOLOGY
 - COMPUTATIONAL_AUTHORITY
 - DERIVATIVE_OWNERSHIP
+- CANONICAL_CALCULATION_OWNERSHIP
 - QUEUE_IMPLEMENTATION
 - FIRESTORE_SCHEMA
 - FRONTEND_IMPLEMENTATION
@@ -56,6 +61,12 @@ DOES_NOT_OWN:
 - IMPLEMENTATION_EXECUTION
 
 DEPENDS_ON:
+- ZPE-000
+- ZPE-SPEC-1
+- ZPE-001
+- ZPE-002
+- ZPE-003
+- ZPE-004
 - ZPE-GRAPH-1
 - ZPE-APP-001
 - ZPE-APP-002
@@ -65,22 +76,38 @@ DEPENDS_ON:
 - ZPE-APP-014
 
 RELATED_DOCS:
+- system-graph/ZPE-GRAPH-1_RELATIONSHIP_WORKFLOW_GRAMMAR.md
 - app/ZPE-APP-012_OPERATIONAL_TRUTH_AND_FRESHNESS_SEMANTICS_CONTRACT.md
 - app/ZPE-APP-013_SYSTEM_SYNCHRONIZATION_AND_PROPAGATION_TOPOLOGY_CONTRACT.md
 - app/ZPE-APP-014_DERIVED_STATE_AND_COMPUTATIONAL_AUTHORITY_TOPOLOGY_CONTRACT.md
 
+SUPERSEDES:
+- NONE
+
+SUPERSEDED_BY:
+- NONE
+
+ACTIVE_AMENDMENTS:
+- NONE
+
 TAGS:
 - AUTHORITATIVE_STATE
-- VALIDITY
+- VALIDITY_SEMANTICS
 - INVALIDATION
 - SUPERSESSION
 - SURVIVABILITY
 - OPERATIONAL_CONTINUITY
+- STATE_RETIREMENT
+- RESTORATION
 
 ---
 
 SECTION_ID: AUTHORITATIVE_STATE_LIFECYCLE_PURPOSE
 SECTION_TYPE: PURPOSE
+SECTION_SCOPE:
+- AUTHORITATIVE_STATE_LIFECYCLE
+- VALIDITY_SEMANTICS
+- INVALIDATION_SEMANTICS
 
 STATEMENT:
 ZPE-APP-015 defines the canonical lifecycle semantics governing how authoritative operational state becomes valid, remains operationally trustworthy, becomes invalid, becomes superseded, survives replacement events, restores validity, and eventually loses operational authority within the Zimmerman Performance Engine.
@@ -92,9 +119,12 @@ GOALS:
 - DEFINE_AUTHORITATIVE_REPLACEMENT_SEMANTICS
 - DEFINE_OPERATIONAL_SURVIVABILITY_SEMANTICS
 - DEFINE_STATE_RETIREMENT_SEMANTICS
+- DEFINE_INVALIDATION_CONTAINMENT_SEMANTICS
+- DEFINE_OPERATIONAL_CONTINUITY_SEMANTICS
 - PREVENT_DELETION_VS_INVALIDATION_DRIFT
 - PREVENT_SUPERSESSION_AMBIGUITY
 - PREVENT_HIDDEN_VALIDITY_TRANSFER
+- PREVENT_STATE_LIFECYCLE_COLLAPSE
 
 NON_GOALS:
 - DEFINE_FIRESTORE_SCHEMA
@@ -107,10 +137,26 @@ NON_GOALS:
 - DEFINE_COMPUTATIONAL_AUTHORITY
 - AUTHORIZE_IMPLEMENTATION_EXECUTION
 
+CORE_BOUNDARY:
+This document defines authoritative operational state lifecycle semantics.
+
+CORE_BOUNDARY:
+This document does not redefine operational truth semantics owned by ZPE-APP-012.
+
+CORE_BOUNDARY:
+This document does not redefine synchronization topology semantics owned by ZPE-APP-013.
+
+CORE_BOUNDARY:
+This document does not redefine computational authority semantics owned by ZPE-APP-014.
+
 ---
 
 SECTION_ID: CORE_LIFECYCLE_DEFINITIONS
 SECTION_TYPE: VOCABULARY
+SECTION_SCOPE:
+- AUTHORITATIVE_STATE_LIFECYCLE
+- VALIDITY_SEMANTICS
+- INVALIDATION_SEMANTICS
 
 LIFECYCLE_DEF:
 AUTHORITATIVE_STATE_LIFECYCLE = The bounded operational progression governing how authoritative runtime state becomes valid, remains authoritative, becomes invalidated, becomes superseded, restores validity, or retires operational authority.
@@ -125,6 +171,9 @@ LIFECYCLE_DEF:
 INVALIDATION = The operational transition where authoritative runtime state loses trust validity for a bounded scope.
 
 LIFECYCLE_DEF:
+INVALIDATION_EVENT = A workflow-defined operational event capable of invalidating authoritative or derivative runtime state.
+
+LIFECYCLE_DEF:
 INVALIDATION_AUTHORITY = The bounded operational authority permitted to invalidate authoritative runtime state for a defined scope.
 
 LIFECYCLE_DEF:
@@ -137,15 +186,28 @@ LIFECYCLE_DEF:
 STATE_RETIREMENT = The operational condition where authoritative runtime state no longer participates in active operational authority for the bounded scope.
 
 LIFECYCLE_DEF:
+DERIVATIVE_VALIDITY = The validity condition of derived operational state relative to dependency-authoritative validity boundaries.
+
+LIFECYCLE_DEF:
 INVALIDATION_CONTAINMENT = The bounded operational limitation preventing invalidation from propagating beyond dependency-relevant or workflow-relevant scope.
 
 LIFECYCLE_DEF:
 OPERATIONAL_SURVIVABILITY = The operational property allowing bounded system continuity despite invalidation, correction, replacement, recalculation, or synchronization events.
 
+LIFECYCLE_DEF:
+AUTHORITATIVE_RESTORATION = Workflow-defined restoration of authoritative validity after prior invalidation.
+
+LIFECYCLE_DEF:
+STATE_CONTINUITY = The operational continuity relationship connecting authoritative lifecycle transitions without requiring uninterrupted validity.
+
 ---
 
 SECTION_ID: LIFECYCLE_SEMANTIC_BOUNDARY_RULES
 SECTION_TYPE: CONTRACT
+SECTION_SCOPE:
+- VALIDITY_SEMANTICS
+- INVALIDATION_SEMANTICS
+- OPERATIONAL_CONTINUITY_SEMANTICS
 
 SEMANTIC_RULE:
 Stale authoritative state is not automatically invalid authoritative state.
@@ -168,10 +230,28 @@ Validity semantics and computational authority semantics are separate operationa
 SEMANTIC_RULE:
 Validity semantics and synchronization topology semantics are separate operational concerns.
 
+SEMANTIC_RULE:
+Officiality semantics and validity semantics are separate operational concerns.
+
+RULE_TYPE: INVARIANT
+RULE_ID: LIFECYCLE_SEMANTICS_MUST_REMAIN_SEPARATE
+APPLIES_TO:
+- VALIDITY_SEMANTICS
+- FRESHNESS_SEMANTICS
+- OFFICIALITY_SEMANTICS
+- SYNCHRONIZATION_TOPOLOGY
+- COMPUTATIONAL_AUTHORITY
+STATEMENT: Lifecycle semantics must remain operationally distinct from freshness semantics, synchronization semantics, officiality semantics, and computational authority semantics.
+RATIONALE: Semantic collapse creates operational ambiguity and cross-document ownership drift.
+ENFORCEMENT: Future doctrine and implementation source must preserve explicit semantic separation boundaries.
+
 ---
 
 SECTION_ID: AUTHORITATIVE_STATE_LIFECYCLE_DOCTRINE
 SECTION_TYPE: DOCTRINE
+SECTION_SCOPE:
+- AUTHORITATIVE_STATE_LIFECYCLE
+- VALIDITY_SEMANTICS
 
 DOCTRINE:
 Authoritative operational state is lifecycle-bound.
@@ -196,12 +276,20 @@ Operational continuity may survive invalidation events.
 
 RULE_TYPE: INVARIANT
 RULE_ID: AUTHORITATIVE_STATE_REQUIRES_EXPLICIT_VALIDITY
+APPLIES_TO:
+- VALID_AUTHORITATIVE_STATE
+- INVALID_AUTHORITATIVE_STATE
 STATEMENT: Authoritative operational state must maintain explicit validity semantics for its bounded operational scope.
+RATIONALE: Hidden validity assumptions create operational trust ambiguity.
+ENFORCEMENT: Future workflows and authoritative outputs must preserve explicit validity interpretation boundaries.
 
 ---
 
 SECTION_ID: AUTHORITATIVE_STATE_SURVIVABILITY_DOCTRINE
 SECTION_TYPE: DOCTRINE
+SECTION_SCOPE:
+- OPERATIONAL_SURVIVABILITY
+- OPERATIONAL_CONTINUITY_SEMANTICS
 
 DOCTRINE:
 Operational systems must remain survivable through bounded invalidation, correction, replacement, recalculation, and restoration events.
@@ -212,10 +300,16 @@ Authoritative lifecycle continuity must remain traceable.
 DOCTRINE:
 Superseded or invalid authoritative state may remain operationally relevant for auditability, correction workflows, or operational continuity.
 
+DOCTRINE:
+Operational survivability requires bounded lifecycle continuity semantics.
+
 ---
 
 SECTION_ID: VALID_AUTHORITATIVE_STATE_RULES
 SECTION_TYPE: CONTRACT
+SECTION_SCOPE:
+- VALIDITY_SEMANTICS
+- AUTHORITATIVE_STATE_LIFECYCLE
 
 VALIDITY_RULE:
 Authoritative state is valid only while workflow-defined validity boundaries remain satisfied.
@@ -226,14 +320,25 @@ Valid authoritative state may remain stale without automatically becoming invali
 VALIDITY_RULE:
 Valid authoritative state may exist before synchronization completes.
 
+VALIDITY_RULE:
+Valid authoritative state may survive downstream recalculation lag.
+
 RULE_TYPE: INVARIANT
 RULE_ID: VALIDITY_NOT_EQUAL_FRESHNESS
+APPLIES_TO:
+- VALID_AUTHORITATIVE_STATE
+- STALE_STATE
 STATEMENT: Authoritative state freshness and authoritative state validity are separate operational semantics.
+RATIONALE: Operational systems may intentionally tolerate bounded freshness lag.
+ENFORCEMENT: Future workflows must not automatically invalidate authoritative state solely because newer synchronized visibility may exist elsewhere.
 
 ---
 
 SECTION_ID: INVALID_AUTHORITATIVE_STATE_RULES
 SECTION_TYPE: CONTRACT
+SECTION_SCOPE:
+- INVALID_AUTHORITATIVE_STATE
+- INVALIDATION_SEMANTICS
 
 INVALIDATION_RULE:
 Authoritative state becomes invalid only through workflow-bounded invalidation semantics.
@@ -244,14 +349,25 @@ Invalid authoritative state must not continue representing trusted operational a
 INVALIDATION_RULE:
 Invalid authoritative state may remain historically traceable.
 
+INVALIDATION_RULE:
+Invalidity must remain scoped.
+
 RULE_TYPE: INVARIANT
 RULE_ID: INVALIDITY_NOT_EQUAL_ERASURE
+APPLIES_TO:
+- INVALID_AUTHORITATIVE_STATE
+- INVALIDATION_SEMANTICS
 STATEMENT: Invalid authoritative state must not automatically imply deletion, destruction, or removal from operational traceability.
+RATIONALE: Operational survivability and audit continuity may require historically invalid state visibility.
+ENFORCEMENT: Future workflows must preserve explicit distinction between invalidation semantics and deletion behavior.
 
 ---
 
 SECTION_ID: INVALIDATION_AUTHORITY_RULES
 SECTION_TYPE: CONTRACT
+SECTION_SCOPE:
+- INVALIDATION_AUTHORITY
+- INVALIDATION_SEMANTICS
 
 INVALIDATION_AUTHORITY_RULE:
 Invalidation authority must remain bounded and explicit.
@@ -259,14 +375,25 @@ Invalidation authority must remain bounded and explicit.
 INVALIDATION_AUTHORITY_RULE:
 Only workflow-approved authority paths may invalidate authoritative state.
 
+INVALIDATION_AUTHORITY_RULE:
+Invalidation authority must remain operationally traceable.
+
 RULE_TYPE: INVARIANT
 RULE_ID: INVALIDATION_REQUIRES_EXPLICIT_AUTHORITY
+APPLIES_TO:
+- INVALIDATION_AUTHORITY
+- INVALIDATION_EVENT
 STATEMENT: Authoritative invalidation must occur only through explicit bounded invalidation authority semantics.
+RATIONALE: Hidden invalidation behavior creates operational ambiguity and trust drift.
+ENFORCEMENT: Future workflows must identify authoritative invalidation ownership explicitly.
 
 ---
 
 SECTION_ID: INVALIDATION_VS_DELETION_RULES
 SECTION_TYPE: CONTRACT
+SECTION_SCOPE:
+- INVALIDATION_SEMANTICS
+- OPERATIONAL_SURVIVABILITY
 
 SEMANTIC_RULE:
 Invalidation and deletion are separate operational concerns.
@@ -279,12 +406,20 @@ Invalid authoritative state may continue existing operationally after invalidati
 
 RULE_TYPE: INVARIANT
 RULE_ID: INVALIDATION_DOES_NOT_REQUIRE_DELETION
+APPLIES_TO:
+- INVALIDATION_SEMANTICS
+- INVALID_AUTHORITATIVE_STATE
 STATEMENT: Invalidating authoritative operational state must not automatically require deletion behavior.
+RATIONALE: Operational continuity and traceability may require retained invalid state visibility.
+ENFORCEMENT: Future workflows must preserve explicit distinction between invalidity and deletion behavior.
 
 ---
 
 SECTION_ID: AUTHORITATIVE_STATE_TRANSITION_RULES
 SECTION_TYPE: CONTRACT
+SECTION_SCOPE:
+- AUTHORITATIVE_STATE_TRANSITIONS
+- AUTHORITATIVE_STATE_LIFECYCLE
 
 STATE_TRANSITION_RULE:
 Authoritative lifecycle transitions must remain workflow-bounded.
@@ -292,14 +427,26 @@ Authoritative lifecycle transitions must remain workflow-bounded.
 STATE_TRANSITION_RULE:
 Authoritative lifecycle transitions may include validation, invalidation, replacement, supersession, restoration, and retirement.
 
+STATE_TRANSITION_RULE:
+Lifecycle transitions must remain semantically identifiable.
+
 RULE_TYPE: INVARIANT
 RULE_ID: AUTHORITATIVE_TRANSITIONS_MUST_REMAIN_EXPLICIT
+APPLIES_TO:
+- AUTHORITATIVE_STATE_LIFECYCLE
+- AUTHORITATIVE_REPLACEMENT
+- INVALIDATION_SEMANTICS
 STATEMENT: Authoritative operational lifecycle transitions must remain explicit and semantically distinguishable.
+RATIONALE: Collapsed lifecycle semantics create operational interpretation drift.
+ENFORCEMENT: Future workflows must preserve explicit authoritative transition semantics.
 
 ---
 
 SECTION_ID: AUTHORITATIVE_REPLACEMENT_RULES
 SECTION_TYPE: CONTRACT
+SECTION_SCOPE:
+- AUTHORITATIVE_REPLACEMENT
+- SUPERSEDED_AUTHORITATIVE_STATE
 
 REPLACEMENT_RULE:
 New authoritative state may replace prior authoritative state for equivalent bounded operational meaning.
@@ -307,14 +454,25 @@ New authoritative state may replace prior authoritative state for equivalent bou
 REPLACEMENT_RULE:
 Replacement does not require destruction of superseded authoritative state.
 
+REPLACEMENT_RULE:
+Replacement semantics must remain traceable.
+
 RULE_TYPE: INVARIANT
 RULE_ID: REPLACEMENT_MUST_PRESERVE_OPERATIONAL_CONTINUITY
+APPLIES_TO:
+- AUTHORITATIVE_REPLACEMENT
+- STATE_CONTINUITY
 STATEMENT: Authoritative replacement semantics must preserve operational continuity relationships between superseded and replacing authoritative state.
+RATIONALE: Operational continuity requires traceable lifecycle succession.
+ENFORCEMENT: Future workflows must preserve bounded replacement continuity semantics.
 
 ---
 
 SECTION_ID: SUPERSEDED_AUTHORITATIVE_STATE_RULES
 SECTION_TYPE: CONTRACT
+SECTION_SCOPE:
+- SUPERSEDED_AUTHORITATIVE_STATE
+- AUTHORITATIVE_REPLACEMENT
 
 SUPERSESSION_RULE:
 Superseded authoritative state no longer represents current authoritative operational truth for the bounded scope.
@@ -322,18 +480,34 @@ Superseded authoritative state no longer represents current authoritative operat
 SUPERSESSION_RULE:
 Superseded authoritative state may remain historically authoritative for prior operational interpretation context.
 
+SUPERSESSION_RULE:
+Superseded authoritative state must not silently regain active authority.
+
 RULE_TYPE: INVARIANT
 RULE_ID: SUPERSEDED_STATE_NOT_CURRENT_AUTHORITY
+APPLIES_TO:
+- SUPERSEDED_AUTHORITATIVE_STATE
+- VALID_AUTHORITATIVE_STATE
 STATEMENT: Superseded authoritative state must not represent current authoritative operational truth for the superseded scope.
+RATIONALE: Multiple simultaneous active authorities for equivalent meaning create operational ambiguity.
+ENFORCEMENT: Future workflows and shared outputs must distinguish superseded authoritative state from active authoritative state.
 
 RULE_TYPE: INVARIANT
 RULE_ID: SUPERSESSION_NOT_EQUAL_INVALIDITY
+APPLIES_TO:
+- SUPERSEDED_AUTHORITATIVE_STATE
+- INVALID_AUTHORITATIVE_STATE
 STATEMENT: Superseded authoritative state and invalid authoritative state are separate lifecycle conditions.
+RATIONALE: Operational replacement and operational invalidity represent different lifecycle semantics.
+ENFORCEMENT: Future workflows must preserve explicit distinction between supersession and invalidation semantics.
 
 ---
 
 SECTION_ID: DERIVATIVE_VALIDITY_DEPENDENCY_RULES
 SECTION_TYPE: CONTRACT
+SECTION_SCOPE:
+- DERIVATIVE_VALIDITY
+- INVALIDATION_SEMANTICS
 
 DERIVATIVE_VALIDITY_RULE:
 Derived operational validity depends on upstream authoritative validity boundaries.
@@ -341,14 +515,26 @@ Derived operational validity depends on upstream authoritative validity boundari
 DERIVATIVE_VALIDITY_RULE:
 Derivative invalidation scope must remain dependency-bounded.
 
+DERIVATIVE_VALIDITY_RULE:
+Derivative validity semantics must not silently redefine computational ownership semantics.
+
 RULE_TYPE: INVARIANT
 RULE_ID: DERIVATIVE_VALIDITY_DEPENDS_ON_UPSTREAM_VALIDITY
+APPLIES_TO:
+- DERIVATIVE_VALIDITY
+- VALID_AUTHORITATIVE_STATE
+- INVALID_AUTHORITATIVE_STATE
 STATEMENT: Derived operational validity depends on dependency-authoritative validity conditions.
+RATIONALE: Derived operational trust inherits dependency trust reliance.
+ENFORCEMENT: Future workflows must preserve explicit dependency-validity semantics.
 
 ---
 
 SECTION_ID: INVALIDATION_CONTAINMENT_RULES
 SECTION_TYPE: CONTRACT
+SECTION_SCOPE:
+- INVALIDATION_CONTAINMENT
+- OPERATIONAL_SURVIVABILITY
 
 CONTAINMENT_RULE:
 Invalidation scope must remain bounded.
@@ -358,12 +544,20 @@ Invalidation must not silently expand beyond dependency-relevant or workflow-rel
 
 RULE_TYPE: INVARIANT
 RULE_ID: INVALIDATION_MUST_REMAIN_CONTAINED
+APPLIES_TO:
+- INVALIDATION_CONTAINMENT
+- INVALIDATION_EVENT
 STATEMENT: Authoritative invalidation behavior must remain operationally contained to bounded relevant lifecycle scope.
+RATIONALE: Unbounded invalidation propagation creates operational instability.
+ENFORCEMENT: Future workflows and synchronization systems must preserve explicit invalidation containment semantics.
 
 ---
 
 SECTION_ID: OPERATIONAL_SURVIVORSHIP_RULES
 SECTION_TYPE: CONTRACT
+SECTION_SCOPE:
+- OPERATIONAL_SURVIVABILITY
+- OPERATIONAL_CONTINUITY_SEMANTICS
 
 SURVIVABILITY_RULE:
 Operational continuity may survive authoritative invalidation events.
@@ -371,14 +565,25 @@ Operational continuity may survive authoritative invalidation events.
 SURVIVABILITY_RULE:
 Operational continuity may survive correction workflows.
 
+SURVIVABILITY_RULE:
+Operational continuity may survive recalculation events.
+
 RULE_TYPE: INVARIANT
 RULE_ID: INVALIDATION_MUST_NOT_COLLAPSE_OPERATIONAL_CONTINUITY
+APPLIES_TO:
+- OPERATIONAL_SURVIVABILITY
+- INVALIDATION_SEMANTICS
 STATEMENT: Invalidating authoritative operational state must not automatically collapse workflow-level operational continuity semantics.
+RATIONALE: Operational systems must remain survivable through bounded lifecycle disruption.
+ENFORCEMENT: Future workflows must preserve explicit operational continuity semantics across invalidation events.
 
 ---
 
 SECTION_ID: AUTHORITATIVE_RESTORATION_RULES
 SECTION_TYPE: CONTRACT
+SECTION_SCOPE:
+- AUTHORITATIVE_RESTORATION
+- VALIDITY_SEMANTICS
 
 RESTORATION_RULE:
 Previously invalid authoritative state may regain authoritative validity only through workflow-defined restoration semantics.
@@ -386,14 +591,25 @@ Previously invalid authoritative state may regain authoritative validity only th
 RESTORATION_RULE:
 Restoration semantics must remain explicit.
 
+RESTORATION_RULE:
+Restoration must preserve lifecycle continuity interpretation.
+
 RULE_TYPE: INVARIANT
 RULE_ID: RESTORATION_REQUIRES_EXPLICIT_VALIDITY_REENTRY
+APPLIES_TO:
+- AUTHORITATIVE_RESTORATION
+- VALID_AUTHORITATIVE_STATE
 STATEMENT: Restored authoritative state must explicitly re-enter valid authoritative lifecycle semantics.
+RATIONALE: Silent validity restoration creates operational ambiguity.
+ENFORCEMENT: Future workflows must preserve explicit restoration semantics.
 
 ---
 
 SECTION_ID: STATE_RETIREMENT_RULES
 SECTION_TYPE: CONTRACT
+SECTION_SCOPE:
+- STATE_RETIREMENT
+- AUTHORITATIVE_STATE_LIFECYCLE
 
 RETIREMENT_RULE:
 Retired operational state no longer participates in active authoritative operational lifecycle behavior for the bounded scope.
@@ -401,14 +617,25 @@ Retired operational state no longer participates in active authoritative operati
 RETIREMENT_RULE:
 Retirement semantics must remain explicit.
 
+RETIREMENT_RULE:
+Retired state may remain historically traceable.
+
 RULE_TYPE: INVARIANT
 RULE_ID: RETIRED_STATE_MUST_NOT_REGAIN_ACTIVE_AUTHORITY_IMPLICITLY
+APPLIES_TO:
+- STATE_RETIREMENT
+- VALID_AUTHORITATIVE_STATE
 STATEMENT: Retired authoritative operational state must not silently regain active authoritative lifecycle participation.
+RATIONALE: Implicit authority restoration creates operational ambiguity.
+ENFORCEMENT: Future workflows must preserve explicit retirement semantics.
 
 ---
 
 SECTION_ID: AUTHORITATIVE_STATE_LIFECYCLE_ANTI_PATTERNS
 SECTION_TYPE: ANTI_PATTERN
+SECTION_SCOPE:
+- AUTHORITATIVE_STATE_LIFECYCLE
+- INVALIDATION_SEMANTICS
 
 ANTI_PATTERN:
 Treating stale state as automatically invalid.
@@ -428,10 +655,17 @@ Allowing invalidation scope to expand implicitly.
 ANTI_PATTERN:
 Allowing replacement semantics to destroy operational continuity.
 
+ANTI_PATTERN:
+Collapsing lifecycle semantics into implementation mechanics.
+
 ---
 
 SECTION_ID: ACCEPTANCE_CHECK
 SECTION_TYPE: VALIDATION
+SECTION_SCOPE:
+- AUTHORITATIVE_STATE_LIFECYCLE
+- VALIDITY_SEMANTICS
+- INVALIDATION_SEMANTICS
 
 ACCEPTANCE_CRITERIA:
 - The document defines authoritative lifecycle semantics.
@@ -451,7 +685,19 @@ ACCEPTANCE_CRITERIA:
 
 SECTION_ID: FINAL_RULE
 SECTION_TYPE: INVARIANT
+SECTION_SCOPE:
+- AUTHORITATIVE_STATE_LIFECYCLE
+- VALIDITY_SEMANTICS
+- INVALIDATION_SEMANTICS
 
 RULE_TYPE: INVARIANT
 RULE_ID: AUTHORITATIVE_LIFECYCLE_SEMANTICS_MUST_REMAIN_EXPLICIT
+APPLIES_TO:
+- AUTHORITATIVE_STATE_LIFECYCLE
+- VALIDITY_SEMANTICS
+- INVALIDATION_SEMANTICS
+- SUPERSEDED_AUTHORITATIVE_STATE
+- OPERATIONAL_SURVIVABILITY
 STATEMENT: Authoritative lifecycle semantics, validity semantics, invalidation semantics, supersession semantics, survivability semantics, restoration semantics, and retirement semantics must remain explicit, bounded, traceable, and semantically distinguishable rather than implied through visibility, synchronization status, recalculation timing, storage behavior, implementation convenience, or conversational assumptions.
+RATIONALE: Implicit lifecycle interpretation creates operational ambiguity and trust instability.
+ENFORCEMENT: Future doctrine and implementation source must preserve explicit authoritative lifecycle semantics.
