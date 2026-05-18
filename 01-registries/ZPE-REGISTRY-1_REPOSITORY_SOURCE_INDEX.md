@@ -2,7 +2,7 @@ DOC_ID: ZPE-REGISTRY-1
 DOC_TITLE: Repository Source Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 0.1
+VERSION: 0.2
 CREATED_DATE: 2026-05-18
 LAST_UPDATED: 2026-05-18
 LAST_APPROVED: 2026-05-18
@@ -63,7 +63,7 @@ RELATED_DOCS:
 - 01-registries/ZPE-REGISTRY-5_SOURCE_CREATION_PROTOCOL_INDEX.md
 
 SUPERSEDES:
-- NONE
+- SAME_DOC_ID_VERSION_0.1
 
 SUPERSEDED_BY:
 - NONE
@@ -91,24 +91,6 @@ SECTION_SCOPE:
 STATEMENT:
 ZPE-REGISTRY-1 is the repository-wide source index for the retrieval-first Zimmerman Performance Engine source system. It routes AI sessions to the correct source family, source-control doctrine, domain index, vocabulary source, graph source, routing index, or migration target before interpretation, modification, explanation, or build-planning preparation occurs.
 
-GOALS:
-- ROUTE_AI_SESSIONS_TO_SOURCE_FAMILIES
-- IDENTIFY_CURRENT_FOUNDATIONAL_SOURCE_PATHS
-- IDENTIFY_PENDING_MIGRATION_SOURCE_FAMILIES
-- IDENTIFY_REQUIRED_NEXT_REGISTRY_DOCS
-- PREVENT_SOURCE_DISCOVERY_BY_TITLE_GUESSING
-- PREVENT_UNINDEXED_SOURCE_GROWTH
-- SUPPORT_OPTION_B_MIGRATION
-- SUPPORT_FUTURE_WORK_TYPE_ROUTING
-
-NON_GOALS:
-- RESTATE_SOURCE_DOCUMENT_METADATA
-- DEFINE_DOMAIN_BEHAVIOR
-- DEFINE_RUNTIME_ARCHITECTURE
-- DEFINE_IMPLEMENTATION_ORDER
-- DEFINE_FIRESTORE_SCHEMA
-- DEFINE_UI_OR_BACKEND_CODE
-
 DOCTRINE:
 This index routes source discovery; it does not replace owning documents.
 
@@ -126,35 +108,6 @@ APPLIES_TO:
 STATEMENT: The repository source index routes AI sessions to source truth but does not define domain behavior truth.
 RATIONALE: Indexes prevent retrieval drift but must not become duplicate doctrine.
 ENFORCEMENT: Use target owning source documents for binding architecture claims.
-
----
-
-SECTION_ID: ROUTING_CONFIDENCE_FOR_THIS_INDEX
-SECTION_TYPE: CONTRACT
-SECTION_SCOPE:
-- SOURCE_DISCOVERY
-- ROUTING_CONFIDENCE
-
-ROUTING_CONFIDENCE:
-INDEX_ROUTED
-
-CONFIDENCE_LIMIT:
-This index is authoritative for locating source families and source routes within its declared scope.
-
-CONFIDENCE_LIMIT:
-This index is not authoritative for behavior, workflow, data, security, implementation, or domain-contract meaning.
-
-MIGRATION_STATE:
-PARTIAL_MIGRATION_BRANCH_INDEX
-
-MIGRATION_STATE_RULE:
-Entries marked `MIGRATION_STATUS: MIGRATED_CURRENT` identify retrieval-first branch paths already created and verified.
-
-MIGRATION_STATE_RULE:
-Entries marked `MIGRATION_STATUS: PENDING_MIGRATION` identify known old-path documents or source families that must be migrated, reclassified, superseded, archived, or explicitly deferred before migration completion.
-
-MIGRATION_STATE_RULE:
-Entries marked `MIGRATION_STATUS: REQUIRED_NOT_YET_CREATED` identify required registry or routing documents that are part of the retrieval-first routing layer but have not yet been created.
 
 ---
 
@@ -236,7 +189,7 @@ READ_NEXT:
 - 01-registries/ZPE-REGISTRY-4_AUTHORITY_LANE_ROUTING_INDEX.md
 - 01-registries/ZPE-REGISTRY-5_SOURCE_CREATION_PROTOCOL_INDEX.md
 CONTROLS_SUMMARY:
-Repository source routing and future work-type, behavior-topic, authority-lane, and source-creation routing.
+Repository source routing and work-type, behavior-topic, authority-lane, and source-creation routing.
 DOES_NOT_CONTROL_SUMMARY:
 Owning source behavior outside registry/routing scope.
 
@@ -253,7 +206,6 @@ READ_WHEN:
 - clarifying canonical architecture terms
 - preventing semantic collapse
 - verifying operational state or authority terms
-- checking official vs finalized, visible vs official, stale vs invalid, restoration vs rollback, or recalculation vs reconciliation
 CONTROLS_SUMMARY:
 Canonical vocabulary and semantic-stability terminology.
 DOES_NOT_CONTROL_SUMMARY:
@@ -274,7 +226,6 @@ READ_WHEN:
 - defining authority flow
 - defining dependency maps
 - performing impact analysis
-- reviewing app doctrine dependencies
 CONTROLS_SUMMARY:
 Graph grammar, relationship workflow grammar, and dependency maps.
 DOES_NOT_CONTROL_SUMMARY:
@@ -294,7 +245,6 @@ READ_WHEN:
 - defining app boundary
 - defining app runtime boundary
 - routing app-domain source
-- determining whether a source belongs in app boundary versus a narrower authority lane
 CONTROLS_SUMMARY:
 Application boundary and runtime boundary.
 DOES_NOT_CONTROL_SUMMARY:
@@ -496,8 +446,8 @@ REGISTRY_LAYER_ENTRY:
 ENTRY_ID: ZPE-REGISTRY-2
 DOC_ID: ZPE-REGISTRY-2
 TARGET_PATH: 01-registries/ZPE-REGISTRY-2_WORK_TYPE_ROUTING_INDEX.md
-STATUS: REQUIRED_NOT_YET_CREATED
-MIGRATION_STATUS: REQUIRED_NOT_YET_CREATED
+STATUS: ACTIVE
+MIGRATION_STATUS: MIGRATED_CURRENT
 PRIMARY_ROUTING_USE: Route source reading by user work type.
 READ_WHEN:
 - source creation
@@ -511,8 +461,8 @@ REGISTRY_LAYER_ENTRY:
 ENTRY_ID: ZPE-REGISTRY-3
 DOC_ID: ZPE-REGISTRY-3
 TARGET_PATH: 01-registries/ZPE-REGISTRY-3_BEHAVIOR_TOPIC_ROUTING_INDEX.md
-STATUS: REQUIRED_NOT_YET_CREATED
-MIGRATION_STATUS: REQUIRED_NOT_YET_CREATED
+STATUS: ACTIVE
+MIGRATION_STATUS: MIGRATED_CURRENT
 PRIMARY_ROUTING_USE: Route behavior-explanation questions to controlling source.
 READ_WHEN:
 - why does this behave this way
@@ -524,8 +474,8 @@ REGISTRY_LAYER_ENTRY:
 ENTRY_ID: ZPE-REGISTRY-4
 DOC_ID: ZPE-REGISTRY-4
 TARGET_PATH: 01-registries/ZPE-REGISTRY-4_AUTHORITY_LANE_ROUTING_INDEX.md
-STATUS: REQUIRED_NOT_YET_CREATED
-MIGRATION_STATUS: REQUIRED_NOT_YET_CREATED
+STATUS: ACTIVE
+MIGRATION_STATUS: MIGRATED_CURRENT
 PRIMARY_ROUTING_USE: Route authority concepts to controlling source.
 READ_WHEN:
 - visibility authorization
@@ -668,7 +618,7 @@ SECTION_SCOPE:
 - OPTION_B_MIGRATION
 
 PENDING_MIGRATION_ORDER:
-1. Create required registry layer in `01-registries/`.
+1. Create remaining required registry layer in `01-registries/`.
 2. Migrate vocabulary source into `02-vocabulary/`.
 3. Migrate system graph source into `03-system-graph/`.
 4. Create `10-domains/` authority-lane domain indexes.
