@@ -1,4 +1,4 @@
-DOC_ID: ZPE-APP-004
+DOC_ID: ZPE-APP-012
 DOC_TITLE: Operational Truth and Freshness Semantics Contract
 DOC_TYPE: CONTRACT
 STATUS: ACTIVE
@@ -118,7 +118,7 @@ SECTION_SCOPE:
 - OFFICIALITY_SEMANTICS
 
 STATEMENT:
-ZPE-APP-004 defines the canonical semantic meaning of operational truth, visibility state, officiality, freshness, synchronization, propagation, invalidation, recalculation, and trust behavior for the Zimmerman Performance Engine application runtime before implementation work begins.
+ZPE-APP-012 defines the canonical semantic meaning of operational truth, visibility state, officiality, freshness, synchronization, propagation, invalidation, recalculation, and trust behavior for the Zimmerman Performance Engine application runtime before implementation work begins.
 
 GOALS:
 - DEFINE_OPERATIONAL_TRUTH_SEMANTICS
