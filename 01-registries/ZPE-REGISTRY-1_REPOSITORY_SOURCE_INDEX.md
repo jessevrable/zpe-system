@@ -2,7 +2,7 @@ DOC_ID: ZPE-REGISTRY-1
 DOC_TITLE: Repository Source Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 0.3
+VERSION: 0.4
 CREATED_DATE: 2026-05-18
 LAST_UPDATED: 2026-05-18
 LAST_APPROVED: 2026-05-18
@@ -63,7 +63,7 @@ RELATED_DOCS:
 - 01-registries/ZPE-REGISTRY-5_SOURCE_CREATION_PROTOCOL_INDEX.md
 
 SUPERSEDES:
-- SAME_DOC_ID_VERSION_0.2
+- SAME_DOC_ID_VERSION_0.3
 
 SUPERSEDED_BY:
 - NONE
@@ -196,12 +196,10 @@ Owning source behavior outside registry/routing scope.
 SOURCE_FAMILY_ROUTE:
 ROUTE_ID: VOCABULARY_SOURCE
 ROUTING_FAMILY: VOCABULARY
-MIGRATION_STATUS: PENDING_MIGRATION
+MIGRATION_STATUS: MIGRATED_CURRENT
 CURRENT_PATHS:
-- ai-source/ZPE-VOCAB-1_CANONICAL_ARCHITECTURE_VOCABULARY.md
-- ai-source/ZPE-VOCAB-2_OPERATIONAL_STATE_AND_AUTHORITY_VOCABULARY.md
-TARGET_FOLDER:
-- 02-vocabulary/
+- 02-vocabulary/ZPE-VOCAB-1_CANONICAL_ARCHITECTURE_VOCABULARY.md
+- 02-vocabulary/ZPE-VOCAB-2_OPERATIONAL_STATE_AND_AUTHORITY_VOCABULARY.md
 READ_WHEN:
 - clarifying canonical architecture terms
 - preventing semantic collapse
@@ -618,20 +616,19 @@ SECTION_SCOPE:
 - OPTION_B_MIGRATION
 
 PENDING_MIGRATION_ORDER:
-1. Migrate vocabulary source into `02-vocabulary/`.
-2. Migrate system graph source into `03-system-graph/`.
-3. Create `10-domains/` authority-lane domain indexes.
-4. Reclassify application boundary docs into `10-domains/app/`.
-5. Reclassify activity docs into `10-domains/activity/`.
-6. Reclassify output docs into `10-domains/outputs/`.
-7. Reclassify authorization docs into `10-domains/authorization/`.
-8. Reclassify truth docs into `10-domains/truth/`.
-9. Reclassify synchronization docs into `10-domains/synchronization/`.
-10. Reclassify computation docs into `10-domains/computation/`.
-11. Reclassify exception docs into `10-domains/exceptions/`.
-12. Create or defer build-readiness source according to implementation-gating doctrine.
-13. Update README bootstrap protocol.
-14. Verify no obsolete active old-path source remains.
+1. Migrate system graph source into `03-system-graph/`.
+2. Create `10-domains/` authority-lane domain indexes.
+3. Reclassify application boundary docs into `10-domains/app/`.
+4. Reclassify activity docs into `10-domains/activity/`.
+5. Reclassify output docs into `10-domains/outputs/`.
+6. Reclassify authorization docs into `10-domains/authorization/`.
+7. Reclassify truth docs into `10-domains/truth/`.
+8. Reclassify synchronization docs into `10-domains/synchronization/`.
+9. Reclassify computation docs into `10-domains/computation/`.
+10. Reclassify exception docs into `10-domains/exceptions/`.
+11. Create or defer build-readiness source according to implementation-gating doctrine.
+12. Update README bootstrap protocol.
+13. Verify no obsolete active old-path source remains.
 
 MIGRATION_RULE:
 This backlog is routing guidance only and must be executed under ZPE-004 change-control rules and ZPE-005 migration acceptance criteria.
@@ -685,7 +682,7 @@ SECTION_SCOPE:
 ACCEPTANCE_CRITERIA:
 - The index identifies the source-control foundation.
 - The index identifies the registry layer.
-- The index identifies vocabulary source as pending migration.
+- The index identifies vocabulary source as migrated.
 - The index identifies system graph source as pending migration.
 - The index identifies app-domain and authority-lane source families as pending migration.
 - The index gives read conditions for each source family.
