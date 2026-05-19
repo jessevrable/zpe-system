@@ -2,10 +2,10 @@ DOC_ID: ZPE-DOMAINS-000
 DOC_TITLE: Domain Source Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 0.2
+VERSION: 0.3
 CREATED_DATE: 2026-05-18
-LAST_UPDATED: 2026-05-18
-LAST_APPROVED: 2026-05-18
+LAST_UPDATED: 2026-05-19
+LAST_APPROVED: 2026-05-19
 OWNER: Zimmerman Performance Engine
 
 PRIMARY_SCOPE:
@@ -136,8 +136,14 @@ DOMAIN_ID: ACTIVITY
 DOMAIN_FOLDER: 10-domains/activity/
 DOMAIN_INDEX_TARGET: 10-domains/activity/ZPE-ACTIVITY-000_ACTIVITY_DOMAIN_SOURCE_INDEX.md
 DOC_ID_FAMILY: ZPE-ACTIVITY
-MIGRATION_STATUS: INDEX_CREATED_ACTIVE_PENDING_DOC_MIGRATION
-CURRENT_OLD_PATHS:
+MIGRATION_STATUS: MIGRATED_CURRENT
+CURRENT_PATHS:
+- 10-domains/activity/ZPE-ACTIVITY-001_ACTIVITY_ENTRY_WORKFLOW_CONTRACT.md
+- 10-domains/activity/ZPE-ACTIVITY-002_ACTIVITY_METRIC_BOUNDARY_CONTRACT.md
+- 10-domains/activity/ZPE-ACTIVITY-003_ACTIVITY_STATE_SOURCE_CONTRACT.md
+- 10-domains/activity/ZPE-ACTIVITY-004_ACTIVITY_CORRECTION_AND_SUPERSESSION_WORKFLOW_CONTRACT.md
+- 10-domains/activity/ZPE-ACTIVITY-005_ACTIVITY_AUDIT_AND_TRACE_BOUNDARY_CONTRACT.md
+HISTORICAL_OLD_PATHS:
 - app/ZPE-APP-003_ACTIVITY_ENTRY_WORKFLOW_CONTRACT.md
 - app/ZPE-APP-004_ACTIVITY_METRIC_BOUNDARY_CONTRACT.md
 - app/ZPE-APP-005_ACTIVITY_STATE_SOURCE_CONTRACT.md
@@ -313,7 +319,8 @@ ACCEPTANCE_CRITERIA:
 - The index identifies all retrieval-first domain folders.
 - The index identifies target domain indexes.
 - The index identifies DOC_ID families for each domain.
-- The index identifies current old-path source during migration.
+- The index identifies current old-path source during migration where migration is not complete.
+- The index identifies migrated current paths where migration is complete.
 - The index defines migration sequence.
 - The index defines maintenance triggers.
 - The index does not define domain behavior.
