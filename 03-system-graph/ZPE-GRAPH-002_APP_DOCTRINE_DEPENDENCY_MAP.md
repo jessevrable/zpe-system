@@ -2,7 +2,7 @@ DOC_ID: ZPE-GRAPH-002
 DOC_TITLE: Application Doctrine Dependency Map
 DOC_TYPE: SYSTEM_GRAPH
 STATUS: ACTIVE
-VERSION: 2.1
+VERSION: 2.2
 CREATED_DATE: 2026-05-18
 LAST_UPDATED: 2026-05-19
 LAST_APPROVED: 2026-05-19
@@ -63,9 +63,10 @@ DEPENDS_ON:
 - ZPE-ACTIVITY-005
 - ZPE-OUTPUT-000
 - ZPE-OUTPUT-001
-- ZPE-APP-009
-- ZPE-APP-010
-- ZPE-APP-011
+- ZPE-AUTH-000
+- ZPE-AUTH-001
+- ZPE-AUTH-002
+- ZPE-AUTH-003
 - ZPE-APP-012
 - ZPE-APP-013
 - ZPE-APP-014
@@ -86,8 +87,10 @@ RELATED_DOCS:
 - 10-domains/activity/ZPE-ACTIVITY-005_ACTIVITY_AUDIT_AND_TRACE_BOUNDARY_CONTRACT.md
 - 10-domains/outputs/ZPE-OUTPUT-000_OUTPUT_DOMAIN_SOURCE_INDEX.md
 - 10-domains/outputs/ZPE-OUTPUT-001_ACTIVITY_SHARED_OUTPUT_CONSUMPTION_CONTRACT.md
-- app/ZPE-APP-001_APPLICATION_BOUNDARY_CONTRACT.md
-- app/ZPE-APP-002_APPLICATION_RUNTIME_BOUNDARY_CONTRACT.md
+- 10-domains/authorization/ZPE-AUTH-000_AUTHORIZATION_DOMAIN_SOURCE_INDEX.md
+- 10-domains/authorization/ZPE-AUTH-001_OPERATIONAL_VISIBILITY_AUTHORIZATION_CONTRACT.md
+- 10-domains/authorization/ZPE-AUTH-002_OPERATIONAL_ACTION_AUTHORIZATION_CONTRACT.md
+- 10-domains/authorization/ZPE-AUTH-003_OPERATIONAL_ROLE_AND_SCOPE_BOUNDARY_CONTRACT.md
 - app/ZPE-APP-009_OPERATIONAL_VISIBILITY_AUTHORIZATION_CONTRACT.md
 - app/ZPE-APP-010_OPERATIONAL_ACTION_AUTHORIZATION_CONTRACT.md
 - app/ZPE-APP-011_OPERATIONAL_ROLE_AND_SCOPE_BOUNDARY_CONTRACT.md
@@ -96,10 +99,9 @@ RELATED_DOCS:
 - app/ZPE-APP-014_DERIVED_STATE_AND_COMPUTATIONAL_AUTHORITY_TOPOLOGY_CONTRACT.md
 - app/ZPE-APP-015_AUTHORITATIVE_STATE_LIFECYCLE_AND_INVALIDATION_SEMANTICS_CONTRACT.md
 - app/ZPE-APP-016_OPERATIONAL_EXCEPTION_AND_OVERRIDE_GOVERNANCE_CONTRACT.md
-- app/ZPE-APP-008_ACTIVITY_SHARED_OUTPUT_CONSUMPTION_CONTRACT.md
 
 SUPERSEDES:
-- SAME_DOC_ID_VERSION_2.0
+- SAME_DOC_ID_VERSION_2.1
 
 SUPERSEDED_BY:
 - NONE
@@ -126,12 +128,13 @@ SECTION_SCOPE:
 - AI_RETRIEVAL_GUIDANCE
 
 STATEMENT:
-ZPE-GRAPH-002 routes architecture and build-intent discovery across migrated app, activity, output source and remaining pending APP-numbered source so AI sessions can identify the correct application, activity, output, authorization, truth, synchronization, computation, and exception doctrine sources before architecture, implementation planning, or build work begins.
+ZPE-GRAPH-002 routes architecture and build-intent discovery across migrated app, activity, output, authorization source and remaining pending APP-numbered source so AI sessions can identify the correct application, activity, output, authorization, truth, synchronization, computation, and exception doctrine sources before architecture, implementation planning, or build work begins.
 
 GOALS:
 - ROUTE_MIGRATED_APP_DISCOVERY
 - ROUTE_MIGRATED_ACTIVITY_DISCOVERY
 - ROUTE_MIGRATED_OUTPUT_DISCOVERY
+- ROUTE_MIGRATED_AUTHORIZATION_DISCOVERY
 - ROUTE_PENDING_APP_DOC_RECLASSIFICATION
 - IDENTIFY_MANDATORY_DOCS_BY_CONCERN
 - IDENTIFY_CONDITIONAL_DOCS_BY_CONCERN
@@ -152,7 +155,7 @@ NON_GOALS:
 - AUTHORIZE_IMPLEMENTATION_EXECUTION
 
 DOCTRINE:
-This map exists to route source discovery and dependency traversal while APP-domain source is being reclassified into retrieval-first authority-lane domains.
+This map exists to route source discovery and dependency traversal while remaining APP-domain source is being reclassified into retrieval-first authority-lane domains.
 
 DOCTRINE:
 This map must not be used as a substitute for owning APP contracts, domain indexes, or domain contracts when binding architecture interpretation is required.
@@ -185,7 +188,10 @@ ROUTING_SCOPE_RULE:
 For migrated output behavior, route to ZPE-OUTPUT-001.
 
 ROUTING_SCOPE_RULE:
-For authorization, truth, synchronization, computation, and exception behavior not yet migrated, route to their APP old-path sources until target domain indexes and migrated current source documents exist.
+For migrated authorization behavior, route to ZPE-AUTH-001 through ZPE-AUTH-003.
+
+ROUTING_SCOPE_RULE:
+For truth, synchronization, computation, and exception behavior not yet migrated, route to their APP old-path sources until target domain indexes and migrated current source documents exist.
 
 ROUTING_SCOPE_RULE:
 This map must be amended when any remaining APP old-path source is migrated, superseded, archived, or removed from current routing.
@@ -241,10 +247,10 @@ ROLE: Define activity shared output consumption, shared output visibility, outpu
 LAYER:
 LAYER_ID: AUTHORIZATION_AND_SCOPE_MODEL
 PRIMARY_DOCS:
-- ZPE-APP-009
-- ZPE-APP-010
-- ZPE-APP-011
-ROLE: Define visibility authorization, action authorization, mutation/workflow execution authority, role boundaries, and operational scope boundaries until authorization migration completes.
+- ZPE-AUTH-001
+- ZPE-AUTH-002
+- ZPE-AUTH-003
+ROLE: Define visibility authorization, action authorization, mutation/workflow execution authority, role boundaries, and operational scope boundaries.
 
 LAYER:
 LAYER_ID: OPERATIONAL_TRUTH_AND_TOPOLOGY
@@ -288,7 +294,7 @@ READ_ORDER_RULE:
 Read ZPE-OUTPUT-001 before shared output, export/report output, downstream shared visibility, output consistency, output reconciliation, or output freshness behavior work.
 
 READ_ORDER_RULE:
-Read ZPE-APP-009 through ZPE-APP-011 before access, permission, role, visibility, action, mutation authority, workflow execution authority, or scope work until authorization migration completes.
+Read ZPE-AUTH-001 through ZPE-AUTH-003 before access, permission, role, visibility, action, mutation authority, workflow execution authority, or scope work.
 
 READ_ORDER_RULE:
 Read ZPE-APP-012 through ZPE-APP-015 before truth, freshness, officiality, trust, synchronization, propagation, recalculation, computational authority, derived state, lifecycle, invalidation, replacement, restoration, or survivability work until those domain migrations complete.
@@ -319,32 +325,56 @@ OWNS_ROUTING_FOR: Runtime boundary, runtime authority, official state boundary, 
 ROUTE:
 DOC_ID: ZPE-ACTIVITY-001
 HISTORICAL_OLD_DOC_ID: ZPE-APP-003
+CURRENT_PATH: 10-domains/activity/ZPE-ACTIVITY-001_ACTIVITY_ENTRY_WORKFLOW_CONTRACT.md
 OWNS_ROUTING_FOR: Activity entry workflow, activity edit workflow, official completion boundary, optimistic display, shared visibility, failure boundary, refresh boundary, activity audit trace requirements.
 
 ROUTE:
 DOC_ID: ZPE-ACTIVITY-002
 HISTORICAL_OLD_DOC_ID: ZPE-APP-004
+CURRENT_PATH: 10-domains/activity/ZPE-ACTIVITY-002_ACTIVITY_METRIC_BOUNDARY_CONTRACT.md
 OWNS_ROUTING_FOR: Activity metric categories, metric identity, metric values, input metric boundaries, derived metric boundaries, display metric boundaries, metric validation, scoring/compensation boundaries.
 
 ROUTE:
 DOC_ID: ZPE-ACTIVITY-003
 HISTORICAL_OLD_DOC_ID: ZPE-APP-005
+CURRENT_PATH: 10-domains/activity/ZPE-ACTIVITY-003_ACTIVITY_STATE_SOURCE_CONTRACT.md
 OWNS_ROUTING_FOR: Activity state source, official activity state, shared activity state, export-safe activity state, activity state authority, activity state consumption.
 
 ROUTE:
 DOC_ID: ZPE-ACTIVITY-004
 HISTORICAL_OLD_DOC_ID: ZPE-APP-006
+CURRENT_PATH: 10-domains/activity/ZPE-ACTIVITY-004_ACTIVITY_CORRECTION_AND_SUPERSESSION_WORKFLOW_CONTRACT.md
 OWNS_ROUTING_FOR: Activity correction workflow, activity supersession workflow, activity void workflow, activity historical preservation, activity correction authority, activity shared-output reconciliation.
 
 ROUTE:
 DOC_ID: ZPE-ACTIVITY-005
 HISTORICAL_OLD_DOC_ID: ZPE-APP-007
+CURRENT_PATH: 10-domains/activity/ZPE-ACTIVITY-005_ACTIVITY_AUDIT_AND_TRACE_BOUNDARY_CONTRACT.md
 OWNS_ROUTING_FOR: Activity audit boundary, trace boundary, traceability, reconstructability, lineage, required trace context, historical trace, shared output/export trace.
 
 ROUTE:
 DOC_ID: ZPE-OUTPUT-001
 HISTORICAL_OLD_DOC_ID: ZPE-APP-008
+CURRENT_PATH: 10-domains/outputs/ZPE-OUTPUT-001_ACTIVITY_SHARED_OUTPUT_CONSUMPTION_CONTRACT.md
 OWNS_ROUTING_FOR: Activity shared output consumption, shared output visibility, shared output reconciliation, output scope separation, output consistency, output freshness boundary, export/report consumption.
+
+ROUTE:
+DOC_ID: ZPE-AUTH-001
+HISTORICAL_OLD_DOC_ID: ZPE-APP-009
+CURRENT_PATH: 10-domains/authorization/ZPE-AUTH-001_OPERATIONAL_VISIBILITY_AUTHORIZATION_CONTRACT.md
+OWNS_ROUTING_FOR: Operational visibility authorization, visibility eligibility, visibility scope boundaries, visibility leakage prevention, output visibility authorization.
+
+ROUTE:
+DOC_ID: ZPE-AUTH-002
+HISTORICAL_OLD_DOC_ID: ZPE-APP-010
+CURRENT_PATH: 10-domains/authorization/ZPE-AUTH-002_OPERATIONAL_ACTION_AUTHORIZATION_CONTRACT.md
+OWNS_ROUTING_FOR: Operational action authorization, action eligibility, mutation authority boundaries, workflow execution authorization, override/escalation action boundaries, action authority drift prevention.
+
+ROUTE:
+DOC_ID: ZPE-AUTH-003
+HISTORICAL_OLD_DOC_ID: ZPE-APP-011
+CURRENT_PATH: 10-domains/authorization/ZPE-AUTH-003_OPERATIONAL_ROLE_AND_SCOPE_BOUNDARY_CONTRACT.md
+OWNS_ROUTING_FOR: Operational role boundaries, operational scope boundaries, role-scope separation, role-permission separation, rep/manager/admin/viewer scope behavior, temporary/elevated scope boundaries, role inheritance.
 
 ---
 
@@ -353,21 +383,6 @@ SECTION_TYPE: REGISTRY
 SECTION_SCOPE:
 - APP_OWNERSHIP_ROUTING
 - PENDING_DOMAIN_MIGRATION_ROUTING
-
-ROUTE:
-DOC_ID: ZPE-APP-009
-OWNS_ROUTING_FOR: Operational visibility authorization, visibility eligibility, visibility scope boundaries, visibility leakage prevention, output visibility authorization.
-MIGRATION_STATUS: ACTIVE_PENDING_AUTHORIZATION_DOMAIN_MIGRATION
-
-ROUTE:
-DOC_ID: ZPE-APP-010
-OWNS_ROUTING_FOR: Operational action authorization, action eligibility, mutation authority boundaries, workflow execution authorization, override/escalation action boundaries, action authority drift prevention.
-MIGRATION_STATUS: ACTIVE_PENDING_AUTHORIZATION_DOMAIN_MIGRATION
-
-ROUTE:
-DOC_ID: ZPE-APP-011
-OWNS_ROUTING_FOR: Operational role boundaries, operational scope boundaries, role-scope separation, role-permission separation, rep/manager/admin/viewer scope behavior, temporary/elevated scope boundaries, role inheritance.
-MIGRATION_STATUS: ACTIVE_PENDING_AUTHORIZATION_DOMAIN_MIGRATION
 
 ROUTE:
 DOC_ID: ZPE-APP-012
@@ -408,14 +423,14 @@ MANDATORY_DOCS:
 - ZPE-APP-002
 - ZPE-ACTIVITY-001
 - ZPE-ACTIVITY-003
-- ZPE-APP-010
+- ZPE-AUTH-002
 - ZPE-APP-012
 CONDITIONAL_DOCS:
 - ZPE-ACTIVITY-002 when metric meaning, metric value, input metric, derived metric, display metric, scoring, or compensation boundaries are affected.
 - ZPE-ACTIVITY-005 when traceability, reconstructability, audit context, lineage, or operational review are affected.
 - ZPE-OUTPUT-001 when shared outputs, exports, reports, or downstream shared visibility are affected.
-- ZPE-APP-009 when visibility eligibility or visibility scope is affected.
-- ZPE-APP-011 when role/scope interpretation is affected.
+- ZPE-AUTH-001 when visibility eligibility or visibility scope is affected.
+- ZPE-AUTH-003 when role/scope interpretation is affected.
 - ZPE-APP-013 when refresh, propagation, synchronization, or downstream recalculation are affected.
 - ZPE-APP-014 when derived computation or aggregation ownership is affected.
 - ZPE-APP-015 when validity, invalidation, replacement, restoration, or lifecycle interpretation is affected.
@@ -426,15 +441,16 @@ CLUSTER_ID: ACTIVITY_CORRECTION
 MANDATORY_DOCS:
 - ZPE-ACTIVITY-004
 - ZPE-ACTIVITY-005
-- ZPE-APP-010
+- ZPE-AUTH-002
+- ZPE-AUTH-003
 - ZPE-APP-012
 - ZPE-APP-015
 CONDITIONAL_DOCS:
 - ZPE-ACTIVITY-002 when corrected values affect metric meaning, metric validation, derived metric interpretation, scoring, or compensation boundaries.
 - ZPE-ACTIVITY-003 when corrected state source, official state, shared state, or export-safe state is affected.
 - ZPE-OUTPUT-001 when correction affects shared outputs, exports, reports, or reconciliation.
-- ZPE-APP-009 when correction visibility is affected.
-- ZPE-APP-011 when manager/admin/rep scope affects correction authority interpretation.
+- ZPE-AUTH-001 when correction visibility is affected.
+- ZPE-AUTH-003 when manager/admin/rep scope affects correction authority interpretation.
 - ZPE-APP-013 when correction triggers propagation, refresh, or downstream recalculation.
 - ZPE-APP-014 when correction affects derived state or canonical computation.
 - ZPE-APP-016 when correction occurs through exception, override, emergency deviation, or temporary governance deviation.
@@ -444,13 +460,13 @@ CLUSTER_ID: SHARED_OUTPUTS
 MANDATORY_DOCS:
 - ZPE-ACTIVITY-003
 - ZPE-OUTPUT-001
-- ZPE-APP-009
+- ZPE-AUTH-001
 - ZPE-APP-012
 CONDITIONAL_DOCS:
 - ZPE-ACTIVITY-002 when output includes activity metrics, scoring, compensation, or derived/display metric interpretation.
 - ZPE-ACTIVITY-005 when output must remain reconstructable, traceable, or reviewable.
-- ZPE-APP-010 when output generation, exposure, export, distribution, reconciliation, or mutation requires action authorization.
-- ZPE-APP-011 when output visibility depends on role/scope interpretation.
+- ZPE-AUTH-002 when output generation, exposure, export, distribution, reconciliation, or mutation requires action authorization.
+- ZPE-AUTH-003 when output visibility depends on role/scope interpretation.
 - ZPE-APP-013 when output refresh, propagation, synchronization, or dependency sequencing is affected.
 - ZPE-APP-014 when output depends on derived state, aggregation, or canonical computation.
 - ZPE-APP-015 when output validity depends on lifecycle, invalidation, supersession, restoration, or retirement semantics.
@@ -459,9 +475,9 @@ CONDITIONAL_DOCS:
 CONCERN_CLUSTER:
 CLUSTER_ID: AUTHORIZATION
 MANDATORY_DOCS:
-- ZPE-APP-009
-- ZPE-APP-010
-- ZPE-APP-011
+- ZPE-AUTH-001
+- ZPE-AUTH-002
+- ZPE-AUTH-003
 CONDITIONAL_DOCS:
 - ZPE-APP-002 when runtime authority, frontend authority limits, or shared visibility boundaries are affected.
 - ZPE-ACTIVITY-001 when activity workflow permission boundaries are affected.
@@ -483,7 +499,7 @@ CONDITIONAL_DOCS:
 - ZPE-ACTIVITY-004 when truth changes through activity correction, supersession, void, or restoration workflow.
 - ZPE-ACTIVITY-005 when truth interpretation must remain traceable/reconstructable.
 - ZPE-OUTPUT-001 when truth/freshness affects shared outputs, exports, reports, or reconciliation.
-- ZPE-APP-010 when truth-affecting action authorization is involved.
+- ZPE-AUTH-002 when truth-affecting action authorization is involved.
 - ZPE-APP-016 when exceptional governance affects truth interpretation.
 
 CONCERN_CLUSTER:
@@ -498,20 +514,20 @@ CONDITIONAL_DOCS:
 - ZPE-ACTIVITY-004 when recalculation follows correction, supersession, void, or restoration.
 - ZPE-ACTIVITY-005 when recalculation must preserve traceability/reconstructability.
 - ZPE-OUTPUT-001 when shared outputs are refreshed or reconciled.
-- ZPE-APP-010 when refresh/recalculation/reconciliation actions require action authorization.
+- ZPE-AUTH-002 when refresh/recalculation/reconciliation actions require action authorization.
 - ZPE-APP-016 when refresh/recalculation happens through exception or override governance.
 
 CONCERN_CLUSTER:
 CLUSTER_ID: EXCEPTIONS_AND_OVERRIDES
 MANDATORY_DOCS:
-- ZPE-APP-010
-- ZPE-APP-011
+- ZPE-AUTH-002
+- ZPE-AUTH-003
 - ZPE-APP-016
 CONDITIONAL_DOCS:
 - ZPE-ACTIVITY-004 when exception/override affects activity correction, supersession, void, or restoration workflow.
 - ZPE-ACTIVITY-005 when exception/override must preserve traceability, audit, reconstructability, or lineage.
 - ZPE-OUTPUT-001 when exception/override affects shared outputs, exports, reports, or reconciliation.
-- ZPE-APP-009 when exception/override affects visibility eligibility or visibility scope.
+- ZPE-AUTH-001 when exception/override affects visibility eligibility or visibility scope.
 - ZPE-APP-012 when exception/override affects truth, freshness, officiality, trust, or stale-state interpretation.
 - ZPE-APP-013 when exception/override affects propagation, synchronization, refresh sequencing, or recalculation topology.
 - ZPE-APP-014 when exception/override affects derived state or computational authority.
@@ -531,14 +547,14 @@ MANDATORY_READ:
 - ZPE-APP-002
 - ZPE-ACTIVITY-001
 - ZPE-ACTIVITY-003
-- ZPE-APP-010
+- ZPE-AUTH-002
 - ZPE-APP-012
 CONDITIONAL_READ:
 - ZPE-ACTIVITY-002 if metrics are being defined, validated, displayed, scored, compensated, or derived.
 - ZPE-ACTIVITY-005 if audit, traceability, lineage, or reconstructability is affected.
 - ZPE-OUTPUT-001 if shared outputs, exports, reports, or downstream visibility are affected.
-- ZPE-APP-009 if visibility eligibility is affected.
-- ZPE-APP-011 if role/scope behavior is affected.
+- ZPE-AUTH-001 if visibility eligibility is affected.
+- ZPE-AUTH-003 if role/scope behavior is affected.
 - ZPE-APP-013 if refresh, propagation, or synchronization is affected.
 - ZPE-APP-014 if derived state or computation is affected.
 - ZPE-APP-015 if lifecycle, validity, invalidation, or restoration is affected.
@@ -549,15 +565,15 @@ INTENT_ID: BUILD_MANAGER_CORRECTION_FLOW
 MANDATORY_READ:
 - ZPE-ACTIVITY-004
 - ZPE-ACTIVITY-005
-- ZPE-APP-010
-- ZPE-APP-011
+- ZPE-AUTH-002
+- ZPE-AUTH-003
 - ZPE-APP-012
 - ZPE-APP-015
 CONDITIONAL_READ:
 - ZPE-ACTIVITY-002 if metric meaning, validation, scoring, compensation, or derived metric handling is affected.
 - ZPE-ACTIVITY-003 if official/shared/export-safe activity state source is affected.
 - ZPE-OUTPUT-001 if shared outputs, exports, reports, or reconciliation are affected.
-- ZPE-APP-009 if correction visibility is affected.
+- ZPE-AUTH-001 if correction visibility is affected.
 - ZPE-APP-013 if correction triggers refresh, propagation, or recalculation.
 - ZPE-APP-014 if correction affects derived state or computation.
 - ZPE-APP-016 if the correction uses override, exception, emergency deviation, or temporary deviation governance.
@@ -565,9 +581,9 @@ CONDITIONAL_READ:
 BUILD_INTENT:
 INTENT_ID: BUILD_PERMISSIONS_ACCESS
 MANDATORY_READ:
-- ZPE-APP-009
-- ZPE-APP-010
-- ZPE-APP-011
+- ZPE-AUTH-001
+- ZPE-AUTH-002
+- ZPE-AUTH-003
 CONDITIONAL_READ:
 - ZPE-APP-002 if runtime authority or frontend/shared visibility boundaries are affected.
 - ZPE-ACTIVITY-001 if activity workflow permission boundaries are affected.
@@ -581,15 +597,15 @@ INTENT_ID: BUILD_LEADERBOARD_SHARED_OUTPUT
 MANDATORY_READ:
 - ZPE-ACTIVITY-003
 - ZPE-OUTPUT-001
-- ZPE-APP-009
+- ZPE-AUTH-001
 - ZPE-APP-012
 - ZPE-APP-013
 - ZPE-APP-014
 CONDITIONAL_READ:
 - ZPE-ACTIVITY-002 if activity metric meaning, display, scoring, compensation, or derived metric interpretation is included.
 - ZPE-ACTIVITY-005 if output reconstructability, traceability, lineage, or audit is required.
-- ZPE-APP-010 if generation, refresh, export, reconciliation, or distribution requires action authorization.
-- ZPE-APP-011 if output scope depends on role/scope.
+- ZPE-AUTH-002 if generation, refresh, export, reconciliation, or distribution requires action authorization.
+- ZPE-AUTH-003 if output scope depends on role/scope.
 - ZPE-APP-015 if lifecycle validity, invalidation, supersession, or restoration affects output eligibility.
 - ZPE-APP-016 if exceptional output handling or override governance is involved.
 
@@ -605,20 +621,20 @@ CONDITIONAL_READ:
 - ZPE-ACTIVITY-004 if correction/supersession/void/restoration triggers recalculation.
 - ZPE-ACTIVITY-005 if recalculation must preserve traceability or reconstructability.
 - ZPE-OUTPUT-001 if shared outputs are refreshed or reconciled.
-- ZPE-APP-010 if refresh/recalculation/reconciliation requires action authorization.
+- ZPE-AUTH-002 if refresh/recalculation/reconciliation requires action authorization.
 - ZPE-APP-016 if override or exception governance affects refresh behavior.
 
 BUILD_INTENT:
 INTENT_ID: BUILD_EXCEPTION_OVERRIDE_FLOW
 MANDATORY_READ:
-- ZPE-APP-010
-- ZPE-APP-011
+- ZPE-AUTH-002
+- ZPE-AUTH-003
 - ZPE-APP-016
 CONDITIONAL_READ:
 - ZPE-ACTIVITY-004 if correction/supersession/void/restoration workflow is affected.
 - ZPE-ACTIVITY-005 if audit, traceability, reconstructability, or lineage is affected.
 - ZPE-OUTPUT-001 if shared outputs, exports, or reconciliation are affected.
-- ZPE-APP-009 if visibility eligibility or scope is affected.
+- ZPE-AUTH-001 if visibility eligibility or scope is affected.
 - ZPE-APP-012 if truth, freshness, officiality, or trust interpretation is affected.
 - ZPE-APP-013 if synchronization, propagation, or recalculation topology is affected.
 - ZPE-APP-014 if derived state or computational authority is affected.
@@ -633,8 +649,8 @@ CONDITIONAL_READ:
 - ZPE-ACTIVITY-001 if activity entry/edit workflow is reconstructed.
 - ZPE-ACTIVITY-004 if correction, supersession, void, restoration, or historical preservation is reconstructed.
 - ZPE-OUTPUT-001 if shared output/export/report reconstruction is involved.
-- ZPE-APP-010 if audit/debug action authority is involved.
-- ZPE-APP-011 if audit/debug scope depends on role or operational scope.
+- ZPE-AUTH-002 if audit/debug action authority is involved.
+- ZPE-AUTH-003 if audit/debug scope depends on role or operational scope.
 - ZPE-APP-013 if synchronization/propagation/recalculation path reconstruction is involved.
 - ZPE-APP-014 if derived computation or aggregation reconstruction is involved.
 - ZPE-APP-015 if lifecycle, invalidation, replacement, restoration, or retirement reconstruction is involved.
@@ -710,7 +726,8 @@ ACCEPTANCE_CRITERIA:
 - Routes current app-boundary source through `10-domains/app/`.
 - Routes migrated activity source through ZPE-ACTIVITY IDs.
 - Routes migrated output source through ZPE-OUTPUT IDs.
-- Preserves pending APP routes for unmigrated domains.
+- Routes migrated authorization source through ZPE-AUTH IDs.
+- Preserves pending APP routes for unmigrated truth, synchronization, computation, and exception domains.
 - Preserves APP and domain ownership boundaries.
 - Shows mixed migration layer stack.
 - Shows read-order rules.
@@ -728,7 +745,7 @@ ACCEPTANCE_CRITERIA:
 - Does not authorize implementation execution.
 
 VALIDATION_STATEMENT:
-This document is valid when future AI sessions can use it to route architecture or build-intent questions to the correct current app/domain sources while avoiding historical APP routing for migrated app, activity, and output domains.
+This document is valid when future AI sessions can use it to route architecture or build-intent questions to the correct current app/domain sources while avoiding historical APP routing for migrated app, activity, output, and authorization domains.
 
 ---
 
