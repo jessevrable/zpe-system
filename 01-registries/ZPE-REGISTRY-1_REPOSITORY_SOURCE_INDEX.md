@@ -2,7 +2,7 @@ DOC_ID: ZPE-REGISTRY-1
 DOC_TITLE: Repository Source Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 0.9
+VERSION: 1.0
 CREATED_DATE: 2026-05-18
 LAST_UPDATED: 2026-05-20
 LAST_APPROVED: 2026-05-20
@@ -63,7 +63,7 @@ RELATED_DOCS:
 - 01-registries/ZPE-REGISTRY-5_SOURCE_CREATION_PROTOCOL_INDEX.md
 
 SUPERSEDES:
-- SAME_DOC_ID_VERSION_0.8
+- SAME_DOC_ID_VERSION_0.9
 
 SUPERSEDED_BY:
 - NONE
@@ -362,8 +362,11 @@ Visibility authorization, action authorization, synchronization topology, comput
 SOURCE_FAMILY_ROUTE:
 ROUTE_ID: SYNCHRONIZATION_SOURCE
 ROUTING_FAMILY: SYNCHRONIZATION_DOMAIN
-MIGRATION_STATUS: PENDING_MIGRATION
+MIGRATION_STATUS: MIGRATED_CURRENT
 CURRENT_PATHS:
+- 10-domains/synchronization/ZPE-SYNC-000_SYNCHRONIZATION_DOMAIN_SOURCE_INDEX.md
+- 10-domains/synchronization/ZPE-SYNC-001_SYSTEM_SYNCHRONIZATION_AND_PROPAGATION_TOPOLOGY_CONTRACT.md
+HISTORICAL_OLD_PATHS:
 - app/ZPE-APP-013_SYSTEM_SYNCHRONIZATION_AND_PROPAGATION_TOPOLOGY_CONTRACT.md
 TARGET_FOLDER:
 - 10-domains/synchronization/
@@ -377,9 +380,9 @@ READ_WHEN:
 - dependency propagation
 - blast-radius containment
 CONTROLS_SUMMARY:
-Synchronization, propagation, recalculation topology, and refresh dependency behavior after migration.
+Synchronization, propagation, recalculation topology, refresh dependency behavior, synchronization containment, and blast-radius behavior.
 DOES_NOT_CONTROL_SUMMARY:
-Source truth creation or authorization authority unless explicitly participating.
+Source truth creation, operational truth semantics, computational authority, authorization authority, exception governance, or implementation mechanics unless explicitly participating.
 
 SOURCE_FAMILY_ROUTE:
 ROUTE_ID: COMPUTATION_SOURCE
@@ -635,12 +638,11 @@ SECTION_SCOPE:
 - OPTION_B_MIGRATION
 
 PENDING_MIGRATION_ORDER:
-1. Create synchronization domain index and reclassify synchronization docs into `10-domains/synchronization/`.
-2. Create computation domain index and reclassify computation docs into `10-domains/computation/`.
-3. Create exceptions domain index and reclassify exception docs into `10-domains/exceptions/`.
-4. Create or defer build-readiness source according to implementation-gating doctrine.
-5. Update README bootstrap protocol when source-discovery flow changes.
-6. Verify no obsolete active old-path source remains.
+1. Create computation domain index and reclassify computation docs into `10-domains/computation/`.
+2. Create exceptions domain index and reclassify exception docs into `10-domains/exceptions/`.
+3. Create or defer build-readiness source according to implementation-gating doctrine.
+4. Update README bootstrap protocol when source-discovery flow changes.
+5. Verify no obsolete active old-path source remains.
 
 COMPLETED_MIGRATION_ROUTES:
 - APPLICATION_BOUNDARY_SOURCE
@@ -648,6 +650,7 @@ COMPLETED_MIGRATION_ROUTES:
 - OUTPUT_SOURCE
 - AUTHORIZATION_SOURCE
 - TRUTH_SOURCE
+- SYNCHRONIZATION_SOURCE
 
 MIGRATION_RULE:
 This backlog is routing guidance only and must be executed under ZPE-004 change-control rules and ZPE-005 migration acceptance criteria.
@@ -703,7 +706,7 @@ ACCEPTANCE_CRITERIA:
 - The index identifies the registry layer.
 - The index identifies vocabulary source as migrated.
 - The index identifies system graph source as migrated.
-- The index identifies app-domain, activity, output, authorization, and truth source families as migrated current.
+- The index identifies app-domain, activity, output, authorization, truth, and synchronization source families as migrated current.
 - The index identifies remaining authority-lane source families as pending migration.
 - The index gives read conditions for each source family.
 - The index distinguishes routing from controlling domain truth.
