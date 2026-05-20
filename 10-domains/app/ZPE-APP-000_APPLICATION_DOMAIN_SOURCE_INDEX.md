@@ -2,7 +2,7 @@ DOC_ID: ZPE-APP-000
 DOC_TITLE: Application Domain Source Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 2.1
+VERSION: 3.0
 CREATED_DATE: 2026-05-18
 LAST_UPDATED: 2026-05-19
 LAST_APPROVED: 2026-05-19
@@ -65,6 +65,8 @@ RELATED_DOCS:
 - 00-source-control/ZPE-004_SOURCE_CHANGE_CONTROL_DOCTRINE.md
 - 00-source-control/ZPE-005_RETRIEVAL_FIRST_REPOSITORY_STRUCTURE_DOCTRINE.md
 - 10-domains/ZPE-DOMAINS-000_DOMAIN_SOURCE_INDEX.md
+- 10-domains/app/ZPE-APP-001_APPLICATION_BOUNDARY_CONTRACT.md
+- 10-domains/app/ZPE-APP-002_APPLICATION_RUNTIME_BOUNDARY_CONTRACT.md
 - 10-domains/activity/ZPE-ACTIVITY-000_ACTIVITY_DOMAIN_SOURCE_INDEX.md
 - 10-domains/outputs/ZPE-OUTPUT-000_OUTPUT_DOMAIN_SOURCE_INDEX.md
 - 10-domains/outputs/ZPE-OUTPUT-001_ACTIVITY_SHARED_OUTPUT_CONSUMPTION_CONTRACT.md
@@ -74,7 +76,7 @@ RELATED_DOCS:
 
 SUPERSEDES:
 - app/ZPE-APP-000_APPLICATION_SOURCE_INDEX.md
-- SAME_DOC_ID_VERSION_2.0
+- SAME_DOC_ID_VERSION_2.1
 
 SUPERSEDED_BY:
 - NONE
@@ -100,7 +102,7 @@ SECTION_SCOPE:
 - APP_DOMAIN_SOURCE_DISCOVERY
 
 STATEMENT:
-ZPE-APP-000 provides the maintained retrieval-first index for application-boundary domain source documents so future AI sessions can identify current app-boundary source paths, document ownership lanes, active next-number status, and migration state before creating, modifying, or migrating application-boundary doctrine.
+ZPE-APP-000 provides the maintained retrieval-first index for application-boundary domain source documents so future AI sessions can identify current app-boundary source paths, document ownership lanes, active next-number status, historical app-folder trace paths, and migration state before creating, modifying, or migrating application-boundary doctrine.
 
 DOCTRINE:
 This file is the maintained application-boundary domain index, not the complete repository source of truth.
@@ -112,7 +114,10 @@ DOCTRINE:
 When this index conflicts with an ACTIVE owning source document, the owning source document controls and this index must be corrected.
 
 DOCTRINE:
-During retrieval-first migration, this index may point to old `app/` source paths until the owning source documents are migrated into `10-domains/app/`.
+ZPE-APP-001 and ZPE-APP-002 are migrated current under `10-domains/app/`.
+
+DOCTRINE:
+Old `app/` paths for ZPE-APP-001 and ZPE-APP-002 are historical trace only after migration completion.
 
 RULE_TYPE: REQUIREMENT
 RULE_ID: READ_APP_DOMAIN_INDEX_BEFORE_APP_BOUNDARY_DOC_WORK
@@ -147,6 +152,15 @@ If repository search fails to surface an APP document referenced by this index, 
 DISCOVERY_RULE:
 Activity, output, authorization, truth, synchronization, computation, and exception documents are no longer owned by the app-boundary domain index after their target domain indexes exist.
 
+DISCOVERY_RULE:
+Future AI sessions must use `10-domains/app/ZPE-APP-001_APPLICATION_BOUNDARY_CONTRACT.md` for current application-boundary behavior.
+
+DISCOVERY_RULE:
+Future AI sessions must use `10-domains/app/ZPE-APP-002_APPLICATION_RUNTIME_BOUNDARY_CONTRACT.md` for current application-runtime behavior.
+
+DISCOVERY_RULE:
+Old `app/` copies of ZPE-APP-001 and ZPE-APP-002 may be read only as historical migration trace after routing is current.
+
 RULE_TYPE: REQUIREMENT
 RULE_ID: INDEX_DOES_NOT_REPLACE_OWNING_APP_DOCS
 APPLIES_TO:
@@ -167,18 +181,18 @@ SECTION_SCOPE:
 INDEX_ENTRY:
 DOC_ID: ZPE-APP-001
 DOC_TITLE: Application Boundary Contract
-CURRENT_PATH: app/ZPE-APP-001_APPLICATION_BOUNDARY_CONTRACT.md
-TARGET_PATH: 10-domains/app/ZPE-APP-001_APPLICATION_BOUNDARY_CONTRACT.md
-STATUS: ACTIVE_PENDING_MIGRATION
+CURRENT_PATH: 10-domains/app/ZPE-APP-001_APPLICATION_BOUNDARY_CONTRACT.md
+HISTORICAL_OLD_PATH: app/ZPE-APP-001_APPLICATION_BOUNDARY_CONTRACT.md
+STATUS: CURRENT_ACTIVE
 OWNERSHIP_SUMMARY: Defines the application source domain boundary, app-layer boundary, app folder placement, source discovery boundary, and implementation approval boundary.
 PRIMARY_ROUTING_USE: Read before creating or modifying application-domain source documents.
 
 INDEX_ENTRY:
 DOC_ID: ZPE-APP-002
 DOC_TITLE: Application Runtime Boundary Contract
-CURRENT_PATH: app/ZPE-APP-002_APPLICATION_RUNTIME_BOUNDARY_CONTRACT.md
-TARGET_PATH: 10-domains/app/ZPE-APP-002_APPLICATION_RUNTIME_BOUNDARY_CONTRACT.md
-STATUS: ACTIVE_PENDING_MIGRATION
+CURRENT_PATH: 10-domains/app/ZPE-APP-002_APPLICATION_RUNTIME_BOUNDARY_CONTRACT.md
+HISTORICAL_OLD_PATH: app/ZPE-APP-002_APPLICATION_RUNTIME_BOUNDARY_CONTRACT.md
+STATUS: CURRENT_ACTIVE
 OWNERSHIP_SUMMARY: Defines application runtime authority boundaries, official state boundary, optimistic state boundary, shared visibility boundary, and frontend authority limits.
 PRIMARY_ROUTING_USE: Read before defining application runtime state, visibility, authority, optimistic behavior, or official state behavior.
 
@@ -257,15 +271,15 @@ NOTES: Maintained application-boundary domain source index.
 
 NUMBERING_STATUS:
 DOC_ID: ZPE-APP-001
-STATUS: ASSIGNED_ACTIVE_PENDING_MIGRATION
-CURRENT_PATH: app/ZPE-APP-001_APPLICATION_BOUNDARY_CONTRACT.md
-TARGET_PATH: 10-domains/app/ZPE-APP-001_APPLICATION_BOUNDARY_CONTRACT.md
+STATUS: ASSIGNED_ACTIVE_CURRENT
+PATH: 10-domains/app/ZPE-APP-001_APPLICATION_BOUNDARY_CONTRACT.md
+HISTORICAL_OLD_PATH: app/ZPE-APP-001_APPLICATION_BOUNDARY_CONTRACT.md
 
 NUMBERING_STATUS:
 DOC_ID: ZPE-APP-002
-STATUS: ASSIGNED_ACTIVE_PENDING_MIGRATION
-CURRENT_PATH: app/ZPE-APP-002_APPLICATION_RUNTIME_BOUNDARY_CONTRACT.md
-TARGET_PATH: 10-domains/app/ZPE-APP-002_APPLICATION_RUNTIME_BOUNDARY_CONTRACT.md
+STATUS: ASSIGNED_ACTIVE_CURRENT
+PATH: 10-domains/app/ZPE-APP-002_APPLICATION_RUNTIME_BOUNDARY_CONTRACT.md
+HISTORICAL_OLD_PATH: app/ZPE-APP-002_APPLICATION_RUNTIME_BOUNDARY_CONTRACT.md
 
 NUMBERING_STATUS:
 DOC_ID: ZPE-APP-003_THROUGH_ZPE-APP-008
@@ -376,7 +390,8 @@ SECTION_SCOPE:
 
 ACCEPTANCE_CRITERIA:
 - The index routes app-boundary source documents.
-- The index routes APP-001 and APP-002 as active pending migration.
+- The index routes APP-001 and APP-002 as migrated current.
+- The index identifies old app-folder paths for APP-001 and APP-002 as historical trace only.
 - The index hands off APP-003 through APP-016 to target retrieval-first domain folders.
 - The index identifies historical APP numbering constraints during migration.
 - The index does not redefine owning APP contract behavior.
@@ -386,7 +401,7 @@ ACCEPTANCE_CRITERIA:
 - The index does not authorize implementation work.
 
 VALIDATION_STATEMENT:
-This document is valid when future AI sessions can use it to discover app-boundary source documents, avoid accidental APP numbering drift, identify domain handoffs for historical APP documents, and perform overlap review before creating new app-boundary doctrine.
+This document is valid when future AI sessions can use it to discover current app-boundary source documents, avoid accidental APP numbering drift, identify domain handoffs for historical APP documents, and perform overlap review before creating new app-boundary doctrine.
 
 ---
 
