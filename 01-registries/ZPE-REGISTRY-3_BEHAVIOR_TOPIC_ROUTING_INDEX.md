@@ -2,7 +2,7 @@ DOC_ID: ZPE-REGISTRY-3
 DOC_TITLE: Behavior Topic Routing Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 0.7
+VERSION: 0.8
 CREATED_DATE: 2026-05-18
 LAST_UPDATED: 2026-05-20
 LAST_APPROVED: 2026-05-20
@@ -58,23 +58,23 @@ RELATED_DOCS:
 - 01-registries/ZPE-REGISTRY-2_WORK_TYPE_ROUTING_INDEX.md
 - 01-registries/ZPE-REGISTRY-4_AUTHORITY_LANE_ROUTING_INDEX.md
 - 02-vocabulary/ZPE-VOCAB-2_OPERATIONAL_STATE_AND_AUTHORITY_VOCABULARY.md
-- 10-domains/app/ZPE-APP-000_APPLICATION_DOMAIN_SOURCE_INDEX.md
-- 10-domains/app/ZPE-APP-001_APPLICATION_BOUNDARY_CONTRACT.md
 - 10-domains/app/ZPE-APP-002_APPLICATION_RUNTIME_BOUNDARY_CONTRACT.md
-- 10-domains/activity/ZPE-ACTIVITY-000_ACTIVITY_DOMAIN_SOURCE_INDEX.md
-- 10-domains/outputs/ZPE-OUTPUT-000_OUTPUT_DOMAIN_SOURCE_INDEX.md
-- 10-domains/authorization/ZPE-AUTH-000_AUTHORIZATION_DOMAIN_SOURCE_INDEX.md
+- 10-domains/activity/ZPE-ACTIVITY-001_ACTIVITY_ENTRY_WORKFLOW_CONTRACT.md
+- 10-domains/activity/ZPE-ACTIVITY-004_ACTIVITY_CORRECTION_AND_SUPERSESSION_WORKFLOW_CONTRACT.md
+- 10-domains/activity/ZPE-ACTIVITY-005_ACTIVITY_AUDIT_AND_TRACE_BOUNDARY_CONTRACT.md
+- 10-domains/outputs/ZPE-OUTPUT-001_ACTIVITY_SHARED_OUTPUT_CONSUMPTION_CONTRACT.md
 - 10-domains/authorization/ZPE-AUTH-001_OPERATIONAL_VISIBILITY_AUTHORIZATION_CONTRACT.md
 - 10-domains/authorization/ZPE-AUTH-002_OPERATIONAL_ACTION_AUTHORIZATION_CONTRACT.md
 - 10-domains/authorization/ZPE-AUTH-003_OPERATIONAL_ROLE_AND_SCOPE_BOUNDARY_CONTRACT.md
-- 10-domains/truth/ZPE-TRUTH-000_TRUTH_DOMAIN_SOURCE_INDEX.md
 - 10-domains/truth/ZPE-TRUTH-001_OPERATIONAL_TRUTH_AND_FRESHNESS_SEMANTICS_CONTRACT.md
 - 10-domains/truth/ZPE-TRUTH-002_AUTHORITATIVE_STATE_LIFECYCLE_AND_INVALIDATION_SEMANTICS_CONTRACT.md
-- 10-domains/synchronization/ZPE-SYNC-000_SYNCHRONIZATION_DOMAIN_SOURCE_INDEX.md
 - 10-domains/synchronization/ZPE-SYNC-001_SYSTEM_SYNCHRONIZATION_AND_PROPAGATION_TOPOLOGY_CONTRACT.md
+- 10-domains/computation/ZPE-COMP-000_COMPUTATION_DOMAIN_SOURCE_INDEX.md
+- 10-domains/computation/ZPE-COMP-001_DERIVED_STATE_AND_COMPUTATIONAL_AUTHORITY_TOPOLOGY_CONTRACT.md
+- app/ZPE-APP-016_OPERATIONAL_EXCEPTION_AND_OVERRIDE_GOVERNANCE_CONTRACT.md
 
 SUPERSEDES:
-- SAME_DOC_ID_VERSION_0.6
+- SAME_DOC_ID_VERSION_0.7
 
 SUPERSEDED_BY:
 - NONE
@@ -105,7 +105,7 @@ DOCTRINE:
 Behavior explanations must route through controlling source documents before explanation.
 
 DOCTRINE:
-Behavior-topic routes identify what to read when the user asks why something appears, updates, waits, differs, goes stale, becomes official, becomes export-safe, or is visible but not actionable.
+Behavior-topic routes identify what to read when the user asks why something appears, updates, waits, differs, goes stale, becomes official, becomes export-safe, is calculated, or is visible but not actionable.
 
 DOCTRINE:
 Behavior-topic routing does not replace work-type routing, authority-lane routing, domain indexes, vocabulary source, or owning behavior source documents.
@@ -206,15 +206,6 @@ ROUTE_BY:
 - behavior-topic route
 - domain index
 
-RULE_TYPE: REQUIREMENT
-RULE_ID: ROUTE_BY_PATTERN_FAMILY_NOT_EXACT_QUESTION
-APPLIES_TO:
-- BEHAVIOR_QUESTION
-- AI_RETRIEVAL
-STATEMENT: Behavior questions must be routed by pattern family and affected source area rather than requiring exact matching user wording.
-RATIONALE: Users ask behavior questions naturally and inconsistently.
-ENFORCEMENT: Map natural-language requests to the closest behavior pattern family before selecting source documents.
-
 ---
 
 SECTION_ID: BEHAVIOR_TOPIC_ROUTES
@@ -231,9 +222,6 @@ QUESTION_PATTERNS:
 - why does the rep see activity before leaderboard updates
 WORK_TYPE_ROUTE:
 - WT_BEHAVIOR_QUESTION
-READ_FIRST:
-- 01-registries/ZPE-REGISTRY-2_WORK_TYPE_ROUTING_INDEX.md
-- 01-registries/ZPE-REGISTRY-1_REPOSITORY_SOURCE_INDEX.md
 READ_CONTROLLING_SOURCE:
 - 10-domains/app/ZPE-APP-002_APPLICATION_RUNTIME_BOUNDARY_CONTRACT.md
 - 10-domains/activity/ZPE-ACTIVITY-001_ACTIVITY_ENTRY_WORKFLOW_CONTRACT.md
@@ -241,8 +229,6 @@ READ_VERIFY_WITH:
 - 10-domains/outputs/ZPE-OUTPUT-001_ACTIVITY_SHARED_OUTPUT_CONSUMPTION_CONTRACT.md
 - 10-domains/truth/ZPE-TRUTH-001_OPERATIONAL_TRUTH_AND_FRESHNESS_SEMANTICS_CONTRACT.md
 - 02-vocabulary/ZPE-VOCAB-2_OPERATIONAL_STATE_AND_AUTHORITY_VOCABULARY.md
-MIGRATION_NOTE:
-App runtime, activity, output, authorization, truth, and synchronization paths are migrated current. Computation and exception paths may still include old APP routes until their domain migrations complete.
 ANSWER_LIMIT:
 Explain optimistic/local visibility separately from official/shared output update. Do not claim implementation mechanics unless implementation source exists.
 
@@ -255,9 +241,6 @@ QUESTION_PATTERNS:
 - why does the public board not update from draft or optimistic state
 WORK_TYPE_ROUTE:
 - WT_BEHAVIOR_QUESTION
-READ_FIRST:
-- 01-registries/ZPE-REGISTRY-2_WORK_TYPE_ROUTING_INDEX.md
-- 01-registries/ZPE-REGISTRY-1_REPOSITORY_SOURCE_INDEX.md
 READ_CONTROLLING_SOURCE:
 - 10-domains/outputs/ZPE-OUTPUT-001_ACTIVITY_SHARED_OUTPUT_CONSUMPTION_CONTRACT.md
 - 10-domains/truth/ZPE-TRUTH-001_OPERATIONAL_TRUTH_AND_FRESHNESS_SEMANTICS_CONTRACT.md
@@ -265,8 +248,6 @@ READ_VERIFY_WITH:
 - 10-domains/activity/ZPE-ACTIVITY-001_ACTIVITY_ENTRY_WORKFLOW_CONTRACT.md
 - 10-domains/synchronization/ZPE-SYNC-001_SYSTEM_SYNCHRONIZATION_AND_PROPAGATION_TOPOLOGY_CONTRACT.md
 - 02-vocabulary/ZPE-VOCAB-2_OPERATIONAL_STATE_AND_AUTHORITY_VOCABULARY.md
-MIGRATION_NOTE:
-Output, activity, truth, and synchronization paths are migrated current.
 ANSWER_LIMIT:
 Separate visible state, official state, shared-visible output, synchronization, and finalization.
 
@@ -302,7 +283,7 @@ READ_CONTROLLING_SOURCE:
 - 10-domains/truth/ZPE-TRUTH-001_OPERATIONAL_TRUTH_AND_FRESHNESS_SEMANTICS_CONTRACT.md
 READ_VERIFY_WITH:
 - 10-domains/synchronization/ZPE-SYNC-001_SYSTEM_SYNCHRONIZATION_AND_PROPAGATION_TOPOLOGY_CONTRACT.md
-- app/ZPE-APP-014_DERIVED_STATE_AND_COMPUTATIONAL_AUTHORITY_TOPOLOGY_CONTRACT.md
+- 10-domains/computation/ZPE-COMP-001_DERIVED_STATE_AND_COMPUTATIONAL_AUTHORITY_TOPOLOGY_CONTRACT.md
 - 02-vocabulary/ZPE-VOCAB-2_OPERATIONAL_STATE_AND_AUTHORITY_VOCABULARY.md
 ANSWER_LIMIT:
 Separate source truth, derived state, visible output, export-safe state, stale output, and recalculation/reconciliation.
@@ -353,8 +334,9 @@ QUESTION_PATTERNS:
 WORK_TYPE_ROUTE:
 - WT_COMPUTATION_REVIEW
 READ_CONTROLLING_SOURCE:
-- app/ZPE-APP-014_DERIVED_STATE_AND_COMPUTATIONAL_AUTHORITY_TOPOLOGY_CONTRACT.md
+- 10-domains/computation/ZPE-COMP-001_DERIVED_STATE_AND_COMPUTATIONAL_AUTHORITY_TOPOLOGY_CONTRACT.md
 READ_VERIFY_WITH:
+- 10-domains/computation/ZPE-COMP-000_COMPUTATION_DOMAIN_SOURCE_INDEX.md
 - 10-domains/truth/ZPE-TRUTH-001_OPERATIONAL_TRUTH_AND_FRESHNESS_SEMANTICS_CONTRACT.md
 - 02-vocabulary/ZPE-VOCAB-2_OPERATIONAL_STATE_AND_AUTHORITY_VOCABULARY.md
 ANSWER_LIMIT:
@@ -374,8 +356,13 @@ READ_CONTROLLING_SOURCE:
 READ_VERIFY_WITH:
 - 10-domains/authorization/ZPE-AUTH-002_OPERATIONAL_ACTION_AUTHORIZATION_CONTRACT.md
 - 02-vocabulary/ZPE-VOCAB-2_OPERATIONAL_STATE_AND_AUTHORITY_VOCABULARY.md
+MIGRATION_NOTE:
+Exception source remains pending migration until the exceptions domain index and migrated exception source exist.
 ANSWER_LIMIT:
 Explain exception/override as bounded, traceable, and non-baseline unless owning source explicitly changes baseline behavior.
+
+MIGRATION_NOTE:
+App runtime, activity, output, authorization, truth, synchronization, and computation paths are migrated current. Exception paths may still include old APP routes until the exception domain migration completes.
 
 ---
 
@@ -388,10 +375,10 @@ VERIFY_WITH_RULE:
 Use vocabulary source when behavior explanation depends on semantic distinctions such as official versus finalized, visible versus official, stale versus invalid, restoration versus rollback, or recalculation versus reconciliation.
 
 VERIFY_WITH_RULE:
-Use authority-lane routing when behavior explanation depends on who can see, act, mutate, approve, submit, override, or execute workflow.
+Use authority-lane routing when behavior explanation depends on who can see, act, mutate, approve, submit, override, calculate, or execute workflow.
 
 VERIFY_WITH_RULE:
-Use system graph or dependency maps when behavior crosses source families, workflow boundaries, authority boundaries, or synchronization boundaries.
+Use system graph or dependency maps when behavior crosses source families, workflow boundaries, authority boundaries, computation boundaries, or synchronization boundaries.
 
 VERIFY_WITH_RULE:
 Use status and supersession doctrine when behavior explanation requires deciding current controlling source.
@@ -401,9 +388,9 @@ RULE_ID: BEHAVIOR_ROUTE_MUST_VERIFY_ADJACENT_SEMANTICS
 APPLIES_TO:
 - BEHAVIOR_QUESTION
 - AI_RESPONSES
-STATEMENT: Behavior routes must verify adjacent semantic, authority, lifecycle, synchronization, or dependency distinctions when those distinctions affect the answer.
+STATEMENT: Behavior routes must verify adjacent semantic, authority, lifecycle, synchronization, computation, or dependency distinctions when those distinctions affect the answer.
 RATIONALE: Many behavior errors come from collapsing adjacent concepts.
-ENFORCEMENT: Use vocabulary, authority-lane, graph, or status source as needed before answering.
+ENFORCEMENT: Use vocabulary, authority-lane, graph, domain index, or status source as needed before answering.
 
 ---
 
@@ -492,7 +479,8 @@ ACCEPTANCE_CRITERIA:
 - The index routes major existing behavior topics.
 - The index distinguishes controlling source from verifying source.
 - The index includes routes for optimistic visibility, shared output timing, correction/audit, output differences, see-but-not-act behavior, stale/not-invalid state, canonical calculation, and exceptions.
-- The index routes migrated app runtime, activity, output, authorization, truth, and synchronization behavior source through retrieval-first paths.
+- The index routes migrated app runtime, activity, output, authorization, truth, synchronization, and computation behavior source through retrieval-first paths.
+- The index leaves exception behavior routed to old APP path until exception migration completes.
 - The index defines verification rules.
 - The index defines non-controlling behavior context.
 - The index defines maintenance triggers.
