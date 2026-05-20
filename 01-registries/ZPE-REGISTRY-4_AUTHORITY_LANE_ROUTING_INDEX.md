@@ -2,10 +2,10 @@ DOC_ID: ZPE-REGISTRY-4
 DOC_TITLE: Authority Lane Routing Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 0.2
+VERSION: 0.3
 CREATED_DATE: 2026-05-18
-LAST_UPDATED: 2026-05-18
-LAST_APPROVED: 2026-05-18
+LAST_UPDATED: 2026-05-19
+LAST_APPROVED: 2026-05-19
 OWNER: Zimmerman Performance Engine
 
 PRIMARY_SCOPE:
@@ -58,9 +58,13 @@ RELATED_DOCS:
 - 01-registries/ZPE-REGISTRY-2_WORK_TYPE_ROUTING_INDEX.md
 - 01-registries/ZPE-REGISTRY-3_BEHAVIOR_TOPIC_ROUTING_INDEX.md
 - 02-vocabulary/ZPE-VOCAB-2_OPERATIONAL_STATE_AND_AUTHORITY_VOCABULARY.md
+- 10-domains/authorization/ZPE-AUTH-000_AUTHORIZATION_DOMAIN_SOURCE_INDEX.md
+- 10-domains/authorization/ZPE-AUTH-001_OPERATIONAL_VISIBILITY_AUTHORIZATION_CONTRACT.md
+- 10-domains/authorization/ZPE-AUTH-002_OPERATIONAL_ACTION_AUTHORIZATION_CONTRACT.md
+- 10-domains/authorization/ZPE-AUTH-003_OPERATIONAL_ROLE_AND_SCOPE_BOUNDARY_CONTRACT.md
 
 SUPERSEDES:
-- SAME_DOC_ID_VERSION_0.1
+- SAME_DOC_ID_VERSION_0.2
 
 SUPERSEDED_BY:
 - NONE
@@ -222,12 +226,12 @@ READ_FIRST:
 - 01-registries/ZPE-REGISTRY-2_WORK_TYPE_ROUTING_INDEX.md
 - 01-registries/ZPE-REGISTRY-1_REPOSITORY_SOURCE_INDEX.md
 READ_CONTROLLING_SOURCE:
-- app/ZPE-APP-009_OPERATIONAL_VISIBILITY_AUTHORIZATION_CONTRACT.md
+- 10-domains/authorization/ZPE-AUTH-001_OPERATIONAL_VISIBILITY_AUTHORIZATION_CONTRACT.md
 READ_VERIFY_WITH:
-- app/ZPE-APP-011_OPERATIONAL_ROLE_AND_SCOPE_BOUNDARY_CONTRACT.md
+- 10-domains/authorization/ZPE-AUTH-003_OPERATIONAL_ROLE_AND_SCOPE_BOUNDARY_CONTRACT.md
 - 02-vocabulary/ZPE-VOCAB-2_OPERATIONAL_STATE_AND_AUTHORITY_VOCABULARY.md
 MIGRATION_NOTE:
-Current paths are pending Option B migration to `10-domains/authorization` and `02-vocabulary`.
+Authorization paths are migrated current. Truth, synchronization, computation, and exception paths may still include old APP routes until their domain migrations complete.
 ANSWER_LIMIT:
 Visibility authorization permits seeing information only. Do not infer action, mutation, workflow execution, or override authority.
 
@@ -242,9 +246,9 @@ QUESTION_PATTERNS:
 WORK_TYPE_ROUTE:
 - WT_AUTHORIZATION_REVIEW
 READ_CONTROLLING_SOURCE:
-- app/ZPE-APP-010_OPERATIONAL_ACTION_AUTHORIZATION_CONTRACT.md
+- 10-domains/authorization/ZPE-AUTH-002_OPERATIONAL_ACTION_AUTHORIZATION_CONTRACT.md
 READ_VERIFY_WITH:
-- app/ZPE-APP-011_OPERATIONAL_ROLE_AND_SCOPE_BOUNDARY_CONTRACT.md
+- 10-domains/authorization/ZPE-AUTH-003_OPERATIONAL_ROLE_AND_SCOPE_BOUNDARY_CONTRACT.md
 - 02-vocabulary/ZPE-VOCAB-2_OPERATIONAL_STATE_AND_AUTHORITY_VOCABULARY.md
 ANSWER_LIMIT:
 Action authorization is action-specific and target-specific. Do not infer global permission from one approved action.
@@ -262,10 +266,10 @@ QUESTION_PATTERNS:
 WORK_TYPE_ROUTE:
 - WT_AUTHORIZATION_REVIEW
 READ_CONTROLLING_SOURCE:
-- app/ZPE-APP-011_OPERATIONAL_ROLE_AND_SCOPE_BOUNDARY_CONTRACT.md
+- 10-domains/authorization/ZPE-AUTH-003_OPERATIONAL_ROLE_AND_SCOPE_BOUNDARY_CONTRACT.md
 READ_VERIFY_WITH:
-- app/ZPE-APP-009_OPERATIONAL_VISIBILITY_AUTHORIZATION_CONTRACT.md
-- app/ZPE-APP-010_OPERATIONAL_ACTION_AUTHORIZATION_CONTRACT.md
+- 10-domains/authorization/ZPE-AUTH-001_OPERATIONAL_VISIBILITY_AUTHORIZATION_CONTRACT.md
+- 10-domains/authorization/ZPE-AUTH-002_OPERATIONAL_ACTION_AUTHORIZATION_CONTRACT.md
 - 02-vocabulary/ZPE-VOCAB-2_OPERATIONAL_STATE_AND_AUTHORITY_VOCABULARY.md
 ANSWER_LIMIT:
 Role and scope classify operational context. They do not automatically grant visibility, action, mutation, workflow execution, or override authority.
@@ -283,9 +287,9 @@ QUESTION_PATTERNS:
 WORK_TYPE_ROUTE:
 - WT_AUTHORIZATION_REVIEW
 READ_CONTROLLING_SOURCE:
-- app/ZPE-APP-010_OPERATIONAL_ACTION_AUTHORIZATION_CONTRACT.md
+- 10-domains/authorization/ZPE-AUTH-002_OPERATIONAL_ACTION_AUTHORIZATION_CONTRACT.md
 READ_VERIFY_WITH:
-- app/ZPE-APP-011_OPERATIONAL_ROLE_AND_SCOPE_BOUNDARY_CONTRACT.md
+- 10-domains/authorization/ZPE-AUTH-003_OPERATIONAL_ROLE_AND_SCOPE_BOUNDARY_CONTRACT.md
 - relevant workflow source from domain index
 - 02-vocabulary/ZPE-VOCAB-2_OPERATIONAL_STATE_AND_AUTHORITY_VOCABULARY.md
 ANSWER_LIMIT:
@@ -360,7 +364,7 @@ WORK_TYPE_ROUTE:
 READ_CONTROLLING_SOURCE:
 - app/ZPE-APP-015_AUTHORITATIVE_STATE_LIFECYCLE_AND_INVALIDATION_SEMANTICS_CONTRACT.md
 READ_VERIFY_WITH:
-- app/ZPE-APP-006_ACTIVITY_CORRECTION_AND_SUPERSESSION_WORKFLOW_CONTRACT.md
+- 10-domains/activity/ZPE-ACTIVITY-004_ACTIVITY_CORRECTION_AND_SUPERSESSION_WORKFLOW_CONTRACT.md
 - 02-vocabulary/ZPE-VOCAB-2_OPERATIONAL_STATE_AND_AUTHORITY_VOCABULARY.md
 ANSWER_LIMIT:
 Separate invalidation, supersession, replacement, restoration, retirement, and audit lineage.
@@ -378,7 +382,7 @@ WORK_TYPE_ROUTE:
 READ_CONTROLLING_SOURCE:
 - app/ZPE-APP-016_OPERATIONAL_EXCEPTION_AND_OVERRIDE_GOVERNANCE_CONTRACT.md
 READ_VERIFY_WITH:
-- app/ZPE-APP-010_OPERATIONAL_ACTION_AUTHORIZATION_CONTRACT.md
+- 10-domains/authorization/ZPE-AUTH-002_OPERATIONAL_ACTION_AUTHORIZATION_CONTRACT.md
 - 02-vocabulary/ZPE-VOCAB-2_OPERATIONAL_STATE_AND_AUTHORITY_VOCABULARY.md
 ANSWER_LIMIT:
 Exception and override authority are bounded. They do not become baseline authority or unrestricted admin power.
@@ -429,6 +433,7 @@ NON_CONTROLLING_FOR_AUTHORITY:
 - generated inventory
 - pending-migration path alone
 - file title alone
+- historical trace source
 
 CONTEXT_RULE:
 Non-controlling context may help identify the authority question but must not define authority.
@@ -438,6 +443,9 @@ A visible button, hidden button, accessible page, or visible data surface does n
 
 CONTEXT_RULE:
 Pending-migration paths remain usable for reading current content during migration but must not be treated as final retrieval-first placement.
+
+CONTEXT_RULE:
+Historical trace source may be used to audit migration history but must not be treated as current controlling authority source.
 
 RULE_TYPE: INVARIANT
 RULE_ID: AUTHORITY_CONTEXT_CANNOT_OVERRIDE_SOURCE
@@ -491,10 +499,10 @@ SECTION_SCOPE:
 
 ACCEPTANCE_CRITERIA:
 - The index defines authority-question pattern families.
-- The index routes visibility authorization.
-- The index routes action authorization.
-- The index routes role and scope.
-- The index routes mutation and workflow execution authority.
+- The index routes migrated visibility authorization source through retrieval-first paths.
+- The index routes migrated action authorization source through retrieval-first paths.
+- The index routes migrated role and scope source through retrieval-first paths.
+- The index routes mutation and workflow execution authority through migrated authorization source.
 - The index routes operational truth authority.
 - The index routes computational authority.
 - The index routes synchronization and propagation responsibility.
