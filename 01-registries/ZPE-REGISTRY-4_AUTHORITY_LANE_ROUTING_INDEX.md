@@ -2,7 +2,7 @@ DOC_ID: ZPE-REGISTRY-4
 DOC_TITLE: Authority Lane Routing Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 0.5
+VERSION: 0.6
 CREATED_DATE: 2026-05-18
 LAST_UPDATED: 2026-05-20
 LAST_APPROVED: 2026-05-20
@@ -58,18 +58,18 @@ RELATED_DOCS:
 - 01-registries/ZPE-REGISTRY-2_WORK_TYPE_ROUTING_INDEX.md
 - 01-registries/ZPE-REGISTRY-3_BEHAVIOR_TOPIC_ROUTING_INDEX.md
 - 02-vocabulary/ZPE-VOCAB-2_OPERATIONAL_STATE_AND_AUTHORITY_VOCABULARY.md
-- 10-domains/authorization/ZPE-AUTH-000_AUTHORIZATION_DOMAIN_SOURCE_INDEX.md
 - 10-domains/authorization/ZPE-AUTH-001_OPERATIONAL_VISIBILITY_AUTHORIZATION_CONTRACT.md
 - 10-domains/authorization/ZPE-AUTH-002_OPERATIONAL_ACTION_AUTHORIZATION_CONTRACT.md
 - 10-domains/authorization/ZPE-AUTH-003_OPERATIONAL_ROLE_AND_SCOPE_BOUNDARY_CONTRACT.md
-- 10-domains/truth/ZPE-TRUTH-000_TRUTH_DOMAIN_SOURCE_INDEX.md
 - 10-domains/truth/ZPE-TRUTH-001_OPERATIONAL_TRUTH_AND_FRESHNESS_SEMANTICS_CONTRACT.md
 - 10-domains/truth/ZPE-TRUTH-002_AUTHORITATIVE_STATE_LIFECYCLE_AND_INVALIDATION_SEMANTICS_CONTRACT.md
-- 10-domains/synchronization/ZPE-SYNC-000_SYNCHRONIZATION_DOMAIN_SOURCE_INDEX.md
 - 10-domains/synchronization/ZPE-SYNC-001_SYSTEM_SYNCHRONIZATION_AND_PROPAGATION_TOPOLOGY_CONTRACT.md
+- 10-domains/computation/ZPE-COMP-000_COMPUTATION_DOMAIN_SOURCE_INDEX.md
+- 10-domains/computation/ZPE-COMP-001_DERIVED_STATE_AND_COMPUTATIONAL_AUTHORITY_TOPOLOGY_CONTRACT.md
+- app/ZPE-APP-016_OPERATIONAL_EXCEPTION_AND_OVERRIDE_GOVERNANCE_CONTRACT.md
 
 SUPERSEDES:
-- SAME_DOC_ID_VERSION_0.4
+- SAME_DOC_ID_VERSION_0.5
 
 SUPERSEDED_BY:
 - NONE
@@ -207,20 +207,12 @@ PATTERNS:
 - role versus permission
 - mutation authority versus workflow execution
 - official state versus visible state
+- computational authority versus source authority
 - authority lane
 ROUTE_BY:
 - vocabulary source
 - affected authority source
 - source-control current truth if conflict exists
-
-RULE_TYPE: REQUIREMENT
-RULE_ID: ROUTE_AUTHORITY_BY_CONCEPT_BOUNDARY
-APPLIES_TO:
-- AUTHORIZATION_REVIEW
-- AUTHORITY_ANALYSIS
-STATEMENT: Authority questions must be routed by concept boundary and affected domain rather than by role name, UI surface, or keyword alone.
-RATIONALE: Role names, UI labels, and route access often appear related but do not prove authority.
-ENFORCEMENT: Map authority questions to the controlling authority concept before selecting source documents.
 
 ---
 
@@ -240,16 +232,11 @@ QUESTION_PATTERNS:
 - public board visibility
 WORK_TYPE_ROUTE:
 - WT_AUTHORIZATION_REVIEW
-READ_FIRST:
-- 01-registries/ZPE-REGISTRY-2_WORK_TYPE_ROUTING_INDEX.md
-- 01-registries/ZPE-REGISTRY-1_REPOSITORY_SOURCE_INDEX.md
 READ_CONTROLLING_SOURCE:
 - 10-domains/authorization/ZPE-AUTH-001_OPERATIONAL_VISIBILITY_AUTHORIZATION_CONTRACT.md
 READ_VERIFY_WITH:
 - 10-domains/authorization/ZPE-AUTH-003_OPERATIONAL_ROLE_AND_SCOPE_BOUNDARY_CONTRACT.md
 - 02-vocabulary/ZPE-VOCAB-2_OPERATIONAL_STATE_AND_AUTHORITY_VOCABULARY.md
-MIGRATION_NOTE:
-Authorization, truth, and synchronization paths are migrated current. Computation and exception paths may still include old APP routes until their domain migrations complete.
 ANSWER_LIMIT:
 Visibility authorization permits seeing information only. Do not infer action, mutation, workflow execution, or override authority.
 
@@ -343,8 +330,9 @@ QUESTION_PATTERNS:
 WORK_TYPE_ROUTE:
 - WT_COMPUTATION_REVIEW
 READ_CONTROLLING_SOURCE:
-- app/ZPE-APP-014_DERIVED_STATE_AND_COMPUTATIONAL_AUTHORITY_TOPOLOGY_CONTRACT.md
+- 10-domains/computation/ZPE-COMP-001_DERIVED_STATE_AND_COMPUTATIONAL_AUTHORITY_TOPOLOGY_CONTRACT.md
 READ_VERIFY_WITH:
+- 10-domains/computation/ZPE-COMP-000_COMPUTATION_DOMAIN_SOURCE_INDEX.md
 - 10-domains/truth/ZPE-TRUTH-001_OPERATIONAL_TRUTH_AND_FRESHNESS_SEMANTICS_CONTRACT.md
 - 02-vocabulary/ZPE-VOCAB-2_OPERATIONAL_STATE_AND_AUTHORITY_VOCABULARY.md
 ANSWER_LIMIT:
@@ -402,8 +390,13 @@ READ_CONTROLLING_SOURCE:
 READ_VERIFY_WITH:
 - 10-domains/authorization/ZPE-AUTH-002_OPERATIONAL_ACTION_AUTHORIZATION_CONTRACT.md
 - 02-vocabulary/ZPE-VOCAB-2_OPERATIONAL_STATE_AND_AUTHORITY_VOCABULARY.md
+MIGRATION_NOTE:
+Exception source remains pending migration until the exceptions domain index and migrated exception source exist.
 ANSWER_LIMIT:
 Exception and override authority are bounded. They do not become baseline authority or unrestricted admin power.
+
+MIGRATION_NOTE:
+App runtime, activity, output, authorization, truth, synchronization, and computation paths are migrated current. Exception paths may still include old APP routes until the exception domain migration completes.
 
 ---
 
@@ -422,7 +415,7 @@ VERIFY_WITH_RULE:
 Use source status doctrine when selecting current controlling source is unclear.
 
 VERIFY_WITH_RULE:
-Use workflow source when authority depends on a specific workflow step, submission, approval, correction, completion, restoration, propagation, synchronization, or override.
+Use workflow or domain source when authority depends on a specific workflow step, submission, approval, correction, completion, restoration, propagation, synchronization, computation, or override.
 
 RULE_TYPE: REQUIREMENT
 RULE_ID: AUTHORITY_ROUTE_MUST_VERIFY_SEMANTIC_BOUNDARIES
@@ -431,7 +424,7 @@ APPLIES_TO:
 - AI_RESPONSES
 STATEMENT: Authority routes must verify adjacent semantic boundaries when those boundaries affect the answer.
 RATIONALE: Authority drift often comes from treating related authority concepts as equivalent.
-ENFORCEMENT: Use vocabulary, behavior-topic, status, or workflow source as needed before answering.
+ENFORCEMENT: Use vocabulary, behavior-topic, status, domain index, or workflow source as needed before answering.
 
 ---
 
@@ -522,10 +515,10 @@ ACCEPTANCE_CRITERIA:
 - The index routes migrated role and scope source through retrieval-first paths.
 - The index routes mutation and workflow execution authority through migrated authorization source.
 - The index routes migrated operational truth authority through retrieval-first paths.
-- The index routes computational authority.
+- The index routes migrated computational authority through retrieval-first paths.
 - The index routes migrated synchronization and propagation responsibility through retrieval-first paths.
 - The index routes migrated state lifecycle authority through retrieval-first paths.
-- The index routes exception and override authority.
+- The index leaves exception and override authority routed to old APP path until exception migration completes.
 - The index defines verification rules.
 - The index defines non-controlling authority context.
 - The index defines maintenance triggers.
