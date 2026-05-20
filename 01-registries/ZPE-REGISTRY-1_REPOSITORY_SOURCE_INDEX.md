@@ -2,7 +2,7 @@ DOC_ID: ZPE-REGISTRY-1
 DOC_TITLE: Repository Source Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 1.1
+VERSION: 1.2
 CREATED_DATE: 2026-05-18
 LAST_UPDATED: 2026-05-20
 LAST_APPROVED: 2026-05-20
@@ -64,7 +64,7 @@ RELATED_DOCS:
 - 10-domains/ZPE-DOMAINS-000_DOMAIN_SOURCE_INDEX.md
 
 SUPERSEDES:
-- SAME_DOC_ID_VERSION_1.0
+- SAME_DOC_ID_VERSION_1.1
 
 SUPERSEDED_BY:
 - NONE
@@ -366,8 +366,11 @@ Upstream source truth, action authorization, synchronization topology, formula i
 SOURCE_FAMILY_ROUTE:
 ROUTE_ID: EXCEPTION_SOURCE
 ROUTING_FAMILY: EXCEPTION_DOMAIN
-MIGRATION_STATUS: PENDING_MIGRATION
+MIGRATION_STATUS: MIGRATED_CURRENT
 CURRENT_PATHS:
+- 10-domains/exceptions/ZPE-EXCEPTION-000_EXCEPTION_DOMAIN_SOURCE_INDEX.md
+- 10-domains/exceptions/ZPE-EXCEPTION-001_OPERATIONAL_EXCEPTION_AND_OVERRIDE_GOVERNANCE_CONTRACT.md
+HISTORICAL_OLD_PATHS:
 - app/ZPE-APP-016_OPERATIONAL_EXCEPTION_AND_OVERRIDE_GOVERNANCE_CONTRACT.md
 TARGET_FOLDER:
 - 10-domains/exceptions/
@@ -380,6 +383,10 @@ READ_WHEN:
 - emergency deviations
 - exception continuity
 - exception expiration
+CONTROLS_SUMMARY:
+Exception and override governance behavior.
+DOES_NOT_CONTROL_SUMMARY:
+Baseline authorization, truth, lifecycle, synchronization, computation, correction workflow mechanics, schema, or implementation execution unless explicitly owned.
 
 SOURCE_FAMILY_ROUTE:
 ROUTE_ID: BUILD_READINESS_SOURCE
@@ -453,10 +460,9 @@ SECTION_SCOPE:
 - OPTION_B_MIGRATION
 
 PENDING_MIGRATION_ORDER:
-1. Create exceptions domain index and reclassify exception docs into `10-domains/exceptions/`.
-2. Create or defer build-readiness source according to implementation-gating doctrine.
-3. Update README bootstrap protocol when source-discovery flow changes.
-4. Verify no obsolete active old-path source remains.
+1. Create or defer build-readiness source according to implementation-gating doctrine.
+2. Update README bootstrap protocol when source-discovery flow changes.
+3. Verify no obsolete active old-path source remains.
 
 COMPLETED_MIGRATION_ROUTES:
 - APPLICATION_BOUNDARY_SOURCE
@@ -466,6 +472,7 @@ COMPLETED_MIGRATION_ROUTES:
 - TRUTH_SOURCE
 - SYNCHRONIZATION_SOURCE
 - COMPUTATION_SOURCE
+- EXCEPTION_SOURCE
 
 MIGRATION_RULE:
 This backlog is routing guidance only and must be executed under ZPE-004 change-control rules and ZPE-005 migration acceptance criteria.
@@ -521,8 +528,7 @@ ACCEPTANCE_CRITERIA:
 - The index identifies the registry layer.
 - The index identifies vocabulary source as migrated.
 - The index identifies system graph source as migrated.
-- The index identifies app-domain, activity, output, authorization, truth, synchronization, and computation source families as migrated current.
-- The index identifies exception source as pending migration.
+- The index identifies app-domain, activity, output, authorization, truth, synchronization, computation, and exception source families as migrated current.
 - The index identifies build-readiness source as not yet created.
 - The index gives read conditions for each source family.
 - The index distinguishes routing from controlling domain truth.
