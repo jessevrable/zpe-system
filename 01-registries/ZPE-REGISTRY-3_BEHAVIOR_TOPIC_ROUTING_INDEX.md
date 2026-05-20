@@ -2,10 +2,10 @@ DOC_ID: ZPE-REGISTRY-3
 DOC_TITLE: Behavior Topic Routing Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 0.2
+VERSION: 0.3
 CREATED_DATE: 2026-05-18
-LAST_UPDATED: 2026-05-18
-LAST_APPROVED: 2026-05-18
+LAST_UPDATED: 2026-05-19
+LAST_APPROVED: 2026-05-19
 OWNER: Zimmerman Performance Engine
 
 PRIMARY_SCOPE:
@@ -58,9 +58,11 @@ RELATED_DOCS:
 - 01-registries/ZPE-REGISTRY-2_WORK_TYPE_ROUTING_INDEX.md
 - 01-registries/ZPE-REGISTRY-4_AUTHORITY_LANE_ROUTING_INDEX.md
 - 02-vocabulary/ZPE-VOCAB-2_OPERATIONAL_STATE_AND_AUTHORITY_VOCABULARY.md
+- 10-domains/activity/ZPE-ACTIVITY-000_ACTIVITY_DOMAIN_SOURCE_INDEX.md
+- 10-domains/outputs/ZPE-OUTPUT-000_OUTPUT_DOMAIN_SOURCE_INDEX.md
 
 SUPERSEDES:
-- SAME_DOC_ID_VERSION_0.1
+- SAME_DOC_ID_VERSION_0.2
 
 SUPERSEDED_BY:
 - NONE
@@ -222,13 +224,13 @@ READ_FIRST:
 - 01-registries/ZPE-REGISTRY-1_REPOSITORY_SOURCE_INDEX.md
 READ_CONTROLLING_SOURCE:
 - app/ZPE-APP-002_APPLICATION_RUNTIME_BOUNDARY_CONTRACT.md
-- app/ZPE-APP-003_ACTIVITY_ENTRY_WORKFLOW_CONTRACT.md
+- 10-domains/activity/ZPE-ACTIVITY-001_ACTIVITY_ENTRY_WORKFLOW_CONTRACT.md
 READ_VERIFY_WITH:
-- app/ZPE-APP-008_ACTIVITY_SHARED_OUTPUT_CONSUMPTION_CONTRACT.md
+- 10-domains/outputs/ZPE-OUTPUT-001_ACTIVITY_SHARED_OUTPUT_CONSUMPTION_CONTRACT.md
 - app/ZPE-APP-012_OPERATIONAL_TRUTH_AND_FRESHNESS_SEMANTICS_CONTRACT.md
 - 02-vocabulary/ZPE-VOCAB-2_OPERATIONAL_STATE_AND_AUTHORITY_VOCABULARY.md
 MIGRATION_NOTE:
-Current paths are pending Option B migration to `10-domains/app`, `10-domains/activity`, `10-domains/outputs`, `10-domains/truth`, and `02-vocabulary`.
+Activity and output paths are migrated current. App runtime, truth, synchronization, computation, authorization, and exception paths may still include old APP routes until their domain migrations complete.
 ANSWER_LIMIT:
 Explain optimistic/local visibility separately from official/shared output update. Do not claim implementation mechanics unless implementation source exists.
 
@@ -245,14 +247,14 @@ READ_FIRST:
 - 01-registries/ZPE-REGISTRY-2_WORK_TYPE_ROUTING_INDEX.md
 - 01-registries/ZPE-REGISTRY-1_REPOSITORY_SOURCE_INDEX.md
 READ_CONTROLLING_SOURCE:
-- app/ZPE-APP-008_ACTIVITY_SHARED_OUTPUT_CONSUMPTION_CONTRACT.md
+- 10-domains/outputs/ZPE-OUTPUT-001_ACTIVITY_SHARED_OUTPUT_CONSUMPTION_CONTRACT.md
 - app/ZPE-APP-012_OPERATIONAL_TRUTH_AND_FRESHNESS_SEMANTICS_CONTRACT.md
 READ_VERIFY_WITH:
-- app/ZPE-APP-003_ACTIVITY_ENTRY_WORKFLOW_CONTRACT.md
+- 10-domains/activity/ZPE-ACTIVITY-001_ACTIVITY_ENTRY_WORKFLOW_CONTRACT.md
 - app/ZPE-APP-013_SYSTEM_SYNCHRONIZATION_AND_PROPAGATION_TOPOLOGY_CONTRACT.md
 - 02-vocabulary/ZPE-VOCAB-2_OPERATIONAL_STATE_AND_AUTHORITY_VOCABULARY.md
 MIGRATION_NOTE:
-Current paths are pending migration to outputs, truth, activity, synchronization, and vocabulary lanes.
+Output and activity paths are migrated current. Truth and synchronization paths remain pending migration until their target domain indexes and source documents exist.
 ANSWER_LIMIT:
 Separate visible state, official state, shared-visible output, synchronization, and finalization.
 
@@ -266,8 +268,8 @@ QUESTION_PATTERNS:
 WORK_TYPE_ROUTE:
 - WT_BEHAVIOR_QUESTION
 READ_CONTROLLING_SOURCE:
-- app/ZPE-APP-006_ACTIVITY_CORRECTION_AND_SUPERSESSION_WORKFLOW_CONTRACT.md
-- app/ZPE-APP-007_ACTIVITY_AUDIT_AND_TRACE_BOUNDARY_CONTRACT.md
+- 10-domains/activity/ZPE-ACTIVITY-004_ACTIVITY_CORRECTION_AND_SUPERSESSION_WORKFLOW_CONTRACT.md
+- 10-domains/activity/ZPE-ACTIVITY-005_ACTIVITY_AUDIT_AND_TRACE_BOUNDARY_CONTRACT.md
 READ_VERIFY_WITH:
 - app/ZPE-APP-015_AUTHORITATIVE_STATE_LIFECYCLE_AND_INVALIDATION_SEMANTICS_CONTRACT.md
 - 02-vocabulary/ZPE-VOCAB-2_OPERATIONAL_STATE_AND_AUTHORITY_VOCABULARY.md
@@ -284,7 +286,7 @@ QUESTION_PATTERNS:
 WORK_TYPE_ROUTE:
 - WT_BEHAVIOR_QUESTION
 READ_CONTROLLING_SOURCE:
-- app/ZPE-APP-008_ACTIVITY_SHARED_OUTPUT_CONSUMPTION_CONTRACT.md
+- 10-domains/outputs/ZPE-OUTPUT-001_ACTIVITY_SHARED_OUTPUT_CONSUMPTION_CONTRACT.md
 - app/ZPE-APP-012_OPERATIONAL_TRUTH_AND_FRESHNESS_SEMANTICS_CONTRACT.md
 READ_VERIFY_WITH:
 - app/ZPE-APP-013_SYSTEM_SYNCHRONIZATION_AND_PROPAGATION_TOPOLOGY_CONTRACT.md
@@ -409,6 +411,7 @@ NON_CONTROLLING_FOR_BEHAVIOR:
 - generated inventory
 - pending-migration path alone
 - file title alone
+- historical trace source
 
 CONTEXT_RULE:
 Non-controlling context may help identify the behavior topic but must not define the behavior.
@@ -418,6 +421,9 @@ Implementation observation may reveal mismatch or bug but does not override owni
 
 CONTEXT_RULE:
 Pending-migration paths remain usable for reading current content during migration but must not be treated as final retrieval-first placement.
+
+CONTEXT_RULE:
+Historical trace source may be used to audit migration history but must not be treated as current controlling behavior source.
 
 RULE_TYPE: INVARIANT
 RULE_ID: BEHAVIOR_CONTEXT_CANNOT_OVERRIDE_SOURCE
@@ -474,6 +480,7 @@ ACCEPTANCE_CRITERIA:
 - The index routes major existing behavior topics.
 - The index distinguishes controlling source from verifying source.
 - The index includes routes for optimistic visibility, shared output timing, correction/audit, output differences, see-but-not-act behavior, stale/not-invalid state, canonical calculation, and exceptions.
+- The index routes migrated activity and output behavior source through retrieval-first paths.
 - The index defines verification rules.
 - The index defines non-controlling behavior context.
 - The index defines maintenance triggers.
