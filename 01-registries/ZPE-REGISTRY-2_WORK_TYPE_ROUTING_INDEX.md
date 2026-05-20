@@ -2,10 +2,10 @@ DOC_ID: ZPE-REGISTRY-2
 DOC_TITLE: Work Type Routing Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 0.1
+VERSION: 0.2
 CREATED_DATE: 2026-05-18
-LAST_UPDATED: 2026-05-18
-LAST_APPROVED: 2026-05-18
+LAST_UPDATED: 2026-05-20
+LAST_APPROVED: 2026-05-20
 OWNER: Zimmerman Performance Engine
 
 PRIMARY_SCOPE:
@@ -58,9 +58,12 @@ RELATED_DOCS:
 - 01-registries/ZPE-REGISTRY-3_BEHAVIOR_TOPIC_ROUTING_INDEX.md
 - 01-registries/ZPE-REGISTRY-4_AUTHORITY_LANE_ROUTING_INDEX.md
 - 01-registries/ZPE-REGISTRY-5_SOURCE_CREATION_PROTOCOL_INDEX.md
+- 20-build-readiness/ZPE-BUILD-000_BUILD_READINESS_SOURCE_INDEX.md
+- 20-build-readiness/ZPE-BUILD-001_IMPLEMENTATION_READINESS_AND_SEQUENCE_INDEX.md
+- 20-build-readiness/ZPE-BUILD-002_BUILD_TARGET_ROUTING_INDEX.md
 
 SUPERSEDES:
-- NONE
+- SAME_DOC_ID_VERSION_0.1
 
 SUPERSEDED_BY:
 - NONE
@@ -94,7 +97,7 @@ DOCTRINE:
 Work-type routing determines the minimum required reading set for the kind of work being requested.
 
 DOCTRINE:
-Work-type routing does not replace behavior-topic routing, authority-lane routing, domain source indexes, or owning source documents.
+Work-type routing does not replace behavior-topic routing, authority-lane routing, domain source indexes, build-readiness indexes, or owning source documents.
 
 RULE_TYPE: INVARIANT
 RULE_ID: WORK_TYPE_ROUTE_BEFORE_SOURCE_SELECTION
@@ -197,7 +200,7 @@ GLOBAL_READ_FIRST:
 - 01-registries/ZPE-REGISTRY-2_WORK_TYPE_ROUTING_INDEX.md
 
 GLOBAL_RULE:
-For source work, migration work, behavior explanations, authority reviews, build planning, implementation work, and drift investigation, read the source-control foundation and repository source index before domain source.
+For source work, migration work, behavior explanations, authority reviews, build planning, implementation work, and drift investigation, read the source-control foundation and repository source index before domain or build-readiness source.
 
 GLOBAL_RULE:
 If the user provides a direct repository path, read that path, but still apply source-control doctrine before making binding claims.
@@ -236,7 +239,7 @@ READ_WHEN:
 MINIMUM_REQUIRED_READING:
 - GLOBAL_READ_FIRST
 - 01-registries/ZPE-REGISTRY-5_SOURCE_CREATION_PROTOCOL_INDEX.md
-- applicable domain source index
+- applicable domain or build-readiness source index
 - applicable source family route in ZPE-REGISTRY-1
 REQUIRED_ACTIONS:
 - classify change under ZPE-004
@@ -258,7 +261,7 @@ READ_WHEN:
 MINIMUM_REQUIRED_READING:
 - GLOBAL_READ_FIRST
 - target source document
-- applicable source family or domain index
+- applicable source family, domain index, or build-readiness index
 - 00-source-control/ZPE-004_SOURCE_CHANGE_CONTROL_DOCTRINE.md
 REQUIRED_ACTIONS:
 - classify change before editing
@@ -437,10 +440,11 @@ READ_WHEN:
 - plan next build
 MINIMUM_REQUIRED_READING:
 - GLOBAL_READ_FIRST
+- 20-build-readiness/ZPE-BUILD-000_BUILD_READINESS_SOURCE_INDEX.md
 - 20-build-readiness/ZPE-BUILD-001_IMPLEMENTATION_READINESS_AND_SEQUENCE_INDEX.md
 - 20-build-readiness/ZPE-BUILD-002_BUILD_TARGET_ROUTING_INDEX.md
 RESPONSE_RULE:
-Do not claim to know the next build target unless a build-readiness or build-target route identifies it, or the user explicitly specifies the target.
+Do not claim to know the next build target unless a build-readiness or build-target route identifies it, or the user explicitly specifies the target. If current target state is NO_APPROVED_TARGET, provide readiness state and candidate target options only.
 
 WORK_TYPE_ROUTE:
 ROUTE_ID: WT_IMPLEMENTATION_EXECUTION
@@ -455,10 +459,12 @@ READ_WHEN:
 MINIMUM_REQUIRED_READING:
 - GLOBAL_READ_FIRST
 - 00-source-control/ZPE-004_SOURCE_CHANGE_CONTROL_DOCTRINE.md
-- applicable build-readiness route
+- 20-build-readiness/ZPE-BUILD-000_BUILD_READINESS_SOURCE_INDEX.md
+- 20-build-readiness/ZPE-BUILD-001_IMPLEMENTATION_READINESS_AND_SEQUENCE_INDEX.md
+- 20-build-readiness/ZPE-BUILD-002_BUILD_TARGET_ROUTING_INDEX.md
 - directly owning source documents for target
 RESPONSE_RULE:
-Implementation execution requires explicit approval. Source approval alone is not implementation approval.
+Implementation execution requires explicit approval. Source approval and target routing alone are not implementation approval.
 
 WORK_TYPE_ROUTE:
 ROUTE_ID: WT_README_OR_BOOTSTRAP_UPDATE
@@ -591,7 +597,7 @@ ACCEPTANCE_CRITERIA:
 - The index defines routes for source creation, modification, and migration.
 - The index defines routes for behavior, authorization, workflow, data truth, freshness/sync, computation, and exception reviews.
 - The index defines routes for bug/drift investigation.
-- The index defines routes for build planning and implementation execution.
+- The index defines routes for build planning and implementation execution using current build-readiness source.
 - The index defines routes for README/bootstrap updates, dependency map review, and vocabulary review.
 - The index defines escalation rules.
 - The index defines non-controlling context rules.
