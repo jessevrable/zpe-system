@@ -1,0 +1,288 @@
+DOC_ID: ZPE-BUILD-000
+DOC_TITLE: Build Readiness Source Index
+DOC_TYPE: REGISTRY
+STATUS: ACTIVE
+VERSION: 1.0
+CREATED_DATE: 2026-05-20
+LAST_UPDATED: 2026-05-20
+LAST_APPROVED: 2026-05-20
+OWNER: Zimmerman Performance Engine
+
+PRIMARY_SCOPE:
+- BUILD_READINESS_SOURCE_INDEX
+- BUILD_READINESS_SOURCE_DISCOVERY
+- BUILD_DOC_ROUTING
+- BUILD_DOC_ID_FAMILY_CONTROL
+- IMPLEMENTATION_GATING_SOURCE_ROUTING
+
+OWNS:
+- BUILD_READINESS_SOURCE_INDEX_PURPOSE
+- BUILD_READINESS_DISCOVERY_ROUTING
+- BUILD_READINESS_CONTRACT_INDEX_ENTRIES
+- BUILD_READINESS_NUMBERING_STATUS_ENTRIES
+- BUILD_READINESS_INDEX_MAINTENANCE_RULES
+- BUILD_READINESS_INDEX_ACCEPTANCE_CHECK
+
+DOES_NOT_OWN:
+- DOCUMENT_GRAMMAR
+- SOURCE_STATUS_BEHAVIOR
+- SOURCE_SUPERSESSION_BEHAVIOR
+- SOURCE_CHANGE_CONTROL
+- DOMAIN_FOLDER_BEHAVIOR
+- SYSTEM_GRAPH_GRAMMAR
+- DOMAIN_CONTRACT_BEHAVIOR
+- APPLICATION_RUNTIME_BEHAVIOR
+- BUSINESS_RULE_DEFINITIONS
+- METRIC_DEFINITIONS
+- FIRESTORE_SCHEMA
+- SECURITY_RULES
+- FRONTEND_IMPLEMENTATION
+- BACKEND_IMPLEMENTATION
+- QUEUE_IMPLEMENTATION
+- DEPLOYMENT_RUNBOOKS
+- IMPLEMENTATION_PLANNING_APPROVAL
+- IMPLEMENTATION_EXECUTION
+
+DEPENDS_ON:
+- ZPE-000
+- ZPE-SPEC-1
+- ZPE-001
+- ZPE-002
+- ZPE-003
+- ZPE-004
+- ZPE-005
+- ZPE-REGISTRY-1
+- ZPE-REGISTRY-2
+- ZPE-REGISTRY-5
+
+RELATED_DOCS:
+- README.md
+- 00-source-control/ZPE-SPEC-1_AI_OPTIMIZED_SOURCE_DOCUMENT_GRAMMAR.md
+- 00-source-control/ZPE-001_SOURCE_REGISTRY_DOCTRINE.md
+- 00-source-control/ZPE-002_SOURCE_STATUS_AND_SUPERSESSION_DOCTRINE.md
+- 00-source-control/ZPE-003_DOMAIN_FOLDER_DOCTRINE.md
+- 00-source-control/ZPE-004_SOURCE_CHANGE_CONTROL_DOCTRINE.md
+- 00-source-control/ZPE-005_RETRIEVAL_FIRST_REPOSITORY_STRUCTURE_DOCTRINE.md
+- 01-registries/ZPE-REGISTRY-1_REPOSITORY_SOURCE_INDEX.md
+- 01-registries/ZPE-REGISTRY-2_WORK_TYPE_ROUTING_INDEX.md
+- 01-registries/ZPE-REGISTRY-5_SOURCE_CREATION_PROTOCOL_INDEX.md
+- 20-build-readiness/ZPE-BUILD-001_IMPLEMENTATION_READINESS_AND_SEQUENCE_INDEX.md
+- 20-build-readiness/ZPE-BUILD-002_BUILD_TARGET_ROUTING_INDEX.md
+- 03-system-graph/ZPE-GRAPH-002_APP_DOCTRINE_DEPENDENCY_MAP.md
+
+SUPERSEDES:
+- NONE
+
+SUPERSEDED_BY:
+- NONE
+
+ACTIVE_AMENDMENTS:
+- NONE
+
+TAGS:
+- BUILD_READINESS
+- IMPLEMENTATION_GATING
+- BUILD_ROUTING
+- SOURCE_DISCOVERY
+- DOC_ROUTING
+- NUMBERING_CONTROL
+- DRIFT_CONTROL
+- RETRIEVAL_FIRST
+
+---
+
+SECTION_ID: BUILD_READINESS_SOURCE_INDEX_PURPOSE
+SECTION_TYPE: PURPOSE
+SECTION_SCOPE:
+- BUILD_READINESS_SOURCE_INDEX
+- BUILD_READINESS_SOURCE_DISCOVERY
+
+STATEMENT:
+ZPE-BUILD-000 provides the maintained retrieval-first index for build-readiness source documents so future AI sessions can identify current build-readiness routes, implementation-gating documents, build-target routing documents, readiness blockers, and source-read requirements before recommending build planning or implementation work.
+
+DOCTRINE:
+This file routes build-readiness discovery; it does not approve implementation planning or implementation execution.
+
+DOCTRINE:
+Implementation planning remains blocked unless explicitly approved by the user for a defined scope or authorized by an ACTIVE implementation-gating source.
+
+DOCTRINE:
+Implementation execution remains blocked unless explicitly approved separately from source definition or build-readiness routing.
+
+DOCTRINE:
+Build-readiness source may define gates, prerequisites, required reading, blockers, and target-routing mechanics without defining code, schema, deployment, or execution steps.
+
+RULE_TYPE: REQUIREMENT
+RULE_ID: READ_BUILD_INDEX_BEFORE_BUILD_PLANNING
+APPLIES_TO:
+- BUILD_PLANNING
+- IMPLEMENTATION_GATING
+STATEMENT: Build-planning work must review this index before claiming build readiness, selecting a build target, or recommending a build sequence.
+RATIONALE: Build readiness is high-risk and must be source-routed.
+ENFORCEMENT: Build recommendations made without this index are provisional unless the user explicitly supplies a build target and approval scope.
+
+---
+
+SECTION_ID: BUILD_READINESS_DISCOVERY_ROUTING
+SECTION_TYPE: CONTRACT
+SECTION_SCOPE:
+- BUILD_READINESS_SOURCE_DISCOVERY
+- BUILD_DOC_ROUTING
+
+DISCOVERY_RULE:
+Future build-planning questions must read this index, ZPE-BUILD-001, ZPE-BUILD-002, source-control implementation-gating doctrine, and directly owning domain sources for the proposed build target.
+
+DISCOVERY_RULE:
+This index does not define build targets directly.
+
+DISCOVERY_RULE:
+This index does not define implementation scope, schema, code, deployment steps, runtime behavior, or task execution.
+
+DISCOVERY_RULE:
+Build-readiness documents must distinguish architecture-readiness, planning-readiness, implementation-readiness, and execution-readiness.
+
+DISCOVERY_RULE:
+A source domain being migrated current does not automatically make that domain build-ready.
+
+DISCOVERY_RULE:
+A build target is not approved merely because it appears in a dependency map or work-type route.
+
+RULE_TYPE: INVARIANT
+RULE_ID: BUILD_INDEX_NOT_BUILD_APPROVAL
+APPLIES_TO:
+- BUILD_READINESS_SOURCE_DISCOVERY
+- IMPLEMENTATION_CONTROL
+STATEMENT: This build-readiness index is not approval to plan, implement, deploy, or execute a build.
+RATIONALE: Routing infrastructure and implementation approval are separate concerns.
+ENFORCEMENT: Use ZPE-BUILD-001 and ZPE-BUILD-002 to determine readiness state before build planning, and require explicit approval before implementation execution.
+
+---
+
+SECTION_ID: BUILD_READINESS_CONTRACT_INDEX_ENTRIES
+SECTION_TYPE: REGISTRY
+SECTION_SCOPE:
+- BUILD_READINESS_CONTRACT_INDEX
+- BUILD_DOC_ROUTING
+
+INDEX_ENTRY:
+DOC_ID: ZPE-BUILD-001
+DOC_TITLE: Implementation Readiness and Sequence Index
+CURRENT_PATH: 20-build-readiness/ZPE-BUILD-001_IMPLEMENTATION_READINESS_AND_SEQUENCE_INDEX.md
+STATUS: CURRENT_ACTIVE
+OWNERSHIP_SUMMARY: Defines readiness-state vocabulary, implementation-gating sequence, approval separation, source-readiness checks, and no-build-without-target constraints.
+PRIMARY_ROUTING_USE: Read before claiming implementation readiness, recommending a build sequence, or transitioning from source definition to build planning.
+
+INDEX_ENTRY:
+DOC_ID: ZPE-BUILD-002
+DOC_TITLE: Build Target Routing Index
+CURRENT_PATH: 20-build-readiness/ZPE-BUILD-002_BUILD_TARGET_ROUTING_INDEX.md
+STATUS: CURRENT_ACTIVE
+OWNERSHIP_SUMMARY: Defines build-target routing state, target approval status, required source reading by target, and explicit no-approved-target behavior.
+PRIMARY_ROUTING_USE: Read before selecting or recommending a next build target.
+
+---
+
+SECTION_ID: BUILD_READINESS_NUMBERING_STATUS_ENTRIES
+SECTION_TYPE: REGISTRY
+SECTION_SCOPE:
+- BUILD_DOC_ID_FAMILY_CONTROL
+- NUMBERING_STATUS
+
+NUMBERING_STATUS:
+DOC_ID: ZPE-BUILD-000
+STATUS: ASSIGNED_ACTIVE_INDEX
+PATH: 20-build-readiness/ZPE-BUILD-000_BUILD_READINESS_SOURCE_INDEX.md
+NOTES: Maintained build-readiness source index.
+
+NUMBERING_STATUS:
+DOC_ID: ZPE-BUILD-001
+STATUS: ASSIGNED_ACTIVE_CURRENT
+PATH: 20-build-readiness/ZPE-BUILD-001_IMPLEMENTATION_READINESS_AND_SEQUENCE_INDEX.md
+
+NUMBERING_STATUS:
+DOC_ID: ZPE-BUILD-002
+STATUS: ASSIGNED_ACTIVE_CURRENT
+PATH: 20-build-readiness/ZPE-BUILD-002_BUILD_TARGET_ROUTING_INDEX.md
+
+NUMBERING_STATUS:
+DOC_ID: ZPE-BUILD-003
+STATUS: NEXT_UNASSIGNED_AFTER_BUILD_READINESS_SETUP
+PATH: NONE
+NOTES: Do not assign ZPE-BUILD-003 until a future build-readiness source is explicitly needed.
+
+---
+
+SECTION_ID: BUILD_READINESS_INDEX_MAINTENANCE_RULES
+SECTION_TYPE: CONTRACT
+SECTION_SCOPE:
+- BUILD_READINESS_INDEX_MAINTENANCE_RULES
+
+UPDATE_THIS_INDEX_WHEN:
+- BUILD_READINESS_DOCUMENT_CREATED
+- BUILD_READINESS_DOCUMENT_RENAMED
+- BUILD_READINESS_DOCUMENT_RENUMBERED
+- BUILD_READINESS_DOCUMENT_SUPERSEDED
+- BUILD_READINESS_DOCUMENT_RETIRED
+- BUILD_READINESS_DOCUMENT_STATUS_CHANGED
+- BUILD_READINESS_DOCUMENT_OWNERSHIP_LANE_CHANGED
+- BUILD_TARGET_ROUTING_SOURCE_CREATED
+- BUILD_TARGET_ROUTING_SOURCE_CHANGED
+- NEXT_BUILD_DOC_ID_CHANGED
+
+DO_NOT_UPDATE_THIS_INDEX_FOR:
+- ORDINARY_DOMAIN_SOURCE_CHANGES
+- IMPLEMENTATION_CODE_CHANGES
+- LOCAL_NOTES
+- CONVERSATIONAL_DECISIONS_NOT_COMMITTED_TO_REPO
+- BUILD_DISCUSSION_WITHOUT_SOURCE_CHANGE
+
+MAINTENANCE_RULE:
+Index entries should route discovery and numbering without duplicating build-readiness contract content.
+
+MAINTENANCE_RULE:
+When a build-readiness document is superseded, the index must identify the superseding document and current routing path.
+
+RULE_TYPE: ANTI_PATTERN
+RULE_ID: BUILD_INDEX_AS_IMPLEMENTATION_PLAN
+APPLIES_TO:
+- BUILD_READINESS_INDEX_MAINTENANCE
+- IMPLEMENTATION_CONTROL
+STATEMENT: Treating this index as a build plan or implementation approval is prohibited.
+RATIONALE: Build-readiness routing and implementation execution are separate source concerns.
+ENFORCEMENT: Keep this index limited to routing, numbering, discovery, and gating-source discovery.
+
+---
+
+SECTION_ID: BUILD_READINESS_INDEX_ACCEPTANCE_CHECK
+SECTION_TYPE: VALIDATION
+SECTION_SCOPE:
+- BUILD_READINESS_SOURCE_INDEX
+- QUALITY_CONTROL
+
+ACCEPTANCE_CRITERIA:
+- The index routes build-readiness source documents.
+- The index routes ZPE-BUILD-001 and ZPE-BUILD-002 as current active.
+- The index distinguishes build-readiness routing from implementation approval.
+- The index blocks untracked build-doc numbering drift.
+- The index defines maintenance triggers.
+- The index does not define schema, code, deployment, runtime implementation, or execution work.
+
+VALIDATION_STATEMENT:
+This document is valid when future AI sessions can discover build-readiness source, identify readiness and target-routing docs, and avoid treating source migration completion as implementation approval.
+
+---
+
+SECTION_ID: FINAL_RULE
+SECTION_TYPE: INVARIANT
+SECTION_SCOPE:
+- BUILD_READINESS_SOURCE_INDEX
+- IMPLEMENTATION_CONTROL
+
+RULE_TYPE: INVARIANT
+RULE_ID: BUILD_READINESS_INDEX_ROUTES_DOES_NOT_AUTHORIZE
+APPLIES_TO:
+- BUILD_READINESS_SOURCE_INDEX
+- AI_RESPONSES
+STATEMENT: The build-readiness source index routes build-readiness discovery but does not authorize build planning, implementation execution, schema design, code work, deployment, or runtime changes.
+RATIONALE: Source routing must not collapse into implementation permission.
+ENFORCEMENT: Use owning build-readiness documents and explicit user approval before moving beyond source definition.

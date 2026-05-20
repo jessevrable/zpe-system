@@ -1,0 +1,512 @@
+DOC_ID: ZPE-REGISTRY-3
+DOC_TITLE: Behavior Topic Routing Index
+DOC_TYPE: REGISTRY
+STATUS: ACTIVE
+VERSION: 0.9
+CREATED_DATE: 2026-05-18
+LAST_UPDATED: 2026-05-20
+LAST_APPROVED: 2026-05-20
+OWNER: Zimmerman Performance Engine
+
+PRIMARY_SCOPE:
+- BEHAVIOR_TOPIC_ROUTING_INDEX
+- BEHAVIOR_EXPLANATION_ROUTING
+- NATURAL_LANGUAGE_BEHAVIOR_QUESTION_ROUTING
+- CONTROLLING_BEHAVIOR_SOURCE_SELECTION
+- CROSS_DOMAIN_BEHAVIOR_READING_ROUTES
+
+OWNS:
+- BEHAVIOR_TOPIC_ROUTE_INDEX
+- BEHAVIOR_QUESTION_PATTERN_FAMILIES
+- BEHAVIOR_ROUTE_MINIMUM_READING
+- BEHAVIOR_ROUTE_VERIFICATION_RULES
+- BEHAVIOR_NON_CONTROLLING_CONTEXT_RULES
+- BEHAVIOR_ROUTE_MAINTENANCE_RULES
+
+DOES_NOT_OWN:
+- WORK_TYPE_ROUTING_INDEX
+- AUTHORITY_LANE_ROUTING_INDEX
+- SOURCE_CREATION_PROTOCOL_STEPS
+- DOMAIN_ARCHITECTURE_CONTRACTS
+- APPLICATION_RUNTIME_BEHAVIOR
+- BUSINESS_RULES
+- FIRESTORE_SCHEMA
+- FRONTEND_IMPLEMENTATION
+- BACKEND_IMPLEMENTATION
+- IMPLEMENTATION_EXECUTION
+
+DEPENDS_ON:
+- ZPE-000
+- ZPE-SPEC-1
+- ZPE-001
+- ZPE-002
+- ZPE-003
+- ZPE-004
+- ZPE-005
+- ZPE-REGISTRY-1
+- ZPE-REGISTRY-2
+
+RELATED_DOCS:
+- README.md
+- 00-source-control/ZPE-SPEC-1_AI_OPTIMIZED_SOURCE_DOCUMENT_GRAMMAR.md
+- 00-source-control/ZPE-001_SOURCE_REGISTRY_DOCTRINE.md
+- 00-source-control/ZPE-002_SOURCE_STATUS_AND_SUPERSESSION_DOCTRINE.md
+- 00-source-control/ZPE-003_DOMAIN_FOLDER_DOCTRINE.md
+- 00-source-control/ZPE-004_SOURCE_CHANGE_CONTROL_DOCTRINE.md
+- 00-source-control/ZPE-005_RETRIEVAL_FIRST_REPOSITORY_STRUCTURE_DOCTRINE.md
+- 01-registries/ZPE-REGISTRY-1_REPOSITORY_SOURCE_INDEX.md
+- 01-registries/ZPE-REGISTRY-2_WORK_TYPE_ROUTING_INDEX.md
+- 01-registries/ZPE-REGISTRY-4_AUTHORITY_LANE_ROUTING_INDEX.md
+- 02-vocabulary/ZPE-VOCAB-2_OPERATIONAL_STATE_AND_AUTHORITY_VOCABULARY.md
+- 10-domains/app/ZPE-APP-002_APPLICATION_RUNTIME_BOUNDARY_CONTRACT.md
+- 10-domains/activity/ZPE-ACTIVITY-001_ACTIVITY_ENTRY_WORKFLOW_CONTRACT.md
+- 10-domains/activity/ZPE-ACTIVITY-004_ACTIVITY_CORRECTION_AND_SUPERSESSION_WORKFLOW_CONTRACT.md
+- 10-domains/activity/ZPE-ACTIVITY-005_ACTIVITY_AUDIT_AND_TRACE_BOUNDARY_CONTRACT.md
+- 10-domains/outputs/ZPE-OUTPUT-001_ACTIVITY_SHARED_OUTPUT_CONSUMPTION_CONTRACT.md
+- 10-domains/authorization/ZPE-AUTH-001_OPERATIONAL_VISIBILITY_AUTHORIZATION_CONTRACT.md
+- 10-domains/authorization/ZPE-AUTH-002_OPERATIONAL_ACTION_AUTHORIZATION_CONTRACT.md
+- 10-domains/authorization/ZPE-AUTH-003_OPERATIONAL_ROLE_AND_SCOPE_BOUNDARY_CONTRACT.md
+- 10-domains/truth/ZPE-TRUTH-001_OPERATIONAL_TRUTH_AND_FRESHNESS_SEMANTICS_CONTRACT.md
+- 10-domains/truth/ZPE-TRUTH-002_AUTHORITATIVE_STATE_LIFECYCLE_AND_INVALIDATION_SEMANTICS_CONTRACT.md
+- 10-domains/synchronization/ZPE-SYNC-001_SYSTEM_SYNCHRONIZATION_AND_PROPAGATION_TOPOLOGY_CONTRACT.md
+- 10-domains/computation/ZPE-COMP-001_DERIVED_STATE_AND_COMPUTATIONAL_AUTHORITY_TOPOLOGY_CONTRACT.md
+- 10-domains/exceptions/ZPE-EXCEPTION-000_EXCEPTION_DOMAIN_SOURCE_INDEX.md
+- 10-domains/exceptions/ZPE-EXCEPTION-001_OPERATIONAL_EXCEPTION_AND_OVERRIDE_GOVERNANCE_CONTRACT.md
+
+SUPERSEDES:
+- SAME_DOC_ID_VERSION_0.8
+
+SUPERSEDED_BY:
+- NONE
+
+ACTIVE_AMENDMENTS:
+- NONE
+
+TAGS:
+- BEHAVIOR_ROUTING
+- QUESTION_ROUTING
+- AI_RETRIEVAL
+- SOURCE_DISCOVERY
+- BEHAVIOR_EXPLANATION
+- DRIFT_CONTROL
+
+---
+
+SECTION_ID: BEHAVIOR_TOPIC_ROUTING_PURPOSE
+SECTION_TYPE: PURPOSE
+SECTION_SCOPE:
+- BEHAVIOR_TOPIC_ROUTING_INDEX
+- BEHAVIOR_EXPLANATION_ROUTING
+
+STATEMENT:
+ZPE-REGISTRY-3 maps natural-language behavior questions to controlling source documents, verifying source documents, supporting source families, and non-controlling context so AI systems can explain why the system behaves a certain way without relying on memory, UI observation, implementation inference, or title guessing.
+
+DOCTRINE:
+Behavior explanations must route through controlling source documents before explanation.
+
+DOCTRINE:
+Behavior-topic routes identify what to read when the user asks why something appears, updates, waits, differs, goes stale, becomes official, becomes export-safe, is calculated, or is visible but not actionable.
+
+DOCTRINE:
+Behavior-topic routing does not replace work-type routing, authority-lane routing, domain indexes, vocabulary source, or owning behavior source documents.
+
+RULE_TYPE: INVARIANT
+RULE_ID: BEHAVIOR_EXPLANATIONS_REQUIRE_CONTROLLING_SOURCE
+APPLIES_TO:
+- BEHAVIOR_QUESTION
+- AI_RESPONSES
+STATEMENT: AI systems must explain behavior from controlling source documents, not from UI observation, implementation memory, prior chat memory, or plausible adjacent documents.
+RATIONALE: Behavior claims are high-risk for architecture drift.
+ENFORCEMENT: If no behavior route exists, name the route gap before giving any binding explanation.
+
+---
+
+SECTION_ID: BEHAVIOR_QUESTION_PATTERN_FAMILIES
+SECTION_TYPE: CONTRACT
+SECTION_SCOPE:
+- NATURAL_LANGUAGE_BEHAVIOR_QUESTION_ROUTING
+
+QUESTION_PATTERN_FAMILY:
+FAMILY_ID: WHY_BEHAVIOR_HAPPENS
+PATTERNS:
+- why does this happen
+- why does this show
+- why does this appear here
+- why is this allowed
+ROUTE_BY:
+- affected domain
+- affected state type
+- affected actor
+- output consumer
+- authority lane if permission is involved
+
+QUESTION_PATTERN_FAMILY:
+FAMILY_ID: WHY_BEHAVIOR_DOES_NOT_HAPPEN
+PATTERNS:
+- why does this not happen
+- why does this not update
+- why is this blocked
+- why is this delayed
+ROUTE_BY:
+- workflow boundary
+- official completion boundary
+- synchronization or propagation boundary
+- authorization boundary
+
+QUESTION_PATTERN_FAMILY:
+FAMILY_ID: WHY_OUTPUT_DIFFERS
+PATTERNS:
+- why is this number different
+- why does this report not match
+- why does this page show a different value
+- why does this export differ
+ROUTE_BY:
+- source truth
+- derived computation
+- synchronization state
+- output consumption boundary
+- export-safe state boundary
+
+QUESTION_PATTERN_FAMILY:
+FAMILY_ID: WHY_STATE_IS_STALE_OR_NOT_FINAL
+PATTERNS:
+- why is this stale
+- why is this not final
+- why is this not synchronized
+- why is this waiting
+ROUTE_BY:
+- truth/freshness source
+- synchronization source
+- output source
+- vocabulary verification
+
+QUESTION_PATTERN_FAMILY:
+FAMILY_ID: WHY_USER_CAN_SEE_BUT_NOT_ACT
+PATTERNS:
+- why can they see this but not edit
+- why can a rep view this but not change it
+- why can a manager see but not approve
+- why is the button hidden or disabled
+ROUTE_BY:
+- authorization source
+- authority-lane route
+- role and scope boundary
+- workflow source if action-specific
+
+QUESTION_PATTERN_FAMILY:
+FAMILY_ID: WHERE_BEHAVIOR_IS_DEFINED
+PATTERNS:
+- where is this behavior defined
+- what doc controls this
+- what source owns this behavior
+- where do we define this rule
+ROUTE_BY:
+- work type route
+- repository source family route
+- behavior-topic route
+- domain index
+
+---
+
+SECTION_ID: BEHAVIOR_TOPIC_ROUTES
+SECTION_TYPE: REGISTRY
+SECTION_SCOPE:
+- BEHAVIOR_TOPIC_ROUTE_INDEX
+- BEHAVIOR_ROUTE_MINIMUM_READING
+
+BEHAVIOR_TOPIC_ROUTE:
+ROUTE_ID: BTR_ACTIVITY_OPTIMISTIC_VISIBILITY
+QUESTION_PATTERNS:
+- why does activity show immediately
+- why does my activity update before shared pages
+- why does the rep see activity before leaderboard updates
+WORK_TYPE_ROUTE:
+- WT_BEHAVIOR_QUESTION
+READ_CONTROLLING_SOURCE:
+- 10-domains/app/ZPE-APP-002_APPLICATION_RUNTIME_BOUNDARY_CONTRACT.md
+- 10-domains/activity/ZPE-ACTIVITY-001_ACTIVITY_ENTRY_WORKFLOW_CONTRACT.md
+READ_VERIFY_WITH:
+- 10-domains/outputs/ZPE-OUTPUT-001_ACTIVITY_SHARED_OUTPUT_CONSUMPTION_CONTRACT.md
+- 10-domains/truth/ZPE-TRUTH-001_OPERATIONAL_TRUTH_AND_FRESHNESS_SEMANTICS_CONTRACT.md
+- 02-vocabulary/ZPE-VOCAB-2_OPERATIONAL_STATE_AND_AUTHORITY_VOCABULARY.md
+ANSWER_LIMIT:
+Explain optimistic/local visibility separately from official/shared output update. Do not claim implementation mechanics unless implementation source exists.
+
+BEHAVIOR_TOPIC_ROUTE:
+ROUTE_ID: BTR_SHARED_OUTPUT_WAITS_FOR_OFFICIAL_STATE
+QUESTION_PATTERNS:
+- why doesn't leaderboard update right away
+- why do team pages wait
+- why does shared output lag after entry
+- why does the public board not update from draft or optimistic state
+WORK_TYPE_ROUTE:
+- WT_BEHAVIOR_QUESTION
+READ_CONTROLLING_SOURCE:
+- 10-domains/outputs/ZPE-OUTPUT-001_ACTIVITY_SHARED_OUTPUT_CONSUMPTION_CONTRACT.md
+- 10-domains/truth/ZPE-TRUTH-001_OPERATIONAL_TRUTH_AND_FRESHNESS_SEMANTICS_CONTRACT.md
+READ_VERIFY_WITH:
+- 10-domains/activity/ZPE-ACTIVITY-001_ACTIVITY_ENTRY_WORKFLOW_CONTRACT.md
+- 10-domains/synchronization/ZPE-SYNC-001_SYSTEM_SYNCHRONIZATION_AND_PROPAGATION_TOPOLOGY_CONTRACT.md
+- 02-vocabulary/ZPE-VOCAB-2_OPERATIONAL_STATE_AND_AUTHORITY_VOCABULARY.md
+ANSWER_LIMIT:
+Separate visible state, official state, shared-visible output, synchronization, and finalization.
+
+BEHAVIOR_TOPIC_ROUTE:
+ROUTE_ID: BTR_ACTIVITY_CORRECTION_REPLACES_CURRENT_TRUTH
+QUESTION_PATTERNS:
+- why did corrected activity replace the old value
+- why is previous activity not current anymore
+- why does correction not delete history
+- why does audit still show the old submission
+WORK_TYPE_ROUTE:
+- WT_BEHAVIOR_QUESTION
+READ_CONTROLLING_SOURCE:
+- 10-domains/activity/ZPE-ACTIVITY-004_ACTIVITY_CORRECTION_AND_SUPERSESSION_WORKFLOW_CONTRACT.md
+- 10-domains/activity/ZPE-ACTIVITY-005_ACTIVITY_AUDIT_AND_TRACE_BOUNDARY_CONTRACT.md
+READ_VERIFY_WITH:
+- 10-domains/truth/ZPE-TRUTH-002_AUTHORITATIVE_STATE_LIFECYCLE_AND_INVALIDATION_SEMANTICS_CONTRACT.md
+- 02-vocabulary/ZPE-VOCAB-2_OPERATIONAL_STATE_AND_AUTHORITY_VOCABULARY.md
+ANSWER_LIMIT:
+Explain correction, replacement, supersession, audit lineage, and current-truth selection separately.
+
+BEHAVIOR_TOPIC_ROUTE:
+ROUTE_ID: BTR_OUTPUT_DIFFERS_FROM_SOURCE_OR_EXPORT
+QUESTION_PATTERNS:
+- why does this output differ
+- why does this export not match the screen
+- why is the report different from live view
+- why is this number different
+WORK_TYPE_ROUTE:
+- WT_BEHAVIOR_QUESTION
+READ_CONTROLLING_SOURCE:
+- 10-domains/outputs/ZPE-OUTPUT-001_ACTIVITY_SHARED_OUTPUT_CONSUMPTION_CONTRACT.md
+- 10-domains/truth/ZPE-TRUTH-001_OPERATIONAL_TRUTH_AND_FRESHNESS_SEMANTICS_CONTRACT.md
+READ_VERIFY_WITH:
+- 10-domains/synchronization/ZPE-SYNC-001_SYSTEM_SYNCHRONIZATION_AND_PROPAGATION_TOPOLOGY_CONTRACT.md
+- 10-domains/computation/ZPE-COMP-001_DERIVED_STATE_AND_COMPUTATIONAL_AUTHORITY_TOPOLOGY_CONTRACT.md
+- 02-vocabulary/ZPE-VOCAB-2_OPERATIONAL_STATE_AND_AUTHORITY_VOCABULARY.md
+ANSWER_LIMIT:
+Separate source truth, derived state, visible output, export-safe state, stale output, and recalculation/reconciliation.
+
+BEHAVIOR_TOPIC_ROUTE:
+ROUTE_ID: BTR_USER_CAN_SEE_BUT_NOT_ACT
+QUESTION_PATTERNS:
+- why can they see but not edit
+- why does role allow view but not action
+- why is action blocked even though data is visible
+- why is a button hidden or disabled
+WORK_TYPE_ROUTE:
+- WT_AUTHORIZATION_REVIEW
+READ_CONTROLLING_SOURCE:
+- 10-domains/authorization/ZPE-AUTH-001_OPERATIONAL_VISIBILITY_AUTHORIZATION_CONTRACT.md
+- 10-domains/authorization/ZPE-AUTH-002_OPERATIONAL_ACTION_AUTHORIZATION_CONTRACT.md
+- 10-domains/authorization/ZPE-AUTH-003_OPERATIONAL_ROLE_AND_SCOPE_BOUNDARY_CONTRACT.md
+READ_VERIFY_WITH:
+- 02-vocabulary/ZPE-VOCAB-2_OPERATIONAL_STATE_AND_AUTHORITY_VOCABULARY.md
+ANSWER_LIMIT:
+Do not infer action authorization from visibility authorization, role, route access, or UI visibility.
+
+BEHAVIOR_TOPIC_ROUTE:
+ROUTE_ID: BTR_STATE_STALE_BUT_NOT_INVALID
+QUESTION_PATTERNS:
+- why is this stale but still usable
+- why is stale not invalid
+- why does lag not mean wrong
+- why is old output still visible
+WORK_TYPE_ROUTE:
+- WT_FRESHNESS_OR_SYNC_REVIEW
+READ_CONTROLLING_SOURCE:
+- 10-domains/truth/ZPE-TRUTH-001_OPERATIONAL_TRUTH_AND_FRESHNESS_SEMANTICS_CONTRACT.md
+- 10-domains/truth/ZPE-TRUTH-002_AUTHORITATIVE_STATE_LIFECYCLE_AND_INVALIDATION_SEMANTICS_CONTRACT.md
+READ_VERIFY_WITH:
+- 10-domains/synchronization/ZPE-SYNC-001_SYSTEM_SYNCHRONIZATION_AND_PROPAGATION_TOPOLOGY_CONTRACT.md
+- 02-vocabulary/ZPE-VOCAB-2_OPERATIONAL_STATE_AND_AUTHORITY_VOCABULARY.md
+ANSWER_LIMIT:
+Separate stale, invalid, official, synchronized, propagated, and export-safe state.
+
+BEHAVIOR_TOPIC_ROUTE:
+ROUTE_ID: BTR_DERIVED_NUMBER_OWNED_BY_CANONICAL_CALCULATION
+QUESTION_PATTERNS:
+- why is this calculated this way
+- why can't each page calculate this independently
+- why should views use the same data
+- who owns this calculation
+WORK_TYPE_ROUTE:
+- WT_COMPUTATION_REVIEW
+READ_CONTROLLING_SOURCE:
+- 10-domains/computation/ZPE-COMP-001_DERIVED_STATE_AND_COMPUTATIONAL_AUTHORITY_TOPOLOGY_CONTRACT.md
+READ_VERIFY_WITH:
+- 10-domains/computation/ZPE-COMP-000_COMPUTATION_DOMAIN_SOURCE_INDEX.md
+- 10-domains/truth/ZPE-TRUTH-001_OPERATIONAL_TRUTH_AND_FRESHNESS_SEMANTICS_CONTRACT.md
+- 02-vocabulary/ZPE-VOCAB-2_OPERATIONAL_STATE_AND_AUTHORITY_VOCABULARY.md
+ANSWER_LIMIT:
+Separate computational authority, source truth, derived state, local display logic, and shared output consumption.
+
+BEHAVIOR_TOPIC_ROUTE:
+ROUTE_ID: BTR_EXCEPTION_DOES_NOT_CHANGE_BASELINE_BEHAVIOR
+QUESTION_PATTERNS:
+- why was this exception allowed
+- does this override change the normal rule
+- why can this bypass normal workflow
+- is this now default behavior
+WORK_TYPE_ROUTE:
+- WT_EXCEPTION_OR_OVERRIDE_REVIEW
+READ_CONTROLLING_SOURCE:
+- 10-domains/exceptions/ZPE-EXCEPTION-001_OPERATIONAL_EXCEPTION_AND_OVERRIDE_GOVERNANCE_CONTRACT.md
+READ_VERIFY_WITH:
+- 10-domains/exceptions/ZPE-EXCEPTION-000_EXCEPTION_DOMAIN_SOURCE_INDEX.md
+- 10-domains/authorization/ZPE-AUTH-002_OPERATIONAL_ACTION_AUTHORIZATION_CONTRACT.md
+- 02-vocabulary/ZPE-VOCAB-2_OPERATIONAL_STATE_AND_AUTHORITY_VOCABULARY.md
+ANSWER_LIMIT:
+Explain exception/override as bounded, traceable, and non-baseline unless owning source explicitly changes baseline behavior.
+
+MIGRATION_NOTE:
+App runtime, activity, output, authorization, truth, synchronization, computation, and exception paths are migrated current.
+
+---
+
+SECTION_ID: BEHAVIOR_ROUTE_VERIFICATION_RULES
+SECTION_TYPE: CONTRACT
+SECTION_SCOPE:
+- BEHAVIOR_ROUTE_VERIFICATION_RULES
+
+VERIFY_WITH_RULE:
+Use vocabulary source when behavior explanation depends on semantic distinctions such as official versus finalized, visible versus official, stale versus invalid, restoration versus rollback, or recalculation versus reconciliation.
+
+VERIFY_WITH_RULE:
+Use authority-lane routing when behavior explanation depends on who can see, act, mutate, approve, submit, override, calculate, or execute workflow.
+
+VERIFY_WITH_RULE:
+Use system graph or dependency maps when behavior crosses source families, workflow boundaries, authority boundaries, computation boundaries, or synchronization boundaries.
+
+VERIFY_WITH_RULE:
+Use status and supersession doctrine when behavior explanation requires deciding current controlling source.
+
+RULE_TYPE: REQUIREMENT
+RULE_ID: BEHAVIOR_ROUTE_MUST_VERIFY_ADJACENT_SEMANTICS
+APPLIES_TO:
+- BEHAVIOR_QUESTION
+- AI_RESPONSES
+STATEMENT: Behavior routes must verify adjacent semantic, authority, lifecycle, synchronization, computation, or dependency distinctions when those distinctions affect the answer.
+RATIONALE: Many behavior errors come from collapsing adjacent concepts.
+ENFORCEMENT: Use vocabulary, authority-lane, graph, domain index, or status source as needed before answering.
+
+---
+
+SECTION_ID: BEHAVIOR_NON_CONTROLLING_CONTEXT_RULES
+SECTION_TYPE: CONTRACT
+SECTION_SCOPE:
+- BEHAVIOR_NON_CONTROLLING_CONTEXT_RULES
+
+NON_CONTROLLING_FOR_BEHAVIOR:
+- UI screenshots
+- visible UI state
+- cache state
+- export existence
+- report output
+- implementation observation
+- prior chat memory
+- generated inventory
+- pending-migration path alone
+- file title alone
+- historical trace source
+
+CONTEXT_RULE:
+Non-controlling context may help identify the behavior topic but must not define the behavior.
+
+CONTEXT_RULE:
+Implementation observation may reveal mismatch or bug but does not override owning behavior source.
+
+CONTEXT_RULE:
+Pending-migration paths remain usable for reading current content during migration but must not be treated as final retrieval-first placement.
+
+CONTEXT_RULE:
+Historical trace source may be used to audit migration history but must not be treated as current controlling behavior source.
+
+RULE_TYPE: INVARIANT
+RULE_ID: BEHAVIOR_CONTEXT_CANNOT_OVERRIDE_SOURCE
+APPLIES_TO:
+- BEHAVIOR_QUESTION
+- AI_RESPONSES
+STATEMENT: Behavior context must not override controlling behavior source.
+RATIONALE: Behavior should be explained from source doctrine, not observations or memory.
+ENFORCEMENT: If observed behavior conflicts with source, classify as bug/drift investigation rather than rewriting the source in the answer.
+
+---
+
+SECTION_ID: BEHAVIOR_ROUTE_MAINTENANCE_RULES
+SECTION_TYPE: CONTRACT
+SECTION_SCOPE:
+- BEHAVIOR_ROUTE_MAINTENANCE_RULES
+
+UPDATE_THIS_INDEX_WHEN:
+- a source change defines or changes system behavior
+- a source change moves a behavior-controlling document
+- a source change reclassifies a behavior-controlling DOC_ID
+- a recurring behavior question has no route
+- a behavior explanation requires multiple source families
+- behavior source is migrated from old path to retrieval-first path
+- vocabulary changes affect behavior explanation semantics
+- authority-lane routing changes affect behavior explanation
+
+DO_NOT_UPDATE_THIS_INDEX_FOR:
+- wording edits that do not affect behavior or route
+- typo fixes
+- implementation changes that do not affect source-controlled behavior routes
+- generated inventory changes
+
+RULE_TYPE: REQUIREMENT
+RULE_ID: BEHAVIOR_ROUTE_UPDATES_REQUIRED_FOR_BEHAVIOR_SOURCE_CHANGES
+APPLIES_TO:
+- BEHAVIOR_TOPIC_ROUTING_INDEX
+- SOURCE_DOCUMENT_MODIFICATION
+- SOURCE_MIGRATION
+STATEMENT: Behavior routes must be updated when behavior-controlling source paths, DOC_IDs, ownership, semantics, or route requirements change.
+RATIONALE: Behavior routes are only useful when they point to current controlling source.
+ENFORCEMENT: Treat stale behavior routes as source-routing drift.
+
+---
+
+SECTION_ID: ACCEPTANCE_CHECK
+SECTION_TYPE: VALIDATION
+SECTION_SCOPE:
+- BEHAVIOR_TOPIC_ROUTING_INDEX
+- QUALITY_CONTROL
+
+ACCEPTANCE_CRITERIA:
+- The index defines behavior-question pattern families.
+- The index routes major existing behavior topics.
+- The index distinguishes controlling source from verifying source.
+- The index includes routes for optimistic visibility, shared output timing, correction/audit, output differences, see-but-not-act behavior, stale/not-invalid state, canonical calculation, and exceptions.
+- The index routes migrated app runtime, activity, output, authorization, truth, synchronization, computation, and exception behavior source through retrieval-first paths.
+- The index defines verification rules.
+- The index defines non-controlling behavior context.
+- The index defines maintenance triggers.
+- The index does not define domain behavior.
+- The index does not authorize implementation work.
+
+---
+
+SECTION_ID: FINAL_RULE
+SECTION_TYPE: INVARIANT
+SECTION_SCOPE:
+- BEHAVIOR_TOPIC_ROUTING_INDEX
+- BEHAVIOR_EXPLANATION_ROUTING
+
+RULE_TYPE: INVARIANT
+RULE_ID: BEHAVIOR_ROUTE_BEFORE_BEHAVIOR_CLAIM
+APPLIES_TO:
+- BEHAVIOR_QUESTION
+- AI_RESPONSES
+STATEMENT: AI systems must route behavior questions through behavior-topic routing or directly owning behavior source before making behavior claims.
+RATIONALE: Behavior explanations become unreliable when based on memory, UI observation, or adjacent source.
+ENFORCEMENT: If no route exists, name the missing behavior route and use source-control limits before answering.
+
+RULE_TYPE: INVARIANT
+RULE_ID: BEHAVIOR_ROUTE_DOES_NOT_REPLACE_OWNING_SOURCE
+APPLIES_TO:
+- BEHAVIOR_TOPIC_ROUTING_INDEX
+- AI_RESPONSES
+STATEMENT: Behavior-topic routes identify what to read; they do not replace the owning source documents.
+RATIONALE: Routing must not become duplicate behavior doctrine.
+ENFORCEMENT: Binding behavior explanations must cite or rely on owning source documents after route selection.

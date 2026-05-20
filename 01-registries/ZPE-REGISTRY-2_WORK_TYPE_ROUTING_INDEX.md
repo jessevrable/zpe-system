@@ -1,0 +1,631 @@
+DOC_ID: ZPE-REGISTRY-2
+DOC_TITLE: Work Type Routing Index
+DOC_TYPE: REGISTRY
+STATUS: ACTIVE
+VERSION: 0.2
+CREATED_DATE: 2026-05-18
+LAST_UPDATED: 2026-05-20
+LAST_APPROVED: 2026-05-20
+OWNER: Zimmerman Performance Engine
+
+PRIMARY_SCOPE:
+- WORK_TYPE_ROUTING_INDEX
+- AI_REQUEST_CLASSIFICATION
+- TASK_BASED_SOURCE_DISCOVERY
+- REQUIRED_READING_BY_WORK_TYPE
+- ROUTING_CONFIDENCE_CONTROL
+
+OWNS:
+- WORK_TYPE_ROUTE_INDEX
+- REQUEST_CLASSIFICATION_RULES
+- MINIMUM_REQUIRED_READING_BY_WORK_TYPE
+- ROUTING_CONFIDENCE_BY_WORK_TYPE
+- WORK_TYPE_ESCALATION_RULES
+- NON_CONTROLLING_CONTEXT_RULES
+
+DOES_NOT_OWN:
+- REPOSITORY_SOURCE_FAMILY_INDEX
+- BEHAVIOR_TOPIC_ROUTING_INDEX
+- AUTHORITY_LANE_ROUTING_INDEX
+- SOURCE_CREATION_PROTOCOL_STEPS
+- DOMAIN_ARCHITECTURE_CONTRACTS
+- APPLICATION_RUNTIME_BEHAVIOR
+- BUSINESS_RULES
+- FIRESTORE_SCHEMA
+- FRONTEND_IMPLEMENTATION
+- BACKEND_IMPLEMENTATION
+- IMPLEMENTATION_EXECUTION
+
+DEPENDS_ON:
+- ZPE-000
+- ZPE-SPEC-1
+- ZPE-001
+- ZPE-002
+- ZPE-003
+- ZPE-004
+- ZPE-005
+- ZPE-REGISTRY-1
+
+RELATED_DOCS:
+- README.md
+- 00-source-control/ZPE-SPEC-1_AI_OPTIMIZED_SOURCE_DOCUMENT_GRAMMAR.md
+- 00-source-control/ZPE-001_SOURCE_REGISTRY_DOCTRINE.md
+- 00-source-control/ZPE-002_SOURCE_STATUS_AND_SUPERSESSION_DOCTRINE.md
+- 00-source-control/ZPE-003_DOMAIN_FOLDER_DOCTRINE.md
+- 00-source-control/ZPE-004_SOURCE_CHANGE_CONTROL_DOCTRINE.md
+- 00-source-control/ZPE-005_RETRIEVAL_FIRST_REPOSITORY_STRUCTURE_DOCTRINE.md
+- 01-registries/ZPE-REGISTRY-1_REPOSITORY_SOURCE_INDEX.md
+- 01-registries/ZPE-REGISTRY-3_BEHAVIOR_TOPIC_ROUTING_INDEX.md
+- 01-registries/ZPE-REGISTRY-4_AUTHORITY_LANE_ROUTING_INDEX.md
+- 01-registries/ZPE-REGISTRY-5_SOURCE_CREATION_PROTOCOL_INDEX.md
+- 20-build-readiness/ZPE-BUILD-000_BUILD_READINESS_SOURCE_INDEX.md
+- 20-build-readiness/ZPE-BUILD-001_IMPLEMENTATION_READINESS_AND_SEQUENCE_INDEX.md
+- 20-build-readiness/ZPE-BUILD-002_BUILD_TARGET_ROUTING_INDEX.md
+
+SUPERSEDES:
+- SAME_DOC_ID_VERSION_0.1
+
+SUPERSEDED_BY:
+- NONE
+
+ACTIVE_AMENDMENTS:
+- NONE
+
+TAGS:
+- WORK_TYPE_ROUTING
+- REQUEST_CLASSIFICATION
+- AI_RETRIEVAL
+- REQUIRED_READING
+- ROUTING_CONFIDENCE
+- DRIFT_CONTROL
+
+---
+
+SECTION_ID: WORK_TYPE_ROUTING_PURPOSE
+SECTION_TYPE: PURPOSE
+SECTION_SCOPE:
+- WORK_TYPE_ROUTING_INDEX
+- AI_REQUEST_CLASSIFICATION
+
+STATEMENT:
+ZPE-REGISTRY-2 maps user request types to required source-reading routes so AI systems can determine what to read before answering questions, creating source, modifying source, explaining behavior, planning build work, doing implementation work, or investigating drift.
+
+DOCTRINE:
+AI systems must classify the work type before selecting source documents when a user request affects architecture, behavior explanation, source changes, build planning, implementation, or drift investigation.
+
+DOCTRINE:
+Work-type routing determines the minimum required reading set for the kind of work being requested.
+
+DOCTRINE:
+Work-type routing does not replace behavior-topic routing, authority-lane routing, domain source indexes, build-readiness indexes, or owning source documents.
+
+RULE_TYPE: INVARIANT
+RULE_ID: WORK_TYPE_ROUTE_BEFORE_SOURCE_SELECTION
+APPLIES_TO:
+- AI_RESPONSES
+- SOURCE_DISCOVERY
+- SOURCE_WORK
+STATEMENT: AI systems must determine the work type before selecting source documents for source, architecture, behavior, build, implementation, or drift work.
+RATIONALE: The same source document may be relevant differently depending on requested work type.
+ENFORCEMENT: If work type cannot be classified, name the routing gap before making binding claims.
+
+---
+
+SECTION_ID: REQUEST_CLASSIFICATION_RULES
+SECTION_TYPE: CONTRACT
+SECTION_SCOPE:
+- AI_REQUEST_CLASSIFICATION
+- SOURCE_READING_ROUTES
+
+APPROVED_WORK_TYPES:
+- SESSION_BOOTSTRAP
+- SOURCE_DOCUMENT_CREATION
+- SOURCE_DOCUMENT_MODIFICATION
+- SOURCE_MIGRATION
+- BEHAVIOR_QUESTION
+- AUTHORIZATION_REVIEW
+- WORKFLOW_REVIEW
+- DATA_TRUTH_REVIEW
+- FRESHNESS_OR_SYNC_REVIEW
+- COMPUTATION_REVIEW
+- EXCEPTION_OR_OVERRIDE_REVIEW
+- BUG_OR_DRIFT_INVESTIGATION
+- BUILD_PLANNING
+- IMPLEMENTATION_EXECUTION
+- README_OR_BOOTSTRAP_UPDATE
+- DEPENDENCY_MAP_REVIEW
+- VOCABULARY_REVIEW
+
+CLASSIFICATION_RULE:
+Classify by requested outcome, not by keywords alone.
+
+CLASSIFICATION_RULE:
+If the user asks to create, rewrite, move, rename, reclassify, supersede, archive, or approve source, classify as source work before behavior-specific work.
+
+CLASSIFICATION_RULE:
+If the user asks why something behaves a certain way, classify as BEHAVIOR_QUESTION even when the question mentions a domain, UI surface, or implementation symptom.
+
+CLASSIFICATION_RULE:
+If the user asks who can see, edit, approve, submit, mutate, calculate, synchronize, or control truth, classify as AUTHORIZATION_REVIEW or the narrower authority-adjacent work type when applicable.
+
+CLASSIFICATION_RULE:
+If the user asks what to build next, classify as BUILD_PLANNING unless a specific implementation target is already explicitly approved.
+
+CLASSIFICATION_RULE:
+If the user asks to write code, deploy, create schema, edit security rules, or implement runtime behavior, classify as IMPLEMENTATION_EXECUTION.
+
+HIGH_CONTROL_ORDER:
+1. SOURCE_MIGRATION
+2. SOURCE_DOCUMENT_CREATION
+3. SOURCE_DOCUMENT_MODIFICATION
+4. IMPLEMENTATION_EXECUTION
+5. BUILD_PLANNING
+6. BUG_OR_DRIFT_INVESTIGATION
+7. BEHAVIOR_QUESTION
+8. AUTHORIZATION_REVIEW
+9. WORKFLOW_REVIEW
+10. DATA_TRUTH_REVIEW
+11. FRESHNESS_OR_SYNC_REVIEW
+12. COMPUTATION_REVIEW
+13. EXCEPTION_OR_OVERRIDE_REVIEW
+14. VOCABULARY_REVIEW
+15. DEPENDENCY_MAP_REVIEW
+16. SESSION_BOOTSTRAP
+
+RULE_TYPE: REQUIREMENT
+RULE_ID: CLASSIFY_BY_REQUESTED_OUTCOME
+APPLIES_TO:
+- AI_REQUEST_CLASSIFICATION
+STATEMENT: Work type must be classified by the user's requested outcome, not by surface keywords alone.
+RATIONALE: Keyword routing can select adjacent but non-controlling source.
+ENFORCEMENT: If requested outcome is ambiguous, name the ambiguity and use the safest high-control route.
+
+---
+
+SECTION_ID: GLOBAL_MINIMUM_READING
+SECTION_TYPE: CONTRACT
+SECTION_SCOPE:
+- SOURCE_READING_ROUTES
+- AI_SESSION_SOURCE_ROUTING
+
+GLOBAL_READ_FIRST:
+- README.md
+- 00-source-control/ZPE-SPEC-1_AI_OPTIMIZED_SOURCE_DOCUMENT_GRAMMAR.md
+- 00-source-control/ZPE-001_SOURCE_REGISTRY_DOCTRINE.md
+- 00-source-control/ZPE-002_SOURCE_STATUS_AND_SUPERSESSION_DOCTRINE.md
+- 00-source-control/ZPE-003_DOMAIN_FOLDER_DOCTRINE.md
+- 00-source-control/ZPE-004_SOURCE_CHANGE_CONTROL_DOCTRINE.md
+- 00-source-control/ZPE-005_RETRIEVAL_FIRST_REPOSITORY_STRUCTURE_DOCTRINE.md
+- 01-registries/ZPE-REGISTRY-1_REPOSITORY_SOURCE_INDEX.md
+- 01-registries/ZPE-REGISTRY-2_WORK_TYPE_ROUTING_INDEX.md
+
+GLOBAL_RULE:
+For source work, migration work, behavior explanations, authority reviews, build planning, implementation work, and drift investigation, read the source-control foundation and repository source index before domain or build-readiness source.
+
+GLOBAL_RULE:
+If the user provides a direct repository path, read that path, but still apply source-control doctrine before making binding claims.
+
+GLOBAL_RULE:
+If a required route document has not yet been created, name the missing route and proceed only within the limits allowed by source-control doctrine.
+
+---
+
+SECTION_ID: WORK_TYPE_ROUTES
+SECTION_TYPE: REGISTRY
+SECTION_SCOPE:
+- WORK_TYPE_ROUTE_INDEX
+- MINIMUM_REQUIRED_READING_BY_WORK_TYPE
+
+WORK_TYPE_ROUTE:
+ROUTE_ID: WT_SESSION_BOOTSTRAP
+WORK_TYPE: SESSION_BOOTSTRAP
+READ_WHEN:
+- start from repo
+- continue project
+- bootstrap session
+MINIMUM_REQUIRED_READING:
+- GLOBAL_READ_FIRST
+OUTPUT_REQUIREMENT:
+State routing confidence and name missing required indexes.
+
+WORK_TYPE_ROUTE:
+ROUTE_ID: WT_SOURCE_DOCUMENT_CREATION
+WORK_TYPE: SOURCE_DOCUMENT_CREATION
+READ_WHEN:
+- create source doc
+- create next doc
+- generate full doc
+- add doctrine, registry, index, contract, map, or checklist
+MINIMUM_REQUIRED_READING:
+- GLOBAL_READ_FIRST
+- 01-registries/ZPE-REGISTRY-5_SOURCE_CREATION_PROTOCOL_INDEX.md
+- applicable domain or build-readiness source index
+- applicable source family route in ZPE-REGISTRY-1
+REQUIRED_ACTIONS:
+- classify change under ZPE-004
+- confirm target folder under ZPE-003 and ZPE-005
+- confirm DOC_ID family and next number
+- produce skeleton checkpoint when scope is material
+- verify created file by reading it back
+- update affected indexes, routes, and maps
+
+WORK_TYPE_ROUTE:
+ROUTE_ID: WT_SOURCE_DOCUMENT_MODIFICATION
+WORK_TYPE: SOURCE_DOCUMENT_MODIFICATION
+READ_WHEN:
+- update source doc
+- revise source
+- amend contract
+- tighten doctrine
+- change wording in source
+MINIMUM_REQUIRED_READING:
+- GLOBAL_READ_FIRST
+- target source document
+- applicable source family, domain index, or build-readiness index
+- 00-source-control/ZPE-004_SOURCE_CHANGE_CONTROL_DOCTRINE.md
+REQUIRED_ACTIONS:
+- classify change before editing
+- identify direct edit, scoped CHANGE, migration, or cleanup path
+- update indexes, routes, and maps when routing changes
+- verify modified file by reading it back
+
+WORK_TYPE_ROUTE:
+ROUTE_ID: WT_SOURCE_MIGRATION
+WORK_TYPE: SOURCE_MIGRATION
+READ_WHEN:
+- migrate repo
+- move files
+- rename docs
+- reclassify docs
+- Option B
+- retrieval-first structure
+MINIMUM_REQUIRED_READING:
+- GLOBAL_READ_FIRST
+- 00-source-control/ZPE-005_RETRIEVAL_FIRST_REPOSITORY_STRUCTURE_DOCTRINE.md
+- 00-source-control/ZPE-004_SOURCE_CHANGE_CONTROL_DOCTRINE.md
+- 01-registries/ZPE-REGISTRY-1_REPOSITORY_SOURCE_INDEX.md
+- target old source document
+- target source family or domain index when available
+REQUIRED_ACTIONS:
+- classify migration action
+- preserve traceability from old DOC_ID/path to new DOC_ID/path
+- avoid duplicate active truth
+- verify new path
+- remove, supersede, archive, or exclude old path from current routing
+- update repository index and domain index
+
+WORK_TYPE_ROUTE:
+ROUTE_ID: WT_BEHAVIOR_QUESTION
+WORK_TYPE: BEHAVIOR_QUESTION
+READ_WHEN:
+- why does this behave this way
+- why does this update or not update
+- why is this visible
+- why is this stale
+- why does this output differ
+- where is this behavior defined
+MINIMUM_REQUIRED_READING:
+- GLOBAL_READ_FIRST
+- 01-registries/ZPE-REGISTRY-3_BEHAVIOR_TOPIC_ROUTING_INDEX.md
+- applicable repository source family route
+- directly owning behavior source document
+RESPONSE_RULE:
+Explain behavior from owning source documents only. Use implementation observations as non-controlling context unless implementation source owns the behavior.
+
+WORK_TYPE_ROUTE:
+ROUTE_ID: WT_AUTHORIZATION_REVIEW
+WORK_TYPE: AUTHORIZATION_REVIEW
+READ_WHEN:
+- who can see this
+- who can edit this
+- who can approve this
+- who can submit this
+- role and scope questions
+MINIMUM_REQUIRED_READING:
+- GLOBAL_READ_FIRST
+- 01-registries/ZPE-REGISTRY-4_AUTHORITY_LANE_ROUTING_INDEX.md
+- authorization source family route in ZPE-REGISTRY-1
+- directly owning authorization source document
+RESPONSE_RULE:
+Do not infer action authority from visibility, role, route access, UI button visibility, or authentication.
+
+WORK_TYPE_ROUTE:
+ROUTE_ID: WT_WORKFLOW_REVIEW
+WORK_TYPE: WORKFLOW_REVIEW
+READ_WHEN:
+- how does workflow run
+- official completion point
+- workflow trigger
+- what happens after submission
+MINIMUM_REQUIRED_READING:
+- GLOBAL_READ_FIRST
+- applicable source family route in ZPE-REGISTRY-1
+- applicable domain source index
+- directly owning workflow source document
+RESPONSE_RULE:
+Identify trigger, validation boundary, official completion boundary, downstream propagation, and owning source.
+
+WORK_TYPE_ROUTE:
+ROUTE_ID: WT_DATA_TRUTH_REVIEW
+WORK_TYPE: DATA_TRUTH_REVIEW
+READ_WHEN:
+- source of truth
+- official state
+- correct value
+- trusted number
+MINIMUM_REQUIRED_READING:
+- GLOBAL_READ_FIRST
+- truth source family route in ZPE-REGISTRY-1
+- directly owning truth source document
+- applicable vocabulary source
+RESPONSE_RULE:
+Separate operational source of truth, visible state, official state, synchronized state, stale state, export-safe state, and derived state.
+
+WORK_TYPE_ROUTE:
+ROUTE_ID: WT_FRESHNESS_OR_SYNC_REVIEW
+WORK_TYPE: FRESHNESS_OR_SYNC_REVIEW
+READ_WHEN:
+- stale state
+- sync lag
+- propagation
+- refresh behavior
+- recalculation behavior
+MINIMUM_REQUIRED_READING:
+- GLOBAL_READ_FIRST
+- synchronization source family route in ZPE-REGISTRY-1
+- directly owning synchronization source document
+- truth/freshness source
+- applicable vocabulary source
+RESPONSE_RULE:
+Separate propagation, synchronization, recalculation, reconciliation, refresh, officiality, and finalization.
+
+WORK_TYPE_ROUTE:
+ROUTE_ID: WT_COMPUTATION_REVIEW
+WORK_TYPE: COMPUTATION_REVIEW
+READ_WHEN:
+- how is this calculated
+- why is this total different
+- canonical calculation
+- derived state
+MINIMUM_REQUIRED_READING:
+- GLOBAL_READ_FIRST
+- computation source family route in ZPE-REGISTRY-1
+- directly owning computation source document
+RESPONSE_RULE:
+Separate canonical calculation authority from local display formulas and source truth.
+
+WORK_TYPE_ROUTE:
+ROUTE_ID: WT_EXCEPTION_OR_OVERRIDE_REVIEW
+WORK_TYPE: EXCEPTION_OR_OVERRIDE_REVIEW
+READ_WHEN:
+- exception
+- override
+- temporary deviation
+- emergency deviation
+- normal workflow deviation
+MINIMUM_REQUIRED_READING:
+- GLOBAL_READ_FIRST
+- exception source family route in ZPE-REGISTRY-1
+- directly owning exception or override source document
+- applicable authorization source when actors/actions are involved
+RESPONSE_RULE:
+Do not treat exceptions or overrides as baseline behavior.
+
+WORK_TYPE_ROUTE:
+ROUTE_ID: WT_BUG_OR_DRIFT_INVESTIGATION
+WORK_TYPE: BUG_OR_DRIFT_INVESTIGATION
+READ_WHEN:
+- something seems wrong
+- contradiction
+- docs aligned
+- audit this
+- verify upload
+- check drift
+MINIMUM_REQUIRED_READING:
+- GLOBAL_READ_FIRST
+- 00-source-control/ZPE-002_SOURCE_STATUS_AND_SUPERSESSION_DOCTRINE.md
+- 00-source-control/ZPE-004_SOURCE_CHANGE_CONTROL_DOCTRINE.md
+- 01-registries/ZPE-REGISTRY-1_REPOSITORY_SOURCE_INDEX.md
+- affected source documents
+RESPONSE_RULE:
+Name whether issue is content conflict, path mismatch, status mismatch, missing index, stale route, duplicate truth, or implementation mismatch.
+
+WORK_TYPE_ROUTE:
+ROUTE_ID: WT_BUILD_PLANNING
+WORK_TYPE: BUILD_PLANNING
+READ_WHEN:
+- what should we build next
+- ready to build
+- build sequence
+- plan next build
+MINIMUM_REQUIRED_READING:
+- GLOBAL_READ_FIRST
+- 20-build-readiness/ZPE-BUILD-000_BUILD_READINESS_SOURCE_INDEX.md
+- 20-build-readiness/ZPE-BUILD-001_IMPLEMENTATION_READINESS_AND_SEQUENCE_INDEX.md
+- 20-build-readiness/ZPE-BUILD-002_BUILD_TARGET_ROUTING_INDEX.md
+RESPONSE_RULE:
+Do not claim to know the next build target unless a build-readiness or build-target route identifies it, or the user explicitly specifies the target. If current target state is NO_APPROVED_TARGET, provide readiness state and candidate target options only.
+
+WORK_TYPE_ROUTE:
+ROUTE_ID: WT_IMPLEMENTATION_EXECUTION
+WORK_TYPE: IMPLEMENTATION_EXECUTION
+READ_WHEN:
+- write code
+- implement feature
+- deploy
+- create schema
+- edit security rules
+- patch app
+MINIMUM_REQUIRED_READING:
+- GLOBAL_READ_FIRST
+- 00-source-control/ZPE-004_SOURCE_CHANGE_CONTROL_DOCTRINE.md
+- 20-build-readiness/ZPE-BUILD-000_BUILD_READINESS_SOURCE_INDEX.md
+- 20-build-readiness/ZPE-BUILD-001_IMPLEMENTATION_READINESS_AND_SEQUENCE_INDEX.md
+- 20-build-readiness/ZPE-BUILD-002_BUILD_TARGET_ROUTING_INDEX.md
+- directly owning source documents for target
+RESPONSE_RULE:
+Implementation execution requires explicit approval. Source approval and target routing alone are not implementation approval.
+
+WORK_TYPE_ROUTE:
+ROUTE_ID: WT_README_OR_BOOTSTRAP_UPDATE
+WORK_TYPE: README_OR_BOOTSTRAP_UPDATE
+READ_WHEN:
+- update README
+- change startup sequence
+- bootstrap protocol
+- new session prompt
+MINIMUM_REQUIRED_READING:
+- README.md
+- GLOBAL_READ_FIRST
+- 01-registries/ZPE-REGISTRY-1_REPOSITORY_SOURCE_INDEX.md
+RESPONSE_RULE:
+README controls bootstrap protocol but must not become a complete duplicate source index.
+
+WORK_TYPE_ROUTE:
+ROUTE_ID: WT_DEPENDENCY_MAP_REVIEW
+WORK_TYPE: DEPENDENCY_MAP_REVIEW
+READ_WHEN:
+- dependency map
+- impact analysis
+- relationship graph
+- what depends on what
+MINIMUM_REQUIRED_READING:
+- GLOBAL_READ_FIRST
+- system graph source family route in ZPE-REGISTRY-1
+- applicable dependency map
+RESPONSE_RULE:
+Dependency maps route and clarify relationships but do not replace owning source documents.
+
+WORK_TYPE_ROUTE:
+ROUTE_ID: WT_VOCABULARY_REVIEW
+WORK_TYPE: VOCABULARY_REVIEW
+READ_WHEN:
+- define term
+- vocabulary
+- semantic distinction
+- does this term contradict
+MINIMUM_REQUIRED_READING:
+- GLOBAL_READ_FIRST
+- vocabulary source family route in ZPE-REGISTRY-1
+- applicable vocabulary source document
+RESPONSE_RULE:
+Vocabulary clarifies meaning; owning behavior docs control behavior.
+
+---
+
+SECTION_ID: ROUTING_ESCALATION_RULES
+SECTION_TYPE: CONTRACT
+SECTION_SCOPE:
+- WORK_TYPE_ESCALATION_RULES
+
+ESCALATION_RULE:
+When multiple work types apply, route through the highest-control applicable work type first.
+
+ESCALATION_RULE:
+Source migration outranks source creation, source modification, behavior explanation, and build planning.
+
+ESCALATION_RULE:
+Implementation execution outranks build planning and requires explicit implementation approval.
+
+ESCALATION_RULE:
+Behavior questions that involve authority must also route through authority-lane routing.
+
+ESCALATION_RULE:
+Behavior questions that involve truth, freshness, synchronization, computation, or exceptions must also route through the matching source family.
+
+RULE_TYPE: REQUIREMENT
+RULE_ID: ESCALATE_TO_HIGHER_CONTROL_WORK_TYPE
+APPLIES_TO:
+- AI_REQUEST_CLASSIFICATION
+STATEMENT: When a request fits multiple work types, AI systems must route through the highest-control applicable work type first.
+RATIONALE: High-control work types carry stricter source, approval, and update requirements.
+ENFORCEMENT: Do not answer through a lower-control route when a higher-control route is triggered.
+
+---
+
+SECTION_ID: NON_CONTROLLING_CONTEXT_RULES
+SECTION_TYPE: CONTRACT
+SECTION_SCOPE:
+- WORK_TYPE_NON_CONTROLLING_CONTEXT_RULES
+
+NON_CONTROLLING_CONTEXT:
+- prior chat memory
+- implementation observation
+- UI screenshots
+- generated inventory
+- old-path pending migration entries
+- historical documents
+- superseded documents
+- rejected documents
+- exports or reports
+- visible UI state
+- cache state
+
+CONTEXT_RULE:
+Non-controlling context may help locate or explain issues but must not control source truth.
+
+CONTEXT_RULE:
+Prior chat memory must not override repository source.
+
+CONTEXT_RULE:
+Implementation observation must not override owning source documents unless implementation source is explicitly controlling for the requested scope.
+
+CONTEXT_RULE:
+Generated inventory may locate files but must not define source authority.
+
+RULE_TYPE: INVARIANT
+RULE_ID: NON_CONTROLLING_CONTEXT_CANNOT_DEFINE_SOURCE_TRUTH
+APPLIES_TO:
+- AI_RESPONSES
+- SOURCE_DISCOVERY
+STATEMENT: Non-controlling context must not define current source truth.
+RATIONALE: Context can assist retrieval but cannot replace controlled source.
+ENFORCEMENT: Use source status, scope, metadata, indexes, and owning documents for binding claims.
+
+---
+
+SECTION_ID: ACCEPTANCE_CHECK
+SECTION_TYPE: VALIDATION
+SECTION_SCOPE:
+- WORK_TYPE_ROUTING_INDEX
+- QUALITY_CONTROL
+
+ACCEPTANCE_CRITERIA:
+- The index defines request classification rules.
+- The index defines approved work types.
+- The index defines global minimum reading.
+- The index defines routes for source creation, modification, and migration.
+- The index defines routes for behavior, authorization, workflow, data truth, freshness/sync, computation, and exception reviews.
+- The index defines routes for bug/drift investigation.
+- The index defines routes for build planning and implementation execution using current build-readiness source.
+- The index defines routes for README/bootstrap updates, dependency map review, and vocabulary review.
+- The index defines escalation rules.
+- The index defines non-controlling context rules.
+- The index does not define domain behavior.
+- The index does not authorize implementation execution.
+
+---
+
+SECTION_ID: FINAL_RULE
+SECTION_TYPE: INVARIANT
+SECTION_SCOPE:
+- WORK_TYPE_ROUTING_INDEX
+- AI_RETRIEVAL
+
+RULE_TYPE: INVARIANT
+RULE_ID: WORK_TYPE_ROUTING_PRECEDES_DOMAIN_SELECTION
+APPLIES_TO:
+- AI_RESPONSES
+- SOURCE_DISCOVERY
+STATEMENT: Work-type routing must precede domain source selection when the user request involves source creation, source modification, source migration, behavior explanation, authority review, build planning, implementation execution, or drift investigation.
+RATIONALE: Work type determines required reading and update obligations.
+ENFORCEMENT: Domain selection without work-type routing is provisional unless the user provides a direct path and asks for limited inspection.
+
+RULE_TYPE: INVARIANT
+RULE_ID: BUILD_AND_IMPLEMENTATION_REQUIRE_SOURCE_CONTROLLED_ROUTES
+APPLIES_TO:
+- BUILD_PLANNING
+- IMPLEMENTATION_EXECUTION
+STATEMENT: Build planning and implementation execution must not proceed from memory, title guessing, or apparent document order; they require source-controlled build/readiness routes or explicit user-specified implementation target and approval.
+RATIONALE: Build sequencing is high-risk and must be source-controlled.
+ENFORCEMENT: If build or implementation routes are missing, name the gap before recommending or executing work.
