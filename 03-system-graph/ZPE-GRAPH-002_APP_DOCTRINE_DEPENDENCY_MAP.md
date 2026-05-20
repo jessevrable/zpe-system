@@ -2,7 +2,7 @@ DOC_ID: ZPE-GRAPH-002
 DOC_TITLE: Application Doctrine Dependency Map
 DOC_TYPE: SYSTEM_GRAPH
 STATUS: ACTIVE
-VERSION: 2.0
+VERSION: 2.1
 CREATED_DATE: 2026-05-18
 LAST_UPDATED: 2026-05-19
 LAST_APPROVED: 2026-05-19
@@ -76,8 +76,8 @@ RELATED_DOCS:
 - 03-system-graph/ZPE-GRAPH-1_RELATIONSHIP_WORKFLOW_GRAMMAR.md
 - 10-domains/ZPE-DOMAINS-000_DOMAIN_SOURCE_INDEX.md
 - 10-domains/app/ZPE-APP-000_APPLICATION_DOMAIN_SOURCE_INDEX.md
-- app/ZPE-APP-001_APPLICATION_BOUNDARY_CONTRACT.md
-- app/ZPE-APP-002_APPLICATION_RUNTIME_BOUNDARY_CONTRACT.md
+- 10-domains/app/ZPE-APP-001_APPLICATION_BOUNDARY_CONTRACT.md
+- 10-domains/app/ZPE-APP-002_APPLICATION_RUNTIME_BOUNDARY_CONTRACT.md
 - 10-domains/activity/ZPE-ACTIVITY-000_ACTIVITY_DOMAIN_SOURCE_INDEX.md
 - 10-domains/activity/ZPE-ACTIVITY-001_ACTIVITY_ENTRY_WORKFLOW_CONTRACT.md
 - 10-domains/activity/ZPE-ACTIVITY-002_ACTIVITY_METRIC_BOUNDARY_CONTRACT.md
@@ -86,6 +86,8 @@ RELATED_DOCS:
 - 10-domains/activity/ZPE-ACTIVITY-005_ACTIVITY_AUDIT_AND_TRACE_BOUNDARY_CONTRACT.md
 - 10-domains/outputs/ZPE-OUTPUT-000_OUTPUT_DOMAIN_SOURCE_INDEX.md
 - 10-domains/outputs/ZPE-OUTPUT-001_ACTIVITY_SHARED_OUTPUT_CONSUMPTION_CONTRACT.md
+- app/ZPE-APP-001_APPLICATION_BOUNDARY_CONTRACT.md
+- app/ZPE-APP-002_APPLICATION_RUNTIME_BOUNDARY_CONTRACT.md
 - app/ZPE-APP-009_OPERATIONAL_VISIBILITY_AUTHORIZATION_CONTRACT.md
 - app/ZPE-APP-010_OPERATIONAL_ACTION_AUTHORIZATION_CONTRACT.md
 - app/ZPE-APP-011_OPERATIONAL_ROLE_AND_SCOPE_BOUNDARY_CONTRACT.md
@@ -97,7 +99,7 @@ RELATED_DOCS:
 - app/ZPE-APP-008_ACTIVITY_SHARED_OUTPUT_CONSUMPTION_CONTRACT.md
 
 SUPERSEDES:
-- SAME_DOC_ID_VERSION_1.1
+- SAME_DOC_ID_VERSION_2.0
 
 SUPERSEDED_BY:
 - NONE
@@ -124,10 +126,10 @@ SECTION_SCOPE:
 - AI_RETRIEVAL_GUIDANCE
 
 STATEMENT:
-ZPE-GRAPH-002 routes architecture and build-intent discovery across remaining APP-boundary source and migrated retrieval-first domain source so AI sessions can identify the correct application, activity, output, authorization, truth, synchronization, computation, and exception doctrine sources before architecture, implementation planning, or build work begins.
+ZPE-GRAPH-002 routes architecture and build-intent discovery across migrated app, activity, output source and remaining pending APP-numbered source so AI sessions can identify the correct application, activity, output, authorization, truth, synchronization, computation, and exception doctrine sources before architecture, implementation planning, or build work begins.
 
 GOALS:
-- ROUTE_APP_BOUNDARY_DISCOVERY
+- ROUTE_MIGRATED_APP_DISCOVERY
 - ROUTE_MIGRATED_ACTIVITY_DISCOVERY
 - ROUTE_MIGRATED_OUTPUT_DISCOVERY
 - ROUTE_PENDING_APP_DOC_RECLASSIFICATION
@@ -156,7 +158,7 @@ DOCTRINE:
 This map must not be used as a substitute for owning APP contracts, domain indexes, or domain contracts when binding architecture interpretation is required.
 
 DOCTRINE:
-Migrated domains must route to their retrieval-first DOC_ID families, not historical APP DOC_IDs.
+Migrated domains must route to their retrieval-first DOC_ID families, not historical APP paths.
 
 DOCTRINE:
 Pending domains may still route to old APP paths until their target domain indexes and current migrated source documents exist.
@@ -171,16 +173,16 @@ SECTION_SCOPE:
 - MAP_BOUNDARY_CONTROL
 
 ROUTING_SCOPE_RULE:
-This map routes source discovery across APP-001 through APP-016 only as historical source families and migration inputs.
+This map routes source discovery across APP-001 through APP-016 only as current retrieval-first app/domain source or historical migration inputs.
+
+ROUTING_SCOPE_RULE:
+For migrated app-boundary behavior, route to ZPE-APP-001 and ZPE-APP-002 under `10-domains/app/`.
 
 ROUTING_SCOPE_RULE:
 For migrated activity behavior, route to ZPE-ACTIVITY-001 through ZPE-ACTIVITY-005.
 
 ROUTING_SCOPE_RULE:
 For migrated output behavior, route to ZPE-OUTPUT-001.
-
-ROUTING_SCOPE_RULE:
-For app-boundary behavior not yet migrated, route to APP-001 and APP-002 until their app-domain migration completes.
 
 ROUTING_SCOPE_RULE:
 For authorization, truth, synchronization, computation, and exception behavior not yet migrated, route to their APP old-path sources until target domain indexes and migrated current source documents exist.
@@ -218,7 +220,7 @@ LAYER:
 LAYER_ID: RUNTIME_BOUNDARY
 PRIMARY_DOCS:
 - ZPE-APP-002
-ROLE: Define app runtime authority, official state, optimistic state, shared visibility, frontend authority limits, and refresh boundaries until app runtime migration completes.
+ROLE: Define app runtime authority, official state, optimistic state, shared visibility, frontend authority limits, and refresh boundaries.
 
 LAYER:
 LAYER_ID: ACTIVITY_OPERATING_MODEL
@@ -277,7 +279,7 @@ READ_ORDER_RULE:
 Always read owning docs before supporting docs.
 
 READ_ORDER_RULE:
-Read ZPE-APP-001 and ZPE-APP-002 before app-layer build work that touches application boundaries, runtime state, frontend authority, official state, optimistic state, shared visibility, or refresh behavior.
+Read ZPE-APP-001 and ZPE-APP-002 under `10-domains/app/` before app-layer build work that touches application boundaries, runtime state, frontend authority, official state, optimistic state, shared visibility, or refresh behavior.
 
 READ_ORDER_RULE:
 Read ZPE-ACTIVITY-001 through ZPE-ACTIVITY-005 before activity workflow, activity metric, activity state, correction, trace, or activity-domain behavior work.
@@ -301,6 +303,18 @@ SECTION_TYPE: REGISTRY
 SECTION_SCOPE:
 - DOMAIN_MIGRATION_DEPENDENCY_ROUTING
 - APP_OWNERSHIP_ROUTING
+
+ROUTE:
+DOC_ID: ZPE-APP-001
+HISTORICAL_OLD_PATH: app/ZPE-APP-001_APPLICATION_BOUNDARY_CONTRACT.md
+CURRENT_PATH: 10-domains/app/ZPE-APP-001_APPLICATION_BOUNDARY_CONTRACT.md
+OWNS_ROUTING_FOR: Application boundary, app source domain boundary, app folder placement, implementation approval boundary.
+
+ROUTE:
+DOC_ID: ZPE-APP-002
+HISTORICAL_OLD_PATH: app/ZPE-APP-002_APPLICATION_RUNTIME_BOUNDARY_CONTRACT.md
+CURRENT_PATH: 10-domains/app/ZPE-APP-002_APPLICATION_RUNTIME_BOUNDARY_CONTRACT.md
+OWNS_ROUTING_FOR: Runtime boundary, runtime authority, official state boundary, optimistic state boundary, shared visibility boundary, frontend authority limits, refresh boundary.
 
 ROUTE:
 DOC_ID: ZPE-ACTIVITY-001
@@ -339,16 +353,6 @@ SECTION_TYPE: REGISTRY
 SECTION_SCOPE:
 - APP_OWNERSHIP_ROUTING
 - PENDING_DOMAIN_MIGRATION_ROUTING
-
-ROUTE:
-DOC_ID: ZPE-APP-001
-OWNS_ROUTING_FOR: Application boundary, app source domain boundary, app folder placement, implementation approval boundary.
-MIGRATION_STATUS: ACTIVE_PENDING_APP_DOMAIN_MIGRATION
-
-ROUTE:
-DOC_ID: ZPE-APP-002
-OWNS_ROUTING_FOR: Runtime boundary, runtime authority, official state boundary, optimistic state boundary, shared visibility boundary, frontend authority limits, refresh boundary.
-MIGRATION_STATUS: ACTIVE_PENDING_APP_DOMAIN_MIGRATION
 
 ROUTE:
 DOC_ID: ZPE-APP-009
@@ -680,7 +684,7 @@ ANTI_DRIFT_RULE:
 Do not route by filename alone when ownership scope is unclear.
 
 ANTI_DRIFT_RULE:
-Do not route to historical APP IDs when a retrieval-first domain source has been migrated current.
+Do not route to historical APP IDs or old APP paths when a retrieval-first domain source has been migrated current.
 
 ANTI_DRIFT_RULE:
 Do not create new APP doctrine until the app index and applicable dependency maps show a real uncovered ownership lane.
@@ -703,7 +707,7 @@ SECTION_SCOPE:
 - QUALITY_CONTROL
 
 ACCEPTANCE_CRITERIA:
-- Routes current app-boundary source.
+- Routes current app-boundary source through `10-domains/app/`.
 - Routes migrated activity source through ZPE-ACTIVITY IDs.
 - Routes migrated output source through ZPE-OUTPUT IDs.
 - Preserves pending APP routes for unmigrated domains.
@@ -724,7 +728,7 @@ ACCEPTANCE_CRITERIA:
 - Does not authorize implementation execution.
 
 VALIDATION_STATEMENT:
-This document is valid when future AI sessions can use it to route architecture or build-intent questions to the correct current app/domain sources while avoiding historical APP routing for migrated activity and output domains.
+This document is valid when future AI sessions can use it to route architecture or build-intent questions to the correct current app/domain sources while avoiding historical APP routing for migrated app, activity, and output domains.
 
 ---
 
@@ -750,6 +754,6 @@ APPLIES_TO:
 - AI_RETRIEVAL_GUIDANCE
 - SOURCE_MIGRATION
 - BUILD_INTENT_ROUTING
-STATEMENT: ZPE-GRAPH-002 must route migrated domains to current retrieval-first DOC_ID families and must not preserve old APP IDs as current routing after migration completion.
+STATEMENT: ZPE-GRAPH-002 must route migrated domains to current retrieval-first DOC_ID families and must not preserve old APP IDs or old APP paths as current routing after migration completion.
 RATIONALE: Dependency maps can create source drift if they keep old paths alive after migration.
 ENFORCEMENT: Amend this map whenever APP-source reclassification changes current source paths.
