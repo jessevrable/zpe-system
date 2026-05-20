@@ -2,10 +2,10 @@ DOC_ID: ZPE-REGISTRY-1
 DOC_TITLE: Repository Source Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 0.5
+VERSION: 0.6
 CREATED_DATE: 2026-05-18
-LAST_UPDATED: 2026-05-18
-LAST_APPROVED: 2026-05-18
+LAST_UPDATED: 2026-05-19
+LAST_APPROVED: 2026-05-19
 OWNER: Zimmerman Performance Engine
 
 PRIMARY_SCOPE:
@@ -63,7 +63,7 @@ RELATED_DOCS:
 - 01-registries/ZPE-REGISTRY-5_SOURCE_CREATION_PROTOCOL_INDEX.md
 
 SUPERSEDES:
-- SAME_DOC_ID_VERSION_0.4
+- SAME_DOC_ID_VERSION_0.5
 
 SUPERSEDED_BY:
 - NONE
@@ -249,8 +249,14 @@ Activity-specific behavior, authorization behavior, truth/freshness semantics, c
 SOURCE_FAMILY_ROUTE:
 ROUTE_ID: ACTIVITY_SOURCE
 ROUTING_FAMILY: ACTIVITY_DOMAIN
-MIGRATION_STATUS: PENDING_MIGRATION
+MIGRATION_STATUS: MIGRATED_CURRENT
 CURRENT_PATHS:
+- 10-domains/activity/ZPE-ACTIVITY-001_ACTIVITY_ENTRY_WORKFLOW_CONTRACT.md
+- 10-domains/activity/ZPE-ACTIVITY-002_ACTIVITY_METRIC_BOUNDARY_CONTRACT.md
+- 10-domains/activity/ZPE-ACTIVITY-003_ACTIVITY_STATE_SOURCE_CONTRACT.md
+- 10-domains/activity/ZPE-ACTIVITY-004_ACTIVITY_CORRECTION_AND_SUPERSESSION_WORKFLOW_CONTRACT.md
+- 10-domains/activity/ZPE-ACTIVITY-005_ACTIVITY_AUDIT_AND_TRACE_BOUNDARY_CONTRACT.md
+HISTORICAL_OLD_PATHS:
 - app/ZPE-APP-003_ACTIVITY_ENTRY_WORKFLOW_CONTRACT.md
 - app/ZPE-APP-004_ACTIVITY_METRIC_BOUNDARY_CONTRACT.md
 - app/ZPE-APP-005_ACTIVITY_STATE_SOURCE_CONTRACT.md
@@ -267,15 +273,17 @@ READ_WHEN:
 - activity correction and supersession
 - activity audit and trace
 CONTROLS_SUMMARY:
-Activity workflows, activity state, activity correction, and activity audit behavior after migration.
+Activity workflows, activity state, activity correction, and activity audit behavior.
 DOES_NOT_CONTROL_SUMMARY:
 Global app boundary, authorization, truth/freshness, computation, synchronization, or exception governance outside activity-specific scope.
 
 SOURCE_FAMILY_ROUTE:
 ROUTE_ID: OUTPUT_SOURCE
 ROUTING_FAMILY: OUTPUT_DOMAIN
-MIGRATION_STATUS: PENDING_MIGRATION
+MIGRATION_STATUS: MIGRATED_CURRENT
 CURRENT_PATHS:
+- 10-domains/outputs/ZPE-OUTPUT-001_ACTIVITY_SHARED_OUTPUT_CONSUMPTION_CONTRACT.md
+HISTORICAL_OLD_PATHS:
 - app/ZPE-APP-008_ACTIVITY_SHARED_OUTPUT_CONSUMPTION_CONTRACT.md
 TARGET_FOLDER:
 - 10-domains/outputs/
@@ -287,7 +295,7 @@ READ_WHEN:
 - output trust boundaries
 - export/report consumption routing
 CONTROLS_SUMMARY:
-Shared output consumption and output visibility timing after migration.
+Shared output consumption and output visibility timing.
 DOES_NOT_CONTROL_SUMMARY:
 Source truth, activity entry source of truth, or computation ownership unless explicitly owned.
 
@@ -614,18 +622,19 @@ SECTION_SCOPE:
 - OPTION_B_MIGRATION
 
 PENDING_MIGRATION_ORDER:
-1. Create `10-domains/` authority-lane domain indexes.
-2. Reclassify application boundary docs into `10-domains/app/`.
-3. Reclassify activity docs into `10-domains/activity/`.
-4. Reclassify output docs into `10-domains/outputs/`.
-5. Reclassify authorization docs into `10-domains/authorization/`.
-6. Reclassify truth docs into `10-domains/truth/`.
-7. Reclassify synchronization docs into `10-domains/synchronization/`.
-8. Reclassify computation docs into `10-domains/computation/`.
-9. Reclassify exception docs into `10-domains/exceptions/`.
-10. Create or defer build-readiness source according to implementation-gating doctrine.
-11. Update README bootstrap protocol.
-12. Verify no obsolete active old-path source remains.
+1. Reclassify application boundary docs into `10-domains/app/`.
+2. Create authorization domain index and reclassify authorization docs into `10-domains/authorization/`.
+3. Create truth domain index and reclassify truth docs into `10-domains/truth/`.
+4. Create synchronization domain index and reclassify synchronization docs into `10-domains/synchronization/`.
+5. Create computation domain index and reclassify computation docs into `10-domains/computation/`.
+6. Create exceptions domain index and reclassify exception docs into `10-domains/exceptions/`.
+7. Create or defer build-readiness source according to implementation-gating doctrine.
+8. Update README bootstrap protocol when source-discovery flow changes.
+9. Verify no obsolete active old-path source remains.
+
+COMPLETED_MIGRATION_ROUTES:
+- ACTIVITY_SOURCE
+- OUTPUT_SOURCE
 
 MIGRATION_RULE:
 This backlog is routing guidance only and must be executed under ZPE-004 change-control rules and ZPE-005 migration acceptance criteria.
@@ -681,7 +690,8 @@ ACCEPTANCE_CRITERIA:
 - The index identifies the registry layer.
 - The index identifies vocabulary source as migrated.
 - The index identifies system graph source as migrated.
-- The index identifies app-domain and authority-lane source families as pending migration.
+- The index identifies app-domain and remaining authority-lane source families as pending migration.
+- The index identifies activity and output source families as migrated current.
 - The index gives read conditions for each source family.
 - The index distinguishes routing from controlling domain truth.
 - The index declares migration status for entries.
