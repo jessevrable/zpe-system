@@ -2,7 +2,7 @@ DOC_ID: ZPE-AUTH-000
 DOC_TITLE: Authorization Domain Source Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 1.0
+VERSION: 1.1
 CREATED_DATE: 2026-05-19
 LAST_UPDATED: 2026-05-19
 LAST_APPROVED: 2026-05-19
@@ -77,6 +77,9 @@ RELATED_DOCS:
 - 10-domains/app/ZPE-APP-002_APPLICATION_RUNTIME_BOUNDARY_CONTRACT.md
 - 10-domains/activity/ZPE-ACTIVITY-000_ACTIVITY_DOMAIN_SOURCE_INDEX.md
 - 10-domains/outputs/ZPE-OUTPUT-000_OUTPUT_DOMAIN_SOURCE_INDEX.md
+- 10-domains/authorization/ZPE-AUTH-001_OPERATIONAL_VISIBILITY_AUTHORIZATION_CONTRACT.md
+- 10-domains/authorization/ZPE-AUTH-002_OPERATIONAL_ACTION_AUTHORIZATION_CONTRACT.md
+- 10-domains/authorization/ZPE-AUTH-003_OPERATIONAL_ROLE_AND_SCOPE_BOUNDARY_CONTRACT.md
 - 01-registries/ZPE-REGISTRY-4_AUTHORITY_LANE_ROUTING_INDEX.md
 - 03-system-graph/ZPE-GRAPH-002_APP_DOCTRINE_DEPENDENCY_MAP.md
 - app/ZPE-APP-009_OPERATIONAL_VISIBILITY_AUTHORIZATION_CONTRACT.md
@@ -84,7 +87,7 @@ RELATED_DOCS:
 - app/ZPE-APP-011_OPERATIONAL_ROLE_AND_SCOPE_BOUNDARY_CONTRACT.md
 
 SUPERSEDES:
-- NONE
+- SAME_DOC_ID_VERSION_1.0
 
 SUPERSEDED_BY:
 - NONE
@@ -122,7 +125,7 @@ DOCTRINE:
 When this index conflicts with an ACTIVE owning authorization source document, the owning source document controls and this index must be corrected.
 
 DOCTRINE:
-ZPE-AUTH-001 through ZPE-AUTH-003 are the retrieval-first target source documents for authorization behavior after APP-009 through APP-011 migration completes.
+ZPE-AUTH-001 through ZPE-AUTH-003 are migrated current under `10-domains/authorization/`.
 
 DOCTRINE:
 Old `app/` paths for APP-009 through APP-011 are historical trace only after corresponding ZPE-AUTH documents are routed current.
@@ -161,13 +164,13 @@ DISCOVERY_RULE:
 Authorization-domain source does not define runtime authorization implementation, Firebase auth, Firestore security rules, user schema, role schema, ACL schema, claims schema, frontend authorization implementation, or backend authorization implementation.
 
 DISCOVERY_RULE:
-Future AI sessions must use `10-domains/authorization/ZPE-AUTH-001_OPERATIONAL_VISIBILITY_AUTHORIZATION_CONTRACT.md` for current operational visibility authorization after it is routed current.
+Future AI sessions must use `10-domains/authorization/ZPE-AUTH-001_OPERATIONAL_VISIBILITY_AUTHORIZATION_CONTRACT.md` for current operational visibility authorization.
 
 DISCOVERY_RULE:
-Future AI sessions must use `10-domains/authorization/ZPE-AUTH-002_OPERATIONAL_ACTION_AUTHORIZATION_CONTRACT.md` for current operational action authorization after it is routed current.
+Future AI sessions must use `10-domains/authorization/ZPE-AUTH-002_OPERATIONAL_ACTION_AUTHORIZATION_CONTRACT.md` for current operational action authorization.
 
 DISCOVERY_RULE:
-Future AI sessions must use `10-domains/authorization/ZPE-AUTH-003_OPERATIONAL_ROLE_AND_SCOPE_BOUNDARY_CONTRACT.md` for current operational role and scope boundaries after it is routed current.
+Future AI sessions must use `10-domains/authorization/ZPE-AUTH-003_OPERATIONAL_ROLE_AND_SCOPE_BOUNDARY_CONTRACT.md` for current operational role and scope boundaries.
 
 DISCOVERY_RULE:
 Old APP-009 through APP-011 paths may be read only as historical migration trace after corresponding ZPE-AUTH documents are routed current.
@@ -195,7 +198,7 @@ DOC_TITLE: Operational Visibility Authorization Contract
 CURRENT_PATH: 10-domains/authorization/ZPE-AUTH-001_OPERATIONAL_VISIBILITY_AUTHORIZATION_CONTRACT.md
 HISTORICAL_OLD_DOC_ID: ZPE-APP-009
 HISTORICAL_OLD_PATH: app/ZPE-APP-009_OPERATIONAL_VISIBILITY_AUTHORIZATION_CONTRACT.md
-STATUS: TARGET_PENDING_DOC_CREATION
+STATUS: CURRENT_ACTIVE
 OWNERSHIP_SUMMARY: Defines operational visibility authorization, visibility eligibility, visibility scope boundaries, visibility leakage prevention, and output visibility authorization boundaries.
 PRIMARY_ROUTING_USE: Read before defining who can see operational data, outputs, reports, or visibility scopes.
 
@@ -205,7 +208,7 @@ DOC_TITLE: Operational Action Authorization Contract
 CURRENT_PATH: 10-domains/authorization/ZPE-AUTH-002_OPERATIONAL_ACTION_AUTHORIZATION_CONTRACT.md
 HISTORICAL_OLD_DOC_ID: ZPE-APP-010
 HISTORICAL_OLD_PATH: app/ZPE-APP-010_OPERATIONAL_ACTION_AUTHORIZATION_CONTRACT.md
-STATUS: TARGET_PENDING_DOC_CREATION
+STATUS: CURRENT_ACTIVE
 OWNERSHIP_SUMMARY: Defines operational action authorization, action eligibility, mutation authority, workflow execution authorization, override and escalation boundaries, and action-authority drift prevention.
 PRIMARY_ROUTING_USE: Read before defining who can perform operational actions, mutations, workflow transitions, corrections, exports, overrides, or reconciliations.
 
@@ -215,7 +218,7 @@ DOC_TITLE: Operational Role and Scope Boundary Contract
 CURRENT_PATH: 10-domains/authorization/ZPE-AUTH-003_OPERATIONAL_ROLE_AND_SCOPE_BOUNDARY_CONTRACT.md
 HISTORICAL_OLD_DOC_ID: ZPE-APP-011
 HISTORICAL_OLD_PATH: app/ZPE-APP-011_OPERATIONAL_ROLE_AND_SCOPE_BOUNDARY_CONTRACT.md
-STATUS: TARGET_PENDING_DOC_CREATION
+STATUS: CURRENT_ACTIVE
 OWNERSHIP_SUMMARY: Defines operational role boundaries, operational scope boundaries, role-scope separation, role-permission separation, role inheritance, and operational scope drift prevention.
 PRIMARY_ROUTING_USE: Read before defining role categories, scope boundaries, role/scope relationships, or role/permission separation.
 
@@ -232,21 +235,21 @@ OLD_DOC_ID: ZPE-APP-009
 OLD_PATH: app/ZPE-APP-009_OPERATIONAL_VISIBILITY_AUTHORIZATION_CONTRACT.md
 TARGET_DOC_ID: ZPE-AUTH-001
 TARGET_PATH: 10-domains/authorization/ZPE-AUTH-001_OPERATIONAL_VISIBILITY_AUTHORIZATION_CONTRACT.md
-TRACE_STATUS: PENDING_DOC_CREATION
+TRACE_STATUS: MIGRATED_CURRENT
 
 HISTORICAL_TRACE_ENTRY:
 OLD_DOC_ID: ZPE-APP-010
 OLD_PATH: app/ZPE-APP-010_OPERATIONAL_ACTION_AUTHORIZATION_CONTRACT.md
 TARGET_DOC_ID: ZPE-AUTH-002
 TARGET_PATH: 10-domains/authorization/ZPE-AUTH-002_OPERATIONAL_ACTION_AUTHORIZATION_CONTRACT.md
-TRACE_STATUS: PENDING_DOC_CREATION
+TRACE_STATUS: MIGRATED_CURRENT
 
 HISTORICAL_TRACE_ENTRY:
 OLD_DOC_ID: ZPE-APP-011
 OLD_PATH: app/ZPE-APP-011_OPERATIONAL_ROLE_AND_SCOPE_BOUNDARY_CONTRACT.md
 TARGET_DOC_ID: ZPE-AUTH-003
 TARGET_PATH: 10-domains/authorization/ZPE-AUTH-003_OPERATIONAL_ROLE_AND_SCOPE_BOUNDARY_CONTRACT.md
-TRACE_STATUS: PENDING_DOC_CREATION
+TRACE_STATUS: MIGRATED_CURRENT
 
 ---
 
@@ -264,21 +267,24 @@ NOTES: Maintained authorization-domain source index.
 
 NUMBERING_STATUS:
 DOC_ID: ZPE-AUTH-001
-STATUS: RESERVED_FOR_APP_009_MIGRATION
+STATUS: ASSIGNED_ACTIVE_CURRENT
 PATH: 10-domains/authorization/ZPE-AUTH-001_OPERATIONAL_VISIBILITY_AUTHORIZATION_CONTRACT.md
 HISTORICAL_OLD_DOC_ID: ZPE-APP-009
+HISTORICAL_OLD_PATH: app/ZPE-APP-009_OPERATIONAL_VISIBILITY_AUTHORIZATION_CONTRACT.md
 
 NUMBERING_STATUS:
 DOC_ID: ZPE-AUTH-002
-STATUS: RESERVED_FOR_APP_010_MIGRATION
+STATUS: ASSIGNED_ACTIVE_CURRENT
 PATH: 10-domains/authorization/ZPE-AUTH-002_OPERATIONAL_ACTION_AUTHORIZATION_CONTRACT.md
 HISTORICAL_OLD_DOC_ID: ZPE-APP-010
+HISTORICAL_OLD_PATH: app/ZPE-APP-010_OPERATIONAL_ACTION_AUTHORIZATION_CONTRACT.md
 
 NUMBERING_STATUS:
 DOC_ID: ZPE-AUTH-003
-STATUS: RESERVED_FOR_APP_011_MIGRATION
+STATUS: ASSIGNED_ACTIVE_CURRENT
 PATH: 10-domains/authorization/ZPE-AUTH-003_OPERATIONAL_ROLE_AND_SCOPE_BOUNDARY_CONTRACT.md
 HISTORICAL_OLD_DOC_ID: ZPE-APP-011
+HISTORICAL_OLD_PATH: app/ZPE-APP-011_OPERATIONAL_ROLE_AND_SCOPE_BOUNDARY_CONTRACT.md
 
 NUMBERING_STATUS:
 DOC_ID: ZPE-AUTH-004
@@ -353,8 +359,8 @@ SECTION_SCOPE:
 
 ACCEPTANCE_CRITERIA:
 - The index routes authorization-domain source documents.
-- The index reserves ZPE-AUTH-001 through ZPE-AUTH-003 for APP-009 through APP-011 migration.
-- The index identifies old APP paths for APP-009 through APP-011 as historical trace targets.
+- The index routes ZPE-AUTH-001 through ZPE-AUTH-003 as migrated current.
+- The index identifies old APP paths for APP-009 through APP-011 as historical trace only.
 - The index distinguishes visibility authorization, action authorization, and role/scope boundaries.
 - The index identifies authorization implementation scopes it does not own.
 - The index does not redefine owning authorization contract behavior.
@@ -363,7 +369,7 @@ ACCEPTANCE_CRITERIA:
 - The index does not authorize implementation work.
 
 VALIDATION_STATEMENT:
-This document is valid when future AI sessions can use it to discover authorization source documents, avoid accidental ZPE-AUTH numbering drift, identify historical APP handoffs, and avoid confusing authorization doctrine with runtime authorization implementation.
+This document is valid when future AI sessions can use it to discover current authorization source documents, avoid accidental ZPE-AUTH numbering drift, identify historical APP handoffs, and avoid confusing authorization doctrine with runtime authorization implementation.
 
 ---
 
