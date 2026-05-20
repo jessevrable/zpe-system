@@ -2,7 +2,7 @@ DOC_ID: ZPE-REGISTRY-1
 DOC_TITLE: Repository Source Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 1.3
+VERSION: 1.4
 CREATED_DATE: 2026-05-18
 LAST_UPDATED: 2026-05-20
 LAST_APPROVED: 2026-05-20
@@ -65,9 +65,10 @@ RELATED_DOCS:
 - 20-build-readiness/ZPE-BUILD-000_BUILD_READINESS_SOURCE_INDEX.md
 - 20-build-readiness/ZPE-BUILD-001_IMPLEMENTATION_READINESS_AND_SEQUENCE_INDEX.md
 - 20-build-readiness/ZPE-BUILD-002_BUILD_TARGET_ROUTING_INDEX.md
+- 20-build-readiness/ZPE-BUILD-003_SOURCE_DEFINITION_ROADMAP_HELPER_INDEX.md
 
 SUPERSEDES:
-- SAME_DOC_ID_VERSION_1.2
+- SAME_DOC_ID_VERSION_1.3
 
 SUPERSEDED_BY:
 - NONE
@@ -93,7 +94,7 @@ SECTION_SCOPE:
 - AI_SESSION_SOURCE_ROUTING
 
 STATEMENT:
-ZPE-REGISTRY-1 is the repository-wide source index for the retrieval-first Zimmerman Performance Engine source system. It routes AI sessions to the correct source family, source-control doctrine, domain index, vocabulary source, graph source, routing index, build-readiness source, or migration target before interpretation, modification, explanation, build-planning preparation, or implementation-gating analysis occurs.
+ZPE-REGISTRY-1 is the repository-wide source index for the retrieval-first Zimmerman Performance Engine source system. It routes AI sessions to the correct source family, source-control doctrine, domain index, vocabulary source, graph source, routing index, build-readiness source, source-definition helper context, or migration target before interpretation, modification, explanation, build-planning preparation, or implementation-gating analysis occurs.
 
 DOCTRINE:
 This index routes source discovery; it does not replace owning documents.
@@ -130,7 +131,7 @@ READ_ORDER:
 6. 00-source-control/ZPE-004_SOURCE_CHANGE_CONTROL_DOCTRINE.md
 7. 00-source-control/ZPE-005_RETRIEVAL_FIRST_REPOSITORY_STRUCTURE_DOCTRINE.md
 8. 01-registries/ZPE-REGISTRY-1_REPOSITORY_SOURCE_INDEX.md
-9. Applicable work-type, behavior-topic, authority-lane, domain, build-readiness, or source-creation index.
+9. Applicable work-type, behavior-topic, authority-lane, domain, build-readiness, source-definition helper, or source-creation index.
 10. Directly owning source documents.
 
 ---
@@ -399,6 +400,8 @@ CURRENT_PATHS:
 - 20-build-readiness/ZPE-BUILD-000_BUILD_READINESS_SOURCE_INDEX.md
 - 20-build-readiness/ZPE-BUILD-001_IMPLEMENTATION_READINESS_AND_SEQUENCE_INDEX.md
 - 20-build-readiness/ZPE-BUILD-002_BUILD_TARGET_ROUTING_INDEX.md
+DRAFT_HELPER_PATHS:
+- 20-build-readiness/ZPE-BUILD-003_SOURCE_DEFINITION_ROADMAP_HELPER_INDEX.md
 TARGET_FOLDER:
 - 20-build-readiness/
 TARGET_DOC_ID_FAMILY:
@@ -408,10 +411,12 @@ READ_WHEN:
 - implementation planning is explicitly approved
 - build readiness needs source-controlled sequencing
 - build target routing is needed
+- source-definition orientation is requested
+- next-source-area discussion needs helper context
 CONTROLS_SUMMARY:
-Build readiness routing, implementation-gating separation, build target route states, source readiness checks, blockers, and no-approved-target behavior.
+Build readiness routing, implementation-gating separation, build target route states, source readiness checks, blockers, and no-approved-target behavior. Draft helper paths may provide source-definition orientation context only.
 DOES_NOT_CONTROL_SUMMARY:
-Domain behavior, schema, frontend implementation, backend implementation, deployment steps, runtime code, or implementation execution.
+Domain behavior, source creation mechanics, dependency routing, schema, frontend implementation, backend implementation, deployment steps, runtime code, or implementation execution.
 
 ---
 
@@ -521,7 +526,7 @@ APPLIES_TO:
 - REPOSITORY_SOURCE_INDEX
 - SOURCE_DOCUMENT_CREATION
 - SOURCE_MIGRATION
-STATEMENT: The repository source index must track active source routes and migration-stage routes for source families within its scope.
+STATEMENT: The repository source index must track active source routes, draft helper/context routes, and migration-stage routes for source families within its scope.
 RATIONALE: The index is the primary router for future AI source discovery.
 ENFORCEMENT: Source creation or migration affecting repository-level routing is incomplete until this index is updated or explicitly deferred.
 
@@ -540,6 +545,7 @@ ACCEPTANCE_CRITERIA:
 - The index identifies system graph source as migrated.
 - The index identifies app-domain, activity, output, authorization, truth, synchronization, computation, and exception source families as migrated current.
 - The index identifies build-readiness source as created current.
+- The index identifies draft helper/context routes when a source family contains draft helper documents.
 - The index gives read conditions for each source family.
 - The index distinguishes routing from controlling domain truth.
 - The index declares migration status for entries.
