@@ -2,7 +2,7 @@ DOC_ID: ZPE-REGISTRY-1
 DOC_TITLE: Repository Source Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 1.0
+VERSION: 1.1
 CREATED_DATE: 2026-05-18
 LAST_UPDATED: 2026-05-20
 LAST_APPROVED: 2026-05-20
@@ -61,9 +61,10 @@ RELATED_DOCS:
 - 01-registries/ZPE-REGISTRY-3_BEHAVIOR_TOPIC_ROUTING_INDEX.md
 - 01-registries/ZPE-REGISTRY-4_AUTHORITY_LANE_ROUTING_INDEX.md
 - 01-registries/ZPE-REGISTRY-5_SOURCE_CREATION_PROTOCOL_INDEX.md
+- 10-domains/ZPE-DOMAINS-000_DOMAIN_SOURCE_INDEX.md
 
 SUPERSEDES:
-- SAME_DOC_ID_VERSION_0.9
+- SAME_DOC_ID_VERSION_1.0
 
 SUPERSEDED_BY:
 - NONE
@@ -129,16 +130,6 @@ READ_ORDER:
 9. Applicable work-type, behavior-topic, authority-lane, domain, or source-creation index.
 10. Directly owning source documents.
 
-RULE_TYPE: REQUIREMENT
-RULE_ID: REPOSITORY_INDEX_READ_AFTER_SOURCE_CONTROL_STACK
-APPLIES_TO:
-- AI_SESSION_BOOTSTRAP
-- SOURCE_DOCUMENT_WORK
-- SOURCE_MIGRATION
-STATEMENT: AI sessions must read the source-control stack before applying this repository source index.
-RATIONALE: The index depends on source grammar, status, registry, folder, change-control, and retrieval-first structure doctrine.
-ENFORCEMENT: Source routing from this index is incomplete without the source-control stack.
-
 ---
 
 SECTION_ID: SOURCE_FAMILY_ROUTES
@@ -168,8 +159,6 @@ READ_FIRST:
 - 00-source-control/ZPE-005_RETRIEVAL_FIRST_REPOSITORY_STRUCTURE_DOCTRINE.md
 CONTROLS_SUMMARY:
 Source grammar, registry behavior, status/supersession behavior, folder behavior, change control, and retrieval-first structure.
-DOES_NOT_CONTROL_SUMMARY:
-Domain runtime behavior, implementation code, Firestore schema, UI behavior, or business logic.
 
 SOURCE_FAMILY_ROUTE:
 ROUTE_ID: REGISTRY_LAYER
@@ -188,10 +177,6 @@ READ_NEXT:
 - 01-registries/ZPE-REGISTRY-3_BEHAVIOR_TOPIC_ROUTING_INDEX.md
 - 01-registries/ZPE-REGISTRY-4_AUTHORITY_LANE_ROUTING_INDEX.md
 - 01-registries/ZPE-REGISTRY-5_SOURCE_CREATION_PROTOCOL_INDEX.md
-CONTROLS_SUMMARY:
-Repository source routing and work-type, behavior-topic, authority-lane, and source-creation routing.
-DOES_NOT_CONTROL_SUMMARY:
-Owning source behavior outside registry/routing scope.
 
 SOURCE_FAMILY_ROUTE:
 ROUTE_ID: VOCABULARY_SOURCE
@@ -204,10 +189,6 @@ READ_WHEN:
 - clarifying canonical architecture terms
 - preventing semantic collapse
 - verifying operational state or authority terms
-CONTROLS_SUMMARY:
-Canonical vocabulary and semantic-stability terminology.
-DOES_NOT_CONTROL_SUMMARY:
-Runtime behavior, implementation mechanics, authorization execution, or source routing.
 
 SOURCE_FAMILY_ROUTE:
 ROUTE_ID: SYSTEM_GRAPH_SOURCE
@@ -222,10 +203,6 @@ READ_WHEN:
 - defining authority flow
 - defining dependency maps
 - performing impact analysis
-CONTROLS_SUMMARY:
-Graph grammar, relationship workflow grammar, and dependency maps.
-DOES_NOT_CONTROL_SUMMARY:
-Domain contract behavior unless explicitly defined by the graph document's ownership scope.
 
 SOURCE_FAMILY_ROUTE:
 ROUTE_ID: APPLICATION_BOUNDARY_SOURCE
@@ -245,16 +222,13 @@ READ_WHEN:
 - defining app boundary
 - defining app runtime boundary
 - routing app-domain source
-CONTROLS_SUMMARY:
-Application boundary and runtime boundary.
-DOES_NOT_CONTROL_SUMMARY:
-Activity-specific behavior, authorization behavior, truth/freshness semantics, computation, synchronization, or exceptions when those lanes have dedicated source.
 
 SOURCE_FAMILY_ROUTE:
 ROUTE_ID: ACTIVITY_SOURCE
 ROUTING_FAMILY: ACTIVITY_DOMAIN
 MIGRATION_STATUS: MIGRATED_CURRENT
 CURRENT_PATHS:
+- 10-domains/activity/ZPE-ACTIVITY-000_ACTIVITY_DOMAIN_SOURCE_INDEX.md
 - 10-domains/activity/ZPE-ACTIVITY-001_ACTIVITY_ENTRY_WORKFLOW_CONTRACT.md
 - 10-domains/activity/ZPE-ACTIVITY-002_ACTIVITY_METRIC_BOUNDARY_CONTRACT.md
 - 10-domains/activity/ZPE-ACTIVITY-003_ACTIVITY_STATE_SOURCE_CONTRACT.md
@@ -276,16 +250,13 @@ READ_WHEN:
 - activity state source
 - activity correction and supersession
 - activity audit and trace
-CONTROLS_SUMMARY:
-Activity workflows, activity state, activity correction, and activity audit behavior.
-DOES_NOT_CONTROL_SUMMARY:
-Global app boundary, authorization, truth/freshness, computation, synchronization, or exception governance outside activity-specific scope.
 
 SOURCE_FAMILY_ROUTE:
 ROUTE_ID: OUTPUT_SOURCE
 ROUTING_FAMILY: OUTPUT_DOMAIN
 MIGRATION_STATUS: MIGRATED_CURRENT
 CURRENT_PATHS:
+- 10-domains/outputs/ZPE-OUTPUT-000_OUTPUT_DOMAIN_SOURCE_INDEX.md
 - 10-domains/outputs/ZPE-OUTPUT-001_ACTIVITY_SHARED_OUTPUT_CONSUMPTION_CONTRACT.md
 HISTORICAL_OLD_PATHS:
 - app/ZPE-APP-008_ACTIVITY_SHARED_OUTPUT_CONSUMPTION_CONTRACT.md
@@ -298,10 +269,6 @@ READ_WHEN:
 - team-visible output timing
 - output trust boundaries
 - export/report consumption routing
-CONTROLS_SUMMARY:
-Shared output consumption and output visibility timing.
-DOES_NOT_CONTROL_SUMMARY:
-Source truth, activity entry source of truth, or computation ownership unless explicitly owned.
 
 SOURCE_FAMILY_ROUTE:
 ROUTE_ID: AUTHORIZATION_SOURCE
@@ -326,10 +293,6 @@ READ_WHEN:
 - mutation authority
 - workflow execution authority
 - role and scope boundaries
-CONTROLS_SUMMARY:
-Operational visibility, action, role, and scope authority.
-DOES_NOT_CONTROL_SUMMARY:
-Business behavior, UI rendering, computation, truth semantics, security implementation, runtime authorization implementation, or schema implementation unless explicitly participating.
 
 SOURCE_FAMILY_ROUTE:
 ROUTE_ID: TRUTH_SOURCE
@@ -354,10 +317,6 @@ READ_WHEN:
 - validity and invalidation
 - lifecycle and restoration
 - current truth behavior
-CONTROLS_SUMMARY:
-Operational truth, freshness, state lifecycle, validity, invalidation, restoration, and state-retirement behavior.
-DOES_NOT_CONTROL_SUMMARY:
-Visibility authorization, action authorization, synchronization topology, computation ownership, exception governance, or implementation mechanics unless explicitly participating.
 
 SOURCE_FAMILY_ROUTE:
 ROUTE_ID: SYNCHRONIZATION_SOURCE
@@ -379,16 +338,15 @@ READ_WHEN:
 - refresh orchestration
 - dependency propagation
 - blast-radius containment
-CONTROLS_SUMMARY:
-Synchronization, propagation, recalculation topology, refresh dependency behavior, synchronization containment, and blast-radius behavior.
-DOES_NOT_CONTROL_SUMMARY:
-Source truth creation, operational truth semantics, computational authority, authorization authority, exception governance, or implementation mechanics unless explicitly participating.
 
 SOURCE_FAMILY_ROUTE:
 ROUTE_ID: COMPUTATION_SOURCE
 ROUTING_FAMILY: COMPUTATION_DOMAIN
-MIGRATION_STATUS: PENDING_MIGRATION
+MIGRATION_STATUS: MIGRATED_CURRENT
 CURRENT_PATHS:
+- 10-domains/computation/ZPE-COMP-000_COMPUTATION_DOMAIN_SOURCE_INDEX.md
+- 10-domains/computation/ZPE-COMP-001_DERIVED_STATE_AND_COMPUTATIONAL_AUTHORITY_TOPOLOGY_CONTRACT.md
+HISTORICAL_OLD_PATHS:
 - app/ZPE-APP-014_DERIVED_STATE_AND_COMPUTATIONAL_AUTHORITY_TOPOLOGY_CONTRACT.md
 TARGET_FOLDER:
 - 10-domains/computation/
@@ -401,9 +359,9 @@ READ_WHEN:
 - authoritative aggregation
 - derivative ownership
 CONTROLS_SUMMARY:
-Derived state and computational authority behavior after migration.
+Derived state and computational authority behavior.
 DOES_NOT_CONTROL_SUMMARY:
-Upstream source truth, action authorization, or UI presentation logic unless explicitly owned.
+Upstream source truth, action authorization, synchronization topology, formula implementation, metric definitions, or UI presentation logic unless explicitly owned.
 
 SOURCE_FAMILY_ROUTE:
 ROUTE_ID: EXCEPTION_SOURCE
@@ -422,10 +380,6 @@ READ_WHEN:
 - emergency deviations
 - exception continuity
 - exception expiration
-CONTROLS_SUMMARY:
-Exception and override governance behavior after migration.
-DOES_NOT_CONTROL_SUMMARY:
-Baseline workflow behavior outside explicit exception or override scope.
 
 SOURCE_FAMILY_ROUTE:
 ROUTE_ID: BUILD_READINESS_SOURCE
@@ -457,10 +411,6 @@ TARGET_PATH: 01-registries/ZPE-REGISTRY-1_REPOSITORY_SOURCE_INDEX.md
 STATUS: ACTIVE
 MIGRATION_STATUS: MIGRATED_CURRENT
 PRIMARY_ROUTING_USE: Repository-wide source family routing.
-READ_WHEN:
-- every source-discovery task
-- every migration task
-- every new source creation task
 
 REGISTRY_LAYER_ENTRY:
 ENTRY_ID: ZPE-REGISTRY-2
@@ -469,13 +419,6 @@ TARGET_PATH: 01-registries/ZPE-REGISTRY-2_WORK_TYPE_ROUTING_INDEX.md
 STATUS: ACTIVE
 MIGRATION_STATUS: MIGRATED_CURRENT
 PRIMARY_ROUTING_USE: Route source reading by user work type.
-READ_WHEN:
-- source creation
-- source modification
-- behavior questions
-- build planning
-- implementation execution
-- drift investigation
 
 REGISTRY_LAYER_ENTRY:
 ENTRY_ID: ZPE-REGISTRY-3
@@ -484,11 +427,6 @@ TARGET_PATH: 01-registries/ZPE-REGISTRY-3_BEHAVIOR_TOPIC_ROUTING_INDEX.md
 STATUS: ACTIVE
 MIGRATION_STATUS: MIGRATED_CURRENT
 PRIMARY_ROUTING_USE: Route behavior-explanation questions to controlling source.
-READ_WHEN:
-- why does this behave this way
-- why does this update or not update
-- why does this output differ
-- why does this state appear stale
 
 REGISTRY_LAYER_ENTRY:
 ENTRY_ID: ZPE-REGISTRY-4
@@ -497,13 +435,6 @@ TARGET_PATH: 01-registries/ZPE-REGISTRY-4_AUTHORITY_LANE_ROUTING_INDEX.md
 STATUS: ACTIVE
 MIGRATION_STATUS: MIGRATED_CURRENT
 PRIMARY_ROUTING_USE: Route authority concepts to controlling source.
-READ_WHEN:
-- visibility authorization
-- action authorization
-- role scope
-- operational truth authority
-- computational authority
-- exception authority
 
 REGISTRY_LAYER_ENTRY:
 ENTRY_ID: ZPE-REGISTRY-5
@@ -512,122 +443,6 @@ TARGET_PATH: 01-registries/ZPE-REGISTRY-5_SOURCE_CREATION_PROTOCOL_INDEX.md
 STATUS: ACTIVE
 MIGRATION_STATUS: MIGRATED_CURRENT
 PRIMARY_ROUTING_USE: Define mechanical source creation, verification, and index update protocol.
-READ_WHEN:
-- creating any source document
-- modifying source routing
-- migrating source documents
-
----
-
-SECTION_ID: SOURCE_CONTROL_DOCUMENT_INDEX
-SECTION_TYPE: REGISTRY
-SECTION_SCOPE:
-- CURRENT_SOURCE_CONTROL_INDEX
-
-SOURCE_DOCUMENT_ENTRY:
-ENTRY_ID: ZPE-SPEC-1
-DOC_ID: ZPE-SPEC-1
-DOC_TITLE: AI-Optimized Source Document Grammar
-TARGET_PATH: 00-source-control/ZPE-SPEC-1_AI_OPTIMIZED_SOURCE_DOCUMENT_GRAMMAR.md
-DOC_TYPE: SPEC_STANDARD
-STATUS: ACTIVE
-MIGRATION_STATUS: MIGRATED_CURRENT
-ROUTING_FAMILY: SOURCE_CONTROL
-PRIMARY_ROUTING_USE: Defines source document grammar.
-READ_WHEN:
-- before creating or modifying source documents
-- before validating document structure
-- before interpreting source grammar
-CONTROLS_SUMMARY: Metadata, section, rule, entity, relationship, amendment, and document grammar.
-DOES_NOT_CONTROL_SUMMARY: Domain behavior, runtime architecture, implementation.
-
-SOURCE_DOCUMENT_ENTRY:
-ENTRY_ID: ZPE-001
-DOC_ID: ZPE-001
-DOC_TITLE: Source Registry Doctrine
-TARGET_PATH: 00-source-control/ZPE-001_SOURCE_REGISTRY_DOCTRINE.md
-DOC_TYPE: DOCTRINE
-STATUS: ACTIVE
-MIGRATION_STATUS: MIGRATED_CURRENT
-ROUTING_FAMILY: SOURCE_CONTROL
-PRIMARY_ROUTING_USE: Defines registry, index, route, and routing-confidence doctrine.
-READ_WHEN:
-- source discovery
-- index creation
-- route creation
-- source routing questions
-CONTROLS_SUMMARY: Registry and source-index behavior.
-DOES_NOT_CONTROL_SUMMARY: Domain behavior or implementation.
-
-SOURCE_DOCUMENT_ENTRY:
-ENTRY_ID: ZPE-002
-DOC_ID: ZPE-002
-DOC_TITLE: Source Status and Supersession Doctrine
-TARGET_PATH: 00-source-control/ZPE-002_SOURCE_STATUS_AND_SUPERSESSION_DOCTRINE.md
-DOC_TYPE: DOCTRINE
-STATUS: ACTIVE
-MIGRATION_STATUS: MIGRATED_CURRENT
-ROUTING_FAMILY: SOURCE_CONTROL
-PRIMARY_ROUTING_USE: Defines current truth selection, status behavior, supersession, and integration.
-READ_WHEN:
-- deciding current source truth
-- resolving supersession
-- handling historical, rejected, draft, integrated, or superseded source
-CONTROLS_SUMMARY: Status and lifecycle behavior for source documents.
-DOES_NOT_CONTROL_SUMMARY: Runtime state lifecycle.
-
-SOURCE_DOCUMENT_ENTRY:
-ENTRY_ID: ZPE-003
-DOC_ID: ZPE-003
-DOC_TITLE: Domain Folder Doctrine
-TARGET_PATH: 00-source-control/ZPE-003_DOMAIN_FOLDER_DOCTRINE.md
-DOC_TYPE: DOCTRINE
-STATUS: ACTIVE
-MIGRATION_STATUS: MIGRATED_CURRENT
-ROUTING_FAMILY: SOURCE_CONTROL
-PRIMARY_ROUTING_USE: Defines retrieval-first folder behavior and file placement.
-READ_WHEN:
-- choosing source folder
-- migrating files
-- resolving folder/path mismatch
-CONTROLS_SUMMARY: Folder placement, authority-lane foldering, duplicate truth tests, and migration folder rules.
-DOES_NOT_CONTROL_SUMMARY: Domain behavior or registry route behavior.
-
-SOURCE_DOCUMENT_ENTRY:
-ENTRY_ID: ZPE-004
-DOC_ID: ZPE-004
-DOC_TITLE: Source Change Control Doctrine
-TARGET_PATH: 00-source-control/ZPE-004_SOURCE_CHANGE_CONTROL_DOCTRINE.md
-DOC_TYPE: DOCTRINE
-STATUS: ACTIVE
-MIGRATION_STATUS: MIGRATED_CURRENT
-ROUTING_FAMILY: SOURCE_CONTROL
-PRIMARY_ROUTING_USE: Defines source change classification and completion requirements.
-READ_WHEN:
-- creating source
-- editing source
-- moving source
-- reclassifying source
-- updating indexes/routes/maps
-CONTROLS_SUMMARY: Source change control, migration control, Option B reclassification, and routing update requirements.
-DOES_NOT_CONTROL_SUMMARY: Implementation execution.
-
-SOURCE_DOCUMENT_ENTRY:
-ENTRY_ID: ZPE-005
-DOC_ID: ZPE-005
-DOC_TITLE: Retrieval-First Repository Structure Doctrine
-TARGET_PATH: 00-source-control/ZPE-005_RETRIEVAL_FIRST_REPOSITORY_STRUCTURE_DOCTRINE.md
-DOC_TYPE: DOCTRINE
-STATUS: ACTIVE
-MIGRATION_STATUS: MIGRATED_CURRENT
-ROUTING_FAMILY: SOURCE_CONTROL
-PRIMARY_ROUTING_USE: Defines retrieval-first repository structure and Option B migration rules.
-READ_WHEN:
-- retrieval-first migration
-- folder structure decisions
-- source-family and DOC_ID reclassification
-CONTROLS_SUMMARY: Retrieval-first top-level structure, authority-lane folders, source creation update requirements, and migration acceptance.
-DOES_NOT_CONTROL_SUMMARY: Domain behavior or implementation.
 
 ---
 
@@ -638,11 +453,10 @@ SECTION_SCOPE:
 - OPTION_B_MIGRATION
 
 PENDING_MIGRATION_ORDER:
-1. Create computation domain index and reclassify computation docs into `10-domains/computation/`.
-2. Create exceptions domain index and reclassify exception docs into `10-domains/exceptions/`.
-3. Create or defer build-readiness source according to implementation-gating doctrine.
-4. Update README bootstrap protocol when source-discovery flow changes.
-5. Verify no obsolete active old-path source remains.
+1. Create exceptions domain index and reclassify exception docs into `10-domains/exceptions/`.
+2. Create or defer build-readiness source according to implementation-gating doctrine.
+3. Update README bootstrap protocol when source-discovery flow changes.
+4. Verify no obsolete active old-path source remains.
 
 COMPLETED_MIGRATION_ROUTES:
 - APPLICATION_BOUNDARY_SOURCE
@@ -651,6 +465,7 @@ COMPLETED_MIGRATION_ROUTES:
 - AUTHORIZATION_SOURCE
 - TRUTH_SOURCE
 - SYNCHRONIZATION_SOURCE
+- COMPUTATION_SOURCE
 
 MIGRATION_RULE:
 This backlog is routing guidance only and must be executed under ZPE-004 change-control rules and ZPE-005 migration acceptance criteria.
@@ -706,8 +521,9 @@ ACCEPTANCE_CRITERIA:
 - The index identifies the registry layer.
 - The index identifies vocabulary source as migrated.
 - The index identifies system graph source as migrated.
-- The index identifies app-domain, activity, output, authorization, truth, and synchronization source families as migrated current.
-- The index identifies remaining authority-lane source families as pending migration.
+- The index identifies app-domain, activity, output, authorization, truth, synchronization, and computation source families as migrated current.
+- The index identifies exception source as pending migration.
+- The index identifies build-readiness source as not yet created.
 - The index gives read conditions for each source family.
 - The index distinguishes routing from controlling domain truth.
 - The index declares migration status for entries.
