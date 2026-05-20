@@ -2,10 +2,10 @@ DOC_ID: ZPE-APP-000
 DOC_TITLE: Application Domain Source Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 3.0
+VERSION: 3.1
 CREATED_DATE: 2026-05-18
-LAST_UPDATED: 2026-05-19
-LAST_APPROVED: 2026-05-19
+LAST_UPDATED: 2026-05-20
+LAST_APPROVED: 2026-05-20
 OWNER: Zimmerman Performance Engine
 
 PRIMARY_SCOPE:
@@ -225,35 +225,35 @@ OLD_DOC_ID_RANGE: ZPE-APP-009 through ZPE-APP-011
 TARGET_DOMAIN: AUTHORIZATION
 TARGET_DOMAIN_INDEX: 10-domains/authorization/ZPE-AUTH-000_AUTHORIZATION_DOMAIN_SOURCE_INDEX.md
 TARGET_DOC_ID_FAMILY: ZPE-AUTH
-ROUTING_NOTE: These old APP-numbered documents are pending Option B reclassification into authorization-domain source.
+ROUTING_NOTE: These old APP-numbered documents have been reclassified into authorization-domain source. See the authorization domain index for current paths and archived historical trace handling.
 
 HANDOFF_ENTRY:
 OLD_DOC_ID_RANGE: ZPE-APP-012 and ZPE-APP-015
 TARGET_DOMAIN: TRUTH
 TARGET_DOMAIN_INDEX: 10-domains/truth/ZPE-TRUTH-000_TRUTH_DOMAIN_SOURCE_INDEX.md
 TARGET_DOC_ID_FAMILY: ZPE-TRUTH
-ROUTING_NOTE: These old APP-numbered documents are pending Option B reclassification into truth-domain source.
+ROUTING_NOTE: These old APP-numbered documents have been reclassified into truth-domain source. See the truth domain index for current paths and archived historical trace handling.
 
 HANDOFF_ENTRY:
 OLD_DOC_ID: ZPE-APP-013
 TARGET_DOMAIN: SYNCHRONIZATION
 TARGET_DOMAIN_INDEX: 10-domains/synchronization/ZPE-SYNC-000_SYNCHRONIZATION_DOMAIN_SOURCE_INDEX.md
 TARGET_DOC_ID_FAMILY: ZPE-SYNC
-ROUTING_NOTE: This old APP-numbered document is pending Option B reclassification into synchronization-domain source.
+ROUTING_NOTE: This old APP-numbered document has been reclassified into synchronization-domain source. See the synchronization domain index for current paths and archived historical trace handling.
 
 HANDOFF_ENTRY:
 OLD_DOC_ID: ZPE-APP-014
 TARGET_DOMAIN: COMPUTATION
 TARGET_DOMAIN_INDEX: 10-domains/computation/ZPE-COMP-000_COMPUTATION_DOMAIN_SOURCE_INDEX.md
 TARGET_DOC_ID_FAMILY: ZPE-COMP
-ROUTING_NOTE: This old APP-numbered document is pending Option B reclassification into computation-domain source.
+ROUTING_NOTE: This old APP-numbered document has been reclassified into computation-domain source. See the computation domain index for current paths and archived historical trace handling.
 
 HANDOFF_ENTRY:
 OLD_DOC_ID: ZPE-APP-016
 TARGET_DOMAIN: EXCEPTIONS
 TARGET_DOMAIN_INDEX: 10-domains/exceptions/ZPE-EXCEPTION-000_EXCEPTION_DOMAIN_SOURCE_INDEX.md
 TARGET_DOC_ID_FAMILY: ZPE-EXCEPTION
-ROUTING_NOTE: This old APP-numbered document is pending Option B reclassification into exception-domain source.
+ROUTING_NOTE: This old APP-numbered document has been reclassified into exception-domain source. See the exception domain index for current paths and archived historical trace handling.
 
 ---
 
@@ -288,8 +288,8 @@ NOTES: APP-003 through APP-008 have been reclassified into retrieval-first domai
 
 NUMBERING_STATUS:
 DOC_ID: ZPE-APP-009_THROUGH_ZPE-APP-016
-STATUS: RESERVED_FOR_PENDING_DOMAIN_RECLASSIFICATION
-NOTES: APP-009 through APP-016 are pending reclassification into retrieval-first domain-specific DOC_ID families. Do not assign new app-boundary meaning to these APP numbers during migration.
+STATUS: RESERVED_FOR_HISTORICAL_APP_NUMBER_TRACE_ONLY
+NOTES: APP-009 through APP-016 have been reclassified into retrieval-first domain-specific DOC_ID families and are archived as historical trace only. Do not assign new app-boundary meaning to these historical APP numbers.
 
 NUMBERING_STATUS:
 DOC_ID: ZPE-APP-017
