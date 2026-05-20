@@ -2,7 +2,7 @@ DOC_ID: ZPE-REGISTRY-1
 DOC_TITLE: Repository Source Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 0.6
+VERSION: 0.7
 CREATED_DATE: 2026-05-18
 LAST_UPDATED: 2026-05-19
 LAST_APPROVED: 2026-05-19
@@ -63,7 +63,7 @@ RELATED_DOCS:
 - 01-registries/ZPE-REGISTRY-5_SOURCE_CREATION_PROTOCOL_INDEX.md
 
 SUPERSEDES:
-- SAME_DOC_ID_VERSION_0.5
+- SAME_DOC_ID_VERSION_0.6
 
 SUPERSEDED_BY:
 - NONE
@@ -230,8 +230,12 @@ Domain contract behavior unless explicitly defined by the graph document's owner
 SOURCE_FAMILY_ROUTE:
 ROUTE_ID: APPLICATION_BOUNDARY_SOURCE
 ROUTING_FAMILY: APP_DOMAIN
-MIGRATION_STATUS: PENDING_MIGRATION
+MIGRATION_STATUS: MIGRATED_CURRENT
 CURRENT_PATHS:
+- 10-domains/app/ZPE-APP-000_APPLICATION_DOMAIN_SOURCE_INDEX.md
+- 10-domains/app/ZPE-APP-001_APPLICATION_BOUNDARY_CONTRACT.md
+- 10-domains/app/ZPE-APP-002_APPLICATION_RUNTIME_BOUNDARY_CONTRACT.md
+HISTORICAL_OLD_PATHS:
 - app/ZPE-APP-000_APPLICATION_SOURCE_INDEX.md
 - app/ZPE-APP-001_APPLICATION_BOUNDARY_CONTRACT.md
 - app/ZPE-APP-002_APPLICATION_RUNTIME_BOUNDARY_CONTRACT.md
@@ -622,17 +626,17 @@ SECTION_SCOPE:
 - OPTION_B_MIGRATION
 
 PENDING_MIGRATION_ORDER:
-1. Reclassify application boundary docs into `10-domains/app/`.
-2. Create authorization domain index and reclassify authorization docs into `10-domains/authorization/`.
-3. Create truth domain index and reclassify truth docs into `10-domains/truth/`.
-4. Create synchronization domain index and reclassify synchronization docs into `10-domains/synchronization/`.
-5. Create computation domain index and reclassify computation docs into `10-domains/computation/`.
-6. Create exceptions domain index and reclassify exception docs into `10-domains/exceptions/`.
-7. Create or defer build-readiness source according to implementation-gating doctrine.
-8. Update README bootstrap protocol when source-discovery flow changes.
-9. Verify no obsolete active old-path source remains.
+1. Create authorization domain index and reclassify authorization docs into `10-domains/authorization/`.
+2. Create truth domain index and reclassify truth docs into `10-domains/truth/`.
+3. Create synchronization domain index and reclassify synchronization docs into `10-domains/synchronization/`.
+4. Create computation domain index and reclassify computation docs into `10-domains/computation/`.
+5. Create exceptions domain index and reclassify exception docs into `10-domains/exceptions/`.
+6. Create or defer build-readiness source according to implementation-gating doctrine.
+7. Update README bootstrap protocol when source-discovery flow changes.
+8. Verify no obsolete active old-path source remains.
 
 COMPLETED_MIGRATION_ROUTES:
+- APPLICATION_BOUNDARY_SOURCE
 - ACTIVITY_SOURCE
 - OUTPUT_SOURCE
 
@@ -690,8 +694,8 @@ ACCEPTANCE_CRITERIA:
 - The index identifies the registry layer.
 - The index identifies vocabulary source as migrated.
 - The index identifies system graph source as migrated.
-- The index identifies app-domain and remaining authority-lane source families as pending migration.
-- The index identifies activity and output source families as migrated current.
+- The index identifies app-domain, activity, and output source families as migrated current.
+- The index identifies remaining authority-lane source families as pending migration.
 - The index gives read conditions for each source family.
 - The index distinguishes routing from controlling domain truth.
 - The index declares migration status for entries.
