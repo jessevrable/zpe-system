@@ -2,10 +2,10 @@ DOC_ID: ZPE-APP-000
 DOC_TITLE: Application Domain Source Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 2.0
+VERSION: 2.1
 CREATED_DATE: 2026-05-18
-LAST_UPDATED: 2026-05-18
-LAST_APPROVED: 2026-05-18
+LAST_UPDATED: 2026-05-19
+LAST_APPROVED: 2026-05-19
 OWNER: Zimmerman Performance Engine
 
 PRIMARY_SCOPE:
@@ -65,12 +65,16 @@ RELATED_DOCS:
 - 00-source-control/ZPE-004_SOURCE_CHANGE_CONTROL_DOCTRINE.md
 - 00-source-control/ZPE-005_RETRIEVAL_FIRST_REPOSITORY_STRUCTURE_DOCTRINE.md
 - 10-domains/ZPE-DOMAINS-000_DOMAIN_SOURCE_INDEX.md
+- 10-domains/activity/ZPE-ACTIVITY-000_ACTIVITY_DOMAIN_SOURCE_INDEX.md
+- 10-domains/outputs/ZPE-OUTPUT-000_OUTPUT_DOMAIN_SOURCE_INDEX.md
+- 10-domains/outputs/ZPE-OUTPUT-001_ACTIVITY_SHARED_OUTPUT_CONSUMPTION_CONTRACT.md
 - 03-system-graph/ZPE-GRAPH-002_APP_DOCTRINE_DEPENDENCY_MAP.md
 - app/ZPE-APP-001_APPLICATION_BOUNDARY_CONTRACT.md
 - app/ZPE-APP-002_APPLICATION_RUNTIME_BOUNDARY_CONTRACT.md
 
 SUPERSEDES:
 - app/ZPE-APP-000_APPLICATION_SOURCE_INDEX.md
+- SAME_DOC_ID_VERSION_2.0
 
 SUPERSEDED_BY:
 - NONE
@@ -191,14 +195,16 @@ OLD_DOC_ID_RANGE: ZPE-APP-003 through ZPE-APP-007
 TARGET_DOMAIN: ACTIVITY
 TARGET_DOMAIN_INDEX: 10-domains/activity/ZPE-ACTIVITY-000_ACTIVITY_DOMAIN_SOURCE_INDEX.md
 TARGET_DOC_ID_FAMILY: ZPE-ACTIVITY
-ROUTING_NOTE: These old APP-numbered documents are pending Option B reclassification into activity-domain source.
+ROUTING_NOTE: These old APP-numbered documents have been reclassified into activity-domain source. See the activity domain index for current paths and historical trace handling.
 
 HANDOFF_ENTRY:
 OLD_DOC_ID: ZPE-APP-008
 TARGET_DOMAIN: OUTPUTS
 TARGET_DOMAIN_INDEX: 10-domains/outputs/ZPE-OUTPUT-000_OUTPUT_DOMAIN_SOURCE_INDEX.md
 TARGET_DOC_ID_FAMILY: ZPE-OUTPUT
-ROUTING_NOTE: This old APP-numbered document is pending Option B reclassification into output-domain source.
+TARGET_DOC_ID: ZPE-OUTPUT-001
+TARGET_PATH: 10-domains/outputs/ZPE-OUTPUT-001_ACTIVITY_SHARED_OUTPUT_CONSUMPTION_CONTRACT.md
+ROUTING_NOTE: This old APP-numbered document has been reclassified into output-domain source. APP-008 is historical trace only after ZPE-OUTPUT-001 is routed current.
 
 HANDOFF_ENTRY:
 OLD_DOC_ID_RANGE: ZPE-APP-009 through ZPE-APP-011
@@ -262,9 +268,14 @@ CURRENT_PATH: app/ZPE-APP-002_APPLICATION_RUNTIME_BOUNDARY_CONTRACT.md
 TARGET_PATH: 10-domains/app/ZPE-APP-002_APPLICATION_RUNTIME_BOUNDARY_CONTRACT.md
 
 NUMBERING_STATUS:
-DOC_ID: ZPE-APP-003_AND_ABOVE
+DOC_ID: ZPE-APP-003_THROUGH_ZPE-APP-008
 STATUS: RESERVED_FOR_HISTORICAL_APP_NUMBER_TRACE_ONLY
-NOTES: APP-003 through APP-016 are pending reclassification into retrieval-first domain-specific DOC_ID families. Do not assign new app-boundary meaning to these historical APP numbers during migration.
+NOTES: APP-003 through APP-008 have been reclassified into retrieval-first domain-specific DOC_ID families. Do not assign new app-boundary meaning to these historical APP numbers during migration.
+
+NUMBERING_STATUS:
+DOC_ID: ZPE-APP-009_THROUGH_ZPE-APP-016
+STATUS: RESERVED_FOR_PENDING_DOMAIN_RECLASSIFICATION
+NOTES: APP-009 through APP-016 are pending reclassification into retrieval-first domain-specific DOC_ID families. Do not assign new app-boundary meaning to these APP numbers during migration.
 
 NUMBERING_STATUS:
 DOC_ID: ZPE-APP-017
