@@ -2,7 +2,7 @@ DOC_ID: ZPE-REGISTRY-3
 DOC_TITLE: Behavior Topic Routing Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 0.4
+VERSION: 0.5
 CREATED_DATE: 2026-05-18
 LAST_UPDATED: 2026-05-19
 LAST_APPROVED: 2026-05-19
@@ -63,9 +63,13 @@ RELATED_DOCS:
 - 10-domains/app/ZPE-APP-002_APPLICATION_RUNTIME_BOUNDARY_CONTRACT.md
 - 10-domains/activity/ZPE-ACTIVITY-000_ACTIVITY_DOMAIN_SOURCE_INDEX.md
 - 10-domains/outputs/ZPE-OUTPUT-000_OUTPUT_DOMAIN_SOURCE_INDEX.md
+- 10-domains/authorization/ZPE-AUTH-000_AUTHORIZATION_DOMAIN_SOURCE_INDEX.md
+- 10-domains/authorization/ZPE-AUTH-001_OPERATIONAL_VISIBILITY_AUTHORIZATION_CONTRACT.md
+- 10-domains/authorization/ZPE-AUTH-002_OPERATIONAL_ACTION_AUTHORIZATION_CONTRACT.md
+- 10-domains/authorization/ZPE-AUTH-003_OPERATIONAL_ROLE_AND_SCOPE_BOUNDARY_CONTRACT.md
 
 SUPERSEDES:
-- SAME_DOC_ID_VERSION_0.3
+- SAME_DOC_ID_VERSION_0.4
 
 SUPERSEDED_BY:
 - NONE
@@ -233,7 +237,7 @@ READ_VERIFY_WITH:
 - app/ZPE-APP-012_OPERATIONAL_TRUTH_AND_FRESHNESS_SEMANTICS_CONTRACT.md
 - 02-vocabulary/ZPE-VOCAB-2_OPERATIONAL_STATE_AND_AUTHORITY_VOCABULARY.md
 MIGRATION_NOTE:
-App runtime, activity, and output paths are migrated current. Truth, synchronization, computation, authorization, and exception paths may still include old APP routes until their domain migrations complete.
+App runtime, activity, output, and authorization paths are migrated current. Truth, synchronization, computation, and exception paths may still include old APP routes until their domain migrations complete.
 ANSWER_LIMIT:
 Explain optimistic/local visibility separately from official/shared output update. Do not claim implementation mechanics unless implementation source exists.
 
@@ -308,9 +312,9 @@ QUESTION_PATTERNS:
 WORK_TYPE_ROUTE:
 - WT_AUTHORIZATION_REVIEW
 READ_CONTROLLING_SOURCE:
-- app/ZPE-APP-009_OPERATIONAL_VISIBILITY_AUTHORIZATION_CONTRACT.md
-- app/ZPE-APP-010_OPERATIONAL_ACTION_AUTHORIZATION_CONTRACT.md
-- app/ZPE-APP-011_OPERATIONAL_ROLE_AND_SCOPE_BOUNDARY_CONTRACT.md
+- 10-domains/authorization/ZPE-AUTH-001_OPERATIONAL_VISIBILITY_AUTHORIZATION_CONTRACT.md
+- 10-domains/authorization/ZPE-AUTH-002_OPERATIONAL_ACTION_AUTHORIZATION_CONTRACT.md
+- 10-domains/authorization/ZPE-AUTH-003_OPERATIONAL_ROLE_AND_SCOPE_BOUNDARY_CONTRACT.md
 READ_VERIFY_WITH:
 - 02-vocabulary/ZPE-VOCAB-2_OPERATIONAL_STATE_AND_AUTHORITY_VOCABULARY.md
 ANSWER_LIMIT:
@@ -363,7 +367,7 @@ WORK_TYPE_ROUTE:
 READ_CONTROLLING_SOURCE:
 - app/ZPE-APP-016_OPERATIONAL_EXCEPTION_AND_OVERRIDE_GOVERNANCE_CONTRACT.md
 READ_VERIFY_WITH:
-- app/ZPE-APP-010_OPERATIONAL_ACTION_AUTHORIZATION_CONTRACT.md
+- 10-domains/authorization/ZPE-AUTH-002_OPERATIONAL_ACTION_AUTHORIZATION_CONTRACT.md
 - 02-vocabulary/ZPE-VOCAB-2_OPERATIONAL_STATE_AND_AUTHORITY_VOCABULARY.md
 ANSWER_LIMIT:
 Explain exception/override as bounded, traceable, and non-baseline unless owning source explicitly changes baseline behavior.
@@ -483,7 +487,7 @@ ACCEPTANCE_CRITERIA:
 - The index routes major existing behavior topics.
 - The index distinguishes controlling source from verifying source.
 - The index includes routes for optimistic visibility, shared output timing, correction/audit, output differences, see-but-not-act behavior, stale/not-invalid state, canonical calculation, and exceptions.
-- The index routes migrated app runtime, activity, and output behavior source through retrieval-first paths.
+- The index routes migrated app runtime, activity, output, and authorization behavior source through retrieval-first paths.
 - The index defines verification rules.
 - The index defines non-controlling behavior context.
 - The index defines maintenance triggers.
