@@ -2,7 +2,7 @@ DOC_ID: ZPE-GRAPH-002
 DOC_TITLE: Application Doctrine Dependency Map
 DOC_TYPE: SYSTEM_GRAPH
 STATUS: ACTIVE
-VERSION: 2.6
+VERSION: 2.7
 CREATED_DATE: 2026-05-18
 LAST_UPDATED: 2026-05-20
 LAST_APPROVED: 2026-05-20
@@ -17,6 +17,7 @@ PRIMARY_SCOPE:
 - BUILD_INTENT_ROUTING
 - AI_RETRIEVAL_GUIDANCE
 - APP_001_TO_APP_016_ROUTING
+- BUILD_READINESS_ROUTING
 
 OWNS:
 - APP_DOCTRINE_DEPENDENCY_MAP_PURPOSE
@@ -27,6 +28,7 @@ OWNS:
 - PENDING_APP_ROUTING_MATRIX
 - CONCERN_DEPENDENCY_MAP
 - BUILD_INTENT_ROUTING_RULES
+- BUILD_READINESS_DEPENDENCY_ROUTING
 - APP_UNOWNED_INTENT_RULES
 - APP_ANTI_DRIFT_ROUTING_RULES
 - APP_DEPENDENCY_MAP_ACCEPTANCE_CHECK
@@ -38,6 +40,7 @@ DOES_NOT_OWN:
 - DOMAIN_CONTRACT_OWNERSHIP
 - APP_DOC_NUMBERING_CONTROL
 - DOMAIN_INDEX_MAINTENANCE
+- BUILD_READINESS_CONTRACT_CONTENT
 - SOURCE_STATUS_BEHAVIOR
 - SOURCE_SUPERSESSION_BEHAVIOR
 - SOURCE_CHANGE_CONTROL
@@ -76,6 +79,9 @@ DEPENDS_ON:
 - ZPE-COMP-001
 - ZPE-EXCEPTION-000
 - ZPE-EXCEPTION-001
+- ZPE-BUILD-000
+- ZPE-BUILD-001
+- ZPE-BUILD-002
 
 RELATED_DOCS:
 - 03-system-graph/ZPE-GRAPH-1_RELATIONSHIP_WORKFLOW_GRAMMAR.md
@@ -104,10 +110,12 @@ RELATED_DOCS:
 - 10-domains/computation/ZPE-COMP-001_DERIVED_STATE_AND_COMPUTATIONAL_AUTHORITY_TOPOLOGY_CONTRACT.md
 - 10-domains/exceptions/ZPE-EXCEPTION-000_EXCEPTION_DOMAIN_SOURCE_INDEX.md
 - 10-domains/exceptions/ZPE-EXCEPTION-001_OPERATIONAL_EXCEPTION_AND_OVERRIDE_GOVERNANCE_CONTRACT.md
-- app/ZPE-APP-016_OPERATIONAL_EXCEPTION_AND_OVERRIDE_GOVERNANCE_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-000_BUILD_READINESS_SOURCE_INDEX.md
+- 20-build-readiness/ZPE-BUILD-001_IMPLEMENTATION_READINESS_AND_SEQUENCE_INDEX.md
+- 20-build-readiness/ZPE-BUILD-002_BUILD_TARGET_ROUTING_INDEX.md
 
 SUPERSEDES:
-- SAME_DOC_ID_VERSION_2.5
+- SAME_DOC_ID_VERSION_2.6
 
 SUPERSEDED_BY:
 - NONE
@@ -122,6 +130,7 @@ TAGS:
 - APP_ROUTING
 - AI_RETRIEVAL
 - BUILD_INTENT_ROUTING
+- BUILD_READINESS_ROUTING
 - DEPENDENCY_MAP
 - ARCHITECTURE_CONTROL
 
@@ -134,7 +143,7 @@ SECTION_SCOPE:
 - AI_RETRIEVAL_GUIDANCE
 
 STATEMENT:
-ZPE-GRAPH-002 routes architecture and build-intent discovery across migrated app, activity, output, authorization, truth, synchronization, computation, and exception source so AI sessions can identify the correct doctrine sources before architecture interpretation, implementation planning, or build work begins.
+ZPE-GRAPH-002 routes architecture, dependency, and build-intent discovery across migrated app, activity, output, authorization, truth, synchronization, computation, exception, and build-readiness source so AI sessions can identify the correct doctrine sources before architecture interpretation, implementation planning, or build work begins.
 
 GOALS:
 - ROUTE_MIGRATED_APP_DISCOVERY
@@ -145,11 +154,13 @@ GOALS:
 - ROUTE_MIGRATED_SYNCHRONIZATION_DISCOVERY
 - ROUTE_MIGRATED_COMPUTATION_DISCOVERY
 - ROUTE_MIGRATED_EXCEPTION_DISCOVERY
+- ROUTE_BUILD_READINESS_DISCOVERY
 - IDENTIFY_MANDATORY_DOCS_BY_CONCERN
 - IDENTIFY_CONDITIONAL_DOCS_BY_CONCERN
 - DEFINE_READ_ORDER_FOR_MIGRATED_SOURCE_STATE
 - PRESERVE_APP_AND_DOMAIN_OWNERSHIP_BOUNDARIES
 - PREVENT_SOURCE_ROUTING_DRIFT
+- PREVENT_BUILD_INTENT_DRIFT
 
 NON_GOALS:
 - REDEFINE_APP_CONTRACT_CONTENT
@@ -157,6 +168,7 @@ NON_GOALS:
 - REPLACE_APP_CONTRACTS
 - REPLACE_DOMAIN_CONTRACTS
 - REPLACE_DOMAIN_INDEXES
+- REPLACE_BUILD_READINESS_CONTRACTS
 - DEFINE_RUNTIME_IMPLEMENTATION
 - DEFINE_SCHEMA_IMPLEMENTATION
 - DEFINE_SECURITY_IMPLEMENTATION
@@ -164,13 +176,16 @@ NON_GOALS:
 - AUTHORIZE_IMPLEMENTATION_EXECUTION
 
 DOCTRINE:
-This map exists to route source discovery and dependency traversal across retrieval-first domain source.
+This map exists to route source discovery and dependency traversal across retrieval-first domain source and build-readiness source.
 
 DOCTRINE:
-This map must not be used as a substitute for owning APP contracts, domain indexes, or domain contracts when binding architecture interpretation is required.
+This map must not be used as a substitute for owning APP contracts, domain indexes, domain contracts, or build-readiness contracts when binding architecture interpretation is required.
 
 DOCTRINE:
 Migrated domains must route to their retrieval-first DOC_ID families, not historical APP paths.
+
+DOCTRINE:
+Build-intent routing must route through ZPE-BUILD source before any target-specific build planning.
 
 ---
 
@@ -207,6 +222,9 @@ For migrated computation behavior, route to ZPE-COMP-001 under `10-domains/compu
 
 ROUTING_SCOPE_RULE:
 For migrated exception behavior, route to ZPE-EXCEPTION-001 under `10-domains/exceptions/`.
+
+ROUTING_SCOPE_RULE:
+For build-readiness behavior, route to ZPE-BUILD-000 through ZPE-BUILD-002 under `20-build-readiness/`.
 
 RULE_TYPE: INVARIANT
 RULE_ID: GRAPH_002_ROUTES_CURRENT_DOMAIN_PATHS_WHEN_MIGRATED
@@ -289,6 +307,14 @@ PRIMARY_DOCS:
 - ZPE-EXCEPTION-001
 ROLE: Define operational exception governance, override governance, operational deviation governance, and exception continuity semantics.
 
+LAYER:
+LAYER_ID: BUILD_READINESS_AND_TARGET_GATING
+PRIMARY_DOCS:
+- ZPE-BUILD-000
+- ZPE-BUILD-001
+- ZPE-BUILD-002
+ROLE: Define build-readiness discovery, readiness gates, target-routing state, blockers, required reading, and no-approved-target behavior.
+
 ---
 
 SECTION_ID: APP_DOCTRINE_READ_ORDER_RULES
@@ -329,6 +355,9 @@ Read ZPE-COMP-000 and ZPE-COMP-001 before computational authority, derived state
 
 READ_ORDER_RULE:
 Read ZPE-EXCEPTION-000 and ZPE-EXCEPTION-001 before exception, override, emergency deviation, temporary operational deviation, or exceptional governance work.
+
+READ_ORDER_RULE:
+Read ZPE-BUILD-000 through ZPE-BUILD-002 before build planning, target selection, implementation readiness claims, or implementation execution.
 
 ---
 
@@ -433,6 +462,29 @@ DOC_ID: ZPE-EXCEPTION-001
 HISTORICAL_OLD_DOC_ID: ZPE-APP-016
 CURRENT_PATH: 10-domains/exceptions/ZPE-EXCEPTION-001_OPERATIONAL_EXCEPTION_AND_OVERRIDE_GOVERNANCE_CONTRACT.md
 OWNS_ROUTING_FOR: Operational exception governance, operational override governance, operational deviation governance, emergency operational deviation contexts, exception continuity, exception expiration, exception drift prevention.
+
+---
+
+SECTION_ID: BUILD_READINESS_DEPENDENCY_ROUTING
+SECTION_TYPE: REGISTRY
+SECTION_SCOPE:
+- BUILD_READINESS_ROUTING
+- BUILD_INTENT_ROUTING
+
+BUILD_ROUTE:
+DOC_ID: ZPE-BUILD-000
+CURRENT_PATH: 20-build-readiness/ZPE-BUILD-000_BUILD_READINESS_SOURCE_INDEX.md
+OWNS_ROUTING_FOR: Build-readiness source discovery, build document routing, build DOC_ID family control, and implementation-gating source routing.
+
+BUILD_ROUTE:
+DOC_ID: ZPE-BUILD-001
+CURRENT_PATH: 20-build-readiness/ZPE-BUILD-001_IMPLEMENTATION_READINESS_AND_SEQUENCE_INDEX.md
+OWNS_ROUTING_FOR: Readiness-state vocabulary, build sequence gating, implementation planning gate, implementation execution gate, source-readiness checks, readiness blockers, and no-build-without-target behavior.
+
+BUILD_ROUTE:
+DOC_ID: ZPE-BUILD-002
+CURRENT_PATH: 20-build-readiness/ZPE-BUILD-002_BUILD_TARGET_ROUTING_INDEX.md
+OWNS_ROUTING_FOR: Build target routing, target selection state, target approval state, build target source-read routing, and no-approved-target behavior.
 
 ---
 
@@ -576,9 +628,21 @@ SECTION_SCOPE:
 - BUILD_INTENT_ROUTING
 - AI_RETRIEVAL_GUIDANCE
 
+BUILD_INTENT_RULE:
+All build intent must read ZPE-BUILD-000, ZPE-BUILD-001, and ZPE-BUILD-002 before target-specific planning.
+
+BUILD_INTENT_RULE:
+When ZPE-BUILD-002 declares `NO_APPROVED_TARGET`, build-intent responses must stop at readiness state, candidate target routes, blockers, and approval needed.
+
+BUILD_INTENT_RULE:
+Implementation execution requires explicit approval for a defined target even when a target is selected for planning.
+
 BUILD_INTENT:
 INTENT_ID: BUILD_ACTIVITY_SUBMIT_EDIT
 MANDATORY_READ:
+- ZPE-BUILD-000
+- ZPE-BUILD-001
+- ZPE-BUILD-002
 - ZPE-APP-002
 - ZPE-ACTIVITY-001
 - ZPE-ACTIVITY-003
@@ -598,6 +662,9 @@ CONDITIONAL_READ:
 BUILD_INTENT:
 INTENT_ID: BUILD_MANAGER_CORRECTION_FLOW
 MANDATORY_READ:
+- ZPE-BUILD-000
+- ZPE-BUILD-001
+- ZPE-BUILD-002
 - ZPE-ACTIVITY-004
 - ZPE-ACTIVITY-005
 - ZPE-AUTH-002
@@ -616,6 +683,9 @@ CONDITIONAL_READ:
 BUILD_INTENT:
 INTENT_ID: BUILD_PERMISSIONS_ACCESS
 MANDATORY_READ:
+- ZPE-BUILD-000
+- ZPE-BUILD-001
+- ZPE-BUILD-002
 - ZPE-AUTH-001
 - ZPE-AUTH-002
 - ZPE-AUTH-003
@@ -630,6 +700,9 @@ CONDITIONAL_READ:
 BUILD_INTENT:
 INTENT_ID: BUILD_LEADERBOARD_SHARED_OUTPUT
 MANDATORY_READ:
+- ZPE-BUILD-000
+- ZPE-BUILD-001
+- ZPE-BUILD-002
 - ZPE-ACTIVITY-003
 - ZPE-OUTPUT-001
 - ZPE-AUTH-001
@@ -647,6 +720,9 @@ CONDITIONAL_READ:
 BUILD_INTENT:
 INTENT_ID: BUILD_REFRESH_RECALC_ENGINE
 MANDATORY_READ:
+- ZPE-BUILD-000
+- ZPE-BUILD-001
+- ZPE-BUILD-002
 - ZPE-TRUTH-001
 - ZPE-TRUTH-002
 - ZPE-SYNC-001
@@ -662,6 +738,9 @@ CONDITIONAL_READ:
 BUILD_INTENT:
 INTENT_ID: BUILD_EXCEPTION_OVERRIDE_FLOW
 MANDATORY_READ:
+- ZPE-BUILD-000
+- ZPE-BUILD-001
+- ZPE-BUILD-002
 - ZPE-AUTH-002
 - ZPE-AUTH-003
 - ZPE-EXCEPTION-001
@@ -678,6 +757,9 @@ CONDITIONAL_READ:
 BUILD_INTENT:
 INTENT_ID: BUILD_AUDIT_DEBUG_RECONSTRUCTION
 MANDATORY_READ:
+- ZPE-BUILD-000
+- ZPE-BUILD-001
+- ZPE-BUILD-002
 - ZPE-ACTIVITY-005
 - ZPE-TRUTH-001
 CONDITIONAL_READ:
@@ -707,6 +789,9 @@ If a concern touches formulas, metric definitions, compensation rules, or busine
 UNOWNED_INTENT_RULE:
 Exception governance source does not define baseline authorization, truth, lifecycle, synchronization, computation, schema, or implementation behavior.
 
+UNOWNED_INTENT_RULE:
+Build-readiness source does not define domain behavior, schema, frontend implementation, backend implementation, deployment steps, or execution approval.
+
 ---
 
 SECTION_ID: APP_ANTI_DRIFT_ROUTING_RULES
@@ -722,6 +807,9 @@ Do not infer computation ownership from output visibility, storage location, pre
 
 ANTI_DRIFT_RULE:
 Do not infer implementation approval from architecture-source readiness.
+
+ANTI_DRIFT_RULE:
+Do not infer build target selection from folder order, memory, or apparent priority.
 
 ANTI_DRIFT_RULE:
 Do not treat this dependency map as duplicate domain doctrine.
@@ -743,6 +831,7 @@ ACCEPTANCE_CRITERIA:
 - The map routes migrated synchronization source through retrieval-first paths.
 - The map routes migrated computation source through retrieval-first paths.
 - The map routes migrated exception source through retrieval-first paths.
+- The map routes build-readiness source through retrieval-first paths.
 - The map identifies mandatory and conditional docs by concern.
 - The map identifies mandatory and conditional docs by build intent.
 - The map does not define domain contract behavior.
@@ -761,9 +850,9 @@ RULE_ID: GRAPH_MAP_ROUTES_DOES_NOT_OWN_DOMAIN_BEHAVIOR
 APPLIES_TO:
 - APP_DOCTRINE_DEPENDENCY_MAP
 - AI_RESPONSES
-STATEMENT: This dependency map routes app/domain doctrine discovery but does not own behavior defined by app or domain contracts.
+STATEMENT: This dependency map routes app/domain/build-readiness doctrine discovery but does not own behavior defined by app, domain, or build-readiness contracts.
 RATIONALE: Dependency maps prevent retrieval drift but must not become duplicate domain truth.
-ENFORCEMENT: Use owning source documents for binding behavior claims.
+ENFORCEMENT: Use owning source documents for binding behavior or readiness claims.
 
 RULE_TYPE: INVARIANT
 RULE_ID: MIGRATED_DOMAIN_DOCS_MUST_NOT_ROUTE_TO_OLD_APP_PATHS
@@ -773,3 +862,12 @@ APPLIES_TO:
 STATEMENT: Once an APP-numbered document is migrated and routed current in a retrieval-first domain path, old APP paths must be treated as historical trace only.
 RATIONALE: Retrieval-first migration requires clean current source routing.
 ENFORCEMENT: Update this map whenever migration status changes and route current discovery to the migrated domain source.
+
+RULE_TYPE: INVARIANT
+RULE_ID: BUILD_INTENT_REQUIRES_BUILD_READINESS_SOURCE
+APPLIES_TO:
+- BUILD_INTENT_ROUTING
+- BUILD_PLANNING
+STATEMENT: Build-intent routing must read build-readiness source before target-specific planning or implementation execution.
+RATIONALE: Build readiness prevents source migration completion from being mistaken for implementation approval.
+ENFORCEMENT: Use ZPE-BUILD-000 through ZPE-BUILD-002 before build planning claims.
