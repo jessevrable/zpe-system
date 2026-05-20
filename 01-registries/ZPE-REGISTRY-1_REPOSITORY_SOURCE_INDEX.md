@@ -2,7 +2,7 @@ DOC_ID: ZPE-REGISTRY-1
 DOC_TITLE: Repository Source Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 1.2
+VERSION: 1.3
 CREATED_DATE: 2026-05-18
 LAST_UPDATED: 2026-05-20
 LAST_APPROVED: 2026-05-20
@@ -62,9 +62,12 @@ RELATED_DOCS:
 - 01-registries/ZPE-REGISTRY-4_AUTHORITY_LANE_ROUTING_INDEX.md
 - 01-registries/ZPE-REGISTRY-5_SOURCE_CREATION_PROTOCOL_INDEX.md
 - 10-domains/ZPE-DOMAINS-000_DOMAIN_SOURCE_INDEX.md
+- 20-build-readiness/ZPE-BUILD-000_BUILD_READINESS_SOURCE_INDEX.md
+- 20-build-readiness/ZPE-BUILD-001_IMPLEMENTATION_READINESS_AND_SEQUENCE_INDEX.md
+- 20-build-readiness/ZPE-BUILD-002_BUILD_TARGET_ROUTING_INDEX.md
 
 SUPERSEDES:
-- SAME_DOC_ID_VERSION_1.1
+- SAME_DOC_ID_VERSION_1.2
 
 SUPERSEDED_BY:
 - NONE
@@ -90,7 +93,7 @@ SECTION_SCOPE:
 - AI_SESSION_SOURCE_ROUTING
 
 STATEMENT:
-ZPE-REGISTRY-1 is the repository-wide source index for the retrieval-first Zimmerman Performance Engine source system. It routes AI sessions to the correct source family, source-control doctrine, domain index, vocabulary source, graph source, routing index, or migration target before interpretation, modification, explanation, or build-planning preparation occurs.
+ZPE-REGISTRY-1 is the repository-wide source index for the retrieval-first Zimmerman Performance Engine source system. It routes AI sessions to the correct source family, source-control doctrine, domain index, vocabulary source, graph source, routing index, build-readiness source, or migration target before interpretation, modification, explanation, build-planning preparation, or implementation-gating analysis occurs.
 
 DOCTRINE:
 This index routes source discovery; it does not replace owning documents.
@@ -127,7 +130,7 @@ READ_ORDER:
 6. 00-source-control/ZPE-004_SOURCE_CHANGE_CONTROL_DOCTRINE.md
 7. 00-source-control/ZPE-005_RETRIEVAL_FIRST_REPOSITORY_STRUCTURE_DOCTRINE.md
 8. 01-registries/ZPE-REGISTRY-1_REPOSITORY_SOURCE_INDEX.md
-9. Applicable work-type, behavior-topic, authority-lane, domain, or source-creation index.
+9. Applicable work-type, behavior-topic, authority-lane, domain, build-readiness, or source-creation index.
 10. Directly owning source documents.
 
 ---
@@ -391,17 +394,24 @@ Baseline authorization, truth, lifecycle, synchronization, computation, correcti
 SOURCE_FAMILY_ROUTE:
 ROUTE_ID: BUILD_READINESS_SOURCE
 ROUTING_FAMILY: BUILD_READINESS
-MIGRATION_STATUS: NOT_YET_CREATED
+MIGRATION_STATUS: CREATED_CURRENT
+CURRENT_PATHS:
+- 20-build-readiness/ZPE-BUILD-000_BUILD_READINESS_SOURCE_INDEX.md
+- 20-build-readiness/ZPE-BUILD-001_IMPLEMENTATION_READINESS_AND_SEQUENCE_INDEX.md
+- 20-build-readiness/ZPE-BUILD-002_BUILD_TARGET_ROUTING_INDEX.md
 TARGET_FOLDER:
 - 20-build-readiness/
+TARGET_DOC_ID_FAMILY:
+- ZPE-BUILD
 READ_WHEN:
 - user asks to build the next thing
 - implementation planning is explicitly approved
 - build readiness needs source-controlled sequencing
+- build target routing is needed
 CONTROLS_SUMMARY:
-Future build readiness, build target routing, implementation blockers, read-before-planning requirements, and next-build sequencing after approval.
+Build readiness routing, implementation-gating separation, build target route states, source readiness checks, blockers, and no-approved-target behavior.
 DOES_NOT_CONTROL_SUMMARY:
-Current implementation authorization before source-controlled build-readiness exists.
+Domain behavior, schema, frontend implementation, backend implementation, deployment steps, runtime code, or implementation execution.
 
 ---
 
@@ -460,9 +470,8 @@ SECTION_SCOPE:
 - OPTION_B_MIGRATION
 
 PENDING_MIGRATION_ORDER:
-1. Create or defer build-readiness source according to implementation-gating doctrine.
-2. Update README bootstrap protocol when source-discovery flow changes.
-3. Verify no obsolete active old-path source remains.
+1. Update README bootstrap protocol when source-discovery flow changes.
+2. Verify no obsolete active old-path source remains.
 
 COMPLETED_MIGRATION_ROUTES:
 - APPLICATION_BOUNDARY_SOURCE
@@ -473,6 +482,7 @@ COMPLETED_MIGRATION_ROUTES:
 - SYNCHRONIZATION_SOURCE
 - COMPUTATION_SOURCE
 - EXCEPTION_SOURCE
+- BUILD_READINESS_SOURCE
 
 MIGRATION_RULE:
 This backlog is routing guidance only and must be executed under ZPE-004 change-control rules and ZPE-005 migration acceptance criteria.
@@ -529,7 +539,7 @@ ACCEPTANCE_CRITERIA:
 - The index identifies vocabulary source as migrated.
 - The index identifies system graph source as migrated.
 - The index identifies app-domain, activity, output, authorization, truth, synchronization, computation, and exception source families as migrated current.
-- The index identifies build-readiness source as not yet created.
+- The index identifies build-readiness source as created current.
 - The index gives read conditions for each source family.
 - The index distinguishes routing from controlling domain truth.
 - The index declares migration status for entries.
