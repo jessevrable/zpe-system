@@ -2,7 +2,7 @@ DOC_ID: ZPE-GRAPH-002
 DOC_TITLE: Application Doctrine Dependency Map
 DOC_TYPE: SYSTEM_GRAPH
 STATUS: ACTIVE
-VERSION: 2.4
+VERSION: 2.5
 CREATED_DATE: 2026-05-18
 LAST_UPDATED: 2026-05-20
 LAST_APPROVED: 2026-05-20
@@ -72,7 +72,8 @@ DEPENDS_ON:
 - ZPE-TRUTH-002
 - ZPE-SYNC-000
 - ZPE-SYNC-001
-- ZPE-APP-014
+- ZPE-COMP-000
+- ZPE-COMP-001
 - ZPE-APP-016
 
 RELATED_DOCS:
@@ -98,12 +99,13 @@ RELATED_DOCS:
 - 10-domains/truth/ZPE-TRUTH-002_AUTHORITATIVE_STATE_LIFECYCLE_AND_INVALIDATION_SEMANTICS_CONTRACT.md
 - 10-domains/synchronization/ZPE-SYNC-000_SYNCHRONIZATION_DOMAIN_SOURCE_INDEX.md
 - 10-domains/synchronization/ZPE-SYNC-001_SYSTEM_SYNCHRONIZATION_AND_PROPAGATION_TOPOLOGY_CONTRACT.md
-- app/ZPE-APP-013_SYSTEM_SYNCHRONIZATION_AND_PROPAGATION_TOPOLOGY_CONTRACT.md
+- 10-domains/computation/ZPE-COMP-000_COMPUTATION_DOMAIN_SOURCE_INDEX.md
+- 10-domains/computation/ZPE-COMP-001_DERIVED_STATE_AND_COMPUTATIONAL_AUTHORITY_TOPOLOGY_CONTRACT.md
 - app/ZPE-APP-014_DERIVED_STATE_AND_COMPUTATIONAL_AUTHORITY_TOPOLOGY_CONTRACT.md
 - app/ZPE-APP-016_OPERATIONAL_EXCEPTION_AND_OVERRIDE_GOVERNANCE_CONTRACT.md
 
 SUPERSEDES:
-- SAME_DOC_ID_VERSION_2.3
+- SAME_DOC_ID_VERSION_2.4
 
 SUPERSEDED_BY:
 - NONE
@@ -130,7 +132,7 @@ SECTION_SCOPE:
 - AI_RETRIEVAL_GUIDANCE
 
 STATEMENT:
-ZPE-GRAPH-002 routes architecture and build-intent discovery across migrated app, activity, output, authorization, truth, synchronization source and remaining pending APP-numbered computation and exception source so AI sessions can identify the correct application, activity, output, authorization, truth, synchronization, computation, and exception doctrine sources before architecture, implementation planning, or build work begins.
+ZPE-GRAPH-002 routes architecture and build-intent discovery across migrated app, activity, output, authorization, truth, synchronization, and computation source, plus remaining pending APP-numbered exception source, so AI sessions can identify the correct doctrine sources before architecture interpretation, implementation planning, or build work begins.
 
 GOALS:
 - ROUTE_MIGRATED_APP_DISCOVERY
@@ -139,6 +141,7 @@ GOALS:
 - ROUTE_MIGRATED_AUTHORIZATION_DISCOVERY
 - ROUTE_MIGRATED_TRUTH_DISCOVERY
 - ROUTE_MIGRATED_SYNCHRONIZATION_DISCOVERY
+- ROUTE_MIGRATED_COMPUTATION_DISCOVERY
 - ROUTE_PENDING_APP_DOC_RECLASSIFICATION
 - IDENTIFY_MANDATORY_DOCS_BY_CONCERN
 - IDENTIFY_CONDITIONAL_DOCS_BY_CONCERN
@@ -201,7 +204,10 @@ ROUTING_SCOPE_RULE:
 For migrated synchronization behavior, route to ZPE-SYNC-001 under `10-domains/synchronization/`.
 
 ROUTING_SCOPE_RULE:
-For computation and exception behavior not yet migrated, route to their APP old-path sources until target domain indexes and migrated current source documents exist.
+For migrated computation behavior, route to ZPE-COMP-001 under `10-domains/computation/`.
+
+ROUTING_SCOPE_RULE:
+For exception behavior not yet migrated, route to APP-016 old-path source until the target exceptions domain index and migrated current source document exist.
 
 ROUTING_SCOPE_RULE:
 This map must be amended when any remaining APP old-path source is migrated, superseded, archived, or removed from current routing.
@@ -278,8 +284,8 @@ ROLE: Define synchronization/propagation topology, recalculation topology, depen
 LAYER:
 LAYER_ID: COMPUTATION_TOPOLOGY
 PRIMARY_DOCS:
-- ZPE-APP-014
-ROLE: Define computational authority, derived state authority, canonical calculation ownership, derivative ownership, and authoritative aggregation until computation migration completes.
+- ZPE-COMP-001
+ROLE: Define computational authority, derived state authority, canonical calculation ownership, derivative ownership, and authoritative aggregation.
 
 LAYER:
 LAYER_ID: EXCEPTIONAL_GOVERNANCE
@@ -323,7 +329,7 @@ READ_ORDER_RULE:
 Read ZPE-SYNC-000 and ZPE-SYNC-001 before synchronization, propagation, refresh orchestration, dependency propagation, blast-radius, recalculation topology, or topology work.
 
 READ_ORDER_RULE:
-Read ZPE-APP-014 before computational authority, derived state, canonical calculation, authoritative aggregation, or derivative ownership work until computation migration completes.
+Read ZPE-COMP-000 and ZPE-COMP-001 before computational authority, derived state, canonical calculation, authoritative aggregation, or derivative ownership work.
 
 READ_ORDER_RULE:
 Read ZPE-APP-016 before exception, override, emergency deviation, temporary operational deviation, or exceptional governance work until exception migration completes.
@@ -420,6 +426,12 @@ HISTORICAL_OLD_DOC_ID: ZPE-APP-013
 CURRENT_PATH: 10-domains/synchronization/ZPE-SYNC-001_SYSTEM_SYNCHRONIZATION_AND_PROPAGATION_TOPOLOGY_CONTRACT.md
 OWNS_ROUTING_FOR: Synchronization topology, propagation topology, recalculation domain topology, dependency propagation, refresh orchestration topology, blast-radius containment, synchronization sequencing, synchronization isolation, shared-output synchronization.
 
+ROUTE:
+DOC_ID: ZPE-COMP-001
+HISTORICAL_OLD_DOC_ID: ZPE-APP-014
+CURRENT_PATH: 10-domains/computation/ZPE-COMP-001_DERIVED_STATE_AND_COMPUTATIONAL_AUTHORITY_TOPOLOGY_CONTRACT.md
+OWNS_ROUTING_FOR: Derived state authority, computational authority, canonical calculation ownership, derivative ownership, authoritative aggregation, calculation authority isolation, derivative trust propagation.
+
 ---
 
 SECTION_ID: PENDING_APP_ROUTING_MATRIX
@@ -427,11 +439,6 @@ SECTION_TYPE: REGISTRY
 SECTION_SCOPE:
 - APP_OWNERSHIP_ROUTING
 - PENDING_DOMAIN_MIGRATION_ROUTING
-
-ROUTE:
-DOC_ID: ZPE-APP-014
-OWNS_ROUTING_FOR: Derived state authority, computational authority, canonical calculation ownership, derivative ownership, authoritative aggregation, calculation authority isolation, derivative trust propagation.
-MIGRATION_STATUS: ACTIVE_PENDING_COMPUTATION_DOMAIN_MIGRATION
 
 ROUTE:
 DOC_ID: ZPE-APP-016
@@ -461,7 +468,7 @@ CONDITIONAL_DOCS:
 - ZPE-AUTH-001 when visibility eligibility or visibility scope is affected.
 - ZPE-AUTH-003 when role/scope interpretation is affected.
 - ZPE-SYNC-001 when refresh, propagation, synchronization, dependency sequencing, or downstream recalculation topology are affected.
-- ZPE-APP-014 when derived computation or aggregation ownership is affected.
+- ZPE-COMP-001 when derived computation or aggregation ownership is affected.
 - ZPE-TRUTH-002 when validity, invalidation, replacement, restoration, or lifecycle interpretation is affected.
 - ZPE-APP-016 when exception, override, or temporary deviation behavior is affected.
 
@@ -480,7 +487,7 @@ CONDITIONAL_DOCS:
 - ZPE-OUTPUT-001 when correction affects shared outputs, exports, reports, or reconciliation.
 - ZPE-AUTH-001 when correction visibility is affected.
 - ZPE-SYNC-001 when correction triggers propagation, refresh, or downstream recalculation topology.
-- ZPE-APP-014 when correction affects derived state or canonical computation.
+- ZPE-COMP-001 when correction affects derived state or canonical computation.
 - ZPE-APP-016 when correction occurs through exception, override, emergency deviation, or temporary governance deviation.
 
 CONCERN_CLUSTER:
@@ -496,7 +503,7 @@ CONDITIONAL_DOCS:
 - ZPE-AUTH-002 when output generation, exposure, export, distribution, reconciliation, or mutation requires action authorization.
 - ZPE-AUTH-003 when output visibility depends on role/scope interpretation.
 - ZPE-SYNC-001 when output refresh, propagation, synchronization, or dependency sequencing is affected.
-- ZPE-APP-014 when output depends on derived state, aggregation, or canonical computation.
+- ZPE-COMP-001 when output depends on derived state, aggregation, or canonical computation.
 - ZPE-TRUTH-002 when output validity depends on lifecycle, invalidation, supersession, restoration, or retirement semantics.
 - ZPE-APP-016 when output behavior involves exception or override governance.
 
@@ -521,7 +528,7 @@ MANDATORY_DOCS:
 - ZPE-TRUTH-001
 - ZPE-TRUTH-002
 - ZPE-SYNC-001
-- ZPE-APP-014
+- ZPE-COMP-001
 CONDITIONAL_DOCS:
 - ZPE-ACTIVITY-001 when activity official completion or optimistic-vs-official workflow interpretation is affected.
 - ZPE-ACTIVITY-004 when truth changes through activity correction, supersession, void, or restoration workflow.
@@ -536,7 +543,7 @@ MANDATORY_DOCS:
 - ZPE-TRUTH-001
 - ZPE-TRUTH-002
 - ZPE-SYNC-001
-- ZPE-APP-014
+- ZPE-COMP-001
 CONDITIONAL_DOCS:
 - ZPE-ACTIVITY-003 when activity source state or export-safe state participates.
 - ZPE-ACTIVITY-004 when recalculation follows correction, supersession, void, or restoration.
@@ -556,9 +563,9 @@ CONDITIONAL_DOCS:
 - ZPE-ACTIVITY-005 when exception/override must preserve traceability, audit, reconstructability, or lineage.
 - ZPE-OUTPUT-001 when exception/override affects shared outputs, exports, reports, or reconciliation.
 - ZPE-AUTH-001 when exception/override affects visibility eligibility or visibility scope.
-- ZPE-TRUTH-001 when exception/override affects truth, freshness, officiality, trust, or stale-state interpretation.
+- ZPE-TRUTH-001 when exception/override affects truth, freshness, officiality, or trust interpretation.
 - ZPE-SYNC-001 when exception/override affects propagation, synchronization, refresh sequencing, or recalculation topology.
-- ZPE-APP-014 when exception/override affects derived state or computational authority.
+- ZPE-COMP-001 when exception/override affects derived state or computational authority.
 - ZPE-TRUTH-002 when exception/override affects lifecycle, invalidation, replacement, restoration, survivability, or retirement.
 
 ---
@@ -584,7 +591,7 @@ CONDITIONAL_READ:
 - ZPE-AUTH-001 if visibility eligibility is affected.
 - ZPE-AUTH-003 if role/scope behavior is affected.
 - ZPE-SYNC-001 if refresh, propagation, synchronization, dependency sequencing, or downstream recalculation topology are affected.
-- ZPE-APP-014 if derived state or computation is affected.
+- ZPE-COMP-001 if derived state or computation is affected.
 - ZPE-TRUTH-002 if lifecycle, validity, invalidation, or restoration is affected.
 - ZPE-APP-016 if exception/override behavior is affected.
 
@@ -603,7 +610,7 @@ CONDITIONAL_READ:
 - ZPE-OUTPUT-001 if shared outputs, exports, reports, or reconciliation are affected.
 - ZPE-AUTH-001 if correction visibility is affected.
 - ZPE-SYNC-001 if correction triggers refresh, propagation, synchronization, or recalculation topology.
-- ZPE-APP-014 if correction affects derived state or computation.
+- ZPE-COMP-001 if correction affects derived state or computation.
 - ZPE-APP-016 if the correction uses override, exception, emergency deviation, or temporary deviation governance.
 
 BUILD_INTENT:
@@ -628,7 +635,7 @@ MANDATORY_READ:
 - ZPE-AUTH-001
 - ZPE-TRUTH-001
 - ZPE-SYNC-001
-- ZPE-APP-014
+- ZPE-COMP-001
 CONDITIONAL_READ:
 - ZPE-ACTIVITY-002 if activity metric meaning, display, scoring, compensation, or derived metric interpretation is included.
 - ZPE-ACTIVITY-005 if output reconstructability, traceability, lineage, or audit is required.
@@ -643,7 +650,7 @@ MANDATORY_READ:
 - ZPE-TRUTH-001
 - ZPE-TRUTH-002
 - ZPE-SYNC-001
-- ZPE-APP-014
+- ZPE-COMP-001
 CONDITIONAL_READ:
 - ZPE-ACTIVITY-003 if activity state source participates.
 - ZPE-ACTIVITY-004 if correction/supersession/void/restoration triggers recalculation.
@@ -665,7 +672,7 @@ CONDITIONAL_READ:
 - ZPE-AUTH-001 if visibility eligibility or scope is affected.
 - ZPE-TRUTH-001 if truth, freshness, officiality, or trust interpretation is affected.
 - ZPE-SYNC-001 if synchronization, propagation, or recalculation topology is affected.
-- ZPE-APP-014 if derived state or computational authority is affected.
+- ZPE-COMP-001 if derived state or computational authority is affected.
 - ZPE-TRUTH-002 if lifecycle, invalidation, replacement, restoration, survivability, or retirement is affected.
 
 BUILD_INTENT:
@@ -680,7 +687,7 @@ CONDITIONAL_READ:
 - ZPE-AUTH-002 if audit/debug action authority is involved.
 - ZPE-AUTH-003 if audit/debug scope depends on role or operational scope.
 - ZPE-SYNC-001 if synchronization/propagation/recalculation path reconstruction is involved.
-- ZPE-APP-014 if derived computation or aggregation reconstruction is involved.
+- ZPE-COMP-001 if derived computation or aggregation reconstruction is involved.
 - ZPE-TRUTH-002 if lifecycle, invalidation, replacement, restoration, or retirement reconstruction is involved.
 - ZPE-APP-016 if exception, override, emergency deviation, or temporary deviation reconstruction is involved.
 
@@ -689,118 +696,80 @@ CONDITIONAL_READ:
 SECTION_ID: APP_UNOWNED_INTENT_RULES
 SECTION_TYPE: CONTRACT
 SECTION_SCOPE:
-- BUILD_INTENT_ROUTING
-- UNOWNED_INTENT_HANDLING
+- APP_UNOWNED_INTENT_RULES
 
 UNOWNED_INTENT_RULE:
-If a build intent cannot be routed to current app/domain source through this map, do not force-fit the intent into the closest source document.
+If a build intent touches schema, implementation mechanics, security rules, queue implementation, deployment, or runtime code, this map may route source reading but does not authorize implementation execution.
 
 UNOWNED_INTENT_RULE:
-Unroutable build intent must be marked UNOWNED_OR_UNDEFINED_FOR_CURRENT_APP_DOMAIN_SOURCE.
+If a concern touches formulas, metric definitions, compensation rules, or business rule definitions, use this map only to identify adjacent authority boundaries; do not infer formula or metric content from computation doctrine.
 
 UNOWNED_INTENT_RULE:
-Unroutable build intent requires creation or request of required source doctrine or routing map before implementation planning.
-
-RULE_TYPE: INVARIANT
-RULE_ID: DO_NOT_FORCE_FIT_UNOWNED_INTENT
-APPLIES_TO:
-- BUILD_INTENT_ROUTING
-- AI_RETRIEVAL_GUIDANCE
-STATEMENT: Build intent outside current app/domain source coverage must be identified as unowned or undefined rather than force-fit into the nearest existing document.
-RATIONALE: False routing coverage creates architecture drift and implementation risk.
-ENFORCEMENT: Stop before implementation planning and create or request required source doctrine or routing map.
+If exception behavior is involved, APP-016 remains the controlling current source only until exceptions migration completes.
 
 ---
 
 SECTION_ID: APP_ANTI_DRIFT_ROUTING_RULES
 SECTION_TYPE: CONTRACT
 SECTION_SCOPE:
-- APP_SOURCE_ROUTING
-- DRIFT_CONTROL
+- APP_ANTI_DRIFT_ROUTING_RULES
 
 ANTI_DRIFT_RULE:
-Do not use this dependency map as doctrine replacement.
+Do not use historical APP paths as current source after their migrated domain path is routed current.
 
 ANTI_DRIFT_RULE:
-Do not use summaries in this map to override owning APP or domain contracts.
+Do not infer computation ownership from output visibility, storage location, presentation logic, or synchronization topology.
 
 ANTI_DRIFT_RULE:
-Do not route by filename alone when ownership scope is unclear.
+Do not infer implementation approval from architecture-source readiness.
 
 ANTI_DRIFT_RULE:
-Do not route to historical APP IDs or old APP paths when a retrieval-first domain source has been migrated current.
-
-ANTI_DRIFT_RULE:
-Do not create new APP doctrine until the app index and applicable dependency maps show a real uncovered ownership lane.
-
-ANTI_DRIFT_RULE:
-Do not begin implementation from this map alone.
-
-ANTI_DRIFT_RULE:
-Do not treat conditional routing as optional when the condition is present.
-
-ANTI_DRIFT_RULE:
-Do not treat mandatory routing as sufficient when conditional scope is clearly triggered.
+Do not treat this dependency map as duplicate domain doctrine.
 
 ---
 
 SECTION_ID: APP_DEPENDENCY_MAP_ACCEPTANCE_CHECK
 SECTION_TYPE: VALIDATION
 SECTION_SCOPE:
-- APP_DOCTRINE_DEPENDENCY_MAP
+- APP_DEPENDENCY_MAP_ACCEPTANCE_CHECK
 - QUALITY_CONTROL
 
 ACCEPTANCE_CRITERIA:
-- Routes current app-boundary source through `10-domains/app/`.
-- Routes migrated activity source through ZPE-ACTIVITY IDs.
-- Routes migrated output source through ZPE-OUTPUT IDs.
-- Routes migrated authorization source through ZPE-AUTH IDs.
-- Routes migrated truth source through ZPE-TRUTH IDs.
-- Routes migrated synchronization source through ZPE-SYNC IDs.
-- Preserves pending APP routes for unmigrated computation and exception domains.
-- Preserves APP and domain ownership boundaries.
-- Shows mixed migration layer stack.
-- Shows read-order rules.
-- Identifies migrated domain routing.
-- Identifies pending APP routing.
-- Identifies mandatory docs by concern cluster.
-- Identifies conditional docs by concern cluster.
-- Identifies mandatory docs by build intent.
-- Identifies conditional docs by build intent.
-- Includes unowned intent handling.
-- Prevents source-summary drift.
-- Does not redefine APP doctrine.
-- Does not redefine domain doctrine.
-- Does not authorize implementation planning.
-- Does not authorize implementation execution.
-
-VALIDATION_STATEMENT:
-This document is valid when future AI sessions can use it to route architecture or build-intent questions to the correct current app/domain sources while avoiding historical APP routing for migrated app, activity, output, authorization, truth, and synchronization domains.
+- The map routes migrated app-boundary source through retrieval-first paths.
+- The map routes migrated activity source through retrieval-first paths.
+- The map routes migrated output source through retrieval-first paths.
+- The map routes migrated authorization source through retrieval-first paths.
+- The map routes migrated truth source through retrieval-first paths.
+- The map routes migrated synchronization source through retrieval-first paths.
+- The map routes migrated computation source through retrieval-first paths.
+- The map leaves exception source pending on APP-016 until exception migration completes.
+- The map identifies mandatory and conditional docs by concern.
+- The map identifies mandatory and conditional docs by build intent.
+- The map does not define domain contract behavior.
+- The map does not authorize implementation planning or execution.
 
 ---
 
-SECTION_ID: FINAL_RULES
+SECTION_ID: FINAL_RULE
 SECTION_TYPE: INVARIANT
 SECTION_SCOPE:
 - APP_DOCTRINE_DEPENDENCY_MAP
 - AI_RETRIEVAL_GUIDANCE
 
 RULE_TYPE: INVARIANT
-RULE_ID: GRAPH_002_IS_ROUTING_NOT_REPLACEMENT
+RULE_ID: GRAPH_MAP_ROUTES_DOES_NOT_OWN_DOMAIN_BEHAVIOR
 APPLIES_TO:
 - APP_DOCTRINE_DEPENDENCY_MAP
-- APP_CONTRACT_OWNERSHIP
-- DOMAIN_CONTRACT_OWNERSHIP
-STATEMENT: ZPE-GRAPH-002 routes app/domain doctrine discovery but does not replace owning APP or domain contracts.
-RATIONALE: Routing maps must reduce retrieval burden without becoming duplicate doctrine.
-ENFORCEMENT: Binding doctrine interpretation must defer to owning APP or domain contracts.
+- AI_RESPONSES
+STATEMENT: This dependency map routes app/domain doctrine discovery but does not own behavior defined by app or domain contracts.
+RATIONALE: Dependency maps prevent retrieval drift but must not become duplicate domain truth.
+ENFORCEMENT: Use owning source documents for binding behavior claims.
 
 RULE_TYPE: INVARIANT
-RULE_ID: GRAPH_002_MUST_ROUTE_MIGRATED_DOMAINS_TO_CURRENT_DOC_IDS
+RULE_ID: MIGRATED_DOMAIN_DOCS_MUST_NOT_ROUTE_TO_OLD_APP_PATHS
 APPLIES_TO:
-- AI_RETRIEVAL_GUIDANCE
-- SOURCE_MIGRATION
-- BUILD_INTENT_ROUTING
-STATEMENT: ZPE-GRAPH-002 must route migrated domains to current retrieval-first DOC_ID families and must not preserve old APP IDs or old APP paths as current routing after migration completion.
-RATIONALE: Dependency maps can create source drift if they keep old paths alive after migration.
-ENFORCEMENT: Amend this map whenever APP-source reclassification changes current source paths.
+- DOMAIN_MIGRATION_DEPENDENCY_ROUTING
+- SOURCE_DISCOVERY
+STATEMENT: Once an APP-numbered document is migrated and routed current in a retrieval-first domain path, old APP paths must be treated as historical trace only.
+RATIONALE: Retrieval-first migration requires clean current source routing.
+ENFORCEMENT: Update this map whenever migration status changes and route current discovery to the migrated domain source.
