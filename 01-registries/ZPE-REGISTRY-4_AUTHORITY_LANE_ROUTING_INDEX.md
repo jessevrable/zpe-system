@@ -2,7 +2,7 @@ DOC_ID: ZPE-REGISTRY-4
 DOC_TITLE: Authority Lane Routing Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 0.6
+VERSION: 0.7
 CREATED_DATE: 2026-05-18
 LAST_UPDATED: 2026-05-20
 LAST_APPROVED: 2026-05-20
@@ -64,12 +64,12 @@ RELATED_DOCS:
 - 10-domains/truth/ZPE-TRUTH-001_OPERATIONAL_TRUTH_AND_FRESHNESS_SEMANTICS_CONTRACT.md
 - 10-domains/truth/ZPE-TRUTH-002_AUTHORITATIVE_STATE_LIFECYCLE_AND_INVALIDATION_SEMANTICS_CONTRACT.md
 - 10-domains/synchronization/ZPE-SYNC-001_SYSTEM_SYNCHRONIZATION_AND_PROPAGATION_TOPOLOGY_CONTRACT.md
-- 10-domains/computation/ZPE-COMP-000_COMPUTATION_DOMAIN_SOURCE_INDEX.md
 - 10-domains/computation/ZPE-COMP-001_DERIVED_STATE_AND_COMPUTATIONAL_AUTHORITY_TOPOLOGY_CONTRACT.md
-- app/ZPE-APP-016_OPERATIONAL_EXCEPTION_AND_OVERRIDE_GOVERNANCE_CONTRACT.md
+- 10-domains/exceptions/ZPE-EXCEPTION-000_EXCEPTION_DOMAIN_SOURCE_INDEX.md
+- 10-domains/exceptions/ZPE-EXCEPTION-001_OPERATIONAL_EXCEPTION_AND_OVERRIDE_GOVERNANCE_CONTRACT.md
 
 SUPERSEDES:
-- SAME_DOC_ID_VERSION_0.5
+- SAME_DOC_ID_VERSION_0.6
 
 SUPERSEDED_BY:
 - NONE
@@ -386,17 +386,16 @@ QUESTION_PATTERNS:
 WORK_TYPE_ROUTE:
 - WT_EXCEPTION_OR_OVERRIDE_REVIEW
 READ_CONTROLLING_SOURCE:
-- app/ZPE-APP-016_OPERATIONAL_EXCEPTION_AND_OVERRIDE_GOVERNANCE_CONTRACT.md
+- 10-domains/exceptions/ZPE-EXCEPTION-001_OPERATIONAL_EXCEPTION_AND_OVERRIDE_GOVERNANCE_CONTRACT.md
 READ_VERIFY_WITH:
+- 10-domains/exceptions/ZPE-EXCEPTION-000_EXCEPTION_DOMAIN_SOURCE_INDEX.md
 - 10-domains/authorization/ZPE-AUTH-002_OPERATIONAL_ACTION_AUTHORIZATION_CONTRACT.md
 - 02-vocabulary/ZPE-VOCAB-2_OPERATIONAL_STATE_AND_AUTHORITY_VOCABULARY.md
-MIGRATION_NOTE:
-Exception source remains pending migration until the exceptions domain index and migrated exception source exist.
 ANSWER_LIMIT:
 Exception and override authority are bounded. They do not become baseline authority or unrestricted admin power.
 
 MIGRATION_NOTE:
-App runtime, activity, output, authorization, truth, synchronization, and computation paths are migrated current. Exception paths may still include old APP routes until the exception domain migration completes.
+App runtime, activity, output, authorization, truth, synchronization, computation, and exception paths are migrated current.
 
 ---
 
@@ -518,7 +517,7 @@ ACCEPTANCE_CRITERIA:
 - The index routes migrated computational authority through retrieval-first paths.
 - The index routes migrated synchronization and propagation responsibility through retrieval-first paths.
 - The index routes migrated state lifecycle authority through retrieval-first paths.
-- The index leaves exception and override authority routed to old APP path until exception migration completes.
+- The index routes migrated exception and override authority through retrieval-first paths.
 - The index defines verification rules.
 - The index defines non-controlling authority context.
 - The index defines maintenance triggers.
