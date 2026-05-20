@@ -2,7 +2,7 @@ DOC_ID: ZPE-REGISTRY-3
 DOC_TITLE: Behavior Topic Routing Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 0.6
+VERSION: 0.7
 CREATED_DATE: 2026-05-18
 LAST_UPDATED: 2026-05-20
 LAST_APPROVED: 2026-05-20
@@ -70,9 +70,11 @@ RELATED_DOCS:
 - 10-domains/truth/ZPE-TRUTH-000_TRUTH_DOMAIN_SOURCE_INDEX.md
 - 10-domains/truth/ZPE-TRUTH-001_OPERATIONAL_TRUTH_AND_FRESHNESS_SEMANTICS_CONTRACT.md
 - 10-domains/truth/ZPE-TRUTH-002_AUTHORITATIVE_STATE_LIFECYCLE_AND_INVALIDATION_SEMANTICS_CONTRACT.md
+- 10-domains/synchronization/ZPE-SYNC-000_SYNCHRONIZATION_DOMAIN_SOURCE_INDEX.md
+- 10-domains/synchronization/ZPE-SYNC-001_SYSTEM_SYNCHRONIZATION_AND_PROPAGATION_TOPOLOGY_CONTRACT.md
 
 SUPERSEDES:
-- SAME_DOC_ID_VERSION_0.5
+- SAME_DOC_ID_VERSION_0.6
 
 SUPERSEDED_BY:
 - NONE
@@ -240,7 +242,7 @@ READ_VERIFY_WITH:
 - 10-domains/truth/ZPE-TRUTH-001_OPERATIONAL_TRUTH_AND_FRESHNESS_SEMANTICS_CONTRACT.md
 - 02-vocabulary/ZPE-VOCAB-2_OPERATIONAL_STATE_AND_AUTHORITY_VOCABULARY.md
 MIGRATION_NOTE:
-App runtime, activity, output, authorization, and truth paths are migrated current. Synchronization, computation, and exception paths may still include old APP routes until their domain migrations complete.
+App runtime, activity, output, authorization, truth, and synchronization paths are migrated current. Computation and exception paths may still include old APP routes until their domain migrations complete.
 ANSWER_LIMIT:
 Explain optimistic/local visibility separately from official/shared output update. Do not claim implementation mechanics unless implementation source exists.
 
@@ -261,10 +263,10 @@ READ_CONTROLLING_SOURCE:
 - 10-domains/truth/ZPE-TRUTH-001_OPERATIONAL_TRUTH_AND_FRESHNESS_SEMANTICS_CONTRACT.md
 READ_VERIFY_WITH:
 - 10-domains/activity/ZPE-ACTIVITY-001_ACTIVITY_ENTRY_WORKFLOW_CONTRACT.md
-- app/ZPE-APP-013_SYSTEM_SYNCHRONIZATION_AND_PROPAGATION_TOPOLOGY_CONTRACT.md
+- 10-domains/synchronization/ZPE-SYNC-001_SYSTEM_SYNCHRONIZATION_AND_PROPAGATION_TOPOLOGY_CONTRACT.md
 - 02-vocabulary/ZPE-VOCAB-2_OPERATIONAL_STATE_AND_AUTHORITY_VOCABULARY.md
 MIGRATION_NOTE:
-Output, activity, and truth paths are migrated current. Synchronization paths remain pending migration until their target domain indexes and source documents exist.
+Output, activity, truth, and synchronization paths are migrated current.
 ANSWER_LIMIT:
 Separate visible state, official state, shared-visible output, synchronization, and finalization.
 
@@ -299,7 +301,7 @@ READ_CONTROLLING_SOURCE:
 - 10-domains/outputs/ZPE-OUTPUT-001_ACTIVITY_SHARED_OUTPUT_CONSUMPTION_CONTRACT.md
 - 10-domains/truth/ZPE-TRUTH-001_OPERATIONAL_TRUTH_AND_FRESHNESS_SEMANTICS_CONTRACT.md
 READ_VERIFY_WITH:
-- app/ZPE-APP-013_SYSTEM_SYNCHRONIZATION_AND_PROPAGATION_TOPOLOGY_CONTRACT.md
+- 10-domains/synchronization/ZPE-SYNC-001_SYSTEM_SYNCHRONIZATION_AND_PROPAGATION_TOPOLOGY_CONTRACT.md
 - app/ZPE-APP-014_DERIVED_STATE_AND_COMPUTATIONAL_AUTHORITY_TOPOLOGY_CONTRACT.md
 - 02-vocabulary/ZPE-VOCAB-2_OPERATIONAL_STATE_AND_AUTHORITY_VOCABULARY.md
 ANSWER_LIMIT:
@@ -336,7 +338,7 @@ READ_CONTROLLING_SOURCE:
 - 10-domains/truth/ZPE-TRUTH-001_OPERATIONAL_TRUTH_AND_FRESHNESS_SEMANTICS_CONTRACT.md
 - 10-domains/truth/ZPE-TRUTH-002_AUTHORITATIVE_STATE_LIFECYCLE_AND_INVALIDATION_SEMANTICS_CONTRACT.md
 READ_VERIFY_WITH:
-- app/ZPE-APP-013_SYSTEM_SYNCHRONIZATION_AND_PROPAGATION_TOPOLOGY_CONTRACT.md
+- 10-domains/synchronization/ZPE-SYNC-001_SYSTEM_SYNCHRONIZATION_AND_PROPAGATION_TOPOLOGY_CONTRACT.md
 - 02-vocabulary/ZPE-VOCAB-2_OPERATIONAL_STATE_AND_AUTHORITY_VOCABULARY.md
 ANSWER_LIMIT:
 Separate stale, invalid, official, synchronized, propagated, and export-safe state.
@@ -490,7 +492,7 @@ ACCEPTANCE_CRITERIA:
 - The index routes major existing behavior topics.
 - The index distinguishes controlling source from verifying source.
 - The index includes routes for optimistic visibility, shared output timing, correction/audit, output differences, see-but-not-act behavior, stale/not-invalid state, canonical calculation, and exceptions.
-- The index routes migrated app runtime, activity, output, authorization, and truth behavior source through retrieval-first paths.
+- The index routes migrated app runtime, activity, output, authorization, truth, and synchronization behavior source through retrieval-first paths.
 - The index defines verification rules.
 - The index defines non-controlling behavior context.
 - The index defines maintenance triggers.
