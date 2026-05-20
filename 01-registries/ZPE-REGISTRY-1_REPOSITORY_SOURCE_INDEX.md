@@ -2,7 +2,7 @@ DOC_ID: ZPE-REGISTRY-1
 DOC_TITLE: Repository Source Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 0.7
+VERSION: 0.8
 CREATED_DATE: 2026-05-18
 LAST_UPDATED: 2026-05-19
 LAST_APPROVED: 2026-05-19
@@ -63,7 +63,7 @@ RELATED_DOCS:
 - 01-registries/ZPE-REGISTRY-5_SOURCE_CREATION_PROTOCOL_INDEX.md
 
 SUPERSEDES:
-- SAME_DOC_ID_VERSION_0.6
+- SAME_DOC_ID_VERSION_0.7
 
 SUPERSEDED_BY:
 - NONE
@@ -306,8 +306,13 @@ Source truth, activity entry source of truth, or computation ownership unless ex
 SOURCE_FAMILY_ROUTE:
 ROUTE_ID: AUTHORIZATION_SOURCE
 ROUTING_FAMILY: AUTHORIZATION_DOMAIN
-MIGRATION_STATUS: PENDING_MIGRATION
+MIGRATION_STATUS: MIGRATED_CURRENT
 CURRENT_PATHS:
+- 10-domains/authorization/ZPE-AUTH-000_AUTHORIZATION_DOMAIN_SOURCE_INDEX.md
+- 10-domains/authorization/ZPE-AUTH-001_OPERATIONAL_VISIBILITY_AUTHORIZATION_CONTRACT.md
+- 10-domains/authorization/ZPE-AUTH-002_OPERATIONAL_ACTION_AUTHORIZATION_CONTRACT.md
+- 10-domains/authorization/ZPE-AUTH-003_OPERATIONAL_ROLE_AND_SCOPE_BOUNDARY_CONTRACT.md
+HISTORICAL_OLD_PATHS:
 - app/ZPE-APP-009_OPERATIONAL_VISIBILITY_AUTHORIZATION_CONTRACT.md
 - app/ZPE-APP-010_OPERATIONAL_ACTION_AUTHORIZATION_CONTRACT.md
 - app/ZPE-APP-011_OPERATIONAL_ROLE_AND_SCOPE_BOUNDARY_CONTRACT.md
@@ -322,9 +327,9 @@ READ_WHEN:
 - workflow execution authority
 - role and scope boundaries
 CONTROLS_SUMMARY:
-Operational visibility, action, role, and scope authority after migration.
+Operational visibility, action, role, and scope authority.
 DOES_NOT_CONTROL_SUMMARY:
-Business behavior, UI rendering, computation, or truth semantics except where authorization explicitly participates.
+Business behavior, UI rendering, computation, truth semantics, security implementation, runtime authorization implementation, or schema implementation unless explicitly participating.
 
 SOURCE_FAMILY_ROUTE:
 ROUTE_ID: TRUTH_SOURCE
@@ -626,19 +631,19 @@ SECTION_SCOPE:
 - OPTION_B_MIGRATION
 
 PENDING_MIGRATION_ORDER:
-1. Create authorization domain index and reclassify authorization docs into `10-domains/authorization/`.
-2. Create truth domain index and reclassify truth docs into `10-domains/truth/`.
-3. Create synchronization domain index and reclassify synchronization docs into `10-domains/synchronization/`.
-4. Create computation domain index and reclassify computation docs into `10-domains/computation/`.
-5. Create exceptions domain index and reclassify exception docs into `10-domains/exceptions/`.
-6. Create or defer build-readiness source according to implementation-gating doctrine.
-7. Update README bootstrap protocol when source-discovery flow changes.
-8. Verify no obsolete active old-path source remains.
+1. Create truth domain index and reclassify truth docs into `10-domains/truth/`.
+2. Create synchronization domain index and reclassify synchronization docs into `10-domains/synchronization/`.
+3. Create computation domain index and reclassify computation docs into `10-domains/computation/`.
+4. Create exceptions domain index and reclassify exception docs into `10-domains/exceptions/`.
+5. Create or defer build-readiness source according to implementation-gating doctrine.
+6. Update README bootstrap protocol when source-discovery flow changes.
+7. Verify no obsolete active old-path source remains.
 
 COMPLETED_MIGRATION_ROUTES:
 - APPLICATION_BOUNDARY_SOURCE
 - ACTIVITY_SOURCE
 - OUTPUT_SOURCE
+- AUTHORIZATION_SOURCE
 
 MIGRATION_RULE:
 This backlog is routing guidance only and must be executed under ZPE-004 change-control rules and ZPE-005 migration acceptance criteria.
@@ -694,7 +699,7 @@ ACCEPTANCE_CRITERIA:
 - The index identifies the registry layer.
 - The index identifies vocabulary source as migrated.
 - The index identifies system graph source as migrated.
-- The index identifies app-domain, activity, and output source families as migrated current.
+- The index identifies app-domain, activity, output, and authorization source families as migrated current.
 - The index identifies remaining authority-lane source families as pending migration.
 - The index gives read conditions for each source family.
 - The index distinguishes routing from controlling domain truth.
