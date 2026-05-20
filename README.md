@@ -2,10 +2,10 @@ DOC_ID: ZPE-000
 DOC_TITLE: Repository Entrypoint and Source Discovery Protocol
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 1.0
+VERSION: 1.1
 CREATED_DATE: 2026-05-15
-LAST_UPDATED: 2026-05-15
-LAST_APPROVED: 2026-05-15
+LAST_UPDATED: 2026-05-20
+LAST_APPROVED: 2026-05-20
 OWNER: Zimmerman Performance Engine
 
 PRIMARY_SCOPE:
@@ -36,13 +36,27 @@ DOES_NOT_OWN:
 
 DEPENDS_ON:
 - ZPE-SPEC-1
+- ZPE-001
+- ZPE-002
+- ZPE-003
+- ZPE-004
+- ZPE-005
+- ZPE-REGISTRY-1
+- ZPE-REGISTRY-2
 
 RELATED_DOCS:
-- ai-source/ZPE-SPEC-1_AI_OPTIMIZED_SOURCE_DOCUMENT_GRAMMAR.md
-- system-graph/ZPE-GRAPH-1_RELATIONSHIP_WORKFLOW_GRAMMAR.md
+- 00-source-control/ZPE-SPEC-1_AI_OPTIMIZED_SOURCE_DOCUMENT_GRAMMAR.md
+- 00-source-control/ZPE-001_SOURCE_REGISTRY_DOCTRINE.md
+- 00-source-control/ZPE-002_SOURCE_STATUS_AND_SUPERSESSION_DOCTRINE.md
+- 00-source-control/ZPE-003_DOMAIN_FOLDER_DOCTRINE.md
+- 00-source-control/ZPE-004_SOURCE_CHANGE_CONTROL_DOCTRINE.md
+- 00-source-control/ZPE-005_RETRIEVAL_FIRST_REPOSITORY_STRUCTURE_DOCTRINE.md
+- 01-registries/ZPE-REGISTRY-1_REPOSITORY_SOURCE_INDEX.md
+- 01-registries/ZPE-REGISTRY-2_WORK_TYPE_ROUTING_INDEX.md
+- 03-system-graph/ZPE-GRAPH-1_RELATIONSHIP_WORKFLOW_GRAMMAR.md
 
 SUPERSEDES:
-- NONE
+- SAME_DOC_ID_VERSION_1.0
 
 SUPERSEDED_BY:
 - NONE
@@ -57,6 +71,7 @@ TAGS:
 - SOURCE_DISCOVERY
 - DRIFT_CONTROL
 - REGISTRY
+- RETRIEVAL_FIRST
 
 ---
 
@@ -92,7 +107,7 @@ DOCTRINE:
 This file is a repository entrypoint and discovery protocol, not a complete manual index of every source document.
 
 DOCTRINE:
-The repository file tree and document metadata define current source discovery.
+The repository file tree, routing indexes, domain indexes, and document metadata define current source discovery.
 
 DOCTRINE:
 This README must remain stable and should not require edits every time a new doctrine, contract, change document, runbook, or reference file is added.
@@ -153,12 +168,21 @@ BOOTSTRAP_SEQUENCE:
 1. Confirm target repository: `jessevrable/zpe-system`.
 2. Confirm target branch: default branch unless user specifies another branch.
 3. Read this README.
-4. Read `ai-source/ZPE-SPEC-1_AI_OPTIMIZED_SOURCE_DOCUMENT_GRAMMAR.md` before creating or modifying source documents.
-5. Read `system-graph/ZPE-GRAPH-1_RELATIONSHIP_WORKFLOW_GRAMMAR.md` before creating or modifying relationship, workflow, dependency, authority, impact-analysis, or system graph documents.
-6. Inspect the repository structure for the relevant domain folder before drafting or modifying domain source.
-7. Read all directly relevant source documents by metadata scope, ownership, dependencies, and related-doc declarations.
-8. Produce a skeleton checkpoint before generating a full new source document.
-9. Do not begin implementation planning, Firestore schema design, collection design, frontend coding, or backend coding unless explicitly approved.
+4. Read source-control foundation:
+   - `00-source-control/ZPE-SPEC-1_AI_OPTIMIZED_SOURCE_DOCUMENT_GRAMMAR.md`
+   - `00-source-control/ZPE-001_SOURCE_REGISTRY_DOCTRINE.md`
+   - `00-source-control/ZPE-002_SOURCE_STATUS_AND_SUPERSESSION_DOCTRINE.md`
+   - `00-source-control/ZPE-003_DOMAIN_FOLDER_DOCTRINE.md`
+   - `00-source-control/ZPE-004_SOURCE_CHANGE_CONTROL_DOCTRINE.md`
+   - `00-source-control/ZPE-005_RETRIEVAL_FIRST_REPOSITORY_STRUCTURE_DOCTRINE.md`
+5. Read repository routing:
+   - `01-registries/ZPE-REGISTRY-1_REPOSITORY_SOURCE_INDEX.md`
+   - `01-registries/ZPE-REGISTRY-2_WORK_TYPE_ROUTING_INDEX.md`
+6. Use applicable work-type, behavior-topic, authority-lane, domain, build-readiness, or source-creation indexes to select directly owning source.
+7. Read all directly relevant source documents by metadata scope, ownership, dependencies, related-doc declarations, and route requirements.
+8. Read `03-system-graph/ZPE-GRAPH-1_RELATIONSHIP_WORKFLOW_GRAMMAR.md` before creating or modifying relationship, workflow, dependency, authority-flow, impact-analysis, or system graph documents.
+9. Produce a skeleton checkpoint before generating a full new source document.
+10. Do not begin implementation planning, Firestore schema design, collection design, frontend coding, backend coding, deployment planning, or implementation execution unless explicitly approved.
 
 RULE_TYPE: REQUIREMENT
 RULE_ID: README_FIRST
@@ -170,13 +194,14 @@ RATIONALE: The entrypoint defines how source truth is discovered without dependi
 ENFORCEMENT: If this file has not been read, source modification work has not been properly bootstrapped.
 
 RULE_TYPE: REQUIREMENT
-RULE_ID: SPEC_STANDARD_BEFORE_DOC_WORK
+RULE_ID: SOURCE_CONTROL_FOUNDATION_BEFORE_DOC_WORK
 APPLIES_TO:
 - SOURCE_DOCUMENT_CREATION
 - SOURCE_DOCUMENT_MODIFICATION
-STATEMENT: ZPE-SPEC-1 must be read before creating or modifying source documents.
-RATIONALE: ZPE-SPEC-1 owns document grammar, section grammar, rule grammar, relationship grammar, amendment grammar, and metadata grammar.
-ENFORCEMENT: Any document produced without checking ZPE-SPEC-1 should be reviewed for grammar compliance before acceptance.
+- SOURCE_MIGRATION
+STATEMENT: Source-control foundation documents must be read before creating, modifying, or migrating source documents.
+RATIONALE: Source grammar, source status, folder placement, change control, and retrieval-first routing control source work.
+ENFORCEMENT: Source work performed without source-control foundation review should be validated before acceptance.
 
 RULE_TYPE: REQUIREMENT
 RULE_ID: GRAPH_GRAMMAR_BEFORE_WORKFLOW_WORK
@@ -199,7 +224,10 @@ SECTION_SCOPE:
 - REPOSITORY_NAVIGATION
 
 DISCOVERY_RULE:
-Source documents must be discovered through repository structure and document metadata, not through a manually maintained list in this README.
+Source documents must be discovered through repository structure, routing indexes, domain indexes, build-readiness indexes, dependency maps, and document metadata, not through a manually maintained list in this README.
+
+DISCOVERY_RULE:
+AI systems must read the repository source index and work-type routing index before selecting domain or build-readiness source for architecture work, source work, behavior explanation, authority review, build planning, implementation work, or drift investigation.
 
 DISCOVERY_RULE:
 AI systems must inspect relevant repository folders and read candidate document metadata before deciding which files control a requested scope.
@@ -223,12 +251,12 @@ DISCOVERY_RULE:
 If repository search tools fail to surface files, AI systems must use available repository structure, known paths, recent commits, direct file reads, or user-provided repo paths before concluding that source files do not exist.
 
 RULE_TYPE: INVARIANT
-RULE_ID: DISCOVER_DOCS_BY_METADATA
+RULE_ID: DISCOVER_DOCS_BY_METADATA_AND_ROUTES
 APPLIES_TO:
 - SOURCE_DISCOVERY
 - AI_RETRIEVAL
 - ARCHITECTURE_CONTROL
-STATEMENT: Active source documents must be discovered by repository structure and document metadata, not by a manually maintained README list.
+STATEMENT: Active source documents must be discovered by repository structure, routing indexes, domain indexes, build-readiness indexes, dependency maps, and document metadata, not by a manually maintained README list.
 RATIONALE: Manual complete indexes drift as the repository grows.
 ENFORCEMENT: Do not reject or ignore a source document because it is absent from README.
 
@@ -286,7 +314,7 @@ APPLIES_TO:
 - SOURCE_DISCOVERY
 STATEMENT: Maintaining this README as a manually updated list of every doctrine file is prohibited unless the list is generated or intentionally scoped.
 RATIONALE: Complete manual indexes become stale and create false confidence.
-ENFORCEMENT: Use repository structure and metadata discovery instead.
+ENFORCEMENT: Use repository structure, routing indexes, domain indexes, dependency maps, and metadata discovery instead.
 
 RULE_TYPE: ANTI_PATTERN
 RULE_ID: README_AS_COMPLETE_SOURCE_TREE
@@ -356,16 +384,18 @@ SECTION_SCOPE:
 
 CREATION_SEQUENCE:
 1. Confirm target repository and branch.
-2. Inspect repository structure for the target domain.
-3. Read this README.
-4. Read ZPE-SPEC-1.
-5. Read any relevant owning or related source documents.
-6. Confirm the target path.
-7. Confirm the document type, status, scope, ownership, dependencies, and non-owned scope.
-8. Produce a skeleton checkpoint.
-9. Generate the full document only after the skeleton is aligned with the required grammar and target scope.
-10. Commit the file with a clear docs-focused commit message.
-11. Verify the committed file by reading it back from the repository.
+2. Read this README.
+3. Read source-control foundation.
+4. Read repository source index and work-type routing index.
+5. Read applicable behavior-topic, authority-lane, domain, build-readiness, source-creation, or dependency-map routes.
+6. Read any relevant owning or related source documents.
+7. Confirm the target path.
+8. Confirm the document type, status, scope, ownership, dependencies, and non-owned scope.
+9. Produce a skeleton checkpoint.
+10. Generate the full document only after the skeleton is aligned with the required grammar and target scope.
+11. Commit the file with a clear docs-focused commit message.
+12. Verify the committed file by reading it back from the repository.
+13. Update affected repository indexes, domain indexes, behavior routes, authority routes, work-type routes, dependency maps, and README only when their maintenance rules require it.
 
 QUALITY_RULE:
 Every source document must be explicit enough that a future AI session can determine what the document owns, what it does not own, what it depends on, and how it should be applied.
@@ -493,7 +523,7 @@ SECTION_SCOPE:
 ACCEPTANCE_CRITERIA:
 - The README identifies the repository as the current source-of-truth container.
 - The README does not require updating every time an ordinary source document is added.
-- The README defines how source documents are discovered through repository structure and metadata.
+- The README defines how source documents are discovered through repository structure, routing indexes, domain indexes, build-readiness indexes, dependency maps, and metadata.
 - The README defines the required session bootstrap path.
 - The README routes document grammar work to ZPE-SPEC-1.
 - The README routes workflow and relationship work to ZPE-GRAPH-1.
