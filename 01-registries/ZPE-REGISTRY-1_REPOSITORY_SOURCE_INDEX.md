@@ -2,10 +2,10 @@ DOC_ID: ZPE-REGISTRY-1
 DOC_TITLE: Repository Source Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 0.8
+VERSION: 0.9
 CREATED_DATE: 2026-05-18
-LAST_UPDATED: 2026-05-19
-LAST_APPROVED: 2026-05-19
+LAST_UPDATED: 2026-05-20
+LAST_APPROVED: 2026-05-20
 OWNER: Zimmerman Performance Engine
 
 PRIMARY_SCOPE:
@@ -63,7 +63,7 @@ RELATED_DOCS:
 - 01-registries/ZPE-REGISTRY-5_SOURCE_CREATION_PROTOCOL_INDEX.md
 
 SUPERSEDES:
-- SAME_DOC_ID_VERSION_0.7
+- SAME_DOC_ID_VERSION_0.8
 
 SUPERSEDED_BY:
 - NONE
@@ -334,8 +334,12 @@ Business behavior, UI rendering, computation, truth semantics, security implemen
 SOURCE_FAMILY_ROUTE:
 ROUTE_ID: TRUTH_SOURCE
 ROUTING_FAMILY: TRUTH_DOMAIN
-MIGRATION_STATUS: PENDING_MIGRATION
+MIGRATION_STATUS: MIGRATED_CURRENT
 CURRENT_PATHS:
+- 10-domains/truth/ZPE-TRUTH-000_TRUTH_DOMAIN_SOURCE_INDEX.md
+- 10-domains/truth/ZPE-TRUTH-001_OPERATIONAL_TRUTH_AND_FRESHNESS_SEMANTICS_CONTRACT.md
+- 10-domains/truth/ZPE-TRUTH-002_AUTHORITATIVE_STATE_LIFECYCLE_AND_INVALIDATION_SEMANTICS_CONTRACT.md
+HISTORICAL_OLD_PATHS:
 - app/ZPE-APP-012_OPERATIONAL_TRUTH_AND_FRESHNESS_SEMANTICS_CONTRACT.md
 - app/ZPE-APP-015_AUTHORITATIVE_STATE_LIFECYCLE_AND_INVALIDATION_SEMANTICS_CONTRACT.md
 TARGET_FOLDER:
@@ -351,9 +355,9 @@ READ_WHEN:
 - lifecycle and restoration
 - current truth behavior
 CONTROLS_SUMMARY:
-Operational truth, freshness, state lifecycle, validity, invalidation, restoration, and state-retirement behavior after migration.
+Operational truth, freshness, state lifecycle, validity, invalidation, restoration, and state-retirement behavior.
 DOES_NOT_CONTROL_SUMMARY:
-Visibility authorization, action authorization, computation ownership, or implementation mechanics unless explicitly participating.
+Visibility authorization, action authorization, synchronization topology, computation ownership, exception governance, or implementation mechanics unless explicitly participating.
 
 SOURCE_FAMILY_ROUTE:
 ROUTE_ID: SYNCHRONIZATION_SOURCE
@@ -631,19 +635,19 @@ SECTION_SCOPE:
 - OPTION_B_MIGRATION
 
 PENDING_MIGRATION_ORDER:
-1. Create truth domain index and reclassify truth docs into `10-domains/truth/`.
-2. Create synchronization domain index and reclassify synchronization docs into `10-domains/synchronization/`.
-3. Create computation domain index and reclassify computation docs into `10-domains/computation/`.
-4. Create exceptions domain index and reclassify exception docs into `10-domains/exceptions/`.
-5. Create or defer build-readiness source according to implementation-gating doctrine.
-6. Update README bootstrap protocol when source-discovery flow changes.
-7. Verify no obsolete active old-path source remains.
+1. Create synchronization domain index and reclassify synchronization docs into `10-domains/synchronization/`.
+2. Create computation domain index and reclassify computation docs into `10-domains/computation/`.
+3. Create exceptions domain index and reclassify exception docs into `10-domains/exceptions/`.
+4. Create or defer build-readiness source according to implementation-gating doctrine.
+5. Update README bootstrap protocol when source-discovery flow changes.
+6. Verify no obsolete active old-path source remains.
 
 COMPLETED_MIGRATION_ROUTES:
 - APPLICATION_BOUNDARY_SOURCE
 - ACTIVITY_SOURCE
 - OUTPUT_SOURCE
 - AUTHORIZATION_SOURCE
+- TRUTH_SOURCE
 
 MIGRATION_RULE:
 This backlog is routing guidance only and must be executed under ZPE-004 change-control rules and ZPE-005 migration acceptance criteria.
@@ -699,7 +703,7 @@ ACCEPTANCE_CRITERIA:
 - The index identifies the registry layer.
 - The index identifies vocabulary source as migrated.
 - The index identifies system graph source as migrated.
-- The index identifies app-domain, activity, output, and authorization source families as migrated current.
+- The index identifies app-domain, activity, output, authorization, and truth source families as migrated current.
 - The index identifies remaining authority-lane source families as pending migration.
 - The index gives read conditions for each source family.
 - The index distinguishes routing from controlling domain truth.
