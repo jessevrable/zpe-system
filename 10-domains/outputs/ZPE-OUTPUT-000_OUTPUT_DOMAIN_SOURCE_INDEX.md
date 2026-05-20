@@ -2,7 +2,7 @@ DOC_ID: ZPE-OUTPUT-000
 DOC_TITLE: Output Domain Source Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 0.1
+VERSION: 1.0
 CREATED_DATE: 2026-05-19
 LAST_UPDATED: 2026-05-19
 LAST_APPROVED: 2026-05-19
@@ -76,10 +76,11 @@ RELATED_DOCS:
 - 10-domains/app/ZPE-APP-000_APPLICATION_DOMAIN_SOURCE_INDEX.md
 - 10-domains/activity/ZPE-ACTIVITY-000_ACTIVITY_DOMAIN_SOURCE_INDEX.md
 - 03-system-graph/ZPE-GRAPH-002_APP_DOCTRINE_DEPENDENCY_MAP.md
+- 10-domains/outputs/ZPE-OUTPUT-001_ACTIVITY_SHARED_OUTPUT_CONSUMPTION_CONTRACT.md
 - app/ZPE-APP-008_ACTIVITY_SHARED_OUTPUT_CONSUMPTION_CONTRACT.md
 
 SUPERSEDES:
-- NONE
+- SAME_DOC_ID_VERSION_0.1
 
 SUPERSEDED_BY:
 - NONE
@@ -119,10 +120,10 @@ DOCTRINE:
 This index routes discovery, numbering, and migration for output-domain source but must not replace owning source document metadata or behavior.
 
 DOCTRINE:
-ZPE-APP-008 remains the current old-path output source until ZPE-OUTPUT-001 exists at its target retrieval-first path, is verified by repository read-back, and is routed current in this index.
+ZPE-OUTPUT-001 is the current retrieval-first source document for activity shared output consumption.
 
 DOCTRINE:
-After ZPE-OUTPUT-001 is created, verified, and routed current, ZPE-APP-008 is a historical trace reference only and must not be used as current output-domain source.
+ZPE-APP-008 is historical trace only for the output-domain migration and must not be used as current output-domain source.
 
 RULE_TYPE: REQUIREMENT
 RULE_ID: READ_OUTPUT_DOMAIN_INDEX_BEFORE_OUTPUT_DOC_WORK
@@ -158,7 +159,10 @@ DISCOVERY_RULE:
 Output source is current retrieval-first source only when the target ZPE-OUTPUT document exists at the target path and this index routes it as current.
 
 DISCOVERY_RULE:
-Until ZPE-OUTPUT-001 is created, verified, and routed current, future AI sessions must use `app/ZPE-APP-008_ACTIVITY_SHARED_OUTPUT_CONSUMPTION_CONTRACT.md` as the current old-path source for output-domain behavior and treat the target ZPE-OUTPUT path as pending migration.
+Future AI sessions must use `10-domains/outputs/ZPE-OUTPUT-001_ACTIVITY_SHARED_OUTPUT_CONSUMPTION_CONTRACT.md` as the current source for output-domain activity shared output behavior.
+
+DISCOVERY_RULE:
+`app/ZPE-APP-008_ACTIVITY_SHARED_OUTPUT_CONSUMPTION_CONTRACT.md` may be read only as historical migration trace after ZPE-OUTPUT-001 is routed current.
 
 RULE_TYPE: REQUIREMENT
 RULE_ID: INDEX_DOES_NOT_REPLACE_OWNING_OUTPUT_DOCS
@@ -189,22 +193,12 @@ SECTION_SCOPE:
 INDEX_ENTRY:
 DOC_ID: ZPE-OUTPUT-001
 DOC_TITLE: Activity Shared Output Consumption Contract
-CURRENT_OLD_DOC_ID: ZPE-APP-008
-CURRENT_OLD_PATH: app/ZPE-APP-008_ACTIVITY_SHARED_OUTPUT_CONSUMPTION_CONTRACT.md
-TARGET_PATH: 10-domains/outputs/ZPE-OUTPUT-001_ACTIVITY_SHARED_OUTPUT_CONSUMPTION_CONTRACT.md
-STATUS: TARGET_PENDING_MIGRATION
-OWNERSHIP_SUMMARY: Routes shared output consumption, shared operational visibility boundaries, output reconciliation, output consistency, freshness sensitivity, export/report consumption, and output non-ownership boundaries after migration.
+CURRENT_PATH: 10-domains/outputs/ZPE-OUTPUT-001_ACTIVITY_SHARED_OUTPUT_CONSUMPTION_CONTRACT.md
+HISTORICAL_OLD_DOC_ID: ZPE-APP-008
+HISTORICAL_OLD_PATH: app/ZPE-APP-008_ACTIVITY_SHARED_OUTPUT_CONSUMPTION_CONTRACT.md
+STATUS: CURRENT_ACTIVE
+OWNERSHIP_SUMMARY: Routes shared output consumption, shared operational visibility boundaries, output reconciliation, output consistency, freshness sensitivity, export/report consumption, and output non-ownership boundaries.
 PRIMARY_ROUTING_USE: Read before defining or changing shared output consumption, output visibility timing, shared-visible state consumption, export/report consumption, output reconciliation, output consistency, or output freshness boundary behavior.
-
-INDEX_ENTRY:
-DOC_ID: ZPE-APP-008
-DOC_TITLE: Activity Shared Output Consumption Contract
-CURRENT_PATH: app/ZPE-APP-008_ACTIVITY_SHARED_OUTPUT_CONSUMPTION_CONTRACT.md
-TARGET_DOC_ID: ZPE-OUTPUT-001
-TARGET_PATH: 10-domains/outputs/ZPE-OUTPUT-001_ACTIVITY_SHARED_OUTPUT_CONSUMPTION_CONTRACT.md
-STATUS: CURRENT_OLD_PATH_PENDING_MIGRATION
-OWNERSHIP_SUMMARY: Current old-path source for output-domain behavior until ZPE-OUTPUT-001 exists, is read-back verified, and is routed current.
-PRIMARY_ROUTING_USE: Read during output migration before ZPE-OUTPUT-001 exists; use as historical trace only after migration completes.
 
 ---
 
@@ -219,23 +213,20 @@ OLD_DOC_ID: ZPE-APP-008
 OLD_PATH: app/ZPE-APP-008_ACTIVITY_SHARED_OUTPUT_CONSUMPTION_CONTRACT.md
 TARGET_DOC_ID: ZPE-OUTPUT-001
 TARGET_PATH: 10-domains/outputs/ZPE-OUTPUT-001_ACTIVITY_SHARED_OUTPUT_CONSUMPTION_CONTRACT.md
-MIGRATION_ACTION: OPTION_B_RECLASSIFICATION_PENDING
-TRACE_STATUS: CURRENT_OLD_PATH_UNTIL_TARGET_VERIFIED
+MIGRATION_ACTION: OPTION_B_RECLASSIFICATION_COMPLETED
+TRACE_STATUS: HISTORICAL_TRACE_ONLY
 
 MIGRATION_RULE:
-APP-008 remains current old-path source only until ZPE-OUTPUT-001 is created, read-back verified, and routed current in this index.
-
-MIGRATION_RULE:
-After ZPE-OUTPUT-001 is created, read-back verified, and routed current, APP-008 must be treated as historical trace only for output-domain migration.
+APP-008 is no longer current output source after ZPE-OUTPUT-001 is created, read-back verified, and routed current in this index.
 
 MIGRATION_RULE:
 Old APP output document references may remain only as historical trace references, supersession references, or migration audit references until old files are removed or archived by explicit cleanup action.
 
 MIGRATION_RULE:
-Future output source discovery must route to the ZPE-OUTPUT DOC_ID family after target document migration is completed and verified.
+Future output source discovery must route to ZPE-OUTPUT-001, not APP-008.
 
 MIGRATION_RULE:
-Migrating ZPE-APP-008 to ZPE-OUTPUT-001 must preserve output behavior content inline; wrapper documents, inherits-unchanged behavior, hidden doctrine, and partial migration stubs are prohibited.
+ZPE-OUTPUT-001 preserves output behavior content inline; wrapper documents, inherits-unchanged behavior, hidden doctrine, and partial migration stubs are prohibited.
 
 ---
 
@@ -253,17 +244,16 @@ NOTES: Maintained output-domain source index.
 
 NUMBERING_STATUS:
 DOC_ID: ZPE-OUTPUT-001
-STATUS: RESERVED_FOR_PENDING_MIGRATION
-TARGET_PATH: 10-domains/outputs/ZPE-OUTPUT-001_ACTIVITY_SHARED_OUTPUT_CONSUMPTION_CONTRACT.md
+STATUS: ASSIGNED_ACTIVE_CURRENT
+PATH: 10-domains/outputs/ZPE-OUTPUT-001_ACTIVITY_SHARED_OUTPUT_CONSUMPTION_CONTRACT.md
 HISTORICAL_OLD_DOC_ID: ZPE-APP-008
 HISTORICAL_OLD_PATH: app/ZPE-APP-008_ACTIVITY_SHARED_OUTPUT_CONSUMPTION_CONTRACT.md
-NOTES: Target DOC_ID for Activity Shared Output Consumption Contract after Option B reclassification.
 
 NUMBERING_STATUS:
 DOC_ID: ZPE-OUTPUT-002
 STATUS: NEXT_UNASSIGNED
 PATH: NONE
-NOTES: Next available output-domain DOC_ID after APP-008 migration target.
+NOTES: Next available output-domain DOC_ID after migrated output source family.
 
 RULE_TYPE: REQUIREMENT
 RULE_ID: OUTPUT_DOMAIN_INDEX_UPDATED_WITH_OUTPUT_DOC_CHANGES
@@ -330,9 +320,8 @@ SECTION_SCOPE:
 
 ACCEPTANCE_CRITERIA:
 - The index declares `DOC_TYPE: REGISTRY` and `STATUS: ACTIVE`.
-- The index routes the current old APP path for APP-008 during pending migration.
-- The index routes the target retrieval-first ZPE-OUTPUT-001 path.
-- The index identifies APP-008 as historical trace only after migration completes.
+- The index routes current ZPE-OUTPUT source paths.
+- The index identifies APP-008 as historical trace only after migration completion.
 - The index owns output-domain source discovery, output DOC_ID routing, output migration routing, and output index maintenance.
 - The index does not own output behavior itself.
 - The index requires direct reading of owning output documents for binding behavior claims.
@@ -342,7 +331,7 @@ ACCEPTANCE_CRITERIA:
 - The index includes final invariants.
 
 VALIDATION_STATEMENT:
-This document is valid when future AI sessions can identify the current old-path output source, target retrieval-first output path, historical APP trace treatment, DOC_ID routing, migration state, numbering status, and required verification steps without treating this index as output behavior doctrine.
+This document is valid when future AI sessions can identify current output source paths, historical APP trace treatment, DOC_ID routing, migration state, numbering status, and required verification steps without treating this index as output behavior doctrine.
 
 ---
 
@@ -372,10 +361,10 @@ RATIONALE: Routing indexes must not become duplicate domain doctrine.
 ENFORCEMENT: Use owning output source documents for binding output behavior claims.
 
 RULE_TYPE: INVARIANT
-RULE_ID: APP_008_HISTORICAL_TRACE_ONLY_AFTER_OUTPUT_MIGRATION
+RULE_ID: OLD_APP_008_IS_HISTORICAL_TRACE_ONLY
 APPLIES_TO:
 - OUTPUT_DOC_ID_ROUTING
 - SOURCE_MIGRATION
-STATEMENT: ZPE-APP-008 is a historical trace reference after ZPE-OUTPUT-001 is created, read-back verified, and routed current; it must not be treated as the current retrieval-first output DOC_ID assignment after migration completion.
+STATEMENT: ZPE-APP-008 is a historical trace reference for completed output-domain migration and must not be treated as current retrieval-first output source.
 RATIONALE: Option B reclassification requires output-domain DOC_ID stability after migration.
 ENFORCEMENT: Output-domain discovery must use the `ZPE-OUTPUT` DOC_ID family after target document migration is completed and verified.
