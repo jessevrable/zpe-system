@@ -2,7 +2,7 @@ DOC_ID: ZPE-TRUTH-000
 DOC_TITLE: Truth Domain Source Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 1.0
+VERSION: 1.1
 CREATED_DATE: 2026-05-20
 LAST_UPDATED: 2026-05-20
 LAST_APPROVED: 2026-05-20
@@ -81,6 +81,8 @@ RELATED_DOCS:
 - 10-domains/activity/ZPE-ACTIVITY-003_ACTIVITY_STATE_SOURCE_CONTRACT.md
 - 10-domains/outputs/ZPE-OUTPUT-000_OUTPUT_DOMAIN_SOURCE_INDEX.md
 - 10-domains/authorization/ZPE-AUTH-000_AUTHORIZATION_DOMAIN_SOURCE_INDEX.md
+- 10-domains/truth/ZPE-TRUTH-001_OPERATIONAL_TRUTH_AND_FRESHNESS_SEMANTICS_CONTRACT.md
+- 10-domains/truth/ZPE-TRUTH-002_AUTHORITATIVE_STATE_LIFECYCLE_AND_INVALIDATION_SEMANTICS_CONTRACT.md
 - 01-registries/ZPE-REGISTRY-3_BEHAVIOR_TOPIC_ROUTING_INDEX.md
 - 01-registries/ZPE-REGISTRY-4_AUTHORITY_LANE_ROUTING_INDEX.md
 - 03-system-graph/ZPE-GRAPH-002_APP_DOCTRINE_DEPENDENCY_MAP.md
@@ -88,7 +90,7 @@ RELATED_DOCS:
 - app/ZPE-APP-015_AUTHORITATIVE_STATE_LIFECYCLE_AND_INVALIDATION_SEMANTICS_CONTRACT.md
 
 SUPERSEDES:
-- NONE
+- SAME_DOC_ID_VERSION_1.0
 
 SUPERSEDED_BY:
 - NONE
@@ -130,7 +132,7 @@ DOCTRINE:
 When this index conflicts with an ACTIVE owning truth source document, the owning source document controls and this index must be corrected.
 
 DOCTRINE:
-ZPE-TRUTH-001 and ZPE-TRUTH-002 are the retrieval-first target source documents for truth-domain behavior after APP-012 and APP-015 migration completes.
+ZPE-TRUTH-001 and ZPE-TRUTH-002 are migrated current under `10-domains/truth/`.
 
 DOCTRINE:
 Old `app/` paths for APP-012 and APP-015 are historical trace only after corresponding ZPE-TRUTH documents are routed current.
@@ -169,10 +171,10 @@ DISCOVERY_RULE:
 Truth-domain source does not define synchronization topology, computational authority, exception governance, runtime implementation, Firestore schema, queue implementation, frontend implementation, backend implementation, cache implementation, payload schema, export formats, UI layout, or component design.
 
 DISCOVERY_RULE:
-Future AI sessions must use `10-domains/truth/ZPE-TRUTH-001_OPERATIONAL_TRUTH_AND_FRESHNESS_SEMANTICS_CONTRACT.md` for current operational truth and freshness semantics after it is routed current.
+Future AI sessions must use `10-domains/truth/ZPE-TRUTH-001_OPERATIONAL_TRUTH_AND_FRESHNESS_SEMANTICS_CONTRACT.md` for current operational truth and freshness semantics.
 
 DISCOVERY_RULE:
-Future AI sessions must use `10-domains/truth/ZPE-TRUTH-002_AUTHORITATIVE_STATE_LIFECYCLE_AND_INVALIDATION_SEMANTICS_CONTRACT.md` for current authoritative state lifecycle and invalidation semantics after it is routed current.
+Future AI sessions must use `10-domains/truth/ZPE-TRUTH-002_AUTHORITATIVE_STATE_LIFECYCLE_AND_INVALIDATION_SEMANTICS_CONTRACT.md` for current authoritative state lifecycle and invalidation semantics.
 
 DISCOVERY_RULE:
 Old APP-012 and APP-015 paths may be read only as historical migration trace after corresponding ZPE-TRUTH documents are routed current.
@@ -200,7 +202,7 @@ DOC_TITLE: Operational Truth and Freshness Semantics Contract
 CURRENT_PATH: 10-domains/truth/ZPE-TRUTH-001_OPERATIONAL_TRUTH_AND_FRESHNESS_SEMANTICS_CONTRACT.md
 HISTORICAL_OLD_DOC_ID: ZPE-APP-012
 HISTORICAL_OLD_PATH: app/ZPE-APP-012_OPERATIONAL_TRUTH_AND_FRESHNESS_SEMANTICS_CONTRACT.md
-STATUS: TARGET_PENDING_DOC_CREATION
+STATUS: CURRENT_ACTIVE
 OWNERSHIP_SUMMARY: Defines operational truth semantics, freshness semantics, officiality semantics, queue-backed truth semantics, propagation semantics, trust semantics, and semantic boundaries between visible, optimistic, submitted, validated, official, finalized, synchronized, stale, invalidated, recalculation-pending, and export-safe state.
 PRIMARY_ROUTING_USE: Read before defining operational truth, visible-vs-official state, stale-vs-invalid state, official-vs-finalized state, export officiality, queue-backed truth, or trust communication semantics.
 
@@ -210,7 +212,7 @@ DOC_TITLE: Authoritative State Lifecycle and Invalidation Semantics Contract
 CURRENT_PATH: 10-domains/truth/ZPE-TRUTH-002_AUTHORITATIVE_STATE_LIFECYCLE_AND_INVALIDATION_SEMANTICS_CONTRACT.md
 HISTORICAL_OLD_DOC_ID: ZPE-APP-015
 HISTORICAL_OLD_PATH: app/ZPE-APP-015_AUTHORITATIVE_STATE_LIFECYCLE_AND_INVALIDATION_SEMANTICS_CONTRACT.md
-STATUS: TARGET_PENDING_DOC_CREATION
+STATUS: CURRENT_ACTIVE
 OWNERSHIP_SUMMARY: Defines authoritative state lifecycle semantics, validity semantics, invalidation semantics, authoritative replacement, superseded authoritative state, operational survivability, restoration, retirement, and invalidation containment.
 PRIMARY_ROUTING_USE: Read before defining validity, invalidity, lifecycle transitions, supersession, replacement, restoration, retirement, survivability, or invalidation authority semantics.
 
@@ -227,14 +229,14 @@ OLD_DOC_ID: ZPE-APP-012
 OLD_PATH: app/ZPE-APP-012_OPERATIONAL_TRUTH_AND_FRESHNESS_SEMANTICS_CONTRACT.md
 TARGET_DOC_ID: ZPE-TRUTH-001
 TARGET_PATH: 10-domains/truth/ZPE-TRUTH-001_OPERATIONAL_TRUTH_AND_FRESHNESS_SEMANTICS_CONTRACT.md
-TRACE_STATUS: PENDING_DOC_CREATION
+TRACE_STATUS: MIGRATED_CURRENT
 
 HISTORICAL_TRACE_ENTRY:
 OLD_DOC_ID: ZPE-APP-015
 OLD_PATH: app/ZPE-APP-015_AUTHORITATIVE_STATE_LIFECYCLE_AND_INVALIDATION_SEMANTICS_CONTRACT.md
 TARGET_DOC_ID: ZPE-TRUTH-002
 TARGET_PATH: 10-domains/truth/ZPE-TRUTH-002_AUTHORITATIVE_STATE_LIFECYCLE_AND_INVALIDATION_SEMANTICS_CONTRACT.md
-TRACE_STATUS: PENDING_DOC_CREATION
+TRACE_STATUS: MIGRATED_CURRENT
 
 ---
 
@@ -252,15 +254,17 @@ NOTES: Maintained truth-domain source index.
 
 NUMBERING_STATUS:
 DOC_ID: ZPE-TRUTH-001
-STATUS: RESERVED_FOR_APP_012_MIGRATION
+STATUS: ASSIGNED_ACTIVE_CURRENT
 PATH: 10-domains/truth/ZPE-TRUTH-001_OPERATIONAL_TRUTH_AND_FRESHNESS_SEMANTICS_CONTRACT.md
 HISTORICAL_OLD_DOC_ID: ZPE-APP-012
+HISTORICAL_OLD_PATH: app/ZPE-APP-012_OPERATIONAL_TRUTH_AND_FRESHNESS_SEMANTICS_CONTRACT.md
 
 NUMBERING_STATUS:
 DOC_ID: ZPE-TRUTH-002
-STATUS: RESERVED_FOR_APP_015_MIGRATION
+STATUS: ASSIGNED_ACTIVE_CURRENT
 PATH: 10-domains/truth/ZPE-TRUTH-002_AUTHORITATIVE_STATE_LIFECYCLE_AND_INVALIDATION_SEMANTICS_CONTRACT.md
 HISTORICAL_OLD_DOC_ID: ZPE-APP-015
+HISTORICAL_OLD_PATH: app/ZPE-APP-015_AUTHORITATIVE_STATE_LIFECYCLE_AND_INVALIDATION_SEMANTICS_CONTRACT.md
 
 NUMBERING_STATUS:
 DOC_ID: ZPE-TRUTH-003
@@ -335,8 +339,8 @@ SECTION_SCOPE:
 
 ACCEPTANCE_CRITERIA:
 - The index routes truth-domain source documents.
-- The index reserves ZPE-TRUTH-001 and ZPE-TRUTH-002 for APP-012 and APP-015 migration.
-- The index identifies old APP paths for APP-012 and APP-015 as historical trace targets.
+- The index routes ZPE-TRUTH-001 and ZPE-TRUTH-002 as migrated current.
+- The index identifies old APP paths for APP-012 and APP-015 as historical trace only.
 - The index distinguishes operational truth/freshness semantics from lifecycle/invalidation semantics.
 - The index identifies adjacent synchronization, computation, authorization, exception, and implementation scopes it does not own.
 - The index does not redefine owning truth contract behavior.
@@ -345,7 +349,7 @@ ACCEPTANCE_CRITERIA:
 - The index does not authorize implementation work.
 
 VALIDATION_STATEMENT:
-This document is valid when future AI sessions can use it to discover truth source documents, avoid accidental ZPE-TRUTH numbering drift, identify historical APP handoffs, and avoid confusing truth doctrine with synchronization, computation, authorization, exception governance, or runtime implementation.
+This document is valid when future AI sessions can use it to discover current truth source documents, avoid accidental ZPE-TRUTH numbering drift, identify historical APP handoffs, and avoid confusing truth doctrine with synchronization, computation, authorization, exception governance, or runtime implementation.
 
 ---
 
