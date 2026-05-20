@@ -2,10 +2,10 @@ DOC_ID: ZPE-REGISTRY-3
 DOC_TITLE: Behavior Topic Routing Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 0.5
+VERSION: 0.6
 CREATED_DATE: 2026-05-18
-LAST_UPDATED: 2026-05-19
-LAST_APPROVED: 2026-05-19
+LAST_UPDATED: 2026-05-20
+LAST_APPROVED: 2026-05-20
 OWNER: Zimmerman Performance Engine
 
 PRIMARY_SCOPE:
@@ -67,9 +67,12 @@ RELATED_DOCS:
 - 10-domains/authorization/ZPE-AUTH-001_OPERATIONAL_VISIBILITY_AUTHORIZATION_CONTRACT.md
 - 10-domains/authorization/ZPE-AUTH-002_OPERATIONAL_ACTION_AUTHORIZATION_CONTRACT.md
 - 10-domains/authorization/ZPE-AUTH-003_OPERATIONAL_ROLE_AND_SCOPE_BOUNDARY_CONTRACT.md
+- 10-domains/truth/ZPE-TRUTH-000_TRUTH_DOMAIN_SOURCE_INDEX.md
+- 10-domains/truth/ZPE-TRUTH-001_OPERATIONAL_TRUTH_AND_FRESHNESS_SEMANTICS_CONTRACT.md
+- 10-domains/truth/ZPE-TRUTH-002_AUTHORITATIVE_STATE_LIFECYCLE_AND_INVALIDATION_SEMANTICS_CONTRACT.md
 
 SUPERSEDES:
-- SAME_DOC_ID_VERSION_0.4
+- SAME_DOC_ID_VERSION_0.5
 
 SUPERSEDED_BY:
 - NONE
@@ -234,10 +237,10 @@ READ_CONTROLLING_SOURCE:
 - 10-domains/activity/ZPE-ACTIVITY-001_ACTIVITY_ENTRY_WORKFLOW_CONTRACT.md
 READ_VERIFY_WITH:
 - 10-domains/outputs/ZPE-OUTPUT-001_ACTIVITY_SHARED_OUTPUT_CONSUMPTION_CONTRACT.md
-- app/ZPE-APP-012_OPERATIONAL_TRUTH_AND_FRESHNESS_SEMANTICS_CONTRACT.md
+- 10-domains/truth/ZPE-TRUTH-001_OPERATIONAL_TRUTH_AND_FRESHNESS_SEMANTICS_CONTRACT.md
 - 02-vocabulary/ZPE-VOCAB-2_OPERATIONAL_STATE_AND_AUTHORITY_VOCABULARY.md
 MIGRATION_NOTE:
-App runtime, activity, output, and authorization paths are migrated current. Truth, synchronization, computation, and exception paths may still include old APP routes until their domain migrations complete.
+App runtime, activity, output, authorization, and truth paths are migrated current. Synchronization, computation, and exception paths may still include old APP routes until their domain migrations complete.
 ANSWER_LIMIT:
 Explain optimistic/local visibility separately from official/shared output update. Do not claim implementation mechanics unless implementation source exists.
 
@@ -255,13 +258,13 @@ READ_FIRST:
 - 01-registries/ZPE-REGISTRY-1_REPOSITORY_SOURCE_INDEX.md
 READ_CONTROLLING_SOURCE:
 - 10-domains/outputs/ZPE-OUTPUT-001_ACTIVITY_SHARED_OUTPUT_CONSUMPTION_CONTRACT.md
-- app/ZPE-APP-012_OPERATIONAL_TRUTH_AND_FRESHNESS_SEMANTICS_CONTRACT.md
+- 10-domains/truth/ZPE-TRUTH-001_OPERATIONAL_TRUTH_AND_FRESHNESS_SEMANTICS_CONTRACT.md
 READ_VERIFY_WITH:
 - 10-domains/activity/ZPE-ACTIVITY-001_ACTIVITY_ENTRY_WORKFLOW_CONTRACT.md
 - app/ZPE-APP-013_SYSTEM_SYNCHRONIZATION_AND_PROPAGATION_TOPOLOGY_CONTRACT.md
 - 02-vocabulary/ZPE-VOCAB-2_OPERATIONAL_STATE_AND_AUTHORITY_VOCABULARY.md
 MIGRATION_NOTE:
-Output and activity paths are migrated current. Truth and synchronization paths remain pending migration until their target domain indexes and source documents exist.
+Output, activity, and truth paths are migrated current. Synchronization paths remain pending migration until their target domain indexes and source documents exist.
 ANSWER_LIMIT:
 Separate visible state, official state, shared-visible output, synchronization, and finalization.
 
@@ -278,7 +281,7 @@ READ_CONTROLLING_SOURCE:
 - 10-domains/activity/ZPE-ACTIVITY-004_ACTIVITY_CORRECTION_AND_SUPERSESSION_WORKFLOW_CONTRACT.md
 - 10-domains/activity/ZPE-ACTIVITY-005_ACTIVITY_AUDIT_AND_TRACE_BOUNDARY_CONTRACT.md
 READ_VERIFY_WITH:
-- app/ZPE-APP-015_AUTHORITATIVE_STATE_LIFECYCLE_AND_INVALIDATION_SEMANTICS_CONTRACT.md
+- 10-domains/truth/ZPE-TRUTH-002_AUTHORITATIVE_STATE_LIFECYCLE_AND_INVALIDATION_SEMANTICS_CONTRACT.md
 - 02-vocabulary/ZPE-VOCAB-2_OPERATIONAL_STATE_AND_AUTHORITY_VOCABULARY.md
 ANSWER_LIMIT:
 Explain correction, replacement, supersession, audit lineage, and current-truth selection separately.
@@ -294,7 +297,7 @@ WORK_TYPE_ROUTE:
 - WT_BEHAVIOR_QUESTION
 READ_CONTROLLING_SOURCE:
 - 10-domains/outputs/ZPE-OUTPUT-001_ACTIVITY_SHARED_OUTPUT_CONSUMPTION_CONTRACT.md
-- app/ZPE-APP-012_OPERATIONAL_TRUTH_AND_FRESHNESS_SEMANTICS_CONTRACT.md
+- 10-domains/truth/ZPE-TRUTH-001_OPERATIONAL_TRUTH_AND_FRESHNESS_SEMANTICS_CONTRACT.md
 READ_VERIFY_WITH:
 - app/ZPE-APP-013_SYSTEM_SYNCHRONIZATION_AND_PROPAGATION_TOPOLOGY_CONTRACT.md
 - app/ZPE-APP-014_DERIVED_STATE_AND_COMPUTATIONAL_AUTHORITY_TOPOLOGY_CONTRACT.md
@@ -330,8 +333,8 @@ QUESTION_PATTERNS:
 WORK_TYPE_ROUTE:
 - WT_FRESHNESS_OR_SYNC_REVIEW
 READ_CONTROLLING_SOURCE:
-- app/ZPE-APP-012_OPERATIONAL_TRUTH_AND_FRESHNESS_SEMANTICS_CONTRACT.md
-- app/ZPE-APP-015_AUTHORITATIVE_STATE_LIFECYCLE_AND_INVALIDATION_SEMANTICS_CONTRACT.md
+- 10-domains/truth/ZPE-TRUTH-001_OPERATIONAL_TRUTH_AND_FRESHNESS_SEMANTICS_CONTRACT.md
+- 10-domains/truth/ZPE-TRUTH-002_AUTHORITATIVE_STATE_LIFECYCLE_AND_INVALIDATION_SEMANTICS_CONTRACT.md
 READ_VERIFY_WITH:
 - app/ZPE-APP-013_SYSTEM_SYNCHRONIZATION_AND_PROPAGATION_TOPOLOGY_CONTRACT.md
 - 02-vocabulary/ZPE-VOCAB-2_OPERATIONAL_STATE_AND_AUTHORITY_VOCABULARY.md
@@ -350,7 +353,7 @@ WORK_TYPE_ROUTE:
 READ_CONTROLLING_SOURCE:
 - app/ZPE-APP-014_DERIVED_STATE_AND_COMPUTATIONAL_AUTHORITY_TOPOLOGY_CONTRACT.md
 READ_VERIFY_WITH:
-- app/ZPE-APP-012_OPERATIONAL_TRUTH_AND_FRESHNESS_SEMANTICS_CONTRACT.md
+- 10-domains/truth/ZPE-TRUTH-001_OPERATIONAL_TRUTH_AND_FRESHNESS_SEMANTICS_CONTRACT.md
 - 02-vocabulary/ZPE-VOCAB-2_OPERATIONAL_STATE_AND_AUTHORITY_VOCABULARY.md
 ANSWER_LIMIT:
 Separate computational authority, source truth, derived state, local display logic, and shared output consumption.
@@ -487,7 +490,7 @@ ACCEPTANCE_CRITERIA:
 - The index routes major existing behavior topics.
 - The index distinguishes controlling source from verifying source.
 - The index includes routes for optimistic visibility, shared output timing, correction/audit, output differences, see-but-not-act behavior, stale/not-invalid state, canonical calculation, and exceptions.
-- The index routes migrated app runtime, activity, output, and authorization behavior source through retrieval-first paths.
+- The index routes migrated app runtime, activity, output, authorization, and truth behavior source through retrieval-first paths.
 - The index defines verification rules.
 - The index defines non-controlling behavior context.
 - The index defines maintenance triggers.
