@@ -2,10 +2,10 @@ DOC_ID: ZPE-REGISTRY-4
 DOC_TITLE: Authority Lane Routing Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 0.3
+VERSION: 0.4
 CREATED_DATE: 2026-05-18
-LAST_UPDATED: 2026-05-19
-LAST_APPROVED: 2026-05-19
+LAST_UPDATED: 2026-05-20
+LAST_APPROVED: 2026-05-20
 OWNER: Zimmerman Performance Engine
 
 PRIMARY_SCOPE:
@@ -62,9 +62,12 @@ RELATED_DOCS:
 - 10-domains/authorization/ZPE-AUTH-001_OPERATIONAL_VISIBILITY_AUTHORIZATION_CONTRACT.md
 - 10-domains/authorization/ZPE-AUTH-002_OPERATIONAL_ACTION_AUTHORIZATION_CONTRACT.md
 - 10-domains/authorization/ZPE-AUTH-003_OPERATIONAL_ROLE_AND_SCOPE_BOUNDARY_CONTRACT.md
+- 10-domains/truth/ZPE-TRUTH-000_TRUTH_DOMAIN_SOURCE_INDEX.md
+- 10-domains/truth/ZPE-TRUTH-001_OPERATIONAL_TRUTH_AND_FRESHNESS_SEMANTICS_CONTRACT.md
+- 10-domains/truth/ZPE-TRUTH-002_AUTHORITATIVE_STATE_LIFECYCLE_AND_INVALIDATION_SEMANTICS_CONTRACT.md
 
 SUPERSEDES:
-- SAME_DOC_ID_VERSION_0.2
+- SAME_DOC_ID_VERSION_0.3
 
 SUPERSEDED_BY:
 - NONE
@@ -231,7 +234,7 @@ READ_VERIFY_WITH:
 - 10-domains/authorization/ZPE-AUTH-003_OPERATIONAL_ROLE_AND_SCOPE_BOUNDARY_CONTRACT.md
 - 02-vocabulary/ZPE-VOCAB-2_OPERATIONAL_STATE_AND_AUTHORITY_VOCABULARY.md
 MIGRATION_NOTE:
-Authorization paths are migrated current. Truth, synchronization, computation, and exception paths may still include old APP routes until their domain migrations complete.
+Authorization and truth paths are migrated current. Synchronization, computation, and exception paths may still include old APP routes until their domain migrations complete.
 ANSWER_LIMIT:
 Visibility authorization permits seeing information only. Do not infer action, mutation, workflow execution, or override authority.
 
@@ -306,13 +309,13 @@ QUESTION_PATTERNS:
 WORK_TYPE_ROUTE:
 - WT_DATA_TRUTH_REVIEW
 READ_CONTROLLING_SOURCE:
-- app/ZPE-APP-012_OPERATIONAL_TRUTH_AND_FRESHNESS_SEMANTICS_CONTRACT.md
-- app/ZPE-APP-015_AUTHORITATIVE_STATE_LIFECYCLE_AND_INVALIDATION_SEMANTICS_CONTRACT.md
+- 10-domains/truth/ZPE-TRUTH-001_OPERATIONAL_TRUTH_AND_FRESHNESS_SEMANTICS_CONTRACT.md
+- 10-domains/truth/ZPE-TRUTH-002_AUTHORITATIVE_STATE_LIFECYCLE_AND_INVALIDATION_SEMANTICS_CONTRACT.md
 READ_VERIFY_WITH:
 - 02-vocabulary/ZPE-VOCAB-2_OPERATIONAL_STATE_AND_AUTHORITY_VOCABULARY.md
 - 00-source-control/ZPE-002_SOURCE_STATUS_AND_SUPERSESSION_DOCTRINE.md
 ANSWER_LIMIT:
-Separate operational source of truth, official state, visible state, synchronized state, export-safe state, valid state, and current source-document truth.
+Separate operational source of truth, official state, visible state, synchronized state, export-safe state, valid state, lifecycle state, and current source-document truth.
 
 AUTHORITY_LANE_ROUTE:
 ROUTE_ID: ALR_COMPUTATIONAL_AUTHORITY
@@ -327,7 +330,7 @@ WORK_TYPE_ROUTE:
 READ_CONTROLLING_SOURCE:
 - app/ZPE-APP-014_DERIVED_STATE_AND_COMPUTATIONAL_AUTHORITY_TOPOLOGY_CONTRACT.md
 READ_VERIFY_WITH:
-- app/ZPE-APP-012_OPERATIONAL_TRUTH_AND_FRESHNESS_SEMANTICS_CONTRACT.md
+- 10-domains/truth/ZPE-TRUTH-001_OPERATIONAL_TRUTH_AND_FRESHNESS_SEMANTICS_CONTRACT.md
 - 02-vocabulary/ZPE-VOCAB-2_OPERATIONAL_STATE_AND_AUTHORITY_VOCABULARY.md
 ANSWER_LIMIT:
 Computational authority owns derived meaning. It does not replace upstream operational source of truth.
@@ -345,7 +348,7 @@ WORK_TYPE_ROUTE:
 READ_CONTROLLING_SOURCE:
 - app/ZPE-APP-013_SYSTEM_SYNCHRONIZATION_AND_PROPAGATION_TOPOLOGY_CONTRACT.md
 READ_VERIFY_WITH:
-- app/ZPE-APP-012_OPERATIONAL_TRUTH_AND_FRESHNESS_SEMANTICS_CONTRACT.md
+- 10-domains/truth/ZPE-TRUTH-001_OPERATIONAL_TRUTH_AND_FRESHNESS_SEMANTICS_CONTRACT.md
 - 02-vocabulary/ZPE-VOCAB-2_OPERATIONAL_STATE_AND_AUTHORITY_VOCABULARY.md
 ANSWER_LIMIT:
 Synchronization and propagation do not create source truth or transfer authority unless owning source explicitly says so.
@@ -362,7 +365,7 @@ QUESTION_PATTERNS:
 WORK_TYPE_ROUTE:
 - WT_DATA_TRUTH_REVIEW
 READ_CONTROLLING_SOURCE:
-- app/ZPE-APP-015_AUTHORITATIVE_STATE_LIFECYCLE_AND_INVALIDATION_SEMANTICS_CONTRACT.md
+- 10-domains/truth/ZPE-TRUTH-002_AUTHORITATIVE_STATE_LIFECYCLE_AND_INVALIDATION_SEMANTICS_CONTRACT.md
 READ_VERIFY_WITH:
 - 10-domains/activity/ZPE-ACTIVITY-004_ACTIVITY_CORRECTION_AND_SUPERSESSION_WORKFLOW_CONTRACT.md
 - 02-vocabulary/ZPE-VOCAB-2_OPERATIONAL_STATE_AND_AUTHORITY_VOCABULARY.md
@@ -395,7 +398,7 @@ SECTION_SCOPE:
 - AUTHORITY_VERIFICATION_RULES
 
 VERIFY_WITH_RULE:
-Use vocabulary source when an answer depends on authority term distinctions such as visibility authorization versus action authorization, role versus permission, mutation authority versus workflow execution authority, override authority versus exception governance, or computational authority versus source authority.
+Use vocabulary source when an answer depends on authority term distinctions such as visibility authorization versus action authorization, role versus permission, mutation authority versus workflow execution authority, override authority versus exception governance, computational authority versus source authority, or truth validity versus visibility/freshness.
 
 VERIFY_WITH_RULE:
 Use behavior-topic routing when the authority answer is part of a behavior explanation.
@@ -503,10 +506,10 @@ ACCEPTANCE_CRITERIA:
 - The index routes migrated action authorization source through retrieval-first paths.
 - The index routes migrated role and scope source through retrieval-first paths.
 - The index routes mutation and workflow execution authority through migrated authorization source.
-- The index routes operational truth authority.
+- The index routes migrated operational truth authority through retrieval-first paths.
 - The index routes computational authority.
 - The index routes synchronization and propagation responsibility.
-- The index routes state lifecycle authority.
+- The index routes migrated state lifecycle authority through retrieval-first paths.
 - The index routes exception and override authority.
 - The index defines verification rules.
 - The index defines non-controlling authority context.
