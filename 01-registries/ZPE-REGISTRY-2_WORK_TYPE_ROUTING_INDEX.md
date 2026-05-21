@@ -2,7 +2,7 @@ DOC_ID: ZPE-REGISTRY-2
 DOC_TITLE: Work Type Routing Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 0.3
+VERSION: 0.4
 CREATED_DATE: 2026-05-18
 LAST_UPDATED: 2026-05-20
 LAST_APPROVED: 2026-05-20
@@ -59,13 +59,15 @@ RELATED_DOCS:
 - 01-registries/ZPE-REGISTRY-3_BEHAVIOR_TOPIC_ROUTING_INDEX.md
 - 01-registries/ZPE-REGISTRY-4_AUTHORITY_LANE_ROUTING_INDEX.md
 - 01-registries/ZPE-REGISTRY-5_SOURCE_CREATION_PROTOCOL_INDEX.md
+- 10-domains/lifecycle/ZPE-LIFECYCLE-000_LIFECYCLE_DOMAIN_SOURCE_INDEX.md
+- 10-domains/lifecycle/ZPE-LIFECYCLE-001_ROSTER_AND_REP_STATUS_BOUNDARY_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-000_BUILD_READINESS_SOURCE_INDEX.md
 - 20-build-readiness/ZPE-BUILD-001_IMPLEMENTATION_READINESS_AND_SEQUENCE_INDEX.md
 - 20-build-readiness/ZPE-BUILD-002_BUILD_TARGET_ROUTING_INDEX.md
 - 20-build-readiness/ZPE-BUILD-003_SOURCE_DEFINITION_ROADMAP_HELPER_INDEX.md
 
 SUPERSEDES:
-- SAME_DOC_ID_VERSION_0.2
+- SAME_DOC_ID_VERSION_0.3
 
 SUPERSEDED_BY:
 - NONE
@@ -126,6 +128,7 @@ APPROVED_WORK_TYPES:
 - SOURCE_MIGRATION
 - BEHAVIOR_QUESTION
 - AUTHORIZATION_REVIEW
+- ROSTER_OR_REP_STATUS_REVIEW
 - WORKFLOW_REVIEW
 - DATA_TRUTH_REVIEW
 - FRESHNESS_OR_SYNC_REVIEW
@@ -154,6 +157,9 @@ CLASSIFICATION_RULE:
 If the user asks who can see, edit, approve, submit, mutate, calculate, synchronize, or control truth, classify as AUTHORIZATION_REVIEW or the narrower authority-adjacent work type when applicable.
 
 CLASSIFICATION_RULE:
+If the user asks whether a rep is active, inactive, archived, test, deletable, reusable, historically preserved, or eligible for roster/rep status interpretation, classify as ROSTER_OR_REP_STATUS_REVIEW unless source creation, source modification, or source migration is requested.
+
+CLASSIFICATION_RULE:
 If the user asks what to build next, classify as BUILD_PLANNING unless a specific implementation target is already explicitly approved.
 
 CLASSIFICATION_RULE:
@@ -168,14 +174,15 @@ HIGH_CONTROL_ORDER:
 6. BUG_OR_DRIFT_INVESTIGATION
 7. BEHAVIOR_QUESTION
 8. AUTHORIZATION_REVIEW
-9. WORKFLOW_REVIEW
-10. DATA_TRUTH_REVIEW
-11. FRESHNESS_OR_SYNC_REVIEW
-12. COMPUTATION_REVIEW
-13. EXCEPTION_OR_OVERRIDE_REVIEW
-14. VOCABULARY_REVIEW
-15. DEPENDENCY_MAP_REVIEW
-16. SESSION_BOOTSTRAP
+9. ROSTER_OR_REP_STATUS_REVIEW
+10. WORKFLOW_REVIEW
+11. DATA_TRUTH_REVIEW
+12. FRESHNESS_OR_SYNC_REVIEW
+13. COMPUTATION_REVIEW
+14. EXCEPTION_OR_OVERRIDE_REVIEW
+15. VOCABULARY_REVIEW
+16. DEPENDENCY_MAP_REVIEW
+17. SESSION_BOOTSTRAP
 
 RULE_TYPE: REQUIREMENT
 RULE_ID: CLASSIFY_BY_REQUESTED_OUTCOME
@@ -339,7 +346,31 @@ MINIMUM_REQUIRED_READING:
 - authorization source family route in ZPE-REGISTRY-1
 - directly owning authorization source document
 RESPONSE_RULE:
-Do not infer action authority from visibility, role, route access, UI button visibility, or authentication.
+Do not infer action authority from visibility, role, route access, UI button visibility, authentication, or roster/rep status.
+
+WORK_TYPE_ROUTE:
+ROUTE_ID: WT_ROSTER_OR_REP_STATUS_REVIEW
+WORK_TYPE: ROSTER_OR_REP_STATUS_REVIEW
+READ_WHEN:
+- roster status
+- rep status
+- active rep
+- inactive rep
+- archived rep
+- test rep
+- historical rep preservation
+- rep deletion
+- rep id reuse
+- roster/rep status transition
+MINIMUM_REQUIRED_READING:
+- GLOBAL_READ_FIRST
+- lifecycle source family route in ZPE-REGISTRY-1
+- 10-domains/lifecycle/ZPE-LIFECYCLE-000_LIFECYCLE_DOMAIN_SOURCE_INDEX.md
+- 10-domains/lifecycle/ZPE-LIFECYCLE-001_ROSTER_AND_REP_STATUS_BOUNDARY_CONTRACT.md
+CONDITIONAL_REQUIRED_READING:
+- 01-registries/ZPE-REGISTRY-4_AUTHORITY_LANE_ROUTING_INDEX.md when status affects or is confused with authorization, role/scope, truth validity, sync, computation, or exception authority.
+RESPONSE_RULE:
+Separate roster/rep status interpretation from identity mapping, authorization, authoritative-state validity/invalidation, synchronization topology, computation authority, schema, and implementation behavior.
 
 WORK_TYPE_ROUTE:
 ROUTE_ID: WT_WORKFLOW_REVIEW
@@ -371,7 +402,7 @@ MINIMUM_REQUIRED_READING:
 - directly owning truth source document
 - applicable vocabulary source
 RESPONSE_RULE:
-Separate operational source of truth, visible state, official state, synchronized state, stale state, export-safe state, and derived state.
+Separate operational source of truth, visible state, official state, synchronized state, stale state, export-safe state, derived state, roster/rep status, and authoritative-state lifecycle validity.
 
 WORK_TYPE_ROUTE:
 ROUTE_ID: WT_FRESHNESS_OR_SYNC_REVIEW
@@ -389,7 +420,7 @@ MINIMUM_REQUIRED_READING:
 - truth/freshness source
 - applicable vocabulary source
 RESPONSE_RULE:
-Separate propagation, synchronization, recalculation, reconciliation, refresh, officiality, and finalization.
+Separate propagation, synchronization, recalculation, reconciliation, refresh, officiality, finalization, and roster/rep status transition meaning.
 
 WORK_TYPE_ROUTE:
 ROUTE_ID: WT_COMPUTATION_REVIEW
@@ -404,7 +435,7 @@ MINIMUM_REQUIRED_READING:
 - computation source family route in ZPE-REGISTRY-1
 - directly owning computation source document
 RESPONSE_RULE:
-Separate canonical calculation authority from local display formulas and source truth.
+Separate canonical calculation authority from local display formulas, source truth, and roster/rep status interpretation.
 
 WORK_TYPE_ROUTE:
 ROUTE_ID: WT_EXCEPTION_OR_OVERRIDE_REVIEW
@@ -421,7 +452,7 @@ MINIMUM_REQUIRED_READING:
 - directly owning exception or override source document
 - applicable authorization source when actors/actions are involved
 RESPONSE_RULE:
-Do not treat exceptions or overrides as baseline behavior.
+Do not treat exceptions or overrides as baseline behavior or roster/rep status ownership.
 
 WORK_TYPE_ROUTE:
 ROUTE_ID: WT_BUG_OR_DRIFT_INVESTIGATION
@@ -543,6 +574,9 @@ ESCALATION_RULE:
 Behavior questions that involve authority must also route through authority-lane routing.
 
 ESCALATION_RULE:
+Behavior questions that involve roster/rep status, historical rep preservation, or active/inactive/archived/test interpretation must also route through lifecycle source.
+
+ESCALATION_RULE:
 Behavior questions that involve truth, freshness, synchronization, computation, or exceptions must also route through the matching source family.
 
 RULE_TYPE: REQUIREMENT
@@ -608,7 +642,7 @@ ACCEPTANCE_CRITERIA:
 - The index defines global minimum reading.
 - The index defines routes for source creation, modification, and migration.
 - The index allows optional helper orientation for next-source-area and source-gap questions without replacing source-creation protocol.
-- The index defines routes for behavior, authorization, workflow, data truth, freshness/sync, computation, and exception reviews.
+- The index defines routes for behavior, authorization, roster/rep status, workflow, data truth, freshness/sync, computation, and exception reviews.
 - The index defines routes for bug/drift investigation.
 - The index defines routes for build planning and implementation execution using current build-readiness source.
 - The index defines routes for README/bootstrap updates, dependency map review, and vocabulary review.
@@ -630,7 +664,7 @@ RULE_ID: WORK_TYPE_ROUTING_PRECEDES_DOMAIN_SELECTION
 APPLIES_TO:
 - AI_RESPONSES
 - SOURCE_DISCOVERY
-STATEMENT: Work-type routing must precede domain source selection when the user request involves source creation, source modification, source migration, behavior explanation, authority review, build planning, implementation execution, or drift investigation.
+STATEMENT: Work-type routing must precede domain source selection when the user request involves source creation, source modification, source migration, behavior explanation, authority review, roster/rep status review, build planning, implementation execution, or drift investigation.
 RATIONALE: Work type determines required reading and update obligations.
 ENFORCEMENT: Domain selection without work-type routing is provisional unless the user provides a direct path and asks for limited inspection.
 
