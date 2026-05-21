@@ -2,10 +2,10 @@
 DOC_TITLE: Behavior Topic Routing Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 0.9
+VERSION: 1.0
 CREATED_DATE: 2026-05-18
-LAST_UPDATED: 2026-05-20
-LAST_APPROVED: 2026-05-20
+LAST_UPDATED: 2026-05-21
+LAST_APPROVED: 2026-05-21
 OWNER: Zimmerman Performance Engine
 
 PRIMARY_SCOPE:
@@ -70,11 +70,13 @@ RELATED_DOCS:
 - 10-domains/truth/ZPE-TRUTH-002_AUTHORITATIVE_STATE_LIFECYCLE_AND_INVALIDATION_SEMANTICS_CONTRACT.md
 - 10-domains/synchronization/ZPE-SYNC-001_SYSTEM_SYNCHRONIZATION_AND_PROPAGATION_TOPOLOGY_CONTRACT.md
 - 10-domains/computation/ZPE-COMP-001_DERIVED_STATE_AND_COMPUTATIONAL_AUTHORITY_TOPOLOGY_CONTRACT.md
+- 10-domains/goals/ZPE-GOALS-000_GOALS_DOMAIN_SOURCE_INDEX.md
+- 10-domains/goals/ZPE-GOALS-001_GOALS_AND_TARGETS_BOUNDARY_CONTRACT.md
 - 10-domains/exceptions/ZPE-EXCEPTION-000_EXCEPTION_DOMAIN_SOURCE_INDEX.md
 - 10-domains/exceptions/ZPE-EXCEPTION-001_OPERATIONAL_EXCEPTION_AND_OVERRIDE_GOVERNANCE_CONTRACT.md
 
 SUPERSEDES:
-- SAME_DOC_ID_VERSION_0.8
+- SAME_DOC_ID_VERSION_0.9
 
 SUPERSEDED_BY:
 - NONE
@@ -360,8 +362,75 @@ READ_VERIFY_WITH:
 ANSWER_LIMIT:
 Explain exception/override as bounded, traceable, and non-baseline unless owning source explicitly changes baseline behavior.
 
+
+BEHAVIOR_TOPIC_ROUTE:
+ROUTE_ID: BTR_GOAL_RESOLUTION_AND_TARGET_VALUE
+QUESTION_PATTERNS:
+- why is this goal value used
+- why did this goal resolve to this number
+- why is the rep goal different this month
+- why did the monthly goal reset
+- why does the agency goal not equal rep goals
+- why does zero not fall through to the role goal
+WORK_TYPE_ROUTE:
+- WT_BEHAVIOR_QUESTION
+- WT_EXCEPTION_OR_OVERRIDE_REVIEW
+READ_CONTROLLING_SOURCE:
+- 10-domains/goals/ZPE-GOALS-001_GOALS_AND_TARGETS_BOUNDARY_CONTRACT.md
+READ_VERIFY_WITH:
+- 10-domains/goals/ZPE-GOALS-000_GOALS_DOMAIN_SOURCE_INDEX.md
+- 10-domains/identity/ZPE-IDENTITY-001_USER_AND_REP_MAPPING_BOUNDARY_CONTRACT.md
+- 10-domains/lifecycle/ZPE-LIFECYCLE-001_ROSTER_AND_REP_STATUS_BOUNDARY_CONTRACT.md
+- 10-domains/truth/ZPE-TRUTH-001_OPERATIONAL_TRUTH_AND_FRESHNESS_SEMANTICS_CONTRACT.md
+ANSWER_LIMIT:
+Explain baseline goal, period goal, period override, role fallback, unresolved goal, intentionally zero-valued goal, and agency-goal independence separately. Do not define formulas or implementation mechanics.
+
+BEHAVIOR_TOPIC_ROUTE:
+ROUTE_ID: BTR_PYRAMID_ELIGIBLE_DAY_AND_WEIGHTED_WORKDAY
+QUESTION_PATTERNS:
+- why did this day count for pyramid
+- why did this day not count for pyramid
+- why did the weekend not break the streak
+- why did the holiday not break the streak
+- why does a half day still require full pyramid production
+- why did OOO change the workday count
+- why are weighted workdays used
+WORK_TYPE_ROUTE:
+- WT_BEHAVIOR_QUESTION
+- WT_COMPUTATION_REVIEW
+READ_CONTROLLING_SOURCE:
+- 10-domains/goals/ZPE-GOALS-001_GOALS_AND_TARGETS_BOUNDARY_CONTRACT.md
+READ_VERIFY_WITH:
+- 10-domains/activity/ZPE-ACTIVITY-002_ACTIVITY_METRIC_BOUNDARY_CONTRACT.md
+- 10-domains/lifecycle/ZPE-LIFECYCLE-001_ROSTER_AND_REP_STATUS_BOUNDARY_CONTRACT.md
+- 10-domains/computation/ZPE-COMP-001_DERIVED_STATE_AND_COMPUTATIONAL_AUTHORITY_TOPOLOGY_CONTRACT.md
+ANSWER_LIMIT:
+Explain eligible pyramid day separately from weighted workday. Do not reduce pyramid targets for half days. Do not treat OOO as HR approval.
+
+BEHAVIOR_TOPIC_ROUTE:
+ROUTE_ID: BTR_PLANNING_TARGET_AND_WHAT_IF_NOT_OFFICIAL
+QUESTION_PATTERNS:
+- why did my what-if target not change my goal
+- why can I change this target but not my official goal
+- why is my planning target private
+- why does the manager not see my what-if
+- why can what-if change one metric at a time
+- why do projections change but goals do not
+WORK_TYPE_ROUTE:
+- WT_BEHAVIOR_QUESTION
+- WT_AUTHORIZATION_REVIEW
+- WT_COMPUTATION_REVIEW
+READ_CONTROLLING_SOURCE:
+- 10-domains/goals/ZPE-GOALS-001_GOALS_AND_TARGETS_BOUNDARY_CONTRACT.md
+READ_VERIFY_WITH:
+- 10-domains/authorization/ZPE-AUTH-001_OPERATIONAL_VISIBILITY_AUTHORIZATION_CONTRACT.md
+- 10-domains/authorization/ZPE-AUTH-002_OPERATIONAL_ACTION_AUTHORIZATION_CONTRACT.md
+- 10-domains/computation/ZPE-COMP-001_DERIVED_STATE_AND_COMPUTATIONAL_AUTHORITY_TOPOLOGY_CONTRACT.md
+- 10-domains/outputs/ZPE-OUTPUT-001_ACTIVITY_SHARED_OUTPUT_CONSUMPTION_CONTRACT.md
+ANSWER_LIMIT:
+Explain official goals separately from private planning targets and what-if scenario outputs. Do not treat planning targets as shared output, compensation input, or official goal truth.
 MIGRATION_NOTE:
-App runtime, activity, output, authorization, truth, synchronization, computation, and exception paths are migrated current.
+App runtime, activity, output, authorization, truth, synchronization, computation, and exception paths are migrated current. Goals paths are created current.
 
 ---
 
@@ -477,8 +546,8 @@ ACCEPTANCE_CRITERIA:
 - The index defines behavior-question pattern families.
 - The index routes major existing behavior topics.
 - The index distinguishes controlling source from verifying source.
-- The index includes routes for optimistic visibility, shared output timing, correction/audit, output differences, see-but-not-act behavior, stale/not-invalid state, canonical calculation, and exceptions.
-- The index routes migrated app runtime, activity, output, authorization, truth, synchronization, computation, and exception behavior source through retrieval-first paths.
+- The index includes routes for optimistic visibility, shared output timing, correction/audit, output differences, see-but-not-act behavior, stale/not-invalid state, canonical calculation, exceptions, and goals-domain behavior.
+- The index routes migrated app runtime, activity, output, authorization, truth, synchronization, computation, exception, and goals behavior source through retrieval-first paths.
 - The index defines verification rules.
 - The index defines non-controlling behavior context.
 - The index defines maintenance triggers.

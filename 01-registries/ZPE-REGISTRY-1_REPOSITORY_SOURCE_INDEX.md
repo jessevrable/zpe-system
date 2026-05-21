@@ -1,11 +1,11 @@
-DOC_ID: ZPE-REGISTRY-1
+﻿DOC_ID: ZPE-REGISTRY-1
 DOC_TITLE: Repository Source Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 1.7
+VERSION: 1.8
 CREATED_DATE: 2026-05-18
-LAST_UPDATED: 2026-05-20
-LAST_APPROVED: 2026-05-20
+LAST_UPDATED: 2026-05-21
+LAST_APPROVED: 2026-05-21
 OWNER: Zimmerman Performance Engine
 
 PRIMARY_SCOPE:
@@ -66,13 +66,15 @@ RELATED_DOCS:
 - 10-domains/identity/ZPE-IDENTITY-001_USER_AND_REP_MAPPING_BOUNDARY_CONTRACT.md
 - 10-domains/lifecycle/ZPE-LIFECYCLE-000_LIFECYCLE_DOMAIN_SOURCE_INDEX.md
 - 10-domains/lifecycle/ZPE-LIFECYCLE-001_ROSTER_AND_REP_STATUS_BOUNDARY_CONTRACT.md
+- 10-domains/goals/ZPE-GOALS-000_GOALS_DOMAIN_SOURCE_INDEX.md
+- 10-domains/goals/ZPE-GOALS-001_GOALS_AND_TARGETS_BOUNDARY_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-000_BUILD_READINESS_SOURCE_INDEX.md
 - 20-build-readiness/ZPE-BUILD-001_IMPLEMENTATION_READINESS_AND_SEQUENCE_INDEX.md
 - 20-build-readiness/ZPE-BUILD-002_BUILD_TARGET_ROUTING_INDEX.md
 - 20-build-readiness/ZPE-BUILD-003_SOURCE_DEFINITION_ROADMAP_HELPER_INDEX.md
 
 SUPERSEDES:
-- SAME_DOC_ID_VERSION_1.6
+- SAME_DOC_ID_VERSION_1.7
 
 SUPERSEDED_BY:
 - NONE
@@ -354,6 +356,42 @@ Lifecycle-domain source discovery and roster/rep status boundary source.
 DOES_NOT_CONTROL_SUMMARY:
 User-to-rep mapping implementation, visibility authorization, action authorization, role/scope authority, authoritative-state validity or invalidation, synchronization topology, recalculation mechanics, computational authority, schema, frontend implementation, backend implementation, or implementation execution.
 
+
+SOURCE_FAMILY_ROUTE:
+ROUTE_ID: GOALS_SOURCE
+ROUTING_FAMILY: GOALS_DOMAIN
+MIGRATION_STATUS: CREATED_CURRENT
+CURRENT_PATHS:
+- 10-domains/goals/ZPE-GOALS-000_GOALS_DOMAIN_SOURCE_INDEX.md
+- 10-domains/goals/ZPE-GOALS-001_GOALS_AND_TARGETS_BOUNDARY_CONTRACT.md
+HISTORICAL_OLD_PATHS:
+- NONE
+TARGET_FOLDER:
+- 10-domains/goals/
+TARGET_DOC_ID_FAMILY:
+- ZPE-GOALS
+READ_WHEN:
+- official goals
+- goal target values
+- baseline goals
+- period goals
+- period overrides
+- rep monthly goals
+- agency monthly goals
+- pyramid daily goals
+- eligible pyramid days
+- weighted workday boundaries
+- planning target boundaries
+- what-if scenario boundaries
+- goal resolution
+- goal consumption eligibility
+- goal authority business rules
+READ_FIRST:
+- 10-domains/goals/ZPE-GOALS-000_GOALS_DOMAIN_SOURCE_INDEX.md
+READ_NEXT:
+- 10-domains/goals/ZPE-GOALS-001_GOALS_AND_TARGETS_BOUNDARY_CONTRACT.md
+CONTROLS_SUMMARY:
+Goals-domain source controls official goal meaning, goal target values, baseline goals, period goals, pyramid daily goal boundaries, planning-target boundaries, goal resolution, and goal consumption eligibility. It does not control formulas, compensation, competition, schema, or implementation.
 SOURCE_FAMILY_ROUTE:
 ROUTE_ID: TRUTH_SOURCE
 ROUTING_FAMILY: TRUTH_DOMAIN
@@ -638,3 +676,4 @@ APPLIES_TO:
 STATEMENT: Pending-migration entries identify known old-path source that still requires migration; they must not be treated as final retrieval-first structure.
 RATIONALE: This index supports controlled migration without preserving obsolete broad-folder routing as final doctrine.
 ENFORCEMENT: Update or remove pending-migration entries as each source family is migrated, reclassified, superseded, archived, or explicitly deferred.
+
