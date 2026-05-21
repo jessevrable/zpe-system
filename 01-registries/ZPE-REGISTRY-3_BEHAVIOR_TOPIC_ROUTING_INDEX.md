@@ -1,4 +1,4 @@
-DOC_ID: ZPE-REGISTRY-3
+﻿DOC_ID: ZPE-REGISTRY-3
 DOC_TITLE: Behavior Topic Routing Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
@@ -510,3 +510,4 @@ APPLIES_TO:
 STATEMENT: Behavior-topic routes identify what to read; they do not replace the owning source documents.
 RATIONALE: Routing must not become duplicate behavior doctrine.
 ENFORCEMENT: Binding behavior explanations must cite or rely on owning source documents after route selection.
+
