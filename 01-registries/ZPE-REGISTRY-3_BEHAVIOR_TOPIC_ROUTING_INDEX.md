@@ -430,7 +430,7 @@ READ_VERIFY_WITH:
 ANSWER_LIMIT:
 Explain official goals separately from private planning targets and what-if scenario outputs. Do not treat planning targets as shared output, compensation input, or official goal truth.
 MIGRATION_NOTE:
-App runtime, activity, output, authorization, truth, synchronization, computation, and exception paths are migrated current. Goals paths are created current. Goals paths are created current.
+App runtime, activity, output, authorization, truth, synchronization, computation, and exception paths are migrated current. Goals paths are created current.
 
 ---
 
@@ -579,6 +579,4 @@ APPLIES_TO:
 STATEMENT: Behavior-topic routes identify what to read; they do not replace the owning source documents.
 RATIONALE: Routing must not become duplicate behavior doctrine.
 ENFORCEMENT: Binding behavior explanations must cite or rely on owning source documents after route selection.
-
-
 
