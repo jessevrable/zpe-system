@@ -2,7 +2,7 @@ DOC_ID: ZPE-GRAPH-002
 DOC_TITLE: Application Doctrine Dependency Map
 DOC_TYPE: SYSTEM_GRAPH
 STATUS: ACTIVE
-VERSION: 2.7
+VERSION: 2.8
 CREATED_DATE: 2026-05-18
 LAST_UPDATED: 2026-05-20
 LAST_APPROVED: 2026-05-20
@@ -70,6 +70,8 @@ DEPENDS_ON:
 - ZPE-AUTH-001
 - ZPE-AUTH-002
 - ZPE-AUTH-003
+- ZPE-IDENTITY-000
+- ZPE-IDENTITY-001
 - ZPE-TRUTH-000
 - ZPE-TRUTH-001
 - ZPE-TRUTH-002
@@ -101,6 +103,8 @@ RELATED_DOCS:
 - 10-domains/authorization/ZPE-AUTH-001_OPERATIONAL_VISIBILITY_AUTHORIZATION_CONTRACT.md
 - 10-domains/authorization/ZPE-AUTH-002_OPERATIONAL_ACTION_AUTHORIZATION_CONTRACT.md
 - 10-domains/authorization/ZPE-AUTH-003_OPERATIONAL_ROLE_AND_SCOPE_BOUNDARY_CONTRACT.md
+- 10-domains/identity/ZPE-IDENTITY-000_IDENTITY_DOMAIN_SOURCE_INDEX.md
+- 10-domains/identity/ZPE-IDENTITY-001_USER_AND_REP_MAPPING_BOUNDARY_CONTRACT.md
 - 10-domains/truth/ZPE-TRUTH-000_TRUTH_DOMAIN_SOURCE_INDEX.md
 - 10-domains/truth/ZPE-TRUTH-001_OPERATIONAL_TRUTH_AND_FRESHNESS_SEMANTICS_CONTRACT.md
 - 10-domains/truth/ZPE-TRUTH-002_AUTHORITATIVE_STATE_LIFECYCLE_AND_INVALIDATION_SEMANTICS_CONTRACT.md
@@ -115,7 +119,7 @@ RELATED_DOCS:
 - 20-build-readiness/ZPE-BUILD-002_BUILD_TARGET_ROUTING_INDEX.md
 
 SUPERSEDES:
-- SAME_DOC_ID_VERSION_2.6
+- SAME_DOC_ID_VERSION_2.7
 
 SUPERSEDED_BY:
 - NONE
@@ -143,13 +147,14 @@ SECTION_SCOPE:
 - AI_RETRIEVAL_GUIDANCE
 
 STATEMENT:
-ZPE-GRAPH-002 routes architecture, dependency, and build-intent discovery across migrated app, activity, output, authorization, truth, synchronization, computation, exception, and build-readiness source so AI sessions can identify the correct doctrine sources before architecture interpretation, implementation planning, or build work begins.
+ZPE-GRAPH-002 routes architecture, dependency, and build-intent discovery across migrated app, activity, output, authorization, created identity, truth, synchronization, computation, exception, and build-readiness source so AI sessions can identify the correct doctrine sources before architecture interpretation, implementation planning, or build work begins.
 
 GOALS:
 - ROUTE_MIGRATED_APP_DISCOVERY
 - ROUTE_MIGRATED_ACTIVITY_DISCOVERY
 - ROUTE_MIGRATED_OUTPUT_DISCOVERY
 - ROUTE_MIGRATED_AUTHORIZATION_DISCOVERY
+- ROUTE_CREATED_IDENTITY_DISCOVERY
 - ROUTE_MIGRATED_TRUTH_DISCOVERY
 - ROUTE_MIGRATED_SYNCHRONIZATION_DISCOVERY
 - ROUTE_MIGRATED_COMPUTATION_DISCOVERY
@@ -157,9 +162,10 @@ GOALS:
 - ROUTE_BUILD_READINESS_DISCOVERY
 - IDENTIFY_MANDATORY_DOCS_BY_CONCERN
 - IDENTIFY_CONDITIONAL_DOCS_BY_CONCERN
-- DEFINE_READ_ORDER_FOR_MIGRATED_SOURCE_STATE
+- DEFINE_READ_ORDER_FOR_MIGRATED_AND_CREATED_CURRENT_SOURCE_STATE
 - PRESERVE_APP_AND_DOMAIN_OWNERSHIP_BOUNDARIES
-- PREVENT_SOURCE_ROUTING_DRIFT
+- PREVENT_APP_SOURCE_ROUTING_DRIFT
+- PREVENT_IDENTITY_AUTHORIZATION_COLLAPSE
 - PREVENT_BUILD_INTENT_DRIFT
 
 NON_GOALS:
@@ -183,6 +189,9 @@ This map must not be used as a substitute for owning APP contracts, domain index
 
 DOCTRINE:
 Migrated domains must route to their retrieval-first DOC_ID families, not historical APP paths.
+
+DOCTRINE:
+Created-current retrieval-first domains must route through their own domain index and must not be treated as migrated APP-path source.
 
 DOCTRINE:
 Build-intent routing must route through ZPE-BUILD source before any target-specific build planning.
@@ -212,6 +221,9 @@ ROUTING_SCOPE_RULE:
 For migrated authorization behavior, route to ZPE-AUTH-001 through ZPE-AUTH-003.
 
 ROUTING_SCOPE_RULE:
+For created identity behavior, route to ZPE-IDENTITY-001 under `10-domains/identity/`.
+
+ROUTING_SCOPE_RULE:
 For migrated truth behavior, route to ZPE-TRUTH-001 through ZPE-TRUTH-002.
 
 ROUTING_SCOPE_RULE:
@@ -234,6 +246,15 @@ APPLIES_TO:
 STATEMENT: When an APP-numbered document is reclassified into a retrieval-first domain and routed current, this map must route future discovery to the retrieval-first domain path and treat the old APP path as historical trace only.
 RATIONALE: Dependency maps must not preserve obsolete APP routing after domain migration completes.
 ENFORCEMENT: Update this map whenever source-family migration changes current paths.
+
+RULE_TYPE: INVARIANT
+RULE_ID: GRAPH_002_ROUTES_CREATED_CURRENT_DOMAINS_WITHOUT_APP_HISTORY
+APPLIES_TO:
+- APP_DOCTRINE_DEPENDENCY_MAP
+- CREATED_CURRENT_DOMAIN_ROUTING
+STATEMENT: When a retrieval-first domain is created without historical APP-path migration, this map must route it as created-current source and must not invent historical APP lineage.
+RATIONALE: New source families need clean routing without false migration history.
+ENFORCEMENT: Created-current domain entries must use their retrieval-first paths and omit historical APP DOC_ID assumptions.
 
 ---
 
@@ -273,6 +294,12 @@ LAYER_ID: OUTPUT_OPERATING_MODEL
 PRIMARY_DOCS:
 - ZPE-OUTPUT-001
 ROLE: Define activity shared output consumption, shared output visibility, output reconciliation, output scope separation, output consistency, output freshness boundary, and export/report consumption.
+
+LAYER:
+LAYER_ID: IDENTITY_AND_ACTOR_CONTEXT_MODEL
+PRIMARY_DOCS:
+- ZPE-IDENTITY-001
+ROLE: Define user identity boundaries, rep identity boundaries, user-to-rep mapping, operational actor context, audit actor attribution, and identity-to-authorization handoff.
 
 LAYER:
 LAYER_ID: AUTHORIZATION_AND_SCOPE_MODEL
@@ -324,10 +351,10 @@ SECTION_SCOPE:
 - AI_RETRIEVAL_GUIDANCE
 
 READ_ORDER_RULE:
-Always read ZPE-REGISTRY-1 and ZPE-DOMAINS-000 before choosing domain documents during migration.
+Always read ZPE-REGISTRY-1 and ZPE-DOMAINS-000 before choosing domain documents during migration or created-current source discovery.
 
 READ_ORDER_RULE:
-Always read the applicable domain index before reading migrated domain source.
+Always read the applicable domain index before reading migrated or created-current domain source.
 
 READ_ORDER_RULE:
 Always read owning docs before supporting docs.
@@ -342,7 +369,13 @@ READ_ORDER_RULE:
 Read ZPE-OUTPUT-001 before shared output, export/report output, downstream shared visibility, output consistency, output reconciliation, or output freshness behavior work.
 
 READ_ORDER_RULE:
+Read ZPE-IDENTITY-000 and ZPE-IDENTITY-001 before identity, user-to-rep mapping, operational actor context, audit actor attribution, or identity-to-authorization handoff work.
+
+READ_ORDER_RULE:
 Read ZPE-AUTH-001 through ZPE-AUTH-003 before access, permission, role, visibility, action, mutation authority, workflow execution authority, or scope work.
+
+READ_ORDER_RULE:
+Read ZPE-IDENTITY-001 with authorization source when actor identity, rep mapping, or identity handoff materially affects visibility, action, role, scope, mutation, workflow execution, override, or audit interpretation.
 
 READ_ORDER_RULE:
 Read ZPE-TRUTH-001 through ZPE-TRUTH-002 before truth, freshness, officiality, trust, lifecycle, invalidation, replacement, restoration, retirement, or survivability work.
@@ -465,6 +498,19 @@ OWNS_ROUTING_FOR: Operational exception governance, operational override governa
 
 ---
 
+SECTION_ID: CREATED_CURRENT_DOMAIN_ROUTING_MATRIX
+SECTION_TYPE: REGISTRY
+SECTION_SCOPE:
+- CREATED_CURRENT_DOMAIN_ROUTING
+- APP_OWNERSHIP_ROUTING
+
+ROUTE:
+DOC_ID: ZPE-IDENTITY-001
+CURRENT_PATH: 10-domains/identity/ZPE-IDENTITY-001_USER_AND_REP_MAPPING_BOUNDARY_CONTRACT.md
+OWNS_ROUTING_FOR: User identity boundaries, rep identity boundaries, user-to-rep mapping, operational actor context, audit actor attribution, identity-to-authorization handoff.
+
+---
+
 SECTION_ID: BUILD_READINESS_DEPENDENCY_ROUTING
 SECTION_TYPE: REGISTRY
 SECTION_SCOPE:
@@ -514,6 +560,7 @@ MANDATORY_DOCS:
 - ZPE-AUTH-002
 - ZPE-TRUTH-001
 CONDITIONAL_DOCS:
+- ZPE-IDENTITY-001 when actor identity, user-to-rep mapping, rep ownership, or audit actor attribution affects activity submission or edit interpretation.
 - ZPE-ACTIVITY-002 when metric meaning, metric value, input metric, derived metric, display metric, scoring, or compensation boundaries are affected.
 - ZPE-ACTIVITY-005 when traceability, reconstructability, audit context, lineage, or operational review are affected.
 - ZPE-OUTPUT-001 when shared outputs, exports, reports, or downstream shared visibility are affected.
@@ -534,6 +581,7 @@ MANDATORY_DOCS:
 - ZPE-TRUTH-001
 - ZPE-TRUTH-002
 CONDITIONAL_DOCS:
+- ZPE-IDENTITY-001 when corrected actor identity, target rep ownership, correcting user identity, or audit actor attribution is affected.
 - ZPE-ACTIVITY-002 when corrected values affect metric meaning, metric validation, derived metric interpretation, scoring, or compensation boundaries.
 - ZPE-ACTIVITY-003 when corrected state source, official state, shared state, or export-safe state is affected.
 - ZPE-OUTPUT-001 when correction affects shared outputs, exports, reports, or reconciliation.
@@ -550,6 +598,7 @@ MANDATORY_DOCS:
 - ZPE-AUTH-001
 - ZPE-TRUTH-001
 CONDITIONAL_DOCS:
+- ZPE-IDENTITY-001 when output visibility, ownership, actor attribution, or rep association depends on user-to-rep mapping.
 - ZPE-ACTIVITY-002 when output includes activity metrics, scoring, compensation, or derived/display metric interpretation.
 - ZPE-ACTIVITY-005 when output must remain reconstructable, traceable, or reviewable.
 - ZPE-AUTH-002 when output generation, exposure, export, distribution, reconciliation, or mutation requires action authorization.
@@ -560,12 +609,28 @@ CONDITIONAL_DOCS:
 - ZPE-EXCEPTION-001 when output behavior involves exception or override governance.
 
 CONCERN_CLUSTER:
+CLUSTER_ID: IDENTITY_AND_ACTOR_CONTEXT
+MANDATORY_DOCS:
+- ZPE-IDENTITY-001
+CONDITIONAL_DOCS:
+- ZPE-AUTH-001 when identity mapping affects visibility eligibility or visibility scope interpretation.
+- ZPE-AUTH-002 when identity mapping affects action eligibility, mutation authority, workflow execution authority, correction authority, or override authority interpretation.
+- ZPE-AUTH-003 when identity mapping affects role/scope interpretation.
+- ZPE-ACTIVITY-001 when actor identity participates in activity entry/edit workflow.
+- ZPE-ACTIVITY-004 when actor identity participates in correction, supersession, void, or restoration workflow.
+- ZPE-ACTIVITY-005 when audit actor attribution, traceability, reconstructability, or lineage is affected.
+- ZPE-OUTPUT-001 when user-to-rep mapping affects shared output ownership, visibility, export, or report interpretation.
+- ZPE-TRUTH-001 when identity mapping affects trust, officiality, or truth interpretation.
+- ZPE-EXCEPTION-001 when identity mapping affects exception, override, temporary deviation, or emergency deviation interpretation.
+
+CONCERN_CLUSTER:
 CLUSTER_ID: AUTHORIZATION
 MANDATORY_DOCS:
 - ZPE-AUTH-001
 - ZPE-AUTH-002
 - ZPE-AUTH-003
 CONDITIONAL_DOCS:
+- ZPE-IDENTITY-001 when actor identity, user-to-rep mapping, rep ownership, or identity handoff affects authorization interpretation.
 - ZPE-APP-002 when runtime authority, frontend authority limits, or shared visibility boundaries are affected.
 - ZPE-ACTIVITY-001 when activity workflow permission boundaries are affected.
 - ZPE-ACTIVITY-004 when correction authority is affected.
@@ -582,6 +647,7 @@ MANDATORY_DOCS:
 - ZPE-SYNC-001
 - ZPE-COMP-001
 CONDITIONAL_DOCS:
+- ZPE-IDENTITY-001 when actor identity, rep ownership, or audit actor attribution affects truth interpretation.
 - ZPE-ACTIVITY-001 when activity official completion or optimistic-vs-official workflow interpretation is affected.
 - ZPE-ACTIVITY-004 when truth changes through activity correction, supersession, void, or restoration workflow.
 - ZPE-ACTIVITY-005 when truth interpretation must remain traceable/reconstructable.
@@ -597,6 +663,7 @@ MANDATORY_DOCS:
 - ZPE-SYNC-001
 - ZPE-COMP-001
 CONDITIONAL_DOCS:
+- ZPE-IDENTITY-001 when propagation, recalculation, output ownership, or audit trace depends on actor identity or rep mapping.
 - ZPE-ACTIVITY-003 when activity source state or export-safe state participates.
 - ZPE-ACTIVITY-004 when recalculation follows correction, supersession, void, or restoration.
 - ZPE-ACTIVITY-005 when recalculation must preserve traceability/reconstructability.
@@ -611,6 +678,7 @@ MANDATORY_DOCS:
 - ZPE-AUTH-003
 - ZPE-EXCEPTION-001
 CONDITIONAL_DOCS:
+- ZPE-IDENTITY-001 when exception actor identity, target rep ownership, or audit actor attribution is affected.
 - ZPE-ACTIVITY-004 when exception/override affects activity correction, supersession, void, or restoration workflow.
 - ZPE-ACTIVITY-005 when exception/override must preserve traceability, audit, reconstructability, or lineage.
 - ZPE-OUTPUT-001 when exception/override affects shared outputs, exports, reports, or reconciliation.
@@ -638,6 +706,25 @@ BUILD_INTENT_RULE:
 Implementation execution requires explicit approval for a defined target even when a target is selected for planning.
 
 BUILD_INTENT:
+INTENT_ID: BUILD_IDENTITY_AND_ACCESS_MAPPING
+MANDATORY_READ:
+- ZPE-BUILD-000
+- ZPE-BUILD-001
+- ZPE-BUILD-002
+- ZPE-IDENTITY-001
+- ZPE-AUTH-001
+- ZPE-AUTH-002
+- ZPE-AUTH-003
+CONDITIONAL_READ:
+- ZPE-APP-002 if runtime authority, frontend authority limits, optimistic display, or shared visibility boundaries are affected.
+- ZPE-ACTIVITY-001 if activity entry/edit actor identity is affected.
+- ZPE-ACTIVITY-004 if correction, supersession, void, restoration, or override actor identity is affected.
+- ZPE-ACTIVITY-005 if audit actor attribution, traceability, reconstructability, or lineage is affected.
+- ZPE-OUTPUT-001 if output ownership, visibility, exports, or reports depend on user-to-rep mapping.
+- ZPE-TRUTH-001 if identity mapping affects trust, officiality, or truth interpretation.
+- ZPE-EXCEPTION-001 if exception/override actor identity or temporary authority context is affected.
+
+BUILD_INTENT:
 INTENT_ID: BUILD_ACTIVITY_SUBMIT_EDIT
 MANDATORY_READ:
 - ZPE-BUILD-000
@@ -649,6 +736,7 @@ MANDATORY_READ:
 - ZPE-AUTH-002
 - ZPE-TRUTH-001
 CONDITIONAL_READ:
+- ZPE-IDENTITY-001 if actor identity, rep ownership, or audit actor attribution is affected.
 - ZPE-ACTIVITY-002 if metrics are being defined, validated, displayed, scored, compensated, or derived.
 - ZPE-ACTIVITY-005 if audit, traceability, lineage, or reconstructability is affected.
 - ZPE-OUTPUT-001 if shared outputs, exports, reports, or downstream visibility are affected.
@@ -672,6 +760,7 @@ MANDATORY_READ:
 - ZPE-TRUTH-001
 - ZPE-TRUTH-002
 CONDITIONAL_READ:
+- ZPE-IDENTITY-001 if correcting user identity, target rep ownership, actor attribution, or identity handoff is affected.
 - ZPE-ACTIVITY-002 if metric meaning, validation, scoring, compensation, or derived metric handling is affected.
 - ZPE-ACTIVITY-003 if official/shared/export-safe activity state source is affected.
 - ZPE-OUTPUT-001 if shared outputs, exports, reports, or reconciliation are affected.
@@ -686,6 +775,7 @@ MANDATORY_READ:
 - ZPE-BUILD-000
 - ZPE-BUILD-001
 - ZPE-BUILD-002
+- ZPE-IDENTITY-001
 - ZPE-AUTH-001
 - ZPE-AUTH-002
 - ZPE-AUTH-003
@@ -710,6 +800,7 @@ MANDATORY_READ:
 - ZPE-SYNC-001
 - ZPE-COMP-001
 CONDITIONAL_READ:
+- ZPE-IDENTITY-001 if output ownership, rep mapping, actor attribution, or user-to-rep mapping affects the output.
 - ZPE-ACTIVITY-002 if activity metric meaning, display, scoring, compensation, or derived metric interpretation is included.
 - ZPE-ACTIVITY-005 if output reconstructability, traceability, lineage, or audit is required.
 - ZPE-AUTH-002 if generation, refresh, export, reconciliation, or distribution requires action authorization.
@@ -728,6 +819,7 @@ MANDATORY_READ:
 - ZPE-SYNC-001
 - ZPE-COMP-001
 CONDITIONAL_READ:
+- ZPE-IDENTITY-001 if recalculation ownership, output ownership, actor attribution, or rep mapping is affected.
 - ZPE-ACTIVITY-003 if activity state source participates.
 - ZPE-ACTIVITY-004 if correction/supersession/void/restoration triggers recalculation.
 - ZPE-ACTIVITY-005 if recalculation must preserve traceability or reconstructability.
@@ -745,6 +837,7 @@ MANDATORY_READ:
 - ZPE-AUTH-003
 - ZPE-EXCEPTION-001
 CONDITIONAL_READ:
+- ZPE-IDENTITY-001 if exception actor identity, target rep ownership, or audit actor attribution is affected.
 - ZPE-ACTIVITY-004 if correction/supersession/void/restoration workflow is affected.
 - ZPE-ACTIVITY-005 if audit, traceability, reconstructability, or lineage is affected.
 - ZPE-OUTPUT-001 if shared outputs, exports, or reconciliation are affected.
@@ -763,6 +856,7 @@ MANDATORY_READ:
 - ZPE-ACTIVITY-005
 - ZPE-TRUTH-001
 CONDITIONAL_READ:
+- ZPE-IDENTITY-001 if actor identity, user-to-rep mapping, audit actor attribution, or identity handoff is reconstructed.
 - ZPE-ACTIVITY-001 if activity entry/edit workflow is reconstructed.
 - ZPE-ACTIVITY-004 if correction, supersession, void, restoration, or historical preservation is reconstructed.
 - ZPE-OUTPUT-001 if shared output/export/report reconstruction is involved.
@@ -787,6 +881,9 @@ UNOWNED_INTENT_RULE:
 If a concern touches formulas, metric definitions, compensation rules, or business rule definitions, use this map only to identify adjacent authority boundaries; do not infer formula or metric content from computation doctrine.
 
 UNOWNED_INTENT_RULE:
+Identity-domain source does not define Firebase auth implementation, claims implementation, role schema, user schema, security rules, frontend implementation, backend implementation, or runtime code behavior.
+
+UNOWNED_INTENT_RULE:
 Exception governance source does not define baseline authorization, truth, lifecycle, synchronization, computation, schema, or implementation behavior.
 
 UNOWNED_INTENT_RULE:
@@ -801,6 +898,12 @@ SECTION_SCOPE:
 
 ANTI_DRIFT_RULE:
 Do not use historical APP paths as current source after their migrated domain path is routed current.
+
+ANTI_DRIFT_RULE:
+Do not invent historical APP lineage for created-current retrieval-first source families.
+
+ANTI_DRIFT_RULE:
+Do not infer authorization from identity mapping, user-to-rep mapping, actor attribution, storage location, UI state, or authentication success.
 
 ANTI_DRIFT_RULE:
 Do not infer computation ownership from output visibility, storage location, presentation logic, or synchronization topology.
@@ -827,6 +930,7 @@ ACCEPTANCE_CRITERIA:
 - The map routes migrated activity source through retrieval-first paths.
 - The map routes migrated output source through retrieval-first paths.
 - The map routes migrated authorization source through retrieval-first paths.
+- The map routes created identity source through retrieval-first paths.
 - The map routes migrated truth source through retrieval-first paths.
 - The map routes migrated synchronization source through retrieval-first paths.
 - The map routes migrated computation source through retrieval-first paths.
@@ -862,6 +966,25 @@ APPLIES_TO:
 STATEMENT: Once an APP-numbered document is migrated and routed current in a retrieval-first domain path, old APP paths must be treated as historical trace only.
 RATIONALE: Retrieval-first migration requires clean current source routing.
 ENFORCEMENT: Update this map whenever migration status changes and route current discovery to the migrated domain source.
+
+RULE_TYPE: INVARIANT
+RULE_ID: CREATED_CURRENT_DOMAIN_DOCS_MUST_NOT_INVENT_OLD_APP_PATHS
+APPLIES_TO:
+- CREATED_CURRENT_DOMAIN_ROUTING
+- SOURCE_DISCOVERY
+STATEMENT: Created-current domain documents must not invent old APP paths, historical APP DOC_IDs, or migration lineage.
+RATIONALE: Created-current source families require clean retrieval-first routing and explicit source-family identity.
+ENFORCEMENT: Route created-current source through its retrieval-first domain path and domain index only.
+
+RULE_TYPE: INVARIANT
+RULE_ID: IDENTITY_MAPPING_DOES_NOT_AUTHORIZE
+APPLIES_TO:
+- IDENTITY_AND_ACTOR_CONTEXT
+- AUTHORITY_ROUTING
+- AI_RESPONSES
+STATEMENT: Identity mapping, user-to-rep mapping, operational actor context, or audit actor attribution must not independently establish visibility authorization, action authorization, mutation authority, workflow execution authority, override authority, or implementation authority.
+RATIONALE: Actor identification and authority grant are separate architecture concerns.
+ENFORCEMENT: Use identity source for actor context and authorization source for authority claims.
 
 RULE_TYPE: INVARIANT
 RULE_ID: BUILD_INTENT_REQUIRES_BUILD_READINESS_SOURCE
