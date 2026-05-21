@@ -2,7 +2,7 @@ DOC_ID: ZPE-REGISTRY-4
 DOC_TITLE: Authority Lane Routing Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 0.7
+VERSION: 0.8
 CREATED_DATE: 2026-05-18
 LAST_UPDATED: 2026-05-20
 LAST_APPROVED: 2026-05-20
@@ -58,6 +58,7 @@ RELATED_DOCS:
 - 01-registries/ZPE-REGISTRY-2_WORK_TYPE_ROUTING_INDEX.md
 - 01-registries/ZPE-REGISTRY-3_BEHAVIOR_TOPIC_ROUTING_INDEX.md
 - 02-vocabulary/ZPE-VOCAB-2_OPERATIONAL_STATE_AND_AUTHORITY_VOCABULARY.md
+- 10-domains/identity/ZPE-IDENTITY-001_USER_AND_REP_MAPPING_BOUNDARY_CONTRACT.md
 - 10-domains/authorization/ZPE-AUTH-001_OPERATIONAL_VISIBILITY_AUTHORIZATION_CONTRACT.md
 - 10-domains/authorization/ZPE-AUTH-002_OPERATIONAL_ACTION_AUTHORIZATION_CONTRACT.md
 - 10-domains/authorization/ZPE-AUTH-003_OPERATIONAL_ROLE_AND_SCOPE_BOUNDARY_CONTRACT.md
@@ -69,7 +70,7 @@ RELATED_DOCS:
 - 10-domains/exceptions/ZPE-EXCEPTION-001_OPERATIONAL_EXCEPTION_AND_OVERRIDE_GOVERNANCE_CONTRACT.md
 
 SUPERSEDES:
-- SAME_DOC_ID_VERSION_0.6
+- SAME_DOC_ID_VERSION_0.7
 
 SUPERSEDED_BY:
 - NONE
@@ -94,13 +95,13 @@ SECTION_SCOPE:
 - AUTHORITY_CONCEPT_ROUTING
 
 STATEMENT:
-ZPE-REGISTRY-4 maps authority questions and authority concepts to controlling source documents, verifying vocabulary, supporting source families, and non-controlling context so AI systems can answer who can see, act, mutate, approve, execute workflow, calculate, synchronize, override, or control truth without collapsing adjacent authority concepts.
+ZPE-REGISTRY-4 maps authority questions and authority concepts to controlling source documents, verifying vocabulary, supporting source families, and non-controlling context so AI systems can answer who can see, act, mutate, approve, execute workflow, calculate, synchronize, override, identify operational actors, attribute audit actors, or control truth without collapsing adjacent authority concepts.
 
 DOCTRINE:
 Authority questions must route through the controlling authority lane before answer, source change, build planning, or implementation work.
 
 DOCTRINE:
-Authority-lane routing distinguishes visibility authorization, action authorization, mutation authority, workflow execution authority, role/scope, operational truth authority, computational authority, synchronization responsibility, lifecycle authority, and exception/override authority.
+Authority-lane routing distinguishes identity mapping, visibility authorization, action authorization, mutation authority, workflow execution authority, role/scope, operational truth authority, computational authority, synchronization responsibility, lifecycle authority, and exception/override authority.
 
 DOCTRINE:
 Authority-lane routing does not replace work-type routing, behavior-topic routing, vocabulary source, domain indexes, or owning source documents.
@@ -123,6 +124,21 @@ SECTION_SCOPE:
 - AUTHORIZATION_QUESTION_ROUTING
 
 QUESTION_PATTERN_FAMILY:
+FAMILY_ID: WHO_IS_THE_ACTOR
+PATTERNS:
+- who is this actor
+- which user is this
+- which rep does this user map to
+- user to rep mapping
+- actor attribution
+- audit actor
+- operational actor context
+ROUTE_BY:
+- identity mapping
+- role and scope boundary
+- affected workflow
+
+QUESTION_PATTERN_FAMILY:
 FAMILY_ID: WHO_CAN_SEE
 PATTERNS:
 - who can see this
@@ -130,6 +146,7 @@ PATTERNS:
 - why can this user see this
 - visibility permission
 ROUTE_BY:
+- identity mapping when actor or rep identity is ambiguous
 - visibility authorization
 - role and scope boundary
 - affected domain
@@ -143,6 +160,7 @@ PATTERNS:
 - who can change this
 - who can run this action
 ROUTE_BY:
+- identity mapping when actor or rep identity is ambiguous
 - action authorization
 - mutation authority
 - workflow execution authority
@@ -196,6 +214,7 @@ PATTERNS:
 - emergency deviation
 - bypass normal workflow
 ROUTE_BY:
+- identity mapping when actor or rep identity is ambiguous
 - exception source
 - action authorization source
 - affected workflow source
@@ -203,6 +222,8 @@ ROUTE_BY:
 QUESTION_PATTERN_FAMILY:
 FAMILY_ID: AUTHORITY_CONCEPT_BOUNDARY
 PATTERNS:
+- difference between identity and authorization
+- difference between actor and rep
 - difference between visibility and action
 - role versus permission
 - mutation authority versus workflow execution
@@ -223,6 +244,28 @@ SECTION_SCOPE:
 - AUTHORITY_ROUTE_MINIMUM_READING
 
 AUTHORITY_LANE_ROUTE:
+ROUTE_ID: ALR_IDENTITY_AND_ACTOR_CONTEXT
+AUTHORITY_LANE: IDENTITY_AND_ACTOR_CONTEXT
+QUESTION_PATTERNS:
+- who is this actor
+- which user maps to this rep
+- which rep owns this activity
+- actor attribution
+- audit actor attribution
+- identity to authorization handoff
+WORK_TYPE_ROUTE:
+- WT_AUTHORIZATION_REVIEW
+READ_CONTROLLING_SOURCE:
+- 10-domains/identity/ZPE-IDENTITY-001_USER_AND_REP_MAPPING_BOUNDARY_CONTRACT.md
+READ_VERIFY_WITH:
+- 10-domains/authorization/ZPE-AUTH-003_OPERATIONAL_ROLE_AND_SCOPE_BOUNDARY_CONTRACT.md
+- 10-domains/authorization/ZPE-AUTH-001_OPERATIONAL_VISIBILITY_AUTHORIZATION_CONTRACT.md
+- 10-domains/authorization/ZPE-AUTH-002_OPERATIONAL_ACTION_AUTHORIZATION_CONTRACT.md
+- 02-vocabulary/ZPE-VOCAB-2_OPERATIONAL_STATE_AND_AUTHORITY_VOCABULARY.md
+ANSWER_LIMIT:
+Identity mapping identifies operational actor context and rep mapping boundaries only. Do not infer visibility authorization, action authorization, role/scope authority, mutation authority, workflow execution authority, schema design, claims design, security rules, or implementation behavior.
+
+AUTHORITY_LANE_ROUTE:
 ROUTE_ID: ALR_VISIBILITY_AUTHORIZATION
 AUTHORITY_LANE: VISIBILITY_AUTHORIZATION
 QUESTION_PATTERNS:
@@ -235,6 +278,7 @@ WORK_TYPE_ROUTE:
 READ_CONTROLLING_SOURCE:
 - 10-domains/authorization/ZPE-AUTH-001_OPERATIONAL_VISIBILITY_AUTHORIZATION_CONTRACT.md
 READ_VERIFY_WITH:
+- 10-domains/identity/ZPE-IDENTITY-001_USER_AND_REP_MAPPING_BOUNDARY_CONTRACT.md when actor identity, rep mapping, or identity handoff affects visibility interpretation.
 - 10-domains/authorization/ZPE-AUTH-003_OPERATIONAL_ROLE_AND_SCOPE_BOUNDARY_CONTRACT.md
 - 02-vocabulary/ZPE-VOCAB-2_OPERATIONAL_STATE_AND_AUTHORITY_VOCABULARY.md
 ANSWER_LIMIT:
@@ -253,6 +297,7 @@ WORK_TYPE_ROUTE:
 READ_CONTROLLING_SOURCE:
 - 10-domains/authorization/ZPE-AUTH-002_OPERATIONAL_ACTION_AUTHORIZATION_CONTRACT.md
 READ_VERIFY_WITH:
+- 10-domains/identity/ZPE-IDENTITY-001_USER_AND_REP_MAPPING_BOUNDARY_CONTRACT.md when actor identity, rep mapping, or identity handoff affects action interpretation.
 - 10-domains/authorization/ZPE-AUTH-003_OPERATIONAL_ROLE_AND_SCOPE_BOUNDARY_CONTRACT.md
 - 02-vocabulary/ZPE-VOCAB-2_OPERATIONAL_STATE_AND_AUTHORITY_VOCABULARY.md
 ANSWER_LIMIT:
@@ -273,6 +318,7 @@ WORK_TYPE_ROUTE:
 READ_CONTROLLING_SOURCE:
 - 10-domains/authorization/ZPE-AUTH-003_OPERATIONAL_ROLE_AND_SCOPE_BOUNDARY_CONTRACT.md
 READ_VERIFY_WITH:
+- 10-domains/identity/ZPE-IDENTITY-001_USER_AND_REP_MAPPING_BOUNDARY_CONTRACT.md when user/rep mapping or actor attribution affects scope interpretation.
 - 10-domains/authorization/ZPE-AUTH-001_OPERATIONAL_VISIBILITY_AUTHORIZATION_CONTRACT.md
 - 10-domains/authorization/ZPE-AUTH-002_OPERATIONAL_ACTION_AUTHORIZATION_CONTRACT.md
 - 02-vocabulary/ZPE-VOCAB-2_OPERATIONAL_STATE_AND_AUTHORITY_VOCABULARY.md
@@ -294,6 +340,7 @@ WORK_TYPE_ROUTE:
 READ_CONTROLLING_SOURCE:
 - 10-domains/authorization/ZPE-AUTH-002_OPERATIONAL_ACTION_AUTHORIZATION_CONTRACT.md
 READ_VERIFY_WITH:
+- 10-domains/identity/ZPE-IDENTITY-001_USER_AND_REP_MAPPING_BOUNDARY_CONTRACT.md when actor identity, rep mapping, or audit actor attribution affects workflow authority interpretation.
 - 10-domains/authorization/ZPE-AUTH-003_OPERATIONAL_ROLE_AND_SCOPE_BOUNDARY_CONTRACT.md
 - relevant workflow source from domain index
 - 02-vocabulary/ZPE-VOCAB-2_OPERATIONAL_STATE_AND_AUTHORITY_VOCABULARY.md
@@ -388,6 +435,7 @@ WORK_TYPE_ROUTE:
 READ_CONTROLLING_SOURCE:
 - 10-domains/exceptions/ZPE-EXCEPTION-001_OPERATIONAL_EXCEPTION_AND_OVERRIDE_GOVERNANCE_CONTRACT.md
 READ_VERIFY_WITH:
+- 10-domains/identity/ZPE-IDENTITY-001_USER_AND_REP_MAPPING_BOUNDARY_CONTRACT.md when actor identity, rep mapping, or audit actor attribution affects exception/override interpretation.
 - 10-domains/exceptions/ZPE-EXCEPTION-000_EXCEPTION_DOMAIN_SOURCE_INDEX.md
 - 10-domains/authorization/ZPE-AUTH-002_OPERATIONAL_ACTION_AUTHORIZATION_CONTRACT.md
 - 02-vocabulary/ZPE-VOCAB-2_OPERATIONAL_STATE_AND_AUTHORITY_VOCABULARY.md
@@ -395,7 +443,7 @@ ANSWER_LIMIT:
 Exception and override authority are bounded. They do not become baseline authority or unrestricted admin power.
 
 MIGRATION_NOTE:
-App runtime, activity, output, authorization, truth, synchronization, computation, and exception paths are migrated current.
+App runtime, activity, output, authorization, truth, synchronization, computation, and exception paths are migrated current. Identity source is created current as a retrieval-first source family.
 
 ---
 
@@ -405,7 +453,10 @@ SECTION_SCOPE:
 - AUTHORITY_VERIFICATION_RULES
 
 VERIFY_WITH_RULE:
-Use vocabulary source when an answer depends on authority term distinctions such as visibility authorization versus action authorization, role versus permission, mutation authority versus workflow execution authority, override authority versus exception governance, computational authority versus source authority, synchronization topology versus source authority, or truth validity versus visibility/freshness.
+Use identity source when an answer depends on actor identity, user-to-rep mapping, operational actor context, audit actor attribution, or identity-to-authorization handoff.
+
+VERIFY_WITH_RULE:
+Use vocabulary source when an answer depends on authority term distinctions such as identity versus authorization, actor versus rep, visibility authorization versus action authorization, role versus permission, mutation authority versus workflow execution authority, override authority versus exception governance, computational authority versus source authority, synchronization topology versus source authority, or truth validity versus visibility/freshness.
 
 VERIFY_WITH_RULE:
 Use behavior-topic routing when the authority answer is part of a behavior explanation.
@@ -423,7 +474,7 @@ APPLIES_TO:
 - AI_RESPONSES
 STATEMENT: Authority routes must verify adjacent semantic boundaries when those boundaries affect the answer.
 RATIONALE: Authority drift often comes from treating related authority concepts as equivalent.
-ENFORCEMENT: Use vocabulary, behavior-topic, status, domain index, or workflow source as needed before answering.
+ENFORCEMENT: Use identity source, vocabulary, behavior-topic, status, domain index, or workflow source as needed before answering.
 
 ---
 
@@ -437,6 +488,7 @@ NON_CONTROLLING_FOR_AUTHORITY:
 - UI button visibility
 - route access
 - authentication
+- identity mapping alone
 - visibility authorization alone
 - implementation observation
 - prior chat memory
@@ -449,7 +501,7 @@ CONTEXT_RULE:
 Non-controlling context may help identify the authority question but must not define authority.
 
 CONTEXT_RULE:
-A visible button, hidden button, accessible page, or visible data surface does not prove authority unless controlling source defines that relationship.
+A mapped user, mapped rep, visible button, hidden button, accessible page, or visible data surface does not prove authority unless controlling source defines that relationship.
 
 CONTEXT_RULE:
 Pending-migration paths remain usable for reading current content during migration but must not be treated as final retrieval-first placement.
@@ -477,6 +529,7 @@ UPDATE_THIS_INDEX_WHEN:
 - a source change defines or changes authority behavior
 - a source change moves an authority-controlling document
 - a source change reclassifies an authority-controlling DOC_ID
+- a source change creates or changes identity-to-authorization handoff behavior
 - a recurring authority question has no route
 - authority source is migrated from old path to retrieval-first path
 - vocabulary changes affect authority distinctions
@@ -509,6 +562,7 @@ SECTION_SCOPE:
 
 ACCEPTANCE_CRITERIA:
 - The index defines authority-question pattern families.
+- The index routes identity and actor context source through retrieval-first paths.
 - The index routes migrated visibility authorization source through retrieval-first paths.
 - The index routes migrated action authorization source through retrieval-first paths.
 - The index routes migrated role and scope source through retrieval-first paths.
@@ -539,7 +593,7 @@ APPLIES_TO:
 - AUTHORITY_ANALYSIS
 - AI_RESPONSES
 STATEMENT: AI systems must route authority questions through authority-lane routing or directly owning authority source before making authority claims.
-RATIONALE: Authority claims become unreliable when based on role names, UI observations, visible controls, or adjacent source.
+RATIONALE: Authority claims become unreliable when based on role names, UI observations, visible controls, identity mappings, or adjacent source.
 ENFORCEMENT: If no route exists, name the missing authority route and use source-control limits before answering.
 
 RULE_TYPE: INVARIANT
