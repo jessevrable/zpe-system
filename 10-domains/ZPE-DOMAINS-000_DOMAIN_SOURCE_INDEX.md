@@ -2,7 +2,7 @@ DOC_ID: ZPE-DOMAINS-000
 DOC_TITLE: Domain Source Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 1.1
+VERSION: 1.2
 CREATED_DATE: 2026-05-18
 LAST_UPDATED: 2026-05-20
 LAST_APPROVED: 2026-05-20
@@ -60,9 +60,11 @@ RELATED_DOCS:
 - 01-registries/ZPE-REGISTRY-2_WORK_TYPE_ROUTING_INDEX.md
 - 01-registries/ZPE-REGISTRY-5_SOURCE_CREATION_PROTOCOL_INDEX.md
 - 03-system-graph/ZPE-GRAPH-002_APP_DOCTRINE_DEPENDENCY_MAP.md
+- 10-domains/identity/ZPE-IDENTITY-000_IDENTITY_DOMAIN_SOURCE_INDEX.md
+- 10-domains/identity/ZPE-IDENTITY-001_USER_AND_REP_MAPPING_BOUNDARY_CONTRACT.md
 
 SUPERSEDES:
-- SAME_DOC_ID_VERSION_1.0
+- SAME_DOC_ID_VERSION_1.1
 
 SUPERSEDED_BY:
 - NONE
@@ -198,6 +200,25 @@ ROUTES_SOURCE_FOR:
 - role and scope boundaries
 
 DOMAIN_ROUTE:
+DOMAIN_ID: IDENTITY
+DOMAIN_FOLDER: 10-domains/identity/
+DOMAIN_INDEX_TARGET: 10-domains/identity/ZPE-IDENTITY-000_IDENTITY_DOMAIN_SOURCE_INDEX.md
+DOC_ID_FAMILY: ZPE-IDENTITY
+MIGRATION_STATUS: CREATED_CURRENT
+CURRENT_PATHS:
+- 10-domains/identity/ZPE-IDENTITY-000_IDENTITY_DOMAIN_SOURCE_INDEX.md
+- 10-domains/identity/ZPE-IDENTITY-001_USER_AND_REP_MAPPING_BOUNDARY_CONTRACT.md
+HISTORICAL_OLD_PATHS:
+- NONE
+ROUTES_SOURCE_FOR:
+- user identity boundaries
+- rep identity boundaries
+- user-to-rep mapping
+- operational actor context
+- audit actor attribution
+- identity-to-authorization handoff
+
+DOMAIN_ROUTE:
 DOMAIN_ID: TRUTH
 DOMAIN_FOLDER: 10-domains/truth/
 DOMAIN_INDEX_TARGET: 10-domains/truth/ZPE-TRUTH-000_TRUTH_DOMAIN_SOURCE_INDEX.md
@@ -285,14 +306,15 @@ MIGRATION_SEQUENCE:
 2. Create the activity domain index.
 3. Create the outputs domain index.
 4. Create the authorization domain index.
-5. Create the truth domain index.
-6. Create the synchronization domain index.
-7. Create the computation domain index.
-8. Create the exceptions domain index.
-9. Update this domain source index so all domain index routes are ACTIVE.
-10. Reclassify and migrate source documents into their destination domain folders under their target DOC_ID families.
-11. Update repository, work-type, behavior-topic, authority-lane, and graph routes affected by path or DOC_ID changes.
-12. Verify old `app/` active paths are removed, superseded, archived, or excluded from current routing.
+5. Create the identity domain index when identity/user/rep mapping source is approved as a separate source family.
+6. Create the truth domain index.
+7. Create the synchronization domain index.
+8. Create the computation domain index.
+9. Create the exceptions domain index.
+10. Update this domain source index so all domain index routes are ACTIVE.
+11. Reclassify and migrate source documents into their destination domain folders under their target DOC_ID families.
+12. Update repository, work-type, behavior-topic, authority-lane, and graph routes affected by path or DOC_ID changes.
+13. Verify old `app/` active paths are removed, superseded, archived, or excluded from current routing.
 
 MIGRATION_RULE:
 Domain indexes may initially point to old-path source during migration, but each index must be updated to retrieval-first paths as documents are migrated.
@@ -346,6 +368,7 @@ ACCEPTANCE_CRITERIA:
 - The index identifies DOC_ID families for each domain.
 - The index identifies current old-path source during migration where migration is not complete.
 - The index identifies migrated current paths where migration is complete.
+- The index identifies created current paths where a new retrieval-first source family is created without historical APP-path migration.
 - The index defines migration sequence.
 - The index defines maintenance triggers.
 - The index does not define domain behavior.
