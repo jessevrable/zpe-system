@@ -2,7 +2,7 @@ DOC_ID: ZPE-BUILD-000
 DOC_TITLE: Build Readiness Source Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 1.1
+VERSION: 1.2
 CREATED_DATE: 2026-05-20
 LAST_UPDATED: 2026-05-20
 LAST_APPROVED: 2026-05-20
@@ -72,7 +72,7 @@ RELATED_DOCS:
 - 03-system-graph/ZPE-GRAPH-002_APP_DOCTRINE_DEPENDENCY_MAP.md
 
 SUPERSEDES:
-- SAME_DOC_ID_VERSION_1.0
+- SAME_DOC_ID_VERSION_1.1
 
 SUPERSEDED_BY:
 - NONE
@@ -188,7 +188,7 @@ INDEX_ENTRY:
 DOC_ID: ZPE-BUILD-003
 DOC_TITLE: Source Definition Roadmap Helper Index
 CURRENT_PATH: 20-build-readiness/ZPE-BUILD-003_SOURCE_DEFINITION_ROADMAP_HELPER_INDEX.md
-STATUS: DRAFT_HELPER
+STATUS: CURRENT_ACTIVE_HELPER
 OWNERSHIP_SUMMARY: Provides a thin helper index for orienting future AI sessions toward likely source-definition areas while deferring source mechanics, readiness gates, target states, dependency routing, and domain behavior to owning source documents.
 PRIMARY_ROUTING_USE: Optional helper for source-definition orientation and next-source-area discussion; not controlling doctrine, not a build target route, and not implementation approval.
 
@@ -218,9 +218,9 @@ PATH: 20-build-readiness/ZPE-BUILD-002_BUILD_TARGET_ROUTING_INDEX.md
 
 NUMBERING_STATUS:
 DOC_ID: ZPE-BUILD-003
-STATUS: ASSIGNED_DRAFT_HELPER
+STATUS: ASSIGNED_ACTIVE_HELPER
 PATH: 20-build-readiness/ZPE-BUILD-003_SOURCE_DEFINITION_ROADMAP_HELPER_INDEX.md
-NOTES: Draft helper index for source-definition orientation only. Does not define source creation mechanics, build target states, readiness gates, dependency routing, domain behavior, or implementation approval.
+NOTES: Active helper index for source-definition orientation only. Does not define source creation mechanics, build target states, readiness gates, dependency routing, domain behavior, or implementation approval.
 
 NUMBERING_STATUS:
 DOC_ID: ZPE-BUILD-004
@@ -263,7 +263,7 @@ MAINTENANCE_RULE:
 When a build-readiness document is superseded, the index must identify the superseding document and current routing path.
 
 MAINTENANCE_RULE:
-Draft helper documents may be routed for discovery without becoming implementation gates, target-selection authorities, or controlling doctrine.
+Helper documents may be routed for discovery without becoming implementation gates, target-selection authorities, or controlling doctrine.
 
 RULE_TYPE: ANTI_PATTERN
 RULE_ID: BUILD_INDEX_AS_IMPLEMENTATION_PLAN
@@ -285,7 +285,7 @@ SECTION_SCOPE:
 ACCEPTANCE_CRITERIA:
 - The index routes build-readiness source documents.
 - The index routes ZPE-BUILD-001 and ZPE-BUILD-002 as current active.
-- The index routes ZPE-BUILD-003 as draft helper source only.
+- The index routes ZPE-BUILD-003 as active helper source only.
 - The index distinguishes build-readiness routing from implementation approval.
 - The index distinguishes helper routing from controlling build-readiness gates.
 - The index blocks untracked build-doc numbering drift.
