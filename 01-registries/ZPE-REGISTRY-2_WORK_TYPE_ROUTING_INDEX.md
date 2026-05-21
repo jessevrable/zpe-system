@@ -2,7 +2,7 @@ DOC_ID: ZPE-REGISTRY-2
 DOC_TITLE: Work Type Routing Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 0.2
+VERSION: 0.3
 CREATED_DATE: 2026-05-18
 LAST_UPDATED: 2026-05-20
 LAST_APPROVED: 2026-05-20
@@ -32,6 +32,7 @@ DOES_NOT_OWN:
 - APPLICATION_RUNTIME_BEHAVIOR
 - BUSINESS_RULES
 - FIRESTORE_SCHEMA
+- SECURITY_RULES
 - FRONTEND_IMPLEMENTATION
 - BACKEND_IMPLEMENTATION
 - IMPLEMENTATION_EXECUTION
@@ -61,9 +62,10 @@ RELATED_DOCS:
 - 20-build-readiness/ZPE-BUILD-000_BUILD_READINESS_SOURCE_INDEX.md
 - 20-build-readiness/ZPE-BUILD-001_IMPLEMENTATION_READINESS_AND_SEQUENCE_INDEX.md
 - 20-build-readiness/ZPE-BUILD-002_BUILD_TARGET_ROUTING_INDEX.md
+- 20-build-readiness/ZPE-BUILD-003_SOURCE_DEFINITION_ROADMAP_HELPER_INDEX.md
 
 SUPERSEDES:
-- SAME_DOC_ID_VERSION_0.1
+- SAME_DOC_ID_VERSION_0.2
 
 SUPERSEDED_BY:
 - NONE
@@ -97,7 +99,7 @@ DOCTRINE:
 Work-type routing determines the minimum required reading set for the kind of work being requested.
 
 DOCTRINE:
-Work-type routing does not replace behavior-topic routing, authority-lane routing, domain source indexes, build-readiness indexes, or owning source documents.
+Work-type routing does not replace behavior-topic routing, authority-lane routing, domain source indexes, build-readiness indexes, source-creation protocol, source-definition helper indexes, or owning source documents.
 
 RULE_TYPE: INVARIANT
 RULE_ID: WORK_TYPE_ROUTE_BEFORE_SOURCE_SELECTION
@@ -143,6 +145,9 @@ CLASSIFICATION_RULE:
 If the user asks to create, rewrite, move, rename, reclassify, supersede, archive, or approve source, classify as source work before behavior-specific work.
 
 CLASSIFICATION_RULE:
+If the user asks which source area, source gap, source document, or repository source target should be considered next, classify through source work first and treat ZPE-BUILD-003 as optional helper context only.
+
+CLASSIFICATION_RULE:
 If the user asks why something behaves a certain way, classify as BEHAVIOR_QUESTION even when the question mentions a domain, UI surface, or implementation symptom.
 
 CLASSIFICATION_RULE:
@@ -152,7 +157,7 @@ CLASSIFICATION_RULE:
 If the user asks what to build next, classify as BUILD_PLANNING unless a specific implementation target is already explicitly approved.
 
 CLASSIFICATION_RULE:
-If the user asks to write code, deploy, create schema, edit security rules, or implement runtime behavior, classify as IMPLEMENTATION_EXECUTION.
+If the user asks to perform runtime implementation work, classify as IMPLEMENTATION_EXECUTION.
 
 HIGH_CONTROL_ORDER:
 1. SOURCE_MIGRATION
@@ -236,11 +241,16 @@ READ_WHEN:
 - create next doc
 - generate full doc
 - add doctrine, registry, index, contract, map, or checklist
+- ask what source area should be considered next
+- ask what source gap should be reviewed next
+- ask what source document should be defined next
 MINIMUM_REQUIRED_READING:
 - GLOBAL_READ_FIRST
 - 01-registries/ZPE-REGISTRY-5_SOURCE_CREATION_PROTOCOL_INDEX.md
 - applicable domain or build-readiness source index
 - applicable source family route in ZPE-REGISTRY-1
+OPTIONAL_ORIENTATION_READ:
+- 20-build-readiness/ZPE-BUILD-003_SOURCE_DEFINITION_ROADMAP_HELPER_INDEX.md when the user asks what source area, source gap, source document, or repository source target should be considered next.
 REQUIRED_ACTIONS:
 - classify change under ZPE-004
 - confirm target folder under ZPE-003 and ZPE-005
@@ -248,6 +258,8 @@ REQUIRED_ACTIONS:
 - produce skeleton checkpoint when scope is material
 - verify created file by reading it back
 - update affected indexes, routes, and maps
+RESPONSE_RULE:
+ZPE-BUILD-003 may orient next-source discussion but does not replace ZPE-REGISTRY-5 source creation mechanics.
 
 WORK_TYPE_ROUTE:
 ROUTE_ID: WT_SOURCE_DOCUMENT_MODIFICATION
@@ -443,19 +455,19 @@ MINIMUM_REQUIRED_READING:
 - 20-build-readiness/ZPE-BUILD-000_BUILD_READINESS_SOURCE_INDEX.md
 - 20-build-readiness/ZPE-BUILD-001_IMPLEMENTATION_READINESS_AND_SEQUENCE_INDEX.md
 - 20-build-readiness/ZPE-BUILD-002_BUILD_TARGET_ROUTING_INDEX.md
+OPTIONAL_ORIENTATION_READ:
+- 20-build-readiness/ZPE-BUILD-003_SOURCE_DEFINITION_ROADMAP_HELPER_INDEX.md when the user asks about source-definition order, source gaps, or next-source-area orientation rather than runtime implementation planning.
 RESPONSE_RULE:
-Do not claim to know the next build target unless a build-readiness or build-target route identifies it, or the user explicitly specifies the target. If current target state is NO_APPROVED_TARGET, provide readiness state and candidate target options only.
+Do not claim to know the next build target unless a build-readiness or build-target route identifies it, or the user explicitly specifies the target. If current target state is NO_APPROVED_TARGET, provide readiness state and candidate target options only. ZPE-BUILD-003 may provide source-definition orientation only and does not select or approve build targets.
 
 WORK_TYPE_ROUTE:
 ROUTE_ID: WT_IMPLEMENTATION_EXECUTION
 WORK_TYPE: IMPLEMENTATION_EXECUTION
 READ_WHEN:
-- write code
-- implement feature
-- deploy
-- create schema
-- edit security rules
-- patch app
+- runtime implementation is requested
+- deployment work is requested
+- runtime schema work is requested
+- application changes are requested
 MINIMUM_REQUIRED_READING:
 - GLOBAL_READ_FIRST
 - 00-source-control/ZPE-004_SOURCE_CHANGE_CONTROL_DOCTRINE.md
@@ -595,6 +607,7 @@ ACCEPTANCE_CRITERIA:
 - The index defines approved work types.
 - The index defines global minimum reading.
 - The index defines routes for source creation, modification, and migration.
+- The index allows optional helper orientation for next-source-area and source-gap questions without replacing source-creation protocol.
 - The index defines routes for behavior, authorization, workflow, data truth, freshness/sync, computation, and exception reviews.
 - The index defines routes for bug/drift investigation.
 - The index defines routes for build planning and implementation execution using current build-readiness source.
