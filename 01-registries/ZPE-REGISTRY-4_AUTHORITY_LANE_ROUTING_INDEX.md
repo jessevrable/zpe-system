@@ -2,7 +2,7 @@ DOC_ID: ZPE-REGISTRY-4
 DOC_TITLE: Authority Lane Routing Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 0.8
+VERSION: 0.9
 CREATED_DATE: 2026-05-18
 LAST_UPDATED: 2026-05-20
 LAST_APPROVED: 2026-05-20
@@ -59,6 +59,7 @@ RELATED_DOCS:
 - 01-registries/ZPE-REGISTRY-3_BEHAVIOR_TOPIC_ROUTING_INDEX.md
 - 02-vocabulary/ZPE-VOCAB-2_OPERATIONAL_STATE_AND_AUTHORITY_VOCABULARY.md
 - 10-domains/identity/ZPE-IDENTITY-001_USER_AND_REP_MAPPING_BOUNDARY_CONTRACT.md
+- 10-domains/lifecycle/ZPE-LIFECYCLE-001_ROSTER_AND_REP_STATUS_BOUNDARY_CONTRACT.md
 - 10-domains/authorization/ZPE-AUTH-001_OPERATIONAL_VISIBILITY_AUTHORIZATION_CONTRACT.md
 - 10-domains/authorization/ZPE-AUTH-002_OPERATIONAL_ACTION_AUTHORIZATION_CONTRACT.md
 - 10-domains/authorization/ZPE-AUTH-003_OPERATIONAL_ROLE_AND_SCOPE_BOUNDARY_CONTRACT.md
@@ -70,7 +71,7 @@ RELATED_DOCS:
 - 10-domains/exceptions/ZPE-EXCEPTION-001_OPERATIONAL_EXCEPTION_AND_OVERRIDE_GOVERNANCE_CONTRACT.md
 
 SUPERSEDES:
-- SAME_DOC_ID_VERSION_0.7
+- SAME_DOC_ID_VERSION_0.8
 
 SUPERSEDED_BY:
 - NONE
@@ -95,13 +96,13 @@ SECTION_SCOPE:
 - AUTHORITY_CONCEPT_ROUTING
 
 STATEMENT:
-ZPE-REGISTRY-4 maps authority questions and authority concepts to controlling source documents, verifying vocabulary, supporting source families, and non-controlling context so AI systems can answer who can see, act, mutate, approve, execute workflow, calculate, synchronize, override, identify operational actors, attribute audit actors, or control truth without collapsing adjacent authority concepts.
+ZPE-REGISTRY-4 maps authority questions and authority concepts to controlling source documents, verifying vocabulary, supporting source families, and non-controlling context so AI systems can answer who can see, act, mutate, approve, execute workflow, calculate, synchronize, override, identify operational actors, attribute audit actors, control truth, or interpret roster/rep status without collapsing adjacent authority concepts.
 
 DOCTRINE:
 Authority questions must route through the controlling authority lane before answer, source change, build planning, or implementation work.
 
 DOCTRINE:
-Authority-lane routing distinguishes identity mapping, visibility authorization, action authorization, mutation authority, workflow execution authority, role/scope, operational truth authority, computational authority, synchronization responsibility, lifecycle authority, and exception/override authority.
+Authority-lane routing distinguishes identity mapping, roster/rep status interpretation, visibility authorization, action authorization, mutation authority, workflow execution authority, role/scope, operational truth authority, computational authority, synchronization responsibility, authoritative-state lifecycle authority, and exception/override authority.
 
 DOCTRINE:
 Authority-lane routing does not replace work-type routing, behavior-topic routing, vocabulary source, domain indexes, or owning source documents.
@@ -139,6 +140,24 @@ ROUTE_BY:
 - affected workflow
 
 QUESTION_PATTERN_FAMILY:
+FAMILY_ID: WHAT_IS_ROSTER_REP_STATUS
+PATTERNS:
+- is this rep active
+- is this rep inactive
+- is this rep archived
+- is this a test rep
+- what roster status applies
+- what rep status applies
+- can this rep be deleted
+- can this rep id be reused
+- historical rep preservation
+ROUTE_BY:
+- roster/rep status source
+- identity mapping when user-to-rep mapping affects interpretation
+- authorization source when status is being confused with visibility or action authority
+- truth source when status is being confused with authoritative-state validity or invalidation
+
+QUESTION_PATTERN_FAMILY:
 FAMILY_ID: WHO_CAN_SEE
 PATTERNS:
 - who can see this
@@ -149,6 +168,7 @@ ROUTE_BY:
 - identity mapping when actor or rep identity is ambiguous
 - visibility authorization
 - role and scope boundary
+- roster/rep status source when archived, inactive, or test status affects interpretation
 - affected domain
 
 QUESTION_PATTERN_FAMILY:
@@ -165,6 +185,7 @@ ROUTE_BY:
 - mutation authority
 - workflow execution authority
 - role and scope boundary
+- roster/rep status source when archived, inactive, or test status affects interpretation
 - affected workflow
 
 QUESTION_PATTERN_FAMILY:
@@ -176,7 +197,7 @@ PATTERNS:
 - which state should be trusted
 ROUTE_BY:
 - operational truth source
-- lifecycle source
+- authoritative-state lifecycle source
 - vocabulary verification
 - affected domain
 
@@ -224,6 +245,8 @@ FAMILY_ID: AUTHORITY_CONCEPT_BOUNDARY
 PATTERNS:
 - difference between identity and authorization
 - difference between actor and rep
+- difference between status and authorization
+- difference between roster status and validity
 - difference between visibility and action
 - role versus permission
 - mutation authority versus workflow execution
@@ -258,12 +281,42 @@ WORK_TYPE_ROUTE:
 READ_CONTROLLING_SOURCE:
 - 10-domains/identity/ZPE-IDENTITY-001_USER_AND_REP_MAPPING_BOUNDARY_CONTRACT.md
 READ_VERIFY_WITH:
+- 10-domains/lifecycle/ZPE-LIFECYCLE-001_ROSTER_AND_REP_STATUS_BOUNDARY_CONTRACT.md when roster/rep status affects identity interpretation.
 - 10-domains/authorization/ZPE-AUTH-003_OPERATIONAL_ROLE_AND_SCOPE_BOUNDARY_CONTRACT.md
 - 10-domains/authorization/ZPE-AUTH-001_OPERATIONAL_VISIBILITY_AUTHORIZATION_CONTRACT.md
 - 10-domains/authorization/ZPE-AUTH-002_OPERATIONAL_ACTION_AUTHORIZATION_CONTRACT.md
 - 02-vocabulary/ZPE-VOCAB-2_OPERATIONAL_STATE_AND_AUTHORITY_VOCABULARY.md
 ANSWER_LIMIT:
-Identity mapping identifies operational actor context and rep mapping boundaries only. Do not infer visibility authorization, action authorization, role/scope authority, mutation authority, workflow execution authority, schema design, claims design, security rules, or implementation behavior.
+Identity mapping identifies operational actor context and rep mapping boundaries only. Do not infer roster/rep status, visibility authorization, action authorization, role/scope authority, mutation authority, workflow execution authority, schema design, claims design, security rules, or implementation behavior.
+
+AUTHORITY_LANE_ROUTE:
+ROUTE_ID: ALR_ROSTER_REP_STATUS_INTERPRETATION
+AUTHORITY_LANE: ROSTER_REP_STATUS_INTERPRETATION
+QUESTION_PATTERNS:
+- roster status
+- rep status
+- active rep
+- inactive rep
+- archived rep
+- test rep
+- historical rep preservation
+- rep deletion
+- rep id reuse
+- roster/rep status transition
+WORK_TYPE_ROUTE:
+- WT_AUTHORIZATION_REVIEW
+- WT_DATA_TRUTH_REVIEW
+READ_CONTROLLING_SOURCE:
+- 10-domains/lifecycle/ZPE-LIFECYCLE-001_ROSTER_AND_REP_STATUS_BOUNDARY_CONTRACT.md
+READ_VERIFY_WITH:
+- 10-domains/identity/ZPE-IDENTITY-001_USER_AND_REP_MAPPING_BOUNDARY_CONTRACT.md when user-to-rep mapping, rep identity, acting user, or affected rep context affects status interpretation.
+- 10-domains/authorization/ZPE-AUTH-001_OPERATIONAL_VISIBILITY_AUTHORIZATION_CONTRACT.md when status is being interpreted as visibility eligibility.
+- 10-domains/authorization/ZPE-AUTH-002_OPERATIONAL_ACTION_AUTHORIZATION_CONTRACT.md when status is being interpreted as action eligibility, mutation authority, or workflow execution authority.
+- 10-domains/authorization/ZPE-AUTH-003_OPERATIONAL_ROLE_AND_SCOPE_BOUNDARY_CONTRACT.md when status is being interpreted as role or scope.
+- 10-domains/truth/ZPE-TRUTH-002_AUTHORITATIVE_STATE_LIFECYCLE_AND_INVALIDATION_SEMANTICS_CONTRACT.md when status is being interpreted as authoritative-state validity, invalidation, restoration, or retirement.
+- 10-domains/synchronization/ZPE-SYNC-001_SYSTEM_SYNCHRONIZATION_AND_PROPAGATION_TOPOLOGY_CONTRACT.md when status transition effects on propagation, refresh, or recalculation topology are affected.
+ANSWER_LIMIT:
+Roster/rep status source controls operational status interpretation only. Do not infer visibility authorization, action authorization, role/scope authority, authoritative-state validity, authoritative-state invalidation, synchronization topology, recalculation mechanics, schema, or implementation behavior from roster/rep status alone.
 
 AUTHORITY_LANE_ROUTE:
 ROUTE_ID: ALR_VISIBILITY_AUTHORIZATION
@@ -279,10 +332,11 @@ READ_CONTROLLING_SOURCE:
 - 10-domains/authorization/ZPE-AUTH-001_OPERATIONAL_VISIBILITY_AUTHORIZATION_CONTRACT.md
 READ_VERIFY_WITH:
 - 10-domains/identity/ZPE-IDENTITY-001_USER_AND_REP_MAPPING_BOUNDARY_CONTRACT.md when actor identity, rep mapping, or identity handoff affects visibility interpretation.
+- 10-domains/lifecycle/ZPE-LIFECYCLE-001_ROSTER_AND_REP_STATUS_BOUNDARY_CONTRACT.md when archived, inactive, or test rep status affects visibility interpretation.
 - 10-domains/authorization/ZPE-AUTH-003_OPERATIONAL_ROLE_AND_SCOPE_BOUNDARY_CONTRACT.md
 - 02-vocabulary/ZPE-VOCAB-2_OPERATIONAL_STATE_AND_AUTHORITY_VOCABULARY.md
 ANSWER_LIMIT:
-Visibility authorization permits seeing information only. Do not infer action, mutation, workflow execution, or override authority.
+Visibility authorization permits seeing information only. Do not infer action, mutation, workflow execution, override authority, or roster/rep status behavior.
 
 AUTHORITY_LANE_ROUTE:
 ROUTE_ID: ALR_ACTION_AUTHORIZATION
@@ -298,10 +352,11 @@ READ_CONTROLLING_SOURCE:
 - 10-domains/authorization/ZPE-AUTH-002_OPERATIONAL_ACTION_AUTHORIZATION_CONTRACT.md
 READ_VERIFY_WITH:
 - 10-domains/identity/ZPE-IDENTITY-001_USER_AND_REP_MAPPING_BOUNDARY_CONTRACT.md when actor identity, rep mapping, or identity handoff affects action interpretation.
+- 10-domains/lifecycle/ZPE-LIFECYCLE-001_ROSTER_AND_REP_STATUS_BOUNDARY_CONTRACT.md when archived, inactive, or test rep status affects action interpretation.
 - 10-domains/authorization/ZPE-AUTH-003_OPERATIONAL_ROLE_AND_SCOPE_BOUNDARY_CONTRACT.md
 - 02-vocabulary/ZPE-VOCAB-2_OPERATIONAL_STATE_AND_AUTHORITY_VOCABULARY.md
 ANSWER_LIMIT:
-Action authorization is action-specific and target-specific. Do not infer global permission from one approved action.
+Action authorization is action-specific and target-specific. Do not infer global permission from one approved action or from roster/rep status.
 
 AUTHORITY_LANE_ROUTE:
 ROUTE_ID: ALR_ROLE_AND_SCOPE
@@ -319,11 +374,12 @@ READ_CONTROLLING_SOURCE:
 - 10-domains/authorization/ZPE-AUTH-003_OPERATIONAL_ROLE_AND_SCOPE_BOUNDARY_CONTRACT.md
 READ_VERIFY_WITH:
 - 10-domains/identity/ZPE-IDENTITY-001_USER_AND_REP_MAPPING_BOUNDARY_CONTRACT.md when user/rep mapping or actor attribution affects scope interpretation.
+- 10-domains/lifecycle/ZPE-LIFECYCLE-001_ROSTER_AND_REP_STATUS_BOUNDARY_CONTRACT.md when roster/rep status affects scope interpretation.
 - 10-domains/authorization/ZPE-AUTH-001_OPERATIONAL_VISIBILITY_AUTHORIZATION_CONTRACT.md
 - 10-domains/authorization/ZPE-AUTH-002_OPERATIONAL_ACTION_AUTHORIZATION_CONTRACT.md
 - 02-vocabulary/ZPE-VOCAB-2_OPERATIONAL_STATE_AND_AUTHORITY_VOCABULARY.md
 ANSWER_LIMIT:
-Role and scope classify operational context. They do not automatically grant visibility, action, mutation, workflow execution, or override authority.
+Role and scope classify operational context. They do not automatically grant visibility, action, mutation, workflow execution, override authority, or roster/rep status behavior.
 
 AUTHORITY_LANE_ROUTE:
 ROUTE_ID: ALR_MUTATION_AND_WORKFLOW_EXECUTION_AUTHORITY
@@ -341,11 +397,12 @@ READ_CONTROLLING_SOURCE:
 - 10-domains/authorization/ZPE-AUTH-002_OPERATIONAL_ACTION_AUTHORIZATION_CONTRACT.md
 READ_VERIFY_WITH:
 - 10-domains/identity/ZPE-IDENTITY-001_USER_AND_REP_MAPPING_BOUNDARY_CONTRACT.md when actor identity, rep mapping, or audit actor attribution affects workflow authority interpretation.
+- 10-domains/lifecycle/ZPE-LIFECYCLE-001_ROSTER_AND_REP_STATUS_BOUNDARY_CONTRACT.md when roster/rep status affects workflow authority interpretation.
 - 10-domains/authorization/ZPE-AUTH-003_OPERATIONAL_ROLE_AND_SCOPE_BOUNDARY_CONTRACT.md
 - relevant workflow source from domain index
 - 02-vocabulary/ZPE-VOCAB-2_OPERATIONAL_STATE_AND_AUTHORITY_VOCABULARY.md
 ANSWER_LIMIT:
-Separate mutation authority from workflow execution authority and official completion authority.
+Separate mutation authority from workflow execution authority, official completion authority, and roster/rep status interpretation.
 
 AUTHORITY_LANE_ROUTE:
 ROUTE_ID: ALR_OPERATIONAL_TRUTH_AUTHORITY
@@ -361,10 +418,11 @@ READ_CONTROLLING_SOURCE:
 - 10-domains/truth/ZPE-TRUTH-001_OPERATIONAL_TRUTH_AND_FRESHNESS_SEMANTICS_CONTRACT.md
 - 10-domains/truth/ZPE-TRUTH-002_AUTHORITATIVE_STATE_LIFECYCLE_AND_INVALIDATION_SEMANTICS_CONTRACT.md
 READ_VERIFY_WITH:
+- 10-domains/lifecycle/ZPE-LIFECYCLE-001_ROSTER_AND_REP_STATUS_BOUNDARY_CONTRACT.md when roster/rep status is being interpreted as operational truth, validity, or officiality.
 - 02-vocabulary/ZPE-VOCAB-2_OPERATIONAL_STATE_AND_AUTHORITY_VOCABULARY.md
 - 00-source-control/ZPE-002_SOURCE_STATUS_AND_SUPERSESSION_DOCTRINE.md
 ANSWER_LIMIT:
-Separate operational source of truth, official state, visible state, synchronized state, export-safe state, valid state, lifecycle state, and current source-document truth.
+Separate operational source of truth, official state, visible state, synchronized state, export-safe state, valid state, authoritative-state lifecycle, roster/rep status, and current source-document truth.
 
 AUTHORITY_LANE_ROUTE:
 ROUTE_ID: ALR_COMPUTATIONAL_AUTHORITY
@@ -381,9 +439,10 @@ READ_CONTROLLING_SOURCE:
 READ_VERIFY_WITH:
 - 10-domains/computation/ZPE-COMP-000_COMPUTATION_DOMAIN_SOURCE_INDEX.md
 - 10-domains/truth/ZPE-TRUTH-001_OPERATIONAL_TRUTH_AND_FRESHNESS_SEMANTICS_CONTRACT.md
+- 10-domains/lifecycle/ZPE-LIFECYCLE-001_ROSTER_AND_REP_STATUS_BOUNDARY_CONTRACT.md when roster/rep status affects derived interpretation but not calculation authority.
 - 02-vocabulary/ZPE-VOCAB-2_OPERATIONAL_STATE_AND_AUTHORITY_VOCABULARY.md
 ANSWER_LIMIT:
-Computational authority owns derived meaning. It does not replace upstream operational source of truth.
+Computational authority owns derived meaning. It does not replace upstream operational source of truth or roster/rep status interpretation.
 
 AUTHORITY_LANE_ROUTE:
 ROUTE_ID: ALR_SYNCHRONIZATION_AND_PROPAGATION_RESPONSIBILITY
@@ -399,28 +458,30 @@ READ_CONTROLLING_SOURCE:
 - 10-domains/synchronization/ZPE-SYNC-001_SYSTEM_SYNCHRONIZATION_AND_PROPAGATION_TOPOLOGY_CONTRACT.md
 READ_VERIFY_WITH:
 - 10-domains/truth/ZPE-TRUTH-001_OPERATIONAL_TRUTH_AND_FRESHNESS_SEMANTICS_CONTRACT.md
+- 10-domains/lifecycle/ZPE-LIFECYCLE-001_ROSTER_AND_REP_STATUS_BOUNDARY_CONTRACT.md when roster/rep status transition effects are being interpreted.
 - 02-vocabulary/ZPE-VOCAB-2_OPERATIONAL_STATE_AND_AUTHORITY_VOCABULARY.md
 ANSWER_LIMIT:
-Synchronization and propagation do not create source truth or transfer authority unless owning source explicitly says so.
+Synchronization and propagation do not create source truth, transfer authority, or define roster/rep status unless owning source explicitly says so.
 
 AUTHORITY_LANE_ROUTE:
 ROUTE_ID: ALR_STATE_LIFECYCLE_AUTHORITY
-AUTHORITY_LANE: STATE_LIFECYCLE
+AUTHORITY_LANE: AUTHORITATIVE_STATE_LIFECYCLE
 QUESTION_PATTERNS:
 - who can invalidate state
 - who can restore state
 - why is this superseded
 - why is this retired
-- lifecycle authority
+- authoritative-state lifecycle authority
 WORK_TYPE_ROUTE:
 - WT_DATA_TRUTH_REVIEW
 READ_CONTROLLING_SOURCE:
 - 10-domains/truth/ZPE-TRUTH-002_AUTHORITATIVE_STATE_LIFECYCLE_AND_INVALIDATION_SEMANTICS_CONTRACT.md
 READ_VERIFY_WITH:
 - 10-domains/activity/ZPE-ACTIVITY-004_ACTIVITY_CORRECTION_AND_SUPERSESSION_WORKFLOW_CONTRACT.md
+- 10-domains/lifecycle/ZPE-LIFECYCLE-001_ROSTER_AND_REP_STATUS_BOUNDARY_CONTRACT.md when roster/rep status is being confused with authoritative-state lifecycle semantics.
 - 02-vocabulary/ZPE-VOCAB-2_OPERATIONAL_STATE_AND_AUTHORITY_VOCABULARY.md
 ANSWER_LIMIT:
-Separate invalidation, supersession, replacement, restoration, retirement, and audit lineage.
+Separate invalidation, supersession, replacement, restoration, authoritative-state retirement, roster/rep status, and audit lineage.
 
 AUTHORITY_LANE_ROUTE:
 ROUTE_ID: ALR_EXCEPTION_AND_OVERRIDE_AUTHORITY
@@ -436,14 +497,15 @@ READ_CONTROLLING_SOURCE:
 - 10-domains/exceptions/ZPE-EXCEPTION-001_OPERATIONAL_EXCEPTION_AND_OVERRIDE_GOVERNANCE_CONTRACT.md
 READ_VERIFY_WITH:
 - 10-domains/identity/ZPE-IDENTITY-001_USER_AND_REP_MAPPING_BOUNDARY_CONTRACT.md when actor identity, rep mapping, or audit actor attribution affects exception/override interpretation.
+- 10-domains/lifecycle/ZPE-LIFECYCLE-001_ROSTER_AND_REP_STATUS_BOUNDARY_CONTRACT.md when roster/rep status affects exception/override interpretation.
 - 10-domains/exceptions/ZPE-EXCEPTION-000_EXCEPTION_DOMAIN_SOURCE_INDEX.md
 - 10-domains/authorization/ZPE-AUTH-002_OPERATIONAL_ACTION_AUTHORIZATION_CONTRACT.md
 - 02-vocabulary/ZPE-VOCAB-2_OPERATIONAL_STATE_AND_AUTHORITY_VOCABULARY.md
 ANSWER_LIMIT:
-Exception and override authority are bounded. They do not become baseline authority or unrestricted admin power.
+Exception and override authority are bounded. They do not become baseline authority, unrestricted admin power, or roster/rep status ownership.
 
 MIGRATION_NOTE:
-App runtime, activity, output, authorization, truth, synchronization, computation, and exception paths are migrated current. Identity source is created current as a retrieval-first source family.
+App runtime, activity, output, authorization, truth, synchronization, computation, and exception paths are migrated current. Identity and lifecycle source are created current as retrieval-first source families.
 
 ---
 
@@ -456,7 +518,10 @@ VERIFY_WITH_RULE:
 Use identity source when an answer depends on actor identity, user-to-rep mapping, operational actor context, audit actor attribution, or identity-to-authorization handoff.
 
 VERIFY_WITH_RULE:
-Use vocabulary source when an answer depends on authority term distinctions such as identity versus authorization, actor versus rep, visibility authorization versus action authorization, role versus permission, mutation authority versus workflow execution authority, override authority versus exception governance, computational authority versus source authority, synchronization topology versus source authority, or truth validity versus visibility/freshness.
+Use lifecycle source when an answer depends on roster status, rep status, active/inactive/archived/test interpretation, rep deletion, rep ID reuse, historical rep preservation, or roster/rep status transition interpretation.
+
+VERIFY_WITH_RULE:
+Use vocabulary source when an answer depends on authority term distinctions such as identity versus authorization, actor versus rep, roster/rep status versus authorization, roster/rep status versus authoritative-state validity, visibility authorization versus action authorization, role versus permission, mutation authority versus workflow execution authority, override authority versus exception governance, computational authority versus source authority, synchronization topology versus source authority, or truth validity versus visibility/freshness.
 
 VERIFY_WITH_RULE:
 Use behavior-topic routing when the authority answer is part of a behavior explanation.
@@ -465,7 +530,7 @@ VERIFY_WITH_RULE:
 Use source status doctrine when selecting current controlling source is unclear.
 
 VERIFY_WITH_RULE:
-Use workflow or domain source when authority depends on a specific workflow step, submission, approval, correction, completion, restoration, propagation, synchronization, computation, or override.
+Use workflow or domain source when authority depends on a specific workflow step, submission, approval, correction, completion, restoration, propagation, synchronization, computation, override, or roster/rep status transition.
 
 RULE_TYPE: REQUIREMENT
 RULE_ID: AUTHORITY_ROUTE_MUST_VERIFY_SEMANTIC_BOUNDARIES
@@ -474,7 +539,7 @@ APPLIES_TO:
 - AI_RESPONSES
 STATEMENT: Authority routes must verify adjacent semantic boundaries when those boundaries affect the answer.
 RATIONALE: Authority drift often comes from treating related authority concepts as equivalent.
-ENFORCEMENT: Use identity source, vocabulary, behavior-topic, status, domain index, or workflow source as needed before answering.
+ENFORCEMENT: Use identity source, lifecycle source, vocabulary, behavior-topic, status, domain index, or workflow source as needed before answering.
 
 ---
 
@@ -489,6 +554,7 @@ NON_CONTROLLING_FOR_AUTHORITY:
 - route access
 - authentication
 - identity mapping alone
+- roster/rep status alone
 - visibility authorization alone
 - implementation observation
 - prior chat memory
@@ -501,7 +567,7 @@ CONTEXT_RULE:
 Non-controlling context may help identify the authority question but must not define authority.
 
 CONTEXT_RULE:
-A mapped user, mapped rep, visible button, hidden button, accessible page, or visible data surface does not prove authority unless controlling source defines that relationship.
+A mapped user, mapped rep, visible button, hidden button, accessible page, visible data surface, ACTIVE rep status, INACTIVE rep status, ARCHIVED rep status, or TEST rep status does not prove authority unless controlling source defines that relationship.
 
 CONTEXT_RULE:
 Pending-migration paths remain usable for reading current content during migration but must not be treated as final retrieval-first placement.
@@ -530,6 +596,7 @@ UPDATE_THIS_INDEX_WHEN:
 - a source change moves an authority-controlling document
 - a source change reclassifies an authority-controlling DOC_ID
 - a source change creates or changes identity-to-authorization handoff behavior
+- a source change creates or changes roster/rep status interpretation that affects authority routing
 - a recurring authority question has no route
 - authority source is migrated from old path to retrieval-first path
 - vocabulary changes affect authority distinctions
@@ -563,6 +630,7 @@ SECTION_SCOPE:
 ACCEPTANCE_CRITERIA:
 - The index defines authority-question pattern families.
 - The index routes identity and actor context source through retrieval-first paths.
+- The index routes roster/rep status interpretation source through retrieval-first paths.
 - The index routes migrated visibility authorization source through retrieval-first paths.
 - The index routes migrated action authorization source through retrieval-first paths.
 - The index routes migrated role and scope source through retrieval-first paths.
@@ -570,7 +638,7 @@ ACCEPTANCE_CRITERIA:
 - The index routes migrated operational truth authority through retrieval-first paths.
 - The index routes migrated computational authority through retrieval-first paths.
 - The index routes migrated synchronization and propagation responsibility through retrieval-first paths.
-- The index routes migrated state lifecycle authority through retrieval-first paths.
+- The index routes migrated authoritative-state lifecycle authority through retrieval-first paths.
 - The index routes migrated exception and override authority through retrieval-first paths.
 - The index defines verification rules.
 - The index defines non-controlling authority context.
@@ -593,7 +661,7 @@ APPLIES_TO:
 - AUTHORITY_ANALYSIS
 - AI_RESPONSES
 STATEMENT: AI systems must route authority questions through authority-lane routing or directly owning authority source before making authority claims.
-RATIONALE: Authority claims become unreliable when based on role names, UI observations, visible controls, identity mappings, or adjacent source.
+RATIONALE: Authority claims become unreliable when based on role names, UI observations, visible controls, identity mappings, roster/rep statuses, or adjacent source.
 ENFORCEMENT: If no route exists, name the missing authority route and use source-control limits before answering.
 
 RULE_TYPE: INVARIANT
