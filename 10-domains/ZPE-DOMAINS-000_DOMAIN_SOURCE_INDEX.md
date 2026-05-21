@@ -2,7 +2,7 @@ DOC_ID: ZPE-DOMAINS-000
 DOC_TITLE: Domain Source Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 1.2
+VERSION: 1.3
 CREATED_DATE: 2026-05-18
 LAST_UPDATED: 2026-05-20
 LAST_APPROVED: 2026-05-20
@@ -62,9 +62,11 @@ RELATED_DOCS:
 - 03-system-graph/ZPE-GRAPH-002_APP_DOCTRINE_DEPENDENCY_MAP.md
 - 10-domains/identity/ZPE-IDENTITY-000_IDENTITY_DOMAIN_SOURCE_INDEX.md
 - 10-domains/identity/ZPE-IDENTITY-001_USER_AND_REP_MAPPING_BOUNDARY_CONTRACT.md
+- 10-domains/lifecycle/ZPE-LIFECYCLE-000_LIFECYCLE_DOMAIN_SOURCE_INDEX.md
+- 10-domains/lifecycle/ZPE-LIFECYCLE-001_ROSTER_AND_REP_STATUS_BOUNDARY_CONTRACT.md
 
 SUPERSEDES:
-- SAME_DOC_ID_VERSION_1.1
+- SAME_DOC_ID_VERSION_1.2
 
 SUPERSEDED_BY:
 - NONE
@@ -219,6 +221,25 @@ ROUTES_SOURCE_FOR:
 - identity-to-authorization handoff
 
 DOMAIN_ROUTE:
+DOMAIN_ID: LIFECYCLE
+DOMAIN_FOLDER: 10-domains/lifecycle/
+DOMAIN_INDEX_TARGET: 10-domains/lifecycle/ZPE-LIFECYCLE-000_LIFECYCLE_DOMAIN_SOURCE_INDEX.md
+DOC_ID_FAMILY: ZPE-LIFECYCLE
+MIGRATION_STATUS: CREATED_CURRENT
+CURRENT_PATHS:
+- 10-domains/lifecycle/ZPE-LIFECYCLE-000_LIFECYCLE_DOMAIN_SOURCE_INDEX.md
+- 10-domains/lifecycle/ZPE-LIFECYCLE-001_ROSTER_AND_REP_STATUS_BOUNDARY_CONTRACT.md
+HISTORICAL_OLD_PATHS:
+- NONE
+ROUTES_SOURCE_FOR:
+- roster status
+- rep status
+- historical rep preservation
+- roster/rep transition interpretation
+- roster/rep continuity semantics
+- roster/rep cross-domain handoff interpretation
+
+DOMAIN_ROUTE:
 DOMAIN_ID: TRUTH
 DOMAIN_FOLDER: 10-domains/truth/
 DOMAIN_INDEX_TARGET: 10-domains/truth/ZPE-TRUTH-000_TRUTH_DOMAIN_SOURCE_INDEX.md
@@ -236,7 +257,7 @@ ROUTES_SOURCE_FOR:
 - freshness
 - officiality
 - validity
-- lifecycle
+- authoritative-state lifecycle
 - invalidation
 - restoration
 
@@ -307,14 +328,15 @@ MIGRATION_SEQUENCE:
 3. Create the outputs domain index.
 4. Create the authorization domain index.
 5. Create the identity domain index when identity/user/rep mapping source is approved as a separate source family.
-6. Create the truth domain index.
-7. Create the synchronization domain index.
-8. Create the computation domain index.
-9. Create the exceptions domain index.
-10. Update this domain source index so all domain index routes are ACTIVE.
-11. Reclassify and migrate source documents into their destination domain folders under their target DOC_ID families.
-12. Update repository, work-type, behavior-topic, authority-lane, and graph routes affected by path or DOC_ID changes.
-13. Verify old `app/` active paths are removed, superseded, archived, or excluded from current routing.
+6. Create the lifecycle domain index when roster/rep status source is approved as a separate source family.
+7. Create the truth domain index.
+8. Create the synchronization domain index.
+9. Create the computation domain index.
+10. Create the exceptions domain index.
+11. Update this domain source index so all domain index routes are ACTIVE.
+12. Reclassify and migrate source documents into their destination domain folders under their target DOC_ID families.
+13. Update repository, work-type, behavior-topic, authority-lane, and graph routes affected by path or DOC_ID changes.
+14. Verify old `app/` active paths are removed, superseded, archived, or excluded from current routing.
 
 MIGRATION_RULE:
 Domain indexes may initially point to old-path source during migration, but each index must be updated to retrieval-first paths as documents are migrated.
