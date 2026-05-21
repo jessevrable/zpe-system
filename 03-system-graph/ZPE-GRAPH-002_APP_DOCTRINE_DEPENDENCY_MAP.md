@@ -2,7 +2,7 @@ DOC_ID: ZPE-GRAPH-002
 DOC_TITLE: Application Doctrine Dependency Map
 DOC_TYPE: SYSTEM_GRAPH
 STATUS: ACTIVE
-VERSION: 2.8
+VERSION: 2.9
 CREATED_DATE: 2026-05-18
 LAST_UPDATED: 2026-05-20
 LAST_APPROVED: 2026-05-20
@@ -25,6 +25,7 @@ OWNS:
 - APP_AND_DOMAIN_LAYER_STACK
 - APP_DOCTRINE_READ_ORDER_RULES
 - MIGRATED_DOMAIN_ROUTING_MATRIX
+- CREATED_CURRENT_DOMAIN_ROUTING_MATRIX
 - PENDING_APP_ROUTING_MATRIX
 - CONCERN_DEPENDENCY_MAP
 - BUILD_INTENT_ROUTING_RULES
@@ -72,6 +73,8 @@ DEPENDS_ON:
 - ZPE-AUTH-003
 - ZPE-IDENTITY-000
 - ZPE-IDENTITY-001
+- ZPE-LIFECYCLE-000
+- ZPE-LIFECYCLE-001
 - ZPE-TRUTH-000
 - ZPE-TRUTH-001
 - ZPE-TRUTH-002
@@ -105,6 +108,8 @@ RELATED_DOCS:
 - 10-domains/authorization/ZPE-AUTH-003_OPERATIONAL_ROLE_AND_SCOPE_BOUNDARY_CONTRACT.md
 - 10-domains/identity/ZPE-IDENTITY-000_IDENTITY_DOMAIN_SOURCE_INDEX.md
 - 10-domains/identity/ZPE-IDENTITY-001_USER_AND_REP_MAPPING_BOUNDARY_CONTRACT.md
+- 10-domains/lifecycle/ZPE-LIFECYCLE-000_LIFECYCLE_DOMAIN_SOURCE_INDEX.md
+- 10-domains/lifecycle/ZPE-LIFECYCLE-001_ROSTER_AND_REP_STATUS_BOUNDARY_CONTRACT.md
 - 10-domains/truth/ZPE-TRUTH-000_TRUTH_DOMAIN_SOURCE_INDEX.md
 - 10-domains/truth/ZPE-TRUTH-001_OPERATIONAL_TRUTH_AND_FRESHNESS_SEMANTICS_CONTRACT.md
 - 10-domains/truth/ZPE-TRUTH-002_AUTHORITATIVE_STATE_LIFECYCLE_AND_INVALIDATION_SEMANTICS_CONTRACT.md
@@ -119,7 +124,7 @@ RELATED_DOCS:
 - 20-build-readiness/ZPE-BUILD-002_BUILD_TARGET_ROUTING_INDEX.md
 
 SUPERSEDES:
-- SAME_DOC_ID_VERSION_2.7
+- SAME_DOC_ID_VERSION_2.8
 
 SUPERSEDED_BY:
 - NONE
@@ -147,7 +152,7 @@ SECTION_SCOPE:
 - AI_RETRIEVAL_GUIDANCE
 
 STATEMENT:
-ZPE-GRAPH-002 routes architecture, dependency, and build-intent discovery across migrated app, activity, output, authorization, created identity, truth, synchronization, computation, exception, and build-readiness source so AI sessions can identify the correct doctrine sources before architecture interpretation, implementation planning, or build work begins.
+ZPE-GRAPH-002 routes architecture, dependency, and build-intent discovery across migrated app, activity, output, authorization, created identity, created lifecycle, truth, synchronization, computation, exception, and build-readiness source so AI sessions can identify the correct doctrine sources before architecture interpretation, implementation planning, or build work begins.
 
 GOALS:
 - ROUTE_MIGRATED_APP_DISCOVERY
@@ -155,6 +160,7 @@ GOALS:
 - ROUTE_MIGRATED_OUTPUT_DISCOVERY
 - ROUTE_MIGRATED_AUTHORIZATION_DISCOVERY
 - ROUTE_CREATED_IDENTITY_DISCOVERY
+- ROUTE_CREATED_LIFECYCLE_DISCOVERY
 - ROUTE_MIGRATED_TRUTH_DISCOVERY
 - ROUTE_MIGRATED_SYNCHRONIZATION_DISCOVERY
 - ROUTE_MIGRATED_COMPUTATION_DISCOVERY
@@ -166,6 +172,7 @@ GOALS:
 - PRESERVE_APP_AND_DOMAIN_OWNERSHIP_BOUNDARIES
 - PREVENT_APP_SOURCE_ROUTING_DRIFT
 - PREVENT_IDENTITY_AUTHORIZATION_COLLAPSE
+- PREVENT_ROSTER_STATUS_AUTHORITY_COLLAPSE
 - PREVENT_BUILD_INTENT_DRIFT
 
 NON_GOALS:
@@ -222,6 +229,9 @@ For migrated authorization behavior, route to ZPE-AUTH-001 through ZPE-AUTH-003.
 
 ROUTING_SCOPE_RULE:
 For created identity behavior, route to ZPE-IDENTITY-001 under `10-domains/identity/`.
+
+ROUTING_SCOPE_RULE:
+For created lifecycle behavior, route to ZPE-LIFECYCLE-001 under `10-domains/lifecycle/`.
 
 ROUTING_SCOPE_RULE:
 For migrated truth behavior, route to ZPE-TRUTH-001 through ZPE-TRUTH-002.
@@ -302,6 +312,12 @@ PRIMARY_DOCS:
 ROLE: Define user identity boundaries, rep identity boundaries, user-to-rep mapping, operational actor context, audit actor attribution, and identity-to-authorization handoff.
 
 LAYER:
+LAYER_ID: ROSTER_AND_REP_STATUS_MODEL
+PRIMARY_DOCS:
+- ZPE-LIFECYCLE-001
+ROLE: Define roster status, rep status, active/inactive/archived/test interpretation, historical rep preservation, no-delete/no-reuse rep boundaries, and roster/rep status handoff interpretation.
+
+LAYER:
 LAYER_ID: AUTHORIZATION_AND_SCOPE_MODEL
 PRIMARY_DOCS:
 - ZPE-AUTH-001
@@ -310,11 +326,11 @@ PRIMARY_DOCS:
 ROLE: Define visibility authorization, action authorization, mutation/workflow execution authority, role boundaries, and operational scope boundaries.
 
 LAYER:
-LAYER_ID: TRUTH_AND_LIFECYCLE_MODEL
+LAYER_ID: TRUTH_AND_AUTHORITATIVE_STATE_LIFECYCLE_MODEL
 PRIMARY_DOCS:
 - ZPE-TRUTH-001
 - ZPE-TRUTH-002
-ROLE: Define operational truth, freshness, officiality, trust, lifecycle, validity, invalidation, replacement, restoration, retirement, and survivability semantics.
+ROLE: Define operational truth, freshness, officiality, trust, authoritative-state lifecycle, validity, invalidation, replacement, restoration, retirement, and survivability semantics.
 
 LAYER:
 LAYER_ID: SYNCHRONIZATION_TOPOLOGY
@@ -372,13 +388,22 @@ READ_ORDER_RULE:
 Read ZPE-IDENTITY-000 and ZPE-IDENTITY-001 before identity, user-to-rep mapping, operational actor context, audit actor attribution, or identity-to-authorization handoff work.
 
 READ_ORDER_RULE:
+Read ZPE-LIFECYCLE-000 and ZPE-LIFECYCLE-001 before roster status, rep status, active/inactive/archived/test interpretation, historical rep preservation, rep deletion, rep ID reuse, or roster/rep status transition work.
+
+READ_ORDER_RULE:
 Read ZPE-AUTH-001 through ZPE-AUTH-003 before access, permission, role, visibility, action, mutation authority, workflow execution authority, or scope work.
 
 READ_ORDER_RULE:
 Read ZPE-IDENTITY-001 with authorization source when actor identity, rep mapping, or identity handoff materially affects visibility, action, role, scope, mutation, workflow execution, override, or audit interpretation.
 
 READ_ORDER_RULE:
-Read ZPE-TRUTH-001 through ZPE-TRUTH-002 before truth, freshness, officiality, trust, lifecycle, invalidation, replacement, restoration, retirement, or survivability work.
+Read ZPE-LIFECYCLE-001 with authorization source when roster/rep status materially affects visibility, action, role, scope, mutation, workflow execution, override, or audit interpretation.
+
+READ_ORDER_RULE:
+Read ZPE-TRUTH-001 through ZPE-TRUTH-002 before truth, freshness, officiality, trust, authoritative-state lifecycle, invalidation, replacement, restoration, retirement, or survivability work.
+
+READ_ORDER_RULE:
+Read ZPE-LIFECYCLE-001 with ZPE-TRUTH-002 when roster/rep status is being compared to or confused with authoritative-state lifecycle, validity, invalidation, restoration, or retirement semantics.
 
 READ_ORDER_RULE:
 Read ZPE-SYNC-000 and ZPE-SYNC-001 before synchronization, propagation, refresh orchestration, dependency propagation, blast-radius, recalculation topology, or topology work.
@@ -476,7 +501,7 @@ ROUTE:
 DOC_ID: ZPE-TRUTH-002
 HISTORICAL_OLD_DOC_ID: ZPE-APP-015
 CURRENT_PATH: 10-domains/truth/ZPE-TRUTH-002_AUTHORITATIVE_STATE_LIFECYCLE_AND_INVALIDATION_SEMANTICS_CONTRACT.md
-OWNS_ROUTING_FOR: Authoritative lifecycle, validity semantics, invalidation semantics, authoritative replacement, superseded authoritative state, operational survivability, restoration, retirement.
+OWNS_ROUTING_FOR: Authoritative-state lifecycle, validity semantics, invalidation semantics, authoritative replacement, superseded authoritative state, operational survivability, restoration, retirement.
 
 ROUTE:
 DOC_ID: ZPE-SYNC-001
@@ -508,6 +533,11 @@ ROUTE:
 DOC_ID: ZPE-IDENTITY-001
 CURRENT_PATH: 10-domains/identity/ZPE-IDENTITY-001_USER_AND_REP_MAPPING_BOUNDARY_CONTRACT.md
 OWNS_ROUTING_FOR: User identity boundaries, rep identity boundaries, user-to-rep mapping, operational actor context, audit actor attribution, identity-to-authorization handoff.
+
+ROUTE:
+DOC_ID: ZPE-LIFECYCLE-001
+CURRENT_PATH: 10-domains/lifecycle/ZPE-LIFECYCLE-001_ROSTER_AND_REP_STATUS_BOUNDARY_CONTRACT.md
+OWNS_ROUTING_FOR: Roster status, rep status, active/inactive/archived/test interpretation, historical rep preservation, no-delete/no-reuse rep boundaries, roster/rep status transitions, roster/rep status handoff boundaries.
 
 ---
 
@@ -561,6 +591,7 @@ MANDATORY_DOCS:
 - ZPE-TRUTH-001
 CONDITIONAL_DOCS:
 - ZPE-IDENTITY-001 when actor identity, user-to-rep mapping, rep ownership, or audit actor attribution affects activity submission or edit interpretation.
+- ZPE-LIFECYCLE-001 when roster/rep status, inactive/archive/test status, or historical rep preservation affects activity submission or edit interpretation.
 - ZPE-ACTIVITY-002 when metric meaning, metric value, input metric, derived metric, display metric, scoring, or compensation boundaries are affected.
 - ZPE-ACTIVITY-005 when traceability, reconstructability, audit context, lineage, or operational review are affected.
 - ZPE-OUTPUT-001 when shared outputs, exports, reports, or downstream shared visibility are affected.
@@ -568,7 +599,7 @@ CONDITIONAL_DOCS:
 - ZPE-AUTH-003 when role/scope interpretation is affected.
 - ZPE-SYNC-001 when refresh, propagation, synchronization, dependency sequencing, or downstream recalculation topology are affected.
 - ZPE-COMP-001 when derived computation or aggregation ownership is affected.
-- ZPE-TRUTH-002 when validity, invalidation, replacement, restoration, or lifecycle interpretation is affected.
+- ZPE-TRUTH-002 when validity, invalidation, replacement, restoration, or authoritative-state lifecycle interpretation is affected.
 - ZPE-EXCEPTION-001 when exception, override, or temporary deviation behavior is affected.
 
 CONCERN_CLUSTER:
@@ -582,6 +613,7 @@ MANDATORY_DOCS:
 - ZPE-TRUTH-002
 CONDITIONAL_DOCS:
 - ZPE-IDENTITY-001 when corrected actor identity, target rep ownership, correcting user identity, or audit actor attribution is affected.
+- ZPE-LIFECYCLE-001 when corrected target rep status, archived/inactive/test status, or historical rep preservation affects correction interpretation.
 - ZPE-ACTIVITY-002 when corrected values affect metric meaning, metric validation, derived metric interpretation, scoring, or compensation boundaries.
 - ZPE-ACTIVITY-003 when corrected state source, official state, shared state, or export-safe state is affected.
 - ZPE-OUTPUT-001 when correction affects shared outputs, exports, reports, or reconciliation.
@@ -599,13 +631,14 @@ MANDATORY_DOCS:
 - ZPE-TRUTH-001
 CONDITIONAL_DOCS:
 - ZPE-IDENTITY-001 when output visibility, ownership, actor attribution, or rep association depends on user-to-rep mapping.
+- ZPE-LIFECYCLE-001 when output interpretation depends on active/inactive/archived/test rep status or historical rep preservation.
 - ZPE-ACTIVITY-002 when output includes activity metrics, scoring, compensation, or derived/display metric interpretation.
 - ZPE-ACTIVITY-005 when output must remain reconstructable, traceable, or reviewable.
 - ZPE-AUTH-002 when output generation, exposure, export, distribution, reconciliation, or mutation requires action authorization.
 - ZPE-AUTH-003 when output visibility depends on role/scope interpretation.
 - ZPE-SYNC-001 when output refresh, propagation, synchronization, or dependency sequencing is affected.
 - ZPE-COMP-001 when output depends on derived state, aggregation, or canonical computation.
-- ZPE-TRUTH-002 when output validity depends on lifecycle, invalidation, supersession, restoration, or retirement semantics.
+- ZPE-TRUTH-002 when output validity depends on authoritative-state lifecycle, invalidation, supersession, restoration, or retirement semantics.
 - ZPE-EXCEPTION-001 when output behavior involves exception or override governance.
 
 CONCERN_CLUSTER:
@@ -613,6 +646,7 @@ CLUSTER_ID: IDENTITY_AND_ACTOR_CONTEXT
 MANDATORY_DOCS:
 - ZPE-IDENTITY-001
 CONDITIONAL_DOCS:
+- ZPE-LIFECYCLE-001 when user-to-rep mapping interpretation depends on roster/rep status.
 - ZPE-AUTH-001 when identity mapping affects visibility eligibility or visibility scope interpretation.
 - ZPE-AUTH-002 when identity mapping affects action eligibility, mutation authority, workflow execution authority, correction authority, or override authority interpretation.
 - ZPE-AUTH-003 when identity mapping affects role/scope interpretation.
@@ -624,6 +658,23 @@ CONDITIONAL_DOCS:
 - ZPE-EXCEPTION-001 when identity mapping affects exception, override, temporary deviation, or emergency deviation interpretation.
 
 CONCERN_CLUSTER:
+CLUSTER_ID: ROSTER_AND_REP_STATUS
+MANDATORY_DOCS:
+- ZPE-LIFECYCLE-001
+CONDITIONAL_DOCS:
+- ZPE-IDENTITY-001 when roster/rep status affects user-to-rep mapping, rep identity, acting user, or affected rep context.
+- ZPE-AUTH-001 when roster/rep status affects or is confused with visibility eligibility.
+- ZPE-AUTH-002 when roster/rep status affects or is confused with action eligibility, mutation authority, or workflow execution authority.
+- ZPE-AUTH-003 when roster/rep status affects or is confused with role/scope interpretation.
+- ZPE-ACTIVITY-003 when roster/rep status affects activity state source interpretation.
+- ZPE-ACTIVITY-005 when historical rep preservation, output reconstruction, or audit lineage is affected.
+- ZPE-OUTPUT-001 when roster/rep status affects shared outputs, historical outputs, exports, reports, or output filtering interpretation.
+- ZPE-TRUTH-002 when roster/rep status is compared to or confused with authoritative-state validity, invalidation, restoration, or retirement semantics.
+- ZPE-SYNC-001 when roster/rep status transitions affect propagation, synchronization, refresh sequencing, or recalculation topology.
+- ZPE-COMP-001 when roster/rep status affects derived output interpretation but not computation authority.
+- ZPE-EXCEPTION-001 when roster/rep status changes occur through exception, override, temporary deviation, or emergency deviation context.
+
+CONCERN_CLUSTER:
 CLUSTER_ID: AUTHORIZATION
 MANDATORY_DOCS:
 - ZPE-AUTH-001
@@ -631,6 +682,7 @@ MANDATORY_DOCS:
 - ZPE-AUTH-003
 CONDITIONAL_DOCS:
 - ZPE-IDENTITY-001 when actor identity, user-to-rep mapping, rep ownership, or identity handoff affects authorization interpretation.
+- ZPE-LIFECYCLE-001 when roster/rep status affects or is confused with authorization interpretation.
 - ZPE-APP-002 when runtime authority, frontend authority limits, or shared visibility boundaries are affected.
 - ZPE-ACTIVITY-001 when activity workflow permission boundaries are affected.
 - ZPE-ACTIVITY-004 when correction authority is affected.
@@ -648,6 +700,7 @@ MANDATORY_DOCS:
 - ZPE-COMP-001
 CONDITIONAL_DOCS:
 - ZPE-IDENTITY-001 when actor identity, rep ownership, or audit actor attribution affects truth interpretation.
+- ZPE-LIFECYCLE-001 when roster/rep status is being interpreted as truth, officiality, validity, or invalidation.
 - ZPE-ACTIVITY-001 when activity official completion or optimistic-vs-official workflow interpretation is affected.
 - ZPE-ACTIVITY-004 when truth changes through activity correction, supersession, void, or restoration workflow.
 - ZPE-ACTIVITY-005 when truth interpretation must remain traceable/reconstructable.
@@ -664,6 +717,7 @@ MANDATORY_DOCS:
 - ZPE-COMP-001
 CONDITIONAL_DOCS:
 - ZPE-IDENTITY-001 when propagation, recalculation, output ownership, or audit trace depends on actor identity or rep mapping.
+- ZPE-LIFECYCLE-001 when roster/rep status transitions affect propagation, recalculation, output ownership, or historical reconstruction interpretation.
 - ZPE-ACTIVITY-003 when activity source state or export-safe state participates.
 - ZPE-ACTIVITY-004 when recalculation follows correction, supersession, void, or restoration.
 - ZPE-ACTIVITY-005 when recalculation must preserve traceability/reconstructability.
@@ -679,6 +733,7 @@ MANDATORY_DOCS:
 - ZPE-EXCEPTION-001
 CONDITIONAL_DOCS:
 - ZPE-IDENTITY-001 when exception actor identity, target rep ownership, or audit actor attribution is affected.
+- ZPE-LIFECYCLE-001 when exception/override affects roster/rep status, archived/inactive/test interpretation, or historical rep preservation.
 - ZPE-ACTIVITY-004 when exception/override affects activity correction, supersession, void, or restoration workflow.
 - ZPE-ACTIVITY-005 when exception/override must preserve traceability, audit, reconstructability, or lineage.
 - ZPE-OUTPUT-001 when exception/override affects shared outputs, exports, reports, or reconciliation.
@@ -686,7 +741,7 @@ CONDITIONAL_DOCS:
 - ZPE-TRUTH-001 when exception/override affects truth, freshness, officiality, or trust interpretation.
 - ZPE-SYNC-001 when exception/override affects propagation, synchronization, refresh sequencing, or recalculation topology.
 - ZPE-COMP-001 when exception/override affects derived state or computational authority.
-- ZPE-TRUTH-002 when exception/override affects lifecycle, invalidation, replacement, restoration, survivability, or retirement.
+- ZPE-TRUTH-002 when exception/override affects authoritative-state lifecycle, invalidation, replacement, restoration, survivability, or retirement.
 
 ---
 
@@ -716,6 +771,7 @@ MANDATORY_READ:
 - ZPE-AUTH-002
 - ZPE-AUTH-003
 CONDITIONAL_READ:
+- ZPE-LIFECYCLE-001 if roster/rep status affects user-to-rep mapping, active user mapping expectations, archived/inactive/test interpretation, or historical rep preservation.
 - ZPE-APP-002 if runtime authority, frontend authority limits, optimistic display, or shared visibility boundaries are affected.
 - ZPE-ACTIVITY-001 if activity entry/edit actor identity is affected.
 - ZPE-ACTIVITY-004 if correction, supersession, void, restoration, or override actor identity is affected.
@@ -723,6 +779,26 @@ CONDITIONAL_READ:
 - ZPE-OUTPUT-001 if output ownership, visibility, exports, or reports depend on user-to-rep mapping.
 - ZPE-TRUTH-001 if identity mapping affects trust, officiality, or truth interpretation.
 - ZPE-EXCEPTION-001 if exception/override actor identity or temporary authority context is affected.
+
+BUILD_INTENT:
+INTENT_ID: BUILD_ROSTER_REP_STATUS
+MANDATORY_READ:
+- ZPE-BUILD-000
+- ZPE-BUILD-001
+- ZPE-BUILD-002
+- ZPE-LIFECYCLE-001
+CONDITIONAL_READ:
+- ZPE-IDENTITY-001 if user-to-rep mapping, rep identity, actor attribution, or active user mapping expectations are affected.
+- ZPE-AUTH-001 if roster/rep status affects visibility eligibility or output exposure.
+- ZPE-AUTH-002 if roster/rep status affects action eligibility, mutation authority, or workflow execution authority.
+- ZPE-AUTH-003 if roster/rep status affects role/scope interpretation.
+- ZPE-ACTIVITY-003 if roster/rep status affects activity state interpretation.
+- ZPE-ACTIVITY-005 if historical preservation, audit lineage, or reconstruction is affected.
+- ZPE-OUTPUT-001 if roster/rep status affects shared outputs, historical outputs, exports, reports, or output filtering.
+- ZPE-TRUTH-002 if roster/rep status is being compared to authoritative-state validity, invalidation, restoration, or retirement semantics.
+- ZPE-SYNC-001 if roster/rep status transitions trigger propagation, synchronization, refresh sequencing, or recalculation topology.
+- ZPE-COMP-001 if roster/rep status affects derived state interpretation.
+- ZPE-EXCEPTION-001 if roster/rep status changes occur through exception or override governance.
 
 BUILD_INTENT:
 INTENT_ID: BUILD_ACTIVITY_SUBMIT_EDIT
@@ -737,6 +813,7 @@ MANDATORY_READ:
 - ZPE-TRUTH-001
 CONDITIONAL_READ:
 - ZPE-IDENTITY-001 if actor identity, rep ownership, or audit actor attribution is affected.
+- ZPE-LIFECYCLE-001 if roster/rep status affects activity submission, edit eligibility, archived/inactive/test interpretation, or historical preservation.
 - ZPE-ACTIVITY-002 if metrics are being defined, validated, displayed, scored, compensated, or derived.
 - ZPE-ACTIVITY-005 if audit, traceability, lineage, or reconstructability is affected.
 - ZPE-OUTPUT-001 if shared outputs, exports, reports, or downstream visibility are affected.
@@ -744,7 +821,7 @@ CONDITIONAL_READ:
 - ZPE-AUTH-003 if role/scope behavior is affected.
 - ZPE-SYNC-001 if refresh, propagation, synchronization, dependency sequencing, or downstream recalculation topology are affected.
 - ZPE-COMP-001 if derived state or computation is affected.
-- ZPE-TRUTH-002 if lifecycle, validity, invalidation, or restoration is affected.
+- ZPE-TRUTH-002 if authoritative-state lifecycle, validity, invalidation, or restoration is affected.
 - ZPE-EXCEPTION-001 if exception/override behavior is affected.
 
 BUILD_INTENT:
@@ -761,6 +838,7 @@ MANDATORY_READ:
 - ZPE-TRUTH-002
 CONDITIONAL_READ:
 - ZPE-IDENTITY-001 if correcting user identity, target rep ownership, actor attribution, or identity handoff is affected.
+- ZPE-LIFECYCLE-001 if target rep status, archived/inactive/test status, or historical rep preservation affects correction interpretation.
 - ZPE-ACTIVITY-002 if metric meaning, validation, scoring, compensation, or derived metric handling is affected.
 - ZPE-ACTIVITY-003 if official/shared/export-safe activity state source is affected.
 - ZPE-OUTPUT-001 if shared outputs, exports, reports, or reconciliation are affected.
@@ -780,6 +858,7 @@ MANDATORY_READ:
 - ZPE-AUTH-002
 - ZPE-AUTH-003
 CONDITIONAL_READ:
+- ZPE-LIFECYCLE-001 if roster/rep status affects or is confused with visibility, action, role, or scope behavior.
 - ZPE-APP-002 if runtime authority or frontend/shared visibility boundaries are affected.
 - ZPE-ACTIVITY-001 if activity workflow permission boundaries are affected.
 - ZPE-ACTIVITY-004 if correction authority is affected.
@@ -801,11 +880,12 @@ MANDATORY_READ:
 - ZPE-COMP-001
 CONDITIONAL_READ:
 - ZPE-IDENTITY-001 if output ownership, rep mapping, actor attribution, or user-to-rep mapping affects the output.
+- ZPE-LIFECYCLE-001 if active/inactive/archived/test rep status, historical output reconstruction, or historical rep preservation affects the output.
 - ZPE-ACTIVITY-002 if activity metric meaning, display, scoring, compensation, or derived metric interpretation is included.
 - ZPE-ACTIVITY-005 if output reconstructability, traceability, lineage, or audit is required.
 - ZPE-AUTH-002 if generation, refresh, export, reconciliation, or distribution requires action authorization.
 - ZPE-AUTH-003 if output scope depends on role/scope.
-- ZPE-TRUTH-002 if lifecycle validity, invalidation, supersession, or restoration affects output eligibility.
+- ZPE-TRUTH-002 if authoritative-state lifecycle validity, invalidation, supersession, or restoration affects output eligibility.
 - ZPE-EXCEPTION-001 if exceptional output handling or override governance is involved.
 
 BUILD_INTENT:
@@ -820,6 +900,7 @@ MANDATORY_READ:
 - ZPE-COMP-001
 CONDITIONAL_READ:
 - ZPE-IDENTITY-001 if recalculation ownership, output ownership, actor attribution, or rep mapping is affected.
+- ZPE-LIFECYCLE-001 if roster/rep status transitions affect propagation, recalculation, output ownership, or historical reconstruction interpretation.
 - ZPE-ACTIVITY-003 if activity state source participates.
 - ZPE-ACTIVITY-004 if correction/supersession/void/restoration triggers recalculation.
 - ZPE-ACTIVITY-005 if recalculation must preserve traceability or reconstructability.
@@ -838,6 +919,7 @@ MANDATORY_READ:
 - ZPE-EXCEPTION-001
 CONDITIONAL_READ:
 - ZPE-IDENTITY-001 if exception actor identity, target rep ownership, or audit actor attribution is affected.
+- ZPE-LIFECYCLE-001 if exception/override affects roster/rep status, archived/inactive/test interpretation, or historical rep preservation.
 - ZPE-ACTIVITY-004 if correction/supersession/void/restoration workflow is affected.
 - ZPE-ACTIVITY-005 if audit, traceability, reconstructability, or lineage is affected.
 - ZPE-OUTPUT-001 if shared outputs, exports, or reconciliation are affected.
@@ -845,7 +927,7 @@ CONDITIONAL_READ:
 - ZPE-TRUTH-001 if truth, freshness, officiality, or trust interpretation is affected.
 - ZPE-SYNC-001 if synchronization, propagation, or recalculation topology is affected.
 - ZPE-COMP-001 if derived state or computational authority is affected.
-- ZPE-TRUTH-002 if lifecycle, invalidation, replacement, restoration, survivability, or retirement is affected.
+- ZPE-TRUTH-002 if authoritative-state lifecycle, invalidation, replacement, restoration, survivability, or retirement is affected.
 
 BUILD_INTENT:
 INTENT_ID: BUILD_AUDIT_DEBUG_RECONSTRUCTION
@@ -857,6 +939,7 @@ MANDATORY_READ:
 - ZPE-TRUTH-001
 CONDITIONAL_READ:
 - ZPE-IDENTITY-001 if actor identity, user-to-rep mapping, audit actor attribution, or identity handoff is reconstructed.
+- ZPE-LIFECYCLE-001 if roster/rep status context, historical rep preservation, archived/inactive/test status, or historical output reconstruction is involved.
 - ZPE-ACTIVITY-001 if activity entry/edit workflow is reconstructed.
 - ZPE-ACTIVITY-004 if correction, supersession, void, restoration, or historical preservation is reconstructed.
 - ZPE-OUTPUT-001 if shared output/export/report reconstruction is involved.
@@ -864,7 +947,7 @@ CONDITIONAL_READ:
 - ZPE-AUTH-003 if audit/debug scope depends on role or operational scope.
 - ZPE-SYNC-001 if synchronization/propagation/recalculation path reconstruction is involved.
 - ZPE-COMP-001 if derived computation or aggregation reconstruction is involved.
-- ZPE-TRUTH-002 if lifecycle, invalidation, replacement, restoration, or retirement reconstruction is involved.
+- ZPE-TRUTH-002 if authoritative-state lifecycle, invalidation, replacement, restoration, or retirement reconstruction is involved.
 - ZPE-EXCEPTION-001 if exception, override, emergency deviation, or temporary deviation reconstruction is involved.
 
 ---
@@ -884,7 +967,10 @@ UNOWNED_INTENT_RULE:
 Identity-domain source does not define Firebase auth implementation, claims implementation, role schema, user schema, security rules, frontend implementation, backend implementation, or runtime code behavior.
 
 UNOWNED_INTENT_RULE:
-Exception governance source does not define baseline authorization, truth, lifecycle, synchronization, computation, schema, or implementation behavior.
+Lifecycle-domain source does not define user-to-rep mapping implementation, authorization, authoritative-state validity or invalidation, synchronization topology, computation authority, schema, frontend implementation, backend implementation, or runtime code behavior.
+
+UNOWNED_INTENT_RULE:
+Exception governance source does not define baseline authorization, truth, roster/rep status, authoritative-state lifecycle, synchronization, computation, schema, or implementation behavior.
 
 UNOWNED_INTENT_RULE:
 Build-readiness source does not define domain behavior, schema, frontend implementation, backend implementation, deployment steps, or execution approval.
@@ -903,10 +989,13 @@ ANTI_DRIFT_RULE:
 Do not invent historical APP lineage for created-current retrieval-first source families.
 
 ANTI_DRIFT_RULE:
-Do not infer authorization from identity mapping, user-to-rep mapping, actor attribution, storage location, UI state, or authentication success.
+Do not infer authorization from identity mapping, user-to-rep mapping, actor attribution, roster/rep status, storage location, UI state, or authentication success.
 
 ANTI_DRIFT_RULE:
-Do not infer computation ownership from output visibility, storage location, presentation logic, or synchronization topology.
+Do not infer authoritative-state validity, invalidation, restoration, or retirement from roster/rep status.
+
+ANTI_DRIFT_RULE:
+Do not infer computation ownership from output visibility, storage location, presentation logic, roster/rep status, or synchronization topology.
 
 ANTI_DRIFT_RULE:
 Do not infer implementation approval from architecture-source readiness.
@@ -931,6 +1020,7 @@ ACCEPTANCE_CRITERIA:
 - The map routes migrated output source through retrieval-first paths.
 - The map routes migrated authorization source through retrieval-first paths.
 - The map routes created identity source through retrieval-first paths.
+- The map routes created lifecycle source through retrieval-first paths.
 - The map routes migrated truth source through retrieval-first paths.
 - The map routes migrated synchronization source through retrieval-first paths.
 - The map routes migrated computation source through retrieval-first paths.
@@ -985,6 +1075,16 @@ APPLIES_TO:
 STATEMENT: Identity mapping, user-to-rep mapping, operational actor context, or audit actor attribution must not independently establish visibility authorization, action authorization, mutation authority, workflow execution authority, override authority, or implementation authority.
 RATIONALE: Actor identification and authority grant are separate architecture concerns.
 ENFORCEMENT: Use identity source for actor context and authorization source for authority claims.
+
+RULE_TYPE: INVARIANT
+RULE_ID: ROSTER_REP_STATUS_DOES_NOT_AUTHORIZE_OR_VALIDATE_TRUTH
+APPLIES_TO:
+- ROSTER_AND_REP_STATUS
+- AUTHORITY_ROUTING
+- AI_RESPONSES
+STATEMENT: Roster/rep status must not independently establish visibility authorization, action authorization, mutation authority, workflow execution authority, authoritative-state validity, authoritative-state invalidation, synchronization topology, computation authority, or implementation authority.
+RATIONALE: Roster/rep status interpretation and adjacent authority semantics are separate architecture concerns.
+ENFORCEMENT: Use lifecycle source for roster/rep status and the relevant owning source for authorization, truth, synchronization, computation, or implementation claims.
 
 RULE_TYPE: INVARIANT
 RULE_ID: BUILD_INTENT_REQUIRES_BUILD_READINESS_SOURCE
