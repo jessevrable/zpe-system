@@ -2,7 +2,7 @@ DOC_ID: ZPE-IDENTITY-001
 DOC_TITLE: User and Rep Mapping Boundary Contract
 DOC_TYPE: CONTRACT
 STATUS: ACTIVE
-VERSION: 1.0
+VERSION: 1.1
 CREATED_DATE: 2026-05-20
 LAST_UPDATED: 2026-05-20
 LAST_APPROVED: 2026-05-20
@@ -94,7 +94,7 @@ RELATED_DOCS:
 - 03-system-graph/ZPE-GRAPH-002_APP_DOCTRINE_DEPENDENCY_MAP.md
 
 SUPERSEDES:
-- SAME_DOC_ID_VERSION_0.1
+- SAME_DOC_ID_VERSION_1.0
 
 SUPERSEDED_BY:
 - NONE
@@ -131,6 +131,8 @@ GOALS:
 - DEFINE_OPERATIONAL_ACTOR_CONTEXT
 - DEFINE_AUDIT_ACTOR_ATTRIBUTION_BOUNDARIES
 - SEPARATE_IDENTITY_FROM_AUTHORIZATION
+- SEPARATE_ACTOR_CONTEXT_FROM_WORKFLOW_TOPOLOGY
+- SEPARATE_ACTIVITY_OWNERSHIP_FROM_TRUTH_AND_COMPUTATION_AUTHORITY
 - PREVENT_REP_MAPPING_FROM_BECOMING_PERMISSION
 - PREVENT_AUTHENTICATION_FROM_BECOMING_OPERATIONAL_AUTHORITY
 - PREVENT_IMPLEMENTATION_SMUGGLING
@@ -147,6 +149,10 @@ NON_GOALS:
 - DEFINE_FRONTEND_AUTHORIZATION_IMPLEMENTATION
 - DEFINE_BACKEND_AUTHORIZATION_IMPLEMENTATION
 - DEFINE_ACTIVITY_WORKFLOW_MECHANICS
+- DEFINE_WORKFLOW_SEQUENCING
+- DEFINE_WORKFLOW_TOPOLOGY
+- DEFINE_TRUTH_AUTHORITY
+- DEFINE_COMPUTATIONAL_AUTHORITY
 - AUTHORIZE_IMPLEMENTATION_PLANNING
 - AUTHORIZE_IMPLEMENTATION_EXECUTION
 
@@ -194,6 +200,15 @@ DOCTRINE:
 A user identity may act in more than one operational context only when the applicable source explicitly permits and bounds that context.
 
 DOCTRINE:
+Operational actor context identifies identity meaning relevant to a workflow or event, but it does not define workflow sequencing, workflow topology, approval state, or execution authority.
+
+DOCTRINE:
+Operational actor context and role/scope interpretation are related but non-equivalent concepts.
+
+DOCTRINE:
+Identity context may influence scope interpretation, but identity source does not define scope boundaries.
+
+DOCTRINE:
 Audit actor attribution must preserve who initiated or performed an operationally meaningful action without silently rewriting actor context as rep ownership.
 
 RULE_TYPE: INVARIANT
@@ -205,6 +220,16 @@ APPLIES_TO:
 STATEMENT: Identity mapping, user-to-rep mapping, rep association, operational actor context, or audit actor attribution must not be treated as visibility authorization, action authorization, mutation authority, workflow execution authority, override authority, or implementation authority.
 RATIONALE: Actor identification and authority grants are separate architecture concerns.
 ENFORCEMENT: Use identity source for actor context and authorization source for authority claims.
+
+RULE_TYPE: INVARIANT
+RULE_ID: ACTOR_CONTEXT_NOT_WORKFLOW_TOPOLOGY
+APPLIES_TO:
+- OPERATIONAL_ACTOR_CONTEXT
+- WORKFLOW_EXECUTION_AUTHORITY
+- ACTIVITY_WORKFLOWS
+STATEMENT: Operational actor context must not be treated as workflow sequencing, workflow topology, approval state, official completion, or execution authority.
+RATIONALE: Identity meaning and workflow mechanics are separate concerns.
+ENFORCEMENT: Use identity source for actor context and workflow/authorization source for sequencing, approval, completion, and execution authority.
 
 ---
 
@@ -242,6 +267,9 @@ AUDIT_ACTOR_ATTRIBUTION = The preserved actor context that identifies the acting
 IDENTITY_PRIMITIVE_RULE:
 Identity primitives are architecture vocabulary boundaries, not database fields, claims objects, Firebase users, Firestore documents, frontend objects, backend DTOs, or schema requirements.
 
+IDENTITY_PRIMITIVE_RULE:
+Rep identity and user identity must remain separately interpretable even when they commonly represent the same operational person.
+
 RULE_TYPE: REQUIREMENT
 RULE_ID: IDENTITY_PRIMITIVES_NOT_SCHEMA
 APPLIES_TO:
@@ -252,6 +280,16 @@ APPLIES_TO:
 STATEMENT: Identity primitive definitions must not be interpreted as implementation schema, claims shape, route middleware behavior, frontend state shape, backend object shape, or Firestore collection structure.
 RATIONALE: Architecture identity meaning and technical representation are separate concerns.
 ENFORCEMENT: Technical representation requires separate approved implementation ownership.
+
+RULE_TYPE: INVARIANT
+RULE_ID: USER_IDENTITY_AND_REP_IDENTITY_SEPARATELY_INTERPRETABLE
+APPLIES_TO:
+- USER_IDENTITY_BOUNDARIES
+- REP_IDENTITY_BOUNDARIES
+- USER_TO_REP_MAPPING
+STATEMENT: User identity and rep identity must remain separately interpretable even when a normal steady-state mapping causes them to represent the same operational person.
+RATIONALE: Manager, admin, correction, support, migration, and delegated contexts require actor identity and rep attribution to remain distinct.
+ENFORCEMENT: Future workflow, audit, output, and implementation source must not collapse user identity and rep identity when the distinction materially affects interpretation.
 
 ---
 
@@ -307,6 +345,9 @@ A rep identity may remain relevant to historical outputs even if the correspondi
 
 REP_IDENTITY_RULE:
 Rep identity must not be reused for a materially different operational person or production context when reuse would corrupt historical interpretation.
+
+REP_IDENTITY_RULE:
+Governed rep-identity transition behavior, if ever permitted, must preserve reconstructable historical interpretation boundaries.
 
 RULE_TYPE: INVARIANT
 RULE_ID: REP_IDENTITY_STABILITY_REQUIRED
@@ -367,6 +408,9 @@ OWNERSHIP_RULE:
 Activity ownership identifies the rep identity that receives operational production attribution for activity, totals, outputs, goals, and rep-level performance context.
 
 OWNERSHIP_RULE:
+Activity ownership context identifies operational production attribution only and does not independently establish workflow authority, truth authority, computational authority, synchronization authority, or lifecycle authority.
+
+OWNERSHIP_RULE:
 Activity ownership is not necessarily identical to the acting user identity.
 
 OWNERSHIP_RULE:
@@ -388,6 +432,16 @@ STATEMENT: Acting user identity must not always be treated as the activity owner
 RATIONALE: Corrections, manager actions, admin actions, migrations, and support workflows can affect another rep's operational state.
 ENFORCEMENT: Future workflow and audit source must preserve acting-user context separately from target/owner rep context when materially relevant.
 
+RULE_TYPE: INVARIANT
+RULE_ID: ACTIVITY_OWNERSHIP_NOT_AUTHORITY_OWNERSHIP
+APPLIES_TO:
+- ACTIVITY_OWNERSHIP_CONTEXT
+- OPERATIONAL_TRUTH_AUTHORITY
+- COMPUTATIONAL_AUTHORITY
+STATEMENT: Activity ownership context must not be treated as workflow authority, operational truth authority, computational authority, synchronization authority, or lifecycle authority.
+RATIONALE: Production attribution and authority ownership are separate concepts.
+ENFORCEMENT: Use identity source for activity ownership attribution and the applicable authority source for truth, workflow, computation, synchronization, or lifecycle authority.
+
 ---
 
 SECTION_ID: OPERATIONAL_ACTOR_CONTEXT_RULES
@@ -400,6 +454,9 @@ Operational actor context must identify the actor meaning needed by the affected
 
 ACTOR_CONTEXT_RULE:
 Operational actor context may include acting user identity, activity owner rep, target rep context, delegated context, correction context, override context, or support context when materially relevant.
+
+ACTOR_CONTEXT_RULE:
+Operational actor context identifies identity meaning relevant to a workflow or event, but it does not define workflow sequencing, workflow topology, approval state, or execution authority.
 
 ACTOR_CONTEXT_RULE:
 Operational actor context must remain explicit enough to support downstream authorization handoff and audit reconstruction.
@@ -443,7 +500,7 @@ AUDIT_RULE:
 Audit actor attribution is not itself permission approval, workflow completion, truth authority, or implementation schema.
 
 AUDIT_RULE:
-Historical audit interpretation must remain reconstructable even when user-to-rep mapping, role, scope, active status, or manager assignment changes later.
+Historical audit interpretation must preserve enough actor context for reconstructable interpretation by the owning audit/trace source even when user-to-rep mapping, role, scope, active status, or manager assignment changes later.
 
 RULE_TYPE: INVARIANT
 RULE_ID: AUDIT_ATTRIBUTION_MUST_PRESERVE_ACTOR_AND_TARGET_CONTEXT
@@ -619,6 +676,8 @@ ACCEPTANCE_CRITERIA:
 - The document defines identity-to-authorization handoff boundaries.
 - The document separates identity mapping from visibility authorization.
 - The document separates identity mapping from action authorization.
+- The document separates operational actor context from workflow topology and execution authority.
+- The document separates activity ownership from truth authority, computational authority, synchronization authority, and lifecycle authority.
 - The document separates acting user from activity owner rep where materially relevant.
 - The document protects historical interpretation from current mapping drift.
 - The document does not define schema, claims, Firebase auth, security rules, frontend implementation, backend implementation, or runtime code.
