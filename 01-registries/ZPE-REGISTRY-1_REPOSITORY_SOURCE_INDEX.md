@@ -2,7 +2,7 @@ DOC_ID: ZPE-REGISTRY-1
 DOC_TITLE: Repository Source Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 1.6
+VERSION: 1.7
 CREATED_DATE: 2026-05-18
 LAST_UPDATED: 2026-05-20
 LAST_APPROVED: 2026-05-20
@@ -64,13 +64,15 @@ RELATED_DOCS:
 - 10-domains/ZPE-DOMAINS-000_DOMAIN_SOURCE_INDEX.md
 - 10-domains/identity/ZPE-IDENTITY-000_IDENTITY_DOMAIN_SOURCE_INDEX.md
 - 10-domains/identity/ZPE-IDENTITY-001_USER_AND_REP_MAPPING_BOUNDARY_CONTRACT.md
+- 10-domains/lifecycle/ZPE-LIFECYCLE-000_LIFECYCLE_DOMAIN_SOURCE_INDEX.md
+- 10-domains/lifecycle/ZPE-LIFECYCLE-001_ROSTER_AND_REP_STATUS_BOUNDARY_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-000_BUILD_READINESS_SOURCE_INDEX.md
 - 20-build-readiness/ZPE-BUILD-001_IMPLEMENTATION_READINESS_AND_SEQUENCE_INDEX.md
 - 20-build-readiness/ZPE-BUILD-002_BUILD_TARGET_ROUTING_INDEX.md
 - 20-build-readiness/ZPE-BUILD-003_SOURCE_DEFINITION_ROADMAP_HELPER_INDEX.md
 
 SUPERSEDES:
-- SAME_DOC_ID_VERSION_1.5
+- SAME_DOC_ID_VERSION_1.6
 
 SUPERSEDED_BY:
 - NONE
@@ -326,6 +328,33 @@ DOES_NOT_CONTROL_SUMMARY:
 Visibility authorization, action authorization, role/scope authorization, Firebase auth implementation, user schema, claims schema, security rules, frontend implementation, backend implementation, or implementation execution.
 
 SOURCE_FAMILY_ROUTE:
+ROUTE_ID: LIFECYCLE_SOURCE
+ROUTING_FAMILY: LIFECYCLE_DOMAIN
+MIGRATION_STATUS: CREATED_CURRENT
+CURRENT_PATHS:
+- 10-domains/lifecycle/ZPE-LIFECYCLE-000_LIFECYCLE_DOMAIN_SOURCE_INDEX.md
+- 10-domains/lifecycle/ZPE-LIFECYCLE-001_ROSTER_AND_REP_STATUS_BOUNDARY_CONTRACT.md
+HISTORICAL_OLD_PATHS:
+- NONE
+TARGET_FOLDER:
+- 10-domains/lifecycle/
+TARGET_DOC_ID_FAMILY:
+- ZPE-LIFECYCLE
+READ_WHEN:
+- roster status
+- rep status
+- historical rep preservation
+- roster/rep status transitions
+- roster/rep continuity semantics
+- archived or inactive rep interpretation
+- test rep interpretation
+- roster/rep cross-domain handoff interpretation
+CONTROLS_SUMMARY:
+Lifecycle-domain source discovery and roster/rep status boundary source.
+DOES_NOT_CONTROL_SUMMARY:
+User-to-rep mapping implementation, visibility authorization, action authorization, role/scope authority, authoritative-state validity or invalidation, synchronization topology, recalculation mechanics, computational authority, schema, frontend implementation, backend implementation, or implementation execution.
+
+SOURCE_FAMILY_ROUTE:
 ROUTE_ID: TRUTH_SOURCE
 ROUTING_FAMILY: TRUTH_DOMAIN
 MIGRATION_STATUS: MIGRATED_CURRENT
@@ -346,7 +375,7 @@ READ_WHEN:
 - official state
 - stale state
 - validity and invalidation
-- lifecycle and restoration
+- authoritative-state lifecycle and restoration
 - current truth behavior
 
 SOURCE_FAMILY_ROUTE:
@@ -417,7 +446,7 @@ READ_WHEN:
 CONTROLS_SUMMARY:
 Exception and override governance behavior.
 DOES_NOT_CONTROL_SUMMARY:
-Baseline authorization, truth, lifecycle, synchronization, computation, correction workflow mechanics, schema, or implementation execution unless explicitly owned.
+Baseline authorization, truth, roster/rep status, authoritative-state lifecycle, synchronization, computation, correction workflow mechanics, schema, or implementation execution unless explicitly owned.
 
 SOURCE_FAMILY_ROUTE:
 ROUTE_ID: BUILD_READINESS_SOURCE
@@ -517,6 +546,7 @@ COMPLETED_MIGRATION_ROUTES:
 - BUILD_READINESS_SOURCE
 CREATED_CURRENT_ROUTES:
 - IDENTITY_SOURCE
+- LIFECYCLE_SOURCE
 
 MIGRATION_RULE:
 This backlog is routing guidance only and must be executed under ZPE-004 change-control rules and ZPE-005 migration acceptance criteria.
@@ -572,7 +602,7 @@ ACCEPTANCE_CRITERIA:
 - The index identifies the registry layer.
 - The index identifies vocabulary source as migrated.
 - The index identifies system graph source as migrated.
-- The index identifies app-domain, activity, output, authorization, identity, truth, synchronization, computation, and exception source families as current.
+- The index identifies app-domain, activity, output, authorization, identity, lifecycle, truth, synchronization, computation, and exception source families as current.
 - The index identifies build-readiness source as created current.
 - The index identifies helper/context routes when a source family contains helper documents.
 - The index gives read conditions for each source family.
