@@ -2,7 +2,7 @@ DOC_ID: ZPE-REGISTRY-1
 DOC_TITLE: Repository Source Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 1.5
+VERSION: 1.6
 CREATED_DATE: 2026-05-18
 LAST_UPDATED: 2026-05-20
 LAST_APPROVED: 2026-05-20
@@ -62,13 +62,15 @@ RELATED_DOCS:
 - 01-registries/ZPE-REGISTRY-4_AUTHORITY_LANE_ROUTING_INDEX.md
 - 01-registries/ZPE-REGISTRY-5_SOURCE_CREATION_PROTOCOL_INDEX.md
 - 10-domains/ZPE-DOMAINS-000_DOMAIN_SOURCE_INDEX.md
+- 10-domains/identity/ZPE-IDENTITY-000_IDENTITY_DOMAIN_SOURCE_INDEX.md
+- 10-domains/identity/ZPE-IDENTITY-001_USER_AND_REP_MAPPING_BOUNDARY_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-000_BUILD_READINESS_SOURCE_INDEX.md
 - 20-build-readiness/ZPE-BUILD-001_IMPLEMENTATION_READINESS_AND_SEQUENCE_INDEX.md
 - 20-build-readiness/ZPE-BUILD-002_BUILD_TARGET_ROUTING_INDEX.md
 - 20-build-readiness/ZPE-BUILD-003_SOURCE_DEFINITION_ROADMAP_HELPER_INDEX.md
 
 SUPERSEDES:
-- SAME_DOC_ID_VERSION_1.4
+- SAME_DOC_ID_VERSION_1.5
 
 SUPERSEDED_BY:
 - NONE
@@ -299,6 +301,31 @@ READ_WHEN:
 - role and scope boundaries
 
 SOURCE_FAMILY_ROUTE:
+ROUTE_ID: IDENTITY_SOURCE
+ROUTING_FAMILY: IDENTITY_DOMAIN
+MIGRATION_STATUS: CREATED_CURRENT
+CURRENT_PATHS:
+- 10-domains/identity/ZPE-IDENTITY-000_IDENTITY_DOMAIN_SOURCE_INDEX.md
+- 10-domains/identity/ZPE-IDENTITY-001_USER_AND_REP_MAPPING_BOUNDARY_CONTRACT.md
+HISTORICAL_OLD_PATHS:
+- NONE
+TARGET_FOLDER:
+- 10-domains/identity/
+TARGET_DOC_ID_FAMILY:
+- ZPE-IDENTITY
+READ_WHEN:
+- user identity boundaries
+- rep identity boundaries
+- user-to-rep mapping
+- operational actor context
+- audit actor attribution
+- identity-to-authorization handoff
+CONTROLS_SUMMARY:
+Identity-domain source discovery and user/rep mapping boundary source.
+DOES_NOT_CONTROL_SUMMARY:
+Visibility authorization, action authorization, role/scope authorization, Firebase auth implementation, user schema, claims schema, security rules, frontend implementation, backend implementation, or implementation execution.
+
+SOURCE_FAMILY_ROUTE:
 ROUTE_ID: TRUTH_SOURCE
 ROUTING_FAMILY: TRUTH_DOMAIN
 MIGRATION_STATUS: MIGRATED_CURRENT
@@ -488,6 +515,8 @@ COMPLETED_MIGRATION_ROUTES:
 - COMPUTATION_SOURCE
 - EXCEPTION_SOURCE
 - BUILD_READINESS_SOURCE
+CREATED_CURRENT_ROUTES:
+- IDENTITY_SOURCE
 
 MIGRATION_RULE:
 This backlog is routing guidance only and must be executed under ZPE-004 change-control rules and ZPE-005 migration acceptance criteria.
@@ -543,7 +572,7 @@ ACCEPTANCE_CRITERIA:
 - The index identifies the registry layer.
 - The index identifies vocabulary source as migrated.
 - The index identifies system graph source as migrated.
-- The index identifies app-domain, activity, output, authorization, truth, synchronization, computation, and exception source families as migrated current.
+- The index identifies app-domain, activity, output, authorization, identity, truth, synchronization, computation, and exception source families as current.
 - The index identifies build-readiness source as created current.
 - The index identifies helper/context routes when a source family contains helper documents.
 - The index gives read conditions for each source family.
