@@ -1,11 +1,11 @@
-DOC_ID: ZPE-GRAPH-002
+﻿DOC_ID: ZPE-GRAPH-002
 DOC_TITLE: Application Doctrine Dependency Map
 DOC_TYPE: SYSTEM_GRAPH
 STATUS: ACTIVE
-VERSION: 2.9
+VERSION: 2.10
 CREATED_DATE: 2026-05-18
-LAST_UPDATED: 2026-05-20
-LAST_APPROVED: 2026-05-20
+LAST_UPDATED: 2026-05-21
+LAST_APPROVED: 2026-05-21
 OWNER: Zimmerman Performance Engine
 
 PRIMARY_SCOPE:
@@ -122,9 +122,11 @@ RELATED_DOCS:
 - 20-build-readiness/ZPE-BUILD-000_BUILD_READINESS_SOURCE_INDEX.md
 - 20-build-readiness/ZPE-BUILD-001_IMPLEMENTATION_READINESS_AND_SEQUENCE_INDEX.md
 - 20-build-readiness/ZPE-BUILD-002_BUILD_TARGET_ROUTING_INDEX.md
+- 10-domains/goals/ZPE-GOALS-000_GOALS_DOMAIN_SOURCE_INDEX.md
+- 10-domains/goals/ZPE-GOALS-001_GOALS_AND_TARGETS_BOUNDARY_CONTRACT.md
 
 SUPERSEDES:
-- SAME_DOC_ID_VERSION_2.8
+- SAME_DOC_ID_VERSION_2.9
 
 SUPERSEDED_BY:
 - NONE
@@ -690,6 +692,22 @@ CONDITIONAL_DOCS:
 - ZPE-TRUTH-001 when authorization affects officiality, trust interpretation, or visibility-vs-authority semantics.
 - ZPE-EXCEPTION-001 when override, escalation, emergency deviation, or temporary authority context is affected.
 
+
+CONCERN_CLUSTER:
+CLUSTER_ID: GOALS_AND_TARGETS
+MANDATORY_DOCS:
+- ZPE-GOALS-001
+CONDITIONAL_DOCS:
+- ZPE-GOALS-000 when goals-domain source-family discovery, numbering, or routing is affected.
+- ZPE-IDENTITY-001 when goal attachment depends on user-to-rep mapping, rep identity, actor attribution, or audit actor context.
+- ZPE-LIFECYCLE-001 when roster/rep status, active/inactive/archive/test status, start context, role-effective context, or historical preservation affects goal interpretation.
+- ZPE-ACTIVITY-002 when goal-bearing metric eligibility, activity metric meaning, or tracked metric boundaries are affected.
+- ZPE-AUTH-001 when goal visibility, planning target privacy, manager visibility, or shared-output exposure is affected.
+- ZPE-AUTH-002 when official goal mutation, period override mutation, baseline mutation, or planning-target action authority is affected.
+- ZPE-AUTH-003 when manager scope, admin scope, rep scope, performance role, or access role/scope distinction is affected.
+- ZPE-COMP-001 when pace, projection, needed-per-day, close-ratio, what-it-takes, or what-if calculation behavior is affected.
+- ZPE-OUTPUT-001 when dashboards, manager views, live tracker, reports, exports, leaderboards, or shared outputs consume goals.
+- ZPE-TRUTH-001 when official goal status, operational trust, freshness, or official-vs-visible interpretation is affected.
 CONCERN_CLUSTER:
 CLUSTER_ID: TRUTH_AND_FRESHNESS
 MANDATORY_DOCS:
@@ -777,6 +795,7 @@ CONDITIONAL_READ:
 - ZPE-ACTIVITY-004 if correction, supersession, void, restoration, or override actor identity is affected.
 - ZPE-ACTIVITY-005 if audit actor attribution, traceability, reconstructability, or lineage is affected.
 - ZPE-OUTPUT-001 if output ownership, visibility, exports, or reports depend on user-to-rep mapping.
+- ZPE-GOALS-001 if goals attach to rep identity, performance role, or user-to-rep mapping.
 - ZPE-TRUTH-001 if identity mapping affects trust, officiality, or truth interpretation.
 - ZPE-EXCEPTION-001 if exception/override actor identity or temporary authority context is affected.
 
@@ -798,8 +817,29 @@ CONDITIONAL_READ:
 - ZPE-TRUTH-002 if roster/rep status is being compared to authoritative-state validity, invalidation, restoration, or retirement semantics.
 - ZPE-SYNC-001 if roster/rep status transitions trigger propagation, synchronization, refresh sequencing, or recalculation topology.
 - ZPE-COMP-001 if roster/rep status affects derived state interpretation.
+- ZPE-GOALS-001 if roster/rep status affects goal eligibility, pyramid eligibility, weighted workday interpretation, or historical goal interpretation.
 - ZPE-EXCEPTION-001 if roster/rep status changes occur through exception or override governance.
 
+
+BUILD_INTENT:
+INTENT_ID: BUILD_GOALS_AND_TARGETS
+MANDATORY_READ:
+- ZPE-BUILD-000
+- ZPE-BUILD-001
+- ZPE-BUILD-002
+- ZPE-GOALS-000
+- ZPE-GOALS-001
+- ZPE-AUTH-002
+- ZPE-AUTH-003
+CONDITIONAL_READ:
+- ZPE-IDENTITY-001 if goals attach to user/rep mapping, actor attribution, or rep identity.
+- ZPE-LIFECYCLE-001 if roster/rep status, role-effective context, active/inactive/archive/test state, or historical preservation affects goal interpretation.
+- ZPE-ACTIVITY-002 if metric eligibility or activity metric meaning affects goal-bearing metrics.
+- ZPE-AUTH-001 if goal visibility or planning target privacy affects the build.
+- ZPE-COMP-001 if the build touches pace, projection, needed-per-day, close-ratio, what-it-takes, or what-if calculation behavior.
+- ZPE-OUTPUT-001 if dashboards, live tracker, manager views, reports, exports, leaderboards, or shared outputs consume goals.
+- ZPE-TRUTH-001 if officiality, trust, freshness, or official-vs-visible goal interpretation is affected.
+- ZPE-EXCEPTION-001 if future exception/override governance affects goal mutation beyond normal period overrides.
 BUILD_INTENT:
 INTENT_ID: BUILD_ACTIVITY_SUBMIT_EDIT
 MANDATORY_READ:
@@ -864,6 +904,7 @@ CONDITIONAL_READ:
 - ZPE-ACTIVITY-004 if correction authority is affected.
 - ZPE-OUTPUT-001 if output visibility, export, report, or distribution authority is affected.
 - ZPE-TRUTH-001 if visibility-vs-authority, trust, or officiality semantics are affected.
+- ZPE-GOALS-001 if permissions/access work affects official goal mutation, agency goal mutation, manager scoped goal authority, or planning target privacy.
 - ZPE-EXCEPTION-001 if override, escalation, emergency deviation, or temporary elevated scope is affected.
 
 BUILD_INTENT:
@@ -887,6 +928,7 @@ CONDITIONAL_READ:
 - ZPE-AUTH-003 if output scope depends on role/scope.
 - ZPE-TRUTH-002 if authoritative-state lifecycle validity, invalidation, supersession, or restoration affects output eligibility.
 - ZPE-EXCEPTION-001 if exceptional output handling or override governance is involved.
+- ZPE-GOALS-001 if output includes official goals, goal progress, pyramid goal interpretation, planning-target privacy, or goal-based display.
 
 BUILD_INTENT:
 INTENT_ID: BUILD_REFRESH_RECALC_ENGINE
@@ -907,6 +949,7 @@ CONDITIONAL_READ:
 - ZPE-OUTPUT-001 if shared outputs are refreshed or reconciled.
 - ZPE-AUTH-002 if refresh/recalculation/reconciliation requires action authorization.
 - ZPE-EXCEPTION-001 if override or exception governance affects refresh behavior.
+- ZPE-GOALS-001 if refresh/recalculation consumes official goals, period overrides, weighted workdays, pyramid goals, or planning target boundaries.
 
 BUILD_INTENT:
 INTENT_ID: BUILD_EXCEPTION_OVERRIDE_FLOW
@@ -949,6 +992,7 @@ CONDITIONAL_READ:
 - ZPE-COMP-001 if derived computation or aggregation reconstruction is involved.
 - ZPE-TRUTH-002 if authoritative-state lifecycle, invalidation, replacement, restoration, or retirement reconstruction is involved.
 - ZPE-EXCEPTION-001 if exception, override, emergency deviation, or temporary deviation reconstruction is involved.
+- ZPE-GOALS-001 if audit/debug reconstruction includes goal changes, baseline changes, period overrides, unresolved-vs-zero state, pyramid eligibility, or planning targets.
 
 ---
 
@@ -973,6 +1017,9 @@ UNOWNED_INTENT_RULE:
 Exception governance source does not define baseline authorization, truth, roster/rep status, authoritative-state lifecycle, synchronization, computation, schema, or implementation behavior.
 
 UNOWNED_INTENT_RULE:
+Goals source does not define pace formulas, projection formulas, what-it-takes formulas, close-ratio formulas, what-if projection math, compensation payout logic, competition scoring, schema, frontend implementation, backend implementation, or runtime code behavior.
+
+UNOWNED_INTENT_RULE:
 Build-readiness source does not define domain behavior, schema, frontend implementation, backend implementation, deployment steps, or execution approval.
 
 ---
@@ -993,6 +1040,9 @@ Do not infer authorization from identity mapping, user-to-rep mapping, actor att
 
 ANTI_DRIFT_RULE:
 Do not infer authoritative-state validity, invalidation, restoration, or retirement from roster/rep status.
+
+ANTI_DRIFT_RULE:
+Do not infer goal authority, goal target value, planning target visibility, or goal-bearing metric status from activity metrics, output visibility, computation formulas, compensation discussion, competition design, UI state, or prior chat memory.
 
 ANTI_DRIFT_RULE:
 Do not infer computation ownership from output visibility, storage location, presentation logic, roster/rep status, or synchronization topology.
@@ -1021,6 +1071,7 @@ ACCEPTANCE_CRITERIA:
 - The map routes migrated authorization source through retrieval-first paths.
 - The map routes created identity source through retrieval-first paths.
 - The map routes created lifecycle source through retrieval-first paths.
+- The map routes created goals source through retrieval-first paths.
 - The map routes migrated truth source through retrieval-first paths.
 - The map routes migrated synchronization source through retrieval-first paths.
 - The map routes migrated computation source through retrieval-first paths.

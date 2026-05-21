@@ -1,11 +1,11 @@
-DOC_ID: ZPE-REGISTRY-4
+﻿DOC_ID: ZPE-REGISTRY-4
 DOC_TITLE: Authority Lane Routing Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 0.9
+VERSION: 1.0
 CREATED_DATE: 2026-05-18
-LAST_UPDATED: 2026-05-20
-LAST_APPROVED: 2026-05-20
+LAST_UPDATED: 2026-05-21
+LAST_APPROVED: 2026-05-21
 OWNER: Zimmerman Performance Engine
 
 PRIMARY_SCOPE:
@@ -69,9 +69,11 @@ RELATED_DOCS:
 - 10-domains/computation/ZPE-COMP-001_DERIVED_STATE_AND_COMPUTATIONAL_AUTHORITY_TOPOLOGY_CONTRACT.md
 - 10-domains/exceptions/ZPE-EXCEPTION-000_EXCEPTION_DOMAIN_SOURCE_INDEX.md
 - 10-domains/exceptions/ZPE-EXCEPTION-001_OPERATIONAL_EXCEPTION_AND_OVERRIDE_GOVERNANCE_CONTRACT.md
+- 10-domains/goals/ZPE-GOALS-000_GOALS_DOMAIN_SOURCE_INDEX.md
+- 10-domains/goals/ZPE-GOALS-001_GOALS_AND_TARGETS_BOUNDARY_CONTRACT.md
 
 SUPERSEDES:
-- SAME_DOC_ID_VERSION_0.8
+- SAME_DOC_ID_VERSION_0.9
 
 SUPERSEDED_BY:
 - NONE
@@ -504,8 +506,37 @@ READ_VERIFY_WITH:
 ANSWER_LIMIT:
 Exception and override authority are bounded. They do not become baseline authority, unrestricted admin power, or roster/rep status ownership.
 
+
+AUTHORITY_LANE_ROUTE:
+ROUTE_ID: ALR_GOAL_MUTATION_AND_PLANNING_TARGET_AUTHORITY
+AUTHORITY_LANE: GOAL_MUTATION_AND_PLANNING_TARGET_AUTHORITY
+QUESTION_PATTERNS:
+- who can change official goals
+- who can edit rep goals
+- who can set baseline goals
+- who can set period overrides
+- who can change agency goals
+- who can change pyramid goals
+- can reps change their goals
+- can reps change planning targets
+- can managers change scoped rep goals
+- can admins change agency goals
+WORK_TYPE_ROUTE:
+- WT_AUTHORIZATION_REVIEW
+READ_CONTROLLING_SOURCE:
+- 10-domains/goals/ZPE-GOALS-001_GOALS_AND_TARGETS_BOUNDARY_CONTRACT.md
+- 10-domains/authorization/ZPE-AUTH-002_OPERATIONAL_ACTION_AUTHORIZATION_CONTRACT.md
+- 10-domains/authorization/ZPE-AUTH-003_OPERATIONAL_ROLE_AND_SCOPE_BOUNDARY_CONTRACT.md
+READ_VERIFY_WITH:
+- 10-domains/goals/ZPE-GOALS-000_GOALS_DOMAIN_SOURCE_INDEX.md
+- 10-domains/identity/ZPE-IDENTITY-001_USER_AND_REP_MAPPING_BOUNDARY_CONTRACT.md when actor identity, rep mapping, or audit actor attribution affects goal authority interpretation.
+- 10-domains/lifecycle/ZPE-LIFECYCLE-001_ROSTER_AND_REP_STATUS_BOUNDARY_CONTRACT.md when roster/rep status affects goal authority interpretation.
+- 10-domains/authorization/ZPE-AUTH-001_OPERATIONAL_VISIBILITY_AUTHORIZATION_CONTRACT.md when planning target privacy or goal visibility affects the answer.
+- 02-vocabulary/ZPE-VOCAB-2_OPERATIONAL_STATE_AND_AUTHORITY_VOCABULARY.md
+ANSWER_LIMIT:
+Explain goal business authority separately from implementation authorization. Reps cannot change official goals. Reps can change private planning targets only. Managers can change baseline goals and period overrides for scoped reps only. Admins can change all rep, role, agency, and future team goals. Agency goals are admin-only. Do not infer goal mutation authority from visibility, route access, role name alone, or UI button visibility.
 MIGRATION_NOTE:
-App runtime, activity, output, authorization, truth, synchronization, computation, and exception paths are migrated current. Identity and lifecycle source are created current as retrieval-first source families.
+App runtime, activity, output, authorization, truth, synchronization, computation, and exception paths are migrated current. Identity, lifecycle, and goals source are created current as retrieval-first source families.
 
 ---
 
@@ -640,6 +671,7 @@ ACCEPTANCE_CRITERIA:
 - The index routes migrated synchronization and propagation responsibility through retrieval-first paths.
 - The index routes migrated authoritative-state lifecycle authority through retrieval-first paths.
 - The index routes migrated exception and override authority through retrieval-first paths.
+- The index routes goals mutation and planning target authority through goals and authorization source.
 - The index defines verification rules.
 - The index defines non-controlling authority context.
 - The index defines maintenance triggers.
@@ -672,3 +704,4 @@ APPLIES_TO:
 STATEMENT: Authority-lane routes identify what to read; they do not replace the owning source documents.
 RATIONALE: Routing must not become duplicate authority doctrine.
 ENFORCEMENT: Binding authority explanations must rely on owning source documents after route selection.
+

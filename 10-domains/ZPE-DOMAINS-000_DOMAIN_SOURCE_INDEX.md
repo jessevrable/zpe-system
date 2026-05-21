@@ -1,11 +1,11 @@
-DOC_ID: ZPE-DOMAINS-000
+﻿DOC_ID: ZPE-DOMAINS-000
 DOC_TITLE: Domain Source Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 1.3
+VERSION: 1.4
 CREATED_DATE: 2026-05-18
-LAST_UPDATED: 2026-05-20
-LAST_APPROVED: 2026-05-20
+LAST_UPDATED: 2026-05-21
+LAST_APPROVED: 2026-05-21
 OWNER: Zimmerman Performance Engine
 
 PRIMARY_SCOPE:
@@ -64,9 +64,11 @@ RELATED_DOCS:
 - 10-domains/identity/ZPE-IDENTITY-001_USER_AND_REP_MAPPING_BOUNDARY_CONTRACT.md
 - 10-domains/lifecycle/ZPE-LIFECYCLE-000_LIFECYCLE_DOMAIN_SOURCE_INDEX.md
 - 10-domains/lifecycle/ZPE-LIFECYCLE-001_ROSTER_AND_REP_STATUS_BOUNDARY_CONTRACT.md
+- 10-domains/goals/ZPE-GOALS-000_GOALS_DOMAIN_SOURCE_INDEX.md
+- 10-domains/goals/ZPE-GOALS-001_GOALS_AND_TARGETS_BOUNDARY_CONTRACT.md
 
 SUPERSEDES:
-- SAME_DOC_ID_VERSION_1.2
+- SAME_DOC_ID_VERSION_1.3
 
 SUPERSEDED_BY:
 - NONE
@@ -239,6 +241,32 @@ ROUTES_SOURCE_FOR:
 - roster/rep continuity semantics
 - roster/rep cross-domain handoff interpretation
 
+
+DOMAIN_ROUTE:
+DOMAIN_ID: GOALS
+DOMAIN_FOLDER: 10-domains/goals/
+DOMAIN_INDEX_TARGET: 10-domains/goals/ZPE-GOALS-000_GOALS_DOMAIN_SOURCE_INDEX.md
+DOC_ID_FAMILY: ZPE-GOALS
+MIGRATION_STATUS: CREATED_CURRENT
+CURRENT_PATHS:
+- 10-domains/goals/ZPE-GOALS-000_GOALS_DOMAIN_SOURCE_INDEX.md
+- 10-domains/goals/ZPE-GOALS-001_GOALS_AND_TARGETS_BOUNDARY_CONTRACT.md
+HISTORICAL_OLD_PATHS:
+- NONE
+ROUTES_SOURCE_FOR:
+- official goals
+- goal target values
+- baseline goals
+- period goals
+- rep monthly goals
+- agency monthly goals
+- pyramid daily goals
+- eligible pyramid days
+- weighted workday boundaries
+- planning target boundaries
+- what-if scenario boundaries
+- goal resolution
+- goal consumption eligibility
 DOMAIN_ROUTE:
 DOMAIN_ID: TRUTH
 DOMAIN_FOLDER: 10-domains/truth/
@@ -421,3 +449,5 @@ APPLIES_TO:
 STATEMENT: This domain source index routes domain source discovery but does not own behavior defined by domain contracts.
 RATIONALE: Routing indexes must not become duplicate domain doctrine.
 ENFORCEMENT: Use owning domain source documents for binding behavior claims.
+
+
