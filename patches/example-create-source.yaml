@@ -1,0 +1,25 @@
+target_file: 99-sandbox/ZPE-SANDBOX-001_EXAMPLE_SOURCE.md
+
+chunks:
+  - name: metadata
+    content: |
+      DOC_ID: ZPE-SANDBOX-001
+      DOC_TITLE: Example Sandbox Source
+      DOC_TYPE: CONTRACT
+      STATUS: DRAFT
+      VERSION: 0.1
+      CREATED_DATE: 2026-05-21
+      LAST_UPDATED: 2026-05-21
+      OWNER: Zimmerman Performance Engine
+
+  - name: section
+    content: |
+      ---
+
+      SECTION_ID: SANDBOX_PURPOSE
+      SECTION_TYPE: PURPOSE
+      SECTION_SCOPE:
+      - SANDBOX
+
+      STATEMENT:
+      This is an example source created through zpe_create_source.py.
