@@ -2,10 +2,10 @@
   "authority_limit": "AI_MUTATION_PLANNING_AID_NOT_DOCTRINE",
   "blocking_conditions": [],
   "change_request": {
-    "change_summary": "Add complexity action packet generation",
+    "change_summary": "Clean complexity action packet heading encoding",
     "change_type": "GOVERNANCE_TOOLING"
   },
-  "generated_at_utc": "2026-05-22T16:28:00.622673+00:00",
+  "generated_at_utc": "2026-05-22T16:30:12.339365+00:00",
   "governance_risk_surfaces": [
     {
       "DOC_ID": "ZPE-COMP-000",
