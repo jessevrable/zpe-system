@@ -27,7 +27,7 @@ SKIP_DIRS = {
 }
 
 OLD_PATH_RE = re.compile(
-    r"(?<![A-Za-z0-9_/-])("
+    r"(?<![A-Za-z0-9_/-])(" 
     r"ai-source/[A-Za-z0-9_./-]+\.md"
     r"|app/ZPE-[A-Za-z0-9_-]+\.md"
     r")"
@@ -39,6 +39,7 @@ HISTORICAL_BLOCKS = {
     "HISTORICAL_TRACE",
     "MIGRATION_TRACE",
     "SOURCE_MIGRATION_TRACE",
+    "MIGRATED_FROM_PATH",
 }
 
 HISTORICAL_INLINE_KEYS = {
