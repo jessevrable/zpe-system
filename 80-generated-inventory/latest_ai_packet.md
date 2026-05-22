@@ -14,7 +14,7 @@ AUTHORITY_LIMIT: REVIEW_PACKET_NOT_DOCTRINE
 - Vocabulary severity counts: {'APPROVED': 5}
 - Route impact entries: 68
 - Governance trend status: STABLE
-- Governance snapshot count: 8
+- Governance snapshot count: 9
 
 ## SOURCE COMPLEXITY SNAPSHOT
 - DOC_TYPE CONTRACT: 36
@@ -50,7 +50,7 @@ AUTHORITY_LIMIT: REVIEW_PACKET_NOT_DOCTRINE
 
 ## GOVERNANCE TREND SNAPSHOT
 - Trend status: STABLE
-- Snapshot count: 8
+- Snapshot count: 9
 - Deltas: {'actionable_overlap_collisions': 0, 'actionable_vocab_findings': 0, 'inventory_entries': 0, 'maturity_entries': 0, 'route_impact_entries': 0, 'total_overlap_collisions': 0, 'vocab_findings': 0}
 - No trend risk notes reported.
 

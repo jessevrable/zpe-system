@@ -1,8 +1,8 @@
 {
   "authority_limit": "GENERATED_OBSERVABILITY_NOT_DOCTRINE",
   "current_snapshot": {
-    "generated_at_utc": "2026-05-22T14:49:56.985821+00:00",
-    "git_sha": "ba2858558da82b9c4a5d45042ff0483de5c183bf",
+    "generated_at_utc": "2026-05-22T14:57:38.440274+00:00",
+    "git_sha": "a3a8e38888f388ff1aa56baa646580b8909fed6e",
     "status": "SAFE"
   },
   "deltas": {
@@ -15,12 +15,12 @@
     "vocab_findings": 0
   },
   "previous_snapshot": {
-    "generated_at_utc": "2026-05-22T14:22:06.776703+00:00",
-    "git_sha": "6d0e31f6f792e6a1ec7f8287467efd02364fd043",
+    "generated_at_utc": "2026-05-22T14:49:56.985821+00:00",
+    "git_sha": "ba2858558da82b9c4a5d45042ff0483de5c183bf",
     "status": "SAFE"
   },
   "report_id": "ZPE_GOVERNANCE_TRENDS",
   "risk_notes": [],
-  "snapshot_count": 8,
+  "snapshot_count": 9,
   "status": "STABLE"
 }
