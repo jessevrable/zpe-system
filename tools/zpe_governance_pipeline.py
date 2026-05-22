@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import shlex
 import subprocess
 import sys
 from dataclasses import dataclass
@@ -48,7 +49,7 @@ class StepResult:
 
 
 def command_text(command: Sequence[str]) -> str:
-    return " ".join(command)
+    return shlex.join([str(part) for part in command])
 
 
 def load_json(path: Path) -> Dict[str, object]:
@@ -186,6 +187,29 @@ def run_step(step: PipelineStep, repo_root: Path) -> StepResult:
     )
 
 
+def print_plan_report(steps: Sequence[PipelineStep], repo_root: Path, args: argparse.Namespace) -> None:
+    print("\nZPE GOVERNANCE PIPELINE PLAN")
+    print("============================")
+    print(f"Repo root: {repo_root}")
+    print(f"Target: {args.target}")
+    print(f"Change type: {args.change_type}")
+    print(f"Change summary: {args.change_summary}")
+    print(f"History snapshot: {'yes' if args.history else 'no'}")
+    print("")
+    print("Planned steps:")
+    for index, step in enumerate(steps, start=1):
+        print(f"{index}. {step.name}")
+        print(f"   command: {command_text(step.command)}")
+        if step.artifact_keys:
+            artifacts = ", ".join(str(ARTIFACTS[key]) for key in step.artifact_keys if key in ARTIFACTS)
+            print(f"   artifact: {artifacts or 'none'}")
+    print("")
+    print("Existing artifact state:")
+    for artifact in artifact_summary(repo_root):
+        marker = "OK" if artifact["exists"] else "MISSING"
+        print(f"- {marker}: {artifact['path']}")
+
+
 def print_final_summary(results: Sequence[StepResult], repo_root: Path) -> None:
     status = governance_status(repo_root)
 
@@ -225,6 +249,8 @@ def main(argv: Iterable[str] = sys.argv[1:]) -> int:
     parser.add_argument("--change-summary", required=True, help="Human-readable summary of the intended repository governance/source change.")
     parser.add_argument("--change-type", required=True, help="Primary change classification for mutation planning.")
     parser.add_argument("--history", action="store_true", help="Write a timestamped governance snapshot history entry.")
+    parser.add_argument("--dry-run", action="store_true", help="Print the ordered pipeline plan without running commands.")
+    parser.add_argument("--report-first", action="store_true", help="Alias for --dry-run; prints the ordered pipeline plan without running commands.")
     parser.add_argument("--repo-root", default=".", help="Repository root. Defaults to current directory.")
     parser.add_argument("--python", default=sys.executable, help="Python executable used to run governance tools.")
     args = parser.parse_args(list(argv))
@@ -237,8 +263,13 @@ def main(argv: Iterable[str] = sys.argv[1:]) -> int:
         print(f"ERROR: repo root does not contain tools/: {repo_root}", file=sys.stderr)
         return 2
 
+    steps = build_steps(args)
+    if args.dry_run or args.report_first:
+        print_plan_report(steps, repo_root, args)
+        return 0
+
     results: List[StepResult] = []
-    for step in build_steps(args):
+    for step in steps:
         result = run_step(step, repo_root)
         results.append(result)
         if result.returncode != 0:
