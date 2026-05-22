@@ -97,10 +97,21 @@ def summarize_overlap(report: Dict[str, object]) -> Dict[str, object]:
 
 def summarize_vocab(report: Dict[str, object]) -> Dict[str, object]:
     files = report.get("files", [])
+    severity_counts = report.get("severity_counts", {})
+    actionable_count = int(report.get("actionable_finding_count", 0) or 0)
+
     if not isinstance(files, list):
-        return {"finding_count": 0, "top_findings": []}
+        return {
+            "finding_count": 0,
+            "actionable_finding_count": 0,
+            "severity_counts": {},
+            "top_findings": [],
+        }
+    if not isinstance(severity_counts, dict):
+        severity_counts = {}
 
     findings = []
+    actionable_findings = []
     for item in files:
         if isinstance(item, dict):
             file_path = item.get("path")
@@ -109,8 +120,18 @@ def summarize_vocab(report: Dict[str, object]) -> Dict[str, object]:
                     enriched = dict(finding)
                     enriched["path"] = file_path
                     findings.append(enriched)
+                    if enriched.get("severity") not in {"APPROVED", "IGNORE"}:
+                        actionable_findings.append(enriched)
 
-    return {"finding_count": len(findings), "top_findings": findings[:10]}
+    if actionable_count == 0 and actionable_findings:
+        actionable_count = len(actionable_findings)
+
+    return {
+        "finding_count": int(report.get("finding_count", len(findings)) or 0),
+        "actionable_finding_count": actionable_count,
+        "severity_counts": severity_counts,
+        "top_findings": actionable_findings[:10] if actionable_findings else findings[:10],
+    }
 
 
 def summarize_route_impact(report: Dict[str, object]) -> Dict[str, object]:
@@ -120,17 +141,23 @@ def summarize_route_impact(report: Dict[str, object]) -> Dict[str, object]:
     return {"affected_count": len(likely), "top_affected": likely[:10]}
 
 
-def determine_status(overlap_summary: Dict[str, object], vocab_count: int) -> Tuple[str, str]:
-    severity = overlap_summary.get("severity_counts", {})
-    high = int(severity.get("HIGH", 0)) if isinstance(severity, dict) else 0
-    review = int(severity.get("REVIEW", 0)) if isinstance(severity, dict) else 0
-    actionable = int(overlap_summary.get("actionable_collision_count", 0))
+def determine_status(overlap_summary: Dict[str, object], vocab_summary: Dict[str, object]) -> Tuple[str, str]:
+    overlap_severity = overlap_summary.get("severity_counts", {})
+    vocab_severity = vocab_summary.get("severity_counts", {})
 
-    if high >= 1:
-        return ("BLOCKED", "High-risk overlap collision detected.")
-    if review >= 3 or actionable >= 5 or vocab_count >= 10:
+    overlap_high = int(overlap_severity.get("HIGH", 0)) if isinstance(overlap_severity, dict) else 0
+    overlap_review = int(overlap_severity.get("REVIEW", 0)) if isinstance(overlap_severity, dict) else 0
+    vocab_high = int(vocab_severity.get("HIGH", 0)) if isinstance(vocab_severity, dict) else 0
+    vocab_review = int(vocab_severity.get("REVIEW", 0)) if isinstance(vocab_severity, dict) else 0
+
+    actionable_overlap = int(overlap_summary.get("actionable_collision_count", 0))
+    actionable_vocab = int(vocab_summary.get("actionable_finding_count", 0))
+
+    if overlap_high >= 1 or vocab_high >= 1:
+        return ("BLOCKED", "High-risk governance finding detected.")
+    if overlap_review >= 3 or actionable_overlap >= 5 or vocab_review >= 3 or actionable_vocab >= 5:
         return ("CAUTION", "Actionable governance review indicators detected.")
-    if review >= 1 or actionable >= 1 or vocab_count >= 1:
+    if overlap_review >= 1 or actionable_overlap >= 1 or vocab_review >= 1 or actionable_vocab >= 1:
         return ("CAUTION", "Low-volume governance review indicators detected.")
     return ("SAFE", "No actionable governance instability indicators detected.")
 
@@ -149,7 +176,8 @@ def build_packet() -> str:
     total_overlap_count = int(overlap_summary.get("collision_count", 0))
     actionable_overlap_count = int(overlap_summary.get("actionable_collision_count", 0))
     vocab_count = int(vocab_summary.get("finding_count", 0))
-    status, reason = determine_status(overlap_summary, vocab_count)
+    actionable_vocab_count = int(vocab_summary.get("actionable_finding_count", 0))
+    status, reason = determine_status(overlap_summary, vocab_summary)
 
     lines: List[str] = []
     lines.append("# ZPE SOURCE OPS AI PACKET")
@@ -165,6 +193,8 @@ def build_packet() -> str:
     lines.append(f"- Actionable overlap collisions: {actionable_overlap_count}")
     lines.append(f"- Overlap severity counts: {overlap_summary.get('severity_counts', {})}")
     lines.append(f"- Vocabulary findings: {vocab_count}")
+    lines.append(f"- Actionable vocabulary findings: {actionable_vocab_count}")
+    lines.append(f"- Vocabulary severity counts: {vocab_summary.get('severity_counts', {})}")
     lines.append(f"- Route impact entries: {route_summary.get('affected_count', 0)}")
     lines.append("")
 
@@ -198,8 +228,8 @@ def build_packet() -> str:
     lines.append("")
 
     lines.append("## VOCABULARY FINDINGS")
-    if vocab_count == 0:
-        lines.append("- No vocabulary findings reported.")
+    if actionable_vocab_count == 0:
+        lines.append("- No actionable vocabulary findings reported by policy-aware checker.")
     for finding in vocab_summary.get("top_findings", []):
         if isinstance(finding, dict):
             lines.append(f"- {finding}")
@@ -213,9 +243,9 @@ def build_packet() -> str:
     lines.append("## NEXT RECOMMENDED ACTIONS")
     if actionable_overlap_count >= 1:
         lines.append("- Review actionable overlap collisions before major new source additions.")
-    if vocab_count >= 1:
-        lines.append("- Review vocabulary drift findings.")
-    if actionable_overlap_count == 0 and vocab_count == 0:
+    if actionable_vocab_count >= 1:
+        lines.append("- Review actionable vocabulary drift findings.")
+    if actionable_overlap_count == 0 and actionable_vocab_count == 0:
         lines.append("- Repo governance state appears stable for continued source definition.")
     lines.append("- Run route impact after introducing new ownership boundaries.")
     lines.append("- Rebuild inventory after meaningful source topology changes.")
