@@ -22,10 +22,6 @@ FILES = {
 OUTPUT = BASE_DIR / "latest_ai_packet.md"
 
 
-class PacketError(RuntimeError):
-    pass
-
-
 def load_json(path: Path) -> Dict[str, object]:
     if not path.exists():
         return {}
@@ -44,14 +40,11 @@ def summarize_inventory(inventory: Dict[str, object]) -> Dict[str, object]:
     for entry in entries:
         if not isinstance(entry, dict):
             continue
-
         doc_id = str(entry.get("DOC_ID") or "UNKNOWN")
         doc_type = str(entry.get("DOC_TYPE") or "UNKNOWN")
         doc_types[doc_type] += 1
-
         depends_on = entry.get("DEPENDS_ON", [])
         owns = entry.get("OWNS", [])
-
         if isinstance(depends_on, list):
             dependency_counts.append((doc_id, len(depends_on)))
         if isinstance(owns, list):
@@ -59,7 +52,6 @@ def summarize_inventory(inventory: Dict[str, object]) -> Dict[str, object]:
 
     dependency_counts.sort(key=lambda x: x[1], reverse=True)
     ownership_counts.sort(key=lambda x: x[1], reverse=True)
-
     return {
         "entry_count": len(entries),
         "doc_types": dict(doc_types),
@@ -68,20 +60,38 @@ def summarize_inventory(inventory: Dict[str, object]) -> Dict[str, object]:
     }
 
 
+def _owner_docs(value: object) -> List[str]:
+    if isinstance(value, dict):
+        owners = value.get("owners", [])
+    else:
+        owners = value
+    if not isinstance(owners, list):
+        return []
+    return sorted({str(owner.get("DOC_ID")) for owner in owners if isinstance(owner, dict)})
+
+
 def summarize_overlap(report: Dict[str, object]) -> Dict[str, object]:
     collisions = report.get("collisions", {})
-    if not isinstance(collisions, dict):
-        return {"collision_count": 0, "top_collisions": []}
+    actionable = report.get("actionable_collisions", {})
+    severity_counts = report.get("severity_counts", {})
 
-    ranked = sorted(
-        collisions.items(),
-        key=lambda item: len(item[1]) if isinstance(item[1], list) else 0,
-        reverse=True,
-    )
+    if not isinstance(collisions, dict):
+        collisions = {}
+    if not isinstance(actionable, dict):
+        actionable = collisions
+    if not isinstance(severity_counts, dict):
+        severity_counts = {}
+
+    def rank(item: Tuple[str, object]) -> int:
+        return len(_owner_docs(item[1]))
+
+    ranked_actionable = sorted(actionable.items(), key=rank, reverse=True)
 
     return {
-        "collision_count": len(collisions),
-        "top_collisions": ranked[:10],
+        "collision_count": int(report.get("collision_count", len(collisions)) or 0),
+        "actionable_collision_count": int(report.get("actionable_collision_count", len(actionable)) or 0),
+        "severity_counts": severity_counts,
+        "top_collisions": ranked_actionable[:10],
     }
 
 
@@ -93,31 +103,36 @@ def summarize_vocab(report: Dict[str, object]) -> Dict[str, object]:
     findings = []
     for item in files:
         if isinstance(item, dict):
-            findings.extend(item.get("findings", []))
+            file_path = item.get("path")
+            for finding in item.get("findings", []):
+                if isinstance(finding, dict):
+                    enriched = dict(finding)
+                    enriched["path"] = file_path
+                    findings.append(enriched)
 
-    return {
-        "finding_count": len(findings),
-        "top_findings": findings[:10],
-    }
+    return {"finding_count": len(findings), "top_findings": findings[:10]}
 
 
 def summarize_route_impact(report: Dict[str, object]) -> Dict[str, object]:
     likely = report.get("likely_affected", [])
     if not isinstance(likely, list):
         return {"affected_count": 0, "top_affected": []}
-
-    return {
-        "affected_count": len(likely),
-        "top_affected": likely[:10],
-    }
+    return {"affected_count": len(likely), "top_affected": likely[:10]}
 
 
-def determine_status(overlap_count: int, vocab_count: int) -> Tuple[str, str]:
-    if overlap_count >= 10:
-        return ("BLOCKED", "High overlap collision count detected.")
-    if overlap_count >= 3 or vocab_count >= 10:
-        return ("CAUTION", "Moderate governance drift indicators detected.")
-    return ("SAFE", "No major governance instability indicators detected.")
+def determine_status(overlap_summary: Dict[str, object], vocab_count: int) -> Tuple[str, str]:
+    severity = overlap_summary.get("severity_counts", {})
+    high = int(severity.get("HIGH", 0)) if isinstance(severity, dict) else 0
+    review = int(severity.get("REVIEW", 0)) if isinstance(severity, dict) else 0
+    actionable = int(overlap_summary.get("actionable_collision_count", 0))
+
+    if high >= 1:
+        return ("BLOCKED", "High-risk overlap collision detected.")
+    if review >= 3 or actionable >= 5 or vocab_count >= 10:
+        return ("CAUTION", "Actionable governance review indicators detected.")
+    if review >= 1 or actionable >= 1 or vocab_count >= 1:
+        return ("CAUTION", "Low-volume governance review indicators detected.")
+    return ("SAFE", "No actionable governance instability indicators detected.")
 
 
 def build_packet() -> str:
@@ -131,13 +146,12 @@ def build_packet() -> str:
     vocab_summary = summarize_vocab(vocab)
     route_summary = summarize_route_impact(route_impact)
 
-    overlap_count = int(overlap_summary.get("collision_count", 0))
+    total_overlap_count = int(overlap_summary.get("collision_count", 0))
+    actionable_overlap_count = int(overlap_summary.get("actionable_collision_count", 0))
     vocab_count = int(vocab_summary.get("finding_count", 0))
-
-    status, reason = determine_status(overlap_count, vocab_count)
+    status, reason = determine_status(overlap_summary, vocab_count)
 
     lines: List[str] = []
-
     lines.append("# ZPE SOURCE OPS AI PACKET")
     lines.append("")
     lines.append("STATUS: " + status)
@@ -147,7 +161,9 @@ def build_packet() -> str:
 
     lines.append("## EXECUTIVE STATUS")
     lines.append(f"- Inventory entries: {inventory_summary.get('entry_count', 0)}")
-    lines.append(f"- Overlap collisions: {overlap_count}")
+    lines.append(f"- Total overlap collisions: {total_overlap_count}")
+    lines.append(f"- Actionable overlap collisions: {actionable_overlap_count}")
+    lines.append(f"- Overlap severity counts: {overlap_summary.get('severity_counts', {})}")
     lines.append(f"- Vocabulary findings: {vocab_count}")
     lines.append(f"- Route impact entries: {route_summary.get('affected_count', 0)}")
     lines.append("")
@@ -168,22 +184,22 @@ def build_packet() -> str:
     lines.append("")
 
     lines.append("## CHANGE RISK MAP")
-    for collision_key, owners in overlap_summary.get("top_collisions", []):
-        owner_docs = []
-        if isinstance(owners, list):
-            owner_docs = sorted({str(owner.get('DOC_ID')) for owner in owners if isinstance(owner, dict)})
-        lines.append(f"- {collision_key}: {', '.join(owner_docs)}")
+    if actionable_overlap_count == 0:
+        lines.append("- No actionable overlap collisions reported by policy-aware checker.")
+    for collision_key, value in overlap_summary.get("top_collisions", []):
+        severity = value.get("severity") if isinstance(value, dict) else "UNKNOWN"
+        lines.append(f"- {severity} | {collision_key}: {', '.join(_owner_docs(value))}")
     lines.append("")
 
     lines.append("## ROUTE IMPACT SNAPSHOT")
     for item in route_summary.get("top_affected", []):
         if isinstance(item, dict):
-            lines.append(
-                f"- {item.get('DOC_ID')} | score={item.get('score')} | routing_surface={item.get('routing_surface')}"
-            )
+            lines.append(f"- {item.get('DOC_ID')} | score={item.get('score')} | routing_surface={item.get('routing_surface')}")
     lines.append("")
 
     lines.append("## VOCABULARY FINDINGS")
+    if vocab_count == 0:
+        lines.append("- No vocabulary findings reported.")
     for finding in vocab_summary.get("top_findings", []):
         if isinstance(finding, dict):
             lines.append(f"- {finding}")
@@ -195,15 +211,14 @@ def build_packet() -> str:
     lines.append("")
 
     lines.append("## NEXT RECOMMENDED ACTIONS")
-    if overlap_count >= 3:
-        lines.append("- Review overlap collisions before major new source additions.")
+    if actionable_overlap_count >= 1:
+        lines.append("- Review actionable overlap collisions before major new source additions.")
     if vocab_count >= 1:
         lines.append("- Review vocabulary drift findings.")
-    if overlap_count == 0 and vocab_count == 0:
+    if actionable_overlap_count == 0 and vocab_count == 0:
         lines.append("- Repo governance state appears stable for continued source definition.")
     lines.append("- Run route impact after introducing new ownership boundaries.")
     lines.append("- Rebuild inventory after meaningful source topology changes.")
-
     return "\n".join(lines) + "\n"
 
 
