@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Basic vocabulary enforcement and forbidden-term checker for ZPE docs."""
+"""Vocabulary enforcement and adjudication checker for ZPE docs."""
 
 from __future__ import annotations
 
@@ -10,20 +10,21 @@ import sys
 from pathlib import Path
 from typing import Dict, Iterable, List
 
-DEFAULT_RULES = {
-    "forbidden_terms": {
-        "single source of truth": "Use 'source of truth' or repo doctrine phrasing consistently.",
-        "master doc": "Prefer retrieval-first/source-index terminology unless explicitly intended.",
-        "freeform simulation": "Projection terminology should stay bounded and doctrine-consistent.",
-    },
-    "preferred_terms": {
-        "source of truth": ["single source of truth"],
-        "projection sandbox": ["projection simulator", "projection tool"],
-        "operational truth": ["live truth", "runtime truth"],
-    },
+POLICY_PATH = Path("tools/zpe_vocab_policy_overrides.json")
+SKIP_DIRS = {".git", "node_modules", "__pycache__", "80-generated-inventory"}
+
+DEFAULT_POLICY = {
+    "approved_aliases": {},
+    "deprecated_aliases": {},
+    "forbidden_terms": {},
 }
 
-SKIP_DIRS = {".git", "node_modules", "__pycache__", "80-generated-inventory"}
+
+def load_policy(path: Path) -> Dict[str, object]:
+    if not path.exists():
+        return DEFAULT_POLICY
+    data = json.loads(path.read_text(encoding="utf-8-sig"))
+    return data if isinstance(data, dict) else DEFAULT_POLICY
 
 
 def iter_markdown(repo_root: Path):
@@ -33,61 +34,117 @@ def iter_markdown(repo_root: Path):
         yield path
 
 
-def check_file(path: Path, rules: Dict[str, object]) -> List[Dict[str, object]]:
+def term_count(text: str, term: str) -> int:
+    return len(re.findall(re.escape(term), text, re.IGNORECASE))
+
+
+def path_allowed(relative_path: str, rule: Dict[str, object]) -> bool:
+    allowed_paths = rule.get("allowed_paths")
+    if not isinstance(allowed_paths, list) or not allowed_paths:
+        return True
+    return relative_path in {str(path) for path in allowed_paths}
+
+
+def check_alias_group(
+    text: str,
+    relative_path: str,
+    group: Dict[str, object],
+    default_type: str,
+    default_severity: str,
+) -> List[Dict[str, object]]:
+    findings: List[Dict[str, object]] = []
+    for variant, rule in group.items():
+        if not isinstance(rule, dict):
+            continue
+        count = term_count(text, variant)
+        if not count:
+            continue
+        severity = str(rule.get("severity") or default_severity)
+        status = str(rule.get("status") or default_type)
+        allowed = path_allowed(relative_path, rule)
+        if status == "TRANSITIONAL_ALIAS" and allowed:
+            severity = "APPROVED"
+        findings.append({
+            "type": default_type,
+            "variant": variant,
+            "preferred": rule.get("preferred"),
+            "status": status,
+            "severity": severity,
+            "count": count,
+            "reason": rule.get("reason"),
+            "path_allowed": allowed,
+        })
+    return findings
+
+
+def check_file(path: Path, repo_root: Path, policy: Dict[str, object]) -> List[Dict[str, object]]:
     text = path.read_text(encoding="utf-8-sig")
+    relative_path = str(path.relative_to(repo_root)).replace("\\", "/")
     findings: List[Dict[str, object]] = []
 
-    forbidden = rules.get("forbidden_terms", {})
-    if isinstance(forbidden, dict):
-        for term, guidance in forbidden.items():
-            count = len(re.findall(re.escape(term), text, re.IGNORECASE))
+    approved_aliases = policy.get("approved_aliases", {})
+    if isinstance(approved_aliases, dict):
+        findings.extend(check_alias_group(text, relative_path, approved_aliases, "APPROVED_ALIAS", "APPROVED"))
+
+    deprecated_aliases = policy.get("deprecated_aliases", {})
+    if isinstance(deprecated_aliases, dict):
+        findings.extend(check_alias_group(text, relative_path, deprecated_aliases, "DEPRECATED_ALIAS", "REVIEW"))
+
+    forbidden_terms = policy.get("forbidden_terms", {})
+    if isinstance(forbidden_terms, dict):
+        for term, rule in forbidden_terms.items():
+            if not isinstance(rule, dict):
+                continue
+            count = term_count(text, term)
             if count:
                 findings.append({
                     "type": "FORBIDDEN_TERM",
                     "term": term,
+                    "severity": rule.get("severity", "HIGH"),
                     "count": count,
-                    "guidance": guidance,
+                    "reason": rule.get("reason"),
                 })
-
-    preferred = rules.get("preferred_terms", {})
-    if isinstance(preferred, dict):
-        for canonical, variants in preferred.items():
-            if not isinstance(variants, list):
-                continue
-            for variant in variants:
-                count = len(re.findall(re.escape(variant), text, re.IGNORECASE))
-                if count:
-                    findings.append({
-                        "type": "CANONICAL_VOCAB_WARNING",
-                        "variant": variant,
-                        "preferred": canonical,
-                        "count": count,
-                    })
 
     return findings
 
 
 def main(argv: Iterable[str] = sys.argv[1:]) -> int:
-    parser = argparse.ArgumentParser(description="Run vocabulary checks across ZPE docs.")
+    parser = argparse.ArgumentParser(description="Run vocabulary adjudication checks across ZPE docs.")
     parser.add_argument("--repo-root", default=".")
+    parser.add_argument("--policy", default=str(POLICY_PATH))
     parser.add_argument("--output", default="80-generated-inventory/zpe_vocab_report.json")
     parser.add_argument("--print", action="store_true", dest="print_output")
     args = parser.parse_args(list(argv))
 
     repo_root = Path(args.repo_root)
+    policy = load_policy(Path(args.policy))
     report = []
+    severity_counts: Dict[str, int] = {}
 
     for path in iter_markdown(repo_root):
-        findings = check_file(path, DEFAULT_RULES)
+        findings = check_file(path, repo_root, policy)
         if findings:
+            for finding in findings:
+                severity = str(finding.get("severity") or "REVIEW")
+                severity_counts[severity] = severity_counts.get(severity, 0) + 1
             report.append({
                 "path": str(path.relative_to(repo_root)).replace("\\", "/"),
                 "findings": findings,
             })
 
+    actionable_count = sum(
+        1
+        for item in report
+        for finding in item["findings"]
+        if finding.get("severity") not in {"APPROVED", "IGNORE"}
+    )
+
     payload = {
         "report_id": "ZPE_VOCAB_REPORT",
+        "authority_limit": "POLICY_ADJUDICATED_REVIEW_AID_NOT_DOCTRINE",
         "finding_count": sum(len(item["findings"]) for item in report),
+        "actionable_finding_count": actionable_count,
+        "severity_counts": severity_counts,
         "files": report,
     }
 
