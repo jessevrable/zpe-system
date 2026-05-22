@@ -14,7 +14,7 @@ AUTHORITY_LIMIT: REVIEW_PACKET_NOT_DOCTRINE
 - Vocabulary severity counts: {'APPROVED': 5}
 - Route impact entries: 68
 - Governance trend status: STABLE
-- Governance snapshot count: 4
+- Governance snapshot count: 5
 
 ## SOURCE COMPLEXITY SNAPSHOT
 - DOC_TYPE CONTRACT: 36
@@ -50,7 +50,7 @@ AUTHORITY_LIMIT: REVIEW_PACKET_NOT_DOCTRINE
 
 ## GOVERNANCE TREND SNAPSHOT
 - Trend status: STABLE
-- Snapshot count: 4
+- Snapshot count: 5
 - Deltas: {'actionable_overlap_collisions': 0, 'actionable_vocab_findings': 0, 'inventory_entries': 0, 'maturity_entries': 0, 'route_impact_entries': 0, 'total_overlap_collisions': 0, 'vocab_findings': 0}
 - No trend risk notes reported.
 
@@ -58,16 +58,16 @@ AUTHORITY_LIMIT: REVIEW_PACKET_NOT_DOCTRINE
 - No actionable overlap collisions reported by policy-aware checker.
 
 ## ROUTE IMPACT SNAPSHOT
-- ZPE-004 | score=53 | routing_surface=False
-- ZPE-REGISTRY-1 | score=52 | routing_surface=True
-- ZPE-REGISTRY-5 | score=52 | routing_surface=True
-- ZPE-003 | score=50 | routing_surface=False
-- ZPE-BUILD-000 | score=48 | routing_surface=True
-- ZPE-COMP-000 | score=47 | routing_surface=True
-- ZPE-EXCEPTION-000 | score=47 | routing_surface=True
-- ZPE-SYNC-000 | score=47 | routing_surface=True
-- ZPE-TRUTH-000 | score=47 | routing_surface=True
-- ZPE-REGISTRY-2 | score=46 | routing_surface=True
+- ZPE-REGISTRY-1 | score=54 | routing_surface=True
+- ZPE-REGISTRY-5 | score=53 | routing_surface=True
+- ZPE-BUILD-000 | score=50 | routing_surface=True
+- ZPE-000 | score=50 | routing_surface=True
+- ZPE-REGISTRY-2 | score=49 | routing_surface=True
+- ZPE-COMP-000 | score=49 | routing_surface=True
+- ZPE-EXCEPTION-000 | score=49 | routing_surface=True
+- ZPE-SYNC-000 | score=49 | routing_surface=True
+- ZPE-TRUTH-000 | score=49 | routing_surface=True
+- ZPE-REGISTRY-3 | score=48 | routing_surface=True
 
 ## VOCABULARY FINDINGS
 - No actionable vocabulary findings reported by policy-aware checker.
@@ -78,12 +78,12 @@ AUTHORITY_LIMIT: REVIEW_PACKET_NOT_DOCTRINE
 - {'count': 2, 'path_allowed': True, 'preferred': 'operational truth', 'reason': 'Older runtime-oriented terminology may appear in foundational, vocabulary, graph, app-runtime, or truth-semantics documents while the repository transitions toward operational-truth terminology.', 'severity': 'APPROVED', 'status': 'TRANSITIONAL_ALIAS', 'type': 'APPROVED_ALIAS', 'variant': 'runtime truth', 'path': '10-domains/truth/ZPE-TRUTH-001_OPERATIONAL_TRUTH_AND_FRESHNESS_SEMANTICS_CONTRACT.md'}
 
 ## DRILLDOWN POINTERS
-- inventory: 80-generated-inventory/zpe_source_inventory.json
-- overlap: 80-generated-inventory/zpe_overlap_report.json
-- route_impact: 80-generated-inventory/zpe_route_impact_report.json
-- vocab: 80-generated-inventory/zpe_vocab_report.json
-- trends: 80-generated-inventory/latest_governance_trends.json
-- snapshot: 80-generated-inventory/latest_governance_snapshot.json
+- inventory: 80-generated-inventory\zpe_source_inventory.json
+- overlap: 80-generated-inventory\zpe_overlap_report.json
+- route_impact: 80-generated-inventory\zpe_route_impact_report.json
+- vocab: 80-generated-inventory\zpe_vocab_report.json
+- trends: 80-generated-inventory\latest_governance_trends.json
+- snapshot: 80-generated-inventory\latest_governance_snapshot.json
 
 ## NEXT RECOMMENDED ACTIONS
 - Repo governance state appears stable for continued source definition.

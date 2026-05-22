@@ -2,8 +2,8 @@
   "actionable_overlap_collisions": 0,
   "actionable_vocab_findings": 0,
   "authority_limit": "GENERATED_OBSERVABILITY_NOT_DOCTRINE",
-  "generated_at_utc": "2026-05-22T04:22:56.469700+00:00",
-  "git_sha": "f6785c7ab8a070d088cf2e2139b774681640eb29",
+  "generated_at_utc": "2026-05-22T14:12:27.203557+00:00",
+  "git_sha": "a4c1a0f120cdbdb36e520be56023e51b1376d453",
   "inventory_entries": 69,
   "maturity_entries": 69,
   "overlap_severity_counts": {
