@@ -1,0 +1,67 @@
+name: ZPE Source Ops
+
+on:
+  workflow_dispatch:
+    inputs:
+      operation:
+        description: 'Operation'
+        required: true
+        default: 'full-audit'
+      target_doc:
+        description: 'DOC_ID for route impact'
+        required: false
+        default: 'ZPE-GOALS-002'
+      patch_file:
+        description: 'Patch file path'
+        required: false
+        default: 'patches/example-route-goals-002.yaml'
+
+jobs:
+  source-ops:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: pip install pyyaml
+
+      - name: Validate
+        if: github.event.inputs.operation == 'validate' || github.event.inputs.operation == 'full-audit'
+        run: |
+          python tools/zpe_validate_source.py 10-domains/goals/ZPE-GOALS-000_GOALS_DOMAIN_SOURCE_INDEX.md
+          python tools/zpe_validate_source.py 10-domains/goals/ZPE-GOALS-002_PLANNING_TARGET_AND_PROJECTION_SANDBOX_BOUNDARY_CONTRACT.md
+
+      - name: Inventory
+        if: github.event.inputs.operation == 'inventory' || github.event.inputs.operation == 'full-audit'
+        run: python tools/zpe_inventory.py
+
+      - name: Overlap
+        if: github.event.inputs.operation == 'overlap' || github.event.inputs.operation == 'full-audit'
+        run: python tools/zpe_overlap_check.py
+
+      - name: Route Impact
+        if: github.event.inputs.operation == 'route-impact' || github.event.inputs.operation == 'full-audit'
+        run: python tools/zpe_route_impact.py "${{ github.event.inputs.target_doc }}"
+
+      - name: Graph
+        if: github.event.inputs.operation == 'graph' || github.event.inputs.operation == 'full-audit'
+        run: python tools/zpe_doc_graph.py
+
+      - name: Vocabulary
+        if: github.event.inputs.operation == 'vocab' || github.event.inputs.operation == 'full-audit'
+        run: python tools/zpe_vocab_check.py
+
+      - name: Patch Dry Run
+        if: github.event.inputs.operation == 'patch-dry-run'
+        run: python tools/zpe_patch.py "${{ github.event.inputs.patch_file }}" --dry-run
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: zpe-source-ops
+          path: 80-generated-inventory/
