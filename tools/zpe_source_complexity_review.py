@@ -33,6 +33,10 @@ KNOWN_CENTRAL_HUBS = {
     "ZPE-VOCAB-2",
 }
 
+EXPECTED_IDENTITY_BOUNDARY_DOCS = {
+    "ZPE-IDENTITY-001",
+}
+
 CENTRAL_CONTRACT_FAMILIES = (
     "ZPE-AUTH-",
     "ZPE-TRUTH-",
@@ -149,6 +153,14 @@ def adjudicate(
             "effective_severity": "APPROVED",
             "actionable": False,
             "adjudication_reason": "Document is an expected high-centrality governance hub; retain visibility without treating as actionable instability.",
+        }
+
+    if doc_id in EXPECTED_IDENTITY_BOUNDARY_DOCS:
+        return {
+            "policy_status": "EXPECTED_IDENTITY_BOUNDARY_BREADTH",
+            "effective_severity": "APPROVED",
+            "actionable": False,
+            "adjudication_reason": "Identity mapping source intentionally owns actor context, user-to-rep mapping, activity ownership context, audit attribution, and authorization handoff boundaries while explicitly excluding authorization grants, implementation schema, workflow topology, and runtime execution.",
         }
 
     if doc_id in FOUNDATIONAL_DOC_IDS:

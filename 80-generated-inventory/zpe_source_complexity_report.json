@@ -1,31 +1,6 @@
 {
-  "actionable_review_surface_count": 9,
+  "actionable_review_surface_count": 8,
   "actionable_review_surfaces": [
-    {
-      "DOC_ID": "ZPE-IDENTITY-001",
-      "DOC_TITLE": "User and Rep Mapping Boundary Contract",
-      "DOC_TYPE": "CONTRACT",
-      "actionable": true,
-      "adjudication_reason": "Raw complexity remains high and is not covered by an expected-breadth policy.",
-      "complexity_score": 120,
-      "effective_severity": "REVIEW",
-      "metrics": {
-        "dependency_count": 13,
-        "does_not_own_count": 34,
-        "ownership_count": 15,
-        "primary_scope_count": 7,
-        "related_doc_count": 6,
-        "rule_count": 16,
-        "section_count": 15
-      },
-      "path": "10-domains/identity/ZPE-IDENTITY-001_USER_AND_REP_MAPPING_BOUNDARY_CONTRACT.md",
-      "policy_status": "REVIEW_COMPLEXITY_PRESSURE",
-      "raw_severity": "HIGH_REVIEW",
-      "review_notes": [
-        "ELEVATED_OWNERSHIP_SCOPE"
-      ],
-      "routing_surface": false
-    },
     {
       "DOC_ID": "ZPE-ACTIVITY-002",
       "DOC_TITLE": "Activity Metric Boundary Contract",
@@ -541,10 +516,10 @@
       "DOC_ID": "ZPE-IDENTITY-001",
       "DOC_TITLE": "User and Rep Mapping Boundary Contract",
       "DOC_TYPE": "CONTRACT",
-      "actionable": true,
-      "adjudication_reason": "Raw complexity remains high and is not covered by an expected-breadth policy.",
+      "actionable": false,
+      "adjudication_reason": "Identity mapping source intentionally owns actor context, user-to-rep mapping, activity ownership context, audit attribution, and authorization handoff boundaries while explicitly excluding authorization grants, implementation schema, workflow topology, and runtime execution.",
       "complexity_score": 120,
-      "effective_severity": "REVIEW",
+      "effective_severity": "APPROVED",
       "metrics": {
         "dependency_count": 13,
         "does_not_own_count": 34,
@@ -555,7 +530,7 @@
         "section_count": 15
       },
       "path": "10-domains/identity/ZPE-IDENTITY-001_USER_AND_REP_MAPPING_BOUNDARY_CONTRACT.md",
-      "policy_status": "REVIEW_COMPLEXITY_PRESSURE",
+      "policy_status": "EXPECTED_IDENTITY_BOUNDARY_BREADTH",
       "raw_severity": "HIGH_REVIEW",
       "review_notes": [
         "ELEVATED_OWNERSHIP_SCOPE"
@@ -1970,7 +1945,7 @@
       "routing_surface": true
     }
   ],
-  "approved_complexity_surface_count": 38,
+  "approved_complexity_surface_count": 39,
   "approved_complexity_surfaces": [
     {
       "DOC_ID": "ZPE-GRAPH-002",
@@ -2277,6 +2252,31 @@
       "raw_severity": "HIGH_REVIEW",
       "review_notes": [
         "ELEVATED_DEPENDENCY_SURFACE",
+        "ELEVATED_OWNERSHIP_SCOPE"
+      ],
+      "routing_surface": false
+    },
+    {
+      "DOC_ID": "ZPE-IDENTITY-001",
+      "DOC_TITLE": "User and Rep Mapping Boundary Contract",
+      "DOC_TYPE": "CONTRACT",
+      "actionable": false,
+      "adjudication_reason": "Identity mapping source intentionally owns actor context, user-to-rep mapping, activity ownership context, audit attribution, and authorization handoff boundaries while explicitly excluding authorization grants, implementation schema, workflow topology, and runtime execution.",
+      "complexity_score": 120,
+      "effective_severity": "APPROVED",
+      "metrics": {
+        "dependency_count": 13,
+        "does_not_own_count": 34,
+        "ownership_count": 15,
+        "primary_scope_count": 7,
+        "related_doc_count": 6,
+        "rule_count": 16,
+        "section_count": 15
+      },
+      "path": "10-domains/identity/ZPE-IDENTITY-001_USER_AND_REP_MAPPING_BOUNDARY_CONTRACT.md",
+      "policy_status": "EXPECTED_IDENTITY_BOUNDARY_BREADTH",
+      "raw_severity": "HIGH_REVIEW",
+      "review_notes": [
         "ELEVATED_OWNERSHIP_SCOPE"
       ],
       "routing_surface": false
@@ -2941,9 +2941,9 @@
   ],
   "authority_limit": "GOVERNANCE_OBSERVABILITY_NOT_DOCTRINE",
   "effective_severity_counts": {
-    "APPROVED": 38,
+    "APPROVED": 39,
     "OBSERVE": 19,
-    "REVIEW": 9,
+    "REVIEW": 8,
     "WATCH": 3
   },
   "entry_count": 69,
@@ -2959,9 +2959,10 @@
     "EXPECTED_AUTHORITY_LANE_BREADTH": 9,
     "EXPECTED_DOMAIN_INDEX_BREADTH": 13,
     "EXPECTED_FOUNDATIONAL_DOCTRINE_BREADTH": 6,
+    "EXPECTED_IDENTITY_BOUNDARY_BREADTH": 1,
     "EXPECTED_REGISTRY_BREADTH": 7,
     "OBSERVE": 19,
-    "REVIEW_COMPLEXITY_PRESSURE": 9,
+    "REVIEW_COMPLEXITY_PRESSURE": 8,
     "WATCH": 2,
     "WATCH_COMPLEXITY_PRESSURE": 1
   },
@@ -3288,10 +3289,10 @@
       "DOC_ID": "ZPE-IDENTITY-001",
       "DOC_TITLE": "User and Rep Mapping Boundary Contract",
       "DOC_TYPE": "CONTRACT",
-      "actionable": true,
-      "adjudication_reason": "Raw complexity remains high and is not covered by an expected-breadth policy.",
+      "actionable": false,
+      "adjudication_reason": "Identity mapping source intentionally owns actor context, user-to-rep mapping, activity ownership context, audit attribution, and authorization handoff boundaries while explicitly excluding authorization grants, implementation schema, workflow topology, and runtime execution.",
       "complexity_score": 120,
-      "effective_severity": "REVIEW",
+      "effective_severity": "APPROVED",
       "metrics": {
         "dependency_count": 13,
         "does_not_own_count": 34,
@@ -3302,7 +3303,7 @@
         "section_count": 15
       },
       "path": "10-domains/identity/ZPE-IDENTITY-001_USER_AND_REP_MAPPING_BOUNDARY_CONTRACT.md",
-      "policy_status": "REVIEW_COMPLEXITY_PRESSURE",
+      "policy_status": "EXPECTED_IDENTITY_BOUNDARY_BREADTH",
       "raw_severity": "HIGH_REVIEW",
       "review_notes": [
         "ELEVATED_OWNERSHIP_SCOPE"
