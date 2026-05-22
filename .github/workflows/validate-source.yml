@@ -1,0 +1,39 @@
+name: Validate Source Repo
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '**.md'
+      - 'tools/**'
+      - '.github/workflows/validate-source.yml'
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: |
+          pip install pyyaml
+
+      - name: Validate critical sources
+        run: |
+          python tools/zpe_validate_source.py 10-domains/goals/ZPE-GOALS-000_GOALS_DOMAIN_SOURCE_INDEX.md
+          python tools/zpe_validate_source.py 10-domains/goals/ZPE-GOALS-002_PLANNING_TARGET_AND_PROJECTION_SANDBOX_BOUNDARY_CONTRACT.md
+
+      - name: Build inventory
+        run: |
+          python tools/zpe_inventory.py
+
+      - name: Run overlap check
+        run: |
+          python tools/zpe_overlap_check.py
