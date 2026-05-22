@@ -1,0 +1,13 @@
+target_file: 10-domains/goals/ZPE-GOALS-002_PLANNING_TARGET_AND_PROJECTION_SANDBOX_BOUNDARY_CONTRACT.md
+
+metadata_bump:
+  version: "1.1"
+  last_updated: "2026-05-21"
+
+operations:
+  - action: insert_after_anchor
+    section_id: PROJECTION_CONSUMPTION_RULES
+    anchor: "RULE:\nProjection outputs may be consumed by future authorized coaching surfaces."
+    content: |
+      RULE:
+      Projection sandbox interpretation should remain explainable from historically anchored operational performance and approved planning assumptions.
