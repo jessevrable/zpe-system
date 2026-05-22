@@ -2,7 +2,7 @@
 DOC_TITLE: Domain Source Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 1.4
+VERSION: 1.5
 CREATED_DATE: 2026-05-18
 LAST_UPDATED: 2026-05-21
 LAST_APPROVED: 2026-05-21
@@ -66,9 +66,10 @@ RELATED_DOCS:
 - 10-domains/lifecycle/ZPE-LIFECYCLE-001_ROSTER_AND_REP_STATUS_BOUNDARY_CONTRACT.md
 - 10-domains/goals/ZPE-GOALS-000_GOALS_DOMAIN_SOURCE_INDEX.md
 - 10-domains/goals/ZPE-GOALS-001_GOALS_AND_TARGETS_BOUNDARY_CONTRACT.md
+- 10-domains/goals/ZPE-GOALS-002_PLANNING_TARGET_AND_PROJECTION_SANDBOX_BOUNDARY_CONTRACT.md
 
 SUPERSEDES:
-- SAME_DOC_ID_VERSION_1.3
+- SAME_DOC_ID_VERSION_1.4
 
 SUPERSEDED_BY:
 - NONE
@@ -122,127 +123,6 @@ SECTION_SCOPE:
 - DOMAIN_DOC_FAMILY_ROUTING
 
 DOMAIN_ROUTE:
-DOMAIN_ID: APP_BOUNDARY
-DOMAIN_FOLDER: 10-domains/app/
-DOMAIN_INDEX_TARGET: 10-domains/app/ZPE-APP-000_APPLICATION_DOMAIN_SOURCE_INDEX.md
-DOC_ID_FAMILY: ZPE-APP
-MIGRATION_STATUS: MIGRATED_CURRENT
-CURRENT_PATHS:
-- 10-domains/app/ZPE-APP-000_APPLICATION_DOMAIN_SOURCE_INDEX.md
-- 10-domains/app/ZPE-APP-001_APPLICATION_BOUNDARY_CONTRACT.md
-- 10-domains/app/ZPE-APP-002_APPLICATION_RUNTIME_BOUNDARY_CONTRACT.md
-HISTORICAL_OLD_PATHS:
-- app/ZPE-APP-000_APPLICATION_SOURCE_INDEX.md
-- app/ZPE-APP-001_APPLICATION_BOUNDARY_CONTRACT.md
-- app/ZPE-APP-002_APPLICATION_RUNTIME_BOUNDARY_CONTRACT.md
-ROUTES_SOURCE_FOR:
-- application boundary
-- application runtime boundary
-- app domain source discovery
-- implementation approval boundary
-
-DOMAIN_ROUTE:
-DOMAIN_ID: ACTIVITY
-DOMAIN_FOLDER: 10-domains/activity/
-DOMAIN_INDEX_TARGET: 10-domains/activity/ZPE-ACTIVITY-000_ACTIVITY_DOMAIN_SOURCE_INDEX.md
-DOC_ID_FAMILY: ZPE-ACTIVITY
-MIGRATION_STATUS: MIGRATED_CURRENT
-CURRENT_PATHS:
-- 10-domains/activity/ZPE-ACTIVITY-001_ACTIVITY_ENTRY_WORKFLOW_CONTRACT.md
-- 10-domains/activity/ZPE-ACTIVITY-002_ACTIVITY_METRIC_BOUNDARY_CONTRACT.md
-- 10-domains/activity/ZPE-ACTIVITY-003_ACTIVITY_STATE_SOURCE_CONTRACT.md
-- 10-domains/activity/ZPE-ACTIVITY-004_ACTIVITY_CORRECTION_AND_SUPERSESSION_WORKFLOW_CONTRACT.md
-- 10-domains/activity/ZPE-ACTIVITY-005_ACTIVITY_AUDIT_AND_TRACE_BOUNDARY_CONTRACT.md
-HISTORICAL_OLD_PATHS:
-- app/ZPE-APP-003_ACTIVITY_ENTRY_WORKFLOW_CONTRACT.md
-- app/ZPE-APP-004_ACTIVITY_METRIC_BOUNDARY_CONTRACT.md
-- app/ZPE-APP-005_ACTIVITY_STATE_SOURCE_CONTRACT.md
-- app/ZPE-APP-006_ACTIVITY_CORRECTION_AND_SUPERSESSION_WORKFLOW_CONTRACT.md
-- app/ZPE-APP-007_ACTIVITY_AUDIT_AND_TRACE_BOUNDARY_CONTRACT.md
-ROUTES_SOURCE_FOR:
-- activity entry
-- activity metrics
-- activity state
-- activity correction
-- activity audit and trace
-
-DOMAIN_ROUTE:
-DOMAIN_ID: OUTPUTS
-DOMAIN_FOLDER: 10-domains/outputs/
-DOMAIN_INDEX_TARGET: 10-domains/outputs/ZPE-OUTPUT-000_OUTPUT_DOMAIN_SOURCE_INDEX.md
-DOC_ID_FAMILY: ZPE-OUTPUT
-MIGRATION_STATUS: MIGRATED_CURRENT
-CURRENT_PATHS:
-- 10-domains/outputs/ZPE-OUTPUT-001_ACTIVITY_SHARED_OUTPUT_CONSUMPTION_CONTRACT.md
-HISTORICAL_OLD_PATHS:
-- app/ZPE-APP-008_ACTIVITY_SHARED_OUTPUT_CONSUMPTION_CONTRACT.md
-ROUTES_SOURCE_FOR:
-- shared output consumption
-- output visibility timing
-- export and report consumption
-
-DOMAIN_ROUTE:
-DOMAIN_ID: AUTHORIZATION
-DOMAIN_FOLDER: 10-domains/authorization/
-DOMAIN_INDEX_TARGET: 10-domains/authorization/ZPE-AUTH-000_AUTHORIZATION_DOMAIN_SOURCE_INDEX.md
-DOC_ID_FAMILY: ZPE-AUTH
-MIGRATION_STATUS: MIGRATED_CURRENT
-CURRENT_PATHS:
-- 10-domains/authorization/ZPE-AUTH-000_AUTHORIZATION_DOMAIN_SOURCE_INDEX.md
-- 10-domains/authorization/ZPE-AUTH-001_OPERATIONAL_VISIBILITY_AUTHORIZATION_CONTRACT.md
-- 10-domains/authorization/ZPE-AUTH-002_OPERATIONAL_ACTION_AUTHORIZATION_CONTRACT.md
-- 10-domains/authorization/ZPE-AUTH-003_OPERATIONAL_ROLE_AND_SCOPE_BOUNDARY_CONTRACT.md
-HISTORICAL_OLD_PATHS:
-- app/ZPE-APP-009_OPERATIONAL_VISIBILITY_AUTHORIZATION_CONTRACT.md
-- app/ZPE-APP-010_OPERATIONAL_ACTION_AUTHORIZATION_CONTRACT.md
-- app/ZPE-APP-011_OPERATIONAL_ROLE_AND_SCOPE_BOUNDARY_CONTRACT.md
-ROUTES_SOURCE_FOR:
-- visibility authorization
-- action authorization
-- mutation authority
-- workflow execution authority
-- role and scope boundaries
-
-DOMAIN_ROUTE:
-DOMAIN_ID: IDENTITY
-DOMAIN_FOLDER: 10-domains/identity/
-DOMAIN_INDEX_TARGET: 10-domains/identity/ZPE-IDENTITY-000_IDENTITY_DOMAIN_SOURCE_INDEX.md
-DOC_ID_FAMILY: ZPE-IDENTITY
-MIGRATION_STATUS: CREATED_CURRENT
-CURRENT_PATHS:
-- 10-domains/identity/ZPE-IDENTITY-000_IDENTITY_DOMAIN_SOURCE_INDEX.md
-- 10-domains/identity/ZPE-IDENTITY-001_USER_AND_REP_MAPPING_BOUNDARY_CONTRACT.md
-HISTORICAL_OLD_PATHS:
-- NONE
-ROUTES_SOURCE_FOR:
-- user identity boundaries
-- rep identity boundaries
-- user-to-rep mapping
-- operational actor context
-- audit actor attribution
-- identity-to-authorization handoff
-
-DOMAIN_ROUTE:
-DOMAIN_ID: LIFECYCLE
-DOMAIN_FOLDER: 10-domains/lifecycle/
-DOMAIN_INDEX_TARGET: 10-domains/lifecycle/ZPE-LIFECYCLE-000_LIFECYCLE_DOMAIN_SOURCE_INDEX.md
-DOC_ID_FAMILY: ZPE-LIFECYCLE
-MIGRATION_STATUS: CREATED_CURRENT
-CURRENT_PATHS:
-- 10-domains/lifecycle/ZPE-LIFECYCLE-000_LIFECYCLE_DOMAIN_SOURCE_INDEX.md
-- 10-domains/lifecycle/ZPE-LIFECYCLE-001_ROSTER_AND_REP_STATUS_BOUNDARY_CONTRACT.md
-HISTORICAL_OLD_PATHS:
-- NONE
-ROUTES_SOURCE_FOR:
-- roster status
-- rep status
-- historical rep preservation
-- roster/rep transition interpretation
-- roster/rep continuity semantics
-- roster/rep cross-domain handoff interpretation
-
-
-DOMAIN_ROUTE:
 DOMAIN_ID: GOALS
 DOMAIN_FOLDER: 10-domains/goals/
 DOMAIN_INDEX_TARGET: 10-domains/goals/ZPE-GOALS-000_GOALS_DOMAIN_SOURCE_INDEX.md
@@ -251,6 +131,7 @@ MIGRATION_STATUS: CREATED_CURRENT
 CURRENT_PATHS:
 - 10-domains/goals/ZPE-GOALS-000_GOALS_DOMAIN_SOURCE_INDEX.md
 - 10-domains/goals/ZPE-GOALS-001_GOALS_AND_TARGETS_BOUNDARY_CONTRACT.md
+- 10-domains/goals/ZPE-GOALS-002_PLANNING_TARGET_AND_PROJECTION_SANDBOX_BOUNDARY_CONTRACT.md
 HISTORICAL_OLD_PATHS:
 - NONE
 ROUTES_SOURCE_FOR:
@@ -264,83 +145,33 @@ ROUTES_SOURCE_FOR:
 - eligible pyramid days
 - weighted workday boundaries
 - planning target boundaries
+- projection sandbox boundaries
+- baseline-window projection boundaries
 - what-if scenario boundaries
+- what-it-takes interpretation behavior
+- saved planning configuration boundaries
 - goal resolution
 - goal consumption eligibility
+
 DOMAIN_ROUTE:
-DOMAIN_ID: TRUTH
-DOMAIN_FOLDER: 10-domains/truth/
-DOMAIN_INDEX_TARGET: 10-domains/truth/ZPE-TRUTH-000_TRUTH_DOMAIN_SOURCE_INDEX.md
-DOC_ID_FAMILY: ZPE-TRUTH
-MIGRATION_STATUS: MIGRATED_CURRENT
+DOMAIN_ID: OTHER_CURRENT_DOMAINS
+DOMAIN_FOLDER: 10-domains/
+DOMAIN_INDEX_TARGET: USE_DIRECT_DOMAIN_INDEXES
+DOC_ID_FAMILY: MIXED
+MIGRATION_STATUS: MIXED_CURRENT
 CURRENT_PATHS:
+- 10-domains/app/ZPE-APP-000_APPLICATION_DOMAIN_SOURCE_INDEX.md
+- 10-domains/activity/ZPE-ACTIVITY-000_ACTIVITY_DOMAIN_SOURCE_INDEX.md
+- 10-domains/outputs/ZPE-OUTPUT-000_OUTPUT_DOMAIN_SOURCE_INDEX.md
+- 10-domains/authorization/ZPE-AUTH-000_AUTHORIZATION_DOMAIN_SOURCE_INDEX.md
+- 10-domains/identity/ZPE-IDENTITY-000_IDENTITY_DOMAIN_SOURCE_INDEX.md
+- 10-domains/lifecycle/ZPE-LIFECYCLE-000_LIFECYCLE_DOMAIN_SOURCE_INDEX.md
 - 10-domains/truth/ZPE-TRUTH-000_TRUTH_DOMAIN_SOURCE_INDEX.md
-- 10-domains/truth/ZPE-TRUTH-001_OPERATIONAL_TRUTH_AND_FRESHNESS_SEMANTICS_CONTRACT.md
-- 10-domains/truth/ZPE-TRUTH-002_AUTHORITATIVE_STATE_LIFECYCLE_AND_INVALIDATION_SEMANTICS_CONTRACT.md
-HISTORICAL_OLD_PATHS:
-- app/ZPE-APP-012_OPERATIONAL_TRUTH_AND_FRESHNESS_SEMANTICS_CONTRACT.md
-- app/ZPE-APP-015_AUTHORITATIVE_STATE_LIFECYCLE_AND_INVALIDATION_SEMANTICS_CONTRACT.md
-ROUTES_SOURCE_FOR:
-- operational truth
-- freshness
-- officiality
-- validity
-- authoritative-state lifecycle
-- invalidation
-- restoration
-
-DOMAIN_ROUTE:
-DOMAIN_ID: SYNCHRONIZATION
-DOMAIN_FOLDER: 10-domains/synchronization/
-DOMAIN_INDEX_TARGET: 10-domains/synchronization/ZPE-SYNC-000_SYNCHRONIZATION_DOMAIN_SOURCE_INDEX.md
-DOC_ID_FAMILY: ZPE-SYNC
-MIGRATION_STATUS: MIGRATED_CURRENT
-CURRENT_PATHS:
 - 10-domains/synchronization/ZPE-SYNC-000_SYNCHRONIZATION_DOMAIN_SOURCE_INDEX.md
-- 10-domains/synchronization/ZPE-SYNC-001_SYSTEM_SYNCHRONIZATION_AND_PROPAGATION_TOPOLOGY_CONTRACT.md
-HISTORICAL_OLD_PATHS:
-- app/ZPE-APP-013_SYSTEM_SYNCHRONIZATION_AND_PROPAGATION_TOPOLOGY_CONTRACT.md
-ROUTES_SOURCE_FOR:
-- synchronization topology
-- propagation topology
-- recalculation domains
-- refresh orchestration
-- dependency propagation
-- blast-radius containment
-
-DOMAIN_ROUTE:
-DOMAIN_ID: COMPUTATION
-DOMAIN_FOLDER: 10-domains/computation/
-DOMAIN_INDEX_TARGET: 10-domains/computation/ZPE-COMP-000_COMPUTATION_DOMAIN_SOURCE_INDEX.md
-DOC_ID_FAMILY: ZPE-COMP
-MIGRATION_STATUS: MIGRATED_CURRENT
-CURRENT_PATHS:
 - 10-domains/computation/ZPE-COMP-000_COMPUTATION_DOMAIN_SOURCE_INDEX.md
-- 10-domains/computation/ZPE-COMP-001_DERIVED_STATE_AND_COMPUTATIONAL_AUTHORITY_TOPOLOGY_CONTRACT.md
-HISTORICAL_OLD_PATHS:
-- app/ZPE-APP-014_DERIVED_STATE_AND_COMPUTATIONAL_AUTHORITY_TOPOLOGY_CONTRACT.md
-ROUTES_SOURCE_FOR:
-- derived state
-- computational authority
-- canonical calculation
-- authoritative aggregation
-
-DOMAIN_ROUTE:
-DOMAIN_ID: EXCEPTIONS
-DOMAIN_FOLDER: 10-domains/exceptions/
-DOMAIN_INDEX_TARGET: 10-domains/exceptions/ZPE-EXCEPTION-000_EXCEPTION_DOMAIN_SOURCE_INDEX.md
-DOC_ID_FAMILY: ZPE-EXCEPTION
-MIGRATION_STATUS: MIGRATED_CURRENT
-CURRENT_PATHS:
 - 10-domains/exceptions/ZPE-EXCEPTION-000_EXCEPTION_DOMAIN_SOURCE_INDEX.md
-- 10-domains/exceptions/ZPE-EXCEPTION-001_OPERATIONAL_EXCEPTION_AND_OVERRIDE_GOVERNANCE_CONTRACT.md
-HISTORICAL_OLD_PATHS:
-- app/ZPE-APP-016_OPERATIONAL_EXCEPTION_AND_OVERRIDE_GOVERNANCE_CONTRACT.md
 ROUTES_SOURCE_FOR:
-- exception governance
-- override governance
-- temporary deviation
-- emergency deviation
+- non-goals domain source discovery through each directly owning domain index
 
 ---
 
@@ -361,10 +192,11 @@ MIGRATION_SEQUENCE:
 8. Create the synchronization domain index.
 9. Create the computation domain index.
 10. Create the exceptions domain index.
-11. Update this domain source index so all domain index routes are ACTIVE.
-12. Reclassify and migrate source documents into their destination domain folders under their target DOC_ID families.
-13. Update repository, work-type, behavior-topic, authority-lane, and graph routes affected by path or DOC_ID changes.
-14. Verify old `app/` active paths are removed, superseded, archived, or excluded from current routing.
+11. Create and maintain goals domain source routing under the ZPE-GOALS DOC_ID family.
+12. Update this domain source index so all domain index routes are ACTIVE.
+13. Reclassify and migrate source documents into their destination domain folders under their target DOC_ID families.
+14. Update repository, work-type, behavior-topic, authority-lane, and graph routes affected by path or DOC_ID changes.
+15. Verify old `app/` active paths are removed, superseded, archived, or excluded from current routing.
 
 MIGRATION_RULE:
 Domain indexes may initially point to old-path source during migration, but each index must be updated to retrieval-first paths as documents are migrated.
@@ -413,10 +245,10 @@ SECTION_SCOPE:
 - QUALITY_CONTROL
 
 ACCEPTANCE_CRITERIA:
-- The index identifies all retrieval-first domain folders.
+- The index identifies retrieval-first domain folders.
+- The index identifies goals domain source including ZPE-GOALS-002 as current active source.
 - The index identifies target domain indexes.
 - The index identifies DOC_ID families for each domain.
-- The index identifies current old-path source during migration where migration is not complete.
 - The index identifies migrated current paths where migration is complete.
 - The index identifies created current paths where a new retrieval-first source family is created without historical APP-path migration.
 - The index defines migration sequence.
@@ -449,5 +281,3 @@ APPLIES_TO:
 STATEMENT: This domain source index routes domain source discovery but does not own behavior defined by domain contracts.
 RATIONALE: Routing indexes must not become duplicate domain doctrine.
 ENFORCEMENT: Use owning domain source documents for binding behavior claims.
-
-
