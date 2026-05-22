@@ -3,7 +3,7 @@
 
 This tool performs a narrow governed cleanup:
 - only edits Markdown source documents outside generated/archive folders
-- only changes old `app/ZPE-APP-*.md` references inside RELATED_DOCS blocks
+- only changes legacy source path references inside RELATED_DOCS blocks
 - preserves SUPERSEDES, OLD_PATH, HISTORICAL_OLD_PATH, MIGRATED_FROM_PATH, and other trace blocks
 - replaces old paths with current retrieval-first paths when mapped
 - drops replacement lines when the replacement would be a self-reference
@@ -29,6 +29,8 @@ SKIP_DIRS = {
 }
 
 OLD_TO_CURRENT_PATH = {
+    "system-graph/ZPE-GRAPH-1_RELATIONSHIP_WORKFLOW_GRAMMAR.md": "03-system-graph/ZPE-GRAPH-1_RELATIONSHIP_WORKFLOW_GRAMMAR.md",
+    "system-graph/ZPE-GRAPH-002_APP_DOCTRINE_DEPENDENCY_MAP.md": "03-system-graph/ZPE-GRAPH-002_APP_DOCTRINE_DEPENDENCY_MAP.md",
     "app/ZPE-APP-001_APPLICATION_BOUNDARY_CONTRACT.md": "10-domains/app/ZPE-APP-001_APPLICATION_BOUNDARY_CONTRACT.md",
     "app/ZPE-APP-002_APPLICATION_RUNTIME_BOUNDARY_CONTRACT.md": "10-domains/app/ZPE-APP-002_APPLICATION_RUNTIME_BOUNDARY_CONTRACT.md",
     "app/ZPE-APP-003_ACTIVITY_ENTRY_WORKFLOW_CONTRACT.md": "10-domains/activity/ZPE-ACTIVITY-001_ACTIVITY_ENTRY_WORKFLOW_CONTRACT.md",
@@ -141,7 +143,7 @@ def clean_file(path: Path, repo_root: Path, dry_run: bool) -> Tuple[bool, int, s
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Clean old app paths from active RELATED_DOCS blocks.")
+    parser = argparse.ArgumentParser(description="Clean mapped legacy paths from active RELATED_DOCS blocks.")
     parser.add_argument("--repo-root", default=".")
     parser.add_argument("--apply", action="store_true", help="Write changes. Without this flag, only prints a dry-run report.")
     parser.add_argument("--show-diff", action="store_true", help="Print unified diffs for changed files.")

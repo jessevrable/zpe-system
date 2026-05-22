@@ -70,6 +70,8 @@ HISTORICAL_PHRASES = (
     "old `app/` path",
     "old app path",
     "old-path",
+    "old system-graph path",
+    "old source-family path",
 )
 
 
@@ -128,11 +130,11 @@ def classify(line: str, current_block: Optional[str], current_inline: Optional[s
             "reason": f"Old path appears under active-routing block {current_block}.",
         }
 
-    if "ai-source/" in line:
+    if "ai-source/" in line or "system-graph/" in line:
         return {
             "classification": "SUSPICIOUS_OLD_SOURCE_CONTROL_PATH",
             "severity": "REVIEW",
-            "reason": "Old ai-source path appears outside an approved historical context.",
+            "reason": "Old source-family path appears outside an approved historical context.",
         }
 
     return {

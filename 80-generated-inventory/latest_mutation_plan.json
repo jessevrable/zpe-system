@@ -2,10 +2,10 @@
   "authority_limit": "AI_MUTATION_PLANNING_AID_NOT_DOCTRINE",
   "blocking_conditions": [],
   "change_request": {
-    "change_summary": "Clean stale app path references from active related-doc routing",
+    "change_summary": "Clean legacy system graph path references from active related-doc routing",
     "change_type": "SOURCE_CLEANUP"
   },
-  "generated_at_utc": "2026-05-22T16:08:36.572080+00:00",
+  "generated_at_utc": "2026-05-22T16:14:15.188461+00:00",
   "governance_risk_surfaces": [
     {
       "DOC_ID": "ZPE-003",
