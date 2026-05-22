@@ -28,6 +28,7 @@ ARTIFACTS = {
     "governance_snapshot": BASE_DIR / "latest_governance_snapshot.json",
     "governance_trends": BASE_DIR / "latest_governance_trends.json",
     "mutation_plan": BASE_DIR / "latest_mutation_plan.json",
+    "stale_route": BASE_DIR / "zpe_stale_route_report.json",
     "ai_packet": BASE_DIR / "latest_ai_packet.md",
 }
 
@@ -77,6 +78,7 @@ def artifact_summary(repo_root: Path) -> List[Dict[str, object]]:
 def governance_status(repo_root: Path) -> Dict[str, object]:
     snapshot = load_json(repo_root / ARTIFACTS["governance_snapshot"])
     trends = load_json(repo_root / ARTIFACTS["governance_trends"])
+    stale_route = load_json(repo_root / ARTIFACTS["stale_route"])
     packet_path = repo_root / ARTIFACTS["ai_packet"]
     packet_status = "UNKNOWN"
 
@@ -93,6 +95,10 @@ def governance_status(repo_root: Path) -> Dict[str, object]:
         "inventory_entries": snapshot.get("inventory_entries", "UNKNOWN"),
         "actionable_overlap_collisions": snapshot.get("actionable_overlap_collisions", "UNKNOWN"),
         "actionable_vocab_findings": snapshot.get("actionable_vocab_findings", "UNKNOWN"),
+        "stale_route_old_path_reference_count": stale_route.get("old_path_reference_count", "UNKNOWN"),
+        "stale_route_review_finding_count": stale_route.get("review_finding_count", "UNKNOWN"),
+        "stale_route_severity_counts": stale_route.get("severity_counts", {}),
+        "stale_route_classification_counts": stale_route.get("classification_counts", {}),
     }
 
 
@@ -128,6 +134,11 @@ def build_steps(args: argparse.Namespace) -> List[PipelineStep]:
             "vocab_check",
             [python, "tools/zpe_vocab_check.py"],
             ["vocab"],
+        ),
+        PipelineStep(
+            "stale_route_scan",
+            [python, "tools/zpe_stale_route_scan.py"],
+            ["stale_route"],
         ),
         PipelineStep(
             "route_impact",
@@ -225,6 +236,12 @@ def print_final_summary(results: Sequence[StepResult], repo_root: Path) -> None:
     print(f"- Inventory entries: {status['inventory_entries']}")
     print(f"- Actionable overlap collisions: {status['actionable_overlap_collisions']}")
     print(f"- Actionable vocabulary findings: {status['actionable_vocab_findings']}")
+    print("")
+    print("Stale route scan:")
+    print(f"- Old path references: {status['stale_route_old_path_reference_count']}")
+    print(f"- Review findings: {status['stale_route_review_finding_count']}")
+    print(f"- Severity counts: {status['stale_route_severity_counts']}")
+    print(f"- Classification counts: {status['stale_route_classification_counts']}")
     print("")
     print("Generated artifacts:")
     for artifact in artifact_summary(repo_root):
