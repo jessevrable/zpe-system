@@ -1,0 +1,253 @@
+#!/usr/bin/env python3
+"""Run the ZPE repository governance pipeline in the correct order.
+
+This is repository governance tooling only. It orchestrates existing governance
+scripts and stops at the first failed command so source operators do not miss a
+broken governance step because of manual command/paste errors.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import subprocess
+import sys
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Dict, Iterable, List, Sequence
+
+BASE_DIR = Path("80-generated-inventory")
+
+ARTIFACTS = {
+    "inventory": BASE_DIR / "zpe_source_inventory.json",
+    "overlap": BASE_DIR / "zpe_overlap_report.json",
+    "vocab": BASE_DIR / "zpe_vocab_report.json",
+    "route_impact": BASE_DIR / "zpe_route_impact_report.json",
+    "retrieval_neighborhood": BASE_DIR / "latest_retrieval_neighborhood.json",
+    "governance_snapshot": BASE_DIR / "latest_governance_snapshot.json",
+    "governance_trends": BASE_DIR / "latest_governance_trends.json",
+    "mutation_plan": BASE_DIR / "latest_mutation_plan.json",
+    "ai_packet": BASE_DIR / "latest_ai_packet.md",
+}
+
+
+@dataclass(frozen=True)
+class PipelineStep:
+    name: str
+    command: Sequence[str]
+    artifact_keys: Sequence[str]
+
+
+@dataclass(frozen=True)
+class StepResult:
+    name: str
+    command: Sequence[str]
+    returncode: int
+    stdout: str
+    stderr: str
+
+
+def command_text(command: Sequence[str]) -> str:
+    return " ".join(command)
+
+
+def load_json(path: Path) -> Dict[str, object]:
+    if not path.exists():
+        return {}
+    try:
+        data = json.loads(path.read_text(encoding="utf-8-sig"))
+    except Exception:
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
+def artifact_summary(repo_root: Path) -> List[Dict[str, object]]:
+    rows: List[Dict[str, object]] = []
+    for name, path in ARTIFACTS.items():
+        absolute_path = repo_root / path
+        rows.append({
+            "name": name,
+            "path": str(path),
+            "exists": absolute_path.exists(),
+        })
+    return rows
+
+
+def governance_status(repo_root: Path) -> Dict[str, object]:
+    snapshot = load_json(repo_root / ARTIFACTS["governance_snapshot"])
+    trends = load_json(repo_root / ARTIFACTS["governance_trends"])
+    packet_path = repo_root / ARTIFACTS["ai_packet"]
+    packet_status = "UNKNOWN"
+
+    if packet_path.exists():
+        for line in packet_path.read_text(encoding="utf-8-sig").splitlines():
+            if line.startswith("STATUS:"):
+                packet_status = line.split(":", 1)[1].strip() or "UNKNOWN"
+                break
+
+    return {
+        "snapshot_status": snapshot.get("status", "UNKNOWN"),
+        "trend_status": trends.get("status", "UNKNOWN"),
+        "ai_packet_status": packet_status,
+        "inventory_entries": snapshot.get("inventory_entries", "UNKNOWN"),
+        "actionable_overlap_collisions": snapshot.get("actionable_overlap_collisions", "UNKNOWN"),
+        "actionable_vocab_findings": snapshot.get("actionable_vocab_findings", "UNKNOWN"),
+    }
+
+
+def build_steps(args: argparse.Namespace) -> List[PipelineStep]:
+    python = args.python
+    snapshot_command: List[str] = [python, "tools/zpe_governance_snapshot.py"]
+    if args.history:
+        snapshot_command.append("--history")
+
+    mutation_command = [
+        python,
+        "tools/zpe_mutation_plan.py",
+        "--target",
+        args.target,
+        "--change-summary",
+        args.change_summary,
+        "--change-type",
+        args.change_type,
+    ]
+
+    return [
+        PipelineStep(
+            "inventory",
+            [python, "tools/zpe_inventory.py"],
+            ["inventory"],
+        ),
+        PipelineStep(
+            "overlap_check",
+            [python, "tools/zpe_overlap_check.py"],
+            ["overlap"],
+        ),
+        PipelineStep(
+            "vocab_check",
+            [python, "tools/zpe_vocab_check.py"],
+            ["vocab"],
+        ),
+        PipelineStep(
+            "route_impact",
+            [python, "tools/zpe_route_impact.py", args.target],
+            ["route_impact"],
+        ),
+        PipelineStep(
+            "retrieval_neighborhood",
+            [python, "tools/zpe_neighborhood.py", args.target],
+            ["retrieval_neighborhood"],
+        ),
+        PipelineStep(
+            "governance_snapshot",
+            snapshot_command,
+            ["governance_snapshot"],
+        ),
+        PipelineStep(
+            "governance_trends",
+            [python, "tools/zpe_governance_trends.py"],
+            ["governance_trends"],
+        ),
+        PipelineStep(
+            "mutation_plan",
+            mutation_command,
+            ["mutation_plan"],
+        ),
+        PipelineStep(
+            "ai_packet",
+            [python, "tools/zpe_ai_packet.py"],
+            ["ai_packet"],
+        ),
+    ]
+
+
+def run_step(step: PipelineStep, repo_root: Path) -> StepResult:
+    print(f"\n==> {step.name}")
+    print(f"$ {command_text(step.command)}")
+    completed = subprocess.run(
+        list(step.command),
+        cwd=repo_root,
+        text=True,
+        capture_output=True,
+        check=False,
+    )
+
+    if completed.stdout.strip():
+        print(completed.stdout.rstrip())
+    if completed.stderr.strip():
+        print(completed.stderr.rstrip(), file=sys.stderr)
+
+    return StepResult(
+        name=step.name,
+        command=step.command,
+        returncode=completed.returncode,
+        stdout=completed.stdout,
+        stderr=completed.stderr,
+    )
+
+
+def print_final_summary(results: Sequence[StepResult], repo_root: Path) -> None:
+    status = governance_status(repo_root)
+
+    print("\nZPE GOVERNANCE PIPELINE SUMMARY")
+    print("================================")
+    print(f"Repo root: {repo_root}")
+    print(f"Steps completed: {len(results)}")
+    print("")
+    print("Governance status:")
+    print(f"- Snapshot: {status['snapshot_status']}")
+    print(f"- Trends: {status['trend_status']}")
+    print(f"- AI packet: {status['ai_packet_status']}")
+    print(f"- Inventory entries: {status['inventory_entries']}")
+    print(f"- Actionable overlap collisions: {status['actionable_overlap_collisions']}")
+    print(f"- Actionable vocabulary findings: {status['actionable_vocab_findings']}")
+    print("")
+    print("Generated artifacts:")
+    for artifact in artifact_summary(repo_root):
+        marker = "OK" if artifact["exists"] else "MISSING"
+        print(f"- {marker}: {artifact['path']}")
+
+
+def print_failure_summary(result: StepResult) -> None:
+    print("\nZPE GOVERNANCE PIPELINE FAILED", file=sys.stderr)
+    print("==============================", file=sys.stderr)
+    print(f"Failed step: {result.name}", file=sys.stderr)
+    print(f"Exit code: {result.returncode}", file=sys.stderr)
+    print(f"Command: {command_text(result.command)}", file=sys.stderr)
+    print("Pipeline stopped before running downstream governance steps.", file=sys.stderr)
+
+
+def main(argv: Iterable[str] = sys.argv[1:]) -> int:
+    parser = argparse.ArgumentParser(
+        description="Run the ZPE repository governance pipeline and stop on the first failed command."
+    )
+    parser.add_argument("--target", required=True, help="Target DOC_ID or repository path for route impact, neighborhood, and mutation planning.")
+    parser.add_argument("--change-summary", required=True, help="Human-readable summary of the intended repository governance/source change.")
+    parser.add_argument("--change-type", required=True, help="Primary change classification for mutation planning.")
+    parser.add_argument("--history", action="store_true", help="Write a timestamped governance snapshot history entry.")
+    parser.add_argument("--repo-root", default=".", help="Repository root. Defaults to current directory.")
+    parser.add_argument("--python", default=sys.executable, help="Python executable used to run governance tools.")
+    args = parser.parse_args(list(argv))
+
+    repo_root = Path(args.repo_root).resolve()
+    if not (repo_root / "README.md").exists():
+        print(f"ERROR: repo root does not contain README.md: {repo_root}", file=sys.stderr)
+        return 2
+    if not (repo_root / "tools").exists():
+        print(f"ERROR: repo root does not contain tools/: {repo_root}", file=sys.stderr)
+        return 2
+
+    results: List[StepResult] = []
+    for step in build_steps(args):
+        result = run_step(step, repo_root)
+        results.append(result)
+        if result.returncode != 0:
+            print_failure_summary(result)
+            return result.returncode or 1
+
+    print_final_summary(results, repo_root)
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
