@@ -1,11 +1,10 @@
 #!/usr/bin/env python3
-"""Generate source complexity review surfaces from the ZPE source inventory.
+"""Generate policy-aware source complexity review surfaces.
 
 This tool is governance observability only. It does not define doctrine and does
-not fail source governance by itself. It highlights documents with high
-dependency, ownership, routing, or structural pressure so source operators can
-review whether breadth is intentional, should be indexed better, or may need
-future decomposition.
+not fail source governance by itself. It keeps raw source-complexity scoring
+visible, then adjudicates whether complexity appears expected for the source
+role or should remain actionable for source-operator review.
 """
 
 from __future__ import annotations
@@ -13,10 +12,39 @@ from __future__ import annotations
 import argparse
 import json
 from pathlib import Path
-from typing import Dict, Iterable, List
+from typing import Dict, Iterable, List, Tuple
 
 DEFAULT_INVENTORY = Path("80-generated-inventory/zpe_source_inventory.json")
 DEFAULT_OUTPUT = Path("80-generated-inventory/zpe_source_complexity_report.json")
+
+FOUNDATIONAL_DOC_IDS = {
+    "ZPE-000",
+    "ZPE-001",
+    "ZPE-002",
+    "ZPE-003",
+    "ZPE-004",
+    "ZPE-005",
+    "ZPE-SPEC-1",
+}
+
+KNOWN_CENTRAL_HUBS = {
+    "ZPE-GRAPH-002",
+    "ZPE-GOALS-001",
+    "ZPE-VOCAB-2",
+}
+
+CENTRAL_CONTRACT_FAMILIES = (
+    "ZPE-AUTH-",
+    "ZPE-TRUTH-",
+    "ZPE-SYNC-",
+    "ZPE-COMP-",
+    "ZPE-EXCEPTION-",
+    "ZPE-OUTPUT-",
+)
+
+INDEX_STATUS_BY_DOC_TYPE = {
+    "REGISTRY",
+}
 
 
 def load_json(path: Path) -> Dict[str, object]:
@@ -34,23 +62,22 @@ def count_list(entry: Dict[str, object], key: str) -> int:
     return len(value) if isinstance(value, list) else 0
 
 
-def is_routing_surface(entry: Dict[str, object]) -> bool:
-    doc_type = str(entry.get("DOC_TYPE") or "")
+def is_domain_index(entry: Dict[str, object]) -> bool:
     path = str(entry.get("path") or "")
     doc_id = str(entry.get("DOC_ID") or "")
-
-    if doc_type == "REGISTRY":
-        return True
-    if path.endswith("_SOURCE_INDEX.md"):
-        return True
-    if "SOURCE_INDEX" in path:
-        return True
-    if doc_id.endswith("-000"):
-        return True
-    return False
+    return (
+        path.endswith("_SOURCE_INDEX.md")
+        or "SOURCE_INDEX" in path
+        or doc_id.endswith("-000")
+    )
 
 
-def severity_for(score: int, routing_surface: bool) -> str:
+def is_routing_surface(entry: Dict[str, object]) -> bool:
+    doc_type = str(entry.get("DOC_TYPE") or "")
+    return doc_type in INDEX_STATUS_BY_DOC_TYPE or is_domain_index(entry)
+
+
+def raw_severity_for(score: int, routing_surface: bool) -> str:
     if score >= 90:
         return "HIGH_REVIEW"
     if score >= 65:
@@ -93,6 +120,93 @@ def review_notes(entry: Dict[str, object], metrics: Dict[str, int], routing_surf
     return notes
 
 
+def has_prefix(doc_id: str, prefixes: Tuple[str, ...]) -> bool:
+    return any(doc_id.startswith(prefix) for prefix in prefixes)
+
+
+def adjudicate(
+    entry: Dict[str, object],
+    metrics: Dict[str, int],
+    score: int,
+    raw_severity: str,
+    routing_surface: bool,
+) -> Dict[str, object]:
+    doc_id = str(entry.get("DOC_ID") or "UNKNOWN")
+    doc_type = str(entry.get("DOC_TYPE") or "UNKNOWN")
+    path = str(entry.get("path") or "")
+
+    if raw_severity in {"OBSERVE", "WATCH"}:
+        return {
+            "policy_status": raw_severity,
+            "effective_severity": raw_severity,
+            "actionable": False,
+            "adjudication_reason": "Raw complexity is below elevated review threshold.",
+        }
+
+    if doc_id in KNOWN_CENTRAL_HUBS:
+        return {
+            "policy_status": "APPROVED_CENTRAL_HUB",
+            "effective_severity": "APPROVED",
+            "actionable": False,
+            "adjudication_reason": "Document is an expected high-centrality governance hub; retain visibility without treating as actionable instability.",
+        }
+
+    if doc_id in FOUNDATIONAL_DOC_IDS:
+        return {
+            "policy_status": "EXPECTED_FOUNDATIONAL_DOCTRINE_BREADTH",
+            "effective_severity": "APPROVED",
+            "actionable": False,
+            "adjudication_reason": "Foundational source-control or grammar documents are expected to have broad scope and dense rule surfaces.",
+        }
+
+    if is_domain_index(entry):
+        return {
+            "policy_status": "EXPECTED_DOMAIN_INDEX_BREADTH",
+            "effective_severity": "APPROVED",
+            "actionable": False,
+            "adjudication_reason": "Domain/source indexes are expected to route across multiple related documents.",
+        }
+
+    if doc_type == "REGISTRY":
+        return {
+            "policy_status": "EXPECTED_REGISTRY_BREADTH",
+            "effective_severity": "APPROVED",
+            "actionable": False,
+            "adjudication_reason": "Registry documents are expected to contain broad routing and discovery surfaces.",
+        }
+
+    if has_prefix(doc_id, CENTRAL_CONTRACT_FAMILIES) and score < 160:
+        return {
+            "policy_status": "EXPECTED_AUTHORITY_LANE_BREADTH",
+            "effective_severity": "APPROVED",
+            "actionable": False,
+            "adjudication_reason": "Authority, truth, sync, computation, output, and exception contracts intentionally connect multiple operational boundaries.",
+        }
+
+    if metrics["dependency_count"] >= 25 and metrics["ownership_count"] >= 20:
+        return {
+            "policy_status": "UNEXPECTED_COMPLEXITY_PRESSURE",
+            "effective_severity": "REVIEW",
+            "actionable": True,
+            "adjudication_reason": "Document combines very high dependency and ownership breadth outside an approved centrality category.",
+        }
+
+    if raw_severity == "HIGH_REVIEW":
+        return {
+            "policy_status": "REVIEW_COMPLEXITY_PRESSURE",
+            "effective_severity": "REVIEW",
+            "actionable": True,
+            "adjudication_reason": "Raw complexity remains high and is not covered by an expected-breadth policy.",
+        }
+
+    return {
+        "policy_status": "WATCH_COMPLEXITY_PRESSURE",
+        "effective_severity": "WATCH",
+        "actionable": False,
+        "adjudication_reason": "Elevated complexity is not approved as expected breadth, but does not currently require action.",
+    }
+
+
 def build_entry(entry: Dict[str, object]) -> Dict[str, object]:
     doc_id = str(entry.get("DOC_ID") or "UNKNOWN")
     routing_surface = is_routing_surface(entry)
@@ -116,6 +230,9 @@ def build_entry(entry: Dict[str, object]) -> Dict[str, object]:
         + metrics["section_count"]
     )
 
+    raw_severity = raw_severity_for(score, routing_surface)
+    adjudication = adjudicate(entry, metrics, score, raw_severity, routing_surface)
+
     return {
         "DOC_ID": doc_id,
         "DOC_TITLE": entry.get("DOC_TITLE"),
@@ -123,10 +240,22 @@ def build_entry(entry: Dict[str, object]) -> Dict[str, object]:
         "path": entry.get("path"),
         "routing_surface": routing_surface,
         "complexity_score": score,
-        "severity": severity_for(score, routing_surface),
+        "raw_severity": raw_severity,
+        "policy_status": adjudication["policy_status"],
+        "effective_severity": adjudication["effective_severity"],
+        "actionable": adjudication["actionable"],
+        "adjudication_reason": adjudication["adjudication_reason"],
         "metrics": metrics,
         "review_notes": review_notes(entry, metrics, routing_surface),
     }
+
+
+def count_by(entries: List[Dict[str, object]], key: str) -> Dict[str, int]:
+    counts: Dict[str, int] = {}
+    for item in entries:
+        value = str(item.get(key) or "UNKNOWN")
+        counts[value] = counts.get(value, 0) + 1
+    return counts
 
 
 def build_report(inventory_path: Path) -> Dict[str, object]:
@@ -149,19 +278,19 @@ def build_report(inventory_path: Path) -> Dict[str, object]:
         reverse=True,
     )
 
-    severity_counts: Dict[str, int] = {}
-    for item in complexity_entries:
-        severity = str(item.get("severity") or "UNKNOWN")
-        severity_counts[severity] = severity_counts.get(severity, 0) + 1
-
-    high_review = [
+    actionable_entries = [
         item for item in complexity_entries
-        if item.get("severity") in {"HIGH_REVIEW", "ELEVATED_REVIEW"}
+        if bool(item.get("actionable"))
     ]
 
-    routing_review = [
+    watch_entries = [
         item for item in complexity_entries
-        if item.get("severity") == "ROUTING_REVIEW"
+        if item.get("effective_severity") == "WATCH"
+    ]
+
+    approved_entries = [
+        item for item in complexity_entries
+        if item.get("effective_severity") == "APPROVED"
     ]
 
     return {
@@ -169,23 +298,33 @@ def build_report(inventory_path: Path) -> Dict[str, object]:
         "authority_limit": "GOVERNANCE_OBSERVABILITY_NOT_DOCTRINE",
         "source_inventory": str(inventory_path),
         "entry_count": len(complexity_entries),
-        "review_surface_count": len(high_review) + len(routing_review),
-        "severity_counts": severity_counts,
+        "raw_review_surface_count": len([
+            item for item in complexity_entries
+            if item.get("raw_severity") in {"HIGH_REVIEW", "ELEVATED_REVIEW", "ROUTING_REVIEW"}
+        ]),
+        "actionable_review_surface_count": len(actionable_entries),
+        "watch_surface_count": len(watch_entries),
+        "approved_complexity_surface_count": len(approved_entries),
+        "raw_severity_counts": count_by(complexity_entries, "raw_severity"),
+        "effective_severity_counts": count_by(complexity_entries, "effective_severity"),
+        "policy_status_counts": count_by(complexity_entries, "policy_status"),
         "top_complexity_surfaces": complexity_entries[:15],
-        "high_review_surfaces": high_review,
-        "routing_review_surfaces": routing_review,
+        "actionable_review_surfaces": actionable_entries,
+        "watch_surfaces": watch_entries,
+        "approved_complexity_surfaces": approved_entries,
         "all_entries": complexity_entries,
         "interpretation_rules": [
             "Complexity review is observability only.",
-            "Complexity findings do not block governance by themselves.",
-            "A high score may indicate intentional source centrality, indexing pressure, or possible future decomposition need.",
+            "Raw complexity findings do not block governance by themselves.",
+            "Policy status distinguishes expected source centrality from unexpected complexity pressure.",
+            "Actionable review surfaces identify complexity pressure not covered by approved centrality or expected-breadth policy.",
             "Use owning source doctrine before changing source boundaries.",
         ],
     }
 
 
 def main(argv: Iterable[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Generate ZPE source complexity review report.")
+    parser = argparse.ArgumentParser(description="Generate policy-aware ZPE source complexity review report.")
     parser.add_argument("--inventory", default=str(DEFAULT_INVENTORY))
     parser.add_argument("--output", default=str(DEFAULT_OUTPUT))
     parser.add_argument("--print", action="store_true", dest="print_output")
@@ -202,8 +341,11 @@ def main(argv: Iterable[str] | None = None) -> int:
         output.write_text(text, encoding="utf-8")
         print(f"Wrote source complexity report: {output}")
         print(f"Entries reviewed: {report['entry_count']}")
-        print(f"Review surfaces: {report['review_surface_count']}")
-        print(f"Severity counts: {report['severity_counts']}")
+        print(f"Raw review surfaces: {report['raw_review_surface_count']}")
+        print(f"Actionable review surfaces: {report['actionable_review_surface_count']}")
+        print(f"Watch surfaces: {report['watch_surface_count']}")
+        print(f"Approved complexity surfaces: {report['approved_complexity_surface_count']}")
+        print(f"Policy status counts: {report['policy_status_counts']}")
 
     return 0
 

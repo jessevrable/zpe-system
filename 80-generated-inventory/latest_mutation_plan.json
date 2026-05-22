@@ -2,10 +2,10 @@
   "authority_limit": "AI_MUTATION_PLANNING_AID_NOT_DOCTRINE",
   "blocking_conditions": [],
   "change_request": {
-    "change_summary": "Add source complexity governance review tooling",
+    "change_summary": "Add policy-aware source complexity adjudication",
     "change_type": "GOVERNANCE_TOOLING"
   },
-  "generated_at_utc": "2026-05-22T16:20:27.964890+00:00",
+  "generated_at_utc": "2026-05-22T16:24:48.694265+00:00",
   "governance_risk_surfaces": [
     {
       "DOC_ID": "ZPE-COMP-000",

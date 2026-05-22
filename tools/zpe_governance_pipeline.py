@@ -101,8 +101,13 @@ def governance_status(repo_root: Path) -> Dict[str, object]:
         "stale_route_review_finding_count": stale_route.get("review_finding_count", "UNKNOWN"),
         "stale_route_severity_counts": stale_route.get("severity_counts", {}),
         "stale_route_classification_counts": stale_route.get("classification_counts", {}),
-        "source_complexity_review_surface_count": source_complexity.get("review_surface_count", "UNKNOWN"),
-        "source_complexity_severity_counts": source_complexity.get("severity_counts", {}),
+        "source_complexity_raw_review_surface_count": source_complexity.get("raw_review_surface_count", "UNKNOWN"),
+        "source_complexity_actionable_review_surface_count": source_complexity.get("actionable_review_surface_count", "UNKNOWN"),
+        "source_complexity_watch_surface_count": source_complexity.get("watch_surface_count", "UNKNOWN"),
+        "source_complexity_approved_surface_count": source_complexity.get("approved_complexity_surface_count", "UNKNOWN"),
+        "source_complexity_raw_severity_counts": source_complexity.get("raw_severity_counts", {}),
+        "source_complexity_effective_severity_counts": source_complexity.get("effective_severity_counts", {}),
+        "source_complexity_policy_status_counts": source_complexity.get("policy_status_counts", {}),
     }
 
 
@@ -253,8 +258,13 @@ def print_final_summary(results: Sequence[StepResult], repo_root: Path) -> None:
     print(f"- Classification counts: {status['stale_route_classification_counts']}")
     print("")
     print("Source complexity review:")
-    print(f"- Review surfaces: {status['source_complexity_review_surface_count']}")
-    print(f"- Severity counts: {status['source_complexity_severity_counts']}")
+    print(f"- Raw review surfaces: {status['source_complexity_raw_review_surface_count']}")
+    print(f"- Actionable review surfaces: {status['source_complexity_actionable_review_surface_count']}")
+    print(f"- Watch surfaces: {status['source_complexity_watch_surface_count']}")
+    print(f"- Approved complexity surfaces: {status['source_complexity_approved_surface_count']}")
+    print(f"- Raw severity counts: {status['source_complexity_raw_severity_counts']}")
+    print(f"- Effective severity counts: {status['source_complexity_effective_severity_counts']}")
+    print(f"- Policy status counts: {status['source_complexity_policy_status_counts']}")
     print("")
     print("Generated artifacts:")
     for artifact in artifact_summary(repo_root):
