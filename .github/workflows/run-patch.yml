@@ -1,0 +1,48 @@
+name: Run ZPE Patch Tool
+
+on:
+  workflow_dispatch:
+    inputs:
+      patch_file:
+        description: 'Patch manifest path'
+        required: true
+        default: 'patches/example-route-goals-002.yaml'
+      mode:
+        description: 'dry-run or write'
+        required: true
+        default: 'dry-run'
+
+jobs:
+  run-patch:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: |
+          pip install pyyaml
+
+      - name: Run patch tool
+        run: |
+          if [ "${{ github.event.inputs.mode }}" = "write" ]; then
+            python tools/zpe_patch.py "${{ github.event.inputs.patch_file }}" --write
+          else
+            python tools/zpe_patch.py "${{ github.event.inputs.patch_file }}" --dry-run
+          fi
+
+      - name: Upload git diff
+        run: |
+          git diff > patch.diff || true
+
+      - name: Upload diff artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: patch-diff
+          path: patch.diff
