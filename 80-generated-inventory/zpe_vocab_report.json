@@ -1,0 +1,86 @@
+{
+  "actionable_finding_count": 0,
+  "authority_limit": "POLICY_ADJUDICATED_REVIEW_AID_NOT_DOCTRINE",
+  "files": [
+    {
+      "findings": [
+        {
+          "count": 2,
+          "path_allowed": true,
+          "preferred": "operational truth",
+          "reason": "Older runtime-oriented terminology may appear in foundational, vocabulary, graph, app-runtime, or truth-semantics documents while the repository transitions toward operational-truth terminology.",
+          "severity": "APPROVED",
+          "status": "TRANSITIONAL_ALIAS",
+          "type": "APPROVED_ALIAS",
+          "variant": "runtime truth"
+        }
+      ],
+      "path": "02-vocabulary/ZPE-VOCAB-1_CANONICAL_ARCHITECTURE_VOCABULARY.md"
+    },
+    {
+      "findings": [
+        {
+          "count": 3,
+          "path_allowed": true,
+          "preferred": "operational truth",
+          "reason": "Older runtime-oriented terminology may appear in foundational, vocabulary, graph, app-runtime, or truth-semantics documents while the repository transitions toward operational-truth terminology.",
+          "severity": "APPROVED",
+          "status": "TRANSITIONAL_ALIAS",
+          "type": "APPROVED_ALIAS",
+          "variant": "runtime truth"
+        }
+      ],
+      "path": "02-vocabulary/ZPE-VOCAB-2_OPERATIONAL_STATE_AND_AUTHORITY_VOCABULARY.md"
+    },
+    {
+      "findings": [
+        {
+          "count": 2,
+          "path_allowed": true,
+          "preferred": "operational truth",
+          "reason": "Older runtime-oriented terminology may appear in foundational, vocabulary, graph, app-runtime, or truth-semantics documents while the repository transitions toward operational-truth terminology.",
+          "severity": "APPROVED",
+          "status": "TRANSITIONAL_ALIAS",
+          "type": "APPROVED_ALIAS",
+          "variant": "runtime truth"
+        }
+      ],
+      "path": "03-system-graph/ZPE-GRAPH-1_RELATIONSHIP_WORKFLOW_GRAMMAR.md"
+    },
+    {
+      "findings": [
+        {
+          "count": 7,
+          "path_allowed": true,
+          "preferred": "operational truth",
+          "reason": "Older runtime-oriented terminology may appear in foundational, vocabulary, graph, app-runtime, or truth-semantics documents while the repository transitions toward operational-truth terminology.",
+          "severity": "APPROVED",
+          "status": "TRANSITIONAL_ALIAS",
+          "type": "APPROVED_ALIAS",
+          "variant": "runtime truth"
+        }
+      ],
+      "path": "10-domains/app/ZPE-APP-002_APPLICATION_RUNTIME_BOUNDARY_CONTRACT.md"
+    },
+    {
+      "findings": [
+        {
+          "count": 2,
+          "path_allowed": true,
+          "preferred": "operational truth",
+          "reason": "Older runtime-oriented terminology may appear in foundational, vocabulary, graph, app-runtime, or truth-semantics documents while the repository transitions toward operational-truth terminology.",
+          "severity": "APPROVED",
+          "status": "TRANSITIONAL_ALIAS",
+          "type": "APPROVED_ALIAS",
+          "variant": "runtime truth"
+        }
+      ],
+      "path": "10-domains/truth/ZPE-TRUTH-001_OPERATIONAL_TRUTH_AND_FRESHNESS_SEMANTICS_CONTRACT.md"
+    }
+  ],
+  "finding_count": 5,
+  "report_id": "ZPE_VOCAB_REPORT",
+  "severity_counts": {
+    "APPROVED": 5
+  }
+}

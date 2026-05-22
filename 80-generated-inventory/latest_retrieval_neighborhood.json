@@ -1,0 +1,1255 @@
+{
+  "authority_limit": "AI_RETRIEVAL_AID_NOT_DOCTRINE",
+  "direct_dependencies": [
+    {
+      "DOC_ID": "ZPE-000",
+      "path": "README.md",
+      "reason": "TARGET_DEPENDS_ON"
+    },
+    {
+      "DOC_ID": "ZPE-SPEC-1",
+      "path": "00-source-control/ZPE-SPEC-1_AI_OPTIMIZED_SOURCE_DOCUMENT_GRAMMAR.md",
+      "reason": "TARGET_DEPENDS_ON"
+    }
+  ],
+  "overlap_surfaces": [],
+  "recommended_retrieval_set": [
+    {
+      "DOC_ID": "ZPE-000",
+      "path": "README.md",
+      "reasons": [
+        "TARGET_DEPENDS_ON",
+        "DEPENDS_ON_TARGET",
+        "SHARED_TOPOLOGY_TOKENS",
+        "RELATED"
+      ]
+    },
+    {
+      "DOC_ID": "ZPE-002",
+      "path": "00-source-control/ZPE-002_SOURCE_STATUS_AND_SUPERSESSION_DOCTRINE.md",
+      "reasons": [
+        "DEPENDS_ON_TARGET",
+        "SHARED_TOPOLOGY_TOKENS",
+        "RELATED"
+      ]
+    },
+    {
+      "DOC_ID": "ZPE-003",
+      "path": "00-source-control/ZPE-003_DOMAIN_FOLDER_DOCTRINE.md",
+      "reasons": [
+        "DEPENDS_ON_TARGET",
+        "SHARED_TOPOLOGY_TOKENS",
+        "RELATED"
+      ]
+    },
+    {
+      "DOC_ID": "ZPE-004",
+      "path": "00-source-control/ZPE-004_SOURCE_CHANGE_CONTROL_DOCTRINE.md",
+      "reasons": [
+        "DEPENDS_ON_TARGET",
+        "SHARED_TOPOLOGY_TOKENS",
+        "RELATED"
+      ]
+    },
+    {
+      "DOC_ID": "ZPE-005",
+      "path": "00-source-control/ZPE-005_RETRIEVAL_FIRST_REPOSITORY_STRUCTURE_DOCTRINE.md",
+      "reasons": [
+        "DEPENDS_ON_TARGET"
+      ]
+    },
+    {
+      "DOC_ID": "ZPE-ACTIVITY-000",
+      "path": "10-domains/activity/ZPE-ACTIVITY-000_ACTIVITY_DOMAIN_SOURCE_INDEX.md",
+      "reasons": [
+        "DEPENDS_ON_TARGET"
+      ]
+    },
+    {
+      "DOC_ID": "ZPE-ACTIVITY-001",
+      "path": "10-domains/activity/ZPE-ACTIVITY-001_ACTIVITY_ENTRY_WORKFLOW_CONTRACT.md",
+      "reasons": [
+        "DEPENDS_ON_TARGET"
+      ]
+    },
+    {
+      "DOC_ID": "ZPE-ACTIVITY-002",
+      "path": "10-domains/activity/ZPE-ACTIVITY-002_ACTIVITY_METRIC_BOUNDARY_CONTRACT.md",
+      "reasons": [
+        "DEPENDS_ON_TARGET"
+      ]
+    },
+    {
+      "DOC_ID": "ZPE-ACTIVITY-003",
+      "path": "10-domains/activity/ZPE-ACTIVITY-003_ACTIVITY_STATE_SOURCE_CONTRACT.md",
+      "reasons": [
+        "DEPENDS_ON_TARGET"
+      ]
+    },
+    {
+      "DOC_ID": "ZPE-ACTIVITY-004",
+      "path": "10-domains/activity/ZPE-ACTIVITY-004_ACTIVITY_CORRECTION_AND_SUPERSESSION_WORKFLOW_CONTRACT.md",
+      "reasons": [
+        "DEPENDS_ON_TARGET"
+      ]
+    },
+    {
+      "DOC_ID": "ZPE-ACTIVITY-005",
+      "path": "10-domains/activity/ZPE-ACTIVITY-005_ACTIVITY_AUDIT_AND_TRACE_BOUNDARY_CONTRACT.md",
+      "reasons": [
+        "DEPENDS_ON_TARGET"
+      ]
+    },
+    {
+      "DOC_ID": "ZPE-APP-000",
+      "path": "10-domains/app/ZPE-APP-000_APPLICATION_DOMAIN_SOURCE_INDEX.md",
+      "reasons": [
+        "DEPENDS_ON_TARGET",
+        "SHARED_TOPOLOGY_TOKENS",
+        "RELATED"
+      ]
+    },
+    {
+      "DOC_ID": "ZPE-APP-001",
+      "path": "10-domains/app/ZPE-APP-001_APPLICATION_BOUNDARY_CONTRACT.md",
+      "reasons": [
+        "DEPENDS_ON_TARGET",
+        "SHARED_TOPOLOGY_TOKENS"
+      ]
+    },
+    {
+      "DOC_ID": "ZPE-APP-002",
+      "path": "10-domains/app/ZPE-APP-002_APPLICATION_RUNTIME_BOUNDARY_CONTRACT.md",
+      "reasons": [
+        "DEPENDS_ON_TARGET",
+        "SHARED_TOPOLOGY_TOKENS"
+      ]
+    },
+    {
+      "DOC_ID": "ZPE-APP-013",
+      "path": "90-archive/superseded/app/ZPE-APP-013_SYSTEM_SYNCHRONIZATION_AND_PROPAGATION_TOPOLOGY_CONTRACT.md",
+      "reasons": [
+        "DEPENDS_ON_TARGET"
+      ]
+    },
+    {
+      "DOC_ID": "ZPE-APP-014",
+      "path": "90-archive/superseded/app/ZPE-APP-014_DERIVED_STATE_AND_COMPUTATIONAL_AUTHORITY_TOPOLOGY_CONTRACT.md",
+      "reasons": [
+        "DEPENDS_ON_TARGET"
+      ]
+    },
+    {
+      "DOC_ID": "ZPE-APP-016",
+      "path": "90-archive/superseded/app/ZPE-APP-016_OPERATIONAL_EXCEPTION_AND_OVERRIDE_GOVERNANCE_CONTRACT.md",
+      "reasons": [
+        "DEPENDS_ON_TARGET"
+      ]
+    },
+    {
+      "DOC_ID": "ZPE-AUTH-000",
+      "path": "10-domains/authorization/ZPE-AUTH-000_AUTHORIZATION_DOMAIN_SOURCE_INDEX.md",
+      "reasons": [
+        "DEPENDS_ON_TARGET"
+      ]
+    },
+    {
+      "DOC_ID": "ZPE-AUTH-001",
+      "path": "10-domains/authorization/ZPE-AUTH-001_OPERATIONAL_VISIBILITY_AUTHORIZATION_CONTRACT.md",
+      "reasons": [
+        "DEPENDS_ON_TARGET"
+      ]
+    },
+    {
+      "DOC_ID": "ZPE-AUTH-002",
+      "path": "10-domains/authorization/ZPE-AUTH-002_OPERATIONAL_ACTION_AUTHORIZATION_CONTRACT.md",
+      "reasons": [
+        "DEPENDS_ON_TARGET"
+      ]
+    },
+    {
+      "DOC_ID": "ZPE-AUTH-003",
+      "path": "10-domains/authorization/ZPE-AUTH-003_OPERATIONAL_ROLE_AND_SCOPE_BOUNDARY_CONTRACT.md",
+      "reasons": [
+        "DEPENDS_ON_TARGET"
+      ]
+    },
+    {
+      "DOC_ID": "ZPE-BUILD-000",
+      "path": "20-build-readiness/ZPE-BUILD-000_BUILD_READINESS_SOURCE_INDEX.md",
+      "reasons": [
+        "DEPENDS_ON_TARGET",
+        "SHARED_TOPOLOGY_TOKENS",
+        "RELATED"
+      ]
+    },
+    {
+      "DOC_ID": "ZPE-COMP-000",
+      "path": "10-domains/computation/ZPE-COMP-000_COMPUTATION_DOMAIN_SOURCE_INDEX.md",
+      "reasons": [
+        "DEPENDS_ON_TARGET",
+        "SHARED_TOPOLOGY_TOKENS",
+        "RELATED"
+      ]
+    },
+    {
+      "DOC_ID": "ZPE-COMP-001",
+      "path": "10-domains/computation/ZPE-COMP-001_DERIVED_STATE_AND_COMPUTATIONAL_AUTHORITY_TOPOLOGY_CONTRACT.md",
+      "reasons": [
+        "DEPENDS_ON_TARGET"
+      ]
+    },
+    {
+      "DOC_ID": "ZPE-DOMAINS-000",
+      "path": "10-domains/ZPE-DOMAINS-000_DOMAIN_SOURCE_INDEX.md",
+      "reasons": [
+        "DEPENDS_ON_TARGET"
+      ]
+    }
+  ],
+  "report_id": "ZPE_RETRIEVAL_NEIGHBORHOOD",
+  "reverse_dependencies": [
+    {
+      "DOC_ID": "ZPE-002",
+      "path": "00-source-control/ZPE-002_SOURCE_STATUS_AND_SUPERSESSION_DOCTRINE.md",
+      "reason": "DEPENDS_ON_TARGET"
+    },
+    {
+      "DOC_ID": "ZPE-003",
+      "path": "00-source-control/ZPE-003_DOMAIN_FOLDER_DOCTRINE.md",
+      "reason": "DEPENDS_ON_TARGET"
+    },
+    {
+      "DOC_ID": "ZPE-004",
+      "path": "00-source-control/ZPE-004_SOURCE_CHANGE_CONTROL_DOCTRINE.md",
+      "reason": "DEPENDS_ON_TARGET"
+    },
+    {
+      "DOC_ID": "ZPE-005",
+      "path": "00-source-control/ZPE-005_RETRIEVAL_FIRST_REPOSITORY_STRUCTURE_DOCTRINE.md",
+      "reason": "DEPENDS_ON_TARGET"
+    },
+    {
+      "DOC_ID": "ZPE-REGISTRY-1",
+      "path": "01-registries/ZPE-REGISTRY-1_REPOSITORY_SOURCE_INDEX.md",
+      "reason": "DEPENDS_ON_TARGET"
+    },
+    {
+      "DOC_ID": "ZPE-REGISTRY-2",
+      "path": "01-registries/ZPE-REGISTRY-2_WORK_TYPE_ROUTING_INDEX.md",
+      "reason": "DEPENDS_ON_TARGET"
+    },
+    {
+      "DOC_ID": "ZPE-REGISTRY-3",
+      "path": "01-registries/ZPE-REGISTRY-3_BEHAVIOR_TOPIC_ROUTING_INDEX.md",
+      "reason": "DEPENDS_ON_TARGET"
+    },
+    {
+      "DOC_ID": "ZPE-REGISTRY-4",
+      "path": "01-registries/ZPE-REGISTRY-4_AUTHORITY_LANE_ROUTING_INDEX.md",
+      "reason": "DEPENDS_ON_TARGET"
+    },
+    {
+      "DOC_ID": "ZPE-REGISTRY-5",
+      "path": "01-registries/ZPE-REGISTRY-5_SOURCE_CREATION_PROTOCOL_INDEX.md",
+      "reason": "DEPENDS_ON_TARGET"
+    },
+    {
+      "DOC_ID": "ZPE-DOMAINS-000",
+      "path": "10-domains/ZPE-DOMAINS-000_DOMAIN_SOURCE_INDEX.md",
+      "reason": "DEPENDS_ON_TARGET"
+    },
+    {
+      "DOC_ID": "ZPE-ACTIVITY-000",
+      "path": "10-domains/activity/ZPE-ACTIVITY-000_ACTIVITY_DOMAIN_SOURCE_INDEX.md",
+      "reason": "DEPENDS_ON_TARGET"
+    },
+    {
+      "DOC_ID": "ZPE-ACTIVITY-001",
+      "path": "10-domains/activity/ZPE-ACTIVITY-001_ACTIVITY_ENTRY_WORKFLOW_CONTRACT.md",
+      "reason": "DEPENDS_ON_TARGET"
+    },
+    {
+      "DOC_ID": "ZPE-ACTIVITY-002",
+      "path": "10-domains/activity/ZPE-ACTIVITY-002_ACTIVITY_METRIC_BOUNDARY_CONTRACT.md",
+      "reason": "DEPENDS_ON_TARGET"
+    },
+    {
+      "DOC_ID": "ZPE-ACTIVITY-003",
+      "path": "10-domains/activity/ZPE-ACTIVITY-003_ACTIVITY_STATE_SOURCE_CONTRACT.md",
+      "reason": "DEPENDS_ON_TARGET"
+    },
+    {
+      "DOC_ID": "ZPE-ACTIVITY-004",
+      "path": "10-domains/activity/ZPE-ACTIVITY-004_ACTIVITY_CORRECTION_AND_SUPERSESSION_WORKFLOW_CONTRACT.md",
+      "reason": "DEPENDS_ON_TARGET"
+    }
+  ],
+  "route_impact_neighbors": [
+    {
+      "DOC_ID": "ZPE-004",
+      "explicit_reference_fields": [
+        "DEPENDS_ON",
+        "RELATED_DOCS"
+      ],
+      "path": "00-source-control/ZPE-004_SOURCE_CHANGE_CONTROL_DOCTRINE.md",
+      "routing_surface": false,
+      "score": 53,
+      "shared_tokens": [
+        "00-source-control/ZPE-001_SOURCE_REGISTRY_DOCTRINE.md",
+        "00-source-control/ZPE-002_SOURCE_STATUS_AND_SUPERSESSION_DOCTRINE.md",
+        "00-source-control/ZPE-003_DOMAIN_FOLDER_DOCTRINE.md",
+        "00-source-control/ZPE-004_SOURCE_CHANGE_CONTROL_DOCTRINE.md",
+        "00-source-control/ZPE-005_RETRIEVAL_FIRST_REPOSITORY_STRUCTURE_DOCTRINE.md",
+        "00-source-control/ZPE-SPEC-1_AI_OPTIMIZED_SOURCE_DOCUMENT_GRAMMAR.md",
+        "01-registries/ZPE-REGISTRY-1_REPOSITORY_SOURCE_INDEX.md",
+        "01-registries/ZPE-REGISTRY-2_WORK_TYPE_ROUTING_INDEX.md",
+        "01-registries/ZPE-REGISTRY-3_BEHAVIOR_TOPIC_ROUTING_INDEX.md",
+        "01-registries/ZPE-REGISTRY-4_AUTHORITY_LANE_ROUTING_INDEX.md",
+        "01-registries/ZPE-REGISTRY-5_SOURCE_CREATION_PROTOCOL_INDEX.md",
+        "ACCEPTANCE_CHECK",
+        "ACTIVE",
+        "BACKEND_IMPLEMENTATION",
+        "DOCTRINE",
+        "DOCUMENT_GRAMMAR",
+        "DOMAIN_ARCHITECTURE_CONTRACTS",
+        "DOMAIN_FOLDER_BEHAVIOR",
+        "FINAL_RULE",
+        "FIRESTORE_SCHEMA",
+        "FRONTEND_IMPLEMENTATION",
+        "IMPLEMENTATION_PLANNING",
+        "PRODUCT_FEATURE_DEFINITIONS",
+        "README.md",
+        "RETRIEVAL_FIRST_REPOSITORY_STRUCTURE"
+      ]
+    },
+    {
+      "DOC_ID": "ZPE-REGISTRY-1",
+      "explicit_reference_fields": [
+        "DEPENDS_ON",
+        "RELATED_DOCS"
+      ],
+      "path": "01-registries/ZPE-REGISTRY-1_REPOSITORY_SOURCE_INDEX.md",
+      "routing_surface": true,
+      "score": 52,
+      "shared_tokens": [
+        "00-source-control/ZPE-001_SOURCE_REGISTRY_DOCTRINE.md",
+        "00-source-control/ZPE-002_SOURCE_STATUS_AND_SUPERSESSION_DOCTRINE.md",
+        "00-source-control/ZPE-003_DOMAIN_FOLDER_DOCTRINE.md",
+        "00-source-control/ZPE-004_SOURCE_CHANGE_CONTROL_DOCTRINE.md",
+        "00-source-control/ZPE-005_RETRIEVAL_FIRST_REPOSITORY_STRUCTURE_DOCTRINE.md",
+        "00-source-control/ZPE-SPEC-1_AI_OPTIMIZED_SOURCE_DOCUMENT_GRAMMAR.md",
+        "01-registries/ZPE-REGISTRY-1_REPOSITORY_SOURCE_INDEX.md",
+        "01-registries/ZPE-REGISTRY-2_WORK_TYPE_ROUTING_INDEX.md",
+        "01-registries/ZPE-REGISTRY-3_BEHAVIOR_TOPIC_ROUTING_INDEX.md",
+        "01-registries/ZPE-REGISTRY-4_AUTHORITY_LANE_ROUTING_INDEX.md",
+        "01-registries/ZPE-REGISTRY-5_SOURCE_CREATION_PROTOCOL_INDEX.md",
+        "ACCEPTANCE_CHECK",
+        "ACTIVE",
+        "BACKEND_IMPLEMENTATION",
+        "DOCUMENT_GRAMMAR",
+        "DOMAIN_ARCHITECTURE_CONTRACTS",
+        "DOMAIN_FOLDER_BEHAVIOR",
+        "FINAL_RULE",
+        "FIRESTORE_SCHEMA",
+        "FRONTEND_IMPLEMENTATION",
+        "IMPLEMENTATION_EXECUTION",
+        "IMPLEMENTATION_PLANNING",
+        "README.md",
+        "SOURCE_CHANGE_CONTROL",
+        "SOURCE_STATUS_BEHAVIOR"
+      ]
+    },
+    {
+      "DOC_ID": "ZPE-REGISTRY-5",
+      "explicit_reference_fields": [
+        "DEPENDS_ON",
+        "RELATED_DOCS"
+      ],
+      "path": "01-registries/ZPE-REGISTRY-5_SOURCE_CREATION_PROTOCOL_INDEX.md",
+      "routing_surface": true,
+      "score": 52,
+      "shared_tokens": [
+        "00-source-control/ZPE-001_SOURCE_REGISTRY_DOCTRINE.md",
+        "00-source-control/ZPE-002_SOURCE_STATUS_AND_SUPERSESSION_DOCTRINE.md",
+        "00-source-control/ZPE-003_DOMAIN_FOLDER_DOCTRINE.md",
+        "00-source-control/ZPE-004_SOURCE_CHANGE_CONTROL_DOCTRINE.md",
+        "00-source-control/ZPE-005_RETRIEVAL_FIRST_REPOSITORY_STRUCTURE_DOCTRINE.md",
+        "00-source-control/ZPE-SPEC-1_AI_OPTIMIZED_SOURCE_DOCUMENT_GRAMMAR.md",
+        "01-registries/ZPE-REGISTRY-1_REPOSITORY_SOURCE_INDEX.md",
+        "01-registries/ZPE-REGISTRY-2_WORK_TYPE_ROUTING_INDEX.md",
+        "01-registries/ZPE-REGISTRY-3_BEHAVIOR_TOPIC_ROUTING_INDEX.md",
+        "01-registries/ZPE-REGISTRY-4_AUTHORITY_LANE_ROUTING_INDEX.md",
+        "01-registries/ZPE-REGISTRY-5_SOURCE_CREATION_PROTOCOL_INDEX.md",
+        "ACCEPTANCE_CHECK",
+        "ACTIVE",
+        "BACKEND_IMPLEMENTATION",
+        "DOCUMENT_GRAMMAR",
+        "DOMAIN_ARCHITECTURE_CONTRACTS",
+        "DOMAIN_FOLDER_BEHAVIOR",
+        "FINAL_RULE",
+        "FIRESTORE_SCHEMA",
+        "FRONTEND_IMPLEMENTATION",
+        "IMPLEMENTATION_EXECUTION",
+        "README.md",
+        "RETRIEVAL_FIRST_REPOSITORY_STRUCTURE",
+        "SOURCE_REGISTRY_DOCTRINE",
+        "SOURCE_STATUS_BEHAVIOR"
+      ]
+    },
+    {
+      "DOC_ID": "ZPE-003",
+      "explicit_reference_fields": [
+        "DEPENDS_ON",
+        "RELATED_DOCS"
+      ],
+      "path": "00-source-control/ZPE-003_DOMAIN_FOLDER_DOCTRINE.md",
+      "routing_surface": false,
+      "score": 50,
+      "shared_tokens": [
+        "00-source-control/ZPE-001_SOURCE_REGISTRY_DOCTRINE.md",
+        "00-source-control/ZPE-002_SOURCE_STATUS_AND_SUPERSESSION_DOCTRINE.md",
+        "00-source-control/ZPE-003_DOMAIN_FOLDER_DOCTRINE.md",
+        "00-source-control/ZPE-004_SOURCE_CHANGE_CONTROL_DOCTRINE.md",
+        "00-source-control/ZPE-005_RETRIEVAL_FIRST_REPOSITORY_STRUCTURE_DOCTRINE.md",
+        "00-source-control/ZPE-SPEC-1_AI_OPTIMIZED_SOURCE_DOCUMENT_GRAMMAR.md",
+        "01-registries/ZPE-REGISTRY-1_REPOSITORY_SOURCE_INDEX.md",
+        "01-registries/ZPE-REGISTRY-2_WORK_TYPE_ROUTING_INDEX.md",
+        "01-registries/ZPE-REGISTRY-4_AUTHORITY_LANE_ROUTING_INDEX.md",
+        "ACCEPTANCE_CHECK",
+        "ACTIVE",
+        "BACKEND_IMPLEMENTATION",
+        "DOCTRINE",
+        "DOCUMENT_GRAMMAR",
+        "DOMAIN_ARCHITECTURE_CONTRACTS",
+        "FINAL_RULE",
+        "FIRESTORE_SCHEMA",
+        "FRONTEND_IMPLEMENTATION",
+        "IMPLEMENTATION_PLANNING",
+        "PRODUCT_FEATURE_DEFINITIONS",
+        "README.md",
+        "RULE_GRAMMAR",
+        "SECTION_GRAMMAR",
+        "SOURCE_CHANGE_CONTROL",
+        "SOURCE_STATUS_BEHAVIOR"
+      ]
+    },
+    {
+      "DOC_ID": "ZPE-BUILD-000",
+      "explicit_reference_fields": [
+        "DEPENDS_ON",
+        "RELATED_DOCS"
+      ],
+      "path": "20-build-readiness/ZPE-BUILD-000_BUILD_READINESS_SOURCE_INDEX.md",
+      "routing_surface": true,
+      "score": 48,
+      "shared_tokens": [
+        "00-source-control/ZPE-001_SOURCE_REGISTRY_DOCTRINE.md",
+        "00-source-control/ZPE-002_SOURCE_STATUS_AND_SUPERSESSION_DOCTRINE.md",
+        "00-source-control/ZPE-003_DOMAIN_FOLDER_DOCTRINE.md",
+        "00-source-control/ZPE-004_SOURCE_CHANGE_CONTROL_DOCTRINE.md",
+        "00-source-control/ZPE-005_RETRIEVAL_FIRST_REPOSITORY_STRUCTURE_DOCTRINE.md",
+        "00-source-control/ZPE-SPEC-1_AI_OPTIMIZED_SOURCE_DOCUMENT_GRAMMAR.md",
+        "01-registries/ZPE-REGISTRY-1_REPOSITORY_SOURCE_INDEX.md",
+        "01-registries/ZPE-REGISTRY-2_WORK_TYPE_ROUTING_INDEX.md",
+        "01-registries/ZPE-REGISTRY-5_SOURCE_CREATION_PROTOCOL_INDEX.md",
+        "ACTIVE",
+        "BACKEND_IMPLEMENTATION",
+        "DOCUMENT_GRAMMAR",
+        "DOMAIN_FOLDER_BEHAVIOR",
+        "FINAL_RULE",
+        "FIRESTORE_SCHEMA",
+        "FRONTEND_IMPLEMENTATION",
+        "IMPLEMENTATION_EXECUTION",
+        "README.md",
+        "SOURCE_CHANGE_CONTROL",
+        "SOURCE_STATUS_BEHAVIOR",
+        "SOURCE_SUPERSESSION_BEHAVIOR",
+        "SYSTEM_GRAPH_GRAMMAR",
+        "ZPE-000",
+        "ZPE-001",
+        "ZPE-SPEC-1"
+      ]
+    },
+    {
+      "DOC_ID": "ZPE-COMP-000",
+      "explicit_reference_fields": [
+        "DEPENDS_ON",
+        "RELATED_DOCS"
+      ],
+      "path": "10-domains/computation/ZPE-COMP-000_COMPUTATION_DOMAIN_SOURCE_INDEX.md",
+      "routing_surface": true,
+      "score": 47,
+      "shared_tokens": [
+        "00-source-control/ZPE-001_SOURCE_REGISTRY_DOCTRINE.md",
+        "00-source-control/ZPE-002_SOURCE_STATUS_AND_SUPERSESSION_DOCTRINE.md",
+        "00-source-control/ZPE-003_DOMAIN_FOLDER_DOCTRINE.md",
+        "00-source-control/ZPE-004_SOURCE_CHANGE_CONTROL_DOCTRINE.md",
+        "00-source-control/ZPE-005_RETRIEVAL_FIRST_REPOSITORY_STRUCTURE_DOCTRINE.md",
+        "00-source-control/ZPE-SPEC-1_AI_OPTIMIZED_SOURCE_DOCUMENT_GRAMMAR.md",
+        "01-registries/ZPE-REGISTRY-3_BEHAVIOR_TOPIC_ROUTING_INDEX.md",
+        "01-registries/ZPE-REGISTRY-4_AUTHORITY_LANE_ROUTING_INDEX.md",
+        "ACTIVE",
+        "BACKEND_IMPLEMENTATION",
+        "DOCUMENT_GRAMMAR",
+        "DOMAIN_FOLDER_BEHAVIOR",
+        "FINAL_RULE",
+        "FIRESTORE_SCHEMA",
+        "FRONTEND_IMPLEMENTATION",
+        "IMPLEMENTATION_EXECUTION",
+        "README.md",
+        "SOURCE_CHANGE_CONTROL",
+        "SOURCE_STATUS_BEHAVIOR",
+        "SOURCE_SUPERSESSION_BEHAVIOR",
+        "SYSTEM_GRAPH_GRAMMAR",
+        "ZPE-000",
+        "ZPE-001",
+        "ZPE-SPEC-1"
+      ]
+    },
+    {
+      "DOC_ID": "ZPE-EXCEPTION-000",
+      "explicit_reference_fields": [
+        "DEPENDS_ON",
+        "RELATED_DOCS"
+      ],
+      "path": "10-domains/exceptions/ZPE-EXCEPTION-000_EXCEPTION_DOMAIN_SOURCE_INDEX.md",
+      "routing_surface": true,
+      "score": 47,
+      "shared_tokens": [
+        "00-source-control/ZPE-001_SOURCE_REGISTRY_DOCTRINE.md",
+        "00-source-control/ZPE-002_SOURCE_STATUS_AND_SUPERSESSION_DOCTRINE.md",
+        "00-source-control/ZPE-003_DOMAIN_FOLDER_DOCTRINE.md",
+        "00-source-control/ZPE-004_SOURCE_CHANGE_CONTROL_DOCTRINE.md",
+        "00-source-control/ZPE-005_RETRIEVAL_FIRST_REPOSITORY_STRUCTURE_DOCTRINE.md",
+        "00-source-control/ZPE-SPEC-1_AI_OPTIMIZED_SOURCE_DOCUMENT_GRAMMAR.md",
+        "01-registries/ZPE-REGISTRY-3_BEHAVIOR_TOPIC_ROUTING_INDEX.md",
+        "01-registries/ZPE-REGISTRY-4_AUTHORITY_LANE_ROUTING_INDEX.md",
+        "ACTIVE",
+        "BACKEND_IMPLEMENTATION",
+        "DOCUMENT_GRAMMAR",
+        "DOMAIN_FOLDER_BEHAVIOR",
+        "FINAL_RULE",
+        "FIRESTORE_SCHEMA",
+        "FRONTEND_IMPLEMENTATION",
+        "IMPLEMENTATION_EXECUTION",
+        "README.md",
+        "SOURCE_CHANGE_CONTROL",
+        "SOURCE_STATUS_BEHAVIOR",
+        "SOURCE_SUPERSESSION_BEHAVIOR",
+        "SYSTEM_GRAPH_GRAMMAR",
+        "ZPE-000",
+        "ZPE-001",
+        "ZPE-SPEC-1"
+      ]
+    },
+    {
+      "DOC_ID": "ZPE-SYNC-000",
+      "explicit_reference_fields": [
+        "DEPENDS_ON",
+        "RELATED_DOCS"
+      ],
+      "path": "10-domains/synchronization/ZPE-SYNC-000_SYNCHRONIZATION_DOMAIN_SOURCE_INDEX.md",
+      "routing_surface": true,
+      "score": 47,
+      "shared_tokens": [
+        "00-source-control/ZPE-001_SOURCE_REGISTRY_DOCTRINE.md",
+        "00-source-control/ZPE-002_SOURCE_STATUS_AND_SUPERSESSION_DOCTRINE.md",
+        "00-source-control/ZPE-003_DOMAIN_FOLDER_DOCTRINE.md",
+        "00-source-control/ZPE-004_SOURCE_CHANGE_CONTROL_DOCTRINE.md",
+        "00-source-control/ZPE-005_RETRIEVAL_FIRST_REPOSITORY_STRUCTURE_DOCTRINE.md",
+        "00-source-control/ZPE-SPEC-1_AI_OPTIMIZED_SOURCE_DOCUMENT_GRAMMAR.md",
+        "01-registries/ZPE-REGISTRY-3_BEHAVIOR_TOPIC_ROUTING_INDEX.md",
+        "01-registries/ZPE-REGISTRY-4_AUTHORITY_LANE_ROUTING_INDEX.md",
+        "ACTIVE",
+        "BACKEND_IMPLEMENTATION",
+        "DOCUMENT_GRAMMAR",
+        "DOMAIN_FOLDER_BEHAVIOR",
+        "FINAL_RULE",
+        "FIRESTORE_SCHEMA",
+        "FRONTEND_IMPLEMENTATION",
+        "IMPLEMENTATION_EXECUTION",
+        "README.md",
+        "SOURCE_CHANGE_CONTROL",
+        "SOURCE_STATUS_BEHAVIOR",
+        "SOURCE_SUPERSESSION_BEHAVIOR",
+        "SYSTEM_GRAPH_GRAMMAR",
+        "ZPE-000",
+        "ZPE-001",
+        "ZPE-SPEC-1"
+      ]
+    },
+    {
+      "DOC_ID": "ZPE-TRUTH-000",
+      "explicit_reference_fields": [
+        "DEPENDS_ON",
+        "RELATED_DOCS"
+      ],
+      "path": "10-domains/truth/ZPE-TRUTH-000_TRUTH_DOMAIN_SOURCE_INDEX.md",
+      "routing_surface": true,
+      "score": 47,
+      "shared_tokens": [
+        "00-source-control/ZPE-001_SOURCE_REGISTRY_DOCTRINE.md",
+        "00-source-control/ZPE-002_SOURCE_STATUS_AND_SUPERSESSION_DOCTRINE.md",
+        "00-source-control/ZPE-003_DOMAIN_FOLDER_DOCTRINE.md",
+        "00-source-control/ZPE-004_SOURCE_CHANGE_CONTROL_DOCTRINE.md",
+        "00-source-control/ZPE-005_RETRIEVAL_FIRST_REPOSITORY_STRUCTURE_DOCTRINE.md",
+        "00-source-control/ZPE-SPEC-1_AI_OPTIMIZED_SOURCE_DOCUMENT_GRAMMAR.md",
+        "01-registries/ZPE-REGISTRY-3_BEHAVIOR_TOPIC_ROUTING_INDEX.md",
+        "01-registries/ZPE-REGISTRY-4_AUTHORITY_LANE_ROUTING_INDEX.md",
+        "ACTIVE",
+        "BACKEND_IMPLEMENTATION",
+        "DOCUMENT_GRAMMAR",
+        "DOMAIN_FOLDER_BEHAVIOR",
+        "FINAL_RULE",
+        "FIRESTORE_SCHEMA",
+        "FRONTEND_IMPLEMENTATION",
+        "IMPLEMENTATION_EXECUTION",
+        "README.md",
+        "SOURCE_CHANGE_CONTROL",
+        "SOURCE_STATUS_BEHAVIOR",
+        "SOURCE_SUPERSESSION_BEHAVIOR",
+        "SYSTEM_GRAPH_GRAMMAR",
+        "ZPE-000",
+        "ZPE-001",
+        "ZPE-SPEC-1"
+      ]
+    },
+    {
+      "DOC_ID": "ZPE-REGISTRY-2",
+      "explicit_reference_fields": [
+        "DEPENDS_ON",
+        "RELATED_DOCS"
+      ],
+      "path": "01-registries/ZPE-REGISTRY-2_WORK_TYPE_ROUTING_INDEX.md",
+      "routing_surface": true,
+      "score": 46,
+      "shared_tokens": [
+        "00-source-control/ZPE-001_SOURCE_REGISTRY_DOCTRINE.md",
+        "00-source-control/ZPE-002_SOURCE_STATUS_AND_SUPERSESSION_DOCTRINE.md",
+        "00-source-control/ZPE-003_DOMAIN_FOLDER_DOCTRINE.md",
+        "00-source-control/ZPE-004_SOURCE_CHANGE_CONTROL_DOCTRINE.md",
+        "00-source-control/ZPE-005_RETRIEVAL_FIRST_REPOSITORY_STRUCTURE_DOCTRINE.md",
+        "00-source-control/ZPE-SPEC-1_AI_OPTIMIZED_SOURCE_DOCUMENT_GRAMMAR.md",
+        "01-registries/ZPE-REGISTRY-1_REPOSITORY_SOURCE_INDEX.md",
+        "01-registries/ZPE-REGISTRY-2_WORK_TYPE_ROUTING_INDEX.md",
+        "01-registries/ZPE-REGISTRY-3_BEHAVIOR_TOPIC_ROUTING_INDEX.md",
+        "01-registries/ZPE-REGISTRY-4_AUTHORITY_LANE_ROUTING_INDEX.md",
+        "01-registries/ZPE-REGISTRY-5_SOURCE_CREATION_PROTOCOL_INDEX.md",
+        "ACCEPTANCE_CHECK",
+        "ACTIVE",
+        "BACKEND_IMPLEMENTATION",
+        "DOMAIN_ARCHITECTURE_CONTRACTS",
+        "FINAL_RULE",
+        "FIRESTORE_SCHEMA",
+        "FRONTEND_IMPLEMENTATION",
+        "IMPLEMENTATION_EXECUTION",
+        "README.md",
+        "ZPE-000",
+        "ZPE-001",
+        "ZPE-SPEC-1"
+      ]
+    },
+    {
+      "DOC_ID": "ZPE-APP-000",
+      "explicit_reference_fields": [
+        "DEPENDS_ON",
+        "RELATED_DOCS"
+      ],
+      "path": "10-domains/app/ZPE-APP-000_APPLICATION_DOMAIN_SOURCE_INDEX.md",
+      "routing_surface": true,
+      "score": 46,
+      "shared_tokens": [
+        "00-source-control/ZPE-001_SOURCE_REGISTRY_DOCTRINE.md",
+        "00-source-control/ZPE-002_SOURCE_STATUS_AND_SUPERSESSION_DOCTRINE.md",
+        "00-source-control/ZPE-003_DOMAIN_FOLDER_DOCTRINE.md",
+        "00-source-control/ZPE-004_SOURCE_CHANGE_CONTROL_DOCTRINE.md",
+        "00-source-control/ZPE-005_RETRIEVAL_FIRST_REPOSITORY_STRUCTURE_DOCTRINE.md",
+        "00-source-control/ZPE-SPEC-1_AI_OPTIMIZED_SOURCE_DOCUMENT_GRAMMAR.md",
+        "ACTIVE",
+        "APP_CONTRACT_NUMBERING_CONTROL",
+        "BACKEND_IMPLEMENTATION",
+        "DOCUMENT_GRAMMAR",
+        "DOMAIN_FOLDER_BEHAVIOR",
+        "FINAL_RULE",
+        "FIRESTORE_SCHEMA",
+        "FRONTEND_IMPLEMENTATION",
+        "IMPLEMENTATION_EXECUTION",
+        "README.md",
+        "SOURCE_CHANGE_CONTROL",
+        "SOURCE_STATUS_BEHAVIOR",
+        "SOURCE_SUPERSESSION_BEHAVIOR",
+        "SYSTEM_GRAPH_GRAMMAR",
+        "ZPE-000",
+        "ZPE-001",
+        "ZPE-SPEC-1"
+      ]
+    },
+    {
+      "DOC_ID": "ZPE-000",
+      "explicit_reference_fields": [
+        "DEPENDS_ON",
+        "RELATED_DOCS"
+      ],
+      "path": "README.md",
+      "routing_surface": true,
+      "score": 46,
+      "shared_tokens": [
+        "00-source-control/ZPE-001_SOURCE_REGISTRY_DOCTRINE.md",
+        "00-source-control/ZPE-002_SOURCE_STATUS_AND_SUPERSESSION_DOCTRINE.md",
+        "00-source-control/ZPE-003_DOMAIN_FOLDER_DOCTRINE.md",
+        "00-source-control/ZPE-004_SOURCE_CHANGE_CONTROL_DOCTRINE.md",
+        "00-source-control/ZPE-005_RETRIEVAL_FIRST_REPOSITORY_STRUCTURE_DOCTRINE.md",
+        "00-source-control/ZPE-SPEC-1_AI_OPTIMIZED_SOURCE_DOCUMENT_GRAMMAR.md",
+        "01-registries/ZPE-REGISTRY-1_REPOSITORY_SOURCE_INDEX.md",
+        "01-registries/ZPE-REGISTRY-2_WORK_TYPE_ROUTING_INDEX.md",
+        "ACCEPTANCE_CHECK",
+        "ACTIVE",
+        "BACKEND_IMPLEMENTATION",
+        "DOCUMENT_GRAMMAR",
+        "DOMAIN_ARCHITECTURE_CONTRACTS",
+        "FINAL_RULE",
+        "FIRESTORE_SCHEMA",
+        "FRONTEND_IMPLEMENTATION",
+        "README.md",
+        "RULE_GRAMMAR",
+        "SECTION_GRAMMAR",
+        "SYSTEM_GRAPH_GRAMMAR",
+        "ZPE-000",
+        "ZPE-001",
+        "ZPE-SPEC-1"
+      ]
+    },
+    {
+      "DOC_ID": "ZPE-002",
+      "explicit_reference_fields": [
+        "DEPENDS_ON",
+        "RELATED_DOCS"
+      ],
+      "path": "00-source-control/ZPE-002_SOURCE_STATUS_AND_SUPERSESSION_DOCTRINE.md",
+      "routing_surface": false,
+      "score": 45,
+      "shared_tokens": [
+        "00-source-control/ZPE-001_SOURCE_REGISTRY_DOCTRINE.md",
+        "00-source-control/ZPE-002_SOURCE_STATUS_AND_SUPERSESSION_DOCTRINE.md",
+        "00-source-control/ZPE-003_DOMAIN_FOLDER_DOCTRINE.md",
+        "00-source-control/ZPE-004_SOURCE_CHANGE_CONTROL_DOCTRINE.md",
+        "00-source-control/ZPE-005_RETRIEVAL_FIRST_REPOSITORY_STRUCTURE_DOCTRINE.md",
+        "00-source-control/ZPE-SPEC-1_AI_OPTIMIZED_SOURCE_DOCUMENT_GRAMMAR.md",
+        "ACCEPTANCE_CHECK",
+        "ACTIVE",
+        "BACKEND_IMPLEMENTATION",
+        "DOCTRINE",
+        "DOCUMENT_GRAMMAR",
+        "DOMAIN_ARCHITECTURE_CONTRACTS",
+        "DOMAIN_ROUTING",
+        "FINAL_RULE",
+        "FIRESTORE_SCHEMA",
+        "FRONTEND_IMPLEMENTATION",
+        "IMPLEMENTATION_PLANNING",
+        "PRODUCT_FEATURE_DEFINITIONS",
+        "README.md",
+        "RULE_GRAMMAR",
+        "SECTION_GRAMMAR",
+        "SYSTEM_GRAPH_GRAMMAR",
+        "ZPE-000",
+        "ZPE-001",
+        "ZPE-SPEC-1"
+      ]
+    },
+    {
+      "DOC_ID": "ZPE-REGISTRY-3",
+      "explicit_reference_fields": [
+        "DEPENDS_ON",
+        "RELATED_DOCS"
+      ],
+      "path": "01-registries/ZPE-REGISTRY-3_BEHAVIOR_TOPIC_ROUTING_INDEX.md",
+      "routing_surface": true,
+      "score": 45,
+      "shared_tokens": [
+        "00-source-control/ZPE-001_SOURCE_REGISTRY_DOCTRINE.md",
+        "00-source-control/ZPE-002_SOURCE_STATUS_AND_SUPERSESSION_DOCTRINE.md",
+        "00-source-control/ZPE-003_DOMAIN_FOLDER_DOCTRINE.md",
+        "00-source-control/ZPE-004_SOURCE_CHANGE_CONTROL_DOCTRINE.md",
+        "00-source-control/ZPE-005_RETRIEVAL_FIRST_REPOSITORY_STRUCTURE_DOCTRINE.md",
+        "00-source-control/ZPE-SPEC-1_AI_OPTIMIZED_SOURCE_DOCUMENT_GRAMMAR.md",
+        "01-registries/ZPE-REGISTRY-1_REPOSITORY_SOURCE_INDEX.md",
+        "01-registries/ZPE-REGISTRY-2_WORK_TYPE_ROUTING_INDEX.md",
+        "01-registries/ZPE-REGISTRY-3_BEHAVIOR_TOPIC_ROUTING_INDEX.md",
+        "01-registries/ZPE-REGISTRY-4_AUTHORITY_LANE_ROUTING_INDEX.md",
+        "ACCEPTANCE_CHECK",
+        "ACTIVE",
+        "BACKEND_IMPLEMENTATION",
+        "DOMAIN_ARCHITECTURE_CONTRACTS",
+        "FINAL_RULE",
+        "FIRESTORE_SCHEMA",
+        "FRONTEND_IMPLEMENTATION",
+        "IMPLEMENTATION_EXECUTION",
+        "README.md",
+        "ZPE-000",
+        "ZPE-001",
+        "ZPE-SPEC-1"
+      ]
+    },
+    {
+      "DOC_ID": "ZPE-REGISTRY-4",
+      "explicit_reference_fields": [
+        "DEPENDS_ON",
+        "RELATED_DOCS"
+      ],
+      "path": "01-registries/ZPE-REGISTRY-4_AUTHORITY_LANE_ROUTING_INDEX.md",
+      "routing_surface": true,
+      "score": 45,
+      "shared_tokens": [
+        "00-source-control/ZPE-001_SOURCE_REGISTRY_DOCTRINE.md",
+        "00-source-control/ZPE-002_SOURCE_STATUS_AND_SUPERSESSION_DOCTRINE.md",
+        "00-source-control/ZPE-003_DOMAIN_FOLDER_DOCTRINE.md",
+        "00-source-control/ZPE-004_SOURCE_CHANGE_CONTROL_DOCTRINE.md",
+        "00-source-control/ZPE-005_RETRIEVAL_FIRST_REPOSITORY_STRUCTURE_DOCTRINE.md",
+        "00-source-control/ZPE-SPEC-1_AI_OPTIMIZED_SOURCE_DOCUMENT_GRAMMAR.md",
+        "01-registries/ZPE-REGISTRY-1_REPOSITORY_SOURCE_INDEX.md",
+        "01-registries/ZPE-REGISTRY-2_WORK_TYPE_ROUTING_INDEX.md",
+        "01-registries/ZPE-REGISTRY-3_BEHAVIOR_TOPIC_ROUTING_INDEX.md",
+        "01-registries/ZPE-REGISTRY-4_AUTHORITY_LANE_ROUTING_INDEX.md",
+        "ACCEPTANCE_CHECK",
+        "ACTIVE",
+        "BACKEND_IMPLEMENTATION",
+        "DOMAIN_ARCHITECTURE_CONTRACTS",
+        "FINAL_RULE",
+        "FIRESTORE_SCHEMA",
+        "FRONTEND_IMPLEMENTATION",
+        "IMPLEMENTATION_EXECUTION",
+        "README.md",
+        "ZPE-000",
+        "ZPE-001",
+        "ZPE-SPEC-1"
+      ]
+    }
+  ],
+  "shared_token_neighbors": [
+    {
+      "DOC_ID": "ZPE-004",
+      "path": "00-source-control/ZPE-004_SOURCE_CHANGE_CONTROL_DOCTRINE.md",
+      "reason": "SHARED_TOPOLOGY_TOKENS",
+      "score": 33,
+      "shared_tokens": [
+        "00-source-control/ZPE-001_SOURCE_REGISTRY_DOCTRINE.md",
+        "00-source-control/ZPE-002_SOURCE_STATUS_AND_SUPERSESSION_DOCTRINE.md",
+        "00-source-control/ZPE-003_DOMAIN_FOLDER_DOCTRINE.md",
+        "00-source-control/ZPE-004_SOURCE_CHANGE_CONTROL_DOCTRINE.md",
+        "00-source-control/ZPE-005_RETRIEVAL_FIRST_REPOSITORY_STRUCTURE_DOCTRINE.md",
+        "00-source-control/ZPE-SPEC-1_AI_OPTIMIZED_SOURCE_DOCUMENT_GRAMMAR.md",
+        "01-registries/ZPE-REGISTRY-1_REPOSITORY_SOURCE_INDEX.md",
+        "01-registries/ZPE-REGISTRY-2_WORK_TYPE_ROUTING_INDEX.md",
+        "01-registries/ZPE-REGISTRY-3_BEHAVIOR_TOPIC_ROUTING_INDEX.md",
+        "01-registries/ZPE-REGISTRY-4_AUTHORITY_LANE_ROUTING_INDEX.md",
+        "01-registries/ZPE-REGISTRY-5_SOURCE_CREATION_PROTOCOL_INDEX.md",
+        "ACCEPTANCE_CHECK",
+        "ACTIVE",
+        "BACKEND_IMPLEMENTATION",
+        "DOCTRINE",
+        "DOCUMENT_GRAMMAR",
+        "DOMAIN_ARCHITECTURE_CONTRACTS",
+        "DOMAIN_FOLDER_BEHAVIOR",
+        "FINAL_RULE",
+        "FIRESTORE_SCHEMA"
+      ]
+    },
+    {
+      "DOC_ID": "ZPE-003",
+      "path": "00-source-control/ZPE-003_DOMAIN_FOLDER_DOCTRINE.md",
+      "reason": "SHARED_TOPOLOGY_TOKENS",
+      "score": 30,
+      "shared_tokens": [
+        "00-source-control/ZPE-001_SOURCE_REGISTRY_DOCTRINE.md",
+        "00-source-control/ZPE-002_SOURCE_STATUS_AND_SUPERSESSION_DOCTRINE.md",
+        "00-source-control/ZPE-003_DOMAIN_FOLDER_DOCTRINE.md",
+        "00-source-control/ZPE-004_SOURCE_CHANGE_CONTROL_DOCTRINE.md",
+        "00-source-control/ZPE-005_RETRIEVAL_FIRST_REPOSITORY_STRUCTURE_DOCTRINE.md",
+        "00-source-control/ZPE-SPEC-1_AI_OPTIMIZED_SOURCE_DOCUMENT_GRAMMAR.md",
+        "01-registries/ZPE-REGISTRY-1_REPOSITORY_SOURCE_INDEX.md",
+        "01-registries/ZPE-REGISTRY-2_WORK_TYPE_ROUTING_INDEX.md",
+        "01-registries/ZPE-REGISTRY-4_AUTHORITY_LANE_ROUTING_INDEX.md",
+        "ACCEPTANCE_CHECK",
+        "ACTIVE",
+        "BACKEND_IMPLEMENTATION",
+        "DOCTRINE",
+        "DOCUMENT_GRAMMAR",
+        "DOMAIN_ARCHITECTURE_CONTRACTS",
+        "FINAL_RULE",
+        "FIRESTORE_SCHEMA",
+        "FRONTEND_IMPLEMENTATION",
+        "IMPLEMENTATION_PLANNING",
+        "PRODUCT_FEATURE_DEFINITIONS"
+      ]
+    },
+    {
+      "DOC_ID": "ZPE-REGISTRY-1",
+      "path": "01-registries/ZPE-REGISTRY-1_REPOSITORY_SOURCE_INDEX.md",
+      "reason": "SHARED_TOPOLOGY_TOKENS",
+      "score": 29,
+      "shared_tokens": [
+        "00-source-control/ZPE-001_SOURCE_REGISTRY_DOCTRINE.md",
+        "00-source-control/ZPE-002_SOURCE_STATUS_AND_SUPERSESSION_DOCTRINE.md",
+        "00-source-control/ZPE-003_DOMAIN_FOLDER_DOCTRINE.md",
+        "00-source-control/ZPE-004_SOURCE_CHANGE_CONTROL_DOCTRINE.md",
+        "00-source-control/ZPE-005_RETRIEVAL_FIRST_REPOSITORY_STRUCTURE_DOCTRINE.md",
+        "00-source-control/ZPE-SPEC-1_AI_OPTIMIZED_SOURCE_DOCUMENT_GRAMMAR.md",
+        "01-registries/ZPE-REGISTRY-1_REPOSITORY_SOURCE_INDEX.md",
+        "01-registries/ZPE-REGISTRY-2_WORK_TYPE_ROUTING_INDEX.md",
+        "01-registries/ZPE-REGISTRY-3_BEHAVIOR_TOPIC_ROUTING_INDEX.md",
+        "01-registries/ZPE-REGISTRY-4_AUTHORITY_LANE_ROUTING_INDEX.md",
+        "01-registries/ZPE-REGISTRY-5_SOURCE_CREATION_PROTOCOL_INDEX.md",
+        "ACCEPTANCE_CHECK",
+        "ACTIVE",
+        "BACKEND_IMPLEMENTATION",
+        "DOCUMENT_GRAMMAR",
+        "DOMAIN_ARCHITECTURE_CONTRACTS",
+        "DOMAIN_FOLDER_BEHAVIOR",
+        "FINAL_RULE",
+        "FIRESTORE_SCHEMA",
+        "FRONTEND_IMPLEMENTATION"
+      ]
+    },
+    {
+      "DOC_ID": "ZPE-REGISTRY-5",
+      "path": "01-registries/ZPE-REGISTRY-5_SOURCE_CREATION_PROTOCOL_INDEX.md",
+      "reason": "SHARED_TOPOLOGY_TOKENS",
+      "score": 29,
+      "shared_tokens": [
+        "00-source-control/ZPE-001_SOURCE_REGISTRY_DOCTRINE.md",
+        "00-source-control/ZPE-002_SOURCE_STATUS_AND_SUPERSESSION_DOCTRINE.md",
+        "00-source-control/ZPE-003_DOMAIN_FOLDER_DOCTRINE.md",
+        "00-source-control/ZPE-004_SOURCE_CHANGE_CONTROL_DOCTRINE.md",
+        "00-source-control/ZPE-005_RETRIEVAL_FIRST_REPOSITORY_STRUCTURE_DOCTRINE.md",
+        "00-source-control/ZPE-SPEC-1_AI_OPTIMIZED_SOURCE_DOCUMENT_GRAMMAR.md",
+        "01-registries/ZPE-REGISTRY-1_REPOSITORY_SOURCE_INDEX.md",
+        "01-registries/ZPE-REGISTRY-2_WORK_TYPE_ROUTING_INDEX.md",
+        "01-registries/ZPE-REGISTRY-3_BEHAVIOR_TOPIC_ROUTING_INDEX.md",
+        "01-registries/ZPE-REGISTRY-4_AUTHORITY_LANE_ROUTING_INDEX.md",
+        "01-registries/ZPE-REGISTRY-5_SOURCE_CREATION_PROTOCOL_INDEX.md",
+        "ACCEPTANCE_CHECK",
+        "ACTIVE",
+        "BACKEND_IMPLEMENTATION",
+        "DOCUMENT_GRAMMAR",
+        "DOMAIN_ARCHITECTURE_CONTRACTS",
+        "DOMAIN_FOLDER_BEHAVIOR",
+        "FINAL_RULE",
+        "FIRESTORE_SCHEMA",
+        "FRONTEND_IMPLEMENTATION"
+      ]
+    },
+    {
+      "DOC_ID": "ZPE-002",
+      "path": "00-source-control/ZPE-002_SOURCE_STATUS_AND_SUPERSESSION_DOCTRINE.md",
+      "reason": "SHARED_TOPOLOGY_TOKENS",
+      "score": 25,
+      "shared_tokens": [
+        "00-source-control/ZPE-001_SOURCE_REGISTRY_DOCTRINE.md",
+        "00-source-control/ZPE-002_SOURCE_STATUS_AND_SUPERSESSION_DOCTRINE.md",
+        "00-source-control/ZPE-003_DOMAIN_FOLDER_DOCTRINE.md",
+        "00-source-control/ZPE-004_SOURCE_CHANGE_CONTROL_DOCTRINE.md",
+        "00-source-control/ZPE-005_RETRIEVAL_FIRST_REPOSITORY_STRUCTURE_DOCTRINE.md",
+        "00-source-control/ZPE-SPEC-1_AI_OPTIMIZED_SOURCE_DOCUMENT_GRAMMAR.md",
+        "ACCEPTANCE_CHECK",
+        "ACTIVE",
+        "BACKEND_IMPLEMENTATION",
+        "DOCTRINE",
+        "DOCUMENT_GRAMMAR",
+        "DOMAIN_ARCHITECTURE_CONTRACTS",
+        "DOMAIN_ROUTING",
+        "FINAL_RULE",
+        "FIRESTORE_SCHEMA",
+        "FRONTEND_IMPLEMENTATION",
+        "IMPLEMENTATION_PLANNING",
+        "PRODUCT_FEATURE_DEFINITIONS",
+        "README.md",
+        "RULE_GRAMMAR"
+      ]
+    },
+    {
+      "DOC_ID": "ZPE-BUILD-000",
+      "path": "20-build-readiness/ZPE-BUILD-000_BUILD_READINESS_SOURCE_INDEX.md",
+      "reason": "SHARED_TOPOLOGY_TOKENS",
+      "score": 25,
+      "shared_tokens": [
+        "00-source-control/ZPE-001_SOURCE_REGISTRY_DOCTRINE.md",
+        "00-source-control/ZPE-002_SOURCE_STATUS_AND_SUPERSESSION_DOCTRINE.md",
+        "00-source-control/ZPE-003_DOMAIN_FOLDER_DOCTRINE.md",
+        "00-source-control/ZPE-004_SOURCE_CHANGE_CONTROL_DOCTRINE.md",
+        "00-source-control/ZPE-005_RETRIEVAL_FIRST_REPOSITORY_STRUCTURE_DOCTRINE.md",
+        "00-source-control/ZPE-SPEC-1_AI_OPTIMIZED_SOURCE_DOCUMENT_GRAMMAR.md",
+        "01-registries/ZPE-REGISTRY-1_REPOSITORY_SOURCE_INDEX.md",
+        "01-registries/ZPE-REGISTRY-2_WORK_TYPE_ROUTING_INDEX.md",
+        "01-registries/ZPE-REGISTRY-5_SOURCE_CREATION_PROTOCOL_INDEX.md",
+        "ACTIVE",
+        "BACKEND_IMPLEMENTATION",
+        "DOCUMENT_GRAMMAR",
+        "DOMAIN_FOLDER_BEHAVIOR",
+        "FINAL_RULE",
+        "FIRESTORE_SCHEMA",
+        "FRONTEND_IMPLEMENTATION",
+        "IMPLEMENTATION_EXECUTION",
+        "README.md",
+        "SOURCE_CHANGE_CONTROL",
+        "SOURCE_STATUS_BEHAVIOR"
+      ]
+    },
+    {
+      "DOC_ID": "ZPE-COMP-000",
+      "path": "10-domains/computation/ZPE-COMP-000_COMPUTATION_DOMAIN_SOURCE_INDEX.md",
+      "reason": "SHARED_TOPOLOGY_TOKENS",
+      "score": 24,
+      "shared_tokens": [
+        "00-source-control/ZPE-001_SOURCE_REGISTRY_DOCTRINE.md",
+        "00-source-control/ZPE-002_SOURCE_STATUS_AND_SUPERSESSION_DOCTRINE.md",
+        "00-source-control/ZPE-003_DOMAIN_FOLDER_DOCTRINE.md",
+        "00-source-control/ZPE-004_SOURCE_CHANGE_CONTROL_DOCTRINE.md",
+        "00-source-control/ZPE-005_RETRIEVAL_FIRST_REPOSITORY_STRUCTURE_DOCTRINE.md",
+        "00-source-control/ZPE-SPEC-1_AI_OPTIMIZED_SOURCE_DOCUMENT_GRAMMAR.md",
+        "01-registries/ZPE-REGISTRY-3_BEHAVIOR_TOPIC_ROUTING_INDEX.md",
+        "01-registries/ZPE-REGISTRY-4_AUTHORITY_LANE_ROUTING_INDEX.md",
+        "ACTIVE",
+        "BACKEND_IMPLEMENTATION",
+        "DOCUMENT_GRAMMAR",
+        "DOMAIN_FOLDER_BEHAVIOR",
+        "FINAL_RULE",
+        "FIRESTORE_SCHEMA",
+        "FRONTEND_IMPLEMENTATION",
+        "IMPLEMENTATION_EXECUTION",
+        "README.md",
+        "SOURCE_CHANGE_CONTROL",
+        "SOURCE_STATUS_BEHAVIOR",
+        "SOURCE_SUPERSESSION_BEHAVIOR"
+      ]
+    },
+    {
+      "DOC_ID": "ZPE-EXCEPTION-000",
+      "path": "10-domains/exceptions/ZPE-EXCEPTION-000_EXCEPTION_DOMAIN_SOURCE_INDEX.md",
+      "reason": "SHARED_TOPOLOGY_TOKENS",
+      "score": 24,
+      "shared_tokens": [
+        "00-source-control/ZPE-001_SOURCE_REGISTRY_DOCTRINE.md",
+        "00-source-control/ZPE-002_SOURCE_STATUS_AND_SUPERSESSION_DOCTRINE.md",
+        "00-source-control/ZPE-003_DOMAIN_FOLDER_DOCTRINE.md",
+        "00-source-control/ZPE-004_SOURCE_CHANGE_CONTROL_DOCTRINE.md",
+        "00-source-control/ZPE-005_RETRIEVAL_FIRST_REPOSITORY_STRUCTURE_DOCTRINE.md",
+        "00-source-control/ZPE-SPEC-1_AI_OPTIMIZED_SOURCE_DOCUMENT_GRAMMAR.md",
+        "01-registries/ZPE-REGISTRY-3_BEHAVIOR_TOPIC_ROUTING_INDEX.md",
+        "01-registries/ZPE-REGISTRY-4_AUTHORITY_LANE_ROUTING_INDEX.md",
+        "ACTIVE",
+        "BACKEND_IMPLEMENTATION",
+        "DOCUMENT_GRAMMAR",
+        "DOMAIN_FOLDER_BEHAVIOR",
+        "FINAL_RULE",
+        "FIRESTORE_SCHEMA",
+        "FRONTEND_IMPLEMENTATION",
+        "IMPLEMENTATION_EXECUTION",
+        "README.md",
+        "SOURCE_CHANGE_CONTROL",
+        "SOURCE_STATUS_BEHAVIOR",
+        "SOURCE_SUPERSESSION_BEHAVIOR"
+      ]
+    },
+    {
+      "DOC_ID": "ZPE-SYNC-000",
+      "path": "10-domains/synchronization/ZPE-SYNC-000_SYNCHRONIZATION_DOMAIN_SOURCE_INDEX.md",
+      "reason": "SHARED_TOPOLOGY_TOKENS",
+      "score": 24,
+      "shared_tokens": [
+        "00-source-control/ZPE-001_SOURCE_REGISTRY_DOCTRINE.md",
+        "00-source-control/ZPE-002_SOURCE_STATUS_AND_SUPERSESSION_DOCTRINE.md",
+        "00-source-control/ZPE-003_DOMAIN_FOLDER_DOCTRINE.md",
+        "00-source-control/ZPE-004_SOURCE_CHANGE_CONTROL_DOCTRINE.md",
+        "00-source-control/ZPE-005_RETRIEVAL_FIRST_REPOSITORY_STRUCTURE_DOCTRINE.md",
+        "00-source-control/ZPE-SPEC-1_AI_OPTIMIZED_SOURCE_DOCUMENT_GRAMMAR.md",
+        "01-registries/ZPE-REGISTRY-3_BEHAVIOR_TOPIC_ROUTING_INDEX.md",
+        "01-registries/ZPE-REGISTRY-4_AUTHORITY_LANE_ROUTING_INDEX.md",
+        "ACTIVE",
+        "BACKEND_IMPLEMENTATION",
+        "DOCUMENT_GRAMMAR",
+        "DOMAIN_FOLDER_BEHAVIOR",
+        "FINAL_RULE",
+        "FIRESTORE_SCHEMA",
+        "FRONTEND_IMPLEMENTATION",
+        "IMPLEMENTATION_EXECUTION",
+        "README.md",
+        "SOURCE_CHANGE_CONTROL",
+        "SOURCE_STATUS_BEHAVIOR",
+        "SOURCE_SUPERSESSION_BEHAVIOR"
+      ]
+    },
+    {
+      "DOC_ID": "ZPE-TRUTH-000",
+      "path": "10-domains/truth/ZPE-TRUTH-000_TRUTH_DOMAIN_SOURCE_INDEX.md",
+      "reason": "SHARED_TOPOLOGY_TOKENS",
+      "score": 24,
+      "shared_tokens": [
+        "00-source-control/ZPE-001_SOURCE_REGISTRY_DOCTRINE.md",
+        "00-source-control/ZPE-002_SOURCE_STATUS_AND_SUPERSESSION_DOCTRINE.md",
+        "00-source-control/ZPE-003_DOMAIN_FOLDER_DOCTRINE.md",
+        "00-source-control/ZPE-004_SOURCE_CHANGE_CONTROL_DOCTRINE.md",
+        "00-source-control/ZPE-005_RETRIEVAL_FIRST_REPOSITORY_STRUCTURE_DOCTRINE.md",
+        "00-source-control/ZPE-SPEC-1_AI_OPTIMIZED_SOURCE_DOCUMENT_GRAMMAR.md",
+        "01-registries/ZPE-REGISTRY-3_BEHAVIOR_TOPIC_ROUTING_INDEX.md",
+        "01-registries/ZPE-REGISTRY-4_AUTHORITY_LANE_ROUTING_INDEX.md",
+        "ACTIVE",
+        "BACKEND_IMPLEMENTATION",
+        "DOCUMENT_GRAMMAR",
+        "DOMAIN_FOLDER_BEHAVIOR",
+        "FINAL_RULE",
+        "FIRESTORE_SCHEMA",
+        "FRONTEND_IMPLEMENTATION",
+        "IMPLEMENTATION_EXECUTION",
+        "README.md",
+        "SOURCE_CHANGE_CONTROL",
+        "SOURCE_STATUS_BEHAVIOR",
+        "SOURCE_SUPERSESSION_BEHAVIOR"
+      ]
+    },
+    {
+      "DOC_ID": "ZPE-REGISTRY-2",
+      "path": "01-registries/ZPE-REGISTRY-2_WORK_TYPE_ROUTING_INDEX.md",
+      "reason": "SHARED_TOPOLOGY_TOKENS",
+      "score": 23,
+      "shared_tokens": [
+        "00-source-control/ZPE-001_SOURCE_REGISTRY_DOCTRINE.md",
+        "00-source-control/ZPE-002_SOURCE_STATUS_AND_SUPERSESSION_DOCTRINE.md",
+        "00-source-control/ZPE-003_DOMAIN_FOLDER_DOCTRINE.md",
+        "00-source-control/ZPE-004_SOURCE_CHANGE_CONTROL_DOCTRINE.md",
+        "00-source-control/ZPE-005_RETRIEVAL_FIRST_REPOSITORY_STRUCTURE_DOCTRINE.md",
+        "00-source-control/ZPE-SPEC-1_AI_OPTIMIZED_SOURCE_DOCUMENT_GRAMMAR.md",
+        "01-registries/ZPE-REGISTRY-1_REPOSITORY_SOURCE_INDEX.md",
+        "01-registries/ZPE-REGISTRY-2_WORK_TYPE_ROUTING_INDEX.md",
+        "01-registries/ZPE-REGISTRY-3_BEHAVIOR_TOPIC_ROUTING_INDEX.md",
+        "01-registries/ZPE-REGISTRY-4_AUTHORITY_LANE_ROUTING_INDEX.md",
+        "01-registries/ZPE-REGISTRY-5_SOURCE_CREATION_PROTOCOL_INDEX.md",
+        "ACCEPTANCE_CHECK",
+        "ACTIVE",
+        "BACKEND_IMPLEMENTATION",
+        "DOMAIN_ARCHITECTURE_CONTRACTS",
+        "FINAL_RULE",
+        "FIRESTORE_SCHEMA",
+        "FRONTEND_IMPLEMENTATION",
+        "IMPLEMENTATION_EXECUTION",
+        "README.md"
+      ]
+    },
+    {
+      "DOC_ID": "ZPE-APP-000",
+      "path": "10-domains/app/ZPE-APP-000_APPLICATION_DOMAIN_SOURCE_INDEX.md",
+      "reason": "SHARED_TOPOLOGY_TOKENS",
+      "score": 23,
+      "shared_tokens": [
+        "00-source-control/ZPE-001_SOURCE_REGISTRY_DOCTRINE.md",
+        "00-source-control/ZPE-002_SOURCE_STATUS_AND_SUPERSESSION_DOCTRINE.md",
+        "00-source-control/ZPE-003_DOMAIN_FOLDER_DOCTRINE.md",
+        "00-source-control/ZPE-004_SOURCE_CHANGE_CONTROL_DOCTRINE.md",
+        "00-source-control/ZPE-005_RETRIEVAL_FIRST_REPOSITORY_STRUCTURE_DOCTRINE.md",
+        "00-source-control/ZPE-SPEC-1_AI_OPTIMIZED_SOURCE_DOCUMENT_GRAMMAR.md",
+        "ACTIVE",
+        "APP_CONTRACT_NUMBERING_CONTROL",
+        "BACKEND_IMPLEMENTATION",
+        "DOCUMENT_GRAMMAR",
+        "DOMAIN_FOLDER_BEHAVIOR",
+        "FINAL_RULE",
+        "FIRESTORE_SCHEMA",
+        "FRONTEND_IMPLEMENTATION",
+        "IMPLEMENTATION_EXECUTION",
+        "README.md",
+        "SOURCE_CHANGE_CONTROL",
+        "SOURCE_STATUS_BEHAVIOR",
+        "SOURCE_SUPERSESSION_BEHAVIOR",
+        "SYSTEM_GRAPH_GRAMMAR"
+      ]
+    },
+    {
+      "DOC_ID": "ZPE-APP-001",
+      "path": "10-domains/app/ZPE-APP-001_APPLICATION_BOUNDARY_CONTRACT.md",
+      "reason": "SHARED_TOPOLOGY_TOKENS",
+      "score": 23,
+      "shared_tokens": [
+        "00-source-control/ZPE-001_SOURCE_REGISTRY_DOCTRINE.md",
+        "00-source-control/ZPE-002_SOURCE_STATUS_AND_SUPERSESSION_DOCTRINE.md",
+        "00-source-control/ZPE-003_DOMAIN_FOLDER_DOCTRINE.md",
+        "00-source-control/ZPE-004_SOURCE_CHANGE_CONTROL_DOCTRINE.md",
+        "00-source-control/ZPE-005_RETRIEVAL_FIRST_REPOSITORY_STRUCTURE_DOCTRINE.md",
+        "00-source-control/ZPE-SPEC-1_AI_OPTIMIZED_SOURCE_DOCUMENT_GRAMMAR.md",
+        "ACCEPTANCE_CHECK",
+        "ACTIVE",
+        "BACKEND_IMPLEMENTATION",
+        "DOCUMENT_GRAMMAR",
+        "DOMAIN_FOLDER_BEHAVIOR",
+        "FINAL_RULE",
+        "FIRESTORE_SCHEMA",
+        "FRONTEND_IMPLEMENTATION",
+        "IMPLEMENTATION_EXECUTION",
+        "README.md",
+        "RULE_GRAMMAR",
+        "SECTION_GRAMMAR",
+        "SOURCE_STATUS_BEHAVIOR",
+        "SYSTEM_GRAPH_GRAMMAR"
+      ]
+    },
+    {
+      "DOC_ID": "ZPE-APP-002",
+      "path": "10-domains/app/ZPE-APP-002_APPLICATION_RUNTIME_BOUNDARY_CONTRACT.md",
+      "reason": "SHARED_TOPOLOGY_TOKENS",
+      "score": 23,
+      "shared_tokens": [
+        "00-source-control/ZPE-001_SOURCE_REGISTRY_DOCTRINE.md",
+        "00-source-control/ZPE-002_SOURCE_STATUS_AND_SUPERSESSION_DOCTRINE.md",
+        "00-source-control/ZPE-003_DOMAIN_FOLDER_DOCTRINE.md",
+        "00-source-control/ZPE-004_SOURCE_CHANGE_CONTROL_DOCTRINE.md",
+        "00-source-control/ZPE-005_RETRIEVAL_FIRST_REPOSITORY_STRUCTURE_DOCTRINE.md",
+        "00-source-control/ZPE-SPEC-1_AI_OPTIMIZED_SOURCE_DOCUMENT_GRAMMAR.md",
+        "ACCEPTANCE_CHECK",
+        "ACTIVE",
+        "BACKEND_IMPLEMENTATION",
+        "DOCUMENT_GRAMMAR",
+        "DOMAIN_FOLDER_BEHAVIOR",
+        "FINAL_RULE",
+        "FIRESTORE_SCHEMA",
+        "FRONTEND_IMPLEMENTATION",
+        "IMPLEMENTATION_EXECUTION",
+        "README.md",
+        "RULE_GRAMMAR",
+        "SECTION_GRAMMAR",
+        "SOURCE_STATUS_BEHAVIOR",
+        "SYSTEM_GRAPH_GRAMMAR"
+      ]
+    },
+    {
+      "DOC_ID": "ZPE-000",
+      "path": "README.md",
+      "reason": "SHARED_TOPOLOGY_TOKENS",
+      "score": 23,
+      "shared_tokens": [
+        "00-source-control/ZPE-001_SOURCE_REGISTRY_DOCTRINE.md",
+        "00-source-control/ZPE-002_SOURCE_STATUS_AND_SUPERSESSION_DOCTRINE.md",
+        "00-source-control/ZPE-003_DOMAIN_FOLDER_DOCTRINE.md",
+        "00-source-control/ZPE-004_SOURCE_CHANGE_CONTROL_DOCTRINE.md",
+        "00-source-control/ZPE-005_RETRIEVAL_FIRST_REPOSITORY_STRUCTURE_DOCTRINE.md",
+        "00-source-control/ZPE-SPEC-1_AI_OPTIMIZED_SOURCE_DOCUMENT_GRAMMAR.md",
+        "01-registries/ZPE-REGISTRY-1_REPOSITORY_SOURCE_INDEX.md",
+        "01-registries/ZPE-REGISTRY-2_WORK_TYPE_ROUTING_INDEX.md",
+        "ACCEPTANCE_CHECK",
+        "ACTIVE",
+        "BACKEND_IMPLEMENTATION",
+        "DOCUMENT_GRAMMAR",
+        "DOMAIN_ARCHITECTURE_CONTRACTS",
+        "FINAL_RULE",
+        "FIRESTORE_SCHEMA",
+        "FRONTEND_IMPLEMENTATION",
+        "README.md",
+        "RULE_GRAMMAR",
+        "SECTION_GRAMMAR",
+        "SYSTEM_GRAPH_GRAMMAR"
+      ]
+    }
+  ],
+  "target": {
+    "DOC_ID": "ZPE-001",
+    "path": "00-source-control/ZPE-001_SOURCE_REGISTRY_DOCTRINE.md"
+  }
+}

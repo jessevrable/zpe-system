@@ -1,0 +1,2875 @@
+{
+  "entries": [
+    {
+      "path": "00-source-control/ZPE-001_SOURCE_REGISTRY_DOCTRINE.md",
+      "sections": [
+        {
+          "SECTION_ID": "REGISTRY_PURPOSE",
+          "SECTION_SHA256": "daa8270a7359b3353e80ac81e75d7982d6b5310d4cd7b6a6bcff0aa305e15605"
+        },
+        {
+          "SECTION_ID": "REGISTRY_DOCTRINE",
+          "SECTION_SHA256": "e30b8dbe2c4c610cda65d0e0e3e840db0e36790a64896c61064cf38f5e2b0186"
+        },
+        {
+          "SECTION_ID": "REGISTRY_OBJECT_MODEL",
+          "SECTION_SHA256": "1bc0fc104f9de0a28e6176ff097fa210259adc71f1a0b37c4ecf62bff1b7e3d9"
+        },
+        {
+          "SECTION_ID": "MAINTAINED_SOURCE_INDEX_RULES",
+          "SECTION_SHA256": "6fd19cd0a80397fdc4258ed44bee1e6935a5d42e5e707f548b954db6b62230f0"
+        },
+        {
+          "SECTION_ID": "ROUTING_OBJECT_GRAMMAR",
+          "SECTION_SHA256": "290867189d503af69b82425470b657d24085c6c47c448edd2410ba8d77d078f0"
+        },
+        {
+          "SECTION_ID": "WORK_TYPE_ROUTE_RULES",
+          "SECTION_SHA256": "68df8aa1acb3ad2baf46afb0b5bcb9290b22bb89547e6f5bd2532c3d32c1eff1"
+        },
+        {
+          "SECTION_ID": "BEHAVIOR_TOPIC_ROUTE_RULES",
+          "SECTION_SHA256": "b4990d53d6c75d13149e8a17398e8add32774eea4806f7842878296c4d4f3414"
+        },
+        {
+          "SECTION_ID": "AUTHORITY_LANE_ROUTE_RULES",
+          "SECTION_SHA256": "874996d895cc1789f16e8f0c845155f4e80ba09e371049559e2852c29cd03555"
+        },
+        {
+          "SECTION_ID": "BUILD_TARGET_ROUTE_RULES",
+          "SECTION_SHA256": "4e7c6fb877e35806c31c4f3dae49bd3555f4471d400867ab1c6178d62dc90f2a"
+        },
+        {
+          "SECTION_ID": "ROUTING_CONFIDENCE_RULES",
+          "SECTION_SHA256": "e3e6d2ea34ddd5b033cdc1d2011fc0b3c60d4a6599416fc2f071b3cfe468b162"
+        },
+        {
+          "SECTION_ID": "REGISTRY_ENTRY_GRAMMAR",
+          "SECTION_SHA256": "d31a5632f64946a6d88450e3d1b0f79bcb545a86150e621f63a44d3916d06ef4"
+        },
+        {
+          "SECTION_ID": "DISCOVERY_PRIORITY_RULES",
+          "SECTION_SHA256": "39514d96dd5ef45d746759d6097ef2038e80cf804be78b670052ac4f9668ddc6"
+        },
+        {
+          "SECTION_ID": "DOMAIN_INDEX_RELATIONSHIP_RULES",
+          "SECTION_SHA256": "d7bfebac235a9bf21a0133a87ae2f6e7dc6886fc3b7c049e0157e5512b1c023e"
+        },
+        {
+          "SECTION_ID": "REGISTRY_MAINTENANCE_BOUNDARY",
+          "SECTION_SHA256": "65254dbce6f223e610b4370ba041ff602f1d0d47e51d61c78626befa7e169896"
+        },
+        {
+          "SECTION_ID": "GENERATED_INVENTORY_DOCTRINE",
+          "SECTION_SHA256": "83e21d81e8b62f56f97ff51c6756a7b84c6b1d0f403aa3203140e7c1c4096a42"
+        },
+        {
+          "SECTION_ID": "ROUTING_EXAMPLES",
+          "SECTION_SHA256": "3334df36413e27d94e2534e716c4c27a802ea91ca2e585659ccd253382b9f95a"
+        },
+        {
+          "SECTION_ID": "REGISTRY_ANTI_PATTERNS",
+          "SECTION_SHA256": "982d8feca30ddd4159df9e174843374f8ca3c8c5d170072bee395e5be637ba82"
+        },
+        {
+          "SECTION_ID": "ACCEPTANCE_CHECK",
+          "SECTION_SHA256": "d984ae8a57679a99ecc2bf036052d523e8501819d010556c5ffc09ec92606683"
+        },
+        {
+          "SECTION_ID": "FINAL_RULE",
+          "SECTION_SHA256": "79c2d9c7f92dded3e5f872aaa27c1d581c41d69097365e9eaaff79c77ab1206a"
+        }
+      ]
+    },
+    {
+      "path": "00-source-control/ZPE-002_SOURCE_STATUS_AND_SUPERSESSION_DOCTRINE.md",
+      "sections": [
+        {
+          "SECTION_ID": "STATUS_PURPOSE",
+          "SECTION_SHA256": "e198dfb9fd02990685f42cc4abac60a64caefe68054817827010354ad749dfda"
+        },
+        {
+          "SECTION_ID": "STATUS_BEHAVIOR_RULES",
+          "SECTION_SHA256": "d21eb6d3ad53810ab32ee859cdf5b490a2312074b343446b755b7c2efd3c1655"
+        },
+        {
+          "SECTION_ID": "CURRENT_TRUTH_SELECTION",
+          "SECTION_SHA256": "ab1893c0b5723a9fb8ebe76fed14f5342b900fc98b6cf1c23bcfa308fab020a4"
+        },
+        {
+          "SECTION_ID": "DRAFT_PLANNING_USE_RULES",
+          "SECTION_SHA256": "5e86f95412f67fdcf709cc55a603becc7590ac51811dacac14e44e8783b679dc"
+        },
+        {
+          "SECTION_ID": "SAME_DOCUMENT_UPDATE_VS_SUPERSESSION",
+          "SECTION_SHA256": "0bc19cd868c6e288553abec84034db23a60f92c00fca16eea27b9d08e34fb26a"
+        },
+        {
+          "SECTION_ID": "INTEGRATION_RULES",
+          "SECTION_SHA256": "9978419cf2956228f92c79655c2b8b88763c7f4cbb176fdeca47791caf5c86b1"
+        },
+        {
+          "SECTION_ID": "HISTORICAL_SOURCE_RULES",
+          "SECTION_SHA256": "482fbb87153db62f864d76f2c7a9df2e0577a6a171a379d29b9610f41bfac1a7"
+        },
+        {
+          "SECTION_ID": "CONFLICT_RESOLUTION_RULES",
+          "SECTION_SHA256": "ac250e4e9d786779a59f771c04b4a9eeb69809773ea428e6913c910f630f93e7"
+        },
+        {
+          "SECTION_ID": "STATUS_TRANSITION_RULES",
+          "SECTION_SHA256": "d63815bf7a9396d79b33566da0be6b077ed712ad4566d325410df4358dfd36ee"
+        },
+        {
+          "SECTION_ID": "STATUS_ANTI_PATTERNS",
+          "SECTION_SHA256": "978add79ce726182a34ece06e3eb1df729f1d536c92f9ec3bea306bcf2d74ad8"
+        },
+        {
+          "SECTION_ID": "ACCEPTANCE_CHECK",
+          "SECTION_SHA256": "cdb18a3111c0538ad3746bbe2e746e756ad4712206c3daf651e04377be012365"
+        },
+        {
+          "SECTION_ID": "FINAL_RULE",
+          "SECTION_SHA256": "8352db186b8b5dd1d725c68daadef5f913031371fc449736b554fbd7d3369f42"
+        }
+      ]
+    },
+    {
+      "path": "00-source-control/ZPE-003_DOMAIN_FOLDER_DOCTRINE.md",
+      "sections": [
+        {
+          "SECTION_ID": "DOMAIN_FOLDER_PURPOSE",
+          "SECTION_SHA256": "dc8188e680a0efbea2f7f0e31ef766956084b4bdd9ce813d63ac7a1731225698"
+        },
+        {
+          "SECTION_ID": "DOMAIN_FOLDER_DEFINITIONS",
+          "SECTION_SHA256": "627163d8642be5ae8deaa4aa851b024004232d09d8a9bf3a2b70d1458a5a36cc"
+        },
+        {
+          "SECTION_ID": "TOP_LEVEL_FOLDER_RULES",
+          "SECTION_SHA256": "3cabd45b85378d9322530e47a8392d85527bea0b15fdbc416a48d909d7cf66cc"
+        },
+        {
+          "SECTION_ID": "FOLDER_AUTHORITY_RULES",
+          "SECTION_SHA256": "440cf5e226f79fdcbd45b02a07654235cad89bd8756b32dbf9d9a80071045c21"
+        },
+        {
+          "SECTION_ID": "AUTHORITY_LANE_FOLDER_RULES",
+          "SECTION_SHA256": "1456092a8f54ac2f8a515635317dabfdd7fc39d0c9d20d860cda9b880930e853"
+        },
+        {
+          "SECTION_ID": "FOLDER_NAMING_RULES",
+          "SECTION_SHA256": "2a433b10ed9698f78f6afa717f582a9537fcba98599a1e461cbbbdeb0a1e4f78"
+        },
+        {
+          "SECTION_ID": "FILE_PLACEMENT_RULES",
+          "SECTION_SHA256": "794d0f5de09d0bad16fb212329f5fbe3ca5da20402f113efba8a746d8bf822be"
+        },
+        {
+          "SECTION_ID": "DOMAIN_INDEX_REQUIREMENTS",
+          "SECTION_SHA256": "f259e034e423495cbee0d17baff7809ea04cf8a3ea01c0f482676648e4c4b887"
+        },
+        {
+          "SECTION_ID": "CROSS_FOLDER_BOUNDARY_RULES",
+          "SECTION_SHA256": "c227e674dc8db4d51855a6e557e4f317369f72cb0da39bae73cc9227ef2a4311"
+        },
+        {
+          "SECTION_ID": "DUPLICATE_TRUTH_RULES",
+          "SECTION_SHA256": "36568023d7dad35a5e927d291fc70017ea3e0ab639f13bf6b777cbbe99c59790"
+        },
+        {
+          "SECTION_ID": "FOLDER_MIGRATION_RULES",
+          "SECTION_SHA256": "b5540e8589878fb269b20a1c2fb397761e33cc9eed18b9f6896efdd801f9c00c"
+        },
+        {
+          "SECTION_ID": "DOMAIN_FOLDER_ANTI_PATTERNS",
+          "SECTION_SHA256": "8fab3fa8ba8b858d5b27f67c2722bdf95e32c71e4a8ccaab030ab1747465244a"
+        },
+        {
+          "SECTION_ID": "ACCEPTANCE_CHECK",
+          "SECTION_SHA256": "b91fa69ef1f9cd20bf73c83245f5e6261e75be3f0dc5567e8886d3017d0fa6d3"
+        },
+        {
+          "SECTION_ID": "FINAL_RULE",
+          "SECTION_SHA256": "4fb56d7996e17008108d6f6fe4ecccc977a2e93365b13179b5e9795040a51844"
+        }
+      ]
+    },
+    {
+      "path": "00-source-control/ZPE-004_SOURCE_CHANGE_CONTROL_DOCTRINE.md",
+      "sections": [
+        {
+          "SECTION_ID": "CHANGE_CONTROL_PURPOSE",
+          "SECTION_SHA256": "a70eb6d6e452a8ef6e871839ad26b538472131f3332a1812df7fb98195f4e140"
+        },
+        {
+          "SECTION_ID": "CHANGE_CONTROL_DOCTRINE",
+          "SECTION_SHA256": "138ef38292160102e08588c5ca2582f7d3c69d9e3422cff4d649bc92553ee072"
+        },
+        {
+          "SECTION_ID": "SOURCE_CHANGE_DEFINITIONS",
+          "SECTION_SHA256": "6907cf3ffc413166b9f6a6a632d5d0c842d8f7580b06c49f6faa51ff096db611"
+        },
+        {
+          "SECTION_ID": "CHANGE_CLASSIFICATION_RULES",
+          "SECTION_SHA256": "7bfc193233cddd06c545da0e2b7b13d338dde8d0e1c102dde6499884842bd913"
+        },
+        {
+          "SECTION_ID": "DIRECT_EDIT_RULES",
+          "SECTION_SHA256": "40c838e6bee8eaca48b60e441adad0455332100509c2a2fc062b653549a2f2b9"
+        },
+        {
+          "SECTION_ID": "CHANGE_DOCUMENT_REQUIREMENTS",
+          "SECTION_SHA256": "b5ff093678679ad3066970ddd1fa96fae37a6f5dc26a96fe120d2e87589c9268"
+        },
+        {
+          "SECTION_ID": "AMENDMENT_RULES",
+          "SECTION_SHA256": "ce11464d3f53430de0b645df29444a79bd81a9c3359590f2a6f3e0c4081bd79b"
+        },
+        {
+          "SECTION_ID": "SOURCE_CLEANUP_RULES",
+          "SECTION_SHA256": "818faca7fbecd8438d73ed8e4b64134d6baf6444e0b7c0dd420cd54070686373"
+        },
+        {
+          "SECTION_ID": "RETRIEVAL_FIRST_MIGRATION_RULES",
+          "SECTION_SHA256": "6c7f6974ce60f798d030aeb11270eeff5b1555d9e53cb2e1c61897e483f8c8ba"
+        },
+        {
+          "SECTION_ID": "OPTION_B_RECLASSIFICATION_RULES",
+          "SECTION_SHA256": "fe2bdaa45429bd63aa6eb79cc2faef855d670536577567927d98ae513fe84957"
+        },
+        {
+          "SECTION_ID": "INDEX_ROUTE_MAP_UPDATE_RULES",
+          "SECTION_SHA256": "da9e393e3cd6d3c2ea82071dc9b1cf59790a51a0b62f0d57ccdf6c3544ae9c30"
+        },
+        {
+          "SECTION_ID": "CHANGE_STATUS_PATH_RULES",
+          "SECTION_SHA256": "e155f172c7bcab549485c66af5c2675206c55207e55074fb37bd9e017a74763f"
+        },
+        {
+          "SECTION_ID": "CHANGE_APPROVAL_RULES",
+          "SECTION_SHA256": "7c0d1bdf2944282fcddc61ee236635411e2a90e8e0c82f3bbd86fd540dfcd8d5"
+        },
+        {
+          "SECTION_ID": "CHANGE_INTEGRATION_ROUTING",
+          "SECTION_SHA256": "0fe2963ce1e67eedf56bb440f168a2e7b372b817ac92e944c8deb143df9f38c7"
+        },
+        {
+          "SECTION_ID": "IMPLEMENTATION_GATE_RULES",
+          "SECTION_SHA256": "171e99ea57265f3655edf4950a8909a795220a1295c3bbc780000ff370b145bc"
+        },
+        {
+          "SECTION_ID": "CHANGE_ANTI_PATTERNS",
+          "SECTION_SHA256": "abb6dc4cc6f3143dd4c472b742076a32d46bcf235639b4f6ae56a3b08605f0a8"
+        },
+        {
+          "SECTION_ID": "ACCEPTANCE_CHECK",
+          "SECTION_SHA256": "ece58a073b6987da60a5a711157fb335d7b9cfd48d77863b3e4829e7a2e5577c"
+        },
+        {
+          "SECTION_ID": "FINAL_RULE",
+          "SECTION_SHA256": "3932492e0645cc7bf1016945e6dd0706468f36c294e5e4b75b11cc6de57d927e"
+        }
+      ]
+    },
+    {
+      "path": "00-source-control/ZPE-005_RETRIEVAL_FIRST_REPOSITORY_STRUCTURE_DOCTRINE.md",
+      "sections": [
+        {
+          "SECTION_ID": "RETRIEVAL_FIRST_REPOSITORY_STRUCTURE_PURPOSE",
+          "SECTION_SHA256": "5a5884d5855c010cb604b274efe1c2116922580167ac487f845c3fc854f448bf"
+        },
+        {
+          "SECTION_ID": "TARGET_REPOSITORY_STRUCTURE",
+          "SECTION_SHA256": "da896e199787969fd09b632804eec0188853138a73e103e92bd0eb9698eb9843"
+        },
+        {
+          "SECTION_ID": "SOURCE_FAMILY_FOLDER_RULES",
+          "SECTION_SHA256": "2d2f2c8f1065ca75e94cdf079b1437a365828cf7f67cf162bdb8d98c66b2c8aa"
+        },
+        {
+          "SECTION_ID": "AUTHORITY_LANE_FOLDER_RULES",
+          "SECTION_SHA256": "e0d8d123895c6b518e414cbe7ad28b7f30ede4ed2464d361e819b154a18b76ea"
+        },
+        {
+          "SECTION_ID": "OPTION_B_MIGRATION_RULES",
+          "SECTION_SHA256": "fd652a3daecfe78485979d6228fffe1acbbd3357fdc4b74ae85ad8be367a4d55"
+        },
+        {
+          "SECTION_ID": "DOC_ID_RECLASSIFICATION_RULES",
+          "SECTION_SHA256": "1279031b29bf89ed9e48e6b0c262c03ba7b27fad187b0e242b540926160a5f55"
+        },
+        {
+          "SECTION_ID": "SOURCE_INDEX_REQUIREMENTS",
+          "SECTION_SHA256": "53beec6e998fc09065630aee8531c77bd0122b164547254105b8aec11ff57459"
+        },
+        {
+          "SECTION_ID": "SOURCE_CREATION_UPDATE_REQUIREMENTS",
+          "SECTION_SHA256": "02caab55183e1e8ce2529e942ca685739df569df74bce8934176f4a53697455a"
+        },
+        {
+          "SECTION_ID": "MIGRATION_PHASE_RULES",
+          "SECTION_SHA256": "ff127ea6dc749e41e0d252fc0141b064b108d8e46cbadae8ec39908e6bb5f940"
+        },
+        {
+          "SECTION_ID": "MIGRATION_COMPLETION_CRITERIA",
+          "SECTION_SHA256": "5ece2463c73c21f041e314ea8597e9eb7f663ec26683c5cc18397ae0575c1fd4"
+        },
+        {
+          "SECTION_ID": "RETRIEVAL_FIRST_STRUCTURE_ANTI_PATTERNS",
+          "SECTION_SHA256": "57873550cc833cbe5019473f5a9348fa0fb820fc685954dec2b0a2663f61e4ac"
+        },
+        {
+          "SECTION_ID": "FINAL_RULE",
+          "SECTION_SHA256": "403bda7fc118a9cb8a472342d699d038d95ee57764b728788a24b3c5ab2b4dc7"
+        }
+      ]
+    },
+    {
+      "path": "00-source-control/ZPE-SPEC-1_AI_OPTIMIZED_SOURCE_DOCUMENT_GRAMMAR.md",
+      "sections": [
+        {
+          "SECTION_ID": "DOCUMENT_PURPOSE",
+          "SECTION_SHA256": "88051e6d08827abb0c976585024f6fe251d6cbe0bbea019f9a2ad3c8e794e64b"
+        },
+        {
+          "SECTION_ID": "CORE_DOCTRINE",
+          "SECTION_SHA256": "ef43165d39d11ad2c3e94c59720822caf9e2d7ad458f5b1b54acca22e727629c"
+        },
+        {
+          "SECTION_ID": "DOCUMENT_OBJECT_MODEL",
+          "SECTION_SHA256": "16948a5646681f479c07a8cc6a69fcb609d80855f88bca486530354b3d6182b4"
+        },
+        {
+          "SECTION_ID": "REQUIRED_METADATA_FIELDS",
+          "SECTION_SHA256": "3fa1239bcf76d180c7f2c9cb9f8b358027976fe8fbe2979fae8ca304cc261403"
+        },
+        {
+          "SECTION_ID": "APPROVED_DOC_TYPES",
+          "SECTION_SHA256": "9490ccd106ef066cb45bfdd38bb3ac3958b0b0b38b71438271cdc96cd5e905c9"
+        },
+        {
+          "SECTION_ID": "APPROVED_STATUS_VALUES",
+          "SECTION_SHA256": "de1e76e6b7c10634c6ce2b91dbe7ccec0ff908f36326ee96d5ecee946eb147c1"
+        },
+        {
+          "SECTION_ID": "SECTION_GRAMMAR",
+          "SECTION_SHA256": "3cacb9e51395541b449adaf3294ebcf1afb38dc6ba401ecd87da85eb747da7d0"
+        },
+        {
+          "SECTION_ID": "RULE_GRAMMAR",
+          "SECTION_SHA256": "afa981ea4e6463566d1c81f854e5cd136d08a113e4d50c5dc4b5bf783cb9cfa7"
+        },
+        {
+          "SECTION_ID": "OWNERSHIP_GRAMMAR",
+          "SECTION_SHA256": "389578199a5b91cb4e1b770eaed7c2b271b87eec4aa8ac7770949030437c2aad"
+        },
+        {
+          "SECTION_ID": "RELATIONSHIP_GRAMMAR",
+          "SECTION_SHA256": "efb3f716da4770f30668838b578be251624ad959ea796bd2bfae4adb20f71b81"
+        },
+        {
+          "SECTION_ID": "ENTITY_GRAMMAR",
+          "SECTION_SHA256": "5fb809d96e371f5375e4d3b2e0a7c1962b42052bf46a3553f4d3e4c5cd82e2a3"
+        },
+        {
+          "SECTION_ID": "AMENDMENT_GRAMMAR",
+          "SECTION_SHA256": "e5fe5e980abfd6c4465ef983f2016607a3c7106f0c7de74cbc8e4c46dc739aa5"
+        },
+        {
+          "SECTION_ID": "CONTROLLED_LANGUAGE",
+          "SECTION_SHA256": "69c819f64c43f863f2119e4f9c284d4fb4860c05168b5256598eb753dd5d1d9f"
+        },
+        {
+          "SECTION_ID": "FINAL_RULE",
+          "SECTION_SHA256": "c6fb409a6968568a9b7edf7c43412b607e34d8db24be4cbececaa3a5743025c4"
+        }
+      ]
+    },
+    {
+      "path": "01-registries/ZPE-REGISTRY-1_REPOSITORY_SOURCE_INDEX.md",
+      "sections": [
+        {
+          "SECTION_ID": "REPOSITORY_SOURCE_INDEX_PURPOSE",
+          "SECTION_SHA256": "c9c4e4078c84d86913202762c113872b35aada530765c5ac85c8b9417f002c28"
+        },
+        {
+          "SECTION_ID": "REQUIRED_STARTUP_READ_ORDER",
+          "SECTION_SHA256": "40d2fc6f586f2b5eb586618d5f295aacca54e556b6089425ec4553c492422738"
+        },
+        {
+          "SECTION_ID": "SOURCE_FAMILY_ROUTES",
+          "SECTION_SHA256": "d561ad92d4c58b471e682e2baf6567094256a6645a717a6589ffe38870a4d1ad"
+        },
+        {
+          "SECTION_ID": "REQUIRED_REGISTRY_LAYER",
+          "SECTION_SHA256": "c31b9f431b4322c2adf6a7a2dd2104d40b62c296c8feb72663c6e746010de2bd"
+        },
+        {
+          "SECTION_ID": "INDEX_MAINTENANCE_RULES",
+          "SECTION_SHA256": "5a3da5cbbd26a721b3d51de6fb7cc66a4ebb36cc7bfb8905d9dd5e13b69d2e79"
+        },
+        {
+          "SECTION_ID": "ACCEPTANCE_CHECK",
+          "SECTION_SHA256": "06492c5e7625ce74d2333d6b1b5a43904e667d56d9e4c250598255e783ee4415"
+        },
+        {
+          "SECTION_ID": "FINAL_RULE",
+          "SECTION_SHA256": "a9a38b4518106f901bdcfcc17dfdb641474a817ef28293f41a47fc4539b1b2e1"
+        }
+      ]
+    },
+    {
+      "path": "01-registries/ZPE-REGISTRY-2_WORK_TYPE_ROUTING_INDEX.md",
+      "sections": [
+        {
+          "SECTION_ID": "WORK_TYPE_ROUTING_PURPOSE",
+          "SECTION_SHA256": "696540bb7f12f7eb1c73dafbd9c58bf67a2d3dfe2ed8a649e47dff6a38296044"
+        },
+        {
+          "SECTION_ID": "REQUEST_CLASSIFICATION_RULES",
+          "SECTION_SHA256": "bce2aff42671637aae63b1da182a39c6f4f188bf61ed49188eedfa805b3e261b"
+        },
+        {
+          "SECTION_ID": "GLOBAL_MINIMUM_READING",
+          "SECTION_SHA256": "70f0e4363e7017dc5f7f3c2e16fdc2c75efacde7214bce9539a1e683c65e5e2a"
+        },
+        {
+          "SECTION_ID": "WORK_TYPE_ROUTES",
+          "SECTION_SHA256": "e9181a1efd6b681dc2af348ae84bd3b5e27600b833d0a39b10a99f6ad0098fce"
+        },
+        {
+          "SECTION_ID": "ROUTING_ESCALATION_RULES",
+          "SECTION_SHA256": "5316a85e75900cf3aa56ae0e8e97a6f5c7a8ed518032d8e45e99598db8a0aff4"
+        },
+        {
+          "SECTION_ID": "NON_CONTROLLING_CONTEXT_RULES",
+          "SECTION_SHA256": "f24daccd35d34e7451b08899d881805e8390a70422daf95ba6022a96ce7f6528"
+        },
+        {
+          "SECTION_ID": "ACCEPTANCE_CHECK",
+          "SECTION_SHA256": "c366c55522c048eff89f11441c615196d38e24c337bb585cfd2f1b73ce7a44e1"
+        },
+        {
+          "SECTION_ID": "FINAL_RULE",
+          "SECTION_SHA256": "0777136afeb6dc6eed1e97e48ea1e65aa6a5f121a3fb164e426bd5d7a28b0a41"
+        }
+      ]
+    },
+    {
+      "path": "01-registries/ZPE-REGISTRY-3_BEHAVIOR_TOPIC_ROUTING_INDEX.md",
+      "sections": [
+        {
+          "SECTION_ID": "BEHAVIOR_TOPIC_ROUTING_PURPOSE",
+          "SECTION_SHA256": "35f045c8a623b522fcb1071f725d0a585df143ba3f099db0b717689f0c0b6033"
+        },
+        {
+          "SECTION_ID": "BEHAVIOR_QUESTION_PATTERN_FAMILIES",
+          "SECTION_SHA256": "4901970140dd16b541e13b35ccd14a07d71393d1cea77d1ef3ba14fe5b3c466f"
+        },
+        {
+          "SECTION_ID": "BEHAVIOR_TOPIC_ROUTES",
+          "SECTION_SHA256": "8ecf952a678b7d492e15b790d43321a26baf9ad9b39d0ecb21069c11292eec08"
+        },
+        {
+          "SECTION_ID": "BEHAVIOR_ROUTE_VERIFICATION_RULES",
+          "SECTION_SHA256": "91a8f7e92a876cbd655bdcdaa036997b2d66ea060866678dc66b8ac9380f8302"
+        },
+        {
+          "SECTION_ID": "BEHAVIOR_NON_CONTROLLING_CONTEXT_RULES",
+          "SECTION_SHA256": "79bc4490ebef9ce2464d179409d518aff3055ba52a2c527ed22f78cd5b0ab6d9"
+        },
+        {
+          "SECTION_ID": "BEHAVIOR_ROUTE_MAINTENANCE_RULES",
+          "SECTION_SHA256": "a0f6425b9c22d40f3c5326f454a83e4b67000e98f942f68259e8abdf22726af6"
+        },
+        {
+          "SECTION_ID": "ACCEPTANCE_CHECK",
+          "SECTION_SHA256": "ea7d3464c3b531d11302904101352a8480e4b628a2e7b408f14c34bd2e554e6b"
+        },
+        {
+          "SECTION_ID": "FINAL_RULE",
+          "SECTION_SHA256": "ee1629f8fc4dfcb620de8d1db09fe342343b8e9dee99c39b140be8a842e302dc"
+        }
+      ]
+    },
+    {
+      "path": "01-registries/ZPE-REGISTRY-4_AUTHORITY_LANE_ROUTING_INDEX.md",
+      "sections": [
+        {
+          "SECTION_ID": "AUTHORITY_LANE_ROUTING_PURPOSE",
+          "SECTION_SHA256": "db6a85be7783f1bdbbfb600440ad3da7a7d28f1d7b7c043f651279e0996b6dfe"
+        },
+        {
+          "SECTION_ID": "AUTHORITY_QUESTION_PATTERN_FAMILIES",
+          "SECTION_SHA256": "c5c95cdd35d047486c26317cf7a95d410884424ce35478a8de10d10a029af1da"
+        },
+        {
+          "SECTION_ID": "AUTHORITY_LANE_ROUTES",
+          "SECTION_SHA256": "47fa7ac13cc2fae20ddf5b95c68605bd33177e6b79b96bebeb77d80d4861d676"
+        },
+        {
+          "SECTION_ID": "AUTHORITY_VERIFICATION_RULES",
+          "SECTION_SHA256": "4391c7789ce8d6406ddc2b2b17d75a5f13a4415ddd28a601c9dee6ec49a5c7be"
+        },
+        {
+          "SECTION_ID": "AUTHORITY_NON_CONTROLLING_CONTEXT_RULES",
+          "SECTION_SHA256": "4b0ad4bfcf2f134b735cb12f0b12c374e82dd914b6e7995bad52679f9e1f7bb0"
+        },
+        {
+          "SECTION_ID": "AUTHORITY_ROUTE_MAINTENANCE_RULES",
+          "SECTION_SHA256": "4e371619e7f9194c87feb746d9f77effe0ed42908e1f314bc231290c6bec6b5b"
+        },
+        {
+          "SECTION_ID": "ACCEPTANCE_CHECK",
+          "SECTION_SHA256": "45078afd6ec10121342d8e084b83fe34bca50cc61084dd6ab49f617bbdb97ec5"
+        },
+        {
+          "SECTION_ID": "FINAL_RULE",
+          "SECTION_SHA256": "ef23a995643b966f7772a00c8e6407386d054a6b1f74acae78bfd8073f31651b"
+        }
+      ]
+    },
+    {
+      "path": "01-registries/ZPE-REGISTRY-5_SOURCE_CREATION_PROTOCOL_INDEX.md",
+      "sections": [
+        {
+          "SECTION_ID": "SOURCE_CREATION_PROTOCOL_PURPOSE",
+          "SECTION_SHA256": "cbdd34ed797bfc59bfb7f3b4584b5cf6138fdec47d5dd4585e9312ac2db3e596"
+        },
+        {
+          "SECTION_ID": "PRE_WORK_CLASSIFICATION_PROTOCOL",
+          "SECTION_SHA256": "ceb0e1bb1f11fd3a84735da246e6089764dc49b94a72f35001763d6399dc019a"
+        },
+        {
+          "SECTION_ID": "SOURCE_CREATION_SEQUENCE",
+          "SECTION_SHA256": "dfd3f429b57afd2ddda46a445a77431da9028ddf3f7bb18892efff862bc08c60"
+        },
+        {
+          "SECTION_ID": "SOURCE_MODIFICATION_SEQUENCE",
+          "SECTION_SHA256": "9db1b10d917cb260107905bc44eaf83c4dd21e71ae0d2e6b32928c7b381c832a"
+        },
+        {
+          "SECTION_ID": "SOURCE_MIGRATION_SEQUENCE",
+          "SECTION_SHA256": "cdc43177e453128e9ca7c3082c85b877760fa28a92e53a8f98a3eccbeb7957c7"
+        },
+        {
+          "SECTION_ID": "DOC_ID_AND_FOLDER_PROTOCOL",
+          "SECTION_SHA256": "2ecfe85ea0832c6563ccac38a268761d6d27380e220fc34e7bd04680851b70d3"
+        },
+        {
+          "SECTION_ID": "REQUIRED_INDEX_ROUTE_MAP_UPDATES",
+          "SECTION_SHA256": "f57e6907ae03b3422a83f6e303f675126ab547905ea6508397b1de8c346ec842"
+        },
+        {
+          "SECTION_ID": "SKELETON_CHECKPOINT_PROTOCOL",
+          "SECTION_SHA256": "2ec67a5a4cd8712869f2a4a542c50272888449fd826c8dc1e92d040d0d33545f"
+        },
+        {
+          "SECTION_ID": "VERIFICATION_PROTOCOL",
+          "SECTION_SHA256": "c564151cf4d7255ae893fcdf978e3116b39d0c64610541e75bece990931f8e54"
+        },
+        {
+          "SECTION_ID": "SOURCE_CREATION_ANTI_PATTERNS",
+          "SECTION_SHA256": "7f49593b1e532202eaaf98b3d0d63d6a19df9cd143e9222d19e1de12a057cd4a"
+        },
+        {
+          "SECTION_ID": "ACCEPTANCE_CHECK",
+          "SECTION_SHA256": "dff56a3e5da56fd2785c52ebb223518db5675bd3e122fad2673d2a704e5f1cb1"
+        },
+        {
+          "SECTION_ID": "FINAL_RULE",
+          "SECTION_SHA256": "a8c61c8db1df0db368fb1b64d40c65e7b518e2362fa9f983723d29cca2702de8"
+        }
+      ]
+    },
+    {
+      "path": "02-vocabulary/ZPE-VOCAB-1_CANONICAL_ARCHITECTURE_VOCABULARY.md",
+      "sections": [
+        {
+          "SECTION_ID": "VOCABULARY_PURPOSE",
+          "SECTION_SHA256": "3835499bc0a4a09c507843ef503669c7a96e93417fe870d84e1253b40f1a9ea3"
+        },
+        {
+          "SECTION_ID": "VOCABULARY_OBJECT_GRAMMAR",
+          "SECTION_SHA256": "ede4a9d412dd7fec103e649c31d408b5e1d7527ebd80588f486fd26d9ce5f5e2"
+        },
+        {
+          "SECTION_ID": "AUTHORITY_AND_STATE_VOCABULARY",
+          "SECTION_SHA256": "1c2b4cca621e316fc8ffd62f33aae3b4ce3f5cc8aa2f41cf4d8e5afb568fb58f"
+        },
+        {
+          "SECTION_ID": "WORKFLOW_AND_RUNTIME_VOCABULARY",
+          "SECTION_SHA256": "c3b96051e8fb4345f52f715f12742a90d2c6ab8dee7b055b6e1c35ed3e896dd2"
+        },
+        {
+          "SECTION_ID": "MIGRATION_AND_RUNTIME_BOUNDARY_VOCABULARY",
+          "SECTION_SHA256": "674121bdb30eb5720f96fe9271bbbc3766dbca31a3167e64ef508a36b533c81b"
+        }
+      ]
+    },
+    {
+      "path": "02-vocabulary/ZPE-VOCAB-2_OPERATIONAL_STATE_AND_AUTHORITY_VOCABULARY.md",
+      "sections": [
+        {
+          "SECTION_ID": "VOCABULARY_PURPOSE",
+          "SECTION_SHA256": "31be93611e604407042f6267bdfbda3321e3f77765a79817c3f612461432c3bb"
+        },
+        {
+          "SECTION_ID": "DOCUMENT_BOUNDARY",
+          "SECTION_SHA256": "6a0a4a2795dc9ed35f49546f4776fed3ce286dd205475ce1e7ea135a442be411"
+        },
+        {
+          "SECTION_ID": "RELATIONSHIP_TO_EXISTING_SOURCE",
+          "SECTION_SHA256": "4526969298ea5f53a58c1c1cff88011a645826467e8dabcf8c937f9f7cc27b67"
+        },
+        {
+          "SECTION_ID": "VOCABULARY_OBJECT_EXTENSION",
+          "SECTION_SHA256": "f1ae02ea77a5818235dc6c284505d123e7f5efc0fb15c48cdc957e379e0c81f9"
+        },
+        {
+          "SECTION_ID": "OPERATIONAL_STATE_TERMS",
+          "SECTION_SHA256": "b95d7ffc3016cea373bb9b770e3389da8b64895f79ae23c29546400654c5a07a"
+        },
+        {
+          "SECTION_ID": "OPERATIONAL_AUTHORITY_TERMS",
+          "SECTION_SHA256": "d09fdf51485fd6a638cf092a1c2200d6706c212f4851ed7494b8753e9f90fc32"
+        },
+        {
+          "SECTION_ID": "LIFECYCLE_TERMS",
+          "SECTION_SHA256": "10a19888ea4efbc3e6d57c69bfa626e6d79fb547d5c96d22edb13b2b8f6d2834"
+        },
+        {
+          "SECTION_ID": "CORRECTION_AND_REPLACEMENT_TERMS",
+          "SECTION_SHA256": "28c0afa1ea676b57bcc4679c961c3a5a56052dcee66107bc3390275a0943c479"
+        },
+        {
+          "SECTION_ID": "SYNCHRONIZATION_PROPAGATION_AND_RECALCULATION_TERMS",
+          "SECTION_SHA256": "9db6060e14cad2b644f6a5494223d45621603fe9a7d944b077806f3dd23a3726"
+        },
+        {
+          "SECTION_ID": "DERIVED_STATE_AND_COMPUTATIONAL_AUTHORITY_TERMS",
+          "SECTION_SHA256": "e219a26b89b7a96d1223bdb31d73bc29e8ca578a686e0563ac6581a83a8076c5"
+        },
+        {
+          "SECTION_ID": "EXCEPTION_AND_OVERRIDE_TERMS",
+          "SECTION_SHA256": "4eb529b19c43b8a6c4bde279187b7c9d455437e16b0734e0bd8fd51e781a1412"
+        },
+        {
+          "SECTION_ID": "FORBIDDEN_EQUIVALENCE_RULES",
+          "SECTION_SHA256": "b96fba95cf768366415607baa8668f9913fbe049e97b31009dccb2ea088e67e3"
+        },
+        {
+          "SECTION_ID": "AI_INTERPRETATION_CONSTRAINTS",
+          "SECTION_SHA256": "7a24c1b08ceef28ff9bcd9aecdd49356099f71d7001a2f3b4790f414ae851a14"
+        },
+        {
+          "SECTION_ID": "ACCEPTANCE_CHECK",
+          "SECTION_SHA256": "fa70a0472fc65f41d0a47750bd8affe3d488366e4059823c2417d85b00b4e3d5"
+        },
+        {
+          "SECTION_ID": "FINAL_RULES",
+          "SECTION_SHA256": "f0398e23b873e061e3d42af83a51189bd0de7218b6abc288015b726749ab6a1c"
+        }
+      ]
+    },
+    {
+      "path": "03-system-graph/ZPE-GRAPH-002_APP_DOCTRINE_DEPENDENCY_MAP.md",
+      "sections": [
+        {
+          "SECTION_ID": "APP_DOCTRINE_DEPENDENCY_MAP_PURPOSE",
+          "SECTION_SHA256": "af00a694bc0ac8c43fdad5fd451c32cb5f0aa6fa0dba7d863bcf695f11b0d6bb"
+        },
+        {
+          "SECTION_ID": "APP_DOCTRINE_ROUTING_SCOPE_RULES",
+          "SECTION_SHA256": "9d0dcf8e82805a943f4606fdb3f4060952de6407206873529aefb08469de629b"
+        },
+        {
+          "SECTION_ID": "APP_AND_DOMAIN_LAYER_STACK",
+          "SECTION_SHA256": "afaa05dcdf29ccd1f5b595bfad19e6205ceb99a7ba754e498b184834713f9725"
+        },
+        {
+          "SECTION_ID": "APP_DOCTRINE_READ_ORDER_RULES",
+          "SECTION_SHA256": "8be7186802fb7d3b9a8ddb6ac9fe8edf982d35f45a01a58793d65df2854fd982"
+        },
+        {
+          "SECTION_ID": "MIGRATED_DOMAIN_ROUTING_MATRIX",
+          "SECTION_SHA256": "966fa60c60e8d7f70faf4f17e764d195f9cf74fb382f32cfad9739ecf1abd940"
+        },
+        {
+          "SECTION_ID": "CREATED_CURRENT_DOMAIN_ROUTING_MATRIX",
+          "SECTION_SHA256": "ba1dc321e9cb30a5db87940434bf64a418aaaaad5285aae31a5610498bb0a1dc"
+        },
+        {
+          "SECTION_ID": "BUILD_READINESS_DEPENDENCY_ROUTING",
+          "SECTION_SHA256": "3ef92c802f0a4995cf18a1ffb6d20f1abeccbbe8b5170788910531f8cddbef7a"
+        },
+        {
+          "SECTION_ID": "PENDING_APP_ROUTING_MATRIX",
+          "SECTION_SHA256": "808ee3ce443c4617da58e8833bc778f95a5e2a47d12f2e129220342930599053"
+        },
+        {
+          "SECTION_ID": "CONCERN_DEPENDENCY_MAP",
+          "SECTION_SHA256": "58e39f1660e6bd474dc7e4245b785cde4cc196173da467ba739cd8a5a3e83631"
+        },
+        {
+          "SECTION_ID": "BUILD_INTENT_ROUTING_RULES",
+          "SECTION_SHA256": "077c19b3056e965d4d75f79dd0655c687a7376110aac76b805d869ac8895fc6d"
+        },
+        {
+          "SECTION_ID": "APP_UNOWNED_INTENT_RULES",
+          "SECTION_SHA256": "5525e30e9c5ae0473bd0332fcb1ca3be4101a424929a3c1a740fbe4e312ee2e0"
+        },
+        {
+          "SECTION_ID": "APP_ANTI_DRIFT_ROUTING_RULES",
+          "SECTION_SHA256": "a23e63025c75eee06e6eb7db708138a7e507ffd2bd53d2b8b3b3679fc8f52f43"
+        },
+        {
+          "SECTION_ID": "APP_DEPENDENCY_MAP_ACCEPTANCE_CHECK",
+          "SECTION_SHA256": "7b0a46e74aec305bfe8b6fc98727949bb49e3fe24ddf30ffb3d320fd683b4eef"
+        },
+        {
+          "SECTION_ID": "FINAL_RULE",
+          "SECTION_SHA256": "3b79c2ad990ccbd7f99eee2737ec7b0a0ff78e0adf6444046b2ebb616d29fa27"
+        }
+      ]
+    },
+    {
+      "path": "03-system-graph/ZPE-GRAPH-1_RELATIONSHIP_WORKFLOW_GRAMMAR.md",
+      "sections": [
+        {
+          "SECTION_ID": "GRAPH_PURPOSE",
+          "SECTION_SHA256": "4bf18e7fa589338347061dcb80d2172e8a04b0d3118ee9203b60076f13dc5e80"
+        },
+        {
+          "SECTION_ID": "GRAPH_OBJECT_MODEL",
+          "SECTION_SHA256": "6dfa40e43296bd060ef6edc344eb0c404d22360289ce0f4ef0f3e9d0ae0422b5"
+        },
+        {
+          "SECTION_ID": "SYSTEM_TYPE_GRAMMAR",
+          "SECTION_SHA256": "587b4cd9d142ca9723faf9f6a9cc6b18ae07b18463b7958951053ce0615449dc"
+        },
+        {
+          "SECTION_ID": "NODE_GRAMMAR",
+          "SECTION_SHA256": "5a46525cc59624589acfc7799650d80aacb266a9a75c595c6b25ea0af4d1ef1b"
+        },
+        {
+          "SECTION_ID": "EDGE_GRAMMAR",
+          "SECTION_SHA256": "35f57aa609f17f6c244924099bd1dda72696018a94e03beb54eaf146d4a19cb2"
+        },
+        {
+          "SECTION_ID": "WORKFLOW_CRITICALITY_GRAMMAR",
+          "SECTION_SHA256": "deea2d7dcc01e307d546bbdcdb5de86f21b1d8c6d017f1ecd81e5a7fbacf0608"
+        },
+        {
+          "SECTION_ID": "WORKFLOW_TRAVERSAL_DOCTRINE",
+          "SECTION_SHA256": "be1b3b0d46eb7cf707d9b2177b1f9f0187d686f6381a28d9db30123433c4ed3e"
+        },
+        {
+          "SECTION_ID": "IMPACT_ANALYSIS_DOCTRINE",
+          "SECTION_SHA256": "03c5ed332d4c2f9d0ac1bb0e345c7c67f5317c76608ac2f53be4bae26dead9dd"
+        },
+        {
+          "SECTION_ID": "AUTHORITY_FLOW_DOCTRINE",
+          "SECTION_SHA256": "17f6ca78e2fcdbbffd8d2ad22e1e23d3ababbda9cab22ff8904f2d2107d97286"
+        },
+        {
+          "SECTION_ID": "GRAPH_SYSTEM_PURPOSE",
+          "SECTION_SHA256": "dcf394a53e5239afc83332f7342cd53d51c01f6cee4740b44f1ac9afcd553fea"
+        },
+        {
+          "SECTION_ID": "GRAPH_LIFECYCLE_GRAMMAR",
+          "SECTION_SHA256": "fd9626c01593fe332ead3db121a72168b163928ab218158163bcdcd621129315"
+        }
+      ]
+    },
+    {
+      "path": "10-domains/ZPE-DOMAINS-000_DOMAIN_SOURCE_INDEX.md",
+      "sections": [
+        {
+          "SECTION_ID": "DOMAIN_SOURCE_INDEX_PURPOSE",
+          "SECTION_SHA256": "346b95a58a23b7a086183d0a19fa31dba731ede12f4b6e4b7dd98523327440ca"
+        },
+        {
+          "SECTION_ID": "DOMAIN_FOLDER_ROUTE_INDEX",
+          "SECTION_SHA256": "c692495825990aa21dc7639858b57995c32198fef08f4c467bff4f584d3a5a5f"
+        },
+        {
+          "SECTION_ID": "DOMAIN_MIGRATION_SEQUENCE",
+          "SECTION_SHA256": "669e0228a9b00468265b4c2553008099b917e5ccf86745481cbd015e5ddd5d46"
+        },
+        {
+          "SECTION_ID": "DOMAIN_INDEX_MAINTENANCE_RULES",
+          "SECTION_SHA256": "bbef6b25568199cd60c58e375ce3eaf01425d19960e5db911b1ab490f55c86e3"
+        },
+        {
+          "SECTION_ID": "ACCEPTANCE_CHECK",
+          "SECTION_SHA256": "ce45c71c717c300bbda472f084bc909ad1b51694877f5191c324e91fda87a6c3"
+        },
+        {
+          "SECTION_ID": "FINAL_RULE",
+          "SECTION_SHA256": "cd469822d50d97d9d7dc069a499a51193cfd5c7c87dc7c8df2140e3dc0e6464d"
+        }
+      ]
+    },
+    {
+      "path": "10-domains/activity/ZPE-ACTIVITY-000_ACTIVITY_DOMAIN_SOURCE_INDEX.md",
+      "sections": [
+        {
+          "SECTION_ID": "ACTIVITY_DOMAIN_SOURCE_INDEX_PURPOSE",
+          "SECTION_SHA256": "ae5b89326e142050576da5ecf845e454f0064fef0b31f80981a8a089698590bf"
+        },
+        {
+          "SECTION_ID": "ACTIVITY_DOMAIN_DISCOVERY_ROUTING",
+          "SECTION_SHA256": "10159123b9d851da9d2d30e1fa20f6600e66333cf7898fa16a13ca5f968ac7ac"
+        },
+        {
+          "SECTION_ID": "ACTIVITY_DOMAIN_CONTRACT_INDEX_ENTRIES",
+          "SECTION_SHA256": "aec0a226b3a977d384dab124159f160148e5082bd6090a10e7792e9d48c1ae76"
+        },
+        {
+          "SECTION_ID": "ACTIVITY_DOMAIN_MIGRATION_ROUTE_ENTRIES",
+          "SECTION_SHA256": "13509bc725db2895146f84c8ed858b4e1f88c0fb23af6046a68a85ca5ca4fe34"
+        },
+        {
+          "SECTION_ID": "ACTIVITY_DOMAIN_NUMBERING_STATUS_ENTRIES",
+          "SECTION_SHA256": "97ba17870eb8c8d8d16fae6ae743cadaa1b780ecdd38e9ba821404197551ff33"
+        },
+        {
+          "SECTION_ID": "ACTIVITY_DOMAIN_INDEX_MAINTENANCE_RULES",
+          "SECTION_SHA256": "8c28f11682d1b9e164a378c49789e9aed33660a4976baadee7762cb95e5d3ccf"
+        },
+        {
+          "SECTION_ID": "ACTIVITY_DOMAIN_INDEX_ACCEPTANCE_CHECK",
+          "SECTION_SHA256": "2fba1a34b425f8c6932529f593ac7cc03e0f1cb2daeed1a364a6c36ff16131a5"
+        },
+        {
+          "SECTION_ID": "FINAL_RULE",
+          "SECTION_SHA256": "f4ccf7beee125cedd887ee814720c7daf50742c3748e7babc678743e64b18465"
+        }
+      ]
+    },
+    {
+      "path": "10-domains/activity/ZPE-ACTIVITY-001_ACTIVITY_ENTRY_WORKFLOW_CONTRACT.md",
+      "sections": [
+        {
+          "SECTION_ID": "ACTIVITY_ENTRY_WORKFLOW_PURPOSE",
+          "SECTION_SHA256": "a2fd3135099a8e9f5860e2bc9a67b5cdb4cfddd0ae1c881065d99dcd00ca42a1"
+        },
+        {
+          "SECTION_ID": "ACTIVITY_ENTRY_WORKFLOW_DOCTRINE",
+          "SECTION_SHA256": "5150e6b24109adb95cf35b4bbc027d6957e8baae485b2c95136225f056f46499"
+        },
+        {
+          "SECTION_ID": "ACTIVITY_ENTRY_ACTOR_RULES",
+          "SECTION_SHA256": "9756508f57974dd60c438f7dc38c28e95fe3d380274265425220a65b0c71969f"
+        },
+        {
+          "SECTION_ID": "ACTIVITY_INPUT_BOUNDARY_RULES",
+          "SECTION_SHA256": "964442b4449261b6b9b1e396663c4f4e2dc51555df1df3718fc525642a1709e5"
+        },
+        {
+          "SECTION_ID": "ACTIVITY_PERMISSION_BOUNDARY_RULES",
+          "SECTION_SHA256": "bc12b862f8681b6679cdbcf78aa9e3c6dd6dc334befc407d0393c4b20fba4189"
+        },
+        {
+          "SECTION_ID": "ACTIVITY_VALIDATION_BOUNDARY_RULES",
+          "SECTION_SHA256": "3939c11aded47c6988bd37ba18f9b8f932c63d9a1819b6a06821b0ea61aef91c"
+        },
+        {
+          "SECTION_ID": "ACTIVITY_OPTIMISTIC_DISPLAY_RULES",
+          "SECTION_SHA256": "b1f9d47fb1ac68b7f15f9da6dc78adab4119d1de2f1260e69b9f1fcb85a5995e"
+        },
+        {
+          "SECTION_ID": "ACTIVITY_OFFICIAL_COMPLETION_RULES",
+          "SECTION_SHA256": "4a8cf5427f4da02dccd26e40c16b3caa08ea580fdf0122f7f4b7e17ccea7037e"
+        },
+        {
+          "SECTION_ID": "ACTIVITY_SHARED_VISIBILITY_RULES",
+          "SECTION_SHA256": "b887a33fdb8e1ddc41a23580581a1cfae10af9b68b2db91dd45bfbb9d764e216"
+        },
+        {
+          "SECTION_ID": "ACTIVITY_FAILURE_BOUNDARY_RULES",
+          "SECTION_SHA256": "e8a5744156215541f561f3c033a38d15eda2ef4ce47209dffd773167a0ac5bd9"
+        },
+        {
+          "SECTION_ID": "ACTIVITY_REFRESH_BOUNDARY_RULES",
+          "SECTION_SHA256": "5b007f79e121d2c536aecb9e2acf7754e2b883c196f07c2f4733a6bf81f88746"
+        },
+        {
+          "SECTION_ID": "ACTIVITY_AUDIT_TRACE_REQUIREMENTS",
+          "SECTION_SHA256": "dab7302c6d74ae93091ef0af6b790bc9ac90a4a625a4011c11e70579e543e636"
+        },
+        {
+          "SECTION_ID": "ACTIVITY_WORKFLOW_ANTI_PATTERNS",
+          "SECTION_SHA256": "61d47d2ba10d6e27624ef1f9cbea5c54b54e49968d047c4d0d4436f52a450617"
+        },
+        {
+          "SECTION_ID": "ACCEPTANCE_CHECK",
+          "SECTION_SHA256": "8493bd51a6b2e0104cdb7e1f66e525a34ec347ba5302a5092e1b25191458bf1d"
+        },
+        {
+          "SECTION_ID": "FINAL_RULE",
+          "SECTION_SHA256": "30d438d7b42bb75804c464fc90d0480656e3f85be2214c5f8dfcae6f98551327"
+        }
+      ]
+    },
+    {
+      "path": "10-domains/activity/ZPE-ACTIVITY-002_ACTIVITY_METRIC_BOUNDARY_CONTRACT.md",
+      "sections": [
+        {
+          "SECTION_ID": "ACTIVITY_METRIC_BOUNDARY_PURPOSE",
+          "SECTION_SHA256": "be000ba86c6e7910f5c2629fab42ce37abb2c3e440923d32cdd255427c3c8696"
+        },
+        {
+          "SECTION_ID": "ACTIVITY_METRIC_BOUNDARY_DOCTRINE",
+          "SECTION_SHA256": "6632ade4be48e327924fe80cb89a7c194df03b398916c71bc518535693c8e086"
+        },
+        {
+          "SECTION_ID": "ACTIVITY_METRIC_CATEGORY_RULES",
+          "SECTION_SHA256": "c9dd2ac7fe49d7ab841c6654ec921f19731ffe5a44616a2645b3c1167f8bb969"
+        },
+        {
+          "SECTION_ID": "ACTIVITY_METRIC_IDENTITY_RULES",
+          "SECTION_SHA256": "cb40483777ffab12351328bbf7a89faef53c2a3b2dabd75a87c08d9c492dcc44"
+        },
+        {
+          "SECTION_ID": "ACTIVITY_METRIC_VALUE_RULES",
+          "SECTION_SHA256": "9d37672081c9acbfcfa8b93992ca90a716131d41c4016f1393156349a548bbe0"
+        },
+        {
+          "SECTION_ID": "ACTIVITY_INPUT_METRIC_BOUNDARY_RULES",
+          "SECTION_SHA256": "2705c3402e6f3298d569ae0fbc0532eeddf1584adf53b4ffdfe6488ba9c97458"
+        },
+        {
+          "SECTION_ID": "ACTIVITY_DERIVED_METRIC_BOUNDARY_RULES",
+          "SECTION_SHA256": "22b2d6a89c9325d29663d1780067220551cd897924b69969d514d74cbb555764"
+        },
+        {
+          "SECTION_ID": "ACTIVITY_DISPLAY_METRIC_BOUNDARY_RULES",
+          "SECTION_SHA256": "5705ff2f7284329574f69b35c4dac50a17a92341d5c62c8a5fad01ee17c9360d"
+        },
+        {
+          "SECTION_ID": "ACTIVITY_COMPENSATION_BOUNDARY_RULES",
+          "SECTION_SHA256": "9a349f349457a44254f443dc4b6b0eae0be28fd2f084f68bc2f35dc887566f73"
+        },
+        {
+          "SECTION_ID": "ACTIVITY_SCORING_BOUNDARY_RULES",
+          "SECTION_SHA256": "645e12d08bb8d6f570fbccbf2d6bc3427ce21d5ec90c9e96825cccc91d8980fa"
+        },
+        {
+          "SECTION_ID": "ACTIVITY_METRIC_VALIDATION_BOUNDARY_RULES",
+          "SECTION_SHA256": "ba08a93b24e08102c55dbb58da74d0ab7b1756fd781aba70b43f2ab651361935"
+        },
+        {
+          "SECTION_ID": "ACTIVITY_METRIC_OWNERSHIP_RULES",
+          "SECTION_SHA256": "c4d9b735625f74c3196a156c42b5ce5306ddf89b6e30ea42a9ea7f1ecbfbeb50"
+        },
+        {
+          "SECTION_ID": "ACTIVITY_METRIC_NON_OWNERSHIP_RULES",
+          "SECTION_SHA256": "491b03f862f9bb417b3c7d74bdafeaf78409b39d1e8e39716620d9b0d445603b"
+        },
+        {
+          "SECTION_ID": "ACTIVITY_METRIC_DRIFT_PREVENTION_RULES",
+          "SECTION_SHA256": "46385888113946b32fa957d3b64bf7ce8dbc422862e6a04fad9324978c5e8953"
+        },
+        {
+          "SECTION_ID": "ACTIVITY_METRIC_SCHEMA_AND_IMPLEMENTATION_BOUNDARY",
+          "SECTION_SHA256": "d170632d7ef0f3b49f34983fb78f7428243e56ed661eae5d74c414c384d61a0c"
+        },
+        {
+          "SECTION_ID": "ACTIVITY_METRIC_ANTI_PATTERNS",
+          "SECTION_SHA256": "da4b547f1bf3c8941f744d4e455f7cc9afa127754665862d1c4e21bd2a1f176b"
+        },
+        {
+          "SECTION_ID": "ACCEPTANCE_CHECK",
+          "SECTION_SHA256": "b5799b4da3100980e45df16f9d667d47ac99f630c6ce1684bc4663c046ec98a9"
+        },
+        {
+          "SECTION_ID": "FINAL_RULE",
+          "SECTION_SHA256": "c01ba36630d901a021a987c85901d5c40968470fa41d7593a7adfc36c354140a"
+        }
+      ]
+    },
+    {
+      "path": "10-domains/activity/ZPE-ACTIVITY-003_ACTIVITY_STATE_SOURCE_CONTRACT.md",
+      "sections": [
+        {
+          "SECTION_ID": "ACTIVITY_STATE_SOURCE_PURPOSE",
+          "SECTION_SHA256": "ea90a63b82e60f35ad69a5bc7225ff1893deb22d461ce6ea01b3137cd6d9b853"
+        },
+        {
+          "SECTION_ID": "ACTIVITY_STATE_SOURCE_DOCTRINE",
+          "SECTION_SHA256": "37edfae184c28b9d5772b32b42bc5a801d557a9ea8dc69e1aebfd3e4375d3aa9"
+        },
+        {
+          "SECTION_ID": "ACTIVITY_STATE_CATEGORY_RULES",
+          "SECTION_SHA256": "adca5f1e977bc5c6f194799dd1ff5ec76f2933a1dcc56bae8539170a3409fd3c"
+        },
+        {
+          "SECTION_ID": "ACTIVITY_STATE_SOURCE_AUTHORITY_RULES",
+          "SECTION_SHA256": "8896b3c85ad055b30f3accf8fa7f2b9c055ec4418473c48afc77ae6688c49551"
+        },
+        {
+          "SECTION_ID": "ACTIVITY_STATE_CONSUMPTION_RULES",
+          "SECTION_SHA256": "4c260654a188dc9fa22b0e15e06d87c1d3641bba42796e69dff5fb7040fcd823"
+        },
+        {
+          "SECTION_ID": "ACTIVITY_STATE_NON_OWNERSHIP_RULES",
+          "SECTION_SHA256": "bac77aaa7bbc87c38345442554c375f4c8b9124b185d18f64f3a562746428357"
+        },
+        {
+          "SECTION_ID": "ACTIVITY_STATE_DRIFT_PREVENTION_RULES",
+          "SECTION_SHA256": "2b28558a3469b8d03bd48f59be7fb511b0bf1fa5141102d26faab39681cc8a31"
+        },
+        {
+          "SECTION_ID": "ACTIVITY_STATE_ANTI_PATTERNS",
+          "SECTION_SHA256": "f9fdfb51813a3e3510dc1c1e92a022db79ee5ce3ff28682c9fe35dc87fe7aeaa"
+        },
+        {
+          "SECTION_ID": "ACTIVITY_STATE_ACCEPTANCE_CHECK",
+          "SECTION_SHA256": "0af170c921bdffccc0085ae77a7bbf160afad85c908eec36e55399543620fe63"
+        },
+        {
+          "SECTION_ID": "ACTIVITY_STATE_FINAL_RULES",
+          "SECTION_SHA256": "1d8ed8195e3e65012ede285282e8199d95acf24107d58e0258622ce78583f61c"
+        }
+      ]
+    },
+    {
+      "path": "10-domains/activity/ZPE-ACTIVITY-004_ACTIVITY_CORRECTION_AND_SUPERSESSION_WORKFLOW_CONTRACT.md",
+      "sections": [
+        {
+          "SECTION_ID": "ACTIVITY_CORRECTION_PURPOSE",
+          "SECTION_SHA256": "d8c28a6933f06aeb831bae678dc4556be61ec31f2d1a36917f28582960839cfc"
+        },
+        {
+          "SECTION_ID": "ACTIVITY_CORRECTION_DOCTRINE",
+          "SECTION_SHA256": "24081c4fb865d5cac6e1cea14ea615411212b43eb31461e15f723d5599e86b8a"
+        },
+        {
+          "SECTION_ID": "ACTIVITY_CORRECTION_ACTION_CATEGORY_RULES",
+          "SECTION_SHA256": "b6042ce90caef249606d7106497637f9a1aef7547caf32f52a7c20791abbc1c7"
+        },
+        {
+          "SECTION_ID": "ACTIVITY_CORRECTION_AUTHORITY_RULES",
+          "SECTION_SHA256": "b0a5f1bf1c07cb6053b14052b733f8699cd9ad6bd135ad2ca2e4b9479a0f2acf"
+        },
+        {
+          "SECTION_ID": "ACTIVITY_SUPERSESSION_RULES",
+          "SECTION_SHA256": "164aad5925b0b16b71fb3ed2960b0aec11f12a8b66992bc3cc3036b5c8489635"
+        },
+        {
+          "SECTION_ID": "ACTIVITY_VOID_RULES",
+          "SECTION_SHA256": "0c23c3927c3f93c083a490fae52aa6a9a77ffb2609c4e0ed297c9765496c47a4"
+        },
+        {
+          "SECTION_ID": "ACTIVITY_HISTORICAL_PRESERVATION_RULES",
+          "SECTION_SHA256": "7aab52de1a9c6a2494d67670de35109f3763b2608ad50010c7fbc2634185818a"
+        },
+        {
+          "SECTION_ID": "ACTIVITY_SHARED_OUTPUT_RECONCILIATION_RULES",
+          "SECTION_SHA256": "c9885db054b19b36dca7cedeffd562bf44b4b4599fd394f780cd078a12e6f51c"
+        },
+        {
+          "SECTION_ID": "ACTIVITY_CORRECTION_NON_OWNERSHIP_RULES",
+          "SECTION_SHA256": "d882f3cb068f4b560b0e6ec53bc263092e541ff62e8626bc91b6c351a50f3657"
+        },
+        {
+          "SECTION_ID": "ACTIVITY_CORRECTION_DRIFT_PREVENTION_RULES",
+          "SECTION_SHA256": "b2e95cf3aa01ee968eec030ae811d6a304c7511ec37f335a0be0045975b5ba14"
+        },
+        {
+          "SECTION_ID": "ACTIVITY_CORRECTION_ACCEPTANCE_CHECK",
+          "SECTION_SHA256": "0e52ae701bb816452984e6e62200d3c84138fd501b07b5adf998a98a2d28343f"
+        },
+        {
+          "SECTION_ID": "ACTIVITY_CORRECTION_FINAL_RULES",
+          "SECTION_SHA256": "17383ee55d8d38ae5856348428d233ebf95812d2a67033bdaed2980d8b845691"
+        }
+      ]
+    },
+    {
+      "path": "10-domains/activity/ZPE-ACTIVITY-005_ACTIVITY_AUDIT_AND_TRACE_BOUNDARY_CONTRACT.md",
+      "sections": [
+        {
+          "SECTION_ID": "ACTIVITY_AUDIT_AND_TRACE_PURPOSE",
+          "SECTION_SHA256": "8795762c17ad9b639eb17aa4a1d93a786502a525e1664fc60028c98e84771a85"
+        },
+        {
+          "SECTION_ID": "ACTIVITY_AUDIT_AND_TRACE_DOCTRINE",
+          "SECTION_SHA256": "f1fbc8c9a80fa2861ceb16c93171dc480db9590e6e323efda6fc58cebdb064c6"
+        },
+        {
+          "SECTION_ID": "ACTIVITY_TRACE_CONTEXT_CATEGORY_RULES",
+          "SECTION_SHA256": "e24334a0a2b5e772d1fc90492916a3fa2017db54400d99753da3bd027f36af29"
+        },
+        {
+          "SECTION_ID": "ACTIVITY_AUDIT_CONTEXT_CATEGORY_RULES",
+          "SECTION_SHA256": "91597b564560a674241f23d6fe23f61ca0d81b0a0198d0aa8f4df6e3161b3d26"
+        },
+        {
+          "SECTION_ID": "ACTIVITY_REQUIRED_TRACEABILITY_RULES",
+          "SECTION_SHA256": "13e7e8359187be0700e1496a765ab049f860baeef349bf33f10acfc0fcf7b426"
+        },
+        {
+          "SECTION_ID": "ACTIVITY_AUDIT_AND_TRACE_AUTHORITY_RULES",
+          "SECTION_SHA256": "d02f5bc09dacc683682d5eed1d55707e74060e4874b7cd6d383035052a8d0ec5"
+        },
+        {
+          "SECTION_ID": "ACTIVITY_HISTORICAL_AND_LINEAGE_TRACE_RULES",
+          "SECTION_SHA256": "78b797f2c3241ce113f8e18938ce14806b1515d25662e7d1bf2fc41c3d9b0e6d"
+        },
+        {
+          "SECTION_ID": "ACTIVITY_SHARED_OUTPUT_AND_EXPORT_TRACE_RULES",
+          "SECTION_SHA256": "3d5b246597eaa8c569078120ad2c0e830618a7304014f2988cf967c33f07a13e"
+        },
+        {
+          "SECTION_ID": "ACTIVITY_AUDIT_AND_TRACE_NON_OWNERSHIP_RULES",
+          "SECTION_SHA256": "3cca6a167d384d46dbcaf6afde31c36a28fdc339aca7e6370f242ea0318ddc8a"
+        },
+        {
+          "SECTION_ID": "ACTIVITY_AUDIT_AND_TRACE_DRIFT_PREVENTION_RULES",
+          "SECTION_SHA256": "083c9c63eb0acefc8b3a626149193017ceb12bffbeec247064da899e2d8426be"
+        },
+        {
+          "SECTION_ID": "ACTIVITY_AUDIT_AND_TRACE_ACCEPTANCE_CHECK",
+          "SECTION_SHA256": "20fed83034d84e7389d046c3914fc65acb448b5b6018ddaae6ca586259a623ff"
+        },
+        {
+          "SECTION_ID": "ACTIVITY_AUDIT_AND_TRACE_FINAL_RULES",
+          "SECTION_SHA256": "a674645acdf548a2e6b17057182ace2f0fd6b35dfbbb2bdd9bba1c6b94910fcf"
+        }
+      ]
+    },
+    {
+      "path": "10-domains/app/ZPE-APP-000_APPLICATION_DOMAIN_SOURCE_INDEX.md",
+      "sections": [
+        {
+          "SECTION_ID": "APPLICATION_DOMAIN_SOURCE_INDEX_PURPOSE",
+          "SECTION_SHA256": "0362511aac4b08d17a8d6c0dabf859cdd9767a3ad51ccb2db6196fd1c2e544c4"
+        },
+        {
+          "SECTION_ID": "APP_DOMAIN_DISCOVERY_ROUTING",
+          "SECTION_SHA256": "a63b20a1ca7d0449a561bca768646ca9606ffde450ed0a27f565d643aeca7906"
+        },
+        {
+          "SECTION_ID": "APP_DOMAIN_CONTRACT_INDEX_ENTRIES",
+          "SECTION_SHA256": "b02823a82f2960d4033227b0eb58f479b2385f2570fc06fb2796e759ddec0100"
+        },
+        {
+          "SECTION_ID": "REFERENCED_NON_APP_DOMAIN_MIGRATION_ROUTES",
+          "SECTION_SHA256": "d46258bc23becbbdaf3af11b19cf047c30d468180e82d56ee19cb668df3d0596"
+        },
+        {
+          "SECTION_ID": "APP_DOMAIN_NUMBERING_STATUS_ENTRIES",
+          "SECTION_SHA256": "cae764fe06a4e79d78eeb71210bbe3152ff8e5cb6c185e4627d07e80a4d9a740"
+        },
+        {
+          "SECTION_ID": "APP_DOMAIN_OVERLAP_REVIEW_GUIDE",
+          "SECTION_SHA256": "08d8492efcdd3dd147a852beaca242b3393f84d769188d479727ee28f9fe1645"
+        },
+        {
+          "SECTION_ID": "APP_DOMAIN_INDEX_MAINTENANCE_RULES",
+          "SECTION_SHA256": "2fceb210ac05932966d00fe3a2ce14d16a3565a64286308e8f082fba4e8cfdd1"
+        },
+        {
+          "SECTION_ID": "APP_DOMAIN_INDEX_ACCEPTANCE_CHECK",
+          "SECTION_SHA256": "5c85316b41bc9d5191b9115572a14bbfef28fa876fff66c613c7c3166e9a9fb4"
+        },
+        {
+          "SECTION_ID": "FINAL_RULE",
+          "SECTION_SHA256": "42b92db63a430a710432e8164d3622fe7366f9cdde1e55c29a2324356e145155"
+        }
+      ]
+    },
+    {
+      "path": "10-domains/app/ZPE-APP-001_APPLICATION_BOUNDARY_CONTRACT.md",
+      "sections": [
+        {
+          "SECTION_ID": "APP_001_MIGRATION_TRACE",
+          "SECTION_SHA256": "142dc8d869e41214455a89490bf282aa8ba581a7d5dd86eafdcba6e50088a6d0"
+        },
+        {
+          "SECTION_ID": "APPLICATION_BOUNDARY_PURPOSE",
+          "SECTION_SHA256": "e3d1e38e253867f675cc9749dee2557bb86be7b30f69a63fd4f1ec3d5b7e39dd"
+        },
+        {
+          "SECTION_ID": "APPLICATION_BOUNDARY_DOCTRINE",
+          "SECTION_SHA256": "e05915f340e14eec3f5ecccf06efb802aef6ec2296be7e28846e28329613be10"
+        },
+        {
+          "SECTION_ID": "APP_LAYER_BOUNDARY_RULES",
+          "SECTION_SHA256": "0e01cbdd45eb560e87c08ae6fdac57d7cca9d07d2da8f6e1b1b7a95738e72010"
+        },
+        {
+          "SECTION_ID": "APP_SOURCE_DOMAIN_RULES",
+          "SECTION_SHA256": "5ce477780f56c1ae63654dd896cafc1105542118af9000498d108657f164d920"
+        },
+        {
+          "SECTION_ID": "APP_FOLDER_PLACEMENT_RULES",
+          "SECTION_SHA256": "8e0d49a8a57f3ec095c14839f9b628d091db22bac23879aab045717d53ef5faf"
+        },
+        {
+          "SECTION_ID": "APP_REGISTRY_REQUIREMENT_RULES",
+          "SECTION_SHA256": "a8494cd25b37eafb84b65b8ab91ba78a9de18bf45cecaf84e86a08e6e2e9b30e"
+        },
+        {
+          "SECTION_ID": "APP_CONTRACT_CREATION_SEQUENCE",
+          "SECTION_SHA256": "5f87f5bd65410211c333c0a760989f9dfe6eb0609fbd6fdcf447dd230376105c"
+        },
+        {
+          "SECTION_ID": "APP_IMPLEMENTATION_APPROVAL_BOUNDARY",
+          "SECTION_SHA256": "b275531bc9fd51009a3e8be9397a1e593eb771709d3c7a423ef7f4b4fb741c53"
+        },
+        {
+          "SECTION_ID": "APP_BOUNDARY_ANTI_PATTERNS",
+          "SECTION_SHA256": "4c9eca2b402efb35aca7b85fc9c3146cbb37add6ccb66cd4e928e3deda3ad541"
+        },
+        {
+          "SECTION_ID": "ACCEPTANCE_CHECK",
+          "SECTION_SHA256": "91e7b8e3393db095b3f0247e793223018547074b38f7ba9f2842360b4c126bea"
+        },
+        {
+          "SECTION_ID": "FINAL_RULE",
+          "SECTION_SHA256": "736180fbd0a549415d68a0f0768d121c0e5b0778e0c1f8e13f6f1a6713a3ca33"
+        }
+      ]
+    },
+    {
+      "path": "10-domains/app/ZPE-APP-002_APPLICATION_RUNTIME_BOUNDARY_CONTRACT.md",
+      "sections": [
+        {
+          "SECTION_ID": "APP_002_MIGRATION_TRACE",
+          "SECTION_SHA256": "730b5076c475a41fb3a9d235725ab98b0198eb6313ee3a3acc09f82ce4487f33"
+        },
+        {
+          "SECTION_ID": "APPLICATION_RUNTIME_BOUNDARY_PURPOSE",
+          "SECTION_SHA256": "1b4f059c32fee3c11d0907c81f15ad4c8e00a08381fda82db596d76530be9126"
+        },
+        {
+          "SECTION_ID": "RUNTIME_BOUNDARY_DOCTRINE",
+          "SECTION_SHA256": "4260f37205051c1e34418c286833e8724cb6b562d8da3eccc95b0ed0d308ae80"
+        },
+        {
+          "SECTION_ID": "APP_RUNTIME_ROLE_BOUNDARY_RULES",
+          "SECTION_SHA256": "016d821cdb2f5b40ef0292b1ab0d4ffad4c94c3d27b2f4358bedd1e910c4ecd9"
+        },
+        {
+          "SECTION_ID": "APP_RUNTIME_STATE_CLASS_RULES",
+          "SECTION_SHA256": "71c57db17d00df12bc2b40d73696e1ccd3382a78ac116852b1204b8ba03b3416"
+        },
+        {
+          "SECTION_ID": "APP_FRONTEND_AUTHORITY_LIMITS",
+          "SECTION_SHA256": "79b90e909e78ea192e4e575e76140af3dcf849823c23d7312ebcc7d2ff9a9900"
+        },
+        {
+          "SECTION_ID": "APP_AUTHORITY_PROCESSING_LIMITS",
+          "SECTION_SHA256": "d63b099498f6dcf133e7992f6ce96a344dc2785a7656dac427abcc646ab8c871"
+        },
+        {
+          "SECTION_ID": "APP_OFFICIAL_STATE_BOUNDARY_RULES",
+          "SECTION_SHA256": "107b3f9b6f105e29d89203c33b819dd26891c407b04d33ece1223e9ebdb03f1d"
+        },
+        {
+          "SECTION_ID": "APP_OPTIMISTIC_STATE_BOUNDARY_RULES",
+          "SECTION_SHA256": "1a1731ed44ac51d5b2bdad8757b2526a473af353ee96ce6d07b2bb08b41b6248"
+        },
+        {
+          "SECTION_ID": "APP_SHARED_VISIBILITY_BOUNDARY_RULES",
+          "SECTION_SHA256": "604430d68a4bcfa9808a8eebce631fb7de31763faaca95c2f5e2e2da495bc85c"
+        },
+        {
+          "SECTION_ID": "APP_USER_FACING_PROCESSING_LANGUAGE_RULES",
+          "SECTION_SHA256": "84a8db71d2371c189738e3aa88d8e84ef5c64bdd7bf4198b4feb5469fabb5f92"
+        },
+        {
+          "SECTION_ID": "APP_RUNTIME_REFRESH_BOUNDARY_RULES",
+          "SECTION_SHA256": "d9c805349e101beb654a7337363c9a20b687f27758d979b728271fe675b853aa"
+        },
+        {
+          "SECTION_ID": "APP_RUNTIME_WORKFLOW_REQUIREMENT_RULES",
+          "SECTION_SHA256": "6f762180442d5f84483676dc942a10a17eeeac24a78cafe0e6ad9ad7836b6889"
+        },
+        {
+          "SECTION_ID": "APP_RUNTIME_BOUNDARY_ANTI_PATTERNS",
+          "SECTION_SHA256": "9ffeb03356eb7584ede6cd3052598f9bd2a6a0116f247ba839785c1a95b6145e"
+        },
+        {
+          "SECTION_ID": "ACCEPTANCE_CHECK",
+          "SECTION_SHA256": "6c431a5afc456a5796092219aaa0b9c71a95bd677ddcdcc5cb80178b5aca2cc8"
+        },
+        {
+          "SECTION_ID": "FINAL_RULE",
+          "SECTION_SHA256": "8ff0f98679d98a34f8168586d55bbda9056d2e7ed90a84cceaac047e54be9584"
+        }
+      ]
+    },
+    {
+      "path": "10-domains/authorization/ZPE-AUTH-000_AUTHORIZATION_DOMAIN_SOURCE_INDEX.md",
+      "sections": [
+        {
+          "SECTION_ID": "AUTHORIZATION_DOMAIN_SOURCE_INDEX_PURPOSE",
+          "SECTION_SHA256": "ec03e8debf0617d8f7f02f1a4e55a106418ac11f8a8416da6555bb10c43cde69"
+        },
+        {
+          "SECTION_ID": "AUTHORIZATION_DOMAIN_DISCOVERY_ROUTING",
+          "SECTION_SHA256": "3e21dc4e49bebf8eefba7a577432520c25373fa4a6b0d08add777d666e7c59e0"
+        },
+        {
+          "SECTION_ID": "AUTHORIZATION_DOMAIN_CONTRACT_INDEX_ENTRIES",
+          "SECTION_SHA256": "fcf78de9ed89da5314592d1b99e9d3cc82d53a23babc778e76e3d5170b8a569e"
+        },
+        {
+          "SECTION_ID": "AUTHORIZATION_DOMAIN_HISTORICAL_TRACE_ENTRIES",
+          "SECTION_SHA256": "cdda450d243de24247acb89dc530526ec162be691a46f5cbae29fb7d63c7967c"
+        },
+        {
+          "SECTION_ID": "AUTHORIZATION_DOMAIN_NUMBERING_STATUS_ENTRIES",
+          "SECTION_SHA256": "f38d0aff3d3d798e6c1151aada9d2c18ac694ad6908243a8d8813eb7f46bbdef"
+        },
+        {
+          "SECTION_ID": "AUTHORIZATION_DOMAIN_INDEX_MAINTENANCE_RULES",
+          "SECTION_SHA256": "32fd43418ea24d1210758387cbb41545f5626b55a62bd1a2a009da3ba0dc733b"
+        },
+        {
+          "SECTION_ID": "AUTHORIZATION_DOMAIN_INDEX_ACCEPTANCE_CHECK",
+          "SECTION_SHA256": "f02a3cc87cdb8084f878a3e4803689424cc4890efa48b81ad0dd92143f63cd18"
+        },
+        {
+          "SECTION_ID": "FINAL_RULE",
+          "SECTION_SHA256": "644aaf1e5d227351994c9256f82e6628ad47ae9bd46331ee7845589d12c477fa"
+        }
+      ]
+    },
+    {
+      "path": "10-domains/authorization/ZPE-AUTH-001_OPERATIONAL_VISIBILITY_AUTHORIZATION_CONTRACT.md",
+      "sections": [
+        {
+          "SECTION_ID": "AUTH_001_MIGRATION_TRACE",
+          "SECTION_SHA256": "1eeffa647c23bc993d9a24815371464445505bcf99f64fa6d630cf1c166229e6"
+        },
+        {
+          "SECTION_ID": "OPERATIONAL_VISIBILITY_AUTHORIZATION_PURPOSE",
+          "SECTION_SHA256": "fb733e2d62234acbf8dbb045d7c10b8063d03b9f90b5410fe1ed34ed84b4fcd7"
+        },
+        {
+          "SECTION_ID": "OPERATIONAL_VISIBILITY_AUTHORIZATION_DOCTRINE",
+          "SECTION_SHA256": "ef4940a959beaa542a351c9b275281bc2de6bdf76b87be7b9c2450dc545fed58"
+        },
+        {
+          "SECTION_ID": "OPERATIONAL_VISIBILITY_SCOPE_RULES",
+          "SECTION_SHA256": "198531331e35714b282ac18947967474176f87a83fabce2448120361b88ed1a3"
+        },
+        {
+          "SECTION_ID": "VISIBILITY_ELIGIBILITY_RULES",
+          "SECTION_SHA256": "68463b278ff244801964bb3536e2a214bea3bf0fbe116f71ad0504a81176e6c0"
+        },
+        {
+          "SECTION_ID": "VISIBILITY_BOUNDARY_SEPARATION_RULES",
+          "SECTION_SHA256": "176ab5ea147cdd10a6857e68b792e7c49219e49d8dd0d68b071dcf8bf4736104"
+        },
+        {
+          "SECTION_ID": "AUTHORIZATION_CONTEXT_BOUNDARY_RULES",
+          "SECTION_SHA256": "dcf12dd04179333592fff6aace364a1422250888b6a3461a3b29d0d8a4df05ec"
+        },
+        {
+          "SECTION_ID": "VISIBILITY_SCOPE_INHERITANCE_RULES",
+          "SECTION_SHA256": "00be9f76fac42a96ef0280bc11b0da19b9bde29b17bfe0430716fbe5e9a88ab8"
+        },
+        {
+          "SECTION_ID": "VISIBILITY_LEAKAGE_PREVENTION_RULES",
+          "SECTION_SHA256": "5802946a1dd42a7753b0adc473bc5e590b25f7fffe003f08a6417d37bbf50478"
+        },
+        {
+          "SECTION_ID": "OUTPUT_VISIBILITY_AUTHORIZATION_RULES",
+          "SECTION_SHA256": "9fda9618d9c382e0de7450a682ca1b8d82c36504817c59dbf94f566d87f3405f"
+        },
+        {
+          "SECTION_ID": "VISIBILITY_AUTHORIZATION_NON_OWNERSHIP_RULES",
+          "SECTION_SHA256": "36d353b80fdbdd2d00e3d3de2651e8aef1f9360d1094a67b83b466e82ee64249"
+        },
+        {
+          "SECTION_ID": "VISIBILITY_AUTHORIZATION_DRIFT_PREVENTION_RULES",
+          "SECTION_SHA256": "baa16b02edbf39ce26ab8e489449e6a5b5b91c9128916570ecd9a7b2b970734c"
+        },
+        {
+          "SECTION_ID": "VISIBILITY_AUTHORIZATION_ANTI_PATTERNS",
+          "SECTION_SHA256": "60cc101023c594e81570bfed35a4f53d9c8960356df3ba5a0c387b26e8dc105f"
+        },
+        {
+          "SECTION_ID": "VISIBILITY_AUTHORIZATION_ACCEPTANCE_CHECK",
+          "SECTION_SHA256": "eaac064f5ed7e51a0c0cbf28ae16cf1f8c8f9e4d6a08831fd5f07defc30aa72d"
+        },
+        {
+          "SECTION_ID": "VISIBILITY_AUTHORIZATION_FINAL_RULES",
+          "SECTION_SHA256": "3c283f917f426f23adedb21984bb0e310c2b5478a7b7e8036ca49cc8671c29ea"
+        }
+      ]
+    },
+    {
+      "path": "10-domains/authorization/ZPE-AUTH-002_OPERATIONAL_ACTION_AUTHORIZATION_CONTRACT.md",
+      "sections": [
+        {
+          "SECTION_ID": "AUTH_002_MIGRATION_TRACE",
+          "SECTION_SHA256": "daf6166db6c72fca5ef1fb112084bf4be045747acce8898bc0006be875c28cb1"
+        },
+        {
+          "SECTION_ID": "OPERATIONAL_ACTION_AUTHORIZATION_PURPOSE",
+          "SECTION_SHA256": "b2f68a4d5786a7d1ac57e19046c15207c5a3f67c165544fa2d5b69c1e4d61888"
+        },
+        {
+          "SECTION_ID": "OPERATIONAL_ACTION_AUTHORIZATION_DOCTRINE",
+          "SECTION_SHA256": "8d2b82b54bfc1d49cd1fea02f5f67fc9d05e0c7b100d7767c7fd7c218b37da17"
+        },
+        {
+          "SECTION_ID": "OPERATIONAL_ACTION_SCOPE_CATEGORY_RULES",
+          "SECTION_SHA256": "d6380cde283f87c5d4dff505b303f944c97829d79851ff54240ef4f0a35d59c0"
+        },
+        {
+          "SECTION_ID": "ACTION_ELIGIBILITY_RULES",
+          "SECTION_SHA256": "6f8697889b4bfe7b26bee088211fa9e3aa98ea3108613c85be75c33e23ca50f3"
+        },
+        {
+          "SECTION_ID": "MUTATION_AUTHORITY_BOUNDARY_RULES",
+          "SECTION_SHA256": "ca419e48f5edcbc6b05d4b7e8da5b32d53886407a3a974c1ba6a97c9e089fcf8"
+        },
+        {
+          "SECTION_ID": "WORKFLOW_EXECUTION_AUTHORITY_RULES",
+          "SECTION_SHA256": "2bbdd76f5c8fbcbe916878705cc6c4d1b622b45f135b82c1041b1619ac278385"
+        },
+        {
+          "SECTION_ID": "OVERRIDE_AND_ESCALATION_BOUNDARY_RULES",
+          "SECTION_SHA256": "3c3fe7caeecab1e3fe4c283820822ba1e3a73f96eb60fdea5ecf1efff3f03d43"
+        },
+        {
+          "SECTION_ID": "ACTION_SCOPE_INHERITANCE_RULES",
+          "SECTION_SHA256": "07909b87b908a055b15fb5515044c78bfd3db65a2c7f29a65d944884df48f59a"
+        },
+        {
+          "SECTION_ID": "ACTION_AUTHORIZATION_CONTEXT_RULES",
+          "SECTION_SHA256": "0baa69132fdbf44fb0f11dc64e60935f286351ccc7475fc4b20fb2e9ef11192a"
+        },
+        {
+          "SECTION_ID": "ACTION_AUTHORIZATION_NON_OWNERSHIP_RULES",
+          "SECTION_SHA256": "60821cf0e1d02ad519151b08932a80041be234d376445aa78ab26ae9ea791a81"
+        },
+        {
+          "SECTION_ID": "ACTION_AUTHORIZATION_DRIFT_PREVENTION_RULES",
+          "SECTION_SHA256": "5501a6612b1fcbc1f99801d6580b8811e43a615377b6f40ca174189cf0f20944"
+        },
+        {
+          "SECTION_ID": "ACTION_AUTHORIZATION_ANTI_PATTERNS",
+          "SECTION_SHA256": "d1cd91eae436bbc711e33d2ce7b9e498fdfeb2036954478bbddff239cdba75f4"
+        },
+        {
+          "SECTION_ID": "ACTION_AUTHORIZATION_ACCEPTANCE_CHECK",
+          "SECTION_SHA256": "4d7e42372e52c1a8df6f28a6283531d3ce713f5b6e686d697820fd0bb7427a5b"
+        },
+        {
+          "SECTION_ID": "ACTION_AUTHORIZATION_FINAL_RULES",
+          "SECTION_SHA256": "52499f018ac6bfeb6b7e2a890e607120d5ea40a7afc24cfe61e73625fc7504ba"
+        }
+      ]
+    },
+    {
+      "path": "10-domains/authorization/ZPE-AUTH-003_OPERATIONAL_ROLE_AND_SCOPE_BOUNDARY_CONTRACT.md",
+      "sections": [
+        {
+          "SECTION_ID": "AUTH_003_MIGRATION_TRACE",
+          "SECTION_SHA256": "136d634d23c56d44490aafceefa012f2af734369e69c7f013a6a416b3a63d01d"
+        },
+        {
+          "SECTION_ID": "OPERATIONAL_ROLE_AND_SCOPE_PURPOSE",
+          "SECTION_SHA256": "01544d04f5582e91c530779b0ffc269321d2d2a6d2d80c92ca8003c865e109ab"
+        },
+        {
+          "SECTION_ID": "OPERATIONAL_ROLE_AND_SCOPE_DOCTRINE",
+          "SECTION_SHA256": "714e54cc25e579bc5df5c265d9b78ec321d428e7dfcf0e9f953ff4f291e0b89b"
+        },
+        {
+          "SECTION_ID": "OPERATIONAL_ROLE_CATEGORY_RULES",
+          "SECTION_SHA256": "7b9cf0c17b32016f30e3a5a38170be1a80f83094bd2b3c557f3d6cd75bc91932"
+        },
+        {
+          "SECTION_ID": "ROLE_SCOPE_SEPARATION_RULES",
+          "SECTION_SHA256": "2c0e82284b24a658455ae454caeb4b772225ae91b4c3179b3383455d00cc2352"
+        },
+        {
+          "SECTION_ID": "ROLE_PERMISSION_SEPARATION_RULES",
+          "SECTION_SHA256": "ae382f6f18d873349ca279bca6eeb2a4dab87ff89cc7a432734e9e1c720faacf"
+        },
+        {
+          "SECTION_ID": "REP_SCOPE_RULES",
+          "SECTION_SHA256": "40ef03e1e0ecc59ed0ff6ef61ce435f80b58db8042ae75485b5ed3585f3f1fe2"
+        },
+        {
+          "SECTION_ID": "MANAGER_SCOPE_RULES",
+          "SECTION_SHA256": "7d0d83ee39d93d8298d6b3b9e33806b57d4dbbf4dcd7abee1433c90c3eee8f64"
+        },
+        {
+          "SECTION_ID": "ADMIN_SCOPE_RULES",
+          "SECTION_SHA256": "6855e5d9302a092df51f1f096f7d0afa9d915ebb5ea5386be2590f7e8a11cb06"
+        },
+        {
+          "SECTION_ID": "VIEWER_SCOPE_RULES",
+          "SECTION_SHA256": "e91f79139f20ac55f389c6b5bb8c6641ce965887bb9321094a2ba0532bf698f0"
+        },
+        {
+          "SECTION_ID": "TEMPORARY_AND_ELEVATED_SCOPE_RULES",
+          "SECTION_SHA256": "143caf92e8271bb6c0a26336b2baf9110b441b2bfe37449d29940627c097bbce"
+        },
+        {
+          "SECTION_ID": "ROLE_INHERITANCE_RULES",
+          "SECTION_SHA256": "c45f0b1e44f115d1b7b9a2520223ba5ab8342f5298435e314a2195005dab77c0"
+        },
+        {
+          "SECTION_ID": "ROLE_SCOPE_NON_OWNERSHIP_RULES",
+          "SECTION_SHA256": "7de1280222495726bdbf47d71b0925276f7b38b9c6af3068dea2c0a3a57c1726"
+        },
+        {
+          "SECTION_ID": "ROLE_SCOPE_DRIFT_PREVENTION_RULES",
+          "SECTION_SHA256": "3104b7c2bd2705784e3f4f1a272710c5aec03673b36a2812afec73ede3b81da1"
+        },
+        {
+          "SECTION_ID": "ROLE_SCOPE_ANTI_PATTERNS",
+          "SECTION_SHA256": "8050fa1e28f567ec076ccf09f8c324fdab1e632c34939146f7980896cae54c92"
+        },
+        {
+          "SECTION_ID": "ROLE_SCOPE_ACCEPTANCE_CHECK",
+          "SECTION_SHA256": "d8a50014a910ac89e861c5f23ae6c30b7b14be9b34087898a5e8e43f9669fba5"
+        },
+        {
+          "SECTION_ID": "ROLE_SCOPE_FINAL_RULES",
+          "SECTION_SHA256": "a56b065af1a2ef16c60174977111fcc8181b5c1a51649efb12b7736aac5f72a0"
+        }
+      ]
+    },
+    {
+      "path": "10-domains/computation/ZPE-COMP-000_COMPUTATION_DOMAIN_SOURCE_INDEX.md",
+      "sections": [
+        {
+          "SECTION_ID": "COMPUTATION_DOMAIN_SOURCE_INDEX_PURPOSE",
+          "SECTION_SHA256": "cd04e673bedca035079292930a577bcce8d2e6deddf9e978c7bbe20b3fe3e1ee"
+        },
+        {
+          "SECTION_ID": "COMPUTATION_DOMAIN_DISCOVERY_ROUTING",
+          "SECTION_SHA256": "ded75a154a0a4b6b7144e2c8ff9e1dbfc8c0e4ef499872235476667dc10660fa"
+        },
+        {
+          "SECTION_ID": "COMPUTATION_DOMAIN_CONTRACT_INDEX_ENTRIES",
+          "SECTION_SHA256": "ec48d6a8df7c8b9b5f1d21b7f897c0c7ab39f931d58e86ca87dd65dfbe930070"
+        },
+        {
+          "SECTION_ID": "COMPUTATION_DOMAIN_HISTORICAL_TRACE_ENTRIES",
+          "SECTION_SHA256": "8a203009d764fe3ca77d8705d1480c11d4bf1beaae59cdac87163a1eb51370da"
+        },
+        {
+          "SECTION_ID": "COMPUTATION_DOMAIN_NUMBERING_STATUS_ENTRIES",
+          "SECTION_SHA256": "bc7a853625e72106ca5751b36d06797a47aa2d5122b1a7ea60916882472ac194"
+        },
+        {
+          "SECTION_ID": "COMPUTATION_DOMAIN_INDEX_MAINTENANCE_RULES",
+          "SECTION_SHA256": "17f6fe71b74adc972d16dccb41f8940f093f75ec95eb91070f39f9d88351c1cc"
+        },
+        {
+          "SECTION_ID": "COMPUTATION_DOMAIN_INDEX_ACCEPTANCE_CHECK",
+          "SECTION_SHA256": "c4281536cfe13cc27dd443a8a8c329f8919e5a59cefae782b412a753e25ed688"
+        },
+        {
+          "SECTION_ID": "FINAL_RULE",
+          "SECTION_SHA256": "5209d4179240217028a2d9e1b402f8580b648f2428fd2be6aec0acb600303843"
+        }
+      ]
+    },
+    {
+      "path": "10-domains/computation/ZPE-COMP-001_DERIVED_STATE_AND_COMPUTATIONAL_AUTHORITY_TOPOLOGY_CONTRACT.md",
+      "sections": [
+        {
+          "SECTION_ID": "DERIVED_STATE_AND_COMPUTATIONAL_AUTHORITY_PURPOSE",
+          "SECTION_SHA256": "2f1d296ebd4d2f216ec53940dcf8bb102e5de4a8f1465170f62f4ce60030a117"
+        },
+        {
+          "SECTION_ID": "CORE_COMPUTATIONAL_AUTHORITY_DEFINITIONS",
+          "SECTION_SHA256": "efbab2ed1fdc5b8776752f65aea61455edcf4d22ef3c7209ff36c441e7ebfb6b"
+        },
+        {
+          "SECTION_ID": "COMPUTATIONAL_AUTHORITY_DOCTRINE",
+          "SECTION_SHA256": "7a08606b59aea182dd41edc25a87904d23211b4f8d7b004925856a39a54a6a3d"
+        },
+        {
+          "SECTION_ID": "SOURCE_AUTHORITY_VS_DERIVATIVE_AUTHORITY_RULES",
+          "SECTION_SHA256": "758131dd1041f033c7319b91ea61217207ac05f0c43a759c266c6be7edbf44d2"
+        },
+        {
+          "SECTION_ID": "CANONICAL_CALCULATION_OWNERSHIP_RULES",
+          "SECTION_SHA256": "e32f2dfdc362942568105a88f7bad485034bf82747c5153d0167f3c9ee39eebb"
+        },
+        {
+          "SECTION_ID": "AUTHORITATIVE_COMPUTATION_DOMAIN_RULES",
+          "SECTION_SHA256": "17164c2d916abeaf722fa1c4dcc1e03395e032c90302d46d64d49bf9dec78f39"
+        },
+        {
+          "SECTION_ID": "DERIVED_STATE_OWNERSHIP_RULES",
+          "SECTION_SHA256": "4bcc391ecbf957d07d32ed59e709c3980fdd90854de34ca71f700fc6ffda7e64"
+        },
+        {
+          "SECTION_ID": "SHARED_DERIVED_OUTPUT_RULES",
+          "SECTION_SHA256": "8272c8bef098fc3de3834046a3cfe15d1059d7fd3e3a65b220f6e5ade3d6bb90"
+        },
+        {
+          "SECTION_ID": "DUPLICATED_CALCULATION_PREVENTION_RULES",
+          "SECTION_SHA256": "fd6882a7d63e1e676e0d45b87734e8ad0458e928cdf44fca5207ce384cfff40b"
+        },
+        {
+          "SECTION_ID": "CALCULATION_AUTHORITY_ISOLATION_RULES",
+          "SECTION_SHA256": "2113b369c75f28c24ee166174267b44574be428e8d5cd8f4ff7d6aeb75a9611e"
+        },
+        {
+          "SECTION_ID": "DERIVATIVE_TRUST_PROPAGATION_RULES",
+          "SECTION_SHA256": "fa2c20a9cf98db18b75ac6bb4896ba9eacc7d36a7aa188096322de35cc511bc0"
+        },
+        {
+          "SECTION_ID": "DERIVED_STATE_INVALIDATION_AUTHORITY_RULES",
+          "SECTION_SHA256": "55ce32ff8a4d51aaf1b3f260997842cef29506e620a3bef7974bd6059b9680a2"
+        },
+        {
+          "SECTION_ID": "AUTHORITATIVE_AGGREGATION_RULES",
+          "SECTION_SHA256": "a644d467d5d5ac15d4a42d4ad99e83d8b9f5a7f94c0db1df4b141354d1807463"
+        },
+        {
+          "SECTION_ID": "AUTHORITATIVE_DERIVATION_TOPOLOGY_DETERMINISM_RULES",
+          "SECTION_SHA256": "34357ad3031c21a9c7c1a923a19c4c37b3d8ea5db9041bbe2eb038c7ad0d7208"
+        },
+        {
+          "SECTION_ID": "COMPUTATIONAL_AUTHORITY_ANTI_PATTERNS",
+          "SECTION_SHA256": "5c9be3d584231db145ac9fe5a12a539960c738b6cbc298213a8d5d7eb7080c90"
+        },
+        {
+          "SECTION_ID": "ACCEPTANCE_CHECK",
+          "SECTION_SHA256": "e59ba9618d23b6e8cb97b29186240c5a3bfb34e00f8853b13ea6ec4e3edbd1af"
+        },
+        {
+          "SECTION_ID": "COMPUTATION_OPTION_B_MIGRATION_TRACE",
+          "SECTION_SHA256": "f00c1b5005bb84780518050cc281089933f50c8f3746cf6c0cffd22e50d49ffd"
+        },
+        {
+          "SECTION_ID": "FINAL_RULE",
+          "SECTION_SHA256": "70767d4e3fbbf78c1d468b267da70d8be6121dcd40c6e2ccc6ac96983efd91a1"
+        }
+      ]
+    },
+    {
+      "path": "10-domains/exceptions/ZPE-EXCEPTION-000_EXCEPTION_DOMAIN_SOURCE_INDEX.md",
+      "sections": [
+        {
+          "SECTION_ID": "EXCEPTION_DOMAIN_SOURCE_INDEX_PURPOSE",
+          "SECTION_SHA256": "d650f9822ec26de2a2befa6399bfac2e0e659fdb92314ba75bd979c1073e65ca"
+        },
+        {
+          "SECTION_ID": "EXCEPTION_DOMAIN_DISCOVERY_ROUTING",
+          "SECTION_SHA256": "ea009c4fe8722808c34a300220f5f1a72cb0a32625a092697f7d418d2fa97aa1"
+        },
+        {
+          "SECTION_ID": "EXCEPTION_DOMAIN_CONTRACT_INDEX_ENTRIES",
+          "SECTION_SHA256": "906c23bc0d6764b7e931f2efed82c255180e60d15d503524ac5cae7da9771689"
+        },
+        {
+          "SECTION_ID": "EXCEPTION_DOMAIN_HISTORICAL_TRACE_ENTRIES",
+          "SECTION_SHA256": "bc021b3e047a78cde6f58fd959c9e7940f2056e36ffdbbea4d261e5fa3fe9a00"
+        },
+        {
+          "SECTION_ID": "EXCEPTION_DOMAIN_NUMBERING_STATUS_ENTRIES",
+          "SECTION_SHA256": "690829250ad06841905b29a92ce462b0bb26cc7bc7e8497301b217dd3e9cc49f"
+        },
+        {
+          "SECTION_ID": "EXCEPTION_DOMAIN_INDEX_MAINTENANCE_RULES",
+          "SECTION_SHA256": "01af5a3c7310a76265f80209e65be0a5cc0d115af14473b69fe54877baaa3088"
+        },
+        {
+          "SECTION_ID": "EXCEPTION_DOMAIN_INDEX_ACCEPTANCE_CHECK",
+          "SECTION_SHA256": "a35ea29c531efdb57ce18a6a3200b517d2f7eb2b2b9c67d95b42e369989c32bd"
+        },
+        {
+          "SECTION_ID": "FINAL_RULE",
+          "SECTION_SHA256": "123906e52a9661eb955fd1a1d52c0d592852b1146564c895d110abe39d71b820"
+        }
+      ]
+    },
+    {
+      "path": "10-domains/exceptions/ZPE-EXCEPTION-001_OPERATIONAL_EXCEPTION_AND_OVERRIDE_GOVERNANCE_CONTRACT.md",
+      "sections": [
+        {
+          "SECTION_ID": "OPERATIONAL_EXCEPTION_GOVERNANCE_PURPOSE",
+          "SECTION_SHA256": "245ce4cf62d6040f689e684311df4960cdebf351a2508ab1b0d97d0b173a81b9"
+        },
+        {
+          "SECTION_ID": "OPERATIONAL_EXCEPTION_DOCTRINE",
+          "SECTION_SHA256": "f089be8b67314503c02e67f963e9e336f800a3d8d9d1fce33adc3bcf47b04bc0"
+        },
+        {
+          "SECTION_ID": "EXCEPTION_CATEGORY_RULES",
+          "SECTION_SHA256": "af906ba3cafc7471d4884d83d1f3c955532553badc9736218883f5933794b591"
+        },
+        {
+          "SECTION_ID": "OVERRIDE_GOVERNANCE_RULES",
+          "SECTION_SHA256": "0ccc2fc9b9740a4d574f636ef6d4dcbca00314f1dd32f8e8976a223e8b46b636"
+        },
+        {
+          "SECTION_ID": "EMERGENCY_AND_TEMPORARY_DEVIATION_RULES",
+          "SECTION_SHA256": "0d051ab2a529348af3c57cd42dd2dbd2b986d3f470f7bd5cbe94f9ecbf198b24"
+        },
+        {
+          "SECTION_ID": "EXCEPTION_CONTINUITY_RULES",
+          "SECTION_SHA256": "7c2fdd3a6fded40666dcce559a098f7e9f1f7fcb6e68154c4d7d847b82bc926e"
+        },
+        {
+          "SECTION_ID": "EXCEPTION_TRACEABILITY_RULES",
+          "SECTION_SHA256": "ca82e2d85b7c26f8f6b8d414be025fa8aaa0267fa7fcb072809839dc27add664"
+        },
+        {
+          "SECTION_ID": "EXCEPTION_EXPIRATION_RULES",
+          "SECTION_SHA256": "e9bdcca347f65dc2fc9543ed4899dabec3f9e30a36696cedf517ef2e3b0af382"
+        },
+        {
+          "SECTION_ID": "EXCEPTION_BOUNDARY_RULES",
+          "SECTION_SHA256": "8b74a83cfd88b4dc885f1dc72aef9970af0092426a06f191115b4039ba740544"
+        },
+        {
+          "SECTION_ID": "EXCEPTION_DRIFT_PREVENTION_RULES",
+          "SECTION_SHA256": "33493cfd63c4a61742c96296dc75ddb8ee9966c6591c56578800ed81bfd64532"
+        },
+        {
+          "SECTION_ID": "EXCEPTION_NON_OWNERSHIP_RULES",
+          "SECTION_SHA256": "37b420a8cc9188a6faaecba4b9e3c2cf42ccc25fc915154899e181882b0bb2b9"
+        },
+        {
+          "SECTION_ID": "EXCEPTION_ANTI_PATTERNS",
+          "SECTION_SHA256": "7c0d1bf732ee9f2f95e6d907e187bc596bdd031acb8fce09dbde86ddd5d206bf"
+        },
+        {
+          "SECTION_ID": "EXCEPTION_ACCEPTANCE_CHECK",
+          "SECTION_SHA256": "5c8e14e0fc54038d39c88ccd3af061ac95ff4eae8cfc049968f5d37322b1273d"
+        },
+        {
+          "SECTION_ID": "EXCEPTION_OPTION_B_MIGRATION_TRACE",
+          "SECTION_SHA256": "f0a9f2a97d3a9e0505a5b96749b97f430bdf16e23c27f8cf78ef68091a6a13ae"
+        },
+        {
+          "SECTION_ID": "EXCEPTION_FINAL_RULES",
+          "SECTION_SHA256": "be874ed5e2eb3368d95e240260814df0d2726f5a2b5a6da6e430f329e5f749ae"
+        }
+      ]
+    },
+    {
+      "path": "10-domains/goals/ZPE-GOALS-000_GOALS_DOMAIN_SOURCE_INDEX.md",
+      "sections": [
+        {
+          "SECTION_ID": "GOALS_DOMAIN_SOURCE_INDEX_PURPOSE",
+          "SECTION_SHA256": "df2c352a7c478cdf5c173a4a1ba4514f2d1cfede3662edb1b6432bade1d0d70c"
+        },
+        {
+          "SECTION_ID": "GOALS_DOMAIN_DISCOVERY_ROUTING",
+          "SECTION_SHA256": "b9f88dde54183204bb285c2ecb6849eb428383c2bcc20426fd79ec9a5bbb27d1"
+        },
+        {
+          "SECTION_ID": "GOALS_DOMAIN_CONTRACT_INDEX_ENTRIES",
+          "SECTION_SHA256": "ddbeab3b23b9fa87f02a2e04df91c036361f41a68d4d8bca9649b8f05a31199b"
+        },
+        {
+          "SECTION_ID": "GOALS_DOMAIN_NUMBERING_STATUS_ENTRIES",
+          "SECTION_SHA256": "72c1ceb11c6a3a77cb5d69f77837128152b02459aab8a4b78db911b37fd25d7c"
+        },
+        {
+          "SECTION_ID": "GOALS_DOMAIN_INDEX_MAINTENANCE_RULES",
+          "SECTION_SHA256": "a4e6a92b76789b3c923b0e59a0456c4f4561b66c9deaa7f3dd4c42d92a918881"
+        },
+        {
+          "SECTION_ID": "GOALS_DOMAIN_INDEX_ACCEPTANCE_CHECK",
+          "SECTION_SHA256": "d05e312cb329e0a9d5ba0dfbf585ee876693c43ed7c43f39a74136430ce938bd"
+        },
+        {
+          "SECTION_ID": "FINAL_RULE",
+          "SECTION_SHA256": "724f419e86a73667c7aa8cdc423e09ca949d7ec3f824b6a3b1cdf4b8e0f569e9"
+        }
+      ]
+    },
+    {
+      "path": "10-domains/goals/ZPE-GOALS-001_GOALS_AND_TARGETS_BOUNDARY_CONTRACT.md",
+      "sections": [
+        {
+          "SECTION_ID": "GOALS_AND_TARGETS_PURPOSE",
+          "SECTION_SHA256": "7ff82aacba697ba666c9158efa3494002472c166ef064bd7faa7a16613cc62eb"
+        },
+        {
+          "SECTION_ID": "GOAL_PRIMITIVE_DEFINITIONS",
+          "SECTION_SHA256": "a96a8486a0b6070162a9ee4a072b8ab9ed331b16de9376bb471bb11e22a002a4"
+        },
+        {
+          "SECTION_ID": "OFFICIAL_GOAL_RULES",
+          "SECTION_SHA256": "6c82b003c98eec68339a169000196b7049dc8e838c92145e974eede7b40030f0"
+        },
+        {
+          "SECTION_ID": "BASELINE_AND_PERIOD_GOAL_RULES",
+          "SECTION_SHA256": "ed76f4c7072ddbe3bea8194b2745190f7e087c6e09558efa2816c5171c641e17"
+        },
+        {
+          "SECTION_ID": "GOAL_SCOPE_RULES",
+          "SECTION_SHA256": "175f9cab3bef10774dd50892c4615a17619c6bdc3e89f5792c8fa37811093e1d"
+        },
+        {
+          "SECTION_ID": "GOAL_RESOLUTION_RULES",
+          "SECTION_SHA256": "9c782543190390b392db6552786177ef67ff750863ba036d1a29b2b7631f58b3"
+        },
+        {
+          "SECTION_ID": "REP_MONTHLY_GOAL_RULES",
+          "SECTION_SHA256": "630b9f33f6174881416b1b5efbafdb74517157a88a808788f33d597db08fa9ee"
+        },
+        {
+          "SECTION_ID": "AGENCY_MONTHLY_GOAL_RULES",
+          "SECTION_SHA256": "6e483e27e8be6deaa9bed4f7840894606db386b4e458521403106c41a16078aa"
+        },
+        {
+          "SECTION_ID": "PYRAMID_DAILY_GOAL_RULES",
+          "SECTION_SHA256": "b0ae107d20060cf34128c876627a7ca0332651fe750df00a424cbafb4a4b2e75"
+        },
+        {
+          "SECTION_ID": "ELIGIBLE_PYRAMID_DAY_RULES",
+          "SECTION_SHA256": "3576c75a4eb66fff5b5418089b2e0671a8ff974529b4d8d38a03d332461c2ae4"
+        },
+        {
+          "SECTION_ID": "WEIGHTED_WORKDAY_RULES",
+          "SECTION_SHA256": "4ada4491422b0ebb9b5737b9ad26a6fe47e12512189d0b9c6b67f3dd3ea8606a"
+        },
+        {
+          "SECTION_ID": "GOAL_AUTHORITY_BUSINESS_RULES",
+          "SECTION_SHA256": "9b84bac5e9ee69389d17666875b58efc81563f46e3d56fd254bdb4b80418d8f9"
+        },
+        {
+          "SECTION_ID": "GOAL_METRIC_COVERAGE_RULES",
+          "SECTION_SHA256": "e18eff6af0b82faedc0f100a63bd08ae5a7bb435d58563b01eb7d5ecc4f7d348"
+        },
+        {
+          "SECTION_ID": "PLANNING_TARGET_BOUNDARY_RULES",
+          "SECTION_SHA256": "73af9a723036a9bb49f886bd92f1cb48e3618765892b086932430639f1c4cbe9"
+        },
+        {
+          "SECTION_ID": "GOAL_CONSUMPTION_RULES",
+          "SECTION_SHA256": "76f7f33d6a3c3931b84a1ba73e6a3a10899e8b77490d4461f6a09ebcecfaa136"
+        },
+        {
+          "SECTION_ID": "UNRESOLVED_VS_ZERO_GOAL_RULES",
+          "SECTION_SHA256": "25b3888bc538c8109b29e543d7fb5492fd1452c5bd787cefcfdccc38fc40c167"
+        },
+        {
+          "SECTION_ID": "GOAL_AUDIT_HISTORY_RULES",
+          "SECTION_SHA256": "fef4a527b2193e823f31d7fca0c9be8a085f3ec6cb74c138696be1dad41e77c0"
+        },
+        {
+          "SECTION_ID": "GOAL_NON_OWNERSHIP_RULES",
+          "SECTION_SHA256": "11b8c8e0c923d64d17c13cf4dcfbb8755e491965299060440ad5590f9eabea9c"
+        },
+        {
+          "SECTION_ID": "GOAL_DRIFT_PREVENTION_RULES",
+          "SECTION_SHA256": "4aa605b7da30642650f35b0879fa3172e32c26b530265d1927dddf5d85af722f"
+        },
+        {
+          "SECTION_ID": "GOAL_ANTI_PATTERNS",
+          "SECTION_SHA256": "bf5f77100c32275b5e4842292e00a68f3f5f9efe17171c15a48345272bfd7b90"
+        },
+        {
+          "SECTION_ID": "GOAL_ACCEPTANCE_CHECK",
+          "SECTION_SHA256": "cb19cfb70eef85ebf36bcbc6f01ccf6703976a36b5eb0c901236c8a269d75c1e"
+        },
+        {
+          "SECTION_ID": "GOAL_FINAL_RULES",
+          "SECTION_SHA256": "05db2bbada93fb4424b3e91534f7b9783b2e39cacbd2a2349e8b9a82dabba8cb"
+        }
+      ]
+    },
+    {
+      "path": "10-domains/goals/ZPE-GOALS-002_PLANNING_TARGET_AND_PROJECTION_SANDBOX_BOUNDARY_CONTRACT.md",
+      "sections": [
+        {
+          "SECTION_ID": "PLANNING_TARGET_PURPOSE",
+          "SECTION_SHA256": "75f48084337e8a86e9714a5df6c018e775df5aeced3da5516627e9a6702e9a56"
+        },
+        {
+          "SECTION_ID": "PROJECTION_SANDBOX_DEFINITIONS",
+          "SECTION_SHA256": "c87663537fd1cbb0ba8b6905b792e2ffaa618d862d93e6bab02a542a2f3a50f7"
+        },
+        {
+          "SECTION_ID": "SINGLE_VARIABLE_PROJECTION_RULES",
+          "SECTION_SHA256": "632e107411f8f587cdc20a977b4e3adfe0f7c8d4e14c7f17082684bc5204165e"
+        },
+        {
+          "SECTION_ID": "HISTORICAL_BASELINE_ANCHOR_RULES",
+          "SECTION_SHA256": "696a58404431c1e60ef326063cf5ac38dc9505debae5912f9244b012948c045d"
+        },
+        {
+          "SECTION_ID": "PROJECTION_BASELINE_WINDOW_RULES",
+          "SECTION_SHA256": "637f6e6b97162dac5623dbd66c54273d32c8d700326e419d121fd6908a316dfb"
+        },
+        {
+          "SECTION_ID": "USER_ADJUSTABLE_VARIABLE_RULES",
+          "SECTION_SHA256": "15a30d0b85055b92bdebf4530b224fbc72fcaff099c48da3e3b948d1581fb31a"
+        },
+        {
+          "SECTION_ID": "DERIVED_PROJECTION_OUTPUT_RULES",
+          "SECTION_SHA256": "d01cedec26175aa812c8e01a3618b1c96df630dc7b28fe8957866f3273eb40a9"
+        },
+        {
+          "SECTION_ID": "PRIVATE_PROJECTION_VISIBILITY_RULES",
+          "SECTION_SHA256": "f466305cdb733321e41b26f48723fa7c350efd567ededb5c0b9b844b2cf85711"
+        },
+        {
+          "SECTION_ID": "SAVED_PLANNING_CONFIGURATION_RULES",
+          "SECTION_SHA256": "655ffe676a79be7fbc99984826d6677260551fef951853c1eac0306acfa3fa22"
+        },
+        {
+          "SECTION_ID": "PROJECTION_RESET_RULES",
+          "SECTION_SHA256": "fde989a457a1308018cfc59615d060cd83313435f77e59f08d0a5cf64f57194b"
+        },
+        {
+          "SECTION_ID": "PROJECTION_NON_MUTATION_RULES",
+          "SECTION_SHA256": "c19cf65c8f6951365011c4d54b709544acb68e848dacd79417ee18924f1c4007"
+        },
+        {
+          "SECTION_ID": "PROJECTION_CONSUMPTION_RULES",
+          "SECTION_SHA256": "c4a395d4e0e25c1a0c52b4fa9fcc382cef4d3a1f2aeb4ecff09843115c45ef4d"
+        },
+        {
+          "SECTION_ID": "PROJECTION_DRIFT_PREVENTION_RULES",
+          "SECTION_SHA256": "e43070db3ad472723ac8ba4d989d98e6b7f522c782fea587edfd6e447ce79065"
+        },
+        {
+          "SECTION_ID": "PROJECTION_ANTI_PATTERNS",
+          "SECTION_SHA256": "26975c42ef85c8ae4fc28b205101d31cdc871499e496a4167a47cda804c41558"
+        },
+        {
+          "SECTION_ID": "PROJECTION_ACCEPTANCE_CHECK",
+          "SECTION_SHA256": "57455a1a6c3c691b400eedd4d10da9a15474719d4f00340e5a30c399e74af5b1"
+        },
+        {
+          "SECTION_ID": "PROJECTION_FINAL_RULES",
+          "SECTION_SHA256": "f02b55bdba56c5163ecce0b08eda3116c999b6fb5ba25393fb686b2786792de4"
+        }
+      ]
+    },
+    {
+      "path": "10-domains/identity/ZPE-IDENTITY-000_IDENTITY_DOMAIN_SOURCE_INDEX.md",
+      "sections": [
+        {
+          "SECTION_ID": "IDENTITY_DOMAIN_SOURCE_INDEX_PURPOSE",
+          "SECTION_SHA256": "bfaa32d57a41158cea867af964f5a9d6cd9b6120dff4effb7c3496f4306e02e2"
+        },
+        {
+          "SECTION_ID": "IDENTITY_DOMAIN_CONTRACT_INDEX_ENTRIES",
+          "SECTION_SHA256": "95cb9f0797096995c4738e59be682cf683c91524dace76efca5249bf715a9d39"
+        },
+        {
+          "SECTION_ID": "IDENTITY_DOMAIN_NUMBERING_STATUS_ENTRIES",
+          "SECTION_SHA256": "3ceb8bc1c40085fd81655eeb3bf936dd2c3da90d112d88417d7cd7b98e8a5dad"
+        }
+      ]
+    },
+    {
+      "path": "10-domains/identity/ZPE-IDENTITY-001_USER_AND_REP_MAPPING_BOUNDARY_CONTRACT.md",
+      "sections": [
+        {
+          "SECTION_ID": "USER_AND_REP_MAPPING_PURPOSE",
+          "SECTION_SHA256": "6ed68d125eb6c60796f26a1eff0524ca0e4bb5023ece86c35e00e8720a123caf"
+        },
+        {
+          "SECTION_ID": "IDENTITY_MAPPING_DOCTRINE",
+          "SECTION_SHA256": "18d0fec8890cfac840880590b55d2afc54df55727212f0489158bf460584e231"
+        },
+        {
+          "SECTION_ID": "IDENTITY_PRIMITIVE_DEFINITIONS",
+          "SECTION_SHA256": "467861a28507f006d553094387f367a5436a21fece85d0abf159002befc26798"
+        },
+        {
+          "SECTION_ID": "USER_IDENTITY_BOUNDARY_RULES",
+          "SECTION_SHA256": "ee84895b08fec4b7fb5b4e9bdb47d9219b3850eb037c471a86e3c32695dc69a3"
+        },
+        {
+          "SECTION_ID": "REP_IDENTITY_BOUNDARY_RULES",
+          "SECTION_SHA256": "fa7c4e629a40ef42634b8aa66a42b05c066dfc66bcb61089e946c26bb92cd771"
+        },
+        {
+          "SECTION_ID": "USER_TO_REP_MAPPING_RULES",
+          "SECTION_SHA256": "c44e844b009234a5686b493326a08cdc02b69a82483f6e193c592219b2b02314"
+        },
+        {
+          "SECTION_ID": "ACTIVITY_OWNERSHIP_MAPPING_RULES",
+          "SECTION_SHA256": "faf8dd6e7cac6f3bfdb5cfd37cb06a7c1b0bb546ef36055e40e82058e4b04dda"
+        },
+        {
+          "SECTION_ID": "OPERATIONAL_ACTOR_CONTEXT_RULES",
+          "SECTION_SHA256": "0b45b0408a47e53cbe1197a50b25320e59433ac5ab1f16e5c348f2fe94ddb6bb"
+        },
+        {
+          "SECTION_ID": "AUDIT_ACTOR_ATTRIBUTION_RULES",
+          "SECTION_SHA256": "62f1095262b455e0584a825205247c3ac207bfe3c8bb26bb4a29189c689cfe7e"
+        },
+        {
+          "SECTION_ID": "IDENTITY_TO_AUTHORIZATION_HANDOFF_RULES",
+          "SECTION_SHA256": "6eeb884ffae3b11c2070a78ecfff5f93cb869afd9c3b9afe19a646428ba033a2"
+        },
+        {
+          "SECTION_ID": "IDENTITY_MAPPING_NON_OWNERSHIP_RULES",
+          "SECTION_SHA256": "b43eef9f671c9463c6769c627bf437d3838e5680db1d8b80ee64b3082e6c2574"
+        },
+        {
+          "SECTION_ID": "IDENTITY_MAPPING_DRIFT_PREVENTION_RULES",
+          "SECTION_SHA256": "46711943c4e6ccc742c62fd96d3785006d00949c542697d3df1b2f4ff58dd0f7"
+        },
+        {
+          "SECTION_ID": "IDENTITY_MAPPING_ANTI_PATTERNS",
+          "SECTION_SHA256": "af7b28122f8c007e67f0490185cdb103ed930ecb0872b9921caf8dd724badfa2"
+        },
+        {
+          "SECTION_ID": "IDENTITY_MAPPING_ACCEPTANCE_CHECK",
+          "SECTION_SHA256": "5e932c375030332d8fa605b68650593eddc547c0fa8eb1a7c6c5b57d3739d585"
+        },
+        {
+          "SECTION_ID": "IDENTITY_MAPPING_FINAL_RULES",
+          "SECTION_SHA256": "8c60621f39e94aadd3a7b656cb90f12e85e9f66e3f9618deee8c9c08b8931b93"
+        }
+      ]
+    },
+    {
+      "path": "10-domains/lifecycle/ZPE-LIFECYCLE-000_LIFECYCLE_DOMAIN_SOURCE_INDEX.md",
+      "sections": [
+        {
+          "SECTION_ID": "DOMAIN_ROUTE_INDEX",
+          "SECTION_SHA256": "a87933e620888a9552d3f57053a8eebfdd984c06fd6c340fd130c47220086621"
+        }
+      ]
+    },
+    {
+      "path": "10-domains/lifecycle/ZPE-LIFECYCLE-001_ROSTER_AND_REP_STATUS_BOUNDARY_CONTRACT.md",
+      "sections": [
+        {
+          "SECTION_ID": "CORE_DOCTRINE",
+          "SECTION_SHA256": "d7f9fbac15d4ee694cb8991fbac2139fe82f261732d40e220a5d5d372736ff92"
+        },
+        {
+          "SECTION_ID": "ROSTER_REP_STATUS_DEFINITIONS",
+          "SECTION_SHA256": "f6a411840c86fdff190a61c6ceba8a2b6a7bc46855f7fab7daa0d193bb56d1ac"
+        },
+        {
+          "SECTION_ID": "INVARIANTS",
+          "SECTION_SHA256": "a86e62020cd51b6d4c6dd97021a593adc057d75442f06e47bffb1be7f0280d84"
+        },
+        {
+          "SECTION_ID": "TEST_REP_RULES",
+          "SECTION_SHA256": "bfae3058e06a615123876641c2b5301e4b8b950d0fad5f349b52f59bb2cb4f92"
+        },
+        {
+          "SECTION_ID": "HANDOFF_RULES",
+          "SECTION_SHA256": "b855edc35c6f04dfdee098e10b4b3d448d4e39213f619a181c7bb7b5d863cdfa"
+        },
+        {
+          "SECTION_ID": "ANTI_PATTERNS",
+          "SECTION_SHA256": "2710ad8dbba5579e73ce2f98acaf0e52769d48a3519d3b63c6c06de9829b15b3"
+        }
+      ]
+    },
+    {
+      "path": "10-domains/outputs/ZPE-OUTPUT-000_OUTPUT_DOMAIN_SOURCE_INDEX.md",
+      "sections": [
+        {
+          "SECTION_ID": "OUTPUT_DOMAIN_SOURCE_INDEX_PURPOSE",
+          "SECTION_SHA256": "1363892bb72f47e9dd58d9b7b6dcf9383215d5cc457f7ba0ba57ed69cc004355"
+        },
+        {
+          "SECTION_ID": "OUTPUT_DOMAIN_DISCOVERY_ROUTING",
+          "SECTION_SHA256": "fa5938e822c746c2bc6d69610a9a72b20893ef41afc452015d477383801dc257"
+        },
+        {
+          "SECTION_ID": "OUTPUT_DOMAIN_CONTRACT_INDEX_ENTRIES",
+          "SECTION_SHA256": "dd4cc854c0b0912a1f31488d5db7997c7c01102f135e8216e7073b032e71699a"
+        },
+        {
+          "SECTION_ID": "OUTPUT_DOMAIN_MIGRATION_ROUTE_ENTRIES",
+          "SECTION_SHA256": "c3f2ebc2b4e70d2eb7398c4cc1b96a80783b6d9bfe05aeac3700774fcfabd328"
+        },
+        {
+          "SECTION_ID": "OUTPUT_DOMAIN_NUMBERING_STATUS_ENTRIES",
+          "SECTION_SHA256": "f78623692998c7b483bb2a837a07b09e5a3b43bd530fc976d068488376cf6959"
+        },
+        {
+          "SECTION_ID": "OUTPUT_DOMAIN_INDEX_MAINTENANCE_RULES",
+          "SECTION_SHA256": "f8bfe4f6c2a94fdc717911d52c7baf4e7d142c6242f3bf6db9025a42aab1a3b3"
+        },
+        {
+          "SECTION_ID": "OUTPUT_DOMAIN_INDEX_ACCEPTANCE_CHECK",
+          "SECTION_SHA256": "5974d7ec566a534f61f80f1ab8af0767b234d9a8a030e7884bbf331ae9994368"
+        },
+        {
+          "SECTION_ID": "FINAL_RULE",
+          "SECTION_SHA256": "16cb8486d1345ee274f2ab4e0b8d31d4d115a2de24d667d0f3265727cbf541c6"
+        }
+      ]
+    },
+    {
+      "path": "10-domains/outputs/ZPE-OUTPUT-001_ACTIVITY_SHARED_OUTPUT_CONSUMPTION_CONTRACT.md",
+      "sections": [
+        {
+          "SECTION_ID": "OUTPUT_MIGRATION_TRACE",
+          "SECTION_SHA256": "0d9f7f9ddb02655de268897ce88072afdf3f80ed8e7f1edafd5fb4209106feb0"
+        },
+        {
+          "SECTION_ID": "ACTIVITY_SHARED_OUTPUT_PURPOSE",
+          "SECTION_SHA256": "dff00432aff78ab2859df0026e9d8f719481a17a972eaaef1d7b467c7b45ea40"
+        },
+        {
+          "SECTION_ID": "ACTIVITY_SHARED_OUTPUT_DOCTRINE",
+          "SECTION_SHA256": "4c75eac28228e15c7aee3fd0244de1e35ced3431165472897c6fdf677a9ee1ab"
+        },
+        {
+          "SECTION_ID": "ACTIVITY_SHARED_OUTPUT_CATEGORY_RULES",
+          "SECTION_SHA256": "94a01dabd54a82da1854ec50f8f221dd52eace38f3c5ff138346bc74190b39b7"
+        },
+        {
+          "SECTION_ID": "SHARED_OUTPUT_SCOPE_SEPARATION_RULES",
+          "SECTION_SHA256": "53d1e65dbce590d9bd2d2b04a58f1d6e1a99b67e5531827a6a9ab62b1d1fbce9"
+        },
+        {
+          "SECTION_ID": "ACTIVITY_SHARED_OUTPUT_CONSUMPTION_RULES",
+          "SECTION_SHA256": "fbac2b083b7a7934ce8fbc759aad0ef3cf828d7e1be46dda0f4003b197333de9"
+        },
+        {
+          "SECTION_ID": "ACTIVITY_SHARED_OUTPUT_RECONCILIATION_RULES",
+          "SECTION_SHA256": "22db71ad72ebfd802de5ddf157f509ed63a29d315b50cee499fd9286d9f54d0b"
+        },
+        {
+          "SECTION_ID": "ACTIVITY_SHARED_OUTPUT_CONSISTENCY_RULES",
+          "SECTION_SHA256": "005f3e0dbbf23313e5bb3f44becb2069831a6004c8826abd0354935840be63e1"
+        },
+        {
+          "SECTION_ID": "ACTIVITY_SHARED_OUTPUT_FRESHNESS_BOUNDARY_RULES",
+          "SECTION_SHA256": "7f189a0baba6f09a00611740c0ae3be6d493cc77587d2060d7fe1dafea1c0a7c"
+        },
+        {
+          "SECTION_ID": "ACTIVITY_SHARED_OUTPUT_EXPORT_AND_REPORT_RULES",
+          "SECTION_SHA256": "e24a5453e3f64e9cf44aa2cd0e67f9b0cd0e364feb72bf5354d082d2c979899f"
+        },
+        {
+          "SECTION_ID": "ACTIVITY_SHARED_OUTPUT_NON_OWNERSHIP_RULES",
+          "SECTION_SHA256": "1e7a38ad7ee6cc16532455f0ade68131e2ccb6d24caed5c749a7754063d1a5ab"
+        },
+        {
+          "SECTION_ID": "ACTIVITY_SHARED_OUTPUT_DRIFT_PREVENTION_RULES",
+          "SECTION_SHA256": "456e6f8b9b2a78ed7592b0e9e96b1e876ca760845e244e7d2a2bf83e8f357ab9"
+        },
+        {
+          "SECTION_ID": "ACTIVITY_SHARED_OUTPUT_ANTI_PATTERNS",
+          "SECTION_SHA256": "1b141ec5f0840d6413e876de5dadfdcbe1e5416f4ff3ffebe9eb26802cf44046"
+        },
+        {
+          "SECTION_ID": "ACTIVITY_SHARED_OUTPUT_ACCEPTANCE_CHECK",
+          "SECTION_SHA256": "30ddddec9fbf39a2298d944907a6f0700a58f0f5c9e2a2a2da97d6c335a19f0e"
+        },
+        {
+          "SECTION_ID": "ACTIVITY_SHARED_OUTPUT_FINAL_RULES",
+          "SECTION_SHA256": "b6b5b288c949d42beef726830daed9930885b31b22b2570faac3f35457995c35"
+        }
+      ]
+    },
+    {
+      "path": "10-domains/synchronization/ZPE-SYNC-000_SYNCHRONIZATION_DOMAIN_SOURCE_INDEX.md",
+      "sections": [
+        {
+          "SECTION_ID": "SYNCHRONIZATION_DOMAIN_SOURCE_INDEX_PURPOSE",
+          "SECTION_SHA256": "3297426d0d608dc228dbc6ff9df7577e9120f8d5e2aefef4086099388bd2ba2e"
+        },
+        {
+          "SECTION_ID": "SYNCHRONIZATION_DOMAIN_DISCOVERY_ROUTING",
+          "SECTION_SHA256": "efb01b3d659fc21ede45c2fccf72056f2796915b7ed77dd9a7c791333ee7c9f8"
+        },
+        {
+          "SECTION_ID": "SYNCHRONIZATION_DOMAIN_CONTRACT_INDEX_ENTRIES",
+          "SECTION_SHA256": "1170a56648ab5ae39860f229af1ca14c86de2ca3b1ccc5284447d00c3628c315"
+        },
+        {
+          "SECTION_ID": "SYNCHRONIZATION_DOMAIN_HISTORICAL_TRACE_ENTRIES",
+          "SECTION_SHA256": "a1ea4d18f16818c3209ba377695e9c22f723ac407131646c95c9ef9f95139839"
+        },
+        {
+          "SECTION_ID": "SYNCHRONIZATION_DOMAIN_NUMBERING_STATUS_ENTRIES",
+          "SECTION_SHA256": "cb22c027e6386945336a83db9ae67f94af6bb8c22985683ad584050d762bb1d9"
+        },
+        {
+          "SECTION_ID": "SYNCHRONIZATION_DOMAIN_INDEX_MAINTENANCE_RULES",
+          "SECTION_SHA256": "36db95f749aa1d35cf080a2ed2d2d628f9b9233f74d413a591f0bac3b5160f98"
+        },
+        {
+          "SECTION_ID": "SYNCHRONIZATION_DOMAIN_INDEX_ACCEPTANCE_CHECK",
+          "SECTION_SHA256": "9d5f02c117773f200b519dad6eae35e7b76a9d9146ad6a6b1c548e1fcfa7c3e2"
+        },
+        {
+          "SECTION_ID": "FINAL_RULE",
+          "SECTION_SHA256": "0107ac3b2efd8a0d27868cca3492370cc210035d083d3df78db2184854606f43"
+        }
+      ]
+    },
+    {
+      "path": "10-domains/synchronization/ZPE-SYNC-001_SYSTEM_SYNCHRONIZATION_AND_PROPAGATION_TOPOLOGY_CONTRACT.md",
+      "sections": [
+        {
+          "SECTION_ID": "SYSTEM_SYNCHRONIZATION_AND_PROPAGATION_PURPOSE",
+          "SECTION_SHA256": "cc3d9416a5dca61a27afda2afca3e2ed6095b2dadaa7004f4263936de640be78"
+        },
+        {
+          "SECTION_ID": "ACCEPTANCE_CHECK",
+          "SECTION_SHA256": "ccbc67e2265747c967b6e103920df148fefd8d65742f1475cb49e73aea40e100"
+        },
+        {
+          "SECTION_ID": "MIGRATION_TRACE",
+          "SECTION_SHA256": "c5d0fa5dd0c4a3a9610de4a7216c3e47a26eeedd520604a9d9b156e0535bc0d7"
+        },
+        {
+          "SECTION_ID": "FINAL_RULE",
+          "SECTION_SHA256": "266c3661b00caf2a674bdc1537d8a12951ab505e0ec528ba102738123680a928"
+        }
+      ]
+    },
+    {
+      "path": "10-domains/truth/ZPE-TRUTH-000_TRUTH_DOMAIN_SOURCE_INDEX.md",
+      "sections": [
+        {
+          "SECTION_ID": "TRUTH_DOMAIN_SOURCE_INDEX_PURPOSE",
+          "SECTION_SHA256": "509900030eb67b201153fa311c2ce1d9ae7a79ba67775dd39759a602b1f2827c"
+        },
+        {
+          "SECTION_ID": "TRUTH_DOMAIN_DISCOVERY_ROUTING",
+          "SECTION_SHA256": "316e6013750403efdf7b3f0646b1ea577430baf78a8676c07121b65f8b89e1d4"
+        },
+        {
+          "SECTION_ID": "TRUTH_DOMAIN_CONTRACT_INDEX_ENTRIES",
+          "SECTION_SHA256": "30bb33135b25ec02afba63eaa6852fb3ada7812cc0b97f75a7d75f4dbca56535"
+        },
+        {
+          "SECTION_ID": "TRUTH_DOMAIN_HISTORICAL_TRACE_ENTRIES",
+          "SECTION_SHA256": "598c3068b742d372eff88adccdc4c59dfc46d55a3de9b597b594c7ac5d87eb76"
+        },
+        {
+          "SECTION_ID": "TRUTH_DOMAIN_NUMBERING_STATUS_ENTRIES",
+          "SECTION_SHA256": "6cdbcb489045f9432d522a1c20e5743e2bae916a19214dc49b08c13486137e9b"
+        },
+        {
+          "SECTION_ID": "TRUTH_DOMAIN_INDEX_MAINTENANCE_RULES",
+          "SECTION_SHA256": "aac54bd098af864f7bf2f8ba2be23714b8aeeccdc1a4e05a5efeccbcc63c3011"
+        },
+        {
+          "SECTION_ID": "TRUTH_DOMAIN_INDEX_ACCEPTANCE_CHECK",
+          "SECTION_SHA256": "b802f8c622475e799abab2504d138bcc0b64177f9055b70a906d18240dbbd5a0"
+        },
+        {
+          "SECTION_ID": "FINAL_RULE",
+          "SECTION_SHA256": "8ff9755f5625407a126a28526275bb4df4e9d2b2eb762943af7b8ca6564b9562"
+        }
+      ]
+    },
+    {
+      "path": "10-domains/truth/ZPE-TRUTH-001_OPERATIONAL_TRUTH_AND_FRESHNESS_SEMANTICS_CONTRACT.md",
+      "sections": [
+        {
+          "SECTION_ID": "TRUTH_001_MIGRATION_TRACE",
+          "SECTION_SHA256": "96ec82bae6afa83dff115450ea4ee7f5df5e4884abab5c7ea65bb8ec26c98ce9"
+        },
+        {
+          "SECTION_ID": "OPERATIONAL_TRUTH_SEMANTICS_PURPOSE",
+          "SECTION_SHA256": "3b17d5c4d6cd9cbc3eb9eaabe1aacc5a9a8520f45a44761be251f2a89fe5606c"
+        },
+        {
+          "SECTION_ID": "CORE_SEMANTIC_DEFINITIONS",
+          "SECTION_SHA256": "76cfdb8afda37e2dd8effb6f80cca5007a592e12cfb6636ae9671ee8f1bfe4b5"
+        },
+        {
+          "SECTION_ID": "OPERATIONAL_TRUTH_DOCTRINE",
+          "SECTION_SHA256": "9ed66d0f923590d1cd1043763a27365f75adb1c46bd2143ebe6c930a38eebc68"
+        },
+        {
+          "SECTION_ID": "VISIBILITY_VS_AUTHORITY_RULES",
+          "SECTION_SHA256": "1bc7acc9edb3f8f7214b3f65baff8c02d3f9f7ff7bbf4063b3dc733bc6e79263"
+        },
+        {
+          "SECTION_ID": "OFFICIAL_COMPLETION_SEMANTICS",
+          "SECTION_SHA256": "33400c955e886636f6fcfab27aa152eb0da22cc9fcfc518f5545397ccc1e4784"
+        },
+        {
+          "SECTION_ID": "OFFICIAL_VS_FINALIZED_SEMANTICS",
+          "SECTION_SHA256": "203466833d4097d98680f9f9d011dda8dcfbe2c37e559f1a79da9fbac6be73bc"
+        },
+        {
+          "SECTION_ID": "QUEUE_BACKED_TRUTH_RULES",
+          "SECTION_SHA256": "18da373f24eeb37d60c2de1adbddb09d4ee11e9fc8e2bf77eaeb5becb088ea2f"
+        },
+        {
+          "SECTION_ID": "SYNCHRONIZATION_BOUNDARY_RULES",
+          "SECTION_SHA256": "82234aa6339e0c2dfe61171c2fec9ce3ee8739715111f0044de9ec8f37a782ed"
+        },
+        {
+          "SECTION_ID": "AUTHORITATIVE_DATA_BOUNDARY_RULES",
+          "SECTION_SHA256": "ac19a5e4103a859e96192b9bcfc70127918344ea6218b8ab2e88b912b9283e30"
+        },
+        {
+          "SECTION_ID": "FRESHNESS_AND_STALENESS_RULES",
+          "SECTION_SHA256": "02055d46b6c52ddaf3f491af144e2f2fbd1a50d90f2f224f865689c1e521d1f2"
+        },
+        {
+          "SECTION_ID": "STALE_SHARED_OUTPUT_RULES",
+          "SECTION_SHA256": "4d0052d50d33c128dff67409ce8978545ccd10374e89b0dc2775816b8a328adb"
+        },
+        {
+          "SECTION_ID": "INVALIDATION_AND_RECALCULATION_RULES",
+          "SECTION_SHA256": "aa3cd2a755a2523673bb9e35ef2faf1367c67e8c3f3b327f9cb7b884a51bdb53"
+        },
+        {
+          "SECTION_ID": "PROPAGATION_TIMING_RULES",
+          "SECTION_SHA256": "bdd3165ca938ca486b6c33e71adb6b2cb356a97f2b6c25a889b7f0c331239714"
+        },
+        {
+          "SECTION_ID": "EXPORT_OFFICIALITY_RULES",
+          "SECTION_SHA256": "a982d6e4c1381676df2925b15f1d6acf37098ae33b5e65cfd8a78ea8102d3e7b"
+        },
+        {
+          "SECTION_ID": "USER_TRUST_AND_FRESHNESS_COMMUNICATION_RULES",
+          "SECTION_SHA256": "d72c8f622a104cc07cf2c2f9d013377368755503bc59dcc015b72297fe4a5aef"
+        },
+        {
+          "SECTION_ID": "TRUST_SEMANTICS_RULES",
+          "SECTION_SHA256": "fa06547e569fe28d33d17e5e636ceff2be3390bedd1c956356c96b84016e9a6b"
+        },
+        {
+          "SECTION_ID": "WORKFLOW_AUTHORITY_TRANSITION_REQUIREMENTS",
+          "SECTION_SHA256": "244a48ae989ec9413da9f38f7349937c51a2c1ad3111c06db1f752164ef0b990"
+        },
+        {
+          "SECTION_ID": "OPERATIONAL_TRUTH_ANTI_PATTERNS",
+          "SECTION_SHA256": "5bec5768f470a7f562e23d072abc01efcc664ad1566bdaffd5ca0b452c61d42d"
+        },
+        {
+          "SECTION_ID": "ACCEPTANCE_CHECK",
+          "SECTION_SHA256": "409842bd288252d51ce543610d99a2f377de1d61ab168a6ac52ac3c667eba5f0"
+        },
+        {
+          "SECTION_ID": "FINAL_RULE",
+          "SECTION_SHA256": "e98e96544144448905a27242302c533a1698b3a151fc4865200ca4c64dde3f1d"
+        }
+      ]
+    },
+    {
+      "path": "10-domains/truth/ZPE-TRUTH-002_AUTHORITATIVE_STATE_LIFECYCLE_AND_INVALIDATION_SEMANTICS_CONTRACT.md",
+      "sections": [
+        {
+          "SECTION_ID": "TRUTH_002_MIGRATION_TRACE",
+          "SECTION_SHA256": "f3c2870dc72be728f62b233533f3eef729ec6cfb007cf07d8ccd316d29f99168"
+        },
+        {
+          "SECTION_ID": "AUTHORITATIVE_STATE_LIFECYCLE_PURPOSE",
+          "SECTION_SHA256": "4306b331bd76909c98799c453eb3bb1167373f7d5d70e70082b07136f9944812"
+        },
+        {
+          "SECTION_ID": "CORE_LIFECYCLE_DEFINITIONS",
+          "SECTION_SHA256": "16eb712ab7a9e92781fe2cb267a7e9759dc7fd6a2ded3ab072ff4248db26cbd7"
+        },
+        {
+          "SECTION_ID": "LIFECYCLE_SEMANTIC_BOUNDARY_RULES",
+          "SECTION_SHA256": "c9debf6dd9d85eb5e07824a131b7ad4197e27a039e45d3d9e64703f7b7be2d4c"
+        },
+        {
+          "SECTION_ID": "AUTHORITATIVE_STATE_LIFECYCLE_DOCTRINE",
+          "SECTION_SHA256": "5f2e54b45b492f505c2cba8f5778246e0afdc7f227535f24ec47e705124c06fe"
+        },
+        {
+          "SECTION_ID": "AUTHORITATIVE_STATE_SURVIVABILITY_DOCTRINE",
+          "SECTION_SHA256": "341e7855dacf8baa15c2ea370148116920944064dc08c23fc3d5539e681b83f2"
+        },
+        {
+          "SECTION_ID": "VALID_AUTHORITATIVE_STATE_RULES",
+          "SECTION_SHA256": "9ad5de964dad7ac9832bbc4eec059d6dbd5e2f8350dfb72f6dbb4ed0a6cbeebd"
+        },
+        {
+          "SECTION_ID": "INVALID_AUTHORITATIVE_STATE_RULES",
+          "SECTION_SHA256": "b6565ecfe5ee032d1a53d5f6083bfddda1e2bd466133746d071eb1bc14bd6316"
+        },
+        {
+          "SECTION_ID": "INVALIDATION_AUTHORITY_RULES",
+          "SECTION_SHA256": "69cfea2544c699a383d262224a3e3ca61295f2163d5fc1589289385fe08f7277"
+        },
+        {
+          "SECTION_ID": "INVALIDATION_VS_DELETION_RULES",
+          "SECTION_SHA256": "6f39fa36e41d1b56ceb6c13b58949d4f6e13dbfee7fb42ec972f20ff33adde59"
+        },
+        {
+          "SECTION_ID": "AUTHORITATIVE_STATE_TRANSITION_RULES",
+          "SECTION_SHA256": "dfdfdd1db34d51272d777d6308069e1cf2a9e6c51785b30fa3929320d2fb5b81"
+        },
+        {
+          "SECTION_ID": "AUTHORITATIVE_REPLACEMENT_RULES",
+          "SECTION_SHA256": "1ffb4e4eba50fe3e0cbfdcbf01f910f3ded0aa1e4100132fed126d0905400ae0"
+        },
+        {
+          "SECTION_ID": "SUPERSEDED_AUTHORITATIVE_STATE_RULES",
+          "SECTION_SHA256": "88ed213008c8c777717c7941ea5ea8c20458a8c535a1db13434894a9304845ab"
+        },
+        {
+          "SECTION_ID": "DERIVATIVE_VALIDITY_DEPENDENCY_RULES",
+          "SECTION_SHA256": "d59ed78f64dbe8ae4495d4e208af0af0e7fc03592b537cd33787450581f9d23b"
+        },
+        {
+          "SECTION_ID": "INVALIDATION_CONTAINMENT_RULES",
+          "SECTION_SHA256": "7c5bf935c8b725285f3c57c150f2036585b5db0350925f8167ea44fd59f363f9"
+        },
+        {
+          "SECTION_ID": "OPERATIONAL_SURVIVORSHIP_RULES",
+          "SECTION_SHA256": "0b6bc45b3b1371fc6659543aea920c76ba25c0d46ef2a42096d67f6abf4bb2e1"
+        },
+        {
+          "SECTION_ID": "AUTHORITATIVE_RESTORATION_RULES",
+          "SECTION_SHA256": "692d1c1096c52e6aa2e89ab7b7f3728288363229a7b8ec76585e68f60277ca66"
+        },
+        {
+          "SECTION_ID": "STATE_RETIREMENT_RULES",
+          "SECTION_SHA256": "8795054b01e5518ec9d0039f093c0cf2be91025c54f2092bb37b8528142a5122"
+        },
+        {
+          "SECTION_ID": "AUTHORITATIVE_STATE_LIFECYCLE_ANTI_PATTERNS",
+          "SECTION_SHA256": "f413e05808d3541a7442ca0a00c9e8004c92f1ae9377865004318c0330b5fc2e"
+        },
+        {
+          "SECTION_ID": "ACCEPTANCE_CHECK",
+          "SECTION_SHA256": "fbf330d6bf37baa7a96f66f6c59b42be07096ff7d6d4a06c01d89e53a43bebf9"
+        },
+        {
+          "SECTION_ID": "FINAL_RULE",
+          "SECTION_SHA256": "16fbc1697eaa0efd2c02b9d76237d8e1442d02ab7507c6107b10f3fffcfaefd5"
+        }
+      ]
+    },
+    {
+      "path": "20-build-readiness/ZPE-BUILD-000_BUILD_READINESS_SOURCE_INDEX.md",
+      "sections": [
+        {
+          "SECTION_ID": "BUILD_READINESS_SOURCE_INDEX_PURPOSE",
+          "SECTION_SHA256": "0d27c1cc395f0063ca791de142d72f8fe35a96f9d7bdeda80674bcf4ac0d03f9"
+        },
+        {
+          "SECTION_ID": "BUILD_READINESS_DISCOVERY_ROUTING",
+          "SECTION_SHA256": "376c4d39d7f68e5c3015cb805f51defaf2c9c32666d361dc36a158168e01a31f"
+        },
+        {
+          "SECTION_ID": "BUILD_READINESS_CONTRACT_INDEX_ENTRIES",
+          "SECTION_SHA256": "ba18eb9e218df6801645ba2c5e63a73e8746731d749c8ca6c31d5a3673cf4c2a"
+        },
+        {
+          "SECTION_ID": "BUILD_READINESS_NUMBERING_STATUS_ENTRIES",
+          "SECTION_SHA256": "5f5c4eae0a21cb90e198a473a6445428afdb51319a1c94637169abd3b9b9798b"
+        },
+        {
+          "SECTION_ID": "BUILD_READINESS_INDEX_MAINTENANCE_RULES",
+          "SECTION_SHA256": "b932901116f8b0cdaa81746c9adf6bc062b28a5f275e404f166ce6b368e71f54"
+        },
+        {
+          "SECTION_ID": "BUILD_READINESS_INDEX_ACCEPTANCE_CHECK",
+          "SECTION_SHA256": "f79c3d9bdcdf48e7d8bdfb03295a374bda5609fcb511aa9affb98c42b498e8f4"
+        },
+        {
+          "SECTION_ID": "FINAL_RULE",
+          "SECTION_SHA256": "be8f20c28ab82e218ebcc53f826dd316d85c7bcdbbdebcd2f8cadda880c6a91a"
+        }
+      ]
+    },
+    {
+      "path": "20-build-readiness/ZPE-BUILD-001_IMPLEMENTATION_READINESS_AND_SEQUENCE_INDEX.md",
+      "sections": [
+        {
+          "SECTION_ID": "IMPLEMENTATION_READINESS_PURPOSE",
+          "SECTION_SHA256": "60047bbabe8eb3b03ae89b273d511dc2683b62a137100f8fbb257b175fa33795"
+        },
+        {
+          "SECTION_ID": "READINESS_STATE_DEFINITIONS",
+          "SECTION_SHA256": "537ed5c74b3d4f8a664025210e9b061f32b7b226c0c0518d0d1c340a37af82e5"
+        },
+        {
+          "SECTION_ID": "IMPLEMENTATION_GATE_SEPARATION_RULES",
+          "SECTION_SHA256": "c8f84a100b8a71f537986b74bee8cb78464c6da02d1bafe5f84335fba6e4f6ef"
+        },
+        {
+          "SECTION_ID": "BUILD_SEQUENCE_GATING_RULES",
+          "SECTION_SHA256": "6147153d066c1f697e771a3c769debad9625954c2466b4f1090930e60d79dadf"
+        },
+        {
+          "SECTION_ID": "SOURCE_READINESS_CHECK_RULES",
+          "SECTION_SHA256": "d6463372a72db2cb4da6bf5edf0397a3d35f7ced1f0cee0b217f2e793b6dfc8a"
+        },
+        {
+          "SECTION_ID": "READINESS_BLOCKER_RULES",
+          "SECTION_SHA256": "b51f81bc0bf507ae632178c6ab976aab250bb4a11281427a496936573c906813"
+        },
+        {
+          "SECTION_ID": "NO_BUILD_WITHOUT_TARGET_RULES",
+          "SECTION_SHA256": "e1b891a7fdb6414b9dd816836871ab0ea81bae3f7a2d5d2cec63b63e5586886e"
+        },
+        {
+          "SECTION_ID": "IMPLEMENTATION_READINESS_ACCEPTANCE_CHECK",
+          "SECTION_SHA256": "bd1195e795eb01ab9cb04a80e2a6cd7919e58d54972b4429362ecaf0320b79ab"
+        },
+        {
+          "SECTION_ID": "FINAL_RULE",
+          "SECTION_SHA256": "685b4cc62ce3440eb20fec9d81c299248bc21c22df6fa614965b6d774ac4559a"
+        }
+      ]
+    },
+    {
+      "path": "20-build-readiness/ZPE-BUILD-002_BUILD_TARGET_ROUTING_INDEX.md",
+      "sections": [
+        {
+          "SECTION_ID": "BUILD_TARGET_ROUTING_PURPOSE",
+          "SECTION_SHA256": "4dc320b69252e0975de14bb74fd67ea74ac61ccc4ea77a96c107ae9ddf8c0057"
+        },
+        {
+          "SECTION_ID": "BUILD_TARGET_STATE_DEFINITIONS",
+          "SECTION_SHA256": "e630f87faf073fa38884fd9cd77a352ee069727d83ab9308aca828ab5d24c124"
+        },
+        {
+          "SECTION_ID": "BUILD_TARGET_SELECTION_RULES",
+          "SECTION_SHA256": "77b8efdd7bffeefc75ddf0ad2a0d2889adde4197f7b7df2fdd717299a75113a8"
+        },
+        {
+          "SECTION_ID": "CURRENT_BUILD_TARGET_ROUTE_INDEX",
+          "SECTION_SHA256": "15c19e32faa5e13018f55fa840ce06d6920bafab6877463ad0403bee30233e60"
+        },
+        {
+          "SECTION_ID": "BUILD_TARGET_REQUIRED_READING_RULES",
+          "SECTION_SHA256": "7caca8948958d429c6098d94f0f1f26ee5d23c9879feba7bd938c3578a1aae00"
+        },
+        {
+          "SECTION_ID": "BUILD_TARGET_BLOCKER_RULES",
+          "SECTION_SHA256": "08216bed97006c6200958315669cacb47ff3278afda9880007c5f92773dda4ec"
+        },
+        {
+          "SECTION_ID": "NO_APPROVED_TARGET_BEHAVIOR_RULES",
+          "SECTION_SHA256": "6da7e3b99e58efea096670f556be280f1bdb6ef642ef7a6e8b73f874ebdb9517"
+        },
+        {
+          "SECTION_ID": "BUILD_TARGET_ROUTING_ACCEPTANCE_CHECK",
+          "SECTION_SHA256": "3c2c9ccdf0e66aaa535d8a34a4e7c705c2806606e38058e6f2207bbfc7e21fbd"
+        },
+        {
+          "SECTION_ID": "FINAL_RULE",
+          "SECTION_SHA256": "03f48455a69317b488519add95113d90cf352edefcc68658470c9614c31549aa"
+        }
+      ]
+    },
+    {
+      "path": "20-build-readiness/ZPE-BUILD-003_SOURCE_DEFINITION_ROADMAP_HELPER_INDEX.md",
+      "sections": [
+        {
+          "SECTION_ID": "SOURCE_DEFINITION_HELPER_PURPOSE",
+          "SECTION_SHA256": "579f0e3e94cb2d076e21c9c008994b655c9753a06e8eda82c817c5a2efbb547e"
+        },
+        {
+          "SECTION_ID": "HELPER_INDEX_BOUNDARY_RULES",
+          "SECTION_SHA256": "ae492b1f9e23471552282a89ab0d6ba5e1451d8a2121102e75522a20d678ee91"
+        },
+        {
+          "SECTION_ID": "HELPER_STATUS_LABELS",
+          "SECTION_SHA256": "134a1cfd6378486913e04d57d948dc5f82b645dcdb6c4c6dc1a7324434786a79"
+        },
+        {
+          "SECTION_ID": "SOURCE_AREA_HINT_INDEX",
+          "SECTION_SHA256": "3f226b24e137828a3bf6d4106920b48dbbb7fc5e171c26c9b43ff62c1ae97371"
+        },
+        {
+          "SECTION_ID": "HELPER_INDEX_MAINTENANCE_NOTES",
+          "SECTION_SHA256": "5270f07c5d45d272c9b783da07edecca5e4c19c6a8a100618b4b6a68626af79d"
+        },
+        {
+          "SECTION_ID": "HELPER_INDEX_ACCEPTANCE_CHECK",
+          "SECTION_SHA256": "7cedc78540f4c41da14975ba7c4cd7113430aeec9b0e848ad02a9c6978e3ab48"
+        },
+        {
+          "SECTION_ID": "FINAL_RULE",
+          "SECTION_SHA256": "4c7860d71e3ea1a6a39f466379caaa56d6efb14093f4e5c408aaf4927d6d396f"
+        }
+      ]
+    },
+    {
+      "path": "90-archive/superseded/app/ZPE-APP-000_APPLICATION_SOURCE_INDEX.md",
+      "sections": [
+        {
+          "SECTION_ID": "APP_000_SUPERSESSION_TRACE",
+          "SECTION_SHA256": "280fee9c72956393a017ad3f4aac0d0eff40bf92cc96c02342c2ccc25646fb94"
+        },
+        {
+          "SECTION_ID": "FINAL_RULE",
+          "SECTION_SHA256": "c6c4673e8794451dae7f0bf404d818c36c33c6f791bcb70f2d083978e2e32a72"
+        }
+      ]
+    },
+    {
+      "path": "90-archive/superseded/app/ZPE-APP-001_APPLICATION_BOUNDARY_CONTRACT.md",
+      "sections": [
+        {
+          "SECTION_ID": "APP_001_SUPERSESSION_TRACE",
+          "SECTION_SHA256": "45d5d995c833afeb3cd20da9b93c1dc3e0284fcc94b86bb205e91e1863345c31"
+        },
+        {
+          "SECTION_ID": "FINAL_RULE",
+          "SECTION_SHA256": "36ed014ff1481c258fde5e363451206318c5484b550a3567bcc754d35ed5a8d4"
+        }
+      ]
+    },
+    {
+      "path": "90-archive/superseded/app/ZPE-APP-002_APPLICATION_RUNTIME_BOUNDARY_CONTRACT.md",
+      "sections": [
+        {
+          "SECTION_ID": "APP_002_SUPERSESSION_TRACE",
+          "SECTION_SHA256": "61d32700a4c5e49bbbece1159ad442cb0d6a4b8348b9a3f78db123020cdcb651"
+        },
+        {
+          "SECTION_ID": "FINAL_RULE",
+          "SECTION_SHA256": "919a8b4755a4b55c1ef2efc64457c2ec04454b56ed2841525efb046d60702508"
+        }
+      ]
+    },
+    {
+      "path": "90-archive/superseded/app/ZPE-APP-003_ACTIVITY_ENTRY_WORKFLOW_CONTRACT.md",
+      "sections": [
+        {
+          "SECTION_ID": "APP_003_SUPERSESSION_TRACE",
+          "SECTION_SHA256": "d66e98c530669fb00190f10dcc79e0851fd2b6224b94ac4e054961c9a8137ac7"
+        },
+        {
+          "SECTION_ID": "FINAL_RULE",
+          "SECTION_SHA256": "aa09422ba7b80315fcfa92a3764fa1483c2cab0231829c71e326839cf699b9c5"
+        }
+      ]
+    },
+    {
+      "path": "90-archive/superseded/app/ZPE-APP-004_ACTIVITY_METRIC_BOUNDARY_CONTRACT.md",
+      "sections": [
+        {
+          "SECTION_ID": "APP_004_SUPERSESSION_TRACE",
+          "SECTION_SHA256": "e0ed7b015592005198bba5a28fd256144ca86c224238ec307e40978e16b8debe"
+        },
+        {
+          "SECTION_ID": "FINAL_RULE",
+          "SECTION_SHA256": "e28753dee23aff80abb42856f438a014cac15351da9bf8823121eda994d27022"
+        }
+      ]
+    },
+    {
+      "path": "90-archive/superseded/app/ZPE-APP-005_ACTIVITY_STATE_SOURCE_CONTRACT.md",
+      "sections": [
+        {
+          "SECTION_ID": "APP_005_SUPERSESSION_TRACE",
+          "SECTION_SHA256": "07e903f78d20f1845d60d1940898bfd8a629662f7b80ab4cbeb50c3ad62ac39c"
+        },
+        {
+          "SECTION_ID": "FINAL_RULE",
+          "SECTION_SHA256": "c4b3d57a9a4cc68b66baf5d7e29cf5afb3f29e3e04f1bf7144bd380544a1a372"
+        }
+      ]
+    },
+    {
+      "path": "90-archive/superseded/app/ZPE-APP-006_ACTIVITY_CORRECTION_AND_SUPERSESSION_WORKFLOW_CONTRACT.md",
+      "sections": [
+        {
+          "SECTION_ID": "APP_006_SUPERSESSION_TRACE",
+          "SECTION_SHA256": "e397d42acdcd40942cec6caa2933160664ef7972f476c0b8bff6c23614f9e279"
+        },
+        {
+          "SECTION_ID": "FINAL_RULE",
+          "SECTION_SHA256": "2826f14ba0c61a17e277e6a3eeb5927f1c0d2402c372e03a7a22b9fd134b7456"
+        }
+      ]
+    },
+    {
+      "path": "90-archive/superseded/app/ZPE-APP-007_ACTIVITY_AUDIT_AND_TRACE_BOUNDARY_CONTRACT.md",
+      "sections": [
+        {
+          "SECTION_ID": "APP_007_SUPERSESSION_TRACE",
+          "SECTION_SHA256": "7deec8802670deec4bc73885e91ca7340294bc8297b615f2dcef959089c91eeb"
+        },
+        {
+          "SECTION_ID": "FINAL_RULE",
+          "SECTION_SHA256": "c23e9df7960e2abea614bc055fbbbd46aacd2ab35744e561ec1cdb3b506c5b24"
+        }
+      ]
+    },
+    {
+      "path": "90-archive/superseded/app/ZPE-APP-008_ACTIVITY_SHARED_OUTPUT_CONSUMPTION_CONTRACT.md",
+      "sections": [
+        {
+          "SECTION_ID": "APP_008_SUPERSESSION_TRACE",
+          "SECTION_SHA256": "09dc83a92cf2e9f7e462e9afe1657d2132662780f92a08e58e9b39cbfc87801c"
+        },
+        {
+          "SECTION_ID": "FINAL_RULE",
+          "SECTION_SHA256": "11c96787a57cc7863ef3a6b9990fdb572dbd605756e66f0a6f1cfb4a0f398a6d"
+        }
+      ]
+    },
+    {
+      "path": "90-archive/superseded/app/ZPE-APP-009_OPERATIONAL_VISIBILITY_AUTHORIZATION_CONTRACT.md",
+      "sections": [
+        {
+          "SECTION_ID": "APP_009_SUPERSESSION_TRACE",
+          "SECTION_SHA256": "f2c40e0120352bbddeab9aa859c3b06a2dbbbaa9d7edf5450f0a10b13bb1a08c"
+        },
+        {
+          "SECTION_ID": "FINAL_RULE",
+          "SECTION_SHA256": "a1b40640194f23151f766c0e3cff2f9ef112be58af14c47342b8a80099f4084b"
+        }
+      ]
+    },
+    {
+      "path": "90-archive/superseded/app/ZPE-APP-010_OPERATIONAL_ACTION_AUTHORIZATION_CONTRACT.md",
+      "sections": [
+        {
+          "SECTION_ID": "APP_010_SUPERSESSION_TRACE",
+          "SECTION_SHA256": "975093a4bb57b1b4317efcc0a112cac396de628bbddb1b72b17001de65c40ff8"
+        },
+        {
+          "SECTION_ID": "FINAL_RULE",
+          "SECTION_SHA256": "9a23cf30fa6b96176b430857dde0295aa74d8f86366034d2f8eee9f768a58539"
+        }
+      ]
+    },
+    {
+      "path": "90-archive/superseded/app/ZPE-APP-011_OPERATIONAL_ROLE_AND_SCOPE_BOUNDARY_CONTRACT.md",
+      "sections": [
+        {
+          "SECTION_ID": "APP_011_SUPERSESSION_TRACE",
+          "SECTION_SHA256": "5237c4390ba57915b98f73ae223e46bfb957e5069028580aea2c0c08c72780ff"
+        },
+        {
+          "SECTION_ID": "FINAL_RULE",
+          "SECTION_SHA256": "4dafeffd9c01b881502e87471383557d7e52db69d32bce2399af2a2c16abd94a"
+        }
+      ]
+    },
+    {
+      "path": "90-archive/superseded/app/ZPE-APP-012_OPERATIONAL_TRUTH_AND_FRESHNESS_SEMANTICS_CONTRACT.md",
+      "sections": [
+        {
+          "SECTION_ID": "APP_012_SUPERSESSION_TRACE",
+          "SECTION_SHA256": "35267b4b7df26811037a1f323fe8afb09426f6065a002ce3a0954d1ddc51dedb"
+        },
+        {
+          "SECTION_ID": "FINAL_RULE",
+          "SECTION_SHA256": "7d3ca6af5170facb3877e31462f0f53bc70b4a2f1c5e0ca8b24a7aa5a8da1ec8"
+        }
+      ]
+    },
+    {
+      "path": "90-archive/superseded/app/ZPE-APP-013_SYSTEM_SYNCHRONIZATION_AND_PROPAGATION_TOPOLOGY_CONTRACT.md",
+      "sections": [
+        {
+          "SECTION_ID": "SUPERSESSION_NOTICE",
+          "SECTION_SHA256": "b6bf60c4c324eaadb2e734de98e5bd533ab8a472a4256676613f2c8371d9408d"
+        },
+        {
+          "SECTION_ID": "FINAL_RULE",
+          "SECTION_SHA256": "1ad159414e67456e2553bba82a79c40a9e08047e11dde68e5494ae40ba23ddf5"
+        }
+      ]
+    },
+    {
+      "path": "90-archive/superseded/app/ZPE-APP-014_DERIVED_STATE_AND_COMPUTATIONAL_AUTHORITY_TOPOLOGY_CONTRACT.md",
+      "sections": [
+        {
+          "SECTION_ID": "SUPERSESSION_NOTICE",
+          "SECTION_SHA256": "589cd5a1eb2a810a1f197adbf59312efce14cd55495230d59a39f0ff751b2c29"
+        },
+        {
+          "SECTION_ID": "FINAL_RULE",
+          "SECTION_SHA256": "5c6a6d8dd7f8c84ec3a6be77ef43b66e13a3bd5db47405b098a26d33a3e4a037"
+        }
+      ]
+    },
+    {
+      "path": "90-archive/superseded/app/ZPE-APP-015_AUTHORITATIVE_STATE_LIFECYCLE_AND_INVALIDATION_SEMANTICS_CONTRACT.md",
+      "sections": [
+        {
+          "SECTION_ID": "APP_015_SUPERSESSION_TRACE",
+          "SECTION_SHA256": "e52b1842c806367ab19d8429ba79647fcd6c1984e64317f41626b420bbe4effc"
+        },
+        {
+          "SECTION_ID": "FINAL_RULE",
+          "SECTION_SHA256": "a085f70365de7ec370b52b23ea4bf2abf44750abe706f6742f33a480d8269fe7"
+        }
+      ]
+    },
+    {
+      "path": "90-archive/superseded/app/ZPE-APP-016_OPERATIONAL_EXCEPTION_AND_OVERRIDE_GOVERNANCE_CONTRACT.md",
+      "sections": [
+        {
+          "SECTION_ID": "SUPERSESSION_NOTICE",
+          "SECTION_SHA256": "33dc413705565a7582ff902684dc39a173764dbe8a3d5d61af7485cd46e7795d"
+        },
+        {
+          "SECTION_ID": "FINAL_RULE",
+          "SECTION_SHA256": "0571444fcedbbc326b6cf1c0aac42059a8bd10014b77e1408b217547ca863532"
+        }
+      ]
+    },
+    {
+      "path": "README.md",
+      "sections": [
+        {
+          "SECTION_ID": "REPOSITORY_PURPOSE",
+          "SECTION_SHA256": "2c912d5258820fff866d5cd5c568a2d1514ee359271ead0a23b8f1dfe540f471"
+        },
+        {
+          "SECTION_ID": "SOURCE_OF_TRUTH_DOCTRINE",
+          "SECTION_SHA256": "c3f3f256acad592da391d1eb50623655b51686b7e62f873b9d9a53d3bb41721a"
+        },
+        {
+          "SECTION_ID": "SESSION_BOOTSTRAP_PROTOCOL",
+          "SECTION_SHA256": "e3ac9953eb8b7e49d59459eea8bd3b6e2cca97c703b90900e86aadabadbeb69f"
+        },
+        {
+          "SECTION_ID": "SOURCE_DISCOVERY_PROTOCOL",
+          "SECTION_SHA256": "1dfac6af180654f5b9e96cb6e1461d826ed62deca1959265b804ddeda460b17f"
+        },
+        {
+          "SECTION_ID": "README_MAINTENANCE_BOUNDARY",
+          "SECTION_SHA256": "1a69288db5ff981cca0ee00b61546149cbbd69090243449353c2bf55e914c562"
+        },
+        {
+          "SECTION_ID": "PHASE_GATE_DOCTRINE",
+          "SECTION_SHA256": "a56a88f9c07e38166922049e8af3f0a8d766810c6e44df9c22e01ebe393085da"
+        },
+        {
+          "SECTION_ID": "SOURCE_DOCUMENT_CREATION_PROTOCOL",
+          "SECTION_SHA256": "ed101b45f87e3b6a5406904c2ba4e84dc703d50daabaa8223926feed76ec0a9c"
+        },
+        {
+          "SECTION_ID": "DRIFT_CONTROL_DOCTRINE",
+          "SECTION_SHA256": "3d74caf2625c1e0145f9aafc686011c8cc48faabcdda1c32f1e285baec562363"
+        },
+        {
+          "SECTION_ID": "FAILURE_MODE_HANDLING",
+          "SECTION_SHA256": "54131410d1b131b2b5d1054f954025f3577e6f7751910db1651a78144ef68c0c"
+        },
+        {
+          "SECTION_ID": "ACCEPTANCE_CHECK",
+          "SECTION_SHA256": "332d855f5079c9e65883692705e6a4fa9569a153862b835d064753ed6a2a2b9b"
+        },
+        {
+          "SECTION_ID": "FINAL_RULE",
+          "SECTION_SHA256": "c6faa03db30a35df482cb395c53a3eb3752c0ea204fc03acfc6cc31ee3fb934f"
+        }
+      ]
+    }
+  ],
+  "entry_count": 69,
+  "report_id": "ZPE_SECTION_CHECKSUM_REPORT"
+}

@@ -1,0 +1,876 @@
+{
+  "authority_limit": "AI_MUTATION_PLANNING_AID_NOT_DOCTRINE",
+  "blocking_conditions": [],
+  "change_request": {
+    "change_summary": "Test governed mutation planning packet",
+    "change_type": "SOURCE_CLEANUP"
+  },
+  "generated_at_utc": "2026-05-22T04:24:10.025916+00:00",
+  "governance_risk_surfaces": [
+    {
+      "DOC_ID": "ZPE-000",
+      "path": "README.md",
+      "reason": "Mutation may affect source routing, indexes, graph, or build-readiness routing.",
+      "risk_level": "REVIEW",
+      "type": "ROUTING_SURFACE"
+    },
+    {
+      "DOC_ID": "ZPE-001",
+      "path": "00-source-control/ZPE-001_SOURCE_REGISTRY_DOCTRINE.md",
+      "reason": "Mutation may affect source routing, indexes, graph, or build-readiness routing.",
+      "risk_level": "REVIEW",
+      "type": "ROUTING_SURFACE"
+    },
+    {
+      "DOC_ID": "ZPE-002",
+      "path": "00-source-control/ZPE-002_SOURCE_STATUS_AND_SUPERSESSION_DOCTRINE.md",
+      "reason": "Mutation may affect source routing, indexes, graph, or build-readiness routing.",
+      "risk_level": "REVIEW",
+      "type": "ROUTING_SURFACE"
+    },
+    {
+      "DOC_ID": "ZPE-003",
+      "path": "00-source-control/ZPE-003_DOMAIN_FOLDER_DOCTRINE.md",
+      "reason": "Mutation may affect source routing, indexes, graph, or build-readiness routing.",
+      "risk_level": "REVIEW",
+      "type": "ROUTING_SURFACE"
+    },
+    {
+      "DOC_ID": "ZPE-004",
+      "path": "00-source-control/ZPE-004_SOURCE_CHANGE_CONTROL_DOCTRINE.md",
+      "reason": "Mutation may affect source routing, indexes, graph, or build-readiness routing.",
+      "risk_level": "REVIEW",
+      "type": "ROUTING_SURFACE"
+    },
+    {
+      "DOC_ID": "ZPE-APP-000",
+      "path": "10-domains/app/ZPE-APP-000_APPLICATION_DOMAIN_SOURCE_INDEX.md",
+      "reason": "Mutation may affect source routing, indexes, graph, or build-readiness routing.",
+      "risk_level": "REVIEW",
+      "type": "ROUTING_SURFACE"
+    },
+    {
+      "DOC_ID": "ZPE-REGISTRY-1",
+      "path": "01-registries/ZPE-REGISTRY-1_REPOSITORY_SOURCE_INDEX.md",
+      "reason": "Mutation may affect source routing, indexes, graph, or build-readiness routing.",
+      "risk_level": "REVIEW",
+      "type": "ROUTING_SURFACE"
+    },
+    {
+      "DOC_ID": "ZPE-REGISTRY-2",
+      "path": "01-registries/ZPE-REGISTRY-2_WORK_TYPE_ROUTING_INDEX.md",
+      "reason": "Mutation may affect source routing, indexes, graph, or build-readiness routing.",
+      "risk_level": "REVIEW",
+      "type": "ROUTING_SURFACE"
+    },
+    {
+      "DOC_ID": "ZPE-REGISTRY-5",
+      "path": "01-registries/ZPE-REGISTRY-5_SOURCE_CREATION_PROTOCOL_INDEX.md",
+      "reason": "Mutation may affect source routing, indexes, graph, or build-readiness routing.",
+      "risk_level": "REVIEW",
+      "type": "ROUTING_SURFACE"
+    },
+    {
+      "DOC_ID": "ZPE-BUILD-000",
+      "path": "20-build-readiness/ZPE-BUILD-000_BUILD_READINESS_SOURCE_INDEX.md",
+      "reason": "Mutation may affect source routing, indexes, graph, or build-readiness routing.",
+      "risk_level": "REVIEW",
+      "type": "ROUTING_SURFACE"
+    },
+    {
+      "DOC_ID": "ZPE-COMP-000",
+      "path": "10-domains/computation/ZPE-COMP-000_COMPUTATION_DOMAIN_SOURCE_INDEX.md",
+      "reason": "Mutation may affect source routing, indexes, graph, or build-readiness routing.",
+      "risk_level": "REVIEW",
+      "type": "ROUTING_SURFACE"
+    },
+    {
+      "DOC_ID": "ZPE-REGISTRY-3",
+      "path": "01-registries/ZPE-REGISTRY-3_BEHAVIOR_TOPIC_ROUTING_INDEX.md",
+      "reason": "Mutation may affect source routing, indexes, graph, or build-readiness routing.",
+      "risk_level": "REVIEW",
+      "type": "ROUTING_SURFACE"
+    },
+    {
+      "DOC_ID": "ZPE-REGISTRY-4",
+      "path": "01-registries/ZPE-REGISTRY-4_AUTHORITY_LANE_ROUTING_INDEX.md",
+      "reason": "Mutation may affect source routing, indexes, graph, or build-readiness routing.",
+      "risk_level": "REVIEW",
+      "type": "ROUTING_SURFACE"
+    },
+    {
+      "DOC_ID": "ZPE-005",
+      "path": "00-source-control/ZPE-005_RETRIEVAL_FIRST_REPOSITORY_STRUCTURE_DOCTRINE.md",
+      "reason": "Mutation may affect source routing, indexes, graph, or build-readiness routing.",
+      "risk_level": "REVIEW",
+      "type": "ROUTING_SURFACE"
+    },
+    {
+      "DOC_ID": "ZPE-ACTIVITY-000",
+      "path": "10-domains/activity/ZPE-ACTIVITY-000_ACTIVITY_DOMAIN_SOURCE_INDEX.md",
+      "reason": "Mutation may affect source routing, indexes, graph, or build-readiness routing.",
+      "risk_level": "REVIEW",
+      "type": "ROUTING_SURFACE"
+    },
+    {
+      "DOC_ID": "ZPE-DOMAINS-000",
+      "path": "10-domains/ZPE-DOMAINS-000_DOMAIN_SOURCE_INDEX.md",
+      "reason": "Mutation may affect source routing, indexes, graph, or build-readiness routing.",
+      "risk_level": "REVIEW",
+      "type": "ROUTING_SURFACE"
+    },
+    {
+      "DOC_ID": "ZPE-EXCEPTION-000",
+      "path": "10-domains/exceptions/ZPE-EXCEPTION-000_EXCEPTION_DOMAIN_SOURCE_INDEX.md",
+      "reason": "Mutation may affect source routing, indexes, graph, or build-readiness routing.",
+      "risk_level": "REVIEW",
+      "type": "ROUTING_SURFACE"
+    },
+    {
+      "DOC_ID": "ZPE-SPEC-1",
+      "path": "00-source-control/ZPE-SPEC-1_AI_OPTIMIZED_SOURCE_DOCUMENT_GRAMMAR.md",
+      "reason": "Mutation may affect source routing, indexes, graph, or build-readiness routing.",
+      "risk_level": "REVIEW",
+      "type": "ROUTING_SURFACE"
+    },
+    {
+      "DOC_ID": "ZPE-SYNC-000",
+      "path": "10-domains/synchronization/ZPE-SYNC-000_SYNCHRONIZATION_DOMAIN_SOURCE_INDEX.md",
+      "reason": "Mutation may affect source routing, indexes, graph, or build-readiness routing.",
+      "risk_level": "REVIEW",
+      "type": "ROUTING_SURFACE"
+    },
+    {
+      "DOC_ID": "ZPE-TRUTH-000",
+      "path": "10-domains/truth/ZPE-TRUTH-000_TRUTH_DOMAIN_SOURCE_INDEX.md",
+      "reason": "Mutation may affect source routing, indexes, graph, or build-readiness routing.",
+      "risk_level": "REVIEW",
+      "type": "ROUTING_SURFACE"
+    },
+    {
+      "DOC_ID": "ZPE-AUTH-000",
+      "path": "10-domains/authorization/ZPE-AUTH-000_AUTHORIZATION_DOMAIN_SOURCE_INDEX.md",
+      "reason": "Mutation may affect source routing, indexes, graph, or build-readiness routing.",
+      "risk_level": "REVIEW",
+      "type": "ROUTING_SURFACE"
+    },
+    {
+      "finding": {
+        "count": 7,
+        "path_allowed": true,
+        "preferred": "operational truth",
+        "reason": "Older runtime-oriented terminology may appear in foundational, vocabulary, graph, app-runtime, or truth-semantics documents while the repository transitions toward operational-truth terminology.",
+        "severity": "APPROVED",
+        "status": "TRANSITIONAL_ALIAS",
+        "type": "APPROVED_ALIAS",
+        "variant": "runtime truth"
+      },
+      "path": "10-domains/app/ZPE-APP-002_APPLICATION_RUNTIME_BOUNDARY_CONTRACT.md",
+      "risk_level": "LOW",
+      "severity": "APPROVED",
+      "type": "VOCABULARY_SURFACE"
+    }
+  ],
+  "governance_state": {
+    "snapshot_status": "SAFE",
+    "trend_risk_notes": [],
+    "trend_status": "STABLE"
+  },
+  "likely_affected_docs": [
+    {
+      "DOC_ID": "ZPE-000",
+      "path": "README.md",
+      "reasons": [
+        "DIRECT_DEPENDENCY",
+        "RECOMMENDED_RETRIEVAL",
+        "ROUTE_IMPACT_NEIGHBOR",
+        "SHARED_TOPOLOGY"
+      ],
+      "risk_flags": [
+        "ROUTING_SURFACE"
+      ],
+      "score": 29,
+      "sources": [
+        "direct_dependencies",
+        "recommended_retrieval_set",
+        "route_impact_neighbors",
+        "shared_token_neighbors"
+      ]
+    },
+    {
+      "DOC_ID": "ZPE-001",
+      "path": "00-source-control/ZPE-001_SOURCE_REGISTRY_DOCTRINE.md",
+      "reasons": [
+        "MUTATION_TARGET"
+      ],
+      "risk_flags": [
+        "ROUTING_SURFACE"
+      ],
+      "score": 28,
+      "sources": [
+        "TARGET"
+      ]
+    },
+    {
+      "DOC_ID": "ZPE-002",
+      "path": "00-source-control/ZPE-002_SOURCE_STATUS_AND_SUPERSESSION_DOCTRINE.md",
+      "reasons": [
+        "REVERSE_DEPENDENCY",
+        "RECOMMENDED_RETRIEVAL",
+        "ROUTE_IMPACT_NEIGHBOR",
+        "SHARED_TOPOLOGY"
+      ],
+      "risk_flags": [
+        "ROUTING_SURFACE"
+      ],
+      "score": 27,
+      "sources": [
+        "reverse_dependencies",
+        "recommended_retrieval_set",
+        "route_impact_neighbors",
+        "shared_token_neighbors"
+      ]
+    },
+    {
+      "DOC_ID": "ZPE-003",
+      "path": "00-source-control/ZPE-003_DOMAIN_FOLDER_DOCTRINE.md",
+      "reasons": [
+        "REVERSE_DEPENDENCY",
+        "RECOMMENDED_RETRIEVAL",
+        "ROUTE_IMPACT_NEIGHBOR",
+        "SHARED_TOPOLOGY"
+      ],
+      "risk_flags": [
+        "ROUTING_SURFACE"
+      ],
+      "score": 27,
+      "sources": [
+        "reverse_dependencies",
+        "recommended_retrieval_set",
+        "route_impact_neighbors",
+        "shared_token_neighbors"
+      ]
+    },
+    {
+      "DOC_ID": "ZPE-004",
+      "path": "00-source-control/ZPE-004_SOURCE_CHANGE_CONTROL_DOCTRINE.md",
+      "reasons": [
+        "REVERSE_DEPENDENCY",
+        "RECOMMENDED_RETRIEVAL",
+        "ROUTE_IMPACT_NEIGHBOR",
+        "SHARED_TOPOLOGY"
+      ],
+      "risk_flags": [
+        "ROUTING_SURFACE"
+      ],
+      "score": 27,
+      "sources": [
+        "reverse_dependencies",
+        "recommended_retrieval_set",
+        "route_impact_neighbors",
+        "shared_token_neighbors"
+      ]
+    },
+    {
+      "DOC_ID": "ZPE-APP-000",
+      "path": "10-domains/app/ZPE-APP-000_APPLICATION_DOMAIN_SOURCE_INDEX.md",
+      "reasons": [
+        "RECOMMENDED_RETRIEVAL",
+        "ROUTE_IMPACT_NEIGHBOR",
+        "SHARED_TOPOLOGY"
+      ],
+      "risk_flags": [
+        "ROUTING_SURFACE",
+        "NON_ACTIVE_STATUS:SUPERSEDED"
+      ],
+      "score": 21,
+      "sources": [
+        "recommended_retrieval_set",
+        "route_impact_neighbors",
+        "shared_token_neighbors"
+      ]
+    },
+    {
+      "DOC_ID": "ZPE-REGISTRY-1",
+      "path": "01-registries/ZPE-REGISTRY-1_REPOSITORY_SOURCE_INDEX.md",
+      "reasons": [
+        "REVERSE_DEPENDENCY",
+        "ROUTE_IMPACT_NEIGHBOR",
+        "SHARED_TOPOLOGY"
+      ],
+      "risk_flags": [
+        "ROUTING_SURFACE"
+      ],
+      "score": 21,
+      "sources": [
+        "reverse_dependencies",
+        "route_impact_neighbors",
+        "shared_token_neighbors"
+      ]
+    },
+    {
+      "DOC_ID": "ZPE-REGISTRY-2",
+      "path": "01-registries/ZPE-REGISTRY-2_WORK_TYPE_ROUTING_INDEX.md",
+      "reasons": [
+        "REVERSE_DEPENDENCY",
+        "ROUTE_IMPACT_NEIGHBOR",
+        "SHARED_TOPOLOGY"
+      ],
+      "risk_flags": [
+        "ROUTING_SURFACE"
+      ],
+      "score": 21,
+      "sources": [
+        "reverse_dependencies",
+        "route_impact_neighbors",
+        "shared_token_neighbors"
+      ]
+    },
+    {
+      "DOC_ID": "ZPE-REGISTRY-5",
+      "path": "01-registries/ZPE-REGISTRY-5_SOURCE_CREATION_PROTOCOL_INDEX.md",
+      "reasons": [
+        "REVERSE_DEPENDENCY",
+        "ROUTE_IMPACT_NEIGHBOR",
+        "SHARED_TOPOLOGY"
+      ],
+      "risk_flags": [
+        "ROUTING_SURFACE"
+      ],
+      "score": 21,
+      "sources": [
+        "reverse_dependencies",
+        "route_impact_neighbors",
+        "shared_token_neighbors"
+      ]
+    },
+    {
+      "DOC_ID": "ZPE-BUILD-000",
+      "path": "20-build-readiness/ZPE-BUILD-000_BUILD_READINESS_SOURCE_INDEX.md",
+      "reasons": [
+        "RECOMMENDED_RETRIEVAL",
+        "ROUTE_IMPACT_NEIGHBOR",
+        "SHARED_TOPOLOGY"
+      ],
+      "risk_flags": [
+        "ROUTING_SURFACE"
+      ],
+      "score": 19,
+      "sources": [
+        "recommended_retrieval_set",
+        "route_impact_neighbors",
+        "shared_token_neighbors"
+      ]
+    },
+    {
+      "DOC_ID": "ZPE-COMP-000",
+      "path": "10-domains/computation/ZPE-COMP-000_COMPUTATION_DOMAIN_SOURCE_INDEX.md",
+      "reasons": [
+        "RECOMMENDED_RETRIEVAL",
+        "ROUTE_IMPACT_NEIGHBOR",
+        "SHARED_TOPOLOGY"
+      ],
+      "risk_flags": [
+        "ROUTING_SURFACE"
+      ],
+      "score": 19,
+      "sources": [
+        "recommended_retrieval_set",
+        "route_impact_neighbors",
+        "shared_token_neighbors"
+      ]
+    },
+    {
+      "DOC_ID": "ZPE-REGISTRY-3",
+      "path": "01-registries/ZPE-REGISTRY-3_BEHAVIOR_TOPIC_ROUTING_INDEX.md",
+      "reasons": [
+        "REVERSE_DEPENDENCY",
+        "ROUTE_IMPACT_NEIGHBOR"
+      ],
+      "risk_flags": [
+        "ROUTING_SURFACE"
+      ],
+      "score": 18,
+      "sources": [
+        "reverse_dependencies",
+        "route_impact_neighbors"
+      ]
+    },
+    {
+      "DOC_ID": "ZPE-REGISTRY-4",
+      "path": "01-registries/ZPE-REGISTRY-4_AUTHORITY_LANE_ROUTING_INDEX.md",
+      "reasons": [
+        "REVERSE_DEPENDENCY",
+        "ROUTE_IMPACT_NEIGHBOR"
+      ],
+      "risk_flags": [
+        "ROUTING_SURFACE"
+      ],
+      "score": 18,
+      "sources": [
+        "reverse_dependencies",
+        "route_impact_neighbors"
+      ]
+    },
+    {
+      "DOC_ID": "ZPE-005",
+      "path": "00-source-control/ZPE-005_RETRIEVAL_FIRST_REPOSITORY_STRUCTURE_DOCTRINE.md",
+      "reasons": [
+        "REVERSE_DEPENDENCY",
+        "RECOMMENDED_RETRIEVAL"
+      ],
+      "risk_flags": [
+        "ROUTING_SURFACE"
+      ],
+      "score": 17,
+      "sources": [
+        "reverse_dependencies",
+        "recommended_retrieval_set"
+      ]
+    },
+    {
+      "DOC_ID": "ZPE-ACTIVITY-000",
+      "path": "10-domains/activity/ZPE-ACTIVITY-000_ACTIVITY_DOMAIN_SOURCE_INDEX.md",
+      "reasons": [
+        "REVERSE_DEPENDENCY",
+        "RECOMMENDED_RETRIEVAL"
+      ],
+      "risk_flags": [
+        "ROUTING_SURFACE"
+      ],
+      "score": 17,
+      "sources": [
+        "reverse_dependencies",
+        "recommended_retrieval_set"
+      ]
+    },
+    {
+      "DOC_ID": "ZPE-DOMAINS-000",
+      "path": "10-domains/ZPE-DOMAINS-000_DOMAIN_SOURCE_INDEX.md",
+      "reasons": [
+        "REVERSE_DEPENDENCY",
+        "RECOMMENDED_RETRIEVAL"
+      ],
+      "risk_flags": [
+        "ROUTING_SURFACE"
+      ],
+      "score": 17,
+      "sources": [
+        "reverse_dependencies",
+        "recommended_retrieval_set"
+      ]
+    },
+    {
+      "DOC_ID": "ZPE-ACTIVITY-001",
+      "path": "10-domains/activity/ZPE-ACTIVITY-001_ACTIVITY_ENTRY_WORKFLOW_CONTRACT.md",
+      "reasons": [
+        "REVERSE_DEPENDENCY",
+        "RECOMMENDED_RETRIEVAL"
+      ],
+      "risk_flags": [],
+      "score": 14,
+      "sources": [
+        "reverse_dependencies",
+        "recommended_retrieval_set"
+      ]
+    },
+    {
+      "DOC_ID": "ZPE-ACTIVITY-002",
+      "path": "10-domains/activity/ZPE-ACTIVITY-002_ACTIVITY_METRIC_BOUNDARY_CONTRACT.md",
+      "reasons": [
+        "REVERSE_DEPENDENCY",
+        "RECOMMENDED_RETRIEVAL"
+      ],
+      "risk_flags": [],
+      "score": 14,
+      "sources": [
+        "reverse_dependencies",
+        "recommended_retrieval_set"
+      ]
+    },
+    {
+      "DOC_ID": "ZPE-ACTIVITY-003",
+      "path": "10-domains/activity/ZPE-ACTIVITY-003_ACTIVITY_STATE_SOURCE_CONTRACT.md",
+      "reasons": [
+        "REVERSE_DEPENDENCY",
+        "RECOMMENDED_RETRIEVAL"
+      ],
+      "risk_flags": [],
+      "score": 14,
+      "sources": [
+        "reverse_dependencies",
+        "recommended_retrieval_set"
+      ]
+    },
+    {
+      "DOC_ID": "ZPE-ACTIVITY-004",
+      "path": "10-domains/activity/ZPE-ACTIVITY-004_ACTIVITY_CORRECTION_AND_SUPERSESSION_WORKFLOW_CONTRACT.md",
+      "reasons": [
+        "REVERSE_DEPENDENCY",
+        "RECOMMENDED_RETRIEVAL"
+      ],
+      "risk_flags": [],
+      "score": 14,
+      "sources": [
+        "reverse_dependencies",
+        "recommended_retrieval_set"
+      ]
+    },
+    {
+      "DOC_ID": "ZPE-EXCEPTION-000",
+      "path": "10-domains/exceptions/ZPE-EXCEPTION-000_EXCEPTION_DOMAIN_SOURCE_INDEX.md",
+      "reasons": [
+        "ROUTE_IMPACT_NEIGHBOR",
+        "SHARED_TOPOLOGY"
+      ],
+      "risk_flags": [
+        "ROUTING_SURFACE"
+      ],
+      "score": 13,
+      "sources": [
+        "route_impact_neighbors",
+        "shared_token_neighbors"
+      ]
+    },
+    {
+      "DOC_ID": "ZPE-SPEC-1",
+      "path": "00-source-control/ZPE-SPEC-1_AI_OPTIMIZED_SOURCE_DOCUMENT_GRAMMAR.md",
+      "reasons": [
+        "DIRECT_DEPENDENCY"
+      ],
+      "risk_flags": [
+        "ROUTING_SURFACE"
+      ],
+      "score": 13,
+      "sources": [
+        "direct_dependencies"
+      ]
+    },
+    {
+      "DOC_ID": "ZPE-SYNC-000",
+      "path": "10-domains/synchronization/ZPE-SYNC-000_SYNCHRONIZATION_DOMAIN_SOURCE_INDEX.md",
+      "reasons": [
+        "ROUTE_IMPACT_NEIGHBOR",
+        "SHARED_TOPOLOGY"
+      ],
+      "risk_flags": [
+        "ROUTING_SURFACE"
+      ],
+      "score": 13,
+      "sources": [
+        "route_impact_neighbors",
+        "shared_token_neighbors"
+      ]
+    },
+    {
+      "DOC_ID": "ZPE-TRUTH-000",
+      "path": "10-domains/truth/ZPE-TRUTH-000_TRUTH_DOMAIN_SOURCE_INDEX.md",
+      "reasons": [
+        "ROUTE_IMPACT_NEIGHBOR",
+        "SHARED_TOPOLOGY"
+      ],
+      "risk_flags": [
+        "ROUTING_SURFACE"
+      ],
+      "score": 13,
+      "sources": [
+        "route_impact_neighbors",
+        "shared_token_neighbors"
+      ]
+    },
+    {
+      "DOC_ID": "ZPE-APP-001",
+      "path": "10-domains/app/ZPE-APP-001_APPLICATION_BOUNDARY_CONTRACT.md",
+      "reasons": [
+        "RECOMMENDED_RETRIEVAL",
+        "SHARED_TOPOLOGY"
+      ],
+      "risk_flags": [
+        "NON_ACTIVE_STATUS:SUPERSEDED"
+      ],
+      "score": 11,
+      "sources": [
+        "recommended_retrieval_set",
+        "shared_token_neighbors"
+      ]
+    },
+    {
+      "DOC_ID": "ZPE-APP-002",
+      "path": "10-domains/app/ZPE-APP-002_APPLICATION_RUNTIME_BOUNDARY_CONTRACT.md",
+      "reasons": [
+        "RECOMMENDED_RETRIEVAL",
+        "SHARED_TOPOLOGY"
+      ],
+      "risk_flags": [
+        "NON_ACTIVE_STATUS:SUPERSEDED"
+      ],
+      "score": 11,
+      "sources": [
+        "recommended_retrieval_set",
+        "shared_token_neighbors"
+      ]
+    },
+    {
+      "DOC_ID": "ZPE-AUTH-000",
+      "path": "10-domains/authorization/ZPE-AUTH-000_AUTHORIZATION_DOMAIN_SOURCE_INDEX.md",
+      "reasons": [
+        "RECOMMENDED_RETRIEVAL"
+      ],
+      "risk_flags": [
+        "ROUTING_SURFACE"
+      ],
+      "score": 9,
+      "sources": [
+        "recommended_retrieval_set"
+      ]
+    },
+    {
+      "DOC_ID": "ZPE-APP-013",
+      "path": "90-archive/superseded/app/ZPE-APP-013_SYSTEM_SYNCHRONIZATION_AND_PROPAGATION_TOPOLOGY_CONTRACT.md",
+      "reasons": [
+        "RECOMMENDED_RETRIEVAL"
+      ],
+      "risk_flags": [
+        "NON_ACTIVE_STATUS:SUPERSEDED"
+      ],
+      "score": 8,
+      "sources": [
+        "recommended_retrieval_set"
+      ]
+    },
+    {
+      "DOC_ID": "ZPE-APP-014",
+      "path": "90-archive/superseded/app/ZPE-APP-014_DERIVED_STATE_AND_COMPUTATIONAL_AUTHORITY_TOPOLOGY_CONTRACT.md",
+      "reasons": [
+        "RECOMMENDED_RETRIEVAL"
+      ],
+      "risk_flags": [
+        "NON_ACTIVE_STATUS:SUPERSEDED"
+      ],
+      "score": 8,
+      "sources": [
+        "recommended_retrieval_set"
+      ]
+    },
+    {
+      "DOC_ID": "ZPE-APP-016",
+      "path": "90-archive/superseded/app/ZPE-APP-016_OPERATIONAL_EXCEPTION_AND_OVERRIDE_GOVERNANCE_CONTRACT.md",
+      "reasons": [
+        "RECOMMENDED_RETRIEVAL"
+      ],
+      "risk_flags": [
+        "NON_ACTIVE_STATUS:SUPERSEDED"
+      ],
+      "score": 8,
+      "sources": [
+        "recommended_retrieval_set"
+      ]
+    }
+  ],
+  "minimum_required_retrieval_context": [
+    {
+      "DOC_ID": "ZPE-000",
+      "path": "README.md",
+      "why_required": [
+        "DIRECT_DEPENDENCY",
+        "ROUTING_SURFACE"
+      ]
+    },
+    {
+      "DOC_ID": "ZPE-001",
+      "path": "00-source-control/ZPE-001_SOURCE_REGISTRY_DOCTRINE.md",
+      "why_required": [
+        "MUTATION_TARGET",
+        "ROUTING_SURFACE"
+      ]
+    },
+    {
+      "DOC_ID": "ZPE-002",
+      "path": "00-source-control/ZPE-002_SOURCE_STATUS_AND_SUPERSESSION_DOCTRINE.md",
+      "why_required": [
+        "REVERSE_DEPENDENCY",
+        "ROUTING_SURFACE"
+      ]
+    },
+    {
+      "DOC_ID": "ZPE-003",
+      "path": "00-source-control/ZPE-003_DOMAIN_FOLDER_DOCTRINE.md",
+      "why_required": [
+        "REVERSE_DEPENDENCY",
+        "ROUTING_SURFACE"
+      ]
+    },
+    {
+      "DOC_ID": "ZPE-004",
+      "path": "00-source-control/ZPE-004_SOURCE_CHANGE_CONTROL_DOCTRINE.md",
+      "why_required": [
+        "REVERSE_DEPENDENCY",
+        "ROUTING_SURFACE"
+      ]
+    },
+    {
+      "DOC_ID": "ZPE-APP-000",
+      "path": "10-domains/app/ZPE-APP-000_APPLICATION_DOMAIN_SOURCE_INDEX.md",
+      "why_required": [
+        "ROUTING_SURFACE"
+      ]
+    },
+    {
+      "DOC_ID": "ZPE-REGISTRY-1",
+      "path": "01-registries/ZPE-REGISTRY-1_REPOSITORY_SOURCE_INDEX.md",
+      "why_required": [
+        "REVERSE_DEPENDENCY",
+        "ROUTING_SURFACE"
+      ]
+    },
+    {
+      "DOC_ID": "ZPE-REGISTRY-2",
+      "path": "01-registries/ZPE-REGISTRY-2_WORK_TYPE_ROUTING_INDEX.md",
+      "why_required": [
+        "REVERSE_DEPENDENCY",
+        "ROUTING_SURFACE"
+      ]
+    },
+    {
+      "DOC_ID": "ZPE-REGISTRY-5",
+      "path": "01-registries/ZPE-REGISTRY-5_SOURCE_CREATION_PROTOCOL_INDEX.md",
+      "why_required": [
+        "REVERSE_DEPENDENCY",
+        "ROUTING_SURFACE"
+      ]
+    },
+    {
+      "DOC_ID": "ZPE-BUILD-000",
+      "path": "20-build-readiness/ZPE-BUILD-000_BUILD_READINESS_SOURCE_INDEX.md",
+      "why_required": [
+        "ROUTING_SURFACE"
+      ]
+    },
+    {
+      "DOC_ID": "ZPE-COMP-000",
+      "path": "10-domains/computation/ZPE-COMP-000_COMPUTATION_DOMAIN_SOURCE_INDEX.md",
+      "why_required": [
+        "ROUTING_SURFACE"
+      ]
+    },
+    {
+      "DOC_ID": "ZPE-REGISTRY-3",
+      "path": "01-registries/ZPE-REGISTRY-3_BEHAVIOR_TOPIC_ROUTING_INDEX.md",
+      "why_required": [
+        "REVERSE_DEPENDENCY",
+        "ROUTING_SURFACE"
+      ]
+    },
+    {
+      "DOC_ID": "ZPE-REGISTRY-4",
+      "path": "01-registries/ZPE-REGISTRY-4_AUTHORITY_LANE_ROUTING_INDEX.md",
+      "why_required": [
+        "REVERSE_DEPENDENCY",
+        "ROUTING_SURFACE"
+      ]
+    },
+    {
+      "DOC_ID": "ZPE-005",
+      "path": "00-source-control/ZPE-005_RETRIEVAL_FIRST_REPOSITORY_STRUCTURE_DOCTRINE.md",
+      "why_required": [
+        "REVERSE_DEPENDENCY",
+        "ROUTING_SURFACE"
+      ]
+    },
+    {
+      "DOC_ID": "ZPE-ACTIVITY-000",
+      "path": "10-domains/activity/ZPE-ACTIVITY-000_ACTIVITY_DOMAIN_SOURCE_INDEX.md",
+      "why_required": [
+        "REVERSE_DEPENDENCY",
+        "ROUTING_SURFACE"
+      ]
+    }
+  ],
+  "mutation_blast_radius": {
+    "affected_doc_count": 35,
+    "blocking_surface_count": 0,
+    "level": "HIGH",
+    "reason": "Mutation touches a broad or routing-heavy source surface.",
+    "review_surface_count": 21,
+    "routing_surface_count": 21
+  },
+  "planning_notes": [
+    "Generated artifacts are review aids and do not replace owning source documents.",
+    "A mutation plan does not approve implementation work.",
+    "Source changes that alter routing are incomplete until affected indexes, routes, and maps are updated or explicitly deferred by ACTIVE source."
+  ],
+  "recommended_mutation_sequence": [
+    {
+      "action": "Confirm target DOC_ID/path, requested architectural change, and primary source-change classification.",
+      "phase": "CONFIRM_MUTATION_SCOPE",
+      "required": true,
+      "step": 1
+    },
+    {
+      "action": "Read every document in minimum_required_retrieval_context before drafting source changes.",
+      "phase": "READ_MINIMUM_CONTEXT",
+      "required": true,
+      "step": 2
+    },
+    {
+      "action": "Review overlap, vocabulary, routing, snapshot, and trend surfaces before mutation.",
+      "phase": "REVIEW_GOVERNANCE_SURFACES",
+      "required": true,
+      "step": 3
+    },
+    {
+      "action": "Prepare a bounded mutation skeleton that names target sections, expected routing updates, and validation expectations.",
+      "phase": "DRAFT_MUTATION_SKELETON",
+      "required": true,
+      "step": 4
+    },
+    {
+      "action": "Apply the smallest source change that satisfies the approved mutation scope.",
+      "phase": "APPLY_SOURCE_MUTATION",
+      "required": true,
+      "step": 5
+    },
+    {
+      "action": "Update affected repository indexes, domain indexes, routes, and maps when the mutation changes source existence, path, status, ownership, read order, behavior routing, authority routing, or dependency topology.",
+      "phase": "UPDATE_ROUTING_SURFACES",
+      "required": true,
+      "step": 6
+    },
+    {
+      "action": "Run the recommended validation pipeline and inspect generated artifacts for new actionable findings.",
+      "phase": "RUN_VALIDATION_PIPELINE",
+      "required": true,
+      "step": 7
+    },
+    {
+      "action": "Regenerate governance snapshot, trends, neighborhood, mutation plan, and AI packet after the source batch.",
+      "phase": "REGENERATE_AI_OPERATING_CONTEXT",
+      "required": true,
+      "step": 8
+    }
+  ],
+  "recommended_validation_pipeline": {
+    "post_mutation": [
+      "python tools/zpe_inventory.py",
+      "python tools/zpe_overlap_check.py",
+      "python tools/zpe_vocab_check.py",
+      "python tools/zpe_route_impact.py ZPE-001",
+      "python tools/zpe_neighborhood.py ZPE-001",
+      "python tools/zpe_governance_snapshot.py --history",
+      "python tools/zpe_governance_trends.py",
+      "python tools/zpe_mutation_plan.py --target ZPE-001",
+      "python tools/zpe_ai_packet.py"
+    ],
+    "pre_mutation": [
+      "python tools/zpe_inventory.py",
+      "python tools/zpe_route_impact.py ZPE-001",
+      "python tools/zpe_neighborhood.py ZPE-001",
+      "python tools/zpe_mutation_plan.py --target ZPE-001"
+    ]
+  },
+  "report_id": "ZPE_MUTATION_PLAN",
+  "target": {
+    "DOC_ID": "ZPE-001",
+    "path": "00-source-control/ZPE-001_SOURCE_REGISTRY_DOCTRINE.md"
+  }
+}

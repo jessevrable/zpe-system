@@ -1,0 +1,74 @@
+{
+  "authority_limit": "HEURISTIC_REVIEW_AID_NOT_DOCTRINE",
+  "finding_count": 6,
+  "findings": [
+    {
+      "left_doc": "ZPE-003",
+      "left_path": "00-source-control/ZPE-003_DOMAIN_FOLDER_DOCTRINE.md",
+      "pattern_id": "MUST_NOT_VS_MAY",
+      "right_doc": "ZPE-005",
+      "right_path": "00-source-control/ZPE-005_RETRIEVAL_FIRST_REPOSITORY_STRUCTURE_DOCTRINE.md",
+      "severity": "REVIEW",
+      "shared_tokens": [
+        "AUTHORITY_LANE_FOLDER_RULES",
+        "SOURCE_FAMILY_FOLDER_RULES"
+      ]
+    },
+    {
+      "left_doc": "ZPE-005",
+      "left_path": "00-source-control/ZPE-005_RETRIEVAL_FIRST_REPOSITORY_STRUCTURE_DOCTRINE.md",
+      "pattern_id": "MUST_NOT_VS_MAY",
+      "right_doc": "ZPE-REGISTRY-1",
+      "right_path": "01-registries/ZPE-REGISTRY-1_REPOSITORY_SOURCE_INDEX.md",
+      "severity": "REVIEW",
+      "shared_tokens": [
+        "SOURCE_FAMILY_ROUTING"
+      ]
+    },
+    {
+      "left_doc": "ZPE-SPEC-1",
+      "left_path": "00-source-control/ZPE-SPEC-1_AI_OPTIMIZED_SOURCE_DOCUMENT_GRAMMAR.md",
+      "pattern_id": "MUST_NOT_VS_MAY",
+      "right_doc": "ZPE-VOCAB-1",
+      "right_path": "02-vocabulary/ZPE-VOCAB-1_CANONICAL_ARCHITECTURE_VOCABULARY.md",
+      "severity": "REVIEW",
+      "shared_tokens": [
+        "AI_RETRIEVAL"
+      ]
+    },
+    {
+      "left_doc": "ZPE-SPEC-1",
+      "left_path": "00-source-control/ZPE-SPEC-1_AI_OPTIMIZED_SOURCE_DOCUMENT_GRAMMAR.md",
+      "pattern_id": "MUST_NOT_VS_MAY",
+      "right_doc": "ZPE-GRAPH-1",
+      "right_path": "03-system-graph/ZPE-GRAPH-1_RELATIONSHIP_WORKFLOW_GRAMMAR.md",
+      "severity": "REVIEW",
+      "shared_tokens": [
+        "RELATIONSHIP_GRAMMAR"
+      ]
+    },
+    {
+      "left_doc": "ZPE-ACTIVITY-004",
+      "left_path": "10-domains/activity/ZPE-ACTIVITY-004_ACTIVITY_CORRECTION_AND_SUPERSESSION_WORKFLOW_CONTRACT.md",
+      "pattern_id": "MUST_NOT_VS_MAY",
+      "right_doc": "ZPE-OUTPUT-001",
+      "right_path": "10-domains/outputs/ZPE-OUTPUT-001_ACTIVITY_SHARED_OUTPUT_CONSUMPTION_CONTRACT.md",
+      "severity": "REVIEW",
+      "shared_tokens": [
+        "ACTIVITY_SHARED_OUTPUT_RECONCILIATION_RULES"
+      ]
+    },
+    {
+      "left_doc": "ZPE-GOALS-001",
+      "left_path": "10-domains/goals/ZPE-GOALS-001_GOALS_AND_TARGETS_BOUNDARY_CONTRACT.md",
+      "pattern_id": "MUST_NOT_VS_MAY",
+      "right_doc": "ZPE-GOALS-002",
+      "right_path": "10-domains/goals/ZPE-GOALS-002_PLANNING_TARGET_AND_PROJECTION_SANDBOX_BOUNDARY_CONTRACT.md",
+      "severity": "REVIEW",
+      "shared_tokens": [
+        "PLANNING_TARGET_BOUNDARY"
+      ]
+    }
+  ],
+  "report_id": "ZPE_CONFLICT_REPORT"
+}
