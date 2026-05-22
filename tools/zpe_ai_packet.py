@@ -17,6 +17,8 @@ FILES = {
     "overlap": BASE_DIR / "zpe_overlap_report.json",
     "route_impact": BASE_DIR / "zpe_route_impact_report.json",
     "vocab": BASE_DIR / "zpe_vocab_report.json",
+    "trends": BASE_DIR / "latest_governance_trends.json",
+    "snapshot": BASE_DIR / "latest_governance_snapshot.json",
 }
 
 OUTPUT = BASE_DIR / "latest_ai_packet.md"
@@ -141,7 +143,18 @@ def summarize_route_impact(report: Dict[str, object]) -> Dict[str, object]:
     return {"affected_count": len(likely), "top_affected": likely[:10]}
 
 
-def determine_status(overlap_summary: Dict[str, object], vocab_summary: Dict[str, object]) -> Tuple[str, str]:
+def summarize_trends(report: Dict[str, object]) -> Dict[str, object]:
+    return {
+        "status": report.get("status", "NO_HISTORY"),
+        "snapshot_count": report.get("snapshot_count", 0),
+        "risk_notes": report.get("risk_notes", []),
+        "deltas": report.get("deltas", {}),
+        "current_snapshot": report.get("current_snapshot", {}),
+        "previous_snapshot": report.get("previous_snapshot", {}),
+    }
+
+
+def determine_status(overlap_summary: Dict[str, object], vocab_summary: Dict[str, object], trend_summary: Dict[str, object]) -> Tuple[str, str]:
     overlap_severity = overlap_summary.get("severity_counts", {})
     vocab_severity = vocab_summary.get("severity_counts", {})
 
@@ -152,9 +165,12 @@ def determine_status(overlap_summary: Dict[str, object], vocab_summary: Dict[str
 
     actionable_overlap = int(overlap_summary.get("actionable_collision_count", 0))
     actionable_vocab = int(vocab_summary.get("actionable_finding_count", 0))
+    trend_status = str(trend_summary.get("status", "NO_HISTORY"))
 
     if overlap_high >= 1 or vocab_high >= 1:
         return ("BLOCKED", "High-risk governance finding detected.")
+    if trend_status == "WATCH":
+        return ("CAUTION", "Governance trend report indicates watch state.")
     if overlap_review >= 3 or actionable_overlap >= 5 or vocab_review >= 3 or actionable_vocab >= 5:
         return ("CAUTION", "Actionable governance review indicators detected.")
     if overlap_review >= 1 or actionable_overlap >= 1 or vocab_review >= 1 or actionable_vocab >= 1:
@@ -167,17 +183,19 @@ def build_packet() -> str:
     overlap = load_json(FILES["overlap"])
     route_impact = load_json(FILES["route_impact"])
     vocab = load_json(FILES["vocab"])
+    trends = load_json(FILES["trends"])
 
     inventory_summary = summarize_inventory(inventory)
     overlap_summary = summarize_overlap(overlap)
     vocab_summary = summarize_vocab(vocab)
     route_summary = summarize_route_impact(route_impact)
+    trend_summary = summarize_trends(trends)
 
     total_overlap_count = int(overlap_summary.get("collision_count", 0))
     actionable_overlap_count = int(overlap_summary.get("actionable_collision_count", 0))
     vocab_count = int(vocab_summary.get("finding_count", 0))
     actionable_vocab_count = int(vocab_summary.get("actionable_finding_count", 0))
-    status, reason = determine_status(overlap_summary, vocab_summary)
+    status, reason = determine_status(overlap_summary, vocab_summary, trend_summary)
 
     lines: List[str] = []
     lines.append("# ZPE SOURCE OPS AI PACKET")
@@ -196,6 +214,8 @@ def build_packet() -> str:
     lines.append(f"- Actionable vocabulary findings: {actionable_vocab_count}")
     lines.append(f"- Vocabulary severity counts: {vocab_summary.get('severity_counts', {})}")
     lines.append(f"- Route impact entries: {route_summary.get('affected_count', 0)}")
+    lines.append(f"- Governance trend status: {trend_summary.get('status')}")
+    lines.append(f"- Governance snapshot count: {trend_summary.get('snapshot_count')}")
     lines.append("")
 
     lines.append("## SOURCE COMPLEXITY SNAPSHOT")
@@ -211,6 +231,18 @@ def build_packet() -> str:
     lines.append("### Broadest Ownership Scopes")
     for doc_id, count in inventory_summary.get("top_ownership_docs", []):
         lines.append(f"- {doc_id}: {count} ownership tokens")
+    lines.append("")
+
+    lines.append("## GOVERNANCE TREND SNAPSHOT")
+    lines.append(f"- Trend status: {trend_summary.get('status')}")
+    lines.append(f"- Snapshot count: {trend_summary.get('snapshot_count')}")
+    lines.append(f"- Deltas: {trend_summary.get('deltas')}")
+    risk_notes = trend_summary.get("risk_notes", [])
+    if isinstance(risk_notes, list) and risk_notes:
+        for note in risk_notes[:10]:
+            lines.append(f"- Risk note: {note}")
+    else:
+        lines.append("- No trend risk notes reported.")
     lines.append("")
 
     lines.append("## CHANGE RISK MAP")
@@ -241,14 +273,17 @@ def build_packet() -> str:
     lines.append("")
 
     lines.append("## NEXT RECOMMENDED ACTIONS")
+    if trend_summary.get("status") == "WATCH":
+        lines.append("- Review governance trend risk notes before expanding source surface.")
     if actionable_overlap_count >= 1:
         lines.append("- Review actionable overlap collisions before major new source additions.")
     if actionable_vocab_count >= 1:
         lines.append("- Review actionable vocabulary drift findings.")
-    if actionable_overlap_count == 0 and actionable_vocab_count == 0:
+    if actionable_overlap_count == 0 and actionable_vocab_count == 0 and trend_summary.get("status") != "WATCH":
         lines.append("- Repo governance state appears stable for continued source definition.")
     lines.append("- Run route impact after introducing new ownership boundaries.")
     lines.append("- Rebuild inventory after meaningful source topology changes.")
+    lines.append("- Regenerate governance snapshot and trends after each meaningful source batch.")
     return "\n".join(lines) + "\n"
 
 
