@@ -19,7 +19,7 @@ SOURCE_REPORT: 80-generated-inventory\zpe_source_complexity_report.json
 - Watch complexity means non-blocking pressure worth tracking over time.
 
 ## Actionable Review Surfaces
-### 1. ZPE-IDENTITY-001 — User and Rep Mapping Boundary Contract
+### 1. ZPE-IDENTITY-001 - User and Rep Mapping Boundary Contract
 
 - Path: `10-domains/identity/ZPE-IDENTITY-001_USER_AND_REP_MAPPING_BOUNDARY_CONTRACT.md`
 - DOC_TYPE: `CONTRACT`
@@ -33,7 +33,7 @@ SOURCE_REPORT: 80-generated-inventory\zpe_source_complexity_report.json
 - Adjudication reason: Raw complexity remains high and is not covered by an expected-breadth policy.
 - Recommended posture: Review whether the document needs approved-breadth policy, tighter indexing, clearer routing boundaries, or future decomposition. Do not modify source boundaries without reading owning doctrine first.
 
-### 2. ZPE-ACTIVITY-002 — Activity Metric Boundary Contract
+### 2. ZPE-ACTIVITY-002 - Activity Metric Boundary Contract
 
 - Path: `10-domains/activity/ZPE-ACTIVITY-002_ACTIVITY_METRIC_BOUNDARY_CONTRACT.md`
 - DOC_TYPE: `CONTRACT`
@@ -47,7 +47,7 @@ SOURCE_REPORT: 80-generated-inventory\zpe_source_complexity_report.json
 - Adjudication reason: Raw complexity remains high and is not covered by an expected-breadth policy.
 - Recommended posture: Review whether the document needs approved-breadth policy, tighter indexing, clearer routing boundaries, or future decomposition. Do not modify source boundaries without reading owning doctrine first.
 
-### 3. ZPE-APP-002 — Application Runtime Boundary Contract
+### 3. ZPE-APP-002 - Application Runtime Boundary Contract
 
 - Path: `10-domains/app/ZPE-APP-002_APPLICATION_RUNTIME_BOUNDARY_CONTRACT.md`
 - DOC_TYPE: `CONTRACT`
@@ -61,7 +61,7 @@ SOURCE_REPORT: 80-generated-inventory\zpe_source_complexity_report.json
 - Adjudication reason: Raw complexity remains high and is not covered by an expected-breadth policy.
 - Recommended posture: Review whether the document needs approved-breadth policy, tighter indexing, clearer routing boundaries, or future decomposition. Do not modify source boundaries without reading owning doctrine first.
 
-### 4. ZPE-ACTIVITY-005 — Activity Audit and Trace Boundary Contract
+### 4. ZPE-ACTIVITY-005 - Activity Audit and Trace Boundary Contract
 
 - Path: `10-domains/activity/ZPE-ACTIVITY-005_ACTIVITY_AUDIT_AND_TRACE_BOUNDARY_CONTRACT.md`
 - DOC_TYPE: `CONTRACT`
@@ -75,7 +75,7 @@ SOURCE_REPORT: 80-generated-inventory\zpe_source_complexity_report.json
 - Adjudication reason: Raw complexity remains high and is not covered by an expected-breadth policy.
 - Recommended posture: Review whether the document needs approved-breadth policy, tighter indexing, clearer routing boundaries, or future decomposition. Do not modify source boundaries without reading owning doctrine first.
 
-### 5. ZPE-ACTIVITY-004 — Activity Correction and Supersession Workflow Contract
+### 5. ZPE-ACTIVITY-004 - Activity Correction and Supersession Workflow Contract
 
 - Path: `10-domains/activity/ZPE-ACTIVITY-004_ACTIVITY_CORRECTION_AND_SUPERSESSION_WORKFLOW_CONTRACT.md`
 - DOC_TYPE: `CONTRACT`
@@ -89,7 +89,7 @@ SOURCE_REPORT: 80-generated-inventory\zpe_source_complexity_report.json
 - Adjudication reason: Raw complexity remains high and is not covered by an expected-breadth policy.
 - Recommended posture: Review whether the document needs approved-breadth policy, tighter indexing, clearer routing boundaries, or future decomposition. Do not modify source boundaries without reading owning doctrine first.
 
-### 6. ZPE-ACTIVITY-001 — Activity Entry Workflow Contract
+### 6. ZPE-ACTIVITY-001 - Activity Entry Workflow Contract
 
 - Path: `10-domains/activity/ZPE-ACTIVITY-001_ACTIVITY_ENTRY_WORKFLOW_CONTRACT.md`
 - DOC_TYPE: `CONTRACT`
@@ -103,7 +103,7 @@ SOURCE_REPORT: 80-generated-inventory\zpe_source_complexity_report.json
 - Adjudication reason: Raw complexity remains high and is not covered by an expected-breadth policy.
 - Recommended posture: Review whether the document needs approved-breadth policy, tighter indexing, clearer routing boundaries, or future decomposition. Do not modify source boundaries without reading owning doctrine first.
 
-### 7. ZPE-GOALS-002 — Planning Target and Projection Sandbox Boundary Contract
+### 7. ZPE-GOALS-002 - Planning Target and Projection Sandbox Boundary Contract
 
 - Path: `10-domains/goals/ZPE-GOALS-002_PLANNING_TARGET_AND_PROJECTION_SANDBOX_BOUNDARY_CONTRACT.md`
 - DOC_TYPE: `CONTRACT`
@@ -117,7 +117,7 @@ SOURCE_REPORT: 80-generated-inventory\zpe_source_complexity_report.json
 - Adjudication reason: Raw complexity remains high and is not covered by an expected-breadth policy.
 - Recommended posture: Review whether the document needs approved-breadth policy, tighter indexing, clearer routing boundaries, or future decomposition. Do not modify source boundaries without reading owning doctrine first.
 
-### 8. ZPE-APP-001 — Application Boundary Contract
+### 8. ZPE-APP-001 - Application Boundary Contract
 
 - Path: `10-domains/app/ZPE-APP-001_APPLICATION_BOUNDARY_CONTRACT.md`
 - DOC_TYPE: `CONTRACT`
@@ -131,7 +131,7 @@ SOURCE_REPORT: 80-generated-inventory\zpe_source_complexity_report.json
 - Adjudication reason: Raw complexity remains high and is not covered by an expected-breadth policy.
 - Recommended posture: Review whether the document needs approved-breadth policy, tighter indexing, clearer routing boundaries, or future decomposition. Do not modify source boundaries without reading owning doctrine first.
 
-### 9. ZPE-ACTIVITY-003 — Activity State Source Contract
+### 9. ZPE-ACTIVITY-003 - Activity State Source Contract
 
 - Path: `10-domains/activity/ZPE-ACTIVITY-003_ACTIVITY_STATE_SOURCE_CONTRACT.md`
 - DOC_TYPE: `CONTRACT`
@@ -146,7 +146,7 @@ SOURCE_REPORT: 80-generated-inventory\zpe_source_complexity_report.json
 - Recommended posture: Review whether the document needs approved-breadth policy, tighter indexing, clearer routing boundaries, or future decomposition. Do not modify source boundaries without reading owning doctrine first.
 
 ## Watch Surfaces
-### 1. ZPE-GRAPH-1 — Relationship and Workflow Grammar
+### 1. ZPE-GRAPH-1 - Relationship and Workflow Grammar
 
 - Path: `03-system-graph/ZPE-GRAPH-1_RELATIONSHIP_WORKFLOW_GRAMMAR.md`
 - DOC_TYPE: `SYSTEM_GRAPH`
@@ -160,7 +160,7 @@ SOURCE_REPORT: 80-generated-inventory\zpe_source_complexity_report.json
 - Adjudication reason: Elevated complexity is not approved as expected breadth, but does not currently require action.
 - Recommended posture: Monitor as non-blocking complexity pressure. Revisit if dependency, ownership, or related-doc surface expands in future snapshots.
 
-### 2. ZPE-SPEC-1 — AI-Optimized Source Document Grammar
+### 2. ZPE-SPEC-1 - AI-Optimized Source Document Grammar
 
 - Path: `00-source-control/ZPE-SPEC-1_AI_OPTIMIZED_SOURCE_DOCUMENT_GRAMMAR.md`
 - DOC_TYPE: `SPEC_STANDARD`
@@ -174,7 +174,7 @@ SOURCE_REPORT: 80-generated-inventory\zpe_source_complexity_report.json
 - Adjudication reason: Raw complexity is below elevated review threshold.
 - Recommended posture: Monitor as non-blocking complexity pressure. Revisit if dependency, ownership, or related-doc surface expands in future snapshots.
 
-### 3. ZPE-LIFECYCLE-001 — Roster and Rep Status Boundary Contract
+### 3. ZPE-LIFECYCLE-001 - Roster and Rep Status Boundary Contract
 
 - Path: `10-domains/lifecycle/ZPE-LIFECYCLE-001_ROSTER_AND_REP_STATUS_BOUNDARY_CONTRACT.md`
 - DOC_TYPE: `CONTRACT`

@@ -73,7 +73,7 @@ def render_surface(item: Dict[str, object], index: int) -> List[str]:
         notes = []
 
     lines: List[str] = []
-    lines.append(f"### {index}. {item.get('DOC_ID', 'UNKNOWN')} — {item.get('DOC_TITLE', 'Untitled')}")
+    lines.append(f"### {index}. {item.get('DOC_ID', 'UNKNOWN')} - {item.get('DOC_TITLE', 'Untitled')}")
     lines.append("")
     lines.append(f"- Path: `{item.get('path', 'UNKNOWN')}`")
     lines.append(f"- DOC_TYPE: `{item.get('DOC_TYPE', 'UNKNOWN')}`")
