@@ -1,0 +1,32 @@
+{
+  "authority_limit": "TOOLING_POLICY_NOT_SOURCE_DOCTRINE",
+  "approved_aliases": {
+    "runtime truth": {
+      "preferred": "operational truth",
+      "status": "TRANSITIONAL_ALIAS",
+      "severity": "APPROVED",
+      "reason": "Older runtime-oriented terminology may appear in foundational, vocabulary, graph, app-runtime, or truth-semantics documents while the repository transitions toward operational-truth terminology.",
+      "allowed_paths": [
+        "02-vocabulary/ZPE-VOCAB-1_CANONICAL_ARCHITECTURE_VOCABULARY.md",
+        "02-vocabulary/ZPE-VOCAB-2_OPERATIONAL_STATE_AND_AUTHORITY_VOCABULARY.md",
+        "03-system-graph/ZPE-GRAPH-1_RELATIONSHIP_WORKFLOW_GRAMMAR.md",
+        "10-domains/app/ZPE-APP-002_APPLICATION_RUNTIME_BOUNDARY_CONTRACT.md",
+        "10-domains/truth/ZPE-TRUTH-001_OPERATIONAL_TRUTH_AND_FRESHNESS_SEMANTICS_CONTRACT.md"
+      ]
+    }
+  },
+  "deprecated_aliases": {
+    "live truth": {
+      "preferred": "operational truth",
+      "status": "DEPRECATED_ALIAS",
+      "severity": "REVIEW",
+      "reason": "Live truth is less precise than operational truth and should not expand as a canonical term."
+    }
+  },
+  "forbidden_terms": {
+    "freeform fantasy simulation": {
+      "severity": "REVIEW",
+      "reason": "Use bounded projection sandbox terminology unless quoting an anti-pattern identifier."
+    }
+  }
+}
