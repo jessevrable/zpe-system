@@ -37,3 +37,23 @@ jobs:
       - name: Run overlap check
         run: |
           python tools/zpe_overlap_check.py
+
+      - name: Generate route impact report
+        run: |
+          python tools/zpe_route_impact.py ZPE-GOALS-002
+
+      - name: Generate document graph
+        run: |
+          python tools/zpe_doc_graph.py
+
+      - name: Run vocabulary checks
+        run: |
+          python tools/zpe_vocab_check.py
+
+      - name: Upload generated artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: zpe-source-ops-artifacts
+          path: |
+            80-generated-inventory/*.json
+            80-generated-inventory/*.mmd
