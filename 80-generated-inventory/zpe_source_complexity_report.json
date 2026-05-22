@@ -1,0 +1,2839 @@
+{
+  "all_entries": [
+    {
+      "DOC_ID": "ZPE-GRAPH-002",
+      "DOC_TITLE": "Application Doctrine Dependency Map",
+      "DOC_TYPE": "SYSTEM_GRAPH",
+      "complexity_score": 200,
+      "metrics": {
+        "dependency_count": 33,
+        "does_not_own_count": 17,
+        "ownership_count": 13,
+        "primary_scope_count": 9,
+        "related_doc_count": 35,
+        "rule_count": 8,
+        "section_count": 14
+      },
+      "path": "03-system-graph/ZPE-GRAPH-002_APP_DOCTRINE_DEPENDENCY_MAP.md",
+      "review_notes": [
+        "HIGH_DEPENDENCY_HUB",
+        "BROAD_RELATED_DOC_SURFACE"
+      ],
+      "routing_surface": false,
+      "severity": "HIGH_REVIEW"
+    },
+    {
+      "DOC_ID": "ZPE-GOALS-001",
+      "DOC_TITLE": "Goals and Targets Boundary Contract",
+      "DOC_TYPE": "CONTRACT",
+      "complexity_score": 193,
+      "metrics": {
+        "dependency_count": 21,
+        "does_not_own_count": 19,
+        "ownership_count": 28,
+        "primary_scope_count": 11,
+        "related_doc_count": 11,
+        "rule_count": 19,
+        "section_count": 22
+      },
+      "path": "10-domains/goals/ZPE-GOALS-001_GOALS_AND_TARGETS_BOUNDARY_CONTRACT.md",
+      "review_notes": [
+        "HIGH_DEPENDENCY_HUB",
+        "BROAD_OWNERSHIP_SCOPE"
+      ],
+      "routing_surface": false,
+      "severity": "HIGH_REVIEW"
+    },
+    {
+      "DOC_ID": "ZPE-TRUTH-002",
+      "DOC_TITLE": "Authoritative State Lifecycle and Invalidation Semantics Contract",
+      "DOC_TYPE": "CONTRACT",
+      "complexity_score": 146,
+      "metrics": {
+        "dependency_count": 16,
+        "does_not_own_count": 19,
+        "ownership_count": 19,
+        "primary_scope_count": 9,
+        "related_doc_count": 5,
+        "rule_count": 16,
+        "section_count": 21
+      },
+      "path": "10-domains/truth/ZPE-TRUTH-002_AUTHORITATIVE_STATE_LIFECYCLE_AND_INVALIDATION_SEMANTICS_CONTRACT.md",
+      "review_notes": [
+        "ELEVATED_DEPENDENCY_SURFACE",
+        "ELEVATED_OWNERSHIP_SCOPE"
+      ],
+      "routing_surface": false,
+      "severity": "HIGH_REVIEW"
+    },
+    {
+      "DOC_ID": "ZPE-AUTH-003",
+      "DOC_TITLE": "Operational Role and Scope Boundary Contract",
+      "DOC_TYPE": "CONTRACT",
+      "complexity_score": 146,
+      "metrics": {
+        "dependency_count": 20,
+        "does_not_own_count": 36,
+        "ownership_count": 17,
+        "primary_scope_count": 6,
+        "related_doc_count": 6,
+        "rule_count": 17,
+        "section_count": 17
+      },
+      "path": "10-domains/authorization/ZPE-AUTH-003_OPERATIONAL_ROLE_AND_SCOPE_BOUNDARY_CONTRACT.md",
+      "review_notes": [
+        "HIGH_DEPENDENCY_HUB",
+        "ELEVATED_OWNERSHIP_SCOPE"
+      ],
+      "routing_surface": false,
+      "severity": "HIGH_REVIEW"
+    },
+    {
+      "DOC_ID": "ZPE-COMP-001",
+      "DOC_TITLE": "Derived State and Computational Authority Topology Contract",
+      "DOC_TYPE": "CONTRACT",
+      "complexity_score": 145,
+      "metrics": {
+        "dependency_count": 14,
+        "does_not_own_count": 33,
+        "ownership_count": 15,
+        "primary_scope_count": 10,
+        "related_doc_count": 8,
+        "rule_count": 27,
+        "section_count": 18
+      },
+      "path": "10-domains/computation/ZPE-COMP-001_DERIVED_STATE_AND_COMPUTATIONAL_AUTHORITY_TOPOLOGY_CONTRACT.md",
+      "review_notes": [
+        "ELEVATED_OWNERSHIP_SCOPE",
+        "DENSE_RULE_SURFACE"
+      ],
+      "routing_surface": false,
+      "severity": "HIGH_REVIEW"
+    },
+    {
+      "DOC_ID": "ZPE-AUTH-002",
+      "DOC_TITLE": "Operational Action Authorization Contract",
+      "DOC_TYPE": "CONTRACT",
+      "complexity_score": 145,
+      "metrics": {
+        "dependency_count": 19,
+        "does_not_own_count": 42,
+        "ownership_count": 15,
+        "primary_scope_count": 6,
+        "related_doc_count": 11,
+        "rule_count": 20,
+        "section_count": 15
+      },
+      "path": "10-domains/authorization/ZPE-AUTH-002_OPERATIONAL_ACTION_AUTHORIZATION_CONTRACT.md",
+      "review_notes": [
+        "ELEVATED_DEPENDENCY_SURFACE",
+        "ELEVATED_OWNERSHIP_SCOPE"
+      ],
+      "routing_surface": false,
+      "severity": "HIGH_REVIEW"
+    },
+    {
+      "DOC_ID": "ZPE-EXCEPTION-001",
+      "DOC_TITLE": "Operational Exception and Override Governance Contract",
+      "DOC_TYPE": "CONTRACT",
+      "complexity_score": 140,
+      "metrics": {
+        "dependency_count": 19,
+        "does_not_own_count": 45,
+        "ownership_count": 15,
+        "primary_scope_count": 5,
+        "related_doc_count": 11,
+        "rule_count": 17,
+        "section_count": 15
+      },
+      "path": "10-domains/exceptions/ZPE-EXCEPTION-001_OPERATIONAL_EXCEPTION_AND_OVERRIDE_GOVERNANCE_CONTRACT.md",
+      "review_notes": [
+        "ELEVATED_DEPENDENCY_SURFACE",
+        "ELEVATED_OWNERSHIP_SCOPE"
+      ],
+      "routing_surface": false,
+      "severity": "HIGH_REVIEW"
+    },
+    {
+      "DOC_ID": "ZPE-TRUTH-001",
+      "DOC_TITLE": "Operational Truth and Freshness Semantics Contract",
+      "DOC_TYPE": "CONTRACT",
+      "complexity_score": 139,
+      "metrics": {
+        "dependency_count": 13,
+        "does_not_own_count": 28,
+        "ownership_count": 19,
+        "primary_scope_count": 8,
+        "related_doc_count": 7,
+        "rule_count": 18,
+        "section_count": 21
+      },
+      "path": "10-domains/truth/ZPE-TRUTH-001_OPERATIONAL_TRUTH_AND_FRESHNESS_SEMANTICS_CONTRACT.md",
+      "review_notes": [
+        "ELEVATED_OWNERSHIP_SCOPE"
+      ],
+      "routing_surface": false,
+      "severity": "HIGH_REVIEW"
+    },
+    {
+      "DOC_ID": "ZPE-OUTPUT-001",
+      "DOC_TITLE": "Activity Shared Output Consumption Contract",
+      "DOC_TYPE": "CONTRACT",
+      "complexity_score": 137,
+      "metrics": {
+        "dependency_count": 16,
+        "does_not_own_count": 35,
+        "ownership_count": 14,
+        "primary_scope_count": 5,
+        "related_doc_count": 12,
+        "rule_count": 24,
+        "section_count": 15
+      },
+      "path": "10-domains/outputs/ZPE-OUTPUT-001_ACTIVITY_SHARED_OUTPUT_CONSUMPTION_CONTRACT.md",
+      "review_notes": [
+        "ELEVATED_DEPENDENCY_SURFACE"
+      ],
+      "routing_surface": false,
+      "severity": "HIGH_REVIEW"
+    },
+    {
+      "DOC_ID": "ZPE-VOCAB-2",
+      "DOC_TITLE": "Operational State and Authority Vocabulary",
+      "DOC_TYPE": "VOCABULARY",
+      "complexity_score": 132,
+      "metrics": {
+        "dependency_count": 16,
+        "does_not_own_count": 21,
+        "ownership_count": 12,
+        "primary_scope_count": 5,
+        "related_doc_count": 17,
+        "rule_count": 18,
+        "section_count": 15
+      },
+      "path": "02-vocabulary/ZPE-VOCAB-2_OPERATIONAL_STATE_AND_AUTHORITY_VOCABULARY.md",
+      "review_notes": [
+        "ELEVATED_DEPENDENCY_SURFACE"
+      ],
+      "routing_surface": false,
+      "severity": "HIGH_REVIEW"
+    },
+    {
+      "DOC_ID": "ZPE-AUTH-001",
+      "DOC_TITLE": "Operational Visibility Authorization Contract",
+      "DOC_TYPE": "CONTRACT",
+      "complexity_score": 126,
+      "metrics": {
+        "dependency_count": 17,
+        "does_not_own_count": 25,
+        "ownership_count": 15,
+        "primary_scope_count": 5,
+        "related_doc_count": 9,
+        "rule_count": 11,
+        "section_count": 15
+      },
+      "path": "10-domains/authorization/ZPE-AUTH-001_OPERATIONAL_VISIBILITY_AUTHORIZATION_CONTRACT.md",
+      "review_notes": [
+        "ELEVATED_DEPENDENCY_SURFACE",
+        "ELEVATED_OWNERSHIP_SCOPE"
+      ],
+      "routing_surface": false,
+      "severity": "HIGH_REVIEW"
+    },
+    {
+      "DOC_ID": "ZPE-SYNC-001",
+      "DOC_TITLE": "System Synchronization and Propagation Topology Contract",
+      "DOC_TYPE": "CONTRACT",
+      "complexity_score": 123,
+      "metrics": {
+        "dependency_count": 17,
+        "does_not_own_count": 30,
+        "ownership_count": 19,
+        "primary_scope_count": 10,
+        "related_doc_count": 8,
+        "rule_count": 2,
+        "section_count": 4
+      },
+      "path": "10-domains/synchronization/ZPE-SYNC-001_SYSTEM_SYNCHRONIZATION_AND_PROPAGATION_TOPOLOGY_CONTRACT.md",
+      "review_notes": [
+        "ELEVATED_DEPENDENCY_SURFACE",
+        "ELEVATED_OWNERSHIP_SCOPE"
+      ],
+      "routing_surface": false,
+      "severity": "HIGH_REVIEW"
+    },
+    {
+      "DOC_ID": "ZPE-IDENTITY-001",
+      "DOC_TITLE": "User and Rep Mapping Boundary Contract",
+      "DOC_TYPE": "CONTRACT",
+      "complexity_score": 120,
+      "metrics": {
+        "dependency_count": 13,
+        "does_not_own_count": 34,
+        "ownership_count": 15,
+        "primary_scope_count": 7,
+        "related_doc_count": 6,
+        "rule_count": 16,
+        "section_count": 15
+      },
+      "path": "10-domains/identity/ZPE-IDENTITY-001_USER_AND_REP_MAPPING_BOUNDARY_CONTRACT.md",
+      "review_notes": [
+        "ELEVATED_OWNERSHIP_SCOPE"
+      ],
+      "routing_surface": false,
+      "severity": "HIGH_REVIEW"
+    },
+    {
+      "DOC_ID": "ZPE-ACTIVITY-002",
+      "DOC_TITLE": "Activity Metric Boundary Contract",
+      "DOC_TYPE": "CONTRACT",
+      "complexity_score": 116,
+      "metrics": {
+        "dependency_count": 9,
+        "does_not_own_count": 34,
+        "ownership_count": 14,
+        "primary_scope_count": 5,
+        "related_doc_count": 5,
+        "rule_count": 28,
+        "section_count": 18
+      },
+      "path": "10-domains/activity/ZPE-ACTIVITY-002_ACTIVITY_METRIC_BOUNDARY_CONTRACT.md",
+      "review_notes": [
+        "DENSE_RULE_SURFACE"
+      ],
+      "routing_surface": false,
+      "severity": "HIGH_REVIEW"
+    },
+    {
+      "DOC_ID": "ZPE-004",
+      "DOC_TITLE": "Source Change Control Doctrine",
+      "DOC_TYPE": "DOCTRINE",
+      "complexity_score": 113,
+      "metrics": {
+        "dependency_count": 6,
+        "does_not_own_count": 15,
+        "ownership_count": 14,
+        "primary_scope_count": 10,
+        "related_doc_count": 11,
+        "rule_count": 18,
+        "section_count": 18
+      },
+      "path": "00-source-control/ZPE-004_SOURCE_CHANGE_CONTROL_DOCTRINE.md",
+      "review_notes": [
+        "NO_COMPLEXITY_PRESSURE_NOTE"
+      ],
+      "routing_surface": false,
+      "severity": "HIGH_REVIEW"
+    },
+    {
+      "DOC_ID": "ZPE-001",
+      "DOC_TITLE": "Source Registry Doctrine",
+      "DOC_TYPE": "DOCTRINE",
+      "complexity_score": 110,
+      "metrics": {
+        "dependency_count": 2,
+        "does_not_own_count": 18,
+        "ownership_count": 16,
+        "primary_scope_count": 11,
+        "related_doc_count": 11,
+        "rule_count": 20,
+        "section_count": 19
+      },
+      "path": "00-source-control/ZPE-001_SOURCE_REGISTRY_DOCTRINE.md",
+      "review_notes": [
+        "ELEVATED_OWNERSHIP_SCOPE"
+      ],
+      "routing_surface": false,
+      "severity": "HIGH_REVIEW"
+    },
+    {
+      "DOC_ID": "ZPE-APP-002",
+      "DOC_TITLE": "Application Runtime Boundary Contract",
+      "DOC_TYPE": "CONTRACT",
+      "complexity_score": 109,
+      "metrics": {
+        "dependency_count": 10,
+        "does_not_own_count": 27,
+        "ownership_count": 12,
+        "primary_scope_count": 5,
+        "related_doc_count": 11,
+        "rule_count": 18,
+        "section_count": 16
+      },
+      "path": "10-domains/app/ZPE-APP-002_APPLICATION_RUNTIME_BOUNDARY_CONTRACT.md",
+      "review_notes": [
+        "NO_COMPLEXITY_PRESSURE_NOTE"
+      ],
+      "routing_surface": false,
+      "severity": "HIGH_REVIEW"
+    },
+    {
+      "DOC_ID": "ZPE-ACTIVITY-005",
+      "DOC_TITLE": "Activity Audit and Trace Boundary Contract",
+      "DOC_TYPE": "CONTRACT",
+      "complexity_score": 109,
+      "metrics": {
+        "dependency_count": 12,
+        "does_not_own_count": 33,
+        "ownership_count": 12,
+        "primary_scope_count": 5,
+        "related_doc_count": 8,
+        "rule_count": 19,
+        "section_count": 12
+      },
+      "path": "10-domains/activity/ZPE-ACTIVITY-005_ACTIVITY_AUDIT_AND_TRACE_BOUNDARY_CONTRACT.md",
+      "review_notes": [
+        "NO_COMPLEXITY_PRESSURE_NOTE"
+      ],
+      "routing_surface": false,
+      "severity": "HIGH_REVIEW"
+    },
+    {
+      "DOC_ID": "ZPE-ACTIVITY-004",
+      "DOC_TITLE": "Activity Correction and Supersession Workflow Contract",
+      "DOC_TYPE": "CONTRACT",
+      "complexity_score": 105,
+      "metrics": {
+        "dependency_count": 11,
+        "does_not_own_count": 33,
+        "ownership_count": 12,
+        "primary_scope_count": 5,
+        "related_doc_count": 7,
+        "rule_count": 19,
+        "section_count": 12
+      },
+      "path": "10-domains/activity/ZPE-ACTIVITY-004_ACTIVITY_CORRECTION_AND_SUPERSESSION_WORKFLOW_CONTRACT.md",
+      "review_notes": [
+        "NO_COMPLEXITY_PRESSURE_NOTE"
+      ],
+      "routing_surface": false,
+      "severity": "HIGH_REVIEW"
+    },
+    {
+      "DOC_ID": "ZPE-REGISTRY-5",
+      "DOC_TITLE": "Source Creation Protocol Index",
+      "DOC_TYPE": "REGISTRY",
+      "complexity_score": 104,
+      "metrics": {
+        "dependency_count": 11,
+        "does_not_own_count": 13,
+        "ownership_count": 12,
+        "primary_scope_count": 6,
+        "related_doc_count": 11,
+        "rule_count": 12,
+        "section_count": 12
+      },
+      "path": "01-registries/ZPE-REGISTRY-5_SOURCE_CREATION_PROTOCOL_INDEX.md",
+      "review_notes": [
+        "NO_COMPLEXITY_PRESSURE_NOTE"
+      ],
+      "routing_surface": true,
+      "severity": "HIGH_REVIEW"
+    },
+    {
+      "DOC_ID": "ZPE-EXCEPTION-000",
+      "DOC_TITLE": "Exception Domain Source Index",
+      "DOC_TYPE": "REGISTRY",
+      "complexity_score": 102,
+      "metrics": {
+        "dependency_count": 12,
+        "does_not_own_count": 30,
+        "ownership_count": 7,
+        "primary_scope_count": 5,
+        "related_doc_count": 28,
+        "rule_count": 6,
+        "section_count": 8
+      },
+      "path": "10-domains/exceptions/ZPE-EXCEPTION-000_EXCEPTION_DOMAIN_SOURCE_INDEX.md",
+      "review_notes": [
+        "BROAD_RELATED_DOC_SURFACE",
+        "ROUTING_SURFACE_WITH_BROAD_RELATIONSHIPS"
+      ],
+      "routing_surface": true,
+      "severity": "HIGH_REVIEW"
+    },
+    {
+      "DOC_ID": "ZPE-COMP-000",
+      "DOC_TITLE": "Computation Domain Source Index",
+      "DOC_TYPE": "REGISTRY",
+      "complexity_score": 101,
+      "metrics": {
+        "dependency_count": 12,
+        "does_not_own_count": 30,
+        "ownership_count": 7,
+        "primary_scope_count": 5,
+        "related_doc_count": 27,
+        "rule_count": 6,
+        "section_count": 8
+      },
+      "path": "10-domains/computation/ZPE-COMP-000_COMPUTATION_DOMAIN_SOURCE_INDEX.md",
+      "review_notes": [
+        "BROAD_RELATED_DOC_SURFACE",
+        "ROUTING_SURFACE_WITH_BROAD_RELATIONSHIPS"
+      ],
+      "routing_surface": true,
+      "severity": "HIGH_REVIEW"
+    },
+    {
+      "DOC_ID": "ZPE-ACTIVITY-001",
+      "DOC_TITLE": "Activity Entry Workflow Contract",
+      "DOC_TYPE": "CONTRACT",
+      "complexity_score": 99,
+      "metrics": {
+        "dependency_count": 9,
+        "does_not_own_count": 25,
+        "ownership_count": 12,
+        "primary_scope_count": 5,
+        "related_doc_count": 5,
+        "rule_count": 18,
+        "section_count": 15
+      },
+      "path": "10-domains/activity/ZPE-ACTIVITY-001_ACTIVITY_ENTRY_WORKFLOW_CONTRACT.md",
+      "review_notes": [
+        "NO_COMPLEXITY_PRESSURE_NOTE"
+      ],
+      "routing_surface": false,
+      "severity": "HIGH_REVIEW"
+    },
+    {
+      "DOC_ID": "ZPE-SYNC-000",
+      "DOC_TITLE": "Synchronization Domain Source Index",
+      "DOC_TYPE": "REGISTRY",
+      "complexity_score": 98,
+      "metrics": {
+        "dependency_count": 12,
+        "does_not_own_count": 25,
+        "ownership_count": 7,
+        "primary_scope_count": 5,
+        "related_doc_count": 24,
+        "rule_count": 6,
+        "section_count": 8
+      },
+      "path": "10-domains/synchronization/ZPE-SYNC-000_SYNCHRONIZATION_DOMAIN_SOURCE_INDEX.md",
+      "review_notes": [
+        "BROAD_RELATED_DOC_SURFACE",
+        "ROUTING_SURFACE_WITH_BROAD_RELATIONSHIPS"
+      ],
+      "routing_surface": true,
+      "severity": "HIGH_REVIEW"
+    },
+    {
+      "DOC_ID": "ZPE-TRUTH-000",
+      "DOC_TITLE": "Truth Domain Source Index",
+      "DOC_TYPE": "REGISTRY",
+      "complexity_score": 95,
+      "metrics": {
+        "dependency_count": 12,
+        "does_not_own_count": 24,
+        "ownership_count": 7,
+        "primary_scope_count": 5,
+        "related_doc_count": 21,
+        "rule_count": 6,
+        "section_count": 8
+      },
+      "path": "10-domains/truth/ZPE-TRUTH-000_TRUTH_DOMAIN_SOURCE_INDEX.md",
+      "review_notes": [
+        "BROAD_RELATED_DOC_SURFACE",
+        "ROUTING_SURFACE_WITH_BROAD_RELATIONSHIPS"
+      ],
+      "routing_surface": true,
+      "severity": "HIGH_REVIEW"
+    },
+    {
+      "DOC_ID": "ZPE-GOALS-002",
+      "DOC_TITLE": "Planning Target and Projection Sandbox Boundary Contract",
+      "DOC_TYPE": "CONTRACT",
+      "complexity_score": 94,
+      "metrics": {
+        "dependency_count": 9,
+        "does_not_own_count": 17,
+        "ownership_count": 16,
+        "primary_scope_count": 8,
+        "related_doc_count": 2,
+        "rule_count": 1,
+        "section_count": 16
+      },
+      "path": "10-domains/goals/ZPE-GOALS-002_PLANNING_TARGET_AND_PROJECTION_SANDBOX_BOUNDARY_CONTRACT.md",
+      "review_notes": [
+        "ELEVATED_OWNERSHIP_SCOPE"
+      ],
+      "routing_surface": false,
+      "severity": "HIGH_REVIEW"
+    },
+    {
+      "DOC_ID": "ZPE-003",
+      "DOC_TITLE": "Domain Folder Doctrine",
+      "DOC_TYPE": "DOCTRINE",
+      "complexity_score": 94,
+      "metrics": {
+        "dependency_count": 5,
+        "does_not_own_count": 15,
+        "ownership_count": 12,
+        "primary_scope_count": 9,
+        "related_doc_count": 9,
+        "rule_count": 14,
+        "section_count": 14
+      },
+      "path": "00-source-control/ZPE-003_DOMAIN_FOLDER_DOCTRINE.md",
+      "review_notes": [
+        "NO_COMPLEXITY_PRESSURE_NOTE"
+      ],
+      "routing_surface": false,
+      "severity": "HIGH_REVIEW"
+    },
+    {
+      "DOC_ID": "ZPE-APP-001",
+      "DOC_TITLE": "Application Boundary Contract",
+      "DOC_TYPE": "CONTRACT",
+      "complexity_score": 93,
+      "metrics": {
+        "dependency_count": 9,
+        "does_not_own_count": 20,
+        "ownership_count": 9,
+        "primary_scope_count": 5,
+        "related_doc_count": 10,
+        "rule_count": 16,
+        "section_count": 12
+      },
+      "path": "10-domains/app/ZPE-APP-001_APPLICATION_BOUNDARY_CONTRACT.md",
+      "review_notes": [
+        "NO_COMPLEXITY_PRESSURE_NOTE"
+      ],
+      "routing_surface": false,
+      "severity": "HIGH_REVIEW"
+    },
+    {
+      "DOC_ID": "ZPE-ACTIVITY-003",
+      "DOC_TITLE": "Activity State Source Contract",
+      "DOC_TYPE": "CONTRACT",
+      "complexity_score": 91,
+      "metrics": {
+        "dependency_count": 10,
+        "does_not_own_count": 32,
+        "ownership_count": 10,
+        "primary_scope_count": 5,
+        "related_doc_count": 6,
+        "rule_count": 15,
+        "section_count": 10
+      },
+      "path": "10-domains/activity/ZPE-ACTIVITY-003_ACTIVITY_STATE_SOURCE_CONTRACT.md",
+      "review_notes": [
+        "NO_COMPLEXITY_PRESSURE_NOTE"
+      ],
+      "routing_surface": false,
+      "severity": "HIGH_REVIEW"
+    },
+    {
+      "DOC_ID": "ZPE-REGISTRY-3",
+      "DOC_TITLE": "Behavior Topic Routing Index",
+      "DOC_TYPE": "REGISTRY",
+      "complexity_score": 90,
+      "metrics": {
+        "dependency_count": 9,
+        "does_not_own_count": 10,
+        "ownership_count": 6,
+        "primary_scope_count": 5,
+        "related_doc_count": 27,
+        "rule_count": 6,
+        "section_count": 8
+      },
+      "path": "01-registries/ZPE-REGISTRY-3_BEHAVIOR_TOPIC_ROUTING_INDEX.md",
+      "review_notes": [
+        "BROAD_RELATED_DOC_SURFACE",
+        "ROUTING_SURFACE_WITH_BROAD_RELATIONSHIPS"
+      ],
+      "routing_surface": true,
+      "severity": "HIGH_REVIEW"
+    },
+    {
+      "DOC_ID": "ZPE-AUTH-000",
+      "DOC_TITLE": "Authorization Domain Source Index",
+      "DOC_TYPE": "REGISTRY",
+      "complexity_score": 89,
+      "metrics": {
+        "dependency_count": 11,
+        "does_not_own_count": 24,
+        "ownership_count": 7,
+        "primary_scope_count": 5,
+        "related_doc_count": 18,
+        "rule_count": 6,
+        "section_count": 8
+      },
+      "path": "10-domains/authorization/ZPE-AUTH-000_AUTHORIZATION_DOMAIN_SOURCE_INDEX.md",
+      "review_notes": [
+        "ROUTING_SURFACE_WITH_BROAD_RELATIONSHIPS"
+      ],
+      "routing_surface": true,
+      "severity": "ELEVATED_REVIEW"
+    },
+    {
+      "DOC_ID": "ZPE-REGISTRY-4",
+      "DOC_TITLE": "Authority Lane Routing Index",
+      "DOC_TYPE": "REGISTRY",
+      "complexity_score": 87,
+      "metrics": {
+        "dependency_count": 9,
+        "does_not_own_count": 10,
+        "ownership_count": 6,
+        "primary_scope_count": 5,
+        "related_doc_count": 24,
+        "rule_count": 6,
+        "section_count": 8
+      },
+      "path": "01-registries/ZPE-REGISTRY-4_AUTHORITY_LANE_ROUTING_INDEX.md",
+      "review_notes": [
+        "BROAD_RELATED_DOC_SURFACE",
+        "ROUTING_SURFACE_WITH_BROAD_RELATIONSHIPS"
+      ],
+      "routing_surface": true,
+      "severity": "ELEVATED_REVIEW"
+    },
+    {
+      "DOC_ID": "ZPE-005",
+      "DOC_TITLE": "Retrieval-First Repository Structure Doctrine",
+      "DOC_TYPE": "DOCTRINE",
+      "complexity_score": 86,
+      "metrics": {
+        "dependency_count": 6,
+        "does_not_own_count": 14,
+        "ownership_count": 11,
+        "primary_scope_count": 7,
+        "related_doc_count": 7,
+        "rule_count": 13,
+        "section_count": 12
+      },
+      "path": "00-source-control/ZPE-005_RETRIEVAL_FIRST_REPOSITORY_STRUCTURE_DOCTRINE.md",
+      "review_notes": [
+        "NO_COMPLEXITY_PRESSURE_NOTE"
+      ],
+      "routing_surface": false,
+      "severity": "ELEVATED_REVIEW"
+    },
+    {
+      "DOC_ID": "ZPE-000",
+      "DOC_TITLE": "Repository Entrypoint and Source Discovery Protocol",
+      "DOC_TYPE": "REGISTRY",
+      "complexity_score": 85,
+      "metrics": {
+        "dependency_count": 8,
+        "does_not_own_count": 10,
+        "ownership_count": 5,
+        "primary_scope_count": 5,
+        "related_doc_count": 9,
+        "rule_count": 21,
+        "section_count": 11
+      },
+      "path": "README.md",
+      "review_notes": [
+        "NO_COMPLEXITY_PRESSURE_NOTE"
+      ],
+      "routing_surface": true,
+      "severity": "ELEVATED_REVIEW"
+    },
+    {
+      "DOC_ID": "ZPE-BUILD-003",
+      "DOC_TITLE": "Source Definition Roadmap Helper Index",
+      "DOC_TYPE": "REGISTRY",
+      "complexity_score": 84,
+      "metrics": {
+        "dependency_count": 11,
+        "does_not_own_count": 41,
+        "ownership_count": 8,
+        "primary_scope_count": 5,
+        "related_doc_count": 10,
+        "rule_count": 8,
+        "section_count": 7
+      },
+      "path": "20-build-readiness/ZPE-BUILD-003_SOURCE_DEFINITION_ROADMAP_HELPER_INDEX.md",
+      "review_notes": [
+        "NO_COMPLEXITY_PRESSURE_NOTE"
+      ],
+      "routing_surface": true,
+      "severity": "ELEVATED_REVIEW"
+    },
+    {
+      "DOC_ID": "ZPE-APP-000",
+      "DOC_TITLE": "Application Domain Source Index",
+      "DOC_TYPE": "REGISTRY",
+      "complexity_score": 84,
+      "metrics": {
+        "dependency_count": 10,
+        "does_not_own_count": 18,
+        "ownership_count": 6,
+        "primary_scope_count": 6,
+        "related_doc_count": 14,
+        "rule_count": 7,
+        "section_count": 9
+      },
+      "path": "10-domains/app/ZPE-APP-000_APPLICATION_DOMAIN_SOURCE_INDEX.md",
+      "review_notes": [
+        "ROUTING_SURFACE_WITH_BROAD_RELATIONSHIPS"
+      ],
+      "routing_surface": true,
+      "severity": "ELEVATED_REVIEW"
+    },
+    {
+      "DOC_ID": "ZPE-ACTIVITY-000",
+      "DOC_TITLE": "Activity Domain Source Index",
+      "DOC_TYPE": "REGISTRY",
+      "complexity_score": 84,
+      "metrics": {
+        "dependency_count": 10,
+        "does_not_own_count": 23,
+        "ownership_count": 7,
+        "primary_scope_count": 5,
+        "related_doc_count": 15,
+        "rule_count": 7,
+        "section_count": 8
+      },
+      "path": "10-domains/activity/ZPE-ACTIVITY-000_ACTIVITY_DOMAIN_SOURCE_INDEX.md",
+      "review_notes": [
+        "ROUTING_SURFACE_WITH_BROAD_RELATIONSHIPS"
+      ],
+      "routing_surface": true,
+      "severity": "ELEVATED_REVIEW"
+    },
+    {
+      "DOC_ID": "ZPE-OUTPUT-000",
+      "DOC_TITLE": "Output Domain Source Index",
+      "DOC_TYPE": "REGISTRY",
+      "complexity_score": 82,
+      "metrics": {
+        "dependency_count": 10,
+        "does_not_own_count": 26,
+        "ownership_count": 7,
+        "primary_scope_count": 5,
+        "related_doc_count": 12,
+        "rule_count": 8,
+        "section_count": 8
+      },
+      "path": "10-domains/outputs/ZPE-OUTPUT-000_OUTPUT_DOMAIN_SOURCE_INDEX.md",
+      "review_notes": [
+        "ROUTING_SURFACE_WITH_BROAD_RELATIONSHIPS"
+      ],
+      "routing_surface": true,
+      "severity": "ELEVATED_REVIEW"
+    },
+    {
+      "DOC_ID": "ZPE-REGISTRY-1",
+      "DOC_TITLE": "Repository Source Index",
+      "DOC_TYPE": "REGISTRY",
+      "complexity_score": 80,
+      "metrics": {
+        "dependency_count": 7,
+        "does_not_own_count": 13,
+        "ownership_count": 8,
+        "primary_scope_count": 5,
+        "related_doc_count": 23,
+        "rule_count": 3,
+        "section_count": 7
+      },
+      "path": "01-registries/ZPE-REGISTRY-1_REPOSITORY_SOURCE_INDEX.md",
+      "review_notes": [
+        "BROAD_RELATED_DOC_SURFACE",
+        "ROUTING_SURFACE_WITH_BROAD_RELATIONSHIPS"
+      ],
+      "routing_surface": true,
+      "severity": "ELEVATED_REVIEW"
+    },
+    {
+      "DOC_ID": "ZPE-GOALS-000",
+      "DOC_TITLE": "Goals Domain Source Index",
+      "DOC_TYPE": "REGISTRY",
+      "complexity_score": 80,
+      "metrics": {
+        "dependency_count": 11,
+        "does_not_own_count": 20,
+        "ownership_count": 6,
+        "primary_scope_count": 6,
+        "related_doc_count": 13,
+        "rule_count": 3,
+        "section_count": 7
+      },
+      "path": "10-domains/goals/ZPE-GOALS-000_GOALS_DOMAIN_SOURCE_INDEX.md",
+      "review_notes": [
+        "ROUTING_SURFACE_WITH_BROAD_RELATIONSHIPS"
+      ],
+      "routing_surface": true,
+      "severity": "ELEVATED_REVIEW"
+    },
+    {
+      "DOC_ID": "ZPE-DOMAINS-000",
+      "DOC_TITLE": "Domain Source Index",
+      "DOC_TYPE": "REGISTRY",
+      "complexity_score": 78,
+      "metrics": {
+        "dependency_count": 10,
+        "does_not_own_count": 13,
+        "ownership_count": 6,
+        "primary_scope_count": 5,
+        "related_doc_count": 16,
+        "rule_count": 4,
+        "section_count": 6
+      },
+      "path": "10-domains/ZPE-DOMAINS-000_DOMAIN_SOURCE_INDEX.md",
+      "review_notes": [
+        "ROUTING_SURFACE_WITH_BROAD_RELATIONSHIPS"
+      ],
+      "routing_surface": true,
+      "severity": "ELEVATED_REVIEW"
+    },
+    {
+      "DOC_ID": "ZPE-REGISTRY-2",
+      "DOC_TITLE": "Work Type Routing Index",
+      "DOC_TYPE": "REGISTRY",
+      "complexity_score": 77,
+      "metrics": {
+        "dependency_count": 8,
+        "does_not_own_count": 12,
+        "ownership_count": 6,
+        "primary_scope_count": 5,
+        "related_doc_count": 17,
+        "rule_count": 6,
+        "section_count": 8
+      },
+      "path": "01-registries/ZPE-REGISTRY-2_WORK_TYPE_ROUTING_INDEX.md",
+      "review_notes": [
+        "ROUTING_SURFACE_WITH_BROAD_RELATIONSHIPS"
+      ],
+      "routing_surface": true,
+      "severity": "ELEVATED_REVIEW"
+    },
+    {
+      "DOC_ID": "ZPE-BUILD-000",
+      "DOC_TITLE": "Build Readiness Source Index",
+      "DOC_TYPE": "REGISTRY",
+      "complexity_score": 77,
+      "metrics": {
+        "dependency_count": 10,
+        "does_not_own_count": 18,
+        "ownership_count": 6,
+        "primary_scope_count": 5,
+        "related_doc_count": 14,
+        "rule_count": 4,
+        "section_count": 7
+      },
+      "path": "20-build-readiness/ZPE-BUILD-000_BUILD_READINESS_SOURCE_INDEX.md",
+      "review_notes": [
+        "ROUTING_SURFACE_WITH_BROAD_RELATIONSHIPS"
+      ],
+      "routing_surface": true,
+      "severity": "ELEVATED_REVIEW"
+    },
+    {
+      "DOC_ID": "ZPE-GRAPH-1",
+      "DOC_TITLE": "Relationship and Workflow Grammar",
+      "DOC_TYPE": "SYSTEM_GRAPH",
+      "complexity_score": 73,
+      "metrics": {
+        "dependency_count": 1,
+        "does_not_own_count": 5,
+        "ownership_count": 6,
+        "primary_scope_count": 5,
+        "related_doc_count": 4,
+        "rule_count": 33,
+        "section_count": 11
+      },
+      "path": "03-system-graph/ZPE-GRAPH-1_RELATIONSHIP_WORKFLOW_GRAMMAR.md",
+      "review_notes": [
+        "DENSE_RULE_SURFACE"
+      ],
+      "routing_surface": false,
+      "severity": "ELEVATED_REVIEW"
+    },
+    {
+      "DOC_ID": "ZPE-BUILD-002",
+      "DOC_TITLE": "Build Target Routing Index",
+      "DOC_TYPE": "REGISTRY",
+      "complexity_score": 71,
+      "metrics": {
+        "dependency_count": 8,
+        "does_not_own_count": 16,
+        "ownership_count": 8,
+        "primary_scope_count": 5,
+        "related_doc_count": 8,
+        "rule_count": 4,
+        "section_count": 9
+      },
+      "path": "20-build-readiness/ZPE-BUILD-002_BUILD_TARGET_ROUTING_INDEX.md",
+      "review_notes": [
+        "NO_COMPLEXITY_PRESSURE_NOTE"
+      ],
+      "routing_surface": true,
+      "severity": "ELEVATED_REVIEW"
+    },
+    {
+      "DOC_ID": "ZPE-BUILD-001",
+      "DOC_TITLE": "Implementation Readiness and Sequence Index",
+      "DOC_TYPE": "REGISTRY",
+      "complexity_score": 71,
+      "metrics": {
+        "dependency_count": 8,
+        "does_not_own_count": 17,
+        "ownership_count": 8,
+        "primary_scope_count": 5,
+        "related_doc_count": 7,
+        "rule_count": 5,
+        "section_count": 9
+      },
+      "path": "20-build-readiness/ZPE-BUILD-001_IMPLEMENTATION_READINESS_AND_SEQUENCE_INDEX.md",
+      "review_notes": [
+        "NO_COMPLEXITY_PRESSURE_NOTE"
+      ],
+      "routing_surface": true,
+      "severity": "ELEVATED_REVIEW"
+    },
+    {
+      "DOC_ID": "ZPE-002",
+      "DOC_TITLE": "Source Status and Supersession Doctrine",
+      "DOC_TYPE": "DOCTRINE",
+      "complexity_score": 71,
+      "metrics": {
+        "dependency_count": 3,
+        "does_not_own_count": 12,
+        "ownership_count": 9,
+        "primary_scope_count": 6,
+        "related_doc_count": 6,
+        "rule_count": 14,
+        "section_count": 12
+      },
+      "path": "00-source-control/ZPE-002_SOURCE_STATUS_AND_SUPERSESSION_DOCTRINE.md",
+      "review_notes": [
+        "NO_COMPLEXITY_PRESSURE_NOTE"
+      ],
+      "routing_surface": false,
+      "severity": "ELEVATED_REVIEW"
+    },
+    {
+      "DOC_ID": "ZPE-IDENTITY-000",
+      "DOC_TITLE": "Identity Domain Source Index",
+      "DOC_TYPE": "REGISTRY",
+      "complexity_score": 68,
+      "metrics": {
+        "dependency_count": 12,
+        "does_not_own_count": 13,
+        "ownership_count": 6,
+        "primary_scope_count": 5,
+        "related_doc_count": 7,
+        "rule_count": 0,
+        "section_count": 3
+      },
+      "path": "10-domains/identity/ZPE-IDENTITY-000_IDENTITY_DOMAIN_SOURCE_INDEX.md",
+      "review_notes": [
+        "NO_COMPLEXITY_PRESSURE_NOTE"
+      ],
+      "routing_surface": true,
+      "severity": "ELEVATED_REVIEW"
+    },
+    {
+      "DOC_ID": "ZPE-SPEC-1",
+      "DOC_TITLE": "AI-Optimized Source Document Grammar",
+      "DOC_TYPE": "SPEC_STANDARD",
+      "complexity_score": 62,
+      "metrics": {
+        "dependency_count": 1,
+        "does_not_own_count": 9,
+        "ownership_count": 6,
+        "primary_scope_count": 4,
+        "related_doc_count": 7,
+        "rule_count": 18,
+        "section_count": 14
+      },
+      "path": "00-source-control/ZPE-SPEC-1_AI_OPTIMIZED_SOURCE_DOCUMENT_GRAMMAR.md",
+      "review_notes": [
+        "NO_COMPLEXITY_PRESSURE_NOTE"
+      ],
+      "routing_surface": false,
+      "severity": "WATCH"
+    },
+    {
+      "DOC_ID": "ZPE-LIFECYCLE-001",
+      "DOC_TITLE": "Roster and Rep Status Boundary Contract",
+      "DOC_TYPE": "CONTRACT",
+      "complexity_score": 60,
+      "metrics": {
+        "dependency_count": 0,
+        "does_not_own_count": 15,
+        "ownership_count": 14,
+        "primary_scope_count": 8,
+        "related_doc_count": 0,
+        "rule_count": 10,
+        "section_count": 6
+      },
+      "path": "10-domains/lifecycle/ZPE-LIFECYCLE-001_ROSTER_AND_REP_STATUS_BOUNDARY_CONTRACT.md",
+      "review_notes": [
+        "NO_COMPLEXITY_PRESSURE_NOTE"
+      ],
+      "routing_surface": false,
+      "severity": "WATCH"
+    },
+    {
+      "DOC_ID": "ZPE-APP-015",
+      "DOC_TITLE": "Authoritative State Lifecycle and Invalidation Semantics Contract",
+      "DOC_TYPE": "CONTRACT",
+      "complexity_score": 44,
+      "metrics": {
+        "dependency_count": 8,
+        "does_not_own_count": 11,
+        "ownership_count": 3,
+        "primary_scope_count": 3,
+        "related_doc_count": 4,
+        "rule_count": 2,
+        "section_count": 2
+      },
+      "path": "90-archive/superseded/app/ZPE-APP-015_AUTHORITATIVE_STATE_LIFECYCLE_AND_INVALIDATION_SEMANTICS_CONTRACT.md",
+      "review_notes": [
+        "NO_COMPLEXITY_PRESSURE_NOTE"
+      ],
+      "routing_surface": false,
+      "severity": "OBSERVE"
+    },
+    {
+      "DOC_ID": "ZPE-APP-012",
+      "DOC_TITLE": "Operational Truth and Freshness Semantics Contract",
+      "DOC_TYPE": "CONTRACT",
+      "complexity_score": 44,
+      "metrics": {
+        "dependency_count": 8,
+        "does_not_own_count": 14,
+        "ownership_count": 3,
+        "primary_scope_count": 3,
+        "related_doc_count": 4,
+        "rule_count": 2,
+        "section_count": 2
+      },
+      "path": "90-archive/superseded/app/ZPE-APP-012_OPERATIONAL_TRUTH_AND_FRESHNESS_SEMANTICS_CONTRACT.md",
+      "review_notes": [
+        "NO_COMPLEXITY_PRESSURE_NOTE"
+      ],
+      "routing_surface": false,
+      "severity": "OBSERVE"
+    },
+    {
+      "DOC_ID": "ZPE-APP-011",
+      "DOC_TITLE": "Operational Role and Scope Boundary Contract",
+      "DOC_TYPE": "CONTRACT",
+      "complexity_score": 44,
+      "metrics": {
+        "dependency_count": 8,
+        "does_not_own_count": 15,
+        "ownership_count": 3,
+        "primary_scope_count": 3,
+        "related_doc_count": 4,
+        "rule_count": 2,
+        "section_count": 2
+      },
+      "path": "90-archive/superseded/app/ZPE-APP-011_OPERATIONAL_ROLE_AND_SCOPE_BOUNDARY_CONTRACT.md",
+      "review_notes": [
+        "NO_COMPLEXITY_PRESSURE_NOTE"
+      ],
+      "routing_surface": false,
+      "severity": "OBSERVE"
+    },
+    {
+      "DOC_ID": "ZPE-APP-010",
+      "DOC_TITLE": "Operational Action Authorization Contract",
+      "DOC_TYPE": "CONTRACT",
+      "complexity_score": 44,
+      "metrics": {
+        "dependency_count": 8,
+        "does_not_own_count": 15,
+        "ownership_count": 3,
+        "primary_scope_count": 3,
+        "related_doc_count": 4,
+        "rule_count": 2,
+        "section_count": 2
+      },
+      "path": "90-archive/superseded/app/ZPE-APP-010_OPERATIONAL_ACTION_AUTHORIZATION_CONTRACT.md",
+      "review_notes": [
+        "NO_COMPLEXITY_PRESSURE_NOTE"
+      ],
+      "routing_surface": false,
+      "severity": "OBSERVE"
+    },
+    {
+      "DOC_ID": "ZPE-APP-009",
+      "DOC_TITLE": "Operational Visibility Authorization Contract",
+      "DOC_TYPE": "CONTRACT",
+      "complexity_score": 44,
+      "metrics": {
+        "dependency_count": 8,
+        "does_not_own_count": 14,
+        "ownership_count": 3,
+        "primary_scope_count": 3,
+        "related_doc_count": 4,
+        "rule_count": 2,
+        "section_count": 2
+      },
+      "path": "90-archive/superseded/app/ZPE-APP-009_OPERATIONAL_VISIBILITY_AUTHORIZATION_CONTRACT.md",
+      "review_notes": [
+        "NO_COMPLEXITY_PRESSURE_NOTE"
+      ],
+      "routing_surface": false,
+      "severity": "OBSERVE"
+    },
+    {
+      "DOC_ID": "ZPE-APP-002",
+      "DOC_TITLE": "Application Runtime Boundary Contract",
+      "DOC_TYPE": "CONTRACT",
+      "complexity_score": 44,
+      "metrics": {
+        "dependency_count": 8,
+        "does_not_own_count": 15,
+        "ownership_count": 3,
+        "primary_scope_count": 3,
+        "related_doc_count": 4,
+        "rule_count": 2,
+        "section_count": 2
+      },
+      "path": "90-archive/superseded/app/ZPE-APP-002_APPLICATION_RUNTIME_BOUNDARY_CONTRACT.md",
+      "review_notes": [
+        "NO_COMPLEXITY_PRESSURE_NOTE"
+      ],
+      "routing_surface": false,
+      "severity": "OBSERVE"
+    },
+    {
+      "DOC_ID": "ZPE-APP-001",
+      "DOC_TITLE": "Application Boundary Contract",
+      "DOC_TYPE": "CONTRACT",
+      "complexity_score": 44,
+      "metrics": {
+        "dependency_count": 8,
+        "does_not_own_count": 15,
+        "ownership_count": 3,
+        "primary_scope_count": 3,
+        "related_doc_count": 4,
+        "rule_count": 2,
+        "section_count": 2
+      },
+      "path": "90-archive/superseded/app/ZPE-APP-001_APPLICATION_BOUNDARY_CONTRACT.md",
+      "review_notes": [
+        "NO_COMPLEXITY_PRESSURE_NOTE"
+      ],
+      "routing_surface": false,
+      "severity": "OBSERVE"
+    },
+    {
+      "DOC_ID": "ZPE-APP-013",
+      "DOC_TITLE": "System Synchronization and Propagation Topology Contract",
+      "DOC_TYPE": "CONTRACT",
+      "complexity_score": 43,
+      "metrics": {
+        "dependency_count": 9,
+        "does_not_own_count": 40,
+        "ownership_count": 1,
+        "primary_scope_count": 3,
+        "related_doc_count": 4,
+        "rule_count": 2,
+        "section_count": 2
+      },
+      "path": "90-archive/superseded/app/ZPE-APP-013_SYSTEM_SYNCHRONIZATION_AND_PROPAGATION_TOPOLOGY_CONTRACT.md",
+      "review_notes": [
+        "NO_COMPLEXITY_PRESSURE_NOTE"
+      ],
+      "routing_surface": false,
+      "severity": "OBSERVE"
+    },
+    {
+      "DOC_ID": "ZPE-APP-007",
+      "DOC_TITLE": "Activity Audit and Trace Boundary Contract",
+      "DOC_TYPE": "CONTRACT",
+      "complexity_score": 43,
+      "metrics": {
+        "dependency_count": 7,
+        "does_not_own_count": 16,
+        "ownership_count": 4,
+        "primary_scope_count": 3,
+        "related_doc_count": 4,
+        "rule_count": 2,
+        "section_count": 2
+      },
+      "path": "90-archive/superseded/app/ZPE-APP-007_ACTIVITY_AUDIT_AND_TRACE_BOUNDARY_CONTRACT.md",
+      "review_notes": [
+        "NO_COMPLEXITY_PRESSURE_NOTE"
+      ],
+      "routing_surface": false,
+      "severity": "OBSERVE"
+    },
+    {
+      "DOC_ID": "ZPE-APP-006",
+      "DOC_TITLE": "Activity Correction and Supersession Workflow Contract",
+      "DOC_TYPE": "CONTRACT",
+      "complexity_score": 43,
+      "metrics": {
+        "dependency_count": 7,
+        "does_not_own_count": 16,
+        "ownership_count": 4,
+        "primary_scope_count": 3,
+        "related_doc_count": 4,
+        "rule_count": 2,
+        "section_count": 2
+      },
+      "path": "90-archive/superseded/app/ZPE-APP-006_ACTIVITY_CORRECTION_AND_SUPERSESSION_WORKFLOW_CONTRACT.md",
+      "review_notes": [
+        "NO_COMPLEXITY_PRESSURE_NOTE"
+      ],
+      "routing_surface": false,
+      "severity": "OBSERVE"
+    },
+    {
+      "DOC_ID": "ZPE-APP-005",
+      "DOC_TITLE": "Activity State Source Contract",
+      "DOC_TYPE": "CONTRACT",
+      "complexity_score": 43,
+      "metrics": {
+        "dependency_count": 7,
+        "does_not_own_count": 16,
+        "ownership_count": 4,
+        "primary_scope_count": 3,
+        "related_doc_count": 4,
+        "rule_count": 2,
+        "section_count": 2
+      },
+      "path": "90-archive/superseded/app/ZPE-APP-005_ACTIVITY_STATE_SOURCE_CONTRACT.md",
+      "review_notes": [
+        "NO_COMPLEXITY_PRESSURE_NOTE"
+      ],
+      "routing_surface": false,
+      "severity": "OBSERVE"
+    },
+    {
+      "DOC_ID": "ZPE-APP-004",
+      "DOC_TITLE": "Activity Metric Boundary Contract",
+      "DOC_TYPE": "CONTRACT",
+      "complexity_score": 43,
+      "metrics": {
+        "dependency_count": 7,
+        "does_not_own_count": 16,
+        "ownership_count": 4,
+        "primary_scope_count": 3,
+        "related_doc_count": 4,
+        "rule_count": 2,
+        "section_count": 2
+      },
+      "path": "90-archive/superseded/app/ZPE-APP-004_ACTIVITY_METRIC_BOUNDARY_CONTRACT.md",
+      "review_notes": [
+        "NO_COMPLEXITY_PRESSURE_NOTE"
+      ],
+      "routing_surface": false,
+      "severity": "OBSERVE"
+    },
+    {
+      "DOC_ID": "ZPE-APP-003",
+      "DOC_TITLE": "Activity Entry Workflow Contract",
+      "DOC_TYPE": "CONTRACT",
+      "complexity_score": 43,
+      "metrics": {
+        "dependency_count": 7,
+        "does_not_own_count": 16,
+        "ownership_count": 4,
+        "primary_scope_count": 3,
+        "related_doc_count": 4,
+        "rule_count": 2,
+        "section_count": 2
+      },
+      "path": "90-archive/superseded/app/ZPE-APP-003_ACTIVITY_ENTRY_WORKFLOW_CONTRACT.md",
+      "review_notes": [
+        "NO_COMPLEXITY_PRESSURE_NOTE"
+      ],
+      "routing_surface": false,
+      "severity": "OBSERVE"
+    },
+    {
+      "DOC_ID": "ZPE-APP-016",
+      "DOC_TITLE": "Operational Exception and Override Governance Contract",
+      "DOC_TYPE": "CONTRACT",
+      "complexity_score": 42,
+      "metrics": {
+        "dependency_count": 9,
+        "does_not_own_count": 14,
+        "ownership_count": 1,
+        "primary_scope_count": 3,
+        "related_doc_count": 3,
+        "rule_count": 2,
+        "section_count": 2
+      },
+      "path": "90-archive/superseded/app/ZPE-APP-016_OPERATIONAL_EXCEPTION_AND_OVERRIDE_GOVERNANCE_CONTRACT.md",
+      "review_notes": [
+        "NO_COMPLEXITY_PRESSURE_NOTE"
+      ],
+      "routing_surface": false,
+      "severity": "OBSERVE"
+    },
+    {
+      "DOC_ID": "ZPE-APP-014",
+      "DOC_TITLE": "Derived State and Computational Authority Topology Contract",
+      "DOC_TYPE": "CONTRACT",
+      "complexity_score": 42,
+      "metrics": {
+        "dependency_count": 9,
+        "does_not_own_count": 43,
+        "ownership_count": 1,
+        "primary_scope_count": 3,
+        "related_doc_count": 3,
+        "rule_count": 2,
+        "section_count": 2
+      },
+      "path": "90-archive/superseded/app/ZPE-APP-014_DERIVED_STATE_AND_COMPUTATIONAL_AUTHORITY_TOPOLOGY_CONTRACT.md",
+      "review_notes": [
+        "NO_COMPLEXITY_PRESSURE_NOTE"
+      ],
+      "routing_surface": false,
+      "severity": "OBSERVE"
+    },
+    {
+      "DOC_ID": "ZPE-APP-000",
+      "DOC_TITLE": "Application Source Index",
+      "DOC_TYPE": "REGISTRY",
+      "complexity_score": 42,
+      "metrics": {
+        "dependency_count": 7,
+        "does_not_own_count": 15,
+        "ownership_count": 4,
+        "primary_scope_count": 3,
+        "related_doc_count": 3,
+        "rule_count": 2,
+        "section_count": 2
+      },
+      "path": "90-archive/superseded/app/ZPE-APP-000_APPLICATION_SOURCE_INDEX.md",
+      "review_notes": [
+        "NO_COMPLEXITY_PRESSURE_NOTE"
+      ],
+      "routing_surface": true,
+      "severity": "OBSERVE"
+    },
+    {
+      "DOC_ID": "ZPE-APP-008",
+      "DOC_TITLE": "Activity Shared Output Consumption Contract",
+      "DOC_TYPE": "CONTRACT",
+      "complexity_score": 41,
+      "metrics": {
+        "dependency_count": 7,
+        "does_not_own_count": 16,
+        "ownership_count": 3,
+        "primary_scope_count": 3,
+        "related_doc_count": 4,
+        "rule_count": 2,
+        "section_count": 2
+      },
+      "path": "90-archive/superseded/app/ZPE-APP-008_ACTIVITY_SHARED_OUTPUT_CONSUMPTION_CONTRACT.md",
+      "review_notes": [
+        "NO_COMPLEXITY_PRESSURE_NOTE"
+      ],
+      "routing_surface": false,
+      "severity": "OBSERVE"
+    },
+    {
+      "DOC_ID": "ZPE-VOCAB-1",
+      "DOC_TITLE": "Canonical Architecture Vocabulary",
+      "DOC_TYPE": "VOCABULARY",
+      "complexity_score": 39,
+      "metrics": {
+        "dependency_count": 2,
+        "does_not_own_count": 5,
+        "ownership_count": 4,
+        "primary_scope_count": 4,
+        "related_doc_count": 4,
+        "rule_count": 8,
+        "section_count": 5
+      },
+      "path": "02-vocabulary/ZPE-VOCAB-1_CANONICAL_ARCHITECTURE_VOCABULARY.md",
+      "review_notes": [
+        "NO_COMPLEXITY_PRESSURE_NOTE"
+      ],
+      "routing_surface": false,
+      "severity": "OBSERVE"
+    },
+    {
+      "DOC_ID": "ZPE-LIFECYCLE-000",
+      "DOC_TITLE": "Lifecycle Domain Source Index",
+      "DOC_TYPE": "REGISTRY",
+      "complexity_score": 21,
+      "metrics": {
+        "dependency_count": 0,
+        "does_not_own_count": 13,
+        "ownership_count": 5,
+        "primary_scope_count": 5,
+        "related_doc_count": 0,
+        "rule_count": 0,
+        "section_count": 1
+      },
+      "path": "10-domains/lifecycle/ZPE-LIFECYCLE-000_LIFECYCLE_DOMAIN_SOURCE_INDEX.md",
+      "review_notes": [
+        "NO_COMPLEXITY_PRESSURE_NOTE"
+      ],
+      "routing_surface": true,
+      "severity": "OBSERVE"
+    }
+  ],
+  "authority_limit": "GOVERNANCE_OBSERVABILITY_NOT_DOCTRINE",
+  "entry_count": 69,
+  "high_review_surfaces": [
+    {
+      "DOC_ID": "ZPE-GRAPH-002",
+      "DOC_TITLE": "Application Doctrine Dependency Map",
+      "DOC_TYPE": "SYSTEM_GRAPH",
+      "complexity_score": 200,
+      "metrics": {
+        "dependency_count": 33,
+        "does_not_own_count": 17,
+        "ownership_count": 13,
+        "primary_scope_count": 9,
+        "related_doc_count": 35,
+        "rule_count": 8,
+        "section_count": 14
+      },
+      "path": "03-system-graph/ZPE-GRAPH-002_APP_DOCTRINE_DEPENDENCY_MAP.md",
+      "review_notes": [
+        "HIGH_DEPENDENCY_HUB",
+        "BROAD_RELATED_DOC_SURFACE"
+      ],
+      "routing_surface": false,
+      "severity": "HIGH_REVIEW"
+    },
+    {
+      "DOC_ID": "ZPE-GOALS-001",
+      "DOC_TITLE": "Goals and Targets Boundary Contract",
+      "DOC_TYPE": "CONTRACT",
+      "complexity_score": 193,
+      "metrics": {
+        "dependency_count": 21,
+        "does_not_own_count": 19,
+        "ownership_count": 28,
+        "primary_scope_count": 11,
+        "related_doc_count": 11,
+        "rule_count": 19,
+        "section_count": 22
+      },
+      "path": "10-domains/goals/ZPE-GOALS-001_GOALS_AND_TARGETS_BOUNDARY_CONTRACT.md",
+      "review_notes": [
+        "HIGH_DEPENDENCY_HUB",
+        "BROAD_OWNERSHIP_SCOPE"
+      ],
+      "routing_surface": false,
+      "severity": "HIGH_REVIEW"
+    },
+    {
+      "DOC_ID": "ZPE-TRUTH-002",
+      "DOC_TITLE": "Authoritative State Lifecycle and Invalidation Semantics Contract",
+      "DOC_TYPE": "CONTRACT",
+      "complexity_score": 146,
+      "metrics": {
+        "dependency_count": 16,
+        "does_not_own_count": 19,
+        "ownership_count": 19,
+        "primary_scope_count": 9,
+        "related_doc_count": 5,
+        "rule_count": 16,
+        "section_count": 21
+      },
+      "path": "10-domains/truth/ZPE-TRUTH-002_AUTHORITATIVE_STATE_LIFECYCLE_AND_INVALIDATION_SEMANTICS_CONTRACT.md",
+      "review_notes": [
+        "ELEVATED_DEPENDENCY_SURFACE",
+        "ELEVATED_OWNERSHIP_SCOPE"
+      ],
+      "routing_surface": false,
+      "severity": "HIGH_REVIEW"
+    },
+    {
+      "DOC_ID": "ZPE-AUTH-003",
+      "DOC_TITLE": "Operational Role and Scope Boundary Contract",
+      "DOC_TYPE": "CONTRACT",
+      "complexity_score": 146,
+      "metrics": {
+        "dependency_count": 20,
+        "does_not_own_count": 36,
+        "ownership_count": 17,
+        "primary_scope_count": 6,
+        "related_doc_count": 6,
+        "rule_count": 17,
+        "section_count": 17
+      },
+      "path": "10-domains/authorization/ZPE-AUTH-003_OPERATIONAL_ROLE_AND_SCOPE_BOUNDARY_CONTRACT.md",
+      "review_notes": [
+        "HIGH_DEPENDENCY_HUB",
+        "ELEVATED_OWNERSHIP_SCOPE"
+      ],
+      "routing_surface": false,
+      "severity": "HIGH_REVIEW"
+    },
+    {
+      "DOC_ID": "ZPE-COMP-001",
+      "DOC_TITLE": "Derived State and Computational Authority Topology Contract",
+      "DOC_TYPE": "CONTRACT",
+      "complexity_score": 145,
+      "metrics": {
+        "dependency_count": 14,
+        "does_not_own_count": 33,
+        "ownership_count": 15,
+        "primary_scope_count": 10,
+        "related_doc_count": 8,
+        "rule_count": 27,
+        "section_count": 18
+      },
+      "path": "10-domains/computation/ZPE-COMP-001_DERIVED_STATE_AND_COMPUTATIONAL_AUTHORITY_TOPOLOGY_CONTRACT.md",
+      "review_notes": [
+        "ELEVATED_OWNERSHIP_SCOPE",
+        "DENSE_RULE_SURFACE"
+      ],
+      "routing_surface": false,
+      "severity": "HIGH_REVIEW"
+    },
+    {
+      "DOC_ID": "ZPE-AUTH-002",
+      "DOC_TITLE": "Operational Action Authorization Contract",
+      "DOC_TYPE": "CONTRACT",
+      "complexity_score": 145,
+      "metrics": {
+        "dependency_count": 19,
+        "does_not_own_count": 42,
+        "ownership_count": 15,
+        "primary_scope_count": 6,
+        "related_doc_count": 11,
+        "rule_count": 20,
+        "section_count": 15
+      },
+      "path": "10-domains/authorization/ZPE-AUTH-002_OPERATIONAL_ACTION_AUTHORIZATION_CONTRACT.md",
+      "review_notes": [
+        "ELEVATED_DEPENDENCY_SURFACE",
+        "ELEVATED_OWNERSHIP_SCOPE"
+      ],
+      "routing_surface": false,
+      "severity": "HIGH_REVIEW"
+    },
+    {
+      "DOC_ID": "ZPE-EXCEPTION-001",
+      "DOC_TITLE": "Operational Exception and Override Governance Contract",
+      "DOC_TYPE": "CONTRACT",
+      "complexity_score": 140,
+      "metrics": {
+        "dependency_count": 19,
+        "does_not_own_count": 45,
+        "ownership_count": 15,
+        "primary_scope_count": 5,
+        "related_doc_count": 11,
+        "rule_count": 17,
+        "section_count": 15
+      },
+      "path": "10-domains/exceptions/ZPE-EXCEPTION-001_OPERATIONAL_EXCEPTION_AND_OVERRIDE_GOVERNANCE_CONTRACT.md",
+      "review_notes": [
+        "ELEVATED_DEPENDENCY_SURFACE",
+        "ELEVATED_OWNERSHIP_SCOPE"
+      ],
+      "routing_surface": false,
+      "severity": "HIGH_REVIEW"
+    },
+    {
+      "DOC_ID": "ZPE-TRUTH-001",
+      "DOC_TITLE": "Operational Truth and Freshness Semantics Contract",
+      "DOC_TYPE": "CONTRACT",
+      "complexity_score": 139,
+      "metrics": {
+        "dependency_count": 13,
+        "does_not_own_count": 28,
+        "ownership_count": 19,
+        "primary_scope_count": 8,
+        "related_doc_count": 7,
+        "rule_count": 18,
+        "section_count": 21
+      },
+      "path": "10-domains/truth/ZPE-TRUTH-001_OPERATIONAL_TRUTH_AND_FRESHNESS_SEMANTICS_CONTRACT.md",
+      "review_notes": [
+        "ELEVATED_OWNERSHIP_SCOPE"
+      ],
+      "routing_surface": false,
+      "severity": "HIGH_REVIEW"
+    },
+    {
+      "DOC_ID": "ZPE-OUTPUT-001",
+      "DOC_TITLE": "Activity Shared Output Consumption Contract",
+      "DOC_TYPE": "CONTRACT",
+      "complexity_score": 137,
+      "metrics": {
+        "dependency_count": 16,
+        "does_not_own_count": 35,
+        "ownership_count": 14,
+        "primary_scope_count": 5,
+        "related_doc_count": 12,
+        "rule_count": 24,
+        "section_count": 15
+      },
+      "path": "10-domains/outputs/ZPE-OUTPUT-001_ACTIVITY_SHARED_OUTPUT_CONSUMPTION_CONTRACT.md",
+      "review_notes": [
+        "ELEVATED_DEPENDENCY_SURFACE"
+      ],
+      "routing_surface": false,
+      "severity": "HIGH_REVIEW"
+    },
+    {
+      "DOC_ID": "ZPE-VOCAB-2",
+      "DOC_TITLE": "Operational State and Authority Vocabulary",
+      "DOC_TYPE": "VOCABULARY",
+      "complexity_score": 132,
+      "metrics": {
+        "dependency_count": 16,
+        "does_not_own_count": 21,
+        "ownership_count": 12,
+        "primary_scope_count": 5,
+        "related_doc_count": 17,
+        "rule_count": 18,
+        "section_count": 15
+      },
+      "path": "02-vocabulary/ZPE-VOCAB-2_OPERATIONAL_STATE_AND_AUTHORITY_VOCABULARY.md",
+      "review_notes": [
+        "ELEVATED_DEPENDENCY_SURFACE"
+      ],
+      "routing_surface": false,
+      "severity": "HIGH_REVIEW"
+    },
+    {
+      "DOC_ID": "ZPE-AUTH-001",
+      "DOC_TITLE": "Operational Visibility Authorization Contract",
+      "DOC_TYPE": "CONTRACT",
+      "complexity_score": 126,
+      "metrics": {
+        "dependency_count": 17,
+        "does_not_own_count": 25,
+        "ownership_count": 15,
+        "primary_scope_count": 5,
+        "related_doc_count": 9,
+        "rule_count": 11,
+        "section_count": 15
+      },
+      "path": "10-domains/authorization/ZPE-AUTH-001_OPERATIONAL_VISIBILITY_AUTHORIZATION_CONTRACT.md",
+      "review_notes": [
+        "ELEVATED_DEPENDENCY_SURFACE",
+        "ELEVATED_OWNERSHIP_SCOPE"
+      ],
+      "routing_surface": false,
+      "severity": "HIGH_REVIEW"
+    },
+    {
+      "DOC_ID": "ZPE-SYNC-001",
+      "DOC_TITLE": "System Synchronization and Propagation Topology Contract",
+      "DOC_TYPE": "CONTRACT",
+      "complexity_score": 123,
+      "metrics": {
+        "dependency_count": 17,
+        "does_not_own_count": 30,
+        "ownership_count": 19,
+        "primary_scope_count": 10,
+        "related_doc_count": 8,
+        "rule_count": 2,
+        "section_count": 4
+      },
+      "path": "10-domains/synchronization/ZPE-SYNC-001_SYSTEM_SYNCHRONIZATION_AND_PROPAGATION_TOPOLOGY_CONTRACT.md",
+      "review_notes": [
+        "ELEVATED_DEPENDENCY_SURFACE",
+        "ELEVATED_OWNERSHIP_SCOPE"
+      ],
+      "routing_surface": false,
+      "severity": "HIGH_REVIEW"
+    },
+    {
+      "DOC_ID": "ZPE-IDENTITY-001",
+      "DOC_TITLE": "User and Rep Mapping Boundary Contract",
+      "DOC_TYPE": "CONTRACT",
+      "complexity_score": 120,
+      "metrics": {
+        "dependency_count": 13,
+        "does_not_own_count": 34,
+        "ownership_count": 15,
+        "primary_scope_count": 7,
+        "related_doc_count": 6,
+        "rule_count": 16,
+        "section_count": 15
+      },
+      "path": "10-domains/identity/ZPE-IDENTITY-001_USER_AND_REP_MAPPING_BOUNDARY_CONTRACT.md",
+      "review_notes": [
+        "ELEVATED_OWNERSHIP_SCOPE"
+      ],
+      "routing_surface": false,
+      "severity": "HIGH_REVIEW"
+    },
+    {
+      "DOC_ID": "ZPE-ACTIVITY-002",
+      "DOC_TITLE": "Activity Metric Boundary Contract",
+      "DOC_TYPE": "CONTRACT",
+      "complexity_score": 116,
+      "metrics": {
+        "dependency_count": 9,
+        "does_not_own_count": 34,
+        "ownership_count": 14,
+        "primary_scope_count": 5,
+        "related_doc_count": 5,
+        "rule_count": 28,
+        "section_count": 18
+      },
+      "path": "10-domains/activity/ZPE-ACTIVITY-002_ACTIVITY_METRIC_BOUNDARY_CONTRACT.md",
+      "review_notes": [
+        "DENSE_RULE_SURFACE"
+      ],
+      "routing_surface": false,
+      "severity": "HIGH_REVIEW"
+    },
+    {
+      "DOC_ID": "ZPE-004",
+      "DOC_TITLE": "Source Change Control Doctrine",
+      "DOC_TYPE": "DOCTRINE",
+      "complexity_score": 113,
+      "metrics": {
+        "dependency_count": 6,
+        "does_not_own_count": 15,
+        "ownership_count": 14,
+        "primary_scope_count": 10,
+        "related_doc_count": 11,
+        "rule_count": 18,
+        "section_count": 18
+      },
+      "path": "00-source-control/ZPE-004_SOURCE_CHANGE_CONTROL_DOCTRINE.md",
+      "review_notes": [
+        "NO_COMPLEXITY_PRESSURE_NOTE"
+      ],
+      "routing_surface": false,
+      "severity": "HIGH_REVIEW"
+    },
+    {
+      "DOC_ID": "ZPE-001",
+      "DOC_TITLE": "Source Registry Doctrine",
+      "DOC_TYPE": "DOCTRINE",
+      "complexity_score": 110,
+      "metrics": {
+        "dependency_count": 2,
+        "does_not_own_count": 18,
+        "ownership_count": 16,
+        "primary_scope_count": 11,
+        "related_doc_count": 11,
+        "rule_count": 20,
+        "section_count": 19
+      },
+      "path": "00-source-control/ZPE-001_SOURCE_REGISTRY_DOCTRINE.md",
+      "review_notes": [
+        "ELEVATED_OWNERSHIP_SCOPE"
+      ],
+      "routing_surface": false,
+      "severity": "HIGH_REVIEW"
+    },
+    {
+      "DOC_ID": "ZPE-APP-002",
+      "DOC_TITLE": "Application Runtime Boundary Contract",
+      "DOC_TYPE": "CONTRACT",
+      "complexity_score": 109,
+      "metrics": {
+        "dependency_count": 10,
+        "does_not_own_count": 27,
+        "ownership_count": 12,
+        "primary_scope_count": 5,
+        "related_doc_count": 11,
+        "rule_count": 18,
+        "section_count": 16
+      },
+      "path": "10-domains/app/ZPE-APP-002_APPLICATION_RUNTIME_BOUNDARY_CONTRACT.md",
+      "review_notes": [
+        "NO_COMPLEXITY_PRESSURE_NOTE"
+      ],
+      "routing_surface": false,
+      "severity": "HIGH_REVIEW"
+    },
+    {
+      "DOC_ID": "ZPE-ACTIVITY-005",
+      "DOC_TITLE": "Activity Audit and Trace Boundary Contract",
+      "DOC_TYPE": "CONTRACT",
+      "complexity_score": 109,
+      "metrics": {
+        "dependency_count": 12,
+        "does_not_own_count": 33,
+        "ownership_count": 12,
+        "primary_scope_count": 5,
+        "related_doc_count": 8,
+        "rule_count": 19,
+        "section_count": 12
+      },
+      "path": "10-domains/activity/ZPE-ACTIVITY-005_ACTIVITY_AUDIT_AND_TRACE_BOUNDARY_CONTRACT.md",
+      "review_notes": [
+        "NO_COMPLEXITY_PRESSURE_NOTE"
+      ],
+      "routing_surface": false,
+      "severity": "HIGH_REVIEW"
+    },
+    {
+      "DOC_ID": "ZPE-ACTIVITY-004",
+      "DOC_TITLE": "Activity Correction and Supersession Workflow Contract",
+      "DOC_TYPE": "CONTRACT",
+      "complexity_score": 105,
+      "metrics": {
+        "dependency_count": 11,
+        "does_not_own_count": 33,
+        "ownership_count": 12,
+        "primary_scope_count": 5,
+        "related_doc_count": 7,
+        "rule_count": 19,
+        "section_count": 12
+      },
+      "path": "10-domains/activity/ZPE-ACTIVITY-004_ACTIVITY_CORRECTION_AND_SUPERSESSION_WORKFLOW_CONTRACT.md",
+      "review_notes": [
+        "NO_COMPLEXITY_PRESSURE_NOTE"
+      ],
+      "routing_surface": false,
+      "severity": "HIGH_REVIEW"
+    },
+    {
+      "DOC_ID": "ZPE-REGISTRY-5",
+      "DOC_TITLE": "Source Creation Protocol Index",
+      "DOC_TYPE": "REGISTRY",
+      "complexity_score": 104,
+      "metrics": {
+        "dependency_count": 11,
+        "does_not_own_count": 13,
+        "ownership_count": 12,
+        "primary_scope_count": 6,
+        "related_doc_count": 11,
+        "rule_count": 12,
+        "section_count": 12
+      },
+      "path": "01-registries/ZPE-REGISTRY-5_SOURCE_CREATION_PROTOCOL_INDEX.md",
+      "review_notes": [
+        "NO_COMPLEXITY_PRESSURE_NOTE"
+      ],
+      "routing_surface": true,
+      "severity": "HIGH_REVIEW"
+    },
+    {
+      "DOC_ID": "ZPE-EXCEPTION-000",
+      "DOC_TITLE": "Exception Domain Source Index",
+      "DOC_TYPE": "REGISTRY",
+      "complexity_score": 102,
+      "metrics": {
+        "dependency_count": 12,
+        "does_not_own_count": 30,
+        "ownership_count": 7,
+        "primary_scope_count": 5,
+        "related_doc_count": 28,
+        "rule_count": 6,
+        "section_count": 8
+      },
+      "path": "10-domains/exceptions/ZPE-EXCEPTION-000_EXCEPTION_DOMAIN_SOURCE_INDEX.md",
+      "review_notes": [
+        "BROAD_RELATED_DOC_SURFACE",
+        "ROUTING_SURFACE_WITH_BROAD_RELATIONSHIPS"
+      ],
+      "routing_surface": true,
+      "severity": "HIGH_REVIEW"
+    },
+    {
+      "DOC_ID": "ZPE-COMP-000",
+      "DOC_TITLE": "Computation Domain Source Index",
+      "DOC_TYPE": "REGISTRY",
+      "complexity_score": 101,
+      "metrics": {
+        "dependency_count": 12,
+        "does_not_own_count": 30,
+        "ownership_count": 7,
+        "primary_scope_count": 5,
+        "related_doc_count": 27,
+        "rule_count": 6,
+        "section_count": 8
+      },
+      "path": "10-domains/computation/ZPE-COMP-000_COMPUTATION_DOMAIN_SOURCE_INDEX.md",
+      "review_notes": [
+        "BROAD_RELATED_DOC_SURFACE",
+        "ROUTING_SURFACE_WITH_BROAD_RELATIONSHIPS"
+      ],
+      "routing_surface": true,
+      "severity": "HIGH_REVIEW"
+    },
+    {
+      "DOC_ID": "ZPE-ACTIVITY-001",
+      "DOC_TITLE": "Activity Entry Workflow Contract",
+      "DOC_TYPE": "CONTRACT",
+      "complexity_score": 99,
+      "metrics": {
+        "dependency_count": 9,
+        "does_not_own_count": 25,
+        "ownership_count": 12,
+        "primary_scope_count": 5,
+        "related_doc_count": 5,
+        "rule_count": 18,
+        "section_count": 15
+      },
+      "path": "10-domains/activity/ZPE-ACTIVITY-001_ACTIVITY_ENTRY_WORKFLOW_CONTRACT.md",
+      "review_notes": [
+        "NO_COMPLEXITY_PRESSURE_NOTE"
+      ],
+      "routing_surface": false,
+      "severity": "HIGH_REVIEW"
+    },
+    {
+      "DOC_ID": "ZPE-SYNC-000",
+      "DOC_TITLE": "Synchronization Domain Source Index",
+      "DOC_TYPE": "REGISTRY",
+      "complexity_score": 98,
+      "metrics": {
+        "dependency_count": 12,
+        "does_not_own_count": 25,
+        "ownership_count": 7,
+        "primary_scope_count": 5,
+        "related_doc_count": 24,
+        "rule_count": 6,
+        "section_count": 8
+      },
+      "path": "10-domains/synchronization/ZPE-SYNC-000_SYNCHRONIZATION_DOMAIN_SOURCE_INDEX.md",
+      "review_notes": [
+        "BROAD_RELATED_DOC_SURFACE",
+        "ROUTING_SURFACE_WITH_BROAD_RELATIONSHIPS"
+      ],
+      "routing_surface": true,
+      "severity": "HIGH_REVIEW"
+    },
+    {
+      "DOC_ID": "ZPE-TRUTH-000",
+      "DOC_TITLE": "Truth Domain Source Index",
+      "DOC_TYPE": "REGISTRY",
+      "complexity_score": 95,
+      "metrics": {
+        "dependency_count": 12,
+        "does_not_own_count": 24,
+        "ownership_count": 7,
+        "primary_scope_count": 5,
+        "related_doc_count": 21,
+        "rule_count": 6,
+        "section_count": 8
+      },
+      "path": "10-domains/truth/ZPE-TRUTH-000_TRUTH_DOMAIN_SOURCE_INDEX.md",
+      "review_notes": [
+        "BROAD_RELATED_DOC_SURFACE",
+        "ROUTING_SURFACE_WITH_BROAD_RELATIONSHIPS"
+      ],
+      "routing_surface": true,
+      "severity": "HIGH_REVIEW"
+    },
+    {
+      "DOC_ID": "ZPE-GOALS-002",
+      "DOC_TITLE": "Planning Target and Projection Sandbox Boundary Contract",
+      "DOC_TYPE": "CONTRACT",
+      "complexity_score": 94,
+      "metrics": {
+        "dependency_count": 9,
+        "does_not_own_count": 17,
+        "ownership_count": 16,
+        "primary_scope_count": 8,
+        "related_doc_count": 2,
+        "rule_count": 1,
+        "section_count": 16
+      },
+      "path": "10-domains/goals/ZPE-GOALS-002_PLANNING_TARGET_AND_PROJECTION_SANDBOX_BOUNDARY_CONTRACT.md",
+      "review_notes": [
+        "ELEVATED_OWNERSHIP_SCOPE"
+      ],
+      "routing_surface": false,
+      "severity": "HIGH_REVIEW"
+    },
+    {
+      "DOC_ID": "ZPE-003",
+      "DOC_TITLE": "Domain Folder Doctrine",
+      "DOC_TYPE": "DOCTRINE",
+      "complexity_score": 94,
+      "metrics": {
+        "dependency_count": 5,
+        "does_not_own_count": 15,
+        "ownership_count": 12,
+        "primary_scope_count": 9,
+        "related_doc_count": 9,
+        "rule_count": 14,
+        "section_count": 14
+      },
+      "path": "00-source-control/ZPE-003_DOMAIN_FOLDER_DOCTRINE.md",
+      "review_notes": [
+        "NO_COMPLEXITY_PRESSURE_NOTE"
+      ],
+      "routing_surface": false,
+      "severity": "HIGH_REVIEW"
+    },
+    {
+      "DOC_ID": "ZPE-APP-001",
+      "DOC_TITLE": "Application Boundary Contract",
+      "DOC_TYPE": "CONTRACT",
+      "complexity_score": 93,
+      "metrics": {
+        "dependency_count": 9,
+        "does_not_own_count": 20,
+        "ownership_count": 9,
+        "primary_scope_count": 5,
+        "related_doc_count": 10,
+        "rule_count": 16,
+        "section_count": 12
+      },
+      "path": "10-domains/app/ZPE-APP-001_APPLICATION_BOUNDARY_CONTRACT.md",
+      "review_notes": [
+        "NO_COMPLEXITY_PRESSURE_NOTE"
+      ],
+      "routing_surface": false,
+      "severity": "HIGH_REVIEW"
+    },
+    {
+      "DOC_ID": "ZPE-ACTIVITY-003",
+      "DOC_TITLE": "Activity State Source Contract",
+      "DOC_TYPE": "CONTRACT",
+      "complexity_score": 91,
+      "metrics": {
+        "dependency_count": 10,
+        "does_not_own_count": 32,
+        "ownership_count": 10,
+        "primary_scope_count": 5,
+        "related_doc_count": 6,
+        "rule_count": 15,
+        "section_count": 10
+      },
+      "path": "10-domains/activity/ZPE-ACTIVITY-003_ACTIVITY_STATE_SOURCE_CONTRACT.md",
+      "review_notes": [
+        "NO_COMPLEXITY_PRESSURE_NOTE"
+      ],
+      "routing_surface": false,
+      "severity": "HIGH_REVIEW"
+    },
+    {
+      "DOC_ID": "ZPE-REGISTRY-3",
+      "DOC_TITLE": "Behavior Topic Routing Index",
+      "DOC_TYPE": "REGISTRY",
+      "complexity_score": 90,
+      "metrics": {
+        "dependency_count": 9,
+        "does_not_own_count": 10,
+        "ownership_count": 6,
+        "primary_scope_count": 5,
+        "related_doc_count": 27,
+        "rule_count": 6,
+        "section_count": 8
+      },
+      "path": "01-registries/ZPE-REGISTRY-3_BEHAVIOR_TOPIC_ROUTING_INDEX.md",
+      "review_notes": [
+        "BROAD_RELATED_DOC_SURFACE",
+        "ROUTING_SURFACE_WITH_BROAD_RELATIONSHIPS"
+      ],
+      "routing_surface": true,
+      "severity": "HIGH_REVIEW"
+    },
+    {
+      "DOC_ID": "ZPE-AUTH-000",
+      "DOC_TITLE": "Authorization Domain Source Index",
+      "DOC_TYPE": "REGISTRY",
+      "complexity_score": 89,
+      "metrics": {
+        "dependency_count": 11,
+        "does_not_own_count": 24,
+        "ownership_count": 7,
+        "primary_scope_count": 5,
+        "related_doc_count": 18,
+        "rule_count": 6,
+        "section_count": 8
+      },
+      "path": "10-domains/authorization/ZPE-AUTH-000_AUTHORIZATION_DOMAIN_SOURCE_INDEX.md",
+      "review_notes": [
+        "ROUTING_SURFACE_WITH_BROAD_RELATIONSHIPS"
+      ],
+      "routing_surface": true,
+      "severity": "ELEVATED_REVIEW"
+    },
+    {
+      "DOC_ID": "ZPE-REGISTRY-4",
+      "DOC_TITLE": "Authority Lane Routing Index",
+      "DOC_TYPE": "REGISTRY",
+      "complexity_score": 87,
+      "metrics": {
+        "dependency_count": 9,
+        "does_not_own_count": 10,
+        "ownership_count": 6,
+        "primary_scope_count": 5,
+        "related_doc_count": 24,
+        "rule_count": 6,
+        "section_count": 8
+      },
+      "path": "01-registries/ZPE-REGISTRY-4_AUTHORITY_LANE_ROUTING_INDEX.md",
+      "review_notes": [
+        "BROAD_RELATED_DOC_SURFACE",
+        "ROUTING_SURFACE_WITH_BROAD_RELATIONSHIPS"
+      ],
+      "routing_surface": true,
+      "severity": "ELEVATED_REVIEW"
+    },
+    {
+      "DOC_ID": "ZPE-005",
+      "DOC_TITLE": "Retrieval-First Repository Structure Doctrine",
+      "DOC_TYPE": "DOCTRINE",
+      "complexity_score": 86,
+      "metrics": {
+        "dependency_count": 6,
+        "does_not_own_count": 14,
+        "ownership_count": 11,
+        "primary_scope_count": 7,
+        "related_doc_count": 7,
+        "rule_count": 13,
+        "section_count": 12
+      },
+      "path": "00-source-control/ZPE-005_RETRIEVAL_FIRST_REPOSITORY_STRUCTURE_DOCTRINE.md",
+      "review_notes": [
+        "NO_COMPLEXITY_PRESSURE_NOTE"
+      ],
+      "routing_surface": false,
+      "severity": "ELEVATED_REVIEW"
+    },
+    {
+      "DOC_ID": "ZPE-000",
+      "DOC_TITLE": "Repository Entrypoint and Source Discovery Protocol",
+      "DOC_TYPE": "REGISTRY",
+      "complexity_score": 85,
+      "metrics": {
+        "dependency_count": 8,
+        "does_not_own_count": 10,
+        "ownership_count": 5,
+        "primary_scope_count": 5,
+        "related_doc_count": 9,
+        "rule_count": 21,
+        "section_count": 11
+      },
+      "path": "README.md",
+      "review_notes": [
+        "NO_COMPLEXITY_PRESSURE_NOTE"
+      ],
+      "routing_surface": true,
+      "severity": "ELEVATED_REVIEW"
+    },
+    {
+      "DOC_ID": "ZPE-BUILD-003",
+      "DOC_TITLE": "Source Definition Roadmap Helper Index",
+      "DOC_TYPE": "REGISTRY",
+      "complexity_score": 84,
+      "metrics": {
+        "dependency_count": 11,
+        "does_not_own_count": 41,
+        "ownership_count": 8,
+        "primary_scope_count": 5,
+        "related_doc_count": 10,
+        "rule_count": 8,
+        "section_count": 7
+      },
+      "path": "20-build-readiness/ZPE-BUILD-003_SOURCE_DEFINITION_ROADMAP_HELPER_INDEX.md",
+      "review_notes": [
+        "NO_COMPLEXITY_PRESSURE_NOTE"
+      ],
+      "routing_surface": true,
+      "severity": "ELEVATED_REVIEW"
+    },
+    {
+      "DOC_ID": "ZPE-APP-000",
+      "DOC_TITLE": "Application Domain Source Index",
+      "DOC_TYPE": "REGISTRY",
+      "complexity_score": 84,
+      "metrics": {
+        "dependency_count": 10,
+        "does_not_own_count": 18,
+        "ownership_count": 6,
+        "primary_scope_count": 6,
+        "related_doc_count": 14,
+        "rule_count": 7,
+        "section_count": 9
+      },
+      "path": "10-domains/app/ZPE-APP-000_APPLICATION_DOMAIN_SOURCE_INDEX.md",
+      "review_notes": [
+        "ROUTING_SURFACE_WITH_BROAD_RELATIONSHIPS"
+      ],
+      "routing_surface": true,
+      "severity": "ELEVATED_REVIEW"
+    },
+    {
+      "DOC_ID": "ZPE-ACTIVITY-000",
+      "DOC_TITLE": "Activity Domain Source Index",
+      "DOC_TYPE": "REGISTRY",
+      "complexity_score": 84,
+      "metrics": {
+        "dependency_count": 10,
+        "does_not_own_count": 23,
+        "ownership_count": 7,
+        "primary_scope_count": 5,
+        "related_doc_count": 15,
+        "rule_count": 7,
+        "section_count": 8
+      },
+      "path": "10-domains/activity/ZPE-ACTIVITY-000_ACTIVITY_DOMAIN_SOURCE_INDEX.md",
+      "review_notes": [
+        "ROUTING_SURFACE_WITH_BROAD_RELATIONSHIPS"
+      ],
+      "routing_surface": true,
+      "severity": "ELEVATED_REVIEW"
+    },
+    {
+      "DOC_ID": "ZPE-OUTPUT-000",
+      "DOC_TITLE": "Output Domain Source Index",
+      "DOC_TYPE": "REGISTRY",
+      "complexity_score": 82,
+      "metrics": {
+        "dependency_count": 10,
+        "does_not_own_count": 26,
+        "ownership_count": 7,
+        "primary_scope_count": 5,
+        "related_doc_count": 12,
+        "rule_count": 8,
+        "section_count": 8
+      },
+      "path": "10-domains/outputs/ZPE-OUTPUT-000_OUTPUT_DOMAIN_SOURCE_INDEX.md",
+      "review_notes": [
+        "ROUTING_SURFACE_WITH_BROAD_RELATIONSHIPS"
+      ],
+      "routing_surface": true,
+      "severity": "ELEVATED_REVIEW"
+    },
+    {
+      "DOC_ID": "ZPE-REGISTRY-1",
+      "DOC_TITLE": "Repository Source Index",
+      "DOC_TYPE": "REGISTRY",
+      "complexity_score": 80,
+      "metrics": {
+        "dependency_count": 7,
+        "does_not_own_count": 13,
+        "ownership_count": 8,
+        "primary_scope_count": 5,
+        "related_doc_count": 23,
+        "rule_count": 3,
+        "section_count": 7
+      },
+      "path": "01-registries/ZPE-REGISTRY-1_REPOSITORY_SOURCE_INDEX.md",
+      "review_notes": [
+        "BROAD_RELATED_DOC_SURFACE",
+        "ROUTING_SURFACE_WITH_BROAD_RELATIONSHIPS"
+      ],
+      "routing_surface": true,
+      "severity": "ELEVATED_REVIEW"
+    },
+    {
+      "DOC_ID": "ZPE-GOALS-000",
+      "DOC_TITLE": "Goals Domain Source Index",
+      "DOC_TYPE": "REGISTRY",
+      "complexity_score": 80,
+      "metrics": {
+        "dependency_count": 11,
+        "does_not_own_count": 20,
+        "ownership_count": 6,
+        "primary_scope_count": 6,
+        "related_doc_count": 13,
+        "rule_count": 3,
+        "section_count": 7
+      },
+      "path": "10-domains/goals/ZPE-GOALS-000_GOALS_DOMAIN_SOURCE_INDEX.md",
+      "review_notes": [
+        "ROUTING_SURFACE_WITH_BROAD_RELATIONSHIPS"
+      ],
+      "routing_surface": true,
+      "severity": "ELEVATED_REVIEW"
+    },
+    {
+      "DOC_ID": "ZPE-DOMAINS-000",
+      "DOC_TITLE": "Domain Source Index",
+      "DOC_TYPE": "REGISTRY",
+      "complexity_score": 78,
+      "metrics": {
+        "dependency_count": 10,
+        "does_not_own_count": 13,
+        "ownership_count": 6,
+        "primary_scope_count": 5,
+        "related_doc_count": 16,
+        "rule_count": 4,
+        "section_count": 6
+      },
+      "path": "10-domains/ZPE-DOMAINS-000_DOMAIN_SOURCE_INDEX.md",
+      "review_notes": [
+        "ROUTING_SURFACE_WITH_BROAD_RELATIONSHIPS"
+      ],
+      "routing_surface": true,
+      "severity": "ELEVATED_REVIEW"
+    },
+    {
+      "DOC_ID": "ZPE-REGISTRY-2",
+      "DOC_TITLE": "Work Type Routing Index",
+      "DOC_TYPE": "REGISTRY",
+      "complexity_score": 77,
+      "metrics": {
+        "dependency_count": 8,
+        "does_not_own_count": 12,
+        "ownership_count": 6,
+        "primary_scope_count": 5,
+        "related_doc_count": 17,
+        "rule_count": 6,
+        "section_count": 8
+      },
+      "path": "01-registries/ZPE-REGISTRY-2_WORK_TYPE_ROUTING_INDEX.md",
+      "review_notes": [
+        "ROUTING_SURFACE_WITH_BROAD_RELATIONSHIPS"
+      ],
+      "routing_surface": true,
+      "severity": "ELEVATED_REVIEW"
+    },
+    {
+      "DOC_ID": "ZPE-BUILD-000",
+      "DOC_TITLE": "Build Readiness Source Index",
+      "DOC_TYPE": "REGISTRY",
+      "complexity_score": 77,
+      "metrics": {
+        "dependency_count": 10,
+        "does_not_own_count": 18,
+        "ownership_count": 6,
+        "primary_scope_count": 5,
+        "related_doc_count": 14,
+        "rule_count": 4,
+        "section_count": 7
+      },
+      "path": "20-build-readiness/ZPE-BUILD-000_BUILD_READINESS_SOURCE_INDEX.md",
+      "review_notes": [
+        "ROUTING_SURFACE_WITH_BROAD_RELATIONSHIPS"
+      ],
+      "routing_surface": true,
+      "severity": "ELEVATED_REVIEW"
+    },
+    {
+      "DOC_ID": "ZPE-GRAPH-1",
+      "DOC_TITLE": "Relationship and Workflow Grammar",
+      "DOC_TYPE": "SYSTEM_GRAPH",
+      "complexity_score": 73,
+      "metrics": {
+        "dependency_count": 1,
+        "does_not_own_count": 5,
+        "ownership_count": 6,
+        "primary_scope_count": 5,
+        "related_doc_count": 4,
+        "rule_count": 33,
+        "section_count": 11
+      },
+      "path": "03-system-graph/ZPE-GRAPH-1_RELATIONSHIP_WORKFLOW_GRAMMAR.md",
+      "review_notes": [
+        "DENSE_RULE_SURFACE"
+      ],
+      "routing_surface": false,
+      "severity": "ELEVATED_REVIEW"
+    },
+    {
+      "DOC_ID": "ZPE-BUILD-002",
+      "DOC_TITLE": "Build Target Routing Index",
+      "DOC_TYPE": "REGISTRY",
+      "complexity_score": 71,
+      "metrics": {
+        "dependency_count": 8,
+        "does_not_own_count": 16,
+        "ownership_count": 8,
+        "primary_scope_count": 5,
+        "related_doc_count": 8,
+        "rule_count": 4,
+        "section_count": 9
+      },
+      "path": "20-build-readiness/ZPE-BUILD-002_BUILD_TARGET_ROUTING_INDEX.md",
+      "review_notes": [
+        "NO_COMPLEXITY_PRESSURE_NOTE"
+      ],
+      "routing_surface": true,
+      "severity": "ELEVATED_REVIEW"
+    },
+    {
+      "DOC_ID": "ZPE-BUILD-001",
+      "DOC_TITLE": "Implementation Readiness and Sequence Index",
+      "DOC_TYPE": "REGISTRY",
+      "complexity_score": 71,
+      "metrics": {
+        "dependency_count": 8,
+        "does_not_own_count": 17,
+        "ownership_count": 8,
+        "primary_scope_count": 5,
+        "related_doc_count": 7,
+        "rule_count": 5,
+        "section_count": 9
+      },
+      "path": "20-build-readiness/ZPE-BUILD-001_IMPLEMENTATION_READINESS_AND_SEQUENCE_INDEX.md",
+      "review_notes": [
+        "NO_COMPLEXITY_PRESSURE_NOTE"
+      ],
+      "routing_surface": true,
+      "severity": "ELEVATED_REVIEW"
+    },
+    {
+      "DOC_ID": "ZPE-002",
+      "DOC_TITLE": "Source Status and Supersession Doctrine",
+      "DOC_TYPE": "DOCTRINE",
+      "complexity_score": 71,
+      "metrics": {
+        "dependency_count": 3,
+        "does_not_own_count": 12,
+        "ownership_count": 9,
+        "primary_scope_count": 6,
+        "related_doc_count": 6,
+        "rule_count": 14,
+        "section_count": 12
+      },
+      "path": "00-source-control/ZPE-002_SOURCE_STATUS_AND_SUPERSESSION_DOCTRINE.md",
+      "review_notes": [
+        "NO_COMPLEXITY_PRESSURE_NOTE"
+      ],
+      "routing_surface": false,
+      "severity": "ELEVATED_REVIEW"
+    },
+    {
+      "DOC_ID": "ZPE-IDENTITY-000",
+      "DOC_TITLE": "Identity Domain Source Index",
+      "DOC_TYPE": "REGISTRY",
+      "complexity_score": 68,
+      "metrics": {
+        "dependency_count": 12,
+        "does_not_own_count": 13,
+        "ownership_count": 6,
+        "primary_scope_count": 5,
+        "related_doc_count": 7,
+        "rule_count": 0,
+        "section_count": 3
+      },
+      "path": "10-domains/identity/ZPE-IDENTITY-000_IDENTITY_DOMAIN_SOURCE_INDEX.md",
+      "review_notes": [
+        "NO_COMPLEXITY_PRESSURE_NOTE"
+      ],
+      "routing_surface": true,
+      "severity": "ELEVATED_REVIEW"
+    }
+  ],
+  "interpretation_rules": [
+    "Complexity review is observability only.",
+    "Complexity findings do not block governance by themselves.",
+    "A high score may indicate intentional source centrality, indexing pressure, or possible future decomposition need.",
+    "Use owning source doctrine before changing source boundaries."
+  ],
+  "report_id": "ZPE_SOURCE_COMPLEXITY_REVIEW",
+  "review_surface_count": 48,
+  "routing_review_surfaces": [],
+  "severity_counts": {
+    "ELEVATED_REVIEW": 18,
+    "HIGH_REVIEW": 30,
+    "OBSERVE": 19,
+    "WATCH": 2
+  },
+  "source_inventory": "80-generated-inventory\\zpe_source_inventory.json",
+  "top_complexity_surfaces": [
+    {
+      "DOC_ID": "ZPE-GRAPH-002",
+      "DOC_TITLE": "Application Doctrine Dependency Map",
+      "DOC_TYPE": "SYSTEM_GRAPH",
+      "complexity_score": 200,
+      "metrics": {
+        "dependency_count": 33,
+        "does_not_own_count": 17,
+        "ownership_count": 13,
+        "primary_scope_count": 9,
+        "related_doc_count": 35,
+        "rule_count": 8,
+        "section_count": 14
+      },
+      "path": "03-system-graph/ZPE-GRAPH-002_APP_DOCTRINE_DEPENDENCY_MAP.md",
+      "review_notes": [
+        "HIGH_DEPENDENCY_HUB",
+        "BROAD_RELATED_DOC_SURFACE"
+      ],
+      "routing_surface": false,
+      "severity": "HIGH_REVIEW"
+    },
+    {
+      "DOC_ID": "ZPE-GOALS-001",
+      "DOC_TITLE": "Goals and Targets Boundary Contract",
+      "DOC_TYPE": "CONTRACT",
+      "complexity_score": 193,
+      "metrics": {
+        "dependency_count": 21,
+        "does_not_own_count": 19,
+        "ownership_count": 28,
+        "primary_scope_count": 11,
+        "related_doc_count": 11,
+        "rule_count": 19,
+        "section_count": 22
+      },
+      "path": "10-domains/goals/ZPE-GOALS-001_GOALS_AND_TARGETS_BOUNDARY_CONTRACT.md",
+      "review_notes": [
+        "HIGH_DEPENDENCY_HUB",
+        "BROAD_OWNERSHIP_SCOPE"
+      ],
+      "routing_surface": false,
+      "severity": "HIGH_REVIEW"
+    },
+    {
+      "DOC_ID": "ZPE-TRUTH-002",
+      "DOC_TITLE": "Authoritative State Lifecycle and Invalidation Semantics Contract",
+      "DOC_TYPE": "CONTRACT",
+      "complexity_score": 146,
+      "metrics": {
+        "dependency_count": 16,
+        "does_not_own_count": 19,
+        "ownership_count": 19,
+        "primary_scope_count": 9,
+        "related_doc_count": 5,
+        "rule_count": 16,
+        "section_count": 21
+      },
+      "path": "10-domains/truth/ZPE-TRUTH-002_AUTHORITATIVE_STATE_LIFECYCLE_AND_INVALIDATION_SEMANTICS_CONTRACT.md",
+      "review_notes": [
+        "ELEVATED_DEPENDENCY_SURFACE",
+        "ELEVATED_OWNERSHIP_SCOPE"
+      ],
+      "routing_surface": false,
+      "severity": "HIGH_REVIEW"
+    },
+    {
+      "DOC_ID": "ZPE-AUTH-003",
+      "DOC_TITLE": "Operational Role and Scope Boundary Contract",
+      "DOC_TYPE": "CONTRACT",
+      "complexity_score": 146,
+      "metrics": {
+        "dependency_count": 20,
+        "does_not_own_count": 36,
+        "ownership_count": 17,
+        "primary_scope_count": 6,
+        "related_doc_count": 6,
+        "rule_count": 17,
+        "section_count": 17
+      },
+      "path": "10-domains/authorization/ZPE-AUTH-003_OPERATIONAL_ROLE_AND_SCOPE_BOUNDARY_CONTRACT.md",
+      "review_notes": [
+        "HIGH_DEPENDENCY_HUB",
+        "ELEVATED_OWNERSHIP_SCOPE"
+      ],
+      "routing_surface": false,
+      "severity": "HIGH_REVIEW"
+    },
+    {
+      "DOC_ID": "ZPE-COMP-001",
+      "DOC_TITLE": "Derived State and Computational Authority Topology Contract",
+      "DOC_TYPE": "CONTRACT",
+      "complexity_score": 145,
+      "metrics": {
+        "dependency_count": 14,
+        "does_not_own_count": 33,
+        "ownership_count": 15,
+        "primary_scope_count": 10,
+        "related_doc_count": 8,
+        "rule_count": 27,
+        "section_count": 18
+      },
+      "path": "10-domains/computation/ZPE-COMP-001_DERIVED_STATE_AND_COMPUTATIONAL_AUTHORITY_TOPOLOGY_CONTRACT.md",
+      "review_notes": [
+        "ELEVATED_OWNERSHIP_SCOPE",
+        "DENSE_RULE_SURFACE"
+      ],
+      "routing_surface": false,
+      "severity": "HIGH_REVIEW"
+    },
+    {
+      "DOC_ID": "ZPE-AUTH-002",
+      "DOC_TITLE": "Operational Action Authorization Contract",
+      "DOC_TYPE": "CONTRACT",
+      "complexity_score": 145,
+      "metrics": {
+        "dependency_count": 19,
+        "does_not_own_count": 42,
+        "ownership_count": 15,
+        "primary_scope_count": 6,
+        "related_doc_count": 11,
+        "rule_count": 20,
+        "section_count": 15
+      },
+      "path": "10-domains/authorization/ZPE-AUTH-002_OPERATIONAL_ACTION_AUTHORIZATION_CONTRACT.md",
+      "review_notes": [
+        "ELEVATED_DEPENDENCY_SURFACE",
+        "ELEVATED_OWNERSHIP_SCOPE"
+      ],
+      "routing_surface": false,
+      "severity": "HIGH_REVIEW"
+    },
+    {
+      "DOC_ID": "ZPE-EXCEPTION-001",
+      "DOC_TITLE": "Operational Exception and Override Governance Contract",
+      "DOC_TYPE": "CONTRACT",
+      "complexity_score": 140,
+      "metrics": {
+        "dependency_count": 19,
+        "does_not_own_count": 45,
+        "ownership_count": 15,
+        "primary_scope_count": 5,
+        "related_doc_count": 11,
+        "rule_count": 17,
+        "section_count": 15
+      },
+      "path": "10-domains/exceptions/ZPE-EXCEPTION-001_OPERATIONAL_EXCEPTION_AND_OVERRIDE_GOVERNANCE_CONTRACT.md",
+      "review_notes": [
+        "ELEVATED_DEPENDENCY_SURFACE",
+        "ELEVATED_OWNERSHIP_SCOPE"
+      ],
+      "routing_surface": false,
+      "severity": "HIGH_REVIEW"
+    },
+    {
+      "DOC_ID": "ZPE-TRUTH-001",
+      "DOC_TITLE": "Operational Truth and Freshness Semantics Contract",
+      "DOC_TYPE": "CONTRACT",
+      "complexity_score": 139,
+      "metrics": {
+        "dependency_count": 13,
+        "does_not_own_count": 28,
+        "ownership_count": 19,
+        "primary_scope_count": 8,
+        "related_doc_count": 7,
+        "rule_count": 18,
+        "section_count": 21
+      },
+      "path": "10-domains/truth/ZPE-TRUTH-001_OPERATIONAL_TRUTH_AND_FRESHNESS_SEMANTICS_CONTRACT.md",
+      "review_notes": [
+        "ELEVATED_OWNERSHIP_SCOPE"
+      ],
+      "routing_surface": false,
+      "severity": "HIGH_REVIEW"
+    },
+    {
+      "DOC_ID": "ZPE-OUTPUT-001",
+      "DOC_TITLE": "Activity Shared Output Consumption Contract",
+      "DOC_TYPE": "CONTRACT",
+      "complexity_score": 137,
+      "metrics": {
+        "dependency_count": 16,
+        "does_not_own_count": 35,
+        "ownership_count": 14,
+        "primary_scope_count": 5,
+        "related_doc_count": 12,
+        "rule_count": 24,
+        "section_count": 15
+      },
+      "path": "10-domains/outputs/ZPE-OUTPUT-001_ACTIVITY_SHARED_OUTPUT_CONSUMPTION_CONTRACT.md",
+      "review_notes": [
+        "ELEVATED_DEPENDENCY_SURFACE"
+      ],
+      "routing_surface": false,
+      "severity": "HIGH_REVIEW"
+    },
+    {
+      "DOC_ID": "ZPE-VOCAB-2",
+      "DOC_TITLE": "Operational State and Authority Vocabulary",
+      "DOC_TYPE": "VOCABULARY",
+      "complexity_score": 132,
+      "metrics": {
+        "dependency_count": 16,
+        "does_not_own_count": 21,
+        "ownership_count": 12,
+        "primary_scope_count": 5,
+        "related_doc_count": 17,
+        "rule_count": 18,
+        "section_count": 15
+      },
+      "path": "02-vocabulary/ZPE-VOCAB-2_OPERATIONAL_STATE_AND_AUTHORITY_VOCABULARY.md",
+      "review_notes": [
+        "ELEVATED_DEPENDENCY_SURFACE"
+      ],
+      "routing_surface": false,
+      "severity": "HIGH_REVIEW"
+    },
+    {
+      "DOC_ID": "ZPE-AUTH-001",
+      "DOC_TITLE": "Operational Visibility Authorization Contract",
+      "DOC_TYPE": "CONTRACT",
+      "complexity_score": 126,
+      "metrics": {
+        "dependency_count": 17,
+        "does_not_own_count": 25,
+        "ownership_count": 15,
+        "primary_scope_count": 5,
+        "related_doc_count": 9,
+        "rule_count": 11,
+        "section_count": 15
+      },
+      "path": "10-domains/authorization/ZPE-AUTH-001_OPERATIONAL_VISIBILITY_AUTHORIZATION_CONTRACT.md",
+      "review_notes": [
+        "ELEVATED_DEPENDENCY_SURFACE",
+        "ELEVATED_OWNERSHIP_SCOPE"
+      ],
+      "routing_surface": false,
+      "severity": "HIGH_REVIEW"
+    },
+    {
+      "DOC_ID": "ZPE-SYNC-001",
+      "DOC_TITLE": "System Synchronization and Propagation Topology Contract",
+      "DOC_TYPE": "CONTRACT",
+      "complexity_score": 123,
+      "metrics": {
+        "dependency_count": 17,
+        "does_not_own_count": 30,
+        "ownership_count": 19,
+        "primary_scope_count": 10,
+        "related_doc_count": 8,
+        "rule_count": 2,
+        "section_count": 4
+      },
+      "path": "10-domains/synchronization/ZPE-SYNC-001_SYSTEM_SYNCHRONIZATION_AND_PROPAGATION_TOPOLOGY_CONTRACT.md",
+      "review_notes": [
+        "ELEVATED_DEPENDENCY_SURFACE",
+        "ELEVATED_OWNERSHIP_SCOPE"
+      ],
+      "routing_surface": false,
+      "severity": "HIGH_REVIEW"
+    },
+    {
+      "DOC_ID": "ZPE-IDENTITY-001",
+      "DOC_TITLE": "User and Rep Mapping Boundary Contract",
+      "DOC_TYPE": "CONTRACT",
+      "complexity_score": 120,
+      "metrics": {
+        "dependency_count": 13,
+        "does_not_own_count": 34,
+        "ownership_count": 15,
+        "primary_scope_count": 7,
+        "related_doc_count": 6,
+        "rule_count": 16,
+        "section_count": 15
+      },
+      "path": "10-domains/identity/ZPE-IDENTITY-001_USER_AND_REP_MAPPING_BOUNDARY_CONTRACT.md",
+      "review_notes": [
+        "ELEVATED_OWNERSHIP_SCOPE"
+      ],
+      "routing_surface": false,
+      "severity": "HIGH_REVIEW"
+    },
+    {
+      "DOC_ID": "ZPE-ACTIVITY-002",
+      "DOC_TITLE": "Activity Metric Boundary Contract",
+      "DOC_TYPE": "CONTRACT",
+      "complexity_score": 116,
+      "metrics": {
+        "dependency_count": 9,
+        "does_not_own_count": 34,
+        "ownership_count": 14,
+        "primary_scope_count": 5,
+        "related_doc_count": 5,
+        "rule_count": 28,
+        "section_count": 18
+      },
+      "path": "10-domains/activity/ZPE-ACTIVITY-002_ACTIVITY_METRIC_BOUNDARY_CONTRACT.md",
+      "review_notes": [
+        "DENSE_RULE_SURFACE"
+      ],
+      "routing_surface": false,
+      "severity": "HIGH_REVIEW"
+    },
+    {
+      "DOC_ID": "ZPE-004",
+      "DOC_TITLE": "Source Change Control Doctrine",
+      "DOC_TYPE": "DOCTRINE",
+      "complexity_score": 113,
+      "metrics": {
+        "dependency_count": 6,
+        "does_not_own_count": 15,
+        "ownership_count": 14,
+        "primary_scope_count": 10,
+        "related_doc_count": 11,
+        "rule_count": 18,
+        "section_count": 18
+      },
+      "path": "00-source-control/ZPE-004_SOURCE_CHANGE_CONTROL_DOCTRINE.md",
+      "review_notes": [
+        "NO_COMPLEXITY_PRESSURE_NOTE"
+      ],
+      "routing_surface": false,
+      "severity": "HIGH_REVIEW"
+    }
+  ]
+}

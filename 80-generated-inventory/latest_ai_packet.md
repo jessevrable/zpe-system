@@ -14,7 +14,7 @@ AUTHORITY_LIMIT: REVIEW_PACKET_NOT_DOCTRINE
 - Vocabulary severity counts: {'APPROVED': 5}
 - Route impact entries: 68
 - Governance trend status: STABLE
-- Governance snapshot count: 11
+- Governance snapshot count: 12
 
 ## SOURCE COMPLEXITY SNAPSHOT
 - DOC_TYPE CONTRACT: 36
@@ -50,7 +50,7 @@ AUTHORITY_LIMIT: REVIEW_PACKET_NOT_DOCTRINE
 
 ## GOVERNANCE TREND SNAPSHOT
 - Trend status: STABLE
-- Snapshot count: 11
+- Snapshot count: 12
 - Deltas: {'actionable_overlap_collisions': 0, 'actionable_vocab_findings': 0, 'inventory_entries': 0, 'maturity_entries': 0, 'route_impact_entries': 0, 'total_overlap_collisions': 0, 'vocab_findings': 0}
 - No trend risk notes reported.
 
@@ -58,16 +58,16 @@ AUTHORITY_LIMIT: REVIEW_PACKET_NOT_DOCTRINE
 - No actionable overlap collisions reported by policy-aware checker.
 
 ## ROUTE IMPACT SNAPSHOT
-- ZPE-003 | score=50 | routing_surface=False
-- ZPE-REGISTRY-1 | score=50 | routing_surface=True
-- ZPE-COMP-000 | score=50 | routing_surface=True
-- ZPE-EXCEPTION-000 | score=50 | routing_surface=True
-- ZPE-REGISTRY-5 | score=49 | routing_surface=True
-- ZPE-ACTIVITY-000 | score=49 | routing_surface=True
-- ZPE-OUTPUT-000 | score=49 | routing_surface=True
-- ZPE-SYNC-000 | score=49 | routing_surface=True
-- ZPE-TRUTH-000 | score=49 | routing_surface=True
-- ZPE-BUILD-000 | score=49 | routing_surface=True
+- ZPE-EXCEPTION-000 | score=45 | routing_surface=True
+- ZPE-COMP-000 | score=44 | routing_surface=True
+- ZPE-IDENTITY-001 | score=41 | routing_surface=False
+- ZPE-SYNC-000 | score=41 | routing_surface=True
+- ZPE-BUILD-003 | score=40 | routing_surface=True
+- ZPE-TRUTH-000 | score=38 | routing_surface=True
+- ZPE-VOCAB-2 | score=37 | routing_surface=False
+- ZPE-ACTIVITY-000 | score=33 | routing_surface=True
+- ZPE-APP-000 | score=32 | routing_surface=True
+- ZPE-AUTH-000 | score=32 | routing_surface=True
 
 ## VOCABULARY FINDINGS
 - No actionable vocabulary findings reported by policy-aware checker.

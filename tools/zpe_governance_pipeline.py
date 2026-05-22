@@ -29,6 +29,7 @@ ARTIFACTS = {
     "governance_trends": BASE_DIR / "latest_governance_trends.json",
     "mutation_plan": BASE_DIR / "latest_mutation_plan.json",
     "stale_route": BASE_DIR / "zpe_stale_route_report.json",
+    "source_complexity": BASE_DIR / "zpe_source_complexity_report.json",
     "ai_packet": BASE_DIR / "latest_ai_packet.md",
 }
 
@@ -79,6 +80,7 @@ def governance_status(repo_root: Path) -> Dict[str, object]:
     snapshot = load_json(repo_root / ARTIFACTS["governance_snapshot"])
     trends = load_json(repo_root / ARTIFACTS["governance_trends"])
     stale_route = load_json(repo_root / ARTIFACTS["stale_route"])
+    source_complexity = load_json(repo_root / ARTIFACTS["source_complexity"])
     packet_path = repo_root / ARTIFACTS["ai_packet"]
     packet_status = "UNKNOWN"
 
@@ -99,6 +101,8 @@ def governance_status(repo_root: Path) -> Dict[str, object]:
         "stale_route_review_finding_count": stale_route.get("review_finding_count", "UNKNOWN"),
         "stale_route_severity_counts": stale_route.get("severity_counts", {}),
         "stale_route_classification_counts": stale_route.get("classification_counts", {}),
+        "source_complexity_review_surface_count": source_complexity.get("review_surface_count", "UNKNOWN"),
+        "source_complexity_severity_counts": source_complexity.get("severity_counts", {}),
     }
 
 
@@ -129,6 +133,11 @@ def build_steps(args: argparse.Namespace) -> List[PipelineStep]:
             "overlap_check",
             [python, "tools/zpe_overlap_check.py"],
             ["overlap"],
+        ),
+        PipelineStep(
+            "source_complexity_review",
+            [python, "tools/zpe_source_complexity_review.py"],
+            ["source_complexity"],
         ),
         PipelineStep(
             "vocab_check",
@@ -242,6 +251,10 @@ def print_final_summary(results: Sequence[StepResult], repo_root: Path) -> None:
     print(f"- Review findings: {status['stale_route_review_finding_count']}")
     print(f"- Severity counts: {status['stale_route_severity_counts']}")
     print(f"- Classification counts: {status['stale_route_classification_counts']}")
+    print("")
+    print("Source complexity review:")
+    print(f"- Review surfaces: {status['source_complexity_review_surface_count']}")
+    print(f"- Severity counts: {status['source_complexity_severity_counts']}")
     print("")
     print("Generated artifacts:")
     for artifact in artifact_summary(repo_root):
