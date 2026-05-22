@@ -1,0 +1,38 @@
+{
+  "authority_limit": "TOOLING_POLICY_NOT_SOURCE_DOCTRINE",
+  "approved_review_overlaps": {
+    "OWNS:ACTIVITY_SHARED_OUTPUT_RECONCILIATION_RULES": {
+      "status": "APPROVED_SHARED_BOUNDARY",
+      "reason": "Activity shared-output reconciliation and output consumption both need to reference this bridge boundary. Review remains useful if either document expands authority beyond reconciliation."
+    },
+    "RULE_ID:RECONCILIATION_NOT_AUTHORITY_CREATION": {
+      "status": "APPROVED_SHARED_RULE_ID_REVIEW",
+      "reason": "Shared rule identifier reflects a cross-domain invariant between activity reconciliation and output consumption. It should remain monitored but is not automatically drift."
+    },
+    "OWNS:AUTHORITY_LANE_FOLDER_RULES": {
+      "status": "APPROVED_FOUNDATION_OVERLAP",
+      "reason": "ZPE-003 and ZPE-005 intentionally overlap on folder/source-family structure during retrieval-first doctrine split."
+    },
+    "OWNS:SOURCE_FAMILY_FOLDER_RULES": {
+      "status": "APPROVED_FOUNDATION_OVERLAP",
+      "reason": "ZPE-003 and ZPE-005 intentionally share source-family folder concepts because one governs folder doctrine and the other governs retrieval-first repository structure."
+    },
+    "PRIMARY_SCOPE:AI_RETRIEVAL": {
+      "status": "APPROVED_SEMANTIC_FOUNDATION_OVERLAP",
+      "reason": "Source grammar and vocabulary both reference AI retrieval. Grammar controls structure; vocabulary controls terms."
+    },
+    "PRIMARY_SCOPE:PLANNING_TARGET_BOUNDARY": {
+      "status": "APPROVED_SPLIT_GOALS_BOUNDARY",
+      "reason": "ZPE-GOALS-001 owns official goal and planning-target boundary semantics; ZPE-GOALS-002 owns projection sandbox/private planning interpretation behavior. Keep monitored for expansion."
+    },
+    "PRIMARY_SCOPE:SOURCE_FAMILY_ROUTING": {
+      "status": "APPROVED_ROUTING_LAYER_OVERLAP",
+      "reason": "ZPE-005 defines retrieval-first structure requirements; ZPE-REGISTRY-1 routes source families. This is expected layer interaction."
+    },
+    "PRIMARY_SCOPE:TRUTH_DOMAIN_MIGRATION_TRACE": {
+      "status": "APPROVED_MIGRATION_TRACE_OVERLAP",
+      "reason": "Truth-domain migration trace overlap is expected while APP historical trace docs remain present."
+    }
+  },
+  "requires_refactor_overlaps": {}
+}
