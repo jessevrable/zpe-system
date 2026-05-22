@@ -1,31 +1,6 @@
 {
-  "actionable_review_surface_count": 8,
+  "actionable_review_surface_count": 7,
   "actionable_review_surfaces": [
-    {
-      "DOC_ID": "ZPE-ACTIVITY-002",
-      "DOC_TITLE": "Activity Metric Boundary Contract",
-      "DOC_TYPE": "CONTRACT",
-      "actionable": true,
-      "adjudication_reason": "Raw complexity remains high and is not covered by an expected-breadth policy.",
-      "complexity_score": 116,
-      "effective_severity": "REVIEW",
-      "metrics": {
-        "dependency_count": 9,
-        "does_not_own_count": 34,
-        "ownership_count": 14,
-        "primary_scope_count": 5,
-        "related_doc_count": 5,
-        "rule_count": 28,
-        "section_count": 18
-      },
-      "path": "10-domains/activity/ZPE-ACTIVITY-002_ACTIVITY_METRIC_BOUNDARY_CONTRACT.md",
-      "policy_status": "REVIEW_COMPLEXITY_PRESSURE",
-      "raw_severity": "HIGH_REVIEW",
-      "review_notes": [
-        "DENSE_RULE_SURFACE"
-      ],
-      "routing_surface": false
-    },
     {
       "DOC_ID": "ZPE-APP-002",
       "DOC_TITLE": "Application Runtime Boundary Contract",
@@ -541,10 +516,10 @@
       "DOC_ID": "ZPE-ACTIVITY-002",
       "DOC_TITLE": "Activity Metric Boundary Contract",
       "DOC_TYPE": "CONTRACT",
-      "actionable": true,
-      "adjudication_reason": "Raw complexity remains high and is not covered by an expected-breadth policy.",
+      "actionable": false,
+      "adjudication_reason": "Activity metric boundary source intentionally owns metric category, identity, value, usage, input, derivation, display, validation, compensation-adjacent, and scoring-adjacent boundaries while explicitly excluding metric business meanings, formulas, schema, compensation rules, scoring rules, UI, exports, and implementation.",
       "complexity_score": 116,
-      "effective_severity": "REVIEW",
+      "effective_severity": "APPROVED",
       "metrics": {
         "dependency_count": 9,
         "does_not_own_count": 34,
@@ -555,7 +530,7 @@
         "section_count": 18
       },
       "path": "10-domains/activity/ZPE-ACTIVITY-002_ACTIVITY_METRIC_BOUNDARY_CONTRACT.md",
-      "policy_status": "REVIEW_COMPLEXITY_PRESSURE",
+      "policy_status": "EXPECTED_ACTIVITY_METRIC_BOUNDARY_BREADTH",
       "raw_severity": "HIGH_REVIEW",
       "review_notes": [
         "DENSE_RULE_SURFACE"
@@ -1945,7 +1920,7 @@
       "routing_surface": true
     }
   ],
-  "approved_complexity_surface_count": 39,
+  "approved_complexity_surface_count": 40,
   "approved_complexity_surfaces": [
     {
       "DOC_ID": "ZPE-GRAPH-002",
@@ -2278,6 +2253,31 @@
       "raw_severity": "HIGH_REVIEW",
       "review_notes": [
         "ELEVATED_OWNERSHIP_SCOPE"
+      ],
+      "routing_surface": false
+    },
+    {
+      "DOC_ID": "ZPE-ACTIVITY-002",
+      "DOC_TITLE": "Activity Metric Boundary Contract",
+      "DOC_TYPE": "CONTRACT",
+      "actionable": false,
+      "adjudication_reason": "Activity metric boundary source intentionally owns metric category, identity, value, usage, input, derivation, display, validation, compensation-adjacent, and scoring-adjacent boundaries while explicitly excluding metric business meanings, formulas, schema, compensation rules, scoring rules, UI, exports, and implementation.",
+      "complexity_score": 116,
+      "effective_severity": "APPROVED",
+      "metrics": {
+        "dependency_count": 9,
+        "does_not_own_count": 34,
+        "ownership_count": 14,
+        "primary_scope_count": 5,
+        "related_doc_count": 5,
+        "rule_count": 28,
+        "section_count": 18
+      },
+      "path": "10-domains/activity/ZPE-ACTIVITY-002_ACTIVITY_METRIC_BOUNDARY_CONTRACT.md",
+      "policy_status": "EXPECTED_ACTIVITY_METRIC_BOUNDARY_BREADTH",
+      "raw_severity": "HIGH_REVIEW",
+      "review_notes": [
+        "DENSE_RULE_SURFACE"
       ],
       "routing_surface": false
     },
@@ -2941,9 +2941,9 @@
   ],
   "authority_limit": "GOVERNANCE_OBSERVABILITY_NOT_DOCTRINE",
   "effective_severity_counts": {
-    "APPROVED": 39,
+    "APPROVED": 40,
     "OBSERVE": 19,
-    "REVIEW": 8,
+    "REVIEW": 7,
     "WATCH": 3
   },
   "entry_count": 69,
@@ -2956,13 +2956,14 @@
   ],
   "policy_status_counts": {
     "APPROVED_CENTRAL_HUB": 3,
+    "EXPECTED_ACTIVITY_METRIC_BOUNDARY_BREADTH": 1,
     "EXPECTED_AUTHORITY_LANE_BREADTH": 9,
     "EXPECTED_DOMAIN_INDEX_BREADTH": 13,
     "EXPECTED_FOUNDATIONAL_DOCTRINE_BREADTH": 6,
     "EXPECTED_IDENTITY_BOUNDARY_BREADTH": 1,
     "EXPECTED_REGISTRY_BREADTH": 7,
     "OBSERVE": 19,
-    "REVIEW_COMPLEXITY_PRESSURE": 8,
+    "REVIEW_COMPLEXITY_PRESSURE": 7,
     "WATCH": 2,
     "WATCH_COMPLEXITY_PRESSURE": 1
   },
@@ -3314,10 +3315,10 @@
       "DOC_ID": "ZPE-ACTIVITY-002",
       "DOC_TITLE": "Activity Metric Boundary Contract",
       "DOC_TYPE": "CONTRACT",
-      "actionable": true,
-      "adjudication_reason": "Raw complexity remains high and is not covered by an expected-breadth policy.",
+      "actionable": false,
+      "adjudication_reason": "Activity metric boundary source intentionally owns metric category, identity, value, usage, input, derivation, display, validation, compensation-adjacent, and scoring-adjacent boundaries while explicitly excluding metric business meanings, formulas, schema, compensation rules, scoring rules, UI, exports, and implementation.",
       "complexity_score": 116,
-      "effective_severity": "REVIEW",
+      "effective_severity": "APPROVED",
       "metrics": {
         "dependency_count": 9,
         "does_not_own_count": 34,
@@ -3328,7 +3329,7 @@
         "section_count": 18
       },
       "path": "10-domains/activity/ZPE-ACTIVITY-002_ACTIVITY_METRIC_BOUNDARY_CONTRACT.md",
-      "policy_status": "REVIEW_COMPLEXITY_PRESSURE",
+      "policy_status": "EXPECTED_ACTIVITY_METRIC_BOUNDARY_BREADTH",
       "raw_severity": "HIGH_REVIEW",
       "review_notes": [
         "DENSE_RULE_SURFACE"
