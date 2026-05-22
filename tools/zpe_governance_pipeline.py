@@ -30,6 +30,7 @@ ARTIFACTS = {
     "mutation_plan": BASE_DIR / "latest_mutation_plan.json",
     "stale_route": BASE_DIR / "zpe_stale_route_report.json",
     "source_complexity": BASE_DIR / "zpe_source_complexity_report.json",
+    "complexity_action_packet": BASE_DIR / "latest_complexity_action_packet.md",
     "ai_packet": BASE_DIR / "latest_ai_packet.md",
 }
 
@@ -143,6 +144,11 @@ def build_steps(args: argparse.Namespace) -> List[PipelineStep]:
             "source_complexity_review",
             [python, "tools/zpe_source_complexity_review.py"],
             ["source_complexity"],
+        ),
+        PipelineStep(
+            "complexity_action_packet",
+            [python, "tools/zpe_complexity_action_packet.py"],
+            ["complexity_action_packet"],
         ),
         PipelineStep(
             "vocab_check",
