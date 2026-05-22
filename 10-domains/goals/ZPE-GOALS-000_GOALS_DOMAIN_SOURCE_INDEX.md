@@ -2,7 +2,7 @@
 DOC_TITLE: Goals Domain Source Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 1.0
+VERSION: 1.1
 CREATED_DATE: 2026-05-21
 LAST_UPDATED: 2026-05-21
 LAST_APPROVED: 2026-05-21
@@ -72,9 +72,10 @@ RELATED_DOCS:
 - 01-registries/ZPE-REGISTRY-5_SOURCE_CREATION_PROTOCOL_INDEX.md
 - 10-domains/ZPE-DOMAINS-000_DOMAIN_SOURCE_INDEX.md
 - 10-domains/goals/ZPE-GOALS-001_GOALS_AND_TARGETS_BOUNDARY_CONTRACT.md
+- 10-domains/goals/ZPE-GOALS-002_PLANNING_TARGET_AND_PROJECTION_SANDBOX_BOUNDARY_CONTRACT.md
 
 SUPERSEDES:
-- SAME_DOC_ID_VERSION_0.1
+- SAME_DOC_ID_VERSION_1.0
 
 SUPERSEDED_BY:
 - NONE
@@ -90,6 +91,8 @@ TAGS:
 - PERIOD_GOALS
 - PYRAMID_GOALS
 - PLANNING_TARGETS
+- PROJECTIONS
+- WHAT_IF
 - RETRIEVAL_FIRST
 - SOURCE_INDEX
 
@@ -111,7 +114,7 @@ DOCTRINE:
 Goals-domain source must remain separate from activity, output, computation, truth, authorization, lifecycle, competition, compensation, and implementation source unless a directly owning ACTIVE source defines a specific handoff.
 
 DOCTRINE:
-The goals domain owns source routing for official goals, baseline goals, period goals, pyramid daily goals, goal target values, planning-target boundaries, and goal consumption eligibility.
+The goals domain owns source routing for official goals, baseline goals, period goals, pyramid daily goals, goal target values, planning-target boundaries, projection sandbox boundaries, and goal consumption eligibility.
 
 RULE_TYPE: INVARIANT
 RULE_ID: GOALS_INDEX_ROUTES_DOES_NOT_DEFINE_GOAL_BEHAVIOR
@@ -120,7 +123,7 @@ APPLIES_TO:
 - AI_RESPONSES
 STATEMENT: This goals-domain source index routes goals-domain source discovery but does not define binding goals behavior.
 RATIONALE: Routing indexes prevent retrieval drift but must not become duplicate domain doctrine.
-ENFORCEMENT: Use ZPE-GOALS-001 or a future directly owning goals source for binding goals-domain behavior.
+ENFORCEMENT: Use ZPE-GOALS-001, ZPE-GOALS-002, or future directly owning goals source for binding goals-domain behavior.
 
 ---
 
@@ -131,10 +134,13 @@ SECTION_SCOPE:
 - GOALS_DOC_ROUTING
 
 DISCOVERY_RULE:
-Read this index before reading goals-domain contracts when the request concerns official goals, goal target values, baseline goals, period goals, goal overrides, pyramid goals, planning targets, or goal consumption.
+Read this index before reading goals-domain contracts when the request concerns official goals, goal target values, baseline goals, period goals, goal overrides, pyramid goals, planning targets, projection sandbox behavior, or goal consumption.
 
 DISCOVERY_RULE:
 Read ZPE-GOALS-001 before making binding claims about official goals, baseline goals, period goals, pyramid daily goals, goal resolution, agency goals, planning targets, or goal consumption eligibility.
+
+DISCOVERY_RULE:
+Read ZPE-GOALS-002 before making binding claims about projection sandbox behavior, historically anchored projection interpretation, what-it-takes interpretation behavior, baseline-window projection behavior, or private planning configuration behavior.
 
 DISCOVERY_RULE:
 Read authorization source before making binding claims about runtime action authority, visibility authorization, scoped manager authority, admin authority, or implementation enforcement for goal mutation.
@@ -167,13 +173,13 @@ STATUS: CURRENT_ACTIVE
 OWNERSHIP_SUMMARY: Defines official goals, baseline goals, period goals, goal target values, pyramid daily goals, goal scope, goal resolution, agency goal boundaries, planning-target boundaries, goal metric coverage, goal consumption boundaries, and non-ownership of formulas, scoring, competition, compensation, schema, and implementation.
 PRIMARY_ROUTING_USE: Read before interpreting or defining official goals, goal target values, baseline/period goal resolution, pyramid daily goals, agency goals, planning targets, or goal consumption eligibility.
 
-FUTURE_INDEX_ENTRY:
+INDEX_ENTRY:
 DOC_ID: ZPE-GOALS-002
-DOC_TITLE: Planning Target and What-If Scenario Boundary Contract
-CURRENT_PATH: TBD
-STATUS: FUTURE_CANDIDATE
-OWNERSHIP_SUMMARY: Expected future source for detailed planning-target and what-if scenario boundaries; formula and projection math remain computation-owned.
-PRIMARY_ROUTING_USE: Future detailed what-if planning behavior after ZPE-GOALS-001 is accepted.
+DOC_TITLE: Planning Target and Projection Sandbox Boundary Contract
+CURRENT_PATH: 10-domains/goals/ZPE-GOALS-002_PLANNING_TARGET_AND_PROJECTION_SANDBOX_BOUNDARY_CONTRACT.md
+STATUS: CURRENT_ACTIVE
+OWNERSHIP_SUMMARY: Defines historically anchored projection sandbox behavior, private planning targets, baseline-window projection behavior, single-variable projection philosophy, saved planning configuration boundaries, and non-ownership of formulas, implementation, compensation, competition, and operational truth.
+PRIMARY_ROUTING_USE: Read before interpreting or defining what-it-takes interpretation behavior, projection sandbox behavior, baseline-window projection behavior, private planning behavior, or projection non-mutation boundaries.
 
 ---
 
@@ -195,13 +201,12 @@ PATH: 10-domains/goals/ZPE-GOALS-001_GOALS_AND_TARGETS_BOUNDARY_CONTRACT.md
 
 NUMBERING_STATUS:
 DOC_ID: ZPE-GOALS-002
-STATUS: RESERVED_FUTURE_CANDIDATE
-PATH: TBD
-NOTES: Do not create until planning-target and what-if scenario boundary source is explicitly approved.
+STATUS: ASSIGNED_ACTIVE_CURRENT
+PATH: 10-domains/goals/ZPE-GOALS-002_PLANNING_TARGET_AND_PROJECTION_SANDBOX_BOUNDARY_CONTRACT.md
 
 NUMBERING_STATUS:
 DOC_ID: ZPE-GOALS-003
-STATUS: NEXT_UNASSIGNED_AFTER_GOALS_FOUNDATION
+STATUS: NEXT_UNASSIGNED_AFTER_PROJECTION_SANDBOX_FOUNDATION
 PATH: NONE
 NOTES: Do not assign until a future goals-domain source is explicitly needed.
 
@@ -222,7 +227,6 @@ UPDATE_THIS_INDEX_WHEN:
 - GOALS_DOMAIN_OWNERSHIP_LANE_CHANGED
 - GOALS_DOMAIN_DOC_ID_FAMILY_CHANGES
 - GOALS_DOMAIN_SOURCE_ROUTE_CHANGES
-- GOALS_DOMAIN_FUTURE_CANDIDATE_BECOMES_ACTIVE_SOURCE
 
 DO_NOT_UPDATE_THIS_INDEX_FOR:
 - ORDINARY_WORDING_CHANGES_INSIDE_GOALS_CONTRACTS
@@ -258,13 +262,13 @@ ACCEPTANCE_CRITERIA:
 - The index identifies the goals-domain folder.
 - The index identifies the ZPE-GOALS DOC_ID family.
 - The index routes ZPE-GOALS-001 as current active.
-- The index identifies future ZPE-GOALS-002 as candidate only.
+- The index routes ZPE-GOALS-002 as current active.
 - The index distinguishes routing from behavior ownership.
 - The index defines maintenance triggers.
 - The index does not define formulas, compensation, competition, schema, or implementation.
 
 VALIDATION_STATEMENT:
-This document is valid when future AI sessions can discover current goals-domain source, identify the goals DOC_ID family, locate the active goals boundary contract, identify future what-if planning source as candidate-only, and avoid treating this index as duplicate goals behavior doctrine.
+This document is valid when future AI sessions can discover current goals-domain source, identify the goals DOC_ID family, locate the active goals boundary contracts, identify projection sandbox doctrine ownership, and avoid treating this index as duplicate goals behavior doctrine.
 
 ---
 
@@ -281,4 +285,4 @@ APPLIES_TO:
 - AI_RESPONSES
 STATEMENT: ZPE-GOALS-000 routes goals-domain source discovery, numbering, and maintenance, but it does not own official goal behavior, formula behavior, authorization behavior, compensation behavior, competition behavior, schema, or implementation.
 RATIONALE: Domain indexes must route source without becoming duplicate controlling doctrine.
-ENFORCEMENT: Use ZPE-GOALS-001 or future directly owning goals-domain source for binding goals behavior, and use adjacent owning domains for computation, authorization, output, activity, identity, lifecycle, compensation, competition, schema, or implementation questions.
+ENFORCEMENT: Use ZPE-GOALS-001, ZPE-GOALS-002, or future directly owning goals-domain source for binding goals behavior, and use adjacent owning domains for computation, authorization, output, activity, identity, lifecycle, compensation, competition, schema, or implementation questions.
