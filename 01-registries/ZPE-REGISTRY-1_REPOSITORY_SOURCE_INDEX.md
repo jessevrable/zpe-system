@@ -2,10 +2,10 @@
 DOC_TITLE: Repository Source Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 1.9
+VERSION: 2.0
 CREATED_DATE: 2026-05-18
-LAST_UPDATED: 2026-05-21
-LAST_APPROVED: 2026-05-21
+LAST_UPDATED: 2026-05-22
+LAST_APPROVED: 2026-05-22
 OWNER: Zimmerman Performance Engine
 
 PRIMARY_SCOPE:
@@ -57,6 +57,7 @@ RELATED_DOCS:
 - 00-source-control/ZPE-003_DOMAIN_FOLDER_DOCTRINE.md
 - 00-source-control/ZPE-004_SOURCE_CHANGE_CONTROL_DOCTRINE.md
 - 00-source-control/ZPE-005_RETRIEVAL_FIRST_REPOSITORY_STRUCTURE_DOCTRINE.md
+- 00-source-control/ZPE-GIT-001_REPOSITORY_OPERATING_WORKFLOW.md
 - 01-registries/ZPE-REGISTRY-2_WORK_TYPE_ROUTING_INDEX.md
 - 01-registries/ZPE-REGISTRY-3_BEHAVIOR_TOPIC_ROUTING_INDEX.md
 - 01-registries/ZPE-REGISTRY-4_AUTHORITY_LANE_ROUTING_INDEX.md
@@ -75,7 +76,7 @@ RELATED_DOCS:
 - 20-build-readiness/ZPE-BUILD-003_SOURCE_DEFINITION_ROADMAP_HELPER_INDEX.md
 
 SUPERSEDES:
-- SAME_DOC_ID_VERSION_1.8
+- SAME_DOC_ID_VERSION_1.9
 
 SUPERSEDED_BY:
 - NONE
@@ -132,7 +133,7 @@ READ_ORDER:
 6. 00-source-control/ZPE-004_SOURCE_CHANGE_CONTROL_DOCTRINE.md
 7. 00-source-control/ZPE-005_RETRIEVAL_FIRST_REPOSITORY_STRUCTURE_DOCTRINE.md
 8. 01-registries/ZPE-REGISTRY-1_REPOSITORY_SOURCE_INDEX.md
-9. Applicable work-type, behavior-topic, authority-lane, domain, build-readiness, source-definition helper, or source-creation index.
+9. Applicable work-type, behavior-topic, authority-lane, domain, build-readiness, source-definition helper, source-creation index, or repository-operation source.
 10. Directly owning source documents.
 
 ---
@@ -191,6 +192,14 @@ SOURCE_FAMILY_ROUTE:
 ROUTE_ID: SOURCE_CONTROL_FOUNDATION
 ROUTING_FAMILY: SOURCE_CONTROL
 MIGRATION_STATUS: MIGRATED_CURRENT
+CURRENT_PATHS:
+- 00-source-control/ZPE-SPEC-1_AI_OPTIMIZED_SOURCE_DOCUMENT_GRAMMAR.md
+- 00-source-control/ZPE-001_SOURCE_REGISTRY_DOCTRINE.md
+- 00-source-control/ZPE-002_SOURCE_STATUS_AND_SUPERSESSION_DOCTRINE.md
+- 00-source-control/ZPE-003_DOMAIN_FOLDER_DOCTRINE.md
+- 00-source-control/ZPE-004_SOURCE_CHANGE_CONTROL_DOCTRINE.md
+- 00-source-control/ZPE-005_RETRIEVAL_FIRST_REPOSITORY_STRUCTURE_DOCTRINE.md
+- 00-source-control/ZPE-GIT-001_REPOSITORY_OPERATING_WORKFLOW.md
 READ_WHEN:
 - starting any AI session
 - creating source documents
@@ -199,6 +208,10 @@ READ_WHEN:
 - deciding source truth
 - resolving source conflict
 - preparing implementation routing
+- operating repository branches, commits, pull requests, or merges
+- defining AI-assisted repository mutation boundaries
+- defining mobile-safe repository operation
+- deciding governance-before-promotion workflow
 READ_FIRST:
 - 00-source-control/ZPE-SPEC-1_AI_OPTIMIZED_SOURCE_DOCUMENT_GRAMMAR.md
 - 00-source-control/ZPE-001_SOURCE_REGISTRY_DOCTRINE.md
@@ -206,8 +219,10 @@ READ_FIRST:
 - 00-source-control/ZPE-003_DOMAIN_FOLDER_DOCTRINE.md
 - 00-source-control/ZPE-004_SOURCE_CHANGE_CONTROL_DOCTRINE.md
 - 00-source-control/ZPE-005_RETRIEVAL_FIRST_REPOSITORY_STRUCTURE_DOCTRINE.md
+READ_NEXT:
+- 00-source-control/ZPE-GIT-001_REPOSITORY_OPERATING_WORKFLOW.md
 CONTROLS_SUMMARY:
-Source grammar, registry behavior, status/supersession behavior, folder behavior, change control, and retrieval-first structure.
+Source grammar, registry behavior, status/supersession behavior, folder behavior, change control, retrieval-first structure, and repository operating workflow.
 
 SOURCE_FAMILY_ROUTE:
 ROUTE_ID: REGISTRY_LAYER
@@ -344,6 +359,7 @@ SECTION_SCOPE:
 
 ACCEPTANCE_CRITERIA:
 - The index identifies the source-control foundation.
+- The index identifies the repository operating workflow source.
 - The index identifies the registry layer.
 - The index routes goals source including ZPE-GOALS-002 as active current source.
 - The index gives read conditions for source families.
