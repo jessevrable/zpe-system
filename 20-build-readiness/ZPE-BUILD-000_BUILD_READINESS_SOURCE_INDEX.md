@@ -2,10 +2,10 @@ DOC_ID: ZPE-BUILD-000
 DOC_TITLE: Build Readiness Source Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 1.2
+VERSION: 1.3
 CREATED_DATE: 2026-05-20
-LAST_UPDATED: 2026-05-20
-LAST_APPROVED: 2026-05-20
+LAST_UPDATED: 2026-05-23
+LAST_APPROVED: 2026-05-23
 OWNER: Zimmerman Performance Engine
 
 PRIMARY_SCOPE:
@@ -69,10 +69,11 @@ RELATED_DOCS:
 - 20-build-readiness/ZPE-BUILD-001_IMPLEMENTATION_READINESS_AND_SEQUENCE_INDEX.md
 - 20-build-readiness/ZPE-BUILD-002_BUILD_TARGET_ROUTING_INDEX.md
 - 20-build-readiness/ZPE-BUILD-003_SOURCE_DEFINITION_ROADMAP_HELPER_INDEX.md
+- 20-build-readiness/ZPE-BUILD-004_GOVERNANCE_PIPELINE_ORCHESTRATION_CONTRACT.md
 - 03-system-graph/ZPE-GRAPH-002_APP_DOCTRINE_DEPENDENCY_MAP.md
 
 SUPERSEDES:
-- SAME_DOC_ID_VERSION_1.1
+- SAME_DOC_ID_VERSION_1.2
 
 SUPERSEDED_BY:
 - NONE
@@ -99,7 +100,7 @@ SECTION_SCOPE:
 - BUILD_READINESS_SOURCE_DISCOVERY
 
 STATEMENT:
-ZPE-BUILD-000 provides the maintained retrieval-first index for build-readiness source documents so future AI sessions can identify current build-readiness routes, implementation-gating documents, build-target routing documents, readiness blockers, source-definition helper documents, and source-read requirements before recommending build planning or implementation work.
+ZPE-BUILD-000 provides the maintained retrieval-first index for build-readiness source documents so future AI sessions can identify current build-readiness routes, implementation-gating documents, build-target routing documents, readiness blockers, source-definition helper documents, governance orchestration contracts, and source-read requirements before recommending build planning or implementation work.
 
 DOCTRINE:
 This file routes build-readiness discovery; it does not approve implementation planning or implementation execution.
@@ -111,7 +112,7 @@ DOCTRINE:
 Implementation execution remains blocked unless explicitly approved separately from source definition or build-readiness routing.
 
 DOCTRINE:
-Build-readiness source may define gates, prerequisites, required reading, blockers, helper routing, and target-routing mechanics without defining code, schema, deployment, or execution steps.
+Build-readiness source may define gates, prerequisites, required reading, blockers, helper routing, target-routing mechanics, and governance orchestration without defining code, schema, deployment, or execution steps.
 
 RULE_TYPE: REQUIREMENT
 RULE_ID: READ_BUILD_INDEX_BEFORE_BUILD_PLANNING
@@ -137,13 +138,16 @@ DISCOVERY_RULE:
 Future source-definition orientation questions may read ZPE-BUILD-003 as a helper index, but ZPE-BUILD-003 does not replace ZPE-REGISTRY-5, ZPE-BUILD-001, ZPE-BUILD-002, ZPE-GRAPH-002, domain indexes, or owning domain contracts.
 
 DISCOVERY_RULE:
+Future governance-pipeline implementation work must read ZPE-BUILD-004 before creating or modifying pipeline tooling.
+
+DISCOVERY_RULE:
 This index does not define build targets directly.
 
 DISCOVERY_RULE:
 This index does not define implementation scope, schema, code, deployment steps, runtime behavior, or task execution.
 
 DISCOVERY_RULE:
-Build-readiness documents must distinguish architecture-readiness, planning-readiness, implementation-readiness, execution-readiness, and helper-orientation status.
+Build-readiness documents must distinguish architecture-readiness, planning-readiness, implementation-readiness, execution-readiness, helper-orientation status, and governance-orchestration readiness.
 
 DISCOVERY_RULE:
 A source domain being migrated current does not automatically make that domain build-ready.
@@ -192,6 +196,14 @@ STATUS: CURRENT_ACTIVE_HELPER
 OWNERSHIP_SUMMARY: Provides a thin helper index for orienting future AI sessions toward likely source-definition areas while deferring source mechanics, readiness gates, target states, dependency routing, and domain behavior to owning source documents.
 PRIMARY_ROUTING_USE: Optional helper for source-definition orientation and next-source-area discussion; not controlling doctrine, not a build target route, and not implementation approval.
 
+INDEX_ENTRY:
+DOC_ID: ZPE-BUILD-004
+DOC_TITLE: Governance Pipeline Orchestration Contract
+CURRENT_PATH: 20-build-readiness/ZPE-BUILD-004_GOVERNANCE_PIPELINE_ORCHESTRATION_CONTRACT.md
+STATUS: CURRENT_ACTIVE
+OWNERSHIP_SUMMARY: Defines the governance pipeline orchestration contract, including required arguments, execution order, output expectations, aggregate status model, and pre-merge safety role.
+PRIMARY_ROUTING_USE: Read before creating or modifying the governance pipeline tool or evaluating governance pipeline behavior.
+
 ---
 
 SECTION_ID: BUILD_READINESS_NUMBERING_STATUS_ENTRIES
@@ -224,9 +236,15 @@ NOTES: Active helper index for source-definition orientation only. Does not defi
 
 NUMBERING_STATUS:
 DOC_ID: ZPE-BUILD-004
-STATUS: NEXT_UNASSIGNED_AFTER_BUILD_READINESS_HELPER_SETUP
+STATUS: ASSIGNED_ACTIVE_CURRENT
+PATH: 20-build-readiness/ZPE-BUILD-004_GOVERNANCE_PIPELINE_ORCHESTRATION_CONTRACT.md
+NOTES: Active governance pipeline orchestration contract. Does not implement the pipeline tool or define individual governance tool logic.
+
+NUMBERING_STATUS:
+DOC_ID: ZPE-BUILD-005
+STATUS: NEXT_UNASSIGNED
 PATH: NONE
-NOTES: Do not assign ZPE-BUILD-004 until a future build-readiness source is explicitly needed.
+NOTES: Do not assign ZPE-BUILD-005 until a future build-readiness source is explicitly needed.
 
 ---
 
@@ -247,6 +265,8 @@ UPDATE_THIS_INDEX_WHEN:
 - BUILD_TARGET_ROUTING_SOURCE_CHANGED
 - SOURCE_DEFINITION_HELPER_DOCUMENT_CREATED
 - SOURCE_DEFINITION_HELPER_DOCUMENT_CHANGED
+- GOVERNANCE_PIPELINE_ORCHESTRATION_SOURCE_CREATED
+- GOVERNANCE_PIPELINE_ORCHESTRATION_SOURCE_CHANGED
 - NEXT_BUILD_DOC_ID_CHANGED
 
 DO_NOT_UPDATE_THIS_INDEX_FOR:
@@ -286,6 +306,7 @@ ACCEPTANCE_CRITERIA:
 - The index routes build-readiness source documents.
 - The index routes ZPE-BUILD-001 and ZPE-BUILD-002 as current active.
 - The index routes ZPE-BUILD-003 as active helper source only.
+- The index routes ZPE-BUILD-004 as active governance pipeline orchestration source.
 - The index distinguishes build-readiness routing from implementation approval.
 - The index distinguishes helper routing from controlling build-readiness gates.
 - The index blocks untracked build-doc numbering drift.
@@ -293,7 +314,7 @@ ACCEPTANCE_CRITERIA:
 - The index does not define schema, code, deployment, runtime implementation, or execution work.
 
 VALIDATION_STATEMENT:
-This document is valid when future AI sessions can discover build-readiness source, identify readiness and target-routing docs, optionally identify source-definition helper docs, and avoid treating source migration completion or helper orientation as implementation approval.
+This document is valid when future AI sessions can discover build-readiness source, identify readiness and target-routing docs, optionally identify source-definition helper docs, identify governance pipeline orchestration source, and avoid treating source migration completion or helper orientation as implementation approval.
 
 ---
 
