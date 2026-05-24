@@ -1,0 +1,53 @@
+name: Governance Pipeline
+
+on:
+  pull_request:
+    types:
+      - opened
+      - synchronize
+      - reopened
+      - ready_for_review
+
+permissions:
+  contents: read
+
+jobs:
+  governance-pipeline:
+    name: Run governance pipeline
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Run governance pipeline dry run
+        run: |
+          python tools/zpe_governance_pipeline.py \
+            --target README.md \
+            --change-summary "PR governance validation for ${{ github.event.pull_request.title }}" \
+            --change-type PR_GOVERNANCE_VALIDATION \
+            --report-first
+
+      - name: Run governance pipeline
+        run: |
+          python tools/zpe_governance_pipeline.py \
+            --target README.md \
+            --change-summary "PR governance validation for ${{ github.event.pull_request.title }}" \
+            --change-type PR_GOVERNANCE_VALIDATION \
+            --history
+
+      - name: Upload governance artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: zpe-governance-artifacts
+          path: |
+            80-generated-inventory/*.json
+            80-generated-inventory/*.md
+            80-generated-inventory/history/*.json
+          if-no-files-found: warn
