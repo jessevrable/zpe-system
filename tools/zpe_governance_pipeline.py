@@ -40,6 +40,7 @@ class PipelineStep:
     name: str
     command: Sequence[str]
     artifact_keys: Sequence[str]
+    required: bool = True
 
 
 @dataclass(frozen=True)
@@ -49,6 +50,7 @@ class StepResult:
     returncode: int
     stdout: str
     stderr: str
+    skipped: bool = False
 
 
 def command_text(command: Sequence[str]) -> str:
@@ -129,72 +131,35 @@ def build_steps(args: argparse.Namespace) -> List[PipelineStep]:
         args.change_type,
     ]
 
-    return [
-        PipelineStep(
-            "inventory",
-            [python, "tools/zpe_inventory.py"],
-            ["inventory"],
-        ),
-        PipelineStep(
-            "overlap_check",
-            [python, "tools/zpe_overlap_check.py"],
-            ["overlap"],
-        ),
-        PipelineStep(
-            "source_complexity_review",
-            [python, "tools/zpe_source_complexity_review.py"],
-            ["source_complexity"],
-        ),
-        PipelineStep(
-            "complexity_action_packet",
-            [python, "tools/zpe_complexity_action_packet.py"],
-            ["complexity_action_packet"],
-        ),
-        PipelineStep(
-            "vocab_check",
-            [python, "tools/zpe_vocab_check.py"],
-            ["vocab"],
-        ),
-        PipelineStep(
-            "stale_route_scan",
-            [python, "tools/zpe_stale_route_scan.py"],
-            ["stale_route"],
-        ),
-        PipelineStep(
-            "route_impact",
-            [python, "tools/zpe_route_impact.py", args.target],
-            ["route_impact"],
-        ),
-        PipelineStep(
-            "retrieval_neighborhood",
-            [python, "tools/zpe_neighborhood.py", args.target],
-            ["retrieval_neighborhood"],
-        ),
-        PipelineStep(
-            "governance_snapshot",
-            snapshot_command,
-            ["governance_snapshot"],
-        ),
-        PipelineStep(
-            "governance_trends",
-            [python, "tools/zpe_governance_trends.py"],
-            ["governance_trends"],
-        ),
-        PipelineStep(
-            "mutation_plan",
-            mutation_command,
-            ["mutation_plan"],
-        ),
-        PipelineStep(
-            "ai_packet",
-            [python, "tools/zpe_ai_packet.py"],
-            ["ai_packet"],
-        ),
+    steps = [
+        PipelineStep("inventory", [python, "tools/zpe_inventory.py"], ["inventory"]),
+        PipelineStep("overlap_check", [python, "tools/zpe_overlap_check.py"], ["overlap"]),
+        PipelineStep("source_complexity_review", [python, "tools/zpe_source_complexity_review.py"], ["source_complexity"]),
+        PipelineStep("complexity_action_packet", [python, "tools/zpe_complexity_action_packet.py"], ["complexity_action_packet"]),
+        PipelineStep("vocab_check", [python, "tools/zpe_vocab_check.py"], ["vocab"]),
+        PipelineStep("stale_route_scan", [python, "tools/zpe_stale_route_scan.py"], ["stale_route"]),
+        PipelineStep("route_impact", [python, "tools/zpe_route_impact.py", args.target], ["route_impact"]),
+        PipelineStep("retrieval_neighborhood", [python, "tools/zpe_neighborhood.py", args.target], ["retrieval_neighborhood"]),
+        PipelineStep("governance_snapshot", snapshot_command, ["governance_snapshot"]),
+        PipelineStep("governance_trends", [python, "tools/zpe_governance_trends.py"], ["governance_trends"]),
+        PipelineStep("mutation_plan", mutation_command, ["mutation_plan"]),
     ]
+
+    if args.skip_ai_packet:
+        steps.append(PipelineStep("ai_packet", [], ["ai_packet"], required=False))
+    else:
+        steps.append(PipelineStep("ai_packet", [python, "tools/zpe_ai_packet.py"], ["ai_packet"]))
+
+    return steps
 
 
 def run_step(step: PipelineStep, repo_root: Path) -> StepResult:
     print(f"\n==> {step.name}")
+    if not step.command:
+        print("$ <skipped>")
+        print("Skipped by operator option.")
+        return StepResult(step.name, step.command, 0, "Skipped by operator option.", "", skipped=True)
+
     print(f"$ {command_text(step.command)}")
     completed = subprocess.run(
         list(step.command),
@@ -218,6 +183,32 @@ def run_step(step: PipelineStep, repo_root: Path) -> StepResult:
     )
 
 
+def aggregate_pipeline_status(results: Sequence[StepResult], repo_root: Path, fail_on_warning: bool) -> str:
+    if any(result.returncode != 0 for result in results):
+        return "BLOCKED"
+
+    status = governance_status(repo_root)
+    warnings = any(result.skipped for result in results)
+
+    snapshot_status = str(status.get("snapshot_status", "UNKNOWN"))
+    trend_status = str(status.get("trend_status", "UNKNOWN"))
+    ai_packet_status = str(status.get("ai_packet_status", "UNKNOWN"))
+
+    if snapshot_status == "BLOCKED" or ai_packet_status == "BLOCKED":
+        return "BLOCKED"
+
+    if snapshot_status not in {"SAFE", "UNKNOWN"}:
+        warnings = True
+    if trend_status not in {"STABLE", "NO_HISTORY", "UNKNOWN"}:
+        warnings = True
+    if ai_packet_status not in {"SAFE", "UNKNOWN"}:
+        warnings = True
+
+    if warnings and fail_on_warning:
+        return "BLOCKED"
+    return "WARNING" if warnings else "SAFE"
+
+
 def print_plan_report(steps: Sequence[PipelineStep], repo_root: Path, args: argparse.Namespace) -> None:
     print("\nZPE GOVERNANCE PIPELINE PLAN")
     print("============================")
@@ -226,11 +217,13 @@ def print_plan_report(steps: Sequence[PipelineStep], repo_root: Path, args: argp
     print(f"Change type: {args.change_type}")
     print(f"Change summary: {args.change_summary}")
     print(f"History snapshot: {'yes' if args.history else 'no'}")
+    print(f"Skip AI packet: {'yes' if args.skip_ai_packet else 'no'}")
+    print(f"Fail on warning: {'yes' if args.fail_on_warning else 'no'}")
     print("")
     print("Planned steps:")
     for index, step in enumerate(steps, start=1):
         print(f"{index}. {step.name}")
-        print(f"   command: {command_text(step.command)}")
+        print(f"   command: {command_text(step.command) if step.command else '<skipped>'}")
         if step.artifact_keys:
             artifacts = ", ".join(str(ARTIFACTS[key]) for key in step.artifact_keys if key in ARTIFACTS)
             print(f"   artifact: {artifacts or 'none'}")
@@ -241,13 +234,14 @@ def print_plan_report(steps: Sequence[PipelineStep], repo_root: Path, args: argp
         print(f"- {marker}: {artifact['path']}")
 
 
-def print_final_summary(results: Sequence[StepResult], repo_root: Path) -> None:
+def print_final_summary(results: Sequence[StepResult], repo_root: Path, aggregate_status: str) -> None:
     status = governance_status(repo_root)
 
     print("\nZPE GOVERNANCE PIPELINE SUMMARY")
     print("================================")
     print(f"Repo root: {repo_root}")
     print(f"Steps completed: {len(results)}")
+    print(f"Aggregate status: {aggregate_status}")
     print("")
     print("Governance status:")
     print(f"- Snapshot: {status['snapshot_status']}")
@@ -276,6 +270,14 @@ def print_final_summary(results: Sequence[StepResult], repo_root: Path) -> None:
     for artifact in artifact_summary(repo_root):
         marker = "OK" if artifact["exists"] else "MISSING"
         print(f"- {marker}: {artifact['path']}")
+    print("")
+    print("Recommended next action:")
+    if aggregate_status == "SAFE":
+        print("- Review generated artifacts, then proceed with PR review or merge decision.")
+    elif aggregate_status == "WARNING":
+        print("- Review warning/skipped stages and generated governance artifacts before merge.")
+    else:
+        print("- Stop and resolve failed or blocking governance conditions before merge.")
 
 
 def print_failure_summary(result: StepResult) -> None:
@@ -295,6 +297,8 @@ def main(argv: Iterable[str] = sys.argv[1:]) -> int:
     parser.add_argument("--change-summary", required=True, help="Human-readable summary of the intended repository governance/source change.")
     parser.add_argument("--change-type", required=True, help="Primary change classification for mutation planning.")
     parser.add_argument("--history", action="store_true", help="Write a timestamped governance snapshot history entry.")
+    parser.add_argument("--fail-on-warning", action="store_true", help="Return failure when the aggregate pipeline status is WARNING.")
+    parser.add_argument("--skip-ai-packet", action="store_true", help="Skip AI packet generation and downgrade aggregate status to WARNING.")
     parser.add_argument("--dry-run", action="store_true", help="Print the ordered pipeline plan without running commands.")
     parser.add_argument("--report-first", action="store_true", help="Alias for --dry-run; prints the ordered pipeline plan without running commands.")
     parser.add_argument("--repo-root", default=".", help="Repository root. Defaults to current directory.")
@@ -318,12 +322,13 @@ def main(argv: Iterable[str] = sys.argv[1:]) -> int:
     for step in steps:
         result = run_step(step, repo_root)
         results.append(result)
-        if result.returncode != 0:
+        if result.returncode != 0 and step.required:
             print_failure_summary(result)
             return result.returncode or 1
 
-    print_final_summary(results, repo_root)
-    return 0
+    aggregate_status = aggregate_pipeline_status(results, repo_root, args.fail_on_warning)
+    print_final_summary(results, repo_root, aggregate_status)
+    return 0 if aggregate_status in {"SAFE", "WARNING"} else 2
 
 
 if __name__ == "__main__":
