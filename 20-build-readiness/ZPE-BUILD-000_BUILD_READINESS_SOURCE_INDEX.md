@@ -2,7 +2,7 @@ DOC_ID: ZPE-BUILD-000
 DOC_TITLE: Build Readiness Source Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 1.4
+VERSION: 1.5
 CREATED_DATE: 2026-05-20
 LAST_UPDATED: 2026-05-24
 LAST_APPROVED: 2026-05-24
@@ -71,10 +71,11 @@ RELATED_DOCS:
 - 20-build-readiness/ZPE-BUILD-003_SOURCE_DEFINITION_ROADMAP_HELPER_INDEX.md
 - 20-build-readiness/ZPE-BUILD-004_GOVERNANCE_PIPELINE_ORCHESTRATION_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-005_GOVERNANCE_REPORTING_AND_PR_AUTOMATION_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-006_GOVERNANCE_REPORTING_IMPLEMENTATION_PLAN.md
 - 03-system-graph/ZPE-GRAPH-002_APP_DOCTRINE_DEPENDENCY_MAP.md
 
 SUPERSEDES:
-- SAME_DOC_ID_VERSION_1.3
+- SAME_DOC_ID_VERSION_1.4
 
 SUPERSEDED_BY:
 - NONE
@@ -101,7 +102,7 @@ SECTION_SCOPE:
 - BUILD_READINESS_SOURCE_DISCOVERY
 
 STATEMENT:
-ZPE-BUILD-000 provides the maintained retrieval-first index for build-readiness source documents so future AI sessions can identify current build-readiness routes, implementation-gating documents, build-target routing documents, readiness blockers, source-definition helper documents, governance orchestration contracts, governance reporting contracts, and source-read requirements before recommending build planning or implementation work.
+ZPE-BUILD-000 provides the maintained retrieval-first index for build-readiness source documents so future AI sessions can identify current build-readiness routes, implementation-gating documents, build-target routing documents, readiness blockers, source-definition helper documents, governance orchestration contracts, governance reporting contracts, governance reporting implementation plans, and source-read requirements before recommending build planning or implementation work.
 
 DOCTRINE:
 This file routes build-readiness discovery; it does not approve implementation planning or implementation execution.
@@ -113,7 +114,7 @@ DOCTRINE:
 Implementation execution remains blocked unless explicitly approved separately from source definition or build-readiness routing.
 
 DOCTRINE:
-Build-readiness source may define gates, prerequisites, required reading, blockers, helper routing, target-routing mechanics, governance orchestration, and governance reporting without defining code, schema, deployment, or execution steps.
+Build-readiness source may define gates, prerequisites, required reading, blockers, helper routing, target-routing mechanics, governance orchestration, governance reporting, and governance reporting implementation sequencing without defining product schema, product runtime behavior, deployment, or execution steps.
 
 RULE_TYPE: REQUIREMENT
 RULE_ID: READ_BUILD_INDEX_BEFORE_BUILD_PLANNING
@@ -145,13 +146,16 @@ DISCOVERY_RULE:
 Future governance reporting, PR summary automation, changed-file-aware targeting, governance dashboard, or governance history work must read ZPE-BUILD-005 before creating or modifying reporting automation.
 
 DISCOVERY_RULE:
+Future implementation of governance reporting, required reading packet generation, dashboard generation, changed-file target selection, or PR summary comments must read ZPE-BUILD-006 before modifying implementation tooling.
+
+DISCOVERY_RULE:
 This index does not define build targets directly.
 
 DISCOVERY_RULE:
-This index does not define implementation scope, schema, code, deployment steps, runtime behavior, or task execution.
+This index does not define product implementation scope, schema, code, deployment steps, runtime behavior, or task execution.
 
 DISCOVERY_RULE:
-Build-readiness documents must distinguish architecture-readiness, planning-readiness, implementation-readiness, execution-readiness, helper-orientation status, governance-orchestration readiness, and governance-reporting readiness.
+Build-readiness documents must distinguish architecture-readiness, planning-readiness, implementation-readiness, execution-readiness, helper-orientation status, governance-orchestration readiness, governance-reporting readiness, and governance-reporting implementation sequencing.
 
 DISCOVERY_RULE:
 A source domain being migrated current does not automatically make that domain build-ready.
@@ -216,6 +220,14 @@ STATUS: CURRENT_ACTIVE
 OWNERSHIP_SUMMARY: Defines non-mutating governance reporting behavior, including PR summaries, changed-file-aware targeting, governance dashboard artifacts, and governance history reporting.
 PRIMARY_ROUTING_USE: Read before creating or modifying PR governance summary automation, changed-file target selection, dashboard artifacts, or history/reporting behavior.
 
+INDEX_ENTRY:
+DOC_ID: ZPE-BUILD-006
+DOC_TITLE: Governance Reporting Implementation Plan
+CURRENT_PATH: 20-build-readiness/ZPE-BUILD-006_GOVERNANCE_REPORTING_IMPLEMENTATION_PLAN.md
+STATUS: CURRENT_ACTIVE
+OWNERSHIP_SUMMARY: Defines implementation sequence and boundaries for governance dashboard generation, required-reading packet generation, changed-file target selection, PR governance summary comments, and governance history observability.
+PRIMARY_ROUTING_USE: Read before implementing or modifying governance reporting tooling.
+
 ---
 
 SECTION_ID: BUILD_READINESS_NUMBERING_STATUS_ENTRIES
@@ -260,9 +272,15 @@ NOTES: Active governance reporting and PR automation contract. Does not authoriz
 
 NUMBERING_STATUS:
 DOC_ID: ZPE-BUILD-006
+STATUS: ASSIGNED_ACTIVE_CURRENT
+PATH: 20-build-readiness/ZPE-BUILD-006_GOVERNANCE_REPORTING_IMPLEMENTATION_PLAN.md
+NOTES: Active implementation plan for governance reporting tooling. Does not authorize autonomous source mutation or product implementation execution.
+
+NUMBERING_STATUS:
+DOC_ID: ZPE-BUILD-007
 STATUS: NEXT_UNASSIGNED
 PATH: NONE
-NOTES: Do not assign ZPE-BUILD-006 until a future build-readiness source is explicitly needed.
+NOTES: Do not assign ZPE-BUILD-007 until a future build-readiness source is explicitly needed.
 
 ---
 
@@ -287,6 +305,8 @@ UPDATE_THIS_INDEX_WHEN:
 - GOVERNANCE_PIPELINE_ORCHESTRATION_SOURCE_CHANGED
 - GOVERNANCE_REPORTING_SOURCE_CREATED
 - GOVERNANCE_REPORTING_SOURCE_CHANGED
+- GOVERNANCE_REPORTING_IMPLEMENTATION_PLAN_CREATED
+- GOVERNANCE_REPORTING_IMPLEMENTATION_PLAN_CHANGED
 - NEXT_BUILD_DOC_ID_CHANGED
 
 DO_NOT_UPDATE_THIS_INDEX_FOR:
@@ -328,15 +348,17 @@ ACCEPTANCE_CRITERIA:
 - The index routes ZPE-BUILD-003 as active helper source only.
 - The index routes ZPE-BUILD-004 as active governance pipeline orchestration source.
 - The index routes ZPE-BUILD-005 as active governance reporting and PR automation source.
+- The index routes ZPE-BUILD-006 as active governance reporting implementation plan.
 - The index distinguishes build-readiness routing from implementation approval.
 - The index distinguishes helper routing from controlling build-readiness gates.
 - The index distinguishes governance reporting from autonomous source mutation.
+- The index distinguishes governance reporting implementation planning from product implementation execution.
 - The index blocks untracked build-doc numbering drift.
 - The index defines maintenance triggers.
 - The index does not define schema, code, deployment, runtime implementation, or execution work.
 
 VALIDATION_STATEMENT:
-This document is valid when future AI sessions can discover build-readiness source, identify readiness and target-routing docs, optionally identify source-definition helper docs, identify governance pipeline orchestration source, identify governance reporting automation source, and avoid treating source migration completion, helper orientation, orchestration reporting, or governance visibility as implementation approval.
+This document is valid when future AI sessions can discover build-readiness source, identify readiness and target-routing docs, optionally identify source-definition helper docs, identify governance pipeline orchestration source, identify governance reporting automation source, identify governance reporting implementation planning source, and avoid treating source migration completion, helper orientation, orchestration reporting, governance visibility, or governance implementation planning as product implementation approval.
 
 ---
 
@@ -351,6 +373,6 @@ RULE_ID: BUILD_READINESS_INDEX_ROUTES_DOES_NOT_AUTHORIZE
 APPLIES_TO:
 - BUILD_READINESS_SOURCE_INDEX
 - AI_RESPONSES
-STATEMENT: The build-readiness source index routes build-readiness discovery but does not authorize build planning, implementation execution, schema design, code work, deployment, or runtime changes.
+STATEMENT: The build-readiness source index routes build-readiness discovery but does not authorize product build planning, product implementation execution, schema design, product code work, deployment, or runtime changes.
 RATIONALE: Source routing must not collapse into implementation permission.
 ENFORCEMENT: Use owning build-readiness documents and explicit user approval before moving beyond source definition.
