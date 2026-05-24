@@ -39,7 +39,8 @@ jobs:
             --target README.md \
             --change-summary "PR governance validation for ${{ github.event.pull_request.title }}" \
             --change-type PR_GOVERNANCE_VALIDATION \
-            --history
+            --history \
+            --fail-on-warning
 
       - name: Upload governance artifacts
         if: always()
