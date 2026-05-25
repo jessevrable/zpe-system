@@ -32,6 +32,7 @@ ARTIFACTS = {
     "source_complexity": BASE_DIR / "zpe_source_complexity_report.json",
     "complexity_action_packet": BASE_DIR / "latest_complexity_action_packet.md",
     "ai_packet": BASE_DIR / "latest_ai_packet.md",
+    "governance_dashboard": BASE_DIR / "latest_governance_dashboard.md",
 }
 
 
@@ -131,6 +132,17 @@ def build_steps(args: argparse.Namespace) -> List[PipelineStep]:
         args.change_type,
     ]
 
+    dashboard_command = [
+        python,
+        "tools/zpe_governance_dashboard.py",
+        "--target",
+        args.target,
+        "--change-summary",
+        args.change_summary,
+        "--change-type",
+        args.change_type,
+    ]
+
     steps = [
         PipelineStep("inventory", [python, "tools/zpe_inventory.py"], ["inventory"]),
         PipelineStep("overlap_check", [python, "tools/zpe_overlap_check.py"], ["overlap"]),
@@ -149,6 +161,8 @@ def build_steps(args: argparse.Namespace) -> List[PipelineStep]:
         steps.append(PipelineStep("ai_packet", [], ["ai_packet"], required=False))
     else:
         steps.append(PipelineStep("ai_packet", [python, "tools/zpe_ai_packet.py"], ["ai_packet"]))
+
+    steps.append(PipelineStep("governance_dashboard", dashboard_command, ["governance_dashboard"]))
 
     return steps
 
