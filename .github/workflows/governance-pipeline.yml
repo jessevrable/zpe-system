@@ -19,16 +19,25 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
           python-version: '3.11'
 
+      - name: Select governance target
+        id: target_selection
+        run: |
+          TARGET=$(python tools/zpe_changed_file_targets.py --print-primary)
+          echo "target=$TARGET" >> "$GITHUB_OUTPUT"
+          echo "Selected governance target: $TARGET"
+
       - name: Run governance pipeline dry run
         run: |
           python tools/zpe_governance_pipeline.py \
-            --target README.md \
+            --target "${{ steps.target_selection.outputs.target }}" \
             --change-summary "PR governance validation for ${{ github.event.pull_request.title }}" \
             --change-type PR_GOVERNANCE_VALIDATION \
             --report-first
@@ -36,7 +45,7 @@ jobs:
       - name: Run governance pipeline
         run: |
           python tools/zpe_governance_pipeline.py \
-            --target README.md \
+            --target "${{ steps.target_selection.outputs.target }}" \
             --change-summary "PR governance validation for ${{ github.event.pull_request.title }}" \
             --change-type PR_GOVERNANCE_VALIDATION \
             --history \
