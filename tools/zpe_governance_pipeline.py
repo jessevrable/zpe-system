@@ -1,89 +1,353 @@
 #!/usr/bin/env python3
-"""Run the ZPE repository governance pipeline in the correct order."""
+"""Run the ZPE repository governance pipeline in the correct order.
+
+This is repository governance tooling only. It orchestrates existing governance
+scripts and stops at the first failed command so source operators do not miss a
+broken governance step because of manual command/paste errors.
+"""
 
 from __future__ import annotations
 
 import argparse
+import json
+import shlex
 import subprocess
 import sys
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Iterable, List, Sequence
+from typing import Dict, Iterable, List, Sequence
 
 BASE_DIR = Path("80-generated-inventory")
+
+ARTIFACTS = {
+    "inventory": BASE_DIR / "zpe_source_inventory.json",
+    "overlap": BASE_DIR / "zpe_overlap_report.json",
+    "vocab": BASE_DIR / "zpe_vocab_report.json",
+    "route_impact": BASE_DIR / "zpe_route_impact_report.json",
+    "retrieval_neighborhood": BASE_DIR / "latest_retrieval_neighborhood.json",
+    "governance_snapshot": BASE_DIR / "latest_governance_snapshot.json",
+    "governance_trends": BASE_DIR / "latest_governance_trends.json",
+    "governance_history_report_json": BASE_DIR / "latest_governance_history_report.json",
+    "governance_history_report_md": BASE_DIR / "latest_governance_history_report.md",
+    "mutation_plan": BASE_DIR / "latest_mutation_plan.json",
+    "stale_route": BASE_DIR / "zpe_stale_route_report.json",
+    "source_complexity": BASE_DIR / "zpe_source_complexity_report.json",
+    "complexity_action_packet": BASE_DIR / "latest_complexity_action_packet.md",
+    "ai_packet": BASE_DIR / "latest_ai_packet.md",
+    "governance_dashboard": BASE_DIR / "latest_governance_dashboard.md",
+}
+
 
 @dataclass(frozen=True)
 class PipelineStep:
     name: str
     command: Sequence[str]
+    artifact_keys: Sequence[str]
+    required: bool = True
 
 
-def run_step(step: PipelineStep, repo_root: Path) -> int:
-    print(f"\n==> {step.name}")
-    print("$ " + " ".join(step.command))
-    completed = subprocess.run(list(step.command), cwd=repo_root, check=False)
-    return completed.returncode
+@dataclass(frozen=True)
+class StepResult:
+    name: str
+    command: Sequence[str]
+    returncode: int
+    stdout: str
+    stderr: str
+    skipped: bool = False
+
+
+def command_text(command: Sequence[str]) -> str:
+    return shlex.join([str(part) for part in command])
+
+
+def load_json(path: Path) -> Dict[str, object]:
+    if not path.exists():
+        return {}
+    try:
+        data = json.loads(path.read_text(encoding="utf-8-sig"))
+    except Exception:
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
+def artifact_summary(repo_root: Path) -> List[Dict[str, object]]:
+    rows: List[Dict[str, object]] = []
+    for name, path in ARTIFACTS.items():
+        absolute_path = repo_root / path
+        rows.append({"name": name, "path": str(path), "exists": absolute_path.exists()})
+    return rows
+
+
+def read_packet_status(path: Path) -> str:
+    if not path.exists():
+        return "UNKNOWN"
+    try:
+        for line in path.read_text(encoding="utf-8-sig").splitlines():
+            if line.startswith("STATUS:"):
+                return line.split(":", 1)[1].strip() or "UNKNOWN"
+    except Exception:
+        return "UNKNOWN"
+    return "UNKNOWN"
+
+
+def governance_status(repo_root: Path) -> Dict[str, object]:
+    snapshot = load_json(repo_root / ARTIFACTS["governance_snapshot"])
+    trends = load_json(repo_root / ARTIFACTS["governance_trends"])
+    history_report = load_json(repo_root / ARTIFACTS["governance_history_report_json"])
+    stale_route = load_json(repo_root / ARTIFACTS["stale_route"])
+    source_complexity = load_json(repo_root / ARTIFACTS["source_complexity"])
+    packet_status = read_packet_status(repo_root / ARTIFACTS["ai_packet"])
+
+    return {
+        "snapshot_status": snapshot.get("status", "UNKNOWN"),
+        "trend_status": trends.get("status", "UNKNOWN"),
+        "history_report_status": history_report.get("status", "UNKNOWN"),
+        "ai_packet_status": packet_status,
+        "inventory_entries": snapshot.get("inventory_entries", "UNKNOWN"),
+        "actionable_overlap_collisions": snapshot.get("actionable_overlap_collisions", "UNKNOWN"),
+        "actionable_vocab_findings": snapshot.get("actionable_vocab_findings", "UNKNOWN"),
+        "stale_route_old_path_reference_count": stale_route.get("old_path_reference_count", "UNKNOWN"),
+        "stale_route_review_finding_count": stale_route.get("review_finding_count", "UNKNOWN"),
+        "stale_route_severity_counts": stale_route.get("severity_counts", {}),
+        "stale_route_classification_counts": stale_route.get("classification_counts", {}),
+        "source_complexity_raw_review_surface_count": source_complexity.get("raw_review_surface_count", "UNKNOWN"),
+        "source_complexity_actionable_review_surface_count": source_complexity.get("actionable_review_surface_count", "UNKNOWN"),
+        "source_complexity_watch_surface_count": source_complexity.get("watch_surface_count", "UNKNOWN"),
+        "source_complexity_approved_surface_count": source_complexity.get("approved_complexity_surface_count", "UNKNOWN"),
+        "source_complexity_raw_severity_counts": source_complexity.get("raw_severity_counts", {}),
+        "source_complexity_effective_severity_counts": source_complexity.get("effective_severity_counts", {}),
+        "source_complexity_policy_status_counts": source_complexity.get("policy_status_counts", {}),
+        "history_snapshot_count_total": history_report.get("snapshot_count_total", "UNKNOWN"),
+        "history_snapshot_count_considered": history_report.get("snapshot_count_considered", "UNKNOWN"),
+        "history_status_counts": history_report.get("status_counts", {}),
+        "history_risk_notes": history_report.get("risk_notes", []),
+    }
 
 
 def build_steps(args: argparse.Namespace) -> List[PipelineStep]:
     python = args.python
-    steps: List[PipelineStep] = [
-        PipelineStep("inventory", [python, "tools/zpe_inventory.py"]),
-        PipelineStep("overlap_check", [python, "tools/zpe_overlap_check.py"]),
-        PipelineStep("source_complexity_review", [python, "tools/zpe_source_complexity_review.py"]),
-        PipelineStep("complexity_action_packet", [python, "tools/zpe_complexity_action_packet.py"]),
-        PipelineStep("vocab_check", [python, "tools/zpe_vocab_check.py"]),
-        PipelineStep("stale_route_scan", [python, "tools/zpe_stale_route_scan.py"]),
-        PipelineStep("route_impact", [python, "tools/zpe_route_impact.py", args.target]),
-        PipelineStep("retrieval_neighborhood", [python, "tools/zpe_neighborhood.py", args.target]),
-        PipelineStep("governance_snapshot", [python, "tools/zpe_governance_snapshot.py", "--history"] if args.history else [python, "tools/zpe_governance_snapshot.py"]),
-        PipelineStep("governance_trends", [python, "tools/zpe_governance_trends.py"]),
-        PipelineStep("governance_history_report", [python, "tools/zpe_governance_history_report.py"]),
-        PipelineStep("mutation_plan", [python, "tools/zpe_mutation_plan.py", "--target", args.target, "--change-summary", args.change_summary, "--change-type", args.change_type]),
+    snapshot_command: List[str] = [python, "tools/zpe_governance_snapshot.py"]
+    if args.history:
+        snapshot_command.append("--history")
+
+    mutation_command = [
+        python,
+        "tools/zpe_mutation_plan.py",
+        "--target",
+        args.target,
+        "--change-summary",
+        args.change_summary,
+        "--change-type",
+        args.change_type,
     ]
 
-    if not args.skip_ai_packet:
-        steps.append(PipelineStep("ai_packet", [python, "tools/zpe_ai_packet.py"]))
+    dashboard_command = [
+        python,
+        "tools/zpe_governance_dashboard.py",
+        "--target",
+        args.target,
+        "--change-summary",
+        args.change_summary,
+        "--change-type",
+        args.change_type,
+    ]
 
-    steps.append(PipelineStep("governance_dashboard", [python, "tools/zpe_governance_dashboard.py", "--target", args.target, "--change-summary", args.change_summary, "--change-type", args.change_type]))
+    steps = [
+        PipelineStep("inventory", [python, "tools/zpe_inventory.py"], ["inventory"]),
+        PipelineStep("overlap_check", [python, "tools/zpe_overlap_check.py"], ["overlap"]),
+        PipelineStep("source_complexity_review", [python, "tools/zpe_source_complexity_review.py"], ["source_complexity"]),
+        PipelineStep("complexity_action_packet", [python, "tools/zpe_complexity_action_packet.py"], ["complexity_action_packet"]),
+        PipelineStep("vocab_check", [python, "tools/zpe_vocab_check.py"], ["vocab"]),
+        PipelineStep("stale_route_scan", [python, "tools/zpe_stale_route_scan.py"], ["stale_route"]),
+        PipelineStep("route_impact", [python, "tools/zpe_route_impact.py", args.target], ["route_impact"]),
+        PipelineStep("retrieval_neighborhood", [python, "tools/zpe_neighborhood.py", args.target], ["retrieval_neighborhood"]),
+        PipelineStep("governance_snapshot", snapshot_command, ["governance_snapshot"]),
+        PipelineStep("governance_trends", [python, "tools/zpe_governance_trends.py"], ["governance_trends"]),
+        PipelineStep("governance_history_report", [python, "tools/zpe_governance_history_report.py"], ["governance_history_report_json", "governance_history_report_md"]),
+        PipelineStep("mutation_plan", mutation_command, ["mutation_plan"]),
+    ]
 
+    if args.skip_ai_packet:
+        steps.append(PipelineStep("ai_packet", [], ["ai_packet"], required=False))
+    else:
+        steps.append(PipelineStep("ai_packet", [python, "tools/zpe_ai_packet.py"], ["ai_packet"]))
+
+    steps.append(PipelineStep("governance_dashboard", dashboard_command, ["governance_dashboard"]))
     return steps
 
 
+def run_step(step: PipelineStep, repo_root: Path) -> StepResult:
+    print(f"\n==> {step.name}")
+    if not step.command:
+        print("$ <skipped>")
+        print("Skipped by operator option.")
+        return StepResult(step.name, step.command, 0, "Skipped by operator option.", "", skipped=True)
+
+    print(f"$ {command_text(step.command)}")
+    completed = subprocess.run(list(step.command), cwd=repo_root, text=True, capture_output=True, check=False)
+
+    if completed.stdout.strip():
+        print(completed.stdout.rstrip())
+    if completed.stderr.strip():
+        print(completed.stderr.rstrip(), file=sys.stderr)
+
+    return StepResult(step.name, step.command, completed.returncode, completed.stdout, completed.stderr)
+
+
+def aggregate_pipeline_status(results: Sequence[StepResult], repo_root: Path, fail_on_warning: bool) -> str:
+    if any(result.returncode != 0 for result in results):
+        return "BLOCKED"
+
+    status = governance_status(repo_root)
+    warnings = any(result.skipped for result in results)
+
+    snapshot_status = str(status.get("snapshot_status", "UNKNOWN"))
+    trend_status = str(status.get("trend_status", "UNKNOWN"))
+    history_report_status = str(status.get("history_report_status", "UNKNOWN"))
+    ai_packet_status = str(status.get("ai_packet_status", "UNKNOWN"))
+
+    if snapshot_status == "BLOCKED" or ai_packet_status == "BLOCKED" or history_report_status == "REGRESSION":
+        return "BLOCKED"
+
+    if snapshot_status not in {"SAFE", "UNKNOWN"}:
+        warnings = True
+    if trend_status not in {"STABLE", "NO_HISTORY", "UNKNOWN"}:
+        warnings = True
+    if history_report_status not in {"STABLE", "NO_HISTORY", "UNKNOWN"}:
+        warnings = True
+    if ai_packet_status not in {"SAFE", "UNKNOWN"}:
+        warnings = True
+
+    if warnings and fail_on_warning:
+        return "BLOCKED"
+    return "WARNING" if warnings else "SAFE"
+
+
+def print_plan_report(steps: Sequence[PipelineStep], repo_root: Path, args: argparse.Namespace) -> None:
+    print("\nZPE GOVERNANCE PIPELINE PLAN")
+    print("============================")
+    print(f"Repo root: {repo_root}")
+    print(f"Target: {args.target}")
+    print(f"Change type: {args.change_type}")
+    print(f"Change summary: {args.change_summary}")
+    print(f"History snapshot: {'yes' if args.history else 'no'}")
+    print(f"Skip AI packet: {'yes' if args.skip_ai_packet else 'no'}")
+    print(f"Fail on warning: {'yes' if args.fail_on_warning else 'no'}")
+    print("")
+    print("Planned steps:")
+    for index, step in enumerate(steps, start=1):
+        print(f"{index}. {step.name}")
+        print(f"   command: {command_text(step.command) if step.command else '<skipped>'}")
+        if step.artifact_keys:
+            artifacts = ", ".join(str(ARTIFACTS[key]) for key in step.artifact_keys if key in ARTIFACTS)
+            print(f"   artifact: {artifacts or 'none'}")
+    print("")
+    print("Existing artifact state:")
+    for artifact in artifact_summary(repo_root):
+        marker = "OK" if artifact["exists"] else "MISSING"
+        print(f"- {marker}: {artifact['path']}")
+
+
+def print_final_summary(results: Sequence[StepResult], repo_root: Path, aggregate_status: str) -> None:
+    status = governance_status(repo_root)
+
+    print("\nZPE GOVERNANCE PIPELINE SUMMARY")
+    print("================================")
+    print(f"Repo root: {repo_root}")
+    print(f"Steps completed: {len(results)}")
+    print(f"Aggregate status: {aggregate_status}")
+    print("")
+    print("Governance status:")
+    print(f"- Snapshot: {status['snapshot_status']}")
+    print(f"- Trends: {status['trend_status']}")
+    print(f"- History report: {status['history_report_status']}")
+    print(f"- AI packet: {status['ai_packet_status']}")
+    print(f"- Inventory entries: {status['inventory_entries']}")
+    print(f"- Actionable overlap collisions: {status['actionable_overlap_collisions']}")
+    print(f"- Actionable vocabulary findings: {status['actionable_vocab_findings']}")
+    print("")
+    print("Stale route scan:")
+    print(f"- Old path references: {status['stale_route_old_path_reference_count']}")
+    print(f"- Review findings: {status['stale_route_review_finding_count']}")
+    print(f"- Severity counts: {status['stale_route_severity_counts']}")
+    print(f"- Classification counts: {status['stale_route_classification_counts']}")
+    print("")
+    print("Source complexity review:")
+    print(f"- Raw review surfaces: {status['source_complexity_raw_review_surface_count']}")
+    print(f"- Actionable review surfaces: {status['source_complexity_actionable_review_surface_count']}")
+    print(f"- Watch surfaces: {status['source_complexity_watch_surface_count']}")
+    print(f"- Approved complexity surfaces: {status['source_complexity_approved_surface_count']}")
+    print(f"- Raw severity counts: {status['source_complexity_raw_severity_counts']}")
+    print(f"- Effective severity counts: {status['source_complexity_effective_severity_counts']}")
+    print(f"- Policy status counts: {status['source_complexity_policy_status_counts']}")
+    print("")
+    print("Governance history observability:")
+    print(f"- Total snapshots: {status['history_snapshot_count_total']}")
+    print(f"- Considered snapshots: {status['history_snapshot_count_considered']}")
+    print(f"- Status counts: {status['history_status_counts']}")
+    print(f"- Risk notes: {status['history_risk_notes']}")
+    print("")
+    print("Generated artifacts:")
+    for artifact in artifact_summary(repo_root):
+        marker = "OK" if artifact["exists"] else "MISSING"
+        print(f"- {marker}: {artifact['path']}")
+    print("")
+    print("Recommended next action:")
+    if aggregate_status == "SAFE":
+        print("- Review generated artifacts, then proceed with PR review or merge decision.")
+    elif aggregate_status == "WARNING":
+        print("- Review warning/skipped stages and generated governance artifacts before merge.")
+    else:
+        print("- Stop and resolve failed or blocking governance conditions before merge.")
+
+
+def print_failure_summary(result: StepResult) -> None:
+    print("\nZPE GOVERNANCE PIPELINE FAILED", file=sys.stderr)
+    print("==============================", file=sys.stderr)
+    print(f"Failed step: {result.name}", file=sys.stderr)
+    print(f"Exit code: {result.returncode}", file=sys.stderr)
+    print(f"Command: {command_text(result.command)}", file=sys.stderr)
+    print("Pipeline stopped before running downstream governance steps.", file=sys.stderr)
+
+
 def main(argv: Iterable[str] = sys.argv[1:]) -> int:
-    parser = argparse.ArgumentParser(description="Run the ZPE governance pipeline.")
-    parser.add_argument("--target", required=True)
-    parser.add_argument("--change-summary", required=True)
-    parser.add_argument("--change-type", required=True)
-    parser.add_argument("--history", action="store_true")
-    parser.add_argument("--skip-ai-packet", action="store_true")
-    parser.add_argument("--report-first", action="store_true")
-    parser.add_argument("--dry-run", action="store_true")
-    parser.add_argument("--fail-on-warning", action="store_true")
-    parser.add_argument("--repo-root", default=".")
-    parser.add_argument("--python", default=sys.executable)
+    parser = argparse.ArgumentParser(description="Run the ZPE repository governance pipeline and stop on the first failed command.")
+    parser.add_argument("--target", required=True, help="Target DOC_ID or repository path for route impact, neighborhood, and mutation planning.")
+    parser.add_argument("--change-summary", required=True, help="Human-readable summary of the intended repository governance/source change.")
+    parser.add_argument("--change-type", required=True, help="Primary change classification for mutation planning.")
+    parser.add_argument("--history", action="store_true", help="Write a timestamped governance snapshot history entry.")
+    parser.add_argument("--fail-on-warning", action="store_true", help="Return failure when the aggregate pipeline status is WARNING.")
+    parser.add_argument("--skip-ai-packet", action="store_true", help="Skip AI packet generation and downgrade aggregate status to WARNING.")
+    parser.add_argument("--dry-run", action="store_true", help="Print the ordered pipeline plan without running commands.")
+    parser.add_argument("--report-first", action="store_true", help="Alias for --dry-run; prints the ordered pipeline plan without running commands.")
+    parser.add_argument("--repo-root", default=".", help="Repository root. Defaults to current directory.")
+    parser.add_argument("--python", default=sys.executable, help="Python executable used to run governance tools.")
     args = parser.parse_args(list(argv))
 
     repo_root = Path(args.repo_root).resolve()
-    steps = build_steps(args)
+    if not (repo_root / "README.md").exists():
+        print(f"ERROR: repo root does not contain README.md: {repo_root}", file=sys.stderr)
+        return 2
+    if not (repo_root / "tools").exists():
+        print(f"ERROR: repo root does not contain tools/: {repo_root}", file=sys.stderr)
+        return 2
 
-    if args.report_first or args.dry_run:
-        print("ZPE GOVERNANCE PIPELINE PLAN")
-        for step in steps:
-            print(f"- {step.name}")
+    steps = build_steps(args)
+    if args.dry_run or args.report_first:
+        print_plan_report(steps, repo_root, args)
         return 0
 
+    results: List[StepResult] = []
     for step in steps:
-        code = run_step(step, repo_root)
-        if code != 0:
-            print(f"FAILED: {step.name}", file=sys.stderr)
-            return code
+        result = run_step(step, repo_root)
+        results.append(result)
+        if result.returncode != 0 and step.required:
+            print_failure_summary(result)
+            return result.returncode or 1
 
-    print("\nZPE GOVERNANCE PIPELINE SUMMARY")
-    print("- Aggregate status: COMPLETE")
-    print("- Governance history observability enabled")
-    print(f"- History report: {BASE_DIR / 'latest_governance_history_report.md'}")
-    return 0
+    aggregate_status = aggregate_pipeline_status(results, repo_root, args.fail_on_warning)
+    print_final_summary(results, repo_root, aggregate_status)
+    return 0 if aggregate_status in {"SAFE", "WARNING"} else 2
 
 
 if __name__ == "__main__":
