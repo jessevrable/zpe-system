@@ -10,6 +10,8 @@ on:
 
 permissions:
   contents: read
+  pull-requests: write
+  issues: write
 
 jobs:
   governance-pipeline:
@@ -50,6 +52,21 @@ jobs:
             --change-type PR_GOVERNANCE_VALIDATION \
             --history \
             --fail-on-warning
+
+      - name: Generate PR governance summary
+        if: always()
+        run: |
+          python tools/zpe_pr_governance_summary.py \
+            --target "${{ steps.target_selection.outputs.target }}"
+
+      - name: Post PR governance summary comment
+        if: always()
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          python tools/zpe_pr_governance_summary.py \
+            --target "${{ steps.target_selection.outputs.target }}" \
+            --post-comment
 
       - name: Upload governance artifacts
         if: always()
