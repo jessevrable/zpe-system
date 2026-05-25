@@ -1,0 +1,247 @@
+#!/usr/bin/env python3
+"""Generate and optionally upsert a PR governance summary comment.
+
+This is non-mutating source governance reporting. Posting or updating a PR
+comment is allowed review ergonomics; this tool must not rewrite source files,
+auto-fix findings, approve changes, or merge branches.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import sys
+import urllib.error
+import urllib.request
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Dict, Iterable, List, Optional
+
+BASE_DIR = Path("80-generated-inventory")
+LATEST_SUMMARY = BASE_DIR / "latest_pr_governance_summary.md"
+COMMENT_MARKER = "<!-- ZPE_GOVERNANCE_SUMMARY_COMMENT -->"
+
+ARTIFACTS = {
+    "changed_file_targets": BASE_DIR / "latest_changed_file_targets.json",
+    "governance_dashboard": BASE_DIR / "latest_governance_dashboard.md",
+    "governance_snapshot": BASE_DIR / "latest_governance_snapshot.json",
+    "governance_trends": BASE_DIR / "latest_governance_trends.json",
+    "stale_route": BASE_DIR / "zpe_stale_route_report.json",
+    "source_complexity": BASE_DIR / "zpe_source_complexity_report.json",
+    "mutation_plan": BASE_DIR / "latest_mutation_plan.json",
+    "ai_packet": BASE_DIR / "latest_ai_packet.md",
+}
+
+
+def load_json(path: Path) -> Dict[str, object]:
+    if not path.exists():
+        return {}
+    try:
+        data = json.loads(path.read_text(encoding="utf-8-sig"))
+    except Exception:
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
+def read_status_from_markdown(path: Path) -> str:
+    if not path.exists():
+        return "MISSING"
+    try:
+        for line in path.read_text(encoding="utf-8-sig").splitlines():
+            if line.startswith("STATUS:"):
+                return line.split(":", 1)[1].strip() or "UNKNOWN"
+    except Exception:
+        return "UNREADABLE"
+    return "UNKNOWN"
+
+
+def artifact_state_lines() -> List[str]:
+    lines: List[str] = []
+    for name, path in ARTIFACTS.items():
+        state = "OK" if path.exists() else "MISSING"
+        lines.append(f"- `{path}` — {state}")
+    return lines
+
+
+def get_event_pr_number() -> Optional[int]:
+    event_path = os.environ.get("GITHUB_EVENT_PATH")
+    if not event_path:
+        return None
+    try:
+        event = json.loads(Path(event_path).read_text(encoding="utf-8"))
+    except Exception:
+        return None
+    pr_number = event.get("pull_request", {}).get("number") if isinstance(event.get("pull_request"), dict) else None
+    return int(pr_number) if isinstance(pr_number, int) else None
+
+
+def build_summary(args: argparse.Namespace) -> str:
+    targets = load_json(ARTIFACTS["changed_file_targets"])
+    snapshot = load_json(ARTIFACTS["governance_snapshot"])
+    trends = load_json(ARTIFACTS["governance_trends"])
+    stale_route = load_json(ARTIFACTS["stale_route"])
+    source_complexity = load_json(ARTIFACTS["source_complexity"])
+    mutation_plan = load_json(ARTIFACTS["mutation_plan"])
+
+    snapshot_status = snapshot.get("status", "UNKNOWN")
+    trend_status = trends.get("status", "UNKNOWN")
+    ai_packet_status = read_status_from_markdown(ARTIFACTS["ai_packet"])
+
+    risk_notes: List[str] = []
+    trend_risks = trends.get("risk_notes", [])
+    if isinstance(trend_risks, list):
+        risk_notes.extend(str(item) for item in trend_risks)
+
+    stale_count = stale_route.get("review_finding_count")
+    if isinstance(stale_count, int) and stale_count > 0:
+        risk_notes.append(f"Stale route scan has {stale_count} review finding(s).")
+
+    complexity_count = source_complexity.get("actionable_review_surface_count")
+    if isinstance(complexity_count, int) and complexity_count > 0:
+        risk_notes.append(f"Source complexity review has {complexity_count} actionable review surface(s).")
+
+    if snapshot_status == "SAFE" and trend_status in {"STABLE", "NO_HISTORY", "UNKNOWN"} and ai_packet_status in {"SAFE", "UNKNOWN"} and not risk_notes:
+        next_action = "Review the uploaded governance artifacts, then continue human PR review."
+    elif snapshot_status == "BLOCKED" or ai_packet_status == "BLOCKED":
+        next_action = "Stop and resolve blocking governance findings before merge."
+    else:
+        next_action = "Review warning surfaces and uploaded governance artifacts before merge."
+
+    primary_target = args.target or targets.get("primary_target", "UNKNOWN")
+    additional_targets = targets.get("additional_active_source_paths", [])
+    if not isinstance(additional_targets, list):
+        additional_targets = []
+
+    lines: List[str] = []
+    lines.append(COMMENT_MARKER)
+    lines.append("## ZPE Governance Summary")
+    lines.append("")
+    lines.append("This is generated governance reporting. It does not approve, rewrite, auto-fix, or merge source changes.")
+    lines.append("")
+    lines.append(f"Generated: `{datetime.now(timezone.utc).isoformat()}`")
+    lines.append("")
+    lines.append("### Status")
+    lines.append("")
+    lines.append(f"- Snapshot: **{snapshot_status}**")
+    lines.append(f"- Trends: **{trend_status}**")
+    lines.append(f"- AI packet: **{ai_packet_status}**")
+    lines.append("")
+    lines.append("### Target Selection")
+    lines.append("")
+    lines.append(f"- Primary target: `{primary_target}`")
+    lines.append(f"- Selection reason: `{targets.get('target_selection_reason', 'UNKNOWN')}`")
+    lines.append(f"- Changed files: `{targets.get('changed_file_count', 'UNKNOWN')}`")
+    lines.append(f"- Changed active source docs: `{targets.get('active_source_document_count', 'UNKNOWN')}`")
+    if additional_targets:
+        lines.append("- Additional active source targets:")
+        for path in additional_targets:
+            lines.append(f"  - `{path}`")
+    lines.append("")
+    lines.append("### Governance Counts")
+    lines.append("")
+    lines.append(f"- Inventory entries: `{snapshot.get('inventory_entries', 'UNKNOWN')}`")
+    lines.append(f"- Actionable overlap collisions: `{snapshot.get('actionable_overlap_collisions', 'UNKNOWN')}`")
+    lines.append(f"- Actionable vocabulary findings: `{snapshot.get('actionable_vocab_findings', 'UNKNOWN')}`")
+    lines.append(f"- Stale route review findings: `{stale_route.get('review_finding_count', 'UNKNOWN')}`")
+    lines.append(f"- Source complexity actionable surfaces: `{source_complexity.get('actionable_review_surface_count', 'UNKNOWN')}`")
+    lines.append(f"- Mutation blast radius: `{mutation_plan.get('blast_radius', mutation_plan.get('blast_radius_count', 'UNKNOWN'))}`")
+    lines.append("")
+    lines.append("### Risk Notes")
+    lines.append("")
+    if risk_notes:
+        for note in risk_notes:
+            lines.append(f"- {note}")
+    else:
+        lines.append("- None")
+    lines.append("")
+    lines.append("### Artifact Pointers")
+    lines.append("")
+    lines.extend(artifact_state_lines())
+    lines.append("")
+    lines.append("### Recommended Next Action")
+    lines.append("")
+    lines.append(f"- {next_action}")
+    lines.append("")
+    return "\n".join(lines)
+
+
+def github_request(method: str, url: str, token: str, payload: Optional[Dict[str, object]] = None) -> object:
+    data = None if payload is None else json.dumps(payload).encode("utf-8")
+    request = urllib.request.Request(url, data=data, method=method)
+    request.add_header("Accept", "application/vnd.github+json")
+    request.add_header("Authorization", f"Bearer {token}")
+    request.add_header("X-GitHub-Api-Version", "2022-11-28")
+    if payload is not None:
+        request.add_header("Content-Type", "application/json")
+    with urllib.request.urlopen(request, timeout=30) as response:
+        body = response.read().decode("utf-8")
+        return json.loads(body) if body else {}
+
+
+def find_existing_comment(repo: str, pr_number: int, token: str) -> Optional[int]:
+    url = f"https://api.github.com/repos/{repo}/issues/{pr_number}/comments?per_page=100"
+    comments = github_request("GET", url, token)
+    if not isinstance(comments, list):
+        return None
+    for comment in comments:
+        if not isinstance(comment, dict):
+            continue
+        body = comment.get("body", "")
+        if isinstance(body, str) and COMMENT_MARKER in body:
+            comment_id = comment.get("id")
+            return int(comment_id) if isinstance(comment_id, int) else None
+    return None
+
+
+def upsert_pr_comment(repo: str, pr_number: int, token: str, body: str) -> str:
+    existing_comment_id = find_existing_comment(repo, pr_number, token)
+    if existing_comment_id:
+        url = f"https://api.github.com/repos/{repo}/issues/comments/{existing_comment_id}"
+        github_request("PATCH", url, token, {"body": body})
+        return "updated"
+
+    url = f"https://api.github.com/repos/{repo}/issues/{pr_number}/comments"
+    github_request("POST", url, token, {"body": body})
+    return "created"
+
+
+def main(argv: Iterable[str] = sys.argv[1:]) -> int:
+    parser = argparse.ArgumentParser(description="Generate and optionally post a ZPE PR governance summary.")
+    parser.add_argument("--target", default="", help="Governance target used by the pipeline.")
+    parser.add_argument("--output", default=str(LATEST_SUMMARY))
+    parser.add_argument("--print", action="store_true", dest="print_output")
+    parser.add_argument("--post-comment", action="store_true", help="Upsert the summary as a PR comment using GITHUB_TOKEN.")
+    parser.add_argument("--repo", default=os.environ.get("GITHUB_REPOSITORY", ""))
+    parser.add_argument("--pr-number", type=int, default=None)
+    parser.add_argument("--token", default=os.environ.get("GITHUB_TOKEN", ""))
+    args = parser.parse_args(list(argv))
+
+    summary = build_summary(args)
+
+    output = Path(args.output)
+    output.parent.mkdir(parents=True, exist_ok=True)
+    output.write_text(summary + "\n", encoding="utf-8")
+    print(f"Wrote PR governance summary: {output}")
+
+    if args.print_output:
+        print(summary)
+
+    if args.post_comment:
+        pr_number = args.pr_number if args.pr_number is not None else get_event_pr_number()
+        if not args.repo or not pr_number or not args.token:
+            print("ERROR: --post-comment requires repo, PR number, and token.", file=sys.stderr)
+            return 2
+        try:
+            action = upsert_pr_comment(args.repo, pr_number, args.token, summary)
+        except urllib.error.HTTPError as error:
+            print(f"ERROR: failed to post PR governance summary: HTTP {error.code}", file=sys.stderr)
+            print(error.read().decode("utf-8", errors="replace"), file=sys.stderr)
+            return 2
+        print(f"PR governance summary comment {action}.")
+
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
