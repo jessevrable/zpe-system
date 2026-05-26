@@ -23,6 +23,7 @@ LATEST_SUMMARY = BASE_DIR / "latest_pr_governance_summary.md"
 COMMENT_MARKER = "<!-- ZPE_GOVERNANCE_SUMMARY_COMMENT -->"
 
 ARTIFACTS = {
+    "pr_run_context": BASE_DIR / "latest_pr_run_context.json",
     "changed_file_targets": BASE_DIR / "latest_changed_file_targets.json",
     "governance_dashboard": BASE_DIR / "latest_governance_dashboard.md",
     "governance_snapshot": BASE_DIR / "latest_governance_snapshot.json",
@@ -76,7 +77,36 @@ def get_event_pr_number() -> Optional[int]:
     return int(pr_number) if isinstance(pr_number, int) else None
 
 
+def format_optional(value: object) -> str:
+    text = str(value or "")
+    return text if text else "UNKNOWN"
+
+
+def build_command_runner_lines(run_context: Dict[str, object]) -> List[str]:
+    if not run_context:
+        return []
+
+    lines: List[str] = []
+    lines.append("### Command Runner Context")
+    lines.append("")
+    lines.append(f"- Mode: `{format_optional(run_context.get('run_mode'))}`")
+    lines.append(f"- Command: `{format_optional(run_context.get('command'))}`")
+    pr_number = run_context.get("pr_number")
+    if pr_number not in {None, ""}:
+        lines.append(f"- Validated PR: `#{pr_number}`")
+    lines.append(f"- Checked-out SHA: `{format_optional(run_context.get('checked_out_sha'))}`")
+    lines.append(f"- Head SHA: `{format_optional(run_context.get('head_sha'))}`")
+    lines.append(f"- Resolved ref: `{format_optional(run_context.get('resolved_ref'))}`")
+    lines.append(f"- Resolved target: `{format_optional(run_context.get('resolved_target'))}`")
+    workflow_run_url = str(run_context.get("workflow_run_url") or "")
+    if workflow_run_url:
+        lines.append(f"- Workflow run: {workflow_run_url}")
+    lines.append("")
+    return lines
+
+
 def build_summary(args: argparse.Namespace) -> str:
+    run_context = load_json(ARTIFACTS["pr_run_context"])
     targets = load_json(ARTIFACTS["changed_file_targets"])
     snapshot = load_json(ARTIFACTS["governance_snapshot"])
     trends = load_json(ARTIFACTS["governance_trends"])
@@ -108,7 +138,7 @@ def build_summary(args: argparse.Namespace) -> str:
     else:
         next_action = "Review warning surfaces and uploaded governance artifacts before merge."
 
-    primary_target = args.target or targets.get("primary_target", "UNKNOWN")
+    primary_target = args.target or run_context.get("resolved_target") or targets.get("primary_target", "UNKNOWN")
     additional_targets = targets.get("additional_active_source_paths", [])
     if not isinstance(additional_targets, list):
         additional_targets = []
@@ -121,6 +151,7 @@ def build_summary(args: argparse.Namespace) -> str:
     lines.append("")
     lines.append(f"Generated: `{datetime.now(timezone.utc).isoformat()}`")
     lines.append("")
+    lines.extend(build_command_runner_lines(run_context))
     lines.append("### Status")
     lines.append("")
     lines.append(f"- Snapshot: **{snapshot_status}**")
