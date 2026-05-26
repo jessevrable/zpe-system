@@ -1,11 +1,11 @@
-﻿DOC_ID: ZPE-GOALS-000
+DOC_ID: ZPE-GOALS-000
 DOC_TITLE: Goals Domain Source Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 1.1
+VERSION: 1.2
 CREATED_DATE: 2026-05-21
-LAST_UPDATED: 2026-05-21
-LAST_APPROVED: 2026-05-21
+LAST_UPDATED: 2026-05-26
+LAST_APPROVED: 2026-05-26
 OWNER: Zimmerman Performance Engine
 
 PRIMARY_SCOPE:
@@ -75,7 +75,7 @@ RELATED_DOCS:
 - 10-domains/goals/ZPE-GOALS-002_PLANNING_TARGET_AND_PROJECTION_SANDBOX_BOUNDARY_CONTRACT.md
 
 SUPERSEDES:
-- SAME_DOC_ID_VERSION_1.0
+- SAME_DOC_ID_VERSION_1.1
 
 SUPERSEDED_BY:
 - NONE
@@ -166,18 +166,18 @@ SECTION_SCOPE:
 - GOALS_DOC_ROUTING
 
 INDEX_ENTRY:
-DOC_ID: ZPE-GOALS-001
-DOC_TITLE: Goals and Targets Boundary Contract
+ENTRY_DOC_ID: ZPE-GOALS-001
+ENTRY_DOC_TITLE: Goals and Targets Boundary Contract
 CURRENT_PATH: 10-domains/goals/ZPE-GOALS-001_GOALS_AND_TARGETS_BOUNDARY_CONTRACT.md
-STATUS: CURRENT_ACTIVE
+ENTRY_STATUS: CURRENT_ACTIVE
 OWNERSHIP_SUMMARY: Defines official goals, baseline goals, period goals, goal target values, pyramid daily goals, goal scope, goal resolution, agency goal boundaries, planning-target boundaries, goal metric coverage, goal consumption boundaries, and non-ownership of formulas, scoring, competition, compensation, schema, and implementation.
 PRIMARY_ROUTING_USE: Read before interpreting or defining official goals, goal target values, baseline/period goal resolution, pyramid daily goals, agency goals, planning targets, or goal consumption eligibility.
 
 INDEX_ENTRY:
-DOC_ID: ZPE-GOALS-002
-DOC_TITLE: Planning Target and Projection Sandbox Boundary Contract
+ENTRY_DOC_ID: ZPE-GOALS-002
+ENTRY_DOC_TITLE: Planning Target and Projection Sandbox Boundary Contract
 CURRENT_PATH: 10-domains/goals/ZPE-GOALS-002_PLANNING_TARGET_AND_PROJECTION_SANDBOX_BOUNDARY_CONTRACT.md
-STATUS: CURRENT_ACTIVE
+ENTRY_STATUS: CURRENT_ACTIVE
 OWNERSHIP_SUMMARY: Defines historically anchored projection sandbox behavior, private planning targets, baseline-window projection behavior, single-variable projection philosophy, saved planning configuration boundaries, and non-ownership of formulas, implementation, compensation, competition, and operational truth.
 PRIMARY_ROUTING_USE: Read before interpreting or defining what-it-takes interpretation behavior, projection sandbox behavior, baseline-window projection behavior, private planning behavior, or projection non-mutation boundaries.
 
@@ -190,24 +190,24 @@ SECTION_SCOPE:
 - NUMBERING_STATUS
 
 NUMBERING_STATUS:
-DOC_ID: ZPE-GOALS-000
-STATUS: ASSIGNED_ACTIVE_INDEX
-PATH: 10-domains/goals/ZPE-GOALS-000_GOALS_DOMAIN_SOURCE_INDEX.md
+NUMBERED_DOC_ID: ZPE-GOALS-000
+NUMBERING_STATUS_VALUE: ASSIGNED_ACTIVE_INDEX
+DOCUMENT_PATH: 10-domains/goals/ZPE-GOALS-000_GOALS_DOMAIN_SOURCE_INDEX.md
 
 NUMBERING_STATUS:
-DOC_ID: ZPE-GOALS-001
-STATUS: ASSIGNED_ACTIVE_CURRENT
-PATH: 10-domains/goals/ZPE-GOALS-001_GOALS_AND_TARGETS_BOUNDARY_CONTRACT.md
+NUMBERED_DOC_ID: ZPE-GOALS-001
+NUMBERING_STATUS_VALUE: ASSIGNED_ACTIVE_CURRENT
+DOCUMENT_PATH: 10-domains/goals/ZPE-GOALS-001_GOALS_AND_TARGETS_BOUNDARY_CONTRACT.md
 
 NUMBERING_STATUS:
-DOC_ID: ZPE-GOALS-002
-STATUS: ASSIGNED_ACTIVE_CURRENT
-PATH: 10-domains/goals/ZPE-GOALS-002_PLANNING_TARGET_AND_PROJECTION_SANDBOX_BOUNDARY_CONTRACT.md
+NUMBERED_DOC_ID: ZPE-GOALS-002
+NUMBERING_STATUS_VALUE: ASSIGNED_ACTIVE_CURRENT
+DOCUMENT_PATH: 10-domains/goals/ZPE-GOALS-002_PLANNING_TARGET_AND_PROJECTION_SANDBOX_BOUNDARY_CONTRACT.md
 
 NUMBERING_STATUS:
-DOC_ID: ZPE-GOALS-003
-STATUS: NEXT_UNASSIGNED_AFTER_PROJECTION_SANDBOX_FOUNDATION
-PATH: NONE
+NUMBERED_DOC_ID: ZPE-GOALS-003
+NUMBERING_STATUS_VALUE: NEXT_UNASSIGNED_AFTER_PROJECTION_SANDBOX_FOUNDATION
+DOCUMENT_PATH: NONE
 NOTES: Do not assign until a future goals-domain source is explicitly needed.
 
 ---
