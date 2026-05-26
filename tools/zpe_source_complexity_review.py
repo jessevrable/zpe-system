@@ -24,6 +24,8 @@ FOUNDATIONAL_DOC_IDS = {
     "ZPE-003",
     "ZPE-004",
     "ZPE-005",
+    "ZPE-GIT-001",
+    "ZPE-PATCH-001",
     "ZPE-SPEC-1",
 }
 
@@ -141,7 +143,6 @@ def adjudicate(
 ) -> Dict[str, object]:
     doc_id = str(entry.get("DOC_ID") or "UNKNOWN")
     doc_type = str(entry.get("DOC_TYPE") or "UNKNOWN")
-    path = str(entry.get("path") or "")
 
     if raw_severity in {"OBSERVE", "WATCH"}:
         return {
@@ -180,7 +181,7 @@ def adjudicate(
             "policy_status": "EXPECTED_FOUNDATIONAL_DOCTRINE_BREADTH",
             "effective_severity": "APPROVED",
             "actionable": False,
-            "adjudication_reason": "Foundational source-control or grammar documents are expected to have broad scope and dense rule surfaces.",
+            "adjudication_reason": "Foundational source-control, repository-operation, mutation-safety, or grammar documents are expected to have broad scope and dense rule surfaces.",
         }
 
     if is_domain_index(entry):
