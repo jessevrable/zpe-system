@@ -73,6 +73,15 @@ def section_span(text: str, section_id: str) -> tuple[int, int]:
     return start, end
 
 
+def section_spans(text: str) -> dict[str, tuple[int, int]]:
+    spans: dict[str, tuple[int, int]] = {}
+    for section_id in SECTION_RE.findall(text):
+        if section_id in spans:
+            raise ValueError(f"duplicate section found: {section_id}")
+        spans[section_id] = section_span(text, section_id)
+    return spans
+
+
 def normalize(text: str) -> str:
     return text.strip("\n") + "\n"
 
@@ -92,6 +101,10 @@ def validate_section(text: str, section_id: str) -> str:
     expected = f"SECTION_ID: {section_id}"
     if first != expected:
         raise ValueError(f"replacement for {section_id} must start with {expected!r}")
+
+    section_ids = SECTION_RE.findall(text)
+    if section_ids != [section_id]:
+        raise ValueError(f"replacement for {section_id} must contain exactly one matching SECTION_ID declaration")
     return text
 
 
@@ -183,15 +196,26 @@ def verify(patched: str, ops: list[Operation]) -> list[str]:
 
 def untouched_sections_preserved(original: str, patched: str, ops: list[Operation]) -> list[str]:
     touched = {op.section_id for op in ops if op.section_id}
-    original_ids = SECTION_RE.findall(original)
-    patched_ids = SECTION_RE.findall(patched)
     failures: list[str] = []
 
-    for section_id in original_ids:
+    try:
+        original_spans = section_spans(original)
+        patched_spans = section_spans(patched)
+    except Exception as error:
+        return [f"section preservation check failed: {error}"]
+
+    for section_id, span in original_spans.items():
         if section_id in touched:
             continue
-        if section_id not in patched_ids:
+        if section_id not in patched_spans:
             failures.append(f"untouched SECTION_ID missing after patch: {section_id}")
+            continue
+
+        original_section = original[span[0] : span[1]].strip()
+        patched_span = patched_spans[section_id]
+        patched_section = patched[patched_span[0] : patched_span[1]].strip()
+        if original_section != patched_section:
+            failures.append(f"untouched section content changed after patch: {section_id}")
 
     return failures
 
@@ -212,6 +236,44 @@ def write_report(report_path: Path, report: dict) -> None:
     report_path.write_text(json.dumps(report, indent=2, sort_keys=True) + "\n", encoding="utf-8")
 
 
+def build_report(
+    request_id: str,
+    target: Path,
+    ops: list[Operation],
+    write_applied: bool,
+    verification_failures: list[str],
+) -> dict:
+    validation_status = "FAILED" if verification_failures else "PASSED"
+    lifecycle_state = "DRY_RUN_FAILED" if verification_failures else "DRY_RUN_VALIDATED"
+    if write_applied and not verification_failures:
+        lifecycle_state = "POST_WRITE_VERIFIED"
+    elif write_applied and verification_failures:
+        lifecycle_state = "DRY_RUN_FAILED"
+
+    return {
+        "report_id": "ZPE_MULTI_OPERATION_PATCH_REQUEST_REPORT",
+        "request_id": request_id,
+        "status": "SUCCESS" if not verification_failures else "FAILED",
+        "lifecycle_state": lifecycle_state,
+        "validation_status": validation_status,
+        "approval_status": "NOT_RECORDED_BY_TOOL",
+        "promotion_status": "NOT_PROMOTED_BY_TOOL",
+        "target_file": str(target),
+        "operation_count": len(ops),
+        "write_applied": write_applied,
+        "verification_failures": verification_failures,
+        "operations": [
+            {
+                "index": op.index,
+                "operation_type": op.op_type,
+                "section_id": op.section_id,
+                "replacement_file": str(op.replacement_file),
+            }
+            for op in ops
+        ],
+    }
+
+
 def main(argv: Iterable[str] = sys.argv[1:]) -> int:
     parser = argparse.ArgumentParser(description="Apply a strict multi-operation ZPE patch request manifest.")
     parser.add_argument("--manifest", required=True)
@@ -229,6 +291,7 @@ def main(argv: Iterable[str] = sys.argv[1:]) -> int:
         return 2
 
     manifest = json.loads(absolute_manifest.read_text(encoding="utf-8-sig"))
+    request_id = require_str(manifest, "request_id")
     target = repo_path(require_str(manifest, "target_file"), "target_file")
 
     if target.suffix != ".md":
@@ -257,25 +320,8 @@ def main(argv: Iterable[str] = sys.argv[1:]) -> int:
 
     print(patch_diff)
 
-    report = {
-        "report_id": "ZPE_MULTI_OPERATION_PATCH_REQUEST_REPORT",
-        "status": "SUCCESS" if not failures else "FAILED",
-        "target_file": str(target),
-        "operation_count": len(ops),
-        "write_applied": bool(args.write),
-        "verification_failures": failures,
-        "operations": [
-            {
-                "index": op.index,
-                "operation_type": op.op_type,
-                "section_id": op.section_id,
-                "replacement_file": str(op.replacement_file),
-            }
-            for op in ops
-        ],
-    }
-
     report_path = repo_root / args.report
+    report = build_report(request_id, target, ops, bool(args.write), failures)
     write_report(report_path, report)
 
     if failures:
@@ -296,13 +342,15 @@ def main(argv: Iterable[str] = sys.argv[1:]) -> int:
     written_failures.extend(untouched_sections_preserved(original, written, ops))
 
     if written_failures:
-        report["status"] = "FAILED"
-        report["verification_failures"] = written_failures
+        report = build_report(request_id, target, ops, True, written_failures)
         write_report(report_path, report)
         print("ERROR: post-write verification failed", file=sys.stderr)
         for failure in written_failures:
             print(f"- {failure}", file=sys.stderr)
         return 2
+
+    report = build_report(request_id, target, ops, True, [])
+    write_report(report_path, report)
 
     print(f"Wrote multi-operation patch: {target}")
     print(f"Wrote patch request report: {report_path}")
