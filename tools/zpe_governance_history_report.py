@@ -227,6 +227,8 @@ def build_markdown(report: Dict[str, object]) -> str:
 
 
 def main(argv: Iterable[str] = sys.argv[1:]) -> int:
+    global HISTORY_DIR
+
     parser = argparse.ArgumentParser(description="Create a ZPE governance history observability report.")
     parser.add_argument("--history-dir", default=str(HISTORY_DIR))
     parser.add_argument("--window", type=int, default=10, help="Number of recent snapshots to include. Use 0 for all.")
@@ -235,7 +237,6 @@ def main(argv: Iterable[str] = sys.argv[1:]) -> int:
     parser.add_argument("--print", action="store_true", dest="print_output")
     args = parser.parse_args(list(argv))
 
-    global HISTORY_DIR
     HISTORY_DIR = Path(args.history_dir)
     report = build_report(load_snapshots(HISTORY_DIR), args.window)
     json_text = json.dumps(report, indent=2, sort_keys=True) + "\n"

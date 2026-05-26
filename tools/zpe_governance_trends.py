@@ -47,6 +47,11 @@ def delta(current: Dict[str, object], previous: Optional[Dict[str, object]], fie
         return None
 
 
+def positive_delta(deltas: Dict[str, Optional[int]], field: str) -> bool:
+    value = deltas.get(field)
+    return isinstance(value, int) and value > 0
+
+
 def build_report(snapshots: List[Dict[str, object]]) -> Dict[str, object]:
     if not snapshots:
         return {
@@ -61,14 +66,38 @@ def build_report(snapshots: List[Dict[str, object]]) -> Dict[str, object]:
     deltas = {field: delta(current, previous, field) for field in NUMERIC_FIELDS}
 
     risk_notes: List[str] = []
-    if deltas.get("actionable_overlap_collisions", 0) and deltas["actionable_overlap_collisions"] > 0:
+    observability_notes: List[str] = []
+
+    current_status = str(current.get("status", "UNKNOWN") or "UNKNOWN")
+    actionable_overlap_increased = positive_delta(deltas, "actionable_overlap_collisions")
+    actionable_vocab_increased = positive_delta(deltas, "actionable_vocab_findings")
+
+    if current_status == "BLOCKED":
+        risk_notes.append("Current governance snapshot is BLOCKED.")
+    elif current_status not in {"SAFE", "UNKNOWN"}:
+        risk_notes.append("Current governance snapshot is not SAFE.")
+
+    if actionable_overlap_increased:
         risk_notes.append("Actionable overlap collisions increased since previous snapshot.")
-    if deltas.get("actionable_vocab_findings", 0) and deltas["actionable_vocab_findings"] > 0:
+    if actionable_vocab_increased:
         risk_notes.append("Actionable vocabulary findings increased since previous snapshot.")
-    if deltas.get("inventory_entries", 0) and deltas["inventory_entries"] > 5:
-        risk_notes.append("Inventory grew by more than five source entries since previous snapshot.")
-    if deltas.get("route_impact_entries", 0) and deltas["route_impact_entries"] > 10:
-        risk_notes.append("Route impact surface expanded materially since previous snapshot.")
+
+    if positive_delta(deltas, "inventory_entries"):
+        observability_notes.append("Inventory entries increased since previous snapshot.")
+    if positive_delta(deltas, "route_impact_entries"):
+        observability_notes.append("Route impact entries increased since previous snapshot.")
+
+    if positive_delta(deltas, "inventory_entries") and int(deltas["inventory_entries"] or 0) > 5:
+        if actionable_overlap_increased or actionable_vocab_increased or current_status not in {"SAFE", "UNKNOWN"}:
+            risk_notes.append("Inventory grew by more than five source entries while actionable or unsafe governance indicators are present.")
+        else:
+            observability_notes.append("Inventory grew by more than five source entries, but current governance remains SAFE and actionable overlap/vocabulary findings did not increase.")
+
+    if positive_delta(deltas, "route_impact_entries") and int(deltas["route_impact_entries"] or 0) > 10:
+        if actionable_overlap_increased or actionable_vocab_increased or current_status not in {"SAFE", "UNKNOWN"}:
+            risk_notes.append("Route impact surface expanded materially while actionable or unsafe governance indicators are present.")
+        else:
+            observability_notes.append("Route impact surface expanded materially, but current governance remains SAFE and actionable overlap/vocabulary findings did not increase.")
 
     trend_status = "STABLE" if not risk_notes else "WATCH"
 
@@ -89,6 +118,7 @@ def build_report(snapshots: List[Dict[str, object]]) -> Dict[str, object]:
         },
         "deltas": deltas,
         "risk_notes": risk_notes,
+        "observability_notes": observability_notes,
     }
 
 

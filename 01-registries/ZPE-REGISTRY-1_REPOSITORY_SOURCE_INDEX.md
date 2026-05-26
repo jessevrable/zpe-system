@@ -1,11 +1,11 @@
-﻿DOC_ID: ZPE-REGISTRY-1
+DOC_ID: ZPE-REGISTRY-1
 DOC_TITLE: Repository Source Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 2.0
+VERSION: 2.1
 CREATED_DATE: 2026-05-18
-LAST_UPDATED: 2026-05-22
-LAST_APPROVED: 2026-05-22
+LAST_UPDATED: 2026-05-25
+LAST_APPROVED: 2026-05-25
 OWNER: Zimmerman Performance Engine
 
 PRIMARY_SCOPE:
@@ -58,6 +58,7 @@ RELATED_DOCS:
 - 00-source-control/ZPE-004_SOURCE_CHANGE_CONTROL_DOCTRINE.md
 - 00-source-control/ZPE-005_RETRIEVAL_FIRST_REPOSITORY_STRUCTURE_DOCTRINE.md
 - 00-source-control/ZPE-GIT-001_REPOSITORY_OPERATING_WORKFLOW.md
+- 00-source-control/ZPE-PATCH-001_PATCH_REQUEST_GRAMMAR_AND_LIFECYCLE.md
 - 01-registries/ZPE-REGISTRY-2_WORK_TYPE_ROUTING_INDEX.md
 - 01-registries/ZPE-REGISTRY-3_BEHAVIOR_TOPIC_ROUTING_INDEX.md
 - 01-registries/ZPE-REGISTRY-4_AUTHORITY_LANE_ROUTING_INDEX.md
@@ -76,7 +77,7 @@ RELATED_DOCS:
 - 20-build-readiness/ZPE-BUILD-003_SOURCE_DEFINITION_ROADMAP_HELPER_INDEX.md
 
 SUPERSEDES:
-- SAME_DOC_ID_VERSION_1.9
+- SAME_DOC_ID_VERSION_2.0
 
 SUPERSEDED_BY:
 - NONE
@@ -200,6 +201,7 @@ CURRENT_PATHS:
 - 00-source-control/ZPE-004_SOURCE_CHANGE_CONTROL_DOCTRINE.md
 - 00-source-control/ZPE-005_RETRIEVAL_FIRST_REPOSITORY_STRUCTURE_DOCTRINE.md
 - 00-source-control/ZPE-GIT-001_REPOSITORY_OPERATING_WORKFLOW.md
+- 00-source-control/ZPE-PATCH-001_PATCH_REQUEST_GRAMMAR_AND_LIFECYCLE.md
 READ_WHEN:
 - starting any AI session
 - creating source documents
@@ -212,6 +214,10 @@ READ_WHEN:
 - defining AI-assisted repository mutation boundaries
 - defining mobile-safe repository operation
 - deciding governance-before-promotion workflow
+- defining governed patch request grammar
+- defining manifest-driven mutation boundaries
+- defining dry-run-first patch workflow
+- defining patch execution approval boundaries
 READ_FIRST:
 - 00-source-control/ZPE-SPEC-1_AI_OPTIMIZED_SOURCE_DOCUMENT_GRAMMAR.md
 - 00-source-control/ZPE-001_SOURCE_REGISTRY_DOCTRINE.md
@@ -221,8 +227,9 @@ READ_FIRST:
 - 00-source-control/ZPE-005_RETRIEVAL_FIRST_REPOSITORY_STRUCTURE_DOCTRINE.md
 READ_NEXT:
 - 00-source-control/ZPE-GIT-001_REPOSITORY_OPERATING_WORKFLOW.md
+- 00-source-control/ZPE-PATCH-001_PATCH_REQUEST_GRAMMAR_AND_LIFECYCLE.md
 CONTROLS_SUMMARY:
-Source grammar, registry behavior, status/supersession behavior, folder behavior, change control, retrieval-first structure, and repository operating workflow.
+Source grammar, registry behavior, status/supersession behavior, folder behavior, change control, retrieval-first structure, repository operating workflow, and governed patch request grammar/lifecycle.
 
 SOURCE_FAMILY_ROUTE:
 ROUTE_ID: REGISTRY_LAYER
@@ -360,6 +367,7 @@ SECTION_SCOPE:
 ACCEPTANCE_CRITERIA:
 - The index identifies the source-control foundation.
 - The index identifies the repository operating workflow source.
+- The index identifies the patch request grammar and lifecycle doctrine.
 - The index identifies the registry layer.
 - The index routes goals source including ZPE-GOALS-002 as active current source.
 - The index gives read conditions for source families.
