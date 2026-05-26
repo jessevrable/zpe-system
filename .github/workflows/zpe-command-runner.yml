@@ -1,0 +1,156 @@
+name: ZPE Command Runner
+
+on:
+  workflow_dispatch:
+    inputs:
+      command:
+        description: "Allowed ZPE command to run"
+        required: true
+        default: governance
+        type: choice
+        options:
+          - governance
+      target:
+        description: "Target path or DOC_ID for governance validation"
+        required: true
+        default: README.md
+        type: string
+      ref:
+        description: "Branch, tag, or SHA to check out"
+        required: true
+        default: main
+        type: string
+      pr_number:
+        description: "Optional PR number for posting the governance summary"
+        required: false
+        type: string
+
+permissions:
+  contents: read
+  pull-requests: write
+  issues: write
+
+jobs:
+  zpe-command:
+    name: Run approved ZPE command
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Validate command inputs
+        id: context
+        shell: bash
+        env:
+          COMMAND: ${{ inputs.command }}
+          TARGET: ${{ inputs.target }}
+          CHECKOUT_REF: ${{ inputs.ref }}
+          PR_NUMBER: ${{ inputs.pr_number }}
+        run: |
+          set -euo pipefail
+
+          if [[ "$COMMAND" != "governance" ]]; then
+            echo "ERROR: unsupported command: $COMMAND" >&2
+            exit 2
+          fi
+
+          if [[ -z "$TARGET" || "$TARGET" == /* || "$TARGET" == *".."* || "$TARGET" == *$'\n'* || "$TARGET" == *$'\r'* ]]; then
+            echo "ERROR: target must be non-empty, repo-relative, single-line, and must not contain path traversal." >&2
+            exit 2
+          fi
+
+          if [[ -z "$CHECKOUT_REF" || "$CHECKOUT_REF" == *$'\n'* || "$CHECKOUT_REF" == *$'\r'* ]]; then
+            echo "ERROR: ref must be non-empty and single-line." >&2
+            exit 2
+          fi
+
+          if [[ "$PR_NUMBER" == *$'\n'* || "$PR_NUMBER" == *$'\r'* ]]; then
+            echo "ERROR: PR number must be single-line." >&2
+            exit 2
+          fi
+
+          echo "target=$TARGET" >> "$GITHUB_OUTPUT"
+          echo "checkout_ref=$CHECKOUT_REF" >> "$GITHUB_OUTPUT"
+          echo "pr_number=$PR_NUMBER" >> "$GITHUB_OUTPUT"
+
+      - name: Checkout selected repository state
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ steps.context.outputs.checkout_ref }}
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Record selected target
+        shell: bash
+        env:
+          TARGET: ${{ steps.context.outputs.target }}
+        run: |
+          set -euo pipefail
+          python tools/zpe_changed_file_targets.py --changed-file "$TARGET"
+
+      - name: Run governance pipeline dry run
+        shell: bash
+        env:
+          TARGET: ${{ steps.context.outputs.target }}
+        run: |
+          python tools/zpe_governance_pipeline.py \
+            --target "$TARGET" \
+            --change-summary "Manual command-runner governance validation" \
+            --change-type MANUAL_COMMAND_RUNNER_GOVERNANCE_VALIDATION \
+            --report-first
+
+      - name: Run governance pipeline
+        id: governance
+        continue-on-error: true
+        shell: bash
+        env:
+          TARGET: ${{ steps.context.outputs.target }}
+        run: |
+          python tools/zpe_governance_pipeline.py \
+            --target "$TARGET" \
+            --change-summary "Manual command-runner governance validation" \
+            --change-type MANUAL_COMMAND_RUNNER_GOVERNANCE_VALIDATION \
+            --history \
+            --fail-on-warning
+
+      - name: Generate governance summary
+        if: always()
+        shell: bash
+        env:
+          TARGET: ${{ steps.context.outputs.target }}
+        run: |
+          python tools/zpe_pr_governance_summary.py \
+            --target "$TARGET"
+
+      - name: Post governance summary to PR
+        if: always() && steps.context.outputs.pr_number != ''
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          TARGET: ${{ steps.context.outputs.target }}
+          PR_NUMBER: ${{ steps.context.outputs.pr_number }}
+        shell: bash
+        run: |
+          python tools/zpe_pr_governance_summary.py \
+            --target "$TARGET" \
+            --pr-number "$PR_NUMBER" \
+            --post-comment
+
+      - name: Upload governance artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: zpe-command-runner-governance-artifacts
+          path: |
+            80-generated-inventory/*.json
+            80-generated-inventory/*.md
+            80-generated-inventory/history/*.json
+          if-no-files-found: warn
+
+      - name: Preserve governance failure status
+        if: always() && steps.governance.outcome == 'failure'
+        shell: bash
+        run: |
+          echo "Governance command completed with blocking findings or command failure."
+          exit 1
