@@ -165,6 +165,7 @@ jobs:
                   f"- Target input: `{payload['target_input'] or 'UNKNOWN'}`",
                   f"- Ref input: `{payload['ref_input'] or 'UNKNOWN'}`",
                   f"- PR number: `{payload['pr_number'] or 'NONE'}`",
+                  f"- Workflow run: {payload['workflow_run_url'] or 'UNKNOWN'}",
                   "",
                   "### Safety Boundary",
                   "",
