@@ -1,0 +1,11 @@
+{
+  "request_id": "PATCH-FIXTURE-BAD-EXTRA-SECTION-ID",
+  "target_file": "tests/fixtures/patching/fixture_doc.md",
+  "operations": [
+    {
+      "operation_type": "section",
+      "section_id": "SECTION_A",
+      "replacement_file": "tests/fixtures/patching/bad_replacement_extra_section_id.md"
+    }
+  ]
+}
