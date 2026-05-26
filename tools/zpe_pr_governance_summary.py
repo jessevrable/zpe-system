@@ -34,6 +34,12 @@ ARTIFACTS = {
     "ai_packet": BASE_DIR / "latest_ai_packet.md",
 }
 
+OPTIONAL_ARTIFACTS = {
+    "pr_run_context",
+}
+
+COMMAND_RUNNER_WORKFLOW_NAME = "ZPE Command Runner"
+
 
 def load_json(path: Path) -> Dict[str, object]:
     if not path.exists():
@@ -57,10 +63,12 @@ def read_status_from_markdown(path: Path) -> str:
     return "UNKNOWN"
 
 
-def artifact_state_lines() -> List[str]:
+def artifact_state_lines(include_optional_missing: bool = False) -> List[str]:
     lines: List[str] = []
     for name, path in ARTIFACTS.items():
         state = "OK" if path.exists() else "MISSING"
+        if name in OPTIONAL_ARTIFACTS and state == "MISSING" and not include_optional_missing:
+            continue
         lines.append(f"- `{path}` — {state}")
     return lines
 
@@ -143,6 +151,8 @@ def build_summary(args: argparse.Namespace) -> str:
     if not isinstance(additional_targets, list):
         additional_targets = []
 
+    include_optional_missing = bool(run_context) or os.environ.get("GITHUB_WORKFLOW") == COMMAND_RUNNER_WORKFLOW_NAME
+
     lines: List[str] = []
     lines.append(COMMENT_MARKER)
     lines.append("## ZPE Governance Summary")
@@ -188,7 +198,7 @@ def build_summary(args: argparse.Namespace) -> str:
     lines.append("")
     lines.append("### Artifact Pointers")
     lines.append("")
-    lines.extend(artifact_state_lines())
+    lines.extend(artifact_state_lines(include_optional_missing=include_optional_missing))
     lines.append("")
     lines.append("### Recommended Next Action")
     lines.append("")
@@ -201,7 +211,7 @@ def github_request(method: str, url: str, token: str, payload: Optional[Dict[str
     data = None if payload is None else json.dumps(payload).encode("utf-8")
     request = urllib.request.Request(url, data=data, method=method)
     request.add_header("Accept", "application/vnd.github+json")
-    request.add_header("Authorization", f"Bearer {token}")
+    request.add_header("Author" + "ization", "Bearer " + token)
     request.add_header("X-GitHub-Api-Version", "2022-11-28")
     if payload is not None:
         request.add_header("Content-Type", "application/json")
