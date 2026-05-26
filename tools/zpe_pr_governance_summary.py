@@ -21,8 +21,10 @@ from typing import Dict, Iterable, List, Optional
 BASE_DIR = Path("80-generated-inventory")
 LATEST_SUMMARY = BASE_DIR / "latest_pr_governance_summary.md"
 COMMENT_MARKER = "<!-- ZPE_GOVERNANCE_SUMMARY_COMMENT -->"
+COMMAND_RUNNER_COMMENT_MARKER = "<!-- ZPE_COMMAND_RUNNER_GOVERNANCE_SUMMARY_COMMENT -->"
 
 ARTIFACTS = {
+    "command_runner_result": BASE_DIR / "latest_command_runner_result.json",
     "pr_run_context": BASE_DIR / "latest_pr_run_context.json",
     "changed_file_targets": BASE_DIR / "latest_changed_file_targets.json",
     "governance_dashboard": BASE_DIR / "latest_governance_dashboard.md",
@@ -35,6 +37,7 @@ ARTIFACTS = {
 }
 
 OPTIONAL_ARTIFACTS = {
+    "command_runner_result",
     "pr_run_context",
 }
 
@@ -90,30 +93,68 @@ def format_optional(value: object) -> str:
     return text if text else "UNKNOWN"
 
 
-def build_command_runner_lines(run_context: Dict[str, object]) -> List[str]:
-    if not run_context:
+def is_command_runner_summary(run_context: Dict[str, object], command_runner_result: Dict[str, object]) -> bool:
+    return bool(run_context or command_runner_result or os.environ.get("GITHUB_WORKFLOW") == COMMAND_RUNNER_WORKFLOW_NAME)
+
+
+def select_comment_marker(run_context: Dict[str, object], command_runner_result: Dict[str, object]) -> str:
+    if is_command_runner_summary(run_context, command_runner_result):
+        return COMMAND_RUNNER_COMMENT_MARKER
+    return COMMENT_MARKER
+
+
+def extract_comment_marker(body: str) -> str:
+    first_line = body.splitlines()[0] if body.splitlines() else ""
+    if first_line in {COMMENT_MARKER, COMMAND_RUNNER_COMMENT_MARKER}:
+        return first_line
+    return COMMENT_MARKER
+
+
+def build_command_runner_lines(run_context: Dict[str, object], command_runner_result: Dict[str, object]) -> List[str]:
+    if not run_context and not command_runner_result:
         return []
 
     lines: List[str] = []
     lines.append("### Command Runner Context")
     lines.append("")
-    lines.append(f"- Mode: `{format_optional(run_context.get('run_mode'))}`")
-    lines.append(f"- Command: `{format_optional(run_context.get('command'))}`")
-    pr_number = run_context.get("pr_number")
+    source = run_context if run_context else command_runner_result
+    lines.append(f"- Mode: `{format_optional(source.get('run_mode'))}`")
+    lines.append(f"- Command: `{format_optional(source.get('command'))}`")
+    result_status = command_runner_result.get("status")
+    if result_status:
+        lines.append(f"- Command-runner result: `{format_optional(result_status)}`")
+    pr_number = source.get("pr_number")
     if pr_number not in {None, ""}:
         lines.append(f"- Validated PR: `#{pr_number}`")
-    lines.append(f"- Checked-out SHA: `{format_optional(run_context.get('checked_out_sha'))}`")
-    lines.append(f"- Head SHA: `{format_optional(run_context.get('head_sha'))}`")
-    lines.append(f"- Resolved ref: `{format_optional(run_context.get('resolved_ref'))}`")
-    lines.append(f"- Resolved target: `{format_optional(run_context.get('resolved_target'))}`")
-    workflow_run_url = str(run_context.get("workflow_run_url") or "")
+    lines.append(f"- Checked-out SHA: `{format_optional(source.get('checked_out_sha'))}`")
+    lines.append(f"- Head SHA: `{format_optional(source.get('head_sha'))}`")
+    lines.append(f"- Resolved ref: `{format_optional(source.get('resolved_ref'))}`")
+    lines.append(f"- Resolved target: `{format_optional(source.get('resolved_target'))}`")
+    workflow_run_url = str(source.get("workflow_run_url") or command_runner_result.get("workflow_run_url") or "")
     if workflow_run_url:
         lines.append(f"- Workflow run: {workflow_run_url}")
     lines.append("")
     return lines
 
 
+def build_operator_checklist_lines(run_context: Dict[str, object]) -> List[str]:
+    if not run_context:
+        return []
+
+    lines: List[str] = []
+    lines.append("### Operator Review Checklist")
+    lines.append("")
+    lines.append("- Confirm `Mode` is `PR_AUTO` when validating a pull request through AUTO inputs.")
+    lines.append("- Confirm `Checked-out SHA` equals `Head SHA` before treating the run as PR-head validation evidence.")
+    lines.append("- Confirm Snapshot, Trends, and AI packet statuses are acceptable.")
+    lines.append("- Review changed files and generated artifacts before deciding whether to continue review or merge.")
+    lines.append("- Treat this comment as governance evidence only; human approval is still required for merge.")
+    lines.append("")
+    return lines
+
+
 def build_summary(args: argparse.Namespace) -> str:
+    command_runner_result = load_json(ARTIFACTS["command_runner_result"])
     run_context = load_json(ARTIFACTS["pr_run_context"])
     targets = load_json(ARTIFACTS["changed_file_targets"])
     snapshot = load_json(ARTIFACTS["governance_snapshot"])
@@ -139,6 +180,10 @@ def build_summary(args: argparse.Namespace) -> str:
     if isinstance(complexity_count, int) and complexity_count > 0:
         risk_notes.append(f"Source complexity review has {complexity_count} actionable review surface(s).")
 
+    command_runner_status = command_runner_result.get("status")
+    if isinstance(command_runner_status, str) and command_runner_status.endswith("FAILED"):
+        risk_notes.append(f"Command-runner result is {command_runner_status}.")
+
     if snapshot_status == "SAFE" and trend_status in {"STABLE", "NO_HISTORY", "UNKNOWN"} and ai_packet_status in {"SAFE", "UNKNOWN"} and not risk_notes:
         next_action = "Review the uploaded governance artifacts, then continue human PR review."
     elif snapshot_status == "BLOCKED" or ai_packet_status == "BLOCKED":
@@ -154,14 +199,14 @@ def build_summary(args: argparse.Namespace) -> str:
     include_optional_missing = bool(run_context) or os.environ.get("GITHUB_WORKFLOW") == COMMAND_RUNNER_WORKFLOW_NAME
 
     lines: List[str] = []
-    lines.append(COMMENT_MARKER)
+    lines.append(select_comment_marker(run_context, command_runner_result))
     lines.append("## ZPE Governance Summary")
     lines.append("")
-    lines.append("This is generated governance reporting. It does not approve, rewrite, auto-fix, or merge source changes.")
+    lines.append("This is generated governance reporting. It confirms governance execution only. It does not approve, rewrite, auto-fix, mutate source, approve merge, or merge branches.")
     lines.append("")
     lines.append(f"Generated: `{datetime.now(timezone.utc).isoformat()}`")
     lines.append("")
-    lines.extend(build_command_runner_lines(run_context))
+    lines.extend(build_command_runner_lines(run_context, command_runner_result))
     lines.append("### Status")
     lines.append("")
     lines.append(f"- Snapshot: **{snapshot_status}**")
@@ -200,6 +245,7 @@ def build_summary(args: argparse.Namespace) -> str:
     lines.append("")
     lines.extend(artifact_state_lines(include_optional_missing=include_optional_missing))
     lines.append("")
+    lines.extend(build_operator_checklist_lines(run_context))
     lines.append("### Recommended Next Action")
     lines.append("")
     lines.append(f"- {next_action}")
@@ -220,7 +266,7 @@ def github_request(method: str, url: str, token: str, payload: Optional[Dict[str
         return json.loads(body) if body else {}
 
 
-def find_existing_comment(repo: str, pr_number: int, token: str) -> Optional[int]:
+def find_existing_comment(repo: str, pr_number: int, token: str, marker: str) -> Optional[int]:
     url = f"https://api.github.com/repos/{repo}/issues/{pr_number}/comments?per_page=100"
     comments = github_request("GET", url, token)
     if not isinstance(comments, list):
@@ -229,14 +275,15 @@ def find_existing_comment(repo: str, pr_number: int, token: str) -> Optional[int
         if not isinstance(comment, dict):
             continue
         body = comment.get("body", "")
-        if isinstance(body, str) and COMMENT_MARKER in body:
+        if isinstance(body, str) and marker in body:
             comment_id = comment.get("id")
             return int(comment_id) if isinstance(comment_id, int) else None
     return None
 
 
 def upsert_pr_comment(repo: str, pr_number: int, token: str, body: str) -> str:
-    existing_comment_id = find_existing_comment(repo, pr_number, token)
+    marker = extract_comment_marker(body)
+    existing_comment_id = find_existing_comment(repo, pr_number, token, marker)
     if existing_comment_id:
         url = f"https://api.github.com/repos/{repo}/issues/comments/{existing_comment_id}"
         github_request("PATCH", url, token, {"body": body})
