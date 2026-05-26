@@ -11,17 +11,17 @@ on:
         options:
           - governance
       target:
-        description: "Target path or DOC_ID for governance validation"
+        description: "Target path, DOC_ID, or AUTO when pr_number is provided"
         required: true
-        default: README.md
+        default: AUTO
         type: string
       ref:
-        description: "Branch, tag, or SHA to check out"
+        description: "Branch, tag, SHA, or AUTO when pr_number is provided"
         required: true
-        default: main
+        default: AUTO
         type: string
       pr_number:
-        description: "Optional PR number for posting the governance summary"
+        description: "Optional PR number for AUTO target/ref resolution and summary posting"
         required: false
         type: string
 
@@ -41,8 +41,8 @@ jobs:
         shell: bash
         env:
           COMMAND: ${{ inputs.command }}
-          TARGET: ${{ inputs.target }}
-          CHECKOUT_REF: ${{ inputs.ref }}
+          TARGET_INPUT: ${{ inputs.target }}
+          REF_INPUT: ${{ inputs.ref }}
           PR_NUMBER: ${{ inputs.pr_number }}
         run: |
           set -euo pipefail
@@ -52,13 +52,28 @@ jobs:
             exit 2
           fi
 
-          if [[ -z "$TARGET" || "$TARGET" == /* || "$TARGET" == *".."* || "$TARGET" == *$'\n'* || "$TARGET" == *$'\r'* ]]; then
-            echo "ERROR: target must be non-empty, repo-relative, single-line, and must not contain path traversal." >&2
+          if [[ -z "$TARGET_INPUT" || "$TARGET_INPUT" == *$'\n'* || "$TARGET_INPUT" == *$'\r'* ]]; then
+            echo "ERROR: target must be non-empty and single-line." >&2
             exit 2
           fi
 
-          if [[ -z "$CHECKOUT_REF" || "$CHECKOUT_REF" == *$'\n'* || "$CHECKOUT_REF" == *$'\r'* ]]; then
+          if [[ "$TARGET_INPUT" != "AUTO" && ( "$TARGET_INPUT" == /* || "$TARGET_INPUT" == *".."* ) ]]; then
+            echo "ERROR: target must be AUTO or a repo-relative path without path traversal." >&2
+            exit 2
+          fi
+
+          if [[ -z "$REF_INPUT" || "$REF_INPUT" == *$'\n'* || "$REF_INPUT" == *$'\r'* ]]; then
             echo "ERROR: ref must be non-empty and single-line." >&2
+            exit 2
+          fi
+
+          if [[ "$REF_INPUT" != "AUTO" && ! "$REF_INPUT" =~ ^[A-Za-z0-9._/-]+$ ]]; then
+            echo "ERROR: ref must be AUTO or contain only letters, numbers, dot, underscore, slash, or hyphen." >&2
+            exit 2
+          fi
+
+          if [[ "$REF_INPUT" != "AUTO" && ( "$REF_INPUT" == /* || "$REF_INPUT" == *".."* ) ]]; then
+            echo "ERROR: ref must not be absolute or contain path traversal." >&2
             exit 2
           fi
 
@@ -67,7 +82,30 @@ jobs:
             exit 2
           fi
 
-          echo "target=$TARGET" >> "$GITHUB_OUTPUT"
+          if [[ -n "$PR_NUMBER" && ! "$PR_NUMBER" =~ ^[0-9]+$ ]]; then
+            echo "ERROR: PR number must be numeric when provided." >&2
+            exit 2
+          fi
+
+          if [[ -z "$PR_NUMBER" && "$TARGET_INPUT" == "AUTO" ]]; then
+            echo "ERROR: target=AUTO requires pr_number." >&2
+            exit 2
+          fi
+
+          if [[ -z "$PR_NUMBER" && "$REF_INPUT" == "AUTO" ]]; then
+            echo "ERROR: ref=AUTO requires pr_number." >&2
+            exit 2
+          fi
+
+          if [[ -n "$PR_NUMBER" ]]; then
+            CHECKOUT_REF="refs/pull/$PR_NUMBER/head"
+          else
+            CHECKOUT_REF="$REF_INPUT"
+          fi
+
+          echo "command=$COMMAND" >> "$GITHUB_OUTPUT"
+          echo "target_input=$TARGET_INPUT" >> "$GITHUB_OUTPUT"
+          echo "ref_input=$REF_INPUT" >> "$GITHUB_OUTPUT"
           echo "checkout_ref=$CHECKOUT_REF" >> "$GITHUB_OUTPUT"
           echo "pr_number=$PR_NUMBER" >> "$GITHUB_OUTPUT"
 
@@ -76,24 +114,78 @@ jobs:
         with:
           ref: ${{ steps.context.outputs.checkout_ref }}
           fetch-depth: 0
+          persist-credentials: false
 
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
           python-version: "3.11"
 
-      - name: Record selected target
-        shell: bash
+      - name: Fetch PR metadata
+        if: steps.context.outputs.pr_number != ''
         env:
-          TARGET: ${{ steps.context.outputs.target }}
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ steps.context.outputs.pr_number }}
+        shell: bash
         run: |
           set -euo pipefail
-          python tools/zpe_changed_file_targets.py --changed-file "$TARGET"
+          mkdir -p 80-generated-inventory
+          gh pr view "$PR_NUMBER" \
+            --repo "$GITHUB_REPOSITORY" \
+            --json number,title,url,baseRefName,baseRefOid,headRefName,headRefOid \
+            > 80-generated-inventory/command_runner_pr.json
+          gh pr diff "$PR_NUMBER" \
+            --repo "$GITHUB_REPOSITORY" \
+            --name-only \
+            > 80-generated-inventory/command_runner_pr_changed_files.txt
+
+      - name: Resolve command run context
+        id: run_context
+        shell: bash
+        env:
+          COMMAND: ${{ steps.context.outputs.command }}
+          TARGET_INPUT: ${{ steps.context.outputs.target_input }}
+          REF_INPUT: ${{ steps.context.outputs.ref_input }}
+          CHECKOUT_REF: ${{ steps.context.outputs.checkout_ref }}
+          PR_NUMBER: ${{ steps.context.outputs.pr_number }}
+        run: |
+          set -euo pipefail
+          python tools/zpe_pr_run_context.py \
+            --command "$COMMAND" \
+            --target-input "$TARGET_INPUT" \
+            --ref-input "$REF_INPUT" \
+            --checkout-ref "$CHECKOUT_REF" \
+            --pr-number "$PR_NUMBER" \
+            --pr-json 80-generated-inventory/command_runner_pr.json \
+            --changed-files-file 80-generated-inventory/command_runner_pr_changed_files.txt
+
+          RESOLVED_TARGET=$(python - <<'PY'
+          import json
+          from pathlib import Path
+
+          data = json.loads(Path("80-generated-inventory/latest_pr_run_context.json").read_text(encoding="utf-8"))
+          print(data["resolved_target"])
+          PY
+          )
+
+          RESOLVED_REF=$(python - <<'PY'
+          import json
+          from pathlib import Path
+
+          data = json.loads(Path("80-generated-inventory/latest_pr_run_context.json").read_text(encoding="utf-8"))
+          print(data["resolved_ref"])
+          PY
+          )
+
+          echo "target=$RESOLVED_TARGET" >> "$GITHUB_OUTPUT"
+          echo "resolved_ref=$RESOLVED_REF" >> "$GITHUB_OUTPUT"
+          echo "Resolved governance target: $RESOLVED_TARGET"
+          echo "Resolved governance ref: $RESOLVED_REF"
 
       - name: Run governance pipeline dry run
         shell: bash
         env:
-          TARGET: ${{ steps.context.outputs.target }}
+          TARGET: ${{ steps.run_context.outputs.target }}
         run: |
           python tools/zpe_governance_pipeline.py \
             --target "$TARGET" \
@@ -106,7 +198,7 @@ jobs:
         continue-on-error: true
         shell: bash
         env:
-          TARGET: ${{ steps.context.outputs.target }}
+          TARGET: ${{ steps.run_context.outputs.target }}
         run: |
           python tools/zpe_governance_pipeline.py \
             --target "$TARGET" \
@@ -119,7 +211,7 @@ jobs:
         if: always()
         shell: bash
         env:
-          TARGET: ${{ steps.context.outputs.target }}
+          TARGET: ${{ steps.run_context.outputs.target }}
         run: |
           python tools/zpe_pr_governance_summary.py \
             --target "$TARGET"
@@ -128,7 +220,7 @@ jobs:
         if: always() && steps.context.outputs.pr_number != ''
         env:
           GITHUB_TOKEN: ${{ github.token }}
-          TARGET: ${{ steps.context.outputs.target }}
+          TARGET: ${{ steps.run_context.outputs.target }}
           PR_NUMBER: ${{ steps.context.outputs.pr_number }}
         shell: bash
         run: |
@@ -145,6 +237,7 @@ jobs:
           path: |
             80-generated-inventory/*.json
             80-generated-inventory/*.md
+            80-generated-inventory/*.txt
             80-generated-inventory/history/*.json
           if-no-files-found: warn
 
