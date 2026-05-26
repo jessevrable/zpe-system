@@ -167,12 +167,8 @@ def main(argv: Iterable[str] = sys.argv[1:]) -> int:
     args = parser.parse_args(list(argv))
 
     report = build_report(args)
-
-    if args.print_primary:
-        print(report["primary_target"])
-        return 0
-
     text = json.dumps(report, indent=2, sort_keys=True) + "\n"
+
     if args.print_output:
         print(text)
         return 0
@@ -180,6 +176,11 @@ def main(argv: Iterable[str] = sys.argv[1:]) -> int:
     output = Path(args.output)
     output.parent.mkdir(parents=True, exist_ok=True)
     output.write_text(text, encoding="utf-8")
+
+    if args.print_primary:
+        print(report["primary_target"])
+        return 0
+
     print(f"Wrote changed-file target selection: {output}")
     print(f"Primary target: {report['primary_target']}")
     return 0
