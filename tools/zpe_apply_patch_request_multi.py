@@ -6,14 +6,17 @@ from __future__ import annotations
 import argparse
 import difflib
 import json
+import os
 import re
 import sys
 from dataclasses import dataclass
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Iterable
 
 SECTION_RE = re.compile(r"^SECTION_ID:\s*(\S+)\s*$", re.MULTILINE)
 VALID_TYPES = {"metadata_header", "section"}
+DEFAULT_AUDIT_LOG = Path("80-generated-inventory/patch_request_audit_log.jsonl")
 
 
 @dataclass(frozen=True)
@@ -39,6 +42,13 @@ def require_str(obj: dict, key: str) -> str:
     if not isinstance(value, str) or not value.strip():
         raise ValueError(f"missing required string: {key}")
     return value.strip()
+
+
+def execution_metadata() -> dict[str, str]:
+    return {
+        "git_sha": os.environ.get("GITHUB_SHA") or "UNKNOWN",
+        "git_branch": os.environ.get("GITHUB_HEAD_REF") or os.environ.get("GITHUB_REF_NAME") or "UNKNOWN",
+    }
 
 
 def metadata_span(text: str) -> tuple[int, int]:
@@ -236,11 +246,20 @@ def write_report(report_path: Path, report: dict) -> None:
     report_path.write_text(json.dumps(report, indent=2, sort_keys=True) + "\n", encoding="utf-8")
 
 
+def append_audit_log(audit_log_path: Path, entry: dict) -> None:
+    audit_log_path.parent.mkdir(parents=True, exist_ok=True)
+    with audit_log_path.open("a", encoding="utf-8") as handle:
+        handle.write(json.dumps(entry, sort_keys=True) + "\n")
+
+
 def build_report(
     request_id: str,
+    manifest_path: Path,
     target: Path,
     ops: list[Operation],
     write_applied: bool,
+    write_approved: bool,
+    approval_record: str,
     verification_failures: list[str],
 ) -> dict:
     validation_status = "FAILED" if verification_failures else "PASSED"
@@ -250,13 +269,20 @@ def build_report(
     elif write_applied and verification_failures:
         lifecycle_state = "DRY_RUN_FAILED"
 
+    exec_meta = execution_metadata()
+
     return {
         "report_id": "ZPE_MULTI_OPERATION_PATCH_REQUEST_REPORT",
         "request_id": request_id,
+        "generated_at_utc": datetime.now(timezone.utc).isoformat(),
+        "git_sha": exec_meta["git_sha"],
+        "git_branch": exec_meta["git_branch"],
+        "manifest_file": str(manifest_path),
         "status": "SUCCESS" if not verification_failures else "FAILED",
         "lifecycle_state": lifecycle_state,
         "validation_status": validation_status,
-        "approval_status": "NOT_RECORDED_BY_TOOL",
+        "approval_status": "APPROVED_FOR_WRITE" if write_approved else "NOT_APPROVED_FOR_WRITE",
+        "approval_record": approval_record or "NONE",
         "promotion_status": "NOT_PROMOTED_BY_TOOL",
         "target_file": str(target),
         "operation_count": len(ops),
@@ -279,12 +305,19 @@ def main(argv: Iterable[str] = sys.argv[1:]) -> int:
     parser.add_argument("--manifest", required=True)
     parser.add_argument("--repo-root", default=".")
     parser.add_argument("--write", action="store_true")
+    parser.add_argument("--approved-for-write", action="store_true", help="Explicit operator approval boundary required with --write.")
+    parser.add_argument("--approval-record", default=os.environ.get("ZPE_PATCH_APPROVAL_RECORD", ""), help="Human/operator approval reference recorded in report and audit log.")
     parser.add_argument("--report", default="80-generated-inventory/latest_patch_request_report.json")
+    parser.add_argument("--audit-log", default=str(DEFAULT_AUDIT_LOG))
     args = parser.parse_args(list(argv))
 
     repo_root = Path(args.repo_root).resolve()
     manifest_path = repo_path(args.manifest, "manifest")
     absolute_manifest = repo_root / manifest_path
+
+    if args.write and not args.approved_for_write:
+        print("ERROR: --write requires explicit --approved-for-write", file=sys.stderr)
+        return 2
 
     if not absolute_manifest.exists():
         print(f"ERROR: manifest does not exist: {manifest_path}", file=sys.stderr)
@@ -321,8 +354,20 @@ def main(argv: Iterable[str] = sys.argv[1:]) -> int:
     print(patch_diff)
 
     report_path = repo_root / args.report
-    report = build_report(request_id, target, ops, bool(args.write), failures)
+    audit_log_path = repo_root / repo_path(args.audit_log, "audit-log")
+    write_approved = bool(args.approved_for_write)
+    report = build_report(
+        request_id,
+        manifest_path,
+        target,
+        ops,
+        bool(args.write),
+        write_approved,
+        args.approval_record,
+        failures,
+    )
     write_report(report_path, report)
+    append_audit_log(audit_log_path, report)
 
     if failures:
         print("ERROR: verification failed", file=sys.stderr)
@@ -331,8 +376,9 @@ def main(argv: Iterable[str] = sys.argv[1:]) -> int:
         return 2
 
     if not args.write:
-        print("DRY RUN ONLY: pass --write to apply.")
+        print("DRY RUN ONLY: pass --write --approved-for-write to apply.")
         print(f"Wrote patch request report: {report_path}")
+        print(f"Appended patch audit log: {audit_log_path}")
         return 0
 
     target_path.write_text(patched, encoding="utf-8")
@@ -342,18 +388,39 @@ def main(argv: Iterable[str] = sys.argv[1:]) -> int:
     written_failures.extend(untouched_sections_preserved(original, written, ops))
 
     if written_failures:
-        report = build_report(request_id, target, ops, True, written_failures)
+        report = build_report(
+            request_id,
+            manifest_path,
+            target,
+            ops,
+            True,
+            write_approved,
+            args.approval_record,
+            written_failures,
+        )
         write_report(report_path, report)
+        append_audit_log(audit_log_path, report)
         print("ERROR: post-write verification failed", file=sys.stderr)
         for failure in written_failures:
             print(f"- {failure}", file=sys.stderr)
         return 2
 
-    report = build_report(request_id, target, ops, True, [])
+    report = build_report(
+        request_id,
+        manifest_path,
+        target,
+        ops,
+        True,
+        write_approved,
+        args.approval_record,
+        [],
+    )
     write_report(report_path, report)
+    append_audit_log(audit_log_path, report)
 
     print(f"Wrote multi-operation patch: {target}")
     print(f"Wrote patch request report: {report_path}")
+    print(f"Appended patch audit log: {audit_log_path}")
     return 0
 
 
