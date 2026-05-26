@@ -2,7 +2,7 @@ DOC_ID: ZPE-BUILD-005
 DOC_TITLE: Governance Reporting and PR Automation Contract
 DOC_TYPE: CONTRACT
 STATUS: ACTIVE
-VERSION: 1.1
+VERSION: 1.2
 CREATED_DATE: 2026-05-24
 LAST_UPDATED: 2026-05-26
 LAST_APPROVED: 2026-05-24
@@ -63,7 +63,7 @@ RELATED_DOCS:
 - tools/zpe_pr_run_context.py
 
 SUPERSEDES:
-- SAME_DOC_ID_VERSION_1.0
+- SAME_DOC_ID_VERSION_1.1
 
 SUPERSEDED_BY:
 - NONE
@@ -127,6 +127,14 @@ PR comments are allowed because they improve review ergonomics and do not mutate
 SUMMARY_COMMENT_RULE:
 PR comments must not claim approval beyond the generated governance status.
 
+SUMMARY_COMMENT_RULE:
+Normal PR governance summaries and command-runner governance summaries must use distinct PR comment markers so generic governance reporting does not overwrite command-runner run evidence.
+
+SUMMARY_COMMENT_MARKERS:
+- NORMAL_GOVERNANCE_SUMMARY: `<!-- ZPE_GOVERNANCE_SUMMARY_COMMENT -->`
+- COMMAND_RUNNER_GOVERNANCE_SUMMARY: `<!-- ZPE_COMMAND_RUNNER_GOVERNANCE_SUMMARY_COMMENT -->`
+- COMMAND_RUNNER_INPUT_FAILURE: `<!-- ZPE_COMMAND_RUNNER_INPUT_FAILURE_COMMENT -->`
+
 ---
 
 SECTION_ID: CHANGED_FILE_TARGET_SELECTION_CONTRACT
@@ -182,11 +190,30 @@ COMMAND_RUNNER_EXPECTED_OUTPUT:
 - generated governance artifacts
 - blocking failure status when governance fails or warnings are configured as blocking
 
+COMMAND_RUNNER_INPUT_FAILURE_OUTPUT:
+- failed workflow result
+- command-runner input-failure PR comment when a numeric `pr_number` is supplied
+- workflow run link in the failure comment when available
+- `zpe-command-runner-input-failure` artifact
+- `80-generated-inventory/latest_command_runner_result.json`
+- `80-generated-inventory/latest_command_runner_input_failure.md`
+- explicit safety-boundary fields showing no checkout, no governance, no source mutation, and no merge attempted
+
 COMMAND_RUNNER_REVIEW_RULE:
 A successful command-runner workflow confirms that the approved governance command completed for the resolved target and checked-out ref; it does not approve source changes, approve merge, or replace human review.
 
 COMMAND_RUNNER_REVIEW_RULE:
 A failed command-runner workflow must be treated as a stop-and-review signal until the failed stage, warning, or blocker is understood.
+
+COMMAND_RUNNER_REVIEW_RULE:
+An input-validation failure must stop before checkout and before governance execution. It is expected to produce review evidence, not repository source changes.
+
+COMMAND_RUNNER_MOBILE_OPERATOR_CHECKLIST:
+- Confirm `Mode` is `PR_AUTO` when validating a pull request through AUTO inputs.
+- Confirm `Checked-out SHA` equals `Head SHA` before treating the run as PR-head validation evidence.
+- Confirm Snapshot, Trends, and AI packet statuses are acceptable.
+- Review changed files and generated artifacts before deciding whether to continue review or merge.
+- Treat command-runner comments as governance evidence only; human approval is still required for merge.
 
 ---
 
@@ -214,6 +241,24 @@ APPLIES_TO:
 STATEMENT: PR_AUTO command-runner validation should resolve and report the PR head SHA so operators can confirm governance ran against the intended review state.
 RATIONALE: Branch names can move; governance review should remain tied to the reviewed PR state.
 ENFORCEMENT: Command-runner summaries should expose checked-out SHA, head SHA, resolved ref, and resolved target when available.
+
+RULE_TYPE: REQUIREMENT
+RULE_ID: COMMAND_RUNNER_INPUT_FAILURE_STOPS_BEFORE_CHECKOUT
+APPLIES_TO:
+- COMMAND_RUNNER
+- INPUT_VALIDATION
+STATEMENT: Command-runner input-validation failures must stop before checkout and before governance execution.
+RATIONALE: Bad input should not create ambiguity about which repository state was inspected or whether governance was attempted.
+ENFORCEMENT: Input-failure reporting should explicitly state that checkout, governance, source mutation, and merge were not attempted.
+
+RULE_TYPE: REQUIREMENT
+RULE_ID: COMMAND_RUNNER_SUMMARY_COMMENTS_USE_DISTINCT_MARKERS
+APPLIES_TO:
+- COMMAND_RUNNER
+- PR_GOVERNANCE_SUMMARY
+STATEMENT: Command-runner governance summary comments must use a distinct marker from normal governance summary comments.
+RATIONALE: Command-runner run evidence must not be overwritten by generic PR governance reporting.
+ENFORCEMENT: Use `ZPE_COMMAND_RUNNER_GOVERNANCE_SUMMARY_COMMENT` for command-runner governance summaries and `ZPE_GOVERNANCE_SUMMARY_COMMENT` for normal governance summaries.
 
 RULE_TYPE: INVARIANT
 RULE_ID: COMMAND_RUNNER_DOES_NOT_APPROVE_MERGE
@@ -309,6 +354,11 @@ ACCEPTANCE_CRITERIA:
 - Command-runner operator guidance documents the preferred PR_AUTO input pattern.
 - Command-runner output distinguishes validation evidence from merge approval.
 - Command-runner safety rules preserve non-mutating, whitelisted command execution.
+- Command-runner input failures produce a failure comment and artifact when possible.
+- Command-runner input failures stop before checkout and governance execution.
+- Command-runner failure comments include a workflow run link when available.
+- Command-runner governance summaries and normal governance summaries do not overwrite each other.
+- A mobile operator can determine whether to continue, stop, or merge from PR comments plus artifacts without relying on chat memory.
 
 ---
 
@@ -318,11 +368,4 @@ SECTION_SCOPE:
 - GOVERNANCE_REPORTING
 
 RULE_TYPE: INVARIANT
-RULE_ID: REPORTING_IMPROVES_VISIBILITY_WITHOUT_AUTHORITY_TRANSFER
-APPLIES_TO:
-- GOVERNANCE_REPORTING
-- PR_AUTOMATION
-- COMMAND_RUNNER
-STATEMENT: Governance reporting may improve visibility and review discipline without transferring source-change authority away from human review and repository doctrine.
-RATIONALE: The project needs better ergonomics without autonomous source mutation.
-ENFORCEMENT: Keep reporting automation non-mutating and review-centered.
+STATEMENT: Governance reporting and PR automation may make governance easier to execute and review, but they must not become autonomous source-change authority.
