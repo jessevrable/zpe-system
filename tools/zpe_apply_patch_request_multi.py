@@ -8,7 +8,6 @@ import difflib
 import json
 import os
 import re
-import subprocess
 import sys
 from dataclasses import dataclass
 from datetime import datetime, timezone
@@ -45,11 +44,11 @@ def require_str(obj: dict, key: str) -> str:
     return value.strip()
 
 
-def git_value(repo_root: Path, args: list[str]) -> str:
-    try:
-        return subprocess.check_output(["git", *args], cwd=repo_root, text=True, stderr=subprocess.DEVNULL).strip()
-    except Exception:
-        return "UNKNOWN"
+def execution_metadata() -> dict[str, str]:
+    return {
+        "git_sha": os.environ.get("GITHUB_SHA") or "UNKNOWN",
+        "git_branch": os.environ.get("GITHUB_HEAD_REF") or os.environ.get("GITHUB_REF_NAME") or "UNKNOWN",
+    }
 
 
 def metadata_span(text: str) -> tuple[int, int]:
@@ -262,7 +261,6 @@ def build_report(
     write_approved: bool,
     approval_record: str,
     verification_failures: list[str],
-    repo_root: Path,
 ) -> dict:
     validation_status = "FAILED" if verification_failures else "PASSED"
     lifecycle_state = "DRY_RUN_FAILED" if verification_failures else "DRY_RUN_VALIDATED"
@@ -271,12 +269,14 @@ def build_report(
     elif write_applied and verification_failures:
         lifecycle_state = "DRY_RUN_FAILED"
 
+    exec_meta = execution_metadata()
+
     return {
         "report_id": "ZPE_MULTI_OPERATION_PATCH_REQUEST_REPORT",
         "request_id": request_id,
         "generated_at_utc": datetime.now(timezone.utc).isoformat(),
-        "git_sha": git_value(repo_root, ["rev-parse", "HEAD"]),
-        "git_branch": git_value(repo_root, ["branch", "--show-current"]),
+        "git_sha": exec_meta["git_sha"],
+        "git_branch": exec_meta["git_branch"],
         "manifest_file": str(manifest_path),
         "status": "SUCCESS" if not verification_failures else "FAILED",
         "lifecycle_state": lifecycle_state,
@@ -365,7 +365,6 @@ def main(argv: Iterable[str] = sys.argv[1:]) -> int:
         write_approved,
         args.approval_record,
         failures,
-        repo_root,
     )
     write_report(report_path, report)
     append_audit_log(audit_log_path, report)
@@ -398,7 +397,6 @@ def main(argv: Iterable[str] = sys.argv[1:]) -> int:
             write_approved,
             args.approval_record,
             written_failures,
-            repo_root,
         )
         write_report(report_path, report)
         append_audit_log(audit_log_path, report)
@@ -416,7 +414,6 @@ def main(argv: Iterable[str] = sys.argv[1:]) -> int:
         write_approved,
         args.approval_record,
         [],
-        repo_root,
     )
     write_report(report_path, report)
     append_audit_log(audit_log_path, report)
