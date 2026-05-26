@@ -1,0 +1,5 @@
+SECTION_ID: SECTION_B
+SECTION_TYPE: TEST
+
+STATEMENT:
+Updated section B content.

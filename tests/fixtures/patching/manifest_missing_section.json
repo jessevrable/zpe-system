@@ -1,0 +1,11 @@
+{
+  "request_id": "PATCH-FIXTURE-MISSING",
+  "target_file": "tests/fixtures/patching/fixture_doc.md",
+  "operations": [
+    {
+      "operation_type": "section",
+      "section_id": "SECTION_DOES_NOT_EXIST",
+      "replacement_file": "tests/fixtures/patching/replacement_section_a.md"
+    }
+  ]
+}

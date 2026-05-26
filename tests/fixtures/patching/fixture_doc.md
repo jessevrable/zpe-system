@@ -1,0 +1,38 @@
+DOC_ID: ZPE-FIXTURE-001
+DOC_TITLE: Patch Fixture Document Updated
+DOC_TYPE: TEST_FIXTURE
+STATUS: ACTIVE
+VERSION: 1.1
+LAST_UPDATED: 2026-05-25
+
+---
+
+SECTION_ID: FIXTURE_PURPOSE
+SECTION_TYPE: PURPOSE
+
+STATEMENT:
+This fixture exists to test bounded patching.
+
+---
+
+SECTION_ID: SECTION_A
+SECTION_TYPE: TEST
+
+STATEMENT:
+Updated section A content.
+
+---
+
+SECTION_ID: SECTION_B
+SECTION_TYPE: TEST
+
+STATEMENT:
+Updated section B content.
+
+---
+
+SECTION_ID: SECTION_C
+SECTION_TYPE: TEST
+
+STATEMENT:
+Original section C content.

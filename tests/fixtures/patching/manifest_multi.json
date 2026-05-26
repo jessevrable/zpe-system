@@ -1,0 +1,20 @@
+{
+  "request_id": "PATCH-FIXTURE-001",
+  "target_file": "tests/fixtures/patching/fixture_doc.md",
+  "operations": [
+    {
+      "operation_type": "metadata_header",
+      "replacement_file": "tests/fixtures/patching/replacement_metadata.md"
+    },
+    {
+      "operation_type": "section",
+      "section_id": "SECTION_A",
+      "replacement_file": "tests/fixtures/patching/replacement_section_a.md"
+    },
+    {
+      "operation_type": "section",
+      "section_id": "SECTION_B",
+      "replacement_file": "tests/fixtures/patching/replacement_section_b.md"
+    }
+  ]
+}

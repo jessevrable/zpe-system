@@ -1,0 +1,10 @@
+{
+  "request_id": "PATCH-FIXTURE-BAD-METADATA",
+  "target_file": "tests/fixtures/patching/fixture_doc.md",
+  "operations": [
+    {
+      "operation_type": "metadata_header",
+      "replacement_file": "tests/fixtures/patching/replacement_bad_metadata.md"
+    }
+  ]
+}
