@@ -87,6 +87,11 @@ jobs:
             exit 2
           fi
 
+          if [[ -n "$PR_NUMBER" && "$REF_INPUT" != "AUTO" ]]; then
+            echo "ERROR: ref must be AUTO when pr_number is provided." >&2
+            exit 2
+          fi
+
           if [[ -z "$PR_NUMBER" && "$TARGET_INPUT" == "AUTO" ]]; then
             echo "ERROR: target=AUTO requires pr_number." >&2
             exit 2

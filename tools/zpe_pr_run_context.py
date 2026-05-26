@@ -97,6 +97,8 @@ def build_context(args: argparse.Namespace) -> Dict[str, object]:
         raise ValueError("Target input must not be empty.")
     if not ref_input:
         raise ValueError("Ref input must not be empty.")
+    if pr_number is not None and ref_input.upper() != AUTO:
+        raise ValueError("ref must be AUTO when pr_number is provided.")
     if target_input.upper() == AUTO and pr_number is None:
         raise ValueError("target=AUTO requires pr_number.")
     if ref_input.upper() == AUTO and pr_number is None:
@@ -125,12 +127,12 @@ def build_context(args: argparse.Namespace) -> Dict[str, object]:
         target_report["explicit_target_input"] = normalize_path(target_input)
 
     resolved_target = str(target_report.get("primary_target") or target_input)
-    resolved_ref = pr_head_sha if pr_number is not None and ref_input.upper() == AUTO else ref_input
+    resolved_ref = (pr_head_sha or current_sha) if pr_number is not None else ref_input
 
-    if pr_number is not None and target_input.upper() == AUTO and ref_input.upper() == AUTO:
+    if pr_number is not None and target_input.upper() == AUTO:
         run_mode = "PR_AUTO"
     elif pr_number is not None:
-        run_mode = "PR_MANUAL_OVERRIDE"
+        run_mode = "PR_MANUAL_TARGET"
     else:
         run_mode = "MANUAL"
 
