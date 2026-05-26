@@ -2,9 +2,9 @@ DOC_ID: ZPE-BUILD-005
 DOC_TITLE: Governance Reporting and PR Automation Contract
 DOC_TYPE: CONTRACT
 STATUS: ACTIVE
-VERSION: 1.0
+VERSION: 1.1
 CREATED_DATE: 2026-05-24
-LAST_UPDATED: 2026-05-24
+LAST_UPDATED: 2026-05-26
 LAST_APPROVED: 2026-05-24
 OWNER: Zimmerman Performance Engine
 
@@ -12,6 +12,7 @@ PRIMARY_SCOPE:
 - GOVERNANCE_REPORTING
 - PR_GOVERNANCE_SUMMARY
 - CHANGED_FILE_AWARE_TARGETING
+- COMMAND_RUNNER_OPERATOR_GUIDE
 - GOVERNANCE_DASHBOARD_ARTIFACT
 - GOVERNANCE_HISTORY_REPORTING
 - NON_MUTATING_PR_AUTOMATION
@@ -20,6 +21,8 @@ OWNS:
 - GOVERNANCE_REPORTING_PURPOSE
 - PR_COMMENT_SUMMARY_CONTRACT
 - CHANGED_FILE_TARGET_SELECTION_CONTRACT
+- COMMAND_RUNNER_OPERATOR_CONTRACT
+- COMMAND_RUNNER_SAFE_USE_RULES
 - GOVERNANCE_DASHBOARD_CONTRACT
 - GOVERNANCE_HISTORY_CONTRACT
 - NON_MUTATION_BOUNDARY
@@ -53,10 +56,14 @@ RELATED_DOCS:
 - 20-build-readiness/ZPE-BUILD-000_BUILD_READINESS_SOURCE_INDEX.md
 - 20-build-readiness/ZPE-BUILD-004_GOVERNANCE_PIPELINE_ORCHESTRATION_CONTRACT.md
 - .github/workflows/governance-pipeline.yml
+- .github/workflows/zpe-command-runner.yml
 - tools/zpe_governance_pipeline.py
+- tools/zpe_pr_governance_summary.py
+- tools/zpe_changed_file_targets.py
+- tools/zpe_pr_run_context.py
 
 SUPERSEDES:
-- NONE
+- SAME_DOC_ID_VERSION_1.0
 
 SUPERSEDED_BY:
 - NONE
@@ -67,6 +74,8 @@ ACTIVE_AMENDMENTS:
 TAGS:
 - GOVERNANCE_REPORTING
 - PR_AUTOMATION
+- COMMAND_RUNNER
+- MOBILE_GOVERNANCE
 - CHANGED_FILE_TARGETING
 - GOVERNANCE_DASHBOARD
 - GOVERNANCE_HISTORY
@@ -79,15 +88,19 @@ SECTION_TYPE: PURPOSE
 SECTION_SCOPE:
 - GOVERNANCE_REPORTING
 - NON_MUTATING_PR_AUTOMATION
+- COMMAND_RUNNER_OPERATOR_GUIDE
 
 STATEMENT:
-ZPE-BUILD-005 defines reporting and pull-request automation behavior that makes governance results easier to inspect, easier for AI sessions to consume, and easier for operators to trust without allowing automation to rewrite source.
+ZPE-BUILD-005 defines reporting, pull-request automation, and command-runner operator behavior that makes governance results easier to inspect, easier for AI sessions to consume, and easier for operators to trust without allowing automation to rewrite source.
 
 DOCTRINE:
-Governance reporting may summarize, comment, upload artifacts, select targets, and expose history.
+Governance reporting may summarize, comment, upload artifacts, select targets, expose history, and run approved non-mutating validation commands when explicitly invoked by an operator.
 
 DOCTRINE:
 Governance reporting must not rewrite source documents, auto-fix findings, auto-merge pull requests, or modify repository truth.
+
+DOCTRINE:
+Mobile-friendly governance execution is allowed only when the command surface remains explicit, whitelisted, auditable, and non-mutating.
 
 ---
 
@@ -132,6 +145,93 @@ When no active source document changes, reporting may use README.md or another s
 
 TARGET_SELECTION_RULE:
 Target selection must be transparent in the PR summary and generated dashboard.
+
+---
+
+SECTION_ID: COMMAND_RUNNER_OPERATOR_CONTRACT
+SECTION_TYPE: CONTRACT
+SECTION_SCOPE:
+- COMMAND_RUNNER_OPERATOR_GUIDE
+- MOBILE_GOVERNANCE
+- NON_MUTATING_PR_AUTOMATION
+
+COMMAND_RUNNER_WORKFLOW:
+1. Open or identify a pull request that needs governance validation.
+2. Navigate to GitHub Actions.
+3. Select `ZPE Command Runner`.
+4. Select `Run workflow`.
+5. Use `command: governance`.
+6. Use `target: AUTO` when a PR number is supplied and the operator wants changed-file-aware target selection.
+7. Use `ref: AUTO` when a PR number is supplied and the operator wants validation tied to the PR head.
+8. Enter the target PR number in `pr_number`.
+9. Run the workflow.
+10. Review the generated PR governance summary comment, workflow result, and uploaded artifacts before deciding whether to continue review or merge.
+
+PREFERRED_PR_AUTO_INPUT:
+command: governance
+target: AUTO
+ref: AUTO
+pr_number: <TARGET_PR_NUMBER>
+
+COMMAND_RUNNER_EXPECTED_OUTPUT:
+- workflow result status
+- governance summary PR comment when `pr_number` is supplied
+- command-runner context when run through PR_AUTO mode
+- checked-out SHA and PR head SHA comparison
+- resolved target
+- generated governance artifacts
+- blocking failure status when governance fails or warnings are configured as blocking
+
+COMMAND_RUNNER_REVIEW_RULE:
+A successful command-runner workflow confirms that the approved governance command completed for the resolved target and checked-out ref; it does not approve source changes, approve merge, or replace human review.
+
+COMMAND_RUNNER_REVIEW_RULE:
+A failed command-runner workflow must be treated as a stop-and-review signal until the failed stage, warning, or blocker is understood.
+
+---
+
+SECTION_ID: COMMAND_RUNNER_SAFE_USE_RULES
+SECTION_TYPE: INVARIANT
+SECTION_SCOPE:
+- COMMAND_RUNNER_OPERATOR_GUIDE
+- NON_MUTATING_PR_AUTOMATION
+- MOBILE_GOVERNANCE
+
+RULE_TYPE: REQUIREMENT
+RULE_ID: COMMAND_RUNNER_MUST_USE_WHITELISTED_COMMANDS
+APPLIES_TO:
+- COMMAND_RUNNER
+- MOBILE_GOVERNANCE
+STATEMENT: The command runner must expose only approved command choices rather than accepting arbitrary shell command input.
+RATIONALE: Phone-friendly governance execution must not become open-ended remote command execution.
+ENFORCEMENT: Do not add command-runner commands unless the command is explicitly scoped, non-mutating by default, auditable, and approved through source review.
+
+RULE_TYPE: REQUIREMENT
+RULE_ID: COMMAND_RUNNER_PR_AUTO_PREFERS_EXACT_PR_HEAD
+APPLIES_TO:
+- COMMAND_RUNNER
+- PR_AUTO_MODE
+STATEMENT: PR_AUTO command-runner validation should resolve and report the PR head SHA so operators can confirm governance ran against the intended review state.
+RATIONALE: Branch names can move; governance review should remain tied to the reviewed PR state.
+ENFORCEMENT: Command-runner summaries should expose checked-out SHA, head SHA, resolved ref, and resolved target when available.
+
+RULE_TYPE: INVARIANT
+RULE_ID: COMMAND_RUNNER_DOES_NOT_APPROVE_MERGE
+APPLIES_TO:
+- COMMAND_RUNNER
+- PR_GOVERNANCE_SUMMARY
+STATEMENT: Command-runner success is evidence for review, not approval to merge.
+RATIONALE: Governance automation reports status; source promotion remains a human/repository review decision.
+ENFORCEMENT: Do not treat workflow success, generated comments, or uploaded artifacts as autonomous approval.
+
+RULE_TYPE: INVARIANT
+RULE_ID: COMMAND_RUNNER_DOES_NOT_MUTATE_SOURCE
+APPLIES_TO:
+- COMMAND_RUNNER
+- NON_MUTATING_PR_AUTOMATION
+STATEMENT: The command runner must not rewrite source documents, auto-fix findings, auto-merge branches, or mutate official repository truth.
+RATIONALE: The command runner exists to make review executable from mobile without transferring source-change authority to automation.
+ENFORCEMENT: Keep command-runner behavior limited to checkout, validation, generated artifacts, and PR comments unless a future ACTIVE source explicitly expands the boundary.
 
 ---
 
@@ -186,6 +286,7 @@ APPLIES_TO:
 - GOVERNANCE_DASHBOARD_ARTIFACT
 - GOVERNANCE_HISTORY_REPORTING
 - CHANGED_FILE_AWARE_TARGETING
+- COMMAND_RUNNER
 STATEMENT: Governance reporting automation must not rewrite source documents, auto-fix governance findings, auto-merge branches, or mutate official repository truth.
 RATIONALE: Reporting improves safety; autonomous mutation would collapse review authority.
 ENFORCEMENT: Keep PR automation limited to checks, comments, artifacts, and reporting unless a future ACTIVE source explicitly expands the boundary.
@@ -196,6 +297,7 @@ SECTION_ID: ACCEPTANCE_CRITERIA
 SECTION_TYPE: VALIDATION
 SECTION_SCOPE:
 - GOVERNANCE_REPORTING
+- COMMAND_RUNNER_OPERATOR_GUIDE
 
 ACCEPTANCE_CRITERIA:
 - PR governance summaries are available without reading every artifact manually.
@@ -204,6 +306,9 @@ ACCEPTANCE_CRITERIA:
 - History remains observability, not doctrine.
 - Automation does not rewrite source, auto-fix findings, or auto-merge PRs.
 - Reporting supports mobile review and future AI session handoff.
+- Command-runner operator guidance documents the preferred PR_AUTO input pattern.
+- Command-runner output distinguishes validation evidence from merge approval.
+- Command-runner safety rules preserve non-mutating, whitelisted command execution.
 
 ---
 
@@ -217,6 +322,7 @@ RULE_ID: REPORTING_IMPROVES_VISIBILITY_WITHOUT_AUTHORITY_TRANSFER
 APPLIES_TO:
 - GOVERNANCE_REPORTING
 - PR_AUTOMATION
+- COMMAND_RUNNER
 STATEMENT: Governance reporting may improve visibility and review discipline without transferring source-change authority away from human review and repository doctrine.
 RATIONALE: The project needs better ergonomics without autonomous source mutation.
 ENFORCEMENT: Keep reporting automation non-mutating and review-centered.
