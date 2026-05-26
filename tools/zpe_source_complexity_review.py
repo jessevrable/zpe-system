@@ -43,6 +43,22 @@ EXPECTED_ACTIVITY_METRIC_BOUNDARY_DOCS = {
     "ZPE-ACTIVITY-002",
 }
 
+EXPECTED_APP_BOUNDARY_DOCS = {
+    "ZPE-APP-001",
+    "ZPE-APP-002",
+}
+
+EXPECTED_ACTIVITY_WORKFLOW_STATE_DOCS = {
+    "ZPE-ACTIVITY-001",
+    "ZPE-ACTIVITY-003",
+    "ZPE-ACTIVITY-004",
+    "ZPE-ACTIVITY-005",
+}
+
+EXPECTED_PROJECTION_SANDBOX_BOUNDARY_DOCS = {
+    "ZPE-GOALS-002",
+}
+
 CENTRAL_CONTRACT_FAMILIES = (
     "ZPE-AUTH-",
     "ZPE-TRUTH-",
@@ -174,6 +190,30 @@ def adjudicate(
             "effective_severity": "APPROVED",
             "actionable": False,
             "adjudication_reason": "Activity metric boundary source intentionally owns metric category, identity, value, usage, input, derivation, display, validation, compensation-adjacent, and scoring-adjacent boundaries while explicitly excluding metric business meanings, formulas, schema, compensation rules, scoring rules, UI, exports, and implementation.",
+        }
+
+    if doc_id in EXPECTED_APP_BOUNDARY_DOCS:
+        return {
+            "policy_status": "EXPECTED_APP_BOUNDARY_BREADTH",
+            "effective_severity": "APPROVED",
+            "actionable": False,
+            "adjudication_reason": "Application boundary and runtime boundary contracts intentionally coordinate application source discovery, runtime authority, official state, optimistic state, visibility, refresh, workflow handoff, and implementation-approval exclusions while explicitly excluding schema, UI, backend, deployment, and implementation execution.",
+        }
+
+    if doc_id in EXPECTED_ACTIVITY_WORKFLOW_STATE_DOCS:
+        return {
+            "policy_status": "EXPECTED_ACTIVITY_WORKFLOW_STATE_BREADTH",
+            "effective_severity": "APPROVED",
+            "actionable": False,
+            "adjudication_reason": "Activity workflow, state, correction, and audit boundary contracts intentionally coordinate official activity state, optimistic display, shared visibility, correction lineage, reconciliation, traceability, and implementation-exclusion boundaries while preserving separate metric, formula, schema, scoring, compensation, and implementation authority.",
+        }
+
+    if doc_id in EXPECTED_PROJECTION_SANDBOX_BOUNDARY_DOCS:
+        return {
+            "policy_status": "EXPECTED_PROJECTION_SANDBOX_BOUNDARY_BREADTH",
+            "effective_severity": "APPROVED",
+            "actionable": False,
+            "adjudication_reason": "Planning target and projection sandbox boundary source intentionally owns projection-only planning behavior, historical baseline boundaries, user-adjustable assumption limits, private visibility, saved configuration, reset, non-mutation, and consumption boundaries while explicitly excluding formulas, computation pipelines, compensation, scoring, schema, UI, and implementation execution.",
         }
 
     if doc_id in FOUNDATIONAL_DOC_IDS:
