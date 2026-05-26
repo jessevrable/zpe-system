@@ -47,74 +47,220 @@ jobs:
         run: |
           set -euo pipefail
 
+          mkdir -p 80-generated-inventory
+
+          VALIDATION_STATUS="OK"
+          FAILURE_REASON=""
+          CHECKOUT_REF=""
+
+          fail_input() {
+            if [[ "$VALIDATION_STATUS" == "OK" ]]; then
+              VALIDATION_STATUS="INPUT_VALIDATION_FAILED"
+              FAILURE_REASON="$1"
+            fi
+          }
+
           if [[ "$COMMAND" != "governance" ]]; then
-            echo "ERROR: unsupported command: $COMMAND" >&2
-            exit 2
+            fail_input "unsupported command: $COMMAND"
           fi
 
-          if [[ -z "$TARGET_INPUT" || "$TARGET_INPUT" == *$'\n'* || "$TARGET_INPUT" == *$'\r'* ]]; then
-            echo "ERROR: target must be non-empty and single-line." >&2
-            exit 2
+          if [[ "$VALIDATION_STATUS" == "OK" && ( -z "$TARGET_INPUT" || "$TARGET_INPUT" == *$'\n'* || "$TARGET_INPUT" == *$'\r'* ) ]]; then
+            fail_input "target must be non-empty and single-line."
           fi
 
-          if [[ "$TARGET_INPUT" != "AUTO" && ( "$TARGET_INPUT" == /* || "$TARGET_INPUT" == *".."* ) ]]; then
-            echo "ERROR: target must be AUTO or a repo-relative path without path traversal." >&2
-            exit 2
+          if [[ "$VALIDATION_STATUS" == "OK" && "$TARGET_INPUT" != "AUTO" && ( "$TARGET_INPUT" == /* || "$TARGET_INPUT" == *".."* ) ]]; then
+            fail_input "target must be AUTO or a repo-relative path without path traversal."
           fi
 
-          if [[ -z "$REF_INPUT" || "$REF_INPUT" == *$'\n'* || "$REF_INPUT" == *$'\r'* ]]; then
-            echo "ERROR: ref must be non-empty and single-line." >&2
-            exit 2
+          if [[ "$VALIDATION_STATUS" == "OK" && ( -z "$REF_INPUT" || "$REF_INPUT" == *$'\n'* || "$REF_INPUT" == *$'\r'* ) ]]; then
+            fail_input "ref must be non-empty and single-line."
           fi
 
-          if [[ "$REF_INPUT" != "AUTO" && ! "$REF_INPUT" =~ ^[A-Za-z0-9._/-]+$ ]]; then
-            echo "ERROR: ref must be AUTO or contain only letters, numbers, dot, underscore, slash, or hyphen." >&2
-            exit 2
+          if [[ "$VALIDATION_STATUS" == "OK" && "$REF_INPUT" != "AUTO" && ! "$REF_INPUT" =~ ^[A-Za-z0-9._/-]+$ ]]; then
+            fail_input "ref must be AUTO or contain only letters, numbers, dot, underscore, slash, or hyphen."
           fi
 
-          if [[ "$REF_INPUT" != "AUTO" && ( "$REF_INPUT" == /* || "$REF_INPUT" == *".."* ) ]]; then
-            echo "ERROR: ref must not be absolute or contain path traversal." >&2
-            exit 2
+          if [[ "$VALIDATION_STATUS" == "OK" && "$REF_INPUT" != "AUTO" && ( "$REF_INPUT" == /* || "$REF_INPUT" == *".."* ) ]]; then
+            fail_input "ref must not be absolute or contain path traversal."
           fi
 
-          if [[ "$PR_NUMBER" == *$'\n'* || "$PR_NUMBER" == *$'\r'* ]]; then
-            echo "ERROR: PR number must be single-line." >&2
-            exit 2
+          if [[ "$VALIDATION_STATUS" == "OK" && ( "$PR_NUMBER" == *$'\n'* || "$PR_NUMBER" == *$'\r'* ) ]]; then
+            fail_input "PR number must be single-line."
           fi
 
-          if [[ -n "$PR_NUMBER" && ! "$PR_NUMBER" =~ ^[0-9]+$ ]]; then
-            echo "ERROR: PR number must be numeric when provided." >&2
-            exit 2
+          if [[ "$VALIDATION_STATUS" == "OK" && -n "$PR_NUMBER" && ! "$PR_NUMBER" =~ ^[0-9]+$ ]]; then
+            fail_input "PR number must be numeric when provided."
           fi
 
-          if [[ -n "$PR_NUMBER" && "$REF_INPUT" != "AUTO" ]]; then
-            echo "ERROR: ref must be AUTO when pr_number is provided." >&2
-            exit 2
+          if [[ "$VALIDATION_STATUS" == "OK" && -n "$PR_NUMBER" && "$REF_INPUT" != "AUTO" ]]; then
+            fail_input "ref must be AUTO when pr_number is provided."
           fi
 
-          if [[ -z "$PR_NUMBER" && "$TARGET_INPUT" == "AUTO" ]]; then
-            echo "ERROR: target=AUTO requires pr_number." >&2
-            exit 2
+          if [[ "$VALIDATION_STATUS" == "OK" && -z "$PR_NUMBER" && "$TARGET_INPUT" == "AUTO" ]]; then
+            fail_input "target=AUTO requires pr_number."
           fi
 
-          if [[ -z "$PR_NUMBER" && "$REF_INPUT" == "AUTO" ]]; then
-            echo "ERROR: ref=AUTO requires pr_number." >&2
-            exit 2
+          if [[ "$VALIDATION_STATUS" == "OK" && -z "$PR_NUMBER" && "$REF_INPUT" == "AUTO" ]]; then
+            fail_input "ref=AUTO requires pr_number."
           fi
 
-          if [[ -n "$PR_NUMBER" ]]; then
-            CHECKOUT_REF="refs/pull/$PR_NUMBER/head"
-          else
-            CHECKOUT_REF="$REF_INPUT"
+          if [[ "$VALIDATION_STATUS" == "OK" ]]; then
+            if [[ -n "$PR_NUMBER" ]]; then
+              CHECKOUT_REF="refs/pull/$PR_NUMBER/head"
+            else
+              CHECKOUT_REF="$REF_INPUT"
+            fi
           fi
+
+          export VALIDATION_STATUS FAILURE_REASON CHECKOUT_REF
+          python3 - <<'PY'
+          import json
+          import os
+          from datetime import datetime, timezone
+          from pathlib import Path
+
+          base = Path("80-generated-inventory")
+          base.mkdir(parents=True, exist_ok=True)
+
+          pr_number = os.environ.get("PR_NUMBER", "")
+          workflow_run_url = ""
+          if os.environ.get("GITHUB_REPOSITORY") and os.environ.get("GITHUB_RUN_ID"):
+              workflow_run_url = f"{os.environ.get('GITHUB_SERVER_URL', 'https://github.com').rstrip('/')}/{os.environ['GITHUB_REPOSITORY']}/actions/runs/{os.environ['GITHUB_RUN_ID']}"
+
+          payload = {
+              "report_id": "ZPE_COMMAND_RUNNER_RESULT",
+              "authority_limit": "GENERATED_COMMAND_RUNNER_RESULT_NOT_DOCTRINE",
+              "generated_at_utc": datetime.now(timezone.utc).isoformat(),
+              "command": os.environ.get("COMMAND", ""),
+              "target_input": os.environ.get("TARGET_INPUT", ""),
+              "ref_input": os.environ.get("REF_INPUT", ""),
+              "pr_number": pr_number,
+              "status": os.environ.get("VALIDATION_STATUS", "UNKNOWN"),
+              "failure_reason": os.environ.get("FAILURE_REASON", ""),
+              "checkout_ref": os.environ.get("CHECKOUT_REF", ""),
+              "checkout_attempted": False,
+              "governance_attempted": False,
+              "source_mutation_attempted": False,
+              "workflow_run_url": workflow_run_url,
+              "github_actor": os.environ.get("GITHUB_ACTOR", ""),
+              "github_run_id": os.environ.get("GITHUB_RUN_ID", ""),
+              "github_run_attempt": os.environ.get("GITHUB_RUN_ATTEMPT", ""),
+          }
+          (base / "latest_command_runner_result.json").write_text(json.dumps(payload, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+
+          if payload["status"] != "OK":
+              lines = [
+                  "<!-- ZPE_COMMAND_RUNNER_INPUT_FAILURE_COMMENT -->",
+                  "## ZPE Command Runner Input Validation Failed",
+                  "",
+                  "This is generated command-runner reporting. It does not approve, rewrite, auto-fix, mutate source, or merge branches.",
+                  "",
+                  f"Generated: `{payload['generated_at_utc']}`",
+                  "",
+                  "### Failure",
+                  "",
+                  f"- Status: **{payload['status']}**",
+                  f"- Reason: `{payload['failure_reason'] or 'UNKNOWN'}`",
+                  f"- Command: `{payload['command'] or 'UNKNOWN'}`",
+                  f"- Target input: `{payload['target_input'] or 'UNKNOWN'}`",
+                  f"- Ref input: `{payload['ref_input'] or 'UNKNOWN'}`",
+                  f"- PR number: `{payload['pr_number'] or 'NONE'}`",
+                  "",
+                  "### Safety Boundary",
+                  "",
+                  "- Checkout attempted: `false`",
+                  "- Governance attempted: `false`",
+                  "- Source mutation attempted: `false`",
+                  "- Merge attempted: `false`",
+                  "",
+                  "### Recommended Next Action",
+                  "",
+                  "- Correct the command-runner inputs and re-run the workflow.",
+                  "",
+              ]
+              (base / "latest_command_runner_input_failure.md").write_text("\n".join(lines), encoding="utf-8")
+          PY
 
           echo "command=$COMMAND" >> "$GITHUB_OUTPUT"
           echo "target_input=$TARGET_INPUT" >> "$GITHUB_OUTPUT"
           echo "ref_input=$REF_INPUT" >> "$GITHUB_OUTPUT"
           echo "checkout_ref=$CHECKOUT_REF" >> "$GITHUB_OUTPUT"
           echo "pr_number=$PR_NUMBER" >> "$GITHUB_OUTPUT"
+          echo "validation_status=$VALIDATION_STATUS" >> "$GITHUB_OUTPUT"
+          echo "failure_reason=$FAILURE_REASON" >> "$GITHUB_OUTPUT"
+
+          if [[ "$VALIDATION_STATUS" != "OK" ]]; then
+            echo "ERROR: $FAILURE_REASON" >&2
+          fi
+
+      - name: Post input validation failure to PR
+        if: steps.context.outputs.validation_status != 'OK' && steps.context.outputs.pr_number != ''
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ steps.context.outputs.pr_number }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json
+          import os
+          import urllib.request
+          from pathlib import Path
+
+          repo = os.environ["REPO"]
+          pr_number = os.environ["PR_NUMBER"]
+          token = os.environ["GITHUB_TOKEN"]
+          body = Path("80-generated-inventory/latest_command_runner_input_failure.md").read_text(encoding="utf-8")
+          marker = "<!-- ZPE_COMMAND_RUNNER_INPUT_FAILURE_COMMENT -->"
+
+          def request(method: str, url: str, payload=None):
+              data = None if payload is None else json.dumps(payload).encode("utf-8")
+              req = urllib.request.Request(url, data=data, method=method)
+              req.add_header("Accept", "application/vnd.github+json")
+              req.add_header("Authorization", f"Bearer {token}")
+              req.add_header("X-GitHub-Api-Version", "2022-11-28")
+              if payload is not None:
+                  req.add_header("Content-Type", "application/json")
+              with urllib.request.urlopen(req, timeout=30) as response:
+                  response_body = response.read().decode("utf-8")
+                  return json.loads(response_body) if response_body else {}
+
+          comments = request("GET", f"https://api.github.com/repos/{repo}/issues/{pr_number}/comments?per_page=100")
+          existing_id = None
+          if isinstance(comments, list):
+              for comment in comments:
+                  if isinstance(comment, dict) and marker in str(comment.get("body", "")):
+                      existing_id = comment.get("id")
+                      break
+
+          if existing_id:
+              request("PATCH", f"https://api.github.com/repos/{repo}/issues/comments/{existing_id}", {"body": body})
+              print("Input validation failure comment updated.")
+          else:
+              request("POST", f"https://api.github.com/repos/{repo}/issues/{pr_number}/comments", {"body": body})
+              print("Input validation failure comment created.")
+          PY
+
+      - name: Upload input validation failure artifact
+        if: steps.context.outputs.validation_status != 'OK'
+        uses: actions/upload-artifact@v4
+        with:
+          name: zpe-command-runner-input-failure
+          path: |
+            80-generated-inventory/latest_command_runner_result.json
+            80-generated-inventory/latest_command_runner_input_failure.md
+          if-no-files-found: error
+
+      - name: Stop after input validation failure
+        if: steps.context.outputs.validation_status != 'OK'
+        shell: bash
+        run: |
+          echo "Command-runner input validation failed: ${{ steps.context.outputs.failure_reason }}"
+          exit 1
 
       - name: Checkout selected repository state
+        if: steps.context.outputs.validation_status == 'OK'
         uses: actions/checkout@v4
         with:
           ref: ${{ steps.context.outputs.checkout_ref }}
@@ -122,12 +268,13 @@ jobs:
           persist-credentials: false
 
       - name: Set up Python
+        if: steps.context.outputs.validation_status == 'OK'
         uses: actions/setup-python@v5
         with:
           python-version: "3.11"
 
       - name: Fetch PR metadata
-        if: steps.context.outputs.pr_number != ''
+        if: steps.context.outputs.validation_status == 'OK' && steps.context.outputs.pr_number != ''
         env:
           GH_TOKEN: ${{ github.token }}
           PR_NUMBER: ${{ steps.context.outputs.pr_number }}
@@ -145,6 +292,7 @@ jobs:
             > 80-generated-inventory/command_runner_pr_changed_files.txt
 
       - name: Resolve command run context
+        if: steps.context.outputs.validation_status == 'OK'
         id: run_context
         shell: bash
         env:
@@ -182,12 +330,47 @@ jobs:
           PY
           )
 
+          python - <<'PY'
+          import json
+          from datetime import datetime, timezone
+          from pathlib import Path
+
+          base = Path("80-generated-inventory")
+          context = json.loads((base / "latest_pr_run_context.json").read_text(encoding="utf-8"))
+          payload = {
+              "report_id": "ZPE_COMMAND_RUNNER_RESULT",
+              "authority_limit": "GENERATED_COMMAND_RUNNER_RESULT_NOT_DOCTRINE",
+              "generated_at_utc": datetime.now(timezone.utc).isoformat(),
+              "command": context.get("command", ""),
+              "target_input": context.get("target_input", ""),
+              "ref_input": context.get("ref_input", ""),
+              "pr_number": context.get("pr_number"),
+              "run_mode": context.get("run_mode", ""),
+              "status": "CONTEXT_RESOLVED",
+              "failure_reason": "",
+              "checkout_ref": context.get("checkout_ref", ""),
+              "checked_out_sha": context.get("checked_out_sha", ""),
+              "head_sha": context.get("head_sha", ""),
+              "resolved_target": context.get("resolved_target", ""),
+              "resolved_ref": context.get("resolved_ref", ""),
+              "checkout_attempted": True,
+              "governance_attempted": False,
+              "source_mutation_attempted": False,
+              "workflow_run_url": context.get("workflow_run_url", ""),
+              "github_actor": context.get("github_actor", ""),
+              "github_run_id": context.get("github_run_id", ""),
+              "github_run_attempt": context.get("github_run_attempt", ""),
+          }
+          (base / "latest_command_runner_result.json").write_text(json.dumps(payload, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+          PY
+
           echo "target=$RESOLVED_TARGET" >> "$GITHUB_OUTPUT"
           echo "resolved_ref=$RESOLVED_REF" >> "$GITHUB_OUTPUT"
           echo "Resolved governance target: $RESOLVED_TARGET"
           echo "Resolved governance ref: $RESOLVED_REF"
 
       - name: Run governance pipeline dry run
+        if: steps.context.outputs.validation_status == 'OK'
         shell: bash
         env:
           TARGET: ${{ steps.run_context.outputs.target }}
@@ -199,6 +382,7 @@ jobs:
             --report-first
 
       - name: Run governance pipeline
+        if: steps.context.outputs.validation_status == 'OK'
         id: governance
         continue-on-error: true
         shell: bash
@@ -212,8 +396,24 @@ jobs:
             --history \
             --fail-on-warning
 
+      - name: Mark command-runner governance attempted
+        if: always() && steps.context.outputs.validation_status == 'OK'
+        shell: bash
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+
+          path = Path("80-generated-inventory/latest_command_runner_result.json")
+          data = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+          data["governance_attempted"] = True
+          data["status"] = "GOVERNANCE_COMPLETED" if "${{ steps.governance.outcome }}" == "success" else "GOVERNANCE_FAILED"
+          data["failure_reason"] = "" if "${{ steps.governance.outcome }}" == "success" else "governance command completed with blocking findings or command failure"
+          path.write_text(json.dumps(data, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+          PY
+
       - name: Generate governance summary
-        if: always()
+        if: always() && steps.context.outputs.validation_status == 'OK'
         shell: bash
         env:
           TARGET: ${{ steps.run_context.outputs.target }}
@@ -222,7 +422,7 @@ jobs:
             --target "$TARGET"
 
       - name: Post governance summary to PR
-        if: always() && steps.context.outputs.pr_number != ''
+        if: always() && steps.context.outputs.validation_status == 'OK' && steps.context.outputs.pr_number != ''
         env:
           GITHUB_TOKEN: ${{ github.token }}
           TARGET: ${{ steps.run_context.outputs.target }}
@@ -235,7 +435,7 @@ jobs:
             --post-comment
 
       - name: Upload governance artifacts
-        if: always()
+        if: always() && steps.context.outputs.validation_status == 'OK'
         uses: actions/upload-artifact@v4
         with:
           name: zpe-command-runner-governance-artifacts
@@ -247,7 +447,7 @@ jobs:
           if-no-files-found: warn
 
       - name: Preserve governance failure status
-        if: always() && steps.governance.outcome == 'failure'
+        if: always() && steps.context.outputs.validation_status == 'OK' && steps.governance.outcome == 'failure'
         shell: bash
         run: |
           echo "Governance command completed with blocking findings or command failure."
