@@ -14,7 +14,7 @@ permissions:
 jobs:
   dispatch-pr-auto:
     name: Dispatch approved PR_AUTO validation
-    if: github.event.label.name == 'zpe:run-pr-auto' && github.event.issue.pull_request
+    if: github.event.label.name == 'zpe:run-pr-auto'
     runs-on: ubuntu-latest
 
     steps:
