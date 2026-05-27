@@ -2,7 +2,7 @@ DOC_ID: ZPE-BUILD-005
 DOC_TITLE: Governance Reporting and PR Automation Contract
 DOC_TYPE: CONTRACT
 STATUS: ACTIVE
-VERSION: 1.4
+VERSION: 1.5
 CREATED_DATE: 2026-05-24
 LAST_UPDATED: 2026-05-27
 LAST_APPROVED: 2026-05-27
@@ -66,7 +66,7 @@ RELATED_DOCS:
 - tools/zpe_pr_run_context.py
 
 SUPERSEDES:
-- SAME_DOC_ID_VERSION_1.3
+- SAME_DOC_ID_VERSION_1.4
 
 SUPERSEDED_BY:
 - NONE
@@ -242,9 +242,11 @@ COMMENT_COMMAND_DISPATCH_WORKFLOW:
 2. The operator explicitly authorizes the dispatch action by posting `/zpe run-pr-auto` as a pull-request comment.
 3. The comment dispatch workflow validates that the comment event targets an open pull request against `main`.
 4. The comment dispatch workflow verifies that the actor has repository write, maintain, or admin permission.
-5. The comment dispatch workflow dispatches `ZPE Command Runner` using the fixed PR_AUTO input pattern.
-6. The command runner produces its normal governance summary comment and artifacts.
-7. Human review remains required before merge.
+5. The comment dispatch workflow uploads a dispatch receipt artifact.
+6. The comment dispatch workflow may attempt to post or update a PR dispatch receipt comment, but receipt-comment posting is best-effort and must not block command-runner dispatch after validation succeeds.
+7. The comment dispatch workflow dispatches `ZPE Command Runner` using the fixed PR_AUTO input pattern.
+8. The command runner produces its normal governance summary comment and artifacts.
+9. Human review remains required before merge.
 
 FIXED_DISPATCH_INPUT:
 command: governance
@@ -259,7 +261,10 @@ COMMENT_COMMAND_DISPATCH_RULE:
 The comment command workflow must not dispatch validation for closed pull requests, merged pull requests, or pull requests whose base branch is not `main`.
 
 COMMENT_COMMAND_DISPATCH_RULE:
-The comment command workflow may post or update a PR dispatch receipt comment and upload a dispatch receipt artifact because those are review evidence, not source mutation.
+The comment command workflow must upload a dispatch receipt artifact because artifact evidence is more reliable than comment posting across GitHub event contexts.
+
+COMMENT_COMMAND_DISPATCH_RULE:
+The comment command workflow may post or update a PR dispatch receipt comment because comments improve review ergonomics, but receipt-comment failure must not prevent validated command-runner dispatch.
 
 COMMENT_COMMAND_DISPATCH_RULE:
 Posting `/zpe run-pr-auto` is approval to run non-mutating PR_AUTO governance validation only. It is not approval to merge, approve source changes, auto-fix findings, rewrite source, or mutate repository truth.
@@ -356,6 +361,14 @@ STATEMENT: Comment command dispatch must verify the commenting actor has reposit
 RATIONALE: Pull-request comments are easier to create than workflow dispatches; authorization must remain explicit and auditable.
 ENFORCEMENT: Stop before command-runner dispatch when actor permission cannot be verified or is below write-level access.
 
+RULE_TYPE: REQUIREMENT
+RULE_ID: COMMENT_COMMAND_RECEIPT_COMMENT_IS_BEST_EFFORT
+APPLIES_TO:
+- COMMENT_COMMAND_PR_AUTO_DISPATCH
+STATEMENT: PR_AUTO comment-dispatch receipt comments are best-effort review ergonomics and must not block validated command-runner dispatch when GitHub refuses comment creation or update.
+RATIONALE: The authoritative review evidence is the workflow run, uploaded dispatch receipt artifact, and command-runner governance summary; GitHub token context may restrict secondary comment writes.
+ENFORCEMENT: Upload dispatch receipt artifacts before attempting receipt-comment posting, and keep receipt-comment posting non-blocking.
+
 RULE_TYPE: INVARIANT
 RULE_ID: COMMENT_COMMAND_DISPATCH_DOES_NOT_APPROVE_OR_MERGE
 APPLIES_TO:
@@ -449,6 +462,7 @@ ACCEPTANCE_CRITERIA:
 - Command-runner governance summaries and normal governance summaries do not overwrite each other.
 - Comment-command PR_AUTO dispatch is fixed to the approved governance command and target PR number.
 - Comment-command PR_AUTO dispatch requires the exact `/zpe run-pr-auto` command, authorized actor verification, and does not approve, merge, auto-fix, or mutate source.
+- Comment-command PR_AUTO dispatch uploads dispatch receipt artifacts and treats receipt-comment posting as best-effort, non-blocking review ergonomics.
 - Label-based PR_AUTO dispatch is not active doctrine after failed validation and must not be treated as supported automation.
 - A mobile operator can determine whether to continue, stop, or merge from PR comments plus artifacts without relying on chat memory.
 
