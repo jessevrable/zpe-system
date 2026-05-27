@@ -103,6 +103,17 @@ jobs:
             --repo "$GITHUB_REPOSITORY" \
             --pr-number "${{ steps.pr_context.outputs.pr_number }}"
 
+      - name: Generate merge-readiness packet
+        if: steps.pr_context.outputs.pr_number != ''
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          python tools/zpe_merge_readiness_packet.py \
+            --repo "$GITHUB_REPOSITORY" \
+            --pr-number "${{ steps.pr_context.outputs.pr_number }}"
+
       - name: Upload PR review packet artifact
         if: steps.pr_context.outputs.pr_number != ''
         uses: actions/upload-artifact@v4
@@ -111,4 +122,14 @@ jobs:
           path: |
             80-generated-inventory/latest_pr_review_packet.md
             80-generated-inventory/latest_pr_review_packet.json
+          if-no-files-found: error
+
+      - name: Upload merge-readiness packet artifact
+        if: steps.pr_context.outputs.pr_number != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: zpe-merge-readiness-packet
+          path: |
+            80-generated-inventory/latest_merge_readiness_packet.md
+            80-generated-inventory/latest_merge_readiness_packet.json
           if-no-files-found: error
