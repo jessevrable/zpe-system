@@ -1,0 +1,114 @@
+name: PR Review Packet
+
+on:
+  workflow_run:
+    workflows:
+      - Governance Pipeline
+      - ZPE Command Runner
+    types:
+      - completed
+
+permissions:
+  actions: read
+  contents: read
+  pull-requests: read
+
+jobs:
+  pr-review-packet:
+    name: Generate PR review packet
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Download upstream governance artifacts
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p upstream-artifacts 80-generated-inventory
+
+          if gh run download "$RUN_ID" --repo "$GITHUB_REPOSITORY" --dir upstream-artifacts; then
+            find upstream-artifacts -maxdepth 3 -type f -print -exec cp {} 80-generated-inventory/ \;
+          else
+            echo "No upstream artifacts were available to download. Continuing with PR metadata and comments."
+          fi
+
+      - name: Resolve reviewed PR number
+        id: pr_context
+        shell: bash
+        run: |
+          set -euo pipefail
+          PR_NUMBER=$(python - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+
+          event_path = Path(os.environ["GITHUB_EVENT_PATH"])
+          event = json.loads(event_path.read_text(encoding="utf-8"))
+          workflow_run = event.get("workflow_run", {}) if isinstance(event, dict) else {}
+
+          pull_requests = workflow_run.get("pull_requests", []) if isinstance(workflow_run, dict) else []
+          if pull_requests:
+              number = pull_requests[0].get("number")
+              if number not in {None, ""}:
+                  print(number)
+                  raise SystemExit(0)
+
+          for path in [
+              Path("80-generated-inventory/latest_pr_run_context.json"),
+              Path("80-generated-inventory/latest_command_runner_result.json"),
+          ]:
+              if not path.exists():
+                  continue
+              try:
+                  data = json.loads(path.read_text(encoding="utf-8-sig"))
+              except Exception:
+                  continue
+              number = data.get("pr_number")
+              if number not in {None, ""}:
+                  print(number)
+                  raise SystemExit(0)
+          PY
+          )
+
+          if [[ -z "$PR_NUMBER" ]]; then
+            echo "No reviewed PR number could be resolved. Skipping packet generation."
+          else
+            echo "Resolved reviewed PR number: $PR_NUMBER"
+          fi
+
+          echo "pr_number=$PR_NUMBER" >> "$GITHUB_OUTPUT"
+
+      - name: Generate PR review packet
+        if: steps.pr_context.outputs.pr_number != ''
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          python tools/zpe_pr_review_packet.py \
+            --repo "$GITHUB_REPOSITORY" \
+            --pr-number "${{ steps.pr_context.outputs.pr_number }}"
+
+      - name: Upload PR review packet artifact
+        if: steps.pr_context.outputs.pr_number != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: zpe-pr-review-packet
+          path: |
+            80-generated-inventory/latest_pr_review_packet.md
+            80-generated-inventory/latest_pr_review_packet.json
+          if-no-files-found: error
