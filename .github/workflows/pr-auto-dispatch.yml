@@ -1,7 +1,7 @@
 name: Approved PR_AUTO Dispatch
 
 on:
-  pull_request:
+  pull_request_target:
     types:
       - labeled
 
@@ -26,7 +26,9 @@ jobs:
           PR_MERGED: ${{ github.event.pull_request.merged }}
           PR_DRAFT: ${{ github.event.pull_request.draft }}
           BASE_REF: ${{ github.event.pull_request.base.ref }}
+          BASE_REPO: ${{ github.event.pull_request.base.repo.full_name }}
           HEAD_REF: ${{ github.event.pull_request.head.ref }}
+          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           LABEL_NAME: ${{ github.event.label.name }}
           ACTOR: ${{ github.actor }}
@@ -64,6 +66,12 @@ jobs:
             fail_dispatch "pull request base branch must be main"
           fi
 
+          if [[ "$STATUS" == "OK" && "$HEAD_REPO" != "$BASE_REPO" ]]; then
+            fail_dispatch "pull request head repository must match base repository"
+          fi
+
+          export STATUS FAILURE_REASON
+
           python3 - <<'PY'
           import json
           import os
@@ -89,7 +97,9 @@ jobs:
               "pr_merged": os.environ.get("PR_MERGED", ""),
               "pr_draft": os.environ.get("PR_DRAFT", ""),
               "base_ref": os.environ.get("BASE_REF", ""),
+              "base_repo": os.environ.get("BASE_REPO", ""),
               "head_ref": os.environ.get("HEAD_REF", ""),
+              "head_repo": os.environ.get("HEAD_REPO", ""),
               "head_sha": os.environ.get("HEAD_SHA", ""),
               "workflow_run_url": run_url,
               "dispatched_workflow": "zpe-command-runner.yml" if status == "OK" else "",
