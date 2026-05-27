@@ -224,7 +224,17 @@ jobs:
               output.write(f"pr_number={issue_number}\n")
           PY
 
-      - name: Post dispatch receipt to PR
+      - name: Upload dispatch receipt artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: zpe-pr-auto-comment-dispatch-receipt
+          path: |
+            80-generated-inventory/latest_pr_auto_comment_dispatch_receipt.md
+            80-generated-inventory/latest_pr_auto_comment_dispatch_receipt.json
+          if-no-files-found: error
+
+      - name: Post dispatch receipt to PR best effort
+        continue-on-error: true
         env:
           GITHUB_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
@@ -313,15 +323,6 @@ jobs:
           with urllib.request.urlopen(req, timeout=30) as response:
               print(f"Dispatch response status: {response.status}")
           PY
-
-      - name: Upload dispatch receipt artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: zpe-pr-auto-comment-dispatch-receipt
-          path: |
-            80-generated-inventory/latest_pr_auto_comment_dispatch_receipt.md
-            80-generated-inventory/latest_pr_auto_comment_dispatch_receipt.json
-          if-no-files-found: error
 
       - name: Stop after dispatch validation failure
         if: steps.dispatch_context.outputs.status != 'OK'
