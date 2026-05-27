@@ -104,15 +104,23 @@ jobs:
             --pr-number "${{ steps.pr_context.outputs.pr_number }}"
 
       - name: Generate merge-readiness packet
+        id: merge_readiness
         if: steps.pr_context.outputs.pr_number != ''
         env:
           GITHUB_TOKEN: ${{ github.token }}
         shell: bash
         run: |
           set -euo pipefail
+          if [[ ! -f tools/zpe_merge_readiness_packet.py ]]; then
+            echo "tools/zpe_merge_readiness_packet.py is not present in checked-out workflow_run head SHA. Skipping optional merge-readiness packet generation for this stale or historical event."
+            echo "generated=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
           python tools/zpe_merge_readiness_packet.py \
             --repo "$GITHUB_REPOSITORY" \
             --pr-number "${{ steps.pr_context.outputs.pr_number }}"
+          echo "generated=true" >> "$GITHUB_OUTPUT"
 
       - name: Upload PR review packet artifact
         if: steps.pr_context.outputs.pr_number != ''
@@ -125,7 +133,7 @@ jobs:
           if-no-files-found: error
 
       - name: Upload merge-readiness packet artifact
-        if: steps.pr_context.outputs.pr_number != ''
+        if: steps.pr_context.outputs.pr_number != '' && steps.merge_readiness.outputs.generated == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: zpe-merge-readiness-packet
