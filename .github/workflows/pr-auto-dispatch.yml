@@ -1,15 +1,9 @@
-name: Approved PR_AUTO Dispatch
+name: Approved PR_AUTO Comment Dispatch
 
 on:
-  issues:
+  issue_comment:
     types:
-      - labeled
-  pull_request:
-    types:
-      - labeled
-  pull_request_target:
-    types:
-      - labeled
+      - created
 
 permissions:
   actions: write
@@ -20,7 +14,7 @@ permissions:
 jobs:
   dispatch-pr-auto:
     name: Dispatch approved PR_AUTO validation
-    if: github.event.label.name == 'zpe:run-pr-auto'
+    if: github.event.issue.pull_request && startsWith(github.event.comment.body, '/zpe')
     runs-on: ubuntu-latest
 
     steps:
@@ -28,8 +22,9 @@ jobs:
         id: dispatch_context
         env:
           GITHUB_TOKEN: ${{ github.token }}
-          ISSUE_NUMBER: ${{ github.event.pull_request.number || github.event.issue.number }}
-          LABEL_NAME: ${{ github.event.label.name }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+          COMMENT_BODY: ${{ github.event.comment.body }}
+          COMMENT_ID: ${{ github.event.comment.id }}
           ACTOR: ${{ github.actor }}
           RUN_ID: ${{ github.run_id }}
           REPO: ${{ github.repository }}
@@ -52,7 +47,10 @@ jobs:
           token = os.environ["GITHUB_TOKEN"]
           repo = os.environ["REPO"]
           issue_number = os.environ["ISSUE_NUMBER"]
-          label_name = os.environ["LABEL_NAME"]
+          command_body = os.environ.get("COMMENT_BODY", "")
+          command_text = command_body.strip()
+          comment_id = os.environ.get("COMMENT_ID", "")
+          actor = os.environ.get("ACTOR", "")
           event_name = os.environ.get("EVENT_NAME", "")
           run_url = f"{os.environ.get('SERVER_URL', 'https://github.com').rstrip('/')}/{repo}/actions/runs/{os.environ['RUN_ID']}"
 
@@ -71,6 +69,7 @@ jobs:
           status = "OK"
           failure_reason = ""
           pr = {}
+          permission = ""
 
           def fail(reason: str) -> None:
               global status, failure_reason
@@ -78,11 +77,21 @@ jobs:
                   status = "DISPATCH_VALIDATION_FAILED"
                   failure_reason = reason
 
-          if label_name != "zpe:run-pr-auto":
-              fail(f"unsupported label: {label_name}")
+          if command_text != "/zpe run-pr-auto":
+              fail("unsupported PR_AUTO comment command")
 
           if status == "OK" and not issue_number:
-              fail("PR number could not be resolved from event payload")
+              fail("PR number could not be resolved from comment event payload")
+
+          if status == "OK":
+              try:
+                  permission_response = request("GET", f"https://api.github.com/repos/{repo}/collaborators/{actor}/permission")
+                  permission = str(permission_response.get("permission", ""))
+              except urllib.error.HTTPError as exc:
+                  fail(f"actor permission could not be verified: HTTP {exc.code}")
+
+          if status == "OK" and permission not in {"admin", "maintain", "write"}:
+              fail(f"actor is not authorized for PR_AUTO comment dispatch: {permission or 'UNKNOWN'}")
 
           if status == "OK":
               try:
@@ -109,14 +118,16 @@ jobs:
               fail("pull request head repository must match base repository")
 
           payload = {
-              "report_id": "ZPE_PR_AUTO_LABEL_DISPATCH_RECEIPT",
+              "report_id": "ZPE_PR_AUTO_COMMENT_DISPATCH_RECEIPT",
               "authority_limit": "GENERATED_DISPATCH_RECEIPT_NOT_DOCTRINE",
               "generated_at_utc": datetime.now(timezone.utc).isoformat(),
               "status": status,
               "failure_reason": failure_reason,
               "event_name": event_name,
-              "label": label_name,
-              "actor": os.environ.get("ACTOR", ""),
+              "command": command_text,
+              "comment_id": comment_id,
+              "actor": actor,
+              "actor_permission": permission,
               "repo": repo,
               "pr_number": issue_number,
               "pr_state": pr.get("state", ""),
@@ -140,11 +151,11 @@ jobs:
               "merge_attempted": False,
               "auto_fix_attempted": False,
           }
-          (base / "latest_pr_auto_label_dispatch_receipt.json").write_text(json.dumps(payload, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+          (base / "latest_pr_auto_comment_dispatch_receipt.json").write_text(json.dumps(payload, indent=2, sort_keys=True) + "\n", encoding="utf-8")
 
           lines = [
-              "<!-- ZPE_PR_AUTO_LABEL_DISPATCH_COMMENT -->",
-              "## ZPE PR_AUTO Label Dispatch Receipt",
+              "<!-- ZPE_PR_AUTO_COMMENT_DISPATCH_COMMENT -->",
+              "## ZPE PR_AUTO Comment Dispatch Receipt",
               "",
               "This is generated dispatch reporting. It does not approve, rewrite, auto-fix, mutate source, or merge branches.",
               "",
@@ -152,8 +163,9 @@ jobs:
               f"Status: **{payload['status']}**",
               f"Event: `{payload['event_name']}`",
               f"PR: `#{payload['pr_number']}`",
-              f"Label: `{payload['label']}`",
+              f"Command: `{payload['command']}`",
               f"Actor: `{payload['actor']}`",
+              f"Actor permission: `{payload['actor_permission'] or 'UNKNOWN'}`",
               f"Workflow run: {payload['workflow_run_url']}",
               "",
           ]
@@ -200,11 +212,11 @@ jobs:
                   "",
                   "### Recommended Next Action",
                   "",
-                  "- Remove or ignore the dispatch label until the PR satisfies dispatch preconditions.",
+                  "- Correct the comment command or authorization issue before rerunning PR_AUTO validation.",
                   "",
               ]
 
-          (base / "latest_pr_auto_label_dispatch_receipt.md").write_text("\n".join(lines), encoding="utf-8")
+          (base / "latest_pr_auto_comment_dispatch_receipt.md").write_text("\n".join(lines), encoding="utf-8")
 
           with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
               output.write(f"status={status}\n")
@@ -229,8 +241,8 @@ jobs:
           repo = os.environ["REPO"]
           pr_number = os.environ["PR_NUMBER"]
           token = os.environ["GITHUB_TOKEN"]
-          body = Path("80-generated-inventory/latest_pr_auto_label_dispatch_receipt.md").read_text(encoding="utf-8")
-          marker = "<!-- ZPE_PR_AUTO_LABEL_DISPATCH_COMMENT -->"
+          body = Path("80-generated-inventory/latest_pr_auto_comment_dispatch_receipt.md").read_text(encoding="utf-8")
+          marker = "<!-- ZPE_PR_AUTO_COMMENT_DISPATCH_COMMENT -->"
 
           def request(method: str, url: str, payload=None):
               data = None if payload is None else json.dumps(payload).encode("utf-8")
@@ -305,15 +317,15 @@ jobs:
       - name: Upload dispatch receipt artifact
         uses: actions/upload-artifact@v4
         with:
-          name: zpe-pr-auto-label-dispatch-receipt
+          name: zpe-pr-auto-comment-dispatch-receipt
           path: |
-            80-generated-inventory/latest_pr_auto_label_dispatch_receipt.md
-            80-generated-inventory/latest_pr_auto_label_dispatch_receipt.json
+            80-generated-inventory/latest_pr_auto_comment_dispatch_receipt.md
+            80-generated-inventory/latest_pr_auto_comment_dispatch_receipt.json
           if-no-files-found: error
 
       - name: Stop after dispatch validation failure
         if: steps.dispatch_context.outputs.status != 'OK'
         shell: bash
         run: |
-          echo "PR_AUTO label dispatch validation failed: ${{ steps.dispatch_context.outputs.failure_reason }}"
+          echo "PR_AUTO comment dispatch validation failed: ${{ steps.dispatch_context.outputs.failure_reason }}"
           exit 1

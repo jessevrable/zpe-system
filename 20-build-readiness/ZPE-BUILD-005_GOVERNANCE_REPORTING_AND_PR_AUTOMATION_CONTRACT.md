@@ -2,7 +2,7 @@ DOC_ID: ZPE-BUILD-005
 DOC_TITLE: Governance Reporting and PR Automation Contract
 DOC_TYPE: CONTRACT
 STATUS: ACTIVE
-VERSION: 1.3
+VERSION: 1.4
 CREATED_DATE: 2026-05-24
 LAST_UPDATED: 2026-05-27
 LAST_APPROVED: 2026-05-27
@@ -16,14 +16,14 @@ PRIMARY_SCOPE:
 - GOVERNANCE_DASHBOARD_ARTIFACT
 - GOVERNANCE_HISTORY_REPORTING
 - NON_MUTATING_PR_AUTOMATION
-- LABEL_APPROVED_PR_AUTO_DISPATCH
+- COMMENT_COMMAND_PR_AUTO_DISPATCH
 
 OWNS:
 - GOVERNANCE_REPORTING_PURPOSE
 - PR_COMMENT_SUMMARY_CONTRACT
 - CHANGED_FILE_TARGET_SELECTION_CONTRACT
 - COMMAND_RUNNER_OPERATOR_CONTRACT
-- LABEL_APPROVED_PR_AUTO_DISPATCH_CONTRACT
+- COMMENT_COMMAND_PR_AUTO_DISPATCH_CONTRACT
 - COMMAND_RUNNER_SAFE_USE_RULES
 - GOVERNANCE_DASHBOARD_CONTRACT
 - GOVERNANCE_HISTORY_CONTRACT
@@ -66,7 +66,7 @@ RELATED_DOCS:
 - tools/zpe_pr_run_context.py
 
 SUPERSEDES:
-- SAME_DOC_ID_VERSION_1.2
+- SAME_DOC_ID_VERSION_1.3
 
 SUPERSEDED_BY:
 - NONE
@@ -83,7 +83,7 @@ TAGS:
 - GOVERNANCE_DASHBOARD
 - GOVERNANCE_HISTORY
 - NON_MUTATING_AUTOMATION
-- LABEL_DISPATCH
+- COMMENT_COMMAND_DISPATCH
 - PR_AUTO
 
 ---
@@ -139,7 +139,7 @@ SUMMARY_COMMENT_MARKERS:
 - NORMAL_GOVERNANCE_SUMMARY: `<!-- ZPE_GOVERNANCE_SUMMARY_COMMENT -->`
 - COMMAND_RUNNER_GOVERNANCE_SUMMARY: `<!-- ZPE_COMMAND_RUNNER_GOVERNANCE_SUMMARY_COMMENT -->`
 - COMMAND_RUNNER_INPUT_FAILURE: `<!-- ZPE_COMMAND_RUNNER_INPUT_FAILURE_COMMENT -->`
-- PR_AUTO_LABEL_DISPATCH: `<!-- ZPE_PR_AUTO_LABEL_DISPATCH_COMMENT -->`
+- PR_AUTO_COMMENT_DISPATCH: `<!-- ZPE_PR_AUTO_COMMENT_DISPATCH_COMMENT -->`
 
 ---
 
@@ -223,26 +223,26 @@ COMMAND_RUNNER_MOBILE_OPERATOR_CHECKLIST:
 
 ---
 
-SECTION_ID: LABEL_APPROVED_PR_AUTO_DISPATCH_CONTRACT
+SECTION_ID: COMMENT_COMMAND_PR_AUTO_DISPATCH_CONTRACT
 SECTION_TYPE: CONTRACT
 SECTION_SCOPE:
-- LABEL_APPROVED_PR_AUTO_DISPATCH
+- COMMENT_COMMAND_PR_AUTO_DISPATCH
 - COMMAND_RUNNER_OPERATOR_GUIDE
 - MOBILE_GOVERNANCE
 - NON_MUTATING_PR_AUTOMATION
 
-DISPATCH_LABEL:
-`zpe:run-pr-auto`
+DISPATCH_COMMENT_COMMAND:
+`/zpe run-pr-auto`
 
 STATEMENT:
-A label-approved PR_AUTO dispatch lane may trigger the existing `ZPE Command Runner` workflow for a specific pull request only after an operator explicitly authorizes that narrow validation action.
+A comment-command PR_AUTO dispatch lane may trigger the existing `ZPE Command Runner` workflow for a specific pull request only after an operator explicitly authorizes that narrow validation action by posting the exact approved command on the target pull request.
 
-LABEL_DISPATCH_WORKFLOW:
+COMMENT_COMMAND_DISPATCH_WORKFLOW:
 1. An operator identifies an open pull request that needs PR_AUTO governance validation.
-2. The operator explicitly authorizes the dispatch action.
-3. An authorized operator or AI assistant applies the `zpe:run-pr-auto` label to that pull request.
-4. The label dispatch workflow validates that the label event targets an open pull request against `main`.
-5. The label dispatch workflow dispatches `ZPE Command Runner` using the fixed PR_AUTO input pattern.
+2. The operator explicitly authorizes the dispatch action by posting `/zpe run-pr-auto` as a pull-request comment.
+3. The comment dispatch workflow validates that the comment event targets an open pull request against `main`.
+4. The comment dispatch workflow verifies that the actor has repository write, maintain, or admin permission.
+5. The comment dispatch workflow dispatches `ZPE Command Runner` using the fixed PR_AUTO input pattern.
 6. The command runner produces its normal governance summary comment and artifacts.
 7. Human review remains required before merge.
 
@@ -250,19 +250,22 @@ FIXED_DISPATCH_INPUT:
 command: governance
 target: AUTO
 ref: AUTO
-pr_number: <LABELED_PR_NUMBER>
+pr_number: <COMMENTED_PR_NUMBER>
 
-LABEL_DISPATCH_RULE:
-The label dispatch workflow must not expose arbitrary command, target, ref, or shell input.
+COMMENT_COMMAND_DISPATCH_RULE:
+The comment command workflow must not expose arbitrary command, target, ref, or shell input.
 
-LABEL_DISPATCH_RULE:
-The label dispatch workflow must not dispatch validation for closed pull requests, merged pull requests, or pull requests whose base branch is not `main`.
+COMMENT_COMMAND_DISPATCH_RULE:
+The comment command workflow must not dispatch validation for closed pull requests, merged pull requests, or pull requests whose base branch is not `main`.
 
-LABEL_DISPATCH_RULE:
-The label dispatch workflow may post or update a PR dispatch receipt comment and upload a dispatch receipt artifact because those are review evidence, not source mutation.
+COMMENT_COMMAND_DISPATCH_RULE:
+The comment command workflow may post or update a PR dispatch receipt comment and upload a dispatch receipt artifact because those are review evidence, not source mutation.
 
-LABEL_DISPATCH_RULE:
-Applying `zpe:run-pr-auto` is approval to run non-mutating PR_AUTO governance validation only. It is not approval to merge, approve source changes, auto-fix findings, rewrite source, or mutate repository truth.
+COMMENT_COMMAND_DISPATCH_RULE:
+Posting `/zpe run-pr-auto` is approval to run non-mutating PR_AUTO governance validation only. It is not approval to merge, approve source changes, auto-fix findings, rewrite source, or mutate repository truth.
+
+COMMENT_COMMAND_DISPATCH_RULE:
+The label-based `zpe:run-pr-auto` dispatch lane is not active doctrine because validation showed PR label events were not reliable in this repository setup. Do not preserve or rebuild label dispatch unless a future ACTIVE source explicitly re-approves it with fresh validation evidence.
 
 ---
 
@@ -272,7 +275,7 @@ SECTION_SCOPE:
 - COMMAND_RUNNER_OPERATOR_GUIDE
 - NON_MUTATING_PR_AUTOMATION
 - MOBILE_GOVERNANCE
-- LABEL_APPROVED_PR_AUTO_DISPATCH
+- COMMENT_COMMAND_PR_AUTO_DISPATCH
 
 RULE_TYPE: REQUIREMENT
 RULE_ID: COMMAND_RUNNER_MUST_USE_WHITELISTED_COMMANDS
@@ -329,29 +332,37 @@ RATIONALE: The command runner exists to make review executable from mobile witho
 ENFORCEMENT: Keep command-runner behavior limited to checkout, validation, generated artifacts, and PR comments unless a future ACTIVE source explicitly expands the boundary.
 
 RULE_TYPE: REQUIREMENT
-RULE_ID: LABEL_DISPATCH_REQUIRES_EXPLICIT_OPERATOR_AUTHORIZATION
+RULE_ID: COMMENT_COMMAND_DISPATCH_REQUIRES_EXACT_COMMAND
 APPLIES_TO:
-- LABEL_APPROVED_PR_AUTO_DISPATCH
+- COMMENT_COMMAND_PR_AUTO_DISPATCH
 - AI_ASSISTED_PR_AUTOMATION
-STATEMENT: The `zpe:run-pr-auto` label must be applied only after an operator explicitly authorizes PR_AUTO validation for the target pull request.
-RATIONALE: Label dispatch is a consent boundary for running validation; it must not become autonomous command execution.
-ENFORCEMENT: AI assistants must not apply the dispatch label without a direct operator request for the specific PR.
+STATEMENT: The PR_AUTO comment dispatch lane must require the exact `/zpe run-pr-auto` command on the target pull request.
+RATIONALE: Exact-command matching prevents broad PR comments from becoming unintended workflow triggers.
+ENFORCEMENT: Do not dispatch command-runner validation from loose, partial, or natural-language comment matches.
 
 RULE_TYPE: REQUIREMENT
-RULE_ID: LABEL_DISPATCH_IS_FIXED_PR_AUTO_ONLY
+RULE_ID: COMMENT_COMMAND_DISPATCH_IS_FIXED_PR_AUTO_ONLY
 APPLIES_TO:
-- LABEL_APPROVED_PR_AUTO_DISPATCH
-STATEMENT: Label dispatch must invoke only the fixed PR_AUTO command-runner input pattern and must not accept arbitrary commands, targets, refs, or shell input.
-RATIONALE: The label is safe because it maps to one non-mutating validation action.
-ENFORCEMENT: Keep label dispatch hard-coded to `command=governance`, `target=AUTO`, `ref=AUTO`, and the labeled PR number.
+- COMMENT_COMMAND_PR_AUTO_DISPATCH
+STATEMENT: Comment command dispatch must invoke only the fixed PR_AUTO command-runner input pattern and must not accept arbitrary commands, targets, refs, or shell input.
+RATIONALE: The comment command is safe because it maps to one non-mutating validation action.
+ENFORCEMENT: Keep comment command dispatch hard-coded to `command=governance`, `target=AUTO`, `ref=AUTO`, and the commented PR number.
+
+RULE_TYPE: REQUIREMENT
+RULE_ID: COMMENT_COMMAND_DISPATCH_REQUIRES_AUTHORIZED_ACTOR
+APPLIES_TO:
+- COMMENT_COMMAND_PR_AUTO_DISPATCH
+STATEMENT: Comment command dispatch must verify the commenting actor has repository write, maintain, or admin permission before dispatching command-runner validation.
+RATIONALE: Pull-request comments are easier to create than workflow dispatches; authorization must remain explicit and auditable.
+ENFORCEMENT: Stop before command-runner dispatch when actor permission cannot be verified or is below write-level access.
 
 RULE_TYPE: INVARIANT
-RULE_ID: LABEL_DISPATCH_DOES_NOT_APPROVE_OR_MERGE
+RULE_ID: COMMENT_COMMAND_DISPATCH_DOES_NOT_APPROVE_OR_MERGE
 APPLIES_TO:
-- LABEL_APPROVED_PR_AUTO_DISPATCH
-STATEMENT: Applying the `zpe:run-pr-auto` label is approval to run validation evidence only; it is not approval to merge, approve source changes, auto-fix findings, or mutate source.
+- COMMENT_COMMAND_PR_AUTO_DISPATCH
+STATEMENT: Posting `/zpe run-pr-auto` is approval to run validation evidence only; it is not approval to merge, approve source changes, auto-fix findings, or mutate source.
 RATIONALE: Validation execution and source promotion must remain separate authority boundaries.
-ENFORCEMENT: Label-dispatch workflows must not call approval, merge, source rewrite, or auto-fix actions.
+ENFORCEMENT: Comment-dispatch workflows must not call approval, merge, source rewrite, or auto-fix actions.
 
 ---
 
@@ -398,7 +409,7 @@ SECTION_ID: NON_MUTATION_BOUNDARY
 SECTION_TYPE: INVARIANT
 SECTION_SCOPE:
 - NON_MUTATING_PR_AUTOMATION
-- LABEL_APPROVED_PR_AUTO_DISPATCH
+- COMMENT_COMMAND_PR_AUTO_DISPATCH
 
 RULE_TYPE: INVARIANT
 RULE_ID: GOVERNANCE_REPORTING_MUST_NOT_REWRITE_SOURCE
@@ -408,7 +419,7 @@ APPLIES_TO:
 - GOVERNANCE_HISTORY_REPORTING
 - CHANGED_FILE_AWARE_TARGETING
 - COMMAND_RUNNER
-- LABEL_APPROVED_PR_AUTO_DISPATCH
+- COMMENT_COMMAND_PR_AUTO_DISPATCH
 STATEMENT: Governance reporting automation must not rewrite source documents, auto-fix governance findings, auto-merge branches, or mutate official repository truth.
 RATIONALE: Reporting improves safety; autonomous mutation would collapse review authority.
 ENFORCEMENT: Keep PR automation limited to checks, comments, artifacts, dispatch receipts, and reporting unless a future ACTIVE source explicitly expands the boundary.
@@ -420,7 +431,7 @@ SECTION_TYPE: VALIDATION
 SECTION_SCOPE:
 - GOVERNANCE_REPORTING
 - COMMAND_RUNNER_OPERATOR_GUIDE
-- LABEL_APPROVED_PR_AUTO_DISPATCH
+- COMMENT_COMMAND_PR_AUTO_DISPATCH
 
 ACCEPTANCE_CRITERIA:
 - PR governance summaries are available without reading every artifact manually.
@@ -436,8 +447,9 @@ ACCEPTANCE_CRITERIA:
 - Command-runner input failures stop before checkout and governance execution.
 - Command-runner failure comments include a workflow run link when available.
 - Command-runner governance summaries and normal governance summaries do not overwrite each other.
-- Label-approved PR_AUTO dispatch is fixed to the approved governance command and target PR number.
-- Label-approved PR_AUTO dispatch requires explicit operator authorization and does not approve, merge, auto-fix, or mutate source.
+- Comment-command PR_AUTO dispatch is fixed to the approved governance command and target PR number.
+- Comment-command PR_AUTO dispatch requires the exact `/zpe run-pr-auto` command, authorized actor verification, and does not approve, merge, auto-fix, or mutate source.
+- Label-based PR_AUTO dispatch is not active doctrine after failed validation and must not be treated as supported automation.
 - A mobile operator can determine whether to continue, stop, or merge from PR comments plus artifacts without relying on chat memory.
 
 ---
@@ -446,7 +458,7 @@ SECTION_ID: FINAL_RULE
 SECTION_TYPE: INVARIANT
 SECTION_SCOPE:
 - GOVERNANCE_REPORTING
-- LABEL_APPROVED_PR_AUTO_DISPATCH
+- COMMENT_COMMAND_PR_AUTO_DISPATCH
 
 RULE_TYPE: INVARIANT
 STATEMENT: Governance reporting and PR automation may make governance easier to execute and review, but they must not become autonomous source-change authority.
