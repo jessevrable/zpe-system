@@ -1,7 +1,7 @@
 name: Approved PR_AUTO Dispatch
 
 on:
-  pull_request_target:
+  issues:
     types:
       - labeled
 
@@ -14,22 +14,15 @@ permissions:
 jobs:
   dispatch-pr-auto:
     name: Dispatch approved PR_AUTO validation
-    if: github.event.label.name == 'zpe:run-pr-auto'
+    if: github.event.label.name == 'zpe:run-pr-auto' && github.event.issue.pull_request
     runs-on: ubuntu-latest
 
     steps:
-      - name: Validate dispatch request
+      - name: Resolve and validate PR dispatch request
         id: dispatch_context
         env:
-          PR_NUMBER: ${{ github.event.pull_request.number }}
-          PR_STATE: ${{ github.event.pull_request.state }}
-          PR_MERGED: ${{ github.event.pull_request.merged }}
-          PR_DRAFT: ${{ github.event.pull_request.draft }}
-          BASE_REF: ${{ github.event.pull_request.base.ref }}
-          BASE_REPO: ${{ github.event.pull_request.base.repo.full_name }}
-          HEAD_REF: ${{ github.event.pull_request.head.ref }}
-          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
-          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          GITHUB_TOKEN: ${{ github.token }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
           LABEL_NAME: ${{ github.event.label.name }}
           ACTOR: ${{ github.actor }}
           RUN_ID: ${{ github.run_id }}
@@ -40,48 +33,69 @@ jobs:
           set -euo pipefail
           mkdir -p 80-generated-inventory
 
-          STATUS="OK"
-          FAILURE_REASON=""
-
-          fail_dispatch() {
-            if [[ "$STATUS" == "OK" ]]; then
-              STATUS="DISPATCH_VALIDATION_FAILED"
-              FAILURE_REASON="$1"
-            fi
-          }
-
-          if [[ "$LABEL_NAME" != "zpe:run-pr-auto" ]]; then
-            fail_dispatch "unsupported label: $LABEL_NAME"
-          fi
-
-          if [[ "$STATUS" == "OK" && "$PR_STATE" != "open" ]]; then
-            fail_dispatch "pull request must be open"
-          fi
-
-          if [[ "$STATUS" == "OK" && "$PR_MERGED" == "true" ]]; then
-            fail_dispatch "pull request must not already be merged"
-          fi
-
-          if [[ "$STATUS" == "OK" && "$BASE_REF" != "main" ]]; then
-            fail_dispatch "pull request base branch must be main"
-          fi
-
-          if [[ "$STATUS" == "OK" && "$HEAD_REPO" != "$BASE_REPO" ]]; then
-            fail_dispatch "pull request head repository must match base repository"
-          fi
-
-          export STATUS FAILURE_REASON
-
           python3 - <<'PY'
           import json
           import os
+          import urllib.error
+          import urllib.request
           from datetime import datetime, timezone
           from pathlib import Path
 
           base = Path("80-generated-inventory")
-          status = os.environ.get("STATUS", "") or "OK"
-          failure_reason = os.environ.get("FAILURE_REASON", "")
-          run_url = f"{os.environ.get('SERVER_URL', 'https://github.com').rstrip('/')}/{os.environ['REPO']}/actions/runs/{os.environ['RUN_ID']}"
+          token = os.environ["GITHUB_TOKEN"]
+          repo = os.environ["REPO"]
+          issue_number = os.environ["ISSUE_NUMBER"]
+          label_name = os.environ["LABEL_NAME"]
+          run_url = f"{os.environ.get('SERVER_URL', 'https://github.com').rstrip('/')}/{repo}/actions/runs/{os.environ['RUN_ID']}"
+
+          def request(method: str, url: str, payload=None):
+              data = None if payload is None else json.dumps(payload).encode("utf-8")
+              req = urllib.request.Request(url, data=data, method=method)
+              req.add_header("Accept", "application/vnd.github+json")
+              req.add_header("Authorization", f"Bearer {token}")
+              req.add_header("X-GitHub-Api-Version", "2022-11-28")
+              if payload is not None:
+                  req.add_header("Content-Type", "application/json")
+              with urllib.request.urlopen(req, timeout=30) as response:
+                  response_body = response.read().decode("utf-8")
+                  return json.loads(response_body) if response_body else {}
+
+          status = "OK"
+          failure_reason = ""
+          pr = {}
+
+          def fail(reason: str) -> None:
+              global status, failure_reason
+              if status == "OK":
+                  status = "DISPATCH_VALIDATION_FAILED"
+                  failure_reason = reason
+
+          if label_name != "zpe:run-pr-auto":
+              fail(f"unsupported label: {label_name}")
+
+          if status == "OK":
+              try:
+                  pr = request("GET", f"https://api.github.com/repos/{repo}/pulls/{issue_number}")
+              except urllib.error.HTTPError as exc:
+                  fail(f"issue is not a pull request or PR metadata could not be fetched: HTTP {exc.code}")
+
+          if status == "OK" and pr.get("state") != "open":
+              fail("pull request must be open")
+
+          if status == "OK" and pr.get("merged") is True:
+              fail("pull request must not already be merged")
+
+          base_ref = str(pr.get("base", {}).get("ref", ""))
+          base_repo = str(pr.get("base", {}).get("repo", {}).get("full_name", ""))
+          head_ref = str(pr.get("head", {}).get("ref", ""))
+          head_repo = str(pr.get("head", {}).get("repo", {}).get("full_name", ""))
+          head_sha = str(pr.get("head", {}).get("sha", ""))
+
+          if status == "OK" and base_ref != "main":
+              fail("pull request base branch must be main")
+
+          if status == "OK" and head_repo != base_repo:
+              fail("pull request head repository must match base repository")
 
           payload = {
               "report_id": "ZPE_PR_AUTO_LABEL_DISPATCH_RECEIPT",
@@ -89,25 +103,25 @@ jobs:
               "generated_at_utc": datetime.now(timezone.utc).isoformat(),
               "status": status,
               "failure_reason": failure_reason,
-              "label": os.environ.get("LABEL_NAME", ""),
+              "label": label_name,
               "actor": os.environ.get("ACTOR", ""),
-              "repo": os.environ.get("REPO", ""),
-              "pr_number": os.environ.get("PR_NUMBER", ""),
-              "pr_state": os.environ.get("PR_STATE", ""),
-              "pr_merged": os.environ.get("PR_MERGED", ""),
-              "pr_draft": os.environ.get("PR_DRAFT", ""),
-              "base_ref": os.environ.get("BASE_REF", ""),
-              "base_repo": os.environ.get("BASE_REPO", ""),
-              "head_ref": os.environ.get("HEAD_REF", ""),
-              "head_repo": os.environ.get("HEAD_REPO", ""),
-              "head_sha": os.environ.get("HEAD_SHA", ""),
+              "repo": repo,
+              "pr_number": issue_number,
+              "pr_state": pr.get("state", ""),
+              "pr_merged": pr.get("merged", ""),
+              "pr_draft": pr.get("draft", ""),
+              "base_ref": base_ref,
+              "base_repo": base_repo,
+              "head_ref": head_ref,
+              "head_repo": head_repo,
+              "head_sha": head_sha,
               "workflow_run_url": run_url,
               "dispatched_workflow": "zpe-command-runner.yml" if status == "OK" else "",
               "fixed_dispatch_input": {
                   "command": "governance",
                   "target": "AUTO",
                   "ref": "AUTO",
-                  "pr_number": os.environ.get("PR_NUMBER", ""),
+                  "pr_number": issue_number,
               } if status == "OK" else {},
               "source_mutation_attempted": False,
               "approval_attempted": False,
@@ -178,11 +192,12 @@ jobs:
               ]
 
           (base / "latest_pr_auto_label_dispatch_receipt.md").write_text("\n".join(lines), encoding="utf-8")
-          PY
 
-          echo "status=$STATUS" >> "$GITHUB_OUTPUT"
-          echo "failure_reason=$FAILURE_REASON" >> "$GITHUB_OUTPUT"
-          echo "pr_number=$PR_NUMBER" >> "$GITHUB_OUTPUT"
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
+              output.write(f"status={status}\n")
+              output.write(f"failure_reason={failure_reason}\n")
+              output.write(f"pr_number={issue_number}\n")
+          PY
 
       - name: Post dispatch receipt to PR
         env:
