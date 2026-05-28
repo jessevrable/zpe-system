@@ -1,5 +1,11 @@
 #!/usr/bin/env python3
-"""Vocabulary enforcement and adjudication checker for ZPE docs."""
+"""Vocabulary enforcement and adjudication checker for ZPE docs.
+
+This tooling performs governance-oriented vocabulary review and adjudication.
+It does not define canonical architecture vocabulary authority.
+Canonical vocabulary authority remains with ACTIVE source doctrine and
+owning contracts.
+"""
 
 from __future__ import annotations
 
@@ -141,7 +147,12 @@ def main(argv: Iterable[str] = sys.argv[1:]) -> int:
 
     payload = {
         "report_id": "ZPE_VOCAB_REPORT",
-        "authority_limit": "POLICY_ADJUDICATED_REVIEW_AID_NOT_DOCTRINE",
+        "authority_limit": "ADJUDICATION_REVIEW_OUTPUT_NOT_CANONICAL_DOCTRINE",
+        "authority_chain": {
+            "canonical_source_authority": "ACTIVE source doctrine and owning contracts",
+            "vocabulary_reference_authority": "Vocabulary documents normalize terminology and may remain DRAFT during ontology expansion",
+            "tooling_adjudication_authority": "Vocabulary tooling may classify or refine governance review interpretation but may not redefine canonical architecture truth"
+        },
         "finding_count": sum(len(item["findings"]) for item in report),
         "actionable_finding_count": actionable_count,
         "severity_counts": severity_counts,
