@@ -1,5 +1,10 @@
 #!/usr/bin/env python3
-"""Generate a human-readable ZPE governance dashboard artifact."""
+"""Generate a human-readable ZPE governance dashboard artifact.
+
+This is repository governance reporting only. It reads generated governance
+artifacts and writes a review dashboard so operators and future AI sessions can
+inspect governance state without treating generated output as doctrine.
+"""
 
 from __future__ import annotations
 
@@ -165,7 +170,7 @@ def build_dashboard(args: argparse.Namespace) -> str:
     lines.append("")
     lines.append("## Authority Boundary")
     lines.append("")
-    lines.append("This dashboard is generated governance observability. It does not change repository source or approve merge decisions.")
+    lines.append("This dashboard is generated governance observability. It does not rewrite source, approve source changes, auto-fix findings, auto-merge pull requests, or modify repository truth.")
     lines.append("")
     lines.append("## Target Context")
     lines.append("")
