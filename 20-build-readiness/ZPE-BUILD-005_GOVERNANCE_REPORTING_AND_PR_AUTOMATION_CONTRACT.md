@@ -2,7 +2,7 @@ DOC_ID: ZPE-BUILD-005
 DOC_TITLE: Governance Reporting and PR Automation Contract
 DOC_TYPE: CONTRACT
 STATUS: ACTIVE
-VERSION: 1.7
+VERSION: 1.8
 CREATED_DATE: 2026-05-24
 LAST_UPDATED: 2026-05-28
 LAST_APPROVED: 2026-05-27
@@ -68,7 +68,7 @@ RELATED_DOCS:
 - tools/zpe_source_expansion_preflight.py
 
 SUPERSEDES:
-- SAME_DOC_ID_VERSION_1.6
+- SAME_DOC_ID_VERSION_1.7
 
 SUPERSEDED_BY:
 - NONE
@@ -404,8 +404,13 @@ PURPOSE: Provide a single human-readable governance summary for PR review, mobil
 DASHBOARD_SHOULD_INCLUDE:
 - aggregate status
 - target context
+- target-selection reason
+- changed-file count
+- changed active source document count
+- related active source document count
+- mapped related-source relationships when present
 - stage status summary
-- artifact list
+- artifact list, including the changed-file target selection artifact when present
 - governance counts
 - source expansion preflight status and finding count
 - risk notes
@@ -416,6 +421,9 @@ The dashboard is a generated review artifact and not doctrine.
 
 DASHBOARD_RULE:
 The dashboard should surface source expansion preflight results when present because preflight findings affect whether source-expansion work is ready, blocked, or review-required.
+
+DASHBOARD_RULE:
+The dashboard should surface target-selection details when present so operators can determine whether validation used a directly changed source document, a related active source document, or a fallback governance anchor.
 
 ---
 
@@ -469,6 +477,7 @@ ACCEPTANCE_CRITERIA:
 - Changed implementation, workflow, or tooling files may map to related active source documents through `RELATED_DOCS` before falling back to README.md.
 - Source expansion preflight status and finding counts appear in PR summaries and dashboard artifacts when generated.
 - A generated dashboard artifact summarizes governance state.
+- A generated dashboard artifact exposes target-selection reason, changed-file counts, active-source counts, related-source counts, and mapped related-source relationships when generated.
 - History remains observability, not doctrine.
 - Automation does not rewrite source, auto-fix findings, or auto-merge PRs.
 - Reporting supports mobile review and future AI session handoff.
