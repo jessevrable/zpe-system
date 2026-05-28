@@ -2,9 +2,9 @@ DOC_ID: ZPE-BUILD-005
 DOC_TITLE: Governance Reporting and PR Automation Contract
 DOC_TYPE: CONTRACT
 STATUS: ACTIVE
-VERSION: 1.5
+VERSION: 1.6
 CREATED_DATE: 2026-05-24
-LAST_UPDATED: 2026-05-27
+LAST_UPDATED: 2026-05-28
 LAST_APPROVED: 2026-05-27
 OWNER: Zimmerman Performance Engine
 
@@ -66,7 +66,7 @@ RELATED_DOCS:
 - tools/zpe_pr_run_context.py
 
 SUPERSEDES:
-- SAME_DOC_ID_VERSION_1.4
+- SAME_DOC_ID_VERSION_1.5
 
 SUPERSEDED_BY:
 - NONE
@@ -155,10 +155,16 @@ TARGET_SELECTION_RULE:
 When multiple active source documents change, reporting may select a primary target and list additional changed source paths.
 
 TARGET_SELECTION_RULE:
-When no active source document changes, reporting may use README.md or another stable repository anchor for global governance checks.
+When no active source document changes directly, reporting should inspect ACTIVE source document `RELATED_DOCS` relationships and may select an ACTIVE source document that declares the changed file as a related implementation, workflow, or tooling surface.
 
 TARGET_SELECTION_RULE:
-Target selection must be transparent in the PR summary and generated dashboard.
+When a changed tooling or workflow file maps to an ACTIVE source document through `RELATED_DOCS`, that mapped source document should be preferred over the generic `README.md` fallback so PR_AUTO validates the relevant governance contract instead of an unrelated stable anchor.
+
+TARGET_SELECTION_RULE:
+When no active source document changes and no related active source document is detectable, reporting may use README.md or another stable repository anchor for global governance checks.
+
+TARGET_SELECTION_RULE:
+Target selection must be transparent in the PR summary and generated dashboard, including whether the selected target was directly changed or mapped through a related-source relationship.
 
 ---
 
@@ -449,6 +455,7 @@ SECTION_SCOPE:
 ACCEPTANCE_CRITERIA:
 - PR governance summaries are available without reading every artifact manually.
 - Changed active source documents are preferred as governance targets when detectable.
+- Changed implementation, workflow, or tooling files may map to related active source documents through `RELATED_DOCS` before falling back to README.md.
 - A generated dashboard artifact summarizes governance state.
 - History remains observability, not doctrine.
 - Automation does not rewrite source, auto-fix findings, or auto-merge PRs.
