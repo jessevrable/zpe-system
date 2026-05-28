@@ -4,6 +4,8 @@
 This is non-mutating governance reporting infrastructure. It inspects changed
 files and current source metadata to prefer changed ACTIVE source documents as
 route-impact, retrieval-neighborhood, mutation-plan, and reporting targets.
+When a changed file is not itself a source document, it may map the file to an
+ACTIVE source document that declares the changed path in RELATED_DOCS.
 """
 
 from __future__ import annotations
@@ -24,8 +26,11 @@ FALLBACK_TARGET = "README.md"
 ACTIVE_STATUSES = {"ACTIVE", "CURRENT_ACTIVE", "CURRENT_ACTIVE_HELPER", "ASSIGNED_ACTIVE_CURRENT", "ASSIGNED_ACTIVE_INDEX", "ASSIGNED_ACTIVE_HELPER"}
 INACTIVE_STATUSES = {"HISTORICAL", "SUPERSEDED", "REJECTED", "FUTURE", "RETIRED"}
 SKIP_DIRS = {".git", "node_modules", "__pycache__"}
+LIST_METADATA_KEYS = {"PRIMARY_SCOPE", "OWNS", "DOES_NOT_OWN", "DEPENDS_ON", "RELATED_DOCS"}
 
 METADATA_RE = re.compile(r"^(DOC_ID|DOC_TITLE|DOC_TYPE|STATUS):\s*(.+)$", re.MULTILINE)
+LIST_HEADER_RE = re.compile(r"^(PRIMARY_SCOPE|OWNS|DOES_NOT_OWN|DEPENDS_ON|RELATED_DOCS):\s*$")
+LIST_ITEM_RE = re.compile(r"^-\s+(.+?)\s*$")
 
 
 def run_git(args: Sequence[str], repo_root: Path) -> str:
@@ -43,6 +48,25 @@ def normalize_path(path: str) -> str:
     return path.strip().replace("\\", "/")
 
 
+def parse_list_metadata(text: str) -> Dict[str, List[str]]:
+    metadata: Dict[str, List[str]] = {key: [] for key in LIST_METADATA_KEYS}
+    current_key = ""
+    for line in text.splitlines():
+        header = LIST_HEADER_RE.match(line)
+        if header:
+            current_key = header.group(1)
+            continue
+        if current_key:
+            item = LIST_ITEM_RE.match(line)
+            if item:
+                metadata[current_key].append(item.group(1).strip())
+                continue
+            if line.strip() == "":
+                continue
+            current_key = ""
+    return metadata
+
+
 def parse_source_metadata(path: Path, repo_root: Path) -> Dict[str, object]:
     try:
         text = path.read_text(encoding="utf-8-sig")
@@ -51,6 +75,7 @@ def parse_source_metadata(path: Path, repo_root: Path) -> Dict[str, object]:
     metadata: Dict[str, object] = {"path": str(path.relative_to(repo_root)).replace("\\", "/")}
     for key, value in METADATA_RE.findall(text):
         metadata[key] = value.strip()
+    metadata.update(parse_list_metadata(text))
     return metadata if metadata.get("DOC_ID") else {}
 
 
@@ -79,6 +104,12 @@ def is_active_source(metadata: Dict[str, object]) -> bool:
     if status in ACTIVE_STATUSES:
         return True
     return status == "ACTIVE"
+
+
+def as_list(value: object) -> List[str]:
+    if isinstance(value, list):
+        return [str(item).strip() for item in value if str(item).strip()]
+    return []
 
 
 def changed_files_from_explicit(values: Sequence[str]) -> List[str]:
@@ -116,14 +147,64 @@ def changed_files_from_event(repo_root: Path) -> List[str]:
     return []
 
 
+def unique_preserving_order(values: Sequence[str]) -> List[str]:
+    seen = set()
+    ordered: List[str] = []
+    for value in values:
+        if value in seen:
+            continue
+        seen.add(value)
+        ordered.append(value)
+    return ordered
+
+
+def source_paths_related_to_changed_files(sources: Dict[str, Dict[str, object]], changed_files: Sequence[str]) -> List[str]:
+    related_source_paths: List[str] = []
+    for changed_file in changed_files:
+        for source_path, metadata in sources.items():
+            if not is_active_source(metadata):
+                continue
+            related_docs = [normalize_path(item) for item in as_list(metadata.get("RELATED_DOCS"))]
+            if changed_file in related_docs:
+                related_source_paths.append(source_path)
+    return unique_preserving_order(related_source_paths)
+
+
+def related_tool_mappings(sources: Dict[str, Dict[str, object]], changed_files: Sequence[str]) -> List[Dict[str, str]]:
+    mappings: List[Dict[str, str]] = []
+    for changed_file in changed_files:
+        for source_path, metadata in sources.items():
+            if not is_active_source(metadata):
+                continue
+            related_docs = [normalize_path(item) for item in as_list(metadata.get("RELATED_DOCS"))]
+            if changed_file in related_docs:
+                mappings.append({
+                    "changed_file": changed_file,
+                    "source_path": source_path,
+                    "source_doc_id": str(metadata.get("DOC_ID") or "UNKNOWN"),
+                })
+    return mappings
+
+
 def select_targets(repo_root: Path, changed_files: List[str]) -> Dict[str, object]:
     sources = source_metadata_by_path(repo_root)
     active_source_paths = [path for path in changed_files if path in sources and is_active_source(sources[path])]
     inactive_source_paths = [path for path in changed_files if path in sources and not is_active_source(sources[path])]
     markdown_non_source_paths = [path for path in changed_files if path.endswith(".md") and path not in sources]
+    related_source_paths = [path for path in source_paths_related_to_changed_files(sources, changed_files) if path not in active_source_paths]
+    mapped_tool_relationships = related_tool_mappings(sources, changed_files)
 
-    primary_target = active_source_paths[0] if active_source_paths else FALLBACK_TARGET
-    target_selection_reason = "CHANGED_ACTIVE_SOURCE_DOCUMENT" if active_source_paths else "NO_CHANGED_ACTIVE_SOURCE_DOCUMENT_FALLBACK"
+    if active_source_paths:
+        primary_target = active_source_paths[0]
+        target_selection_reason = "CHANGED_ACTIVE_SOURCE_DOCUMENT"
+    elif related_source_paths:
+        primary_target = related_source_paths[0]
+        target_selection_reason = "CHANGED_FILE_RELATED_ACTIVE_SOURCE_DOCUMENT"
+    else:
+        primary_target = FALLBACK_TARGET
+        target_selection_reason = "NO_CHANGED_ACTIVE_SOURCE_DOCUMENT_FALLBACK"
+
+    source_targets = unique_preserving_order([*active_source_paths, *related_source_paths])
 
     return {
         "report_id": "ZPE_CHANGED_FILE_TARGET_SELECTION",
@@ -137,7 +218,10 @@ def select_targets(repo_root: Path, changed_files: List[str]) -> Dict[str, objec
         "changed_files": changed_files,
         "active_source_document_count": len(active_source_paths),
         "active_source_paths": active_source_paths,
-        "additional_active_source_paths": active_source_paths[1:],
+        "related_active_source_document_count": len(related_source_paths),
+        "related_active_source_paths": related_source_paths,
+        "mapped_tool_relationships": mapped_tool_relationships,
+        "additional_active_source_paths": source_targets[1:],
         "inactive_source_paths": inactive_source_paths,
         "markdown_non_source_paths": markdown_non_source_paths,
     }
