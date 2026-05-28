@@ -24,7 +24,9 @@ All source mutations should:
 
 | Tool | Purpose |
 |---|---|
-| `zpe_patch.py` | Safe section-aware patching of existing docs |
+| `zpe_apply_patch_request.py` | Canonical single-operation governed patch request execution for ZPE-PATCH-001 operation types |
+| `zpe_apply_patch_request_multi.py` | Canonical multi-operation governed patch request execution for ZPE-PATCH-001 operation types |
+| `zpe_patch.py` | Legacy dry-run-only anchor/list patch preview tool; not the canonical governed source mutation path |
 | `zpe_create_source.py` | Safe creation of new docs from chunk manifests |
 | `zpe_validate_source.py` | Validate metadata and SECTION_ID uniqueness |
 | `zpe_inventory.py` | Generate machine-readable repo inventory |
@@ -33,6 +35,12 @@ All source mutations should:
 | `zpe_doc_graph.py` | Generate relationship graph |
 | `zpe_vocab_check.py` | Detect vocabulary drift and forbidden phrasing |
 | `zpe_source_ops.py` | Recommend workflow/tool execution order |
+
+## Patch Tool Boundary
+
+`ZPE-PATCH-001` is the controlling doctrine for governed patch requests. Canonical governed patching is limited to the operation types approved there and should use `zpe_apply_patch_request.py` or `zpe_apply_patch_request_multi.py`.
+
+`zpe_patch.py` predates the current patch request doctrine and supports anchor/list-style operations that are not approved ZPE-PATCH-001 operation types. It may be used only as a legacy preview aid unless and until those operation types are approved by doctrine and fixture-backed validation.
 
 ---
 
@@ -49,6 +57,8 @@ python tools/zpe_source_ops.py workflow new-doc
 ```bash
 python tools/zpe_source_ops.py workflow patch-existing-doc
 ```
+
+For governed source mutation, prefer patch request manifests executed by `zpe_apply_patch_request.py` or `zpe_apply_patch_request_multi.py`.
 
 ## Full Repo Audit
 
@@ -73,7 +83,7 @@ Current workflows:
 | Workflow | Purpose |
 |---|---|
 | `Validate Source Repo` | Validation + inventory + overlap + graph + vocab |
-| `Run ZPE Patch Tool` | Manual patch execution |
+| `Run ZPE Patch Tool` | Legacy patch preview; intentionally dry-run only |
 | `ZPE Source Ops` | Multi-operation Source Ops runner |
 
 Recommended phone workflow:
