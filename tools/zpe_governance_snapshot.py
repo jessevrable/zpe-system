@@ -11,6 +11,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Dict, Iterable
 
+from zpe_governance_thresholds import determine_governance_status
+
 BASE_DIR = Path("80-generated-inventory")
 HISTORY_DIR = BASE_DIR / "history"
 LATEST = BASE_DIR / "latest_governance_snapshot.json"
@@ -37,14 +39,6 @@ def git_sha() -> str:
         return "UNKNOWN"
 
 
-def status_from_counts(actionable_overlap: int, actionable_vocab: int, high_overlap: int, high_vocab: int) -> str:
-    if high_overlap or high_vocab:
-        return "BLOCKED"
-    if actionable_overlap or actionable_vocab:
-        return "CAUTION"
-    return "SAFE"
-
-
 def build_snapshot() -> Dict[str, object]:
     inventory = load_json(FILES["inventory"])
     overlap = load_json(FILES["overlap"])
@@ -57,14 +51,19 @@ def build_snapshot() -> Dict[str, object]:
 
     actionable_overlap = int(overlap.get("actionable_collision_count", 0) or 0)
     actionable_vocab = int(vocab.get("actionable_finding_count", 0) or 0)
-    high_overlap = int(overlap_severity.get("HIGH", 0) or 0)
-    high_vocab = int(vocab_severity.get("HIGH", 0) or 0)
+    status, status_reason = determine_governance_status(
+        overlap_severity_counts=overlap_severity,
+        vocab_severity_counts=vocab_severity,
+        actionable_overlap_count=actionable_overlap,
+        actionable_vocab_count=actionable_vocab,
+    )
 
     return {
         "snapshot_id": "ZPE_GOVERNANCE_SNAPSHOT",
         "generated_at_utc": datetime.now(timezone.utc).isoformat(),
         "git_sha": git_sha(),
-        "status": status_from_counts(actionable_overlap, actionable_vocab, high_overlap, high_vocab),
+        "status": status,
+        "status_reason": status_reason,
         "inventory_entries": inventory.get("entry_count", 0),
         "total_overlap_collisions": overlap.get("collision_count", 0),
         "actionable_overlap_collisions": actionable_overlap,
