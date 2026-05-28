@@ -4,13 +4,9 @@ on:
   workflow_dispatch:
     inputs:
       patch_file:
-        description: 'Patch manifest path'
+        description: 'Legacy patch manifest path'
         required: true
         default: 'patches/example-route-goals-002.yaml'
-      mode:
-        description: 'dry-run or write'
-        required: true
-        default: 'dry-run'
 
 jobs:
   run-patch:
@@ -29,13 +25,11 @@ jobs:
         run: |
           pip install pyyaml
 
-      - name: Run patch tool
+      - name: Run legacy patch tool in dry-run mode only
         run: |
-          if [ "${{ github.event.inputs.mode }}" = "write" ]; then
-            python tools/zpe_patch.py "${{ github.event.inputs.patch_file }}" --write
-          else
-            python tools/zpe_patch.py "${{ github.event.inputs.patch_file }}" --dry-run
-          fi
+          echo "zpe_patch.py is legacy/non-canonical for governed source mutation."
+          echo "This workflow is intentionally dry-run only."
+          python tools/zpe_patch.py "${{ github.event.inputs.patch_file }}" --dry-run
 
       - name: Upload git diff
         run: |
