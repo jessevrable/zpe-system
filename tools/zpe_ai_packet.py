@@ -10,6 +10,8 @@ from collections import Counter
 from pathlib import Path
 from typing import Dict, Iterable, List, Tuple
 
+from zpe_governance_thresholds import determine_governance_status
+
 BASE_DIR = Path("80-generated-inventory")
 
 FILES = {
@@ -154,30 +156,6 @@ def summarize_trends(report: Dict[str, object]) -> Dict[str, object]:
     }
 
 
-def determine_status(overlap_summary: Dict[str, object], vocab_summary: Dict[str, object], trend_summary: Dict[str, object]) -> Tuple[str, str]:
-    overlap_severity = overlap_summary.get("severity_counts", {})
-    vocab_severity = vocab_summary.get("severity_counts", {})
-
-    overlap_high = int(overlap_severity.get("HIGH", 0)) if isinstance(overlap_severity, dict) else 0
-    overlap_review = int(overlap_severity.get("REVIEW", 0)) if isinstance(overlap_severity, dict) else 0
-    vocab_high = int(vocab_severity.get("HIGH", 0)) if isinstance(vocab_severity, dict) else 0
-    vocab_review = int(vocab_severity.get("REVIEW", 0)) if isinstance(vocab_severity, dict) else 0
-
-    actionable_overlap = int(overlap_summary.get("actionable_collision_count", 0))
-    actionable_vocab = int(vocab_summary.get("actionable_finding_count", 0))
-    trend_status = str(trend_summary.get("status", "NO_HISTORY"))
-
-    if overlap_high >= 1 or vocab_high >= 1:
-        return ("BLOCKED", "High-risk governance finding detected.")
-    if trend_status == "WATCH":
-        return ("CAUTION", "Governance trend report indicates watch state.")
-    if overlap_review >= 3 or actionable_overlap >= 5 or vocab_review >= 3 or actionable_vocab >= 5:
-        return ("CAUTION", "Actionable governance review indicators detected.")
-    if overlap_review >= 1 or actionable_overlap >= 1 or vocab_review >= 1 or actionable_vocab >= 1:
-        return ("CAUTION", "Low-volume governance review indicators detected.")
-    return ("SAFE", "No actionable governance instability indicators detected.")
-
-
 def build_packet() -> str:
     inventory = load_json(FILES["inventory"])
     overlap = load_json(FILES["overlap"])
@@ -195,7 +173,14 @@ def build_packet() -> str:
     actionable_overlap_count = int(overlap_summary.get("actionable_collision_count", 0))
     vocab_count = int(vocab_summary.get("finding_count", 0))
     actionable_vocab_count = int(vocab_summary.get("actionable_finding_count", 0))
-    status, reason = determine_status(overlap_summary, vocab_summary, trend_summary)
+
+    status, reason = determine_governance_status(
+        overlap_severity_counts=overlap_summary.get("severity_counts", {}),
+        vocab_severity_counts=vocab_summary.get("severity_counts", {}),
+        actionable_overlap_count=actionable_overlap_count,
+        actionable_vocab_count=actionable_vocab_count,
+        trend_status=str(trend_summary.get("status", "NO_HISTORY")),
+    )
 
     lines: List[str] = []
     lines.append("# ZPE SOURCE OPS AI PACKET")
@@ -259,7 +244,6 @@ def build_packet() -> str:
             lines.append(f"- {item.get('DOC_ID')} | score={item.get('score')} | routing_surface={item.get('routing_surface')}")
     lines.append("")
 
-    lines.append("## VOCABULARY FINDINGS")
     if actionable_vocab_count == 0:
         lines.append("- No actionable vocabulary findings reported by policy-aware checker.")
     for finding in vocab_summary.get("top_findings", []):
