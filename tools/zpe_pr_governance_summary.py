@@ -148,6 +148,7 @@ def build_operator_checklist_lines(run_context: Dict[str, object]) -> List[str]:
     lines.append("- Confirm `Mode` is `PR_AUTO` when validating a pull request through AUTO inputs.")
     lines.append("- Confirm `Checked-out SHA` equals `Head SHA` before treating the run as PR-head validation evidence.")
     lines.append("- Confirm Snapshot, Trends, and AI packet statuses are acceptable.")
+    lines.append("- Review source expansion preflight status and finding counts when present.")
     lines.append("- Review changed files and generated artifacts before deciding whether to continue review or merge.")
     lines.append("- Treat this comment as governance evidence only; human approval is still required for merge.")
     lines.append("")
