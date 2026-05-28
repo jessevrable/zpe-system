@@ -1,5 +1,19 @@
 {
-  "authority_limit": "TOOLING_POLICY_NOT_SOURCE_DOCTRINE",
+  "authority_limit": "ADJUDICATION_POLICY_INPUT_NOT_CANONICAL_DOCTRINE",
+  "authority_chain": {
+    "canonical_source_authority": "ACTIVE source doctrine and owning contracts",
+    "vocabulary_reference_authority": "Vocabulary documents provide normalization/reference semantics and may remain DRAFT during ontology expansion",
+    "adjudication_policy_authority": "Tooling policy may classify, normalize, or refine governance findings but may not redefine canonical source truth"
+  },
+  "governance_position": {
+    "purpose": "Govern vocabulary-review interpretation behavior for generated governance tooling",
+    "non_goals": [
+      "Redefine canonical architecture vocabulary",
+      "Replace owning ACTIVE contracts",
+      "Authorize mutation behavior",
+      "Approve merge decisions"
+    ]
+  },
   "approved_aliases": {
     "runtime truth": {
       "preferred": "operational truth",
