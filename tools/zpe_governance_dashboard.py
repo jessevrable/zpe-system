@@ -25,6 +25,7 @@ ARTIFACTS = {
     "vocab": BASE_DIR / "zpe_vocab_report.json",
     "stale_route": BASE_DIR / "zpe_stale_route_report.json",
     "source_complexity": BASE_DIR / "zpe_source_complexity_report.json",
+    "source_expansion_preflight": BASE_DIR / "zpe_source_expansion_preflight_report.json",
     "complexity_action_packet": BASE_DIR / "latest_complexity_action_packet.md",
     "route_impact": BASE_DIR / "zpe_route_impact_report.json",
     "retrieval_neighborhood": BASE_DIR / "latest_retrieval_neighborhood.json",
@@ -91,6 +92,7 @@ def build_dashboard(args: argparse.Namespace) -> str:
     trends = load_json(ARTIFACTS["governance_trends"])
     stale_route = load_json(ARTIFACTS["stale_route"])
     source_complexity = load_json(ARTIFACTS["source_complexity"])
+    source_expansion_preflight = load_json(ARTIFACTS["source_expansion_preflight"])
     mutation_plan = load_json(ARTIFACTS["mutation_plan"])
     route_impact = load_json(ARTIFACTS["route_impact"])
     neighborhood = load_json(ARTIFACTS["retrieval_neighborhood"])
@@ -98,6 +100,8 @@ def build_dashboard(args: argparse.Namespace) -> str:
     aggregate_status = value(snapshot, "status")
     trend_status = value(trends, "status")
     ai_packet_status = read_status_from_markdown(ARTIFACTS["ai_packet"])
+    preflight_status = value(source_expansion_preflight, "status")
+    preflight_count = value(source_expansion_preflight, "finding_count")
 
     risk_notes: List[object] = []
     trend_risks = trends.get("risk_notes", [])
@@ -112,9 +116,14 @@ def build_dashboard(args: argparse.Namespace) -> str:
     if isinstance(complexity_actionable, int) and complexity_actionable > 0:
         risk_notes.append(f"Source complexity review has {complexity_actionable} actionable review surface(s).")
 
-    if aggregate_status == "SAFE" and trend_status in {"STABLE", "NO_HISTORY", "UNKNOWN"} and not risk_notes:
+    if preflight_status == "BLOCKED":
+        risk_notes.append(f"Source expansion preflight is BLOCKED with {preflight_count} finding(s).")
+    elif preflight_status == "REVIEW":
+        risk_notes.append(f"Source expansion preflight needs review with {preflight_count} finding(s).")
+
+    if aggregate_status == "SAFE" and trend_status in {"STABLE", "NO_HISTORY", "UNKNOWN"} and preflight_status not in {"BLOCKED", "REVIEW"} and not risk_notes:
         next_action = "Review generated artifacts, then proceed with human PR review or merge decision."
-    elif aggregate_status == "BLOCKED" or ai_packet_status == "BLOCKED":
+    elif aggregate_status == "BLOCKED" or ai_packet_status == "BLOCKED" or preflight_status == "BLOCKED":
         next_action = "Stop and resolve blocking governance findings before merge."
     else:
         next_action = "Review warning surfaces and generated artifacts before merge."
@@ -142,6 +151,7 @@ def build_dashboard(args: argparse.Namespace) -> str:
         status_line("Snapshot status", aggregate_status),
         status_line("Trend status", trend_status),
         status_line("AI packet status", ai_packet_status),
+        status_line("Source expansion preflight status", preflight_status),
         status_line("Inventory entries", value(snapshot, "inventory_entries")),
         status_line("Actionable overlap collisions", value(snapshot, "actionable_overlap_collisions")),
         status_line("Actionable vocabulary findings", value(snapshot, "actionable_vocab_findings")),
@@ -156,6 +166,8 @@ def build_dashboard(args: argparse.Namespace) -> str:
         status_line("Source complexity actionable review surfaces", value(source_complexity, "actionable_review_surface_count")),
         status_line("Source complexity watch surfaces", value(source_complexity, "watch_surface_count")),
         status_line("Source complexity approved surfaces", value(source_complexity, "approved_complexity_surface_count")),
+        status_line("Source expansion preflight findings", preflight_count),
+        status_line("Source expansion preflight severity counts", value(source_expansion_preflight, "severity_counts")),
         status_line("Route impact entries", value(snapshot, "route_impact_entries", value(route_impact, "affected_count"))),
         status_line("Retrieval neighborhood entries", value(neighborhood, "entry_count", value(neighborhood, "neighbor_count"))),
         status_line("Mutation plan blast radius", value(mutation_plan, "blast_radius", value(mutation_plan, "blast_radius_count"))),
