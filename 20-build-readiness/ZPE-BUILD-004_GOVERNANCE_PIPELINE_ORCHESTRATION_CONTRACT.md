@@ -2,9 +2,9 @@ DOC_ID: ZPE-BUILD-004
 DOC_TITLE: Governance Pipeline Orchestration Contract
 DOC_TYPE: CONTRACT
 STATUS: ACTIVE
-VERSION: 1.0
+VERSION: 1.1
 CREATED_DATE: 2026-05-23
-LAST_UPDATED: 2026-05-23
+LAST_UPDATED: 2026-05-28
 LAST_APPROVED: 2026-05-23
 OWNER: Zimmerman Performance Engine
 
@@ -20,6 +20,7 @@ OWNS:
 - GOVERNANCE_PIPELINE_BOUNDARY
 - GOVERNANCE_PIPELINE_INPUT_CONTRACT
 - GOVERNANCE_PIPELINE_EXECUTION_ORDER
+- GOVERNANCE_PIPELINE_STAGE_EXTENSION_RULES
 - GOVERNANCE_PIPELINE_FAILURE_BEHAVIOR
 - GOVERNANCE_PIPELINE_OUTPUT_CONTRACT
 - GOVERNANCE_PIPELINE_ACCEPTANCE_CRITERIA
@@ -55,6 +56,7 @@ RELATED_DOCS:
 - 20-build-readiness/ZPE-BUILD-000_BUILD_READINESS_SOURCE_INDEX.md
 - 20-build-readiness/ZPE-BUILD-001_IMPLEMENTATION_READINESS_AND_SEQUENCE_INDEX.md
 - 20-build-readiness/ZPE-BUILD-002_BUILD_TARGET_ROUTING_INDEX.md
+- tools/zpe_governance_pipeline.py
 
 SUPERSEDES:
 - NONE
@@ -117,13 +119,39 @@ EXECUTION_ORDER:
 1. validate repository root and required arguments
 2. run source inventory generation
 3. run overlap detection
-4. run vocabulary drift check
-5. run route impact analysis for target
-6. run retrieval neighborhood generation for target
-7. run governance snapshot
-8. run governance trend analysis
-9. run mutation plan for target and change context
-10. run AI governance packet generation unless explicitly skipped
+4. run source complexity review
+5. run complexity action packet generation
+6. run vocabulary drift check
+7. run stale route reference scan
+8. run route impact analysis for target
+9. run route impact verification
+10. run retrieval neighborhood generation for target
+11. run governance snapshot
+12. run governance trend analysis
+13. run governance history report generation
+14. run mutation plan for target and change context
+15. run AI governance packet generation unless explicitly skipped
+16. run governance dashboard generation
+
+---
+
+SECTION_ID: GOVERNANCE_PIPELINE_STAGE_EXTENSION_RULES
+SECTION_TYPE: CONTRACT
+SECTION_SCOPE:
+- GOVERNANCE_PIPELINE_ORCHESTRATION
+- GOVERNANCE_PIPELINE_EXECUTION_ORDER
+
+RULE:
+New default governance pipeline stages may be added only when they remain non-mutating, review-evidence-only, and bounded to repository governance.
+
+RULE:
+New default stages must produce inspectable output through generated artifacts, terminal summaries, or both.
+
+RULE:
+New default stages must not approve source changes, rewrite source documents, merge branches, auto-fix findings, or replace human review.
+
+RULE:
+When the default execution order changes materially, this contract must be updated so source doctrine and tool behavior remain aligned.
 
 ---
 
@@ -144,6 +172,9 @@ ALLOWED_AGGREGATE_STATUS_VALUES:
 - SAFE
 - WARNING
 - BLOCKED
+
+OUTPUT_AUTHORITY_LIMIT:
+Generated pipeline artifacts and summaries are validation evidence only. They do not approve source changes, authorize merge, or supersede ACTIVE source doctrine.
 
 ---
 
