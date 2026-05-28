@@ -20,6 +20,18 @@ All source mutations should:
 
 ---
 
+# Governance Adjudication Policy
+
+Governance adjudication policy is controlled by:
+
+- `00-source-control/ZPE-006_GOVERNANCE_ADJUDICATION_POLICY_DOCTRINE.md`
+
+Operational tooling, governance interpretation, governance classification behavior, governance refinement behavior, and governance adjudication infrastructure should remain aligned to ZPE-006.
+
+This runbook does not define canonical governance adjudication authority.
+
+---
+
 # Primary Tooling
 
 | Tool | Purpose |
