@@ -2,7 +2,7 @@ DOC_ID: ZPE-BUILD-005
 DOC_TITLE: Governance Reporting and PR Automation Contract
 DOC_TYPE: CONTRACT
 STATUS: ACTIVE
-VERSION: 1.6
+VERSION: 1.7
 CREATED_DATE: 2026-05-24
 LAST_UPDATED: 2026-05-28
 LAST_APPROVED: 2026-05-27
@@ -62,11 +62,13 @@ RELATED_DOCS:
 - .github/workflows/pr-auto-dispatch.yml
 - tools/zpe_governance_pipeline.py
 - tools/zpe_pr_governance_summary.py
+- tools/zpe_governance_dashboard.py
 - tools/zpe_changed_file_targets.py
 - tools/zpe_pr_run_context.py
+- tools/zpe_source_expansion_preflight.py
 
 SUPERSEDES:
-- SAME_DOC_ID_VERSION_1.5
+- SAME_DOC_ID_VERSION_1.6
 
 SUPERSEDED_BY:
 - NONE
@@ -122,6 +124,7 @@ SUMMARY_COMMENT_SHOULD_INCLUDE:
 - actionable vocabulary count
 - stale route review count
 - source complexity review count
+- source expansion preflight status and finding count
 - mutation blast radius when available
 - generated artifact pointers
 - recommended next action
@@ -134,6 +137,9 @@ PR comments must not claim approval beyond the generated governance status.
 
 SUMMARY_COMMENT_RULE:
 Normal PR governance summaries and command-runner governance summaries must use distinct PR comment markers so generic governance reporting does not overwrite command-runner run evidence.
+
+SUMMARY_COMMENT_RULE:
+Source expansion preflight output is generated review evidence and must be surfaced in PR summaries when present; it must not be treated as source approval, source rewrite authority, or merge approval.
 
 SUMMARY_COMMENT_MARKERS:
 - NORMAL_GOVERNANCE_SUMMARY: `<!-- ZPE_GOVERNANCE_SUMMARY_COMMENT -->`
@@ -224,6 +230,7 @@ COMMAND_RUNNER_MOBILE_OPERATOR_CHECKLIST:
 - Confirm `Mode` is `PR_AUTO` when validating a pull request through AUTO inputs.
 - Confirm `Checked-out SHA` equals `Head SHA` before treating the run as PR-head validation evidence.
 - Confirm Snapshot, Trends, and AI packet statuses are acceptable.
+- Review source expansion preflight status and finding counts when present.
 - Review changed files and generated artifacts before deciding whether to continue review or merge.
 - Treat command-runner comments as governance evidence only; human approval is still required for merge.
 
@@ -400,11 +407,15 @@ DASHBOARD_SHOULD_INCLUDE:
 - stage status summary
 - artifact list
 - governance counts
+- source expansion preflight status and finding count
 - risk notes
 - next recommended action
 
 DASHBOARD_RULE:
 The dashboard is a generated review artifact and not doctrine.
+
+DASHBOARD_RULE:
+The dashboard should surface source expansion preflight results when present because preflight findings affect whether source-expansion work is ready, blocked, or review-required.
 
 ---
 
@@ -456,6 +467,7 @@ ACCEPTANCE_CRITERIA:
 - PR governance summaries are available without reading every artifact manually.
 - Changed active source documents are preferred as governance targets when detectable.
 - Changed implementation, workflow, or tooling files may map to related active source documents through `RELATED_DOCS` before falling back to README.md.
+- Source expansion preflight status and finding counts appear in PR summaries and dashboard artifacts when generated.
 - A generated dashboard artifact summarizes governance state.
 - History remains observability, not doctrine.
 - Automation does not rewrite source, auto-fix findings, or auto-merge PRs.
