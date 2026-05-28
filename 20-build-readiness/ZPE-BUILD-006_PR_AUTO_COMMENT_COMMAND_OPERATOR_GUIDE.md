@@ -1,0 +1,160 @@
+DOC_ID: ZPE-BUILD-006
+DOC_TITLE: PR_AUTO Comment Command Operator Guide
+DOC_TYPE: OPERATOR_GUIDE
+STATUS: ACTIVE
+VERSION: 1.0
+CREATED_DATE: 2026-05-27
+LAST_UPDATED: 2026-05-27
+LAST_APPROVED: 2026-05-27
+OWNER: Zimmerman Performance Engine
+
+PRIMARY_SCOPE:
+- PR_AUTO_COMMENT_COMMAND
+- MOBILE_GOVERNANCE
+- COMMAND_RUNNER_REVIEW
+- OPERATOR_EVIDENCE_REVIEW
+
+OWNS:
+- PR_AUTO_COMMENT_COMMAND_QUICKSTART
+- PR_AUTO_SUCCESS_EVIDENCE_CHECKLIST
+- PR_AUTO_FAILURE_EVIDENCE_CHECKLIST
+- PR_AUTO_OPERATOR_BOUNDARY
+
+DOES_NOT_OWN:
+- COMMAND_RUNNER_IMPLEMENTATION
+- PR_AUTO_DISPATCH_IMPLEMENTATION
+- GOVERNANCE_PIPELINE_IMPLEMENTATION
+- SOURCE_CHANGE_APPROVAL
+- MERGE_AUTHORITY
+- AUTONOMOUS_SOURCE_REWRITE
+- APPLICATION_RUNTIME_FEATURES
+- NON_MUTATING_PR_AUTOMATION_BOUNDARY
+
+DEPENDS_ON:
+- ZPE-BUILD-005
+- ZPE-BUILD-004
+- ZPE-GIT-001
+
+RELATED_DOCS:
+- 20-build-readiness/ZPE-BUILD-005_GOVERNANCE_REPORTING_AND_PR_AUTOMATION_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-004_GOVERNANCE_PIPELINE_ORCHESTRATION_CONTRACT.md
+- 00-source-control/ZPE-GIT-001_REPOSITORY_OPERATING_WORKFLOW.md
+- .github/workflows/pr-auto-dispatch.yml
+- .github/workflows/zpe-command-runner.yml
+
+SUPERSEDES:
+- NONE
+
+SUPERSEDED_BY:
+- NONE
+
+ACTIVE_AMENDMENTS:
+- NONE
+
+TAGS:
+- PR_AUTO
+- COMMENT_COMMAND
+- MOBILE_GOVERNANCE
+- COMMAND_RUNNER
+- OPERATOR_GUIDE
+- NON_MUTATING_AUTOMATION
+
+---
+
+SECTION_ID: PR_AUTO_COMMENT_COMMAND_QUICKSTART
+SECTION_TYPE: OPERATOR_GUIDE
+SECTION_SCOPE:
+- PR_AUTO_COMMENT_COMMAND
+- MOBILE_GOVERNANCE
+
+WHEN_TO_USE:
+Use the PR_AUTO comment command when an open pull request needs governance validation against its current head SHA and the operator wants the command-runner summary posted back to the pull request.
+
+COMMAND:
+`/zpe run-pr-auto`
+
+OPERATOR_STEPS:
+1. Open the target pull request.
+2. Confirm the pull request is open and targets `main`.
+3. Add a new pull-request conversation comment containing exactly `/zpe run-pr-auto`.
+4. Wait for the `ZPE Command Runner` governance summary comment.
+5. Confirm the summary says `Mode: PR_AUTO`.
+6. Confirm `Command-runner result: GOVERNANCE_COMPLETED`.
+7. Confirm `Checked-out SHA` equals `Head SHA`.
+8. Confirm Snapshot, Trends, and AI packet statuses are acceptable.
+9. Review any warning surfaces, artifacts, changed files, and risk notes.
+10. Continue review, stop, or merge only through an explicit human decision.
+
+COMMENT_COMMAND_RULE:
+The comment must be exact. Do not rely on natural-language requests, partial commands, labels, reactions, or edited historical comments as the dispatch authority.
+
+---
+
+SECTION_ID: PR_AUTO_SUCCESS_EVIDENCE_CHECKLIST
+SECTION_TYPE: CHECKLIST
+SECTION_SCOPE:
+- COMMAND_RUNNER_REVIEW
+- PR_AUTO_COMMENT_COMMAND
+
+SUCCESS_EVIDENCE:
+- A command-runner PR comment appears with marker `ZPE_COMMAND_RUNNER_GOVERNANCE_SUMMARY_COMMENT`.
+- `Mode` is `PR_AUTO`.
+- `Command` is `governance`.
+- `Command-runner result` is `GOVERNANCE_COMPLETED`.
+- `Validated PR` matches the intended pull request number.
+- `Checked-out SHA` equals `Head SHA`.
+- `Resolved ref` equals the checked-out/head SHA when PR_AUTO resolves to the PR head.
+- `Resolved target` is listed.
+- Snapshot status is acceptable.
+- Trends status is acceptable.
+- AI packet status is acceptable.
+- Artifact pointers are present.
+- Any risk notes or warning surfaces have been reviewed.
+
+SUCCESS_RULE:
+A successful PR_AUTO command-runner summary is validation evidence only. It does not approve source changes, approve merge, rewrite source, auto-fix findings, or merge branches.
+
+---
+
+SECTION_ID: PR_AUTO_FAILURE_EVIDENCE_CHECKLIST
+SECTION_TYPE: CHECKLIST
+SECTION_SCOPE:
+- COMMAND_RUNNER_REVIEW
+- PR_AUTO_COMMENT_COMMAND
+
+FAILURE_EVIDENCE:
+- No command-runner summary appears within the expected workflow window.
+- The comment-dispatch workflow fails before dispatch.
+- A dispatch receipt artifact exists but command-runner dispatch does not follow.
+- The command-runner summary reports a failed result.
+- `Checked-out SHA` does not equal `Head SHA`.
+- Snapshot, Trends, or AI packet status is not acceptable.
+- Risk notes identify unresolved governance review surfaces.
+- Artifact pointers are missing or invalid.
+
+FAILURE_RULE:
+Any failure evidence is a stop-and-review signal until the failed stage is understood. Do not merge based on partial dispatch evidence.
+
+FAILURE_RULE:
+Receipt-comment failure alone is not a command-runner validation failure when the dispatch receipt artifact exists and the command-runner PR_AUTO governance summary follows.
+
+---
+
+SECTION_ID: PR_AUTO_OPERATOR_BOUNDARY
+SECTION_TYPE: INVARIANT
+SECTION_SCOPE:
+- MOBILE_GOVERNANCE
+- PR_AUTO_COMMENT_COMMAND
+- OPERATOR_EVIDENCE_REVIEW
+
+RULE_TYPE: INVARIANT
+RULE_ID: PR_AUTO_COMMENT_COMMAND_DOES_NOT_PROMOTE_SOURCE
+STATEMENT: Posting `/zpe run-pr-auto` authorizes only non-mutating governance validation for the commented pull request.
+RATIONALE: Dispatching validation and promoting source must remain separate authority boundaries.
+ENFORCEMENT: Do not treat the comment command, dispatch receipt, workflow success, or command-runner summary as merge approval.
+
+RULE_TYPE: INVARIANT
+RULE_ID: PR_AUTO_COMMENT_COMMAND_DOES_NOT_MUTATE_SOURCE
+STATEMENT: The PR_AUTO comment command must not rewrite source, auto-fix findings, approve pull requests, or merge branches.
+RATIONALE: Mobile-friendly automation exists to reduce operator friction without transferring source-change authority to automation.
+ENFORCEMENT: Keep the workflow limited to validation, artifacts, comments, and fixed command-runner dispatch unless a future ACTIVE source explicitly changes the boundary.
