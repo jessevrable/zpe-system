@@ -58,6 +58,9 @@ EXPECTED_ACTIVITY_WORKFLOW_STATE_DOCS = {
 EXPECTED_PROJECTION_SANDBOX_BOUNDARY_DOCS = {
     "ZPE-GOALS-002",
 }
+EXPECTED_OPERATOR_GUIDE_DOCS = {
+    "ZPE-BUILD-006",
+}
 
 CENTRAL_CONTRACT_FAMILIES = (
     "ZPE-AUTH-",
@@ -215,7 +218,15 @@ def adjudicate(
             "actionable": False,
             "adjudication_reason": "Planning target and projection sandbox boundary source intentionally owns projection-only planning behavior, historical baseline boundaries, user-adjustable assumption limits, private visibility, saved configuration, reset, non-mutation, and consumption boundaries while explicitly excluding formulas, computation pipelines, compensation, scoring, schema, UI, and implementation execution.",
         }
-
+    
+    if doc_id in EXPECTED_OPERATOR_GUIDE_DOCS:
+        return {
+            "policy_status": "EXPECTED_OPERATOR_GUIDE_BREADTH",
+            "effective_severity": "APPROVED",
+            "actionable": False,
+            "adjudication_reason": "Operational PR automation and operator workflow guides intentionally coordinate command paths, workflow-entry patterns, evidence review procedures, mobile-operation guidance, operator safety boundaries, and non-mutation governance behavior while explicitly preserving human review and merge authority boundaries.",
+        }
+        
     if doc_id in FOUNDATIONAL_DOC_IDS:
         return {
             "policy_status": "EXPECTED_FOUNDATIONAL_DOCTRINE_BREADTH",
