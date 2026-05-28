@@ -24,6 +24,7 @@ ARTIFACTS = {
     "overlap": BASE_DIR / "zpe_overlap_report.json",
     "vocab": BASE_DIR / "zpe_vocab_report.json",
     "route_impact": BASE_DIR / "zpe_route_impact_report.json",
+    "route_verification": BASE_DIR / "zpe_route_verification_report.json",
     "retrieval_neighborhood": BASE_DIR / "latest_retrieval_neighborhood.json",
     "governance_snapshot": BASE_DIR / "latest_governance_snapshot.json",
     "governance_trends": BASE_DIR / "latest_governance_trends.json",
@@ -95,6 +96,7 @@ def governance_status(repo_root: Path) -> Dict[str, object]:
     trends = load_json(repo_root / ARTIFACTS["governance_trends"])
     history_report = load_json(repo_root / ARTIFACTS["governance_history_report_json"])
     stale_route = load_json(repo_root / ARTIFACTS["stale_route"])
+    route_verification = load_json(repo_root / ARTIFACTS["route_verification"])
     source_complexity = load_json(repo_root / ARTIFACTS["source_complexity"])
     packet_status = read_packet_status(repo_root / ARTIFACTS["ai_packet"])
 
@@ -110,6 +112,9 @@ def governance_status(repo_root: Path) -> Dict[str, object]:
         "stale_route_review_finding_count": stale_route.get("review_finding_count", "UNKNOWN"),
         "stale_route_severity_counts": stale_route.get("severity_counts", {}),
         "stale_route_classification_counts": stale_route.get("classification_counts", {}),
+        "route_verification_status": route_verification.get("status", "UNKNOWN"),
+        "route_verification_finding_count": route_verification.get("finding_count", "UNKNOWN"),
+        "route_verification_severity_counts": route_verification.get("severity_counts", {}),
         "source_complexity_raw_review_surface_count": source_complexity.get("raw_review_surface_count", "UNKNOWN"),
         "source_complexity_actionable_review_surface_count": source_complexity.get("actionable_review_surface_count", "UNKNOWN"),
         "source_complexity_watch_surface_count": source_complexity.get("watch_surface_count", "UNKNOWN"),
@@ -160,6 +165,7 @@ def build_steps(args: argparse.Namespace) -> List[PipelineStep]:
         PipelineStep("vocab_check", [python, "tools/zpe_vocab_check.py"], ["vocab"]),
         PipelineStep("stale_route_scan", [python, "tools/zpe_stale_route_scan.py"], ["stale_route"]),
         PipelineStep("route_impact", [python, "tools/zpe_route_impact.py", args.target], ["route_impact"]),
+        PipelineStep("route_verification", [python, "tools/zpe_route_verification.py"], ["route_verification"]),
         PipelineStep("retrieval_neighborhood", [python, "tools/zpe_neighborhood.py", args.target], ["retrieval_neighborhood"]),
         PipelineStep("governance_snapshot", snapshot_command, ["governance_snapshot"]),
         PipelineStep("governance_trends", [python, "tools/zpe_governance_trends.py"], ["governance_trends"]),
@@ -205,8 +211,9 @@ def aggregate_pipeline_status(results: Sequence[StepResult], repo_root: Path, fa
     trend_status = str(status.get("trend_status", "UNKNOWN"))
     history_report_status = str(status.get("history_report_status", "UNKNOWN"))
     ai_packet_status = str(status.get("ai_packet_status", "UNKNOWN"))
+    route_verification_status = str(status.get("route_verification_status", "UNKNOWN"))
 
-    if snapshot_status == "BLOCKED" or ai_packet_status == "BLOCKED" or history_report_status == "REGRESSION":
+    if snapshot_status == "BLOCKED" or ai_packet_status == "BLOCKED" or history_report_status == "REGRESSION" or route_verification_status == "BLOCKED":
         return "BLOCKED"
 
     if snapshot_status not in {"SAFE", "UNKNOWN"}:
@@ -216,6 +223,8 @@ def aggregate_pipeline_status(results: Sequence[StepResult], repo_root: Path, fa
     if history_report_status not in {"STABLE", "NO_HISTORY", "UNKNOWN"}:
         warnings = True
     if ai_packet_status not in {"SAFE", "UNKNOWN"}:
+        warnings = True
+    if route_verification_status not in {"VERIFIED", "UNKNOWN"}:
         warnings = True
 
     if warnings and fail_on_warning:
@@ -272,6 +281,11 @@ def print_final_summary(results: Sequence[StepResult], repo_root: Path, aggregat
     print(f"- Severity counts: {status['stale_route_severity_counts']}")
     print(f"- Classification counts: {status['stale_route_classification_counts']}")
     print("")
+    print("Route verification:")
+    print(f"- Verification status: {status['route_verification_status']}")
+    print(f"- Finding count: {status['route_verification_finding_count']}")
+    print(f"- Severity counts: {status['route_verification_severity_counts']}")
+    print("")
     print("Source complexity review:")
     print(f"- Raw review surfaces: {status['source_complexity_raw_review_surface_count']}")
     print(f"- Actionable review surfaces: {status['source_complexity_actionable_review_surface_count']}")
@@ -292,8 +306,9 @@ def print_final_summary(results: Sequence[StepResult], repo_root: Path, aggregat
         marker = "OK" if artifact["exists"] else "MISSING"
         print(f"- {marker}: {artifact['path']}")
     print("")
-    print("Recommended next action:")
+
     if aggregate_status == "SAFE":
+        print("Recommended next action:")
         print("- Review generated artifacts, then proceed with PR review or merge decision.")
     elif aggregate_status == "WARNING":
         print("- Review warning/skipped stages and generated governance artifacts before merge.")
