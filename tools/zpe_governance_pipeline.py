@@ -21,6 +21,7 @@ BASE_DIR = Path("80-generated-inventory")
 
 ARTIFACTS = {
     "inventory": BASE_DIR / "zpe_source_inventory.json",
+    "source_expansion_preflight": BASE_DIR / "zpe_source_expansion_preflight_report.json",
     "overlap": BASE_DIR / "zpe_overlap_report.json",
     "vocab": BASE_DIR / "zpe_vocab_report.json",
     "route_impact": BASE_DIR / "zpe_route_impact_report.json",
@@ -98,6 +99,7 @@ def governance_status(repo_root: Path) -> Dict[str, object]:
     stale_route = load_json(repo_root / ARTIFACTS["stale_route"])
     route_verification = load_json(repo_root / ARTIFACTS["route_verification"])
     source_complexity = load_json(repo_root / ARTIFACTS["source_complexity"])
+    source_expansion_preflight = load_json(repo_root / ARTIFACTS["source_expansion_preflight"])
     packet_status = read_packet_status(repo_root / ARTIFACTS["ai_packet"])
 
     return {
@@ -108,6 +110,9 @@ def governance_status(repo_root: Path) -> Dict[str, object]:
         "inventory_entries": snapshot.get("inventory_entries", "UNKNOWN"),
         "actionable_overlap_collisions": snapshot.get("actionable_overlap_collisions", "UNKNOWN"),
         "actionable_vocab_findings": snapshot.get("actionable_vocab_findings", "UNKNOWN"),
+        "source_expansion_preflight_status": source_expansion_preflight.get("status", "UNKNOWN"),
+        "source_expansion_preflight_finding_count": source_expansion_preflight.get("finding_count", "UNKNOWN"),
+        "source_expansion_preflight_severity_counts": source_expansion_preflight.get("severity_counts", {}),
         "stale_route_old_path_reference_count": stale_route.get("old_path_reference_count", "UNKNOWN"),
         "stale_route_review_finding_count": stale_route.get("review_finding_count", "UNKNOWN"),
         "stale_route_severity_counts": stale_route.get("severity_counts", {}),
@@ -135,6 +140,17 @@ def build_steps(args: argparse.Namespace) -> List[PipelineStep]:
     if args.history:
         snapshot_command.append("--history")
 
+    source_expansion_preflight_command = [
+        python,
+        "tools/zpe_source_expansion_preflight.py",
+        "--target",
+        args.target,
+        "--change-summary",
+        args.change_summary,
+        "--change-type",
+        args.change_type,
+    ]
+
     mutation_command = [
         python,
         "tools/zpe_mutation_plan.py",
@@ -159,6 +175,7 @@ def build_steps(args: argparse.Namespace) -> List[PipelineStep]:
 
     steps = [
         PipelineStep("inventory", [python, "tools/zpe_inventory.py"], ["inventory"]),
+        PipelineStep("source_expansion_preflight", source_expansion_preflight_command, ["source_expansion_preflight"]),
         PipelineStep("overlap_check", [python, "tools/zpe_overlap_check.py"], ["overlap"]),
         PipelineStep("source_complexity_review", [python, "tools/zpe_source_complexity_review.py"], ["source_complexity"]),
         PipelineStep("complexity_action_packet", [python, "tools/zpe_complexity_action_packet.py"], ["complexity_action_packet"]),
@@ -212,8 +229,15 @@ def aggregate_pipeline_status(results: Sequence[StepResult], repo_root: Path, fa
     history_report_status = str(status.get("history_report_status", "UNKNOWN"))
     ai_packet_status = str(status.get("ai_packet_status", "UNKNOWN"))
     route_verification_status = str(status.get("route_verification_status", "UNKNOWN"))
+    source_expansion_preflight_status = str(status.get("source_expansion_preflight_status", "UNKNOWN"))
 
-    if snapshot_status == "BLOCKED" or ai_packet_status == "BLOCKED" or history_report_status == "REGRESSION" or route_verification_status == "BLOCKED":
+    if (
+        snapshot_status == "BLOCKED"
+        or ai_packet_status == "BLOCKED"
+        or history_report_status == "REGRESSION"
+        or route_verification_status == "BLOCKED"
+        or source_expansion_preflight_status == "BLOCKED"
+    ):
         return "BLOCKED"
 
     if snapshot_status not in {"SAFE", "UNKNOWN"}:
@@ -225,6 +249,8 @@ def aggregate_pipeline_status(results: Sequence[StepResult], repo_root: Path, fa
     if ai_packet_status not in {"SAFE", "UNKNOWN"}:
         warnings = True
     if route_verification_status not in {"VERIFIED", "UNKNOWN"}:
+        warnings = True
+    if source_expansion_preflight_status not in {"READY", "NOT_APPLICABLE", "UNKNOWN"}:
         warnings = True
 
     if warnings and fail_on_warning:
@@ -274,6 +300,11 @@ def print_final_summary(results: Sequence[StepResult], repo_root: Path, aggregat
     print(f"- Inventory entries: {status['inventory_entries']}")
     print(f"- Actionable overlap collisions: {status['actionable_overlap_collisions']}")
     print(f"- Actionable vocabulary findings: {status['actionable_vocab_findings']}")
+    print("")
+    print("Source expansion preflight:")
+    print(f"- Preflight status: {status['source_expansion_preflight_status']}")
+    print(f"- Finding count: {status['source_expansion_preflight_finding_count']}")
+    print(f"- Severity counts: {status['source_expansion_preflight_severity_counts']}")
     print("")
     print("Stale route scan:")
     print(f"- Old path references: {status['stale_route_old_path_reference_count']}")

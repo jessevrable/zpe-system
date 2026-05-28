@@ -2,7 +2,7 @@ DOC_ID: ZPE-BUILD-004
 DOC_TITLE: Governance Pipeline Orchestration Contract
 DOC_TYPE: CONTRACT
 STATUS: ACTIVE
-VERSION: 1.1
+VERSION: 1.2
 CREATED_DATE: 2026-05-23
 LAST_UPDATED: 2026-05-28
 LAST_APPROVED: 2026-05-23
@@ -57,7 +57,8 @@ RELATED_DOCS:
 - 20-build-readiness/ZPE-BUILD-001_IMPLEMENTATION_READINESS_AND_SEQUENCE_INDEX.md
 - 20-build-readiness/ZPE-BUILD-002_BUILD_TARGET_ROUTING_INDEX.md
 - tools/zpe_governance_pipeline.py
-
+- tools/zpe_source_expansion_preflight.py
+  
 SUPERSEDES:
 - NONE
 
@@ -118,20 +119,21 @@ SECTION_SCOPE:
 EXECUTION_ORDER:
 1. validate repository root and required arguments
 2. run source inventory generation
-3. run overlap detection
-4. run source complexity review
-5. run complexity action packet generation
-6. run vocabulary drift check
-7. run stale route reference scan
-8. run route impact analysis for target
-9. run route impact verification
-10. run retrieval neighborhood generation for target
-11. run governance snapshot
-12. run governance trend analysis
-13. run governance history report generation
-14. run mutation plan for target and change context
-15. run AI governance packet generation unless explicitly skipped
-16. run governance dashboard generation
+3. run source expansion preflight
+4. run overlap detection
+5. run source complexity review
+6. run complexity action packet generation
+7. run vocabulary drift check
+8. run stale route reference scan
+9. run route impact analysis for target
+10. run route impact verification
+11. run retrieval neighborhood generation for target
+12. run governance snapshot
+13. run governance trend analysis
+14. run governance history report generation
+15. run mutation plan for target and change context
+16. run AI governance packet generation unless explicitly skipped
+17. run governance dashboard generation
 
 ---
 
