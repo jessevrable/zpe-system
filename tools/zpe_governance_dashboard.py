@@ -1,10 +1,5 @@
 #!/usr/bin/env python3
-"""Generate a human-readable ZPE governance dashboard artifact.
-
-This is repository governance reporting only. It reads generated governance
-artifacts and writes a review dashboard so operators and future AI sessions can
-inspect governance state without treating generated output as doctrine.
-"""
+"""Generate a human-readable ZPE governance dashboard artifact."""
 
 from __future__ import annotations
 
@@ -23,6 +18,7 @@ ARTIFACTS = {
     "inventory": BASE_DIR / "zpe_source_inventory.json",
     "overlap": BASE_DIR / "zpe_overlap_report.json",
     "vocab": BASE_DIR / "zpe_vocab_report.json",
+    "changed_file_targets": BASE_DIR / "latest_changed_file_targets.json",
     "stale_route": BASE_DIR / "zpe_stale_route_report.json",
     "source_complexity": BASE_DIR / "zpe_source_complexity_report.json",
     "source_expansion_preflight": BASE_DIR / "zpe_source_expansion_preflight_report.json",
@@ -87,9 +83,41 @@ def bullet_lines(items: Sequence[object]) -> List[str]:
     return [f"- {item}" for item in items]
 
 
+def build_target_selection_lines(targets: Dict[str, object]) -> List[str]:
+    lines: List[str] = []
+    lines.append("## Target Selection")
+    lines.append("")
+    lines.append(status_line("Primary target", value(targets, "primary_target")))
+    lines.append(status_line("Selection reason", value(targets, "target_selection_reason")))
+    lines.append(status_line("Changed files", value(targets, "changed_file_count")))
+    lines.append(status_line("Changed active source docs", value(targets, "active_source_document_count")))
+    lines.append(status_line("Related active source docs", value(targets, "related_active_source_document_count")))
+
+    additional_targets = targets.get("additional_active_source_paths", [])
+    if isinstance(additional_targets, list) and additional_targets:
+        lines.append("- Additional active source targets:")
+        for path in additional_targets:
+            lines.append(f"  - {path}")
+
+    mapped_relationships = targets.get("mapped_tool_relationships", [])
+    if isinstance(mapped_relationships, list) and mapped_relationships:
+        lines.append("- Mapped related-source relationships:")
+        for relationship in mapped_relationships:
+            if not isinstance(relationship, dict):
+                continue
+            changed_file = relationship.get("changed_file", "UNKNOWN")
+            source_path = relationship.get("source_path", "UNKNOWN")
+            source_doc_id = relationship.get("source_doc_id", "UNKNOWN")
+            lines.append(f"  - {changed_file} maps to {source_doc_id} (`{source_path}`)")
+
+    lines.append("")
+    return lines
+
+
 def build_dashboard(args: argparse.Namespace) -> str:
     snapshot = load_json(ARTIFACTS["governance_snapshot"])
     trends = load_json(ARTIFACTS["governance_trends"])
+    targets = load_json(ARTIFACTS["changed_file_targets"])
     stale_route = load_json(ARTIFACTS["stale_route"])
     source_complexity = load_json(ARTIFACTS["source_complexity"])
     source_expansion_preflight = load_json(ARTIFACTS["source_expansion_preflight"])
@@ -137,7 +165,7 @@ def build_dashboard(args: argparse.Namespace) -> str:
     lines.append("")
     lines.append("## Authority Boundary")
     lines.append("")
-    lines.append("This dashboard is generated governance observability. It does not rewrite source, approve source changes, auto-fix findings, auto-merge pull requests, or modify repository truth.")
+    lines.append("This dashboard is generated governance observability. It does not change repository source or approve merge decisions.")
     lines.append("")
     lines.append("## Target Context")
     lines.append("")
@@ -145,6 +173,7 @@ def build_dashboard(args: argparse.Namespace) -> str:
     lines.append(f"- Change type: {args.change_type}")
     lines.append(f"- Change summary: {args.change_summary}")
     lines.append("")
+    lines.extend(build_target_selection_lines(targets))
     lines.append("## Governance Status")
     lines.append("")
     lines.extend([
