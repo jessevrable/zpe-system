@@ -1,0 +1,61 @@
+name: Run PR_AUTO Governance
+
+on:
+  workflow_dispatch:
+    inputs:
+      pr_number:
+        description: "Pull request number to validate with fixed PR_AUTO governance"
+        required: true
+        type: string
+
+permissions:
+  actions: write
+  contents: read
+
+jobs:
+  dispatch-pr-auto-governance:
+    name: Dispatch fixed PR_AUTO governance
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Validate PR number
+        id: validate
+        shell: bash
+        env:
+          PR_NUMBER: ${{ inputs.pr_number }}
+        run: |
+          set -euo pipefail
+
+          if [[ -z "$PR_NUMBER" ]]; then
+            echo "PR number is required." >&2
+            exit 1
+          fi
+
+          if [[ "$PR_NUMBER" == *$'\n'* || "$PR_NUMBER" == *$'\r'* ]]; then
+            echo "PR number must be single-line." >&2
+            exit 1
+          fi
+
+          if [[ ! "$PR_NUMBER" =~ ^[0-9]+$ ]]; then
+            echo "PR number must be numeric." >&2
+            exit 1
+          fi
+
+          echo "pr_number=$PR_NUMBER" >> "$GITHUB_OUTPUT"
+
+      - name: Run command-runner PR_AUTO dispatch
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ steps.validate.outputs.pr_number }}
+        run: |
+          set -euo pipefail
+
+          gh workflow run zpe-command-runner.yml \
+            --ref main \
+            -f command=governance \
+            -f target=AUTO \
+            -f ref=AUTO \
+            -f pr_number="$PR_NUMBER"
+
+          echo "Dispatched fixed PR_AUTO governance for PR #${PR_NUMBER}."
