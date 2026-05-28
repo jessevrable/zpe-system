@@ -32,6 +32,7 @@ ARTIFACTS = {
     "governance_trends": BASE_DIR / "latest_governance_trends.json",
     "stale_route": BASE_DIR / "zpe_stale_route_report.json",
     "source_complexity": BASE_DIR / "zpe_source_complexity_report.json",
+    "source_expansion_preflight": BASE_DIR / "zpe_source_expansion_preflight_report.json",
     "mutation_plan": BASE_DIR / "latest_mutation_plan.json",
     "ai_packet": BASE_DIR / "latest_ai_packet.md",
 }
@@ -161,6 +162,7 @@ def build_summary(args: argparse.Namespace) -> str:
     trends = load_json(ARTIFACTS["governance_trends"])
     stale_route = load_json(ARTIFACTS["stale_route"])
     source_complexity = load_json(ARTIFACTS["source_complexity"])
+    source_expansion_preflight = load_json(ARTIFACTS["source_expansion_preflight"])
     mutation_plan = load_json(ARTIFACTS["mutation_plan"])
 
     snapshot_status = snapshot.get("status", "UNKNOWN")
@@ -180,13 +182,20 @@ def build_summary(args: argparse.Namespace) -> str:
     if isinstance(complexity_count, int) and complexity_count > 0:
         risk_notes.append(f"Source complexity review has {complexity_count} actionable review surface(s).")
 
+    preflight_status = source_expansion_preflight.get("status", "UNKNOWN")
+    preflight_count = source_expansion_preflight.get("finding_count", "UNKNOWN")
+    if preflight_status == "BLOCKED":
+        risk_notes.append(f"Source expansion preflight is BLOCKED with {preflight_count} finding(s).")
+    elif preflight_status == "REVIEW":
+        risk_notes.append(f"Source expansion preflight needs review with {preflight_count} finding(s).")
+
     command_runner_status = command_runner_result.get("status")
     if isinstance(command_runner_status, str) and command_runner_status.endswith("FAILED"):
         risk_notes.append(f"Command-runner result is {command_runner_status}.")
 
     if snapshot_status == "SAFE" and trend_status in {"STABLE", "NO_HISTORY", "UNKNOWN"} and ai_packet_status in {"SAFE", "UNKNOWN"} and not risk_notes:
         next_action = "Review the uploaded governance artifacts, then continue human PR review."
-    elif snapshot_status == "BLOCKED" or ai_packet_status == "BLOCKED":
+    elif snapshot_status == "BLOCKED" or ai_packet_status == "BLOCKED" or preflight_status == "BLOCKED":
         next_action = "Stop and resolve blocking governance findings before merge."
     else:
         next_action = "Review warning surfaces and uploaded governance artifacts before merge."
@@ -219,6 +228,9 @@ def build_summary(args: argparse.Namespace) -> str:
     lines.append(f"- Selection reason: `{targets.get('target_selection_reason', 'UNKNOWN')}`")
     lines.append(f"- Changed files: `{targets.get('changed_file_count', 'UNKNOWN')}`")
     lines.append(f"- Changed active source docs: `{targets.get('active_source_document_count', 'UNKNOWN')}`")
+    related_active_count = targets.get("related_active_source_document_count")
+    if related_active_count not in {None, ""}:
+        lines.append(f"- Related active source docs: `{related_active_count}`")
     if additional_targets:
         lines.append("- Additional active source targets:")
         for path in additional_targets:
@@ -231,6 +243,11 @@ def build_summary(args: argparse.Namespace) -> str:
     lines.append(f"- Actionable vocabulary findings: `{snapshot.get('actionable_vocab_findings', 'UNKNOWN')}`")
     lines.append(f"- Stale route review findings: `{stale_route.get('review_finding_count', 'UNKNOWN')}`")
     lines.append(f"- Source complexity actionable surfaces: `{source_complexity.get('actionable_review_surface_count', 'UNKNOWN')}`")
+    lines.append(f"- Source expansion preflight status: `{preflight_status}`")
+    lines.append(f"- Source expansion preflight findings: `{preflight_count}`")
+    severity_counts = source_expansion_preflight.get("severity_counts")
+    if isinstance(severity_counts, dict) and severity_counts:
+        lines.append(f"- Source expansion preflight severities: `{json.dumps(severity_counts, sort_keys=True)}`")
     lines.append(f"- Mutation blast radius: `{mutation_plan.get('blast_radius', mutation_plan.get('blast_radius_count', 'UNKNOWN'))}`")
     lines.append("")
     lines.append("### Risk Notes")
