@@ -2,9 +2,9 @@ DOC_ID: ZPE-BUILD-006
 DOC_TITLE: PR_AUTO Comment Command Operator Guide
 DOC_TYPE: OPERATOR_GUIDE
 STATUS: ACTIVE
-VERSION: 1.1
+VERSION: 1.2
 CREATED_DATE: 2026-05-27
-LAST_UPDATED: 2026-05-27
+LAST_UPDATED: 2026-05-29
 LAST_APPROVED: 2026-05-27
 OWNER: Zimmerman Performance Engine
 
@@ -47,7 +47,7 @@ RELATED_DOCS:
 - .github/workflows/zpe-command-runner.yml
 
 SUPERSEDES:
-- SAME_DOC_ID_VERSION_1.0
+- SAME_DOC_ID_VERSION_1.1
 
 SUPERSEDED_BY:
 - NONE
@@ -87,8 +87,9 @@ OPERATOR_STEPS:
 6. Confirm `Command-runner result: GOVERNANCE_COMPLETED`.
 7. Confirm `Checked-out SHA` equals `Head SHA`.
 8. Confirm Snapshot, Trends, and AI packet statuses are acceptable.
-9. Review any warning surfaces, artifacts, changed files, and risk notes.
-10. Continue review, stop, or merge only through an explicit human decision.
+9. Review mutation blast radius when present, including whether elevated blast-radius levels create warning or stop-and-review pressure.
+10. Review any warning surfaces, artifacts, changed files, and risk notes.
+11. Continue review, stop, or merge only through an explicit human decision.
 
 COMMENT_COMMAND_RULE:
 The comment must be exact. Do not rely on natural-language requests, partial commands, labels, reactions, or edited historical comments as the dispatch authority.
@@ -118,8 +119,9 @@ OPERATOR_STEPS:
 8. Confirm `Command-runner result: GOVERNANCE_COMPLETED`.
 9. Confirm `Checked-out SHA` equals `Head SHA`.
 10. Confirm Snapshot, Trends, and AI packet statuses are acceptable.
-11. Review any warning surfaces, artifacts, changed files, and risk notes.
-12. Continue review, stop, or merge only through an explicit human decision.
+11. Review mutation blast radius when present, including whether elevated blast-radius levels create warning or stop-and-review pressure.
+12. Review any warning surfaces, artifacts, changed files, and risk notes.
+13. Continue review, stop, or merge only through an explicit human decision.
 
 ONE_INPUT_WORKFLOW_RULE:
 The one-input workflow is an operator convenience wrapper. It accepts only `pr_number` and relies on the command runner to produce PR_AUTO evidence.
@@ -162,6 +164,7 @@ SUCCESS_EVIDENCE:
 - Snapshot status is acceptable.
 - Trends status is acceptable.
 - AI packet status is acceptable.
+- Mutation blast radius is reviewed when present.
 - Artifact pointers are present.
 - Any risk notes or warning surfaces have been reviewed.
 
@@ -186,6 +189,7 @@ FAILURE_EVIDENCE:
 - The command-runner summary reports a failed result.
 - `Checked-out SHA` does not equal `Head SHA`.
 - Snapshot, Trends, or AI packet status is not acceptable.
+- Mutation blast radius is BLOCKED or otherwise elevated and not understood.
 - Risk notes identify unresolved governance review surfaces.
 - Artifact pointers are missing or invalid.
 
