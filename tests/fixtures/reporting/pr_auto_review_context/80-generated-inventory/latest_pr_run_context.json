@@ -1,0 +1,10 @@
+{
+  "checked_out_sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "command": "governance",
+  "head_sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "pr_number": "69",
+  "resolved_ref": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "resolved_target": "20-build-readiness/ZPE-BUILD-005_GOVERNANCE_REPORTING_AND_PR_AUTOMATION_CONTRACT.md",
+  "run_mode": "PR_AUTO",
+  "workflow_run_url": "https://github.com/jessevrable/zpe-system/actions/runs/123456789"
+}
