@@ -1,0 +1,16 @@
+{
+  "latest_governance_trends.json": {
+    "risk_notes": [],
+    "status": "STABLE"
+  },
+  "latest_mutation_plan.json": {
+    "mutation_blast_radius": {
+      "affected_doc_count": 4,
+      "blocking_surface_count": 0,
+      "level": "HIGH",
+      "review_surface_count": 2,
+      "routing_surface_count": 1
+    },
+    "status": "REVIEW"
+  }
+}
