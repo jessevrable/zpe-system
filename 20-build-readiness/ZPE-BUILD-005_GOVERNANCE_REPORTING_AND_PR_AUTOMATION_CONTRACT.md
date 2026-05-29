@@ -2,7 +2,7 @@ DOC_ID: ZPE-BUILD-005
 DOC_TITLE: Governance Reporting and PR Automation Contract
 DOC_TYPE: CONTRACT
 STATUS: ACTIVE
-VERSION: 1.8
+VERSION: 1.9
 CREATED_DATE: 2026-05-24
 LAST_UPDATED: 2026-05-28
 LAST_APPROVED: 2026-05-27
@@ -66,9 +66,10 @@ RELATED_DOCS:
 - tools/zpe_changed_file_targets.py
 - tools/zpe_pr_run_context.py
 - tools/zpe_source_expansion_preflight.py
+- tools/zpe_route_verification.py
 
 SUPERSEDES:
-- SAME_DOC_ID_VERSION_1.7
+- SAME_DOC_ID_VERSION_1.8
 
 SUPERSEDED_BY:
 - NONE
@@ -123,6 +124,7 @@ SUMMARY_COMMENT_SHOULD_INCLUDE:
 - actionable overlap count
 - actionable vocabulary count
 - stale route review count
+- route verification status and finding count
 - source complexity review count
 - source expansion preflight status and finding count
 - mutation blast radius when available
@@ -140,6 +142,9 @@ Normal PR governance summaries and command-runner governance summaries must use 
 
 SUMMARY_COMMENT_RULE:
 Source expansion preflight output is generated review evidence and must be surfaced in PR summaries when present; it must not be treated as source approval, source rewrite authority, or merge approval.
+
+SUMMARY_COMMENT_RULE:
+Route verification output is generated review evidence and must be surfaced in PR summaries when present; it must not be treated as source approval, route approval, source rewrite authority, or merge approval.
 
 SUMMARY_COMMENT_MARKERS:
 - NORMAL_GOVERNANCE_SUMMARY: `<!-- ZPE_GOVERNANCE_SUMMARY_COMMENT -->`
@@ -231,6 +236,7 @@ COMMAND_RUNNER_MOBILE_OPERATOR_CHECKLIST:
 - Confirm `Checked-out SHA` equals `Head SHA` before treating the run as PR-head validation evidence.
 - Confirm Snapshot, Trends, and AI packet statuses are acceptable.
 - Review source expansion preflight status and finding counts when present.
+- Review route verification status and finding counts when present.
 - Review changed files and generated artifacts before deciding whether to continue review or merge.
 - Treat command-runner comments as governance evidence only; human approval is still required for merge.
 
@@ -413,6 +419,7 @@ DASHBOARD_SHOULD_INCLUDE:
 - artifact list, including the changed-file target selection artifact when present
 - governance counts
 - source expansion preflight status and finding count
+- route verification status and finding count
 - risk notes
 - next recommended action
 
@@ -421,6 +428,9 @@ The dashboard is a generated review artifact and not doctrine.
 
 DASHBOARD_RULE:
 The dashboard should surface source expansion preflight results when present because preflight findings affect whether source-expansion work is ready, blocked, or review-required.
+
+DASHBOARD_RULE:
+The dashboard should surface route verification results when present because route verification findings affect whether generated route-impact evidence is internally consistent and inventory-resolvable.
 
 DASHBOARD_RULE:
 The dashboard should surface target-selection details when present so operators can determine whether validation used a directly changed source document, a related active source document, or a fallback governance anchor.
@@ -476,6 +486,7 @@ ACCEPTANCE_CRITERIA:
 - Changed active source documents are preferred as governance targets when detectable.
 - Changed implementation, workflow, or tooling files may map to related active source documents through `RELATED_DOCS` before falling back to README.md.
 - Source expansion preflight status and finding counts appear in PR summaries and dashboard artifacts when generated.
+- Route verification status and finding counts appear in PR summaries and dashboard artifacts when generated.
 - A generated dashboard artifact summarizes governance state.
 - A generated dashboard artifact exposes target-selection reason, changed-file counts, active-source counts, related-source counts, and mapped related-source relationships when generated.
 - History remains observability, not doctrine.
