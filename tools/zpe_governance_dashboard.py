@@ -25,6 +25,7 @@ ARTIFACTS = {
     "vocab": BASE_DIR / "zpe_vocab_report.json",
     "changed_file_targets": BASE_DIR / "latest_changed_file_targets.json",
     "stale_route": BASE_DIR / "zpe_stale_route_report.json",
+    "route_verification": BASE_DIR / "zpe_route_verification_report.json",
     "source_complexity": BASE_DIR / "zpe_source_complexity_report.json",
     "source_expansion_preflight": BASE_DIR / "zpe_source_expansion_preflight_report.json",
     "complexity_action_packet": BASE_DIR / "latest_complexity_action_packet.md",
@@ -124,6 +125,7 @@ def build_dashboard(args: argparse.Namespace) -> str:
     trends = load_json(ARTIFACTS["governance_trends"])
     targets = load_json(ARTIFACTS["changed_file_targets"])
     stale_route = load_json(ARTIFACTS["stale_route"])
+    route_verification = load_json(ARTIFACTS["route_verification"])
     source_complexity = load_json(ARTIFACTS["source_complexity"])
     source_expansion_preflight = load_json(ARTIFACTS["source_expansion_preflight"])
     mutation_plan = load_json(ARTIFACTS["mutation_plan"])
@@ -135,6 +137,8 @@ def build_dashboard(args: argparse.Namespace) -> str:
     ai_packet_status = read_status_from_markdown(ARTIFACTS["ai_packet"])
     preflight_status = value(source_expansion_preflight, "status")
     preflight_count = value(source_expansion_preflight, "finding_count")
+    route_verification_status = value(route_verification, "status")
+    route_verification_count = value(route_verification, "finding_count")
 
     risk_notes: List[object] = []
     trend_risks = trends.get("risk_notes", [])
@@ -145,6 +149,11 @@ def build_dashboard(args: argparse.Namespace) -> str:
     if isinstance(stale_review_count, int) and stale_review_count > 0:
         risk_notes.append(f"Stale route scan has {stale_review_count} review finding(s).")
 
+    if route_verification_status == "BLOCKED":
+        risk_notes.append(f"Route verification is BLOCKED with {route_verification_count} finding(s).")
+    elif route_verification_status == "REVIEW":
+        risk_notes.append(f"Route verification needs review with {route_verification_count} finding(s).")
+
     complexity_actionable = source_complexity.get("actionable_review_surface_count")
     if isinstance(complexity_actionable, int) and complexity_actionable > 0:
         risk_notes.append(f"Source complexity review has {complexity_actionable} actionable review surface(s).")
@@ -154,9 +163,9 @@ def build_dashboard(args: argparse.Namespace) -> str:
     elif preflight_status == "REVIEW":
         risk_notes.append(f"Source expansion preflight needs review with {preflight_count} finding(s).")
 
-    if aggregate_status == "SAFE" and trend_status in {"STABLE", "NO_HISTORY", "UNKNOWN"} and preflight_status not in {"BLOCKED", "REVIEW"} and not risk_notes:
+    if aggregate_status == "SAFE" and trend_status in {"STABLE", "NO_HISTORY", "UNKNOWN"} and preflight_status not in {"BLOCKED", "REVIEW"} and route_verification_status not in {"BLOCKED", "REVIEW"} and not risk_notes:
         next_action = "Review generated artifacts, then proceed with human PR review or merge decision."
-    elif aggregate_status == "BLOCKED" or ai_packet_status == "BLOCKED" or preflight_status == "BLOCKED":
+    elif aggregate_status == "BLOCKED" or ai_packet_status == "BLOCKED" or preflight_status == "BLOCKED" or route_verification_status == "BLOCKED":
         next_action = "Stop and resolve blocking governance findings before merge."
     else:
         next_action = "Review warning surfaces and generated artifacts before merge."
@@ -186,6 +195,7 @@ def build_dashboard(args: argparse.Namespace) -> str:
         status_line("Trend status", trend_status),
         status_line("AI packet status", ai_packet_status),
         status_line("Source expansion preflight status", preflight_status),
+        status_line("Route verification status", route_verification_status),
         status_line("Inventory entries", value(snapshot, "inventory_entries")),
         status_line("Actionable overlap collisions", value(snapshot, "actionable_overlap_collisions")),
         status_line("Actionable vocabulary findings", value(snapshot, "actionable_vocab_findings")),
@@ -196,6 +206,8 @@ def build_dashboard(args: argparse.Namespace) -> str:
     lines.extend([
         status_line("Stale route old path references", value(stale_route, "old_path_reference_count")),
         status_line("Stale route review findings", value(stale_route, "review_finding_count")),
+        status_line("Route verification findings", route_verification_count),
+        status_line("Route verification severity counts", value(route_verification, "severity_counts")),
         status_line("Source complexity raw review surfaces", value(source_complexity, "raw_review_surface_count")),
         status_line("Source complexity actionable review surfaces", value(source_complexity, "actionable_review_surface_count")),
         status_line("Source complexity watch surfaces", value(source_complexity, "watch_surface_count")),
