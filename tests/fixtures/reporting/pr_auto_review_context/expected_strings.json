@@ -1,0 +1,25 @@
+{
+  "dashboard_contains": [
+    "STATUS: GENERATED_REVIEW_ARTIFACT_NOT_DOCTRINE",
+    "Route verification severity counts",
+    "Source expansion preflight severity counts",
+    "HIGH (affected docs: 4; routing surfaces: 1; review surfaces: 2; blocking surfaces: 0)",
+    "Review warning surfaces and generated artifacts before merge."
+  ],
+  "forbidden_any": [
+    "Stop and resolve blocking governance findings before merge."
+  ],
+  "pr_summary_contains": [
+    "<!-- ZPE_COMMAND_RUNNER_GOVERNANCE_SUMMARY_COMMENT -->",
+    "Mode: `PR_AUTO`",
+    "Command-runner result: `GOVERNANCE_COMPLETED`",
+    "Checked-out SHA: `aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa`",
+    "Head SHA: `aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa`",
+    "Route verification severities",
+    "Source expansion preflight severities",
+    "HIGH (affected docs: 4; routing surfaces: 1; review surfaces: 2; blocking surfaces: 0)",
+    "Review generated severity counts when present as review context only.",
+    "Review mutation blast radius when present as review context only.",
+    "Review warning surfaces and uploaded governance artifacts before merge."
+  ]
+}
