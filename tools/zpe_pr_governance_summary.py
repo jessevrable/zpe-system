@@ -170,6 +170,8 @@ def build_operator_checklist_lines(run_context: Dict[str, object]) -> List[str]:
     lines.append("- Confirm Snapshot, Trends, and AI packet statuses are acceptable.")
     lines.append("- Review source expansion preflight status and finding counts when present.")
     lines.append("- Review route verification status and finding counts when present.")
+    lines.append("- Review generated severity counts when present as review context only.")
+    lines.append("- Review mutation blast radius when present as review context only.")
     lines.append("- Review changed files and generated artifacts before deciding whether to continue review or merge.")
     lines.append("- Treat this comment as governance evidence only; human approval is still required for merge.")
     lines.append("")
