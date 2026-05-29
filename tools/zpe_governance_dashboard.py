@@ -89,6 +89,13 @@ def bullet_lines(items: Sequence[object]) -> List[str]:
     return [f"- {item}" for item in items]
 
 
+def mutation_blast_radius_level(mutation_plan: Dict[str, object]) -> str:
+    blast_radius = mutation_plan.get("mutation_blast_radius")
+    if isinstance(blast_radius, dict):
+        return str(blast_radius.get("level") or "UNKNOWN")
+    return str(value(mutation_plan, "blast_radius"))
+
+
 def format_mutation_blast_radius(mutation_plan: Dict[str, object]) -> str:
     blast_radius = mutation_plan.get("mutation_blast_radius")
     if isinstance(blast_radius, dict):
@@ -175,9 +182,17 @@ def build_dashboard(args: argparse.Namespace) -> str:
     elif preflight_status == "REVIEW":
         risk_notes.append(f"Source expansion preflight needs review with {preflight_count} finding(s).")
 
+    blast_radius_level = mutation_blast_radius_level(mutation_plan)
+    if blast_radius_level == "BLOCKED":
+        risk_notes.append("Mutation blast radius is BLOCKED; review blocking mutation-planning surfaces before merge.")
+    elif blast_radius_level == "HIGH":
+        risk_notes.append("Mutation blast radius is HIGH; review affected documents and routing surfaces before merge.")
+    elif blast_radius_level == "MEDIUM":
+        risk_notes.append("Mutation blast radius is MEDIUM; review mutation-plan context before merge.")
+
     if aggregate_status == "SAFE" and trend_status in {"STABLE", "NO_HISTORY", "UNKNOWN"} and preflight_status not in {"BLOCKED", "REVIEW"} and route_verification_status not in {"BLOCKED", "REVIEW"} and not risk_notes:
         next_action = "Review generated artifacts, then proceed with human PR review or merge decision."
-    elif aggregate_status == "BLOCKED" or ai_packet_status == "BLOCKED" or preflight_status == "BLOCKED" or route_verification_status == "BLOCKED":
+    elif aggregate_status == "BLOCKED" or ai_packet_status == "BLOCKED" or preflight_status == "BLOCKED" or route_verification_status == "BLOCKED" or blast_radius_level == "BLOCKED":
         next_action = "Stop and resolve blocking governance findings before merge."
     else:
         next_action = "Review warning surfaces and generated artifacts before merge."
