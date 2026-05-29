@@ -1,0 +1,15 @@
+{
+  "active_source_document_count": 0,
+  "additional_active_source_paths": [],
+  "changed_file_count": 2,
+  "mapped_tool_relationships": [
+    {
+      "changed_file": "tools/zpe_pr_governance_summary.py",
+      "source_doc_id": "ZPE-BUILD-005",
+      "source_path": "20-build-readiness/ZPE-BUILD-005_GOVERNANCE_REPORTING_AND_PR_AUTOMATION_CONTRACT.md"
+    }
+  ],
+  "primary_target": "20-build-readiness/ZPE-BUILD-005_GOVERNANCE_REPORTING_AND_PR_AUTOMATION_CONTRACT.md",
+  "related_active_source_document_count": 1,
+  "target_selection_reason": "RELATED_ACTIVE_SOURCE_DOCUMENT"
+}
