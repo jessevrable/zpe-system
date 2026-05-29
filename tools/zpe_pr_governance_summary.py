@@ -95,6 +95,18 @@ def format_optional(value: object) -> str:
     return text if text else "UNKNOWN"
 
 
+def format_mutation_blast_radius(mutation_plan: Dict[str, object]) -> str:
+    blast_radius = mutation_plan.get("mutation_blast_radius")
+    if isinstance(blast_radius, dict):
+        level = format_optional(blast_radius.get("level"))
+        affected = blast_radius.get("affected_doc_count", "UNKNOWN")
+        routing = blast_radius.get("routing_surface_count", "UNKNOWN")
+        review = blast_radius.get("review_surface_count", "UNKNOWN")
+        blocking = blast_radius.get("blocking_surface_count", "UNKNOWN")
+        return f"{level} (affected docs: {affected}; routing surfaces: {routing}; review surfaces: {review}; blocking surfaces: {blocking})"
+    return format_optional(mutation_plan.get("blast_radius", mutation_plan.get("blast_radius_count")))
+
+
 def is_command_runner_summary(run_context: Dict[str, object], command_runner_result: Dict[str, object]) -> bool:
     return bool(run_context or command_runner_result or os.environ.get("GITHUB_WORKFLOW") == COMMAND_RUNNER_WORKFLOW_NAME)
 
@@ -264,7 +276,7 @@ def build_summary(args: argparse.Namespace) -> str:
     severity_counts = source_expansion_preflight.get("severity_counts")
     if isinstance(severity_counts, dict) and severity_counts:
         lines.append(f"- Source expansion preflight severities: `{json.dumps(severity_counts, sort_keys=True)}`")
-    lines.append(f"- Mutation blast radius: `{mutation_plan.get('blast_radius', mutation_plan.get('blast_radius_count', 'UNKNOWN'))}`")
+    lines.append(f"- Mutation blast radius: `{format_mutation_blast_radius(mutation_plan)}`")
     lines.append("")
     lines.append("### Risk Notes")
     lines.append("")

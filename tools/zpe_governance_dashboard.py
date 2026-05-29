@@ -89,6 +89,18 @@ def bullet_lines(items: Sequence[object]) -> List[str]:
     return [f"- {item}" for item in items]
 
 
+def format_mutation_blast_radius(mutation_plan: Dict[str, object]) -> str:
+    blast_radius = mutation_plan.get("mutation_blast_radius")
+    if isinstance(blast_radius, dict):
+        level = str(blast_radius.get("level") or "UNKNOWN")
+        affected = blast_radius.get("affected_doc_count", "UNKNOWN")
+        routing = blast_radius.get("routing_surface_count", "UNKNOWN")
+        review = blast_radius.get("review_surface_count", "UNKNOWN")
+        blocking = blast_radius.get("blocking_surface_count", "UNKNOWN")
+        return f"{level} (affected docs: {affected}; routing surfaces: {routing}; review surfaces: {review}; blocking surfaces: {blocking})"
+    return str(value(mutation_plan, "blast_radius", value(mutation_plan, "blast_radius_count")))
+
+
 def build_target_selection_lines(targets: Dict[str, object]) -> List[str]:
     lines: List[str] = []
     lines.append("## Target Selection")
@@ -216,7 +228,7 @@ def build_dashboard(args: argparse.Namespace) -> str:
         status_line("Source expansion preflight severity counts", value(source_expansion_preflight, "severity_counts")),
         status_line("Route impact entries", value(snapshot, "route_impact_entries", value(route_impact, "affected_count"))),
         status_line("Retrieval neighborhood entries", value(neighborhood, "entry_count", value(neighborhood, "neighbor_count"))),
-        status_line("Mutation plan blast radius", value(mutation_plan, "blast_radius", value(mutation_plan, "blast_radius_count"))),
+        status_line("Mutation plan blast radius", format_mutation_blast_radius(mutation_plan)),
     ])
     lines.append("")
     lines.append("## Risk Notes")
