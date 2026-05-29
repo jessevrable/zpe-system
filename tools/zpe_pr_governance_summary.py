@@ -31,6 +31,7 @@ ARTIFACTS = {
     "governance_snapshot": BASE_DIR / "latest_governance_snapshot.json",
     "governance_trends": BASE_DIR / "latest_governance_trends.json",
     "stale_route": BASE_DIR / "zpe_stale_route_report.json",
+    "route_verification": BASE_DIR / "zpe_route_verification_report.json",
     "source_complexity": BASE_DIR / "zpe_source_complexity_report.json",
     "source_expansion_preflight": BASE_DIR / "zpe_source_expansion_preflight_report.json",
     "mutation_plan": BASE_DIR / "latest_mutation_plan.json",
@@ -149,6 +150,7 @@ def build_operator_checklist_lines(run_context: Dict[str, object]) -> List[str]:
     lines.append("- Confirm `Checked-out SHA` equals `Head SHA` before treating the run as PR-head validation evidence.")
     lines.append("- Confirm Snapshot, Trends, and AI packet statuses are acceptable.")
     lines.append("- Review source expansion preflight status and finding counts when present.")
+    lines.append("- Review route verification status and finding counts when present.")
     lines.append("- Review changed files and generated artifacts before deciding whether to continue review or merge.")
     lines.append("- Treat this comment as governance evidence only; human approval is still required for merge.")
     lines.append("")
@@ -162,6 +164,7 @@ def build_summary(args: argparse.Namespace) -> str:
     snapshot = load_json(ARTIFACTS["governance_snapshot"])
     trends = load_json(ARTIFACTS["governance_trends"])
     stale_route = load_json(ARTIFACTS["stale_route"])
+    route_verification = load_json(ARTIFACTS["route_verification"])
     source_complexity = load_json(ARTIFACTS["source_complexity"])
     source_expansion_preflight = load_json(ARTIFACTS["source_expansion_preflight"])
     mutation_plan = load_json(ARTIFACTS["mutation_plan"])
@@ -178,6 +181,13 @@ def build_summary(args: argparse.Namespace) -> str:
     stale_count = stale_route.get("review_finding_count")
     if isinstance(stale_count, int) and stale_count > 0:
         risk_notes.append(f"Stale route scan has {stale_count} review finding(s).")
+
+    route_verification_status = route_verification.get("status", "UNKNOWN")
+    route_verification_count = route_verification.get("finding_count", "UNKNOWN")
+    if route_verification_status == "BLOCKED":
+        risk_notes.append(f"Route verification is BLOCKED with {route_verification_count} finding(s).")
+    elif route_verification_status == "REVIEW":
+        risk_notes.append(f"Route verification needs review with {route_verification_count} finding(s).")
 
     complexity_count = source_complexity.get("actionable_review_surface_count")
     if isinstance(complexity_count, int) and complexity_count > 0:
@@ -196,7 +206,7 @@ def build_summary(args: argparse.Namespace) -> str:
 
     if snapshot_status == "SAFE" and trend_status in {"STABLE", "NO_HISTORY", "UNKNOWN"} and ai_packet_status in {"SAFE", "UNKNOWN"} and not risk_notes:
         next_action = "Review the uploaded governance artifacts, then continue human PR review."
-    elif snapshot_status == "BLOCKED" or ai_packet_status == "BLOCKED" or preflight_status == "BLOCKED":
+    elif snapshot_status == "BLOCKED" or ai_packet_status == "BLOCKED" or preflight_status == "BLOCKED" or route_verification_status == "BLOCKED":
         next_action = "Stop and resolve blocking governance findings before merge."
     else:
         next_action = "Review warning surfaces and uploaded governance artifacts before merge."
@@ -243,6 +253,11 @@ def build_summary(args: argparse.Namespace) -> str:
     lines.append(f"- Actionable overlap collisions: `{snapshot.get('actionable_overlap_collisions', 'UNKNOWN')}`")
     lines.append(f"- Actionable vocabulary findings: `{snapshot.get('actionable_vocab_findings', 'UNKNOWN')}`")
     lines.append(f"- Stale route review findings: `{stale_route.get('review_finding_count', 'UNKNOWN')}`")
+    lines.append(f"- Route verification status: `{route_verification_status}`")
+    lines.append(f"- Route verification findings: `{route_verification_count}`")
+    route_verification_severities = route_verification.get("severity_counts")
+    if isinstance(route_verification_severities, dict) and route_verification_severities:
+        lines.append(f"- Route verification severities: `{json.dumps(route_verification_severities, sort_keys=True)}`")
     lines.append(f"- Source complexity actionable surfaces: `{source_complexity.get('actionable_review_surface_count', 'UNKNOWN')}`")
     lines.append(f"- Source expansion preflight status: `{preflight_status}`")
     lines.append(f"- Source expansion preflight findings: `{preflight_count}`")
