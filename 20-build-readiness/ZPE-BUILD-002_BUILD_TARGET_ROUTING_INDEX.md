@@ -2,9 +2,9 @@ DOC_ID: ZPE-BUILD-002
 DOC_TITLE: Build Target Routing Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 1.0
+VERSION: 1.1
 CREATED_DATE: 2026-05-20
-LAST_UPDATED: 2026-05-20
+LAST_UPDATED: 2026-05-29
 LAST_APPROVED: 2026-05-20
 OWNER: Zimmerman Performance Engine
 
@@ -14,6 +14,7 @@ PRIMARY_SCOPE:
 - BUILD_TARGET_APPROVAL_STATE
 - BUILD_TARGET_SOURCE_READ_ROUTING
 - NO_APPROVED_TARGET_BEHAVIOR
+- SELECTED_FOR_ALIGNMENT_BEHAVIOR
 
 OWNS:
 - BUILD_TARGET_ROUTING_PURPOSE
@@ -23,6 +24,7 @@ OWNS:
 - BUILD_TARGET_REQUIRED_READING_RULES
 - BUILD_TARGET_BLOCKER_RULES
 - NO_APPROVED_TARGET_BEHAVIOR_RULES
+- SELECTED_FOR_ALIGNMENT_BEHAVIOR_RULES
 - BUILD_TARGET_ROUTING_ACCEPTANCE_CHECK
 
 DOES_NOT_OWN:
@@ -61,10 +63,13 @@ RELATED_DOCS:
 - 01-registries/ZPE-REGISTRY-2_WORK_TYPE_ROUTING_INDEX.md
 - 20-build-readiness/ZPE-BUILD-000_BUILD_READINESS_SOURCE_INDEX.md
 - 20-build-readiness/ZPE-BUILD-001_IMPLEMENTATION_READINESS_AND_SEQUENCE_INDEX.md
+- 20-build-readiness/ZPE-BUILD-004_GOVERNANCE_PIPELINE_ORCHESTRATION_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-005_GOVERNANCE_REPORTING_AND_PR_AUTOMATION_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-006_PR_AUTO_COMMENT_COMMAND_OPERATOR_GUIDE.md
 - 03-system-graph/ZPE-GRAPH-002_APP_DOCTRINE_DEPENDENCY_MAP.md
 
 SUPERSEDES:
-- NONE
+- SAME_DOC_ID_VERSION_1.0
 
 SUPERSEDED_BY:
 - NONE
@@ -77,6 +82,7 @@ TAGS:
 - TARGET_SELECTION
 - IMPLEMENTATION_GATE
 - BUILD_PLANNING
+- GOVERNANCE_INFRASTRUCTURE
 - NO_APPROVED_TARGET
 - DRIFT_CONTROL
 
@@ -95,10 +101,10 @@ DOCTRINE:
 A build target must be source-controlled or explicitly selected by the user before build planning becomes specific.
 
 DOCTRINE:
-This document may list candidate build target routes but does not automatically approve them.
+This document may list candidate build target routes and selected-for-alignment routes but does not automatically approve build planning or implementation execution.
 
 DOCTRINE:
-A candidate target becomes selected only when a source-controlled route or explicit user instruction identifies it as the target for build planning.
+A candidate target becomes selected only when a source-controlled route or explicit user instruction identifies it as the target for alignment, build planning, or implementation.
 
 DOCTRINE:
 Implementation execution remains separate from target selection.
@@ -141,7 +147,7 @@ TARGET_SELECTION_RULE:
 Build targets must be selected by explicit user instruction or source-controlled route.
 
 TARGET_SELECTION_RULE:
-A target selected for alignment is not selected for implementation.
+A target selected for alignment is not selected for build planning or implementation.
 
 TARGET_SELECTION_RULE:
 A target selected for build planning is not selected for implementation execution.
@@ -170,8 +176,27 @@ SECTION_SCOPE:
 - BUILD_TARGET_APPROVAL_STATE
 
 CURRENT_BUILD_TARGET_STATE:
-STATE: NO_APPROVED_TARGET
-RATIONALE: The repository currently defines source-routing and build-readiness gates, but no target has been explicitly approved for implementation execution in source.
+STATE: SELECTED_FOR_ALIGNMENT
+TARGET_ID: GOVERNANCE_INFRASTRUCTURE_HARDENING
+RATIONALE: The repository has an active governance-infrastructure track for non-mutating governance orchestration, reporting, PR automation, PR_AUTO operator guidance, anti-drift tooling, and review-evidence hardening. This target is selected for source alignment and blocker review only; it does not approve runtime implementation, app work, schema work, deployment work, auto-fixing, auto-approval, or auto-merge.
+
+SELECTED_TARGET_ROUTE:
+TARGET_ID: GOVERNANCE_INFRASTRUCTURE_HARDENING
+TARGET_STATE: SELECTED_FOR_ALIGNMENT
+TARGET_SUMMARY: Align and harden repository governance infrastructure, including governance pipeline orchestration, governance reporting, changed-file-aware targeting, PR summary/dashboard evidence, PR_AUTO comment-command validation, anti-drift tooling, and governed repository operations.
+REQUIRED_SOURCE_READS:
+- README.md
+- 00-source-control/ZPE-004_SOURCE_CHANGE_CONTROL_DOCTRINE.md
+- 00-source-control/ZPE-005_RETRIEVAL_FIRST_REPOSITORY_STRUCTURE_DOCTRINE.md
+- 01-registries/ZPE-REGISTRY-1_REPOSITORY_SOURCE_INDEX.md
+- 01-registries/ZPE-REGISTRY-2_WORK_TYPE_ROUTING_INDEX.md
+- 20-build-readiness/ZPE-BUILD-000_BUILD_READINESS_SOURCE_INDEX.md
+- 20-build-readiness/ZPE-BUILD-001_IMPLEMENTATION_READINESS_AND_SEQUENCE_INDEX.md
+- 20-build-readiness/ZPE-BUILD-002_BUILD_TARGET_ROUTING_INDEX.md
+- 20-build-readiness/ZPE-BUILD-004_GOVERNANCE_PIPELINE_ORCHESTRATION_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-005_GOVERNANCE_REPORTING_AND_PR_AUTOMATION_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-006_PR_AUTO_COMMENT_COMMAND_OPERATOR_GUIDE.md
+OUTPUT_LIMIT: Source alignment, governance-tooling review, validation evidence, and PR routing hardening only; no app/runtime/frontend/backend/schema/deployment implementation execution.
 
 CANDIDATE_TARGET_ROUTE:
 TARGET_ID: RETRIEVAL_FIRST_MIGRATION_COMPLETION_VERIFICATION
@@ -219,6 +244,9 @@ READING_RULE:
 Every selected build target must identify required source reads before planning.
 
 READING_RULE:
+Selected-for-alignment targets must identify required source reads before source-alignment work proceeds.
+
+READING_RULE:
 Runtime implementation targets must read directly owning domain sources and dependency maps.
 
 READING_RULE:
@@ -255,6 +283,9 @@ SECTION_SCOPE:
 
 BLOCKER_RULE:
 No approved target blocks detailed build planning.
+
+BLOCKER_RULE:
+A target selected for alignment blocks detailed implementation planning until explicitly promoted to build-planning scope.
 
 BLOCKER_RULE:
 No implementation approval blocks execution.
@@ -299,6 +330,34 @@ ENFORCEMENT: Require explicit target selection before detailed planning.
 
 ---
 
+SECTION_ID: SELECTED_FOR_ALIGNMENT_BEHAVIOR_RULES
+SECTION_TYPE: CONTRACT
+SECTION_SCOPE:
+- BUILD_TARGET_APPROVAL_STATE
+- BUILD_PLANNING
+- IMPLEMENTATION_CONTROL
+
+SELECTED_FOR_ALIGNMENT_RULE:
+When current state is `SELECTED_FOR_ALIGNMENT`, respond with the selected alignment target, required source reads, current blockers, and the approval needed before build planning or implementation execution.
+
+SELECTED_FOR_ALIGNMENT_RULE:
+A selected-for-alignment target may support source-routing updates, governance review, and validation-evidence hardening within its output limit.
+
+SELECTED_FOR_ALIGNMENT_RULE:
+A selected-for-alignment target must not be treated as approval for schema design, application implementation, deployment planning, runtime code changes, auto-fixing, auto-approval, or auto-merge.
+
+RULE_TYPE: INVARIANT
+RULE_ID: SELECTED_FOR_ALIGNMENT_LIMITS_RESPONSE
+APPLIES_TO:
+- BUILD_PLANNING
+- AI_RESPONSES
+- IMPLEMENTATION_CONTROL
+STATEMENT: When a target is selected for alignment only, AI systems must limit responses to source alignment, blocker review, validation evidence, and approval-state clarification unless the user explicitly approves build planning or implementation execution.
+RATIONALE: Alignment selection should make repository governance work routable without collapsing into implementation authority.
+ENFORCEMENT: Require explicit build-planning or implementation approval before producing detailed implementation plans or execution steps.
+
+---
+
 SECTION_ID: BUILD_TARGET_ROUTING_ACCEPTANCE_CHECK
 SECTION_TYPE: VALIDATION
 SECTION_SCOPE:
@@ -308,11 +367,12 @@ SECTION_SCOPE:
 ACCEPTANCE_CRITERIA:
 - The document defines build target states.
 - The document defines target selection rules.
-- The document declares current state as no approved build target.
-- The document provides candidate target routes without approving implementation.
+- The document declares the current target state.
+- The document provides selected-for-alignment and candidate target routes without approving implementation.
 - The document defines required reading rules.
 - The document defines blockers.
 - The document defines no-approved-target behavior.
+- The document defines selected-for-alignment behavior.
 - The document does not define schema, code, deployment, runtime tasks, or execution steps.
 
 ---
