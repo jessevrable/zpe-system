@@ -2,9 +2,9 @@ DOC_ID: ZPE-BUILD-005
 DOC_TITLE: Governance Reporting and PR Automation Contract
 DOC_TYPE: CONTRACT
 STATUS: ACTIVE
-VERSION: 1.10
+VERSION: 1.11
 CREATED_DATE: 2026-05-24
-LAST_UPDATED: 2026-05-28
+LAST_UPDATED: 2026-05-29
 LAST_APPROVED: 2026-05-27
 OWNER: Zimmerman Performance Engine
 
@@ -69,7 +69,7 @@ RELATED_DOCS:
 - tools/zpe_route_verification.py
 
 SUPERSEDES:
-- SAME_DOC_ID_VERSION_1.9
+- SAME_DOC_ID_VERSION_1.10
 
 SUPERSEDED_BY:
 - NONE
@@ -521,4 +521,13 @@ SECTION_SCOPE:
 - COMMENT_COMMAND_PR_AUTO_DISPATCH
 
 RULE_TYPE: INVARIANT
+RULE_ID: GOVERNANCE_REPORTING_EVIDENCE_NOT_SOURCE_AUTHORITY
+APPLIES_TO:
+- GOVERNANCE_REPORTING
+- PR_GOVERNANCE_SUMMARY
+- GOVERNANCE_DASHBOARD_ARTIFACT
+- COMMAND_RUNNER
+- COMMENT_COMMAND_PR_AUTO_DISPATCH
 STATEMENT: Governance reporting and PR automation may make governance easier to execute and review, but they must not become autonomous source-change authority.
+RATIONALE: Reporting and PR automation produce review evidence; source authority remains with ACTIVE source doctrine and human repository promotion boundaries.
+ENFORCEMENT: Do not treat governance summaries, dashboard artifacts, command-runner success, dispatch receipts, workflow success, or generated evidence as approval to rewrite source, auto-fix findings, approve source changes, or merge branches.
