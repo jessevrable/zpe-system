@@ -22,6 +22,7 @@ OWNS:
 - PR_AUTO_SUCCESS_EVIDENCE_CHECKLIST
 - PR_AUTO_FAILURE_EVIDENCE_CHECKLIST
 - PR_AUTO_OPERATOR_BOUNDARY
+- PR_AUTO_OPERATOR_FINAL_RULE
 
 DOES_NOT_OWN:
 - COMMAND_RUNNER_IMPLEMENTATION
@@ -220,3 +221,23 @@ RULE_ID: PR_AUTO_OPERATOR_PATH_DOES_NOT_MUTATE_SOURCE
 STATEMENT: PR_AUTO operator paths must not rewrite source, auto-fix findings, approve pull requests, or merge branches.
 RATIONALE: Mobile-friendly automation exists to reduce operator friction without transferring source-change authority to automation.
 ENFORCEMENT: Keep operator paths limited to validation, artifacts, comments, and fixed command-runner dispatch unless a future ACTIVE source explicitly changes the boundary.
+
+---
+
+SECTION_ID: PR_AUTO_OPERATOR_FINAL_RULE
+SECTION_TYPE: INVARIANT
+SECTION_SCOPE:
+- MOBILE_GOVERNANCE
+- PR_AUTO_COMMENT_COMMAND
+- PR_AUTO_ONE_INPUT_WORKFLOW
+- OPERATOR_EVIDENCE_REVIEW
+
+RULE_TYPE: INVARIANT
+RULE_ID: PR_AUTO_OPERATOR_GUIDE_EVIDENCE_NOT_AUTHORITY
+APPLIES_TO:
+- PR_AUTO_COMMENT_COMMAND
+- PR_AUTO_ONE_INPUT_WORKFLOW
+- COMMAND_RUNNER_REVIEW
+STATEMENT: PR_AUTO operator guidance tells humans how to review generated validation evidence; it does not grant approval, merge, source mutation, or implementation authority.
+RATIONALE: Operator ergonomics must remain separate from source-promotion authority.
+ENFORCEMENT: Treat PR_AUTO comments, workflow runs, artifacts, risk notes, warning surfaces, and mutation blast-radius output as review evidence only until a human explicitly approves merge after acceptable governance evidence.
