@@ -2,7 +2,7 @@ DOC_ID: ZPE-BUILD-005
 DOC_TITLE: Governance Reporting and PR Automation Contract
 DOC_TYPE: CONTRACT
 STATUS: ACTIVE
-VERSION: 1.12
+VERSION: 1.13
 CREATED_DATE: 2026-05-24
 LAST_UPDATED: 2026-05-29
 LAST_APPROVED: 2026-05-27
@@ -17,6 +17,7 @@ PRIMARY_SCOPE:
 - GOVERNANCE_HISTORY_REPORTING
 - NON_MUTATING_PR_AUTOMATION
 - COMMENT_COMMAND_PR_AUTO_DISPATCH
+- ONE_INPUT_PR_AUTO_WORKFLOW
 
 OWNS:
 - GOVERNANCE_REPORTING_PURPOSE
@@ -24,6 +25,7 @@ OWNS:
 - CHANGED_FILE_TARGET_SELECTION_CONTRACT
 - COMMAND_RUNNER_OPERATOR_CONTRACT
 - COMMENT_COMMAND_PR_AUTO_DISPATCH_CONTRACT
+- ONE_INPUT_PR_AUTO_WORKFLOW_CONTRACT
 - COMMAND_RUNNER_SAFE_USE_RULES
 - GOVERNANCE_DASHBOARD_CONTRACT
 - GOVERNANCE_HISTORY_CONTRACT
@@ -60,6 +62,7 @@ RELATED_DOCS:
 - .github/workflows/governance-pipeline.yml
 - .github/workflows/zpe-command-runner.yml
 - .github/workflows/pr-auto-dispatch.yml
+- .github/workflows/run-pr-auto-governance.yml
 - tools/zpe_governance_pipeline.py
 - tools/zpe_pr_governance_summary.py
 - tools/zpe_governance_dashboard.py
@@ -69,7 +72,7 @@ RELATED_DOCS:
 - tools/zpe_route_verification.py
 
 SUPERSEDES:
-- SAME_DOC_ID_VERSION_1.11
+- SAME_DOC_ID_VERSION_1.12
 
 SUPERSEDED_BY:
 - NONE
@@ -87,6 +90,7 @@ TAGS:
 - GOVERNANCE_HISTORY
 - NON_MUTATING_AUTOMATION
 - COMMENT_COMMAND_DISPATCH
+- ONE_INPUT_WORKFLOW
 - PR_AUTO
 
 ---
@@ -109,6 +113,9 @@ Governance reporting must not rewrite source documents, auto-fix findings, auto-
 
 DOCTRINE:
 Mobile-friendly governance execution is allowed only when the command surface remains explicit, whitelisted, auditable, and non-mutating.
+
+DOCTRINE:
+One-input PR_AUTO workflow dispatch is allowed only as a fixed operator convenience wrapper around the approved PR_AUTO command-runner input pattern.
 
 ---
 
@@ -302,6 +309,50 @@ The label-based `zpe:run-pr-auto` dispatch lane is not active doctrine because v
 
 ---
 
+SECTION_ID: ONE_INPUT_PR_AUTO_WORKFLOW_CONTRACT
+SECTION_TYPE: CONTRACT
+SECTION_SCOPE:
+- ONE_INPUT_PR_AUTO_WORKFLOW
+- COMMAND_RUNNER_OPERATOR_GUIDE
+- MOBILE_GOVERNANCE
+- NON_MUTATING_PR_AUTOMATION
+
+ONE_INPUT_WORKFLOW:
+`Run PR_AUTO Governance`
+
+STATEMENT:
+A one-input PR_AUTO workflow may dispatch the existing `ZPE Command Runner` workflow for a specific pull request only after an operator explicitly supplies the target pull request number through the workflow-dispatch input.
+
+ONE_INPUT_WORKFLOW_DISPATCH:
+1. An operator opens GitHub Actions.
+2. The operator selects `Run PR_AUTO Governance`.
+3. The operator selects `Run workflow`.
+4. The operator enters the target pull request number in `pr_number`.
+5. The workflow validates that `pr_number` is present, single-line, and numeric.
+6. The workflow dispatches `ZPE Command Runner` using the fixed PR_AUTO input pattern.
+7. The command runner resolves the target pull request, validates the current PR head, and produces its normal governance summary comment and artifacts.
+8. Human review remains required before merge.
+
+ONE_INPUT_FIXED_DISPATCH_INPUT:
+command: governance
+target: AUTO
+ref: AUTO
+pr_number: <WORKFLOW_INPUT_PR_NUMBER>
+
+ONE_INPUT_WORKFLOW_RULE:
+The one-input workflow must not expose arbitrary command, target, ref, or shell input.
+
+ONE_INPUT_WORKFLOW_RULE:
+The one-input workflow must validate that the supplied pull request number is numeric before dispatching command-runner validation.
+
+ONE_INPUT_WORKFLOW_RULE:
+The one-input workflow is a convenience wrapper around the approved PR_AUTO command-runner pattern; it must not implement independent governance logic, approval logic, source mutation, or merge behavior.
+
+ONE_INPUT_WORKFLOW_RULE:
+Running `Run PR_AUTO Governance` is approval to run non-mutating PR_AUTO governance validation only. It is not approval to merge, approve source changes, auto-fix findings, rewrite source, or mutate repository truth.
+
+---
+
 SECTION_ID: COMMAND_RUNNER_SAFE_USE_RULES
 SECTION_TYPE: INVARIANT
 SECTION_SCOPE:
@@ -309,6 +360,7 @@ SECTION_SCOPE:
 - NON_MUTATING_PR_AUTOMATION
 - MOBILE_GOVERNANCE
 - COMMENT_COMMAND_PR_AUTO_DISPATCH
+- ONE_INPUT_PR_AUTO_WORKFLOW
 
 RULE_TYPE: REQUIREMENT
 RULE_ID: COMMAND_RUNNER_MUST_USE_WHITELISTED_COMMANDS
@@ -405,6 +457,22 @@ STATEMENT: Posting `/zpe run-pr-auto` is approval to run validation evidence onl
 RATIONALE: Validation execution and source promotion must remain separate authority boundaries.
 ENFORCEMENT: Comment-dispatch workflows must not call approval, merge, source rewrite, or auto-fix actions.
 
+RULE_TYPE: REQUIREMENT
+RULE_ID: ONE_INPUT_WORKFLOW_IS_FIXED_PR_AUTO_ONLY
+APPLIES_TO:
+- ONE_INPUT_PR_AUTO_WORKFLOW
+STATEMENT: The one-input workflow must invoke only the fixed PR_AUTO command-runner input pattern and must not accept arbitrary commands, targets, refs, or shell input.
+RATIONALE: The one-input workflow is safe only because it narrows operator input to a target pull request number.
+ENFORCEMENT: Keep the workflow hard-coded to `command=governance`, `target=AUTO`, `ref=AUTO`, and the supplied numeric `pr_number`.
+
+RULE_TYPE: INVARIANT
+RULE_ID: ONE_INPUT_WORKFLOW_DOES_NOT_APPROVE_OR_MERGE
+APPLIES_TO:
+- ONE_INPUT_PR_AUTO_WORKFLOW
+STATEMENT: Running `Run PR_AUTO Governance` is approval to run validation evidence only; it is not approval to merge, approve source changes, auto-fix findings, or mutate source.
+RATIONALE: Operator convenience wrappers must not become source-promotion authority.
+ENFORCEMENT: One-input workflows must not call approval, merge, source rewrite, or auto-fix actions.
+
 ---
 
 SECTION_ID: GOVERNANCE_DASHBOARD_CONTRACT
@@ -474,6 +542,7 @@ SECTION_TYPE: INVARIANT
 SECTION_SCOPE:
 - NON_MUTATING_PR_AUTOMATION
 - COMMENT_COMMAND_PR_AUTO_DISPATCH
+- ONE_INPUT_PR_AUTO_WORKFLOW
 
 RULE_TYPE: INVARIANT
 RULE_ID: GOVERNANCE_REPORTING_MUST_NOT_REWRITE_SOURCE
@@ -484,9 +553,10 @@ APPLIES_TO:
 - CHANGED_FILE_AWARE_TARGETING
 - COMMAND_RUNNER
 - COMMENT_COMMAND_PR_AUTO_DISPATCH
+- ONE_INPUT_PR_AUTO_WORKFLOW
 STATEMENT: Governance reporting automation must not rewrite source documents, auto-fix governance findings, auto-merge branches, or mutate official repository truth.
 RATIONALE: Reporting improves safety; autonomous mutation would collapse review authority.
-ENFORCEMENT: Keep PR automation limited to checks, comments, artifacts, dispatch receipts, and reporting unless a future ACTIVE source explicitly expands the boundary.
+ENFORCEMENT: Keep PR automation limited to checks, comments, artifacts, dispatch receipts, fixed PR_AUTO dispatch wrappers, and reporting unless a future ACTIVE source explicitly expands the boundary.
 
 ---
 
@@ -496,6 +566,7 @@ SECTION_SCOPE:
 - GOVERNANCE_REPORTING
 - COMMAND_RUNNER_OPERATOR_GUIDE
 - COMMENT_COMMAND_PR_AUTO_DISPATCH
+- ONE_INPUT_PR_AUTO_WORKFLOW
 
 ACCEPTANCE_CRITERIA:
 - PR governance summaries are available without reading every artifact manually.
@@ -520,6 +591,9 @@ ACCEPTANCE_CRITERIA:
 - Comment-command PR_AUTO dispatch is fixed to the approved governance command and target PR number.
 - Comment-command PR_AUTO dispatch requires the exact `/zpe run-pr-auto` command, authorized actor verification, and does not approve, merge, auto-fix, or mutate source.
 - Comment-command PR_AUTO dispatch uploads dispatch receipt artifacts and treats receipt-comment posting as best-effort, non-blocking review ergonomics.
+- One-input PR_AUTO workflow dispatch is fixed to the approved governance command and supplied pull request number.
+- One-input PR_AUTO workflow dispatch validates numeric pull request input and does not expose arbitrary command, target, ref, or shell input.
+- One-input PR_AUTO workflow dispatch does not approve, merge, auto-fix, or mutate source.
 - Label-based PR_AUTO dispatch is not active doctrine after failed validation and must not be treated as supported automation.
 - A mobile operator can determine whether to continue, stop, or merge from PR comments plus artifacts without relying on chat memory.
 
@@ -530,6 +604,7 @@ SECTION_TYPE: INVARIANT
 SECTION_SCOPE:
 - GOVERNANCE_REPORTING
 - COMMENT_COMMAND_PR_AUTO_DISPATCH
+- ONE_INPUT_PR_AUTO_WORKFLOW
 
 RULE_TYPE: INVARIANT
 RULE_ID: GOVERNANCE_REPORTING_EVIDENCE_NOT_SOURCE_AUTHORITY
@@ -539,6 +614,7 @@ APPLIES_TO:
 - GOVERNANCE_DASHBOARD_ARTIFACT
 - COMMAND_RUNNER
 - COMMENT_COMMAND_PR_AUTO_DISPATCH
+- ONE_INPUT_PR_AUTO_WORKFLOW
 STATEMENT: Governance reporting and PR automation may make governance easier to execute and review, but they must not become autonomous source-change authority.
 RATIONALE: Reporting and PR automation produce review evidence; source authority remains with ACTIVE source doctrine and human repository promotion boundaries.
 ENFORCEMENT: Do not treat governance summaries, dashboard artifacts, command-runner success, dispatch receipts, workflow success, or generated evidence as approval to rewrite source, auto-fix findings, approve source changes, or merge branches.
