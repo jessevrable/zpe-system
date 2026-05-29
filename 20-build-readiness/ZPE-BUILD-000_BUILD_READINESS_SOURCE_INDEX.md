@@ -2,9 +2,9 @@ DOC_ID: ZPE-BUILD-000
 DOC_TITLE: Build Readiness Source Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 1.6
+VERSION: 1.7
 CREATED_DATE: 2026-05-20
-LAST_UPDATED: 2026-05-27
+LAST_UPDATED: 2026-05-29
 LAST_APPROVED: 2026-05-27
 OWNER: Zimmerman Performance Engine
 
@@ -15,6 +15,7 @@ PRIMARY_SCOPE:
 - BUILD_DOC_ID_FAMILY_CONTROL
 - IMPLEMENTATION_GATING_SOURCE_ROUTING
 - COMMAND_RUNNER_OPERATOR_ROUTING
+- PR_AUTO_OPERATOR_ROUTING
 
 OWNS:
 - BUILD_READINESS_SOURCE_INDEX_PURPOSE
@@ -74,12 +75,13 @@ RELATED_DOCS:
 - 20-build-readiness/ZPE-BUILD-005_GOVERNANCE_REPORTING_AND_PR_AUTOMATION_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-006_PR_AUTO_COMMENT_COMMAND_OPERATOR_GUIDE.md
 - .github/workflows/pr-auto-dispatch.yml
+- .github/workflows/run-pr-auto-governance.yml
 - .github/workflows/zpe-command-runner.yml
 - tools/zpe_pr_run_context.py
 - 03-system-graph/ZPE-GRAPH-002_APP_DOCTRINE_DEPENDENCY_MAP.md
 
 SUPERSEDES:
-- SAME_DOC_ID_VERSION_1.5
+- SAME_DOC_ID_VERSION_1.6
 
 SUPERSEDED_BY:
 - NONE
@@ -94,6 +96,8 @@ TAGS:
 - SOURCE_DISCOVERY
 - DOC_ROUTING
 - COMMAND_RUNNER
+- PR_AUTO
+- ONE_INPUT_WORKFLOW
 - NUMBERING_CONTROL
 - DRIFT_CONTROL
 - RETRIEVAL_FIRST
@@ -107,7 +111,7 @@ SECTION_SCOPE:
 - BUILD_READINESS_SOURCE_DISCOVERY
 
 STATEMENT:
-ZPE-BUILD-000 provides the maintained retrieval-first index for build-readiness source documents so future AI sessions can identify current build-readiness routes, implementation-gating documents, build-target routing documents, readiness blockers, source-definition helper documents, governance orchestration contracts, governance reporting contracts, command-runner operator guidance, PR_AUTO comment-command operator guidance, and source-read requirements before recommending build planning or implementation work.
+ZPE-BUILD-000 provides the maintained retrieval-first index for build-readiness source documents so future AI sessions can identify current build-readiness routes, implementation-gating documents, build-target routing documents, readiness blockers, source-definition helper documents, governance orchestration contracts, governance reporting contracts, command-runner operator guidance, PR_AUTO comment-command guidance, one-input PR_AUTO workflow guidance, and source-read requirements before recommending build planning or implementation work.
 
 DOCTRINE:
 This file routes build-readiness discovery; it does not approve implementation planning or implementation execution.
@@ -148,10 +152,10 @@ DISCOVERY_RULE:
 Future governance-pipeline implementation work must read ZPE-BUILD-004 before creating or modifying pipeline tooling.
 
 DISCOVERY_RULE:
-Future governance reporting, PR summary automation, changed-file-aware targeting, governance dashboard, governance history, or command-runner operator guidance work must read ZPE-BUILD-005 before creating or modifying reporting automation or command-runner operator behavior.
+Future governance reporting, PR summary automation, changed-file-aware targeting, governance dashboard, governance history, command-runner operator guidance, PR_AUTO dispatch wrappers, or mobile governance validation workflow work must read ZPE-BUILD-005 before creating or modifying reporting automation or command-runner operator behavior.
 
 DISCOVERY_RULE:
-Future PR_AUTO comment-command operator usage, phone workflow guidance, or PR_AUTO evidence review questions may read ZPE-BUILD-006 for the operator checklist while still deferring automation authority boundaries to ZPE-BUILD-005.
+Future PR_AUTO comment-command usage, one-input PR_AUTO workflow usage, phone workflow guidance, or PR_AUTO evidence review questions may read ZPE-BUILD-006 for the operator checklist while still deferring automation authority boundaries to ZPE-BUILD-005.
 
 DISCOVERY_RULE:
 This index does not define build targets directly.
@@ -160,7 +164,7 @@ DISCOVERY_RULE:
 This index does not define implementation scope, schema, code, deployment steps, runtime behavior, or task execution.
 
 DISCOVERY_RULE:
-Build-readiness documents must distinguish architecture-readiness, planning-readiness, implementation-readiness, execution-readiness, helper-orientation status, governance-orchestration readiness, governance-reporting readiness, and command-runner operator readiness.
+Build-readiness documents must distinguish architecture-readiness, planning-readiness, implementation-readiness, execution-readiness, helper-orientation status, governance-orchestration readiness, governance-reporting readiness, command-runner operator readiness, and PR_AUTO operator readiness.
 
 DISCOVERY_RULE:
 A source domain being migrated current does not automatically make that domain build-ready.
@@ -222,16 +226,16 @@ DOC_ID: ZPE-BUILD-005
 DOC_TITLE: Governance Reporting and PR Automation Contract
 CURRENT_PATH: 20-build-readiness/ZPE-BUILD-005_GOVERNANCE_REPORTING_AND_PR_AUTOMATION_CONTRACT.md
 STATUS: CURRENT_ACTIVE
-OWNERSHIP_SUMMARY: Defines non-mutating governance reporting behavior, including PR summaries, changed-file-aware targeting, governance dashboard artifacts, governance history reporting, and command-runner operator guidance.
-PRIMARY_ROUTING_USE: Read before creating or modifying PR governance summary automation, changed-file target selection, dashboard artifacts, history/reporting behavior, command-runner operator behavior, or mobile governance validation workflow.
+OWNERSHIP_SUMMARY: Defines non-mutating governance reporting behavior, including PR summaries, changed-file-aware targeting, governance dashboard artifacts, governance history reporting, command-runner operator guidance, PR_AUTO comment-command dispatch, and one-input PR_AUTO workflow boundaries.
+PRIMARY_ROUTING_USE: Read before creating or modifying PR governance summary automation, changed-file target selection, dashboard artifacts, history/reporting behavior, command-runner operator behavior, PR_AUTO dispatch wrappers, or mobile governance validation workflow.
 
 INDEX_ENTRY:
 DOC_ID: ZPE-BUILD-006
 DOC_TITLE: PR_AUTO Comment Command Operator Guide
 CURRENT_PATH: 20-build-readiness/ZPE-BUILD-006_PR_AUTO_COMMENT_COMMAND_OPERATOR_GUIDE.md
 STATUS: CURRENT_ACTIVE_OPERATOR_GUIDE
-OWNERSHIP_SUMMARY: Defines the operator quickstart, success checklist, failure checklist, and authority boundary for using `/zpe run-pr-auto` from a pull-request comment.
-PRIMARY_ROUTING_USE: Read when operating PR_AUTO comment-command validation from mobile/chat or reviewing whether PR_AUTO command-runner evidence is sufficient for human merge decision-making.
+OWNERSHIP_SUMMARY: Defines the operator quickstarts, path selection, success checklist, failure checklist, and authority boundary for using `/zpe run-pr-auto`, `Run PR_AUTO Governance`, or direct command-runner PR_AUTO validation.
+PRIMARY_ROUTING_USE: Read when operating PR_AUTO comment-command validation, one-input PR_AUTO workflow validation, or reviewing whether PR_AUTO command-runner evidence is sufficient for human merge decision-making.
 
 ---
 
@@ -273,13 +277,13 @@ NUMBERING_STATUS:
 DOC_ID: ZPE-BUILD-005
 STATUS: ASSIGNED_ACTIVE_CURRENT
 PATH: 20-build-readiness/ZPE-BUILD-005_GOVERNANCE_REPORTING_AND_PR_AUTOMATION_CONTRACT.md
-NOTES: Active governance reporting, PR automation, and command-runner operator contract. Does not authorize source rewriting, auto-fixing, auto-merge, or branch protection.
+NOTES: Active governance reporting, PR automation, command-runner operator, comment-command dispatch, and one-input PR_AUTO workflow contract. Does not authorize source rewriting, auto-fixing, auto-merge, or branch protection.
 
 NUMBERING_STATUS:
 DOC_ID: ZPE-BUILD-006
 STATUS: ASSIGNED_ACTIVE_OPERATOR_GUIDE
 PATH: 20-build-readiness/ZPE-BUILD-006_PR_AUTO_COMMENT_COMMAND_OPERATOR_GUIDE.md
-NOTES: Active operator guide for `/zpe run-pr-auto` pull-request comment validation.
+NOTES: Active operator guide for PR_AUTO comment-command, one-input workflow, and direct command-runner validation paths.
 
 NUMBERING_STATUS:
 DOC_ID: ZPE-BUILD-007
@@ -311,7 +315,7 @@ UPDATE_THIS_INDEX_WHEN:
 - GOVERNANCE_REPORTING_SOURCE_CREATED
 - GOVERNANCE_REPORTING_SOURCE_CHANGED
 - COMMAND_RUNNER_OPERATOR_SOURCE_CHANGED
-- PR_AUTO_COMMENT_OPERATOR_SOURCE_CHANGED
+- PR_AUTO_OPERATOR_SOURCE_CHANGED
 - NEXT_BUILD_DOC_ID_CHANGED
 
 DO_NOT_UPDATE_THIS_INDEX_FOR:
@@ -352,19 +356,20 @@ ACCEPTANCE_CRITERIA:
 - The index routes ZPE-BUILD-001 and ZPE-BUILD-002 as current active.
 - The index routes ZPE-BUILD-003 as active helper source only.
 - The index routes ZPE-BUILD-004 as active governance pipeline orchestration source.
-- The index routes ZPE-BUILD-005 as active governance reporting, PR automation, and command-runner operator source.
-- The index routes ZPE-BUILD-006 as active PR_AUTO comment-command operator guide.
+- The index routes ZPE-BUILD-005 as active governance reporting, PR automation, command-runner operator, and PR_AUTO dispatch-wrapper source.
+- The index routes ZPE-BUILD-006 as active PR_AUTO operator guide for comment-command, one-input workflow, and direct command-runner validation paths.
 - The index distinguishes build-readiness routing from implementation approval.
 - The index distinguishes helper routing from controlling build-readiness gates.
 - The index distinguishes governance reporting from autonomous source mutation.
 - The index routes mobile command-runner operation without granting implementation execution authority.
 - The index routes PR_AUTO comment-command operation without granting source promotion authority.
+- The index routes one-input PR_AUTO workflow operation without granting source promotion authority.
 - The index blocks untracked build-doc numbering drift.
 - The index defines maintenance triggers.
 - The index does not define schema, code, deployment, runtime implementation, or execution work.
 
 VALIDATION_STATEMENT:
-This document is valid when future AI sessions can discover build-readiness source, identify readiness and target-routing docs, optionally identify source-definition helper docs, identify governance pipeline orchestration source, identify governance reporting automation source, identify command-runner operator guidance, identify PR_AUTO comment-command operator guidance, and avoid treating source migration completion, helper orientation, orchestration reporting, command-runner validation, PR_AUTO comment validation, or governance visibility as implementation approval.
+This document is valid when future AI sessions can discover build-readiness source, identify readiness and target-routing docs, optionally identify source-definition helper docs, identify governance pipeline orchestration source, identify governance reporting automation source, identify command-runner operator guidance, identify PR_AUTO comment-command guidance, identify one-input PR_AUTO workflow guidance, and avoid treating source migration completion, helper orientation, orchestration reporting, command-runner validation, PR_AUTO comment validation, one-input PR_AUTO workflow validation, or governance visibility as implementation approval.
 
 ---
 
