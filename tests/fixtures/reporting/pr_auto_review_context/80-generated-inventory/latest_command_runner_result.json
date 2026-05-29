@@ -1,0 +1,12 @@
+{
+  "authority_limit": "GENERATED_COMMAND_RUNNER_RESULT_NOT_DOCTRINE",
+  "checkout_attempted": true,
+  "command": "governance",
+  "failure_reason": "",
+  "github_actor": "fixture-operator",
+  "governance_attempted": true,
+  "pr_number": "69",
+  "source_mutation_attempted": false,
+  "status": "GOVERNANCE_COMPLETED",
+  "workflow_run_url": "https://github.com/jessevrable/zpe-system/actions/runs/123456789"
+}
