@@ -2,7 +2,7 @@ DOC_ID: ZPE-BUILD-002
 DOC_TITLE: Build Target Routing Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 1.1
+VERSION: 1.2
 CREATED_DATE: 2026-05-20
 LAST_UPDATED: 2026-05-29
 LAST_APPROVED: 2026-05-20
@@ -66,10 +66,11 @@ RELATED_DOCS:
 - 20-build-readiness/ZPE-BUILD-004_GOVERNANCE_PIPELINE_ORCHESTRATION_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-005_GOVERNANCE_REPORTING_AND_PR_AUTOMATION_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-006_PR_AUTO_COMMENT_COMMAND_OPERATOR_GUIDE.md
+- .github/workflows/run-pr-auto-governance.yml
 - 03-system-graph/ZPE-GRAPH-002_APP_DOCTRINE_DEPENDENCY_MAP.md
 
 SUPERSEDES:
-- SAME_DOC_ID_VERSION_1.0
+- SAME_DOC_ID_VERSION_1.1
 
 SUPERSEDED_BY:
 - NONE
@@ -83,6 +84,8 @@ TAGS:
 - IMPLEMENTATION_GATE
 - BUILD_PLANNING
 - GOVERNANCE_INFRASTRUCTURE
+- PR_AUTO
+- ONE_INPUT_WORKFLOW
 - NO_APPROVED_TARGET
 - DRIFT_CONTROL
 
@@ -183,7 +186,7 @@ RATIONALE: The repository has an active governance-infrastructure track for non-
 SELECTED_TARGET_ROUTE:
 TARGET_ID: GOVERNANCE_INFRASTRUCTURE_HARDENING
 TARGET_STATE: SELECTED_FOR_ALIGNMENT
-TARGET_SUMMARY: Align and harden repository governance infrastructure, including governance pipeline orchestration, governance reporting, changed-file-aware targeting, PR summary/dashboard evidence, PR_AUTO comment-command validation, anti-drift tooling, and governed repository operations.
+TARGET_SUMMARY: Align and harden repository governance infrastructure, including governance pipeline orchestration, governance reporting, changed-file-aware targeting, PR summary/dashboard evidence, PR_AUTO comment-command validation, one-input PR_AUTO workflow validation, anti-drift tooling, and governed repository operations.
 REQUIRED_SOURCE_READS:
 - README.md
 - 00-source-control/ZPE-004_SOURCE_CHANGE_CONTROL_DOCTRINE.md
