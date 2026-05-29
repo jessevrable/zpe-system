@@ -21,6 +21,49 @@ from typing import Dict, Iterable, List, Tuple
 REPO_ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_FIXTURE_DIR = REPO_ROOT / "tests" / "fixtures" / "reporting" / "pr_auto_review_context"
 
+FIXTURE_ONLY_DEFAULT_ARTIFACTS = {
+    "latest_governance_trends.json": {
+        "risk_notes": [],
+        "status": "STABLE",
+    },
+    "latest_mutation_plan.json": {
+        "mutation_blast_radius": {
+            "affected_doc_count": 4,
+            "blocking_surface_count": 0,
+            "level": "HIGH",
+            "review_surface_count": 2,
+            "routing_surface_count": 1,
+        },
+        "status": "REVIEW",
+    },
+}
+
+DEFAULT_EXPECTATIONS = {
+    "dashboard_contains": [
+        "STATUS: GENERATED_REVIEW_ARTIFACT_NOT_DOCTRINE",
+        "Route verification severity counts",
+        "Source expansion preflight severity counts",
+        "HIGH (affected docs: 4; routing surfaces: 1; review surfaces: 2; blocking surfaces: 0)",
+        "Review warning surfaces and generated artifacts before merge.",
+    ],
+    "forbidden_any": [
+        "Stop and resolve blocking governance findings before merge.",
+    ],
+    "pr_summary_contains": [
+        "<!-- ZPE_COMMAND_RUNNER_GOVERNANCE_SUMMARY_COMMENT -->",
+        "Mode: `PR_AUTO`",
+        "Command-runner result: `GOVERNANCE_COMPLETED`",
+        "Checked-out SHA: `aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa`",
+        "Head SHA: `aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa`",
+        "Route verification severities",
+        "Source expansion preflight severities",
+        "HIGH (affected docs: 4; routing surfaces: 1; review surfaces: 2; blocking surfaces: 0)",
+        "Review generated severity counts when present as review context only.",
+        "Review mutation blast radius when present as review context only.",
+        "Review warning surfaces and uploaded governance artifacts before merge.",
+    ],
+}
+
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
@@ -36,20 +79,33 @@ def load_json(path: Path) -> Dict[str, object]:
     return data
 
 
+def load_expectations(fixture_dir: Path) -> Dict[str, object]:
+    expectations_path = fixture_dir / "expected_strings.json"
+    if expectations_path.exists():
+        return load_json(expectations_path)
+    return DEFAULT_EXPECTATIONS
+
+
+def write_default_artifacts(generated_dir: Path) -> None:
+    for filename, payload in FIXTURE_ONLY_DEFAULT_ARTIFACTS.items():
+        path = generated_dir / filename
+        if not path.exists():
+            path.write_text(json.dumps(payload, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+
+
 def render_fixture(fixture_dir: Path) -> Tuple[str, str, Dict[str, object]]:
     generated_source = fixture_dir / "80-generated-inventory"
-    expectations_path = fixture_dir / "expected_strings.json"
 
     if not generated_source.exists():
         raise FileNotFoundError(f"Missing fixture generated inventory: {generated_source}")
-    if not expectations_path.exists():
-        raise FileNotFoundError(f"Missing fixture expectations: {expectations_path}")
 
-    expectations = load_json(expectations_path)
+    expectations = load_expectations(fixture_dir)
 
     with tempfile.TemporaryDirectory(prefix="zpe-reporting-fixture-") as temp_dir:
         temp_root = Path(temp_dir)
-        shutil.copytree(generated_source, temp_root / "80-generated-inventory")
+        generated_dir = temp_root / "80-generated-inventory"
+        shutil.copytree(generated_source, generated_dir)
+        write_default_artifacts(generated_dir)
 
         previous_cwd = Path.cwd()
         os.chdir(temp_root)
@@ -102,7 +158,7 @@ def main(argv: Iterable[str] = sys.argv[1:]) -> int:
     parser.add_argument(
         "--fixture-dir",
         default=str(DEFAULT_FIXTURE_DIR),
-        help="Fixture directory containing 80-generated-inventory and expected_strings.json.",
+        help="Fixture directory containing generated inventory artifacts.",
     )
     args = parser.parse_args(list(argv))
 
