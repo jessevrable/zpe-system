@@ -2,9 +2,9 @@ DOC_ID: ZPE-REGISTRY-1
 DOC_TITLE: Repository Source Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 2.2
+VERSION: 2.3
 CREATED_DATE: 2026-05-18
-LAST_UPDATED: 2026-05-27
+LAST_UPDATED: 2026-05-29
 LAST_APPROVED: 2026-05-27
 OWNER: Zimmerman Performance Engine
 
@@ -80,7 +80,7 @@ RELATED_DOCS:
 - 20-build-readiness/ZPE-BUILD-006_PR_AUTO_COMMENT_COMMAND_OPERATOR_GUIDE.md
 
 SUPERSEDES:
-- SAME_DOC_ID_VERSION_2.1
+- SAME_DOC_ID_VERSION_2.2
 
 SUPERSEDED_BY:
 - NONE
@@ -273,6 +273,7 @@ READ_WHEN:
 - governance reporting automation
 - command-runner operator guidance
 - PR_AUTO comment command operation
+- one-input PR_AUTO workflow operation
 - mobile governance validation
 READ_FIRST:
 - 20-build-readiness/ZPE-BUILD-000_BUILD_READINESS_SOURCE_INDEX.md
@@ -284,7 +285,7 @@ READ_NEXT:
 - 20-build-readiness/ZPE-BUILD-005_GOVERNANCE_REPORTING_AND_PR_AUTOMATION_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-006_PR_AUTO_COMMENT_COMMAND_OPERATOR_GUIDE.md
 CONTROLS_SUMMARY:
-Build-readiness source controls implementation gating, build-target routing, source-definition orientation, governance pipeline orchestration, governance reporting automation boundaries, command-runner operator guidance, and PR_AUTO comment-command operator guidance.
+Build-readiness source controls implementation gating, build-target routing, source-definition orientation, governance pipeline orchestration, governance reporting automation boundaries, command-runner operator guidance, PR_AUTO comment-command operator guidance, and one-input PR_AUTO workflow operator guidance.
 DOES_NOT_CONTROL_SUMMARY:
 Application runtime behavior, Firestore schema, frontend implementation, backend implementation, deployment execution, domain behavior truth, or source promotion approval.
 
@@ -408,6 +409,7 @@ ACCEPTANCE_CRITERIA:
 - The index identifies the patch request grammar and lifecycle doctrine.
 - The index identifies the registry layer.
 - The index identifies build-readiness source including ZPE-BUILD-006 as active operator guidance.
+- The index routes PR_AUTO comment-command and one-input workflow guidance through build-readiness source.
 - The index routes goals source including ZPE-GOALS-002 as active current source.
 - The index gives read conditions for source families.
 - The index distinguishes routing from controlling domain truth.
