@@ -95,6 +95,13 @@ def format_optional(value: object) -> str:
     return text if text else "UNKNOWN"
 
 
+def mutation_blast_radius_level(mutation_plan: Dict[str, object]) -> str:
+    blast_radius = mutation_plan.get("mutation_blast_radius")
+    if isinstance(blast_radius, dict):
+        return format_optional(blast_radius.get("level"))
+    return format_optional(mutation_plan.get("blast_radius"))
+
+
 def format_mutation_blast_radius(mutation_plan: Dict[str, object]) -> str:
     blast_radius = mutation_plan.get("mutation_blast_radius")
     if isinstance(blast_radius, dict):
@@ -212,13 +219,21 @@ def build_summary(args: argparse.Namespace) -> str:
     elif preflight_status == "REVIEW":
         risk_notes.append(f"Source expansion preflight needs review with {preflight_count} finding(s).")
 
+    blast_radius_level = mutation_blast_radius_level(mutation_plan)
+    if blast_radius_level == "BLOCKED":
+        risk_notes.append("Mutation blast radius is BLOCKED; review blocking mutation-planning surfaces before merge.")
+    elif blast_radius_level == "HIGH":
+        risk_notes.append("Mutation blast radius is HIGH; review affected documents and routing surfaces before merge.")
+    elif blast_radius_level == "MEDIUM":
+        risk_notes.append("Mutation blast radius is MEDIUM; review mutation-plan context before merge.")
+
     command_runner_status = command_runner_result.get("status")
     if isinstance(command_runner_status, str) and command_runner_status.endswith("FAILED"):
         risk_notes.append(f"Command-runner result is {command_runner_status}.")
 
     if snapshot_status == "SAFE" and trend_status in {"STABLE", "NO_HISTORY", "UNKNOWN"} and ai_packet_status in {"SAFE", "UNKNOWN"} and not risk_notes:
         next_action = "Review the uploaded governance artifacts, then continue human PR review."
-    elif snapshot_status == "BLOCKED" or ai_packet_status == "BLOCKED" or preflight_status == "BLOCKED" or route_verification_status == "BLOCKED":
+    elif snapshot_status == "BLOCKED" or ai_packet_status == "BLOCKED" or preflight_status == "BLOCKED" or route_verification_status == "BLOCKED" or blast_radius_level == "BLOCKED":
         next_action = "Stop and resolve blocking governance findings before merge."
     else:
         next_action = "Review warning surfaces and uploaded governance artifacts before merge."
