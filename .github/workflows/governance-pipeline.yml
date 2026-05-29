@@ -29,6 +29,10 @@ jobs:
         with:
           python-version: '3.11'
 
+      - name: Validate governance reporting fixtures
+        run: |
+          python tools/zpe_reporting_fixture_check.py
+
       - name: Select governance target
         id: target_selection
         run: |

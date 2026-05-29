@@ -1,0 +1,9 @@
+{
+  "finding_count": 2,
+  "severity_counts": {
+    "BLOCKING": 0,
+    "REVIEW": 1,
+    "WATCH": 1
+  },
+  "status": "REVIEW"
+}
