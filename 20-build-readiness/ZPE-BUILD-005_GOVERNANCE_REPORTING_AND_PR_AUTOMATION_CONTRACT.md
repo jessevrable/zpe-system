@@ -2,7 +2,7 @@ DOC_ID: ZPE-BUILD-005
 DOC_TITLE: Governance Reporting and PR Automation Contract
 DOC_TYPE: CONTRACT
 STATUS: ACTIVE
-VERSION: 1.11
+VERSION: 1.12
 CREATED_DATE: 2026-05-24
 LAST_UPDATED: 2026-05-29
 LAST_APPROVED: 2026-05-27
@@ -69,7 +69,7 @@ RELATED_DOCS:
 - tools/zpe_route_verification.py
 
 SUPERSEDES:
-- SAME_DOC_ID_VERSION_1.10
+- SAME_DOC_ID_VERSION_1.11
 
 SUPERSEDED_BY:
 - NONE
@@ -128,6 +128,7 @@ SUMMARY_COMMENT_SHOULD_INCLUDE:
 - source complexity review count
 - source expansion preflight status, finding count, and severity counts when present
 - mutation blast radius when available
+- risk notes, including elevated mutation blast radius review pressure when present
 - generated artifact pointers
 - recommended next action
 
@@ -148,6 +149,9 @@ Route verification output is generated review evidence and must be surfaced in P
 
 SUMMARY_COMMENT_RULE:
 Severity counts are reporting context only. Severity-count display must not convert generated evidence into source approval, auto-fix authority, auto-merge authority, or repository-truth mutation.
+
+SUMMARY_COMMENT_RULE:
+Mutation blast radius output is generated review evidence and must be surfaced in PR summaries when present; elevated blast radius may affect risk notes and recommended next action, but must not be treated as source approval, auto-fix authority, merge approval, or repository-truth mutation.
 
 SUMMARY_COMMENT_MARKERS:
 - NORMAL_GOVERNANCE_SUMMARY: `<!-- ZPE_GOVERNANCE_SUMMARY_COMMENT -->`
@@ -241,6 +245,7 @@ COMMAND_RUNNER_MOBILE_OPERATOR_CHECKLIST:
 - Review source expansion preflight status and finding counts when present.
 - Review route verification status and finding counts when present.
 - Review generated severity counts when present as review context only.
+- Review mutation blast radius when present as review context only.
 - Review changed files and generated artifacts before deciding whether to continue review or merge.
 - Treat command-runner comments as governance evidence only; human approval is still required for merge.
 
@@ -424,7 +429,8 @@ DASHBOARD_SHOULD_INCLUDE:
 - governance counts
 - source expansion preflight status, finding count, and severity counts when present
 - route verification status, finding count, and severity counts when present
-- risk notes
+- mutation blast radius when available
+- risk notes, including elevated mutation blast radius review pressure when present
 - next recommended action
 
 DASHBOARD_RULE:
@@ -441,6 +447,9 @@ The dashboard should surface generated severity counts when present as review co
 
 DASHBOARD_RULE:
 The dashboard should surface target-selection details when present so operators can determine whether validation used a directly changed source document, a related active source document, or a fallback governance anchor.
+
+DASHBOARD_RULE:
+The dashboard should surface mutation blast radius when present because blast-radius level affects whether operators should continue normal review, review warning surfaces, or stop for blocking mutation-planning evidence.
 
 ---
 
@@ -494,6 +503,8 @@ ACCEPTANCE_CRITERIA:
 - Changed implementation, workflow, or tooling files may map to related active source documents through `RELATED_DOCS` before falling back to README.md.
 - Source expansion preflight status, finding counts, and severity counts appear in PR summaries and dashboard artifacts when generated.
 - Route verification status, finding counts, and severity counts appear in PR summaries and dashboard artifacts when generated.
+- Mutation blast radius appears in PR summaries and dashboard artifacts when generated.
+- Elevated mutation blast radius levels appear as risk notes and affect recommended next action when generated.
 - A generated dashboard artifact summarizes governance state.
 - A generated dashboard artifact exposes target-selection reason, changed-file counts, active-source counts, related-source counts, and mapped related-source relationships when generated.
 - History remains observability, not doctrine.
