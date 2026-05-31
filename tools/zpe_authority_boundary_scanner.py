@@ -21,6 +21,7 @@ from typing import Dict, Iterable, List, Optional, Sequence, Set
 
 DEFAULT_INVENTORY = Path("80-generated-inventory/zpe_source_inventory.json")
 DEFAULT_OUTPUT = Path("80-generated-inventory/zpe_authority_boundary_report.json")
+SCANNER_SELF_PATH = "tools/zpe_authority_boundary_scanner.py"
 
 AUTOMATION_PREFIXES = (
     ".github/workflows/",
@@ -180,6 +181,14 @@ def has_boundary_marker(line: str) -> bool:
     return any(marker in lowered for marker in BOUNDARY_MARKERS)
 
 
+def is_scanner_rule_definition_line(repo_path: str, line: str) -> bool:
+    """Prevent the scanner from flagging its own static rule literals as findings."""
+    if normalize_path(repo_path) != SCANNER_SELF_PATH:
+        return False
+    stripped = line.strip()
+    return stripped.startswith('"pattern":') or stripped.startswith('"type":') or stripped.startswith('"reason":')
+
+
 def add_finding(findings: List[Dict[str, object]], severity: str, finding_type: str, reason: str, **details: object) -> None:
     finding: Dict[str, object] = {
         "severity": severity,
@@ -204,12 +213,15 @@ def scan_text(path: Path, repo_path: str, kind: str, findings: List[Dict[str, ob
         )
         return
 
-    full_text = "\n".join(lines)
     if kind in {"RELATED_AUTOMATION", "RELATED_GENERATED_ARTIFACT"}:
         for spec in HIGH_RISK_PATTERNS:
-            pattern = re.compile(str(spec["pattern"]), re.IGNORECASE | re.MULTILINE)
-            for match in pattern.finditer(full_text):
-                line_number = full_text[: match.start()].count("\n") + 1
+            pattern = re.compile(str(spec["pattern"]), re.IGNORECASE)
+            for line_number, line in enumerate(lines, start=1):
+                if is_scanner_rule_definition_line(repo_path, line):
+                    continue
+                match = pattern.search(line)
+                if not match:
+                    continue
                 add_finding(
                     findings,
                     "HIGH",
@@ -222,6 +234,8 @@ def scan_text(path: Path, repo_path: str, kind: str, findings: List[Dict[str, ob
                 )
 
     for line_number, line in enumerate(lines, start=1):
+        if is_scanner_rule_definition_line(repo_path, line):
+            continue
         if not AUTHORITY_CLAIM_PATTERN.search(line):
             continue
         if has_boundary_marker(line):
