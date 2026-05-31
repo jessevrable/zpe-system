@@ -22,6 +22,7 @@ BASE_DIR = Path("80-generated-inventory")
 ARTIFACTS = {
     "inventory": BASE_DIR / "zpe_source_inventory.json",
     "source_expansion_preflight": BASE_DIR / "zpe_source_expansion_preflight_report.json",
+    "authority_boundary": BASE_DIR / "zpe_authority_boundary_report.json",
     "overlap": BASE_DIR / "zpe_overlap_report.json",
     "vocab": BASE_DIR / "zpe_vocab_report.json",
     "route_impact": BASE_DIR / "zpe_route_impact_report.json",
@@ -100,6 +101,7 @@ def governance_status(repo_root: Path) -> Dict[str, object]:
     route_verification = load_json(repo_root / ARTIFACTS["route_verification"])
     source_complexity = load_json(repo_root / ARTIFACTS["source_complexity"])
     source_expansion_preflight = load_json(repo_root / ARTIFACTS["source_expansion_preflight"])
+    authority_boundary = load_json(repo_root / ARTIFACTS["authority_boundary"])
     packet_status = read_packet_status(repo_root / ARTIFACTS["ai_packet"])
 
     return {
@@ -113,6 +115,10 @@ def governance_status(repo_root: Path) -> Dict[str, object]:
         "source_expansion_preflight_status": source_expansion_preflight.get("status", "UNKNOWN"),
         "source_expansion_preflight_finding_count": source_expansion_preflight.get("finding_count", "UNKNOWN"),
         "source_expansion_preflight_severity_counts": source_expansion_preflight.get("severity_counts", {}),
+        "authority_boundary_status": authority_boundary.get("status", "UNKNOWN"),
+        "authority_boundary_finding_count": authority_boundary.get("finding_count", "UNKNOWN"),
+        "authority_boundary_severity_counts": authority_boundary.get("severity_counts", {}),
+        "authority_boundary_scanned_surface_count": authority_boundary.get("scanned_surface_count", "UNKNOWN"),
         "stale_route_old_path_reference_count": stale_route.get("old_path_reference_count", "UNKNOWN"),
         "stale_route_review_finding_count": stale_route.get("review_finding_count", "UNKNOWN"),
         "stale_route_severity_counts": stale_route.get("severity_counts", {}),
@@ -151,6 +157,13 @@ def build_steps(args: argparse.Namespace) -> List[PipelineStep]:
         args.change_type,
     ]
 
+    authority_boundary_command = [
+        python,
+        "tools/zpe_authority_boundary_scanner.py",
+        "--target",
+        args.target,
+    ]
+
     mutation_command = [
         python,
         "tools/zpe_mutation_plan.py",
@@ -176,6 +189,7 @@ def build_steps(args: argparse.Namespace) -> List[PipelineStep]:
     steps = [
         PipelineStep("inventory", [python, "tools/zpe_inventory.py"], ["inventory"]),
         PipelineStep("source_expansion_preflight", source_expansion_preflight_command, ["source_expansion_preflight"]),
+        PipelineStep("authority_boundary_scan", authority_boundary_command, ["authority_boundary"]),
         PipelineStep("overlap_check", [python, "tools/zpe_overlap_check.py"], ["overlap"]),
         PipelineStep("source_complexity_review", [python, "tools/zpe_source_complexity_review.py"], ["source_complexity"]),
         PipelineStep("complexity_action_packet", [python, "tools/zpe_complexity_action_packet.py"], ["complexity_action_packet"]),
@@ -230,6 +244,7 @@ def aggregate_pipeline_status(results: Sequence[StepResult], repo_root: Path, fa
     ai_packet_status = str(status.get("ai_packet_status", "UNKNOWN"))
     route_verification_status = str(status.get("route_verification_status", "UNKNOWN"))
     source_expansion_preflight_status = str(status.get("source_expansion_preflight_status", "UNKNOWN"))
+    authority_boundary_status = str(status.get("authority_boundary_status", "UNKNOWN"))
 
     if (
         snapshot_status == "BLOCKED"
@@ -237,6 +252,7 @@ def aggregate_pipeline_status(results: Sequence[StepResult], repo_root: Path, fa
         or history_report_status == "REGRESSION"
         or route_verification_status == "BLOCKED"
         or source_expansion_preflight_status == "BLOCKED"
+        or authority_boundary_status == "BLOCKED"
     ):
         return "BLOCKED"
 
@@ -251,6 +267,8 @@ def aggregate_pipeline_status(results: Sequence[StepResult], repo_root: Path, fa
     if route_verification_status not in {"VERIFIED", "UNKNOWN"}:
         warnings = True
     if source_expansion_preflight_status not in {"READY", "NOT_APPLICABLE", "UNKNOWN"}:
+        warnings = True
+    if authority_boundary_status not in {"READY", "UNKNOWN"}:
         warnings = True
 
     if warnings and fail_on_warning:
@@ -305,6 +323,12 @@ def print_final_summary(results: Sequence[StepResult], repo_root: Path, aggregat
     print(f"- Preflight status: {status['source_expansion_preflight_status']}")
     print(f"- Finding count: {status['source_expansion_preflight_finding_count']}")
     print(f"- Severity counts: {status['source_expansion_preflight_severity_counts']}")
+    print("")
+    print("Authority boundary scan:")
+    print(f"- Boundary status: {status['authority_boundary_status']}")
+    print(f"- Finding count: {status['authority_boundary_finding_count']}")
+    print(f"- Severity counts: {status['authority_boundary_severity_counts']}")
+    print(f"- Scanned surfaces: {status['authority_boundary_scanned_surface_count']}")
     print("")
     print("Stale route scan:")
     print(f"- Old path references: {status['stale_route_old_path_reference_count']}")
