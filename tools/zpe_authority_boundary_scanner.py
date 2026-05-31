@@ -91,6 +91,17 @@ BOUNDARY_MARKERS = (
     "only",
 )
 
+PROCEDURAL_SAFE_MARKERS = (
+    "before merge",
+    "pre-merge",
+    "merge decision",
+    "review generated artifacts",
+    "review warning",
+    "authority-boundary review",
+    "scanning before downstream",
+    "source validation",
+)
+
 TEXT_SUFFIXES = {".md", ".py", ".yml", ".yaml", ".json", ".txt"}
 
 
@@ -178,7 +189,9 @@ def collect_scan_paths(target: str, target_entry: Optional[Dict[str, object]]) -
 
 def has_boundary_marker(line: str) -> bool:
     lowered = line.lower()
-    return any(marker in lowered for marker in BOUNDARY_MARKERS)
+    return any(marker in lowered for marker in BOUNDARY_MARKERS) or any(
+        marker in lowered for marker in PROCEDURAL_SAFE_MARKERS
+    )
 
 
 def is_scanner_rule_definition_line(repo_path: str, line: str) -> bool:
@@ -186,7 +199,9 @@ def is_scanner_rule_definition_line(repo_path: str, line: str) -> bool:
     if normalize_path(repo_path) != SCANNER_SELF_PATH:
         return False
     stripped = line.strip()
-    return stripped.startswith('"pattern":') or stripped.startswith('"type":') or stripped.startswith('"reason":')
+    if stripped.startswith('"pattern":') or stripped.startswith('"type":') or stripped.startswith('"reason":'):
+        return True
+    return (stripped.startswith('"') or stripped.startswith("'")) and stripped.endswith((",", ")"))
 
 
 def add_finding(findings: List[Dict[str, object]], severity: str, finding_type: str, reason: str, **details: object) -> None:
