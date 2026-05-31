@@ -100,6 +100,9 @@ PROCEDURAL_SAFE_MARKERS = (
     "authority-boundary review",
     "scanning before downstream",
     "source validation",
+    "before creating or modifying",
+    "must remain explicit",
+    "machine-traversable",
 )
 
 TEXT_SUFFIXES = {".md", ".py", ".yml", ".yaml", ".json", ".txt"}
