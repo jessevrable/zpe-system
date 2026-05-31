@@ -2,9 +2,9 @@ DOC_ID: ZPE-BUILD-004
 DOC_TITLE: Governance Pipeline Orchestration Contract
 DOC_TYPE: CONTRACT
 STATUS: ACTIVE
-VERSION: 1.2
+VERSION: 1.3
 CREATED_DATE: 2026-05-23
-LAST_UPDATED: 2026-05-28
+LAST_UPDATED: 2026-05-31
 LAST_APPROVED: 2026-05-23
 OWNER: Zimmerman Performance Engine
 
@@ -58,9 +58,10 @@ RELATED_DOCS:
 - 20-build-readiness/ZPE-BUILD-002_BUILD_TARGET_ROUTING_INDEX.md
 - tools/zpe_governance_pipeline.py
 - tools/zpe_source_expansion_preflight.py
+- tools/zpe_authority_boundary_scanner.py
   
 SUPERSEDES:
-- NONE
+- SAME_DOC_ID_VERSION_1.2
 
 SUPERSEDED_BY:
 - NONE
@@ -120,20 +121,21 @@ EXECUTION_ORDER:
 1. validate repository root and required arguments
 2. run source inventory generation
 3. run source expansion preflight
-4. run overlap detection
-5. run source complexity review
-6. run complexity action packet generation
-7. run vocabulary drift check
-8. run stale route reference scan
-9. run route impact analysis for target
-10. run route impact verification
-11. run retrieval neighborhood generation for target
-12. run governance snapshot
-13. run governance trend analysis
-14. run governance history report generation
-15. run mutation plan for target and change context
-16. run AI governance packet generation unless explicitly skipped
-17. run governance dashboard generation
+4. run authority boundary scan for target and related automation surfaces
+5. run overlap detection
+6. run source complexity review
+7. run complexity action packet generation
+8. run vocabulary drift check
+9. run stale route reference scan
+10. run route impact analysis for target
+11. run route impact verification
+12. run retrieval neighborhood generation for target
+13. run governance snapshot
+14. run governance trend analysis
+15. run governance history report generation
+16. run mutation plan for target and change context
+17. run AI governance packet generation unless explicitly skipped
+18. run governance dashboard generation
 
 ---
 
@@ -169,6 +171,7 @@ FINAL_SUMMARY_MUST_INCLUDE:
 - stage results
 - generated artifact paths
 - aggregate governance status
+- authority-boundary scan status when generated
 
 ALLOWED_AGGREGATE_STATUS_VALUES:
 - SAFE
@@ -177,6 +180,22 @@ ALLOWED_AGGREGATE_STATUS_VALUES:
 
 OUTPUT_AUTHORITY_LIMIT:
 Generated pipeline artifacts and summaries are validation evidence only. They do not approve source changes, authorize merge, or supersede ACTIVE source doctrine.
+
+---
+
+SECTION_ID: GOVERNANCE_PIPELINE_ACCEPTANCE_CRITERIA
+SECTION_TYPE: VALIDATION
+SECTION_SCOPE:
+- GOVERNANCE_PIPELINE_ORCHESTRATION
+- GOVERNANCE_PIPELINE_OUTPUTS
+
+ACCEPTANCE_CRITERIA:
+- The pipeline runs source inventory before downstream source-dependent checks.
+- The pipeline runs source expansion preflight before source-routing and mutation-planning evidence is treated as complete.
+- The pipeline runs authority boundary scanning before downstream overlap, vocabulary, route, and mutation-planning review.
+- The pipeline produces inspectable generated artifacts for default governance stages.
+- The pipeline does not approve source changes, rewrite source documents, merge branches, auto-fix findings, or replace human review.
+- The pipeline final summary includes generated artifact paths and aggregate governance status.
 
 ---
 
