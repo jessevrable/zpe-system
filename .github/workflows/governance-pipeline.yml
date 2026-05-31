@@ -33,6 +33,10 @@ jobs:
         run: |
           python tools/zpe_reporting_fixture_check.py
 
+      - name: Validate PR_AUTO workflow contract
+        run: |
+          python tools/zpe_pr_auto_workflow_contract_check.py
+
       - name: Select governance target
         id: target_selection
         run: |
