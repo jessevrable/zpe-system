@@ -2,7 +2,7 @@ DOC_ID: ZPE-BUILD-004
 DOC_TITLE: Governance Pipeline Orchestration Contract
 DOC_TYPE: CONTRACT
 STATUS: ACTIVE
-VERSION: 1.3
+VERSION: 1.4
 CREATED_DATE: 2026-05-23
 LAST_UPDATED: 2026-05-31
 LAST_APPROVED: 2026-05-23
@@ -59,9 +59,11 @@ RELATED_DOCS:
 - tools/zpe_governance_pipeline.py
 - tools/zpe_source_expansion_preflight.py
 - tools/zpe_authority_boundary_scanner.py
+- tools/zpe_review_lifecycle_scanner.py
+- tools/zpe_retrieval_determinism_validator.py
   
 SUPERSEDES:
-- SAME_DOC_ID_VERSION_1.2
+- SAME_DOC_ID_VERSION_1.3
 
 SUPERSEDED_BY:
 - NONE
@@ -75,6 +77,8 @@ TAGS:
 - SAFE_MUTATION
 - DRIFT_CONTROL
 - ORCHESTRATION
+- RETRIEVAL_DETERMINISM
+- REVIEW_LIFECYCLE
 
 ---
 
@@ -126,16 +130,18 @@ EXECUTION_ORDER:
 6. run source complexity review
 7. run complexity action packet generation
 8. run vocabulary drift check
-9. run stale route reference scan
-10. run route impact analysis for target
-11. run route impact verification
-12. run retrieval neighborhood generation for target
-13. run governance snapshot
-14. run governance trend analysis
-15. run governance history report generation
-16. run mutation plan for target and change context
-17. run AI governance packet generation unless explicitly skipped
-18. run governance dashboard generation
+9. run review lifecycle scan for governance review override entries
+10. run stale route reference scan
+11. run route impact analysis for target
+12. run route impact verification
+13. run retrieval neighborhood generation for target
+14. run retrieval determinism validation for target
+15. run governance snapshot
+16. run governance trend analysis
+17. run governance history report generation
+18. run mutation plan for target and change context
+19. run AI governance packet generation unless explicitly skipped
+20. run governance dashboard generation
 
 ---
 
@@ -152,7 +158,7 @@ RULE:
 New default stages must produce inspectable output through generated artifacts, terminal summaries, or both.
 
 RULE:
-New default stages must not approve source changes, rewrite source documents, merge branches, auto-fix findings, or replace human review.
+New default stages must preserve the human review boundary and must not alter source truth or complete source promotion.
 
 RULE:
 When the default execution order changes materially, this contract must be updated so source doctrine and tool behavior remain aligned.
@@ -172,6 +178,8 @@ FINAL_SUMMARY_MUST_INCLUDE:
 - generated artifact paths
 - aggregate governance status
 - authority-boundary scan status when generated
+- review lifecycle scan status when generated
+- retrieval determinism validation status when generated
 
 ALLOWED_AGGREGATE_STATUS_VALUES:
 - SAFE
@@ -179,7 +187,7 @@ ALLOWED_AGGREGATE_STATUS_VALUES:
 - BLOCKED
 
 OUTPUT_AUTHORITY_LIMIT:
-Generated pipeline artifacts and summaries are validation evidence only. They do not approve source changes, authorize merge, or supersede ACTIVE source doctrine.
+Generated pipeline artifacts and summaries are validation evidence only. They do not complete source promotion or supersede ACTIVE source doctrine.
 
 ---
 
@@ -193,8 +201,10 @@ ACCEPTANCE_CRITERIA:
 - The pipeline runs source inventory before downstream source-dependent checks.
 - The pipeline runs source expansion preflight before source-routing and mutation-planning evidence is treated as complete.
 - The pipeline runs authority boundary scanning before downstream overlap, vocabulary, route, and mutation-planning review.
+- The pipeline runs review lifecycle scanning before governance review override evidence is treated as complete.
+- The pipeline runs retrieval determinism validation after route impact, route verification, and retrieval neighborhood artifacts are generated.
 - The pipeline produces inspectable generated artifacts for default governance stages.
-- The pipeline does not approve source changes, rewrite source documents, merge branches, auto-fix findings, or replace human review.
+- The pipeline preserves the human review boundary and does not alter source truth.
 - The pipeline final summary includes generated artifact paths and aggregate governance status.
 
 ---
@@ -205,10 +215,10 @@ SECTION_SCOPE:
 - GOVERNANCE_PIPELINE_ORCHESTRATION
 
 RULE_TYPE: INVARIANT
-RULE_ID: GOVERNANCE_PIPELINE_IS_PRE_MERGE_SAFETY_INFRASTRUCTURE
+RULE_ID: GOVERNANCE_PIPELINE_IS_PRE_PROMOTION_SAFETY_INFRASTRUCTURE
 APPLIES_TO:
 - GOVERNANCE_PIPELINE_ORCHESTRATION
 - SOURCE_PROMOTION
-STATEMENT: The governance pipeline is pre-merge safety infrastructure for repeatable source validation.
+STATEMENT: The governance pipeline is pre-promotion safety infrastructure for repeatable source validation.
 RATIONALE: Safe repository growth requires repeatable validation before source promotion.
-ENFORCEMENT: Major source changes should run the governance pipeline before merge once the pipeline tool exists.
+ENFORCEMENT: Major source changes should run the governance pipeline before source promotion once the pipeline tool exists.

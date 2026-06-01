@@ -4,6 +4,10 @@
 This is repository governance tooling only. It orchestrates existing governance
 scripts and stops at the first failed command so source operators do not miss a
 broken governance step because of manual command/paste errors.
+
+Generated outputs are validation evidence only. This tool does not approve
+source changes, authorize merge, rewrite source documents, auto-fix findings, or
+replace human review.
 """
 
 from __future__ import annotations
@@ -25,9 +29,11 @@ ARTIFACTS = {
     "authority_boundary": BASE_DIR / "zpe_authority_boundary_report.json",
     "overlap": BASE_DIR / "zpe_overlap_report.json",
     "vocab": BASE_DIR / "zpe_vocab_report.json",
+    "review_lifecycle": BASE_DIR / "zpe_review_lifecycle_report.json",
     "route_impact": BASE_DIR / "zpe_route_impact_report.json",
     "route_verification": BASE_DIR / "zpe_route_verification_report.json",
     "retrieval_neighborhood": BASE_DIR / "latest_retrieval_neighborhood.json",
+    "retrieval_determinism": BASE_DIR / "zpe_retrieval_determinism_report.json",
     "governance_snapshot": BASE_DIR / "latest_governance_snapshot.json",
     "governance_trends": BASE_DIR / "latest_governance_trends.json",
     "governance_history_report_json": BASE_DIR / "latest_governance_history_report.json",
@@ -102,6 +108,8 @@ def governance_status(repo_root: Path) -> Dict[str, object]:
     source_complexity = load_json(repo_root / ARTIFACTS["source_complexity"])
     source_expansion_preflight = load_json(repo_root / ARTIFACTS["source_expansion_preflight"])
     authority_boundary = load_json(repo_root / ARTIFACTS["authority_boundary"])
+    review_lifecycle = load_json(repo_root / ARTIFACTS["review_lifecycle"])
+    retrieval_determinism = load_json(repo_root / ARTIFACTS["retrieval_determinism"])
     packet_status = read_packet_status(repo_root / ARTIFACTS["ai_packet"])
 
     return {
@@ -119,6 +127,14 @@ def governance_status(repo_root: Path) -> Dict[str, object]:
         "authority_boundary_finding_count": authority_boundary.get("finding_count", "UNKNOWN"),
         "authority_boundary_severity_counts": authority_boundary.get("severity_counts", {}),
         "authority_boundary_scanned_surface_count": authority_boundary.get("scanned_surface_count", "UNKNOWN"),
+        "review_lifecycle_status": review_lifecycle.get("status", "UNKNOWN"),
+        "review_lifecycle_finding_count": review_lifecycle.get("finding_count", "UNKNOWN"),
+        "review_lifecycle_severity_counts": review_lifecycle.get("severity_counts", {}),
+        "review_lifecycle_rule_group_counts": review_lifecycle.get("rule_group_counts", {}),
+        "retrieval_determinism_status": retrieval_determinism.get("status", "UNKNOWN"),
+        "retrieval_determinism_finding_count": retrieval_determinism.get("finding_count", "UNKNOWN"),
+        "retrieval_determinism_severity_counts": retrieval_determinism.get("severity_counts", {}),
+        "retrieval_determinism_recommended_retrieval_count": retrieval_determinism.get("recommended_retrieval_count", "UNKNOWN"),
         "stale_route_old_path_reference_count": stale_route.get("old_path_reference_count", "UNKNOWN"),
         "stale_route_review_finding_count": stale_route.get("review_finding_count", "UNKNOWN"),
         "stale_route_severity_counts": stale_route.get("severity_counts", {}),
@@ -157,12 +173,8 @@ def build_steps(args: argparse.Namespace) -> List[PipelineStep]:
         args.change_type,
     ]
 
-    authority_boundary_command = [
-        python,
-        "tools/zpe_authority_boundary_scanner.py",
-        "--target",
-        args.target,
-    ]
+    authority_boundary_command = [python, "tools/zpe_authority_boundary_scanner.py", "--target", args.target]
+    retrieval_determinism_command = [python, "tools/zpe_retrieval_determinism_validator.py", "--target", args.target]
 
     mutation_command = [
         python,
@@ -194,10 +206,12 @@ def build_steps(args: argparse.Namespace) -> List[PipelineStep]:
         PipelineStep("source_complexity_review", [python, "tools/zpe_source_complexity_review.py"], ["source_complexity"]),
         PipelineStep("complexity_action_packet", [python, "tools/zpe_complexity_action_packet.py"], ["complexity_action_packet"]),
         PipelineStep("vocab_check", [python, "tools/zpe_vocab_check.py"], ["vocab"]),
+        PipelineStep("review_lifecycle_scan", [python, "tools/zpe_review_lifecycle_scanner.py"], ["review_lifecycle"]),
         PipelineStep("stale_route_scan", [python, "tools/zpe_stale_route_scan.py"], ["stale_route"]),
         PipelineStep("route_impact", [python, "tools/zpe_route_impact.py", args.target], ["route_impact"]),
         PipelineStep("route_verification", [python, "tools/zpe_route_verification.py"], ["route_verification"]),
         PipelineStep("retrieval_neighborhood", [python, "tools/zpe_neighborhood.py", args.target], ["retrieval_neighborhood"]),
+        PipelineStep("retrieval_determinism", retrieval_determinism_command, ["retrieval_determinism"]),
         PipelineStep("governance_snapshot", snapshot_command, ["governance_snapshot"]),
         PipelineStep("governance_trends", [python, "tools/zpe_governance_trends.py"], ["governance_trends"]),
         PipelineStep("governance_history_report", [python, "tools/zpe_governance_history_report.py"], ["governance_history_report_json", "governance_history_report_md"]),
@@ -245,6 +259,8 @@ def aggregate_pipeline_status(results: Sequence[StepResult], repo_root: Path, fa
     route_verification_status = str(status.get("route_verification_status", "UNKNOWN"))
     source_expansion_preflight_status = str(status.get("source_expansion_preflight_status", "UNKNOWN"))
     authority_boundary_status = str(status.get("authority_boundary_status", "UNKNOWN"))
+    review_lifecycle_status = str(status.get("review_lifecycle_status", "UNKNOWN"))
+    retrieval_determinism_status = str(status.get("retrieval_determinism_status", "UNKNOWN"))
 
     if (
         snapshot_status == "BLOCKED"
@@ -253,6 +269,8 @@ def aggregate_pipeline_status(results: Sequence[StepResult], repo_root: Path, fa
         or route_verification_status == "BLOCKED"
         or source_expansion_preflight_status == "BLOCKED"
         or authority_boundary_status == "BLOCKED"
+        or review_lifecycle_status == "BLOCKED"
+        or retrieval_determinism_status == "BLOCKED"
     ):
         return "BLOCKED"
 
@@ -269,6 +287,10 @@ def aggregate_pipeline_status(results: Sequence[StepResult], repo_root: Path, fa
     if source_expansion_preflight_status not in {"READY", "NOT_APPLICABLE", "UNKNOWN"}:
         warnings = True
     if authority_boundary_status not in {"READY", "UNKNOWN"}:
+        warnings = True
+    if review_lifecycle_status not in {"READY", "REVIEW", "UNKNOWN"}:
+        warnings = True
+    if retrieval_determinism_status not in {"READY", "REVIEW", "UNKNOWN"}:
         warnings = True
 
     if warnings and fail_on_warning:
@@ -295,7 +317,7 @@ def print_plan_report(steps: Sequence[PipelineStep], repo_root: Path, args: argp
             artifacts = ", ".join(str(ARTIFACTS[key]) for key in step.artifact_keys if key in ARTIFACTS)
             print(f"   artifact: {artifacts or 'none'}")
     print("")
-    print("Existing artifact state:")
+    print("Generated artifacts currently present:")
     for artifact in artifact_summary(repo_root):
         marker = "OK" if artifact["exists"] else "MISSING"
         print(f"- {marker}: {artifact['path']}")
@@ -329,6 +351,18 @@ def print_final_summary(results: Sequence[StepResult], repo_root: Path, aggregat
     print(f"- Finding count: {status['authority_boundary_finding_count']}")
     print(f"- Severity counts: {status['authority_boundary_severity_counts']}")
     print(f"- Scanned surfaces: {status['authority_boundary_scanned_surface_count']}")
+    print("")
+    print("Review lifecycle scan:")
+    print(f"- Lifecycle status: {status['review_lifecycle_status']}")
+    print(f"- Finding count: {status['review_lifecycle_finding_count']}")
+    print(f"- Severity counts: {status['review_lifecycle_severity_counts']}")
+    print(f"- Rule group counts: {status['review_lifecycle_rule_group_counts']}")
+    print("")
+    print("Retrieval determinism validation:")
+    print(f"- Determinism status: {status['retrieval_determinism_status']}")
+    print(f"- Finding count: {status['retrieval_determinism_finding_count']}")
+    print(f"- Severity counts: {status['retrieval_determinism_severity_counts']}")
+    print(f"- Recommended retrieval count: {status['retrieval_determinism_recommended_retrieval_count']}")
     print("")
     print("Stale route scan:")
     print(f"- Old path references: {status['stale_route_old_path_reference_count']}")
