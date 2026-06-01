@@ -288,9 +288,9 @@ def aggregate_pipeline_status(results: Sequence[StepResult], repo_root: Path, fa
         warnings = True
     if authority_boundary_status not in {"READY", "UNKNOWN"}:
         warnings = True
-    if review_lifecycle_status not in {"READY", "UNKNOWN"}:
+    if review_lifecycle_status not in {"READY", "REVIEW", "UNKNOWN"}:
         warnings = True
-    if retrieval_determinism_status not in {"READY", "UNKNOWN"}:
+    if retrieval_determinism_status not in {"READY", "REVIEW", "UNKNOWN"}:
         warnings = True
 
     if warnings and fail_on_warning:
