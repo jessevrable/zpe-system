@@ -30,6 +30,7 @@ ARTIFACTS = {
     "governance_dashboard": BASE_DIR / "latest_governance_dashboard.md",
     "governance_snapshot": BASE_DIR / "latest_governance_snapshot.json",
     "governance_trends": BASE_DIR / "latest_governance_trends.json",
+    "governance_history_report": BASE_DIR / "latest_governance_history_report.json",
     "stale_route": BASE_DIR / "zpe_stale_route_report.json",
     "route_verification": BASE_DIR / "zpe_route_verification_report.json",
     "source_complexity": BASE_DIR / "zpe_source_complexity_report.json",
@@ -184,6 +185,7 @@ def build_summary(args: argparse.Namespace) -> str:
     targets = load_json(ARTIFACTS["changed_file_targets"])
     snapshot = load_json(ARTIFACTS["governance_snapshot"])
     trends = load_json(ARTIFACTS["governance_trends"])
+    history_report = load_json(ARTIFACTS["governance_history_report"])
     stale_route = load_json(ARTIFACTS["stale_route"])
     route_verification = load_json(ARTIFACTS["route_verification"])
     source_complexity = load_json(ARTIFACTS["source_complexity"])
@@ -192,12 +194,17 @@ def build_summary(args: argparse.Namespace) -> str:
 
     snapshot_status = snapshot.get("status", "UNKNOWN")
     trend_status = trends.get("status", "UNKNOWN")
+    history_report_status = history_report.get("status", "UNKNOWN")
     ai_packet_status = read_status_from_markdown(ARTIFACTS["ai_packet"])
 
     risk_notes: List[str] = []
     trend_risks = trends.get("risk_notes", [])
     if isinstance(trend_risks, list):
         risk_notes.extend(str(item) for item in trend_risks)
+
+    history_risks = history_report.get("risk_notes", [])
+    if isinstance(history_risks, list):
+        risk_notes.extend(f"Governance history report: {item}" for item in history_risks)
 
     stale_count = stale_route.get("review_finding_count")
     if isinstance(stale_count, int) and stale_count > 0:
@@ -260,6 +267,7 @@ def build_summary(args: argparse.Namespace) -> str:
     lines.append("")
     lines.append(f"- Snapshot: **{snapshot_status}**")
     lines.append(f"- Trends: **{trend_status}**")
+    lines.append(f"- History report: **{history_report_status}**")
     lines.append(f"- AI packet: **{ai_packet_status}**")
     lines.append("")
     lines.append("### Target Selection")
