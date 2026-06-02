@@ -2,9 +2,9 @@ DOC_ID: ZPE-REGISTRY-1
 DOC_TITLE: Repository Source Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 2.3
+VERSION: 2.4
 CREATED_DATE: 2026-05-18
-LAST_UPDATED: 2026-05-29
+LAST_UPDATED: 2026-06-02
 LAST_APPROVED: 2026-05-27
 OWNER: Zimmerman Performance Engine
 
@@ -78,9 +78,11 @@ RELATED_DOCS:
 - 20-build-readiness/ZPE-BUILD-004_GOVERNANCE_PIPELINE_ORCHESTRATION_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-005_GOVERNANCE_REPORTING_AND_PR_AUTOMATION_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-006_PR_AUTO_COMMENT_COMMAND_OPERATOR_GUIDE.md
+- 20-build-readiness/ZPE-BUILD-007_GOVERNANCE_OPERATIONALIZATION_COMPLETION_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-008_IMPLEMENTATION_READINESS_EVALUATION_CONTRACT.md
 
 SUPERSEDES:
-- SAME_DOC_ID_VERSION_2.2
+- SAME_DOC_ID_VERSION_2.3
 
 SUPERSEDED_BY:
 - NONE
@@ -106,7 +108,7 @@ SECTION_SCOPE:
 - AI_SESSION_SOURCE_ROUTING
 
 STATEMENT:
-ZPE-REGISTRY-1 is the repository-wide source index for the retrieval-first Zimmerman Performance Engine source system. It routes AI sessions to the correct source family, source-control doctrine, domain index, vocabulary source, graph source, routing index, build-readiness source, source-definition helper context, or migration target before interpretation, modification, explanation, build-planning preparation, or implementation-gating analysis occurs.
+ZPE-REGISTRY-1 is the repository-wide source index for the retrieval-first Zimmerman Performance Engine source system. It routes AI sessions to the correct source family, source-control doctrine, domain index, vocabulary source, graph source, routing index, build-readiness source, source-definition helper context, implementation-readiness evaluation source, or migration target before interpretation, modification, explanation, build-planning preparation, or implementation-gating analysis occurs.
 
 DOCTRINE:
 This index routes source discovery; it does not replace owning documents.
@@ -265,6 +267,7 @@ CURRENT_PATHS:
 - 20-build-readiness/ZPE-BUILD-005_GOVERNANCE_REPORTING_AND_PR_AUTOMATION_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-006_PR_AUTO_COMMENT_COMMAND_OPERATOR_GUIDE.md
 - 20-build-readiness/ZPE-BUILD-007_GOVERNANCE_OPERATIONALIZATION_COMPLETION_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-008_IMPLEMENTATION_READINESS_EVALUATION_CONTRACT.md
 READ_WHEN:
 - build readiness
 - build planning readiness
@@ -281,6 +284,11 @@ READ_WHEN:
 - governance expansion control
 - future governance tool admission
 - transition out of governance-hardening mode
+- implementation readiness evaluation
+- architecture definition completion check
+- source coverage readiness check
+- dependency definition readiness check
+- readiness outcome classification
 READ_FIRST:
 - 20-build-readiness/ZPE-BUILD-000_BUILD_READINESS_SOURCE_INDEX.md
 READ_NEXT:
@@ -291,10 +299,11 @@ READ_NEXT:
 - 20-build-readiness/ZPE-BUILD-005_GOVERNANCE_REPORTING_AND_PR_AUTOMATION_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-006_PR_AUTO_COMMENT_COMMAND_OPERATOR_GUIDE.md
 - 20-build-readiness/ZPE-BUILD-007_GOVERNANCE_OPERATIONALIZATION_COMPLETION_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-008_IMPLEMENTATION_READINESS_EVALUATION_CONTRACT.md
 CONTROLS_SUMMARY:
-Build-readiness source controls implementation gating, build-target routing, source-definition orientation, governance pipeline orchestration, governance reporting automation boundaries, command-runner operator guidance, PR_AUTO comment-command operator guidance, one-input PR_AUTO workflow operator guidance, governance operationalization completion, steady-state governance model, and governance expansion-control routing.
+Build-readiness source controls implementation gating, build-target routing, source-definition orientation, governance pipeline orchestration, governance reporting automation boundaries, command-runner operator guidance, PR_AUTO comment-command operator guidance, one-input PR_AUTO workflow operator guidance, governance operationalization completion, steady-state governance model, governance expansion-control routing, and implementation-readiness evaluation.
 DOES_NOT_CONTROL_SUMMARY:
-Application runtime behavior, Firestore schema, frontend implementation, backend implementation, deployment execution, domain behavior truth, or source promotion approval.
+Application runtime behavior, Firestore schema, frontend implementation, backend implementation, deployment execution, domain behavior truth, source promotion approval, implementation planning approval, or implementation execution approval.
 
 SOURCE_FAMILY_ROUTE:
 ROUTE_ID: OTHER_CURRENT_DOMAIN_SOURCE
@@ -383,6 +392,7 @@ UPDATE_THIS_INDEX_WHEN:
 - a new source family is created
 - a domain index is created
 - work-type, behavior-topic, authority-lane, or source-creation routing changes
+- build-readiness routing changes
 - migration backlog state changes
 
 DO_NOT_UPDATE_THIS_INDEX_FOR:
@@ -415,8 +425,9 @@ ACCEPTANCE_CRITERIA:
 - The index identifies the repository operating workflow source.
 - The index identifies the patch request grammar and lifecycle doctrine.
 - The index identifies the registry layer.
-- The index identifies build-readiness source including ZPE-BUILD-006 as active operator guidance.
+- The index identifies build-readiness source including ZPE-BUILD-008 as active implementation-readiness evaluation source.
 - The index routes PR_AUTO comment-command and one-input workflow guidance through build-readiness source.
+- The index routes implementation-readiness evaluation through build-readiness source.
 - The index routes goals source including ZPE-GOALS-002 as active current source.
 - The index gives read conditions for source families.
 - The index distinguishes routing from controlling domain truth.
@@ -442,4 +453,3 @@ APPLIES_TO:
 STATEMENT: After the source-control foundation is read, AI sessions must use the repository source index to route to the correct source family before selecting domain documents.
 RATIONALE: The repository source index prevents title guessing and broad-folder drift.
 ENFORCEMENT: Source-family selection that bypasses this index must be treated as provisional unless the user provided a direct path.
-
