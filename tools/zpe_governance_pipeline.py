@@ -23,6 +23,10 @@ from typing import Dict, Iterable, List, Sequence
 
 BASE_DIR = Path("80-generated-inventory")
 
+NON_BLOCKING_HISTORY_WATCH_RISK_NOTES = {
+    "Inventory grew by more than ten source entries across the history window.",
+}
+
 ARTIFACTS = {
     "inventory": BASE_DIR / "zpe_source_inventory.json",
     "source_expansion_preflight": BASE_DIR / "zpe_source_expansion_preflight_report.json",
@@ -245,6 +249,49 @@ def run_step(step: PipelineStep, repo_root: Path) -> StepResult:
     return StepResult(step.name, step.command, completed.returncode, completed.stdout, completed.stderr)
 
 
+
+def as_int(value: object) -> int:
+    try:
+        return int(value or 0)
+    except Exception:
+        return 0
+
+
+def is_non_blocking_history_watch(status: Dict[str, object]) -> bool:
+    """Return true only for clean history WATCH caused by expected inventory growth.
+
+    History WATCH remains visible review evidence. This helper only prevents
+    inventory-growth-only WATCH from becoming a blocking failure under
+    --fail-on-warning when the current governance surfaces are otherwise clean.
+    """
+
+    if str(status.get("history_report_status", "UNKNOWN")) != "WATCH":
+        return False
+
+    risk_notes = status.get("history_risk_notes", [])
+    if not isinstance(risk_notes, list):
+        return False
+
+    normalized_risk_notes = {str(note) for note in risk_notes}
+    if not normalized_risk_notes:
+        return False
+    if not normalized_risk_notes.issubset(NON_BLOCKING_HISTORY_WATCH_RISK_NOTES):
+        return False
+
+    return (
+        str(status.get("snapshot_status", "UNKNOWN")) == "SAFE"
+        and str(status.get("trend_status", "UNKNOWN")) == "STABLE"
+        and str(status.get("ai_packet_status", "UNKNOWN")) == "SAFE"
+        and str(status.get("route_verification_status", "UNKNOWN")) == "VERIFIED"
+        and str(status.get("source_expansion_preflight_status", "UNKNOWN")) == "READY"
+        and str(status.get("authority_boundary_status", "UNKNOWN")) == "READY"
+        and as_int(status.get("actionable_overlap_collisions", 0)) == 0
+        and as_int(status.get("actionable_vocab_findings", 0)) == 0
+        and as_int(status.get("stale_route_review_finding_count", 0)) == 0
+        and as_int(status.get("source_complexity_actionable_review_surface_count", 0)) == 0
+    )
+
+
 def aggregate_pipeline_status(results: Sequence[StepResult], repo_root: Path, fail_on_warning: bool) -> str:
     if any(result.returncode != 0 for result in results):
         return "BLOCKED"
@@ -279,7 +326,8 @@ def aggregate_pipeline_status(results: Sequence[StepResult], repo_root: Path, fa
     if trend_status not in {"STABLE", "NO_HISTORY", "UNKNOWN"}:
         warnings = True
     if history_report_status not in {"STABLE", "NO_HISTORY", "UNKNOWN"}:
-        warnings = True
+        if not is_non_blocking_history_watch(status):
+            warnings = True
     if ai_packet_status not in {"SAFE", "UNKNOWN"}:
         warnings = True
     if route_verification_status not in {"VERIFIED", "UNKNOWN"}:
