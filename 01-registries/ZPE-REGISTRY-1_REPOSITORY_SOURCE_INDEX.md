@@ -264,6 +264,7 @@ CURRENT_PATHS:
 - 20-build-readiness/ZPE-BUILD-004_GOVERNANCE_PIPELINE_ORCHESTRATION_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-005_GOVERNANCE_REPORTING_AND_PR_AUTOMATION_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-006_PR_AUTO_COMMENT_COMMAND_OPERATOR_GUIDE.md
+- 20-build-readiness/ZPE-BUILD-007_GOVERNANCE_OPERATIONALIZATION_COMPLETION_CONTRACT.md
 READ_WHEN:
 - build readiness
 - build planning readiness
@@ -275,6 +276,11 @@ READ_WHEN:
 - PR_AUTO comment command operation
 - one-input PR_AUTO workflow operation
 - mobile governance validation
+- governance operationalization completion
+- governance steady state
+- governance expansion control
+- future governance tool admission
+- transition out of governance-hardening mode
 READ_FIRST:
 - 20-build-readiness/ZPE-BUILD-000_BUILD_READINESS_SOURCE_INDEX.md
 READ_NEXT:
@@ -284,8 +290,9 @@ READ_NEXT:
 - 20-build-readiness/ZPE-BUILD-004_GOVERNANCE_PIPELINE_ORCHESTRATION_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-005_GOVERNANCE_REPORTING_AND_PR_AUTOMATION_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-006_PR_AUTO_COMMENT_COMMAND_OPERATOR_GUIDE.md
+- 20-build-readiness/ZPE-BUILD-007_GOVERNANCE_OPERATIONALIZATION_COMPLETION_CONTRACT.md
 CONTROLS_SUMMARY:
-Build-readiness source controls implementation gating, build-target routing, source-definition orientation, governance pipeline orchestration, governance reporting automation boundaries, command-runner operator guidance, PR_AUTO comment-command operator guidance, and one-input PR_AUTO workflow operator guidance.
+Build-readiness source controls implementation gating, build-target routing, source-definition orientation, governance pipeline orchestration, governance reporting automation boundaries, command-runner operator guidance, PR_AUTO comment-command operator guidance, one-input PR_AUTO workflow operator guidance, governance operationalization completion, steady-state governance model, and governance expansion-control routing.
 DOES_NOT_CONTROL_SUMMARY:
 Application runtime behavior, Firestore schema, frontend implementation, backend implementation, deployment execution, domain behavior truth, or source promotion approval.
 
@@ -435,3 +442,4 @@ APPLIES_TO:
 STATEMENT: After the source-control foundation is read, AI sessions must use the repository source index to route to the correct source family before selecting domain documents.
 RATIONALE: The repository source index prevents title guessing and broad-folder drift.
 ENFORCEMENT: Source-family selection that bypasses this index must be treated as provisional unless the user provided a direct path.
+

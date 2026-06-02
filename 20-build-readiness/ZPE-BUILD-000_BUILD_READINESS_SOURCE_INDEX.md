@@ -2,9 +2,9 @@ DOC_ID: ZPE-BUILD-000
 DOC_TITLE: Build Readiness Source Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 1.7
+VERSION: 1.8
 CREATED_DATE: 2026-05-20
-LAST_UPDATED: 2026-05-29
+LAST_UPDATED: 2026-06-02
 LAST_APPROVED: 2026-05-27
 OWNER: Zimmerman Performance Engine
 
@@ -74,6 +74,7 @@ RELATED_DOCS:
 - 20-build-readiness/ZPE-BUILD-004_GOVERNANCE_PIPELINE_ORCHESTRATION_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-005_GOVERNANCE_REPORTING_AND_PR_AUTOMATION_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-006_PR_AUTO_COMMENT_COMMAND_OPERATOR_GUIDE.md
+- 20-build-readiness/ZPE-BUILD-007_GOVERNANCE_OPERATIONALIZATION_COMPLETION_CONTRACT.md
 - .github/workflows/pr-auto-dispatch.yml
 - .github/workflows/run-pr-auto-governance.yml
 - .github/workflows/zpe-command-runner.yml
@@ -287,9 +288,15 @@ NOTES: Active operator guide for PR_AUTO comment-command, one-input workflow, an
 
 NUMBERING_STATUS:
 DOC_ID: ZPE-BUILD-007
+STATUS: ASSIGNED_ACTIVE_CURRENT
+PATH: 20-build-readiness/ZPE-BUILD-007_GOVERNANCE_OPERATIONALIZATION_COMPLETION_CONTRACT.md
+NOTES: Active governance operationalization completion and steady-state governance expansion-control contract.
+
+NUMBERING_STATUS:
+DOC_ID: ZPE-BUILD-008
 STATUS: NEXT_UNASSIGNED
 PATH: NONE
-NOTES: Do not assign ZPE-BUILD-007 until a future build-readiness source is explicitly needed.
+NOTES: Do not assign ZPE-BUILD-008 until a future build-readiness source is explicitly needed.
 
 ---
 
@@ -358,6 +365,9 @@ ACCEPTANCE_CRITERIA:
 - The index routes ZPE-BUILD-004 as active governance pipeline orchestration source.
 - The index routes ZPE-BUILD-005 as active governance reporting, PR automation, command-runner operator, and PR_AUTO dispatch-wrapper source.
 - The index routes ZPE-BUILD-006 as active PR_AUTO operator guide for comment-command, one-input workflow, and direct command-runner validation paths.
+- The index routes ZPE-BUILD-007 as active governance operationalization completion and steady-state governance expansion-control source.
+- The index distinguishes governance operationalization completion from implementation planning approval.
+- The index distinguishes governance operationalization completion from implementation execution approval.
 - The index distinguishes build-readiness routing from implementation approval.
 - The index distinguishes helper routing from controlling build-readiness gates.
 - The index distinguishes governance reporting from autonomous source mutation.
@@ -387,3 +397,4 @@ APPLIES_TO:
 STATEMENT: The build-readiness source index routes build-readiness discovery but does not authorize build planning, implementation execution, schema design, code work, deployment, runtime changes, or command-runner source mutation.
 RATIONALE: Source routing must not collapse into implementation permission.
 ENFORCEMENT: Use owning build-readiness documents and explicit user approval before moving beyond source definition.
+
