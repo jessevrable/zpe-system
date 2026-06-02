@@ -2,10 +2,10 @@ DOC_ID: ZPE-BUILD-000
 DOC_TITLE: Build Readiness Source Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 1.9
+VERSION: 2.0
 CREATED_DATE: 2026-05-20
 LAST_UPDATED: 2026-06-02
-LAST_APPROVED: 2026-05-27
+LAST_APPROVED: PENDING
 OWNER: Zimmerman Performance Engine
 
 PRIMARY_SCOPE:
@@ -16,6 +16,7 @@ PRIMARY_SCOPE:
 - IMPLEMENTATION_GATING_SOURCE_ROUTING
 - COMMAND_RUNNER_OPERATOR_ROUTING
 - PR_AUTO_OPERATOR_ROUTING
+- RAPID_SOURCE_EXPANSION_ROUTING
 
 OWNS:
 - BUILD_READINESS_SOURCE_INDEX_PURPOSE
@@ -76,6 +77,7 @@ RELATED_DOCS:
 - 20-build-readiness/ZPE-BUILD-006_PR_AUTO_COMMENT_COMMAND_OPERATOR_GUIDE.md
 - 20-build-readiness/ZPE-BUILD-007_GOVERNANCE_OPERATIONALIZATION_COMPLETION_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-008_IMPLEMENTATION_READINESS_EVALUATION_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-009_RAPID_ARCHITECTURE_SOURCE_EXPANSION_CONTRACT.md
 - .github/workflows/pr-auto-dispatch.yml
 - .github/workflows/run-pr-auto-governance.yml
 - .github/workflows/zpe-command-runner.yml
@@ -83,7 +85,7 @@ RELATED_DOCS:
 - 03-system-graph/ZPE-GRAPH-002_APP_DOCTRINE_DEPENDENCY_MAP.md
 
 SUPERSEDES:
-- SAME_DOC_ID_VERSION_1.8
+- SAME_DOC_ID_VERSION_1.9
 
 SUPERSEDED_BY:
 - NONE
@@ -101,6 +103,7 @@ TAGS:
 - PR_AUTO
 - ONE_INPUT_WORKFLOW
 - NUMBERING_CONTROL
+- RAPID_SOURCE_EXPANSION
 - DRIFT_CONTROL
 - RETRIEVAL_FIRST
 
@@ -113,7 +116,7 @@ SECTION_SCOPE:
 - BUILD_READINESS_SOURCE_DISCOVERY
 
 STATEMENT:
-ZPE-BUILD-000 provides the maintained retrieval-first index for build-readiness source documents so future AI sessions can identify current build-readiness routes, implementation-gating documents, build-target routing documents, readiness blockers, source-definition helper documents, governance orchestration contracts, governance reporting contracts, command-runner operator guidance, PR_AUTO comment-command guidance, one-input PR_AUTO workflow guidance, implementation-readiness evaluation gates, and source-read requirements before recommending build planning or implementation work.
+ZPE-BUILD-000 provides the maintained retrieval-first index for build-readiness source documents so future AI sessions can identify current build-readiness routes, implementation-gating documents, build-target routing documents, readiness blockers, source-definition helper documents, rapid source-expansion operating contracts, governance orchestration contracts, governance reporting contracts, command-runner operator guidance, PR_AUTO comment-command guidance, one-input PR_AUTO workflow guidance, implementation-readiness evaluation gates, and source-read requirements before recommending build planning or implementation work.
 
 DOCTRINE:
 This file routes build-readiness discovery; it does not approve implementation planning or implementation execution.
@@ -125,7 +128,7 @@ DOCTRINE:
 Implementation execution remains blocked unless explicitly approved separately from source definition or build-readiness routing.
 
 DOCTRINE:
-Build-readiness source may define gates, prerequisites, required reading, blockers, helper routing, target-routing mechanics, governance orchestration, governance reporting, command-runner operator guidance, and implementation-readiness evaluation without defining code, schema, deployment, or execution steps.
+Build-readiness source may define gates, prerequisites, required reading, blockers, helper routing, target-routing mechanics, rapid source-expansion operating lanes, governance orchestration, governance reporting, command-runner operator guidance, and implementation-readiness evaluation without defining code, schema, deployment, or execution steps.
 
 RULE_TYPE: REQUIREMENT
 RULE_ID: READ_BUILD_INDEX_BEFORE_BUILD_PLANNING
@@ -151,6 +154,9 @@ DISCOVERY_RULE:
 Future source-definition orientation questions may read ZPE-BUILD-003 as a helper index, but ZPE-BUILD-003 does not replace ZPE-REGISTRY-5, ZPE-BUILD-001, ZPE-BUILD-002, ZPE-GRAPH-002, domain indexes, or owning domain contracts.
 
 DISCOVERY_RULE:
+Future rapid architecture source expansion, candidate source backlog, source-expansion batching, source-expansion PR containment, or source-expansion handoff questions must read ZPE-BUILD-009 while still deferring source creation mechanics to ZPE-REGISTRY-5 and implementation-readiness outcomes to ZPE-BUILD-008.
+
+DISCOVERY_RULE:
 Future governance-pipeline implementation work must read ZPE-BUILD-004 before creating or modifying pipeline tooling.
 
 DISCOVERY_RULE:
@@ -172,13 +178,13 @@ DISCOVERY_RULE:
 This index does not define implementation scope, schema, code, deployment steps, runtime behavior, or task execution.
 
 DISCOVERY_RULE:
-Build-readiness documents must distinguish architecture-readiness, planning-readiness, implementation-readiness, implementation-readiness evaluation, execution-readiness, helper-orientation status, governance-orchestration readiness, governance-reporting readiness, command-runner operator readiness, and PR_AUTO operator readiness.
+Build-readiness documents must distinguish architecture-readiness, source-expansion readiness, planning-readiness, implementation-readiness, implementation-readiness evaluation, execution-readiness, helper-orientation status, governance-orchestration readiness, governance-reporting readiness, command-runner operator readiness, and PR_AUTO operator readiness.
 
 DISCOVERY_RULE:
 A source domain being migrated current does not automatically make that domain build-ready.
 
 DISCOVERY_RULE:
-A build target is not approved merely because it appears in a dependency map, helper index, or work-type route.
+A build target is not approved merely because it appears in a dependency map, helper index, source-expansion backlog, or work-type route.
 
 RULE_TYPE: INVARIANT
 RULE_ID: BUILD_INDEX_NOT_BUILD_APPROVAL
@@ -261,6 +267,14 @@ STATUS: CURRENT_ACTIVE
 OWNERSHIP_SUMMARY: Defines lightweight implementation-readiness evaluation, architecture-definition completion checks, source coverage expectations, dependency-definition expectations, readiness blockers, review process, and bounded readiness outcomes.
 PRIMARY_ROUTING_USE: Read when evaluating whether a defined target is ready for an explicit implementation-planning request after governance operationalization and architecture-definition review.
 
+INDEX_ENTRY:
+DOC_ID: ZPE-BUILD-009
+DOC_TITLE: Rapid Architecture Source Expansion Contract
+CURRENT_PATH: 20-build-readiness/ZPE-BUILD-009_RAPID_ARCHITECTURE_SOURCE_EXPANSION_CONTRACT.md
+STATUS: CURRENT_ACTIVE
+OWNERSHIP_SUMMARY: Defines the rapid architecture source-expansion operating lane, candidate source backlog model, action labels, PR containment rules, definition of done, backlog change control, and handoff boundary to implementation-readiness evaluation.
+PRIMARY_ROUTING_USE: Read before conducting rapid source expansion, candidate cluster review, expansion PR batching, backlog reclassification, or source-expansion handoff toward implementation-readiness evaluation.
+
 ---
 
 SECTION_ID: BUILD_READINESS_NUMBERING_STATUS_ENTRIES
@@ -323,9 +337,15 @@ NOTES: Active implementation-readiness evaluation contract. Does not authorize i
 
 NUMBERING_STATUS:
 DOC_ID: ZPE-BUILD-009
+STATUS: ASSIGNED_ACTIVE_CURRENT
+PATH: 20-build-readiness/ZPE-BUILD-009_RAPID_ARCHITECTURE_SOURCE_EXPANSION_CONTRACT.md
+NOTES: Active rapid architecture source expansion contract. Does not authorize source creation without reclassification, implementation planning, implementation execution, schema design, code work, or deployment planning.
+
+NUMBERING_STATUS:
+DOC_ID: ZPE-BUILD-010
 STATUS: NEXT_UNASSIGNED
 PATH: NONE
-NOTES: Do not assign ZPE-BUILD-009 until a future build-readiness source is explicitly needed.
+NOTES: Do not assign ZPE-BUILD-010 until a future build-readiness source is explicitly needed.
 
 ---
 
@@ -346,6 +366,8 @@ UPDATE_THIS_INDEX_WHEN:
 - BUILD_TARGET_ROUTING_SOURCE_CHANGED
 - SOURCE_DEFINITION_HELPER_DOCUMENT_CREATED
 - SOURCE_DEFINITION_HELPER_DOCUMENT_CHANGED
+- RAPID_SOURCE_EXPANSION_SOURCE_CREATED
+- RAPID_SOURCE_EXPANSION_SOURCE_CHANGED
 - GOVERNANCE_PIPELINE_ORCHESTRATION_SOURCE_CREATED
 - GOVERNANCE_PIPELINE_ORCHESTRATION_SOURCE_CHANGED
 - GOVERNANCE_REPORTING_SOURCE_CREATED
@@ -398,10 +420,14 @@ ACCEPTANCE_CRITERIA:
 - The index routes ZPE-BUILD-006 as active PR_AUTO operator guide for comment-command, one-input workflow, and direct command-runner validation paths.
 - The index routes ZPE-BUILD-007 as active governance operationalization completion and steady-state governance expansion-control source.
 - The index routes ZPE-BUILD-008 as active implementation-readiness evaluation source.
+- The index routes ZPE-BUILD-009 as active rapid architecture source-expansion source.
 - The index distinguishes governance operationalization completion from implementation planning approval.
 - The index distinguishes governance operationalization completion from implementation execution approval.
 - The index distinguishes implementation-readiness evaluation from implementation planning approval.
 - The index distinguishes implementation-readiness evaluation from implementation execution approval.
+- The index distinguishes rapid source expansion from source-creation approval.
+- The index distinguishes rapid source expansion from implementation planning approval.
+- The index distinguishes rapid source expansion from implementation execution approval.
 - The index distinguishes build-readiness routing from implementation approval.
 - The index distinguishes helper routing from controlling build-readiness gates.
 - The index distinguishes governance reporting from autonomous source mutation.
@@ -413,7 +439,7 @@ ACCEPTANCE_CRITERIA:
 - The index does not define schema, code, deployment, runtime implementation, or execution work.
 
 VALIDATION_STATEMENT:
-This document is valid when future AI sessions can discover build-readiness source, identify readiness and target-routing docs, optionally identify source-definition helper docs, identify governance pipeline orchestration source, identify governance reporting automation source, identify command-runner operator guidance, identify PR_AUTO comment-command guidance, identify one-input PR_AUTO workflow guidance, identify implementation-readiness evaluation source, and avoid treating source migration completion, helper orientation, orchestration reporting, command-runner validation, PR_AUTO comment validation, one-input PR_AUTO workflow validation, governance visibility, or implementation-readiness evaluation as implementation approval.
+This document is valid when future AI sessions can discover build-readiness source, identify readiness and target-routing docs, optionally identify source-definition helper docs, identify rapid architecture source-expansion operating lane docs, identify governance pipeline orchestration source, identify governance reporting automation source, identify command-runner operator guidance, identify PR_AUTO comment-command guidance, identify one-input PR_AUTO workflow guidance, identify implementation-readiness evaluation source, and avoid treating source migration completion, helper orientation, rapid source-expansion backlog entries, orchestration reporting, command-runner validation, PR_AUTO comment validation, one-input PR_AUTO workflow validation, governance visibility, or implementation-readiness evaluation as implementation approval.
 
 ---
 
