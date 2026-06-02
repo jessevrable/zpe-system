@@ -2,7 +2,7 @@ DOC_ID: ZPE-BUILD-009
 DOC_TITLE: Rapid Architecture Source Expansion Contract
 DOC_TYPE: CONTRACT
 STATUS: ACTIVE
-VERSION: 0.2
+VERSION: 0.3
 CREATED_DATE: 2026-06-02
 LAST_UPDATED: 2026-06-02
 LAST_APPROVED: PENDING
@@ -61,7 +61,7 @@ RELATED_DOCS:
 - 03-system-graph/ZPE-GRAPH-002_APP_DOCTRINE_DEPENDENCY_MAP.md
 
 SUPERSEDES:
-- SAME_DOC_ID_VERSION_0.1
+- SAME_DOC_ID_VERSION_0.2
 
 SUPERSEDED_BY:
 - NONE
@@ -183,9 +183,10 @@ Each cluster should identify action hint, likely source family, required prechec
 
 SOURCE_EXPANSION_CLUSTER:
 CLUSTER_ID: IDENTITY_USER_REP_MAPPING
-ACTION_HINT: SOURCE_PLACEMENT_REVIEW
-LIKELY_SOURCE_FAMILY: IDENTITY_DOMAIN | AUTHORIZATION_DOMAIN
+ACTION_HINT: REVIEW_EXISTING
+LIKELY_SOURCE_FAMILY: IDENTITY_DOMAIN | AUTHORIZATION_DOMAIN_CONSUMER
 WHY_IT_MATTERS: Activity entry, audit trails, manager scope, dashboard ownership, and authorization decisions require stable user-to-rep semantics.
+PLACEMENT_NOTE: Current source routes user-to-rep mapping and actor context through ZPE-IDENTITY-001; authorization source consumes identity handoff for authority decisions.
 
 SOURCE_EXPANSION_CLUSTER:
 CLUSTER_ID: AUTHORIZATION_ROLE_SCOPE_ACTIONS
