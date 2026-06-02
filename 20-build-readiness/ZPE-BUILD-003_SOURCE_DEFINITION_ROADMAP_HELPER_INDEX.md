@@ -197,7 +197,7 @@ ORIENTATION_SOURCE_TO_READ:
 - 03-system-graph/ZPE-GRAPH-002_APP_DOCTRINE_DEPENDENCY_MAP.md
 DEFER_TO:
 - Identity domain for user identity, rep identity, user-to-rep mapping, actor context, activity ownership context, audit actor attribution, and identity-to-authorization handoff.
-- Authorization domain for visibility, action, role, scope, mutation, workflow execution, and override authority.
+- Authorization domain, not this helper, controls visibility, action, role, scope, mutation, workflow execution, and override authority.
 ORIENTATION_QUESTION: Is current identity-domain source sufficient for requested identity/access/rep mapping review, or does a narrow follow-up belong in identity source after reading adjacent authorization handoff docs?
 SUGGESTED_HELPER_OUTPUT: Source sufficiency review or route-update recommendation only.
 
