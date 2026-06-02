@@ -2,7 +2,7 @@ DOC_ID: ZPE-BUILD-009
 DOC_TITLE: Rapid Architecture Source Expansion Contract
 DOC_TYPE: CONTRACT
 STATUS: ACTIVE
-VERSION: 0.4
+VERSION: 0.5
 CREATED_DATE: 2026-06-02
 LAST_UPDATED: 2026-06-02
 LAST_APPROVED: PENDING
@@ -61,7 +61,7 @@ RELATED_DOCS:
 - 03-system-graph/ZPE-GRAPH-002_APP_DOCTRINE_DEPENDENCY_MAP.md
 
 SUPERSEDES:
-- SAME_DOC_ID_VERSION_0.3
+- SAME_DOC_ID_VERSION_0.4
 
 SUPERSEDED_BY:
 - NONE
@@ -210,8 +210,9 @@ WHY_IT_MATTERS: Activity input, draft state, official records, corrections, audi
 SOURCE_EXPANSION_CLUSTER:
 CLUSTER_ID: ACTIVITY_METRICS_BUSINESS_METRIC_CATALOG
 ACTION_HINT: SOURCE_PLACEMENT_REVIEW
-LIKELY_SOURCE_FAMILY: ACTIVITY_DOMAIN | COMPUTATION_DOMAIN | GOALS_DOMAIN | VOCABULARY
+LIKELY_SOURCE_FAMILY: POSSIBLE_ACTIVITY_METRIC_CATALOG_SOURCE | ACTIVITY_DOMAIN | COMPUTATION_DOMAIN | GOALS_DOMAIN | VOCABULARY
 WHY_IT_MATTERS: Calls, talk time, quotes, policies, items, premium, households, bundles, referrals, and pyramid hits need stable semantics.
+PLACEMENT_NOTE: Current source partially covers metric boundaries through ZPE-ACTIVITY-002, but no ACTIVE owning source yet controls the canonical business metric catalog, official activity metric list, official derived metric list, or business meanings for specific metrics. Existing source explicitly says metric boundaries do not define the official metric catalog, specific metric meanings, formulas, scoring behavior, goal logic, schema, or implementation; catalog source placement remains unresolved before metric-catalog or formula-authority work.
 
 SOURCE_EXPANSION_CLUSTER:
 CLUSTER_ID: GOALS_TARGETS_PROJECTIONS_WHAT_IT_TAKES
