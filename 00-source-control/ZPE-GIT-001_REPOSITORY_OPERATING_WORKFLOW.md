@@ -24,6 +24,7 @@ OWNS:
 - MAIN_BRANCH_TRUTH_MODEL
 - SAFE_MUTATION_WORKFLOW
 - AI_ASSISTED_MUTATION_RULES
+- CODEX_AI_AGENT_OPERATING_PROTOCOL
 - GOVERNANCE_BEFORE_MERGE_RULES
 - MOBILE_OPERATION_RULES
 - FAILURE_RECOVERY_RULES
@@ -194,18 +195,20 @@ SECTION_SCOPE:
 - BRANCH_AND_PR_DISCIPLINE
 
 STANDARD_MUTATION_SEQUENCE:
-1. Confirm target repository and branch.
-2. Read repository bootstrap and source-control doctrine.
-3. Identify the requested work type.
-4. Read owning source documents.
-5. Create a dedicated mutation branch.
-6. Produce skeleton checkpoint when required.
-7. Create or modify source.
-8. Run required governance validation.
-9. Open pull request.
-10. Review routing, overlap, vocabulary, and mutation findings.
-11. Merge only after governance state is acceptable.
-12. Verify final repository state after merge.
+1. Refresh remote refs before branch-scoped mutation.
+2. Confirm target repository, working tree state, current branch, and `origin/main`.
+3. Compare `origin/main` to the latest known main SHA when one is supplied.
+4. Read repository bootstrap and source-control doctrine.
+5. Identify the requested work type.
+6. Read owning source documents.
+7. Create or use a dedicated mutation branch from verified current `origin/main` unless explicitly instructed otherwise.
+8. Produce skeleton checkpoint when required.
+9. Create or modify source.
+10. Run required governance validation.
+11. Open pull request.
+12. Review routing, overlap, vocabulary, and mutation findings.
+13. Merge only after governance state is acceptable and human review approves promotion.
+14. Verify final repository state after merge.
 
 DOCTRINE:
 Mutation should occur in bounded, reviewable units.
@@ -253,6 +256,92 @@ APPLIES_TO:
 STATEMENT: AI systems propose changes, governance verifies repository safety, and human operators approve promotion.
 RATIONALE: Stable authority boundaries reduce AI drift and accidental architecture mutation.
 ENFORCEMENT: Do not treat AI output alone as approved truth.
+
+---
+
+SECTION_ID: CODEX_AI_AGENT_OPERATING_PROTOCOL
+SECTION_TYPE: CONTRACT
+SECTION_SCOPE:
+- AI_ASSISTED_REPOSITORY_OPERATION
+- SAFE_MUTATION_WORKFLOW
+- BRANCH_AND_PR_DISCIPLINE
+
+CODEX_BRANCH_WORK_SEQUENCE:
+1. Run `git fetch origin` before branch-scoped work.
+2. Verify working tree state.
+3. Verify current branch.
+4. Verify `origin/main`.
+5. Compare `origin/main` to the latest known main SHA when supplied.
+6. If local git cannot resolve the latest known main SHA, fetch before branch creation or mutation.
+7. Branch from verified current `origin/main` unless the operator explicitly instructs a different base.
+8. Keep edits bounded to the human-approved source route and target files.
+9. Read changed source back after editing.
+10. Run required validation and treat results as review evidence only.
+11. Open a pull request for human review.
+12. After merge, verify the pull request merged state and capture the merge commit SHA as the new known main checkpoint.
+
+CODEX_READ_ONLY_EXCEPTION:
+Connector-only read-only inspection is allowed when no local branch work is being performed.
+
+CODEX_READ_ONLY_EXCEPTION:
+Connector-only inspection must be labeled as connector-only evidence and must not be represented as local branch verification.
+
+CODEX_ALLOWED_SCOPE:
+- read-only investigation
+- source-routing review
+- narrow source-document edits
+- governance-tooling review
+- validation
+- pull request creation
+- post-merge verification
+
+CODEX_PROHIBITED_ACTIONS:
+- auto-approve source changes
+- auto-merge pull requests
+- self-approve
+- weaken governance
+- delete or rewrite governance history
+- convert readiness evidence into implementation work
+- autonomously rewrite source outside the approved scope
+- auto-fix governance findings without approved source scope
+
+RULE_TYPE: REQUIREMENT
+RULE_ID: CODEX_FETCH_FIRST_BEFORE_BRANCH_WORK
+APPLIES_TO:
+- CODEX_AI_AGENT_WORK
+- BRANCH_SCOPED_MUTATION
+STATEMENT: Codex and AI agents must refresh remote refs, verify `origin/main`, verify working tree state, verify current branch, and compare any supplied latest known main SHA before branch creation or mutation.
+RATIONALE: Branch-scoped AI work must start from current repository truth rather than stale local branch state.
+ENFORCEMENT: If local git cannot resolve the latest known main SHA, fetch before proceeding with branch-scoped work.
+
+RULE_TYPE: REQUIREMENT
+RULE_ID: CODEX_BRANCHES_FROM_VERIFIED_MAIN
+APPLIES_TO:
+- CODEX_AI_AGENT_WORK
+- BRANCH_AND_PR_DISCIPLINE
+STATEMENT: For branch-scoped work, Codex must branch from verified current `origin/main` unless explicitly instructed otherwise.
+RATIONALE: Mutation branches must begin from the official truth lane to avoid hidden drift.
+ENFORCEMENT: Branches created from another base require explicit operator instruction or must be treated as elevated-risk.
+
+RULE_TYPE: INVARIANT
+RULE_ID: CODEX_WORKFLOW_SUCCESS_IS_EVIDENCE_ONLY
+APPLIES_TO:
+- CODEX_AI_AGENT_WORK
+- GOVERNANCE_VALIDATION
+- PULL_REQUEST_REVIEW
+STATEMENT: Workflow success, validation success, generated evidence, or AI completion does not approve source changes, implementation planning, implementation execution, or merge.
+RATIONALE: Evidence and approval are separate authority boundaries.
+ENFORCEMENT: Human review remains required before merge, and successful evidence must not be converted into implementation work.
+
+RULE_TYPE: ANTI_PATTERN
+RULE_ID: CODEX_AUTONOMOUS_PROMOTION_OR_IMPLEMENTATION_CONVERSION
+APPLIES_TO:
+- CODEX_AI_AGENT_WORK
+- SOURCE_PROMOTION
+- IMPLEMENTATION_CONTROL
+STATEMENT: Codex must not auto-approve, auto-merge, self-approve, weaken governance, delete or rewrite governance history, or convert readiness evidence into implementation work.
+RATIONALE: AI-assisted repository operation must preserve governance authority and human promotion control.
+ENFORCEMENT: Stop at bounded source work, validation evidence, PR creation, or post-merge verification unless a human explicitly approves a different source-controlled scope.
 
 ---
 
@@ -376,7 +465,7 @@ DOCTRINE:
 Future repository workflows may automate governance execution, issue-driven mutation planning, pull request generation, repository orchestration, and controlled AI-assisted build execution.
 
 DOCTRINE:
-Future automation must preserve repository truth boundaries, governance validation, and human approval authority.
+Future automation must preserve repository truth boundaries, governance validation, and human approval authority; automation success must not be treated as approval.
 
 DOCTRINE:
 Automation exists to improve operational consistency and scalability, not to bypass repository governance.
