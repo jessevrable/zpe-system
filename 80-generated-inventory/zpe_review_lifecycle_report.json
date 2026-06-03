@@ -1,0 +1,129 @@
+{
+  "authority_limit": "REVIEW_EVIDENCE_NOT_DOCTRINE",
+  "finding_count": 8,
+  "findings": [
+    {
+      "expected_any_of": [
+        "reviewed_by",
+        "reviewed_at",
+        "review_cycle",
+        "last_reviewed",
+        "review_status"
+      ],
+      "group": "approved_aliases",
+      "reason": "Review entry lacks lifecycle metadata.",
+      "severity": "REVIEW",
+      "term": "runtime truth",
+      "type": "LIFECYCLE_METADATA_MISSING"
+    },
+    {
+      "expected_any_of": [
+        "authority_reference",
+        "authority_references",
+        "source_authority",
+        "governing_doc"
+      ],
+      "group": "approved_aliases",
+      "reason": "Review entry lacks an authority reference.",
+      "severity": "REVIEW",
+      "term": "runtime truth",
+      "type": "AUTHORITY_REFERENCE_MISSING"
+    },
+    {
+      "expected_any_of": [
+        "reviewed_by",
+        "reviewed_at",
+        "review_cycle",
+        "last_reviewed",
+        "review_status"
+      ],
+      "group": "deprecated_aliases",
+      "reason": "Review entry lacks lifecycle metadata.",
+      "severity": "REVIEW",
+      "term": "live truth",
+      "type": "LIFECYCLE_METADATA_MISSING"
+    },
+    {
+      "expected_any_of": [
+        "authority_reference",
+        "authority_references",
+        "source_authority",
+        "governing_doc"
+      ],
+      "group": "deprecated_aliases",
+      "reason": "Review entry lacks an authority reference.",
+      "severity": "REVIEW",
+      "term": "live truth",
+      "type": "AUTHORITY_REFERENCE_MISSING"
+    },
+    {
+      "expected_any_of": [
+        "scope",
+        "governance_scope",
+        "allowed_paths"
+      ],
+      "group": "deprecated_aliases",
+      "reason": "Review entry lacks scope metadata.",
+      "severity": "REVIEW",
+      "term": "live truth",
+      "type": "SCOPE_METADATA_MISSING"
+    },
+    {
+      "expected_any_of": [
+        "reviewed_by",
+        "reviewed_at",
+        "review_cycle",
+        "last_reviewed",
+        "review_status"
+      ],
+      "group": "forbidden_terms",
+      "reason": "Review entry lacks lifecycle metadata.",
+      "severity": "REVIEW",
+      "term": "freeform fantasy simulation",
+      "type": "LIFECYCLE_METADATA_MISSING"
+    },
+    {
+      "expected_any_of": [
+        "authority_reference",
+        "authority_references",
+        "source_authority",
+        "governing_doc"
+      ],
+      "group": "forbidden_terms",
+      "reason": "Review entry lacks an authority reference.",
+      "severity": "REVIEW",
+      "term": "freeform fantasy simulation",
+      "type": "AUTHORITY_REFERENCE_MISSING"
+    },
+    {
+      "expected_any_of": [
+        "scope",
+        "governance_scope",
+        "allowed_paths"
+      ],
+      "group": "forbidden_terms",
+      "reason": "Review entry lacks scope metadata.",
+      "severity": "REVIEW",
+      "term": "freeform fantasy simulation",
+      "type": "SCOPE_METADATA_MISSING"
+    }
+  ],
+  "inventory_file": "80-generated-inventory/zpe_source_inventory.json",
+  "known_source_path_count": 84,
+  "report_id": "ZPE_REVIEW_LIFECYCLE_REPORT",
+  "review_file": "tools/zpe_vocab_policy_overrides.json",
+  "rule_group_counts": {
+    "approved_aliases": 1,
+    "deprecated_aliases": 1,
+    "forbidden_terms": 1
+  },
+  "scanner_boundary": {
+    "does_not_auto_fix": true,
+    "does_not_change_source": true,
+    "does_not_define_doctrine": true
+  },
+  "severity_counts": {
+    "REVIEW": 8
+  },
+  "status": "REVIEW"
+}

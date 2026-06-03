@@ -1,0 +1,13 @@
+{
+  "affected_entry_count": 83,
+  "authority_limit": "GENERATED_ROUTE_VERIFICATION_NOT_DOCTRINE",
+  "finding_count": 0,
+  "findings": [],
+  "report_id": "ZPE_ROUTE_VERIFICATION_REPORT",
+  "severity_counts": {},
+  "status": "VERIFIED",
+  "target": {
+    "DOC_ID": "ZPE-ACTIVITY-006",
+    "path": "10-domains/activity/ZPE-ACTIVITY-006_ACTIVITY_BUSINESS_METRIC_CATALOG_CONTRACT.md"
+  }
+}

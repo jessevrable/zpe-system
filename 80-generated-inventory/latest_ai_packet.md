@@ -5,36 +5,38 @@ REASON: No actionable governance instability indicators detected.
 AUTHORITY_LIMIT: REVIEW_PACKET_NOT_DOCTRINE
 
 ## EXECUTIVE STATUS
-- Inventory entries: 69
+- Inventory entries: 84
 - Total overlap collisions: 18
 - Actionable overlap collisions: 0
 - Overlap severity counts: {'APPROVED': 8, 'IGNORE': 10}
 - Vocabulary findings: 5
 - Actionable vocabulary findings: 0
 - Vocabulary severity counts: {'APPROVED': 5}
-- Route impact entries: 68
+- Route impact entries: 83
 - Governance trend status: STABLE
 - Governance snapshot count: 19
 
 ## SOURCE COMPLEXITY SNAPSHOT
-- DOC_TYPE CONTRACT: 36
-- DOC_TYPE DOCTRINE: 5
-- DOC_TYPE REGISTRY: 23
+- DOC_TYPE CONTRACT: 43
+- DOC_TYPE DOCTRINE: 8
+- DOC_TYPE OPERATOR_GUIDE: 1
+- DOC_TYPE REGISTRY: 24
 - DOC_TYPE SPEC_STANDARD: 1
 - DOC_TYPE SYSTEM_GRAPH: 2
+- DOC_TYPE TEST_FIXTURE: 3
 - DOC_TYPE VOCABULARY: 2
 
 ### Top Dependency Hubs
-- ZPE-GRAPH-002: 33 dependencies
+- ZPE-GRAPH-002: 36 dependencies
 - ZPE-GOALS-001: 21 dependencies
 - ZPE-AUTH-003: 20 dependencies
 - ZPE-AUTH-002: 19 dependencies
 - ZPE-EXCEPTION-001: 19 dependencies
+- ZPE-ACTIVITY-006: 18 dependencies
 - ZPE-AUTH-001: 17 dependencies
 - ZPE-SYNC-001: 17 dependencies
 - ZPE-VOCAB-2: 16 dependencies
 - ZPE-OUTPUT-001: 16 dependencies
-- ZPE-TRUTH-002: 16 dependencies
 
 ### Broadest Ownership Scopes
 - ZPE-GOALS-001: 28 ownership tokens
@@ -58,18 +60,17 @@ AUTHORITY_LIMIT: REVIEW_PACKET_NOT_DOCTRINE
 - No actionable overlap collisions reported by policy-aware checker.
 
 ## ROUTE IMPACT SNAPSHOT
-- ZPE-ACTIVITY-003 | score=68 | routing_surface=False
-- ZPE-ACTIVITY-004 | score=68 | routing_surface=False
-- ZPE-OUTPUT-001 | score=68 | routing_surface=False
-- ZPE-ACTIVITY-005 | score=66 | routing_surface=False
-- ZPE-AUTH-002 | score=50 | routing_surface=False
-- ZPE-ACTIVITY-001 | score=46 | routing_surface=False
-- ZPE-TRUTH-001 | score=42 | routing_surface=False
-- ZPE-AUTH-003 | score=41 | routing_surface=False
-- ZPE-COMP-001 | score=41 | routing_surface=False
-- ZPE-SYNC-001 | score=41 | routing_surface=False
+- ZPE-GRAPH-002 | score=45 | routing_surface=True
+- ZPE-REGISTRY-3 | score=42 | routing_surface=True
+- ZPE-REGISTRY-1 | score=38 | routing_surface=True
+- ZPE-ACTIVITY-000 | score=37 | routing_surface=True
+- ZPE-COMP-000 | score=31 | routing_surface=True
+- ZPE-REGISTRY-5 | score=29 | routing_surface=True
+- ZPE-SYNC-000 | score=29 | routing_surface=True
+- ZPE-REGISTRY-4 | score=28 | routing_surface=True
+- ZPE-TRUTH-000 | score=28 | routing_surface=True
+- ZPE-DOMAINS-000 | score=28 | routing_surface=True
 
-## VOCABULARY FINDINGS
 - No actionable vocabulary findings reported by policy-aware checker.
 - {'count': 2, 'path_allowed': True, 'preferred': 'operational truth', 'reason': 'Older runtime-oriented terminology may appear in foundational, vocabulary, graph, app-runtime, or truth-semantics documents while the repository transitions toward operational-truth terminology.', 'severity': 'APPROVED', 'status': 'TRANSITIONAL_ALIAS', 'type': 'APPROVED_ALIAS', 'variant': 'runtime truth', 'path': '02-vocabulary/ZPE-VOCAB-1_CANONICAL_ARCHITECTURE_VOCABULARY.md'}
 - {'count': 3, 'path_allowed': True, 'preferred': 'operational truth', 'reason': 'Older runtime-oriented terminology may appear in foundational, vocabulary, graph, app-runtime, or truth-semantics documents while the repository transitions toward operational-truth terminology.', 'severity': 'APPROVED', 'status': 'TRANSITIONAL_ALIAS', 'type': 'APPROVED_ALIAS', 'variant': 'runtime truth', 'path': '02-vocabulary/ZPE-VOCAB-2_OPERATIONAL_STATE_AND_AUTHORITY_VOCABULARY.md'}

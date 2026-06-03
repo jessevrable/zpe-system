@@ -1,6 +1,11 @@
 {
   "actionable_finding_count": 0,
-  "authority_limit": "POLICY_ADJUDICATED_REVIEW_AID_NOT_DOCTRINE",
+  "authority_chain": {
+    "canonical_source_authority": "ACTIVE source doctrine and owning contracts",
+    "tooling_adjudication_authority": "Vocabulary tooling may classify or refine governance review interpretation but may not redefine canonical architecture truth",
+    "vocabulary_reference_authority": "Vocabulary documents normalize terminology and may remain DRAFT during ontology expansion"
+  },
+  "authority_limit": "ADJUDICATION_REVIEW_OUTPUT_NOT_CANONICAL_DOCTRINE",
   "files": [
     {
       "findings": [

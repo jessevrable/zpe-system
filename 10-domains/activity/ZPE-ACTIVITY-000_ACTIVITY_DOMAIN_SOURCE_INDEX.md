@@ -2,10 +2,10 @@ DOC_ID: ZPE-ACTIVITY-000
 DOC_TITLE: Activity Domain Source Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 1.1
+VERSION: 1.2
 CREATED_DATE: 2026-05-18
-LAST_UPDATED: 2026-05-19
-LAST_APPROVED: 2026-05-19
+LAST_UPDATED: 2026-06-03
+LAST_APPROVED: PENDING
 OWNER: Zimmerman Performance Engine
 
 PRIMARY_SCOPE:
@@ -77,9 +77,10 @@ RELATED_DOCS:
 - 10-domains/activity/ZPE-ACTIVITY-003_ACTIVITY_STATE_SOURCE_CONTRACT.md
 - 10-domains/activity/ZPE-ACTIVITY-004_ACTIVITY_CORRECTION_AND_SUPERSESSION_WORKFLOW_CONTRACT.md
 - 10-domains/activity/ZPE-ACTIVITY-005_ACTIVITY_AUDIT_AND_TRACE_BOUNDARY_CONTRACT.md
+- 10-domains/activity/ZPE-ACTIVITY-006_ACTIVITY_BUSINESS_METRIC_CATALOG_CONTRACT.md
 
 SUPERSEDES:
-- NONE
+- SAME_DOC_ID_VERSION_1.1
 
 SUPERSEDED_BY:
 - NONE
@@ -119,7 +120,7 @@ DOCTRINE:
 This index routes discovery, numbering, and migration for activity-domain source but must not replace owning source document metadata or behavior.
 
 DOCTRINE:
-ZPE-ACTIVITY-001 through ZPE-ACTIVITY-005 are the current retrieval-first source documents for migrated activity-domain doctrine.
+ZPE-ACTIVITY-001 through ZPE-ACTIVITY-006 are the current retrieval-first source documents for migrated or created activity-domain doctrine.
 
 DOCTRINE:
 ZPE-APP-003 through ZPE-APP-007 are historical trace references for the activity migration and must not be used as current activity-domain source after the corresponding ZPE-ACTIVITY document exists and is routed current here.
@@ -224,6 +225,16 @@ STATUS: CURRENT_ACTIVE
 OWNERSHIP_SUMMARY: Routes activity audit boundary, activity trace boundary, traceability, reconstructability, and lineage boundary source.
 PRIMARY_ROUTING_USE: Read before defining or changing activity audit behavior, traceability behavior, reconstructable operational lineage, correction lineage trace, or shared-output/export trace expectations.
 
+INDEX_ENTRY:
+DOC_ID: ZPE-ACTIVITY-006
+DOC_TITLE: Activity Business Metric Catalog Contract
+CURRENT_PATH: 10-domains/activity/ZPE-ACTIVITY-006_ACTIVITY_BUSINESS_METRIC_CATALOG_CONTRACT.md
+HISTORICAL_OLD_DOC_ID: NONE
+HISTORICAL_OLD_PATH: NONE
+STATUS: CURRENT_ACTIVE
+OWNERSHIP_SUMMARY: Routes canonical activity business metric catalog, official activity metric identities, metric business meanings, Allstate/non-Allstate item classification, pyramid-related metric references, and metric meaning usage boundaries.
+PRIMARY_ROUTING_USE: Read after ZPE-ACTIVITY-002 when defining or interpreting the business meaning of calls, talk time, quotes, sold policies, Allstate items, non-Allstate items, premium, households, bundled households, referrals, or pyramid-related metric references.
+
 ---
 
 SECTION_ID: ACTIVITY_DOMAIN_MIGRATION_ROUTE_ENTRIES
@@ -279,7 +290,10 @@ MIGRATION_RULE:
 Old APP activity document references may remain only as historical trace references, supersession references, or migration audit references until old files are removed or archived by explicit cleanup action.
 
 MIGRATION_RULE:
-Future activity source discovery must route to ZPE-ACTIVITY-001 through ZPE-ACTIVITY-005, not APP-003 through APP-007.
+Future migrated activity source discovery must route to ZPE-ACTIVITY-001 through ZPE-ACTIVITY-005, not APP-003 through APP-007.
+
+MIGRATION_RULE:
+ZPE-ACTIVITY-006 is created-current activity source with no historical APP lineage and must not be assigned a historical APP trace reference.
 
 ---
 
@@ -332,9 +346,17 @@ HISTORICAL_OLD_PATH: app/ZPE-APP-007_ACTIVITY_AUDIT_AND_TRACE_BOUNDARY_CONTRACT.
 
 NUMBERING_STATUS:
 DOC_ID: ZPE-ACTIVITY-006
+STATUS: ASSIGNED_ACTIVE_CURRENT
+PATH: 10-domains/activity/ZPE-ACTIVITY-006_ACTIVITY_BUSINESS_METRIC_CATALOG_CONTRACT.md
+HISTORICAL_OLD_DOC_ID: NONE
+HISTORICAL_OLD_PATH: NONE
+NOTES: Created-current activity-domain source for activity business metric catalog and metric business meaning boundaries.
+
+NUMBERING_STATUS:
+DOC_ID: ZPE-ACTIVITY-007
 STATUS: NEXT_UNASSIGNED
 PATH: NONE
-NOTES: Next available activity-domain DOC_ID after migrated activity source family.
+NOTES: Next available activity-domain DOC_ID after activity business metric catalog source.
 
 RULE_TYPE: REQUIREMENT
 RULE_ID: ACTIVITY_DOMAIN_INDEX_UPDATED_WITH_ACTIVITY_DOC_CHANGES
@@ -393,6 +415,7 @@ SECTION_SCOPE:
 ACCEPTANCE_CRITERIA:
 - The index declares `DOC_TYPE: REGISTRY` and `STATUS: ACTIVE`.
 - The index routes current ZPE-ACTIVITY source paths.
+- The index routes ZPE-ACTIVITY-006 as current activity business metric catalog source.
 - The index identifies old APP IDs and paths as historical trace references only.
 - The index owns activity-domain source discovery, activity DOC_ID routing, activity migration routing, and activity index maintenance.
 - The index does not own activity behavior itself.

@@ -1,0 +1,86 @@
+{
+  "authority_limit": "RETRIEVAL_VALIDATION_EVIDENCE_NOT_DOCTRINE",
+  "finding_count": 6,
+  "findings": [
+    {
+      "DOC_ID": "ZPE-APP-000",
+      "actual_path": "10-domains/app/ZPE-APP-000_APPLICATION_DOMAIN_SOURCE_INDEX.md",
+      "artifact": "zpe_route_impact_report.json",
+      "expected_path": "90-archive/superseded/app/ZPE-APP-000_APPLICATION_SOURCE_INDEX.md",
+      "field": "likely_affected",
+      "reason": "A generated retrieval item path does not match the inventory path for its DOC_ID.",
+      "severity": "REVIEW",
+      "type": "RETRIEVAL_PATH_MISMATCH"
+    },
+    {
+      "DOC_ID": "ZPE-APP-001",
+      "actual_path": "10-domains/app/ZPE-APP-001_APPLICATION_BOUNDARY_CONTRACT.md",
+      "artifact": "zpe_route_impact_report.json",
+      "expected_path": "90-archive/superseded/app/ZPE-APP-001_APPLICATION_BOUNDARY_CONTRACT.md",
+      "field": "likely_affected",
+      "reason": "A generated retrieval item path does not match the inventory path for its DOC_ID.",
+      "severity": "REVIEW",
+      "type": "RETRIEVAL_PATH_MISMATCH"
+    },
+    {
+      "DOC_ID": "ZPE-APP-002",
+      "actual_path": "10-domains/app/ZPE-APP-002_APPLICATION_RUNTIME_BOUNDARY_CONTRACT.md",
+      "artifact": "zpe_route_impact_report.json",
+      "expected_path": "90-archive/superseded/app/ZPE-APP-002_APPLICATION_RUNTIME_BOUNDARY_CONTRACT.md",
+      "field": "likely_affected",
+      "reason": "A generated retrieval item path does not match the inventory path for its DOC_ID.",
+      "severity": "REVIEW",
+      "type": "RETRIEVAL_PATH_MISMATCH"
+    },
+    {
+      "DOC_ID": "ZPE-FIXTURE-001",
+      "actual_path": "tests/fixtures/patching/fixture_doc.md",
+      "artifact": "zpe_route_impact_report.json",
+      "expected_path": "tests/fixtures/patching/replacement_metadata.md",
+      "field": "likely_affected",
+      "reason": "A generated retrieval item path does not match the inventory path for its DOC_ID.",
+      "severity": "REVIEW",
+      "type": "RETRIEVAL_PATH_MISMATCH"
+    },
+    {
+      "DOC_ID": "ZPE-FIXTURE-001",
+      "actual_path": "tests/fixtures/patching/replacement_bad_metadata.md",
+      "artifact": "zpe_route_impact_report.json",
+      "expected_path": "tests/fixtures/patching/replacement_metadata.md",
+      "field": "likely_affected",
+      "reason": "A generated retrieval item path does not match the inventory path for its DOC_ID.",
+      "severity": "REVIEW",
+      "type": "RETRIEVAL_PATH_MISMATCH"
+    },
+    {
+      "docs": [
+        "ZPE-SYNC-001",
+        "ZPE-TRUTH-000"
+      ],
+      "reason": "A generated neighbor appears outside the recommended retrieval set. This may be intentional due to caps, but should be reviewable.",
+      "severity": "REVIEW",
+      "type": "NEIGHBOR_NOT_IN_RECOMMENDED_SET"
+    }
+  ],
+  "inventory_entry_count": 84,
+  "neighborhood_doc_count": 27,
+  "recommended_retrieval_count": 25,
+  "report_id": "ZPE_RETRIEVAL_DETERMINISM_REPORT",
+  "route_impact_doc_count": 78,
+  "severity_counts": {
+    "REVIEW": 6
+  },
+  "status": "REVIEW",
+  "target": {
+    "DOC_ID": "ZPE-ACTIVITY-006",
+    "input": "ZPE-ACTIVITY-006",
+    "path": "10-domains/activity/ZPE-ACTIVITY-006_ACTIVITY_BUSINESS_METRIC_CATALOG_CONTRACT.md"
+  },
+  "validator_boundary": {
+    "does_not_approve_source_changes": true,
+    "does_not_authorize_merge": true,
+    "does_not_define_doctrine": true,
+    "does_not_generate_source_skeletons": true,
+    "does_not_mutate_repository_truth": true
+  }
+}
