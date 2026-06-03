@@ -15,11 +15,19 @@
     "Command-runner result: `GOVERNANCE_COMPLETED`",
     "Checked-out SHA: `aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa`",
     "Head SHA: `aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa`",
+    "Pipeline aggregate status: **BLOCKED**",
+    "Fail on warning: **enabled**",
+    "Warning-gated workflow failure: **yes**",
+    "Pipeline exit reason: `warning_gating_blocked`",
+    "Warning-gated surfaces: `governance_history_report=WATCH, authority_boundary=REVIEW`",
+    "Mutation-plan blocking surfaces: `0`",
+    "Mutation-plan blocking surfaces are distinct from warning-gated workflow failure.",
+    "Governance pipeline failed because warning surfaces are configured as blocking.",
     "Route verification severities",
     "Source expansion preflight severities",
     "HIGH (affected docs: 4; routing surfaces: 1; review surfaces: 2; blocking surfaces: 0)",
     "Review generated severity counts when present as review context only.",
     "Review mutation blast radius when present as review context only.",
-    "Review warning surfaces and uploaded governance artifacts before merge."
+    "Review warning-gated governance surfaces and uploaded artifacts before merge."
   ]
 }

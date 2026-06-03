@@ -1,0 +1,25 @@
+{
+  "aggregate_governance_status": "BLOCKED",
+  "blocking_surfaces": [],
+  "change_summary": "Fixture regression check for B005/B006 reporting expectations.",
+  "change_type": "PR_GOVERNANCE_VALIDATION",
+  "exit_code": 2,
+  "exit_reason": "warning_gating_blocked",
+  "fail_on_warning_enabled": true,
+  "generated_at": "2026-06-02T00:00:00+00:00",
+  "mutation_plan_blocking_surface_count": 0,
+  "target": "20-build-readiness/ZPE-BUILD-005_GOVERNANCE_REPORTING_AND_PR_AUTOMATION_CONTRACT.md",
+  "warning_gated_surfaces": [
+    {
+      "reason": "History report status is not stable enough for warning-gated governance.",
+      "status": "WATCH",
+      "surface": "governance_history_report"
+    },
+    {
+      "reason": "Authority boundary status is not READY or UNKNOWN.",
+      "status": "REVIEW",
+      "surface": "authority_boundary"
+    }
+  ],
+  "warning_gating_caused_failure": true
+}

@@ -18,6 +18,7 @@ import shlex
 import subprocess
 import sys
 from dataclasses import dataclass
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Dict, Iterable, List, Sequence
 
@@ -48,6 +49,7 @@ ARTIFACTS = {
     "complexity_action_packet": BASE_DIR / "latest_complexity_action_packet.md",
     "ai_packet": BASE_DIR / "latest_ai_packet.md",
     "governance_dashboard": BASE_DIR / "latest_governance_dashboard.md",
+    "governance_pipeline_result": BASE_DIR / "latest_governance_pipeline_result.json",
 }
 
 
@@ -89,6 +91,14 @@ def artifact_summary(repo_root: Path) -> List[Dict[str, object]]:
         absolute_path = repo_root / path
         rows.append({"name": name, "path": str(path), "exists": absolute_path.exists()})
     return rows
+
+
+def mutation_plan_blocking_surface_count(repo_root: Path) -> object:
+    mutation_plan = load_json(repo_root / ARTIFACTS["mutation_plan"])
+    blast_radius = mutation_plan.get("mutation_blast_radius")
+    if isinstance(blast_radius, dict):
+        return blast_radius.get("blocking_surface_count", "UNKNOWN")
+    return mutation_plan.get("blocking_surface_count", "UNKNOWN")
 
 
 def read_packet_status(path: Path) -> str:
@@ -292,12 +302,11 @@ def is_non_blocking_history_watch(status: Dict[str, object]) -> bool:
     )
 
 
-def aggregate_pipeline_status(results: Sequence[StepResult], repo_root: Path, fail_on_warning: bool) -> str:
-    if any(result.returncode != 0 for result in results):
-        return "BLOCKED"
-
-    status = governance_status(repo_root)
-    warnings = any(result.skipped for result in results)
+def warning_surfaces(status: Dict[str, object], results: Sequence[StepResult]) -> List[Dict[str, str]]:
+    surfaces: List[Dict[str, str]] = []
+    for result in results:
+        if result.skipped:
+            surfaces.append({"surface": result.name, "status": "SKIPPED", "reason": "Pipeline stage was skipped."})
 
     snapshot_status = str(status.get("snapshot_status", "UNKNOWN"))
     trend_status = str(status.get("trend_status", "UNKNOWN"))
@@ -309,41 +318,101 @@ def aggregate_pipeline_status(results: Sequence[StepResult], repo_root: Path, fa
     review_lifecycle_status = str(status.get("review_lifecycle_status", "UNKNOWN"))
     retrieval_determinism_status = str(status.get("retrieval_determinism_status", "UNKNOWN"))
 
-    if (
-        snapshot_status == "BLOCKED"
-        or ai_packet_status == "BLOCKED"
-        or history_report_status == "REGRESSION"
-        or route_verification_status == "BLOCKED"
-        or source_expansion_preflight_status == "BLOCKED"
-        or authority_boundary_status == "BLOCKED"
-        or review_lifecycle_status == "BLOCKED"
-        or retrieval_determinism_status == "BLOCKED"
-    ):
-        return "BLOCKED"
-
     if snapshot_status not in {"SAFE", "UNKNOWN"}:
-        warnings = True
+        surfaces.append({"surface": "governance_snapshot", "status": snapshot_status, "reason": "Snapshot status is not SAFE or UNKNOWN."})
     if trend_status not in {"STABLE", "NO_HISTORY", "UNKNOWN"}:
-        warnings = True
+        surfaces.append({"surface": "governance_trends", "status": trend_status, "reason": "Trend status is not STABLE, NO_HISTORY, or UNKNOWN."})
     if history_report_status not in {"STABLE", "NO_HISTORY", "UNKNOWN"}:
         if not is_non_blocking_history_watch(status):
-            warnings = True
+            surfaces.append({"surface": "governance_history_report", "status": history_report_status, "reason": "History report status is not stable enough for warning-gated governance."})
     if ai_packet_status not in {"SAFE", "UNKNOWN"}:
-        warnings = True
+        surfaces.append({"surface": "ai_packet", "status": ai_packet_status, "reason": "AI packet status is not SAFE or UNKNOWN."})
     if route_verification_status not in {"VERIFIED", "UNKNOWN"}:
-        warnings = True
+        surfaces.append({"surface": "route_verification", "status": route_verification_status, "reason": "Route verification status is not VERIFIED or UNKNOWN."})
     if source_expansion_preflight_status not in {"READY", "NOT_APPLICABLE", "UNKNOWN"}:
-        warnings = True
+        surfaces.append({"surface": "source_expansion_preflight", "status": source_expansion_preflight_status, "reason": "Source expansion preflight status is not READY, NOT_APPLICABLE, or UNKNOWN."})
     if authority_boundary_status not in {"READY", "UNKNOWN"}:
-        warnings = True
+        surfaces.append({"surface": "authority_boundary", "status": authority_boundary_status, "reason": "Authority boundary status is not READY or UNKNOWN."})
     if review_lifecycle_status not in {"READY", "REVIEW", "UNKNOWN"}:
-        warnings = True
+        surfaces.append({"surface": "review_lifecycle", "status": review_lifecycle_status, "reason": "Review lifecycle status is not READY, REVIEW, or UNKNOWN."})
     if retrieval_determinism_status not in {"READY", "REVIEW", "UNKNOWN"}:
-        warnings = True
+        surfaces.append({"surface": "retrieval_determinism", "status": retrieval_determinism_status, "reason": "Retrieval determinism status is not READY, REVIEW, or UNKNOWN."})
 
+    return surfaces
+
+
+def blocking_surfaces(status: Dict[str, object], results: Sequence[StepResult]) -> List[Dict[str, str]]:
+    surfaces: List[Dict[str, str]] = []
+    for result in results:
+        if result.returncode != 0:
+            surfaces.append({"surface": result.name, "status": f"EXIT_{result.returncode}", "reason": "Pipeline stage returned a non-zero exit code."})
+
+    blocking_statuses = {
+        "governance_snapshot": (str(status.get("snapshot_status", "UNKNOWN")), {"BLOCKED"}),
+        "ai_packet": (str(status.get("ai_packet_status", "UNKNOWN")), {"BLOCKED"}),
+        "governance_history_report": (str(status.get("history_report_status", "UNKNOWN")), {"REGRESSION"}),
+        "route_verification": (str(status.get("route_verification_status", "UNKNOWN")), {"BLOCKED"}),
+        "source_expansion_preflight": (str(status.get("source_expansion_preflight_status", "UNKNOWN")), {"BLOCKED"}),
+        "authority_boundary": (str(status.get("authority_boundary_status", "UNKNOWN")), {"BLOCKED"}),
+        "review_lifecycle": (str(status.get("review_lifecycle_status", "UNKNOWN")), {"BLOCKED"}),
+        "retrieval_determinism": (str(status.get("retrieval_determinism_status", "UNKNOWN")), {"BLOCKED"}),
+    }
+    for surface, (surface_status, blocked_values) in blocking_statuses.items():
+        if surface_status in blocked_values:
+            surfaces.append({"surface": surface, "status": surface_status, "reason": "Governance surface reported a blocking status."})
+    return surfaces
+
+
+def aggregate_pipeline_status(results: Sequence[StepResult], repo_root: Path, fail_on_warning: bool) -> str:
+    status = governance_status(repo_root)
+    blockers = blocking_surfaces(status, results)
+    if blockers:
+        return "BLOCKED"
+
+    warnings = warning_surfaces(status, results)
     if warnings and fail_on_warning:
         return "BLOCKED"
     return "WARNING" if warnings else "SAFE"
+
+
+def exit_reason_for_status(aggregate_status: str, fail_on_warning: bool, warnings: Sequence[Dict[str, str]], blockers: Sequence[Dict[str, str]]) -> str:
+    if blockers:
+        return "blocking_governance_condition"
+    if aggregate_status == "BLOCKED" and fail_on_warning and warnings:
+        return "warning_gating_blocked"
+    if aggregate_status == "WARNING":
+        return "warnings_present"
+    return "safe"
+
+
+def write_pipeline_result(
+    repo_root: Path,
+    args: argparse.Namespace,
+    results: Sequence[StepResult],
+    aggregate_status: str,
+    exit_code: int,
+    exit_reason: str,
+) -> None:
+    status = governance_status(repo_root)
+    warnings = warning_surfaces(status, results)
+    blockers = blocking_surfaces(status, results)
+    payload = {
+        "generated_at": datetime.now(timezone.utc).isoformat(),
+        "target": args.target,
+        "change_summary": args.change_summary,
+        "change_type": args.change_type,
+        "aggregate_governance_status": aggregate_status,
+        "fail_on_warning_enabled": bool(args.fail_on_warning),
+        "warning_gating_caused_failure": aggregate_status == "BLOCKED" and bool(args.fail_on_warning) and bool(warnings) and not bool(blockers),
+        "warning_gated_surfaces": warnings,
+        "blocking_surfaces": blockers,
+        "mutation_plan_blocking_surface_count": mutation_plan_blocking_surface_count(repo_root),
+        "exit_reason": exit_reason,
+        "exit_code": exit_code,
+    }
+    path = repo_root / ARTIFACTS["governance_pipeline_result"]
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(payload, indent=2, sort_keys=True) + "\n", encoding="utf-8")
 
 
 def print_plan_report(steps: Sequence[PipelineStep], repo_root: Path, args: argparse.Namespace) -> None:
@@ -495,11 +564,35 @@ def main(argv: Iterable[str] = sys.argv[1:]) -> int:
         results.append(result)
         if result.returncode != 0 and step.required:
             print_failure_summary(result)
+            status = governance_status(repo_root)
+            blockers = blocking_surfaces(status, results)
+            warnings = warning_surfaces(status, results)
+            exit_code = result.returncode or 1
+            write_pipeline_result(
+                repo_root,
+                args,
+                results,
+                "BLOCKED",
+                exit_code,
+                exit_reason_for_status("BLOCKED", args.fail_on_warning, warnings, blockers),
+            )
             return result.returncode or 1
 
     aggregate_status = aggregate_pipeline_status(results, repo_root, args.fail_on_warning)
+    status = governance_status(repo_root)
+    warnings = warning_surfaces(status, results)
+    blockers = blocking_surfaces(status, results)
+    exit_code = 0 if aggregate_status in {"SAFE", "WARNING"} else 2
+    write_pipeline_result(
+        repo_root,
+        args,
+        results,
+        aggregate_status,
+        exit_code,
+        exit_reason_for_status(aggregate_status, args.fail_on_warning, warnings, blockers),
+    )
     print_final_summary(results, repo_root, aggregate_status)
-    return 0 if aggregate_status in {"SAFE", "WARNING"} else 2
+    return exit_code
 
 
 if __name__ == "__main__":
