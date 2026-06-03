@@ -60,29 +60,13 @@ DEPENDS_ON:
 - ZPE-GRAPH-002
 - ZPE-ACTIVITY-001
 - ZPE-GOALS-001
-- ZPE-GOALS-002
-- ZPE-TRUTH-001
-- ZPE-TRUTH-002
-- ZPE-SYNC-001
-- ZPE-COMP-001
-- ZPE-OUTPUT-001
-- ZPE-AUTH-002
-- ZPE-AUTH-003
-- ZPE-LIFECYCLE-001
 
 RELATED_DOCS:
 - 10-domains/time/ZPE-TIME-000_TIME_DOMAIN_SOURCE_INDEX.md
 - 10-domains/activity/ZPE-ACTIVITY-001_ACTIVITY_ENTRY_WORKFLOW_CONTRACT.md
 - 10-domains/goals/ZPE-GOALS-001_GOALS_AND_TARGETS_BOUNDARY_CONTRACT.md
-- 10-domains/goals/ZPE-GOALS-002_PLANNING_TARGET_AND_PROJECTION_SANDBOX_BOUNDARY_CONTRACT.md
-- 10-domains/truth/ZPE-TRUTH-001_OPERATIONAL_TRUTH_AND_FRESHNESS_SEMANTICS_CONTRACT.md
-- 10-domains/truth/ZPE-TRUTH-002_AUTHORITATIVE_STATE_LIFECYCLE_AND_INVALIDATION_SEMANTICS_CONTRACT.md
-- 10-domains/synchronization/ZPE-SYNC-001_SYSTEM_SYNCHRONIZATION_AND_PROPAGATION_TOPOLOGY_CONTRACT.md
-- 10-domains/computation/ZPE-COMP-001_DERIVED_STATE_AND_COMPUTATIONAL_AUTHORITY_TOPOLOGY_CONTRACT.md
-- 10-domains/outputs/ZPE-OUTPUT-001_ACTIVITY_SHARED_OUTPUT_CONSUMPTION_CONTRACT.md
-- 10-domains/authorization/ZPE-AUTH-002_OPERATIONAL_ACTION_AUTHORIZATION_CONTRACT.md
-- 10-domains/authorization/ZPE-AUTH-003_OPERATIONAL_ROLE_AND_SCOPE_BOUNDARY_CONTRACT.md
-- 10-domains/lifecycle/ZPE-LIFECYCLE-001_ROSTER_AND_REP_STATUS_BOUNDARY_CONTRACT.md
+- 01-registries/ZPE-REGISTRY-3_BEHAVIOR_TOPIC_ROUTING_INDEX.md
+- 01-registries/ZPE-REGISTRY-4_AUTHORITY_LANE_ROUTING_INDEX.md
 
 SUPERSEDES:
 - NONE
@@ -147,6 +131,9 @@ Goals source remains owner for goal-specific interpretation, weighted workday us
 
 DOCTRINE:
 Time source does not authorize actions, define roles, approve workflow execution, establish officiality, define formulas, or create implementation requirements.
+
+COMPLEXITY_PRESSURE_NOTE:
+This contract is intentionally a temporal handoff hub, but only the time index, routing indexes, dependency map, activity boundary, and goals boundary are top-level metadata relationships. Truth, synchronization, computation, output, authorization, lifecycle, exception, compensation, competition, schema, and implementation concerns are consumer handoffs in the body rather than direct metadata dependencies.
 
 ---
 
