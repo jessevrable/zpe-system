@@ -2,10 +2,10 @@
 DOC_TITLE: Domain Source Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 1.5
+VERSION: 1.6
 CREATED_DATE: 2026-05-18
-LAST_UPDATED: 2026-05-21
-LAST_APPROVED: 2026-05-21
+LAST_UPDATED: 2026-06-03
+LAST_APPROVED: PENDING
 OWNER: Zimmerman Performance Engine
 
 PRIMARY_SCOPE:
@@ -64,12 +64,14 @@ RELATED_DOCS:
 - 10-domains/identity/ZPE-IDENTITY-001_USER_AND_REP_MAPPING_BOUNDARY_CONTRACT.md
 - 10-domains/lifecycle/ZPE-LIFECYCLE-000_LIFECYCLE_DOMAIN_SOURCE_INDEX.md
 - 10-domains/lifecycle/ZPE-LIFECYCLE-001_ROSTER_AND_REP_STATUS_BOUNDARY_CONTRACT.md
+- 10-domains/time/ZPE-TIME-000_TIME_DOMAIN_SOURCE_INDEX.md
+- 10-domains/time/ZPE-TIME-001_OPERATIONAL_CALENDAR_PERIOD_AND_WORKDAY_BOUNDARY_CONTRACT.md
 - 10-domains/goals/ZPE-GOALS-000_GOALS_DOMAIN_SOURCE_INDEX.md
 - 10-domains/goals/ZPE-GOALS-001_GOALS_AND_TARGETS_BOUNDARY_CONTRACT.md
 - 10-domains/goals/ZPE-GOALS-002_PLANNING_TARGET_AND_PROJECTION_SANDBOX_BOUNDARY_CONTRACT.md
 
 SUPERSEDES:
-- SAME_DOC_ID_VERSION_1.4
+- SAME_DOC_ID_VERSION_1.5
 
 SUPERSEDED_BY:
 - NONE
@@ -123,6 +125,30 @@ SECTION_SCOPE:
 - DOMAIN_DOC_FAMILY_ROUTING
 
 DOMAIN_ROUTE:
+DOMAIN_ID: TIME
+DOMAIN_FOLDER: 10-domains/time/
+DOMAIN_INDEX_TARGET: 10-domains/time/ZPE-TIME-000_TIME_DOMAIN_SOURCE_INDEX.md
+DOC_ID_FAMILY: ZPE-TIME
+MIGRATION_STATUS: CREATED_CURRENT
+CURRENT_PATHS:
+- 10-domains/time/ZPE-TIME-000_TIME_DOMAIN_SOURCE_INDEX.md
+- 10-domains/time/ZPE-TIME-001_OPERATIONAL_CALENDAR_PERIOD_AND_WORKDAY_BOUNDARY_CONTRACT.md
+HISTORICAL_OLD_PATHS:
+- NONE
+ROUTES_SOURCE_FOR:
+- operational calendar primitives
+- agency workday calendar semantics
+- holiday and non-working-day classification
+- daily period keys
+- weekly period keys
+- monthly period keys
+- close-window temporal boundaries
+- late-entry temporal boundaries
+- reset boundary semantics
+- OOO marker and workday-state semantics
+- temporal handoff boundaries
+
+DOMAIN_ROUTE:
 DOMAIN_ID: GOALS
 DOMAIN_FOLDER: 10-domains/goals/
 DOMAIN_INDEX_TARGET: 10-domains/goals/ZPE-GOALS-000_GOALS_DOMAIN_SOURCE_INDEX.md
@@ -166,6 +192,7 @@ CURRENT_PATHS:
 - 10-domains/authorization/ZPE-AUTH-000_AUTHORIZATION_DOMAIN_SOURCE_INDEX.md
 - 10-domains/identity/ZPE-IDENTITY-000_IDENTITY_DOMAIN_SOURCE_INDEX.md
 - 10-domains/lifecycle/ZPE-LIFECYCLE-000_LIFECYCLE_DOMAIN_SOURCE_INDEX.md
+- 10-domains/time/ZPE-TIME-000_TIME_DOMAIN_SOURCE_INDEX.md
 - 10-domains/truth/ZPE-TRUTH-000_TRUTH_DOMAIN_SOURCE_INDEX.md
 - 10-domains/synchronization/ZPE-SYNC-000_SYNCHRONIZATION_DOMAIN_SOURCE_INDEX.md
 - 10-domains/computation/ZPE-COMP-000_COMPUTATION_DOMAIN_SOURCE_INDEX.md
@@ -192,11 +219,12 @@ MIGRATION_SEQUENCE:
 8. Create the synchronization domain index.
 9. Create the computation domain index.
 10. Create the exceptions domain index.
-11. Create and maintain goals domain source routing under the ZPE-GOALS DOC_ID family.
-12. Update this domain source index so all domain index routes are ACTIVE.
-13. Reclassify and migrate source documents into their destination domain folders under their target DOC_ID families.
-14. Update repository, work-type, behavior-topic, authority-lane, and graph routes affected by path or DOC_ID changes.
-15. Verify old `app/` active paths are removed, superseded, archived, or excluded from current routing.
+11. Create and maintain time domain source routing under the ZPE-TIME DOC_ID family when operational calendar, period-key, workday, OOO, close-window, late-entry-window, or reset-boundary source is approved as a separate source family.
+12. Create and maintain goals domain source routing under the ZPE-GOALS DOC_ID family.
+13. Update this domain source index so all domain index routes are ACTIVE.
+14. Reclassify and migrate source documents into their destination domain folders under their target DOC_ID families.
+15. Update repository, work-type, behavior-topic, authority-lane, and graph routes affected by path or DOC_ID changes.
+16. Verify old `app/` active paths are removed, superseded, archived, or excluded from current routing.
 
 MIGRATION_RULE:
 Domain indexes may initially point to old-path source during migration, but each index must be updated to retrieval-first paths as documents are migrated.
@@ -246,6 +274,7 @@ SECTION_SCOPE:
 
 ACCEPTANCE_CRITERIA:
 - The index identifies retrieval-first domain folders.
+- The index identifies time domain source including ZPE-TIME-001 as current active source.
 - The index identifies goals domain source including ZPE-GOALS-002 as current active source.
 - The index identifies target domain indexes.
 - The index identifies DOC_ID families for each domain.

@@ -2,10 +2,10 @@
 DOC_TITLE: Application Doctrine Dependency Map
 DOC_TYPE: SYSTEM_GRAPH
 STATUS: ACTIVE
-VERSION: 2.10
+VERSION: 2.11
 CREATED_DATE: 2026-05-18
-LAST_UPDATED: 2026-05-21
-LAST_APPROVED: 2026-05-21
+LAST_UPDATED: 2026-06-03
+LAST_APPROVED: PENDING
 OWNER: Zimmerman Performance Engine
 
 PRIMARY_SCOPE:
@@ -75,6 +75,8 @@ DEPENDS_ON:
 - ZPE-IDENTITY-001
 - ZPE-LIFECYCLE-000
 - ZPE-LIFECYCLE-001
+- ZPE-TIME-000
+- ZPE-TIME-001
 - ZPE-TRUTH-000
 - ZPE-TRUTH-001
 - ZPE-TRUTH-002
@@ -110,6 +112,8 @@ RELATED_DOCS:
 - 10-domains/identity/ZPE-IDENTITY-001_USER_AND_REP_MAPPING_BOUNDARY_CONTRACT.md
 - 10-domains/lifecycle/ZPE-LIFECYCLE-000_LIFECYCLE_DOMAIN_SOURCE_INDEX.md
 - 10-domains/lifecycle/ZPE-LIFECYCLE-001_ROSTER_AND_REP_STATUS_BOUNDARY_CONTRACT.md
+- 10-domains/time/ZPE-TIME-000_TIME_DOMAIN_SOURCE_INDEX.md
+- 10-domains/time/ZPE-TIME-001_OPERATIONAL_CALENDAR_PERIOD_AND_WORKDAY_BOUNDARY_CONTRACT.md
 - 10-domains/truth/ZPE-TRUTH-000_TRUTH_DOMAIN_SOURCE_INDEX.md
 - 10-domains/truth/ZPE-TRUTH-001_OPERATIONAL_TRUTH_AND_FRESHNESS_SEMANTICS_CONTRACT.md
 - 10-domains/truth/ZPE-TRUTH-002_AUTHORITATIVE_STATE_LIFECYCLE_AND_INVALIDATION_SEMANTICS_CONTRACT.md
@@ -126,7 +130,7 @@ RELATED_DOCS:
 - 10-domains/goals/ZPE-GOALS-001_GOALS_AND_TARGETS_BOUNDARY_CONTRACT.md
 
 SUPERSEDES:
-- SAME_DOC_ID_VERSION_2.9
+- SAME_DOC_ID_VERSION_2.10
 
 SUPERSEDED_BY:
 - NONE
@@ -154,7 +158,7 @@ SECTION_SCOPE:
 - AI_RETRIEVAL_GUIDANCE
 
 STATEMENT:
-ZPE-GRAPH-002 routes architecture, dependency, and build-intent discovery across migrated app, activity, output, authorization, created identity, created lifecycle, truth, synchronization, computation, exception, and build-readiness source so AI sessions can identify the correct doctrine sources before architecture interpretation, implementation planning, or build work begins.
+ZPE-GRAPH-002 routes architecture, dependency, and build-intent discovery across migrated app, activity, output, authorization, created identity, created lifecycle, created time, truth, synchronization, computation, exception, and build-readiness source so AI sessions can identify the correct doctrine sources before architecture interpretation, implementation planning, or build work begins.
 
 GOALS:
 - ROUTE_MIGRATED_APP_DISCOVERY
@@ -163,6 +167,7 @@ GOALS:
 - ROUTE_MIGRATED_AUTHORIZATION_DISCOVERY
 - ROUTE_CREATED_IDENTITY_DISCOVERY
 - ROUTE_CREATED_LIFECYCLE_DISCOVERY
+- ROUTE_CREATED_TIME_DISCOVERY
 - ROUTE_MIGRATED_TRUTH_DISCOVERY
 - ROUTE_MIGRATED_SYNCHRONIZATION_DISCOVERY
 - ROUTE_MIGRATED_COMPUTATION_DISCOVERY
@@ -234,6 +239,9 @@ For created identity behavior, route to ZPE-IDENTITY-001 under `10-domains/ident
 
 ROUTING_SCOPE_RULE:
 For created lifecycle behavior, route to ZPE-LIFECYCLE-001 under `10-domains/lifecycle/`.
+
+ROUTING_SCOPE_RULE:
+For created time/calendar behavior, route to ZPE-TIME-001 under `10-domains/time/`.
 
 ROUTING_SCOPE_RULE:
 For migrated truth behavior, route to ZPE-TRUTH-001 through ZPE-TRUTH-002.
@@ -320,6 +328,12 @@ PRIMARY_DOCS:
 ROLE: Define roster status, rep status, active/inactive/archived/test interpretation, historical rep preservation, no-delete/no-reuse rep boundaries, and roster/rep status handoff interpretation.
 
 LAYER:
+LAYER_ID: TIME_AND_CALENDAR_MODEL
+PRIMARY_DOCS:
+- ZPE-TIME-001
+ROLE: Define operational calendar primitives, agency workday calendar semantics, holidays, non-working-day classification, daily/weekly/monthly period-key semantics, close windows, late-entry windows, reset boundaries, OOO marker/workday-state semantics, and temporal handoff boundaries.
+
+LAYER:
 LAYER_ID: AUTHORIZATION_AND_SCOPE_MODEL
 PRIMARY_DOCS:
 - ZPE-AUTH-001
@@ -391,6 +405,9 @@ Read ZPE-IDENTITY-000 and ZPE-IDENTITY-001 before identity, user-to-rep mapping,
 
 READ_ORDER_RULE:
 Read ZPE-LIFECYCLE-000 and ZPE-LIFECYCLE-001 before roster status, rep status, active/inactive/archived/test interpretation, historical rep preservation, rep deletion, rep ID reuse, or roster/rep status transition work.
+
+READ_ORDER_RULE:
+Read ZPE-TIME-000 and ZPE-TIME-001 before operational calendar, agency workday, holiday, non-working-day, OOO marker, workday-state, daily/weekly/monthly period-key, close-window, late-entry-window, reset-boundary, or temporal handoff work.
 
 READ_ORDER_RULE:
 Read ZPE-AUTH-001 through ZPE-AUTH-003 before access, permission, role, visibility, action, mutation authority, workflow execution authority, or scope work.
@@ -541,6 +558,11 @@ DOC_ID: ZPE-LIFECYCLE-001
 CURRENT_PATH: 10-domains/lifecycle/ZPE-LIFECYCLE-001_ROSTER_AND_REP_STATUS_BOUNDARY_CONTRACT.md
 OWNS_ROUTING_FOR: Roster status, rep status, active/inactive/archived/test interpretation, historical rep preservation, no-delete/no-reuse rep boundaries, roster/rep status transitions, roster/rep status handoff boundaries.
 
+ROUTE:
+DOC_ID: ZPE-TIME-001
+CURRENT_PATH: 10-domains/time/ZPE-TIME-001_OPERATIONAL_CALENDAR_PERIOD_AND_WORKDAY_BOUNDARY_CONTRACT.md
+OWNS_ROUTING_FOR: Operational calendar primitives, agency workday calendar semantics, holiday and non-working-day classification, daily/weekly/monthly period-key semantics, close-window boundaries, late-entry-window boundaries, reset boundary semantics, OOO marker and workday-state semantics, temporal handoff boundaries.
+
 ---
 
 SECTION_ID: BUILD_READINESS_DEPENDENCY_ROUTING
@@ -596,6 +618,7 @@ CONDITIONAL_DOCS:
 - ZPE-LIFECYCLE-001 when roster/rep status, inactive/archive/test status, or historical rep preservation affects activity submission or edit interpretation.
 - ZPE-ACTIVITY-002 when metric meaning, metric value, input metric, derived metric, display metric, scoring, or compensation boundaries are affected.
 - ZPE-ACTIVITY-005 when traceability, reconstructability, audit context, lineage, or operational review are affected.
+- ZPE-TIME-001 when effective date, workday state, OOO marker, close window, late-entry window, reset boundary, or period key affects activity submission or edit interpretation.
 - ZPE-OUTPUT-001 when shared outputs, exports, reports, or downstream shared visibility are affected.
 - ZPE-AUTH-001 when visibility eligibility or visibility scope is affected.
 - ZPE-AUTH-003 when role/scope interpretation is affected.
@@ -618,6 +641,7 @@ CONDITIONAL_DOCS:
 - ZPE-LIFECYCLE-001 when corrected target rep status, archived/inactive/test status, or historical rep preservation affects correction interpretation.
 - ZPE-ACTIVITY-002 when corrected values affect metric meaning, metric validation, derived metric interpretation, scoring, or compensation boundaries.
 - ZPE-ACTIVITY-003 when corrected state source, official state, shared state, or export-safe state is affected.
+- ZPE-TIME-001 when correction interpretation depends on close windows, late-entry windows, reset boundaries, period keys, workday state, OOO marker, or temporal handoff boundaries.
 - ZPE-OUTPUT-001 when correction affects shared outputs, exports, reports, or reconciliation.
 - ZPE-AUTH-001 when correction visibility is affected.
 - ZPE-SYNC-001 when correction triggers propagation, refresh, or downstream recalculation topology.
@@ -636,6 +660,7 @@ CONDITIONAL_DOCS:
 - ZPE-LIFECYCLE-001 when output interpretation depends on active/inactive/archived/test rep status or historical rep preservation.
 - ZPE-ACTIVITY-002 when output includes activity metrics, scoring, compensation, or derived/display metric interpretation.
 - ZPE-ACTIVITY-005 when output must remain reconstructable, traceable, or reviewable.
+- ZPE-TIME-001 when output period grouping, workday state, holiday/non-working-day classification, OOO marker, close window, late-entry window, reset boundary, or temporal handoff interpretation is affected.
 - ZPE-AUTH-002 when output generation, exposure, export, distribution, reconciliation, or mutation requires action authorization.
 - ZPE-AUTH-003 when output visibility depends on role/scope interpretation.
 - ZPE-SYNC-001 when output refresh, propagation, synchronization, or dependency sequencing is affected.
@@ -694,6 +719,24 @@ CONDITIONAL_DOCS:
 
 
 CONCERN_CLUSTER:
+CLUSTER_ID: TIME_CALENDAR_PERIODS_WORKDAYS
+MANDATORY_DOCS:
+- ZPE-TIME-001
+CONDITIONAL_DOCS:
+- ZPE-TIME-000 when time-domain source-family discovery, numbering, or routing is affected.
+- ZPE-ACTIVITY-001 when effective-date, close-window, late-entry-window, OOO marker, or workday-state semantics affect activity entry/edit workflow.
+- ZPE-GOALS-001 when period keys, weighted workdays, eligible pyramid days, OOO calculation interpretation, period-goal behavior, projection reset behavior, or what-it-takes interpretation are goals-specific.
+- ZPE-GOALS-002 when planning target configuration, projection reset timing, or period-scoped planning target behavior consumes time boundaries.
+- ZPE-AUTH-002 when marking OOO, changing workday state, entering after close, approving late entry, changing calendar configuration, or reopening a closed period requires action authority.
+- ZPE-AUTH-003 when temporal-marker or calendar-configuration action authority depends on role/scope.
+- ZPE-TRUTH-001 when officiality, freshness, or trust interpretation is affected by temporal classification.
+- ZPE-TRUTH-002 when authoritative-state validity, invalidation, replacement, restoration, or retirement consumes temporal boundaries.
+- ZPE-SYNC-001 when synchronization, propagation, refresh, or recalculation topology consumes temporal handoff boundaries.
+- ZPE-COMP-001 when derived state or authoritative aggregation consumes period keys, workday states, OOO markers, close windows, late-entry windows, or reset boundaries.
+- ZPE-OUTPUT-001 when shared outputs, dashboards, exports, reports, or leaderboards consume time boundaries.
+- ZPE-LIFECYCLE-001 when roster/rep status and calendar/workday interpretation must be compared without collapsing ownership.
+
+CONCERN_CLUSTER:
 CLUSTER_ID: GOALS_AND_TARGETS
 MANDATORY_DOCS:
 - ZPE-GOALS-001
@@ -701,6 +744,7 @@ CONDITIONAL_DOCS:
 - ZPE-GOALS-000 when goals-domain source-family discovery, numbering, or routing is affected.
 - ZPE-IDENTITY-001 when goal attachment depends on user-to-rep mapping, rep identity, actor attribution, or audit actor context.
 - ZPE-LIFECYCLE-001 when roster/rep status, active/inactive/archive/test status, start context, role-effective context, or historical preservation affects goal interpretation.
+- ZPE-TIME-001 when goals consume period keys, agency workdays, holidays/non-working days, OOO markers, reset boundaries, or temporal handoffs before applying goals-specific interpretation.
 - ZPE-ACTIVITY-002 when goal-bearing metric eligibility, activity metric meaning, or tracked metric boundaries are affected.
 - ZPE-AUTH-001 when goal visibility, planning target privacy, manager visibility, or shared-output exposure is affected.
 - ZPE-AUTH-002 when official goal mutation, period override mutation, baseline mutation, or planning-target action authority is affected.
@@ -723,6 +767,7 @@ CONDITIONAL_DOCS:
 - ZPE-ACTIVITY-004 when truth changes through activity correction, supersession, void, or restoration workflow.
 - ZPE-ACTIVITY-005 when truth interpretation must remain traceable/reconstructable.
 - ZPE-OUTPUT-001 when truth/freshness affects shared outputs, exports, reports, or reconciliation.
+- ZPE-TIME-001 when truth/freshness interpretation consumes period keys, close windows, late-entry windows, reset boundaries, workday states, OOO markers, or temporal handoffs.
 - ZPE-AUTH-002 when truth-affecting action authorization is involved.
 - ZPE-EXCEPTION-001 when exceptional governance affects truth interpretation.
 
@@ -740,6 +785,7 @@ CONDITIONAL_DOCS:
 - ZPE-ACTIVITY-004 when recalculation follows correction, supersession, void, or restoration.
 - ZPE-ACTIVITY-005 when recalculation must preserve traceability/reconstructability.
 - ZPE-OUTPUT-001 when shared outputs are refreshed or reconciled.
+- ZPE-TIME-001 when refresh, propagation, recalculation, or reconstruction consumes period keys, workday states, OOO markers, close windows, late-entry windows, reset boundaries, or temporal handoffs.
 - ZPE-AUTH-002 when refresh/recalculation/reconciliation actions require action authorization.
 - ZPE-EXCEPTION-001 when refresh/recalculation happens through exception or override governance.
 
@@ -834,6 +880,7 @@ MANDATORY_READ:
 CONDITIONAL_READ:
 - ZPE-IDENTITY-001 if goals attach to user/rep mapping, actor attribution, or rep identity.
 - ZPE-LIFECYCLE-001 if roster/rep status, role-effective context, active/inactive/archive/test state, or historical preservation affects goal interpretation.
+- ZPE-TIME-001 if period keys, agency workdays, holidays/non-working days, OOO markers, reset boundaries, or temporal handoffs are affected before goals-specific interpretation.
 - ZPE-ACTIVITY-002 if metric eligibility or activity metric meaning affects goal-bearing metrics.
 - ZPE-AUTH-001 if goal visibility or planning target privacy affects the build.
 - ZPE-COMP-001 if the build touches pace, projection, needed-per-day, close-ratio, what-it-takes, or what-if calculation behavior.
@@ -854,6 +901,7 @@ MANDATORY_READ:
 CONDITIONAL_READ:
 - ZPE-IDENTITY-001 if actor identity, rep ownership, or audit actor attribution is affected.
 - ZPE-LIFECYCLE-001 if roster/rep status affects activity submission, edit eligibility, archived/inactive/test interpretation, or historical preservation.
+- ZPE-TIME-001 if effective date, workday state, OOO marker, close window, late-entry window, reset boundary, period key, or temporal handoff affects activity entry/edit behavior.
 - ZPE-ACTIVITY-002 if metrics are being defined, validated, displayed, scored, compensated, or derived.
 - ZPE-ACTIVITY-005 if audit, traceability, lineage, or reconstructability is affected.
 - ZPE-OUTPUT-001 if shared outputs, exports, reports, or downstream visibility are affected.
@@ -879,6 +927,7 @@ MANDATORY_READ:
 CONDITIONAL_READ:
 - ZPE-IDENTITY-001 if correcting user identity, target rep ownership, actor attribution, or identity handoff is affected.
 - ZPE-LIFECYCLE-001 if target rep status, archived/inactive/test status, or historical rep preservation affects correction interpretation.
+- ZPE-TIME-001 if close windows, late-entry windows, reset boundaries, OOO markers, workday states, period keys, or temporal handoffs affect correction interpretation.
 - ZPE-ACTIVITY-002 if metric meaning, validation, scoring, compensation, or derived metric handling is affected.
 - ZPE-ACTIVITY-003 if official/shared/export-safe activity state source is affected.
 - ZPE-OUTPUT-001 if shared outputs, exports, reports, or reconciliation are affected.
@@ -904,6 +953,7 @@ CONDITIONAL_READ:
 - ZPE-ACTIVITY-004 if correction authority is affected.
 - ZPE-OUTPUT-001 if output visibility, export, report, or distribution authority is affected.
 - ZPE-TRUTH-001 if visibility-vs-authority, trust, or officiality semantics are affected.
+- ZPE-TIME-001 if permissions/access work affects temporal marker actions, close-window actions, late-entry actions, reset-boundary actions, or calendar-configuration actions.
 - ZPE-GOALS-001 if permissions/access work affects official goal mutation, agency goal mutation, manager scoped goal authority, or planning target privacy.
 - ZPE-EXCEPTION-001 if override, escalation, emergency deviation, or temporary elevated scope is affected.
 
@@ -924,6 +974,7 @@ CONDITIONAL_READ:
 - ZPE-LIFECYCLE-001 if active/inactive/archived/test rep status, historical output reconstruction, or historical rep preservation affects the output.
 - ZPE-ACTIVITY-002 if activity metric meaning, display, scoring, compensation, or derived metric interpretation is included.
 - ZPE-ACTIVITY-005 if output reconstructability, traceability, lineage, or audit is required.
+- ZPE-TIME-001 if output period grouping, workday state, holiday/non-working-day classification, OOO marker, close window, late-entry window, reset boundary, or temporal handoff interpretation is affected.
 - ZPE-AUTH-002 if generation, refresh, export, reconciliation, or distribution requires action authorization.
 - ZPE-AUTH-003 if output scope depends on role/scope.
 - ZPE-TRUTH-002 if authoritative-state lifecycle validity, invalidation, supersession, or restoration affects output eligibility.
@@ -947,6 +998,7 @@ CONDITIONAL_READ:
 - ZPE-ACTIVITY-004 if correction/supersession/void/restoration triggers recalculation.
 - ZPE-ACTIVITY-005 if recalculation must preserve traceability or reconstructability.
 - ZPE-OUTPUT-001 if shared outputs are refreshed or reconciled.
+- ZPE-TIME-001 if refresh/recalculation consumes period keys, reset boundaries, workday states, OOO markers, close windows, late-entry windows, or temporal handoffs.
 - ZPE-AUTH-002 if refresh/recalculation/reconciliation requires action authorization.
 - ZPE-EXCEPTION-001 if override or exception governance affects refresh behavior.
 - ZPE-GOALS-001 if refresh/recalculation consumes official goals, period overrides, weighted workdays, pyramid goals, or planning target boundaries.
@@ -970,6 +1022,7 @@ CONDITIONAL_READ:
 - ZPE-TRUTH-001 if truth, freshness, officiality, or trust interpretation is affected.
 - ZPE-SYNC-001 if synchronization, propagation, or recalculation topology is affected.
 - ZPE-COMP-001 if derived state or computational authority is affected.
+- ZPE-TIME-001 if exception/override context changes temporal markers, workday states, calendar configuration, close windows, late-entry windows, reset boundaries, or temporal handoffs.
 - ZPE-TRUTH-002 if authoritative-state lifecycle, invalidation, replacement, restoration, survivability, or retirement is affected.
 
 BUILD_INTENT:
@@ -990,6 +1043,7 @@ CONDITIONAL_READ:
 - ZPE-AUTH-003 if audit/debug scope depends on role or operational scope.
 - ZPE-SYNC-001 if synchronization/propagation/recalculation path reconstruction is involved.
 - ZPE-COMP-001 if derived computation or aggregation reconstruction is involved.
+- ZPE-TIME-001 if audit/debug reconstruction includes period-key, workday-state, OOO marker, close-window, late-entry-window, reset-boundary, or temporal handoff interpretation.
 - ZPE-TRUTH-002 if authoritative-state lifecycle, invalidation, replacement, restoration, or retirement reconstruction is involved.
 - ZPE-EXCEPTION-001 if exception, override, emergency deviation, or temporary deviation reconstruction is involved.
 - ZPE-GOALS-001 if audit/debug reconstruction includes goal changes, baseline changes, period overrides, unresolved-vs-zero state, pyramid eligibility, or planning targets.
@@ -1020,6 +1074,9 @@ UNOWNED_INTENT_RULE:
 Goals source does not define pace formulas, projection formulas, what-it-takes formulas, close-ratio formulas, what-if projection math, compensation payout logic, competition scoring, schema, frontend implementation, backend implementation, or runtime code behavior.
 
 UNOWNED_INTENT_RULE:
+Time source does not define formulas, goal values, goal scoring, activity entry workflow, correction workflow, authorization or role permissions, truth/freshness/officiality/invalidation semantics, lifecycle/rep status, HR/PTO/payroll/attendance approval, schema, frontend implementation, backend implementation, runtime code, deployment, security, route guards, competition logic, or compensation logic.
+
+UNOWNED_INTENT_RULE:
 Build-readiness source does not define domain behavior, schema, frontend implementation, backend implementation, deployment steps, or execution approval.
 
 ---
@@ -1043,6 +1100,9 @@ Do not infer authoritative-state validity, invalidation, restoration, or retirem
 
 ANTI_DRIFT_RULE:
 Do not infer goal authority, goal target value, planning target visibility, or goal-bearing metric status from activity metrics, output visibility, computation formulas, compensation discussion, competition design, UI state, or prior chat memory.
+
+ANTI_DRIFT_RULE:
+Do not infer calendar primitives, period-key semantics, workday classification, holidays, OOO marker semantics, close windows, late-entry windows, reset boundaries, or temporal handoff boundaries from goals, activity workflow, output grouping, implementation state, or prior chat memory.
 
 ANTI_DRIFT_RULE:
 Do not infer computation ownership from output visibility, storage location, presentation logic, roster/rep status, or synchronization topology.
@@ -1071,6 +1131,7 @@ ACCEPTANCE_CRITERIA:
 - The map routes migrated authorization source through retrieval-first paths.
 - The map routes created identity source through retrieval-first paths.
 - The map routes created lifecycle source through retrieval-first paths.
+- The map routes created time source through retrieval-first paths.
 - The map routes created goals source through retrieval-first paths.
 - The map routes migrated truth source through retrieval-first paths.
 - The map routes migrated synchronization source through retrieval-first paths.

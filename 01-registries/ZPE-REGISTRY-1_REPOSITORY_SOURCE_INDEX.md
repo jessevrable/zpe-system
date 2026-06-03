@@ -2,10 +2,10 @@ DOC_ID: ZPE-REGISTRY-1
 DOC_TITLE: Repository Source Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 2.4
+VERSION: 2.5
 CREATED_DATE: 2026-05-18
-LAST_UPDATED: 2026-06-02
-LAST_APPROVED: 2026-05-27
+LAST_UPDATED: 2026-06-03
+LAST_APPROVED: PENDING
 OWNER: Zimmerman Performance Engine
 
 PRIMARY_SCOPE:
@@ -68,6 +68,8 @@ RELATED_DOCS:
 - 10-domains/identity/ZPE-IDENTITY-001_USER_AND_REP_MAPPING_BOUNDARY_CONTRACT.md
 - 10-domains/lifecycle/ZPE-LIFECYCLE-000_LIFECYCLE_DOMAIN_SOURCE_INDEX.md
 - 10-domains/lifecycle/ZPE-LIFECYCLE-001_ROSTER_AND_REP_STATUS_BOUNDARY_CONTRACT.md
+- 10-domains/time/ZPE-TIME-000_TIME_DOMAIN_SOURCE_INDEX.md
+- 10-domains/time/ZPE-TIME-001_OPERATIONAL_CALENDAR_PERIOD_AND_WORKDAY_BOUNDARY_CONTRACT.md
 - 10-domains/goals/ZPE-GOALS-000_GOALS_DOMAIN_SOURCE_INDEX.md
 - 10-domains/goals/ZPE-GOALS-001_GOALS_AND_TARGETS_BOUNDARY_CONTRACT.md
 - 10-domains/goals/ZPE-GOALS-002_PLANNING_TARGET_AND_PROJECTION_SANDBOX_BOUNDARY_CONTRACT.md
@@ -82,7 +84,7 @@ RELATED_DOCS:
 - 20-build-readiness/ZPE-BUILD-008_IMPLEMENTATION_READINESS_EVALUATION_CONTRACT.md
 
 SUPERSEDES:
-- SAME_DOC_ID_VERSION_2.3
+- SAME_DOC_ID_VERSION_2.4
 
 SUPERSEDED_BY:
 - NONE
@@ -149,6 +151,42 @@ SECTION_TYPE: REGISTRY
 SECTION_SCOPE:
 - SOURCE_FAMILY_ROUTING
 - REPOSITORY_SOURCE_INDEX
+
+SOURCE_FAMILY_ROUTE:
+ROUTE_ID: TIME_SOURCE
+ROUTING_FAMILY: TIME_DOMAIN
+MIGRATION_STATUS: CREATED_CURRENT
+CURRENT_PATHS:
+- 10-domains/time/ZPE-TIME-000_TIME_DOMAIN_SOURCE_INDEX.md
+- 10-domains/time/ZPE-TIME-001_OPERATIONAL_CALENDAR_PERIOD_AND_WORKDAY_BOUNDARY_CONTRACT.md
+HISTORICAL_OLD_PATHS:
+- NONE
+TARGET_FOLDER:
+- 10-domains/time/
+TARGET_DOC_ID_FAMILY:
+- ZPE-TIME
+READ_WHEN:
+- operational calendar primitives
+- agency workday calendar
+- workday states
+- holidays
+- non-working days
+- OOO markers
+- daily period keys
+- weekly period keys
+- monthly period keys
+- close windows
+- late-entry windows
+- reset boundaries
+- temporal handoff boundaries
+READ_FIRST:
+- 10-domains/time/ZPE-TIME-000_TIME_DOMAIN_SOURCE_INDEX.md
+READ_NEXT:
+- 10-domains/time/ZPE-TIME-001_OPERATIONAL_CALENDAR_PERIOD_AND_WORKDAY_BOUNDARY_CONTRACT.md
+CONTROLS_SUMMARY:
+Time-domain source controls underlying operational calendar primitives, agency workday calendar semantics, holiday/non-working-day classification, daily/weekly/monthly period-key semantics, close-window temporal boundaries, late-entry temporal boundaries, reset boundary semantics, OOO marker/workday-state semantics, and temporal handoff boundaries.
+DOES_NOT_CONTROL_SUMMARY:
+Formulas, aggregation math, goal values, goal-specific weighted workday interpretation, eligible pyramid day logic, period-goal behavior, what-it-takes interpretation, activity workflows, authorization, truth/freshness/officiality/invalidation semantics, lifecycle/rep status, HR/PTO/payroll/attendance approval, schema, UI, frontend, backend, security rules, route guards, deployment, competition, compensation, or implementation execution.
 
 SOURCE_FAMILY_ROUTE:
 ROUTE_ID: GOALS_SOURCE
@@ -307,7 +345,7 @@ Application runtime behavior, Firestore schema, frontend implementation, backend
 
 SOURCE_FAMILY_ROUTE:
 ROUTE_ID: OTHER_CURRENT_DOMAIN_SOURCE
-ROUTING_FAMILY: APP_ACTIVITY_OUTPUT_AUTH_IDENTITY_LIFECYCLE_TRUTH_SYNC_COMP_EXCEPTION
+ROUTING_FAMILY: APP_ACTIVITY_OUTPUT_AUTH_IDENTITY_LIFECYCLE_TIME_TRUTH_SYNC_COMP_EXCEPTION
 MIGRATION_STATUS: MIXED_CURRENT
 READ_WHEN:
 - app boundary
@@ -316,6 +354,7 @@ READ_WHEN:
 - authorization
 - identity mapping
 - lifecycle and roster status
+- time calendar periods and workdays
 - operational truth
 - synchronization
 - computation
