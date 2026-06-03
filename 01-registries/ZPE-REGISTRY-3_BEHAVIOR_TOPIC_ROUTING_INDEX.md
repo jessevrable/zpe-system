@@ -446,7 +446,7 @@ VERIFY_WITH_RULE:
 Use authority-lane routing when behavior explanation depends on who can see, act, mutate, approve, submit, override, calculate, or execute workflow.
 
 VERIFY_WITH_RULE:
-Use system graph or dependency maps when behavior crosses source families, workflow boundaries, authority boundaries, computation boundaries, or synchronization boundaries.
+Use system graph or dependency maps as routing and review evidence only when behavior crosses source families, workflow boundaries, authority boundaries, computation boundaries, or synchronization boundaries.
 
 VERIFY_WITH_RULE:
 Use status and supersession doctrine when behavior explanation requires deciding current controlling source.
