@@ -25,6 +25,7 @@ COMMAND_RUNNER_COMMENT_MARKER = "<!-- ZPE_COMMAND_RUNNER_GOVERNANCE_SUMMARY_COMM
 
 ARTIFACTS = {
     "command_runner_result": BASE_DIR / "latest_command_runner_result.json",
+    "governance_pipeline_result": BASE_DIR / "latest_governance_pipeline_result.json",
     "pr_run_context": BASE_DIR / "latest_pr_run_context.json",
     "changed_file_targets": BASE_DIR / "latest_changed_file_targets.json",
     "governance_dashboard": BASE_DIR / "latest_governance_dashboard.md",
@@ -94,6 +95,32 @@ def get_event_pr_number() -> Optional[int]:
 def format_optional(value: object) -> str:
     text = str(value or "")
     return text if text else "UNKNOWN"
+
+
+def format_enabled(value: object) -> str:
+    if isinstance(value, bool):
+        return "enabled" if value else "disabled"
+    return "UNKNOWN"
+
+
+def format_yes_no(value: object) -> str:
+    if isinstance(value, bool):
+        return "yes" if value else "no"
+    return "UNKNOWN"
+
+
+def format_warning_surfaces(surfaces: object) -> str:
+    if not isinstance(surfaces, list) or not surfaces:
+        return "none"
+
+    labels: List[str] = []
+    for item in surfaces:
+        if not isinstance(item, dict):
+            continue
+        surface = format_optional(item.get("surface"))
+        status = format_optional(item.get("status"))
+        labels.append(f"{surface}={status}")
+    return ", ".join(labels) if labels else "none"
 
 
 def mutation_blast_radius_level(mutation_plan: Dict[str, object]) -> str:
@@ -181,6 +208,7 @@ def build_operator_checklist_lines(run_context: Dict[str, object]) -> List[str]:
 
 def build_summary(args: argparse.Namespace) -> str:
     command_runner_result = load_json(ARTIFACTS["command_runner_result"])
+    pipeline_result = load_json(ARTIFACTS["governance_pipeline_result"])
     run_context = load_json(ARTIFACTS["pr_run_context"])
     targets = load_json(ARTIFACTS["changed_file_targets"])
     snapshot = load_json(ARTIFACTS["governance_snapshot"])
@@ -196,6 +224,12 @@ def build_summary(args: argparse.Namespace) -> str:
     trend_status = trends.get("status", "UNKNOWN")
     history_report_status = history_report.get("status", "UNKNOWN")
     ai_packet_status = read_status_from_markdown(ARTIFACTS["ai_packet"])
+    pipeline_aggregate_status = pipeline_result.get("aggregate_governance_status", "UNKNOWN")
+    fail_on_warning_enabled = pipeline_result.get("fail_on_warning_enabled")
+    warning_gating_caused_failure = pipeline_result.get("warning_gating_caused_failure")
+    warning_gated_surfaces = pipeline_result.get("warning_gated_surfaces", [])
+    pipeline_exit_reason = pipeline_result.get("exit_reason", "UNKNOWN")
+    mutation_plan_blocking_surfaces = pipeline_result.get("mutation_plan_blocking_surface_count", "UNKNOWN")
 
     risk_notes: List[str] = []
     trend_risks = trends.get("risk_notes", [])
@@ -240,7 +274,12 @@ def build_summary(args: argparse.Namespace) -> str:
     if isinstance(command_runner_status, str) and command_runner_status.endswith("FAILED"):
         risk_notes.append(f"Command-runner result is {command_runner_status}.")
 
-    if snapshot_status == "SAFE" and trend_status in {"STABLE", "NO_HISTORY", "UNKNOWN"} and ai_packet_status in {"SAFE", "UNKNOWN"} and not risk_notes:
+    if warning_gating_caused_failure is True:
+        risk_notes.append("Governance pipeline failed because warning surfaces are configured as blocking.")
+
+    if warning_gating_caused_failure is True:
+        next_action = "Review warning-gated governance surfaces and uploaded artifacts before merge."
+    elif snapshot_status == "SAFE" and trend_status in {"STABLE", "NO_HISTORY", "UNKNOWN"} and ai_packet_status in {"SAFE", "UNKNOWN"} and not risk_notes:
         next_action = "Review the uploaded governance artifacts, then continue human PR review."
     elif snapshot_status == "BLOCKED" or ai_packet_status == "BLOCKED" or preflight_status == "BLOCKED" or route_verification_status == "BLOCKED" or blast_radius_level == "BLOCKED":
         next_action = "Stop and resolve blocking governance findings before merge."
@@ -265,6 +304,13 @@ def build_summary(args: argparse.Namespace) -> str:
     lines.extend(build_command_runner_lines(run_context, command_runner_result))
     lines.append("### Status")
     lines.append("")
+    lines.append(f"- Pipeline aggregate status: **{pipeline_aggregate_status}**")
+    lines.append(f"- Fail on warning: **{format_enabled(fail_on_warning_enabled)}**")
+    lines.append(f"- Warning-gated workflow failure: **{format_yes_no(warning_gating_caused_failure)}**")
+    lines.append(f"- Pipeline exit reason: `{pipeline_exit_reason}`")
+    lines.append(f"- Warning-gated surfaces: `{format_warning_surfaces(warning_gated_surfaces)}`")
+    lines.append(f"- Mutation-plan blocking surfaces: `{mutation_plan_blocking_surfaces}`")
+    lines.append("- Mutation-plan blocking surfaces are distinct from warning-gated workflow failure.")
     lines.append(f"- Snapshot: **{snapshot_status}**")
     lines.append(f"- Trends: **{trend_status}**")
     lines.append(f"- History report: **{history_report_status}**")
