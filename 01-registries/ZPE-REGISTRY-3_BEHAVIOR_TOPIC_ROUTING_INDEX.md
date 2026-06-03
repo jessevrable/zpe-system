@@ -2,10 +2,10 @@ DOC_ID: ZPE-REGISTRY-3
 DOC_TITLE: Behavior Topic Routing Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 1.0
+VERSION: 1.1
 CREATED_DATE: 2026-05-18
-LAST_UPDATED: 2026-05-21
-LAST_APPROVED: 2026-05-21
+LAST_UPDATED: 2026-06-03
+LAST_APPROVED: PENDING
 OWNER: Zimmerman Performance Engine
 
 PRIMARY_SCOPE:
@@ -70,13 +70,15 @@ RELATED_DOCS:
 - 10-domains/truth/ZPE-TRUTH-002_AUTHORITATIVE_STATE_LIFECYCLE_AND_INVALIDATION_SEMANTICS_CONTRACT.md
 - 10-domains/synchronization/ZPE-SYNC-001_SYSTEM_SYNCHRONIZATION_AND_PROPAGATION_TOPOLOGY_CONTRACT.md
 - 10-domains/computation/ZPE-COMP-001_DERIVED_STATE_AND_COMPUTATIONAL_AUTHORITY_TOPOLOGY_CONTRACT.md
+- 10-domains/time/ZPE-TIME-000_TIME_DOMAIN_SOURCE_INDEX.md
+- 10-domains/time/ZPE-TIME-001_OPERATIONAL_CALENDAR_PERIOD_AND_WORKDAY_BOUNDARY_CONTRACT.md
 - 10-domains/goals/ZPE-GOALS-000_GOALS_DOMAIN_SOURCE_INDEX.md
 - 10-domains/goals/ZPE-GOALS-001_GOALS_AND_TARGETS_BOUNDARY_CONTRACT.md
 - 10-domains/exceptions/ZPE-EXCEPTION-000_EXCEPTION_DOMAIN_SOURCE_INDEX.md
 - 10-domains/exceptions/ZPE-EXCEPTION-001_OPERATIONAL_EXCEPTION_AND_OVERRIDE_GOVERNANCE_CONTRACT.md
 
 SUPERSEDES:
-- SAME_DOC_ID_VERSION_0.9
+- SAME_DOC_ID_VERSION_1.0
 
 SUPERSEDED_BY:
 - NONE
@@ -364,6 +366,35 @@ Explain exception/override as bounded, traceable, and non-baseline unless owning
 
 
 BEHAVIOR_TOPIC_ROUTE:
+ROUTE_ID: BTR_CALENDAR_PERIOD_WORKDAY_AND_TEMPORAL_WINDOWS
+QUESTION_PATTERNS:
+- why is this a workday
+- why is this not a workday
+- why did this holiday count as non-working
+- why did OOO change calendar interpretation
+- why did this period key reset
+- why did this weekly period start here
+- why did this month boundary matter
+- why is this late entry classified as late
+- why is this date closed
+- why did this reset at the new period
+WORK_TYPE_ROUTE:
+- WT_BEHAVIOR_QUESTION
+- WT_DATA_TRUTH_REVIEW
+- WT_FRESHNESS_OR_SYNC_REVIEW
+READ_CONTROLLING_SOURCE:
+- 10-domains/time/ZPE-TIME-001_OPERATIONAL_CALENDAR_PERIOD_AND_WORKDAY_BOUNDARY_CONTRACT.md
+READ_VERIFY_WITH:
+- 10-domains/time/ZPE-TIME-000_TIME_DOMAIN_SOURCE_INDEX.md
+- 10-domains/activity/ZPE-ACTIVITY-001_ACTIVITY_ENTRY_WORKFLOW_CONTRACT.md when activity entry, effective-date, late-entry, or close-window workflow consequences are affected.
+- 10-domains/goals/ZPE-GOALS-001_GOALS_AND_TARGETS_BOUNDARY_CONTRACT.md when goal-specific weighted workday use, eligible pyramid day logic, or period-goal behavior is affected.
+- 10-domains/goals/ZPE-GOALS-002_PLANNING_TARGET_AND_PROJECTION_SANDBOX_BOUNDARY_CONTRACT.md when projection reset or planning configuration behavior is affected.
+- 10-domains/authorization/ZPE-AUTH-002_OPERATIONAL_ACTION_AUTHORIZATION_CONTRACT.md when actor action authority is affected.
+- 10-domains/truth/ZPE-TRUTH-001_OPERATIONAL_TRUTH_AND_FRESHNESS_SEMANTICS_CONTRACT.md when officiality, freshness, or trust semantics are affected.
+ANSWER_LIMIT:
+Explain underlying calendar, period-key, workday-state, OOO marker, close-window, late-entry-window, and reset-boundary semantics separately from goals interpretation, activity workflow outcomes, authorization, truth semantics, formulas, schema, or implementation.
+
+BEHAVIOR_TOPIC_ROUTE:
 ROUTE_ID: BTR_GOAL_RESOLUTION_AND_TARGET_VALUE
 QUESTION_PATTERNS:
 - why is this goal value used
@@ -379,6 +410,7 @@ READ_CONTROLLING_SOURCE:
 - 10-domains/goals/ZPE-GOALS-001_GOALS_AND_TARGETS_BOUNDARY_CONTRACT.md
 READ_VERIFY_WITH:
 - 10-domains/goals/ZPE-GOALS-000_GOALS_DOMAIN_SOURCE_INDEX.md
+- 10-domains/time/ZPE-TIME-001_OPERATIONAL_CALENDAR_PERIOD_AND_WORKDAY_BOUNDARY_CONTRACT.md when monthly period-key semantics or reset boundary interpretation affects the answer.
 - 10-domains/identity/ZPE-IDENTITY-001_USER_AND_REP_MAPPING_BOUNDARY_CONTRACT.md
 - 10-domains/lifecycle/ZPE-LIFECYCLE-001_ROSTER_AND_REP_STATUS_BOUNDARY_CONTRACT.md
 - 10-domains/truth/ZPE-TRUTH-001_OPERATIONAL_TRUTH_AND_FRESHNESS_SEMANTICS_CONTRACT.md
@@ -401,6 +433,7 @@ WORK_TYPE_ROUTE:
 READ_CONTROLLING_SOURCE:
 - 10-domains/goals/ZPE-GOALS-001_GOALS_AND_TARGETS_BOUNDARY_CONTRACT.md
 READ_VERIFY_WITH:
+- 10-domains/time/ZPE-TIME-001_OPERATIONAL_CALENDAR_PERIOD_AND_WORKDAY_BOUNDARY_CONTRACT.md
 - 10-domains/activity/ZPE-ACTIVITY-002_ACTIVITY_METRIC_BOUNDARY_CONTRACT.md
 - 10-domains/lifecycle/ZPE-LIFECYCLE-001_ROSTER_AND_REP_STATUS_BOUNDARY_CONTRACT.md
 - 10-domains/computation/ZPE-COMP-001_DERIVED_STATE_AND_COMPUTATIONAL_AUTHORITY_TOPOLOGY_CONTRACT.md
@@ -547,6 +580,7 @@ ACCEPTANCE_CRITERIA:
 - The index routes major existing behavior topics.
 - The index distinguishes controlling source from verifying source.
 - The index includes routes for optimistic visibility, shared output timing, correction/audit, output differences, see-but-not-act behavior, stale/not-invalid state, canonical calculation, exceptions, and goals-domain behavior.
+- The index includes a route for time-domain calendar, period-key, workday-state, OOO marker, close-window, late-entry-window, and reset-boundary behavior.
 - The index routes migrated app runtime, activity, output, authorization, truth, synchronization, computation, exception, and goals behavior source through retrieval-first paths.
 - The index defines verification rules.
 - The index defines non-controlling behavior context.

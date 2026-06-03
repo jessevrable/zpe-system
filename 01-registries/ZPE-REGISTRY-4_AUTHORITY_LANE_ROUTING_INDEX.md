@@ -2,10 +2,10 @@ DOC_ID: ZPE-REGISTRY-4
 DOC_TITLE: Authority Lane Routing Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 1.0
+VERSION: 1.1
 CREATED_DATE: 2026-05-18
-LAST_UPDATED: 2026-05-21
-LAST_APPROVED: 2026-05-21
+LAST_UPDATED: 2026-06-03
+LAST_APPROVED: PENDING
 OWNER: Zimmerman Performance Engine
 
 PRIMARY_SCOPE:
@@ -67,13 +67,15 @@ RELATED_DOCS:
 - 10-domains/truth/ZPE-TRUTH-002_AUTHORITATIVE_STATE_LIFECYCLE_AND_INVALIDATION_SEMANTICS_CONTRACT.md
 - 10-domains/synchronization/ZPE-SYNC-001_SYSTEM_SYNCHRONIZATION_AND_PROPAGATION_TOPOLOGY_CONTRACT.md
 - 10-domains/computation/ZPE-COMP-001_DERIVED_STATE_AND_COMPUTATIONAL_AUTHORITY_TOPOLOGY_CONTRACT.md
+- 10-domains/time/ZPE-TIME-000_TIME_DOMAIN_SOURCE_INDEX.md
+- 10-domains/time/ZPE-TIME-001_OPERATIONAL_CALENDAR_PERIOD_AND_WORKDAY_BOUNDARY_CONTRACT.md
 - 10-domains/exceptions/ZPE-EXCEPTION-000_EXCEPTION_DOMAIN_SOURCE_INDEX.md
 - 10-domains/exceptions/ZPE-EXCEPTION-001_OPERATIONAL_EXCEPTION_AND_OVERRIDE_GOVERNANCE_CONTRACT.md
 - 10-domains/goals/ZPE-GOALS-000_GOALS_DOMAIN_SOURCE_INDEX.md
 - 10-domains/goals/ZPE-GOALS-001_GOALS_AND_TARGETS_BOUNDARY_CONTRACT.md
 
 SUPERSEDES:
-- SAME_DOC_ID_VERSION_0.9
+- SAME_DOC_ID_VERSION_1.0
 
 SUPERSEDED_BY:
 - NONE
@@ -508,6 +510,37 @@ Exception and override authority are bounded. They do not become baseline author
 
 
 AUTHORITY_LANE_ROUTE:
+ROUTE_ID: ALR_TEMPORAL_MARKER_AND_WINDOW_ACTION_CONTEXT
+AUTHORITY_LANE: TEMPORAL_MARKER_AND_WINDOW_ACTION_CONTEXT
+QUESTION_PATTERNS:
+- who can mark OOO
+- who can remove OOO
+- who can change OOO
+- who can approve late entry
+- who can enter after close
+- who can reopen a closed date
+- who can change close windows
+- who can reset period-scoped state
+- who can change calendar configuration
+- who can override a holiday or workday
+WORK_TYPE_ROUTE:
+- WT_AUTHORIZATION_REVIEW
+- WT_WORKFLOW_REVIEW
+READ_CONTROLLING_SOURCE:
+- 10-domains/time/ZPE-TIME-001_OPERATIONAL_CALENDAR_PERIOD_AND_WORKDAY_BOUNDARY_CONTRACT.md
+- 10-domains/authorization/ZPE-AUTH-002_OPERATIONAL_ACTION_AUTHORIZATION_CONTRACT.md
+- 10-domains/authorization/ZPE-AUTH-003_OPERATIONAL_ROLE_AND_SCOPE_BOUNDARY_CONTRACT.md
+READ_VERIFY_WITH:
+- 10-domains/time/ZPE-TIME-000_TIME_DOMAIN_SOURCE_INDEX.md
+- 10-domains/identity/ZPE-IDENTITY-001_USER_AND_REP_MAPPING_BOUNDARY_CONTRACT.md when actor identity, rep mapping, or audit actor attribution affects temporal action interpretation.
+- 10-domains/lifecycle/ZPE-LIFECYCLE-001_ROSTER_AND_REP_STATUS_BOUNDARY_CONTRACT.md when roster/rep status affects historical temporal interpretation.
+- 10-domains/activity/ZPE-ACTIVITY-001_ACTIVITY_ENTRY_WORKFLOW_CONTRACT.md when late-entry, close-window, or effective-date activity workflow consequences are affected.
+- 10-domains/goals/ZPE-GOALS-001_GOALS_AND_TARGETS_BOUNDARY_CONTRACT.md when goal-specific weighted workday use, eligible pyramid day logic, or period-goal behavior is affected.
+- 02-vocabulary/ZPE-VOCAB-2_OPERATIONAL_STATE_AND_AUTHORITY_VOCABULARY.md
+ANSWER_LIMIT:
+Explain temporal classification separately from action authority. Time source defines calendar, OOO, close-window, late-entry-window, reset-boundary, and temporal handoff semantics. Authorization source controls who may act. Do not treat OOO as HR approval, PTO approval, payroll approval, attendance tracking, or manager approval.
+
+AUTHORITY_LANE_ROUTE:
 ROUTE_ID: ALR_GOAL_MUTATION_AND_PLANNING_TARGET_AUTHORITY
 AUTHORITY_LANE: GOAL_MUTATION_AND_PLANNING_TARGET_AUTHORITY
 QUESTION_PATTERNS:
@@ -544,6 +577,9 @@ SECTION_ID: AUTHORITY_VERIFICATION_RULES
 SECTION_TYPE: CONTRACT
 SECTION_SCOPE:
 - AUTHORITY_VERIFICATION_RULES
+
+VERIFY_WITH_RULE:
+Use time source when an answer depends on operational calendar primitives, period keys, workday states, holidays, OOO markers, close windows, late-entry windows, reset boundaries, or temporal handoff boundaries.
 
 VERIFY_WITH_RULE:
 Use identity source when an answer depends on actor identity, user-to-rep mapping, operational actor context, audit actor attribution, or identity-to-authorization handoff.
@@ -587,6 +623,7 @@ NON_CONTROLLING_FOR_AUTHORITY:
 - identity mapping alone
 - roster/rep status alone
 - visibility authorization alone
+- temporal classification alone
 - implementation observation
 - prior chat memory
 - generated inventory
@@ -671,6 +708,7 @@ ACCEPTANCE_CRITERIA:
 - The index routes migrated synchronization and propagation responsibility through retrieval-first paths.
 - The index routes migrated authoritative-state lifecycle authority through retrieval-first paths.
 - The index routes migrated exception and override authority through retrieval-first paths.
+- The index routes temporal marker and window action context through time and authorization source.
 - The index routes goals mutation and planning target authority through goals and authorization source.
 - The index defines verification rules.
 - The index defines non-controlling authority context.

@@ -2,9 +2,9 @@ DOC_ID: ZPE-BUILD-009
 DOC_TITLE: Rapid Architecture Source Expansion Contract
 DOC_TYPE: CONTRACT
 STATUS: ACTIVE
-VERSION: 0.5
+VERSION: 0.6
 CREATED_DATE: 2026-06-02
-LAST_UPDATED: 2026-06-02
+LAST_UPDATED: 2026-06-03
 LAST_APPROVED: PENDING
 OWNER: Zimmerman Performance Engine
 
@@ -59,9 +59,11 @@ RELATED_DOCS:
 - 20-build-readiness/ZPE-BUILD-007_GOVERNANCE_OPERATIONALIZATION_COMPLETION_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-008_IMPLEMENTATION_READINESS_EVALUATION_CONTRACT.md
 - 03-system-graph/ZPE-GRAPH-002_APP_DOCTRINE_DEPENDENCY_MAP.md
+- 10-domains/time/ZPE-TIME-000_TIME_DOMAIN_SOURCE_INDEX.md
+- 10-domains/time/ZPE-TIME-001_OPERATIONAL_CALENDAR_PERIOD_AND_WORKDAY_BOUNDARY_CONTRACT.md
 
 SUPERSEDES:
-- SAME_DOC_ID_VERSION_0.4
+- SAME_DOC_ID_VERSION_0.5
 
 SUPERSEDED_BY:
 - NONE
@@ -196,10 +198,10 @@ WHY_IT_MATTERS: Manager, admin, rep, and viewer boundaries must be stable before
 
 SOURCE_EXPANSION_CLUSTER:
 CLUSTER_ID: TIME_CALENDAR_PERIODS_WORKDAYS
-ACTION_HINT: SOURCE_PLACEMENT_REVIEW
-LIKELY_SOURCE_FAMILY: POSSIBLE_TIME_CALENDAR_DOMAIN | LIFECYCLE_DOMAIN | GOALS_DOMAIN | ACTIVITY_DOMAIN | TRUTH_DOMAIN
+ACTION_HINT: REVIEW_EXISTING
+LIKELY_SOURCE_FAMILY: TIME_DOMAIN | GOALS_DOMAIN_CONSUMER | ACTIVITY_DOMAIN_CONSUMER | TRUTH_DOMAIN_CONSUMER | SYNCHRONIZATION_DOMAIN_CONSUMER | COMPUTATION_DOMAIN_CONSUMER | OUTPUT_DOMAIN_CONSUMER | AUTHORIZATION_DOMAIN_CONSUMER
 WHY_IT_MATTERS: Daily, weekly, monthly, workday, OOO, late-entry, close-window, and reset semantics affect nearly every runtime surface.
-PLACEMENT_NOTE: Current source partially covers this cluster through goals-domain eligible pyramid day, weighted workday, OOO calculation markers, monthly period-goal behavior, and activity-domain effective-date requirements; no ACTIVE owning source yet controls global calendar truth, agency workday calendar, holiday authority, daily/weekly/monthly period-key semantics outside goals, late-entry windows, close windows, reset boundaries, or OOO workflow/state ownership outside goal and projection interpretation.
+PLACEMENT_NOTE: Placement review resolved this cluster to the created time domain source family under `10-domains/time/`. ZPE-TIME-001 owns underlying calendar primitives, agency workday semantics, holiday/non-working-day classification, daily/weekly/monthly period-key semantics, close-window boundaries, late-entry-window boundaries, reset boundaries, OOO marker/workday-state semantics, and temporal handoff boundaries. Goals source remains owner for goal-specific interpretation, weighted workday use in goals/projections, eligible pyramid day logic, period-goal behavior, projection reset behavior, and what-it-takes interpretation; activity, truth, synchronization, computation, output, and authorization consume time boundaries only within their own authority lanes.
 
 SOURCE_EXPANSION_CLUSTER:
 CLUSTER_ID: ACTIVITY_STATE_SUBMISSION_OFFICIAL_RECORDS
