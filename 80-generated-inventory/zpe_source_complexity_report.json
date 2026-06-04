@@ -1,28 +1,178 @@
 {
-  "actionable_review_surface_count": 1,
+  "actionable_review_surface_count": 7,
   "actionable_review_surfaces": [
     {
-      "DOC_ID": "ZPE-ACTIVITY-006",
-      "DOC_TITLE": "Activity Business Metric Catalog Contract",
+      "DOC_ID": "ZPE-APP-002",
+      "DOC_TITLE": "Application Runtime Boundary Contract",
       "DOC_TYPE": "CONTRACT",
       "actionable": true,
       "adjudication_reason": "Raw complexity remains high and is not covered by an expected-breadth policy.",
-      "complexity_score": 121,
+      "complexity_score": 109,
       "effective_severity": "REVIEW",
       "metrics": {
-        "dependency_count": 18,
-        "does_not_own_count": 35,
-        "ownership_count": 11,
+        "dependency_count": 10,
+        "does_not_own_count": 27,
+        "ownership_count": 12,
         "primary_scope_count": 5,
-        "related_doc_count": 15,
-        "rule_count": 9,
-        "section_count": 11
+        "related_doc_count": 11,
+        "rule_count": 18,
+        "section_count": 16
       },
-      "path": "10-domains/activity/ZPE-ACTIVITY-006_ACTIVITY_BUSINESS_METRIC_CATALOG_CONTRACT.md",
+      "path": "10-domains/app/ZPE-APP-002_APPLICATION_RUNTIME_BOUNDARY_CONTRACT.md",
       "policy_status": "REVIEW_COMPLEXITY_PRESSURE",
       "raw_severity": "HIGH_REVIEW",
       "review_notes": [
-        "ELEVATED_DEPENDENCY_SURFACE"
+        "NO_COMPLEXITY_PRESSURE_NOTE"
+      ],
+      "routing_surface": false
+    },
+    {
+      "DOC_ID": "ZPE-ACTIVITY-005",
+      "DOC_TITLE": "Activity Audit and Trace Boundary Contract",
+      "DOC_TYPE": "CONTRACT",
+      "actionable": true,
+      "adjudication_reason": "Raw complexity remains high and is not covered by an expected-breadth policy.",
+      "complexity_score": 109,
+      "effective_severity": "REVIEW",
+      "metrics": {
+        "dependency_count": 12,
+        "does_not_own_count": 33,
+        "ownership_count": 12,
+        "primary_scope_count": 5,
+        "related_doc_count": 8,
+        "rule_count": 19,
+        "section_count": 12
+      },
+      "path": "10-domains/activity/ZPE-ACTIVITY-005_ACTIVITY_AUDIT_AND_TRACE_BOUNDARY_CONTRACT.md",
+      "policy_status": "REVIEW_COMPLEXITY_PRESSURE",
+      "raw_severity": "HIGH_REVIEW",
+      "review_notes": [
+        "NO_COMPLEXITY_PRESSURE_NOTE"
+      ],
+      "routing_surface": false
+    },
+    {
+      "DOC_ID": "ZPE-ACTIVITY-004",
+      "DOC_TITLE": "Activity Correction and Supersession Workflow Contract",
+      "DOC_TYPE": "CONTRACT",
+      "actionable": true,
+      "adjudication_reason": "Raw complexity remains high and is not covered by an expected-breadth policy.",
+      "complexity_score": 105,
+      "effective_severity": "REVIEW",
+      "metrics": {
+        "dependency_count": 11,
+        "does_not_own_count": 33,
+        "ownership_count": 12,
+        "primary_scope_count": 5,
+        "related_doc_count": 7,
+        "rule_count": 19,
+        "section_count": 12
+      },
+      "path": "10-domains/activity/ZPE-ACTIVITY-004_ACTIVITY_CORRECTION_AND_SUPERSESSION_WORKFLOW_CONTRACT.md",
+      "policy_status": "REVIEW_COMPLEXITY_PRESSURE",
+      "raw_severity": "HIGH_REVIEW",
+      "review_notes": [
+        "NO_COMPLEXITY_PRESSURE_NOTE"
+      ],
+      "routing_surface": false
+    },
+    {
+      "DOC_ID": "ZPE-ACTIVITY-001",
+      "DOC_TITLE": "Activity Entry Workflow Contract",
+      "DOC_TYPE": "CONTRACT",
+      "actionable": true,
+      "adjudication_reason": "Raw complexity remains high and is not covered by an expected-breadth policy.",
+      "complexity_score": 99,
+      "effective_severity": "REVIEW",
+      "metrics": {
+        "dependency_count": 9,
+        "does_not_own_count": 25,
+        "ownership_count": 12,
+        "primary_scope_count": 5,
+        "related_doc_count": 5,
+        "rule_count": 18,
+        "section_count": 15
+      },
+      "path": "10-domains/activity/ZPE-ACTIVITY-001_ACTIVITY_ENTRY_WORKFLOW_CONTRACT.md",
+      "policy_status": "REVIEW_COMPLEXITY_PRESSURE",
+      "raw_severity": "HIGH_REVIEW",
+      "review_notes": [
+        "NO_COMPLEXITY_PRESSURE_NOTE"
+      ],
+      "routing_surface": false
+    },
+    {
+      "DOC_ID": "ZPE-GOALS-002",
+      "DOC_TITLE": "Planning Target and Projection Sandbox Boundary Contract",
+      "DOC_TYPE": "CONTRACT",
+      "actionable": true,
+      "adjudication_reason": "Raw complexity remains high and is not covered by an expected-breadth policy.",
+      "complexity_score": 94,
+      "effective_severity": "REVIEW",
+      "metrics": {
+        "dependency_count": 9,
+        "does_not_own_count": 17,
+        "ownership_count": 16,
+        "primary_scope_count": 8,
+        "related_doc_count": 2,
+        "rule_count": 1,
+        "section_count": 16
+      },
+      "path": "10-domains/goals/ZPE-GOALS-002_PLANNING_TARGET_AND_PROJECTION_SANDBOX_BOUNDARY_CONTRACT.md",
+      "policy_status": "REVIEW_COMPLEXITY_PRESSURE",
+      "raw_severity": "HIGH_REVIEW",
+      "review_notes": [
+        "ELEVATED_OWNERSHIP_SCOPE"
+      ],
+      "routing_surface": false
+    },
+    {
+      "DOC_ID": "ZPE-APP-001",
+      "DOC_TITLE": "Application Boundary Contract",
+      "DOC_TYPE": "CONTRACT",
+      "actionable": true,
+      "adjudication_reason": "Raw complexity remains high and is not covered by an expected-breadth policy.",
+      "complexity_score": 93,
+      "effective_severity": "REVIEW",
+      "metrics": {
+        "dependency_count": 9,
+        "does_not_own_count": 20,
+        "ownership_count": 9,
+        "primary_scope_count": 5,
+        "related_doc_count": 10,
+        "rule_count": 16,
+        "section_count": 12
+      },
+      "path": "10-domains/app/ZPE-APP-001_APPLICATION_BOUNDARY_CONTRACT.md",
+      "policy_status": "REVIEW_COMPLEXITY_PRESSURE",
+      "raw_severity": "HIGH_REVIEW",
+      "review_notes": [
+        "NO_COMPLEXITY_PRESSURE_NOTE"
+      ],
+      "routing_surface": false
+    },
+    {
+      "DOC_ID": "ZPE-ACTIVITY-003",
+      "DOC_TITLE": "Activity State Source Contract",
+      "DOC_TYPE": "CONTRACT",
+      "actionable": true,
+      "adjudication_reason": "Raw complexity remains high and is not covered by an expected-breadth policy.",
+      "complexity_score": 91,
+      "effective_severity": "REVIEW",
+      "metrics": {
+        "dependency_count": 10,
+        "does_not_own_count": 32,
+        "ownership_count": 10,
+        "primary_scope_count": 5,
+        "related_doc_count": 6,
+        "rule_count": 15,
+        "section_count": 10
+      },
+      "path": "10-domains/activity/ZPE-ACTIVITY-003_ACTIVITY_STATE_SOURCE_CONTRACT.md",
+      "policy_status": "REVIEW_COMPLEXITY_PRESSURE",
+      "raw_severity": "HIGH_REVIEW",
+      "review_notes": [
+        "NO_COMPLEXITY_PRESSURE_NOTE"
       ],
       "routing_surface": false
     }
@@ -34,14 +184,14 @@
       "DOC_TYPE": "SYSTEM_GRAPH",
       "actionable": false,
       "adjudication_reason": "Document is an expected high-centrality governance hub; retain visibility without treating as actionable instability.",
-      "complexity_score": 212,
+      "complexity_score": 200,
       "effective_severity": "APPROVED",
       "metrics": {
-        "dependency_count": 36,
+        "dependency_count": 33,
         "does_not_own_count": 17,
         "ownership_count": 13,
         "primary_scope_count": 9,
-        "related_doc_count": 38,
+        "related_doc_count": 35,
         "rule_count": 8,
         "section_count": 14
       },
@@ -338,56 +488,6 @@
       "routing_surface": false
     },
     {
-      "DOC_ID": "ZPE-ACTIVITY-006",
-      "DOC_TITLE": "Activity Business Metric Catalog Contract",
-      "DOC_TYPE": "CONTRACT",
-      "actionable": true,
-      "adjudication_reason": "Raw complexity remains high and is not covered by an expected-breadth policy.",
-      "complexity_score": 121,
-      "effective_severity": "REVIEW",
-      "metrics": {
-        "dependency_count": 18,
-        "does_not_own_count": 35,
-        "ownership_count": 11,
-        "primary_scope_count": 5,
-        "related_doc_count": 15,
-        "rule_count": 9,
-        "section_count": 11
-      },
-      "path": "10-domains/activity/ZPE-ACTIVITY-006_ACTIVITY_BUSINESS_METRIC_CATALOG_CONTRACT.md",
-      "policy_status": "REVIEW_COMPLEXITY_PRESSURE",
-      "raw_severity": "HIGH_REVIEW",
-      "review_notes": [
-        "ELEVATED_DEPENDENCY_SURFACE"
-      ],
-      "routing_surface": false
-    },
-    {
-      "DOC_ID": "ZPE-PATCH-001",
-      "DOC_TITLE": "Patch Request Grammar and Lifecycle Doctrine",
-      "DOC_TYPE": "DOCTRINE",
-      "actionable": false,
-      "adjudication_reason": "Foundational source-control, repository-operation, mutation-safety, or grammar documents are expected to have broad scope and dense rule surfaces.",
-      "complexity_score": 120,
-      "effective_severity": "APPROVED",
-      "metrics": {
-        "dependency_count": 11,
-        "does_not_own_count": 13,
-        "ownership_count": 14,
-        "primary_scope_count": 8,
-        "related_doc_count": 14,
-        "rule_count": 13,
-        "section_count": 16
-      },
-      "path": "00-source-control/ZPE-PATCH-001_PATCH_REQUEST_GRAMMAR_AND_LIFECYCLE.md",
-      "policy_status": "EXPECTED_FOUNDATIONAL_DOCTRINE_BREADTH",
-      "raw_severity": "HIGH_REVIEW",
-      "review_notes": [
-        "NO_COMPLEXITY_PRESSURE_NOTE"
-      ],
-      "routing_surface": false
-    },
-    {
       "DOC_ID": "ZPE-IDENTITY-001",
       "DOC_TITLE": "User and Rep Mapping Boundary Contract",
       "DOC_TYPE": "CONTRACT",
@@ -442,7 +542,7 @@
       "DOC_TITLE": "Source Change Control Doctrine",
       "DOC_TYPE": "DOCTRINE",
       "actionable": false,
-      "adjudication_reason": "Foundational source-control, repository-operation, mutation-safety, or grammar documents are expected to have broad scope and dense rule surfaces.",
+      "adjudication_reason": "Foundational source-control or grammar documents are expected to have broad scope and dense rule surfaces.",
       "complexity_score": 113,
       "effective_severity": "APPROVED",
       "metrics": {
@@ -467,7 +567,7 @@
       "DOC_TITLE": "Source Registry Doctrine",
       "DOC_TYPE": "DOCTRINE",
       "actionable": false,
-      "adjudication_reason": "Foundational source-control, repository-operation, mutation-safety, or grammar documents are expected to have broad scope and dense rule surfaces.",
+      "adjudication_reason": "Foundational source-control or grammar documents are expected to have broad scope and dense rule surfaces.",
       "complexity_score": 110,
       "effective_severity": "APPROVED",
       "metrics": {
@@ -491,10 +591,10 @@
       "DOC_ID": "ZPE-APP-002",
       "DOC_TITLE": "Application Runtime Boundary Contract",
       "DOC_TYPE": "CONTRACT",
-      "actionable": false,
-      "adjudication_reason": "Application boundary and runtime boundary contracts intentionally coordinate application source discovery, runtime authority, official state, optimistic state, visibility, refresh, workflow handoff, and implementation-approval exclusions while explicitly excluding schema, UI, backend, deployment, and implementation execution.",
+      "actionable": true,
+      "adjudication_reason": "Raw complexity remains high and is not covered by an expected-breadth policy.",
       "complexity_score": 109,
-      "effective_severity": "APPROVED",
+      "effective_severity": "REVIEW",
       "metrics": {
         "dependency_count": 10,
         "does_not_own_count": 27,
@@ -505,7 +605,7 @@
         "section_count": 16
       },
       "path": "10-domains/app/ZPE-APP-002_APPLICATION_RUNTIME_BOUNDARY_CONTRACT.md",
-      "policy_status": "EXPECTED_APP_BOUNDARY_BREADTH",
+      "policy_status": "REVIEW_COMPLEXITY_PRESSURE",
       "raw_severity": "HIGH_REVIEW",
       "review_notes": [
         "NO_COMPLEXITY_PRESSURE_NOTE"
@@ -516,10 +616,10 @@
       "DOC_ID": "ZPE-ACTIVITY-005",
       "DOC_TITLE": "Activity Audit and Trace Boundary Contract",
       "DOC_TYPE": "CONTRACT",
-      "actionable": false,
-      "adjudication_reason": "Activity workflow, state, correction, and audit boundary contracts intentionally coordinate official activity state, optimistic display, shared visibility, correction lineage, reconciliation, traceability, and implementation-exclusion boundaries while preserving separate metric, formula, schema, scoring, compensation, and implementation authority.",
+      "actionable": true,
+      "adjudication_reason": "Raw complexity remains high and is not covered by an expected-breadth policy.",
       "complexity_score": 109,
-      "effective_severity": "APPROVED",
+      "effective_severity": "REVIEW",
       "metrics": {
         "dependency_count": 12,
         "does_not_own_count": 33,
@@ -530,7 +630,7 @@
         "section_count": 12
       },
       "path": "10-domains/activity/ZPE-ACTIVITY-005_ACTIVITY_AUDIT_AND_TRACE_BOUNDARY_CONTRACT.md",
-      "policy_status": "EXPECTED_ACTIVITY_WORKFLOW_STATE_BREADTH",
+      "policy_status": "REVIEW_COMPLEXITY_PRESSURE",
       "raw_severity": "HIGH_REVIEW",
       "review_notes": [
         "NO_COMPLEXITY_PRESSURE_NOTE"
@@ -541,10 +641,10 @@
       "DOC_ID": "ZPE-ACTIVITY-004",
       "DOC_TITLE": "Activity Correction and Supersession Workflow Contract",
       "DOC_TYPE": "CONTRACT",
-      "actionable": false,
-      "adjudication_reason": "Activity workflow, state, correction, and audit boundary contracts intentionally coordinate official activity state, optimistic display, shared visibility, correction lineage, reconciliation, traceability, and implementation-exclusion boundaries while preserving separate metric, formula, schema, scoring, compensation, and implementation authority.",
+      "actionable": true,
+      "adjudication_reason": "Raw complexity remains high and is not covered by an expected-breadth policy.",
       "complexity_score": 105,
-      "effective_severity": "APPROVED",
+      "effective_severity": "REVIEW",
       "metrics": {
         "dependency_count": 11,
         "does_not_own_count": 33,
@@ -555,7 +655,7 @@
         "section_count": 12
       },
       "path": "10-domains/activity/ZPE-ACTIVITY-004_ACTIVITY_CORRECTION_AND_SUPERSESSION_WORKFLOW_CONTRACT.md",
-      "policy_status": "EXPECTED_ACTIVITY_WORKFLOW_STATE_BREADTH",
+      "policy_status": "REVIEW_COMPLEXITY_PRESSURE",
       "raw_severity": "HIGH_REVIEW",
       "review_notes": [
         "NO_COMPLEXITY_PRESSURE_NOTE"
@@ -614,31 +714,6 @@
       "routing_surface": true
     },
     {
-      "DOC_ID": "ZPE-BUILD-005",
-      "DOC_TITLE": "Governance Reporting and PR Automation Contract",
-      "DOC_TYPE": "CONTRACT",
-      "actionable": false,
-      "adjudication_reason": "Operational PR automation and operator workflow guides intentionally coordinate command paths, workflow-entry patterns, evidence review procedures, mobile-operation guidance, operator safety boundaries, and non-mutation governance behavior while explicitly preserving human review and merge authority boundaries.",
-      "complexity_score": 102,
-      "effective_severity": "APPROVED",
-      "metrics": {
-        "dependency_count": 7,
-        "does_not_own_count": 12,
-        "ownership_count": 11,
-        "primary_scope_count": 9,
-        "related_doc_count": 14,
-        "rule_count": 15,
-        "section_count": 12
-      },
-      "path": "20-build-readiness/ZPE-BUILD-005_GOVERNANCE_REPORTING_AND_PR_AUTOMATION_CONTRACT.md",
-      "policy_status": "EXPECTED_OPERATOR_GUIDE_BREADTH",
-      "raw_severity": "HIGH_REVIEW",
-      "review_notes": [
-        "NO_COMPLEXITY_PRESSURE_NOTE"
-      ],
-      "routing_surface": false
-    },
-    {
       "DOC_ID": "ZPE-COMP-000",
       "DOC_TITLE": "Computation Domain Source Index",
       "DOC_TYPE": "REGISTRY",
@@ -668,10 +743,10 @@
       "DOC_ID": "ZPE-ACTIVITY-001",
       "DOC_TITLE": "Activity Entry Workflow Contract",
       "DOC_TYPE": "CONTRACT",
-      "actionable": false,
-      "adjudication_reason": "Activity workflow, state, correction, and audit boundary contracts intentionally coordinate official activity state, optimistic display, shared visibility, correction lineage, reconciliation, traceability, and implementation-exclusion boundaries while preserving separate metric, formula, schema, scoring, compensation, and implementation authority.",
+      "actionable": true,
+      "adjudication_reason": "Raw complexity remains high and is not covered by an expected-breadth policy.",
       "complexity_score": 99,
-      "effective_severity": "APPROVED",
+      "effective_severity": "REVIEW",
       "metrics": {
         "dependency_count": 9,
         "does_not_own_count": 25,
@@ -682,7 +757,7 @@
         "section_count": 15
       },
       "path": "10-domains/activity/ZPE-ACTIVITY-001_ACTIVITY_ENTRY_WORKFLOW_CONTRACT.md",
-      "policy_status": "EXPECTED_ACTIVITY_WORKFLOW_STATE_BREADTH",
+      "policy_status": "REVIEW_COMPLEXITY_PRESSURE",
       "raw_severity": "HIGH_REVIEW",
       "review_notes": [
         "NO_COMPLEXITY_PRESSURE_NOTE"
@@ -716,31 +791,6 @@
       "routing_surface": true
     },
     {
-      "DOC_ID": "ZPE-GIT-001",
-      "DOC_TITLE": "Repository Operating Workflow",
-      "DOC_TYPE": "DOCTRINE",
-      "actionable": false,
-      "adjudication_reason": "Foundational source-control, repository-operation, mutation-safety, or grammar documents are expected to have broad scope and dense rule surfaces.",
-      "complexity_score": 97,
-      "effective_severity": "APPROVED",
-      "metrics": {
-        "dependency_count": 9,
-        "does_not_own_count": 12,
-        "ownership_count": 11,
-        "primary_scope_count": 8,
-        "related_doc_count": 9,
-        "rule_count": 11,
-        "section_count": 12
-      },
-      "path": "00-source-control/ZPE-GIT-001_REPOSITORY_OPERATING_WORKFLOW.md",
-      "policy_status": "EXPECTED_FOUNDATIONAL_DOCTRINE_BREADTH",
-      "raw_severity": "HIGH_REVIEW",
-      "review_notes": [
-        "NO_COMPLEXITY_PRESSURE_NOTE"
-      ],
-      "routing_surface": false
-    },
-    {
       "DOC_ID": "ZPE-TRUTH-000",
       "DOC_TITLE": "Truth Domain Source Index",
       "DOC_TYPE": "REGISTRY",
@@ -767,39 +817,13 @@
       "routing_surface": true
     },
     {
-      "DOC_ID": "ZPE-REGISTRY-3",
-      "DOC_TITLE": "Behavior Topic Routing Index",
-      "DOC_TYPE": "REGISTRY",
-      "actionable": false,
-      "adjudication_reason": "Registry documents are expected to contain broad routing and discovery surfaces.",
-      "complexity_score": 94,
-      "effective_severity": "APPROVED",
-      "metrics": {
-        "dependency_count": 9,
-        "does_not_own_count": 10,
-        "ownership_count": 6,
-        "primary_scope_count": 5,
-        "related_doc_count": 31,
-        "rule_count": 6,
-        "section_count": 8
-      },
-      "path": "01-registries/ZPE-REGISTRY-3_BEHAVIOR_TOPIC_ROUTING_INDEX.md",
-      "policy_status": "EXPECTED_REGISTRY_BREADTH",
-      "raw_severity": "HIGH_REVIEW",
-      "review_notes": [
-        "BROAD_RELATED_DOC_SURFACE",
-        "ROUTING_SURFACE_WITH_BROAD_RELATIONSHIPS"
-      ],
-      "routing_surface": true
-    },
-    {
       "DOC_ID": "ZPE-GOALS-002",
       "DOC_TITLE": "Planning Target and Projection Sandbox Boundary Contract",
       "DOC_TYPE": "CONTRACT",
-      "actionable": false,
-      "adjudication_reason": "Planning target and projection sandbox boundary source intentionally owns projection-only planning behavior, historical baseline boundaries, user-adjustable assumption limits, private visibility, saved configuration, reset, non-mutation, and consumption boundaries while explicitly excluding formulas, computation pipelines, compensation, scoring, schema, UI, and implementation execution.",
+      "actionable": true,
+      "adjudication_reason": "Raw complexity remains high and is not covered by an expected-breadth policy.",
       "complexity_score": 94,
-      "effective_severity": "APPROVED",
+      "effective_severity": "REVIEW",
       "metrics": {
         "dependency_count": 9,
         "does_not_own_count": 17,
@@ -810,7 +834,7 @@
         "section_count": 16
       },
       "path": "10-domains/goals/ZPE-GOALS-002_PLANNING_TARGET_AND_PROJECTION_SANDBOX_BOUNDARY_CONTRACT.md",
-      "policy_status": "EXPECTED_PROJECTION_SANDBOX_BOUNDARY_BREADTH",
+      "policy_status": "REVIEW_COMPLEXITY_PRESSURE",
       "raw_severity": "HIGH_REVIEW",
       "review_notes": [
         "ELEVATED_OWNERSHIP_SCOPE"
@@ -822,7 +846,7 @@
       "DOC_TITLE": "Domain Folder Doctrine",
       "DOC_TYPE": "DOCTRINE",
       "actionable": false,
-      "adjudication_reason": "Foundational source-control, repository-operation, mutation-safety, or grammar documents are expected to have broad scope and dense rule surfaces.",
+      "adjudication_reason": "Foundational source-control or grammar documents are expected to have broad scope and dense rule surfaces.",
       "complexity_score": 94,
       "effective_severity": "APPROVED",
       "metrics": {
@@ -843,39 +867,13 @@
       "routing_surface": false
     },
     {
-      "DOC_ID": "ZPE-BUILD-000",
-      "DOC_TITLE": "Build Readiness Source Index",
-      "DOC_TYPE": "REGISTRY",
-      "actionable": false,
-      "adjudication_reason": "Domain/source indexes are expected to route across multiple related documents.",
-      "complexity_score": 93,
-      "effective_severity": "APPROVED",
-      "metrics": {
-        "dependency_count": 10,
-        "does_not_own_count": 18,
-        "ownership_count": 6,
-        "primary_scope_count": 8,
-        "related_doc_count": 24,
-        "rule_count": 4,
-        "section_count": 7
-      },
-      "path": "20-build-readiness/ZPE-BUILD-000_BUILD_READINESS_SOURCE_INDEX.md",
-      "policy_status": "EXPECTED_DOMAIN_INDEX_BREADTH",
-      "raw_severity": "HIGH_REVIEW",
-      "review_notes": [
-        "BROAD_RELATED_DOC_SURFACE",
-        "ROUTING_SURFACE_WITH_BROAD_RELATIONSHIPS"
-      ],
-      "routing_surface": true
-    },
-    {
       "DOC_ID": "ZPE-APP-001",
       "DOC_TITLE": "Application Boundary Contract",
       "DOC_TYPE": "CONTRACT",
-      "actionable": false,
-      "adjudication_reason": "Application boundary and runtime boundary contracts intentionally coordinate application source discovery, runtime authority, official state, optimistic state, visibility, refresh, workflow handoff, and implementation-approval exclusions while explicitly excluding schema, UI, backend, deployment, and implementation execution.",
+      "actionable": true,
+      "adjudication_reason": "Raw complexity remains high and is not covered by an expected-breadth policy.",
       "complexity_score": 93,
-      "effective_severity": "APPROVED",
+      "effective_severity": "REVIEW",
       "metrics": {
         "dependency_count": 9,
         "does_not_own_count": 20,
@@ -886,7 +884,7 @@
         "section_count": 12
       },
       "path": "10-domains/app/ZPE-APP-001_APPLICATION_BOUNDARY_CONTRACT.md",
-      "policy_status": "EXPECTED_APP_BOUNDARY_BREADTH",
+      "policy_status": "REVIEW_COMPLEXITY_PRESSURE",
       "raw_severity": "HIGH_REVIEW",
       "review_notes": [
         "NO_COMPLEXITY_PRESSURE_NOTE"
@@ -897,10 +895,10 @@
       "DOC_ID": "ZPE-ACTIVITY-003",
       "DOC_TITLE": "Activity State Source Contract",
       "DOC_TYPE": "CONTRACT",
-      "actionable": false,
-      "adjudication_reason": "Activity workflow, state, correction, and audit boundary contracts intentionally coordinate official activity state, optimistic display, shared visibility, correction lineage, reconciliation, traceability, and implementation-exclusion boundaries while preserving separate metric, formula, schema, scoring, compensation, and implementation authority.",
+      "actionable": true,
+      "adjudication_reason": "Raw complexity remains high and is not covered by an expected-breadth policy.",
       "complexity_score": 91,
-      "effective_severity": "APPROVED",
+      "effective_severity": "REVIEW",
       "metrics": {
         "dependency_count": 10,
         "does_not_own_count": 32,
@@ -911,7 +909,7 @@
         "section_count": 10
       },
       "path": "10-domains/activity/ZPE-ACTIVITY-003_ACTIVITY_STATE_SOURCE_CONTRACT.md",
-      "policy_status": "EXPECTED_ACTIVITY_WORKFLOW_STATE_BREADTH",
+      "policy_status": "REVIEW_COMPLEXITY_PRESSURE",
       "raw_severity": "HIGH_REVIEW",
       "review_notes": [
         "NO_COMPLEXITY_PRESSURE_NOTE"
@@ -919,51 +917,25 @@
       "routing_surface": false
     },
     {
-      "DOC_ID": "ZPE-REGISTRY-1",
-      "DOC_TITLE": "Repository Source Index",
-      "DOC_TYPE": "REGISTRY",
-      "actionable": false,
-      "adjudication_reason": "Domain/source indexes are expected to route across multiple related documents.",
-      "complexity_score": 90,
-      "effective_severity": "APPROVED",
-      "metrics": {
-        "dependency_count": 7,
-        "does_not_own_count": 13,
-        "ownership_count": 8,
-        "primary_scope_count": 5,
-        "related_doc_count": 33,
-        "rule_count": 3,
-        "section_count": 7
-      },
-      "path": "01-registries/ZPE-REGISTRY-1_REPOSITORY_SOURCE_INDEX.md",
-      "policy_status": "EXPECTED_DOMAIN_INDEX_BREADTH",
-      "raw_severity": "HIGH_REVIEW",
-      "review_notes": [
-        "BROAD_RELATED_DOC_SURFACE",
-        "ROUTING_SURFACE_WITH_BROAD_RELATIONSHIPS"
-      ],
-      "routing_surface": true
-    },
-    {
-      "DOC_ID": "ZPE-REGISTRY-4",
-      "DOC_TITLE": "Authority Lane Routing Index",
+      "DOC_ID": "ZPE-REGISTRY-3",
+      "DOC_TITLE": "Behavior Topic Routing Index",
       "DOC_TYPE": "REGISTRY",
       "actionable": false,
       "adjudication_reason": "Registry documents are expected to contain broad routing and discovery surfaces.",
-      "complexity_score": 89,
+      "complexity_score": 90,
       "effective_severity": "APPROVED",
       "metrics": {
         "dependency_count": 9,
         "does_not_own_count": 10,
         "ownership_count": 6,
         "primary_scope_count": 5,
-        "related_doc_count": 26,
+        "related_doc_count": 27,
         "rule_count": 6,
         "section_count": 8
       },
-      "path": "01-registries/ZPE-REGISTRY-4_AUTHORITY_LANE_ROUTING_INDEX.md",
+      "path": "01-registries/ZPE-REGISTRY-3_BEHAVIOR_TOPIC_ROUTING_INDEX.md",
       "policy_status": "EXPECTED_REGISTRY_BREADTH",
-      "raw_severity": "ELEVATED_REVIEW",
+      "raw_severity": "HIGH_REVIEW",
       "review_notes": [
         "BROAD_RELATED_DOC_SURFACE",
         "ROUTING_SURFACE_WITH_BROAD_RELATIONSHIPS"
@@ -996,11 +968,37 @@
       "routing_surface": true
     },
     {
+      "DOC_ID": "ZPE-REGISTRY-4",
+      "DOC_TITLE": "Authority Lane Routing Index",
+      "DOC_TYPE": "REGISTRY",
+      "actionable": false,
+      "adjudication_reason": "Registry documents are expected to contain broad routing and discovery surfaces.",
+      "complexity_score": 87,
+      "effective_severity": "APPROVED",
+      "metrics": {
+        "dependency_count": 9,
+        "does_not_own_count": 10,
+        "ownership_count": 6,
+        "primary_scope_count": 5,
+        "related_doc_count": 24,
+        "rule_count": 6,
+        "section_count": 8
+      },
+      "path": "01-registries/ZPE-REGISTRY-4_AUTHORITY_LANE_ROUTING_INDEX.md",
+      "policy_status": "EXPECTED_REGISTRY_BREADTH",
+      "raw_severity": "ELEVATED_REVIEW",
+      "review_notes": [
+        "BROAD_RELATED_DOC_SURFACE",
+        "ROUTING_SURFACE_WITH_BROAD_RELATIONSHIPS"
+      ],
+      "routing_surface": true
+    },
+    {
       "DOC_ID": "ZPE-005",
       "DOC_TITLE": "Retrieval-First Repository Structure Doctrine",
       "DOC_TYPE": "DOCTRINE",
       "actionable": false,
-      "adjudication_reason": "Foundational source-control, repository-operation, mutation-safety, or grammar documents are expected to have broad scope and dense rule surfaces.",
+      "adjudication_reason": "Foundational source-control or grammar documents are expected to have broad scope and dense rule surfaces.",
       "complexity_score": 86,
       "effective_severity": "APPROVED",
       "metrics": {
@@ -1021,36 +1019,11 @@
       "routing_surface": false
     },
     {
-      "DOC_ID": "ZPE-ACTIVITY-000",
-      "DOC_TITLE": "Activity Domain Source Index",
-      "DOC_TYPE": "REGISTRY",
-      "actionable": false,
-      "adjudication_reason": "Domain/source indexes are expected to route across multiple related documents.",
-      "complexity_score": 85,
-      "effective_severity": "APPROVED",
-      "metrics": {
-        "dependency_count": 10,
-        "does_not_own_count": 23,
-        "ownership_count": 7,
-        "primary_scope_count": 5,
-        "related_doc_count": 16,
-        "rule_count": 7,
-        "section_count": 8
-      },
-      "path": "10-domains/activity/ZPE-ACTIVITY-000_ACTIVITY_DOMAIN_SOURCE_INDEX.md",
-      "policy_status": "EXPECTED_DOMAIN_INDEX_BREADTH",
-      "raw_severity": "ELEVATED_REVIEW",
-      "review_notes": [
-        "ROUTING_SURFACE_WITH_BROAD_RELATIONSHIPS"
-      ],
-      "routing_surface": true
-    },
-    {
       "DOC_ID": "ZPE-000",
       "DOC_TITLE": "Repository Entrypoint and Source Discovery Protocol",
       "DOC_TYPE": "REGISTRY",
       "actionable": false,
-      "adjudication_reason": "Foundational source-control, repository-operation, mutation-safety, or grammar documents are expected to have broad scope and dense rule surfaces.",
+      "adjudication_reason": "Foundational source-control or grammar documents are expected to have broad scope and dense rule surfaces.",
       "complexity_score": 85,
       "effective_severity": "APPROVED",
       "metrics": {
@@ -1064,6 +1037,31 @@
       },
       "path": "README.md",
       "policy_status": "EXPECTED_FOUNDATIONAL_DOCTRINE_BREADTH",
+      "raw_severity": "ELEVATED_REVIEW",
+      "review_notes": [
+        "NO_COMPLEXITY_PRESSURE_NOTE"
+      ],
+      "routing_surface": true
+    },
+    {
+      "DOC_ID": "ZPE-BUILD-003",
+      "DOC_TITLE": "Source Definition Roadmap Helper Index",
+      "DOC_TYPE": "REGISTRY",
+      "actionable": false,
+      "adjudication_reason": "Registry documents are expected to contain broad routing and discovery surfaces.",
+      "complexity_score": 84,
+      "effective_severity": "APPROVED",
+      "metrics": {
+        "dependency_count": 11,
+        "does_not_own_count": 41,
+        "ownership_count": 8,
+        "primary_scope_count": 5,
+        "related_doc_count": 10,
+        "rule_count": 8,
+        "section_count": 7
+      },
+      "path": "20-build-readiness/ZPE-BUILD-003_SOURCE_DEFINITION_ROADMAP_HELPER_INDEX.md",
+      "policy_status": "EXPECTED_REGISTRY_BREADTH",
       "raw_severity": "ELEVATED_REVIEW",
       "review_notes": [
         "NO_COMPLEXITY_PRESSURE_NOTE"
@@ -1088,6 +1086,31 @@
         "section_count": 9
       },
       "path": "10-domains/app/ZPE-APP-000_APPLICATION_DOMAIN_SOURCE_INDEX.md",
+      "policy_status": "EXPECTED_DOMAIN_INDEX_BREADTH",
+      "raw_severity": "ELEVATED_REVIEW",
+      "review_notes": [
+        "ROUTING_SURFACE_WITH_BROAD_RELATIONSHIPS"
+      ],
+      "routing_surface": true
+    },
+    {
+      "DOC_ID": "ZPE-ACTIVITY-000",
+      "DOC_TITLE": "Activity Domain Source Index",
+      "DOC_TYPE": "REGISTRY",
+      "actionable": false,
+      "adjudication_reason": "Domain/source indexes are expected to route across multiple related documents.",
+      "complexity_score": 84,
+      "effective_severity": "APPROVED",
+      "metrics": {
+        "dependency_count": 10,
+        "does_not_own_count": 23,
+        "ownership_count": 7,
+        "primary_scope_count": 5,
+        "related_doc_count": 15,
+        "rule_count": 7,
+        "section_count": 8
+      },
+      "path": "10-domains/activity/ZPE-ACTIVITY-000_ACTIVITY_DOMAIN_SOURCE_INDEX.md",
       "policy_status": "EXPECTED_DOMAIN_INDEX_BREADTH",
       "raw_severity": "ELEVATED_REVIEW",
       "review_notes": [
@@ -1121,51 +1144,27 @@
       "routing_surface": true
     },
     {
-      "DOC_ID": "ZPE-BUILD-008",
-      "DOC_TITLE": "Implementation Readiness Evaluation Contract",
-      "DOC_TYPE": "CONTRACT",
-      "actionable": false,
-      "adjudication_reason": "Elevated complexity is not approved as expected breadth, but does not currently require action.",
-      "complexity_score": 82,
-      "effective_severity": "WATCH",
-      "metrics": {
-        "dependency_count": 9,
-        "does_not_own_count": 13,
-        "ownership_count": 9,
-        "primary_scope_count": 5,
-        "related_doc_count": 10,
-        "rule_count": 7,
-        "section_count": 10
-      },
-      "path": "20-build-readiness/ZPE-BUILD-008_IMPLEMENTATION_READINESS_EVALUATION_CONTRACT.md",
-      "policy_status": "WATCH_COMPLEXITY_PRESSURE",
-      "raw_severity": "ELEVATED_REVIEW",
-      "review_notes": [
-        "NO_COMPLEXITY_PRESSURE_NOTE"
-      ],
-      "routing_surface": false
-    },
-    {
-      "DOC_ID": "ZPE-BUILD-002",
-      "DOC_TITLE": "Build Target Routing Index",
+      "DOC_ID": "ZPE-REGISTRY-1",
+      "DOC_TITLE": "Repository Source Index",
       "DOC_TYPE": "REGISTRY",
       "actionable": false,
-      "adjudication_reason": "Registry documents are expected to contain broad routing and discovery surfaces.",
-      "complexity_score": 81,
+      "adjudication_reason": "Domain/source indexes are expected to route across multiple related documents.",
+      "complexity_score": 80,
       "effective_severity": "APPROVED",
       "metrics": {
-        "dependency_count": 8,
-        "does_not_own_count": 16,
-        "ownership_count": 9,
-        "primary_scope_count": 6,
-        "related_doc_count": 12,
-        "rule_count": 5,
-        "section_count": 10
+        "dependency_count": 7,
+        "does_not_own_count": 13,
+        "ownership_count": 8,
+        "primary_scope_count": 5,
+        "related_doc_count": 23,
+        "rule_count": 3,
+        "section_count": 7
       },
-      "path": "20-build-readiness/ZPE-BUILD-002_BUILD_TARGET_ROUTING_INDEX.md",
-      "policy_status": "EXPECTED_REGISTRY_BREADTH",
+      "path": "01-registries/ZPE-REGISTRY-1_REPOSITORY_SOURCE_INDEX.md",
+      "policy_status": "EXPECTED_DOMAIN_INDEX_BREADTH",
       "raw_severity": "ELEVATED_REVIEW",
       "review_notes": [
+        "BROAD_RELATED_DOC_SURFACE",
         "ROUTING_SURFACE_WITH_BROAD_RELATIONSHIPS"
       ],
       "routing_surface": true
@@ -1201,14 +1200,14 @@
       "DOC_TYPE": "REGISTRY",
       "actionable": false,
       "adjudication_reason": "Domain/source indexes are expected to route across multiple related documents.",
-      "complexity_score": 80,
+      "complexity_score": 78,
       "effective_severity": "APPROVED",
       "metrics": {
         "dependency_count": 10,
         "does_not_own_count": 13,
         "ownership_count": 6,
         "primary_scope_count": 5,
-        "related_doc_count": 18,
+        "related_doc_count": 16,
         "rule_count": 4,
         "section_count": 6
       },
@@ -1219,56 +1218,6 @@
         "ROUTING_SURFACE_WITH_BROAD_RELATIONSHIPS"
       ],
       "routing_surface": true
-    },
-    {
-      "DOC_ID": "ZPE-BUILD-009",
-      "DOC_TITLE": "Rapid Architecture Source Expansion Contract",
-      "DOC_TYPE": "CONTRACT",
-      "actionable": false,
-      "adjudication_reason": "Elevated complexity is not approved as expected breadth, but does not currently require action.",
-      "complexity_score": 80,
-      "effective_severity": "WATCH",
-      "metrics": {
-        "dependency_count": 11,
-        "does_not_own_count": 10,
-        "ownership_count": 7,
-        "primary_scope_count": 4,
-        "related_doc_count": 12,
-        "rule_count": 5,
-        "section_count": 8
-      },
-      "path": "20-build-readiness/ZPE-BUILD-009_RAPID_ARCHITECTURE_SOURCE_EXPANSION_CONTRACT.md",
-      "policy_status": "WATCH_COMPLEXITY_PRESSURE",
-      "raw_severity": "ELEVATED_REVIEW",
-      "review_notes": [
-        "NO_COMPLEXITY_PRESSURE_NOTE"
-      ],
-      "routing_surface": false
-    },
-    {
-      "DOC_ID": "ZPE-BUILD-007",
-      "DOC_TITLE": "Governance Operationalization Completion Contract",
-      "DOC_TYPE": "CONTRACT",
-      "actionable": false,
-      "adjudication_reason": "Elevated complexity is not approved as expected breadth, but does not currently require action.",
-      "complexity_score": 79,
-      "effective_severity": "WATCH",
-      "metrics": {
-        "dependency_count": 10,
-        "does_not_own_count": 12,
-        "ownership_count": 8,
-        "primary_scope_count": 4,
-        "related_doc_count": 11,
-        "rule_count": 5,
-        "section_count": 9
-      },
-      "path": "20-build-readiness/ZPE-BUILD-007_GOVERNANCE_OPERATIONALIZATION_COMPLETION_CONTRACT.md",
-      "policy_status": "WATCH_COMPLEXITY_PRESSURE",
-      "raw_severity": "ELEVATED_REVIEW",
-      "review_notes": [
-        "NO_COMPLEXITY_PRESSURE_NOTE"
-      ],
-      "routing_surface": false
     },
     {
       "DOC_ID": "ZPE-REGISTRY-2",
@@ -1296,79 +1245,29 @@
       "routing_surface": true
     },
     {
-      "DOC_ID": "ZPE-BUILD-003",
-      "DOC_TITLE": "Source Definition Roadmap Helper Index",
+      "DOC_ID": "ZPE-BUILD-000",
+      "DOC_TITLE": "Build Readiness Source Index",
       "DOC_TYPE": "REGISTRY",
       "actionable": false,
-      "adjudication_reason": "Registry documents are expected to contain broad routing and discovery surfaces.",
-      "complexity_score": 76,
+      "adjudication_reason": "Domain/source indexes are expected to route across multiple related documents.",
+      "complexity_score": 77,
       "effective_severity": "APPROVED",
       "metrics": {
-        "dependency_count": 11,
-        "does_not_own_count": 30,
+        "dependency_count": 10,
+        "does_not_own_count": 18,
         "ownership_count": 6,
         "primary_scope_count": 5,
-        "related_doc_count": 10,
+        "related_doc_count": 14,
         "rule_count": 4,
         "section_count": 7
       },
-      "path": "20-build-readiness/ZPE-BUILD-003_SOURCE_DEFINITION_ROADMAP_HELPER_INDEX.md",
-      "policy_status": "EXPECTED_REGISTRY_BREADTH",
+      "path": "20-build-readiness/ZPE-BUILD-000_BUILD_READINESS_SOURCE_INDEX.md",
+      "policy_status": "EXPECTED_DOMAIN_INDEX_BREADTH",
       "raw_severity": "ELEVATED_REVIEW",
       "review_notes": [
-        "NO_COMPLEXITY_PRESSURE_NOTE"
+        "ROUTING_SURFACE_WITH_BROAD_RELATIONSHIPS"
       ],
       "routing_surface": true
-    },
-    {
-      "DOC_ID": "ZPE-TIME-001",
-      "DOC_TITLE": "Operational Calendar, Period, and Workday Boundary Contract",
-      "DOC_TYPE": "CONTRACT",
-      "actionable": false,
-      "adjudication_reason": "Elevated complexity is not approved as expected breadth, but does not currently require action.",
-      "complexity_score": 75,
-      "effective_severity": "WATCH",
-      "metrics": {
-        "dependency_count": 8,
-        "does_not_own_count": 18,
-        "ownership_count": 10,
-        "primary_scope_count": 9,
-        "related_doc_count": 5,
-        "rule_count": 0,
-        "section_count": 8
-      },
-      "path": "10-domains/time/ZPE-TIME-001_OPERATIONAL_CALENDAR_PERIOD_AND_WORKDAY_BOUNDARY_CONTRACT.md",
-      "policy_status": "WATCH_COMPLEXITY_PRESSURE",
-      "raw_severity": "ELEVATED_REVIEW",
-      "review_notes": [
-        "NO_COMPLEXITY_PRESSURE_NOTE"
-      ],
-      "routing_surface": false
-    },
-    {
-      "DOC_ID": "ZPE-BUILD-004",
-      "DOC_TITLE": "Governance Pipeline Orchestration Contract",
-      "DOC_TYPE": "CONTRACT",
-      "actionable": false,
-      "adjudication_reason": "Elevated complexity is not approved as expected breadth, but does not currently require action.",
-      "complexity_score": 74,
-      "effective_severity": "WATCH",
-      "metrics": {
-        "dependency_count": 9,
-        "does_not_own_count": 9,
-        "ownership_count": 8,
-        "primary_scope_count": 5,
-        "related_doc_count": 13,
-        "rule_count": 1,
-        "section_count": 7
-      },
-      "path": "20-build-readiness/ZPE-BUILD-004_GOVERNANCE_PIPELINE_ORCHESTRATION_CONTRACT.md",
-      "policy_status": "WATCH_COMPLEXITY_PRESSURE",
-      "raw_severity": "ELEVATED_REVIEW",
-      "review_notes": [
-        "NO_COMPLEXITY_PRESSURE_NOTE"
-      ],
-      "routing_surface": false
     },
     {
       "DOC_ID": "ZPE-GRAPH-1",
@@ -1394,6 +1293,31 @@
         "DENSE_RULE_SURFACE"
       ],
       "routing_surface": false
+    },
+    {
+      "DOC_ID": "ZPE-BUILD-002",
+      "DOC_TITLE": "Build Target Routing Index",
+      "DOC_TYPE": "REGISTRY",
+      "actionable": false,
+      "adjudication_reason": "Registry documents are expected to contain broad routing and discovery surfaces.",
+      "complexity_score": 71,
+      "effective_severity": "APPROVED",
+      "metrics": {
+        "dependency_count": 8,
+        "does_not_own_count": 16,
+        "ownership_count": 8,
+        "primary_scope_count": 5,
+        "related_doc_count": 8,
+        "rule_count": 4,
+        "section_count": 9
+      },
+      "path": "20-build-readiness/ZPE-BUILD-002_BUILD_TARGET_ROUTING_INDEX.md",
+      "policy_status": "EXPECTED_REGISTRY_BREADTH",
+      "raw_severity": "ELEVATED_REVIEW",
+      "review_notes": [
+        "NO_COMPLEXITY_PRESSURE_NOTE"
+      ],
+      "routing_surface": true
     },
     {
       "DOC_ID": "ZPE-BUILD-001",
@@ -1425,7 +1349,7 @@
       "DOC_TITLE": "Source Status and Supersession Doctrine",
       "DOC_TYPE": "DOCTRINE",
       "actionable": false,
-      "adjudication_reason": "Foundational source-control, repository-operation, mutation-safety, or grammar documents are expected to have broad scope and dense rule surfaces.",
+      "adjudication_reason": "Foundational source-control or grammar documents are expected to have broad scope and dense rule surfaces.",
       "complexity_score": 71,
       "effective_severity": "APPROVED",
       "metrics": {
@@ -1513,81 +1437,6 @@
         "section_count": 6
       },
       "path": "10-domains/lifecycle/ZPE-LIFECYCLE-001_ROSTER_AND_REP_STATUS_BOUNDARY_CONTRACT.md",
-      "policy_status": "WATCH",
-      "raw_severity": "WATCH",
-      "review_notes": [
-        "NO_COMPLEXITY_PRESSURE_NOTE"
-      ],
-      "routing_surface": false
-    },
-    {
-      "DOC_ID": "ZPE-006",
-      "DOC_TITLE": "Governance Adjudication Policy Doctrine",
-      "DOC_TYPE": "DOCTRINE",
-      "actionable": false,
-      "adjudication_reason": "Raw complexity is below elevated review threshold.",
-      "complexity_score": 53,
-      "effective_severity": "WATCH",
-      "metrics": {
-        "dependency_count": 5,
-        "does_not_own_count": 10,
-        "ownership_count": 6,
-        "primary_scope_count": 6,
-        "related_doc_count": 5,
-        "rule_count": 2,
-        "section_count": 7
-      },
-      "path": "00-source-control/ZPE-006_GOVERNANCE_ADJUDICATION_POLICY_DOCTRINE.md",
-      "policy_status": "WATCH",
-      "raw_severity": "WATCH",
-      "review_notes": [
-        "NO_COMPLEXITY_PRESSURE_NOTE"
-      ],
-      "routing_surface": false
-    },
-    {
-      "DOC_ID": "ZPE-TIME-000",
-      "DOC_TITLE": "Time Domain Source Index",
-      "DOC_TYPE": "REGISTRY",
-      "actionable": false,
-      "adjudication_reason": "Domain/source indexes are expected to route across multiple related documents.",
-      "complexity_score": 50,
-      "effective_severity": "APPROVED",
-      "metrics": {
-        "dependency_count": 6,
-        "does_not_own_count": 16,
-        "ownership_count": 6,
-        "primary_scope_count": 4,
-        "related_doc_count": 6,
-        "rule_count": 0,
-        "section_count": 6
-      },
-      "path": "10-domains/time/ZPE-TIME-000_TIME_DOMAIN_SOURCE_INDEX.md",
-      "policy_status": "EXPECTED_DOMAIN_INDEX_BREADTH",
-      "raw_severity": "ROUTING_REVIEW",
-      "review_notes": [
-        "NO_COMPLEXITY_PRESSURE_NOTE"
-      ],
-      "routing_surface": true
-    },
-    {
-      "DOC_ID": "ZPE-BUILD-006",
-      "DOC_TITLE": "PR_AUTO Comment Command Operator Guide",
-      "DOC_TYPE": "OPERATOR_GUIDE",
-      "actionable": false,
-      "adjudication_reason": "Raw complexity is below elevated review threshold.",
-      "complexity_score": 49,
-      "effective_severity": "WATCH",
-      "metrics": {
-        "dependency_count": 3,
-        "does_not_own_count": 8,
-        "ownership_count": 7,
-        "primary_scope_count": 5,
-        "related_doc_count": 6,
-        "rule_count": 3,
-        "section_count": 7
-      },
-      "path": "20-build-readiness/ZPE-BUILD-006_PR_AUTO_COMMENT_COMMAND_OPERATOR_GUIDE.md",
       "policy_status": "WATCH",
       "raw_severity": "WATCH",
       "review_notes": [
@@ -2069,84 +1918,9 @@
         "NO_COMPLEXITY_PRESSURE_NOTE"
       ],
       "routing_surface": true
-    },
-    {
-      "DOC_ID": "ZPE-FIXTURE-001",
-      "DOC_TITLE": "Patch Fixture Document Updated",
-      "DOC_TYPE": "TEST_FIXTURE",
-      "actionable": false,
-      "adjudication_reason": "Raw complexity is below elevated review threshold.",
-      "complexity_score": 4,
-      "effective_severity": "OBSERVE",
-      "metrics": {
-        "dependency_count": 0,
-        "does_not_own_count": 0,
-        "ownership_count": 0,
-        "primary_scope_count": 0,
-        "related_doc_count": 0,
-        "rule_count": 0,
-        "section_count": 4
-      },
-      "path": "tests/fixtures/patching/fixture_doc.md",
-      "policy_status": "OBSERVE",
-      "raw_severity": "OBSERVE",
-      "review_notes": [
-        "NO_COMPLEXITY_PRESSURE_NOTE"
-      ],
-      "routing_surface": false
-    },
-    {
-      "DOC_ID": "ZPE-FIXTURE-001",
-      "DOC_TITLE": "Bad Metadata Replacement",
-      "DOC_TYPE": "TEST_FIXTURE",
-      "actionable": false,
-      "adjudication_reason": "Raw complexity is below elevated review threshold.",
-      "complexity_score": 0,
-      "effective_severity": "OBSERVE",
-      "metrics": {
-        "dependency_count": 0,
-        "does_not_own_count": 0,
-        "ownership_count": 0,
-        "primary_scope_count": 0,
-        "related_doc_count": 0,
-        "rule_count": 0,
-        "section_count": 0
-      },
-      "path": "tests/fixtures/patching/replacement_bad_metadata.md",
-      "policy_status": "OBSERVE",
-      "raw_severity": "OBSERVE",
-      "review_notes": [
-        "NO_COMPLEXITY_PRESSURE_NOTE"
-      ],
-      "routing_surface": false
-    },
-    {
-      "DOC_ID": "ZPE-FIXTURE-001",
-      "DOC_TITLE": "Patch Fixture Document Updated",
-      "DOC_TYPE": "TEST_FIXTURE",
-      "actionable": false,
-      "adjudication_reason": "Raw complexity is below elevated review threshold.",
-      "complexity_score": 0,
-      "effective_severity": "OBSERVE",
-      "metrics": {
-        "dependency_count": 0,
-        "does_not_own_count": 0,
-        "ownership_count": 0,
-        "primary_scope_count": 0,
-        "related_doc_count": 0,
-        "rule_count": 0,
-        "section_count": 0
-      },
-      "path": "tests/fixtures/patching/replacement_metadata.md",
-      "policy_status": "OBSERVE",
-      "raw_severity": "OBSERVE",
-      "review_notes": [
-        "NO_COMPLEXITY_PRESSURE_NOTE"
-      ],
-      "routing_surface": false
     }
   ],
-  "approved_complexity_surface_count": 51,
+  "approved_complexity_surface_count": 40,
   "approved_complexity_surfaces": [
     {
       "DOC_ID": "ZPE-GRAPH-002",
@@ -2154,14 +1928,14 @@
       "DOC_TYPE": "SYSTEM_GRAPH",
       "actionable": false,
       "adjudication_reason": "Document is an expected high-centrality governance hub; retain visibility without treating as actionable instability.",
-      "complexity_score": 212,
+      "complexity_score": 200,
       "effective_severity": "APPROVED",
       "metrics": {
-        "dependency_count": 36,
+        "dependency_count": 33,
         "does_not_own_count": 17,
         "ownership_count": 13,
         "primary_scope_count": 9,
-        "related_doc_count": 38,
+        "related_doc_count": 35,
         "rule_count": 8,
         "section_count": 14
       },
@@ -2454,31 +2228,6 @@
       "review_notes": [
         "ELEVATED_DEPENDENCY_SURFACE",
         "ELEVATED_OWNERSHIP_SCOPE"
-      ],
-      "routing_surface": false
-    },
-    {
-      "DOC_ID": "ZPE-PATCH-001",
-      "DOC_TITLE": "Patch Request Grammar and Lifecycle Doctrine",
-      "DOC_TYPE": "DOCTRINE",
-      "actionable": false,
-      "adjudication_reason": "Foundational source-control, repository-operation, mutation-safety, or grammar documents are expected to have broad scope and dense rule surfaces.",
-      "complexity_score": 120,
-      "effective_severity": "APPROVED",
-      "metrics": {
-        "dependency_count": 11,
-        "does_not_own_count": 13,
-        "ownership_count": 14,
-        "primary_scope_count": 8,
-        "related_doc_count": 14,
-        "rule_count": 13,
-        "section_count": 16
-      },
-      "path": "00-source-control/ZPE-PATCH-001_PATCH_REQUEST_GRAMMAR_AND_LIFECYCLE.md",
-      "policy_status": "EXPECTED_FOUNDATIONAL_DOCTRINE_BREADTH",
-      "raw_severity": "HIGH_REVIEW",
-      "review_notes": [
-        "NO_COMPLEXITY_PRESSURE_NOTE"
       ],
       "routing_surface": false
     },
@@ -2537,7 +2286,7 @@
       "DOC_TITLE": "Source Change Control Doctrine",
       "DOC_TYPE": "DOCTRINE",
       "actionable": false,
-      "adjudication_reason": "Foundational source-control, repository-operation, mutation-safety, or grammar documents are expected to have broad scope and dense rule surfaces.",
+      "adjudication_reason": "Foundational source-control or grammar documents are expected to have broad scope and dense rule surfaces.",
       "complexity_score": 113,
       "effective_severity": "APPROVED",
       "metrics": {
@@ -2562,7 +2311,7 @@
       "DOC_TITLE": "Source Registry Doctrine",
       "DOC_TYPE": "DOCTRINE",
       "actionable": false,
-      "adjudication_reason": "Foundational source-control, repository-operation, mutation-safety, or grammar documents are expected to have broad scope and dense rule surfaces.",
+      "adjudication_reason": "Foundational source-control or grammar documents are expected to have broad scope and dense rule surfaces.",
       "complexity_score": 110,
       "effective_severity": "APPROVED",
       "metrics": {
@@ -2579,81 +2328,6 @@
       "raw_severity": "HIGH_REVIEW",
       "review_notes": [
         "ELEVATED_OWNERSHIP_SCOPE"
-      ],
-      "routing_surface": false
-    },
-    {
-      "DOC_ID": "ZPE-APP-002",
-      "DOC_TITLE": "Application Runtime Boundary Contract",
-      "DOC_TYPE": "CONTRACT",
-      "actionable": false,
-      "adjudication_reason": "Application boundary and runtime boundary contracts intentionally coordinate application source discovery, runtime authority, official state, optimistic state, visibility, refresh, workflow handoff, and implementation-approval exclusions while explicitly excluding schema, UI, backend, deployment, and implementation execution.",
-      "complexity_score": 109,
-      "effective_severity": "APPROVED",
-      "metrics": {
-        "dependency_count": 10,
-        "does_not_own_count": 27,
-        "ownership_count": 12,
-        "primary_scope_count": 5,
-        "related_doc_count": 11,
-        "rule_count": 18,
-        "section_count": 16
-      },
-      "path": "10-domains/app/ZPE-APP-002_APPLICATION_RUNTIME_BOUNDARY_CONTRACT.md",
-      "policy_status": "EXPECTED_APP_BOUNDARY_BREADTH",
-      "raw_severity": "HIGH_REVIEW",
-      "review_notes": [
-        "NO_COMPLEXITY_PRESSURE_NOTE"
-      ],
-      "routing_surface": false
-    },
-    {
-      "DOC_ID": "ZPE-ACTIVITY-005",
-      "DOC_TITLE": "Activity Audit and Trace Boundary Contract",
-      "DOC_TYPE": "CONTRACT",
-      "actionable": false,
-      "adjudication_reason": "Activity workflow, state, correction, and audit boundary contracts intentionally coordinate official activity state, optimistic display, shared visibility, correction lineage, reconciliation, traceability, and implementation-exclusion boundaries while preserving separate metric, formula, schema, scoring, compensation, and implementation authority.",
-      "complexity_score": 109,
-      "effective_severity": "APPROVED",
-      "metrics": {
-        "dependency_count": 12,
-        "does_not_own_count": 33,
-        "ownership_count": 12,
-        "primary_scope_count": 5,
-        "related_doc_count": 8,
-        "rule_count": 19,
-        "section_count": 12
-      },
-      "path": "10-domains/activity/ZPE-ACTIVITY-005_ACTIVITY_AUDIT_AND_TRACE_BOUNDARY_CONTRACT.md",
-      "policy_status": "EXPECTED_ACTIVITY_WORKFLOW_STATE_BREADTH",
-      "raw_severity": "HIGH_REVIEW",
-      "review_notes": [
-        "NO_COMPLEXITY_PRESSURE_NOTE"
-      ],
-      "routing_surface": false
-    },
-    {
-      "DOC_ID": "ZPE-ACTIVITY-004",
-      "DOC_TITLE": "Activity Correction and Supersession Workflow Contract",
-      "DOC_TYPE": "CONTRACT",
-      "actionable": false,
-      "adjudication_reason": "Activity workflow, state, correction, and audit boundary contracts intentionally coordinate official activity state, optimistic display, shared visibility, correction lineage, reconciliation, traceability, and implementation-exclusion boundaries while preserving separate metric, formula, schema, scoring, compensation, and implementation authority.",
-      "complexity_score": 105,
-      "effective_severity": "APPROVED",
-      "metrics": {
-        "dependency_count": 11,
-        "does_not_own_count": 33,
-        "ownership_count": 12,
-        "primary_scope_count": 5,
-        "related_doc_count": 7,
-        "rule_count": 19,
-        "section_count": 12
-      },
-      "path": "10-domains/activity/ZPE-ACTIVITY-004_ACTIVITY_CORRECTION_AND_SUPERSESSION_WORKFLOW_CONTRACT.md",
-      "policy_status": "EXPECTED_ACTIVITY_WORKFLOW_STATE_BREADTH",
-      "raw_severity": "HIGH_REVIEW",
-      "review_notes": [
-        "NO_COMPLEXITY_PRESSURE_NOTE"
       ],
       "routing_surface": false
     },
@@ -2709,31 +2383,6 @@
       "routing_surface": true
     },
     {
-      "DOC_ID": "ZPE-BUILD-005",
-      "DOC_TITLE": "Governance Reporting and PR Automation Contract",
-      "DOC_TYPE": "CONTRACT",
-      "actionable": false,
-      "adjudication_reason": "Operational PR automation and operator workflow guides intentionally coordinate command paths, workflow-entry patterns, evidence review procedures, mobile-operation guidance, operator safety boundaries, and non-mutation governance behavior while explicitly preserving human review and merge authority boundaries.",
-      "complexity_score": 102,
-      "effective_severity": "APPROVED",
-      "metrics": {
-        "dependency_count": 7,
-        "does_not_own_count": 12,
-        "ownership_count": 11,
-        "primary_scope_count": 9,
-        "related_doc_count": 14,
-        "rule_count": 15,
-        "section_count": 12
-      },
-      "path": "20-build-readiness/ZPE-BUILD-005_GOVERNANCE_REPORTING_AND_PR_AUTOMATION_CONTRACT.md",
-      "policy_status": "EXPECTED_OPERATOR_GUIDE_BREADTH",
-      "raw_severity": "HIGH_REVIEW",
-      "review_notes": [
-        "NO_COMPLEXITY_PRESSURE_NOTE"
-      ],
-      "routing_surface": false
-    },
-    {
       "DOC_ID": "ZPE-COMP-000",
       "DOC_TITLE": "Computation Domain Source Index",
       "DOC_TYPE": "REGISTRY",
@@ -2758,31 +2407,6 @@
         "ROUTING_SURFACE_WITH_BROAD_RELATIONSHIPS"
       ],
       "routing_surface": true
-    },
-    {
-      "DOC_ID": "ZPE-ACTIVITY-001",
-      "DOC_TITLE": "Activity Entry Workflow Contract",
-      "DOC_TYPE": "CONTRACT",
-      "actionable": false,
-      "adjudication_reason": "Activity workflow, state, correction, and audit boundary contracts intentionally coordinate official activity state, optimistic display, shared visibility, correction lineage, reconciliation, traceability, and implementation-exclusion boundaries while preserving separate metric, formula, schema, scoring, compensation, and implementation authority.",
-      "complexity_score": 99,
-      "effective_severity": "APPROVED",
-      "metrics": {
-        "dependency_count": 9,
-        "does_not_own_count": 25,
-        "ownership_count": 12,
-        "primary_scope_count": 5,
-        "related_doc_count": 5,
-        "rule_count": 18,
-        "section_count": 15
-      },
-      "path": "10-domains/activity/ZPE-ACTIVITY-001_ACTIVITY_ENTRY_WORKFLOW_CONTRACT.md",
-      "policy_status": "EXPECTED_ACTIVITY_WORKFLOW_STATE_BREADTH",
-      "raw_severity": "HIGH_REVIEW",
-      "review_notes": [
-        "NO_COMPLEXITY_PRESSURE_NOTE"
-      ],
-      "routing_surface": false
     },
     {
       "DOC_ID": "ZPE-SYNC-000",
@@ -2811,31 +2435,6 @@
       "routing_surface": true
     },
     {
-      "DOC_ID": "ZPE-GIT-001",
-      "DOC_TITLE": "Repository Operating Workflow",
-      "DOC_TYPE": "DOCTRINE",
-      "actionable": false,
-      "adjudication_reason": "Foundational source-control, repository-operation, mutation-safety, or grammar documents are expected to have broad scope and dense rule surfaces.",
-      "complexity_score": 97,
-      "effective_severity": "APPROVED",
-      "metrics": {
-        "dependency_count": 9,
-        "does_not_own_count": 12,
-        "ownership_count": 11,
-        "primary_scope_count": 8,
-        "related_doc_count": 9,
-        "rule_count": 11,
-        "section_count": 12
-      },
-      "path": "00-source-control/ZPE-GIT-001_REPOSITORY_OPERATING_WORKFLOW.md",
-      "policy_status": "EXPECTED_FOUNDATIONAL_DOCTRINE_BREADTH",
-      "raw_severity": "HIGH_REVIEW",
-      "review_notes": [
-        "NO_COMPLEXITY_PRESSURE_NOTE"
-      ],
-      "routing_surface": false
-    },
-    {
       "DOC_ID": "ZPE-TRUTH-000",
       "DOC_TITLE": "Truth Domain Source Index",
       "DOC_TYPE": "REGISTRY",
@@ -2862,62 +2461,11 @@
       "routing_surface": true
     },
     {
-      "DOC_ID": "ZPE-REGISTRY-3",
-      "DOC_TITLE": "Behavior Topic Routing Index",
-      "DOC_TYPE": "REGISTRY",
-      "actionable": false,
-      "adjudication_reason": "Registry documents are expected to contain broad routing and discovery surfaces.",
-      "complexity_score": 94,
-      "effective_severity": "APPROVED",
-      "metrics": {
-        "dependency_count": 9,
-        "does_not_own_count": 10,
-        "ownership_count": 6,
-        "primary_scope_count": 5,
-        "related_doc_count": 31,
-        "rule_count": 6,
-        "section_count": 8
-      },
-      "path": "01-registries/ZPE-REGISTRY-3_BEHAVIOR_TOPIC_ROUTING_INDEX.md",
-      "policy_status": "EXPECTED_REGISTRY_BREADTH",
-      "raw_severity": "HIGH_REVIEW",
-      "review_notes": [
-        "BROAD_RELATED_DOC_SURFACE",
-        "ROUTING_SURFACE_WITH_BROAD_RELATIONSHIPS"
-      ],
-      "routing_surface": true
-    },
-    {
-      "DOC_ID": "ZPE-GOALS-002",
-      "DOC_TITLE": "Planning Target and Projection Sandbox Boundary Contract",
-      "DOC_TYPE": "CONTRACT",
-      "actionable": false,
-      "adjudication_reason": "Planning target and projection sandbox boundary source intentionally owns projection-only planning behavior, historical baseline boundaries, user-adjustable assumption limits, private visibility, saved configuration, reset, non-mutation, and consumption boundaries while explicitly excluding formulas, computation pipelines, compensation, scoring, schema, UI, and implementation execution.",
-      "complexity_score": 94,
-      "effective_severity": "APPROVED",
-      "metrics": {
-        "dependency_count": 9,
-        "does_not_own_count": 17,
-        "ownership_count": 16,
-        "primary_scope_count": 8,
-        "related_doc_count": 2,
-        "rule_count": 1,
-        "section_count": 16
-      },
-      "path": "10-domains/goals/ZPE-GOALS-002_PLANNING_TARGET_AND_PROJECTION_SANDBOX_BOUNDARY_CONTRACT.md",
-      "policy_status": "EXPECTED_PROJECTION_SANDBOX_BOUNDARY_BREADTH",
-      "raw_severity": "HIGH_REVIEW",
-      "review_notes": [
-        "ELEVATED_OWNERSHIP_SCOPE"
-      ],
-      "routing_surface": false
-    },
-    {
       "DOC_ID": "ZPE-003",
       "DOC_TITLE": "Domain Folder Doctrine",
       "DOC_TYPE": "DOCTRINE",
       "actionable": false,
-      "adjudication_reason": "Foundational source-control, repository-operation, mutation-safety, or grammar documents are expected to have broad scope and dense rule surfaces.",
+      "adjudication_reason": "Foundational source-control or grammar documents are expected to have broad scope and dense rule surfaces.",
       "complexity_score": 94,
       "effective_severity": "APPROVED",
       "metrics": {
@@ -2938,127 +2486,25 @@
       "routing_surface": false
     },
     {
-      "DOC_ID": "ZPE-BUILD-000",
-      "DOC_TITLE": "Build Readiness Source Index",
-      "DOC_TYPE": "REGISTRY",
-      "actionable": false,
-      "adjudication_reason": "Domain/source indexes are expected to route across multiple related documents.",
-      "complexity_score": 93,
-      "effective_severity": "APPROVED",
-      "metrics": {
-        "dependency_count": 10,
-        "does_not_own_count": 18,
-        "ownership_count": 6,
-        "primary_scope_count": 8,
-        "related_doc_count": 24,
-        "rule_count": 4,
-        "section_count": 7
-      },
-      "path": "20-build-readiness/ZPE-BUILD-000_BUILD_READINESS_SOURCE_INDEX.md",
-      "policy_status": "EXPECTED_DOMAIN_INDEX_BREADTH",
-      "raw_severity": "HIGH_REVIEW",
-      "review_notes": [
-        "BROAD_RELATED_DOC_SURFACE",
-        "ROUTING_SURFACE_WITH_BROAD_RELATIONSHIPS"
-      ],
-      "routing_surface": true
-    },
-    {
-      "DOC_ID": "ZPE-APP-001",
-      "DOC_TITLE": "Application Boundary Contract",
-      "DOC_TYPE": "CONTRACT",
-      "actionable": false,
-      "adjudication_reason": "Application boundary and runtime boundary contracts intentionally coordinate application source discovery, runtime authority, official state, optimistic state, visibility, refresh, workflow handoff, and implementation-approval exclusions while explicitly excluding schema, UI, backend, deployment, and implementation execution.",
-      "complexity_score": 93,
-      "effective_severity": "APPROVED",
-      "metrics": {
-        "dependency_count": 9,
-        "does_not_own_count": 20,
-        "ownership_count": 9,
-        "primary_scope_count": 5,
-        "related_doc_count": 10,
-        "rule_count": 16,
-        "section_count": 12
-      },
-      "path": "10-domains/app/ZPE-APP-001_APPLICATION_BOUNDARY_CONTRACT.md",
-      "policy_status": "EXPECTED_APP_BOUNDARY_BREADTH",
-      "raw_severity": "HIGH_REVIEW",
-      "review_notes": [
-        "NO_COMPLEXITY_PRESSURE_NOTE"
-      ],
-      "routing_surface": false
-    },
-    {
-      "DOC_ID": "ZPE-ACTIVITY-003",
-      "DOC_TITLE": "Activity State Source Contract",
-      "DOC_TYPE": "CONTRACT",
-      "actionable": false,
-      "adjudication_reason": "Activity workflow, state, correction, and audit boundary contracts intentionally coordinate official activity state, optimistic display, shared visibility, correction lineage, reconciliation, traceability, and implementation-exclusion boundaries while preserving separate metric, formula, schema, scoring, compensation, and implementation authority.",
-      "complexity_score": 91,
-      "effective_severity": "APPROVED",
-      "metrics": {
-        "dependency_count": 10,
-        "does_not_own_count": 32,
-        "ownership_count": 10,
-        "primary_scope_count": 5,
-        "related_doc_count": 6,
-        "rule_count": 15,
-        "section_count": 10
-      },
-      "path": "10-domains/activity/ZPE-ACTIVITY-003_ACTIVITY_STATE_SOURCE_CONTRACT.md",
-      "policy_status": "EXPECTED_ACTIVITY_WORKFLOW_STATE_BREADTH",
-      "raw_severity": "HIGH_REVIEW",
-      "review_notes": [
-        "NO_COMPLEXITY_PRESSURE_NOTE"
-      ],
-      "routing_surface": false
-    },
-    {
-      "DOC_ID": "ZPE-REGISTRY-1",
-      "DOC_TITLE": "Repository Source Index",
-      "DOC_TYPE": "REGISTRY",
-      "actionable": false,
-      "adjudication_reason": "Domain/source indexes are expected to route across multiple related documents.",
-      "complexity_score": 90,
-      "effective_severity": "APPROVED",
-      "metrics": {
-        "dependency_count": 7,
-        "does_not_own_count": 13,
-        "ownership_count": 8,
-        "primary_scope_count": 5,
-        "related_doc_count": 33,
-        "rule_count": 3,
-        "section_count": 7
-      },
-      "path": "01-registries/ZPE-REGISTRY-1_REPOSITORY_SOURCE_INDEX.md",
-      "policy_status": "EXPECTED_DOMAIN_INDEX_BREADTH",
-      "raw_severity": "HIGH_REVIEW",
-      "review_notes": [
-        "BROAD_RELATED_DOC_SURFACE",
-        "ROUTING_SURFACE_WITH_BROAD_RELATIONSHIPS"
-      ],
-      "routing_surface": true
-    },
-    {
-      "DOC_ID": "ZPE-REGISTRY-4",
-      "DOC_TITLE": "Authority Lane Routing Index",
+      "DOC_ID": "ZPE-REGISTRY-3",
+      "DOC_TITLE": "Behavior Topic Routing Index",
       "DOC_TYPE": "REGISTRY",
       "actionable": false,
       "adjudication_reason": "Registry documents are expected to contain broad routing and discovery surfaces.",
-      "complexity_score": 89,
+      "complexity_score": 90,
       "effective_severity": "APPROVED",
       "metrics": {
         "dependency_count": 9,
         "does_not_own_count": 10,
         "ownership_count": 6,
         "primary_scope_count": 5,
-        "related_doc_count": 26,
+        "related_doc_count": 27,
         "rule_count": 6,
         "section_count": 8
       },
-      "path": "01-registries/ZPE-REGISTRY-4_AUTHORITY_LANE_ROUTING_INDEX.md",
+      "path": "01-registries/ZPE-REGISTRY-3_BEHAVIOR_TOPIC_ROUTING_INDEX.md",
       "policy_status": "EXPECTED_REGISTRY_BREADTH",
-      "raw_severity": "ELEVATED_REVIEW",
+      "raw_severity": "HIGH_REVIEW",
       "review_notes": [
         "BROAD_RELATED_DOC_SURFACE",
         "ROUTING_SURFACE_WITH_BROAD_RELATIONSHIPS"
@@ -3091,11 +2537,37 @@
       "routing_surface": true
     },
     {
+      "DOC_ID": "ZPE-REGISTRY-4",
+      "DOC_TITLE": "Authority Lane Routing Index",
+      "DOC_TYPE": "REGISTRY",
+      "actionable": false,
+      "adjudication_reason": "Registry documents are expected to contain broad routing and discovery surfaces.",
+      "complexity_score": 87,
+      "effective_severity": "APPROVED",
+      "metrics": {
+        "dependency_count": 9,
+        "does_not_own_count": 10,
+        "ownership_count": 6,
+        "primary_scope_count": 5,
+        "related_doc_count": 24,
+        "rule_count": 6,
+        "section_count": 8
+      },
+      "path": "01-registries/ZPE-REGISTRY-4_AUTHORITY_LANE_ROUTING_INDEX.md",
+      "policy_status": "EXPECTED_REGISTRY_BREADTH",
+      "raw_severity": "ELEVATED_REVIEW",
+      "review_notes": [
+        "BROAD_RELATED_DOC_SURFACE",
+        "ROUTING_SURFACE_WITH_BROAD_RELATIONSHIPS"
+      ],
+      "routing_surface": true
+    },
+    {
       "DOC_ID": "ZPE-005",
       "DOC_TITLE": "Retrieval-First Repository Structure Doctrine",
       "DOC_TYPE": "DOCTRINE",
       "actionable": false,
-      "adjudication_reason": "Foundational source-control, repository-operation, mutation-safety, or grammar documents are expected to have broad scope and dense rule surfaces.",
+      "adjudication_reason": "Foundational source-control or grammar documents are expected to have broad scope and dense rule surfaces.",
       "complexity_score": 86,
       "effective_severity": "APPROVED",
       "metrics": {
@@ -3116,36 +2588,11 @@
       "routing_surface": false
     },
     {
-      "DOC_ID": "ZPE-ACTIVITY-000",
-      "DOC_TITLE": "Activity Domain Source Index",
-      "DOC_TYPE": "REGISTRY",
-      "actionable": false,
-      "adjudication_reason": "Domain/source indexes are expected to route across multiple related documents.",
-      "complexity_score": 85,
-      "effective_severity": "APPROVED",
-      "metrics": {
-        "dependency_count": 10,
-        "does_not_own_count": 23,
-        "ownership_count": 7,
-        "primary_scope_count": 5,
-        "related_doc_count": 16,
-        "rule_count": 7,
-        "section_count": 8
-      },
-      "path": "10-domains/activity/ZPE-ACTIVITY-000_ACTIVITY_DOMAIN_SOURCE_INDEX.md",
-      "policy_status": "EXPECTED_DOMAIN_INDEX_BREADTH",
-      "raw_severity": "ELEVATED_REVIEW",
-      "review_notes": [
-        "ROUTING_SURFACE_WITH_BROAD_RELATIONSHIPS"
-      ],
-      "routing_surface": true
-    },
-    {
       "DOC_ID": "ZPE-000",
       "DOC_TITLE": "Repository Entrypoint and Source Discovery Protocol",
       "DOC_TYPE": "REGISTRY",
       "actionable": false,
-      "adjudication_reason": "Foundational source-control, repository-operation, mutation-safety, or grammar documents are expected to have broad scope and dense rule surfaces.",
+      "adjudication_reason": "Foundational source-control or grammar documents are expected to have broad scope and dense rule surfaces.",
       "complexity_score": 85,
       "effective_severity": "APPROVED",
       "metrics": {
@@ -3159,6 +2606,31 @@
       },
       "path": "README.md",
       "policy_status": "EXPECTED_FOUNDATIONAL_DOCTRINE_BREADTH",
+      "raw_severity": "ELEVATED_REVIEW",
+      "review_notes": [
+        "NO_COMPLEXITY_PRESSURE_NOTE"
+      ],
+      "routing_surface": true
+    },
+    {
+      "DOC_ID": "ZPE-BUILD-003",
+      "DOC_TITLE": "Source Definition Roadmap Helper Index",
+      "DOC_TYPE": "REGISTRY",
+      "actionable": false,
+      "adjudication_reason": "Registry documents are expected to contain broad routing and discovery surfaces.",
+      "complexity_score": 84,
+      "effective_severity": "APPROVED",
+      "metrics": {
+        "dependency_count": 11,
+        "does_not_own_count": 41,
+        "ownership_count": 8,
+        "primary_scope_count": 5,
+        "related_doc_count": 10,
+        "rule_count": 8,
+        "section_count": 7
+      },
+      "path": "20-build-readiness/ZPE-BUILD-003_SOURCE_DEFINITION_ROADMAP_HELPER_INDEX.md",
+      "policy_status": "EXPECTED_REGISTRY_BREADTH",
       "raw_severity": "ELEVATED_REVIEW",
       "review_notes": [
         "NO_COMPLEXITY_PRESSURE_NOTE"
@@ -3183,6 +2655,31 @@
         "section_count": 9
       },
       "path": "10-domains/app/ZPE-APP-000_APPLICATION_DOMAIN_SOURCE_INDEX.md",
+      "policy_status": "EXPECTED_DOMAIN_INDEX_BREADTH",
+      "raw_severity": "ELEVATED_REVIEW",
+      "review_notes": [
+        "ROUTING_SURFACE_WITH_BROAD_RELATIONSHIPS"
+      ],
+      "routing_surface": true
+    },
+    {
+      "DOC_ID": "ZPE-ACTIVITY-000",
+      "DOC_TITLE": "Activity Domain Source Index",
+      "DOC_TYPE": "REGISTRY",
+      "actionable": false,
+      "adjudication_reason": "Domain/source indexes are expected to route across multiple related documents.",
+      "complexity_score": 84,
+      "effective_severity": "APPROVED",
+      "metrics": {
+        "dependency_count": 10,
+        "does_not_own_count": 23,
+        "ownership_count": 7,
+        "primary_scope_count": 5,
+        "related_doc_count": 15,
+        "rule_count": 7,
+        "section_count": 8
+      },
+      "path": "10-domains/activity/ZPE-ACTIVITY-000_ACTIVITY_DOMAIN_SOURCE_INDEX.md",
       "policy_status": "EXPECTED_DOMAIN_INDEX_BREADTH",
       "raw_severity": "ELEVATED_REVIEW",
       "review_notes": [
@@ -3216,26 +2713,27 @@
       "routing_surface": true
     },
     {
-      "DOC_ID": "ZPE-BUILD-002",
-      "DOC_TITLE": "Build Target Routing Index",
+      "DOC_ID": "ZPE-REGISTRY-1",
+      "DOC_TITLE": "Repository Source Index",
       "DOC_TYPE": "REGISTRY",
       "actionable": false,
-      "adjudication_reason": "Registry documents are expected to contain broad routing and discovery surfaces.",
-      "complexity_score": 81,
+      "adjudication_reason": "Domain/source indexes are expected to route across multiple related documents.",
+      "complexity_score": 80,
       "effective_severity": "APPROVED",
       "metrics": {
-        "dependency_count": 8,
-        "does_not_own_count": 16,
-        "ownership_count": 9,
-        "primary_scope_count": 6,
-        "related_doc_count": 12,
-        "rule_count": 5,
-        "section_count": 10
+        "dependency_count": 7,
+        "does_not_own_count": 13,
+        "ownership_count": 8,
+        "primary_scope_count": 5,
+        "related_doc_count": 23,
+        "rule_count": 3,
+        "section_count": 7
       },
-      "path": "20-build-readiness/ZPE-BUILD-002_BUILD_TARGET_ROUTING_INDEX.md",
-      "policy_status": "EXPECTED_REGISTRY_BREADTH",
+      "path": "01-registries/ZPE-REGISTRY-1_REPOSITORY_SOURCE_INDEX.md",
+      "policy_status": "EXPECTED_DOMAIN_INDEX_BREADTH",
       "raw_severity": "ELEVATED_REVIEW",
       "review_notes": [
+        "BROAD_RELATED_DOC_SURFACE",
         "ROUTING_SURFACE_WITH_BROAD_RELATIONSHIPS"
       ],
       "routing_surface": true
@@ -3271,14 +2769,14 @@
       "DOC_TYPE": "REGISTRY",
       "actionable": false,
       "adjudication_reason": "Domain/source indexes are expected to route across multiple related documents.",
-      "complexity_score": 80,
+      "complexity_score": 78,
       "effective_severity": "APPROVED",
       "metrics": {
         "dependency_count": 10,
         "does_not_own_count": 13,
         "ownership_count": 6,
         "primary_scope_count": 5,
-        "related_doc_count": 18,
+        "related_doc_count": 16,
         "rule_count": 4,
         "section_count": 6
       },
@@ -3316,23 +2814,48 @@
       "routing_surface": true
     },
     {
-      "DOC_ID": "ZPE-BUILD-003",
-      "DOC_TITLE": "Source Definition Roadmap Helper Index",
+      "DOC_ID": "ZPE-BUILD-000",
+      "DOC_TITLE": "Build Readiness Source Index",
       "DOC_TYPE": "REGISTRY",
       "actionable": false,
-      "adjudication_reason": "Registry documents are expected to contain broad routing and discovery surfaces.",
-      "complexity_score": 76,
+      "adjudication_reason": "Domain/source indexes are expected to route across multiple related documents.",
+      "complexity_score": 77,
       "effective_severity": "APPROVED",
       "metrics": {
-        "dependency_count": 11,
-        "does_not_own_count": 30,
+        "dependency_count": 10,
+        "does_not_own_count": 18,
         "ownership_count": 6,
         "primary_scope_count": 5,
-        "related_doc_count": 10,
+        "related_doc_count": 14,
         "rule_count": 4,
         "section_count": 7
       },
-      "path": "20-build-readiness/ZPE-BUILD-003_SOURCE_DEFINITION_ROADMAP_HELPER_INDEX.md",
+      "path": "20-build-readiness/ZPE-BUILD-000_BUILD_READINESS_SOURCE_INDEX.md",
+      "policy_status": "EXPECTED_DOMAIN_INDEX_BREADTH",
+      "raw_severity": "ELEVATED_REVIEW",
+      "review_notes": [
+        "ROUTING_SURFACE_WITH_BROAD_RELATIONSHIPS"
+      ],
+      "routing_surface": true
+    },
+    {
+      "DOC_ID": "ZPE-BUILD-002",
+      "DOC_TITLE": "Build Target Routing Index",
+      "DOC_TYPE": "REGISTRY",
+      "actionable": false,
+      "adjudication_reason": "Registry documents are expected to contain broad routing and discovery surfaces.",
+      "complexity_score": 71,
+      "effective_severity": "APPROVED",
+      "metrics": {
+        "dependency_count": 8,
+        "does_not_own_count": 16,
+        "ownership_count": 8,
+        "primary_scope_count": 5,
+        "related_doc_count": 8,
+        "rule_count": 4,
+        "section_count": 9
+      },
+      "path": "20-build-readiness/ZPE-BUILD-002_BUILD_TARGET_ROUTING_INDEX.md",
       "policy_status": "EXPECTED_REGISTRY_BREADTH",
       "raw_severity": "ELEVATED_REVIEW",
       "review_notes": [
@@ -3370,7 +2893,7 @@
       "DOC_TITLE": "Source Status and Supersession Doctrine",
       "DOC_TYPE": "DOCTRINE",
       "actionable": false,
-      "adjudication_reason": "Foundational source-control, repository-operation, mutation-safety, or grammar documents are expected to have broad scope and dense rule surfaces.",
+      "adjudication_reason": "Foundational source-control or grammar documents are expected to have broad scope and dense rule surfaces.",
       "complexity_score": 71,
       "effective_severity": "APPROVED",
       "metrics": {
@@ -3414,41 +2937,16 @@
         "NO_COMPLEXITY_PRESSURE_NOTE"
       ],
       "routing_surface": true
-    },
-    {
-      "DOC_ID": "ZPE-TIME-000",
-      "DOC_TITLE": "Time Domain Source Index",
-      "DOC_TYPE": "REGISTRY",
-      "actionable": false,
-      "adjudication_reason": "Domain/source indexes are expected to route across multiple related documents.",
-      "complexity_score": 50,
-      "effective_severity": "APPROVED",
-      "metrics": {
-        "dependency_count": 6,
-        "does_not_own_count": 16,
-        "ownership_count": 6,
-        "primary_scope_count": 4,
-        "related_doc_count": 6,
-        "rule_count": 0,
-        "section_count": 6
-      },
-      "path": "10-domains/time/ZPE-TIME-000_TIME_DOMAIN_SOURCE_INDEX.md",
-      "policy_status": "EXPECTED_DOMAIN_INDEX_BREADTH",
-      "raw_severity": "ROUTING_REVIEW",
-      "review_notes": [
-        "NO_COMPLEXITY_PRESSURE_NOTE"
-      ],
-      "routing_surface": true
     }
   ],
   "authority_limit": "GOVERNANCE_OBSERVABILITY_NOT_DOCTRINE",
   "effective_severity_counts": {
-    "APPROVED": 51,
-    "OBSERVE": 22,
-    "REVIEW": 1,
-    "WATCH": 10
+    "APPROVED": 40,
+    "OBSERVE": 19,
+    "REVIEW": 7,
+    "WATCH": 3
   },
-  "entry_count": 84,
+  "entry_count": 69,
   "interpretation_rules": [
     "Complexity review is observability only.",
     "Raw complexity findings do not block governance by themselves.",
@@ -3459,27 +2957,22 @@
   "policy_status_counts": {
     "APPROVED_CENTRAL_HUB": 3,
     "EXPECTED_ACTIVITY_METRIC_BOUNDARY_BREADTH": 1,
-    "EXPECTED_ACTIVITY_WORKFLOW_STATE_BREADTH": 4,
-    "EXPECTED_APP_BOUNDARY_BREADTH": 2,
     "EXPECTED_AUTHORITY_LANE_BREADTH": 9,
-    "EXPECTED_DOMAIN_INDEX_BREADTH": 14,
-    "EXPECTED_FOUNDATIONAL_DOCTRINE_BREADTH": 8,
+    "EXPECTED_DOMAIN_INDEX_BREADTH": 13,
+    "EXPECTED_FOUNDATIONAL_DOCTRINE_BREADTH": 6,
     "EXPECTED_IDENTITY_BOUNDARY_BREADTH": 1,
-    "EXPECTED_OPERATOR_GUIDE_BREADTH": 1,
-    "EXPECTED_PROJECTION_SANDBOX_BOUNDARY_BREADTH": 1,
     "EXPECTED_REGISTRY_BREADTH": 7,
-    "OBSERVE": 22,
-    "REVIEW_COMPLEXITY_PRESSURE": 1,
-    "WATCH": 4,
-    "WATCH_COMPLEXITY_PRESSURE": 6
+    "OBSERVE": 19,
+    "REVIEW_COMPLEXITY_PRESSURE": 7,
+    "WATCH": 2,
+    "WATCH_COMPLEXITY_PRESSURE": 1
   },
-  "raw_review_surface_count": 58,
+  "raw_review_surface_count": 48,
   "raw_severity_counts": {
-    "ELEVATED_REVIEW": 21,
-    "HIGH_REVIEW": 36,
-    "OBSERVE": 22,
-    "ROUTING_REVIEW": 1,
-    "WATCH": 4
+    "ELEVATED_REVIEW": 18,
+    "HIGH_REVIEW": 30,
+    "OBSERVE": 19,
+    "WATCH": 2
   },
   "report_id": "ZPE_SOURCE_COMPLEXITY_REVIEW",
   "source_inventory": "80-generated-inventory\\zpe_source_inventory.json",
@@ -3490,14 +2983,14 @@
       "DOC_TYPE": "SYSTEM_GRAPH",
       "actionable": false,
       "adjudication_reason": "Document is an expected high-centrality governance hub; retain visibility without treating as actionable instability.",
-      "complexity_score": 212,
+      "complexity_score": 200,
       "effective_severity": "APPROVED",
       "metrics": {
-        "dependency_count": 36,
+        "dependency_count": 33,
         "does_not_own_count": 17,
         "ownership_count": 13,
         "primary_scope_count": 9,
-        "related_doc_count": 38,
+        "related_doc_count": 35,
         "rule_count": 8,
         "section_count": 14
       },
@@ -3794,56 +3287,6 @@
       "routing_surface": false
     },
     {
-      "DOC_ID": "ZPE-ACTIVITY-006",
-      "DOC_TITLE": "Activity Business Metric Catalog Contract",
-      "DOC_TYPE": "CONTRACT",
-      "actionable": true,
-      "adjudication_reason": "Raw complexity remains high and is not covered by an expected-breadth policy.",
-      "complexity_score": 121,
-      "effective_severity": "REVIEW",
-      "metrics": {
-        "dependency_count": 18,
-        "does_not_own_count": 35,
-        "ownership_count": 11,
-        "primary_scope_count": 5,
-        "related_doc_count": 15,
-        "rule_count": 9,
-        "section_count": 11
-      },
-      "path": "10-domains/activity/ZPE-ACTIVITY-006_ACTIVITY_BUSINESS_METRIC_CATALOG_CONTRACT.md",
-      "policy_status": "REVIEW_COMPLEXITY_PRESSURE",
-      "raw_severity": "HIGH_REVIEW",
-      "review_notes": [
-        "ELEVATED_DEPENDENCY_SURFACE"
-      ],
-      "routing_surface": false
-    },
-    {
-      "DOC_ID": "ZPE-PATCH-001",
-      "DOC_TITLE": "Patch Request Grammar and Lifecycle Doctrine",
-      "DOC_TYPE": "DOCTRINE",
-      "actionable": false,
-      "adjudication_reason": "Foundational source-control, repository-operation, mutation-safety, or grammar documents are expected to have broad scope and dense rule surfaces.",
-      "complexity_score": 120,
-      "effective_severity": "APPROVED",
-      "metrics": {
-        "dependency_count": 11,
-        "does_not_own_count": 13,
-        "ownership_count": 14,
-        "primary_scope_count": 8,
-        "related_doc_count": 14,
-        "rule_count": 13,
-        "section_count": 16
-      },
-      "path": "00-source-control/ZPE-PATCH-001_PATCH_REQUEST_GRAMMAR_AND_LIFECYCLE.md",
-      "policy_status": "EXPECTED_FOUNDATIONAL_DOCTRINE_BREADTH",
-      "raw_severity": "HIGH_REVIEW",
-      "review_notes": [
-        "NO_COMPLEXITY_PRESSURE_NOTE"
-      ],
-      "routing_surface": false
-    },
-    {
       "DOC_ID": "ZPE-IDENTITY-001",
       "DOC_TITLE": "User and Rep Mapping Boundary Contract",
       "DOC_TYPE": "CONTRACT",
@@ -3867,135 +3310,60 @@
         "ELEVATED_OWNERSHIP_SCOPE"
       ],
       "routing_surface": false
+    },
+    {
+      "DOC_ID": "ZPE-ACTIVITY-002",
+      "DOC_TITLE": "Activity Metric Boundary Contract",
+      "DOC_TYPE": "CONTRACT",
+      "actionable": false,
+      "adjudication_reason": "Activity metric boundary source intentionally owns metric category, identity, value, usage, input, derivation, display, validation, compensation-adjacent, and scoring-adjacent boundaries while explicitly excluding metric business meanings, formulas, schema, compensation rules, scoring rules, UI, exports, and implementation.",
+      "complexity_score": 116,
+      "effective_severity": "APPROVED",
+      "metrics": {
+        "dependency_count": 9,
+        "does_not_own_count": 34,
+        "ownership_count": 14,
+        "primary_scope_count": 5,
+        "related_doc_count": 5,
+        "rule_count": 28,
+        "section_count": 18
+      },
+      "path": "10-domains/activity/ZPE-ACTIVITY-002_ACTIVITY_METRIC_BOUNDARY_CONTRACT.md",
+      "policy_status": "EXPECTED_ACTIVITY_METRIC_BOUNDARY_BREADTH",
+      "raw_severity": "HIGH_REVIEW",
+      "review_notes": [
+        "DENSE_RULE_SURFACE"
+      ],
+      "routing_surface": false
+    },
+    {
+      "DOC_ID": "ZPE-004",
+      "DOC_TITLE": "Source Change Control Doctrine",
+      "DOC_TYPE": "DOCTRINE",
+      "actionable": false,
+      "adjudication_reason": "Foundational source-control or grammar documents are expected to have broad scope and dense rule surfaces.",
+      "complexity_score": 113,
+      "effective_severity": "APPROVED",
+      "metrics": {
+        "dependency_count": 6,
+        "does_not_own_count": 15,
+        "ownership_count": 14,
+        "primary_scope_count": 10,
+        "related_doc_count": 11,
+        "rule_count": 18,
+        "section_count": 18
+      },
+      "path": "00-source-control/ZPE-004_SOURCE_CHANGE_CONTROL_DOCTRINE.md",
+      "policy_status": "EXPECTED_FOUNDATIONAL_DOCTRINE_BREADTH",
+      "raw_severity": "HIGH_REVIEW",
+      "review_notes": [
+        "NO_COMPLEXITY_PRESSURE_NOTE"
+      ],
+      "routing_surface": false
     }
   ],
-  "watch_surface_count": 10,
+  "watch_surface_count": 3,
   "watch_surfaces": [
-    {
-      "DOC_ID": "ZPE-BUILD-008",
-      "DOC_TITLE": "Implementation Readiness Evaluation Contract",
-      "DOC_TYPE": "CONTRACT",
-      "actionable": false,
-      "adjudication_reason": "Elevated complexity is not approved as expected breadth, but does not currently require action.",
-      "complexity_score": 82,
-      "effective_severity": "WATCH",
-      "metrics": {
-        "dependency_count": 9,
-        "does_not_own_count": 13,
-        "ownership_count": 9,
-        "primary_scope_count": 5,
-        "related_doc_count": 10,
-        "rule_count": 7,
-        "section_count": 10
-      },
-      "path": "20-build-readiness/ZPE-BUILD-008_IMPLEMENTATION_READINESS_EVALUATION_CONTRACT.md",
-      "policy_status": "WATCH_COMPLEXITY_PRESSURE",
-      "raw_severity": "ELEVATED_REVIEW",
-      "review_notes": [
-        "NO_COMPLEXITY_PRESSURE_NOTE"
-      ],
-      "routing_surface": false
-    },
-    {
-      "DOC_ID": "ZPE-BUILD-009",
-      "DOC_TITLE": "Rapid Architecture Source Expansion Contract",
-      "DOC_TYPE": "CONTRACT",
-      "actionable": false,
-      "adjudication_reason": "Elevated complexity is not approved as expected breadth, but does not currently require action.",
-      "complexity_score": 80,
-      "effective_severity": "WATCH",
-      "metrics": {
-        "dependency_count": 11,
-        "does_not_own_count": 10,
-        "ownership_count": 7,
-        "primary_scope_count": 4,
-        "related_doc_count": 12,
-        "rule_count": 5,
-        "section_count": 8
-      },
-      "path": "20-build-readiness/ZPE-BUILD-009_RAPID_ARCHITECTURE_SOURCE_EXPANSION_CONTRACT.md",
-      "policy_status": "WATCH_COMPLEXITY_PRESSURE",
-      "raw_severity": "ELEVATED_REVIEW",
-      "review_notes": [
-        "NO_COMPLEXITY_PRESSURE_NOTE"
-      ],
-      "routing_surface": false
-    },
-    {
-      "DOC_ID": "ZPE-BUILD-007",
-      "DOC_TITLE": "Governance Operationalization Completion Contract",
-      "DOC_TYPE": "CONTRACT",
-      "actionable": false,
-      "adjudication_reason": "Elevated complexity is not approved as expected breadth, but does not currently require action.",
-      "complexity_score": 79,
-      "effective_severity": "WATCH",
-      "metrics": {
-        "dependency_count": 10,
-        "does_not_own_count": 12,
-        "ownership_count": 8,
-        "primary_scope_count": 4,
-        "related_doc_count": 11,
-        "rule_count": 5,
-        "section_count": 9
-      },
-      "path": "20-build-readiness/ZPE-BUILD-007_GOVERNANCE_OPERATIONALIZATION_COMPLETION_CONTRACT.md",
-      "policy_status": "WATCH_COMPLEXITY_PRESSURE",
-      "raw_severity": "ELEVATED_REVIEW",
-      "review_notes": [
-        "NO_COMPLEXITY_PRESSURE_NOTE"
-      ],
-      "routing_surface": false
-    },
-    {
-      "DOC_ID": "ZPE-TIME-001",
-      "DOC_TITLE": "Operational Calendar, Period, and Workday Boundary Contract",
-      "DOC_TYPE": "CONTRACT",
-      "actionable": false,
-      "adjudication_reason": "Elevated complexity is not approved as expected breadth, but does not currently require action.",
-      "complexity_score": 75,
-      "effective_severity": "WATCH",
-      "metrics": {
-        "dependency_count": 8,
-        "does_not_own_count": 18,
-        "ownership_count": 10,
-        "primary_scope_count": 9,
-        "related_doc_count": 5,
-        "rule_count": 0,
-        "section_count": 8
-      },
-      "path": "10-domains/time/ZPE-TIME-001_OPERATIONAL_CALENDAR_PERIOD_AND_WORKDAY_BOUNDARY_CONTRACT.md",
-      "policy_status": "WATCH_COMPLEXITY_PRESSURE",
-      "raw_severity": "ELEVATED_REVIEW",
-      "review_notes": [
-        "NO_COMPLEXITY_PRESSURE_NOTE"
-      ],
-      "routing_surface": false
-    },
-    {
-      "DOC_ID": "ZPE-BUILD-004",
-      "DOC_TITLE": "Governance Pipeline Orchestration Contract",
-      "DOC_TYPE": "CONTRACT",
-      "actionable": false,
-      "adjudication_reason": "Elevated complexity is not approved as expected breadth, but does not currently require action.",
-      "complexity_score": 74,
-      "effective_severity": "WATCH",
-      "metrics": {
-        "dependency_count": 9,
-        "does_not_own_count": 9,
-        "ownership_count": 8,
-        "primary_scope_count": 5,
-        "related_doc_count": 13,
-        "rule_count": 1,
-        "section_count": 7
-      },
-      "path": "20-build-readiness/ZPE-BUILD-004_GOVERNANCE_PIPELINE_ORCHESTRATION_CONTRACT.md",
-      "policy_status": "WATCH_COMPLEXITY_PRESSURE",
-      "raw_severity": "ELEVATED_REVIEW",
-      "review_notes": [
-        "NO_COMPLEXITY_PRESSURE_NOTE"
-      ],
-      "routing_surface": false
-    },
     {
       "DOC_ID": "ZPE-GRAPH-1",
       "DOC_TITLE": "Relationship and Workflow Grammar",
@@ -4064,56 +3432,6 @@
         "section_count": 6
       },
       "path": "10-domains/lifecycle/ZPE-LIFECYCLE-001_ROSTER_AND_REP_STATUS_BOUNDARY_CONTRACT.md",
-      "policy_status": "WATCH",
-      "raw_severity": "WATCH",
-      "review_notes": [
-        "NO_COMPLEXITY_PRESSURE_NOTE"
-      ],
-      "routing_surface": false
-    },
-    {
-      "DOC_ID": "ZPE-006",
-      "DOC_TITLE": "Governance Adjudication Policy Doctrine",
-      "DOC_TYPE": "DOCTRINE",
-      "actionable": false,
-      "adjudication_reason": "Raw complexity is below elevated review threshold.",
-      "complexity_score": 53,
-      "effective_severity": "WATCH",
-      "metrics": {
-        "dependency_count": 5,
-        "does_not_own_count": 10,
-        "ownership_count": 6,
-        "primary_scope_count": 6,
-        "related_doc_count": 5,
-        "rule_count": 2,
-        "section_count": 7
-      },
-      "path": "00-source-control/ZPE-006_GOVERNANCE_ADJUDICATION_POLICY_DOCTRINE.md",
-      "policy_status": "WATCH",
-      "raw_severity": "WATCH",
-      "review_notes": [
-        "NO_COMPLEXITY_PRESSURE_NOTE"
-      ],
-      "routing_surface": false
-    },
-    {
-      "DOC_ID": "ZPE-BUILD-006",
-      "DOC_TITLE": "PR_AUTO Comment Command Operator Guide",
-      "DOC_TYPE": "OPERATOR_GUIDE",
-      "actionable": false,
-      "adjudication_reason": "Raw complexity is below elevated review threshold.",
-      "complexity_score": 49,
-      "effective_severity": "WATCH",
-      "metrics": {
-        "dependency_count": 3,
-        "does_not_own_count": 8,
-        "ownership_count": 7,
-        "primary_scope_count": 5,
-        "related_doc_count": 6,
-        "rule_count": 3,
-        "section_count": 7
-      },
-      "path": "20-build-readiness/ZPE-BUILD-006_PR_AUTO_COMMENT_COMMAND_OPERATOR_GUIDE.md",
       "policy_status": "WATCH",
       "raw_severity": "WATCH",
       "review_notes": [

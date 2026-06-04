@@ -14,7 +14,6 @@
     "total_overlap_collisions": 0,
     "vocab_findings": 0
   },
-  "observability_notes": [],
   "previous_snapshot": {
     "generated_at_utc": "2026-05-22T17:53:43.984905+00:00",
     "git_sha": "96f3ec88d0b4f8dda79a98e540d497c706b28adf",
