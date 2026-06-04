@@ -2,7 +2,7 @@ DOC_ID: ZPE-REGISTRY-3
 DOC_TITLE: Behavior Topic Routing Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 1.1
+VERSION: 1.2
 CREATED_DATE: 2026-05-18
 LAST_UPDATED: 2026-06-03
 LAST_APPROVED: PENDING
@@ -60,8 +60,10 @@ RELATED_DOCS:
 - 02-vocabulary/ZPE-VOCAB-2_OPERATIONAL_STATE_AND_AUTHORITY_VOCABULARY.md
 - 10-domains/app/ZPE-APP-002_APPLICATION_RUNTIME_BOUNDARY_CONTRACT.md
 - 10-domains/activity/ZPE-ACTIVITY-001_ACTIVITY_ENTRY_WORKFLOW_CONTRACT.md
+- 10-domains/activity/ZPE-ACTIVITY-002_ACTIVITY_METRIC_BOUNDARY_CONTRACT.md
 - 10-domains/activity/ZPE-ACTIVITY-004_ACTIVITY_CORRECTION_AND_SUPERSESSION_WORKFLOW_CONTRACT.md
 - 10-domains/activity/ZPE-ACTIVITY-005_ACTIVITY_AUDIT_AND_TRACE_BOUNDARY_CONTRACT.md
+- 10-domains/activity/ZPE-ACTIVITY-006_ACTIVITY_BUSINESS_METRIC_CATALOG_CONTRACT.md
 - 10-domains/outputs/ZPE-OUTPUT-001_ACTIVITY_SHARED_OUTPUT_CONSUMPTION_CONTRACT.md
 - 10-domains/authorization/ZPE-AUTH-001_OPERATIONAL_VISIBILITY_AUTHORIZATION_CONTRACT.md
 - 10-domains/authorization/ZPE-AUTH-002_OPERATIONAL_ACTION_AUTHORIZATION_CONTRACT.md
@@ -78,7 +80,7 @@ RELATED_DOCS:
 - 10-domains/exceptions/ZPE-EXCEPTION-001_OPERATIONAL_EXCEPTION_AND_OVERRIDE_GOVERNANCE_CONTRACT.md
 
 SUPERSEDES:
-- SAME_DOC_ID_VERSION_1.0
+- SAME_DOC_ID_VERSION_1.1
 
 SUPERSEDED_BY:
 - NONE
@@ -217,6 +219,27 @@ SECTION_TYPE: REGISTRY
 SECTION_SCOPE:
 - BEHAVIOR_TOPIC_ROUTE_INDEX
 - BEHAVIOR_ROUTE_MINIMUM_READING
+
+BEHAVIOR_TOPIC_ROUTE:
+ROUTE_ID: BTR_ACTIVITY_METRIC_CATALOG_AND_BUSINESS_MEANING
+QUESTION_PATTERNS:
+- what does this activity metric mean
+- where is this activity metric defined
+- why is this an Allstate item
+- why is this a non-Allstate item
+- what owns calls, talk time, quotes, policies, items, premium, households, bundles, referrals, or pyramid-hit references
+WORK_TYPE_ROUTE:
+- WT_BEHAVIOR_QUESTION
+- WT_SOURCE_PLACEMENT_REVIEW
+READ_CONTROLLING_SOURCE:
+- 10-domains/activity/ZPE-ACTIVITY-006_ACTIVITY_BUSINESS_METRIC_CATALOG_CONTRACT.md
+READ_VERIFY_WITH:
+- 10-domains/activity/ZPE-ACTIVITY-002_ACTIVITY_METRIC_BOUNDARY_CONTRACT.md
+- 10-domains/goals/ZPE-GOALS-001_GOALS_AND_TARGETS_BOUNDARY_CONTRACT.md when goal-bearing status, current goals, pyramid daily goals, or weighted-workday interpretation is affected.
+- 10-domains/computation/ZPE-COMP-001_DERIVED_STATE_AND_COMPUTATIONAL_AUTHORITY_TOPOLOGY_CONTRACT.md when formulas, derived-state paths, aggregation, pace, projection, close-ratio, needed-per-day, or what-if math are affected.
+- 10-domains/outputs/ZPE-OUTPUT-001_ACTIVITY_SHARED_OUTPUT_CONSUMPTION_CONTRACT.md when dashboard, report, export, leaderboard, or shared-output behavior is affected.
+ANSWER_LIMIT:
+Explain metric identity and business meaning separately from formulas, goal status, pyramid rules, weighted-workday interpretation, output behavior, compensation payout, scoring, schema, or implementation.
 
 BEHAVIOR_TOPIC_ROUTE:
 ROUTE_ID: BTR_ACTIVITY_OPTIMISTIC_VISIBILITY
@@ -580,6 +603,7 @@ ACCEPTANCE_CRITERIA:
 - The index routes major existing behavior topics.
 - The index distinguishes controlling source from verifying source.
 - The index includes routes for optimistic visibility, shared output timing, correction/audit, output differences, see-but-not-act behavior, stale/not-invalid state, canonical calculation, exceptions, and goals-domain behavior.
+- The index includes a route for activity business metric catalog and metric business meaning questions.
 - The index includes a route for time-domain calendar, period-key, workday-state, OOO marker, close-window, late-entry-window, and reset-boundary behavior.
 - The index routes migrated app runtime, activity, output, authorization, truth, synchronization, computation, exception, and goals behavior source through retrieval-first paths.
 - The index defines verification rules.

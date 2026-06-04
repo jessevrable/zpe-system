@@ -2,7 +2,7 @@ DOC_ID: ZPE-BUILD-009
 DOC_TITLE: Rapid Architecture Source Expansion Contract
 DOC_TYPE: CONTRACT
 STATUS: ACTIVE
-VERSION: 0.6
+VERSION: 0.7
 CREATED_DATE: 2026-06-02
 LAST_UPDATED: 2026-06-03
 LAST_APPROVED: PENDING
@@ -63,7 +63,7 @@ RELATED_DOCS:
 - 10-domains/time/ZPE-TIME-001_OPERATIONAL_CALENDAR_PERIOD_AND_WORKDAY_BOUNDARY_CONTRACT.md
 
 SUPERSEDES:
-- SAME_DOC_ID_VERSION_0.5
+- SAME_DOC_ID_VERSION_0.6
 
 SUPERSEDED_BY:
 - NONE
@@ -211,10 +211,10 @@ WHY_IT_MATTERS: Activity input, draft state, official records, corrections, audi
 
 SOURCE_EXPANSION_CLUSTER:
 CLUSTER_ID: ACTIVITY_METRICS_BUSINESS_METRIC_CATALOG
-ACTION_HINT: SOURCE_PLACEMENT_REVIEW
-LIKELY_SOURCE_FAMILY: POSSIBLE_ACTIVITY_METRIC_CATALOG_SOURCE | ACTIVITY_DOMAIN | COMPUTATION_DOMAIN | GOALS_DOMAIN | VOCABULARY
+ACTION_HINT: REVIEW_EXISTING
+LIKELY_SOURCE_FAMILY: ACTIVITY_DOMAIN | COMPUTATION_DOMAIN_CONSUMER | GOALS_DOMAIN_CONSUMER | OUTPUT_DOMAIN_CONSUMER
 WHY_IT_MATTERS: Calls, talk time, quotes, policies, items, premium, households, bundles, referrals, and pyramid hits need stable semantics.
-PLACEMENT_NOTE: Current source partially covers metric boundaries through ZPE-ACTIVITY-002, but no ACTIVE owning source yet controls the canonical business metric catalog, official activity metric list, official derived metric list, or business meanings for specific metrics. Existing source explicitly says metric boundaries do not define the official metric catalog, specific metric meanings, formulas, scoring behavior, goal logic, schema, or implementation; catalog source placement remains unresolved before metric-catalog or formula-authority work.
+PLACEMENT_NOTE: Placement review resolved the canonical activity/business metric catalog and specific metric business meanings to ZPE-ACTIVITY-006. ZPE-ACTIVITY-002 remains the general metric boundary framework source. ZPE-ACTIVITY-006 does not own formulas, derived calculation paths, aggregation math, official goal-bearing status, current manager goals, pyramid daily goal rules, pyramid-hit scoring semantics, weighted-workday goal interpretation, output/display/export/report behavior, compensation payout logic, leaderboard/competition/badge/recognition/gamification scoring, schema, or implementation. Computation, goals, output, and future compensation/scoring sources remain downstream consumers or adjacent authorities.
 
 SOURCE_EXPANSION_CLUSTER:
 CLUSTER_ID: GOALS_TARGETS_PROJECTIONS_WHAT_IT_TAKES

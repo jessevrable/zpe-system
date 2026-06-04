@@ -2,7 +2,7 @@
 DOC_TITLE: Application Doctrine Dependency Map
 DOC_TYPE: SYSTEM_GRAPH
 STATUS: ACTIVE
-VERSION: 2.11
+VERSION: 2.12
 CREATED_DATE: 2026-05-18
 LAST_UPDATED: 2026-06-03
 LAST_APPROVED: PENDING
@@ -65,6 +65,7 @@ DEPENDS_ON:
 - ZPE-ACTIVITY-003
 - ZPE-ACTIVITY-004
 - ZPE-ACTIVITY-005
+- ZPE-ACTIVITY-006
 - ZPE-OUTPUT-000
 - ZPE-OUTPUT-001
 - ZPE-AUTH-000
@@ -102,6 +103,7 @@ RELATED_DOCS:
 - 10-domains/activity/ZPE-ACTIVITY-003_ACTIVITY_STATE_SOURCE_CONTRACT.md
 - 10-domains/activity/ZPE-ACTIVITY-004_ACTIVITY_CORRECTION_AND_SUPERSESSION_WORKFLOW_CONTRACT.md
 - 10-domains/activity/ZPE-ACTIVITY-005_ACTIVITY_AUDIT_AND_TRACE_BOUNDARY_CONTRACT.md
+- 10-domains/activity/ZPE-ACTIVITY-006_ACTIVITY_BUSINESS_METRIC_CATALOG_CONTRACT.md
 - 10-domains/outputs/ZPE-OUTPUT-000_OUTPUT_DOMAIN_SOURCE_INDEX.md
 - 10-domains/outputs/ZPE-OUTPUT-001_ACTIVITY_SHARED_OUTPUT_CONSUMPTION_CONTRACT.md
 - 10-domains/authorization/ZPE-AUTH-000_AUTHORIZATION_DOMAIN_SOURCE_INDEX.md
@@ -130,7 +132,7 @@ RELATED_DOCS:
 - 10-domains/goals/ZPE-GOALS-001_GOALS_AND_TARGETS_BOUNDARY_CONTRACT.md
 
 SUPERSEDES:
-- SAME_DOC_ID_VERSION_2.10
+- SAME_DOC_ID_VERSION_2.11
 
 SUPERSEDED_BY:
 - NONE
@@ -307,7 +309,8 @@ PRIMARY_DOCS:
 - ZPE-ACTIVITY-003
 - ZPE-ACTIVITY-004
 - ZPE-ACTIVITY-005
-ROLE: Define activity entry/edit workflow, activity metrics, activity state authority, correction/supersession, audit/trace, and related activity-domain behavior.
+- ZPE-ACTIVITY-006
+ROLE: Define activity entry/edit workflow, metric boundary framework, activity business metric catalog and metric meanings, activity state authority, correction/supersession, audit/trace, and related activity-domain behavior.
 
 LAYER:
 LAYER_ID: OUTPUT_OPERATING_MODEL
@@ -469,6 +472,12 @@ CURRENT_PATH: 10-domains/activity/ZPE-ACTIVITY-002_ACTIVITY_METRIC_BOUNDARY_CONT
 OWNS_ROUTING_FOR: Activity metric categories, metric identity, metric values, input metric boundaries, derived metric boundaries, display metric boundaries, metric validation, scoring/compensation boundaries.
 
 ROUTE:
+DOC_ID: ZPE-ACTIVITY-006
+HISTORICAL_OLD_DOC_ID: NONE
+CURRENT_PATH: 10-domains/activity/ZPE-ACTIVITY-006_ACTIVITY_BUSINESS_METRIC_CATALOG_CONTRACT.md
+OWNS_ROUTING_FOR: Activity business metric catalog, official activity metric identities, business meaning of listed metrics, Allstate/non-Allstate item classification, pyramid-related metric references, and metric meaning usage boundaries.
+
+ROUTE:
 DOC_ID: ZPE-ACTIVITY-003
 HISTORICAL_OLD_DOC_ID: ZPE-APP-005
 CURRENT_PATH: 10-domains/activity/ZPE-ACTIVITY-003_ACTIVITY_STATE_SOURCE_CONTRACT.md
@@ -616,7 +625,8 @@ MANDATORY_DOCS:
 CONDITIONAL_DOCS:
 - ZPE-IDENTITY-001 when actor identity, user-to-rep mapping, rep ownership, or audit actor attribution affects activity submission or edit interpretation.
 - ZPE-LIFECYCLE-001 when roster/rep status, inactive/archive/test status, or historical rep preservation affects activity submission or edit interpretation.
-- ZPE-ACTIVITY-002 when metric meaning, metric value, input metric, derived metric, display metric, scoring, or compensation boundaries are affected.
+- ZPE-ACTIVITY-002 when metric category, metric value, input metric, derived metric, display metric, validation, scoring-adjacent, or compensation-adjacent boundary concepts are affected.
+- ZPE-ACTIVITY-006 when the specific activity business metric catalog, metric business meaning, Allstate/non-Allstate item classification, or pyramid-related metric references are affected.
 - ZPE-ACTIVITY-005 when traceability, reconstructability, audit context, lineage, or operational review are affected.
 - ZPE-TIME-001 when effective date, workday state, OOO marker, close window, late-entry window, reset boundary, or period key affects activity submission or edit interpretation.
 - ZPE-OUTPUT-001 when shared outputs, exports, reports, or downstream shared visibility are affected.
@@ -639,7 +649,8 @@ MANDATORY_DOCS:
 CONDITIONAL_DOCS:
 - ZPE-IDENTITY-001 when corrected actor identity, target rep ownership, correcting user identity, or audit actor attribution is affected.
 - ZPE-LIFECYCLE-001 when corrected target rep status, archived/inactive/test status, or historical rep preservation affects correction interpretation.
-- ZPE-ACTIVITY-002 when corrected values affect metric meaning, metric validation, derived metric interpretation, scoring, or compensation boundaries.
+- ZPE-ACTIVITY-002 when corrected values affect metric validation, metric category boundaries, derived metric interpretation, scoring-adjacent, or compensation-adjacent boundary concepts.
+- ZPE-ACTIVITY-006 when corrected values affect specific metric business meanings, metric catalog identity, Allstate/non-Allstate item classification, or pyramid-related metric references.
 - ZPE-ACTIVITY-003 when corrected state source, official state, shared state, or export-safe state is affected.
 - ZPE-TIME-001 when correction interpretation depends on close windows, late-entry windows, reset boundaries, period keys, workday state, OOO marker, or temporal handoff boundaries.
 - ZPE-OUTPUT-001 when correction affects shared outputs, exports, reports, or reconciliation.
@@ -658,7 +669,8 @@ MANDATORY_DOCS:
 CONDITIONAL_DOCS:
 - ZPE-IDENTITY-001 when output visibility, ownership, actor attribution, or rep association depends on user-to-rep mapping.
 - ZPE-LIFECYCLE-001 when output interpretation depends on active/inactive/archived/test rep status or historical rep preservation.
-- ZPE-ACTIVITY-002 when output includes activity metrics, scoring, compensation, or derived/display metric interpretation.
+- ZPE-ACTIVITY-002 when output includes activity metric boundary concepts, scoring-adjacent boundaries, compensation-adjacent boundaries, or derived/display metric interpretation.
+- ZPE-ACTIVITY-006 when output includes specific activity metric business meanings, catalog identities, Allstate/non-Allstate item classification, or pyramid-related metric references.
 - ZPE-ACTIVITY-005 when output must remain reconstructable, traceable, or reviewable.
 - ZPE-TIME-001 when output period grouping, workday state, holiday/non-working-day classification, OOO marker, close window, late-entry window, reset boundary, or temporal handoff interpretation is affected.
 - ZPE-AUTH-002 when output generation, exposure, export, distribution, reconciliation, or mutation requires action authorization.
@@ -745,7 +757,8 @@ CONDITIONAL_DOCS:
 - ZPE-IDENTITY-001 when goal attachment depends on user-to-rep mapping, rep identity, actor attribution, or audit actor context.
 - ZPE-LIFECYCLE-001 when roster/rep status, active/inactive/archive/test status, start context, role-effective context, or historical preservation affects goal interpretation.
 - ZPE-TIME-001 when goals consume period keys, agency workdays, holidays/non-working days, OOO markers, reset boundaries, or temporal handoffs before applying goals-specific interpretation.
-- ZPE-ACTIVITY-002 when goal-bearing metric eligibility, activity metric meaning, or tracked metric boundaries are affected.
+- ZPE-ACTIVITY-002 when tracked metric boundary concepts or activity metric framework rules are affected.
+- ZPE-ACTIVITY-006 when goal-bearing candidate metric identity, activity metric business meaning, Allstate/non-Allstate item classification, or pyramid-related metric references are affected.
 - ZPE-AUTH-001 when goal visibility, planning target privacy, manager visibility, or shared-output exposure is affected.
 - ZPE-AUTH-002 when official goal mutation, period override mutation, baseline mutation, or planning-target action authority is affected.
 - ZPE-AUTH-003 when manager scope, admin scope, rep scope, performance role, or access role/scope distinction is affected.
@@ -881,7 +894,8 @@ CONDITIONAL_READ:
 - ZPE-IDENTITY-001 if goals attach to user/rep mapping, actor attribution, or rep identity.
 - ZPE-LIFECYCLE-001 if roster/rep status, role-effective context, active/inactive/archive/test state, or historical preservation affects goal interpretation.
 - ZPE-TIME-001 if period keys, agency workdays, holidays/non-working days, OOO markers, reset boundaries, or temporal handoffs are affected before goals-specific interpretation.
-- ZPE-ACTIVITY-002 if metric eligibility or activity metric meaning affects goal-bearing metrics.
+- ZPE-ACTIVITY-002 if metric boundary framework or metric category concepts affect goal-bearing metrics.
+- ZPE-ACTIVITY-006 if metric identity, activity metric business meaning, Allstate/non-Allstate item classification, or pyramid-related references affect goal-bearing metrics.
 - ZPE-AUTH-001 if goal visibility or planning target privacy affects the build.
 - ZPE-COMP-001 if the build touches pace, projection, needed-per-day, close-ratio, what-it-takes, or what-if calculation behavior.
 - ZPE-OUTPUT-001 if dashboards, live tracker, manager views, reports, exports, leaderboards, or shared outputs consume goals.
@@ -902,7 +916,8 @@ CONDITIONAL_READ:
 - ZPE-IDENTITY-001 if actor identity, rep ownership, or audit actor attribution is affected.
 - ZPE-LIFECYCLE-001 if roster/rep status affects activity submission, edit eligibility, archived/inactive/test interpretation, or historical preservation.
 - ZPE-TIME-001 if effective date, workday state, OOO marker, close window, late-entry window, reset boundary, period key, or temporal handoff affects activity entry/edit behavior.
-- ZPE-ACTIVITY-002 if metrics are being defined, validated, displayed, scored, compensated, or derived.
+- ZPE-ACTIVITY-002 if metric boundary framework, metric categories, values, validation, display categories, scoring-adjacent categories, compensation-adjacent categories, or derived metric concepts are affected.
+- ZPE-ACTIVITY-006 if specific metric identities, business meanings, Allstate/non-Allstate item classifications, or pyramid-related metric references are affected.
 - ZPE-ACTIVITY-005 if audit, traceability, lineage, or reconstructability is affected.
 - ZPE-OUTPUT-001 if shared outputs, exports, reports, or downstream visibility are affected.
 - ZPE-AUTH-001 if visibility eligibility is affected.
@@ -928,7 +943,8 @@ CONDITIONAL_READ:
 - ZPE-IDENTITY-001 if correcting user identity, target rep ownership, actor attribution, or identity handoff is affected.
 - ZPE-LIFECYCLE-001 if target rep status, archived/inactive/test status, or historical rep preservation affects correction interpretation.
 - ZPE-TIME-001 if close windows, late-entry windows, reset boundaries, OOO markers, workday states, period keys, or temporal handoffs affect correction interpretation.
-- ZPE-ACTIVITY-002 if metric meaning, validation, scoring, compensation, or derived metric handling is affected.
+- ZPE-ACTIVITY-002 if metric boundary framework, validation, scoring-adjacent boundaries, compensation-adjacent boundaries, or derived metric handling is affected.
+- ZPE-ACTIVITY-006 if specific metric business meanings, catalog identities, Allstate/non-Allstate item classification, or pyramid-related references are affected.
 - ZPE-ACTIVITY-003 if official/shared/export-safe activity state source is affected.
 - ZPE-OUTPUT-001 if shared outputs, exports, reports, or reconciliation are affected.
 - ZPE-AUTH-001 if correction visibility is affected.
@@ -1062,6 +1078,9 @@ UNOWNED_INTENT_RULE:
 If a concern touches formulas, metric definitions, compensation rules, or business rule definitions, use this map only to identify adjacent authority boundaries; do not infer formula or metric content from computation doctrine.
 
 UNOWNED_INTENT_RULE:
+Activity business metric catalog source defines official metric identities and metric business meanings only; it does not define formulas, derived calculation paths, aggregation math, official goals, pyramid rules, weighted-workday interpretation, output behavior, compensation payout, scoring behavior, schema, or implementation.
+
+UNOWNED_INTENT_RULE:
 Identity-domain source does not define Firebase auth implementation, claims implementation, role schema, user schema, security rules, frontend implementation, backend implementation, or runtime code behavior.
 
 UNOWNED_INTENT_RULE:
@@ -1127,6 +1146,7 @@ SECTION_SCOPE:
 ACCEPTANCE_CRITERIA:
 - The map routes migrated app-boundary source through retrieval-first paths.
 - The map routes migrated activity source through retrieval-first paths.
+- The map routes created-current activity business metric catalog source through retrieval-first paths.
 - The map routes migrated output source through retrieval-first paths.
 - The map routes migrated authorization source through retrieval-first paths.
 - The map routes created identity source through retrieval-first paths.

@@ -2,7 +2,7 @@ DOC_ID: ZPE-REGISTRY-1
 DOC_TITLE: Repository Source Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 2.5
+VERSION: 2.6
 CREATED_DATE: 2026-05-18
 LAST_UPDATED: 2026-06-03
 LAST_APPROVED: PENDING
@@ -73,6 +73,7 @@ RELATED_DOCS:
 - 10-domains/goals/ZPE-GOALS-000_GOALS_DOMAIN_SOURCE_INDEX.md
 - 10-domains/goals/ZPE-GOALS-001_GOALS_AND_TARGETS_BOUNDARY_CONTRACT.md
 - 10-domains/goals/ZPE-GOALS-002_PLANNING_TARGET_AND_PROJECTION_SANDBOX_BOUNDARY_CONTRACT.md
+- 10-domains/activity/ZPE-ACTIVITY-006_ACTIVITY_BUSINESS_METRIC_CATALOG_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-000_BUILD_READINESS_SOURCE_INDEX.md
 - 20-build-readiness/ZPE-BUILD-001_IMPLEMENTATION_READINESS_AND_SEQUENCE_INDEX.md
 - 20-build-readiness/ZPE-BUILD-002_BUILD_TARGET_ROUTING_INDEX.md
@@ -84,7 +85,7 @@ RELATED_DOCS:
 - 20-build-readiness/ZPE-BUILD-008_IMPLEMENTATION_READINESS_EVALUATION_CONTRACT.md
 
 SUPERSEDES:
-- SAME_DOC_ID_VERSION_2.4
+- SAME_DOC_ID_VERSION_2.5
 
 SUPERSEDED_BY:
 - NONE
@@ -350,6 +351,10 @@ MIGRATION_STATUS: MIXED_CURRENT
 READ_WHEN:
 - app boundary
 - activity workflows
+- activity business metric catalog
+- official activity metric identities
+- activity metric business meanings
+- Allstate and non-Allstate item classification
 - shared outputs
 - authorization
 - identity mapping
@@ -362,7 +367,7 @@ READ_WHEN:
 READ_NEXT:
 - 10-domains/ZPE-DOMAINS-000_DOMAIN_SOURCE_INDEX.md
 NOTES:
-Use the domain source index and directly owning domain indexes for all non-goals domain routes.
+Use the domain source index and directly owning domain indexes for all non-goals domain routes. For activity metric business meanings, read the activity domain index, ZPE-ACTIVITY-002 for the metric framework, and ZPE-ACTIVITY-006 for the specific catalog and business meanings.
 
 ---
 
@@ -468,6 +473,7 @@ ACCEPTANCE_CRITERIA:
 - The index routes PR_AUTO comment-command and one-input workflow guidance through build-readiness source.
 - The index routes implementation-readiness evaluation through build-readiness source.
 - The index routes goals source including ZPE-GOALS-002 as active current source.
+- The index routes activity business metric catalog discovery through domain source and ZPE-ACTIVITY-006.
 - The index gives read conditions for source families.
 - The index distinguishes routing from controlling domain truth.
 - The index declares migration status for entries.
