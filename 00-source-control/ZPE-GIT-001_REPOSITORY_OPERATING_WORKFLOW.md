@@ -2,10 +2,10 @@ DOC_ID: ZPE-GIT-001
 DOC_TITLE: Repository Operating Workflow
 DOC_TYPE: DOCTRINE
 STATUS: ACTIVE
-VERSION: 1.0
+VERSION: 1.1
 CREATED_DATE: 2026-05-22
-LAST_UPDATED: 2026-05-22
-LAST_APPROVED: 2026-05-22
+LAST_UPDATED: 2026-06-04
+LAST_APPROVED: PENDING
 OWNER: Zimmerman Performance Engine
 
 PRIMARY_SCOPE:
@@ -14,6 +14,7 @@ PRIMARY_SCOPE:
 - SAFE_MUTATION_WORKFLOW
 - BRANCH_AND_PR_DISCIPLINE
 - AI_ASSISTED_REPOSITORY_OPERATION
+- CODEX_PRE_PR_HARD_STOPS
 - MOBILE_SAFE_REPOSITORY_OPERATION
 - GOVERNANCE_BEFORE_PROMOTION
 - FAILURE_RECOVERY_WORKFLOW
@@ -25,6 +26,7 @@ OWNS:
 - SAFE_MUTATION_WORKFLOW
 - AI_ASSISTED_MUTATION_RULES
 - CODEX_AI_AGENT_OPERATING_PROTOCOL
+- CODEX_PRE_PR_HARD_STOP_RULES
 - GOVERNANCE_BEFORE_MERGE_RULES
 - MOBILE_OPERATION_RULES
 - FAILURE_RECOVERY_RULES
@@ -66,9 +68,10 @@ RELATED_DOCS:
 - 00-source-control/ZPE-005_RETRIEVAL_FIRST_REPOSITORY_STRUCTURE_DOCTRINE.md
 - 01-registries/ZPE-REGISTRY-1_REPOSITORY_SOURCE_INDEX.md
 - 01-registries/ZPE-REGISTRY-2_WORK_TYPE_ROUTING_INDEX.md
+- 20-build-readiness/ZPE-BUILD-004_GOVERNANCE_PIPELINE_ORCHESTRATION_CONTRACT.md
 
 SUPERSEDES:
-- NONE
+- SAME_DOC_ID_VERSION_1.0
 
 SUPERSEDED_BY:
 - NONE
@@ -82,6 +85,7 @@ TAGS:
 - SAFE_MUTATION
 - BRANCH_DISCIPLINE
 - PULL_REQUESTS
+- PRE_PR_HARD_STOPS
 - GOVERNANCE
 - MOBILE_WORKFLOW
 - AI_ASSISTED_DEVELOPMENT
@@ -342,6 +346,87 @@ APPLIES_TO:
 STATEMENT: Codex must not auto-approve, auto-merge, self-approve, weaken governance, delete or rewrite governance history, or convert readiness evidence into implementation work.
 RATIONALE: AI-assisted repository operation must preserve governance authority and human promotion control.
 ENFORCEMENT: Stop at bounded source work, validation evidence, PR creation, or post-merge verification unless a human explicitly approves a different source-controlled scope.
+
+---
+
+SECTION_ID: CODEX_PRE_PR_HARD_STOP_RULES
+SECTION_TYPE: CONTRACT
+SECTION_SCOPE:
+- CODEX_AI_AGENT_WORK
+- CODEX_PRE_PR_HARD_STOPS
+- BRANCH_AND_PR_DISCIPLINE
+- GOVERNANCE_BEFORE_PROMOTION
+
+DOCTRINE:
+Codex pre-PR checks are hard stops, not cleanup preferences.
+
+DOCTRINE:
+Generated governance artifacts, changed-file containment, source complexity review, governance status, and final operator reporting must be resolved before Codex opens a pull request for source creation or major source modification.
+
+DOCTRINE:
+Workflow success, governance success, source complexity success, and clean changed-file containment are review evidence only and do not approve source changes, implementation planning, implementation execution, pull request merge, or source promotion.
+
+RULE_TYPE: REQUIREMENT
+RULE_ID: CODEX_GENERATED_GOVERNANCE_ARTIFACTS_HARD_STOP
+APPLIES_TO:
+- CODEX_AI_AGENT_WORK
+- SOURCE_DOCUMENT_CREATION
+- SOURCE_DOCUMENT_MODIFICATION
+- GOVERNANCE_VALIDATION
+STATEMENT: Codex must not commit generated governance artifacts under `80-generated-inventory/` unless explicitly approved for the current source scope.
+RATIONALE: Generated inventory artifacts are navigation and validation evidence, not source truth by default.
+ENFORCEMENT: After validation, Codex must restore or remove generated artifacts with `git restore -- 80-generated-inventory` and `git clean -fd -- 80-generated-inventory` before commit unless the operator explicitly approves retaining those artifacts as artifact-scope evidence only; artifact retention does not approve source changes, source promotion, or merge. If generated files remain changed or staged outside approved scope, Codex must stop and report before committing or opening a pull request.
+
+RULE_TYPE: REQUIREMENT
+RULE_ID: CODEX_CHANGED_FILE_CONTAINMENT_HARD_STOP
+APPLIES_TO:
+- CODEX_AI_AGENT_WORK
+- BRANCH_AND_PR_DISCIPLINE
+- SOURCE_MUTATION
+STATEMENT: Before commit and before pull request creation, Codex must list changed files and verify that all changed files are inside the approved source scope.
+RATIONALE: Changed-file containment prevents adjacent source, generated artifact, tooling, or implementation drift from entering a PR accidentally.
+ENFORCEMENT: If changed files include anything outside approved scope, Codex must stop and report the file list instead of committing or opening a pull request.
+
+RULE_TYPE: REQUIREMENT
+RULE_ID: CODEX_SOURCE_COMPLEXITY_HARD_STOP
+APPLIES_TO:
+- CODEX_AI_AGENT_WORK
+- SOURCE_DOCUMENT_CREATION
+- SOURCE_DOCUMENT_MODIFICATION
+- PULL_REQUEST_CREATION
+STATEMENT: Before opening a source-creation or major source-modification pull request, Codex must run source complexity review.
+RATIONALE: Source complexity review catches broad dependency surfaces, excessive relationship declarations, unclear boundaries, and expansion risk before review begins.
+ENFORCEMENT: If the primary new or modified source appears as an actionable source-complexity surface, Codex may perform exactly one narrow self-correction pass limited to reducing top-level `DEPENDS_ON` and `RELATED_DOCS` to immediate required source, moving broad consumer relationships into body-level handoff notes, preserving non-goal boundaries, not splitting the document unless explicitly approved, not changing governance tooling, and not broadening scope. If actionable complexity remains after one narrow pass, Codex must stop and report instead of opening the pull request.
+
+RULE_TYPE: REQUIREMENT
+RULE_ID: CODEX_METADATA_DEPENDENCIES_STAY_NARROW
+APPLIES_TO:
+- CODEX_AI_AGENT_WORK
+- SOURCE_DOCUMENT_CREATION
+- SOURCE_DOCUMENT_MODIFICATION
+- METADATA_GRAMMAR
+STATEMENT: New source documents should keep top-level `DEPENDS_ON` and `RELATED_DOCS` narrow.
+RATIONALE: Broad top-level dependency metadata creates noisy retrieval surfaces and can imply false authority relationships.
+ENFORCEMENT: Top-level `DEPENDS_ON` should include only documents required to define authority, grammar, routing, owning domain, and immediate boundary source. Consumer domains should usually appear as body-level handoff notes unless required to establish the document's authority. Do not list every consumer domain as a top-level dependency.
+
+RULE_TYPE: REQUIREMENT
+RULE_ID: CODEX_GOVERNANCE_STATUS_HARD_STOP
+APPLIES_TO:
+- CODEX_AI_AGENT_WORK
+- GOVERNANCE_VALIDATION
+- PULL_REQUEST_CREATION
+STATEMENT: Codex should run PR-style governance validation before opening a pull request when practical.
+RATIONALE: PR-style governance validation gives reviewers repeatable evidence before source promotion review begins.
+ENFORCEMENT: If governance is `BLOCKED` or warning-gated, Codex must stop and report unless current source doctrine explicitly treats the warning as acceptable for the approved scope. Workflow success and governance success remain evidence only, not approval.
+
+RULE_TYPE: REQUIREMENT
+RULE_ID: CODEX_FINAL_PRE_PR_REPORT_REQUIRED
+APPLIES_TO:
+- CODEX_AI_AGENT_WORK
+- PULL_REQUEST_CREATION
+STATEMENT: Before opening a pull request, Codex must report final changed files, generated artifact cleanup status, source complexity actionable surface count, governance aggregate status, warning-gated surfaces, and whether it is about to open the pull request.
+RATIONALE: The operator needs a final containment and validation checkpoint before Codex crosses the PR boundary.
+ENFORCEMENT: If Codex cannot produce the final pre-PR report, Codex must stop and report the missing evidence before opening the pull request.
 
 ---
 
