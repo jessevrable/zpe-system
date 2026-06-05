@@ -2,9 +2,9 @@ DOC_ID: ZPE-REGISTRY-4
 DOC_TITLE: Authority Lane Routing Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 1.2
+VERSION: 1.3
 CREATED_DATE: 2026-05-18
-LAST_UPDATED: 2026-06-04
+LAST_UPDATED: 2026-06-05
 LAST_APPROVED: PENDING
 OWNER: Zimmerman Performance Engine
 
@@ -68,6 +68,7 @@ RELATED_DOCS:
 - 10-domains/synchronization/ZPE-SYNC-001_SYSTEM_SYNCHRONIZATION_AND_PROPAGATION_TOPOLOGY_CONTRACT.md
 - 10-domains/computation/ZPE-COMP-001_DERIVED_STATE_AND_COMPUTATIONAL_AUTHORITY_TOPOLOGY_CONTRACT.md
 - 10-domains/computation/ZPE-COMP-002_OPERATIONAL_FORMULA_AND_DERIVED_METRIC_CALCULATION_CONTRACT.md
+- 10-domains/outputs/ZPE-OUTPUT-002_DERIVED_VALUE_SHARED_OUTPUT_CONSUMPTION_CONTRACT.md
 - 10-domains/time/ZPE-TIME-000_TIME_DOMAIN_SOURCE_INDEX.md
 - 10-domains/time/ZPE-TIME-001_OPERATIONAL_CALENDAR_PERIOD_AND_WORKDAY_BOUNDARY_CONTRACT.md
 - 10-domains/exceptions/ZPE-EXCEPTION-000_EXCEPTION_DOMAIN_SOURCE_INDEX.md
@@ -446,9 +447,37 @@ READ_VERIFY_WITH:
 - 10-domains/computation/ZPE-COMP-000_COMPUTATION_DOMAIN_SOURCE_INDEX.md
 - 10-domains/truth/ZPE-TRUTH-001_OPERATIONAL_TRUTH_AND_FRESHNESS_SEMANTICS_CONTRACT.md
 - 10-domains/lifecycle/ZPE-LIFECYCLE-001_ROSTER_AND_REP_STATUS_BOUNDARY_CONTRACT.md when roster/rep status affects derived interpretation but not calculation authority.
+- 10-domains/outputs/ZPE-OUTPUT-002_DERIVED_VALUE_SHARED_OUTPUT_CONSUMPTION_CONTRACT.md when shared output consumption, display eligibility, private planning output, or derived-value freshness labeling is affected.
 - 02-vocabulary/ZPE-VOCAB-2_OPERATIONAL_STATE_AND_AUTHORITY_VOCABULARY.md
 ANSWER_LIMIT:
-Computational authority owns derived meaning. It does not replace upstream operational source of truth or roster/rep status interpretation.
+Computational authority owns derived meaning. It does not replace upstream operational source of truth, roster/rep status interpretation, or shared output consumption authority.
+
+AUTHORITY_LANE_ROUTE:
+ROUTE_ID: ALR_SHARED_DERIVED_OUTPUT_CONSUMPTION
+AUTHORITY_LANE: SHARED_OUTPUTS
+QUESTION_PATTERNS:
+- what owns derived value shared output consumption
+- who owns whether projected finish, projected gap, or projected surplus appears in shared output
+- who controls shared consumption of pace, projection, what-it-takes, needed-per-day, close-ratio, or goal progress
+- who controls whether private planning values are shared
+WORK_TYPE_ROUTE:
+- WT_BEHAVIOR_QUESTION
+- WT_COMPUTATION_REVIEW
+- WT_FRESHNESS_OR_SYNC_REVIEW
+READ_CONTROLLING_SOURCE:
+- 10-domains/outputs/ZPE-OUTPUT-002_DERIVED_VALUE_SHARED_OUTPUT_CONSUMPTION_CONTRACT.md
+READ_VERIFY_WITH:
+- 10-domains/outputs/ZPE-OUTPUT-001_ACTIVITY_SHARED_OUTPUT_CONSUMPTION_CONTRACT.md when official activity-state shared output consumption or shared output scope separation is affected.
+- 10-domains/computation/ZPE-COMP-002_OPERATIONAL_FORMULA_AND_DERIVED_METRIC_CALCULATION_CONTRACT.md when formula semantics or derived metric meanings are affected.
+- 10-domains/computation/ZPE-COMP-001_DERIVED_STATE_AND_COMPUTATIONAL_AUTHORITY_TOPOLOGY_CONTRACT.md when canonical derivative ownership, shared computation reuse, or authoritative aggregation is affected.
+- 10-domains/goals/ZPE-GOALS-001_GOALS_AND_TARGETS_BOUNDARY_CONTRACT.md when official goals, target values, planning target privacy, or goal consumption eligibility are affected.
+- 10-domains/goals/ZPE-GOALS-002_PLANNING_TARGET_AND_PROJECTION_SANDBOX_BOUNDARY_CONTRACT.md when private planning projection outputs or saved planning configuration behavior is affected.
+- 10-domains/truth/ZPE-TRUTH-001_OPERATIONAL_TRUTH_AND_FRESHNESS_SEMANTICS_CONTRACT.md
+- 10-domains/truth/ZPE-TRUTH-002_AUTHORITATIVE_STATE_LIFECYCLE_AND_INVALIDATION_SEMANTICS_CONTRACT.md when invalidation, supersession, or restoration affects derived output trust.
+- 10-domains/synchronization/ZPE-SYNC-001_SYSTEM_SYNCHRONIZATION_AND_PROPAGATION_TOPOLOGY_CONTRACT.md
+- 10-domains/authorization/ZPE-AUTH-001_OPERATIONAL_VISIBILITY_AUTHORIZATION_CONTRACT.md when actor, role, scope, or shared visibility eligibility is affected.
+ANSWER_LIMIT:
+Output source controls the shared consumption boundary only. Formula semantics, goal authority, truth/freshness state, synchronization topology, authorization, UI topology, leaderboard ranking, compensation, schema, and implementation remain owned elsewhere or unresolved.
 
 AUTHORITY_LANE_ROUTE:
 ROUTE_ID: ALR_SYNCHRONIZATION_AND_PROPAGATION_RESPONSIBILITY
@@ -707,6 +736,7 @@ ACCEPTANCE_CRITERIA:
 - The index routes mutation and workflow execution authority through migrated authorization source.
 - The index routes migrated operational truth authority through retrieval-first paths.
 - The index routes migrated computational authority through retrieval-first paths.
+- The index routes shared derived output consumption authority through retrieval-first paths.
 - The index routes migrated synchronization and propagation responsibility through retrieval-first paths.
 - The index routes migrated authoritative-state lifecycle authority through retrieval-first paths.
 - The index routes migrated exception and override authority through retrieval-first paths.

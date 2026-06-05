@@ -2,9 +2,9 @@ DOC_ID: ZPE-REGISTRY-3
 DOC_TITLE: Behavior Topic Routing Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 1.3
+VERSION: 1.4
 CREATED_DATE: 2026-05-18
-LAST_UPDATED: 2026-06-04
+LAST_UPDATED: 2026-06-05
 LAST_APPROVED: PENDING
 OWNER: Zimmerman Performance Engine
 
@@ -65,6 +65,7 @@ RELATED_DOCS:
 - 10-domains/activity/ZPE-ACTIVITY-005_ACTIVITY_AUDIT_AND_TRACE_BOUNDARY_CONTRACT.md
 - 10-domains/activity/ZPE-ACTIVITY-006_ACTIVITY_BUSINESS_METRIC_CATALOG_CONTRACT.md
 - 10-domains/outputs/ZPE-OUTPUT-001_ACTIVITY_SHARED_OUTPUT_CONSUMPTION_CONTRACT.md
+- 10-domains/outputs/ZPE-OUTPUT-002_DERIVED_VALUE_SHARED_OUTPUT_CONSUMPTION_CONTRACT.md
 - 10-domains/authorization/ZPE-AUTH-001_OPERATIONAL_VISIBILITY_AUTHORIZATION_CONTRACT.md
 - 10-domains/authorization/ZPE-AUTH-002_OPERATIONAL_ACTION_AUTHORIZATION_CONTRACT.md
 - 10-domains/authorization/ZPE-AUTH-003_OPERATIONAL_ROLE_AND_SCOPE_BOUNDARY_CONTRACT.md
@@ -239,7 +240,8 @@ READ_VERIFY_WITH:
 - 10-domains/goals/ZPE-GOALS-001_GOALS_AND_TARGETS_BOUNDARY_CONTRACT.md when goal-bearing status, current goals, pyramid daily goals, or weighted-workday interpretation is affected.
 - 10-domains/computation/ZPE-COMP-002_OPERATIONAL_FORMULA_AND_DERIVED_METRIC_CALCULATION_CONTRACT.md when formulas, pace, projection, close-ratio, needed-per-day, what-it-takes, projected finish, projected gap, projected surplus, or what-if math semantics are affected.
 - 10-domains/computation/ZPE-COMP-001_DERIVED_STATE_AND_COMPUTATIONAL_AUTHORITY_TOPOLOGY_CONTRACT.md when derived-state paths, aggregation authority, or computational authority topology are affected.
-- 10-domains/outputs/ZPE-OUTPUT-001_ACTIVITY_SHARED_OUTPUT_CONSUMPTION_CONTRACT.md when dashboard, report, export, leaderboard, or shared-output behavior is affected.
+- 10-domains/outputs/ZPE-OUTPUT-001_ACTIVITY_SHARED_OUTPUT_CONSUMPTION_CONTRACT.md when activity shared-output behavior is affected.
+- 10-domains/outputs/ZPE-OUTPUT-002_DERIVED_VALUE_SHARED_OUTPUT_CONSUMPTION_CONTRACT.md when derived-value, formula-output, or goal-progress shared-output consumption is affected.
 ANSWER_LIMIT:
 Explain metric identity and business meaning separately from formulas, goal status, pyramid rules, weighted-workday interpretation, output behavior, compensation payout, scoring, schema, or implementation.
 
@@ -309,13 +311,42 @@ WORK_TYPE_ROUTE:
 - WT_BEHAVIOR_QUESTION
 READ_CONTROLLING_SOURCE:
 - 10-domains/outputs/ZPE-OUTPUT-001_ACTIVITY_SHARED_OUTPUT_CONSUMPTION_CONTRACT.md
+- 10-domains/outputs/ZPE-OUTPUT-002_DERIVED_VALUE_SHARED_OUTPUT_CONSUMPTION_CONTRACT.md when derived values, goal progress, pace, projection, what-it-takes, needed-per-day, projected finish, projected gap, projected surplus, stale derived values, invalidated derived values, private planning derived values, or not-computable derived values are affected.
 - 10-domains/truth/ZPE-TRUTH-001_OPERATIONAL_TRUTH_AND_FRESHNESS_SEMANTICS_CONTRACT.md
 READ_VERIFY_WITH:
 - 10-domains/synchronization/ZPE-SYNC-001_SYSTEM_SYNCHRONIZATION_AND_PROPAGATION_TOPOLOGY_CONTRACT.md
 - 10-domains/computation/ZPE-COMP-001_DERIVED_STATE_AND_COMPUTATIONAL_AUTHORITY_TOPOLOGY_CONTRACT.md
+- 10-domains/computation/ZPE-COMP-002_OPERATIONAL_FORMULA_AND_DERIVED_METRIC_CALCULATION_CONTRACT.md when formula meaning is affected.
 - 02-vocabulary/ZPE-VOCAB-2_OPERATIONAL_STATE_AND_AUTHORITY_VOCABULARY.md
 ANSWER_LIMIT:
 Separate source truth, derived state, visible output, export-safe state, stale output, and recalculation/reconciliation.
+
+BEHAVIOR_TOPIC_ROUTE:
+ROUTE_ID: BTR_DERIVED_VALUE_SHARED_OUTPUT_CONSUMPTION
+QUESTION_PATTERNS:
+- why does this pace, projection, or needed-per-day value show here
+- why does this projected finish, projected gap, or projected surplus differ across shared outputs
+- why does this goal progress output look stale
+- why is this derived value private, shared, official, stale, invalidated, or not computable
+- why can this dashboard, report, export, leaderboard, live tracker, or manager view consume this derived value
+WORK_TYPE_ROUTE:
+- WT_BEHAVIOR_QUESTION
+- WT_COMPUTATION_REVIEW
+- WT_FRESHNESS_OR_SYNC_REVIEW
+READ_CONTROLLING_SOURCE:
+- 10-domains/outputs/ZPE-OUTPUT-002_DERIVED_VALUE_SHARED_OUTPUT_CONSUMPTION_CONTRACT.md
+READ_VERIFY_WITH:
+- 10-domains/outputs/ZPE-OUTPUT-001_ACTIVITY_SHARED_OUTPUT_CONSUMPTION_CONTRACT.md when official activity-state consumption or shared output scope separation is affected.
+- 10-domains/computation/ZPE-COMP-002_OPERATIONAL_FORMULA_AND_DERIVED_METRIC_CALCULATION_CONTRACT.md when formula semantics, pace, projection, what-it-takes, needed-per-day, close-ratio, projected finish, projected gap, or projected surplus meaning is affected.
+- 10-domains/computation/ZPE-COMP-001_DERIVED_STATE_AND_COMPUTATIONAL_AUTHORITY_TOPOLOGY_CONTRACT.md when canonical derivative ownership, shared computation reuse, or authoritative aggregation is affected.
+- 10-domains/goals/ZPE-GOALS-001_GOALS_AND_TARGETS_BOUNDARY_CONTRACT.md when official goals, target values, planning target boundaries, unresolved-vs-zero goals, or goal consumption eligibility are affected.
+- 10-domains/goals/ZPE-GOALS-002_PLANNING_TARGET_AND_PROJECTION_SANDBOX_BOUNDARY_CONTRACT.md when private planning projection outputs or saved planning configuration behavior is affected.
+- 10-domains/truth/ZPE-TRUTH-001_OPERATIONAL_TRUTH_AND_FRESHNESS_SEMANTICS_CONTRACT.md
+- 10-domains/truth/ZPE-TRUTH-002_AUTHORITATIVE_STATE_LIFECYCLE_AND_INVALIDATION_SEMANTICS_CONTRACT.md when invalidation or supersession affects derived output trust.
+- 10-domains/synchronization/ZPE-SYNC-001_SYSTEM_SYNCHRONIZATION_AND_PROPAGATION_TOPOLOGY_CONTRACT.md
+- 10-domains/authorization/ZPE-AUTH-001_OPERATIONAL_VISIBILITY_AUTHORIZATION_CONTRACT.md when actor, role, scope, or shared visibility eligibility is affected.
+ANSWER_LIMIT:
+Explain shared consumption eligibility for derived values separately from formula meaning, goal authority, operational truth, synchronization topology, authorization, UI topology, report/export format, leaderboard ranking, compensation, schema, or implementation.
 
 BEHAVIOR_TOPIC_ROUTE:
 ROUTE_ID: BTR_USER_CAN_SEE_BUT_NOT_ACT
@@ -368,6 +399,7 @@ READ_CONTROLLING_SOURCE:
 READ_VERIFY_WITH:
 - 10-domains/computation/ZPE-COMP-000_COMPUTATION_DOMAIN_SOURCE_INDEX.md
 - 10-domains/truth/ZPE-TRUTH-001_OPERATIONAL_TRUTH_AND_FRESHNESS_SEMANTICS_CONTRACT.md
+- 10-domains/outputs/ZPE-OUTPUT-002_DERIVED_VALUE_SHARED_OUTPUT_CONSUMPTION_CONTRACT.md when shared output consumption, display eligibility, or private-planning/shared boundary is affected.
 - 02-vocabulary/ZPE-VOCAB-2_OPERATIONAL_STATE_AND_AUTHORITY_VOCABULARY.md
 ANSWER_LIMIT:
 Separate computational authority, source truth, derived state, local display logic, and shared output consumption.
@@ -608,6 +640,7 @@ ACCEPTANCE_CRITERIA:
 - The index routes major existing behavior topics.
 - The index distinguishes controlling source from verifying source.
 - The index includes routes for optimistic visibility, shared output timing, correction/audit, output differences, see-but-not-act behavior, stale/not-invalid state, canonical calculation, exceptions, and goals-domain behavior.
+- The index includes a route for derived-value shared output consumption.
 - The index includes a route for activity business metric catalog and metric business meaning questions.
 - The index includes a route for time-domain calendar, period-key, workday-state, OOO marker, close-window, late-entry-window, and reset-boundary behavior.
 - The index routes migrated app runtime, activity, output, authorization, truth, synchronization, computation, exception, and goals behavior source through retrieval-first paths.
