@@ -2,10 +2,10 @@ DOC_ID: ZPE-OUTPUT-000
 DOC_TITLE: Output Domain Source Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 1.0
+VERSION: 1.1
 CREATED_DATE: 2026-05-19
-LAST_UPDATED: 2026-05-19
-LAST_APPROVED: 2026-05-19
+LAST_UPDATED: 2026-06-05
+LAST_APPROVED: PENDING
 OWNER: Zimmerman Performance Engine
 
 PRIMARY_SCOPE:
@@ -77,6 +77,7 @@ RELATED_DOCS:
 - 10-domains/activity/ZPE-ACTIVITY-000_ACTIVITY_DOMAIN_SOURCE_INDEX.md
 - 03-system-graph/ZPE-GRAPH-002_APP_DOCTRINE_DEPENDENCY_MAP.md
 - 10-domains/outputs/ZPE-OUTPUT-001_ACTIVITY_SHARED_OUTPUT_CONSUMPTION_CONTRACT.md
+- 10-domains/outputs/ZPE-OUTPUT-002_DERIVED_VALUE_SHARED_OUTPUT_CONSUMPTION_CONTRACT.md
 
 SUPERSEDES:
 - SAME_DOC_ID_VERSION_0.1
@@ -122,6 +123,9 @@ DOCTRINE:
 ZPE-OUTPUT-001 is the current retrieval-first source document for activity shared output consumption.
 
 DOCTRINE:
+ZPE-OUTPUT-002 is the current retrieval-first source document for derived-value shared output consumption.
+
+DOCTRINE:
 ZPE-APP-008 is historical trace only for the output-domain migration and must not be used as current output-domain source.
 
 RULE_TYPE: REQUIREMENT
@@ -161,6 +165,9 @@ DISCOVERY_RULE:
 Future AI sessions must use `10-domains/outputs/ZPE-OUTPUT-001_ACTIVITY_SHARED_OUTPUT_CONSUMPTION_CONTRACT.md` as the current source for output-domain activity shared output behavior.
 
 DISCOVERY_RULE:
+Future AI sessions must use `10-domains/outputs/ZPE-OUTPUT-002_DERIVED_VALUE_SHARED_OUTPUT_CONSUMPTION_CONTRACT.md` as the current source for output-domain derived-value shared output consumption behavior.
+
+DISCOVERY_RULE:
 `app/ZPE-APP-008_ACTIVITY_SHARED_OUTPUT_CONSUMPTION_CONTRACT.md` may be read only as historical migration trace after ZPE-OUTPUT-001 is routed current.
 
 RULE_TYPE: REQUIREMENT
@@ -198,6 +205,16 @@ HISTORICAL_OLD_PATH: app/ZPE-APP-008_ACTIVITY_SHARED_OUTPUT_CONSUMPTION_CONTRACT
 STATUS: CURRENT_ACTIVE
 OWNERSHIP_SUMMARY: Routes shared output consumption, shared operational visibility boundaries, output reconciliation, output consistency, freshness sensitivity, export/report consumption, and output non-ownership boundaries.
 PRIMARY_ROUTING_USE: Read before defining or changing shared output consumption, output visibility timing, shared-visible state consumption, export/report consumption, output reconciliation, output consistency, or output freshness boundary behavior.
+
+INDEX_ENTRY:
+DOC_ID: ZPE-OUTPUT-002
+DOC_TITLE: Derived Value Shared Output Consumption Contract
+CURRENT_PATH: 10-domains/outputs/ZPE-OUTPUT-002_DERIVED_VALUE_SHARED_OUTPUT_CONSUMPTION_CONTRACT.md
+HISTORICAL_OLD_DOC_ID: NONE
+HISTORICAL_OLD_PATH: NONE
+STATUS: CURRENT_ACTIVE
+OWNERSHIP_SUMMARY: Routes derived-value shared output consumption, goal-progress output consumption, formula-output consumption, freshness/officiality labeling expectations, private planning output boundaries, synchronization visibility boundaries, and authorization handoff rules.
+PRIMARY_ROUTING_USE: Read before defining or changing shared output consumption of goal progress, pace, projection, what-it-takes, needed-per-day, projected finish, projected gap, projected surplus, stale derived values, invalidated derived values, private planning derived values, or not-computable derived values.
 
 ---
 
@@ -250,9 +267,15 @@ HISTORICAL_OLD_PATH: app/ZPE-APP-008_ACTIVITY_SHARED_OUTPUT_CONSUMPTION_CONTRACT
 
 NUMBERING_STATUS:
 DOC_ID: ZPE-OUTPUT-002
+STATUS: ASSIGNED_ACTIVE_CURRENT
+PATH: 10-domains/outputs/ZPE-OUTPUT-002_DERIVED_VALUE_SHARED_OUTPUT_CONSUMPTION_CONTRACT.md
+NOTES: Derived-value shared output consumption source.
+
+NUMBERING_STATUS:
+DOC_ID: ZPE-OUTPUT-003
 STATUS: NEXT_UNASSIGNED
 PATH: NONE
-NOTES: Next available output-domain DOC_ID after migrated output source family.
+NOTES: Next available output-domain DOC_ID after derived-value shared output consumption source.
 
 RULE_TYPE: REQUIREMENT
 RULE_ID: OUTPUT_DOMAIN_INDEX_UPDATED_WITH_OUTPUT_DOC_CHANGES
@@ -321,6 +344,7 @@ ACCEPTANCE_CRITERIA:
 - The index declares `DOC_TYPE: REGISTRY` and `STATUS: ACTIVE`.
 - The index routes current ZPE-OUTPUT source paths.
 - The index identifies APP-008 as historical trace only after migration completion.
+- The index routes ZPE-OUTPUT-002 as current active derived-value shared output consumption source.
 - The index owns output-domain source discovery, output DOC_ID routing, output migration routing, and output index maintenance.
 - The index does not own output behavior itself.
 - The index requires direct reading of owning output documents for binding behavior claims.

@@ -2,9 +2,9 @@ DOC_ID: ZPE-REGISTRY-1
 DOC_TITLE: Repository Source Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 2.7
+VERSION: 2.8
 CREATED_DATE: 2026-05-18
-LAST_UPDATED: 2026-06-04
+LAST_UPDATED: 2026-06-05
 LAST_APPROVED: PENDING
 OWNER: Zimmerman Performance Engine
 
@@ -356,6 +356,9 @@ READ_WHEN:
 - activity metric business meanings
 - Allstate and non-Allstate item classification
 - shared outputs
+- derived-value shared output consumption
+- goal-progress shared output consumption
+- formula-output shared output consumption
 - authorization
 - identity mapping
 - lifecycle and roster status
@@ -367,7 +370,7 @@ READ_WHEN:
 READ_NEXT:
 - 10-domains/ZPE-DOMAINS-000_DOMAIN_SOURCE_INDEX.md
 NOTES:
-Use the domain source index and directly owning domain indexes for all non-goals domain routes. For activity metric business meanings, read the activity domain index, ZPE-ACTIVITY-002 for the metric framework, and ZPE-ACTIVITY-006 for the specific catalog and business meanings. For operational formula semantics, derived metric calculation meaning, pace, projection, what-it-takes, needed-per-day, close-ratio, projected finish, projected gap, or projected surplus, read the computation domain index and ZPE-COMP-002.
+Use the domain source index and directly owning domain indexes for all non-goals domain routes. For activity metric business meanings, read the activity domain index, ZPE-ACTIVITY-002 for the metric framework, and ZPE-ACTIVITY-006 for the specific catalog and business meanings. For operational formula semantics, derived metric calculation meaning, pace, projection, what-it-takes, needed-per-day, close-ratio, projected finish, projected gap, or projected surplus, read the computation domain index and ZPE-COMP-002. For shared output consumption of derived formula values, goal progress, projected finish, projected gap, projected surplus, stale derived values, invalidated derived values, private planning derived values, or not-computable derived values, read the output domain index and ZPE-OUTPUT-002.
 
 ---
 

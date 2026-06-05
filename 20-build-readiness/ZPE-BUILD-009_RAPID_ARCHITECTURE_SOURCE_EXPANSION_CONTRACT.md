@@ -2,7 +2,7 @@ DOC_ID: ZPE-BUILD-009
 DOC_TITLE: Rapid Architecture Source Expansion Contract
 DOC_TYPE: CONTRACT
 STATUS: ACTIVE
-VERSION: 1.0
+VERSION: 1.1
 CREATED_DATE: 2026-06-02
 LAST_UPDATED: 2026-06-05
 LAST_APPROVED: PENDING
@@ -246,6 +246,7 @@ CLUSTER_ID: SHARED_OUTPUTS_FEEDS_CONSUMPTION
 ACTION_HINT: REVIEW_EXISTING
 LIKELY_SOURCE_FAMILY: OUTPUT_DOMAIN | AUTHORIZATION_DOMAIN | TRUTH_DOMAIN | COMPUTATION_DOMAIN
 WHY_IT_MATTERS: Dashboard, leaderboard, live tracker, exports, reports, notifications, and manager views consume shared output state.
+PLACEMENT_NOTE: Derived-value shared output consumption now routes to 10-domains/outputs/ZPE-OUTPUT-002_DERIVED_VALUE_SHARED_OUTPUT_CONSUMPTION_CONTRACT.md. Dashboard/page/view/live tracker topology, report/export format semantics, notifications/chat, manager workflow topology, leaderboard ranking, scoring, compensation, and full shared-surface topology remain separate source-placement gaps.
 
 SOURCE_EXPANSION_CLUSTER:
 CLUSTER_ID: PAGE_VIEW_SURFACE_TOPOLOGY

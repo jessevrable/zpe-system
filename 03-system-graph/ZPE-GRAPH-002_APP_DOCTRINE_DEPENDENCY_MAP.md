@@ -2,9 +2,9 @@
 DOC_TITLE: Application Doctrine Dependency Map
 DOC_TYPE: SYSTEM_GRAPH
 STATUS: ACTIVE
-VERSION: 2.13
+VERSION: 2.14
 CREATED_DATE: 2026-05-18
-LAST_UPDATED: 2026-06-04
+LAST_UPDATED: 2026-06-05
 LAST_APPROVED: PENDING
 OWNER: Zimmerman Performance Engine
 
@@ -68,6 +68,7 @@ DEPENDS_ON:
 - ZPE-ACTIVITY-006
 - ZPE-OUTPUT-000
 - ZPE-OUTPUT-001
+- ZPE-OUTPUT-002
 - ZPE-AUTH-000
 - ZPE-AUTH-001
 - ZPE-AUTH-002
@@ -107,6 +108,7 @@ RELATED_DOCS:
 - 10-domains/activity/ZPE-ACTIVITY-006_ACTIVITY_BUSINESS_METRIC_CATALOG_CONTRACT.md
 - 10-domains/outputs/ZPE-OUTPUT-000_OUTPUT_DOMAIN_SOURCE_INDEX.md
 - 10-domains/outputs/ZPE-OUTPUT-001_ACTIVITY_SHARED_OUTPUT_CONSUMPTION_CONTRACT.md
+- 10-domains/outputs/ZPE-OUTPUT-002_DERIVED_VALUE_SHARED_OUTPUT_CONSUMPTION_CONTRACT.md
 - 10-domains/authorization/ZPE-AUTH-000_AUTHORIZATION_DOMAIN_SOURCE_INDEX.md
 - 10-domains/authorization/ZPE-AUTH-001_OPERATIONAL_VISIBILITY_AUTHORIZATION_CONTRACT.md
 - 10-domains/authorization/ZPE-AUTH-002_OPERATIONAL_ACTION_AUTHORIZATION_CONTRACT.md
@@ -318,7 +320,8 @@ LAYER:
 LAYER_ID: OUTPUT_OPERATING_MODEL
 PRIMARY_DOCS:
 - ZPE-OUTPUT-001
-ROLE: Define activity shared output consumption, shared output visibility, output reconciliation, output scope separation, output consistency, output freshness boundary, and export/report consumption.
+- ZPE-OUTPUT-002
+ROLE: Define activity shared output consumption, derived-value shared output consumption, goal-progress and formula-output consumption boundaries, shared output visibility, output reconciliation, output scope separation, output consistency, output freshness boundary, and export/report consumption.
 
 LAYER:
 LAYER_ID: IDENTITY_AND_ACTOR_CONTEXT_MODEL
@@ -405,6 +408,9 @@ Read ZPE-ACTIVITY-001 through ZPE-ACTIVITY-005 before activity workflow, activit
 
 READ_ORDER_RULE:
 Read ZPE-OUTPUT-001 before shared output, export/report output, downstream shared visibility, output consistency, output reconciliation, or output freshness behavior work.
+
+READ_ORDER_RULE:
+Read ZPE-OUTPUT-002 before derived-value shared output consumption, goal-progress output consumption, formula-output shared consumption, private planning output boundary, stale/invalidated/not-computable derived-value output behavior, or freshness/officiality labeling for derived values in shared outputs.
 
 READ_ORDER_RULE:
 Read ZPE-IDENTITY-000 and ZPE-IDENTITY-001 before identity, user-to-rep mapping, operational actor context, audit actor attribution, or identity-to-authorization handoff work.
@@ -503,6 +509,12 @@ DOC_ID: ZPE-OUTPUT-001
 HISTORICAL_OLD_DOC_ID: ZPE-APP-008
 CURRENT_PATH: 10-domains/outputs/ZPE-OUTPUT-001_ACTIVITY_SHARED_OUTPUT_CONSUMPTION_CONTRACT.md
 OWNS_ROUTING_FOR: Activity shared output consumption, shared output visibility, shared output reconciliation, output scope separation, output consistency, output freshness boundary, export/report consumption.
+
+ROUTE:
+DOC_ID: ZPE-OUTPUT-002
+HISTORICAL_OLD_DOC_ID: NONE
+CURRENT_PATH: 10-domains/outputs/ZPE-OUTPUT-002_DERIVED_VALUE_SHARED_OUTPUT_CONSUMPTION_CONTRACT.md
+OWNS_ROUTING_FOR: Derived-value shared output consumption, goal-progress output consumption, formula-output consumption eligibility, private planning derived output boundary, stale/invalidated/not-computable derived-value output behavior, and shared output handoff from computation, goals, truth, synchronization, and authorization.
 
 ROUTE:
 DOC_ID: ZPE-AUTH-001
@@ -1006,6 +1018,7 @@ CONDITIONAL_READ:
 - ZPE-TRUTH-002 if authoritative-state lifecycle validity, invalidation, supersession, or restoration affects output eligibility.
 - ZPE-EXCEPTION-001 if exceptional output handling or override governance is involved.
 - ZPE-GOALS-001 if output includes official goals, goal progress, pyramid goal interpretation, planning-target privacy, or goal-based display.
+- ZPE-OUTPUT-002 if output includes goal progress, derived formula values, private planning output boundaries, stale/invalidated derived values, or not-computable derived values.
 
 BUILD_INTENT:
 INTENT_ID: BUILD_REFRESH_RECALC_ENGINE
@@ -1024,6 +1037,7 @@ CONDITIONAL_READ:
 - ZPE-ACTIVITY-004 if correction/supersession/void/restoration triggers recalculation.
 - ZPE-ACTIVITY-005 if recalculation must preserve traceability or reconstructability.
 - ZPE-OUTPUT-001 if shared outputs are refreshed or reconciled.
+- ZPE-OUTPUT-002 if refreshed or reconciled shared outputs consume derived values, goal progress, formula outputs, private planning values, stale/invalidated derived values, or not-computable derived values.
 - ZPE-TIME-001 if refresh/recalculation consumes period keys, reset boundaries, workday states, OOO markers, close windows, late-entry windows, or temporal handoffs.
 - ZPE-AUTH-002 if refresh/recalculation/reconciliation requires action authorization.
 - ZPE-EXCEPTION-001 if override or exception governance affects refresh behavior.
