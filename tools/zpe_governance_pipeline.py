@@ -24,8 +24,21 @@ from typing import Dict, Iterable, List, Sequence
 
 BASE_DIR = Path("80-generated-inventory")
 
-NON_BLOCKING_HISTORY_WATCH_RISK_NOTES = {
+ACCEPTED_HISTORY_WATCH_RISK_NOTES = {
     "Inventory grew by more than ten source entries across the history window.",
+    "Route impact surface grew by more than fifteen entries across the history window.",
+}
+
+SOURCE_EXPANSION_CHANGE_TYPES = {
+    "SOURCE_DOCUMENT_CREATION",
+    "SOURCE_DOCUMENT_MODIFICATION",
+    "SOURCE_EXPANSION",
+    "RAPID_ARCHITECTURE_SOURCE_EXPANSION",
+}
+
+PR_REVIEW_CHANGE_TYPES = {
+    "PR_GOVERNANCE_VALIDATION",
+    "MANUAL_COMMAND_RUNNER_GOVERNANCE_VALIDATION",
 }
 
 ARTIFACTS = {
@@ -50,6 +63,7 @@ ARTIFACTS = {
     "ai_packet": BASE_DIR / "latest_ai_packet.md",
     "governance_dashboard": BASE_DIR / "latest_governance_dashboard.md",
     "governance_pipeline_result": BASE_DIR / "latest_governance_pipeline_result.json",
+    "changed_file_targets": BASE_DIR / "latest_changed_file_targets.json",
 }
 
 
@@ -124,7 +138,9 @@ def governance_status(repo_root: Path) -> Dict[str, object]:
     authority_boundary = load_json(repo_root / ARTIFACTS["authority_boundary"])
     review_lifecycle = load_json(repo_root / ARTIFACTS["review_lifecycle"])
     retrieval_determinism = load_json(repo_root / ARTIFACTS["retrieval_determinism"])
+    changed_file_targets = load_json(repo_root / ARTIFACTS["changed_file_targets"])
     packet_status = read_packet_status(repo_root / ARTIFACTS["ai_packet"])
+    mutation_blocking_surface_count = mutation_plan_blocking_surface_count(repo_root)
 
     return {
         "snapshot_status": snapshot.get("status", "UNKNOWN"),
@@ -137,6 +153,7 @@ def governance_status(repo_root: Path) -> Dict[str, object]:
         "source_expansion_preflight_status": source_expansion_preflight.get("status", "UNKNOWN"),
         "source_expansion_preflight_finding_count": source_expansion_preflight.get("finding_count", "UNKNOWN"),
         "source_expansion_preflight_severity_counts": source_expansion_preflight.get("severity_counts", {}),
+        "source_expansion_preflight_findings": source_expansion_preflight.get("findings", []),
         "authority_boundary_status": authority_boundary.get("status", "UNKNOWN"),
         "authority_boundary_finding_count": authority_boundary.get("finding_count", "UNKNOWN"),
         "authority_boundary_severity_counts": authority_boundary.get("severity_counts", {}),
@@ -167,6 +184,12 @@ def governance_status(repo_root: Path) -> Dict[str, object]:
         "history_snapshot_count_considered": history_report.get("snapshot_count_considered", "UNKNOWN"),
         "history_status_counts": history_report.get("status_counts", {}),
         "history_risk_notes": history_report.get("risk_notes", []),
+        "changed_file_target_selection_reason": changed_file_targets.get("target_selection_reason", "UNKNOWN"),
+        "changed_file_active_source_document_count": changed_file_targets.get("active_source_document_count", "UNKNOWN"),
+        "changed_file_active_source_paths": changed_file_targets.get("active_source_paths", []),
+        "changed_files": changed_file_targets.get("changed_files", []),
+        "changed_file_primary_target": changed_file_targets.get("primary_target", "UNKNOWN"),
+        "mutation_plan_blocking_surface_count": mutation_blocking_surface_count,
     }
 
 
@@ -267,15 +290,80 @@ def as_int(value: object) -> int:
         return 0
 
 
-def is_non_blocking_history_watch(status: Dict[str, object]) -> bool:
-    """Return true only for clean history WATCH caused by expected inventory growth.
+def accepted_domain_preflight_review(status: Dict[str, object]) -> bool:
+    """Return true only for the B009 accepted domain-placement REVIEW case."""
+
+    if str(status.get("source_expansion_preflight_status", "UNKNOWN")) != "REVIEW":
+        return False
+    if as_int(status.get("source_expansion_preflight_finding_count", 0)) != 1:
+        return False
+
+    findings = status.get("source_expansion_preflight_findings", [])
+    if not isinstance(findings, list) or len(findings) != 1:
+        return False
+    finding = findings[0]
+    if not isinstance(finding, dict):
+        return False
+
+    return (
+        str(finding.get("severity", "")) == "REVIEW"
+        and str(finding.get("type", "")) == "DOMAIN_FOLDER_REQUIRES_DOMAIN_INDEX_CHECK"
+        and str(finding.get("reason", "")) == "Domain source placement requires domain-index and authority-lane review."
+    )
+
+
+def source_expansion_preflight_is_clean_or_accepted(status: Dict[str, object]) -> bool:
+    if str(status.get("source_expansion_preflight_status", "UNKNOWN")) == "READY":
+        return as_int(status.get("source_expansion_preflight_finding_count", 0)) == 0
+    return accepted_domain_preflight_review(status)
+
+
+def changed_files_exclude_generated_artifacts(status: Dict[str, object]) -> bool:
+    changed_files = status.get("changed_files", [])
+    if not isinstance(changed_files, list):
+        return False
+    return not any(str(path).replace("\\", "/").startswith("80-generated-inventory/") for path in changed_files)
+
+
+def is_rapid_source_expansion_context(status: Dict[str, object], args: argparse.Namespace) -> bool:
+    """Return true only for source-definition/source-expansion pipeline context."""
+
+    change_type = str(getattr(args, "change_type", "") or "").upper()
+    if change_type in SOURCE_EXPANSION_CHANGE_TYPES:
+        return True
+
+    if change_type not in PR_REVIEW_CHANGE_TYPES:
+        return False
+
+    active_count = as_int(status.get("changed_file_active_source_document_count", 0))
+    if active_count <= 0:
+        return False
+
+    target = str(getattr(args, "target", "") or "").replace("\\", "/")
+    primary_target = str(status.get("changed_file_primary_target", "") or "").replace("\\", "/")
+    active_paths = status.get("changed_file_active_source_paths", [])
+    if not isinstance(active_paths, list):
+        active_paths = []
+    normalized_active_paths = {str(path).replace("\\", "/") for path in active_paths}
+
+    return (
+        target.startswith("10-domains/")
+        or primary_target.startswith("10-domains/")
+        or target in normalized_active_paths
+    )
+
+
+def is_non_blocking_history_watch(status: Dict[str, object], args: argparse.Namespace) -> bool:
+    """Return true only for the B009 accepted rapid-expansion history WATCH.
 
     History WATCH remains visible review evidence. This helper only prevents
-    inventory-growth-only WATCH from becoming a blocking failure under
-    --fail-on-warning when the current governance surfaces are otherwise clean.
+    inventory/route-growth WATCH from becoming a blocking failure under
+    --fail-on-warning when every required current governance surface is clean.
     """
 
     if str(status.get("history_report_status", "UNKNOWN")) != "WATCH":
+        return False
+    if not is_rapid_source_expansion_context(status, args):
         return False
 
     risk_notes = status.get("history_risk_notes", [])
@@ -285,7 +373,7 @@ def is_non_blocking_history_watch(status: Dict[str, object]) -> bool:
     normalized_risk_notes = {str(note) for note in risk_notes}
     if not normalized_risk_notes:
         return False
-    if not normalized_risk_notes.issubset(NON_BLOCKING_HISTORY_WATCH_RISK_NOTES):
+    if not normalized_risk_notes.issubset(ACCEPTED_HISTORY_WATCH_RISK_NOTES):
         return False
 
     return (
@@ -293,16 +381,20 @@ def is_non_blocking_history_watch(status: Dict[str, object]) -> bool:
         and str(status.get("trend_status", "UNKNOWN")) == "STABLE"
         and str(status.get("ai_packet_status", "UNKNOWN")) == "SAFE"
         and str(status.get("route_verification_status", "UNKNOWN")) == "VERIFIED"
-        and str(status.get("source_expansion_preflight_status", "UNKNOWN")) == "READY"
+        and as_int(status.get("route_verification_finding_count", 0)) == 0
+        and source_expansion_preflight_is_clean_or_accepted(status)
         and str(status.get("authority_boundary_status", "UNKNOWN")) == "READY"
+        and as_int(status.get("authority_boundary_finding_count", 0)) == 0
+        and as_int(status.get("mutation_plan_blocking_surface_count", 0)) == 0
         and as_int(status.get("actionable_overlap_collisions", 0)) == 0
         and as_int(status.get("actionable_vocab_findings", 0)) == 0
         and as_int(status.get("stale_route_review_finding_count", 0)) == 0
         and as_int(status.get("source_complexity_actionable_review_surface_count", 0)) == 0
+        and changed_files_exclude_generated_artifacts(status)
     )
 
 
-def warning_surfaces(status: Dict[str, object], results: Sequence[StepResult]) -> List[Dict[str, str]]:
+def warning_surfaces(status: Dict[str, object], results: Sequence[StepResult], args: argparse.Namespace) -> List[Dict[str, str]]:
     surfaces: List[Dict[str, str]] = []
     for result in results:
         if result.skipped:
@@ -323,13 +415,13 @@ def warning_surfaces(status: Dict[str, object], results: Sequence[StepResult]) -
     if trend_status not in {"STABLE", "NO_HISTORY", "UNKNOWN"}:
         surfaces.append({"surface": "governance_trends", "status": trend_status, "reason": "Trend status is not STABLE, NO_HISTORY, or UNKNOWN."})
     if history_report_status not in {"STABLE", "NO_HISTORY", "UNKNOWN"}:
-        if not is_non_blocking_history_watch(status):
+        if not is_non_blocking_history_watch(status, args):
             surfaces.append({"surface": "governance_history_report", "status": history_report_status, "reason": "History report status is not stable enough for warning-gated governance."})
     if ai_packet_status not in {"SAFE", "UNKNOWN"}:
         surfaces.append({"surface": "ai_packet", "status": ai_packet_status, "reason": "AI packet status is not SAFE or UNKNOWN."})
     if route_verification_status not in {"VERIFIED", "UNKNOWN"}:
         surfaces.append({"surface": "route_verification", "status": route_verification_status, "reason": "Route verification status is not VERIFIED or UNKNOWN."})
-    if source_expansion_preflight_status not in {"READY", "NOT_APPLICABLE", "UNKNOWN"}:
+    if source_expansion_preflight_status not in {"READY", "NOT_APPLICABLE", "UNKNOWN"} and not accepted_domain_preflight_review(status):
         surfaces.append({"surface": "source_expansion_preflight", "status": source_expansion_preflight_status, "reason": "Source expansion preflight status is not READY, NOT_APPLICABLE, or UNKNOWN."})
     if authority_boundary_status not in {"READY", "UNKNOWN"}:
         surfaces.append({"surface": "authority_boundary", "status": authority_boundary_status, "reason": "Authority boundary status is not READY or UNKNOWN."})
@@ -363,14 +455,14 @@ def blocking_surfaces(status: Dict[str, object], results: Sequence[StepResult]) 
     return surfaces
 
 
-def aggregate_pipeline_status(results: Sequence[StepResult], repo_root: Path, fail_on_warning: bool) -> str:
+def aggregate_pipeline_status(results: Sequence[StepResult], repo_root: Path, args: argparse.Namespace) -> str:
     status = governance_status(repo_root)
     blockers = blocking_surfaces(status, results)
     if blockers:
         return "BLOCKED"
 
-    warnings = warning_surfaces(status, results)
-    if warnings and fail_on_warning:
+    warnings = warning_surfaces(status, results, args)
+    if warnings and args.fail_on_warning:
         return "BLOCKED"
     return "WARNING" if warnings else "SAFE"
 
@@ -394,7 +486,7 @@ def write_pipeline_result(
     exit_reason: str,
 ) -> None:
     status = governance_status(repo_root)
-    warnings = warning_surfaces(status, results)
+    warnings = warning_surfaces(status, results, args)
     blockers = blocking_surfaces(status, results)
     payload = {
         "generated_at": datetime.now(timezone.utc).isoformat(),
@@ -566,7 +658,7 @@ def main(argv: Iterable[str] = sys.argv[1:]) -> int:
             print_failure_summary(result)
             status = governance_status(repo_root)
             blockers = blocking_surfaces(status, results)
-            warnings = warning_surfaces(status, results)
+            warnings = warning_surfaces(status, results, args)
             exit_code = result.returncode or 1
             write_pipeline_result(
                 repo_root,
@@ -578,9 +670,9 @@ def main(argv: Iterable[str] = sys.argv[1:]) -> int:
             )
             return result.returncode or 1
 
-    aggregate_status = aggregate_pipeline_status(results, repo_root, args.fail_on_warning)
+    aggregate_status = aggregate_pipeline_status(results, repo_root, args)
     status = governance_status(repo_root)
-    warnings = warning_surfaces(status, results)
+    warnings = warning_surfaces(status, results, args)
     blockers = blocking_surfaces(status, results)
     exit_code = 0 if aggregate_status in {"SAFE", "WARNING"} else 2
     write_pipeline_result(
