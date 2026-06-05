@@ -2,9 +2,9 @@ DOC_ID: ZPE-BUILD-009
 DOC_TITLE: Rapid Architecture Source Expansion Contract
 DOC_TYPE: CONTRACT
 STATUS: ACTIVE
-VERSION: 0.7
+VERSION: 1.0
 CREATED_DATE: 2026-06-02
-LAST_UPDATED: 2026-06-03
+LAST_UPDATED: 2026-06-05
 LAST_APPROVED: PENDING
 OWNER: Zimmerman Performance Engine
 
@@ -63,7 +63,7 @@ RELATED_DOCS:
 - 10-domains/time/ZPE-TIME-001_OPERATIONAL_CALENDAR_PERIOD_AND_WORKDAY_BOUNDARY_CONTRACT.md
 
 SUPERSEDES:
-- SAME_DOC_ID_VERSION_0.6
+- SAME_DOC_ID_VERSION_0.9
 
 SUPERSEDED_BY:
 - NONE
@@ -221,6 +221,7 @@ CLUSTER_ID: GOALS_TARGETS_PROJECTIONS_WHAT_IT_TAKES
 ACTION_HINT: REVIEW_EXISTING
 LIKELY_SOURCE_FAMILY: GOALS_DOMAIN | COMPUTATION_DOMAIN | OUTPUT_DOMAIN
 WHY_IT_MATTERS: Rep home and management views depend on goal targets, projection boundaries, and what-it-takes interpretation.
+PLACEMENT_NOTE: Placement review resolved formula and derived metric calculation semantics to `10-domains/computation/ZPE-COMP-002_OPERATIONAL_FORMULA_AND_DERIVED_METRIC_CALCULATION_CONTRACT.md`. Goals source remains owner for official goals, goal target values, goal resolution, planning target boundaries, projection sandbox behavior, weighted-workday interpretation for goals, and what-it-takes interpretation boundaries. ZPE-COMP-002 owns pace, projection, needed-per-day, what-it-takes, close-ratio, projected finish, projected gap, projected surplus, and related formula semantics without defining implementation, schema, compensation, competition, leaderboard, security, deployment, or route-guard behavior.
 
 SOURCE_EXPANSION_CLUSTER:
 CLUSTER_ID: TRUTH_FRESHNESS_OFFICIALITY_INVALIDATION
@@ -315,6 +316,113 @@ APPLIES_TO:
 STATEMENT: Rapid expansion PRs must remain small enough for ownership, routing, overlap, dependency, and review surfaces to remain inspectable.
 RATIONALE: Large mixed source PRs increase drift.
 ENFORCEMENT: Split PRs when unrelated clusters or implementation details appear in one change.
+
+---
+
+SECTION_ID: DOMAIN_SOURCE_PREFLIGHT_REVIEW_ACCEPTANCE_RULES
+SECTION_TYPE: CONTRACT
+SECTION_SCOPE:
+- SOURCE_EXPANSION_COMPLETION
+- PR_CONTAINMENT
+- GOVERNANCE_EVIDENCE_REVIEW
+
+DOCTRINE:
+The `source_expansion_preflight` domain-placement `REVIEW` status is review evidence, not approval, and may be treated as acceptable for a domain-source rapid-expansion PR only under the narrow conditions defined in this section.
+
+DOCTRINE:
+This section does not waive `BLOCKED` governance, authority-boundary findings, overlap findings, vocabulary findings, stale-route findings, route-verification findings, source-complexity actionable surfaces, generated-artifact containment failures, changed-file containment failures, or any warning-gated surface other than the exact domain-placement source-expansion preflight review described here.
+
+ACCEPTABLE_DOMAIN_PREFLIGHT_REVIEW_CONDITIONS:
+- The PR is a source-definition or source-expansion PR.
+- The changed source is under `10-domains/`.
+- The only remaining warning-gated surface is `source_expansion_preflight`.
+- The `source_expansion_preflight` warning reason is limited to domain source placement requiring domain-index and authority-lane review.
+- Domain index impact has been reviewed and updated, or explicitly reported as no update needed.
+- Authority-lane impact has been reviewed and updated, or explicitly reported as no update needed.
+- Behavior-topic route impact has been reviewed and updated, or explicitly reported as no update needed.
+- Repository source index impact has been reviewed and updated, or explicitly reported as no update needed.
+- Dependency-map impact has been reviewed and updated, or explicitly reported as no update needed.
+- Build-readiness routing impact has been reviewed and updated, or explicitly reported as no update needed.
+- Changed-file containment is clean.
+- Generated governance artifacts have been removed unless explicitly approved as artifact-scope evidence only.
+- Source complexity has zero actionable surfaces, or actionable surfaces were resolved by one narrow correction pass.
+- Governance aggregate status is not `BLOCKED`.
+- The PR body reports the remaining `source_expansion_preflight` `REVIEW` and explains why this doctrine treats it as acceptable for the approved scope.
+
+RULE_TYPE: REQUIREMENT
+RULE_ID: DOMAIN_PREFLIGHT_REVIEW_ACCEPTANCE_REQUIRES_EXPLICIT_EVIDENCE
+APPLIES_TO:
+- RAPID_ARCHITECTURE_SOURCE_EXPANSION
+- SOURCE_DOCUMENT_CREATION
+- PULL_REQUEST_REVIEW
+STATEMENT: A domain-placement `source_expansion_preflight` `REVIEW` may be accepted for a domain-source rapid-expansion PR only when every acceptable-condition item is verified and reported.
+RATIONALE: The preflight review exists to force domain-index and authority-lane review, not to permanently block a correctly routed domain-source PR after that review is complete.
+ENFORCEMENT: If any acceptable-condition item is missing, if governance is `BLOCKED`, if any other warning-gated surface remains, or if generated artifacts or changed files escape approved scope, stop and report instead of opening the PR.
+
+RULE_TYPE: ANTI_PATTERN
+RULE_ID: DOMAIN_PREFLIGHT_REVIEW_AS_BLANKET_WARNING_WAIVER
+APPLIES_TO:
+- GOVERNANCE_EVIDENCE_REVIEW
+- PULL_REQUEST_REVIEW
+STATEMENT: Treating this section as a blanket waiver for governance `WARNING` status, non-domain source warnings, implementation work, source promotion, approval, or merge is prohibited.
+RATIONALE: Rapid source expansion needs narrow review-evidence handling without weakening repository governance.
+ENFORCEMENT: Use this rule only for the exact domain-placement `source_expansion_preflight` review condition and preserve the human review boundary.
+
+---
+
+SECTION_ID: RAPID_EXPANSION_HISTORY_WATCH_REVIEW_ACCEPTANCE_RULES
+SECTION_TYPE: CONTRACT
+SECTION_SCOPE:
+- SOURCE_EXPANSION_COMPLETION
+- PR_CONTAINMENT
+- GOVERNANCE_EVIDENCE_REVIEW
+
+DOCTRINE:
+A governance history report `WATCH` status is observability evidence, not source approval. For a rapid source-expansion PR, a history `WATCH` caused only by source inventory growth or route-impact surface growth may be treated as review evidence rather than a blocking warning only under the narrow conditions defined in this section. Any accompanying high mutation blast-radius note remains review evidence and does not satisfy this section unless mutation-plan blocking surfaces are 0.
+
+DOCTRINE:
+This section does not waive `BLOCKED` governance, authority-boundary findings, overlap findings, vocabulary findings, stale-route findings, route-verification findings, source-complexity actionable surfaces, mutation-plan blocking surfaces, generated-artifact containment failures, changed-file containment failures, or any history `WATCH` caused by regression, actionable overlap growth, actionable vocabulary growth, unsafe snapshot status, unstable trends, unsafe AI packet status, or unverified routes.
+
+ACCEPTABLE_HISTORY_WATCH_REVIEW_CONDITIONS:
+- The PR is a source-definition or source-expansion PR.
+- The governance history report status is `WATCH`.
+- The history risk notes are limited to source inventory growth or route-impact surface growth caused by source expansion.
+- Any accompanying mutation blast-radius risk note is limited to review evidence and mutation-plan blocking surfaces are 0.
+- Governance snapshot status is `SAFE`.
+- Governance trends status is `STABLE`.
+- AI packet status is `SAFE`.
+- Mutation-plan blocking surfaces are 0.
+- Route verification is `VERIFIED` with 0 findings.
+- Source expansion preflight is `READY` with 0 findings, or any remaining source expansion preflight `REVIEW` is separately accepted by ACTIVE source doctrine for the approved scope.
+- Authority-boundary scan is `READY` with 0 findings.
+- Source complexity actionable surfaces are 0.
+- Actionable overlap collisions are 0.
+- Actionable vocabulary findings are 0.
+- Stale route review findings are 0.
+- Changed-file containment is clean.
+- Generated governance artifacts have been removed unless explicitly approved as artifact-scope evidence only.
+- No warning-gated surface remains except the accepted governance history `WATCH` and any separately accepted source-expansion preflight `REVIEW`.
+- The PR body reports the governance history `WATCH` status and risk notes as review evidence.
+- Human review remains required.
+
+RULE_TYPE: REQUIREMENT
+RULE_ID: HISTORY_WATCH_ACCEPTANCE_REQUIRES_CLEAN_CURRENT_GOVERNANCE
+APPLIES_TO:
+- RAPID_ARCHITECTURE_SOURCE_EXPANSION
+- SOURCE_DOCUMENT_CREATION
+- PULL_REQUEST_REVIEW
+STATEMENT: Governance history `WATCH` caused only by rapid source-expansion growth pressure may be accepted as review evidence only when current governance surfaces remain clean under the acceptable-history-watch conditions.
+RATIONALE: Rapid source expansion can legitimately increase inventory, route-impact surface, and blast radius while still preserving current-source safety when routing, complexity, overlap, vocabulary, stale-route, mutation-plan, and containment evidence are clean.
+ENFORCEMENT: If any acceptable-condition item is missing, if governance is `BLOCKED` for a non-warning reason, if history risk notes include regression or actionable finding growth, or if any non-accepted warning-gated surface remains, stop and report instead of treating the history `WATCH` as acceptable.
+
+RULE_TYPE: ANTI_PATTERN
+RULE_ID: HISTORY_WATCH_AS_GENERAL_GOVERNANCE_WAIVER
+APPLIES_TO:
+- GOVERNANCE_EVIDENCE_REVIEW
+- PULL_REQUEST_REVIEW
+STATEMENT: Treating this section as a blanket waiver for governance `WARNING`, history `WATCH`, fail-on-warning behavior, source promotion, approval, implementation work, or merge is prohibited.
+RATIONALE: History WATCH acceptance is narrow review-evidence classification for rapid source-expansion growth pressure, not a weakening of governance.
+ENFORCEMENT: Use this rule only for the exact rapid source-expansion history-watch pattern and preserve fail-on-warning review, generated evidence review, and human merge authority.
 
 ---
 

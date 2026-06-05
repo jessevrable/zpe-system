@@ -2,10 +2,10 @@ DOC_ID: ZPE-COMP-000
 DOC_TITLE: Computation Domain Source Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 1.0
+VERSION: 1.1
 CREATED_DATE: 2026-05-20
-LAST_UPDATED: 2026-05-20
-LAST_APPROVED: 2026-05-20
+LAST_UPDATED: 2026-06-04
+LAST_APPROVED: PENDING
 OWNER: Zimmerman Performance Engine
 
 PRIMARY_SCOPE:
@@ -95,12 +95,13 @@ RELATED_DOCS:
 - 10-domains/synchronization/ZPE-SYNC-000_SYNCHRONIZATION_DOMAIN_SOURCE_INDEX.md
 - 10-domains/synchronization/ZPE-SYNC-001_SYSTEM_SYNCHRONIZATION_AND_PROPAGATION_TOPOLOGY_CONTRACT.md
 - 10-domains/computation/ZPE-COMP-001_DERIVED_STATE_AND_COMPUTATIONAL_AUTHORITY_TOPOLOGY_CONTRACT.md
+- 10-domains/computation/ZPE-COMP-002_OPERATIONAL_FORMULA_AND_DERIVED_METRIC_CALCULATION_CONTRACT.md
 - 01-registries/ZPE-REGISTRY-3_BEHAVIOR_TOPIC_ROUTING_INDEX.md
 - 01-registries/ZPE-REGISTRY-4_AUTHORITY_LANE_ROUTING_INDEX.md
 - 03-system-graph/ZPE-GRAPH-002_APP_DOCTRINE_DEPENDENCY_MAP.md
 
 SUPERSEDES:
-- NONE
+- SAME_DOC_ID_VERSION_1.0
 
 SUPERSEDED_BY:
 - NONE
@@ -114,6 +115,8 @@ TAGS:
 - DERIVED_STATE
 - COMPUTATIONAL_AUTHORITY
 - CANONICAL_CALCULATION
+- FORMULA_SEMANTICS
+- DERIVED_METRIC_CALCULATION
 - AUTHORITATIVE_AGGREGATION
 - DERIVATIVE_OWNERSHIP
 - SOURCE_DISCOVERY
@@ -185,6 +188,9 @@ DISCOVERY_RULE:
 Future AI sessions must use `10-domains/computation/ZPE-COMP-001_DERIVED_STATE_AND_COMPUTATIONAL_AUTHORITY_TOPOLOGY_CONTRACT.md` for current derived state authority, computational authority, canonical calculation ownership, derivative ownership, authoritative aggregation, calculation authority isolation, derivative trust propagation, derivative invalidation authority, and shared computation reuse behavior.
 
 DISCOVERY_RULE:
+Future AI sessions must use `10-domains/computation/ZPE-COMP-002_OPERATIONAL_FORMULA_AND_DERIVED_METRIC_CALCULATION_CONTRACT.md` for current operational formula semantics, derived metric calculation meaning, pace semantics, projection semantics, what-it-takes semantics, needed-per-day semantics, close-ratio semantics, projected finish semantics, and projected gap or surplus semantics.
+
+DISCOVERY_RULE:
 The old APP-014 path may be read only as historical migration trace after ZPE-COMP-001 is routed current.
 
 RULE_TYPE: REQUIREMENT
@@ -213,6 +219,14 @@ HISTORICAL_OLD_PATH: app/ZPE-APP-014_DERIVED_STATE_AND_COMPUTATIONAL_AUTHORITY_T
 STATUS: CURRENT_ACTIVE
 OWNERSHIP_SUMMARY: Defines derived state authority, computational authority, canonical calculation ownership, authoritative derivation semantics, derivative ownership, authoritative derivation dependency semantics, authoritative aggregation semantics, calculation authority isolation, derived-state invalidation authority, shared computation reuse, and deterministic derivation semantics.
 PRIMARY_ROUTING_USE: Read before defining computational authority, derived operational state, canonical calculation ownership, equivalent operational meaning, authoritative aggregation, derivative trust propagation, shared derived output reuse, derivative invalidation, calculation authority isolation, or deterministic derivation behavior.
+
+INDEX_ENTRY:
+DOC_ID: ZPE-COMP-002
+DOC_TITLE: Operational Formula and Derived Metric Calculation Contract
+CURRENT_PATH: 10-domains/computation/ZPE-COMP-002_OPERATIONAL_FORMULA_AND_DERIVED_METRIC_CALCULATION_CONTRACT.md
+STATUS: CURRENT_ACTIVE
+OWNERSHIP_SUMMARY: Defines operational formula meaning, derived metric calculation semantics, pace semantics, projection semantics, what-it-takes and needed-per-day semantics, close-ratio interpretation boundaries, projected finish semantics, projected gap and surplus semantics, and formula input/output authority handoffs.
+PRIMARY_ROUTING_USE: Read before defining or interpreting pace, projection, what-it-takes, needed-per-day, close-ratio, projected finish, projected gap, projected surplus, or related derived metric formula semantics.
 
 ---
 
@@ -252,9 +266,15 @@ HISTORICAL_OLD_PATH: app/ZPE-APP-014_DERIVED_STATE_AND_COMPUTATIONAL_AUTHORITY_T
 
 NUMBERING_STATUS:
 DOC_ID: ZPE-COMP-002
-STATUS: NEXT_UNASSIGNED_AFTER_MIGRATION_DECISION
+STATUS: ASSIGNED_ACTIVE_CURRENT
+PATH: 10-domains/computation/ZPE-COMP-002_OPERATIONAL_FORMULA_AND_DERIVED_METRIC_CALCULATION_CONTRACT.md
+NOTES: Operational formula and derived metric calculation semantics source.
+
+NUMBERING_STATUS:
+DOC_ID: ZPE-COMP-003
+STATUS: NEXT_UNASSIGNED_AFTER_FORMULA_SEMANTICS_SOURCE
 PATH: NONE
-NOTES: Do not assign ZPE-COMP-002 until the computation domain explicitly needs a new computation source document.
+NOTES: Do not assign ZPE-COMP-003 until the computation domain explicitly needs a new computation source document.
 
 RULE_TYPE: REQUIREMENT
 RULE_ID: COMPUTATION_DOMAIN_INDEX_UPDATED_WITH_COMP_DOC_CHANGES
@@ -324,6 +344,7 @@ SECTION_SCOPE:
 ACCEPTANCE_CRITERIA:
 - The index routes computation-domain source documents.
 - The index routes ZPE-COMP-001 as migrated current.
+- The index routes ZPE-COMP-002 as current formula semantics source.
 - The index identifies old APP-014 as historical trace only.
 - The index distinguishes computational authority from operational truth, state lifecycle, synchronization, propagation, recalculation, authorization, exception, formula, metric, and implementation scopes.
 - The index identifies adjacent truth, lifecycle, synchronization, authorization, exception, output, and implementation scopes it does not own.
