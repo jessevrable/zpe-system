@@ -2,9 +2,9 @@ DOC_ID: ZPE-REGISTRY-1
 DOC_TITLE: Repository Source Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 2.6
+VERSION: 2.7
 CREATED_DATE: 2026-05-18
-LAST_UPDATED: 2026-06-03
+LAST_UPDATED: 2026-06-04
 LAST_APPROVED: PENDING
 OWNER: Zimmerman Performance Engine
 
@@ -85,7 +85,7 @@ RELATED_DOCS:
 - 20-build-readiness/ZPE-BUILD-008_IMPLEMENTATION_READINESS_EVALUATION_CONTRACT.md
 
 SUPERSEDES:
-- SAME_DOC_ID_VERSION_2.5
+- SAME_DOC_ID_VERSION_2.6
 
 SUPERSEDED_BY:
 - NONE
@@ -367,7 +367,7 @@ READ_WHEN:
 READ_NEXT:
 - 10-domains/ZPE-DOMAINS-000_DOMAIN_SOURCE_INDEX.md
 NOTES:
-Use the domain source index and directly owning domain indexes for all non-goals domain routes. For activity metric business meanings, read the activity domain index, ZPE-ACTIVITY-002 for the metric framework, and ZPE-ACTIVITY-006 for the specific catalog and business meanings.
+Use the domain source index and directly owning domain indexes for all non-goals domain routes. For activity metric business meanings, read the activity domain index, ZPE-ACTIVITY-002 for the metric framework, and ZPE-ACTIVITY-006 for the specific catalog and business meanings. For operational formula semantics, derived metric calculation meaning, pace, projection, what-it-takes, needed-per-day, close-ratio, projected finish, projected gap, or projected surplus, read the computation domain index and ZPE-COMP-002.
 
 ---
 

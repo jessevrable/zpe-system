@@ -2,9 +2,9 @@
 DOC_TITLE: Application Doctrine Dependency Map
 DOC_TYPE: SYSTEM_GRAPH
 STATUS: ACTIVE
-VERSION: 2.12
+VERSION: 2.13
 CREATED_DATE: 2026-05-18
-LAST_UPDATED: 2026-06-03
+LAST_UPDATED: 2026-06-04
 LAST_APPROVED: PENDING
 OWNER: Zimmerman Performance Engine
 
@@ -85,6 +85,7 @@ DEPENDS_ON:
 - ZPE-SYNC-001
 - ZPE-COMP-000
 - ZPE-COMP-001
+- ZPE-COMP-002
 - ZPE-EXCEPTION-000
 - ZPE-EXCEPTION-001
 - ZPE-BUILD-000
@@ -123,6 +124,7 @@ RELATED_DOCS:
 - 10-domains/synchronization/ZPE-SYNC-001_SYSTEM_SYNCHRONIZATION_AND_PROPAGATION_TOPOLOGY_CONTRACT.md
 - 10-domains/computation/ZPE-COMP-000_COMPUTATION_DOMAIN_SOURCE_INDEX.md
 - 10-domains/computation/ZPE-COMP-001_DERIVED_STATE_AND_COMPUTATIONAL_AUTHORITY_TOPOLOGY_CONTRACT.md
+- 10-domains/computation/ZPE-COMP-002_OPERATIONAL_FORMULA_AND_DERIVED_METRIC_CALCULATION_CONTRACT.md
 - 10-domains/exceptions/ZPE-EXCEPTION-000_EXCEPTION_DOMAIN_SOURCE_INDEX.md
 - 10-domains/exceptions/ZPE-EXCEPTION-001_OPERATIONAL_EXCEPTION_AND_OVERRIDE_GOVERNANCE_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-000_BUILD_READINESS_SOURCE_INDEX.md
@@ -132,7 +134,7 @@ RELATED_DOCS:
 - 10-domains/goals/ZPE-GOALS-001_GOALS_AND_TARGETS_BOUNDARY_CONTRACT.md
 
 SUPERSEDES:
-- SAME_DOC_ID_VERSION_2.11
+- SAME_DOC_ID_VERSION_2.12
 
 SUPERSEDED_BY:
 - NONE
@@ -361,6 +363,7 @@ LAYER:
 LAYER_ID: COMPUTATION_TOPOLOGY
 PRIMARY_DOCS:
 - ZPE-COMP-001
+- ZPE-COMP-002
 ROLE: Define computational authority, derived state authority, canonical calculation ownership, derivative ownership, and authoritative aggregation.
 
 LAYER:
@@ -431,7 +434,7 @@ READ_ORDER_RULE:
 Read ZPE-SYNC-000 and ZPE-SYNC-001 before synchronization, propagation, refresh orchestration, dependency propagation, blast-radius, recalculation topology, or topology work.
 
 READ_ORDER_RULE:
-Read ZPE-COMP-000 and ZPE-COMP-001 before computational authority, derived state, canonical calculation, authoritative aggregation, or derivative ownership work.
+Read ZPE-COMP-000 and ZPE-COMP-001 before computational authority, derived state, canonical calculation ownership, authoritative aggregation, or derivative ownership work. Read ZPE-COMP-002 before pace, projection, what-it-takes, needed-per-day, close-ratio, projected finish, projected gap, projected surplus, or related formula-semantics work.
 
 READ_ORDER_RULE:
 Read ZPE-EXCEPTION-000 and ZPE-EXCEPTION-001 before exception, override, emergency deviation, temporary operational deviation, or exceptional governance work.
@@ -542,6 +545,11 @@ DOC_ID: ZPE-COMP-001
 HISTORICAL_OLD_DOC_ID: ZPE-APP-014
 CURRENT_PATH: 10-domains/computation/ZPE-COMP-001_DERIVED_STATE_AND_COMPUTATIONAL_AUTHORITY_TOPOLOGY_CONTRACT.md
 OWNS_ROUTING_FOR: Derived state authority, computational authority, canonical calculation ownership, derivative ownership, authoritative aggregation, calculation authority isolation, derivative trust propagation.
+
+ROUTE:
+DOC_ID: ZPE-COMP-002
+CURRENT_PATH: 10-domains/computation/ZPE-COMP-002_OPERATIONAL_FORMULA_AND_DERIVED_METRIC_CALCULATION_CONTRACT.md
+OWNS_ROUTING_FOR: Operational formula semantics, derived metric calculation meaning, pace semantics, projection semantics, what-it-takes semantics, needed-per-day semantics, close-ratio semantics, projected finish semantics, projected gap semantics, projected surplus semantics.
 
 ROUTE:
 DOC_ID: ZPE-EXCEPTION-001
@@ -762,7 +770,8 @@ CONDITIONAL_DOCS:
 - ZPE-AUTH-001 when goal visibility, planning target privacy, manager visibility, or shared-output exposure is affected.
 - ZPE-AUTH-002 when official goal mutation, period override mutation, baseline mutation, or planning-target action authority is affected.
 - ZPE-AUTH-003 when manager scope, admin scope, rep scope, performance role, or access role/scope distinction is affected.
-- ZPE-COMP-001 when pace, projection, needed-per-day, close-ratio, what-it-takes, or what-if calculation behavior is affected.
+- ZPE-COMP-002 when pace, projection, needed-per-day, close-ratio, what-it-takes, projected finish, projected gap, projected surplus, or what-if formula semantics are affected.
+- ZPE-COMP-001 when computational authority topology, derived-state authority, aggregation ownership, or canonical calculation ownership is affected.
 - ZPE-OUTPUT-001 when dashboards, manager views, live tracker, reports, exports, leaderboards, or shared outputs consume goals.
 - ZPE-TRUTH-001 when official goal status, operational trust, freshness, or official-vs-visible interpretation is affected.
 CONCERN_CLUSTER:
@@ -897,7 +906,8 @@ CONDITIONAL_READ:
 - ZPE-ACTIVITY-002 if metric boundary framework or metric category concepts affect goal-bearing metrics.
 - ZPE-ACTIVITY-006 if metric identity, activity metric business meaning, Allstate/non-Allstate item classification, or pyramid-related references affect goal-bearing metrics.
 - ZPE-AUTH-001 if goal visibility or planning target privacy affects the build.
-- ZPE-COMP-001 if the build touches pace, projection, needed-per-day, close-ratio, what-it-takes, or what-if calculation behavior.
+- ZPE-COMP-002 if the build touches pace, projection, needed-per-day, close-ratio, what-it-takes, projected finish, projected gap, projected surplus, or what-if formula semantics.
+- ZPE-COMP-001 if the build touches computational authority topology, derived-state authority, aggregation ownership, or canonical calculation ownership.
 - ZPE-OUTPUT-001 if dashboards, live tracker, manager views, reports, exports, leaderboards, or shared outputs consume goals.
 - ZPE-TRUTH-001 if officiality, trust, freshness, or official-vs-visible goal interpretation is affected.
 - ZPE-EXCEPTION-001 if future exception/override governance affects goal mutation beyond normal period overrides.
@@ -1075,7 +1085,7 @@ UNOWNED_INTENT_RULE:
 If a build intent touches schema, implementation mechanics, security rules, queue implementation, deployment, or runtime code, this map may route source reading but does not authorize implementation execution.
 
 UNOWNED_INTENT_RULE:
-If a concern touches formulas, metric definitions, compensation rules, or business rule definitions, use this map only to identify adjacent authority boundaries; do not infer formula or metric content from computation doctrine.
+If a concern touches formulas, metric definitions, compensation rules, or business rule definitions, use this map only to identify adjacent authority boundaries; route formula semantics to ZPE-COMP-002 and do not infer metric, compensation, or business-rule content from computation doctrine.
 
 UNOWNED_INTENT_RULE:
 Activity business metric catalog source defines official metric identities and metric business meanings only; it does not define formulas, derived calculation paths, aggregation math, official goals, pyramid rules, weighted-workday interpretation, output behavior, compensation payout, scoring behavior, schema, or implementation.
@@ -1091,6 +1101,8 @@ Exception governance source does not define baseline authorization, truth, roste
 
 UNOWNED_INTENT_RULE:
 Goals source does not define pace formulas, projection formulas, what-it-takes formulas, close-ratio formulas, what-if projection math, compensation payout logic, competition scoring, schema, frontend implementation, backend implementation, or runtime code behavior.
+
+Computation formula source defines operational formula semantics, derived metric calculation meaning, pace semantics, projection semantics, what-it-takes semantics, needed-per-day semantics, close-ratio semantics, projected finish semantics, projected gap semantics, and projected surplus semantics without defining implementation code, schema, compensation payout logic, competition scoring, leaderboard scoring, frontend, backend, security, deployment, or route guards.
 
 UNOWNED_INTENT_RULE:
 Time source does not define formulas, goal values, goal scoring, activity entry workflow, correction workflow, authorization or role permissions, truth/freshness/officiality/invalidation semantics, lifecycle/rep status, HR/PTO/payroll/attendance approval, schema, frontend implementation, backend implementation, runtime code, deployment, security, route guards, competition logic, or compensation logic.
