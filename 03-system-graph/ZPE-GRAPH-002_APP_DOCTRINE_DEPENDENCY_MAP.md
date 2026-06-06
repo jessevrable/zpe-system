@@ -2,9 +2,9 @@
 DOC_TITLE: Application Doctrine Dependency Map
 DOC_TYPE: SYSTEM_GRAPH
 STATUS: ACTIVE
-VERSION: 2.14
+VERSION: 2.15
 CREATED_DATE: 2026-05-18
-LAST_UPDATED: 2026-06-05
+LAST_UPDATED: 2026-06-06
 LAST_APPROVED: PENDING
 OWNER: Zimmerman Performance Engine
 
@@ -92,6 +92,7 @@ DEPENDS_ON:
 - ZPE-BUILD-000
 - ZPE-BUILD-001
 - ZPE-BUILD-002
+- ZPE-BUILD-010
 
 RELATED_DOCS:
 - 03-system-graph/ZPE-GRAPH-1_RELATIONSHIP_WORKFLOW_GRAMMAR.md
@@ -132,6 +133,7 @@ RELATED_DOCS:
 - 20-build-readiness/ZPE-BUILD-000_BUILD_READINESS_SOURCE_INDEX.md
 - 20-build-readiness/ZPE-BUILD-001_IMPLEMENTATION_READINESS_AND_SEQUENCE_INDEX.md
 - 20-build-readiness/ZPE-BUILD-002_BUILD_TARGET_ROUTING_INDEX.md
+- 20-build-readiness/ZPE-BUILD-010_FIRST_PRODUCT_SKELETON_AUTHORIZATION_CONTRACT.md
 - 10-domains/goals/ZPE-GOALS-000_GOALS_DOMAIN_SOURCE_INDEX.md
 - 10-domains/goals/ZPE-GOALS-001_GOALS_AND_TARGETS_BOUNDARY_CONTRACT.md
 
@@ -262,7 +264,7 @@ ROUTING_SCOPE_RULE:
 For migrated exception behavior, route to ZPE-EXCEPTION-001 under `10-domains/exceptions/`.
 
 ROUTING_SCOPE_RULE:
-For build-readiness behavior, route to ZPE-BUILD-000 through ZPE-BUILD-002 under `20-build-readiness/`.
+For build-readiness behavior, route to ZPE-BUILD-000 through ZPE-BUILD-002 under `20-build-readiness/`; for first product skeleton authorization, route additionally to ZPE-BUILD-010.
 
 RULE_TYPE: INVARIANT
 RULE_ID: GRAPH_002_ROUTES_CURRENT_DOMAIN_PATHS_WHEN_MIGRATED
@@ -381,7 +383,8 @@ PRIMARY_DOCS:
 - ZPE-BUILD-000
 - ZPE-BUILD-001
 - ZPE-BUILD-002
-ROLE: Define build-readiness discovery, readiness gates, target-routing state, blockers, required reading, and no-approved-target behavior.
+- ZPE-BUILD-010
+ROLE: Define build-readiness discovery, readiness gates, target-routing state, blockers, required reading, no-approved-target behavior, and first product skeleton source-only authorization.
 
 ---
 
@@ -446,7 +449,7 @@ READ_ORDER_RULE:
 Read ZPE-EXCEPTION-000 and ZPE-EXCEPTION-001 before exception, override, emergency deviation, temporary operational deviation, or exceptional governance work.
 
 READ_ORDER_RULE:
-Read ZPE-BUILD-000 through ZPE-BUILD-002 before build planning, target selection, implementation readiness claims, or implementation execution.
+Read ZPE-BUILD-000 through ZPE-BUILD-002 before build planning, target selection, implementation readiness claims, or implementation execution. Read ZPE-BUILD-010 before first product skeleton authorization, app scaffold permission, no-business-logic scaffold boundary, or first build-facing skeleton handoff claims.
 
 ---
 
@@ -614,6 +617,11 @@ BUILD_ROUTE:
 DOC_ID: ZPE-BUILD-002
 CURRENT_PATH: 20-build-readiness/ZPE-BUILD-002_BUILD_TARGET_ROUTING_INDEX.md
 OWNS_ROUTING_FOR: Build target routing, target selection state, target approval state, build target source-read routing, and no-approved-target behavior.
+
+BUILD_ROUTE:
+DOC_ID: ZPE-BUILD-010
+CURRENT_PATH: 20-build-readiness/ZPE-BUILD-010_FIRST_PRODUCT_SKELETON_AUTHORIZATION_CONTRACT.md
+OWNS_ROUTING_FOR: First product skeleton source-only authorization, selected-for-alignment target boundary, future source-only skeleton artifact boundaries, implementation exclusions, required read set, validation gates, generated-artifact containment, and human approval boundaries.
 
 ---
 
@@ -1184,6 +1192,7 @@ ACCEPTANCE_CRITERIA:
 - The map routes migrated computation source through retrieval-first paths.
 - The map routes migrated exception source through retrieval-first paths.
 - The map routes build-readiness source through retrieval-first paths.
+- The map routes first product skeleton authorization through build-readiness source.
 - The map identifies mandatory and conditional docs by concern.
 - The map identifies mandatory and conditional docs by build intent.
 - The map does not define domain contract behavior.
@@ -1251,4 +1260,4 @@ APPLIES_TO:
 - BUILD_PLANNING
 STATEMENT: Build-intent routing must read build-readiness source before target-specific planning or implementation execution.
 RATIONALE: Build readiness prevents source migration completion from being mistaken for implementation approval.
-ENFORCEMENT: Use ZPE-BUILD-000 through ZPE-BUILD-002 before build planning claims.
+ENFORCEMENT: Use ZPE-BUILD-000 through ZPE-BUILD-002 before build planning claims, and use ZPE-BUILD-010 before first product skeleton authorization or app scaffold permission claims.
