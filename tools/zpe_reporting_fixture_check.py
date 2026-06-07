@@ -27,15 +27,24 @@ if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
 from tools import zpe_governance_dashboard  # noqa: E402
+from tools import zpe_governance_pipeline  # noqa: E402
 from tools import zpe_pr_governance_summary  # noqa: E402
 from tools import zpe_changed_file_targets  # noqa: E402
 
 PLACEHOLDER_SCAFFOLD_TARGET = "20-build-readiness/ZPE-BUILD-011_FIRST_PRODUCT_SCAFFOLD_PATH_AUTHORIZATION_CONTRACT.md"
+PLACEHOLDER_TARGETING_ACCEPTANCE_TARGET = "20-build-readiness/ZPE-BUILD-005_GOVERNANCE_REPORTING_AND_PR_AUTOMATION_CONTRACT.md"
 PLACEHOLDER_SCAFFOLD_FILES = [
     "app/.gitkeep",
     "app/README.md",
     "app/docs/README.md",
     "app/tests/README.md",
+]
+PLACEHOLDER_TARGETING_ACCEPTANCE_FILES = [
+    "20-build-readiness/ZPE-BUILD-005_GOVERNANCE_REPORTING_AND_PR_AUTOMATION_CONTRACT.md",
+    "tools/zpe_changed_file_targets.py",
+    "tools/zpe_reporting_fixture_check.py",
+    "tools/zpe_governance_pipeline.py",
+    "tools/zpe_pr_governance_summary.py",
 ]
 
 
@@ -156,6 +165,56 @@ def validate_changed_file_targeting(repo_root: Path) -> List[str]:
     return errors
 
 
+def placeholder_targeting_acceptance_status(changed_files: List[str]) -> Dict[str, object]:
+    return {
+        "snapshot_status": "SAFE",
+        "trend_status": "STABLE",
+        "history_report_status": "WATCH",
+        "ai_packet_status": "SAFE",
+        "authority_boundary_status": "REVIEW",
+        "route_verification_status": "VERIFIED",
+        "route_verification_finding_count": 0,
+        "source_expansion_preflight_status": "READY",
+        "source_expansion_preflight_finding_count": 0,
+        "mutation_plan_blocking_surface_count": 0,
+        "source_complexity_actionable_review_surface_count": 0,
+        "actionable_overlap_collisions": 0,
+        "actionable_vocab_findings": 0,
+        "stale_route_review_finding_count": 0,
+        "changed_file_primary_target": PLACEHOLDER_TARGETING_ACCEPTANCE_TARGET,
+        "changed_files": changed_files,
+        "placeholder_targeting_regression": {"status": "PASSED"},
+    }
+
+
+def validate_placeholder_targeting_warning_acceptance() -> List[str]:
+    errors: List[str] = []
+    args = SimpleNamespace(
+        target=PLACEHOLDER_TARGETING_ACCEPTANCE_TARGET,
+        change_summary="Harden placeholder scaffold governance target selection",
+        change_type="SOURCE_MODIFICATION",
+    )
+
+    accepted_status = placeholder_targeting_acceptance_status(PLACEHOLDER_TARGETING_ACCEPTANCE_FILES)
+    accepted_warnings = zpe_governance_pipeline.accepted_warning_surfaces(accepted_status, args)
+    remaining_warnings = zpe_governance_pipeline.warning_surfaces(accepted_status, [], args)
+    if len(accepted_warnings) != 2:
+        errors.append("Placeholder targeting acceptance should disclose exactly two accepted warning surfaces.")
+    if remaining_warnings:
+        errors.append("Placeholder targeting acceptance should leave no warning-gated surfaces when all criteria pass.")
+
+    dirty_app_status = placeholder_targeting_acceptance_status([*PLACEHOLDER_TARGETING_ACCEPTANCE_FILES, "app/README.md"])
+    if zpe_governance_pipeline.accepted_warning_surfaces(dirty_app_status, args):
+        errors.append("Placeholder targeting acceptance must not apply when app files are changed.")
+
+    missing_regression_status = placeholder_targeting_acceptance_status(PLACEHOLDER_TARGETING_ACCEPTANCE_FILES)
+    missing_regression_status["placeholder_targeting_regression"] = {"status": "FAILED"}
+    if zpe_governance_pipeline.accepted_warning_surfaces(missing_regression_status, args):
+        errors.append("Placeholder targeting acceptance must not apply when targeting regressions fail.")
+
+    return errors
+
+
 def main(argv: Iterable[str] = sys.argv[1:]) -> int:
     parser = argparse.ArgumentParser(description="Validate governance reporting fixture output.")
     parser.add_argument(
@@ -174,6 +233,7 @@ def main(argv: Iterable[str] = sys.argv[1:]) -> int:
     errors.extend(forbid_strings("PR summary", pr_summary, expectations.get("forbidden_any", [])))
     errors.extend(forbid_strings("Governance dashboard", dashboard, expectations.get("forbidden_any", [])))
     errors.extend(validate_changed_file_targeting(REPO_ROOT))
+    errors.extend(validate_placeholder_targeting_warning_acceptance())
 
     if errors:
         print("ZPE reporting fixture check FAILED:", file=sys.stderr)
@@ -186,6 +246,7 @@ def main(argv: Iterable[str] = sys.argv[1:]) -> int:
     print(f"- Dashboard expected strings: {len(expectations.get('dashboard_contains', []))}")
     print(f"- Forbidden strings checked: {len(expectations.get('forbidden_any', []))}")
     print("- Changed-file targeting fixture checks: 5")
+    print("- Placeholder targeting warning acceptance checks: 3")
     return 0
 
 
