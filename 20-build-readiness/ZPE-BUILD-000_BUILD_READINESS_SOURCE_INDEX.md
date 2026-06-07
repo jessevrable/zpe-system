@@ -2,7 +2,7 @@ DOC_ID: ZPE-BUILD-000
 DOC_TITLE: Build Readiness Source Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 2.1
+VERSION: 2.2
 CREATED_DATE: 2026-05-20
 LAST_UPDATED: 2026-06-06
 LAST_APPROVED: PENDING
@@ -18,6 +18,7 @@ PRIMARY_SCOPE:
 - PR_AUTO_OPERATOR_ROUTING
 - RAPID_SOURCE_EXPANSION_ROUTING
 - FIRST_PRODUCT_SKELETON_AUTHORIZATION_ROUTING
+- FIRST_PRODUCT_SCAFFOLD_PATH_AUTHORIZATION_ROUTING
 
 OWNS:
 - BUILD_READINESS_SOURCE_INDEX_PURPOSE
@@ -80,6 +81,7 @@ RELATED_DOCS:
 - 20-build-readiness/ZPE-BUILD-008_IMPLEMENTATION_READINESS_EVALUATION_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-009_RAPID_ARCHITECTURE_SOURCE_EXPANSION_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-010_FIRST_PRODUCT_SKELETON_AUTHORIZATION_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-011_FIRST_PRODUCT_SCAFFOLD_PATH_AUTHORIZATION_CONTRACT.md
 - .github/workflows/pr-auto-dispatch.yml
 - .github/workflows/run-pr-auto-governance.yml
 - .github/workflows/zpe-command-runner.yml
@@ -160,6 +162,9 @@ Future rapid architecture source expansion, candidate source backlog, source-exp
 
 DISCOVERY_RULE:
 Future first product skeleton authorization, product skeleton lane, app scaffold permission, no-business-logic scaffold boundary, or first build-facing skeleton questions must read ZPE-BUILD-010 while still deferring source creation mechanics to ZPE-REGISTRY-5, target state vocabulary to ZPE-BUILD-002, implementation-readiness outcomes to ZPE-BUILD-008, and implementation execution approval to explicit human approval.
+
+DISCOVERY_RULE:
+Future first product scaffold path authorization, exact placeholder scaffold path boundaries, no-business-logic placeholder artifact classes, or deferred `app/src/` path questions must read ZPE-BUILD-011 after ZPE-BUILD-010 while still deferring source creation mechanics to ZPE-REGISTRY-5, target state vocabulary to ZPE-BUILD-002, implementation-readiness outcomes to ZPE-BUILD-008, and implementation execution approval to explicit human approval.
 
 DISCOVERY_RULE:
 Future governance-pipeline implementation work must read ZPE-BUILD-004 before creating or modifying pipeline tooling.
@@ -288,6 +293,14 @@ STATUS: CURRENT_ACTIVE
 OWNERSHIP_SUMMARY: Defines the first product skeleton source-only authorization lane, selected-for-alignment target, permitted future source-only skeleton artifact boundaries, explicit implementation exclusions, required reads, validation gates, generated-artifact containment, and human approval boundaries.
 PRIMARY_ROUTING_USE: Read before discussing first product skeleton authorization, app scaffold permission, future no-business-logic scaffold boundaries, or first build-facing skeleton handoff.
 
+INDEX_ENTRY:
+DOC_ID: ZPE-BUILD-011
+DOC_TITLE: First Product Scaffold Path Authorization Contract
+CURRENT_PATH: 20-build-readiness/ZPE-BUILD-011_FIRST_PRODUCT_SCAFFOLD_PATH_AUTHORIZATION_CONTRACT.md
+STATUS: CURRENT_ACTIVE
+OWNERSHIP_SUMMARY: Defines exact future no-business-logic placeholder scaffold paths, allowed and prohibited artifact classes, deferred path decisions, required future reads, validation commands, generated-artifact containment, and human approval boundaries.
+PRIMARY_ROUTING_USE: Read before discussing exact first product placeholder scaffold paths, `app/` placeholder artifacts, deferred `app/src/` scope, or later scaffold PR containment.
+
 ---
 
 SECTION_ID: BUILD_READINESS_NUMBERING_STATUS_ENTRIES
@@ -362,9 +375,15 @@ NOTES: Active first product skeleton authorization contract. Does not authorize 
 
 NUMBERING_STATUS:
 DOC_ID: ZPE-BUILD-011
+STATUS: ASSIGNED_ACTIVE_CURRENT
+PATH: 20-build-readiness/ZPE-BUILD-011_FIRST_PRODUCT_SCAFFOLD_PATH_AUTHORIZATION_CONTRACT.md
+NOTES: Active first product scaffold path authorization contract. Does not create app scaffold files, package manifests, lockfiles, frontend code, backend code, runtime code, schema, security rules, route guards, dashboard behavior, deployment, production configuration, customer-data handling, real integrations, business logic, auto-approval, auto-merge, or implementation execution.
+
+NUMBERING_STATUS:
+DOC_ID: ZPE-BUILD-012
 STATUS: NEXT_UNASSIGNED
 PATH: NONE
-NOTES: Do not assign ZPE-BUILD-011 until a future build-readiness source is explicitly needed.
+NOTES: Do not assign ZPE-BUILD-012 until a future build-readiness source is explicitly needed.
 
 ---
 
@@ -441,6 +460,7 @@ ACCEPTANCE_CRITERIA:
 - The index routes ZPE-BUILD-008 as active implementation-readiness evaluation source.
 - The index routes ZPE-BUILD-009 as active rapid architecture source-expansion source.
 - The index routes ZPE-BUILD-010 as active first product skeleton authorization source.
+- The index routes ZPE-BUILD-011 as active first product scaffold path authorization source.
 - The index distinguishes governance operationalization completion from implementation planning approval.
 - The index distinguishes governance operationalization completion from implementation execution approval.
 - The index distinguishes implementation-readiness evaluation from implementation planning approval.
@@ -449,6 +469,7 @@ ACCEPTANCE_CRITERIA:
 - The index distinguishes rapid source expansion from implementation planning approval.
 - The index distinguishes rapid source expansion from implementation execution approval.
 - The index distinguishes first product skeleton authorization from product scaffold execution.
+- The index distinguishes first product scaffold path authorization from implementation execution.
 - The index distinguishes source-only skeleton contracts from implementation files.
 - The index distinguishes build-readiness routing from implementation approval.
 - The index distinguishes helper routing from controlling build-readiness gates.

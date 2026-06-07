@@ -2,7 +2,7 @@ DOC_ID: ZPE-REGISTRY-1
 DOC_TITLE: Repository Source Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 2.9
+VERSION: 3.0
 CREATED_DATE: 2026-05-18
 LAST_UPDATED: 2026-06-06
 LAST_APPROVED: PENDING
@@ -85,6 +85,7 @@ RELATED_DOCS:
 - 20-build-readiness/ZPE-BUILD-008_IMPLEMENTATION_READINESS_EVALUATION_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-009_RAPID_ARCHITECTURE_SOURCE_EXPANSION_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-010_FIRST_PRODUCT_SKELETON_AUTHORIZATION_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-011_FIRST_PRODUCT_SCAFFOLD_PATH_AUTHORIZATION_CONTRACT.md
 
 SUPERSEDES:
 - SAME_DOC_ID_VERSION_2.6
@@ -311,6 +312,7 @@ CURRENT_PATHS:
 - 20-build-readiness/ZPE-BUILD-008_IMPLEMENTATION_READINESS_EVALUATION_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-009_RAPID_ARCHITECTURE_SOURCE_EXPANSION_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-010_FIRST_PRODUCT_SKELETON_AUTHORIZATION_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-011_FIRST_PRODUCT_SCAFFOLD_PATH_AUTHORIZATION_CONTRACT.md
 READ_WHEN:
 - build readiness
 - build planning readiness
@@ -318,9 +320,11 @@ READ_WHEN:
 - source definition orientation
 - rapid architecture source expansion
 - first product skeleton authorization
+- first product scaffold path authorization
 - product skeleton lane
 - app scaffold permission
 - no-business-logic scaffold boundary
+- exact placeholder scaffold paths
 - governance pipeline orchestration
 - governance reporting automation
 - command-runner operator guidance
@@ -351,8 +355,9 @@ READ_NEXT:
 - 20-build-readiness/ZPE-BUILD-008_IMPLEMENTATION_READINESS_EVALUATION_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-009_RAPID_ARCHITECTURE_SOURCE_EXPANSION_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-010_FIRST_PRODUCT_SKELETON_AUTHORIZATION_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-011_FIRST_PRODUCT_SCAFFOLD_PATH_AUTHORIZATION_CONTRACT.md
 CONTROLS_SUMMARY:
-Build-readiness source controls implementation gating, build-target routing, source-definition orientation, rapid source-expansion boundaries, governance pipeline orchestration, governance reporting automation boundaries, command-runner operator guidance, PR_AUTO comment-command operator guidance, one-input PR_AUTO workflow operator guidance, governance operationalization completion, steady-state governance model, governance expansion-control routing, implementation-readiness evaluation, and first product skeleton source-only authorization.
+Build-readiness source controls implementation gating, build-target routing, source-definition orientation, rapid source-expansion boundaries, governance pipeline orchestration, governance reporting automation boundaries, command-runner operator guidance, PR_AUTO comment-command operator guidance, one-input PR_AUTO workflow operator guidance, governance operationalization completion, steady-state governance model, governance expansion-control routing, implementation-readiness evaluation, first product skeleton source-only authorization, and first product scaffold path authorization.
 DOES_NOT_CONTROL_SUMMARY:
 Application runtime behavior, Firestore schema, frontend implementation, backend implementation, deployment execution, domain behavior truth, source promotion approval, implementation planning approval, or implementation execution approval.
 
@@ -487,9 +492,11 @@ ACCEPTANCE_CRITERIA:
 - The index identifies build-readiness source including ZPE-BUILD-008 as active implementation-readiness evaluation source.
 - The index identifies build-readiness source including ZPE-BUILD-009 as active rapid architecture source-expansion source.
 - The index identifies build-readiness source including ZPE-BUILD-010 as active first product skeleton authorization source.
+- The index identifies build-readiness source including ZPE-BUILD-011 as active first product scaffold path authorization source.
 - The index routes PR_AUTO comment-command and one-input workflow guidance through build-readiness source.
 - The index routes implementation-readiness evaluation through build-readiness source.
 - The index routes first product skeleton authorization through build-readiness source.
+- The index routes first product scaffold path authorization through build-readiness source.
 - The index routes goals source including ZPE-GOALS-002 as active current source.
 - The index routes activity business metric catalog discovery through domain source and ZPE-ACTIVITY-006.
 - The index gives read conditions for source families.
