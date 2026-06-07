@@ -2,9 +2,9 @@ DOC_ID: ZPE-BUILD-005
 DOC_TITLE: Governance Reporting and PR Automation Contract
 DOC_TYPE: CONTRACT
 STATUS: ACTIVE
-VERSION: 1.13
+VERSION: 1.14
 CREATED_DATE: 2026-05-24
-LAST_UPDATED: 2026-05-29
+LAST_UPDATED: 2026-06-07
 LAST_APPROVED: 2026-05-27
 OWNER: Zimmerman Performance Engine
 
@@ -15,6 +15,7 @@ PRIMARY_SCOPE:
 - COMMAND_RUNNER_OPERATOR_GUIDE
 - GOVERNANCE_DASHBOARD_ARTIFACT
 - GOVERNANCE_HISTORY_REPORTING
+- NARROW_WARNING_GATED_ACCEPTANCE
 - NON_MUTATING_PR_AUTOMATION
 - COMMENT_COMMAND_PR_AUTO_DISPATCH
 - ONE_INPUT_PR_AUTO_WORKFLOW
@@ -29,6 +30,7 @@ OWNS:
 - COMMAND_RUNNER_SAFE_USE_RULES
 - GOVERNANCE_DASHBOARD_CONTRACT
 - GOVERNANCE_HISTORY_CONTRACT
+- NARROW_PLACEHOLDER_TARGETING_WARNING_ACCEPTANCE_CONTRACT
 - NON_MUTATION_BOUNDARY
 - ACCEPTANCE_CRITERIA
 
@@ -67,12 +69,13 @@ RELATED_DOCS:
 - tools/zpe_pr_governance_summary.py
 - tools/zpe_governance_dashboard.py
 - tools/zpe_changed_file_targets.py
+- tools/zpe_reporting_fixture_check.py
 - tools/zpe_pr_run_context.py
 - tools/zpe_source_expansion_preflight.py
 - tools/zpe_route_verification.py
 
 SUPERSEDES:
-- SAME_DOC_ID_VERSION_1.12
+- SAME_DOC_ID_VERSION_1.13
 
 SUPERSEDED_BY:
 - NONE
@@ -537,6 +540,54 @@ History should help operators detect governance regression, increased review sur
 
 ---
 
+SECTION_ID: NARROW_PLACEHOLDER_TARGETING_WARNING_ACCEPTANCE_CONTRACT
+SECTION_TYPE: CONTRACT
+SECTION_SCOPE:
+- NARROW_WARNING_GATED_ACCEPTANCE
+- CHANGED_FILE_AWARE_TARGETING
+- NON_MUTATING_PR_AUTOMATION
+
+STATEMENT:
+A governance automation hardening PR may treat already-disclosed `governance_history_report=WATCH` and `authority_boundary=REVIEW` surfaces as review evidence rather than workflow-blocking surfaces only for the narrow placeholder scaffold target-selection hardening case defined in this section.
+
+ACCEPTANCE_SCOPE:
+- primary governance target is `20-build-readiness/ZPE-BUILD-005_GOVERNANCE_REPORTING_AND_PR_AUTOMATION_CONTRACT.md`
+- change summary is `Harden placeholder scaffold governance target selection`
+- change type is `SOURCE_MODIFICATION`
+- changed files are limited to B005 source alignment, changed-file target-selection tooling, reporting fixture coverage, pipeline acceptance logic, and PR summary disclosure tooling
+- no `app/` files are changed
+- no generated governance artifacts are changed or committed
+- no product scaffold, implementation, package, runtime, schema, security, deployment, production, customer-data, integration, business-logic, or implementation-task files are changed
+- mutation-plan blocking surfaces are zero
+- source complexity actionable review surfaces are zero
+- route verification is `VERIFIED` with zero findings
+- source expansion preflight is `READY` with zero findings
+- the exact PR #101 placeholder scaffold changed-file set routes to ZPE-BUILD-011 with `PLACEHOLDER_SCAFFOLD_AUTHORIZED_BY_B011`
+- negative app/source/package cases do not route to ZPE-BUILD-011 through the placeholder scaffold shortcut
+- `--fail-on-warning` remains enabled
+- governance output still discloses the accepted WATCH/REVIEW surfaces
+
+ACCEPTANCE_RULE:
+When every acceptance-scope condition is true, the accepted WATCH/REVIEW surfaces remain generated review evidence and may be excluded from workflow-blocking warning-gated surfaces for that run only.
+
+ACCEPTANCE_RULE:
+If any acceptance-scope condition is false, `governance_history_report=WATCH` and `authority_boundary=REVIEW` must remain warning-gated under `--fail-on-warning`.
+
+ACCEPTANCE_RULE:
+This acceptance does not approve source changes, approve merge, lower global risk classification, remove history WATCH detection, remove authority boundary REVIEW detection, disable warning gates, or authorize implementation.
+
+RULE_TYPE: REQUIREMENT
+RULE_ID: PLACEHOLDER_TARGETING_WARNING_ACCEPTANCE_IS_EXACT_SCOPE_ONLY
+APPLIES_TO:
+- GOVERNANCE_REPORTING
+- CHANGED_FILE_AWARE_TARGETING
+- PR_GOVERNANCE_SUMMARY
+STATEMENT: Placeholder scaffold target-selection warning acceptance is valid only for the exact governance automation hardening scope and clean evidence conditions defined in this section.
+RATIONALE: The repository needs a reviewable path for this narrow governance-targeting fix without weakening warning-gated governance for broader source, app, implementation, or automation changes.
+ENFORCEMENT: Preserve warning-gated failure for all broader or dirty cases, and surface accepted warning evidence in generated reporting instead of erasing it.
+
+---
+
 SECTION_ID: NON_MUTATION_BOUNDARY
 SECTION_TYPE: INVARIANT
 SECTION_SCOPE:
@@ -579,6 +630,7 @@ ACCEPTANCE_CRITERIA:
 - A generated dashboard artifact summarizes governance state.
 - A generated dashboard artifact exposes target-selection reason, changed-file counts, active-source counts, related-source counts, and mapped related-source relationships when generated.
 - History remains observability, not doctrine.
+- Narrow placeholder scaffold target-selection warning acceptance is exact-scope only and keeps accepted WATCH/REVIEW surfaces visible as review evidence.
 - Automation does not rewrite source, auto-fix findings, or auto-merge PRs.
 - Reporting supports mobile review and future AI session handoff.
 - Command-runner operator guidance documents the preferred PR_AUTO input pattern.

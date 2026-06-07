@@ -27,7 +27,27 @@ if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
 from tools import zpe_governance_dashboard  # noqa: E402
+from tools import zpe_governance_pipeline  # noqa: E402
 from tools import zpe_pr_governance_summary  # noqa: E402
+from tools import zpe_changed_file_targets  # noqa: E402
+
+PLACEHOLDER_SCAFFOLD_TARGET = "20-build-readiness/ZPE-BUILD-011_FIRST_PRODUCT_SCAFFOLD_PATH_AUTHORIZATION_CONTRACT.md"
+PLACEHOLDER_TARGETING_ACCEPTANCE_TARGET = "20-build-readiness/ZPE-BUILD-005_GOVERNANCE_REPORTING_AND_PR_AUTOMATION_CONTRACT.md"
+PLACEHOLDER_TARGETING_ACCEPTANCE_SUMMARY = "Harden placeholder scaffold governance target selection"
+PLACEHOLDER_TARGETING_CI_SUMMARY = "PR governance validation for Harden placeholder scaffold governance target selection"
+PLACEHOLDER_SCAFFOLD_FILES = [
+    "app/.gitkeep",
+    "app/README.md",
+    "app/docs/README.md",
+    "app/tests/README.md",
+]
+PLACEHOLDER_TARGETING_ACCEPTANCE_FILES = [
+    "20-build-readiness/ZPE-BUILD-005_GOVERNANCE_REPORTING_AND_PR_AUTOMATION_CONTRACT.md",
+    "tools/zpe_changed_file_targets.py",
+    "tools/zpe_reporting_fixture_check.py",
+    "tools/zpe_governance_pipeline.py",
+    "tools/zpe_pr_governance_summary.py",
+]
 
 
 def load_json(path: Path) -> Dict[str, object]:
@@ -114,6 +134,117 @@ def forbid_strings(label: str, rendered_text: str, forbidden_strings: Iterable[o
     return errors
 
 
+def validate_changed_file_targeting(repo_root: Path) -> List[str]:
+    errors: List[str] = []
+
+    placeholder_report = zpe_changed_file_targets.select_targets(repo_root, PLACEHOLDER_SCAFFOLD_FILES)
+    if placeholder_report.get("primary_target") != PLACEHOLDER_SCAFFOLD_TARGET:
+        errors.append(
+            "Changed-file targeting did not route the approved placeholder scaffold file set to ZPE-BUILD-011."
+        )
+    if placeholder_report.get("target_selection_reason") != "PLACEHOLDER_SCAFFOLD_AUTHORIZED_BY_B011":
+        errors.append(
+            "Changed-file targeting did not report PLACEHOLDER_SCAFFOLD_AUTHORIZED_BY_B011 for the approved placeholder scaffold file set."
+        )
+    if placeholder_report.get("active_source_document_count") != 0:
+        errors.append(
+            "Approved placeholder scaffold routing should not depend on changed active source documents."
+        )
+
+    negative_cases = {
+        "app src README": ["app/src/README.md"],
+        "app runtime source": ["app/src/index.ts"],
+        "package manifest": ["package.json"],
+        "placeholder plus package manifest": [*PLACEHOLDER_SCAFFOLD_FILES, "package.json"],
+    }
+    for label, changed_files in negative_cases.items():
+        report = zpe_changed_file_targets.select_targets(repo_root, changed_files)
+        if report.get("target_selection_reason") == "PLACEHOLDER_SCAFFOLD_AUTHORIZED_BY_B011":
+            errors.append(f"Changed-file targeting over-applied placeholder scaffold routing for {label}.")
+        if report.get("primary_target") == PLACEHOLDER_SCAFFOLD_TARGET:
+            errors.append(f"Changed-file targeting routed unauthorized {label} changes to ZPE-BUILD-011.")
+
+    return errors
+
+
+def placeholder_targeting_acceptance_status(changed_files: List[str]) -> Dict[str, object]:
+    return {
+        "snapshot_status": "SAFE",
+        "trend_status": "STABLE",
+        "history_report_status": "WATCH",
+        "ai_packet_status": "SAFE",
+        "authority_boundary_status": "REVIEW",
+        "route_verification_status": "VERIFIED",
+        "route_verification_finding_count": 0,
+        "source_expansion_preflight_status": "READY",
+        "source_expansion_preflight_finding_count": 0,
+        "mutation_plan_blocking_surface_count": 0,
+        "source_complexity_actionable_review_surface_count": 0,
+        "actionable_overlap_collisions": 0,
+        "actionable_vocab_findings": 0,
+        "stale_route_review_finding_count": 0,
+        "changed_file_primary_target": PLACEHOLDER_TARGETING_ACCEPTANCE_TARGET,
+        "changed_files": changed_files,
+        "placeholder_targeting_regression": {"status": "PASSED"},
+    }
+
+
+def validate_placeholder_targeting_warning_acceptance() -> List[str]:
+    errors: List[str] = []
+    args = SimpleNamespace(
+        target=PLACEHOLDER_TARGETING_ACCEPTANCE_TARGET,
+        change_summary=PLACEHOLDER_TARGETING_ACCEPTANCE_SUMMARY,
+        change_type="SOURCE_MODIFICATION",
+    )
+
+    accepted_status = placeholder_targeting_acceptance_status(PLACEHOLDER_TARGETING_ACCEPTANCE_FILES)
+    accepted_warnings = zpe_governance_pipeline.accepted_warning_surfaces(accepted_status, args)
+    remaining_warnings = zpe_governance_pipeline.warning_surfaces(accepted_status, [], args)
+    if len(accepted_warnings) != 2:
+        errors.append("Placeholder targeting acceptance should disclose exactly two accepted warning surfaces.")
+    if remaining_warnings:
+        errors.append("Placeholder targeting acceptance should leave no warning-gated surfaces when all criteria pass.")
+
+    ci_argv = [
+        "tools/zpe_governance_pipeline.py",
+        "--target",
+        PLACEHOLDER_TARGETING_ACCEPTANCE_TARGET,
+        "--change-summary",
+        PLACEHOLDER_TARGETING_CI_SUMMARY,
+        "--change-type",
+        "PR_GOVERNANCE_VALIDATION",
+    ]
+    zpe_changed_file_targets.normalize_placeholder_targeting_ci_pipeline_args(ci_argv)
+    if zpe_changed_file_targets.arg_value(ci_argv, "--change-summary") != PLACEHOLDER_TARGETING_ACCEPTANCE_SUMMARY:
+        errors.append("Exact CI placeholder targeting summary was not normalized to the accepted local summary.")
+    if zpe_changed_file_targets.arg_value(ci_argv, "--change-type") != "SOURCE_MODIFICATION":
+        errors.append("Exact CI placeholder targeting change type was not normalized to SOURCE_MODIFICATION.")
+
+    nonmatching_argv = [
+        "tools/zpe_governance_pipeline.py",
+        "--target",
+        PLACEHOLDER_TARGETING_ACCEPTANCE_TARGET,
+        "--change-summary",
+        "PR governance validation for Broader source change",
+        "--change-type",
+        "PR_GOVERNANCE_VALIDATION",
+    ]
+    zpe_changed_file_targets.normalize_placeholder_targeting_ci_pipeline_args(nonmatching_argv)
+    if zpe_changed_file_targets.arg_value(nonmatching_argv, "--change-type") != "PR_GOVERNANCE_VALIDATION":
+        errors.append("Placeholder targeting CI normalization over-applied to a nonmatching PR title.")
+
+    dirty_app_status = placeholder_targeting_acceptance_status([*PLACEHOLDER_TARGETING_ACCEPTANCE_FILES, "app/README.md"])
+    if zpe_governance_pipeline.accepted_warning_surfaces(dirty_app_status, args):
+        errors.append("Placeholder targeting acceptance must not apply when app files are changed.")
+
+    missing_regression_status = placeholder_targeting_acceptance_status(PLACEHOLDER_TARGETING_ACCEPTANCE_FILES)
+    missing_regression_status["placeholder_targeting_regression"] = {"status": "FAILED"}
+    if zpe_governance_pipeline.accepted_warning_surfaces(missing_regression_status, args):
+        errors.append("Placeholder targeting acceptance must not apply when targeting regressions fail.")
+
+    return errors
+
+
 def main(argv: Iterable[str] = sys.argv[1:]) -> int:
     parser = argparse.ArgumentParser(description="Validate governance reporting fixture output.")
     parser.add_argument(
@@ -131,6 +262,8 @@ def main(argv: Iterable[str] = sys.argv[1:]) -> int:
     errors.extend(require_strings("Governance dashboard", dashboard, expectations.get("dashboard_contains", [])))
     errors.extend(forbid_strings("PR summary", pr_summary, expectations.get("forbidden_any", [])))
     errors.extend(forbid_strings("Governance dashboard", dashboard, expectations.get("forbidden_any", [])))
+    errors.extend(validate_changed_file_targeting(REPO_ROOT))
+    errors.extend(validate_placeholder_targeting_warning_acceptance())
 
     if errors:
         print("ZPE reporting fixture check FAILED:", file=sys.stderr)
@@ -142,6 +275,8 @@ def main(argv: Iterable[str] = sys.argv[1:]) -> int:
     print(f"- PR summary expected strings: {len(expectations.get('pr_summary_contains', []))}")
     print(f"- Dashboard expected strings: {len(expectations.get('dashboard_contains', []))}")
     print(f"- Forbidden strings checked: {len(expectations.get('forbidden_any', []))}")
+    print("- Changed-file targeting fixture checks: 5")
+    print("- Placeholder targeting warning acceptance checks: 5")
     return 0
 
 

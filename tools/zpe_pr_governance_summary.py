@@ -123,6 +123,21 @@ def format_warning_surfaces(surfaces: object) -> str:
     return ", ".join(labels) if labels else "none"
 
 
+def format_accepted_warning_surfaces(surfaces: object) -> str:
+    if not isinstance(surfaces, list) or not surfaces:
+        return "none"
+
+    labels: List[str] = []
+    for item in surfaces:
+        if not isinstance(item, dict):
+            continue
+        surface = format_optional(item.get("surface"))
+        status = format_optional(item.get("status"))
+        rule = format_optional(item.get("acceptance_rule"))
+        labels.append(f"{surface}={status} ({rule})")
+    return ", ".join(labels) if labels else "none"
+
+
 def mutation_blast_radius_level(mutation_plan: Dict[str, object]) -> str:
     blast_radius = mutation_plan.get("mutation_blast_radius")
     if isinstance(blast_radius, dict):
@@ -228,6 +243,8 @@ def build_summary(args: argparse.Namespace) -> str:
     fail_on_warning_enabled = pipeline_result.get("fail_on_warning_enabled")
     warning_gating_caused_failure = pipeline_result.get("warning_gating_caused_failure")
     warning_gated_surfaces = pipeline_result.get("warning_gated_surfaces", [])
+    accepted_warning_surfaces = pipeline_result.get("accepted_warning_surfaces", [])
+    accepted_warning_acceptance = pipeline_result.get("accepted_warning_acceptance", {})
     pipeline_exit_reason = pipeline_result.get("exit_reason", "UNKNOWN")
     mutation_plan_blocking_surfaces = pipeline_result.get("mutation_plan_blocking_surface_count", "UNKNOWN")
 
@@ -276,6 +293,8 @@ def build_summary(args: argparse.Namespace) -> str:
 
     if warning_gating_caused_failure is True:
         risk_notes.append("Governance pipeline failed because warning surfaces are configured as blocking.")
+    if isinstance(accepted_warning_acceptance, dict) and accepted_warning_acceptance.get("applied") is True:
+        risk_notes.append("Accepted warning surfaces remain review evidence under a narrow governance automation hardening rule.")
 
     if warning_gating_caused_failure is True:
         next_action = "Review warning-gated governance surfaces and uploaded artifacts before merge."
@@ -309,6 +328,7 @@ def build_summary(args: argparse.Namespace) -> str:
     lines.append(f"- Warning-gated workflow failure: **{format_yes_no(warning_gating_caused_failure)}**")
     lines.append(f"- Pipeline exit reason: `{pipeline_exit_reason}`")
     lines.append(f"- Warning-gated surfaces: `{format_warning_surfaces(warning_gated_surfaces)}`")
+    lines.append(f"- Accepted warning surfaces: `{format_accepted_warning_surfaces(accepted_warning_surfaces)}`")
     lines.append(f"- Mutation-plan blocking surfaces: `{mutation_plan_blocking_surfaces}`")
     lines.append("- Mutation-plan blocking surfaces are distinct from warning-gated workflow failure.")
     lines.append(f"- Snapshot: **{snapshot_status}**")
