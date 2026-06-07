@@ -1,10 +1,6 @@
 #!/usr/bin/env python3
 """Run the ZPE repository governance pipeline in the correct order.
 
-This is repository governance tooling only. It orchestrates existing governance
-scripts and stops at the first failed command so source operators do not miss a
-broken governance step because of manual command/paste errors.
-
 Generated outputs are validation evidence only. This tool does not approve
 source changes, authorize merge, rewrite source documents, auto-fix findings, or
 replace human review.
@@ -42,6 +38,7 @@ PLACEHOLDER_TARGETING_ACCEPTANCE_FILES = {
     "tools/zpe_governance_pipeline.py",
     "tools/zpe_pr_governance_summary.py",
 }
+
 PR_101_PLACEHOLDER_SCAFFOLD_FILES = [
     "app/.gitkeep",
     "app/README.md",
@@ -50,6 +47,10 @@ PR_101_PLACEHOLDER_SCAFFOLD_FILES = [
 ]
 PLACEHOLDER_SCAFFOLD_TARGET = "20-build-readiness/ZPE-BUILD-011_FIRST_PRODUCT_SCAFFOLD_PATH_AUTHORIZATION_CONTRACT.md"
 PLACEHOLDER_SCAFFOLD_REASON = "PLACEHOLDER_SCAFFOLD_AUTHORIZED_BY_B011"
+PLACEHOLDER_SCAFFOLD_ACCEPTANCE_LOCAL_SUMMARY = "Validate first product placeholder scaffold boundary before scaffold execution"
+PLACEHOLDER_SCAFFOLD_ACCEPTANCE_CI_SUMMARY = "PR governance validation for Add first product placeholder scaffold"
+PLACEHOLDER_SCAFFOLD_ACCEPTANCE_RULE = "PLACEHOLDER_SCAFFOLD_WARNING_ACCEPTANCE_IS_EXACT_SCOPE_ONLY"
+PLACEHOLDER_TARGETING_ACCEPTANCE_RULE = "PLACEHOLDER_TARGETING_WARNING_ACCEPTANCE_IS_EXACT_SCOPE_ONLY"
 
 SOURCE_EXPANSION_CHANGE_TYPES = {
     "SOURCE_DOCUMENT_CREATION",
@@ -122,11 +123,10 @@ def load_json(path: Path) -> Dict[str, object]:
 
 
 def artifact_summary(repo_root: Path) -> List[Dict[str, object]]:
-    rows: List[Dict[str, object]] = []
-    for name, path in ARTIFACTS.items():
-        absolute_path = repo_root / path
-        rows.append({"name": name, "path": str(path), "exists": absolute_path.exists()})
-    return rows
+    return [
+        {"name": name, "path": str(path), "exists": (repo_root / path).exists()}
+        for name, path in ARTIFACTS.items()
+    ]
 
 
 def mutation_plan_blocking_surface_count(repo_root: Path) -> object:
@@ -160,7 +160,6 @@ def placeholder_targeting_regression_status(repo_root: Path) -> Dict[str, object
         positive_report.get("primary_target") == PLACEHOLDER_SCAFFOLD_TARGET
         and positive_report.get("target_selection_reason") == PLACEHOLDER_SCAFFOLD_REASON
     )
-
     negative_cases = {
         "app/src/README.md": ["app/src/README.md"],
         "app/src/index.ts": ["app/src/index.ts"],
@@ -184,7 +183,6 @@ def placeholder_targeting_regression_status(repo_root: Path) -> Dict[str, object
                 "target_selection_reason": report.get("target_selection_reason", "UNKNOWN"),
             }
         )
-
     return {
         "status": "PASSED" if positive_passed and negative_passed else "FAILED",
         "positive_case": {
@@ -223,7 +221,6 @@ def governance_status(repo_root: Path) -> Dict[str, object]:
     changed_file_targets = load_or_infer_changed_file_targets(repo_root)
     packet_status = read_packet_status(repo_root / ARTIFACTS["ai_packet"])
     mutation_blocking_surface_count = mutation_plan_blocking_surface_count(repo_root)
-
     return {
         "snapshot_status": snapshot.get("status", "UNKNOWN"),
         "trend_status": trends.get("status", "UNKNOWN"),
@@ -281,43 +278,11 @@ def build_steps(args: argparse.Namespace) -> List[PipelineStep]:
     snapshot_command: List[str] = [python, "tools/zpe_governance_snapshot.py"]
     if args.history:
         snapshot_command.append("--history")
-
-    source_expansion_preflight_command = [
-        python,
-        "tools/zpe_source_expansion_preflight.py",
-        "--target",
-        args.target,
-        "--change-summary",
-        args.change_summary,
-        "--change-type",
-        args.change_type,
-    ]
-
+    source_expansion_preflight_command = [python, "tools/zpe_source_expansion_preflight.py", "--target", args.target, "--change-summary", args.change_summary, "--change-type", args.change_type]
     authority_boundary_command = [python, "tools/zpe_authority_boundary_scanner.py", "--target", args.target]
     retrieval_determinism_command = [python, "tools/zpe_retrieval_determinism_validator.py", "--target", args.target]
-
-    mutation_command = [
-        python,
-        "tools/zpe_mutation_plan.py",
-        "--target",
-        args.target,
-        "--change-summary",
-        args.change_summary,
-        "--change-type",
-        args.change_type,
-    ]
-
-    dashboard_command = [
-        python,
-        "tools/zpe_governance_dashboard.py",
-        "--target",
-        args.target,
-        "--change-summary",
-        args.change_summary,
-        "--change-type",
-        args.change_type,
-    ]
-
+    mutation_command = [python, "tools/zpe_mutation_plan.py", "--target", args.target, "--change-summary", args.change_summary, "--change-type", args.change_type]
+    dashboard_command = [python, "tools/zpe_governance_dashboard.py", "--target", args.target, "--change-summary", args.change_summary, "--change-type", args.change_type]
     steps = [
         PipelineStep("inventory", [python, "tools/zpe_inventory.py"], ["inventory"]),
         PipelineStep("source_expansion_preflight", source_expansion_preflight_command, ["source_expansion_preflight"]),
@@ -337,12 +302,10 @@ def build_steps(args: argparse.Namespace) -> List[PipelineStep]:
         PipelineStep("governance_history_report", [python, "tools/zpe_governance_history_report.py"], ["governance_history_report_json", "governance_history_report_md"]),
         PipelineStep("mutation_plan", mutation_command, ["mutation_plan"]),
     ]
-
     if args.skip_ai_packet:
         steps.append(PipelineStep("ai_packet", [], ["ai_packet"], required=False))
     else:
         steps.append(PipelineStep("ai_packet", [python, "tools/zpe_ai_packet.py"], ["ai_packet"]))
-
     steps.append(PipelineStep("governance_dashboard", dashboard_command, ["governance_dashboard"]))
     return steps
 
@@ -353,17 +316,13 @@ def run_step(step: PipelineStep, repo_root: Path) -> StepResult:
         print("$ <skipped>")
         print("Skipped by operator option.")
         return StepResult(step.name, step.command, 0, "Skipped by operator option.", "", skipped=True)
-
     print(f"$ {command_text(step.command)}")
     completed = subprocess.run(list(step.command), cwd=repo_root, text=True, capture_output=True, check=False)
-
     if completed.stdout.strip():
         print(completed.stdout.rstrip())
     if completed.stderr.strip():
         print(completed.stderr.rstrip(), file=sys.stderr)
-
     return StepResult(step.name, step.command, completed.returncode, completed.stdout, completed.stderr)
-
 
 
 def as_int(value: object) -> int:
@@ -374,20 +333,16 @@ def as_int(value: object) -> int:
 
 
 def accepted_domain_preflight_review(status: Dict[str, object]) -> bool:
-    """Return true only for the B009 accepted domain-placement REVIEW case."""
-
     if str(status.get("source_expansion_preflight_status", "UNKNOWN")) != "REVIEW":
         return False
     if as_int(status.get("source_expansion_preflight_finding_count", 0)) != 1:
         return False
-
     findings = status.get("source_expansion_preflight_findings", [])
     if not isinstance(findings, list) or len(findings) != 1:
         return False
     finding = findings[0]
     if not isinstance(finding, dict):
         return False
-
     return (
         str(finding.get("severity", "")) == "REVIEW"
         and str(finding.get("type", "")) == "DOMAIN_FOLDER_REQUIRES_DOMAIN_INDEX_CHECK"
@@ -435,57 +390,45 @@ def placeholder_targeting_regressions_pass(status: Dict[str, object]) -> bool:
     return isinstance(regression, dict) and regression.get("status") == "PASSED"
 
 
-def is_rapid_source_expansion_context(status: Dict[str, object], args: argparse.Namespace) -> bool:
-    """Return true only for source-definition/source-expansion pipeline context."""
+def changed_files_are_placeholder_scaffold_acceptance_scope(status: Dict[str, object]) -> bool:
+    changed_files = normalized_changed_files(status)
+    if not changed_files:
+        return False
+    changed_set = set(changed_files)
+    return changed_set.issubset(set(PR_101_PLACEHOLDER_SCAFFOLD_FILES))
 
+
+def is_rapid_source_expansion_context(status: Dict[str, object], args: argparse.Namespace) -> bool:
     change_type = str(getattr(args, "change_type", "") or "").upper()
     if change_type in SOURCE_EXPANSION_CHANGE_TYPES:
         return True
-
     if change_type not in PR_REVIEW_CHANGE_TYPES:
         return False
-
     active_count = as_int(status.get("changed_file_active_source_document_count", 0))
     if active_count <= 0:
         return False
-
     target = str(getattr(args, "target", "") or "").replace("\\", "/")
     primary_target = str(status.get("changed_file_primary_target", "") or "").replace("\\", "/")
     active_paths = status.get("changed_file_active_source_paths", [])
     if not isinstance(active_paths, list):
         active_paths = []
     normalized_active_paths = {str(path).replace("\\", "/") for path in active_paths}
-
-    return (
-        target.startswith("10-domains/")
-        or primary_target.startswith("10-domains/")
-        or target in normalized_active_paths
-    )
+    return target.startswith("10-domains/") or primary_target.startswith("10-domains/") or target in normalized_active_paths
 
 
 def is_non_blocking_history_watch(status: Dict[str, object], args: argparse.Namespace) -> bool:
-    """Return true only for the B009 accepted rapid-expansion history WATCH.
-
-    History WATCH remains visible review evidence. This helper only prevents
-    inventory/route-growth WATCH from becoming a blocking failure under
-    --fail-on-warning when every required current governance surface is clean.
-    """
-
     if str(status.get("history_report_status", "UNKNOWN")) != "WATCH":
         return False
     if not is_rapid_source_expansion_context(status, args):
         return False
-
     risk_notes = status.get("history_risk_notes", [])
     if not isinstance(risk_notes, list):
         return False
-
     normalized_risk_notes = {str(note) for note in risk_notes}
     if not normalized_risk_notes:
         return False
     if not normalized_risk_notes.issubset(ACCEPTED_HISTORY_WATCH_RISK_NOTES):
         return False
-
     return (
         str(status.get("snapshot_status", "UNKNOWN")) == "SAFE"
         and str(status.get("trend_status", "UNKNOWN")) == "STABLE"
@@ -504,28 +447,12 @@ def is_non_blocking_history_watch(status: Dict[str, object], args: argparse.Name
     )
 
 
-def is_placeholder_targeting_warning_acceptance(status: Dict[str, object], args: argparse.Namespace) -> bool:
-    """Return true only for the B005 placeholder-targeting hardening acceptance."""
-
-    target = str(getattr(args, "target", "") or "").replace("\\", "/")
-    change_summary = str(getattr(args, "change_summary", "") or "")
-    change_type = str(getattr(args, "change_type", "") or "").upper()
-
-    changed_files = normalized_changed_files(status)
-    if any(path.startswith("app/") for path in changed_files):
-        return False
-
+def common_clean_acceptance_surfaces(status: Dict[str, object]) -> bool:
     return (
-        target == PLACEHOLDER_TARGETING_ACCEPTANCE_TARGET
-        and change_summary == PLACEHOLDER_TARGETING_ACCEPTANCE_SUMMARY
-        and change_type == "SOURCE_MODIFICATION"
-        and str(status.get("changed_file_primary_target", "")).replace("\\", "/") == PLACEHOLDER_TARGETING_ACCEPTANCE_TARGET
-        and changed_files_are_placeholder_targeting_acceptance_scope(status)
-        and str(status.get("snapshot_status", "UNKNOWN")) == "SAFE"
+        str(status.get("snapshot_status", "UNKNOWN")) == "SAFE"
         and str(status.get("trend_status", "UNKNOWN")) == "STABLE"
         and str(status.get("history_report_status", "UNKNOWN")) == "WATCH"
         and str(status.get("ai_packet_status", "UNKNOWN")) == "SAFE"
-        and str(status.get("authority_boundary_status", "UNKNOWN")) == "REVIEW"
         and str(status.get("route_verification_status", "UNKNOWN")) == "VERIFIED"
         and as_int(status.get("route_verification_finding_count", 0)) == 0
         and str(status.get("source_expansion_preflight_status", "UNKNOWN")) == "READY"
@@ -536,38 +463,85 @@ def is_placeholder_targeting_warning_acceptance(status: Dict[str, object], args:
         and as_int(status.get("actionable_vocab_findings", 0)) == 0
         and as_int(status.get("stale_route_review_finding_count", 0)) == 0
         and changed_files_exclude_generated_artifacts(status)
+    )
+
+
+def is_placeholder_targeting_warning_acceptance(status: Dict[str, object], args: argparse.Namespace) -> bool:
+    target = str(getattr(args, "target", "") or "").replace("\\", "/")
+    change_summary = str(getattr(args, "change_summary", "") or "")
+    change_type = str(getattr(args, "change_type", "") or "").upper()
+    changed_files = normalized_changed_files(status)
+    if any(path.startswith("app/") for path in changed_files):
+        return False
+    return (
+        target == PLACEHOLDER_TARGETING_ACCEPTANCE_TARGET
+        and change_summary == PLACEHOLDER_TARGETING_ACCEPTANCE_SUMMARY
+        and change_type == "SOURCE_MODIFICATION"
+        and str(status.get("changed_file_primary_target", "")).replace("\\", "/") == PLACEHOLDER_TARGETING_ACCEPTANCE_TARGET
+        and changed_files_are_placeholder_targeting_acceptance_scope(status)
+        and str(status.get("authority_boundary_status", "UNKNOWN")) == "REVIEW"
+        and common_clean_acceptance_surfaces(status)
         and placeholder_targeting_regressions_pass(status)
     )
 
 
+def placeholder_scaffold_change_tuple_matches(args: argparse.Namespace) -> bool:
+    target = str(getattr(args, "target", "") or "").replace("\\", "/")
+    change_summary = str(getattr(args, "change_summary", "") or "")
+    change_type = str(getattr(args, "change_type", "") or "").upper()
+    return target == PLACEHOLDER_SCAFFOLD_TARGET and (
+        (change_summary == PLACEHOLDER_SCAFFOLD_ACCEPTANCE_CI_SUMMARY and change_type == "PR_GOVERNANCE_VALIDATION")
+        or (change_summary == PLACEHOLDER_SCAFFOLD_ACCEPTANCE_LOCAL_SUMMARY and change_type == "SOURCE_MODIFICATION")
+    )
+
+
+def is_placeholder_scaffold_warning_acceptance(status: Dict[str, object], args: argparse.Namespace) -> bool:
+    return (
+        placeholder_scaffold_change_tuple_matches(args)
+        and str(status.get("changed_file_primary_target", "")).replace("\\", "/") == PLACEHOLDER_SCAFFOLD_TARGET
+        and str(status.get("changed_file_target_selection_reason", "")) == PLACEHOLDER_SCAFFOLD_REASON
+        and changed_files_are_placeholder_scaffold_acceptance_scope(status)
+        and common_clean_acceptance_surfaces(status)
+    )
+
+
 def accepted_warning_surfaces(status: Dict[str, object], args: argparse.Namespace) -> List[Dict[str, str]]:
-    if not is_placeholder_targeting_warning_acceptance(status, args):
-        return []
-    return [
-        {
-            "surface": "governance_history_report",
-            "status": str(status.get("history_report_status", "UNKNOWN")),
-            "reason": "Accepted as review evidence under B005 narrow placeholder-targeting governance hardening acceptance.",
-            "acceptance_rule": "PLACEHOLDER_TARGETING_WARNING_ACCEPTANCE_IS_EXACT_SCOPE_ONLY",
-        },
-        {
-            "surface": "authority_boundary",
-            "status": str(status.get("authority_boundary_status", "UNKNOWN")),
-            "reason": "Accepted as review evidence under B005 narrow placeholder-targeting governance hardening acceptance.",
-            "acceptance_rule": "PLACEHOLDER_TARGETING_WARNING_ACCEPTANCE_IS_EXACT_SCOPE_ONLY",
-        },
-    ]
+    surfaces: List[Dict[str, str]] = []
+    if is_placeholder_targeting_warning_acceptance(status, args):
+        surfaces.extend(
+            [
+                {
+                    "surface": "governance_history_report",
+                    "status": str(status.get("history_report_status", "UNKNOWN")),
+                    "reason": "Accepted as review evidence under B005 narrow placeholder-targeting governance hardening acceptance.",
+                    "acceptance_rule": PLACEHOLDER_TARGETING_ACCEPTANCE_RULE,
+                },
+                {
+                    "surface": "authority_boundary",
+                    "status": str(status.get("authority_boundary_status", "UNKNOWN")),
+                    "reason": "Accepted as review evidence under B005 narrow placeholder-targeting governance hardening acceptance.",
+                    "acceptance_rule": PLACEHOLDER_TARGETING_ACCEPTANCE_RULE,
+                },
+            ]
+        )
+    if is_placeholder_scaffold_warning_acceptance(status, args):
+        surfaces.append(
+            {
+                "surface": "governance_history_report",
+                "status": str(status.get("history_report_status", "UNKNOWN")),
+                "reason": "Accepted as disclosed review evidence under B011 exact placeholder scaffold warning acceptance.",
+                "acceptance_rule": PLACEHOLDER_SCAFFOLD_ACCEPTANCE_RULE,
+            }
+        )
+    return surfaces
 
 
 def warning_surfaces(status: Dict[str, object], results: Sequence[StepResult], args: argparse.Namespace) -> List[Dict[str, str]]:
     surfaces: List[Dict[str, str]] = []
-    accepted_surface_keys = {
-        str(surface.get("surface", "")) for surface in accepted_warning_surfaces(status, args)
-    }
+    accepted_surface_keys = {str(surface.get("surface", "")) for surface in accepted_warning_surfaces(status, args)}
     for result in results:
         if result.skipped:
             surfaces.append({"surface": result.name, "status": "SKIPPED", "reason": "Pipeline stage was skipped."})
-
     snapshot_status = str(status.get("snapshot_status", "UNKNOWN"))
     trend_status = str(status.get("trend_status", "UNKNOWN"))
     history_report_status = str(status.get("history_report_status", "UNKNOWN"))
@@ -577,7 +551,6 @@ def warning_surfaces(status: Dict[str, object], results: Sequence[StepResult], a
     authority_boundary_status = str(status.get("authority_boundary_status", "UNKNOWN"))
     review_lifecycle_status = str(status.get("review_lifecycle_status", "UNKNOWN"))
     retrieval_determinism_status = str(status.get("retrieval_determinism_status", "UNKNOWN"))
-
     if snapshot_status not in {"SAFE", "UNKNOWN"}:
         surfaces.append({"surface": "governance_snapshot", "status": snapshot_status, "reason": "Snapshot status is not SAFE or UNKNOWN."})
     if trend_status not in {"STABLE", "NO_HISTORY", "UNKNOWN"}:
@@ -597,7 +570,6 @@ def warning_surfaces(status: Dict[str, object], results: Sequence[StepResult], a
         surfaces.append({"surface": "review_lifecycle", "status": review_lifecycle_status, "reason": "Review lifecycle status is not READY, REVIEW, or UNKNOWN."})
     if retrieval_determinism_status not in {"READY", "REVIEW", "UNKNOWN"}:
         surfaces.append({"surface": "retrieval_determinism", "status": retrieval_determinism_status, "reason": "Retrieval determinism status is not READY, REVIEW, or UNKNOWN."})
-
     return surfaces
 
 
@@ -606,7 +578,6 @@ def blocking_surfaces(status: Dict[str, object], results: Sequence[StepResult]) 
     for result in results:
         if result.returncode != 0:
             surfaces.append({"surface": result.name, "status": f"EXIT_{result.returncode}", "reason": "Pipeline stage returned a non-zero exit code."})
-
     blocking_statuses = {
         "governance_snapshot": (str(status.get("snapshot_status", "UNKNOWN")), {"BLOCKED"}),
         "ai_packet": (str(status.get("ai_packet_status", "UNKNOWN")), {"BLOCKED"}),
@@ -628,7 +599,6 @@ def aggregate_pipeline_status(results: Sequence[StepResult], repo_root: Path, ar
     blockers = blocking_surfaces(status, results)
     if blockers:
         return "BLOCKED"
-
     warnings = warning_surfaces(status, results, args)
     if warnings and args.fail_on_warning:
         return "BLOCKED"
@@ -645,14 +615,12 @@ def exit_reason_for_status(aggregate_status: str, fail_on_warning: bool, warning
     return "safe"
 
 
-def write_pipeline_result(
-    repo_root: Path,
-    args: argparse.Namespace,
-    results: Sequence[StepResult],
-    aggregate_status: str,
-    exit_code: int,
-    exit_reason: str,
-) -> None:
+def accepted_warning_rule_id(accepted_warnings: Sequence[Dict[str, str]]) -> str:
+    rule_ids = sorted({str(surface.get("acceptance_rule", "")) for surface in accepted_warnings if surface.get("acceptance_rule")})
+    return ",".join(rule_ids)
+
+
+def write_pipeline_result(repo_root: Path, args: argparse.Namespace, results: Sequence[StepResult], aggregate_status: str, exit_code: int, exit_reason: str) -> None:
     status = governance_status(repo_root)
     warnings = warning_surfaces(status, results, args)
     accepted_warnings = accepted_warning_surfaces(status, args)
@@ -669,7 +637,7 @@ def write_pipeline_result(
         "accepted_warning_surfaces": accepted_warnings,
         "accepted_warning_acceptance": {
             "applied": bool(accepted_warnings),
-            "rule_id": "PLACEHOLDER_TARGETING_WARNING_ACCEPTANCE_IS_EXACT_SCOPE_ONLY" if accepted_warnings else "",
+            "rule_id": accepted_warning_rule_id(accepted_warnings),
             "authority_limit": "ACCEPTED_WARNINGS_ARE_REVIEW_EVIDENCE_NOT_APPROVAL",
         },
         "blocking_surfaces": blockers,
@@ -711,7 +679,6 @@ def print_plan_report(steps: Sequence[PipelineStep], repo_root: Path, args: argp
 def print_final_summary(results: Sequence[StepResult], repo_root: Path, aggregate_status: str, args: argparse.Namespace) -> None:
     status = governance_status(repo_root)
     accepted_warnings = accepted_warning_surfaces(status, args)
-
     print("\nZPE GOVERNANCE PIPELINE SUMMARY")
     print("================================")
     print(f"Repo root: {repo_root}")
@@ -719,13 +686,16 @@ def print_final_summary(results: Sequence[StepResult], repo_root: Path, aggregat
     print(f"Aggregate status: {aggregate_status}")
     print("")
     print("Governance status:")
-    print(f"- Snapshot: {status['snapshot_status']}")
-    print(f"- Trends: {status['trend_status']}")
-    print(f"- History report: {status['history_report_status']}")
-    print(f"- AI packet: {status['ai_packet_status']}")
-    print(f"- Inventory entries: {status['inventory_entries']}")
-    print(f"- Actionable overlap collisions: {status['actionable_overlap_collisions']}")
-    print(f"- Actionable vocabulary findings: {status['actionable_vocab_findings']}")
+    for label, key in [
+        ("Snapshot", "snapshot_status"),
+        ("Trends", "trend_status"),
+        ("History report", "history_report_status"),
+        ("AI packet", "ai_packet_status"),
+        ("Inventory entries", "inventory_entries"),
+        ("Actionable overlap collisions", "actionable_overlap_collisions"),
+        ("Actionable vocabulary findings", "actionable_vocab_findings"),
+    ]:
+        print(f"- {label}: {status[key]}")
     print("")
     print("Source expansion preflight:")
     print(f"- Preflight status: {status['source_expansion_preflight_status']}")
@@ -738,24 +708,6 @@ def print_final_summary(results: Sequence[StepResult], repo_root: Path, aggregat
     print(f"- Severity counts: {status['authority_boundary_severity_counts']}")
     print(f"- Scanned surfaces: {status['authority_boundary_scanned_surface_count']}")
     print("")
-    print("Review lifecycle scan:")
-    print(f"- Lifecycle status: {status['review_lifecycle_status']}")
-    print(f"- Finding count: {status['review_lifecycle_finding_count']}")
-    print(f"- Severity counts: {status['review_lifecycle_severity_counts']}")
-    print(f"- Rule group counts: {status['review_lifecycle_rule_group_counts']}")
-    print("")
-    print("Retrieval determinism validation:")
-    print(f"- Determinism status: {status['retrieval_determinism_status']}")
-    print(f"- Finding count: {status['retrieval_determinism_finding_count']}")
-    print(f"- Severity counts: {status['retrieval_determinism_severity_counts']}")
-    print(f"- Recommended retrieval count: {status['retrieval_determinism_recommended_retrieval_count']}")
-    print("")
-    print("Stale route scan:")
-    print(f"- Old path references: {status['stale_route_old_path_reference_count']}")
-    print(f"- Review findings: {status['stale_route_review_finding_count']}")
-    print(f"- Severity counts: {status['stale_route_severity_counts']}")
-    print(f"- Classification counts: {status['stale_route_classification_counts']}")
-    print("")
     print("Route verification:")
     print(f"- Verification status: {status['route_verification_status']}")
     print(f"- Finding count: {status['route_verification_finding_count']}")
@@ -766,9 +718,6 @@ def print_final_summary(results: Sequence[StepResult], repo_root: Path, aggregat
     print(f"- Actionable review surfaces: {status['source_complexity_actionable_review_surface_count']}")
     print(f"- Watch surfaces: {status['source_complexity_watch_surface_count']}")
     print(f"- Approved complexity surfaces: {status['source_complexity_approved_surface_count']}")
-    print(f"- Raw severity counts: {status['source_complexity_raw_severity_counts']}")
-    print(f"- Effective severity counts: {status['source_complexity_effective_severity_counts']}")
-    print(f"- Policy status counts: {status['source_complexity_policy_status_counts']}")
     print("")
     print("Governance history observability:")
     print(f"- Total snapshots: {status['history_snapshot_count_total']}")
@@ -788,7 +737,6 @@ def print_final_summary(results: Sequence[StepResult], repo_root: Path, aggregat
         marker = "OK" if artifact["exists"] else "MISSING"
         print(f"- {marker}: {artifact['path']}")
     print("")
-
     if aggregate_status == "SAFE":
         print("Recommended next action:")
         if accepted_warnings:
@@ -823,7 +771,6 @@ def main(argv: Iterable[str] = sys.argv[1:]) -> int:
     parser.add_argument("--repo-root", default=".", help="Repository root. Defaults to current directory.")
     parser.add_argument("--python", default=sys.executable, help="Python executable used to run governance tools.")
     args = parser.parse_args(list(argv))
-
     repo_root = Path(args.repo_root).resolve()
     if not (repo_root / "README.md").exists():
         print(f"ERROR: repo root does not contain README.md: {repo_root}", file=sys.stderr)
@@ -831,12 +778,10 @@ def main(argv: Iterable[str] = sys.argv[1:]) -> int:
     if not (repo_root / "tools").exists():
         print(f"ERROR: repo root does not contain tools/: {repo_root}", file=sys.stderr)
         return 2
-
     steps = build_steps(args)
     if args.dry_run or args.report_first:
         print_plan_report(steps, repo_root, args)
         return 0
-
     results: List[StepResult] = []
     for step in steps:
         result = run_step(step, repo_root)
@@ -847,29 +792,14 @@ def main(argv: Iterable[str] = sys.argv[1:]) -> int:
             blockers = blocking_surfaces(status, results)
             warnings = warning_surfaces(status, results, args)
             exit_code = result.returncode or 1
-            write_pipeline_result(
-                repo_root,
-                args,
-                results,
-                "BLOCKED",
-                exit_code,
-                exit_reason_for_status("BLOCKED", args.fail_on_warning, warnings, blockers),
-            )
+            write_pipeline_result(repo_root, args, results, "BLOCKED", exit_code, exit_reason_for_status("BLOCKED", args.fail_on_warning, warnings, blockers))
             return result.returncode or 1
-
     aggregate_status = aggregate_pipeline_status(results, repo_root, args)
     status = governance_status(repo_root)
     warnings = warning_surfaces(status, results, args)
     blockers = blocking_surfaces(status, results)
     exit_code = 0 if aggregate_status in {"SAFE", "WARNING"} else 2
-    write_pipeline_result(
-        repo_root,
-        args,
-        results,
-        aggregate_status,
-        exit_code,
-        exit_reason_for_status(aggregate_status, args.fail_on_warning, warnings, blockers),
-    )
+    write_pipeline_result(repo_root, args, results, aggregate_status, exit_code, exit_reason_for_status(aggregate_status, args.fail_on_warning, warnings, blockers))
     print_final_summary(results, repo_root, aggregate_status, args)
     return exit_code
 
