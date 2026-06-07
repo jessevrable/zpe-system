@@ -28,6 +28,15 @@ if str(REPO_ROOT) not in sys.path:
 
 from tools import zpe_governance_dashboard  # noqa: E402
 from tools import zpe_pr_governance_summary  # noqa: E402
+from tools import zpe_changed_file_targets  # noqa: E402
+
+PLACEHOLDER_SCAFFOLD_TARGET = "20-build-readiness/ZPE-BUILD-011_FIRST_PRODUCT_SCAFFOLD_PATH_AUTHORIZATION_CONTRACT.md"
+PLACEHOLDER_SCAFFOLD_FILES = [
+    "app/.gitkeep",
+    "app/README.md",
+    "app/docs/README.md",
+    "app/tests/README.md",
+]
 
 
 def load_json(path: Path) -> Dict[str, object]:
@@ -114,6 +123,39 @@ def forbid_strings(label: str, rendered_text: str, forbidden_strings: Iterable[o
     return errors
 
 
+def validate_changed_file_targeting(repo_root: Path) -> List[str]:
+    errors: List[str] = []
+
+    placeholder_report = zpe_changed_file_targets.select_targets(repo_root, PLACEHOLDER_SCAFFOLD_FILES)
+    if placeholder_report.get("primary_target") != PLACEHOLDER_SCAFFOLD_TARGET:
+        errors.append(
+            "Changed-file targeting did not route the approved placeholder scaffold file set to ZPE-BUILD-011."
+        )
+    if placeholder_report.get("target_selection_reason") != "PLACEHOLDER_SCAFFOLD_AUTHORIZED_BY_B011":
+        errors.append(
+            "Changed-file targeting did not report PLACEHOLDER_SCAFFOLD_AUTHORIZED_BY_B011 for the approved placeholder scaffold file set."
+        )
+    if placeholder_report.get("active_source_document_count") != 0:
+        errors.append(
+            "Approved placeholder scaffold routing should not depend on changed active source documents."
+        )
+
+    negative_cases = {
+        "app src README": ["app/src/README.md"],
+        "app runtime source": ["app/src/index.ts"],
+        "package manifest": ["package.json"],
+        "placeholder plus package manifest": [*PLACEHOLDER_SCAFFOLD_FILES, "package.json"],
+    }
+    for label, changed_files in negative_cases.items():
+        report = zpe_changed_file_targets.select_targets(repo_root, changed_files)
+        if report.get("target_selection_reason") == "PLACEHOLDER_SCAFFOLD_AUTHORIZED_BY_B011":
+            errors.append(f"Changed-file targeting over-applied placeholder scaffold routing for {label}.")
+        if report.get("primary_target") == PLACEHOLDER_SCAFFOLD_TARGET:
+            errors.append(f"Changed-file targeting routed unauthorized {label} changes to ZPE-BUILD-011.")
+
+    return errors
+
+
 def main(argv: Iterable[str] = sys.argv[1:]) -> int:
     parser = argparse.ArgumentParser(description="Validate governance reporting fixture output.")
     parser.add_argument(
@@ -131,6 +173,7 @@ def main(argv: Iterable[str] = sys.argv[1:]) -> int:
     errors.extend(require_strings("Governance dashboard", dashboard, expectations.get("dashboard_contains", [])))
     errors.extend(forbid_strings("PR summary", pr_summary, expectations.get("forbidden_any", [])))
     errors.extend(forbid_strings("Governance dashboard", dashboard, expectations.get("forbidden_any", [])))
+    errors.extend(validate_changed_file_targeting(REPO_ROOT))
 
     if errors:
         print("ZPE reporting fixture check FAILED:", file=sys.stderr)
@@ -142,6 +185,7 @@ def main(argv: Iterable[str] = sys.argv[1:]) -> int:
     print(f"- PR summary expected strings: {len(expectations.get('pr_summary_contains', []))}")
     print(f"- Dashboard expected strings: {len(expectations.get('dashboard_contains', []))}")
     print(f"- Forbidden strings checked: {len(expectations.get('forbidden_any', []))}")
+    print("- Changed-file targeting fixture checks: 5")
     return 0
 
 

@@ -23,6 +23,14 @@ from typing import Dict, Iterable, List, Sequence
 BASE_DIR = Path("80-generated-inventory")
 LATEST = BASE_DIR / "latest_changed_file_targets.json"
 FALLBACK_TARGET = "README.md"
+PLACEHOLDER_SCAFFOLD_TARGET = "20-build-readiness/ZPE-BUILD-011_FIRST_PRODUCT_SCAFFOLD_PATH_AUTHORIZATION_CONTRACT.md"
+PLACEHOLDER_SCAFFOLD_REASON = "PLACEHOLDER_SCAFFOLD_AUTHORIZED_BY_B011"
+PLACEHOLDER_SCAFFOLD_AUTHORIZED_FILES = {
+    "app/.gitkeep",
+    "app/README.md",
+    "app/docs/README.md",
+    "app/tests/README.md",
+}
 ACTIVE_STATUSES = {"ACTIVE", "CURRENT_ACTIVE", "CURRENT_ACTIVE_HELPER", "ASSIGNED_ACTIVE_CURRENT", "ASSIGNED_ACTIVE_INDEX", "ASSIGNED_ACTIVE_HELPER"}
 INACTIVE_STATUSES = {"HISTORICAL", "SUPERSEDED", "REJECTED", "FUTURE", "RETIRED"}
 SKIP_DIRS = {".git", "node_modules", "__pycache__"}
@@ -186,6 +194,12 @@ def related_tool_mappings(sources: Dict[str, Dict[str, object]], changed_files: 
     return mappings
 
 
+def placeholder_scaffold_authorization_applies(changed_files: Sequence[str]) -> bool:
+    if not changed_files:
+        return False
+    return set(changed_files).issubset(PLACEHOLDER_SCAFFOLD_AUTHORIZED_FILES)
+
+
 def select_targets(repo_root: Path, changed_files: List[str]) -> Dict[str, object]:
     sources = source_metadata_by_path(repo_root)
     active_source_paths = [path for path in changed_files if path in sources and is_active_source(sources[path])]
@@ -193,6 +207,7 @@ def select_targets(repo_root: Path, changed_files: List[str]) -> Dict[str, objec
     markdown_non_source_paths = [path for path in changed_files if path.endswith(".md") and path not in sources]
     related_source_paths = [path for path in source_paths_related_to_changed_files(sources, changed_files) if path not in active_source_paths]
     mapped_tool_relationships = related_tool_mappings(sources, changed_files)
+    placeholder_scaffold_authorized = placeholder_scaffold_authorization_applies(changed_files)
 
     if active_source_paths:
         primary_target = active_source_paths[0]
@@ -200,6 +215,9 @@ def select_targets(repo_root: Path, changed_files: List[str]) -> Dict[str, objec
     elif related_source_paths:
         primary_target = related_source_paths[0]
         target_selection_reason = "CHANGED_FILE_RELATED_ACTIVE_SOURCE_DOCUMENT"
+    elif placeholder_scaffold_authorized:
+        primary_target = PLACEHOLDER_SCAFFOLD_TARGET
+        target_selection_reason = PLACEHOLDER_SCAFFOLD_REASON
     else:
         primary_target = FALLBACK_TARGET
         target_selection_reason = "NO_CHANGED_ACTIVE_SOURCE_DOCUMENT_FALLBACK"
@@ -221,6 +239,12 @@ def select_targets(repo_root: Path, changed_files: List[str]) -> Dict[str, objec
         "related_active_source_document_count": len(related_source_paths),
         "related_active_source_paths": related_source_paths,
         "mapped_tool_relationships": mapped_tool_relationships,
+        "placeholder_scaffold_authorization": {
+            "applied": placeholder_scaffold_authorized,
+            "source_doc_id": "ZPE-BUILD-011" if placeholder_scaffold_authorized else "",
+            "source_path": PLACEHOLDER_SCAFFOLD_TARGET if placeholder_scaffold_authorized else "",
+            "authorized_files": sorted(PLACEHOLDER_SCAFFOLD_AUTHORIZED_FILES),
+        },
         "additional_active_source_paths": source_targets[1:],
         "inactive_source_paths": inactive_source_paths,
         "markdown_non_source_paths": markdown_non_source_paths,
