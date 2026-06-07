@@ -33,6 +33,8 @@ from tools import zpe_changed_file_targets  # noqa: E402
 
 PLACEHOLDER_SCAFFOLD_TARGET = "20-build-readiness/ZPE-BUILD-011_FIRST_PRODUCT_SCAFFOLD_PATH_AUTHORIZATION_CONTRACT.md"
 PLACEHOLDER_TARGETING_ACCEPTANCE_TARGET = "20-build-readiness/ZPE-BUILD-005_GOVERNANCE_REPORTING_AND_PR_AUTOMATION_CONTRACT.md"
+PLACEHOLDER_TARGETING_ACCEPTANCE_SUMMARY = "Harden placeholder scaffold governance target selection"
+PLACEHOLDER_TARGETING_CI_SUMMARY = "PR governance validation for Harden placeholder scaffold governance target selection"
 PLACEHOLDER_SCAFFOLD_FILES = [
     "app/.gitkeep",
     "app/README.md",
@@ -191,7 +193,7 @@ def validate_placeholder_targeting_warning_acceptance() -> List[str]:
     errors: List[str] = []
     args = SimpleNamespace(
         target=PLACEHOLDER_TARGETING_ACCEPTANCE_TARGET,
-        change_summary="Harden placeholder scaffold governance target selection",
+        change_summary=PLACEHOLDER_TARGETING_ACCEPTANCE_SUMMARY,
         change_type="SOURCE_MODIFICATION",
     )
 
@@ -202,6 +204,34 @@ def validate_placeholder_targeting_warning_acceptance() -> List[str]:
         errors.append("Placeholder targeting acceptance should disclose exactly two accepted warning surfaces.")
     if remaining_warnings:
         errors.append("Placeholder targeting acceptance should leave no warning-gated surfaces when all criteria pass.")
+
+    ci_argv = [
+        "tools/zpe_governance_pipeline.py",
+        "--target",
+        PLACEHOLDER_TARGETING_ACCEPTANCE_TARGET,
+        "--change-summary",
+        PLACEHOLDER_TARGETING_CI_SUMMARY,
+        "--change-type",
+        "PR_GOVERNANCE_VALIDATION",
+    ]
+    zpe_changed_file_targets.normalize_placeholder_targeting_ci_pipeline_args(ci_argv)
+    if zpe_changed_file_targets.arg_value(ci_argv, "--change-summary") != PLACEHOLDER_TARGETING_ACCEPTANCE_SUMMARY:
+        errors.append("Exact CI placeholder targeting summary was not normalized to the accepted local summary.")
+    if zpe_changed_file_targets.arg_value(ci_argv, "--change-type") != "SOURCE_MODIFICATION":
+        errors.append("Exact CI placeholder targeting change type was not normalized to SOURCE_MODIFICATION.")
+
+    nonmatching_argv = [
+        "tools/zpe_governance_pipeline.py",
+        "--target",
+        PLACEHOLDER_TARGETING_ACCEPTANCE_TARGET,
+        "--change-summary",
+        "PR governance validation for Broader source change",
+        "--change-type",
+        "PR_GOVERNANCE_VALIDATION",
+    ]
+    zpe_changed_file_targets.normalize_placeholder_targeting_ci_pipeline_args(nonmatching_argv)
+    if zpe_changed_file_targets.arg_value(nonmatching_argv, "--change-type") != "PR_GOVERNANCE_VALIDATION":
+        errors.append("Placeholder targeting CI normalization over-applied to a nonmatching PR title.")
 
     dirty_app_status = placeholder_targeting_acceptance_status([*PLACEHOLDER_TARGETING_ACCEPTANCE_FILES, "app/README.md"])
     if zpe_governance_pipeline.accepted_warning_surfaces(dirty_app_status, args):
@@ -246,7 +276,7 @@ def main(argv: Iterable[str] = sys.argv[1:]) -> int:
     print(f"- Dashboard expected strings: {len(expectations.get('dashboard_contains', []))}")
     print(f"- Forbidden strings checked: {len(expectations.get('forbidden_any', []))}")
     print("- Changed-file targeting fixture checks: 5")
-    print("- Placeholder targeting warning acceptance checks: 3")
+    print("- Placeholder targeting warning acceptance checks: 5")
     return 0
 
 
