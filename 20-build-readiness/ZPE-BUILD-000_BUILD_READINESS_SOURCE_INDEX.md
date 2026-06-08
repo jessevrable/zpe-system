@@ -2,7 +2,7 @@ DOC_ID: ZPE-BUILD-000
 DOC_TITLE: Build Readiness Source Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 2.3
+VERSION: 2.4
 CREATED_DATE: 2026-05-20
 LAST_UPDATED: 2026-06-08
 LAST_APPROVED: PENDING
@@ -20,6 +20,7 @@ PRIMARY_SCOPE:
 - FIRST_PRODUCT_SKELETON_AUTHORIZATION_ROUTING
 - FIRST_PRODUCT_SCAFFOLD_PATH_AUTHORIZATION_ROUTING
 - FIRST_AUTHORIZED_IMPLEMENTATION_LANE_ROUTING
+- APP_SRC_README_PLACEHOLDER_PATH_AUTHORIZATION_ROUTING
 
 OWNS:
 - BUILD_READINESS_SOURCE_INDEX_PURPOSE
@@ -84,6 +85,7 @@ RELATED_DOCS:
 - 20-build-readiness/ZPE-BUILD-010_FIRST_PRODUCT_SKELETON_AUTHORIZATION_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-011_FIRST_PRODUCT_SCAFFOLD_PATH_AUTHORIZATION_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-012_FIRST_AUTHORIZED_IMPLEMENTATION_LANE_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-013_APP_SRC_README_PLACEHOLDER_PATH_AUTHORIZATION_CONTRACT.md
 - .github/workflows/pr-auto-dispatch.yml
 - .github/workflows/run-pr-auto-governance.yml
 - .github/workflows/zpe-command-runner.yml
@@ -111,6 +113,7 @@ TAGS:
 - NUMBERING_CONTROL
 - RAPID_SOURCE_EXPANSION
 - FIRST_IMPLEMENTATION_LANE
+- APP_SRC_README
 - DRIFT_CONTROL
 - RETRIEVAL_FIRST
 
@@ -171,6 +174,9 @@ Future first product scaffold path authorization, exact placeholder scaffold pat
 
 DISCOVERY_RULE:
 Future first authorized implementation lane questions, placeholder-to-implementation-lane promotion questions, first executable implementation lane readiness review, exact future implementation approval language, or scaffold approval versus executable approval questions must read ZPE-BUILD-012 after ZPE-BUILD-010 and ZPE-BUILD-011 while still deferring implementation-readiness outcomes to ZPE-BUILD-008, target state vocabulary to ZPE-BUILD-002, and implementation execution approval to exact human approval.
+
+DISCOVERY_RULE:
+Future `app/src/README.md` placeholder path authorization questions must read ZPE-BUILD-013 after ZPE-BUILD-010, ZPE-BUILD-011, and ZPE-BUILD-012 while still deferring implementation execution approval, placeholder execution approval, runtime code, package manifests, executable tests, schema, auth, deployment, integrations, customer-data handling, business logic, and merge approval to exact future human approval.
 
 DISCOVERY_RULE:
 Future governance-pipeline implementation work must read ZPE-BUILD-004 before creating or modifying pipeline tooling.
@@ -315,6 +321,14 @@ STATUS: CURRENT_ACTIVE
 OWNERSHIP_SUMMARY: Defines the first implementation-lane readiness-review and future authorization boundary, including readiness versus authorization versus execution distinctions, placeholder-to-implementation-lane promotion criteria, required future reads, exact future approval language requirements, artifact-class naming rules, stop conditions, evidence requirements, and human approval boundaries.
 PRIMARY_ROUTING_USE: Read before discussing first authorized implementation lane readiness review, placeholder scaffold to executable lane promotion, exact future implementation approval language, or whether placeholder scaffold approval authorizes executable work.
 
+INDEX_ENTRY:
+DOC_ID: ZPE-BUILD-013
+DOC_TITLE: App Src README Placeholder Path Authorization Contract
+CURRENT_PATH: 20-build-readiness/ZPE-BUILD-013_APP_SRC_README_PLACEHOLDER_PATH_AUTHORIZATION_CONTRACT.md
+STATUS: CURRENT_ACTIVE
+OWNERSHIP_SUMMARY: Defines source-only future path authorization for the single README-only placeholder path `app/src/README.md` while excluding implementation execution, runtime code, package manifests, executable tests, schema, auth, deployment, integrations, customer-data handling, business logic, broad `app/src` structure, auto-approval, and merge approval.
+PRIMARY_ROUTING_USE: Read before discussing `app/src/README.md` placeholder path authorization, future README-only placeholder execution approval language, or changed-file containment for the APP_SRC_README_PLACEHOLDER_PATH lane.
+
 ---
 
 SECTION_ID: BUILD_READINESS_NUMBERING_STATUS_ENTRIES
@@ -401,9 +415,9 @@ NOTES: Active first authorized implementation lane contract. Authorizes readines
 
 NUMBERING_STATUS:
 DOC_ID: ZPE-BUILD-013
-STATUS: NEXT_UNASSIGNED
-PATH: NONE
-NOTES: Do not assign ZPE-BUILD-013 until a future build-readiness source is explicitly needed.
+STATUS: ASSIGNED_ACTIVE_CURRENT
+PATH: 20-build-readiness/ZPE-BUILD-013_APP_SRC_README_PLACEHOLDER_PATH_AUTHORIZATION_CONTRACT.md
+NOTES: Active app src README placeholder path authorization contract. Authorizes source-only future path permission for `app/src/README.md`; does not create `app/src/`, create `app/src/README.md`, authorize runtime code, package manifests, executable tests, schema, auth, deployment, integrations, customer-data handling, business logic, broad `app/src` structure, auto-approval, or merge approval.
 
 ---
 
@@ -482,6 +496,7 @@ ACCEPTANCE_CRITERIA:
 - The index routes ZPE-BUILD-010 as active first product skeleton authorization source.
 - The index routes ZPE-BUILD-011 as active first product scaffold path authorization source.
 - The index routes ZPE-BUILD-012 as active first authorized implementation lane source.
+- The index routes ZPE-BUILD-013 as active app src README placeholder path authorization source.
 - The index distinguishes governance operationalization completion from implementation planning approval.
 - The index distinguishes governance operationalization completion from implementation execution approval.
 - The index distinguishes implementation-readiness evaluation from implementation planning approval.
