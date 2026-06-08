@@ -2,9 +2,9 @@ DOC_ID: ZPE-BUILD-000
 DOC_TITLE: Build Readiness Source Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 2.2
+VERSION: 2.3
 CREATED_DATE: 2026-05-20
-LAST_UPDATED: 2026-06-06
+LAST_UPDATED: 2026-06-08
 LAST_APPROVED: PENDING
 OWNER: Zimmerman Performance Engine
 
@@ -19,6 +19,7 @@ PRIMARY_SCOPE:
 - RAPID_SOURCE_EXPANSION_ROUTING
 - FIRST_PRODUCT_SKELETON_AUTHORIZATION_ROUTING
 - FIRST_PRODUCT_SCAFFOLD_PATH_AUTHORIZATION_ROUTING
+- FIRST_AUTHORIZED_IMPLEMENTATION_LANE_ROUTING
 
 OWNS:
 - BUILD_READINESS_SOURCE_INDEX_PURPOSE
@@ -82,6 +83,7 @@ RELATED_DOCS:
 - 20-build-readiness/ZPE-BUILD-009_RAPID_ARCHITECTURE_SOURCE_EXPANSION_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-010_FIRST_PRODUCT_SKELETON_AUTHORIZATION_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-011_FIRST_PRODUCT_SCAFFOLD_PATH_AUTHORIZATION_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-012_FIRST_AUTHORIZED_IMPLEMENTATION_LANE_CONTRACT.md
 - .github/workflows/pr-auto-dispatch.yml
 - .github/workflows/run-pr-auto-governance.yml
 - .github/workflows/zpe-command-runner.yml
@@ -89,7 +91,7 @@ RELATED_DOCS:
 - 03-system-graph/ZPE-GRAPH-002_APP_DOCTRINE_DEPENDENCY_MAP.md
 
 SUPERSEDES:
-- SAME_DOC_ID_VERSION_1.9
+- SAME_DOC_ID_VERSION_2.2
 
 SUPERSEDED_BY:
 - NONE
@@ -108,6 +110,7 @@ TAGS:
 - ONE_INPUT_WORKFLOW
 - NUMBERING_CONTROL
 - RAPID_SOURCE_EXPANSION
+- FIRST_IMPLEMENTATION_LANE
 - DRIFT_CONTROL
 - RETRIEVAL_FIRST
 
@@ -120,7 +123,7 @@ SECTION_SCOPE:
 - BUILD_READINESS_SOURCE_DISCOVERY
 
 STATEMENT:
-ZPE-BUILD-000 provides the maintained retrieval-first index for build-readiness source documents so future AI sessions can identify current build-readiness routes, implementation-gating documents, build-target routing documents, readiness blockers, source-definition helper documents, rapid source-expansion operating contracts, governance orchestration contracts, governance reporting contracts, command-runner operator guidance, PR_AUTO comment-command guidance, one-input PR_AUTO workflow guidance, implementation-readiness evaluation gates, and source-read requirements before recommending build planning or implementation work.
+ZPE-BUILD-000 provides the maintained retrieval-first index for build-readiness source documents so future AI sessions can identify current build-readiness routes, implementation-gating documents, build-target routing documents, readiness blockers, source-definition helper documents, rapid source-expansion operating contracts, governance orchestration contracts, governance reporting contracts, command-runner operator guidance, PR_AUTO comment-command guidance, one-input PR_AUTO workflow guidance, implementation-readiness evaluation gates, first product skeleton authorization, first product scaffold path authorization, first implementation-lane authorization boundaries, and source-read requirements before recommending build planning or implementation work.
 
 DOCTRINE:
 This file routes build-readiness discovery; it does not approve implementation planning or implementation execution.
@@ -132,7 +135,7 @@ DOCTRINE:
 Implementation execution remains blocked unless explicitly approved separately from source definition or build-readiness routing.
 
 DOCTRINE:
-Build-readiness source may define gates, prerequisites, required reading, blockers, helper routing, target-routing mechanics, rapid source-expansion operating lanes, governance orchestration, governance reporting, command-runner operator guidance, and implementation-readiness evaluation without defining code, schema, deployment, or execution steps.
+Build-readiness source may define gates, prerequisites, required reading, blockers, helper routing, target-routing mechanics, rapid source-expansion operating lanes, governance orchestration, governance reporting, command-runner operator guidance, implementation-readiness evaluation, first product skeleton boundaries, placeholder scaffold path boundaries, and first implementation-lane authorization criteria without defining code, schema, deployment, or execution steps.
 
 RULE_TYPE: REQUIREMENT
 RULE_ID: READ_BUILD_INDEX_BEFORE_BUILD_PLANNING
@@ -167,6 +170,9 @@ DISCOVERY_RULE:
 Future first product scaffold path authorization, exact placeholder scaffold path boundaries, no-business-logic placeholder artifact classes, or deferred `app/src/` path questions must read ZPE-BUILD-011 after ZPE-BUILD-010 while still deferring source creation mechanics to ZPE-REGISTRY-5, target state vocabulary to ZPE-BUILD-002, implementation-readiness outcomes to ZPE-BUILD-008, and implementation execution approval to explicit human approval.
 
 DISCOVERY_RULE:
+Future first authorized implementation lane questions, placeholder-to-implementation-lane promotion questions, first executable implementation lane readiness review, exact future implementation approval language, or scaffold approval versus executable approval questions must read ZPE-BUILD-012 after ZPE-BUILD-010 and ZPE-BUILD-011 while still deferring implementation-readiness outcomes to ZPE-BUILD-008, target state vocabulary to ZPE-BUILD-002, and implementation execution approval to exact human approval.
+
+DISCOVERY_RULE:
 Future governance-pipeline implementation work must read ZPE-BUILD-004 before creating or modifying pipeline tooling.
 
 DISCOVERY_RULE:
@@ -188,7 +194,7 @@ DISCOVERY_RULE:
 This index does not define implementation scope, schema, code, deployment steps, runtime behavior, or task execution.
 
 DISCOVERY_RULE:
-Build-readiness documents must distinguish architecture-readiness, source-expansion readiness, planning-readiness, implementation-readiness, implementation-readiness evaluation, execution-readiness, helper-orientation status, governance-orchestration readiness, governance-reporting readiness, command-runner operator readiness, and PR_AUTO operator readiness.
+Build-readiness documents must distinguish architecture-readiness, source-expansion readiness, planning-readiness, implementation-readiness, implementation-readiness evaluation, implementation authorization, execution-readiness, helper-orientation status, governance-orchestration readiness, governance-reporting readiness, command-runner operator readiness, and PR_AUTO operator readiness.
 
 DISCOVERY_RULE:
 A source domain being migrated current does not automatically make that domain build-ready.
@@ -259,7 +265,7 @@ DOC_TITLE: PR_AUTO Comment Command Operator Guide
 CURRENT_PATH: 20-build-readiness/ZPE-BUILD-006_PR_AUTO_COMMENT_COMMAND_OPERATOR_GUIDE.md
 STATUS: CURRENT_ACTIVE_OPERATOR_GUIDE
 OWNERSHIP_SUMMARY: Defines the operator quickstarts, path selection, success checklist, failure checklist, and authority boundary for using `/zpe run-pr-auto`, `Run PR_AUTO Governance`, or direct command-runner PR_AUTO validation.
-PRIMARY_ROUTING_USE: Read when operating PR_AUTO comment-command validation, one-input PR_AUTO workflow validation, or reviewing whether PR_AUTO command-runner evidence is sufficient for human merge decision-making.
+PRIMARY_ROUTING_USE: Read when operating PR_AUTO comment-command validation, one-input workflow validation, or reviewing whether PR_AUTO command-runner evidence is sufficient for human merge decision-making.
 
 INDEX_ENTRY:
 DOC_ID: ZPE-BUILD-007
@@ -300,6 +306,14 @@ CURRENT_PATH: 20-build-readiness/ZPE-BUILD-011_FIRST_PRODUCT_SCAFFOLD_PATH_AUTHO
 STATUS: CURRENT_ACTIVE
 OWNERSHIP_SUMMARY: Defines exact future no-business-logic placeholder scaffold paths, allowed and prohibited artifact classes, deferred path decisions, required future reads, validation commands, generated-artifact containment, and human approval boundaries.
 PRIMARY_ROUTING_USE: Read before discussing exact first product placeholder scaffold paths, `app/` placeholder artifacts, deferred `app/src/` scope, or later scaffold PR containment.
+
+INDEX_ENTRY:
+DOC_ID: ZPE-BUILD-012
+DOC_TITLE: First Authorized Implementation Lane Contract
+CURRENT_PATH: 20-build-readiness/ZPE-BUILD-012_FIRST_AUTHORIZED_IMPLEMENTATION_LANE_CONTRACT.md
+STATUS: CURRENT_ACTIVE
+OWNERSHIP_SUMMARY: Defines the first implementation-lane readiness-review and future authorization boundary, including readiness versus authorization versus execution distinctions, placeholder-to-implementation-lane promotion criteria, required future reads, exact future approval language requirements, artifact-class naming rules, stop conditions, evidence requirements, and human approval boundaries.
+PRIMARY_ROUTING_USE: Read before discussing first authorized implementation lane readiness review, placeholder scaffold to executable lane promotion, exact future implementation approval language, or whether placeholder scaffold approval authorizes executable work.
 
 ---
 
@@ -381,9 +395,15 @@ NOTES: Active first product scaffold path authorization contract. Does not creat
 
 NUMBERING_STATUS:
 DOC_ID: ZPE-BUILD-012
+STATUS: ASSIGNED_ACTIVE_CURRENT
+PATH: 20-build-readiness/ZPE-BUILD-012_FIRST_AUTHORIZED_IMPLEMENTATION_LANE_CONTRACT.md
+NOTES: Active first authorized implementation lane contract. Authorizes readiness review and future lane-scoping criteria only; does not authorize immediate implementation execution, broad app/src creation, package or framework setup, executable tests, schema, auth, deployment, integrations, customer data, business logic, auto-merge, AI self-approval, or treating placeholder scaffold approval as executable approval.
+
+NUMBERING_STATUS:
+DOC_ID: ZPE-BUILD-013
 STATUS: NEXT_UNASSIGNED
 PATH: NONE
-NOTES: Do not assign ZPE-BUILD-012 until a future build-readiness source is explicitly needed.
+NOTES: Do not assign ZPE-BUILD-013 until a future build-readiness source is explicitly needed.
 
 ---
 
@@ -461,6 +481,7 @@ ACCEPTANCE_CRITERIA:
 - The index routes ZPE-BUILD-009 as active rapid architecture source-expansion source.
 - The index routes ZPE-BUILD-010 as active first product skeleton authorization source.
 - The index routes ZPE-BUILD-011 as active first product scaffold path authorization source.
+- The index routes ZPE-BUILD-012 as active first authorized implementation lane source.
 - The index distinguishes governance operationalization completion from implementation planning approval.
 - The index distinguishes governance operationalization completion from implementation execution approval.
 - The index distinguishes implementation-readiness evaluation from implementation planning approval.
@@ -470,6 +491,7 @@ ACCEPTANCE_CRITERIA:
 - The index distinguishes rapid source expansion from implementation execution approval.
 - The index distinguishes first product skeleton authorization from product scaffold execution.
 - The index distinguishes first product scaffold path authorization from implementation execution.
+- The index distinguishes first authorized implementation lane readiness review from implementation execution.
 - The index distinguishes source-only skeleton contracts from implementation files.
 - The index distinguishes build-readiness routing from implementation approval.
 - The index distinguishes helper routing from controlling build-readiness gates.
@@ -482,7 +504,7 @@ ACCEPTANCE_CRITERIA:
 - The index does not define schema, code, deployment, runtime implementation, or execution work.
 
 VALIDATION_STATEMENT:
-This document is valid when future AI sessions can discover build-readiness source, identify readiness and target-routing docs, optionally identify source-definition helper docs, identify rapid architecture source-expansion operating lane docs, identify governance pipeline orchestration source, identify governance reporting automation source, identify command-runner operator guidance, identify PR_AUTO comment-command guidance, identify one-input PR_AUTO workflow guidance, identify implementation-readiness evaluation source, and avoid treating source migration completion, helper orientation, rapid source-expansion backlog entries, orchestration reporting, command-runner validation, PR_AUTO comment validation, one-input PR_AUTO workflow validation, governance visibility, or implementation-readiness evaluation as implementation approval.
+This document is valid when future AI sessions can discover build-readiness source, identify readiness and target-routing docs, optionally identify source-definition helper docs, identify rapid architecture source-expansion operating lane docs, identify governance pipeline orchestration source, identify governance reporting automation source, identify command-runner operator guidance, identify PR_AUTO comment-command guidance, identify one-input PR_AUTO workflow guidance, identify implementation-readiness evaluation source, identify first product skeleton authorization source, identify first product scaffold path authorization source, identify first authorized implementation lane source, and avoid treating source migration completion, helper orientation, rapid source-expansion backlog entries, orchestration reporting, command-runner validation, PR_AUTO comment validation, one-input PR_AUTO workflow validation, governance visibility, implementation-readiness evaluation, first implementation-lane readiness review, or placeholder scaffold approval as implementation approval.
 
 ---
 
