@@ -69,22 +69,7 @@ DEPENDS_ON:
 - ZPE-APP-002
 
 RELATED_DOCS:
-- README.md
-- 00-source-control/ZPE-SPEC-1_AI_OPTIMIZED_SOURCE_DOCUMENT_GRAMMAR.md
-- 00-source-control/ZPE-004_SOURCE_CHANGE_CONTROL_DOCTRINE.md
-- 00-source-control/ZPE-GIT-001_REPOSITORY_OPERATING_WORKFLOW.md
-- 01-registries/ZPE-REGISTRY-1_REPOSITORY_SOURCE_INDEX.md
-- 01-registries/ZPE-REGISTRY-2_WORK_TYPE_ROUTING_INDEX.md
-- 01-registries/ZPE-REGISTRY-5_SOURCE_CREATION_PROTOCOL_INDEX.md
-- 20-build-readiness/ZPE-BUILD-000_BUILD_READINESS_SOURCE_INDEX.md
-- 20-build-readiness/ZPE-BUILD-001_IMPLEMENTATION_READINESS_AND_SEQUENCE_INDEX.md
-- 20-build-readiness/ZPE-BUILD-002_BUILD_TARGET_ROUTING_INDEX.md
-- 20-build-readiness/ZPE-BUILD-008_IMPLEMENTATION_READINESS_EVALUATION_CONTRACT.md
-- 20-build-readiness/ZPE-BUILD-010_FIRST_PRODUCT_SKELETON_AUTHORIZATION_CONTRACT.md
-- 20-build-readiness/ZPE-BUILD-011_FIRST_PRODUCT_SCAFFOLD_PATH_AUTHORIZATION_CONTRACT.md
-- 20-build-readiness/ZPE-BUILD-012_FIRST_AUTHORIZED_IMPLEMENTATION_LANE_CONTRACT.md
-- 10-domains/app/ZPE-APP-001_APPLICATION_BOUNDARY_CONTRACT.md
-- 10-domains/app/ZPE-APP-002_APPLICATION_RUNTIME_BOUNDARY_CONTRACT.md
+- NONE
 
 SUPERSEDES:
 - NONE
@@ -396,7 +381,7 @@ CONTAINMENT_RULE:
 The future placeholder execution PR must confirm every changed file is exactly inside the approved `app/src/README.md` scope.
 
 CONTAINMENT_RULE:
-If changed files include generated governance artifacts, the PR must restore or remove them before commit unless explicit artifact-scope approval exists.
+Generated governance artifacts are evidence only and must not be committed; if changed files include them, the PR must restore or remove them before commit unless explicit artifact-scope approval exists.
 
 RULE_TYPE: REQUIREMENT
 RULE_ID: APP_SRC_README_PR_CHANGED_FILES_SINGLE_PATH
@@ -418,8 +403,8 @@ SECTION_SCOPE:
 REQUIRED_VALIDATION_BEFORE_FUTURE_PLACEHOLDER_EXECUTION_PR:
 - run required repository validation commands available in the environment
 - run source validation for any modified source documents when source documents are modified
-- run source complexity review when repository workflow doctrine requires it
-- run governance pipeline validation when repository workflow doctrine requires it
+- run source complexity review as review evidence only when repository workflow doctrine requires it
+- run governance pipeline validation as review evidence only when repository workflow doctrine requires it
 - run diff whitespace checks when git tooling is available
 - read changed files back before commit or PR creation
 - confirm changed-file containment
@@ -445,7 +430,7 @@ APPLIES_TO:
 - HUMAN_APPROVAL_BOUNDARY
 - PULL_REQUEST_REVIEW
 STATEMENT: Evidence from validation, governance, workflow execution, changed-file containment, or AI review must not be treated as approval to execute, merge, or promote source.
-RATIONALE: Repository workflow separates evidence from human approval.
+RATIONALE: Repository workflow separates evidence from human approval; evidence is not approval.
 ENFORCEMENT: Future PRs must state that human review and merge approval remain required.
 
 ---
@@ -475,7 +460,7 @@ STOP_CONDITION:
 Stop if validation reports blockers, warning-gated surfaces without ACTIVE acceptance, source-complexity actionable surfaces after one narrow correction pass, or unresolved governance aggregate risk.
 
 STOP_CONDITION:
-Stop if workflow success, validation success, placeholder scaffold approval, PR creation, or AI completion is treated as approval to merge or implement.
+Stop if workflow success, validation success, placeholder scaffold approval, PR creation, or AI completion is treated as approval to merge or implement; those signals are not approval.
 
 RULE_TYPE: REQUIREMENT
 RULE_ID: APP_SRC_README_STOP_CONDITIONS_BLOCK_SCOPE_EXPANSION
