@@ -34,6 +34,9 @@ PLACEHOLDER_SCAFFOLD_RULE = "PLACEHOLDER_SCAFFOLD_WARNING_ACCEPTANCE_IS_EXACT_SC
 PLACEHOLDER_TARGETING_ACCEPTANCE_TARGET = "20-build-readiness/ZPE-BUILD-005_GOVERNANCE_REPORTING_AND_PR_AUTOMATION_CONTRACT.md"
 PLACEHOLDER_TARGETING_ACCEPTANCE_SUMMARY = "Harden placeholder scaffold governance target selection"
 PLACEHOLDER_TARGETING_CI_SUMMARY = "PR governance validation for Harden placeholder scaffold governance target selection"
+PIPELINE_HARDENING_TARGET = "20-build-readiness/ZPE-BUILD-004_GOVERNANCE_PIPELINE_ORCHESTRATION_CONTRACT.md"
+PIPELINE_HARDENING_SUMMARY = "PR governance validation for Accept narrow placeholder scaffold warning surface"
+PIPELINE_HARDENING_RULE = "PLACEHOLDER_SCAFFOLD_WARNING_ACCEPTANCE_PIPELINE_HARDENING_IS_EXACT_SCOPE_ONLY"
 PLACEHOLDER_SCAFFOLD_FILES = [
     "app/.gitkeep",
     "app/README.md",
@@ -46,6 +49,11 @@ PLACEHOLDER_TARGETING_ACCEPTANCE_FILES = [
     "tools/zpe_reporting_fixture_check.py",
     "tools/zpe_governance_pipeline.py",
     "tools/zpe_pr_governance_summary.py",
+]
+PIPELINE_HARDENING_FILES = [
+    "tools/zpe_governance_pipeline.py",
+    "tools/zpe_reporting_fixture_check.py",
+    PIPELINE_HARDENING_TARGET,
 ]
 
 
@@ -183,7 +191,16 @@ def targeting_acceptance_status(changed_files: List[str]) -> Dict[str, object]:
 
 def assert_no_acceptance(label: str, status: Dict[str, object], args: SimpleNamespace, errors: List[str]) -> None:
     if zpe_governance_pipeline.accepted_warning_surfaces(status, args):
-        errors.append(f"Placeholder scaffold warning acceptance over-applied for {label}.")
+        errors.append(f"Warning acceptance over-applied for {label}.")
+
+
+def assert_history_watch_accepted(label: str, status: Dict[str, object], args: SimpleNamespace, rule: str, errors: List[str]) -> None:
+    accepted_warnings = zpe_governance_pipeline.accepted_warning_surfaces(status, args)
+    remaining_warnings = zpe_governance_pipeline.warning_surfaces(status, [], args)
+    if len(accepted_warnings) != 1 or accepted_warnings[0].get("acceptance_rule") != rule:
+        errors.append(f"{label} should disclose governance_history_report=WATCH under {rule}.")
+    if remaining_warnings:
+        errors.append(f"{label} should leave no warning-gated surfaces when all criteria pass.")
 
 
 def validate_placeholder_targeting_warning_acceptance() -> List[str]:
@@ -220,12 +237,7 @@ def validate_placeholder_scaffold_warning_acceptance() -> List[str]:
     )
     accepted_status = acceptance_status(PLACEHOLDER_SCAFFOLD_FILES, PLACEHOLDER_SCAFFOLD_TARGET, PLACEHOLDER_SCAFFOLD_REASON)
     for label, args in {"CI tuple": ci_args, "local tuple": local_args}.items():
-        accepted_warnings = zpe_governance_pipeline.accepted_warning_surfaces(accepted_status, args)
-        remaining_warnings = zpe_governance_pipeline.warning_surfaces(accepted_status, [], args)
-        if len(accepted_warnings) != 1 or accepted_warnings[0].get("acceptance_rule") != PLACEHOLDER_SCAFFOLD_RULE:
-            errors.append(f"Placeholder scaffold acceptance should disclose governance_history_report=WATCH for {label}.")
-        if remaining_warnings:
-            errors.append(f"Placeholder scaffold acceptance should leave no warning-gated surfaces for {label}.")
+        assert_history_watch_accepted(f"Placeholder scaffold acceptance {label}", accepted_status, args, PLACEHOLDER_SCAFFOLD_RULE, errors)
 
     negative_status_cases = {
         "app/src README": acceptance_status(["app/src/README.md"], PLACEHOLDER_SCAFFOLD_TARGET, PLACEHOLDER_SCAFFOLD_REASON),
@@ -242,6 +254,42 @@ def validate_placeholder_scaffold_warning_acceptance() -> List[str]:
         assert_no_acceptance(label, status, ci_args, errors)
     wrong_args = SimpleNamespace(target=PLACEHOLDER_SCAFFOLD_TARGET, change_summary="Broader scaffold change", change_type="PR_GOVERNANCE_VALIDATION")
     assert_no_acceptance("wrong tuple", accepted_status, wrong_args, errors)
+    return errors
+
+
+def validate_pipeline_hardening_warning_acceptance() -> List[str]:
+    errors: List[str] = []
+    args = SimpleNamespace(
+        target=PIPELINE_HARDENING_TARGET,
+        change_summary=PIPELINE_HARDENING_SUMMARY,
+        change_type="PR_GOVERNANCE_VALIDATION",
+    )
+    accepted_status = acceptance_status(PIPELINE_HARDENING_FILES, PIPELINE_HARDENING_TARGET)
+    assert_history_watch_accepted("Pipeline hardening acceptance", accepted_status, args, PIPELINE_HARDENING_RULE, errors)
+
+    negative_status_cases = {
+        "app file changed": acceptance_status([*PIPELINE_HARDENING_FILES, "app/README.md"], PIPELINE_HARDENING_TARGET),
+        "generated governance artifact changed": acceptance_status([*PIPELINE_HARDENING_FILES, "80-generated-inventory/latest_governance_pipeline_result.json"], PIPELINE_HARDENING_TARGET),
+        "package.json changed": acceptance_status([*PIPELINE_HARDENING_FILES, "package.json"], PIPELINE_HARDENING_TARGET),
+        "mutation blockers nonzero": acceptance_status(PIPELINE_HARDENING_FILES, PIPELINE_HARDENING_TARGET),
+        "wrong target": acceptance_status(PIPELINE_HARDENING_FILES, "README.md"),
+        "route verification not VERIFIED": acceptance_status(PIPELINE_HARDENING_FILES, PIPELINE_HARDENING_TARGET),
+        "source expansion preflight not READY": acceptance_status(PIPELINE_HARDENING_FILES, PIPELINE_HARDENING_TARGET),
+        "source complexity actionable surfaces nonzero": acceptance_status(PIPELINE_HARDENING_FILES, PIPELINE_HARDENING_TARGET),
+        "B011 placeholder scaffold regression failing": acceptance_status(PIPELINE_HARDENING_FILES, PIPELINE_HARDENING_TARGET),
+    }
+    negative_status_cases["mutation blockers nonzero"]["mutation_plan_blocking_surface_count"] = 1
+    negative_status_cases["route verification not VERIFIED"]["route_verification_status"] = "REVIEW"
+    negative_status_cases["source expansion preflight not READY"]["source_expansion_preflight_status"] = "REVIEW"
+    negative_status_cases["source complexity actionable surfaces nonzero"]["source_complexity_actionable_review_surface_count"] = 1
+    negative_status_cases["B011 placeholder scaffold regression failing"]["placeholder_targeting_regression"] = {"status": "FAILED"}
+    for label, status in negative_status_cases.items():
+        assert_no_acceptance(label, status, args, errors)
+
+    wrong_summary_args = SimpleNamespace(target=PIPELINE_HARDENING_TARGET, change_summary="PR governance validation for Broader pipeline change", change_type="PR_GOVERNANCE_VALIDATION")
+    assert_no_acceptance("wrong title/change summary", accepted_status, wrong_summary_args, errors)
+    wrong_type_args = SimpleNamespace(target=PIPELINE_HARDENING_TARGET, change_summary=PIPELINE_HARDENING_SUMMARY, change_type="SOURCE_MODIFICATION")
+    assert_no_acceptance("wrong change type", accepted_status, wrong_type_args, errors)
     return errors
 
 
@@ -263,6 +311,7 @@ def main(argv: Iterable[str] = sys.argv[1:]) -> int:
     errors.extend(validate_changed_file_targeting(REPO_ROOT))
     errors.extend(validate_placeholder_targeting_warning_acceptance())
     errors.extend(validate_placeholder_scaffold_warning_acceptance())
+    errors.extend(validate_pipeline_hardening_warning_acceptance())
     if errors:
         print("ZPE reporting fixture check FAILED:", file=sys.stderr)
         for error in errors:
@@ -275,6 +324,7 @@ def main(argv: Iterable[str] = sys.argv[1:]) -> int:
     print("- Changed-file targeting fixture checks: 5")
     print("- Placeholder targeting warning acceptance checks: 3")
     print("- Placeholder scaffold warning acceptance checks: 11")
+    print("- Pipeline hardening warning acceptance checks: 12")
     return 0
 
 
