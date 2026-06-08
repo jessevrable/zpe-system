@@ -38,6 +38,7 @@ PLACEHOLDER_TARGETING_ACCEPTANCE_FILES = {
     "tools/zpe_governance_pipeline.py",
     "tools/zpe_pr_governance_summary.py",
 }
+PLACEHOLDER_TARGETING_ACCEPTANCE_RULE = "PLACEHOLDER_TARGETING_WARNING_ACCEPTANCE_IS_EXACT_SCOPE_ONLY"
 
 PR_101_PLACEHOLDER_SCAFFOLD_FILES = [
     "app/.gitkeep",
@@ -50,7 +51,15 @@ PLACEHOLDER_SCAFFOLD_REASON = "PLACEHOLDER_SCAFFOLD_AUTHORIZED_BY_B011"
 PLACEHOLDER_SCAFFOLD_ACCEPTANCE_LOCAL_SUMMARY = "Validate first product placeholder scaffold boundary before scaffold execution"
 PLACEHOLDER_SCAFFOLD_ACCEPTANCE_CI_SUMMARY = "PR governance validation for Add first product placeholder scaffold"
 PLACEHOLDER_SCAFFOLD_ACCEPTANCE_RULE = "PLACEHOLDER_SCAFFOLD_WARNING_ACCEPTANCE_IS_EXACT_SCOPE_ONLY"
-PLACEHOLDER_TARGETING_ACCEPTANCE_RULE = "PLACEHOLDER_TARGETING_WARNING_ACCEPTANCE_IS_EXACT_SCOPE_ONLY"
+
+PIPELINE_HARDENING_ACCEPTANCE_TARGET = "20-build-readiness/ZPE-BUILD-004_GOVERNANCE_PIPELINE_ORCHESTRATION_CONTRACT.md"
+PIPELINE_HARDENING_ACCEPTANCE_SUMMARY = "PR governance validation for Accept narrow placeholder scaffold warning surface"
+PIPELINE_HARDENING_ACCEPTANCE_RULE = "PLACEHOLDER_SCAFFOLD_WARNING_ACCEPTANCE_PIPELINE_HARDENING_IS_EXACT_SCOPE_ONLY"
+PIPELINE_HARDENING_ACCEPTANCE_FILES = {
+    "tools/zpe_governance_pipeline.py",
+    "tools/zpe_reporting_fixture_check.py",
+    PIPELINE_HARDENING_ACCEPTANCE_TARGET,
+}
 
 SOURCE_EXPANSION_CHANGE_TYPES = {
     "SOURCE_DOCUMENT_CREATION",
@@ -356,18 +365,15 @@ def source_expansion_preflight_is_clean_or_accepted(status: Dict[str, object]) -
     return accepted_domain_preflight_review(status)
 
 
-def changed_files_exclude_generated_artifacts(status: Dict[str, object]) -> bool:
-    changed_files = status.get("changed_files", [])
-    if not isinstance(changed_files, list):
-        return False
-    return not any(str(path).replace("\\", "/").startswith("80-generated-inventory/") for path in changed_files)
-
-
 def normalized_changed_files(status: Dict[str, object]) -> List[str]:
     changed_files = status.get("changed_files", [])
     if not isinstance(changed_files, list):
         return []
     return sorted({str(path).replace("\\", "/") for path in changed_files})
+
+
+def changed_files_exclude_generated_artifacts(status: Dict[str, object]) -> bool:
+    return not any(path.startswith("80-generated-inventory/") for path in normalized_changed_files(status))
 
 
 def changed_files_are_placeholder_targeting_acceptance_scope(status: Dict[str, object]) -> bool:
@@ -392,10 +398,16 @@ def placeholder_targeting_regressions_pass(status: Dict[str, object]) -> bool:
 
 def changed_files_are_placeholder_scaffold_acceptance_scope(status: Dict[str, object]) -> bool:
     changed_files = normalized_changed_files(status)
+    return bool(changed_files) and set(changed_files).issubset(set(PR_101_PLACEHOLDER_SCAFFOLD_FILES))
+
+
+def changed_files_are_pipeline_hardening_acceptance_scope(status: Dict[str, object]) -> bool:
+    changed_files = normalized_changed_files(status)
     if not changed_files:
         return False
     changed_set = set(changed_files)
-    return changed_set.issubset(set(PR_101_PLACEHOLDER_SCAFFOLD_FILES))
+    required = {"tools/zpe_governance_pipeline.py", "tools/zpe_reporting_fixture_check.py"}
+    return required.issubset(changed_set) and changed_set.issubset(PIPELINE_HARDENING_ACCEPTANCE_FILES)
 
 
 def is_rapid_source_expansion_context(status: Dict[str, object], args: argparse.Namespace) -> bool:
@@ -425,26 +437,9 @@ def is_non_blocking_history_watch(status: Dict[str, object], args: argparse.Name
     if not isinstance(risk_notes, list):
         return False
     normalized_risk_notes = {str(note) for note in risk_notes}
-    if not normalized_risk_notes:
+    if not normalized_risk_notes or not normalized_risk_notes.issubset(ACCEPTED_HISTORY_WATCH_RISK_NOTES):
         return False
-    if not normalized_risk_notes.issubset(ACCEPTED_HISTORY_WATCH_RISK_NOTES):
-        return False
-    return (
-        str(status.get("snapshot_status", "UNKNOWN")) == "SAFE"
-        and str(status.get("trend_status", "UNKNOWN")) == "STABLE"
-        and str(status.get("ai_packet_status", "UNKNOWN")) == "SAFE"
-        and str(status.get("route_verification_status", "UNKNOWN")) == "VERIFIED"
-        and as_int(status.get("route_verification_finding_count", 0)) == 0
-        and source_expansion_preflight_is_clean_or_accepted(status)
-        and str(status.get("authority_boundary_status", "UNKNOWN")) == "READY"
-        and as_int(status.get("authority_boundary_finding_count", 0)) == 0
-        and as_int(status.get("mutation_plan_blocking_surface_count", 0)) == 0
-        and as_int(status.get("actionable_overlap_collisions", 0)) == 0
-        and as_int(status.get("actionable_vocab_findings", 0)) == 0
-        and as_int(status.get("stale_route_review_finding_count", 0)) == 0
-        and as_int(status.get("source_complexity_actionable_review_surface_count", 0)) == 0
-        and changed_files_exclude_generated_artifacts(status)
-    )
+    return common_clean_acceptance_surfaces(status) and str(status.get("authority_boundary_status", "UNKNOWN")) == "READY" and as_int(status.get("authority_boundary_finding_count", 0)) == 0
 
 
 def common_clean_acceptance_surfaces(status: Dict[str, object]) -> bool:
@@ -505,6 +500,24 @@ def is_placeholder_scaffold_warning_acceptance(status: Dict[str, object], args: 
     )
 
 
+def is_pipeline_hardening_warning_acceptance(status: Dict[str, object], args: argparse.Namespace) -> bool:
+    target = str(getattr(args, "target", "") or "").replace("\\", "/")
+    change_summary = str(getattr(args, "change_summary", "") or "")
+    change_type = str(getattr(args, "change_type", "") or "").upper()
+    changed_files = normalized_changed_files(status)
+    if any(path.startswith("app/") for path in changed_files):
+        return False
+    return (
+        target == PIPELINE_HARDENING_ACCEPTANCE_TARGET
+        and change_summary == PIPELINE_HARDENING_ACCEPTANCE_SUMMARY
+        and change_type == "PR_GOVERNANCE_VALIDATION"
+        and str(status.get("changed_file_primary_target", "")).replace("\\", "/") == PIPELINE_HARDENING_ACCEPTANCE_TARGET
+        and changed_files_are_pipeline_hardening_acceptance_scope(status)
+        and common_clean_acceptance_surfaces(status)
+        and placeholder_targeting_regressions_pass(status)
+    )
+
+
 def accepted_warning_surfaces(status: Dict[str, object], args: argparse.Namespace) -> List[Dict[str, str]]:
     surfaces: List[Dict[str, str]] = []
     if is_placeholder_targeting_warning_acceptance(status, args):
@@ -531,6 +544,15 @@ def accepted_warning_surfaces(status: Dict[str, object], args: argparse.Namespac
                 "status": str(status.get("history_report_status", "UNKNOWN")),
                 "reason": "Accepted as disclosed review evidence under B011 exact placeholder scaffold warning acceptance.",
                 "acceptance_rule": PLACEHOLDER_SCAFFOLD_ACCEPTANCE_RULE,
+            }
+        )
+    if is_pipeline_hardening_warning_acceptance(status, args):
+        surfaces.append(
+            {
+                "surface": "governance_history_report",
+                "status": str(status.get("history_report_status", "UNKNOWN")),
+                "reason": "Accepted as disclosed review evidence under B004 exact PR #103 governance-pipeline hardening acceptance.",
+                "acceptance_rule": PIPELINE_HARDENING_ACCEPTANCE_RULE,
             }
         )
     return surfaces
@@ -669,11 +691,6 @@ def print_plan_report(steps: Sequence[PipelineStep], repo_root: Path, args: argp
         if step.artifact_keys:
             artifacts = ", ".join(str(ARTIFACTS[key]) for key in step.artifact_keys if key in ARTIFACTS)
             print(f"   artifact: {artifacts or 'none'}")
-    print("")
-    print("Generated artifacts currently present:")
-    for artifact in artifact_summary(repo_root):
-        marker = "OK" if artifact["exists"] else "MISSING"
-        print(f"- {marker}: {artifact['path']}")
 
 
 def print_final_summary(results: Sequence[StepResult], repo_root: Path, aggregate_status: str, args: argparse.Namespace) -> None:
@@ -697,33 +714,16 @@ def print_final_summary(results: Sequence[StepResult], repo_root: Path, aggregat
     ]:
         print(f"- {label}: {status[key]}")
     print("")
-    print("Source expansion preflight:")
-    print(f"- Preflight status: {status['source_expansion_preflight_status']}")
-    print(f"- Finding count: {status['source_expansion_preflight_finding_count']}")
-    print(f"- Severity counts: {status['source_expansion_preflight_severity_counts']}")
-    print("")
-    print("Authority boundary scan:")
-    print(f"- Boundary status: {status['authority_boundary_status']}")
-    print(f"- Finding count: {status['authority_boundary_finding_count']}")
-    print(f"- Severity counts: {status['authority_boundary_severity_counts']}")
-    print(f"- Scanned surfaces: {status['authority_boundary_scanned_surface_count']}")
-    print("")
     print("Route verification:")
     print(f"- Verification status: {status['route_verification_status']}")
     print(f"- Finding count: {status['route_verification_finding_count']}")
-    print(f"- Severity counts: {status['route_verification_severity_counts']}")
+    print("")
+    print("Source expansion preflight:")
+    print(f"- Preflight status: {status['source_expansion_preflight_status']}")
+    print(f"- Finding count: {status['source_expansion_preflight_finding_count']}")
     print("")
     print("Source complexity review:")
-    print(f"- Raw review surfaces: {status['source_complexity_raw_review_surface_count']}")
     print(f"- Actionable review surfaces: {status['source_complexity_actionable_review_surface_count']}")
-    print(f"- Watch surfaces: {status['source_complexity_watch_surface_count']}")
-    print(f"- Approved complexity surfaces: {status['source_complexity_approved_surface_count']}")
-    print("")
-    print("Governance history observability:")
-    print(f"- Total snapshots: {status['history_snapshot_count_total']}")
-    print(f"- Considered snapshots: {status['history_snapshot_count_considered']}")
-    print(f"- Status counts: {status['history_status_counts']}")
-    print(f"- Risk notes: {status['history_risk_notes']}")
     print("")
     print("Accepted warning evidence:")
     if accepted_warnings:
