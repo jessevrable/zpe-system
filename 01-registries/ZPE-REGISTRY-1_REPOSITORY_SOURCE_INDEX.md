@@ -2,9 +2,9 @@ DOC_ID: ZPE-REGISTRY-1
 DOC_TITLE: Repository Source Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 3.3
+VERSION: 3.4
 CREATED_DATE: 2026-05-18
-LAST_UPDATED: 2026-06-08
+LAST_UPDATED: 2026-06-09
 LAST_APPROVED: PENDING
 OWNER: Zimmerman Performance Engine
 
@@ -89,6 +89,7 @@ RELATED_DOCS:
 - 20-build-readiness/ZPE-BUILD-012_FIRST_AUTHORIZED_IMPLEMENTATION_LANE_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-013_APP_SRC_README_PLACEHOLDER_PATH_AUTHORIZATION_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-014_FIRST_RUNTIME_BUILD_TARGET_SELECTION_AUTHORIZATION_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-015_BUILD_ROSTER_REP_STATUS_IMPLEMENTATION_PLANNING_BOUNDARY_CONTRACT.md
 
 SUPERSEDES:
 - SAME_DOC_ID_VERSION_3.0
@@ -319,6 +320,7 @@ CURRENT_PATHS:
 - 20-build-readiness/ZPE-BUILD-012_FIRST_AUTHORIZED_IMPLEMENTATION_LANE_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-013_APP_SRC_README_PLACEHOLDER_PATH_AUTHORIZATION_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-014_FIRST_RUNTIME_BUILD_TARGET_SELECTION_AUTHORIZATION_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-015_BUILD_ROSTER_REP_STATUS_IMPLEMENTATION_PLANNING_BOUNDARY_CONTRACT.md
 READ_WHEN:
 - build readiness
 - build planning readiness
@@ -337,6 +339,9 @@ READ_WHEN:
 - FIRST_RUNTIME_BUILD_TARGET_SELECTION
 - BUILD_ROSTER_REP_STATUS target selection
 - roster and rep status build-planning consideration
+- BUILD_ROSTER_REP_STATUS implementation-planning boundary
+- source-only implementation-planning boundary contract
+- implementation execution approval gap for BUILD_ROSTER_REP_STATUS
 - product skeleton lane
 - app scaffold permission
 - no-business-logic scaffold boundary
@@ -375,8 +380,9 @@ READ_NEXT:
 - 20-build-readiness/ZPE-BUILD-012_FIRST_AUTHORIZED_IMPLEMENTATION_LANE_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-013_APP_SRC_README_PLACEHOLDER_PATH_AUTHORIZATION_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-014_FIRST_RUNTIME_BUILD_TARGET_SELECTION_AUTHORIZATION_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-015_BUILD_ROSTER_REP_STATUS_IMPLEMENTATION_PLANNING_BOUNDARY_CONTRACT.md
 CONTROLS_SUMMARY:
-Build-readiness source controls implementation gating, build-target routing, source-definition orientation, rapid source-expansion boundaries, governance pipeline orchestration, governance reporting automation boundaries, command-runner operator guidance, PR_AUTO comment-command operator guidance, one-input PR_AUTO workflow operator guidance, governance operationalization completion, steady-state governance model, governance expansion-control routing, implementation-readiness evaluation, first product skeleton source-only authorization, first product scaffold path authorization, first implementation-lane readiness review and authorization boundaries, app src README placeholder path authorization routing, and first runtime build target selection authorization routing.
+Build-readiness source controls implementation gating, build-target routing, source-definition orientation, rapid source-expansion boundaries, governance pipeline orchestration, governance reporting automation boundaries, command-runner operator guidance, PR_AUTO comment-command operator guidance, one-input PR_AUTO workflow operator guidance, governance operationalization completion, steady-state governance model, governance expansion-control routing, implementation-readiness evaluation, first product skeleton source-only authorization, first product scaffold path authorization, first implementation-lane readiness review and authorization boundaries, app src README placeholder path authorization routing, first runtime build target selection authorization routing, and BUILD_ROSTER_REP_STATUS implementation-planning boundary routing.
 DOES_NOT_CONTROL_SUMMARY:
 Application runtime behavior, Firestore schema, frontend implementation, backend implementation, deployment execution, domain behavior truth, source promotion approval, implementation planning approval, or implementation execution approval.
 
@@ -515,6 +521,7 @@ ACCEPTANCE_CRITERIA:
 - The index identifies build-readiness source including ZPE-BUILD-012 as active first authorized implementation lane source.
 - The index identifies build-readiness source including ZPE-BUILD-013 as active app src README placeholder path authorization source.
 - The index identifies build-readiness source including ZPE-BUILD-014 as active first runtime build target selection authorization source.
+- The index identifies build-readiness source including ZPE-BUILD-015 as active BUILD_ROSTER_REP_STATUS implementation-planning boundary source.
 - The index routes PR_AUTO comment-command and one-input workflow guidance through build-readiness source.
 - The index routes implementation-readiness evaluation through build-readiness source.
 - The index routes first product skeleton authorization through build-readiness source.
