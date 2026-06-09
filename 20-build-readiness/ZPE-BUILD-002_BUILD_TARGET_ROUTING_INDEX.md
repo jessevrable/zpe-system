@@ -2,9 +2,9 @@ DOC_ID: ZPE-BUILD-002
 DOC_TITLE: Build Target Routing Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 1.5
+VERSION: 1.6
 CREATED_DATE: 2026-05-20
-LAST_UPDATED: 2026-06-06
+LAST_UPDATED: 2026-06-09
 LAST_APPROVED: 2026-05-20
 OWNER: Zimmerman Performance Engine
 
@@ -69,6 +69,7 @@ RELATED_DOCS:
 - 20-build-readiness/ZPE-BUILD-010_FIRST_PRODUCT_SKELETON_AUTHORIZATION_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-011_FIRST_PRODUCT_SCAFFOLD_PATH_AUTHORIZATION_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-014_FIRST_RUNTIME_BUILD_TARGET_SELECTION_AUTHORIZATION_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-015_BUILD_ROSTER_REP_STATUS_IMPLEMENTATION_PLANNING_BOUNDARY_CONTRACT.md
 - .github/workflows/run-pr-auto-governance.yml
 - 03-system-graph/ZPE-GRAPH-002_APP_DOCTRINE_DEPENDENCY_MAP.md
 
@@ -301,6 +302,7 @@ REQUIRED_SOURCE_READS:
 - 20-build-readiness/ZPE-BUILD-002_BUILD_TARGET_ROUTING_INDEX.md
 - 20-build-readiness/ZPE-BUILD-008_IMPLEMENTATION_READINESS_EVALUATION_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-014_FIRST_RUNTIME_BUILD_TARGET_SELECTION_AUTHORIZATION_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-015_BUILD_ROSTER_REP_STATUS_IMPLEMENTATION_PLANNING_BOUNDARY_CONTRACT.md
 - 03-system-graph/ZPE-GRAPH-002_APP_DOCTRINE_DEPENDENCY_MAP.md
 - 10-domains/ZPE-DOMAINS-000_DOMAIN_SOURCE_INDEX.md
 - 10-domains/lifecycle/ZPE-LIFECYCLE-000_LIFECYCLE_DOMAIN_SOURCE_INDEX.md
@@ -448,6 +450,7 @@ ACCEPTANCE_CRITERIA:
 - The document routes the first product no-business-logic placeholder scaffold as selected for alignment only.
 - The document routes FIRST_RUNTIME_BUILD_TARGET_SELECTION as selected for build-planning consideration only.
 - The document identifies BUILD_ROSTER_REP_STATUS as the selected first runtime build intent option.
+- The document routes BUILD_ROSTER_REP_STATUS implementation-planning boundary review through ZPE-BUILD-015.
 - The document defines required reading rules.
 - The document defines blockers.
 - The document defines no-approved-target behavior.
