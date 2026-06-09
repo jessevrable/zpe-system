@@ -2,7 +2,7 @@ DOC_ID: ZPE-BUILD-000
 DOC_TITLE: Build Readiness Source Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 2.4
+VERSION: 2.5
 CREATED_DATE: 2026-05-20
 LAST_UPDATED: 2026-06-08
 LAST_APPROVED: PENDING
@@ -21,6 +21,7 @@ PRIMARY_SCOPE:
 - FIRST_PRODUCT_SCAFFOLD_PATH_AUTHORIZATION_ROUTING
 - FIRST_AUTHORIZED_IMPLEMENTATION_LANE_ROUTING
 - APP_SRC_README_PLACEHOLDER_PATH_AUTHORIZATION_ROUTING
+- FIRST_RUNTIME_BUILD_TARGET_SELECTION_ROUTING
 
 OWNS:
 - BUILD_READINESS_SOURCE_INDEX_PURPOSE
@@ -86,6 +87,7 @@ RELATED_DOCS:
 - 20-build-readiness/ZPE-BUILD-011_FIRST_PRODUCT_SCAFFOLD_PATH_AUTHORIZATION_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-012_FIRST_AUTHORIZED_IMPLEMENTATION_LANE_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-013_APP_SRC_README_PLACEHOLDER_PATH_AUTHORIZATION_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-014_FIRST_RUNTIME_BUILD_TARGET_SELECTION_AUTHORIZATION_CONTRACT.md
 - .github/workflows/pr-auto-dispatch.yml
 - .github/workflows/run-pr-auto-governance.yml
 - .github/workflows/zpe-command-runner.yml
@@ -179,6 +181,9 @@ DISCOVERY_RULE:
 Future `app/src/README.md` placeholder path authorization questions must read ZPE-BUILD-013 after ZPE-BUILD-010, ZPE-BUILD-011, and ZPE-BUILD-012 while still deferring implementation execution approval, placeholder execution approval, runtime code, package manifests, executable tests, schema, auth, deployment, integrations, customer-data handling, business logic, and merge approval to exact future human approval.
 
 DISCOVERY_RULE:
+Future first runtime build target selection, first runtime target planning consideration, BUILD_ROSTER_REP_STATUS target selection, or TARGET_ID FIRST_RUNTIME_BUILD_TARGET_SELECTION questions must read ZPE-BUILD-014 after ZPE-BUILD-001, ZPE-BUILD-002, ZPE-BUILD-008, ZPE-GRAPH-002, and directly owning lifecycle source while still deferring implementation planning approval, implementation execution, app/src mutation, package manifests, executable tests, schema, auth, deployment, integrations, customer-data handling, business logic, generated artifact commits, and merge approval to exact future human approval.
+
+DISCOVERY_RULE:
 Future governance-pipeline implementation work must read ZPE-BUILD-004 before creating or modifying pipeline tooling.
 
 DISCOVERY_RULE:
@@ -226,108 +231,116 @@ SECTION_SCOPE:
 - BUILD_DOC_ROUTING
 
 INDEX_ENTRY:
-DOC_ID: ZPE-BUILD-001
-DOC_TITLE: Implementation Readiness and Sequence Index
+ENTRY_DOC_ID: ZPE-BUILD-001
+ENTRY_DOC_TITLE: Implementation Readiness and Sequence Index
 CURRENT_PATH: 20-build-readiness/ZPE-BUILD-001_IMPLEMENTATION_READINESS_AND_SEQUENCE_INDEX.md
-STATUS: CURRENT_ACTIVE
+ENTRY_STATUS: CURRENT_ACTIVE
 OWNERSHIP_SUMMARY: Defines readiness-state vocabulary, implementation-gating sequence, approval separation, source-readiness checks, and no-build-without-target constraints.
 PRIMARY_ROUTING_USE: Read before claiming implementation readiness, recommending a build sequence, or transitioning from source definition to build planning.
 
 INDEX_ENTRY:
-DOC_ID: ZPE-BUILD-002
-DOC_TITLE: Build Target Routing Index
+ENTRY_DOC_ID: ZPE-BUILD-002
+ENTRY_DOC_TITLE: Build Target Routing Index
 CURRENT_PATH: 20-build-readiness/ZPE-BUILD-002_BUILD_TARGET_ROUTING_INDEX.md
-STATUS: CURRENT_ACTIVE
+ENTRY_STATUS: CURRENT_ACTIVE
 OWNERSHIP_SUMMARY: Defines build-target routing state, target approval status, required source reading by target, and explicit no-approved-target behavior.
 PRIMARY_ROUTING_USE: Read before selecting or recommending a next build target.
 
 INDEX_ENTRY:
-DOC_ID: ZPE-BUILD-003
-DOC_TITLE: Source Definition Roadmap Helper Index
+ENTRY_DOC_ID: ZPE-BUILD-003
+ENTRY_DOC_TITLE: Source Definition Roadmap Helper Index
 CURRENT_PATH: 20-build-readiness/ZPE-BUILD-003_SOURCE_DEFINITION_ROADMAP_HELPER_INDEX.md
-STATUS: CURRENT_ACTIVE_HELPER
+ENTRY_STATUS: CURRENT_ACTIVE_HELPER
 OWNERSHIP_SUMMARY: Provides a thin helper index for orienting future AI sessions toward likely source-definition areas while deferring source mechanics, readiness gates, target states, dependency routing, and domain behavior to owning source documents.
 PRIMARY_ROUTING_USE: Optional helper for source-definition orientation and next-source-area discussion; not controlling doctrine, not a build target route, and not implementation approval.
 
 INDEX_ENTRY:
-DOC_ID: ZPE-BUILD-004
-DOC_TITLE: Governance Pipeline Orchestration Contract
+ENTRY_DOC_ID: ZPE-BUILD-004
+ENTRY_DOC_TITLE: Governance Pipeline Orchestration Contract
 CURRENT_PATH: 20-build-readiness/ZPE-BUILD-004_GOVERNANCE_PIPELINE_ORCHESTRATION_CONTRACT.md
-STATUS: CURRENT_ACTIVE
+ENTRY_STATUS: CURRENT_ACTIVE
 OWNERSHIP_SUMMARY: Defines the governance pipeline orchestration contract, including required arguments, execution order, output expectations, aggregate status model, and pre-merge safety role.
 PRIMARY_ROUTING_USE: Read before creating or modifying the governance pipeline tool or evaluating governance pipeline behavior.
 
 INDEX_ENTRY:
-DOC_ID: ZPE-BUILD-005
-DOC_TITLE: Governance Reporting and PR Automation Contract
+ENTRY_DOC_ID: ZPE-BUILD-005
+ENTRY_DOC_TITLE: Governance Reporting and PR Automation Contract
 CURRENT_PATH: 20-build-readiness/ZPE-BUILD-005_GOVERNANCE_REPORTING_AND_PR_AUTOMATION_CONTRACT.md
-STATUS: CURRENT_ACTIVE
+ENTRY_STATUS: CURRENT_ACTIVE
 OWNERSHIP_SUMMARY: Defines non-mutating governance reporting behavior, including PR summaries, changed-file-aware targeting, governance dashboard artifacts, governance history reporting, command-runner operator guidance, PR_AUTO comment-command dispatch, and one-input PR_AUTO workflow boundaries.
 PRIMARY_ROUTING_USE: Read before creating or modifying PR governance summary automation, changed-file target selection, dashboard artifacts, history/reporting behavior, command-runner operator behavior, PR_AUTO dispatch wrappers, or mobile governance validation workflow.
 
 INDEX_ENTRY:
-DOC_ID: ZPE-BUILD-006
-DOC_TITLE: PR_AUTO Comment Command Operator Guide
+ENTRY_DOC_ID: ZPE-BUILD-006
+ENTRY_DOC_TITLE: PR_AUTO Comment Command Operator Guide
 CURRENT_PATH: 20-build-readiness/ZPE-BUILD-006_PR_AUTO_COMMENT_COMMAND_OPERATOR_GUIDE.md
-STATUS: CURRENT_ACTIVE_OPERATOR_GUIDE
+ENTRY_STATUS: CURRENT_ACTIVE_OPERATOR_GUIDE
 OWNERSHIP_SUMMARY: Defines the operator quickstarts, path selection, success checklist, failure checklist, and authority boundary for using `/zpe run-pr-auto`, `Run PR_AUTO Governance`, or direct command-runner PR_AUTO validation.
 PRIMARY_ROUTING_USE: Read when operating PR_AUTO comment-command validation, one-input workflow validation, or reviewing whether PR_AUTO command-runner evidence is sufficient for human merge decision-making.
 
 INDEX_ENTRY:
-DOC_ID: ZPE-BUILD-007
-DOC_TITLE: Governance Operationalization Completion Contract
+ENTRY_DOC_ID: ZPE-BUILD-007
+ENTRY_DOC_TITLE: Governance Operationalization Completion Contract
 CURRENT_PATH: 20-build-readiness/ZPE-BUILD-007_GOVERNANCE_OPERATIONALIZATION_COMPLETION_CONTRACT.md
-STATUS: CURRENT_ACTIVE
+ENTRY_STATUS: CURRENT_ACTIVE
 OWNERSHIP_SUMMARY: Defines governance operationalization completion, steady-state governance model, governance expansion-control boundaries, tool admission criteria, and transition out of governance-hardening mode.
 PRIMARY_ROUTING_USE: Read when evaluating governance operationalization completion, steady-state governance, governance expansion control, or transition from governance-hardening to architecture definition and readiness evaluation.
 
 INDEX_ENTRY:
-DOC_ID: ZPE-BUILD-008
-DOC_TITLE: Implementation Readiness Evaluation Contract
+ENTRY_DOC_ID: ZPE-BUILD-008
+ENTRY_DOC_TITLE: Implementation Readiness Evaluation Contract
 CURRENT_PATH: 20-build-readiness/ZPE-BUILD-008_IMPLEMENTATION_READINESS_EVALUATION_CONTRACT.md
-STATUS: CURRENT_ACTIVE
+ENTRY_STATUS: CURRENT_ACTIVE
 OWNERSHIP_SUMMARY: Defines lightweight implementation-readiness evaluation, architecture-definition completion checks, source coverage expectations, dependency-definition expectations, readiness blockers, review process, and bounded readiness outcomes.
 PRIMARY_ROUTING_USE: Read when evaluating whether a defined target is ready for an explicit implementation-planning request after governance operationalization and architecture-definition review.
 
 INDEX_ENTRY:
-DOC_ID: ZPE-BUILD-009
-DOC_TITLE: Rapid Architecture Source Expansion Contract
+ENTRY_DOC_ID: ZPE-BUILD-009
+ENTRY_DOC_TITLE: Rapid Architecture Source Expansion Contract
 CURRENT_PATH: 20-build-readiness/ZPE-BUILD-009_RAPID_ARCHITECTURE_SOURCE_EXPANSION_CONTRACT.md
-STATUS: CURRENT_ACTIVE
+ENTRY_STATUS: CURRENT_ACTIVE
 OWNERSHIP_SUMMARY: Defines the rapid architecture source-expansion operating lane, candidate source backlog model, action labels, PR containment rules, definition of done, backlog change control, and handoff boundary to implementation-readiness evaluation.
 PRIMARY_ROUTING_USE: Read before conducting rapid source expansion, candidate cluster review, expansion PR batching, backlog reclassification, or source-expansion handoff toward implementation-readiness evaluation.
 
 INDEX_ENTRY:
-DOC_ID: ZPE-BUILD-010
-DOC_TITLE: First Product Skeleton Authorization Contract
+ENTRY_DOC_ID: ZPE-BUILD-010
+ENTRY_DOC_TITLE: First Product Skeleton Authorization Contract
 CURRENT_PATH: 20-build-readiness/ZPE-BUILD-010_FIRST_PRODUCT_SKELETON_AUTHORIZATION_CONTRACT.md
-STATUS: CURRENT_ACTIVE
+ENTRY_STATUS: CURRENT_ACTIVE
 OWNERSHIP_SUMMARY: Defines the first product skeleton source-only authorization lane, selected-for-alignment target, permitted future source-only skeleton artifact boundaries, explicit implementation exclusions, required reads, validation gates, generated-artifact containment, and human approval boundaries.
 PRIMARY_ROUTING_USE: Read before discussing first product skeleton authorization, app scaffold permission, future no-business-logic scaffold boundaries, or first build-facing skeleton handoff.
 
 INDEX_ENTRY:
-DOC_ID: ZPE-BUILD-011
-DOC_TITLE: First Product Scaffold Path Authorization Contract
+ENTRY_DOC_ID: ZPE-BUILD-011
+ENTRY_DOC_TITLE: First Product Scaffold Path Authorization Contract
 CURRENT_PATH: 20-build-readiness/ZPE-BUILD-011_FIRST_PRODUCT_SCAFFOLD_PATH_AUTHORIZATION_CONTRACT.md
-STATUS: CURRENT_ACTIVE
+ENTRY_STATUS: CURRENT_ACTIVE
 OWNERSHIP_SUMMARY: Defines exact future no-business-logic placeholder scaffold paths, allowed and prohibited artifact classes, deferred path decisions, required future reads, validation commands, generated-artifact containment, and human approval boundaries.
 PRIMARY_ROUTING_USE: Read before discussing exact first product placeholder scaffold paths, `app/` placeholder artifacts, deferred `app/src/` scope, or later scaffold PR containment.
 
 INDEX_ENTRY:
-DOC_ID: ZPE-BUILD-012
-DOC_TITLE: First Authorized Implementation Lane Contract
+ENTRY_DOC_ID: ZPE-BUILD-012
+ENTRY_DOC_TITLE: First Authorized Implementation Lane Contract
 CURRENT_PATH: 20-build-readiness/ZPE-BUILD-012_FIRST_AUTHORIZED_IMPLEMENTATION_LANE_CONTRACT.md
-STATUS: CURRENT_ACTIVE
+ENTRY_STATUS: CURRENT_ACTIVE
 OWNERSHIP_SUMMARY: Defines the first implementation-lane readiness-review and future authorization boundary, including readiness versus authorization versus execution distinctions, placeholder-to-implementation-lane promotion criteria, required future reads, exact future approval language requirements, artifact-class naming rules, stop conditions, evidence requirements, and human approval boundaries.
 PRIMARY_ROUTING_USE: Read before discussing first authorized implementation lane readiness review, placeholder scaffold to executable lane promotion, exact future implementation approval language, or whether placeholder scaffold approval authorizes executable work.
 
 INDEX_ENTRY:
-DOC_ID: ZPE-BUILD-013
-DOC_TITLE: App Src README Placeholder Path Authorization Contract
+ENTRY_DOC_ID: ZPE-BUILD-013
+ENTRY_DOC_TITLE: App Src README Placeholder Path Authorization Contract
 CURRENT_PATH: 20-build-readiness/ZPE-BUILD-013_APP_SRC_README_PLACEHOLDER_PATH_AUTHORIZATION_CONTRACT.md
-STATUS: CURRENT_ACTIVE
+ENTRY_STATUS: CURRENT_ACTIVE
 OWNERSHIP_SUMMARY: Defines source-only future path authorization for the single README-only placeholder path `app/src/README.md` while excluding implementation execution, runtime code, package manifests, executable tests, schema, auth, deployment, integrations, customer-data handling, business logic, broad `app/src` structure, auto-approval, and merge approval.
 PRIMARY_ROUTING_USE: Read before discussing `app/src/README.md` placeholder path authorization, future README-only placeholder execution approval language, or changed-file containment for the APP_SRC_README_PLACEHOLDER_PATH lane.
+
+INDEX_ENTRY:
+ENTRY_DOC_ID: ZPE-BUILD-014
+ENTRY_DOC_TITLE: First Runtime Build Target Selection Authorization Contract
+CURRENT_PATH: 20-build-readiness/ZPE-BUILD-014_FIRST_RUNTIME_BUILD_TARGET_SELECTION_AUTHORIZATION_CONTRACT.md
+ENTRY_STATUS: CURRENT_ACTIVE
+OWNERSHIP_SUMMARY: Selects BUILD_ROSTER_REP_STATUS for TARGET_ID FIRST_RUNTIME_BUILD_TARGET_SELECTION as SELECTED_FOR_BUILD_PLANNING only, identifies source-grounded rationale, candidate comparison, future read set, blockers, prohibited implementation scope, validation expectations, generated artifact containment, evidence limits, and human review boundary.
+PRIMARY_ROUTING_USE: Read before discussing first runtime build target selection, roster and rep status target planning consideration, future approval language for this target, or any claim that this selection authorizes runtime implementation.
 
 ---
 
@@ -338,86 +351,92 @@ SECTION_SCOPE:
 - NUMBERING_STATUS
 
 NUMBERING_STATUS:
-DOC_ID: ZPE-BUILD-000
-STATUS: ASSIGNED_ACTIVE_INDEX
+NUMBERING_DOC_ID: ZPE-BUILD-000
+NUMBERING_STATE: ASSIGNED_ACTIVE_INDEX
 PATH: 20-build-readiness/ZPE-BUILD-000_BUILD_READINESS_SOURCE_INDEX.md
 NOTES: Maintained build-readiness source index.
 
 NUMBERING_STATUS:
-DOC_ID: ZPE-BUILD-001
-STATUS: ASSIGNED_ACTIVE_CURRENT
+NUMBERING_DOC_ID: ZPE-BUILD-001
+NUMBERING_STATE: ASSIGNED_ACTIVE_CURRENT
 PATH: 20-build-readiness/ZPE-BUILD-001_IMPLEMENTATION_READINESS_AND_SEQUENCE_INDEX.md
 
 NUMBERING_STATUS:
-DOC_ID: ZPE-BUILD-002
-STATUS: ASSIGNED_ACTIVE_CURRENT
+NUMBERING_DOC_ID: ZPE-BUILD-002
+NUMBERING_STATE: ASSIGNED_ACTIVE_CURRENT
 PATH: 20-build-readiness/ZPE-BUILD-002_BUILD_TARGET_ROUTING_INDEX.md
 
 NUMBERING_STATUS:
-DOC_ID: ZPE-BUILD-003
-STATUS: ASSIGNED_ACTIVE_HELPER
+NUMBERING_DOC_ID: ZPE-BUILD-003
+NUMBERING_STATE: ASSIGNED_ACTIVE_HELPER
 PATH: 20-build-readiness/ZPE-BUILD-003_SOURCE_DEFINITION_ROADMAP_HELPER_INDEX.md
 NOTES: Active helper index for source-definition orientation only. Does not define source creation mechanics, build target states, readiness gates, dependency routing, domain behavior, or implementation approval.
 
 NUMBERING_STATUS:
-DOC_ID: ZPE-BUILD-004
-STATUS: ASSIGNED_ACTIVE_CURRENT
+NUMBERING_DOC_ID: ZPE-BUILD-004
+NUMBERING_STATE: ASSIGNED_ACTIVE_CURRENT
 PATH: 20-build-readiness/ZPE-BUILD-004_GOVERNANCE_PIPELINE_ORCHESTRATION_CONTRACT.md
 NOTES: Active governance pipeline orchestration contract. Does not implement the pipeline tool or define individual governance tool logic.
 
 NUMBERING_STATUS:
-DOC_ID: ZPE-BUILD-005
-STATUS: ASSIGNED_ACTIVE_CURRENT
+NUMBERING_DOC_ID: ZPE-BUILD-005
+NUMBERING_STATE: ASSIGNED_ACTIVE_CURRENT
 PATH: 20-build-readiness/ZPE-BUILD-005_GOVERNANCE_REPORTING_AND_PR_AUTOMATION_CONTRACT.md
 NOTES: Active governance reporting, PR automation, command-runner operator, comment-command dispatch, and one-input PR_AUTO workflow contract. Does not authorize source rewriting, auto-fixing, auto-merge, or branch protection.
 
 NUMBERING_STATUS:
-DOC_ID: ZPE-BUILD-006
-STATUS: ASSIGNED_ACTIVE_OPERATOR_GUIDE
+NUMBERING_DOC_ID: ZPE-BUILD-006
+NUMBERING_STATE: ASSIGNED_ACTIVE_OPERATOR_GUIDE
 PATH: 20-build-readiness/ZPE-BUILD-006_PR_AUTO_COMMENT_COMMAND_OPERATOR_GUIDE.md
 NOTES: Active operator guide for PR_AUTO comment-command, one-input workflow, and direct command-runner validation paths.
 
 NUMBERING_STATUS:
-DOC_ID: ZPE-BUILD-007
-STATUS: ASSIGNED_ACTIVE_CURRENT
+NUMBERING_DOC_ID: ZPE-BUILD-007
+NUMBERING_STATE: ASSIGNED_ACTIVE_CURRENT
 PATH: 20-build-readiness/ZPE-BUILD-007_GOVERNANCE_OPERATIONALIZATION_COMPLETION_CONTRACT.md
 NOTES: Active governance operationalization completion and steady-state governance expansion-control contract.
 
 NUMBERING_STATUS:
-DOC_ID: ZPE-BUILD-008
-STATUS: ASSIGNED_ACTIVE_CURRENT
+NUMBERING_DOC_ID: ZPE-BUILD-008
+NUMBERING_STATE: ASSIGNED_ACTIVE_CURRENT
 PATH: 20-build-readiness/ZPE-BUILD-008_IMPLEMENTATION_READINESS_EVALUATION_CONTRACT.md
 NOTES: Active implementation-readiness evaluation contract. Does not authorize implementation planning, implementation execution, schema design, code work, deployment planning, or governance expansion.
 
 NUMBERING_STATUS:
-DOC_ID: ZPE-BUILD-009
-STATUS: ASSIGNED_ACTIVE_CURRENT
+NUMBERING_DOC_ID: ZPE-BUILD-009
+NUMBERING_STATE: ASSIGNED_ACTIVE_CURRENT
 PATH: 20-build-readiness/ZPE-BUILD-009_RAPID_ARCHITECTURE_SOURCE_EXPANSION_CONTRACT.md
 NOTES: Active rapid architecture source expansion contract. Does not authorize source creation without reclassification, implementation planning, implementation execution, schema design, code work, or deployment planning.
 
 NUMBERING_STATUS:
-DOC_ID: ZPE-BUILD-010
-STATUS: ASSIGNED_ACTIVE_CURRENT
+NUMBERING_DOC_ID: ZPE-BUILD-010
+NUMBERING_STATE: ASSIGNED_ACTIVE_CURRENT
 PATH: 20-build-readiness/ZPE-BUILD-010_FIRST_PRODUCT_SKELETON_AUTHORIZATION_CONTRACT.md
 NOTES: Active first product skeleton authorization contract. Does not authorize implementation files, app scaffold execution, schema design, security rules, route guards, dashboard behavior, deployment, production configuration, customer-data handling, real integrations, auto-approval, auto-merge, or implementation execution.
 
 NUMBERING_STATUS:
-DOC_ID: ZPE-BUILD-011
-STATUS: ASSIGNED_ACTIVE_CURRENT
+NUMBERING_DOC_ID: ZPE-BUILD-011
+NUMBERING_STATE: ASSIGNED_ACTIVE_CURRENT
 PATH: 20-build-readiness/ZPE-BUILD-011_FIRST_PRODUCT_SCAFFOLD_PATH_AUTHORIZATION_CONTRACT.md
 NOTES: Active first product scaffold path authorization contract. Does not create app scaffold files, package manifests, lockfiles, frontend code, backend code, runtime code, schema, security rules, route guards, dashboard behavior, deployment, production configuration, customer-data handling, real integrations, business logic, auto-approval, auto-merge, or implementation execution.
 
 NUMBERING_STATUS:
-DOC_ID: ZPE-BUILD-012
-STATUS: ASSIGNED_ACTIVE_CURRENT
+NUMBERING_DOC_ID: ZPE-BUILD-012
+NUMBERING_STATE: ASSIGNED_ACTIVE_CURRENT
 PATH: 20-build-readiness/ZPE-BUILD-012_FIRST_AUTHORIZED_IMPLEMENTATION_LANE_CONTRACT.md
 NOTES: Active first authorized implementation lane contract. Authorizes readiness review and future lane-scoping criteria only; does not authorize immediate implementation execution, broad app/src creation, package or framework setup, executable tests, schema, auth, deployment, integrations, customer data, business logic, auto-merge, AI self-approval, or treating placeholder scaffold approval as executable approval.
 
 NUMBERING_STATUS:
-DOC_ID: ZPE-BUILD-013
-STATUS: ASSIGNED_ACTIVE_CURRENT
+NUMBERING_DOC_ID: ZPE-BUILD-013
+NUMBERING_STATE: ASSIGNED_ACTIVE_CURRENT
 PATH: 20-build-readiness/ZPE-BUILD-013_APP_SRC_README_PLACEHOLDER_PATH_AUTHORIZATION_CONTRACT.md
 NOTES: Active app src README placeholder path authorization contract. Authorizes source-only future path permission for `app/src/README.md`; does not create `app/src/`, create `app/src/README.md`, authorize runtime code, package manifests, executable tests, schema, auth, deployment, integrations, customer-data handling, business logic, broad `app/src` structure, auto-approval, or merge approval.
+
+NUMBERING_STATUS:
+NUMBERING_DOC_ID: ZPE-BUILD-014
+NUMBERING_STATE: ASSIGNED_ACTIVE_CURRENT
+PATH: 20-build-readiness/ZPE-BUILD-014_FIRST_RUNTIME_BUILD_TARGET_SELECTION_AUTHORIZATION_CONTRACT.md
+NOTES: Active first runtime build target selection authorization contract. Selects BUILD_ROSTER_REP_STATUS for build-planning consideration only and does not authorize implementation execution.
 
 ---
 
@@ -497,6 +516,9 @@ ACCEPTANCE_CRITERIA:
 - The index routes ZPE-BUILD-011 as active first product scaffold path authorization source.
 - The index routes ZPE-BUILD-012 as active first authorized implementation lane source.
 - The index routes ZPE-BUILD-013 as active app src README placeholder path authorization source.
+- The index routes ZPE-BUILD-014 as active first runtime build target selection authorization source.
+- The index distinguishes first runtime build target selection from implementation planning approval.
+- The index distinguishes first runtime build target selection from implementation execution.
 - The index distinguishes governance operationalization completion from implementation planning approval.
 - The index distinguishes governance operationalization completion from implementation execution approval.
 - The index distinguishes implementation-readiness evaluation from implementation planning approval.

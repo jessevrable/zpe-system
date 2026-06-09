@@ -2,7 +2,7 @@ DOC_ID: ZPE-REGISTRY-1
 DOC_TITLE: Repository Source Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 3.2
+VERSION: 3.3
 CREATED_DATE: 2026-05-18
 LAST_UPDATED: 2026-06-08
 LAST_APPROVED: PENDING
@@ -88,6 +88,7 @@ RELATED_DOCS:
 - 20-build-readiness/ZPE-BUILD-011_FIRST_PRODUCT_SCAFFOLD_PATH_AUTHORIZATION_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-012_FIRST_AUTHORIZED_IMPLEMENTATION_LANE_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-013_APP_SRC_README_PLACEHOLDER_PATH_AUTHORIZATION_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-014_FIRST_RUNTIME_BUILD_TARGET_SELECTION_AUTHORIZATION_CONTRACT.md
 
 SUPERSEDES:
 - SAME_DOC_ID_VERSION_3.0
@@ -317,6 +318,7 @@ CURRENT_PATHS:
 - 20-build-readiness/ZPE-BUILD-011_FIRST_PRODUCT_SCAFFOLD_PATH_AUTHORIZATION_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-012_FIRST_AUTHORIZED_IMPLEMENTATION_LANE_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-013_APP_SRC_README_PLACEHOLDER_PATH_AUTHORIZATION_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-014_FIRST_RUNTIME_BUILD_TARGET_SELECTION_AUTHORIZATION_CONTRACT.md
 READ_WHEN:
 - build readiness
 - build planning readiness
@@ -331,6 +333,10 @@ READ_WHEN:
 - future implementation approval language
 - app src README placeholder path authorization
 - APP_SRC_README_PLACEHOLDER_PATH
+- first runtime build target selection
+- FIRST_RUNTIME_BUILD_TARGET_SELECTION
+- BUILD_ROSTER_REP_STATUS target selection
+- roster and rep status build-planning consideration
 - product skeleton lane
 - app scaffold permission
 - no-business-logic scaffold boundary
@@ -368,8 +374,9 @@ READ_NEXT:
 - 20-build-readiness/ZPE-BUILD-011_FIRST_PRODUCT_SCAFFOLD_PATH_AUTHORIZATION_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-012_FIRST_AUTHORIZED_IMPLEMENTATION_LANE_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-013_APP_SRC_README_PLACEHOLDER_PATH_AUTHORIZATION_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-014_FIRST_RUNTIME_BUILD_TARGET_SELECTION_AUTHORIZATION_CONTRACT.md
 CONTROLS_SUMMARY:
-Build-readiness source controls implementation gating, build-target routing, source-definition orientation, rapid source-expansion boundaries, governance pipeline orchestration, governance reporting automation boundaries, command-runner operator guidance, PR_AUTO comment-command operator guidance, one-input PR_AUTO workflow operator guidance, governance operationalization completion, steady-state governance model, governance expansion-control routing, implementation-readiness evaluation, first product skeleton source-only authorization, first product scaffold path authorization, first implementation-lane readiness review and authorization boundaries, and app src README placeholder path authorization routing.
+Build-readiness source controls implementation gating, build-target routing, source-definition orientation, rapid source-expansion boundaries, governance pipeline orchestration, governance reporting automation boundaries, command-runner operator guidance, PR_AUTO comment-command operator guidance, one-input PR_AUTO workflow operator guidance, governance operationalization completion, steady-state governance model, governance expansion-control routing, implementation-readiness evaluation, first product skeleton source-only authorization, first product scaffold path authorization, first implementation-lane readiness review and authorization boundaries, app src README placeholder path authorization routing, and first runtime build target selection authorization routing.
 DOES_NOT_CONTROL_SUMMARY:
 Application runtime behavior, Firestore schema, frontend implementation, backend implementation, deployment execution, domain behavior truth, source promotion approval, implementation planning approval, or implementation execution approval.
 
@@ -411,41 +418,41 @@ SECTION_SCOPE:
 
 REGISTRY_LAYER_ENTRY:
 ENTRY_ID: ZPE-REGISTRY-1
-DOC_ID: ZPE-REGISTRY-1
+ENTRY_DOC_ID: ZPE-REGISTRY-1
 TARGET_PATH: 01-registries/ZPE-REGISTRY-1_REPOSITORY_SOURCE_INDEX.md
-STATUS: ACTIVE
+ENTRY_STATUS: ACTIVE
 MIGRATION_STATUS: MIGRATED_CURRENT
 PRIMARY_ROUTING_USE: Repository-wide source family routing.
 
 REGISTRY_LAYER_ENTRY:
 ENTRY_ID: ZPE-REGISTRY-2
-DOC_ID: ZPE-REGISTRY-2
+ENTRY_DOC_ID: ZPE-REGISTRY-2
 TARGET_PATH: 01-registries/ZPE-REGISTRY-2_WORK_TYPE_ROUTING_INDEX.md
-STATUS: ACTIVE
+ENTRY_STATUS: ACTIVE
 MIGRATION_STATUS: MIGRATED_CURRENT
 PRIMARY_ROUTING_USE: Route source reading by user work type.
 
 REGISTRY_LAYER_ENTRY:
 ENTRY_ID: ZPE-REGISTRY-3
-DOC_ID: ZPE-REGISTRY-3
+ENTRY_DOC_ID: ZPE-REGISTRY-3
 TARGET_PATH: 01-registries/ZPE-REGISTRY-3_BEHAVIOR_TOPIC_ROUTING_INDEX.md
-STATUS: ACTIVE
+ENTRY_STATUS: ACTIVE
 MIGRATION_STATUS: MIGRATED_CURRENT
 PRIMARY_ROUTING_USE: Route behavior-explanation questions to controlling source.
 
 REGISTRY_LAYER_ENTRY:
 ENTRY_ID: ZPE-REGISTRY-4
-DOC_ID: ZPE-REGISTRY-4
+ENTRY_DOC_ID: ZPE-REGISTRY-4
 TARGET_PATH: 01-registries/ZPE-REGISTRY-4_AUTHORITY_LANE_ROUTING_INDEX.md
-STATUS: ACTIVE
+ENTRY_STATUS: ACTIVE
 MIGRATION_STATUS: MIGRATED_CURRENT
 PRIMARY_ROUTING_USE: Route authority concepts to controlling source.
 
 REGISTRY_LAYER_ENTRY:
 ENTRY_ID: ZPE-REGISTRY-5
-DOC_ID: ZPE-REGISTRY-5
+ENTRY_DOC_ID: ZPE-REGISTRY-5
 TARGET_PATH: 01-registries/ZPE-REGISTRY-5_SOURCE_CREATION_PROTOCOL_INDEX.md
-STATUS: ACTIVE
+ENTRY_STATUS: ACTIVE
 MIGRATION_STATUS: MIGRATED_CURRENT
 PRIMARY_ROUTING_USE: Define mechanical source creation, verification, and index update protocol.
 
@@ -507,12 +514,14 @@ ACCEPTANCE_CRITERIA:
 - The index identifies build-readiness source including ZPE-BUILD-011 as active first product scaffold path authorization source.
 - The index identifies build-readiness source including ZPE-BUILD-012 as active first authorized implementation lane source.
 - The index identifies build-readiness source including ZPE-BUILD-013 as active app src README placeholder path authorization source.
+- The index identifies build-readiness source including ZPE-BUILD-014 as active first runtime build target selection authorization source.
 - The index routes PR_AUTO comment-command and one-input workflow guidance through build-readiness source.
 - The index routes implementation-readiness evaluation through build-readiness source.
 - The index routes first product skeleton authorization through build-readiness source.
 - The index routes first product scaffold path authorization through build-readiness source.
 - The index routes first authorized implementation lane readiness review through build-readiness source.
 - The index routes app src README placeholder path authorization through build-readiness source.
+- The index routes first runtime build target selection authorization through build-readiness source.
 - The index routes goals source including ZPE-GOALS-002 as active current source.
 - The index routes activity business metric catalog discovery through domain source and ZPE-ACTIVITY-006.
 - The index gives read conditions for source families.

@@ -2,9 +2,9 @@
 DOC_TITLE: Application Doctrine Dependency Map
 DOC_TYPE: SYSTEM_GRAPH
 STATUS: ACTIVE
-VERSION: 2.15
+VERSION: 2.16
 CREATED_DATE: 2026-05-18
-LAST_UPDATED: 2026-06-06
+LAST_UPDATED: 2026-06-09
 LAST_APPROVED: PENDING
 OWNER: Zimmerman Performance Engine
 
@@ -93,6 +93,7 @@ DEPENDS_ON:
 - ZPE-BUILD-001
 - ZPE-BUILD-002
 - ZPE-BUILD-010
+- ZPE-BUILD-014
 
 RELATED_DOCS:
 - 03-system-graph/ZPE-GRAPH-1_RELATIONSHIP_WORKFLOW_GRAMMAR.md
@@ -134,6 +135,7 @@ RELATED_DOCS:
 - 20-build-readiness/ZPE-BUILD-001_IMPLEMENTATION_READINESS_AND_SEQUENCE_INDEX.md
 - 20-build-readiness/ZPE-BUILD-002_BUILD_TARGET_ROUTING_INDEX.md
 - 20-build-readiness/ZPE-BUILD-010_FIRST_PRODUCT_SKELETON_AUTHORIZATION_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-014_FIRST_RUNTIME_BUILD_TARGET_SELECTION_AUTHORIZATION_CONTRACT.md
 - 10-domains/goals/ZPE-GOALS-000_GOALS_DOMAIN_SOURCE_INDEX.md
 - 10-domains/goals/ZPE-GOALS-001_GOALS_AND_TARGETS_BOUNDARY_CONTRACT.md
 
@@ -264,7 +266,7 @@ ROUTING_SCOPE_RULE:
 For migrated exception behavior, route to ZPE-EXCEPTION-001 under `10-domains/exceptions/`.
 
 ROUTING_SCOPE_RULE:
-For build-readiness behavior, route to ZPE-BUILD-000 through ZPE-BUILD-002 under `20-build-readiness/`; for first product skeleton authorization, route additionally to ZPE-BUILD-010.
+For build-readiness behavior, route to ZPE-BUILD-000 through ZPE-BUILD-002 under `20-build-readiness/`; for first product skeleton authorization, route additionally to ZPE-BUILD-010; for first runtime build target selection, route additionally to ZPE-BUILD-014.
 
 RULE_TYPE: INVARIANT
 RULE_ID: GRAPH_002_ROUTES_CURRENT_DOMAIN_PATHS_WHEN_MIGRATED
@@ -384,7 +386,8 @@ PRIMARY_DOCS:
 - ZPE-BUILD-001
 - ZPE-BUILD-002
 - ZPE-BUILD-010
-ROLE: Define build-readiness discovery, readiness gates, target-routing state, blockers, required reading, no-approved-target behavior, and first product skeleton source-only authorization.
+- ZPE-BUILD-014
+ROLE: Define build-readiness discovery, readiness gates, target-routing state, blockers, required reading, no-approved-target behavior, first product skeleton source-only authorization, and first runtime build target selection authorization.
 
 ---
 
@@ -449,7 +452,7 @@ READ_ORDER_RULE:
 Read ZPE-EXCEPTION-000 and ZPE-EXCEPTION-001 before exception, override, emergency deviation, temporary operational deviation, or exceptional governance work.
 
 READ_ORDER_RULE:
-Read ZPE-BUILD-000 through ZPE-BUILD-002 before build planning, target selection, implementation readiness claims, or implementation execution. Read ZPE-BUILD-010 before first product skeleton authorization, app scaffold permission, no-business-logic scaffold boundary, or first build-facing skeleton handoff claims.
+Read ZPE-BUILD-000 through ZPE-BUILD-002 before build planning, target selection, implementation readiness claims, or implementation execution. Read ZPE-BUILD-010 before first product skeleton authorization, app scaffold permission, no-business-logic scaffold boundary, or first build-facing skeleton handoff claims. Read ZPE-BUILD-014 before first runtime build target selection, BUILD_ROSTER_REP_STATUS target-selection, or FIRST_RUNTIME_BUILD_TARGET_SELECTION claims.
 
 ---
 
@@ -460,114 +463,114 @@ SECTION_SCOPE:
 - APP_OWNERSHIP_ROUTING
 
 ROUTE:
-DOC_ID: ZPE-APP-001
+ROUTE_DOC_ID: ZPE-APP-001
 HISTORICAL_OLD_PATH: app/ZPE-APP-001_APPLICATION_BOUNDARY_CONTRACT.md
 CURRENT_PATH: 10-domains/app/ZPE-APP-001_APPLICATION_BOUNDARY_CONTRACT.md
 OWNS_ROUTING_FOR: Application boundary, app source domain boundary, app folder placement, implementation approval boundary.
 
 ROUTE:
-DOC_ID: ZPE-APP-002
+ROUTE_DOC_ID: ZPE-APP-002
 HISTORICAL_OLD_PATH: app/ZPE-APP-002_APPLICATION_RUNTIME_BOUNDARY_CONTRACT.md
 CURRENT_PATH: 10-domains/app/ZPE-APP-002_APPLICATION_RUNTIME_BOUNDARY_CONTRACT.md
 OWNS_ROUTING_FOR: Runtime boundary, runtime authority, official state boundary, optimistic state boundary, shared visibility boundary, frontend authority limits, refresh boundary.
 
 ROUTE:
-DOC_ID: ZPE-ACTIVITY-001
+ROUTE_DOC_ID: ZPE-ACTIVITY-001
 HISTORICAL_OLD_DOC_ID: ZPE-APP-003
 CURRENT_PATH: 10-domains/activity/ZPE-ACTIVITY-001_ACTIVITY_ENTRY_WORKFLOW_CONTRACT.md
 OWNS_ROUTING_FOR: Activity entry workflow, activity edit workflow, official completion boundary, optimistic display, shared visibility, failure boundary, refresh boundary, activity audit trace requirements.
 
 ROUTE:
-DOC_ID: ZPE-ACTIVITY-002
+ROUTE_DOC_ID: ZPE-ACTIVITY-002
 HISTORICAL_OLD_DOC_ID: ZPE-APP-004
 CURRENT_PATH: 10-domains/activity/ZPE-ACTIVITY-002_ACTIVITY_METRIC_BOUNDARY_CONTRACT.md
 OWNS_ROUTING_FOR: Activity metric categories, metric identity, metric values, input metric boundaries, derived metric boundaries, display metric boundaries, metric validation, scoring/compensation boundaries.
 
 ROUTE:
-DOC_ID: ZPE-ACTIVITY-006
+ROUTE_DOC_ID: ZPE-ACTIVITY-006
 HISTORICAL_OLD_DOC_ID: NONE
 CURRENT_PATH: 10-domains/activity/ZPE-ACTIVITY-006_ACTIVITY_BUSINESS_METRIC_CATALOG_CONTRACT.md
 OWNS_ROUTING_FOR: Activity business metric catalog, official activity metric identities, business meaning of listed metrics, Allstate/non-Allstate item classification, pyramid-related metric references, and metric meaning usage boundaries.
 
 ROUTE:
-DOC_ID: ZPE-ACTIVITY-003
+ROUTE_DOC_ID: ZPE-ACTIVITY-003
 HISTORICAL_OLD_DOC_ID: ZPE-APP-005
 CURRENT_PATH: 10-domains/activity/ZPE-ACTIVITY-003_ACTIVITY_STATE_SOURCE_CONTRACT.md
 OWNS_ROUTING_FOR: Activity state source, official activity state, shared activity state, export-safe activity state, activity state authority, activity state consumption.
 
 ROUTE:
-DOC_ID: ZPE-ACTIVITY-004
+ROUTE_DOC_ID: ZPE-ACTIVITY-004
 HISTORICAL_OLD_DOC_ID: ZPE-APP-006
 CURRENT_PATH: 10-domains/activity/ZPE-ACTIVITY-004_ACTIVITY_CORRECTION_AND_SUPERSESSION_WORKFLOW_CONTRACT.md
 OWNS_ROUTING_FOR: Activity correction workflow, activity supersession workflow, activity void workflow, activity historical preservation, activity correction authority, activity shared-output reconciliation.
 
 ROUTE:
-DOC_ID: ZPE-ACTIVITY-005
+ROUTE_DOC_ID: ZPE-ACTIVITY-005
 HISTORICAL_OLD_DOC_ID: ZPE-APP-007
 CURRENT_PATH: 10-domains/activity/ZPE-ACTIVITY-005_ACTIVITY_AUDIT_AND_TRACE_BOUNDARY_CONTRACT.md
 OWNS_ROUTING_FOR: Activity audit boundary, trace boundary, traceability, reconstructability, lineage, required trace context, historical trace, shared output/export trace.
 
 ROUTE:
-DOC_ID: ZPE-OUTPUT-001
+ROUTE_DOC_ID: ZPE-OUTPUT-001
 HISTORICAL_OLD_DOC_ID: ZPE-APP-008
 CURRENT_PATH: 10-domains/outputs/ZPE-OUTPUT-001_ACTIVITY_SHARED_OUTPUT_CONSUMPTION_CONTRACT.md
 OWNS_ROUTING_FOR: Activity shared output consumption, shared output visibility, shared output reconciliation, output scope separation, output consistency, output freshness boundary, export/report consumption.
 
 ROUTE:
-DOC_ID: ZPE-OUTPUT-002
+ROUTE_DOC_ID: ZPE-OUTPUT-002
 HISTORICAL_OLD_DOC_ID: NONE
 CURRENT_PATH: 10-domains/outputs/ZPE-OUTPUT-002_DERIVED_VALUE_SHARED_OUTPUT_CONSUMPTION_CONTRACT.md
 OWNS_ROUTING_FOR: Derived-value shared output consumption, goal-progress output consumption, formula-output consumption eligibility, private planning derived output boundary, stale/invalidated/not-computable derived-value output behavior, and shared output handoff from computation, goals, truth, synchronization, and authorization.
 
 ROUTE:
-DOC_ID: ZPE-AUTH-001
+ROUTE_DOC_ID: ZPE-AUTH-001
 HISTORICAL_OLD_DOC_ID: ZPE-APP-009
 CURRENT_PATH: 10-domains/authorization/ZPE-AUTH-001_OPERATIONAL_VISIBILITY_AUTHORIZATION_CONTRACT.md
 OWNS_ROUTING_FOR: Operational visibility authorization, visibility eligibility, visibility scope boundaries, visibility leakage prevention, output visibility authorization.
 
 ROUTE:
-DOC_ID: ZPE-AUTH-002
+ROUTE_DOC_ID: ZPE-AUTH-002
 HISTORICAL_OLD_DOC_ID: ZPE-APP-010
 CURRENT_PATH: 10-domains/authorization/ZPE-AUTH-002_OPERATIONAL_ACTION_AUTHORIZATION_CONTRACT.md
 OWNS_ROUTING_FOR: Operational action authorization, action eligibility, mutation authority boundaries, workflow execution authorization, override/escalation action boundaries, action authority drift prevention.
 
 ROUTE:
-DOC_ID: ZPE-AUTH-003
+ROUTE_DOC_ID: ZPE-AUTH-003
 HISTORICAL_OLD_DOC_ID: ZPE-APP-011
 CURRENT_PATH: 10-domains/authorization/ZPE-AUTH-003_OPERATIONAL_ROLE_AND_SCOPE_BOUNDARY_CONTRACT.md
 OWNS_ROUTING_FOR: Operational role boundaries, operational scope boundaries, role-scope separation, role-permission separation, rep/manager/admin/viewer scope behavior, temporary/elevated scope boundaries, role inheritance.
 
 ROUTE:
-DOC_ID: ZPE-TRUTH-001
+ROUTE_DOC_ID: ZPE-TRUTH-001
 HISTORICAL_OLD_DOC_ID: ZPE-APP-012
 CURRENT_PATH: 10-domains/truth/ZPE-TRUTH-001_OPERATIONAL_TRUTH_AND_FRESHNESS_SEMANTICS_CONTRACT.md
 OWNS_ROUTING_FOR: Operational truth semantics, freshness semantics, officiality semantics, trust semantics, queue-backed truth, stale shared output interpretation, propagation timing semantics, export officiality.
 
 ROUTE:
-DOC_ID: ZPE-TRUTH-002
+ROUTE_DOC_ID: ZPE-TRUTH-002
 HISTORICAL_OLD_DOC_ID: ZPE-APP-015
 CURRENT_PATH: 10-domains/truth/ZPE-TRUTH-002_AUTHORITATIVE_STATE_LIFECYCLE_AND_INVALIDATION_SEMANTICS_CONTRACT.md
 OWNS_ROUTING_FOR: Authoritative-state lifecycle, validity semantics, invalidation semantics, authoritative replacement, superseded authoritative state, operational survivability, restoration, retirement.
 
 ROUTE:
-DOC_ID: ZPE-SYNC-001
+ROUTE_DOC_ID: ZPE-SYNC-001
 HISTORICAL_OLD_DOC_ID: ZPE-APP-013
 CURRENT_PATH: 10-domains/synchronization/ZPE-SYNC-001_SYSTEM_SYNCHRONIZATION_AND_PROPAGATION_TOPOLOGY_CONTRACT.md
 OWNS_ROUTING_FOR: Synchronization topology, propagation topology, recalculation domain topology, dependency propagation, refresh orchestration topology, blast-radius containment, synchronization sequencing, synchronization isolation, shared-output synchronization.
 
 ROUTE:
-DOC_ID: ZPE-COMP-001
+ROUTE_DOC_ID: ZPE-COMP-001
 HISTORICAL_OLD_DOC_ID: ZPE-APP-014
 CURRENT_PATH: 10-domains/computation/ZPE-COMP-001_DERIVED_STATE_AND_COMPUTATIONAL_AUTHORITY_TOPOLOGY_CONTRACT.md
 OWNS_ROUTING_FOR: Derived state authority, computational authority, canonical calculation ownership, derivative ownership, authoritative aggregation, calculation authority isolation, derivative trust propagation.
 
 ROUTE:
-DOC_ID: ZPE-COMP-002
+ROUTE_DOC_ID: ZPE-COMP-002
 CURRENT_PATH: 10-domains/computation/ZPE-COMP-002_OPERATIONAL_FORMULA_AND_DERIVED_METRIC_CALCULATION_CONTRACT.md
 OWNS_ROUTING_FOR: Operational formula semantics, derived metric calculation meaning, pace semantics, projection semantics, what-it-takes semantics, needed-per-day semantics, close-ratio semantics, projected finish semantics, projected gap semantics, projected surplus semantics.
 
 ROUTE:
-DOC_ID: ZPE-EXCEPTION-001
+ROUTE_DOC_ID: ZPE-EXCEPTION-001
 HISTORICAL_OLD_DOC_ID: ZPE-APP-016
 CURRENT_PATH: 10-domains/exceptions/ZPE-EXCEPTION-001_OPERATIONAL_EXCEPTION_AND_OVERRIDE_GOVERNANCE_CONTRACT.md
 OWNS_ROUTING_FOR: Operational exception governance, operational override governance, operational deviation governance, emergency operational deviation contexts, exception continuity, exception expiration, exception drift prevention.
@@ -581,17 +584,17 @@ SECTION_SCOPE:
 - APP_OWNERSHIP_ROUTING
 
 ROUTE:
-DOC_ID: ZPE-IDENTITY-001
+ROUTE_DOC_ID: ZPE-IDENTITY-001
 CURRENT_PATH: 10-domains/identity/ZPE-IDENTITY-001_USER_AND_REP_MAPPING_BOUNDARY_CONTRACT.md
 OWNS_ROUTING_FOR: User identity boundaries, rep identity boundaries, user-to-rep mapping, operational actor context, audit actor attribution, identity-to-authorization handoff.
 
 ROUTE:
-DOC_ID: ZPE-LIFECYCLE-001
+ROUTE_DOC_ID: ZPE-LIFECYCLE-001
 CURRENT_PATH: 10-domains/lifecycle/ZPE-LIFECYCLE-001_ROSTER_AND_REP_STATUS_BOUNDARY_CONTRACT.md
 OWNS_ROUTING_FOR: Roster status, rep status, active/inactive/archived/test interpretation, historical rep preservation, no-delete/no-reuse rep boundaries, roster/rep status transitions, roster/rep status handoff boundaries.
 
 ROUTE:
-DOC_ID: ZPE-TIME-001
+ROUTE_DOC_ID: ZPE-TIME-001
 CURRENT_PATH: 10-domains/time/ZPE-TIME-001_OPERATIONAL_CALENDAR_PERIOD_AND_WORKDAY_BOUNDARY_CONTRACT.md
 OWNS_ROUTING_FOR: Operational calendar primitives, agency workday calendar semantics, holiday and non-working-day classification, daily/weekly/monthly period-key semantics, close-window boundaries, late-entry-window boundaries, reset boundary semantics, OOO marker and workday-state semantics, temporal handoff boundaries.
 
@@ -604,24 +607,29 @@ SECTION_SCOPE:
 - BUILD_INTENT_ROUTING
 
 BUILD_ROUTE:
-DOC_ID: ZPE-BUILD-000
+ROUTE_DOC_ID: ZPE-BUILD-000
 CURRENT_PATH: 20-build-readiness/ZPE-BUILD-000_BUILD_READINESS_SOURCE_INDEX.md
 OWNS_ROUTING_FOR: Build-readiness source discovery, build document routing, build DOC_ID family control, and implementation-gating source routing.
 
 BUILD_ROUTE:
-DOC_ID: ZPE-BUILD-001
+ROUTE_DOC_ID: ZPE-BUILD-001
 CURRENT_PATH: 20-build-readiness/ZPE-BUILD-001_IMPLEMENTATION_READINESS_AND_SEQUENCE_INDEX.md
 OWNS_ROUTING_FOR: Readiness-state vocabulary, build sequence gating, implementation planning gate, implementation execution gate, source-readiness checks, readiness blockers, and no-build-without-target behavior.
 
 BUILD_ROUTE:
-DOC_ID: ZPE-BUILD-002
+ROUTE_DOC_ID: ZPE-BUILD-002
 CURRENT_PATH: 20-build-readiness/ZPE-BUILD-002_BUILD_TARGET_ROUTING_INDEX.md
 OWNS_ROUTING_FOR: Build target routing, target selection state, target approval state, build target source-read routing, and no-approved-target behavior.
 
 BUILD_ROUTE:
-DOC_ID: ZPE-BUILD-010
+ROUTE_DOC_ID: ZPE-BUILD-010
 CURRENT_PATH: 20-build-readiness/ZPE-BUILD-010_FIRST_PRODUCT_SKELETON_AUTHORIZATION_CONTRACT.md
 OWNS_ROUTING_FOR: First product skeleton source-only authorization, selected-for-alignment target boundary, future source-only skeleton artifact boundaries, implementation exclusions, required read set, validation gates, generated-artifact containment, and human approval boundaries.
+
+BUILD_ROUTE:
+ROUTE_DOC_ID: ZPE-BUILD-014
+CURRENT_PATH: 20-build-readiness/ZPE-BUILD-014_FIRST_RUNTIME_BUILD_TARGET_SELECTION_AUTHORIZATION_CONTRACT.md
+OWNS_ROUTING_FOR: First runtime build target selection authorization, BUILD_ROSTER_REP_STATUS selected build intent, planning-only boundary, required future read set, option-specific blockers, implementation prohibition, generated-artifact containment, validation expectations, evidence limits, and human review boundary.
 
 ---
 
@@ -893,6 +901,7 @@ MANDATORY_READ:
 - ZPE-BUILD-000
 - ZPE-BUILD-001
 - ZPE-BUILD-002
+- ZPE-BUILD-014
 - ZPE-LIFECYCLE-001
 CONDITIONAL_READ:
 - ZPE-IDENTITY-001 if user-to-rep mapping, rep identity, actor attribution, or active user mapping expectations are affected.
@@ -1193,6 +1202,7 @@ ACCEPTANCE_CRITERIA:
 - The map routes migrated exception source through retrieval-first paths.
 - The map routes build-readiness source through retrieval-first paths.
 - The map routes first product skeleton authorization through build-readiness source.
+- The map routes first runtime build target selection authorization through build-readiness source.
 - The map identifies mandatory and conditional docs by concern.
 - The map identifies mandatory and conditional docs by build intent.
 - The map does not define domain contract behavior.
@@ -1260,4 +1270,4 @@ APPLIES_TO:
 - BUILD_PLANNING
 STATEMENT: Build-intent routing must read build-readiness source before target-specific planning or implementation execution.
 RATIONALE: Build readiness prevents source migration completion from being mistaken for implementation approval.
-ENFORCEMENT: Use ZPE-BUILD-000 through ZPE-BUILD-002 before build planning claims, and use ZPE-BUILD-010 before first product skeleton authorization or app scaffold permission claims.
+ENFORCEMENT: Use ZPE-BUILD-000 through ZPE-BUILD-002 before build planning claims, use ZPE-BUILD-010 before first product skeleton authorization or app scaffold permission claims, and use ZPE-BUILD-014 before first runtime build target selection or BUILD_ROSTER_REP_STATUS target-selection claims.
