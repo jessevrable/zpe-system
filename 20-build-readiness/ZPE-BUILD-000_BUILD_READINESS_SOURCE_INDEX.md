@@ -2,7 +2,7 @@ DOC_ID: ZPE-BUILD-000
 DOC_TITLE: Build Readiness Source Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 2.8
+VERSION: 2.9
 CREATED_DATE: 2026-05-20
 LAST_UPDATED: 2026-06-10
 LAST_APPROVED: PENDING
@@ -25,6 +25,7 @@ PRIMARY_SCOPE:
 - BUILD_ROSTER_REP_STATUS_IMPLEMENTATION_PLANNING_BOUNDARY_ROUTING
 - BUILD_ROSTER_REP_STATUS_EXECUTION_SCOPE_AUTHORIZATION_ROUTING
 - B016_GOVERNANCE_HISTORY_WATCH_ACCEPTANCE_ROUTING
+- B016_POST_MERGE_VALIDATION_ROUTING_CLARIFICATION_ROUTING
 
 OWNS:
 - BUILD_READINESS_SOURCE_INDEX_PURPOSE
@@ -94,6 +95,7 @@ RELATED_DOCS:
 - 20-build-readiness/ZPE-BUILD-015_BUILD_ROSTER_REP_STATUS_IMPLEMENTATION_PLANNING_BOUNDARY_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-016_BUILD_ROSTER_REP_STATUS_EXECUTION_SCOPE_AUTHORIZATION_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-017_B016_GOVERNANCE_HISTORY_WATCH_ACCEPTANCE_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-018_B016_POST_MERGE_VALIDATION_ROUTING_CLARIFICATION_CONTRACT.md
 - .github/workflows/pr-auto-dispatch.yml
 - .github/workflows/run-pr-auto-governance.yml
 - .github/workflows/zpe-command-runner.yml
@@ -197,6 +199,9 @@ Future BUILD_ROSTER_REP_STATUS execution-scope authorization, future execution a
 
 DISCOVERY_RULE:
 Future B016 governance history WATCH acceptance, `governance_history_report = WATCH` review evidence, accepted warning evidence reporting, warning-gated surface review for BUILD_ROSTER_REP_STATUS execution, or BLOCKED_BY_WARNING_ACCEPTANCE_GAP questions must read ZPE-BUILD-017 after ZPE-BUILD-016 while still deferring implementation execution, governance tooling changes, generated artifact commits, app/src mutation outside B016-approved path classes, package manifests, executable tests, schema, auth, deployment, integrations, customer-data handling, business logic, auto-approval, auto-merge, merge, and scope expansion to exact future human approval and human review.
+
+DISCOVERY_RULE:
+Future B016 post-merge validation routing clarification, non-source-inventory app artifact target reporting, route-impact target unavailable reporting, or controlling source route fallback for `app/src/roster-rep-status/**` validation must read ZPE-BUILD-018 after ZPE-BUILD-016 and ZPE-BUILD-017 while still deferring implementation planning, implementation execution, governance tooling changes, source inventory tooling changes, route-impact tooling changes, generated artifact commits, app/src mutation, package manifests, executable tests, schema, auth, deployment, integrations, customer-data handling, business logic, auto-approval, auto-merge, merge, and scope expansion to exact future human approval and human review.
 
 DISCOVERY_RULE:
 Future governance-pipeline implementation work must read ZPE-BUILD-004 before creating or modifying pipeline tooling.
@@ -381,6 +386,14 @@ ENTRY_STATUS: CURRENT_ACTIVE
 OWNERSHIP_SUMMARY: Defines the narrow source-only future B016 execution PR review-evidence acceptance boundary for `governance_history_report = WATCH`, including accepted warning evidence conditions, non-acceptance conditions, required PR reporting language, generated artifact handling, changed-file containment, explicit exclusions, and human review or merge boundary.
 PRIMARY_ROUTING_USE: Read before treating `governance_history_report = WATCH` as accepted warning evidence for a future B016 BUILD_ROSTER_REP_STATUS execution PR, or before reporting accepted warning evidence for that exact B016 scope.
 
+INDEX_ENTRY:
+ENTRY_DOC_ID: ZPE-BUILD-018
+ENTRY_DOC_TITLE: B016 Post-Merge Validation Routing Clarification Contract
+CURRENT_PATH: 20-build-readiness/ZPE-BUILD-018_B016_POST_MERGE_VALIDATION_ROUTING_CLARIFICATION_CONTRACT.md
+ENTRY_STATUS: CURRENT_ACTIVE
+OWNERSHIP_SUMMARY: Defines the narrow source-only validation-routing clarification for future B016 app artifact PRs when non-doctrine app artifacts under `app/src/roster-rep-status/**` are not source-inventory targets, including target-level validation unavailability reporting, controlling source route fallback, generated artifact cleanup, changed-file containment, B017 warning-evidence preservation, and human review or merge boundary.
+PRIMARY_ROUTING_USE: Read before reporting route-impact or target-level validation unavailability for future B016 app artifact PRs, or before using controlling B016/B017/B018/build-readiness source validation when app artifact target validation is unavailable or inapplicable.
+
 ---
 
 SECTION_ID: BUILD_READINESS_NUMBERING_STATUS_ENTRIES
@@ -495,6 +508,12 @@ NUMBERING_STATE: ASSIGNED_ACTIVE_CURRENT
 PATH: 20-build-readiness/ZPE-BUILD-017_B016_GOVERNANCE_HISTORY_WATCH_ACCEPTANCE_CONTRACT.md
 NOTES: Active B016 governance history WATCH acceptance contract. Source-only future B016 review-evidence boundary; does not authorize implementation execution, governance tooling changes, or merge.
 
+NUMBERING_STATUS:
+NUMBERING_DOC_ID: ZPE-BUILD-018
+NUMBERING_STATE: ASSIGNED_ACTIVE_CURRENT
+PATH: 20-build-readiness/ZPE-BUILD-018_B016_POST_MERGE_VALIDATION_ROUTING_CLARIFICATION_CONTRACT.md
+NOTES: Active B016 post-merge validation routing clarification contract. Source-only future B016 app artifact validation-routing boundary; does not authorize implementation planning, implementation execution, governance tooling changes, generated artifact commits, or merge.
+
 ---
 
 SECTION_ID: BUILD_READINESS_INDEX_MAINTENANCE_RULES
@@ -577,6 +596,7 @@ ACCEPTANCE_CRITERIA:
 - The index routes ZPE-BUILD-015 as active BUILD_ROSTER_REP_STATUS implementation-planning boundary source.
 - The index routes ZPE-BUILD-016 as active BUILD_ROSTER_REP_STATUS execution-scope authorization source.
 - The index routes ZPE-BUILD-017 as active B016 governance history WATCH acceptance source.
+- The index routes ZPE-BUILD-018 as active B016 post-merge validation routing clarification source.
 - The index distinguishes first runtime build target selection from implementation planning approval.
 - The index distinguishes first runtime build target selection from implementation execution.
 - The index distinguishes governance operationalization completion from implementation planning approval.
