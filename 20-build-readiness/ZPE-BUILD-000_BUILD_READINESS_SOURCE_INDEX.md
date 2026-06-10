@@ -2,9 +2,9 @@ DOC_ID: ZPE-BUILD-000
 DOC_TITLE: Build Readiness Source Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 2.6
+VERSION: 2.7
 CREATED_DATE: 2026-05-20
-LAST_UPDATED: 2026-06-09
+LAST_UPDATED: 2026-06-10
 LAST_APPROVED: PENDING
 OWNER: Zimmerman Performance Engine
 
@@ -23,6 +23,7 @@ PRIMARY_SCOPE:
 - APP_SRC_README_PLACEHOLDER_PATH_AUTHORIZATION_ROUTING
 - FIRST_RUNTIME_BUILD_TARGET_SELECTION_ROUTING
 - BUILD_ROSTER_REP_STATUS_IMPLEMENTATION_PLANNING_BOUNDARY_ROUTING
+- BUILD_ROSTER_REP_STATUS_EXECUTION_SCOPE_AUTHORIZATION_ROUTING
 
 OWNS:
 - BUILD_READINESS_SOURCE_INDEX_PURPOSE
@@ -90,6 +91,7 @@ RELATED_DOCS:
 - 20-build-readiness/ZPE-BUILD-013_APP_SRC_README_PLACEHOLDER_PATH_AUTHORIZATION_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-014_FIRST_RUNTIME_BUILD_TARGET_SELECTION_AUTHORIZATION_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-015_BUILD_ROSTER_REP_STATUS_IMPLEMENTATION_PLANNING_BOUNDARY_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-016_BUILD_ROSTER_REP_STATUS_EXECUTION_SCOPE_AUTHORIZATION_CONTRACT.md
 - .github/workflows/pr-auto-dispatch.yml
 - .github/workflows/run-pr-auto-governance.yml
 - .github/workflows/zpe-command-runner.yml
@@ -187,6 +189,9 @@ Future first runtime build target selection, first runtime target planning consi
 
 DISCOVERY_RULE:
 Future BUILD_ROSTER_REP_STATUS implementation-planning boundary, source-only planning contract, implementation-planning approval language, or execution approval gap questions must read ZPE-BUILD-015 after ZPE-BUILD-014 while still deferring implementation execution, app/src mutation, package manifests, executable tests, schema, auth, deployment, integrations, customer-data handling, business logic, generated artifact commits, and merge approval to exact future human approval.
+
+DISCOVERY_RULE:
+Future BUILD_ROSTER_REP_STATUS execution-scope authorization, future execution approval boundary, exact execution path class, exact execution artifact class, or execution approval language questions must read ZPE-BUILD-016 after ZPE-BUILD-015 while still deferring implementation execution, app/src mutation, package manifests, executable tests, schema, auth, deployment, integrations, customer-data handling, business logic, generated artifact commits, and merge approval to exact future human approval.
 
 DISCOVERY_RULE:
 Future governance-pipeline implementation work must read ZPE-BUILD-004 before creating or modifying pipeline tooling.
@@ -355,6 +360,14 @@ ENTRY_STATUS: CURRENT_ACTIVE
 OWNERSHIP_SUMMARY: Freezes the source-only implementation-planning boundary for BUILD_ROSTER_REP_STATUS, including permitted source-boundary planning topics, prohibited planning outputs, required future reads, conditional read expansions, stop conditions, changed-file containment, generated artifact handling, validation expectations, approval language, and the remaining execution approval gap.
 PRIMARY_ROUTING_USE: Read before discussing BUILD_ROSTER_REP_STATUS implementation-planning boundary, source-only planning approval language, prohibited planning outputs, or any claim that implementation planning authorizes runtime implementation.
 
+INDEX_ENTRY:
+ENTRY_DOC_ID: ZPE-BUILD-016
+ENTRY_DOC_TITLE: Build Roster Rep Status Execution Scope Authorization Contract
+CURRENT_PATH: 20-build-readiness/ZPE-BUILD-016_BUILD_ROSTER_REP_STATUS_EXECUTION_SCOPE_AUTHORIZATION_CONTRACT.md
+ENTRY_STATUS: CURRENT_ACTIVE
+OWNERSHIP_SUMMARY: Defines the source-only future execution-scope approval boundary for BUILD_ROSTER_REP_STATUS, including source-supported future execution scope, exact future path classes, exact future artifact classes, prohibited artifact classes, changed-file containment, validation requirements, generated artifact handling, stop conditions, future exact human execution approval language, and human review or merge boundary.
+PRIMARY_ROUTING_USE: Read before discussing BUILD_ROSTER_REP_STATUS execution-scope authorization, exact future execution approval language, allowed future path classes, allowed future artifact classes, prohibited execution artifacts, or any claim that execution-scope source authorization itself authorizes runtime implementation.
+
 ---
 
 SECTION_ID: BUILD_READINESS_NUMBERING_STATUS_ENTRIES
@@ -457,6 +470,12 @@ NUMBERING_STATE: ASSIGNED_ACTIVE_CURRENT
 PATH: 20-build-readiness/ZPE-BUILD-015_BUILD_ROSTER_REP_STATUS_IMPLEMENTATION_PLANNING_BOUNDARY_CONTRACT.md
 NOTES: Active BUILD_ROSTER_REP_STATUS implementation-planning boundary contract. Source-only planning boundary and approval-gap source; does not authorize implementation execution.
 
+NUMBERING_STATUS:
+NUMBERING_DOC_ID: ZPE-BUILD-016
+NUMBERING_STATE: ASSIGNED_ACTIVE_CURRENT
+PATH: 20-build-readiness/ZPE-BUILD-016_BUILD_ROSTER_REP_STATUS_EXECUTION_SCOPE_AUTHORIZATION_CONTRACT.md
+NOTES: Active BUILD_ROSTER_REP_STATUS execution-scope authorization contract. Source-only future execution approval boundary; does not authorize implementation execution itself.
+
 ---
 
 SECTION_ID: BUILD_READINESS_INDEX_MAINTENANCE_RULES
@@ -537,6 +556,7 @@ ACCEPTANCE_CRITERIA:
 - The index routes ZPE-BUILD-013 as active app src README placeholder path authorization source.
 - The index routes ZPE-BUILD-014 as active first runtime build target selection authorization source.
 - The index routes ZPE-BUILD-015 as active BUILD_ROSTER_REP_STATUS implementation-planning boundary source.
+- The index routes ZPE-BUILD-016 as active BUILD_ROSTER_REP_STATUS execution-scope authorization source.
 - The index distinguishes first runtime build target selection from implementation planning approval.
 - The index distinguishes first runtime build target selection from implementation execution.
 - The index distinguishes governance operationalization completion from implementation planning approval.
