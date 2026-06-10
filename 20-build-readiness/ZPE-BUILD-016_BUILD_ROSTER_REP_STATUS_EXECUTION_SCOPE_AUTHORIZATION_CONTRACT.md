@@ -2,7 +2,7 @@ DOC_ID: ZPE-BUILD-016
 DOC_TITLE: Build Roster Rep Status Execution Scope Authorization Contract
 DOC_TYPE: CONTRACT
 STATUS: ACTIVE
-VERSION: 0.1
+VERSION: 0.2
 CREATED_DATE: 2026-06-10
 LAST_UPDATED: 2026-06-10
 LAST_APPROVED: PENDING
@@ -75,6 +75,7 @@ RELATED_DOCS:
 - 10-domains/app/ZPE-APP-001_APPLICATION_BOUNDARY_CONTRACT.md
 - 10-domains/app/ZPE-APP-002_APPLICATION_RUNTIME_BOUNDARY_CONTRACT.md
 - 10-domains/lifecycle/ZPE-LIFECYCLE-001_ROSTER_AND_REP_STATUS_BOUNDARY_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-017_B016_GOVERNANCE_HISTORY_WATCH_ACCEPTANCE_CONTRACT.md
 
 SUPERSEDES:
 - NONE
@@ -398,6 +399,9 @@ Validation success is evidence only and does not approve implementation executio
 VALIDATION_RULE:
 The future PR body must report validation evidence, warning-gated surfaces, governance aggregate status, generated artifact cleanup, changed-file containment, implementation exclusions, and human review boundary.
 
+VALIDATION_RULE:
+If the only warning-gated surface for a future B016 execution PR is exactly `governance_history_report = WATCH`, future sessions must read ZPE-BUILD-017 before treating that warning as accepted review evidence.
+
 RULE_TYPE: INVARIANT
 RULE_ID: BUILD_016_VALIDATION_EVIDENCE_NOT_APPROVAL
 APPLIES_TO:
@@ -432,6 +436,35 @@ APPLIES_TO:
 STATEMENT: Generated artifacts are not part of B016 source creation or future B016 execution scope unless explicitly approved for retention.
 RATIONALE: Generated outputs can create hidden source, implementation, or review-surface drift.
 ENFORCEMENT: If generated artifacts remain changed or staged without explicit approval, stop before commit or PR creation.
+
+---
+
+SECTION_ID: B016_WARNING_ACCEPTANCE_HANDOFF
+SECTION_TYPE: CONTRACT
+SECTION_SCOPE:
+- GOVERNANCE_VALIDATION
+- FUTURE_B016_EXECUTION_PR_REVIEW_BOUNDARY
+
+HANDOFF_RULE:
+ZPE-BUILD-017 is the only active build-readiness source that may clarify acceptance of `governance_history_report = WATCH` for future B016 execution PR review evidence.
+
+HANDOFF_RULE:
+B016 does not itself accept warning-gated governance surfaces.
+
+HANDOFF_RULE:
+B017 does not expand B016 future allowed path classes, artifact classes, implementation execution approval requirements, generated artifact handling requirements, human review requirements, or merge boundaries.
+
+HANDOFF_RULE:
+If a future B016 execution PR has any warning-gated surface other than `governance_history_report = WATCH`, B017 does not apply and the future session must stop.
+
+RULE_TYPE: REQUIREMENT
+RULE_ID: BUILD_016_WARNING_ACCEPTANCE_ROUTES_TO_B017
+APPLIES_TO:
+- GOVERNANCE_VALIDATION
+- B016_GOVERNANCE_HISTORY_WATCH_ACCEPTANCE
+STATEMENT: Future B016 execution PR warning acceptance must route to B017 and may treat only the exact `governance_history_report = WATCH` surface as accepted review evidence when B017 conditions pass.
+RATIONALE: B016 defines execution scope; B017 defines the narrow governance warning evidence boundary.
+ENFORCEMENT: Do not infer warning acceptance directly from B016.
 
 ---
 
@@ -581,6 +614,7 @@ ACCEPTANCE_CRITERIA:
 - The document defines future changed-file containment.
 - The document defines future validation requirements.
 - The document defines generated artifact handling.
+- The document routes future B016 governance history WATCH warning-evidence acceptance to ZPE-BUILD-017.
 - The document defines stop conditions.
 - The document defines future exact human approval language for execution.
 - The document states that validation evidence and PR creation do not approve merge.
