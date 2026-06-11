@@ -31,6 +31,11 @@ PLACEHOLDER_SCAFFOLD_REASON = "PLACEHOLDER_SCAFFOLD_AUTHORIZED_BY_B011"
 PLACEHOLDER_SCAFFOLD_LOCAL_SUMMARY = "Validate first product placeholder scaffold boundary before scaffold execution"
 PLACEHOLDER_SCAFFOLD_CI_SUMMARY = "PR governance validation for Add first product placeholder scaffold"
 PLACEHOLDER_SCAFFOLD_RULE = "PLACEHOLDER_SCAFFOLD_WARNING_ACCEPTANCE_IS_EXACT_SCOPE_ONLY"
+B011_APP_README_HYGIENE_SUMMARY = "PR governance validation for Align app README with current src boundary"
+B011_APP_README_HYGIENE_RULE = "B011_APP_README_HYGIENE_SCAFFOLD_BOUNDARY_WATCH_REVIEW_EVIDENCE"
+B011_APP_README_HYGIENE_TOOLING_TARGET = "20-build-readiness/ZPE-BUILD-004_GOVERNANCE_PIPELINE_ORCHESTRATION_CONTRACT.md"
+B011_APP_README_HYGIENE_TOOLING_SUMMARY = "Add B011 app README hygiene governance acceptance"
+B011_APP_README_HYGIENE_TOOLING_RULE = "B011_APP_README_HYGIENE_TOOLING_SUPPORT_WARNING_ACCEPTANCE_IS_EXACT_SCOPE_ONLY"
 PLACEHOLDER_TARGETING_ACCEPTANCE_TARGET = "20-build-readiness/ZPE-BUILD-005_GOVERNANCE_REPORTING_AND_PR_AUTOMATION_CONTRACT.md"
 PLACEHOLDER_TARGETING_ACCEPTANCE_SUMMARY = "Harden placeholder scaffold governance target selection"
 PLACEHOLDER_TARGETING_CI_SUMMARY = "PR governance validation for Harden placeholder scaffold governance target selection"
@@ -54,6 +59,11 @@ PIPELINE_HARDENING_FILES = [
     "tools/zpe_governance_pipeline.py",
     "tools/zpe_reporting_fixture_check.py",
     PIPELINE_HARDENING_TARGET,
+]
+B011_APP_README_HYGIENE_TOOLING_FILES = [
+    "tools/zpe_governance_pipeline.py",
+    "tools/zpe_reporting_fixture_check.py",
+    B011_APP_README_HYGIENE_TOOLING_TARGET,
 ]
 
 
@@ -180,6 +190,7 @@ def acceptance_status(changed_files: List[str], target: str, reason: str = "") -
         "changed_file_target_selection_reason": reason,
         "changed_files": changed_files,
         "placeholder_targeting_regression": {"status": "PASSED"},
+        "b011_app_readme_hygiene_regression": {"status": "PASSED"},
     }
 
 
@@ -257,6 +268,79 @@ def validate_placeholder_scaffold_warning_acceptance() -> List[str]:
     return errors
 
 
+def validate_b011_app_readme_hygiene_warning_acceptance() -> List[str]:
+    errors: List[str] = []
+    args = SimpleNamespace(
+        target=PLACEHOLDER_SCAFFOLD_TARGET,
+        change_summary=B011_APP_README_HYGIENE_SUMMARY,
+        change_type="PR_GOVERNANCE_VALIDATION",
+    )
+    accepted_status = acceptance_status(["app/README.md"], PLACEHOLDER_SCAFFOLD_TARGET, PLACEHOLDER_SCAFFOLD_REASON)
+    assert_history_watch_accepted("B011 app README hygiene acceptance", accepted_status, args, B011_APP_README_HYGIENE_RULE, errors)
+
+    negative_status_cases = {
+        "extra app docs file": acceptance_status(["app/README.md", "app/docs/README.md"], PLACEHOLDER_SCAFFOLD_TARGET, PLACEHOLDER_SCAFFOLD_REASON),
+        "extra root file": acceptance_status(["app/README.md", "README.md"], PLACEHOLDER_SCAFFOLD_TARGET, PLACEHOLDER_SCAFFOLD_REASON),
+        "app/src path": acceptance_status(["app/src/README.md"], PLACEHOLDER_SCAFFOLD_TARGET, PLACEHOLDER_SCAFFOLD_REASON),
+        "app/src expansion": acceptance_status(["app/README.md", "app/src/index.ts"], PLACEHOLDER_SCAFFOLD_TARGET, PLACEHOLDER_SCAFFOLD_REASON),
+        "generated artifact": acceptance_status(["app/README.md", "80-generated-inventory/latest_governance_pipeline_result.json"], PLACEHOLDER_SCAFFOLD_TARGET, PLACEHOLDER_SCAFFOLD_REASON),
+        "package manifest": acceptance_status(["app/README.md", "package.json"], PLACEHOLDER_SCAFFOLD_TARGET, PLACEHOLDER_SCAFFOLD_REASON),
+        "other warning-gated surface": acceptance_status(["app/README.md"], PLACEHOLDER_SCAFFOLD_TARGET, PLACEHOLDER_SCAFFOLD_REASON),
+        "mutation blocker": acceptance_status(["app/README.md"], PLACEHOLDER_SCAFFOLD_TARGET, PLACEHOLDER_SCAFFOLD_REASON),
+        "changed active source doc": acceptance_status(["app/README.md"], PLACEHOLDER_SCAFFOLD_TARGET, PLACEHOLDER_SCAFFOLD_REASON),
+        "wrong target": acceptance_status(["app/README.md"], "README.md", PLACEHOLDER_SCAFFOLD_REASON),
+        "wrong reason": acceptance_status(["app/README.md"], PLACEHOLDER_SCAFFOLD_TARGET, "NO_CHANGED_ACTIVE_SOURCE_DOCUMENT_FALLBACK"),
+    }
+    negative_status_cases["other warning-gated surface"]["ai_packet_status"] = "REVIEW"
+    negative_status_cases["mutation blocker"]["mutation_plan_blocking_surface_count"] = 1
+    negative_status_cases["changed active source doc"]["changed_file_active_source_document_count"] = 1
+    for label, status in negative_status_cases.items():
+        assert_no_acceptance(label, status, args, errors)
+
+    wrong_summary_args = SimpleNamespace(target=PLACEHOLDER_SCAFFOLD_TARGET, change_summary="PR governance validation for Broader app README change", change_type="PR_GOVERNANCE_VALIDATION")
+    assert_no_acceptance("wrong summary", accepted_status, wrong_summary_args, errors)
+    wrong_type_args = SimpleNamespace(target=PLACEHOLDER_SCAFFOLD_TARGET, change_summary=B011_APP_README_HYGIENE_SUMMARY, change_type="SOURCE_MODIFICATION")
+    assert_no_acceptance("wrong change type", accepted_status, wrong_type_args, errors)
+    return errors
+
+
+def validate_b011_app_readme_hygiene_tooling_warning_acceptance() -> List[str]:
+    errors: List[str] = []
+    args = SimpleNamespace(
+        target=B011_APP_README_HYGIENE_TOOLING_TARGET,
+        change_summary=B011_APP_README_HYGIENE_TOOLING_SUMMARY,
+        change_type="SOURCE_MODIFICATION",
+    )
+    accepted_status = acceptance_status(B011_APP_README_HYGIENE_TOOLING_FILES, B011_APP_README_HYGIENE_TOOLING_TARGET)
+    assert_history_watch_accepted("B011 app README hygiene tooling acceptance", accepted_status, args, B011_APP_README_HYGIENE_TOOLING_RULE, errors)
+
+    negative_status_cases = {
+        "app file changed": acceptance_status([*B011_APP_README_HYGIENE_TOOLING_FILES, "app/README.md"], B011_APP_README_HYGIENE_TOOLING_TARGET),
+        "generated governance artifact changed": acceptance_status([*B011_APP_README_HYGIENE_TOOLING_FILES, "80-generated-inventory/latest_governance_pipeline_result.json"], B011_APP_README_HYGIENE_TOOLING_TARGET),
+        "package.json changed": acceptance_status([*B011_APP_README_HYGIENE_TOOLING_FILES, "package.json"], B011_APP_README_HYGIENE_TOOLING_TARGET),
+        "missing fixture coverage file": acceptance_status(["tools/zpe_governance_pipeline.py", B011_APP_README_HYGIENE_TOOLING_TARGET], B011_APP_README_HYGIENE_TOOLING_TARGET),
+        "mutation blockers nonzero": acceptance_status(B011_APP_README_HYGIENE_TOOLING_FILES, B011_APP_README_HYGIENE_TOOLING_TARGET),
+        "wrong target": acceptance_status(B011_APP_README_HYGIENE_TOOLING_FILES, "README.md"),
+        "route verification not VERIFIED": acceptance_status(B011_APP_README_HYGIENE_TOOLING_FILES, B011_APP_README_HYGIENE_TOOLING_TARGET),
+        "source expansion preflight not READY": acceptance_status(B011_APP_README_HYGIENE_TOOLING_FILES, B011_APP_README_HYGIENE_TOOLING_TARGET),
+        "source complexity actionable surfaces nonzero": acceptance_status(B011_APP_README_HYGIENE_TOOLING_FILES, B011_APP_README_HYGIENE_TOOLING_TARGET),
+        "B011 app README hygiene regression failing": acceptance_status(B011_APP_README_HYGIENE_TOOLING_FILES, B011_APP_README_HYGIENE_TOOLING_TARGET),
+    }
+    negative_status_cases["mutation blockers nonzero"]["mutation_plan_blocking_surface_count"] = 1
+    negative_status_cases["route verification not VERIFIED"]["route_verification_status"] = "REVIEW"
+    negative_status_cases["source expansion preflight not READY"]["source_expansion_preflight_status"] = "REVIEW"
+    negative_status_cases["source complexity actionable surfaces nonzero"]["source_complexity_actionable_review_surface_count"] = 1
+    negative_status_cases["B011 app README hygiene regression failing"]["b011_app_readme_hygiene_regression"] = {"status": "FAILED"}
+    for label, status in negative_status_cases.items():
+        assert_no_acceptance(label, status, args, errors)
+
+    wrong_summary_args = SimpleNamespace(target=B011_APP_README_HYGIENE_TOOLING_TARGET, change_summary="Add broader B011 governance acceptance", change_type="SOURCE_MODIFICATION")
+    assert_no_acceptance("wrong summary", accepted_status, wrong_summary_args, errors)
+    wrong_type_args = SimpleNamespace(target=B011_APP_README_HYGIENE_TOOLING_TARGET, change_summary=B011_APP_README_HYGIENE_TOOLING_SUMMARY, change_type="PR_GOVERNANCE_VALIDATION")
+    assert_no_acceptance("wrong change type", accepted_status, wrong_type_args, errors)
+    return errors
+
+
 def validate_pipeline_hardening_warning_acceptance() -> List[str]:
     errors: List[str] = []
     args = SimpleNamespace(
@@ -311,6 +395,8 @@ def main(argv: Iterable[str] = sys.argv[1:]) -> int:
     errors.extend(validate_changed_file_targeting(REPO_ROOT))
     errors.extend(validate_placeholder_targeting_warning_acceptance())
     errors.extend(validate_placeholder_scaffold_warning_acceptance())
+    errors.extend(validate_b011_app_readme_hygiene_warning_acceptance())
+    errors.extend(validate_b011_app_readme_hygiene_tooling_warning_acceptance())
     errors.extend(validate_pipeline_hardening_warning_acceptance())
     if errors:
         print("ZPE reporting fixture check FAILED:", file=sys.stderr)
@@ -324,6 +410,8 @@ def main(argv: Iterable[str] = sys.argv[1:]) -> int:
     print("- Changed-file targeting fixture checks: 5")
     print("- Placeholder targeting warning acceptance checks: 3")
     print("- Placeholder scaffold warning acceptance checks: 11")
+    print("- B011 app README hygiene warning acceptance checks: 14")
+    print("- B011 app README hygiene tooling acceptance checks: 13")
     print("- Pipeline hardening warning acceptance checks: 12")
     return 0
 
