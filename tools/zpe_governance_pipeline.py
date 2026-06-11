@@ -51,6 +51,16 @@ PLACEHOLDER_SCAFFOLD_REASON = "PLACEHOLDER_SCAFFOLD_AUTHORIZED_BY_B011"
 PLACEHOLDER_SCAFFOLD_ACCEPTANCE_LOCAL_SUMMARY = "Validate first product placeholder scaffold boundary before scaffold execution"
 PLACEHOLDER_SCAFFOLD_ACCEPTANCE_CI_SUMMARY = "PR governance validation for Add first product placeholder scaffold"
 PLACEHOLDER_SCAFFOLD_ACCEPTANCE_RULE = "PLACEHOLDER_SCAFFOLD_WARNING_ACCEPTANCE_IS_EXACT_SCOPE_ONLY"
+B011_APP_README_HYGIENE_ACCEPTANCE_SUMMARY = "PR governance validation for Align app README with current src boundary"
+B011_APP_README_HYGIENE_ACCEPTANCE_RULE = "B011_APP_README_HYGIENE_SCAFFOLD_BOUNDARY_WATCH_REVIEW_EVIDENCE"
+B011_APP_README_HYGIENE_TOOLING_ACCEPTANCE_TARGET = "20-build-readiness/ZPE-BUILD-004_GOVERNANCE_PIPELINE_ORCHESTRATION_CONTRACT.md"
+B011_APP_README_HYGIENE_TOOLING_ACCEPTANCE_SUMMARY = "Add B011 app README hygiene governance acceptance"
+B011_APP_README_HYGIENE_TOOLING_ACCEPTANCE_RULE = "B011_APP_README_HYGIENE_TOOLING_SUPPORT_WARNING_ACCEPTANCE_IS_EXACT_SCOPE_ONLY"
+B011_APP_README_HYGIENE_TOOLING_ACCEPTANCE_FILES = {
+    "tools/zpe_governance_pipeline.py",
+    "tools/zpe_reporting_fixture_check.py",
+    B011_APP_README_HYGIENE_TOOLING_ACCEPTANCE_TARGET,
+}
 
 PIPELINE_HARDENING_ACCEPTANCE_TARGET = "20-build-readiness/ZPE-BUILD-004_GOVERNANCE_PIPELINE_ORCHESTRATION_CONTRACT.md"
 PIPELINE_HARDENING_ACCEPTANCE_SUMMARY = "PR governance validation for Accept narrow placeholder scaffold warning surface"
@@ -204,6 +214,74 @@ def placeholder_targeting_regression_status(repo_root: Path) -> Dict[str, object
     }
 
 
+def b011_app_readme_hygiene_regression_status(repo_root: Path) -> Dict[str, object]:
+    def status_for(changed_files: List[str]) -> Dict[str, object]:
+        report = select_targets(repo_root, changed_files)
+        return {
+            "snapshot_status": "SAFE",
+            "trend_status": "STABLE",
+            "history_report_status": "WATCH",
+            "ai_packet_status": "SAFE",
+            "authority_boundary_status": "READY",
+            "authority_boundary_finding_count": 0,
+            "route_verification_status": "VERIFIED",
+            "route_verification_finding_count": 0,
+            "source_expansion_preflight_status": "READY",
+            "source_expansion_preflight_finding_count": 0,
+            "mutation_plan_blocking_surface_count": 0,
+            "source_complexity_actionable_review_surface_count": 0,
+            "actionable_overlap_collisions": 0,
+            "actionable_vocab_findings": 0,
+            "stale_route_review_finding_count": 0,
+            "changed_file_primary_target": report.get("primary_target", "UNKNOWN"),
+            "changed_file_target_selection_reason": report.get("target_selection_reason", "UNKNOWN"),
+            "changed_file_active_source_document_count": report.get("active_source_document_count", "UNKNOWN"),
+            "changed_files": changed_files,
+        }
+
+    args = argparse.Namespace(
+        target=PLACEHOLDER_SCAFFOLD_TARGET,
+        change_summary=B011_APP_README_HYGIENE_ACCEPTANCE_SUMMARY,
+        change_type="PR_GOVERNANCE_VALIDATION",
+    )
+    positive_status = status_for(["app/README.md"])
+    positive_warnings = accepted_warning_surfaces(positive_status, args)
+    positive_passed = (
+        len(positive_warnings) == 1
+        and positive_warnings[0].get("acceptance_rule") == B011_APP_README_HYGIENE_ACCEPTANCE_RULE
+    )
+    negative_cases = {
+        "extra app docs README": ["app/README.md", "app/docs/README.md"],
+        "app src README": ["app/src/README.md"],
+        "app README plus app src source": ["app/README.md", "app/src/index.ts"],
+        "app README plus package.json": ["app/README.md", "package.json"],
+    }
+    negative_results: List[Dict[str, object]] = []
+    negative_passed = True
+    for label, changed_files in negative_cases.items():
+        status = status_for(changed_files)
+        accepted = accepted_warning_surfaces(status, args)
+        negative_passed = negative_passed and not accepted
+        negative_results.append(
+            {
+                "case": label,
+                "passed": not accepted,
+                "primary_target": status.get("changed_file_primary_target", "UNKNOWN"),
+                "target_selection_reason": status.get("changed_file_target_selection_reason", "UNKNOWN"),
+            }
+        )
+    return {
+        "status": "PASSED" if positive_passed and negative_passed else "FAILED",
+        "positive_case": {
+            "changed_files": ["app/README.md"],
+            "passed": positive_passed,
+            "primary_target": positive_status.get("changed_file_primary_target", "UNKNOWN"),
+            "target_selection_reason": positive_status.get("changed_file_target_selection_reason", "UNKNOWN"),
+        },
+        "negative_cases": negative_results,
+    }
+
+
 def read_packet_status(path: Path) -> str:
     if not path.exists():
         return "UNKNOWN"
@@ -279,6 +357,7 @@ def governance_status(repo_root: Path) -> Dict[str, object]:
         "changed_file_primary_target": changed_file_targets.get("primary_target", "UNKNOWN"),
         "mutation_plan_blocking_surface_count": mutation_blocking_surface_count,
         "placeholder_targeting_regression": placeholder_targeting_regression_status(repo_root),
+        "b011_app_readme_hygiene_regression": b011_app_readme_hygiene_regression_status(repo_root),
     }
 
 
@@ -396,9 +475,27 @@ def placeholder_targeting_regressions_pass(status: Dict[str, object]) -> bool:
     return isinstance(regression, dict) and regression.get("status") == "PASSED"
 
 
+def b011_app_readme_hygiene_regressions_pass(status: Dict[str, object]) -> bool:
+    regression = status.get("b011_app_readme_hygiene_regression", {})
+    return isinstance(regression, dict) and regression.get("status") == "PASSED"
+
+
 def changed_files_are_placeholder_scaffold_acceptance_scope(status: Dict[str, object]) -> bool:
     changed_files = normalized_changed_files(status)
     return bool(changed_files) and set(changed_files).issubset(set(PR_101_PLACEHOLDER_SCAFFOLD_FILES))
+
+
+def changed_files_are_b011_app_readme_hygiene_scope(status: Dict[str, object]) -> bool:
+    return normalized_changed_files(status) == ["app/README.md"]
+
+
+def changed_files_are_b011_app_readme_hygiene_tooling_scope(status: Dict[str, object]) -> bool:
+    changed_files = normalized_changed_files(status)
+    if not changed_files:
+        return False
+    changed_set = set(changed_files)
+    required = {"tools/zpe_governance_pipeline.py", "tools/zpe_reporting_fixture_check.py"}
+    return required.issubset(changed_set) and changed_set.issubset(B011_APP_README_HYGIENE_TOOLING_ACCEPTANCE_FILES)
 
 
 def changed_files_are_pipeline_hardening_acceptance_scope(status: Dict[str, object]) -> bool:
@@ -500,6 +597,42 @@ def is_placeholder_scaffold_warning_acceptance(status: Dict[str, object], args: 
     )
 
 
+def is_b011_app_readme_hygiene_warning_acceptance(status: Dict[str, object], args: argparse.Namespace) -> bool:
+    target = str(getattr(args, "target", "") or "").replace("\\", "/")
+    change_summary = str(getattr(args, "change_summary", "") or "")
+    change_type = str(getattr(args, "change_type", "") or "").upper()
+    return (
+        target == PLACEHOLDER_SCAFFOLD_TARGET
+        and change_summary == B011_APP_README_HYGIENE_ACCEPTANCE_SUMMARY
+        and change_type == "PR_GOVERNANCE_VALIDATION"
+        and str(status.get("changed_file_primary_target", "")).replace("\\", "/") == PLACEHOLDER_SCAFFOLD_TARGET
+        and str(status.get("changed_file_target_selection_reason", "")) == PLACEHOLDER_SCAFFOLD_REASON
+        and as_int(status.get("changed_file_active_source_document_count", 0)) == 0
+        and str(status.get("authority_boundary_status", "UNKNOWN")) == "READY"
+        and as_int(status.get("authority_boundary_finding_count", 0)) == 0
+        and changed_files_are_b011_app_readme_hygiene_scope(status)
+        and common_clean_acceptance_surfaces(status)
+    )
+
+
+def is_b011_app_readme_hygiene_tooling_warning_acceptance(status: Dict[str, object], args: argparse.Namespace) -> bool:
+    target = str(getattr(args, "target", "") or "").replace("\\", "/")
+    change_summary = str(getattr(args, "change_summary", "") or "")
+    change_type = str(getattr(args, "change_type", "") or "").upper()
+    changed_files = normalized_changed_files(status)
+    if any(path.startswith("app/") for path in changed_files):
+        return False
+    return (
+        target == B011_APP_README_HYGIENE_TOOLING_ACCEPTANCE_TARGET
+        and change_summary == B011_APP_README_HYGIENE_TOOLING_ACCEPTANCE_SUMMARY
+        and change_type == "SOURCE_MODIFICATION"
+        and str(status.get("changed_file_primary_target", "")).replace("\\", "/") == B011_APP_README_HYGIENE_TOOLING_ACCEPTANCE_TARGET
+        and changed_files_are_b011_app_readme_hygiene_tooling_scope(status)
+        and common_clean_acceptance_surfaces(status)
+        and b011_app_readme_hygiene_regressions_pass(status)
+    )
+
+
 def is_pipeline_hardening_warning_acceptance(status: Dict[str, object], args: argparse.Namespace) -> bool:
     target = str(getattr(args, "target", "") or "").replace("\\", "/")
     change_summary = str(getattr(args, "change_summary", "") or "")
@@ -544,6 +677,24 @@ def accepted_warning_surfaces(status: Dict[str, object], args: argparse.Namespac
                 "status": str(status.get("history_report_status", "UNKNOWN")),
                 "reason": "Accepted as disclosed review evidence under B011 exact placeholder scaffold warning acceptance.",
                 "acceptance_rule": PLACEHOLDER_SCAFFOLD_ACCEPTANCE_RULE,
+            }
+        )
+    if is_b011_app_readme_hygiene_warning_acceptance(status, args):
+        surfaces.append(
+            {
+                "surface": "governance_history_report",
+                "status": str(status.get("history_report_status", "UNKNOWN")),
+                "reason": "Accepted as disclosed review evidence under B011 exact app README hygiene acceptance.",
+                "acceptance_rule": B011_APP_README_HYGIENE_ACCEPTANCE_RULE,
+            }
+        )
+    if is_b011_app_readme_hygiene_tooling_warning_acceptance(status, args):
+        surfaces.append(
+            {
+                "surface": "governance_history_report",
+                "status": str(status.get("history_report_status", "UNKNOWN")),
+                "reason": "Accepted as disclosed review evidence under B004 exact B011 app README hygiene tooling-support acceptance.",
+                "acceptance_rule": B011_APP_README_HYGIENE_TOOLING_ACCEPTANCE_RULE,
             }
         )
     if is_pipeline_hardening_warning_acceptance(status, args):
@@ -665,6 +816,7 @@ def write_pipeline_result(repo_root: Path, args: argparse.Namespace, results: Se
         "blocking_surfaces": blockers,
         "mutation_plan_blocking_surface_count": mutation_plan_blocking_surface_count(repo_root),
         "placeholder_targeting_regression": status.get("placeholder_targeting_regression", {}),
+        "b011_app_readme_hygiene_regression": status.get("b011_app_readme_hygiene_regression", {}),
         "exit_reason": exit_reason,
         "exit_code": exit_code,
     }

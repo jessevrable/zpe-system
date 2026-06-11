@@ -2,9 +2,9 @@ DOC_ID: ZPE-BUILD-004
 DOC_TITLE: Governance Pipeline Orchestration Contract
 DOC_TYPE: CONTRACT
 STATUS: ACTIVE
-VERSION: 1.5
+VERSION: 1.6
 CREATED_DATE: 2026-05-23
-LAST_UPDATED: 2026-06-07
+LAST_UPDATED: 2026-06-11
 LAST_APPROVED: 2026-05-23
 OWNER: Zimmerman Performance Engine
 
@@ -63,7 +63,7 @@ RELATED_DOCS:
 - tools/zpe_retrieval_determinism_validator.py
   
 SUPERSEDES:
-- SAME_DOC_ID_VERSION_1.4
+- SAME_DOC_ID_VERSION_1.5
 
 SUPERSEDED_BY:
 - NONE
@@ -253,6 +253,44 @@ AUTHORITY_LIMITS:
 - This rule does not approve merge.
 - This rule does not approve implementation.
 - This rule does not authorize app files, app/src, package files, runtime code, source code, executable tests, schema, security/auth, dashboards, deployment, production config, customer data, integrations, business logic, generated artifacts, or broader app paths.
+
+RULE_ID: B011_APP_README_HYGIENE_TOOLING_SUPPORT_WARNING_ACCEPTANCE_IS_EXACT_SCOPE_ONLY
+RULE_TYPE: EXACT_SCOPE_REVIEW_EVIDENCE_ACCEPTANCE
+APPLIES_TO:
+- B011_APP_README_HYGIENE_TOOLING_SUPPORT_CASE
+- governance_history_report=WATCH
+
+STATEMENT:
+The governance pipeline may disclose and accept governance_history_report=WATCH as review evidence only for the exact B011 app README hygiene tooling-support case that adds narrow B011 app README hygiene warning acceptance behavior and fixture coverage under B004 ownership.
+
+REQUIRED_MATCH:
+- primary target is 20-build-readiness/ZPE-BUILD-004_GOVERNANCE_PIPELINE_ORCHESTRATION_CONTRACT.md
+- change summary is Add B011 app README hygiene governance acceptance
+- change type is SOURCE_MODIFICATION
+- changed files are limited to tools/zpe_governance_pipeline.py, tools/zpe_reporting_fixture_check.py, and this B004 contract
+- no app/ files are changed
+- no generated governance artifacts are changed or committed
+- no package files, lockfiles, framework files, source code, executable tests, schema, security/auth, route guards, dashboards, deployment config, production config, customer data, integrations, business logic, or implementation tasks are changed
+- mutation-plan blocking surfaces are 0
+- source complexity actionable surfaces are 0
+- route verification is VERIFIED with 0 findings
+- source expansion preflight is READY with 0 findings
+- snapshot is SAFE
+- trends are STABLE
+- AI packet is SAFE
+- overlap, vocabulary, and stale-route actionable findings are 0
+- B011 app README hygiene acceptance regression coverage remains passing
+- accepted warning surfaces are disclosed
+- warning-gated surfaces are empty only for this exact clean case
+
+AUTHORITY_LIMITS:
+- This rule keeps governance_history_report=WATCH visible as accepted review evidence.
+- This rule does not remove history WATCH detection.
+- This rule does not disable --fail-on-warning.
+- This rule does not suppress warnings broadly.
+- This rule does not approve merge.
+- This rule does not approve implementation.
+- This rule does not authorize app files, app/src, package files, runtime code, source code, executable tests, schema, security/auth, route guards, dashboards, deployment, production config, customer data, integrations, business logic, generated artifacts, or broader app paths.
 
 ---
 
