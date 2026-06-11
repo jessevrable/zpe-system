@@ -2,9 +2,9 @@ DOC_ID: ZPE-BUILD-011
 DOC_TITLE: First Product Scaffold Path Authorization Contract
 DOC_TYPE: CONTRACT
 STATUS: ACTIVE
-VERSION: 0.1
+VERSION: 0.2
 CREATED_DATE: 2026-06-06
-LAST_UPDATED: 2026-06-06
+LAST_UPDATED: 2026-06-11
 LAST_APPROVED: PENDING
 OWNER: Zimmerman Performance Engine
 
@@ -424,6 +424,60 @@ STATEMENT: A later placeholder scaffold PR must pass source validation, source c
 RATIONALE: The first product scaffold boundary is implementation-adjacent and must keep governance evidence clean.
 ENFORCEMENT: If validation is blocked or warning-gated without a narrow ACTIVE acceptance rule for the exact scaffold scope, stop and report instead of opening the PR.
 
+B011_APP_README_HYGIENE_SCAFFOLD_BOUNDARY_WATCH_REVIEW_EVIDENCE:
+B011 may treat `governance_history_report = WATCH` as accepted review evidence only for a current or later B011-routed `app/README.md` README-only hygiene correction that satisfies every condition in this section.
+
+B011_APP_README_HYGIENE_ACCEPTED_SURFACE:
+SURFACE: governance_history_report
+WARNING_STATUS: WATCH
+ACCEPTANCE_SCOPE: B011_APP_README_HYGIENE_SCAFFOLD_BOUNDARY_ONLY
+ACCEPTANCE_MEANING: REVIEW_EVIDENCE_ONLY
+
+B011_APP_README_HYGIENE_ACCEPTANCE_CONDITION:
+The accepted warning surface is only `governance_history_report = WATCH`.
+
+B011_APP_README_HYGIENE_ACCEPTANCE_CONDITION:
+The changed files must be exactly `app/README.md`.
+
+B011_APP_README_HYGIENE_ACCEPTANCE_CONDITION:
+The `app/README.md` content must be README-only, non-runtime, non-executable, no-business-logic, no-customer-data, and limited to correcting stale scaffold or path-boundary documentation.
+
+B011_APP_README_HYGIENE_ACCEPTANCE_CONDITION:
+Mutation-plan blocking surfaces must be `0`.
+
+B011_APP_README_HYGIENE_ACCEPTANCE_CONDITION:
+Route verification must be `VERIFIED` with `0` findings.
+
+B011_APP_README_HYGIENE_ACCEPTANCE_CONDITION:
+Source expansion preflight must be `READY` with `0` findings.
+
+B011_APP_README_HYGIENE_ACCEPTANCE_CONDITION:
+Source complexity actionable surfaces must be `0`.
+
+B011_APP_README_HYGIENE_ACCEPTANCE_CONDITION:
+Snapshot must be `SAFE`, trends must be `STABLE`, and AI packet must be `SAFE`.
+
+B011_APP_README_HYGIENE_ACCEPTANCE_CONDITION:
+No other warning-gated or blocking surface may exist.
+
+B011_APP_README_HYGIENE_ACCEPTANCE_CONDITION:
+Generated artifacts, including `80-generated-inventory/**`, governance reports, validation outputs, temporary files, logs, and scratch artifacts, must not be changed, staged, or committed.
+
+B011_APP_README_HYGIENE_EXCLUSION:
+No package files, lockfiles, framework files, app runtime files, source code, executable tests, schema, authentication, route guards, dashboards, deployment configuration, production configuration, customer data, integrations, business logic, generated artifacts, `app/src` expansion, or broader app paths may be changed.
+
+B011_APP_README_HYGIENE_EXCLUSION:
+This acceptance is review evidence only.
+
+B011_APP_README_HYGIENE_EXCLUSION:
+This acceptance does not approve PR #116 automatically, does not approve merge, does not approve implementation, does not globally accept WATCH, and does not modify, suppress, delete, or rewrite governance history.
+
+B011_APP_README_HYGIENE_REVIEW_RULE:
+Human PR review and merge approval remain required before source promotion.
+
+B011_APP_README_HYGIENE_ENFORCEMENT:
+If any condition or exclusion fails, treat the warning as unaccepted and stop before commit, PR creation, merge, auto-approval, self-approval, implementation approval, or scope expansion.
+
 ---
 
 SECTION_ID: GENERATED_ARTIFACT_CONTAINMENT_RULES
@@ -547,6 +601,7 @@ ACCEPTANCE_CRITERIA:
 - The contract preserves no-auth, no-security-rule, no-schema, no-deployment, no-dashboard, no-route-guard, no-production-config, and no-integration boundaries.
 - The contract defines required reads before the later placeholder scaffold PR.
 - The contract defines required validation commands before the later placeholder scaffold PR.
+- The contract defines exact `app/README.md` hygiene review-evidence acceptance for `governance_history_report = WATCH` without globally accepting WATCH or approving merge.
 - The contract defines generated-artifact containment rules.
 - The contract requires human approval before later scaffold execution.
 - The contract requires human approval before implementation execution.
