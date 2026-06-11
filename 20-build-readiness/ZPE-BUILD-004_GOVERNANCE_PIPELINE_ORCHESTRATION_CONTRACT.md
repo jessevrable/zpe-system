@@ -2,7 +2,7 @@ DOC_ID: ZPE-BUILD-004
 DOC_TITLE: Governance Pipeline Orchestration Contract
 DOC_TYPE: CONTRACT
 STATUS: ACTIVE
-VERSION: 1.6
+VERSION: 1.7
 CREATED_DATE: 2026-05-23
 LAST_UPDATED: 2026-06-11
 LAST_APPROVED: 2026-05-23
@@ -63,7 +63,7 @@ RELATED_DOCS:
 - tools/zpe_retrieval_determinism_validator.py
   
 SUPERSEDES:
-- SAME_DOC_ID_VERSION_1.5
+- SAME_DOC_ID_VERSION_1.6
 
 SUPERSEDED_BY:
 - NONE
@@ -112,7 +112,12 @@ OPTIONAL_ARGUMENTS:
 - --history
 - --fail-on-warning
 - --skip-ai-packet
+
+DEFERRED_ARGUMENTS:
 - --output-dir
+
+DEFERRED_ARGUMENT_RULE:
+`--output-dir` is not an active governance pipeline argument. Generated governance artifacts remain in the fixed `80-generated-inventory/` evidence lane until a future source-approved multi-tool implementation explicitly adds alternate output-directory support across the pipeline, reporting surfaces, artifact references, cleanup expectations, and operator guidance.
 
 ---
 
@@ -188,6 +193,9 @@ ALLOWED_AGGREGATE_STATUS_VALUES:
 
 OUTPUT_AUTHORITY_LIMIT:
 Generated pipeline artifacts and summaries are validation evidence only. They do not complete source promotion or supersede ACTIVE source doctrine.
+
+OUTPUT_ARTIFACT_CONTAINMENT_RULE:
+Generated pipeline artifacts are evidence only and must be restored or removed before commit unless explicit artifact-scope approval exists for the current source change. Artifact retention does not approve source changes, source promotion, implementation planning, implementation execution, or merge.
 
 ---
 
