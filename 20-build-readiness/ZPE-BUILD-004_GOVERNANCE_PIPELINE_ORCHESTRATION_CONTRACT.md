@@ -2,7 +2,7 @@ DOC_ID: ZPE-BUILD-004
 DOC_TITLE: Governance Pipeline Orchestration Contract
 DOC_TYPE: CONTRACT
 STATUS: ACTIVE
-VERSION: 1.7
+VERSION: 1.8
 CREATED_DATE: 2026-05-23
 LAST_UPDATED: 2026-06-11
 LAST_APPROVED: 2026-05-23
@@ -63,7 +63,7 @@ RELATED_DOCS:
 - tools/zpe_retrieval_determinism_validator.py
   
 SUPERSEDES:
-- SAME_DOC_ID_VERSION_1.6
+- SAME_DOC_ID_VERSION_1.7
 
 SUPERSEDED_BY:
 - NONE
@@ -112,6 +112,18 @@ OPTIONAL_ARGUMENTS:
 - --history
 - --fail-on-warning
 - --skip-ai-packet
+
+PLAN_AND_ENVIRONMENT_ARGUMENTS:
+- --dry-run
+- --report-first
+- --repo-root
+- --python
+
+PLAN_AND_ENVIRONMENT_ARGUMENT_RULE:
+`--dry-run` and `--report-first` may print the ordered governance pipeline plan without running downstream governance commands. They are non-mutating review aids and do not generate governance evidence, approve source changes, approve implementation planning, approve implementation execution, or approve merge.
+
+PLAN_AND_ENVIRONMENT_ARGUMENT_RULE:
+`--repo-root` and `--python` may control local execution context for the governance pipeline. They do not change source authority, generated artifact authority, governance stage membership, warning acceptance, implementation approval, source promotion approval, or merge approval.
 
 DEFERRED_ARGUMENTS:
 - --output-dir
@@ -207,6 +219,8 @@ SECTION_SCOPE:
 
 ACCEPTANCE_CRITERIA:
 - The pipeline runs source inventory before downstream source-dependent checks.
+- The pipeline input contract identifies active required, optional, and plan/environment support arguments exposed by the current pipeline entrypoint.
+- The pipeline input contract keeps `--output-dir` deferred until a future source-approved multi-tool implementation adds alternate output-directory behavior across affected surfaces.
 - The pipeline runs source expansion preflight before source-routing and mutation-planning evidence is treated as complete.
 - The pipeline runs authority boundary scanning before downstream overlap, vocabulary, route, and mutation-planning review.
 - The pipeline runs review lifecycle scanning before governance review override evidence is treated as complete.
