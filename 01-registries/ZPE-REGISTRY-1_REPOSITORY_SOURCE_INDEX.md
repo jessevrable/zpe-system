@@ -2,9 +2,9 @@ DOC_ID: ZPE-REGISTRY-1
 DOC_TITLE: Repository Source Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 3.8
+VERSION: 3.9
 CREATED_DATE: 2026-05-18
-LAST_UPDATED: 2026-06-11
+LAST_UPDATED: 2026-06-12
 LAST_APPROVED: PENDING
 OWNER: Zimmerman Performance Engine
 
@@ -94,9 +94,10 @@ RELATED_DOCS:
 - 20-build-readiness/ZPE-BUILD-017_B016_GOVERNANCE_HISTORY_WATCH_ACCEPTANCE_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-018_B016_POST_MERGE_VALIDATION_ROUTING_CLARIFICATION_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-019_POST_B016_FRAMEWORK_PACKAGE_RUNTIME_AUTHORIZATION_BOUNDARY_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-020_POST_B019_FRAMEWORK_PACKAGE_RUNTIME_FOUNDATION_ARTIFACT_AUTHORIZATION_CONTRACT.md
 
 SUPERSEDES:
-- SAME_DOC_ID_VERSION_3.7
+- SAME_DOC_ID_VERSION_3.8
 
 SUPERSEDED_BY:
 - NONE
@@ -329,6 +330,7 @@ CURRENT_PATHS:
 - 20-build-readiness/ZPE-BUILD-017_B016_GOVERNANCE_HISTORY_WATCH_ACCEPTANCE_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-018_B016_POST_MERGE_VALIDATION_ROUTING_CLARIFICATION_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-019_POST_B016_FRAMEWORK_PACKAGE_RUNTIME_AUTHORIZATION_BOUNDARY_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-020_POST_B019_FRAMEWORK_PACKAGE_RUNTIME_FOUNDATION_ARTIFACT_AUTHORIZATION_CONTRACT.md
 READ_WHEN:
 - build readiness
 - build planning readiness
@@ -366,6 +368,11 @@ READ_WHEN:
 - framework package runtime approval gap
 - next runtime foundation authorization review
 - implementation-adjacent artifact boundary
+- post-B019 framework package runtime foundation artifact authorization boundary
+- runtime foundation artifact review evidence for approval-gap boundary
+- package artifact authorization boundary
+- TypeScript or bundler configuration approval language
+- durable implementation-adjacent artifact boundary
 - future framework selection approval language
 - future package manifest approval language
 - future package manager configuration approval language
@@ -413,8 +420,9 @@ READ_NEXT:
 - 20-build-readiness/ZPE-BUILD-017_B016_GOVERNANCE_HISTORY_WATCH_ACCEPTANCE_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-018_B016_POST_MERGE_VALIDATION_ROUTING_CLARIFICATION_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-019_POST_B016_FRAMEWORK_PACKAGE_RUNTIME_AUTHORIZATION_BOUNDARY_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-020_POST_B019_FRAMEWORK_PACKAGE_RUNTIME_FOUNDATION_ARTIFACT_AUTHORIZATION_CONTRACT.md
 CONTROLS_SUMMARY:
-Build-readiness source controls implementation gating, build-target routing, source-definition orientation, rapid source-expansion boundaries, governance pipeline orchestration, governance reporting automation boundaries, command-runner operator guidance, PR_AUTO comment-command operator guidance, one-input PR_AUTO workflow operator guidance, governance operationalization completion, steady-state governance model, governance expansion-control routing, implementation-readiness evaluation, first product skeleton source-only authorization, first product scaffold path authorization, first implementation-lane readiness review and authorization boundaries, app src README placeholder path authorization routing, first runtime build target selection authorization routing, BUILD_ROSTER_REP_STATUS implementation-planning boundary routing, BUILD_ROSTER_REP_STATUS execution-scope authorization routing, B016 governance history WATCH review-evidence acceptance routing, B016 post-merge validation routing clarification, and post-B016 framework/package/runtime authorization boundary routing.
+Build-readiness source controls implementation gating, build-target routing, source-definition orientation, rapid source-expansion boundaries, governance pipeline orchestration, governance reporting automation boundaries, command-runner operator guidance, PR_AUTO comment-command operator guidance, one-input PR_AUTO workflow operator guidance, governance operationalization completion, steady-state governance model, governance expansion-control routing, implementation-readiness evaluation, first product skeleton source-only authorization, first product scaffold path authorization, first implementation-lane readiness review and authorization boundaries, app src README placeholder path authorization routing, first runtime build target selection authorization routing, BUILD_ROSTER_REP_STATUS implementation-planning boundary routing, BUILD_ROSTER_REP_STATUS execution-scope authorization routing, B016 governance history WATCH review-evidence acceptance routing, B016 post-merge validation routing clarification, post-B016 framework/package/runtime authorization boundary routing, and post-B019 framework/package/runtime-foundation artifact authorization boundary routing.
 DOES_NOT_CONTROL_SUMMARY:
 Application runtime behavior, Firestore schema, frontend implementation, backend implementation, deployment execution, domain behavior truth, source promotion approval, implementation planning approval, or implementation execution approval.
 
@@ -558,6 +566,7 @@ ACCEPTANCE_CRITERIA:
 - The index identifies build-readiness source including ZPE-BUILD-017 as active B016 governance history WATCH acceptance source.
 - The index identifies build-readiness source including ZPE-BUILD-018 as active B016 post-merge validation routing clarification source.
 - The index identifies build-readiness source including ZPE-BUILD-019 as active post-B016 framework/package/runtime authorization boundary source.
+- The index identifies build-readiness source including ZPE-BUILD-020 as active post-B019 framework/package/runtime-foundation artifact authorization boundary source.
 - The index routes PR_AUTO comment-command and one-input workflow guidance through build-readiness source.
 - The index routes implementation-readiness evaluation through build-readiness source.
 - The index routes first product skeleton authorization through build-readiness source.
