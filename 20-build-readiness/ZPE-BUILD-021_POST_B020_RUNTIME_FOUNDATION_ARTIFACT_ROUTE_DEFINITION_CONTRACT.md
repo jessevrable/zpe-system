@@ -25,7 +25,7 @@ OWNS:
 - UNAVAILABLE_COMMAND_REPORTING_PLACEHOLDER
 - NON_RUNTIME_AUTH_SECURITY_CUSTOMER_DATA_BUSINESS_LOGIC_BOUNDARY
 - IMPLEMENTATION_PLANNING_AND_EXECUTION_BOUNDARY
-- HUMAN_REVIEW_AND_MERGE_BOUNDARY
+- B021_HUMAN_REVIEW_MERGE_CONSTRAINT_REFERENCE
 - STOP_AND_LATER_APPROVAL_REQUIREMENTS
 
 DOES_NOT_OWN:
@@ -602,11 +602,14 @@ ENFORCEMENT: Stop before implementation planning execution or implementation exe
 
 ---
 
-SECTION_ID: HUMAN_REVIEW_AND_MERGE_BOUNDARY
+SECTION_ID: B021_HUMAN_REVIEW_MERGE_CONSTRAINT_REFERENCE
 SECTION_TYPE: CONTRACT
 SECTION_SCOPE:
-- HUMAN_REVIEW_AND_MERGE_BOUNDARY
-- MERGE_APPROVAL
+- B021_HUMAN_REVIEW_MERGE_CONSTRAINT_REFERENCE
+- MERGE_APPROVAL_REFERENCE
+
+BOUNDARY_OWNERSHIP_RULE:
+B021 does not own the human review and merge approval boundary. B021 references and applies upstream human review and merge approval constraints as required constraints on B021 route-definition evidence and PR promotion.
 
 HUMAN_REVIEW_REQUIRED_BEFORE_MERGE:
 Human PR review and merge approval remain required.
@@ -636,7 +639,7 @@ PROHIBITED_PROMOTION_ACTIONS:
 RULE_TYPE: INVARIANT
 RULE_ID: BUILD_021_EVIDENCE_NOT_APPROVAL
 APPLIES_TO:
-- HUMAN_REVIEW_AND_MERGE_BOUNDARY
+- B021_HUMAN_REVIEW_MERGE_CONSTRAINT_REFERENCE
 - IMPLEMENTATION_CONTROL
 - PULL_REQUEST_REVIEW
 STATEMENT: B021 and its validation evidence do not approve artifact creation, implementation planning execution, implementation execution, source promotion, merge, auto-approval, self-approval, auto-merge, or scope expansion.
