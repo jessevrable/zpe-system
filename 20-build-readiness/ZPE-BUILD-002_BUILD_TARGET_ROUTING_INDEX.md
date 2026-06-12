@@ -2,9 +2,9 @@ DOC_ID: ZPE-BUILD-002
 DOC_TITLE: Build Target Routing Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 1.9
+VERSION: 2.0
 CREATED_DATE: 2026-05-20
-LAST_UPDATED: 2026-06-10
+LAST_UPDATED: 2026-06-11
 LAST_APPROVED: 2026-05-20
 OWNER: Zimmerman Performance Engine
 
@@ -73,11 +73,12 @@ RELATED_DOCS:
 - 20-build-readiness/ZPE-BUILD-016_BUILD_ROSTER_REP_STATUS_EXECUTION_SCOPE_AUTHORIZATION_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-017_B016_GOVERNANCE_HISTORY_WATCH_ACCEPTANCE_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-018_B016_POST_MERGE_VALIDATION_ROUTING_CLARIFICATION_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-019_POST_B016_FRAMEWORK_PACKAGE_RUNTIME_AUTHORIZATION_BOUNDARY_CONTRACT.md
 - .github/workflows/run-pr-auto-governance.yml
 - 03-system-graph/ZPE-GRAPH-002_APP_DOCTRINE_DEPENDENCY_MAP.md
 
 SUPERSEDES:
-- SAME_DOC_ID_VERSION_1.1
+- SAME_DOC_ID_VERSION_1.9
 
 SUPERSEDED_BY:
 - NONE
@@ -287,7 +288,7 @@ SELECTED_TARGET_ROUTE:
 TARGET_ID: FIRST_RUNTIME_BUILD_TARGET_SELECTION
 TARGET_STATE: SELECTED_FOR_BUILD_PLANNING
 SELECTED_BUILD_INTENT_OPTION: BUILD_ROSTER_REP_STATUS
-TARGET_SUMMARY: Select BUILD_ROSTER_REP_STATUS as the first runtime build target option for future build-planning consideration only after source review, while routing the future execution-scope approval boundary through ZPE-BUILD-016, routing future B016 governance history WATCH review-evidence acceptance through ZPE-BUILD-017, routing future B016 app artifact validation-routing clarification through ZPE-BUILD-018, and preserving implementation execution, app/src mutation outside B016-approved path classes, package changes, executable tests, schema, auth, deployment, integrations, customer-data handling, business logic, generated artifact commits, governance tooling changes, auto-approval, auto-merge, and merge approval as blocked without separate exact human approval and human review.
+TARGET_SUMMARY: Select BUILD_ROSTER_REP_STATUS as the first runtime build target option for future build-planning consideration only after source review, while routing the future execution-scope approval boundary through ZPE-BUILD-016, routing future B016 governance history WATCH review-evidence acceptance through ZPE-BUILD-017, routing future B016 app artifact validation-routing clarification through ZPE-BUILD-018, routing post-B016 framework/package/runtime foundation approval-gap review through ZPE-BUILD-019, and preserving implementation execution, app/src mutation outside exact approved path classes, framework selection, package changes, executable tests, schema, auth, deployment, integrations, UI, customer-data handling, business logic, generated artifact commits, governance tooling changes, auto-approval, auto-merge, and merge approval as blocked without separate exact human approval and human review.
 REQUIRED_SOURCE_READS:
 - README.md
 - 00-source-control/ZPE-SPEC-1_AI_OPTIMIZED_SOURCE_DOCUMENT_GRAMMAR.md
@@ -309,6 +310,7 @@ REQUIRED_SOURCE_READS:
 - 20-build-readiness/ZPE-BUILD-016_BUILD_ROSTER_REP_STATUS_EXECUTION_SCOPE_AUTHORIZATION_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-017_B016_GOVERNANCE_HISTORY_WATCH_ACCEPTANCE_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-018_B016_POST_MERGE_VALIDATION_ROUTING_CLARIFICATION_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-019_POST_B016_FRAMEWORK_PACKAGE_RUNTIME_AUTHORIZATION_BOUNDARY_CONTRACT.md
 - 03-system-graph/ZPE-GRAPH-002_APP_DOCTRINE_DEPENDENCY_MAP.md
 - 10-domains/ZPE-DOMAINS-000_DOMAIN_SOURCE_INDEX.md
 - 10-domains/lifecycle/ZPE-LIFECYCLE-000_LIFECYCLE_DOMAIN_SOURCE_INDEX.md
@@ -460,6 +462,7 @@ ACCEPTANCE_CRITERIA:
 - The document routes BUILD_ROSTER_REP_STATUS execution-scope authorization review through ZPE-BUILD-016.
 - The document routes B016 governance history WATCH review-evidence acceptance through ZPE-BUILD-017.
 - The document routes B016 app artifact validation-routing clarification through ZPE-BUILD-018.
+- The document routes post-B016 framework/package/runtime foundation authorization boundary review through ZPE-BUILD-019.
 - The document defines required reading rules.
 - The document defines blockers.
 - The document defines no-approved-target behavior.
