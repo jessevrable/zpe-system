@@ -2,9 +2,9 @@
 DOC_TITLE: Application Doctrine Dependency Map
 DOC_TYPE: SYSTEM_GRAPH
 STATUS: ACTIVE
-VERSION: 2.21
+VERSION: 2.22
 CREATED_DATE: 2026-05-18
-LAST_UPDATED: 2026-06-11
+LAST_UPDATED: 2026-06-12
 LAST_APPROVED: PENDING
 OWNER: Zimmerman Performance Engine
 
@@ -99,6 +99,7 @@ DEPENDS_ON:
 - ZPE-BUILD-017
 - ZPE-BUILD-018
 - ZPE-BUILD-019
+- ZPE-BUILD-020
 
 RELATED_DOCS:
 - 03-system-graph/ZPE-GRAPH-1_RELATIONSHIP_WORKFLOW_GRAMMAR.md
@@ -146,11 +147,12 @@ RELATED_DOCS:
 - 20-build-readiness/ZPE-BUILD-017_B016_GOVERNANCE_HISTORY_WATCH_ACCEPTANCE_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-018_B016_POST_MERGE_VALIDATION_ROUTING_CLARIFICATION_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-019_POST_B016_FRAMEWORK_PACKAGE_RUNTIME_AUTHORIZATION_BOUNDARY_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-020_POST_B019_FRAMEWORK_PACKAGE_RUNTIME_FOUNDATION_ARTIFACT_AUTHORIZATION_CONTRACT.md
 - 10-domains/goals/ZPE-GOALS-000_GOALS_DOMAIN_SOURCE_INDEX.md
 - 10-domains/goals/ZPE-GOALS-001_GOALS_AND_TARGETS_BOUNDARY_CONTRACT.md
 
 SUPERSEDES:
-- SAME_DOC_ID_VERSION_2.12
+- SAME_DOC_ID_VERSION_2.21
 
 SUPERSEDED_BY:
 - NONE
@@ -196,6 +198,7 @@ GOALS:
 - ROUTE_B016_GOVERNANCE_HISTORY_WATCH_ACCEPTANCE
 - ROUTE_B016_POST_MERGE_VALIDATION_ROUTING_CLARIFICATION
 - ROUTE_POST_B016_FRAMEWORK_PACKAGE_RUNTIME_AUTHORIZATION_BOUNDARY
+- ROUTE_POST_B019_FRAMEWORK_PACKAGE_RUNTIME_FOUNDATION_ARTIFACT_AUTHORIZATION
 - IDENTIFY_MANDATORY_DOCS_BY_CONCERN
 - IDENTIFY_CONDITIONAL_DOCS_BY_CONCERN
 - DEFINE_READ_ORDER_FOR_MIGRATED_AND_CREATED_CURRENT_SOURCE_STATE
@@ -279,7 +282,7 @@ ROUTING_SCOPE_RULE:
 For migrated exception behavior, route to ZPE-EXCEPTION-001 under `10-domains/exceptions/`.
 
 ROUTING_SCOPE_RULE:
-For build-readiness behavior, route to ZPE-BUILD-000 through ZPE-BUILD-002 under `20-build-readiness/`; for first product skeleton authorization, route additionally to ZPE-BUILD-010; for first runtime build target selection, route additionally to ZPE-BUILD-014; for BUILD_ROSTER_REP_STATUS implementation-planning boundary, route additionally to ZPE-BUILD-015; for BUILD_ROSTER_REP_STATUS execution-scope authorization, route additionally to ZPE-BUILD-016; for B016 governance history WATCH review-evidence acceptance, route additionally to ZPE-BUILD-017; for B016 post-merge validation routing clarification or non-source-inventory app artifact target reporting, route additionally to ZPE-BUILD-018; for post-B016 framework/package/runtime authorization boundary or runtime foundation approval-gap routing, route additionally to ZPE-BUILD-019.
+For build-readiness behavior, route to ZPE-BUILD-000 through ZPE-BUILD-002 under `20-build-readiness/`; for first product skeleton authorization, route additionally to ZPE-BUILD-010; for first runtime build target selection, route additionally to ZPE-BUILD-014; for BUILD_ROSTER_REP_STATUS implementation-planning boundary, route additionally to ZPE-BUILD-015; for BUILD_ROSTER_REP_STATUS execution-scope authorization, route additionally to ZPE-BUILD-016; for B016 governance history WATCH review-evidence acceptance, route additionally to ZPE-BUILD-017; for B016 post-merge validation routing clarification or non-source-inventory app artifact target reporting, route additionally to ZPE-BUILD-018; for post-B016 framework/package/runtime authorization boundary or runtime foundation approval-gap routing, route additionally to ZPE-BUILD-019; for post-B019 framework/package/runtime-foundation artifact authorization boundary or durable implementation-adjacent artifact approval-language routing, route additionally to ZPE-BUILD-020.
 
 RULE_TYPE: INVARIANT
 RULE_ID: GRAPH_002_ROUTES_CURRENT_DOMAIN_PATHS_WHEN_MIGRATED
@@ -405,7 +408,8 @@ PRIMARY_DOCS:
 - ZPE-BUILD-017
 - ZPE-BUILD-018
 - ZPE-BUILD-019
-ROLE: Define build-readiness discovery, readiness gates, target-routing state, blockers, required reading, no-approved-target behavior, first product skeleton source-only authorization, first runtime build target selection authorization, BUILD_ROSTER_REP_STATUS source-only implementation-planning boundary routing, BUILD_ROSTER_REP_STATUS source-only execution-scope authorization routing, B016 governance history WATCH review-evidence acceptance routing, B016 post-merge validation routing clarification, and post-B016 framework/package/runtime authorization boundary routing.
+- ZPE-BUILD-020
+ROLE: Define build-readiness discovery, readiness gates, target-routing state, blockers, required reading, no-approved-target behavior, first product skeleton source-only authorization, first runtime build target selection authorization, BUILD_ROSTER_REP_STATUS source-only implementation-planning boundary routing, BUILD_ROSTER_REP_STATUS source-only execution-scope authorization routing, B016 governance history WATCH review-evidence acceptance routing, B016 post-merge validation routing clarification, post-B016 framework/package/runtime authorization boundary routing, and post-B019 framework/package/runtime-foundation artifact authorization boundary routing.
 
 ---
 
@@ -470,7 +474,7 @@ READ_ORDER_RULE:
 Read ZPE-EXCEPTION-000 and ZPE-EXCEPTION-001 before exception, override, emergency deviation, temporary operational deviation, or exceptional governance work.
 
 READ_ORDER_RULE:
-Read ZPE-BUILD-000 through ZPE-BUILD-002 before build planning, target selection, implementation readiness claims, or implementation execution. Read ZPE-BUILD-010 before first product skeleton authorization, app scaffold permission, no-business-logic scaffold boundary, or first build-facing skeleton handoff claims. Read ZPE-BUILD-014 before first runtime build target selection, BUILD_ROSTER_REP_STATUS target-selection, or FIRST_RUNTIME_BUILD_TARGET_SELECTION claims. Read ZPE-BUILD-015 before BUILD_ROSTER_REP_STATUS implementation-planning boundary, source-only planning contract, or execution approval gap claims. Read ZPE-BUILD-016 before BUILD_ROSTER_REP_STATUS execution-scope authorization, future execution approval boundary, exact execution path class, or exact execution artifact class claims. Read ZPE-BUILD-017 before accepting `governance_history_report = WATCH` as review evidence for future B016 BUILD_ROSTER_REP_STATUS execution PR review. Read ZPE-BUILD-018 before reporting target-level validation unavailability for non-source-inventory B016 app artifacts or routing future B016 app artifact governance validation through controlling source. Read ZPE-BUILD-019 before post-B016 framework/package/runtime authorization boundary, runtime foundation approval gap, framework selection approval language, package setup approval language, or implementation-adjacent artifact boundary claims.
+Read ZPE-BUILD-000 through ZPE-BUILD-002 before build planning, target selection, implementation readiness claims, or implementation execution. Read ZPE-BUILD-010 before first product skeleton authorization, app scaffold permission, no-business-logic scaffold boundary, or first build-facing skeleton handoff claims. Read ZPE-BUILD-014 before first runtime build target selection, BUILD_ROSTER_REP_STATUS target-selection, or FIRST_RUNTIME_BUILD_TARGET_SELECTION claims. Read ZPE-BUILD-015 before BUILD_ROSTER_REP_STATUS implementation-planning boundary, source-only planning contract, or execution approval gap claims. Read ZPE-BUILD-016 before BUILD_ROSTER_REP_STATUS execution-scope authorization, future execution approval boundary, exact execution path class, or exact execution artifact class claims. Read ZPE-BUILD-017 before accepting `governance_history_report = WATCH` as review evidence for future B016 BUILD_ROSTER_REP_STATUS execution PR review. Read ZPE-BUILD-018 before reporting target-level validation unavailability for non-source-inventory B016 app artifacts or routing future B016 app artifact governance validation through controlling source. Read ZPE-BUILD-019 before post-B016 framework/package/runtime authorization boundary, runtime foundation approval gap, framework selection approval language, package setup approval language, or implementation-adjacent artifact boundary claims. Read ZPE-BUILD-020 before post-B019 framework/package/runtime-foundation artifact authorization boundary, runtime foundation artifact approval language, package artifact authorization boundary, TypeScript or bundler configuration approval language, or durable implementation-adjacent artifact claims.
 
 ---
 
@@ -673,6 +677,11 @@ BUILD_ROUTE:
 ROUTE_DOC_ID: ZPE-BUILD-019
 CURRENT_PATH: 20-build-readiness/ZPE-BUILD-019_POST_B016_FRAMEWORK_PACKAGE_RUNTIME_AUTHORIZATION_BOUNDARY_CONTRACT.md
 OWNS_ROUTING_FOR: Post-B016 framework/package/runtime authorization boundary, future runtime foundation approval gap, future exact approval language requirements, future allowed and prohibited artifact-class boundary, changed-file containment, validation expectations, generated artifact cleanup, stop conditions, and human review or merge boundary.
+
+BUILD_ROUTE:
+ROUTE_DOC_ID: ZPE-BUILD-020
+CURRENT_PATH: 20-build-readiness/ZPE-BUILD-020_POST_B019_FRAMEWORK_PACKAGE_RUNTIME_FOUNDATION_ARTIFACT_AUTHORIZATION_CONTRACT.md
+OWNS_ROUTING_FOR: Post-B019 framework/package/runtime-foundation artifact authorization boundary, runtime foundation artifact approval language, package artifact authorization boundary, TypeScript or bundler configuration approval language, prohibited artifact classes, changed-file containment, validation and generated artifact expectations, stop conditions, and human review or merge boundary.
 
 ---
 
@@ -950,6 +959,7 @@ MANDATORY_READ:
 - ZPE-BUILD-017
 - ZPE-BUILD-018
 - ZPE-BUILD-019
+- ZPE-BUILD-020
 - ZPE-LIFECYCLE-001
 CONDITIONAL_READ:
 - ZPE-IDENTITY-001 if user-to-rep mapping, rep identity, actor attribution, or active user mapping expectations are affected.
@@ -1256,6 +1266,7 @@ ACCEPTANCE_CRITERIA:
 - The map routes B016 governance history WATCH review-evidence acceptance source through build-readiness source.
 - The map routes B016 post-merge validation routing clarification source through build-readiness source.
 - The map routes post-B016 framework/package/runtime authorization boundary source through build-readiness source.
+- The map routes post-B019 framework/package/runtime-foundation artifact authorization boundary source through build-readiness source.
 - The map identifies mandatory and conditional docs by concern.
 - The map identifies mandatory and conditional docs by build intent.
 - The map does not define domain contract behavior.
@@ -1323,4 +1334,4 @@ APPLIES_TO:
 - BUILD_PLANNING
 STATEMENT: Build-intent routing must read build-readiness source before target-specific planning or implementation execution.
 RATIONALE: Build readiness prevents source migration completion from being mistaken for implementation approval.
-ENFORCEMENT: Use ZPE-BUILD-000 through ZPE-BUILD-002 before build planning claims, use ZPE-BUILD-010 before first product skeleton authorization or app scaffold permission claims, use ZPE-BUILD-014 before first runtime build target selection or BUILD_ROSTER_REP_STATUS target-selection claims, use ZPE-BUILD-015 before BUILD_ROSTER_REP_STATUS implementation-planning boundary claims, use ZPE-BUILD-016 before BUILD_ROSTER_REP_STATUS execution-scope authorization or future execution approval boundary claims, use ZPE-BUILD-017 before accepting `governance_history_report = WATCH` as review evidence for future B016 execution PR review, use ZPE-BUILD-018 before reporting target-level validation unavailability for non-source-inventory B016 app artifacts or routing future B016 app artifact governance validation through controlling source, and use ZPE-BUILD-019 before post-B016 framework/package/runtime foundation authorization or approval-gap claims.
+ENFORCEMENT: Use ZPE-BUILD-000 through ZPE-BUILD-002 before build planning claims, use ZPE-BUILD-010 before first product skeleton authorization or app scaffold permission claims, use ZPE-BUILD-014 before first runtime build target selection or BUILD_ROSTER_REP_STATUS target-selection claims, use ZPE-BUILD-015 before BUILD_ROSTER_REP_STATUS implementation-planning boundary claims, use ZPE-BUILD-016 before BUILD_ROSTER_REP_STATUS execution-scope authorization or future execution approval boundary claims, use ZPE-BUILD-017 before accepting `governance_history_report = WATCH` as review evidence for future B016 execution PR review, use ZPE-BUILD-018 before reporting target-level validation unavailability for non-source-inventory B016 app artifacts or routing future B016 app artifact governance validation through controlling source, use ZPE-BUILD-019 before post-B016 framework/package/runtime foundation authorization or approval-gap claims, and use ZPE-BUILD-020 before post-B019 framework/package/runtime-foundation artifact authorization boundary or durable implementation-adjacent artifact approval-language claims.

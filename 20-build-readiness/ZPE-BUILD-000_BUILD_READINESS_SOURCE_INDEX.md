@@ -2,9 +2,9 @@ DOC_ID: ZPE-BUILD-000
 DOC_TITLE: Build Readiness Source Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 3.0
+VERSION: 3.1
 CREATED_DATE: 2026-05-20
-LAST_UPDATED: 2026-06-11
+LAST_UPDATED: 2026-06-12
 LAST_APPROVED: PENDING
 OWNER: Zimmerman Performance Engine
 
@@ -27,6 +27,7 @@ PRIMARY_SCOPE:
 - B016_GOVERNANCE_HISTORY_WATCH_ACCEPTANCE_ROUTING
 - B016_POST_MERGE_VALIDATION_ROUTING_CLARIFICATION_ROUTING
 - POST_B016_FRAMEWORK_PACKAGE_RUNTIME_AUTHORIZATION_BOUNDARY_ROUTING
+- POST_B019_FRAMEWORK_PACKAGE_RUNTIME_FOUNDATION_ARTIFACT_AUTHORIZATION_ROUTING
 
 OWNS:
 - BUILD_READINESS_SOURCE_INDEX_PURPOSE
@@ -98,6 +99,7 @@ RELATED_DOCS:
 - 20-build-readiness/ZPE-BUILD-017_B016_GOVERNANCE_HISTORY_WATCH_ACCEPTANCE_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-018_B016_POST_MERGE_VALIDATION_ROUTING_CLARIFICATION_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-019_POST_B016_FRAMEWORK_PACKAGE_RUNTIME_AUTHORIZATION_BOUNDARY_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-020_POST_B019_FRAMEWORK_PACKAGE_RUNTIME_FOUNDATION_ARTIFACT_AUTHORIZATION_CONTRACT.md
 - .github/workflows/pr-auto-dispatch.yml
 - .github/workflows/run-pr-auto-governance.yml
 - .github/workflows/zpe-command-runner.yml
@@ -105,7 +107,7 @@ RELATED_DOCS:
 - 03-system-graph/ZPE-GRAPH-002_APP_DOCTRINE_DEPENDENCY_MAP.md
 
 SUPERSEDES:
-- SAME_DOC_ID_VERSION_2.9
+- SAME_DOC_ID_VERSION_3.0
 
 SUPERSEDED_BY:
 - NONE
@@ -207,6 +209,9 @@ Future B016 post-merge validation routing clarification, non-source-inventory ap
 
 DISCOVERY_RULE:
 Future post-B016 framework/package/runtime authorization boundary, framework package runtime approval gap, next runtime foundation authorization review, or implementation-adjacent artifact boundary questions must read ZPE-BUILD-019 after ZPE-BUILD-016, ZPE-BUILD-017, and ZPE-BUILD-018 while still deferring framework selection, package manifests, lockfiles, dependency installation, package manager configuration, build tooling, broader app/src structure, runtime code, executable tests, schema, payloads, APIs, auth, route guards, deployment, integrations, UI, customer-data handling, business logic, implementation execution, auto-approval, auto-merge, merge, and scope expansion to exact future human approval and human review.
+
+DISCOVERY_RULE:
+Future post-B019 framework/package/runtime-foundation artifact authorization boundary, runtime foundation artifact approval language, package artifact authorization boundary, TypeScript or bundler configuration approval language, or durable implementation-adjacent artifact boundary questions must read ZPE-BUILD-020 after ZPE-BUILD-019 while still deferring framework selection, package manifests, lockfiles, dependency installation, dependency folders, package manager configuration, build tooling, TypeScript or bundler configuration, runtime code, executable tests, schema, payloads, APIs, auth, route guards, security rules, deployment, integrations, UI, customer-data handling, business logic, generated artifact commits, implementation plans, runtime task sequences, implementation execution, auto-approval, auto-merge, merge, and scope expansion to exact future human approval and human review.
 
 DISCOVERY_RULE:
 Future governance-pipeline implementation work must read ZPE-BUILD-004 before creating or modifying pipeline tooling.
@@ -407,6 +412,14 @@ ENTRY_STATUS: CURRENT_ACTIVE
 OWNERSHIP_SUMMARY: Defines the source-only post-B016 approval gap for future framework, package, package-manager, build-tooling, and runtime-foundation work, including future exact approval language, allowed and prohibited artifact-class boundaries, changed-file containment, validation expectations, stop conditions, generated-artifact handling, and human review or merge boundary.
 PRIMARY_ROUTING_USE: Read before discussing post-B016 framework/package/runtime foundation authorization, package or framework approval gaps, runtime-foundation approval language, or any claim that B016 completion authorizes framework selection, package setup, runtime code, executable tests, schema, auth, deployment, UI, customer-data handling, business logic, or implementation execution.
 
+INDEX_ENTRY:
+ENTRY_DOC_ID: ZPE-BUILD-020
+ENTRY_DOC_TITLE: Post-B019 Framework Package Runtime Foundation Artifact Authorization Contract
+CURRENT_PATH: 20-build-readiness/ZPE-BUILD-020_POST_B019_FRAMEWORK_PACKAGE_RUNTIME_FOUNDATION_ARTIFACT_AUTHORIZATION_CONTRACT.md
+ENTRY_STATUS: CURRENT_ACTIVE
+OWNERSHIP_SUMMARY: Defines the source-only post-B019 artifact authorization boundary for future framework, package, package-manager, build-tooling, TypeScript/bundler, and runtime-foundation work, including exact future approval language, prohibited artifact classes, changed-file containment, validation expectations, generated-artifact handling, stop conditions, and human review or merge boundary.
+PRIMARY_ROUTING_USE: Read before discussing post-B019 framework/package/runtime-foundation artifact authorization, runtime foundation artifact approval language, package artifact boundary claims, TypeScript or bundler configuration approval language, or any claim that B019 closes the approval gap for implementation-adjacent artifacts.
+
 ---
 
 SECTION_ID: BUILD_READINESS_NUMBERING_STATUS_ENTRIES
@@ -533,6 +546,12 @@ NUMBERING_STATE: ASSIGNED_ACTIVE_CURRENT
 PATH: 20-build-readiness/ZPE-BUILD-019_POST_B016_FRAMEWORK_PACKAGE_RUNTIME_AUTHORIZATION_BOUNDARY_CONTRACT.md
 NOTES: Active post-B016 framework/package/runtime authorization boundary contract. Source-only future runtime-foundation approval-gap boundary; does not authorize framework selection, package setup, build tooling, runtime code, executable tests, schema, auth, deployment, customer-data handling, business logic, implementation execution, or merge.
 
+NUMBERING_STATUS:
+NUMBERING_DOC_ID: ZPE-BUILD-020
+NUMBERING_STATE: ASSIGNED_ACTIVE_CURRENT
+PATH: 20-build-readiness/ZPE-BUILD-020_POST_B019_FRAMEWORK_PACKAGE_RUNTIME_FOUNDATION_ARTIFACT_AUTHORIZATION_CONTRACT.md
+NOTES: Active post-B019 framework/package/runtime-foundation artifact authorization boundary contract. Source-only artifact boundary; does not authorize framework selection, package files, lockfiles, dependency installation, package-manager config, build-tool config, TypeScript/bundler config, runtime code, executable tests, schema, auth, deployment, UI, customer-data handling, business logic, generated artifact commits, implementation plans, implementation execution, or merge.
+
 ---
 
 SECTION_ID: BUILD_READINESS_INDEX_MAINTENANCE_RULES
@@ -617,6 +636,7 @@ ACCEPTANCE_CRITERIA:
 - The index routes ZPE-BUILD-017 as active B016 governance history WATCH acceptance source.
 - The index routes ZPE-BUILD-018 as active B016 post-merge validation routing clarification source.
 - The index routes ZPE-BUILD-019 as active post-B016 framework/package/runtime authorization boundary source.
+- The index routes ZPE-BUILD-020 as active post-B019 framework/package/runtime-foundation artifact authorization boundary source.
 - The index distinguishes first runtime build target selection from implementation planning approval.
 - The index distinguishes first runtime build target selection from implementation execution.
 - The index distinguishes governance operationalization completion from implementation planning approval.
