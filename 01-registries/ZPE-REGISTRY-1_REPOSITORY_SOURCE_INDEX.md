@@ -369,7 +369,7 @@ READ_WHEN:
 - next runtime foundation authorization review
 - implementation-adjacent artifact boundary
 - post-B019 framework package runtime foundation artifact authorization boundary
-- runtime foundation artifact approval language
+- runtime foundation artifact review evidence for approval-gap boundary
 - package artifact authorization boundary
 - TypeScript or bundler configuration approval language
 - durable implementation-adjacent artifact boundary
