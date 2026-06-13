@@ -2,10 +2,10 @@ DOC_ID: ZPE-REGISTRY-2
 DOC_TITLE: Work Type Routing Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 0.4
+VERSION: 0.5
 CREATED_DATE: 2026-05-18
-LAST_UPDATED: 2026-05-20
-LAST_APPROVED: 2026-05-20
+LAST_UPDATED: 2026-06-13
+LAST_APPROVED: PENDING
 OWNER: Zimmerman Performance Engine
 
 PRIMARY_SCOPE:
@@ -61,6 +61,7 @@ RELATED_DOCS:
 - 01-registries/ZPE-REGISTRY-5_SOURCE_CREATION_PROTOCOL_INDEX.md
 - 10-domains/lifecycle/ZPE-LIFECYCLE-000_LIFECYCLE_DOMAIN_SOURCE_INDEX.md
 - 10-domains/lifecycle/ZPE-LIFECYCLE-001_ROSTER_AND_REP_STATUS_BOUNDARY_CONTRACT.md
+- 10-domains/lifecycle/ZPE-LIFECYCLE-002_ROSTER_REP_RECORD_AND_READ_MODEL_BOUNDARY_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-000_BUILD_READINESS_SOURCE_INDEX.md
 - 20-build-readiness/ZPE-BUILD-001_IMPLEMENTATION_READINESS_AND_SEQUENCE_INDEX.md
 - 20-build-readiness/ZPE-BUILD-002_BUILD_TARGET_ROUTING_INDEX.md
@@ -362,15 +363,21 @@ READ_WHEN:
 - rep deletion
 - rep id reuse
 - roster/rep status transition
+- roster/rep record
+- rep record
+- roster read model
+- roster/rep read model
+- roster/rep display projection
 MINIMUM_REQUIRED_READING:
 - GLOBAL_READ_FIRST
 - lifecycle source family route in ZPE-REGISTRY-1
 - 10-domains/lifecycle/ZPE-LIFECYCLE-000_LIFECYCLE_DOMAIN_SOURCE_INDEX.md
 - 10-domains/lifecycle/ZPE-LIFECYCLE-001_ROSTER_AND_REP_STATUS_BOUNDARY_CONTRACT.md
+- 10-domains/lifecycle/ZPE-LIFECYCLE-002_ROSTER_REP_RECORD_AND_READ_MODEL_BOUNDARY_CONTRACT.md
 CONDITIONAL_REQUIRED_READING:
 - 01-registries/ZPE-REGISTRY-4_AUTHORITY_LANE_ROUTING_INDEX.md when status affects or is confused with authorization, role/scope, truth validity, sync, computation, or exception authority.
 RESPONSE_RULE:
-Separate roster/rep status interpretation from identity mapping, authorization, authoritative-state validity/invalidation, synchronization topology, computation authority, schema, and implementation behavior.
+Separate roster/rep status and record/read-model interpretation from identity mapping, authorization, authoritative-state validity/invalidation, synchronization topology, computation authority, schema, payloads, APIs, UI state, auth claims, and implementation behavior.
 
 WORK_TYPE_ROUTE:
 ROUTE_ID: WT_WORKFLOW_REVIEW
