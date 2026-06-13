@@ -2,7 +2,7 @@
 DOC_TITLE: Application Doctrine Dependency Map
 DOC_TYPE: SYSTEM_GRAPH
 STATUS: ACTIVE
-VERSION: 2.26
+VERSION: 2.27
 CREATED_DATE: 2026-05-18
 LAST_UPDATED: 2026-06-13
 LAST_APPROVED: PENDING
@@ -77,6 +77,7 @@ DEPENDS_ON:
 - ZPE-IDENTITY-001
 - ZPE-LIFECYCLE-000
 - ZPE-LIFECYCLE-001
+- ZPE-LIFECYCLE-002
 - ZPE-TIME-000
 - ZPE-TIME-001
 - ZPE-TRUTH-000
@@ -129,6 +130,7 @@ RELATED_DOCS:
 - 10-domains/identity/ZPE-IDENTITY-001_USER_AND_REP_MAPPING_BOUNDARY_CONTRACT.md
 - 10-domains/lifecycle/ZPE-LIFECYCLE-000_LIFECYCLE_DOMAIN_SOURCE_INDEX.md
 - 10-domains/lifecycle/ZPE-LIFECYCLE-001_ROSTER_AND_REP_STATUS_BOUNDARY_CONTRACT.md
+- 10-domains/lifecycle/ZPE-LIFECYCLE-002_ROSTER_REP_RECORD_AND_READ_MODEL_BOUNDARY_CONTRACT.md
 - 10-domains/time/ZPE-TIME-000_TIME_DOMAIN_SOURCE_INDEX.md
 - 10-domains/time/ZPE-TIME-001_OPERATIONAL_CALENDAR_PERIOD_AND_WORKDAY_BOUNDARY_CONTRACT.md
 - 10-domains/truth/ZPE-TRUTH-000_TRUTH_DOMAIN_SOURCE_INDEX.md
@@ -276,7 +278,7 @@ ROUTING_SCOPE_RULE:
 For created identity behavior, route to ZPE-IDENTITY-001 under `10-domains/identity/`.
 
 ROUTING_SCOPE_RULE:
-For created lifecycle behavior, route to ZPE-LIFECYCLE-001 under `10-domains/lifecycle/`.
+For created lifecycle behavior, route to ZPE-LIFECYCLE-001 for roster/rep status boundaries and ZPE-LIFECYCLE-002 for roster/rep record or read-model boundaries under `10-domains/lifecycle/`.
 
 ROUTING_SCOPE_RULE:
 For created time/calendar behavior, route to ZPE-TIME-001 under `10-domains/time/`.
@@ -365,7 +367,8 @@ LAYER:
 LAYER_ID: ROSTER_AND_REP_STATUS_MODEL
 PRIMARY_DOCS:
 - ZPE-LIFECYCLE-001
-ROLE: Define roster status, rep status, active/inactive/archived/test interpretation, historical rep preservation, no-delete/no-reuse rep boundaries, and roster/rep status handoff interpretation.
+- ZPE-LIFECYCLE-002
+ROLE: Define roster status, rep status, active/inactive/archived/test interpretation, historical rep preservation, no-delete/no-reuse rep boundaries, roster/rep status handoff interpretation, roster/rep record meaning, rep record boundaries, roster boundaries, conceptual roster/rep attributes, lifecycle-owned identifier references, identity-owned identifier handoffs, and source-only roster/rep read-model projection boundaries.
 
 LAYER:
 LAYER_ID: TIME_AND_CALENDAR_MODEL
@@ -460,7 +463,7 @@ READ_ORDER_RULE:
 Read ZPE-IDENTITY-000 and ZPE-IDENTITY-001 before identity, user-to-rep mapping, operational actor context, audit actor attribution, or identity-to-authorization handoff work.
 
 READ_ORDER_RULE:
-Read ZPE-LIFECYCLE-000 and ZPE-LIFECYCLE-001 before roster status, rep status, active/inactive/archived/test interpretation, historical rep preservation, rep deletion, rep ID reuse, or roster/rep status transition work.
+Read ZPE-LIFECYCLE-000 and ZPE-LIFECYCLE-001 before roster status, rep status, active/inactive/archived/test interpretation, historical rep preservation, rep deletion, rep ID reuse, or roster/rep status transition work. Read ZPE-LIFECYCLE-002 before roster/rep record, rep record, roster read-model, roster/rep read-model projection, conceptual roster/rep attribute, lifecycle-owned identifier reference, or identity/lifecycle identifier handoff work.
 
 READ_ORDER_RULE:
 Read ZPE-TIME-000 and ZPE-TIME-001 before operational calendar, agency workday, holiday, non-working-day, OOO marker, workday-state, daily/weekly/monthly period-key, close-window, late-entry-window, reset-boundary, or temporal handoff work.
@@ -630,6 +633,11 @@ ROUTE:
 ROUTE_DOC_ID: ZPE-LIFECYCLE-001
 CURRENT_PATH: 10-domains/lifecycle/ZPE-LIFECYCLE-001_ROSTER_AND_REP_STATUS_BOUNDARY_CONTRACT.md
 OWNS_ROUTING_FOR: Roster status, rep status, active/inactive/archived/test interpretation, historical rep preservation, no-delete/no-reuse rep boundaries, roster/rep status transitions, roster/rep status handoff boundaries.
+
+ROUTE:
+ROUTE_DOC_ID: ZPE-LIFECYCLE-002
+CURRENT_PATH: 10-domains/lifecycle/ZPE-LIFECYCLE-002_ROSTER_REP_RECORD_AND_READ_MODEL_BOUNDARY_CONTRACT.md
+OWNS_ROUTING_FOR: Roster/rep record meaning, rep record boundaries, roster boundaries, source-only roster/rep read-model boundaries, conceptual roster/rep attributes, lifecycle-owned roster/rep record references, identity-owned identifier handoffs, lifecycle status reference boundaries, and future app display projection boundaries.
 
 ROUTE:
 ROUTE_DOC_ID: ZPE-TIME-001

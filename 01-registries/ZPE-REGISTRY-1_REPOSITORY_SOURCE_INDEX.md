@@ -2,7 +2,7 @@ DOC_ID: ZPE-REGISTRY-1
 DOC_TITLE: Repository Source Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 4.3
+VERSION: 4.4
 CREATED_DATE: 2026-05-18
 LAST_UPDATED: 2026-06-13
 LAST_APPROVED: PENDING
@@ -68,6 +68,7 @@ RELATED_DOCS:
 - 10-domains/identity/ZPE-IDENTITY-001_USER_AND_REP_MAPPING_BOUNDARY_CONTRACT.md
 - 10-domains/lifecycle/ZPE-LIFECYCLE-000_LIFECYCLE_DOMAIN_SOURCE_INDEX.md
 - 10-domains/lifecycle/ZPE-LIFECYCLE-001_ROSTER_AND_REP_STATUS_BOUNDARY_CONTRACT.md
+- 10-domains/lifecycle/ZPE-LIFECYCLE-002_ROSTER_REP_RECORD_AND_READ_MODEL_BOUNDARY_CONTRACT.md
 - 10-domains/time/ZPE-TIME-000_TIME_DOMAIN_SOURCE_INDEX.md
 - 10-domains/time/ZPE-TIME-001_OPERATIONAL_CALENDAR_PERIOD_AND_WORKDAY_BOUNDARY_CONTRACT.md
 - 10-domains/goals/ZPE-GOALS-000_GOALS_DOMAIN_SOURCE_INDEX.md
@@ -488,6 +489,10 @@ READ_WHEN:
 - authorization
 - identity mapping
 - lifecycle and roster status
+- roster/rep records
+- rep records
+- roster read-model boundaries
+- roster/rep read-model projection boundaries
 - time calendar periods and workdays
 - operational truth
 - synchronization
@@ -496,7 +501,7 @@ READ_WHEN:
 READ_NEXT:
 - 10-domains/ZPE-DOMAINS-000_DOMAIN_SOURCE_INDEX.md
 NOTES:
-Use the domain source index and directly owning domain indexes for all non-goals domain routes. For activity metric business meanings, read the activity domain index, ZPE-ACTIVITY-002 for the metric framework, and ZPE-ACTIVITY-006 for the specific catalog and business meanings. For operational formula semantics, derived metric calculation meaning, pace, projection, what-it-takes, needed-per-day, close-ratio, projected finish, projected gap, or projected surplus, read the computation domain index and ZPE-COMP-002. For shared output consumption of derived formula values, goal progress, projected finish, projected gap, projected surplus, stale derived values, invalidated derived values, private planning derived values, or not-computable derived values, read the output domain index and ZPE-OUTPUT-002.
+Use the domain source index and directly owning domain indexes for all non-goals domain routes. For lifecycle-owned roster/rep record, rep record, roster, conceptual attribute, or read-model projection boundaries, read the lifecycle domain index and ZPE-LIFECYCLE-002 after ZPE-LIFECYCLE-001. For activity metric business meanings, read the activity domain index, ZPE-ACTIVITY-002 for the metric framework, and ZPE-ACTIVITY-006 for the specific catalog and business meanings. For operational formula semantics, derived metric calculation meaning, pace, projection, what-it-takes, needed-per-day, close-ratio, projected finish, projected gap, or projected surplus, read the computation domain index and ZPE-COMP-002. For shared output consumption of derived formula values, goal progress, projected finish, projected gap, projected surplus, stale derived values, invalidated derived values, private planning derived values, or not-computable derived values, read the output domain index and ZPE-OUTPUT-002.
 
 ---
 

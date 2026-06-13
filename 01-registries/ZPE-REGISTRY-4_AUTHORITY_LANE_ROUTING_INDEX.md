@@ -2,9 +2,9 @@ DOC_ID: ZPE-REGISTRY-4
 DOC_TITLE: Authority Lane Routing Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 1.3
+VERSION: 1.4
 CREATED_DATE: 2026-05-18
-LAST_UPDATED: 2026-06-05
+LAST_UPDATED: 2026-06-13
 LAST_APPROVED: PENDING
 OWNER: Zimmerman Performance Engine
 
@@ -60,6 +60,7 @@ RELATED_DOCS:
 - 02-vocabulary/ZPE-VOCAB-2_OPERATIONAL_STATE_AND_AUTHORITY_VOCABULARY.md
 - 10-domains/identity/ZPE-IDENTITY-001_USER_AND_REP_MAPPING_BOUNDARY_CONTRACT.md
 - 10-domains/lifecycle/ZPE-LIFECYCLE-001_ROSTER_AND_REP_STATUS_BOUNDARY_CONTRACT.md
+- 10-domains/lifecycle/ZPE-LIFECYCLE-002_ROSTER_REP_RECORD_AND_READ_MODEL_BOUNDARY_CONTRACT.md
 - 10-domains/authorization/ZPE-AUTH-001_OPERATIONAL_VISIBILITY_AUTHORIZATION_CONTRACT.md
 - 10-domains/authorization/ZPE-AUTH-002_OPERATIONAL_ACTION_AUTHORIZATION_CONTRACT.md
 - 10-domains/authorization/ZPE-AUTH-003_OPERATIONAL_ROLE_AND_SCOPE_BOUNDARY_CONTRACT.md
@@ -309,11 +310,17 @@ QUESTION_PATTERNS:
 - rep deletion
 - rep id reuse
 - roster/rep status transition
+- roster/rep record
+- rep record
+- roster read model
+- roster/rep read model
+- roster/rep display projection
 WORK_TYPE_ROUTE:
 - WT_AUTHORIZATION_REVIEW
 - WT_DATA_TRUTH_REVIEW
 READ_CONTROLLING_SOURCE:
 - 10-domains/lifecycle/ZPE-LIFECYCLE-001_ROSTER_AND_REP_STATUS_BOUNDARY_CONTRACT.md
+- 10-domains/lifecycle/ZPE-LIFECYCLE-002_ROSTER_REP_RECORD_AND_READ_MODEL_BOUNDARY_CONTRACT.md when roster/rep record, rep record, roster, read-model, conceptual attribute, identifier handoff, or future display projection interpretation is affected.
 READ_VERIFY_WITH:
 - 10-domains/identity/ZPE-IDENTITY-001_USER_AND_REP_MAPPING_BOUNDARY_CONTRACT.md when user-to-rep mapping, rep identity, acting user, or affected rep context affects status interpretation.
 - 10-domains/authorization/ZPE-AUTH-001_OPERATIONAL_VISIBILITY_AUTHORIZATION_CONTRACT.md when status is being interpreted as visibility eligibility.
@@ -322,7 +329,7 @@ READ_VERIFY_WITH:
 - 10-domains/truth/ZPE-TRUTH-002_AUTHORITATIVE_STATE_LIFECYCLE_AND_INVALIDATION_SEMANTICS_CONTRACT.md when status is being interpreted as authoritative-state validity, invalidation, restoration, or retirement.
 - 10-domains/synchronization/ZPE-SYNC-001_SYSTEM_SYNCHRONIZATION_AND_PROPAGATION_TOPOLOGY_CONTRACT.md when status transition effects on propagation, refresh, or recalculation topology are affected.
 ANSWER_LIMIT:
-Roster/rep status source controls operational status interpretation only. Do not infer visibility authorization, action authorization, role/scope authority, authoritative-state validity, authoritative-state invalidation, synchronization topology, recalculation mechanics, schema, or implementation behavior from roster/rep status alone.
+Roster/rep status and record/read-model source controls lifecycle interpretation only. Do not infer visibility authorization, action authorization, role/scope authority, authoritative-state validity, authoritative-state invalidation, synchronization topology, recalculation mechanics, schema, payloads, APIs, UI state, auth claims, or implementation behavior from roster/rep status, record, or read-model source alone.
 
 AUTHORITY_LANE_ROUTE:
 ROUTE_ID: ALR_VISIBILITY_AUTHORIZATION

@@ -2,10 +2,10 @@ DOC_ID: ZPE-LIFECYCLE-000
 DOC_TITLE: Lifecycle Domain Source Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 1.0
+VERSION: 1.1
 CREATED_DATE: 2026-05-20
-LAST_UPDATED: 2026-05-20
-LAST_APPROVED: 2026-05-20
+LAST_UPDATED: 2026-06-13
+LAST_APPROVED: PENDING
 OWNER: Zimmerman Performance Engine
 
 PRIMARY_SCOPE:
@@ -14,6 +14,7 @@ PRIMARY_SCOPE:
 - LIFECYCLE_DOMAIN_DISCOVERY
 - LIFECYCLE_DOC_FAMILY_ROUTING
 - ROSTER_AND_REP_STATUS_ROUTING
+- ROSTER_REP_RECORD_AND_READ_MODEL_ROUTING
 
 OWNS:
 - LIFECYCLE_DOMAIN_SOURCE_DISCOVERY
@@ -21,6 +22,7 @@ OWNS:
 - LIFECYCLE_DOC_ID_FAMILY_ROUTING
 - LIFECYCLE_DOMAIN_INDEX_MAINTENANCE
 - LIFECYCLE_SOURCE_DISCOVERY_RULES
+- ROSTER_REP_RECORD_SOURCE_DISCOVERY
 
 DOES_NOT_OWN:
 - ROSTER_STATUS_BEHAVIOR
@@ -33,6 +35,10 @@ DOES_NOT_OWN:
 - SYNCHRONIZATION_TOPOLOGY
 - COMPUTATIONAL_AUTHORITY
 - FIRESTORE_SCHEMA
+- PAYLOAD_STRUCTURES
+- API_CONTRACTS
+- UI_STATE_CONTRACTS
+- AUTH_CLAIMS
 - FRONTEND_IMPLEMENTATION
 - BACKEND_IMPLEMENTATION
 - IMPLEMENTATION_EXECUTION
@@ -51,12 +57,69 @@ MIGRATION_STATUS: CREATED_CURRENT
 CURRENT_PATHS:
 - 10-domains/lifecycle/ZPE-LIFECYCLE-000_LIFECYCLE_DOMAIN_SOURCE_INDEX.md
 - 10-domains/lifecycle/ZPE-LIFECYCLE-001_ROSTER_AND_REP_STATUS_BOUNDARY_CONTRACT.md
+- 10-domains/lifecycle/ZPE-LIFECYCLE-002_ROSTER_REP_RECORD_AND_READ_MODEL_BOUNDARY_CONTRACT.md
 HISTORICAL_OLD_PATHS:
 - NONE
 ROUTES_SOURCE_FOR:
 - roster status
 - rep status
+- roster/rep records
+- rep records
+- roster read model boundaries
+- roster/rep read model projection boundaries
 - historical rep preservation
 - roster/rep transition interpretation
 - roster/rep continuity semantics
 - roster/rep cross-domain handoff interpretation
+
+---
+
+SECTION_ID: LIFECYCLE_CONTRACT_INDEX_ENTRIES
+SECTION_TYPE: REGISTRY
+SECTION_SCOPE:
+- LIFECYCLE_DOMAIN_DISCOVERY
+- LIFECYCLE_DOC_FAMILY_ROUTING
+
+INDEX_ENTRY:
+DOC_ID: ZPE-LIFECYCLE-001
+DOC_TITLE: Roster and Rep Status Boundary Contract
+CURRENT_PATH: 10-domains/lifecycle/ZPE-LIFECYCLE-001_ROSTER_AND_REP_STATUS_BOUNDARY_CONTRACT.md
+STATUS: CURRENT_ACTIVE
+OWNERSHIP_SUMMARY: Defines roster status, rep status, active/inactive/archived/test interpretation, historical rep preservation, no-delete/no-reuse rep boundaries, and roster/rep status handoff interpretation.
+PRIMARY_ROUTING_USE: Read before interpreting roster/rep status categories, lifecycle status transitions, historical rep preservation, rep deletion, or rep ID reuse.
+
+INDEX_ENTRY:
+DOC_ID: ZPE-LIFECYCLE-002
+DOC_TITLE: Roster Rep Record and Read Model Boundary Contract
+CURRENT_PATH: 10-domains/lifecycle/ZPE-LIFECYCLE-002_ROSTER_REP_RECORD_AND_READ_MODEL_BOUNDARY_CONTRACT.md
+STATUS: CURRENT_ACTIVE
+OWNERSHIP_SUMMARY: Defines lifecycle-owned roster/rep record, rep record, roster, conceptual attribute, identity/lifecycle identifier handoff, and future display projection boundaries without defining schema, payloads, APIs, UI state, auth claims, or implementation tasks.
+PRIMARY_ROUTING_USE: Read before defining roster/rep record meaning, rep record meaning, roster read-model boundaries, future app display projection boundaries, or lifecycle-to-identity handoff for roster/rep records.
+
+---
+
+SECTION_ID: LIFECYCLE_NUMBERING_STATUS_ENTRIES
+SECTION_TYPE: REGISTRY
+SECTION_SCOPE:
+- LIFECYCLE_DOC_ID_FAMILY_ROUTING
+- NUMBERING_STATUS
+
+NUMBERING_STATUS:
+DOC_ID: ZPE-LIFECYCLE-000
+STATUS: ASSIGNED_ACTIVE_INDEX
+PATH: 10-domains/lifecycle/ZPE-LIFECYCLE-000_LIFECYCLE_DOMAIN_SOURCE_INDEX.md
+
+NUMBERING_STATUS:
+DOC_ID: ZPE-LIFECYCLE-001
+STATUS: ASSIGNED_ACTIVE_CURRENT
+PATH: 10-domains/lifecycle/ZPE-LIFECYCLE-001_ROSTER_AND_REP_STATUS_BOUNDARY_CONTRACT.md
+
+NUMBERING_STATUS:
+DOC_ID: ZPE-LIFECYCLE-002
+STATUS: ASSIGNED_ACTIVE_CURRENT
+PATH: 10-domains/lifecycle/ZPE-LIFECYCLE-002_ROSTER_REP_RECORD_AND_READ_MODEL_BOUNDARY_CONTRACT.md
+
+NUMBERING_STATUS:
+DOC_ID: ZPE-LIFECYCLE-003
+STATUS: NEXT_UNASSIGNED
+PATH: NONE
