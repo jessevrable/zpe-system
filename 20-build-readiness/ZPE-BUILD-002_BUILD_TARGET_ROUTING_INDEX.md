@@ -80,6 +80,7 @@ RELATED_DOCS:
 - 20-build-readiness/ZPE-BUILD-023_RUNTIME_FOUNDATION_VALUE_AUTHORIZATION_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-024_RUNTIME_FOUNDATION_ARTIFACT_SCOPE_AUTHORIZATION_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-027_LIFECYCLE_002_STATIC_TYPESCRIPT_REPRESENTATION_SCOPE_AUTHORIZATION_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-028_B027_APP_ARTIFACT_WARNING_ACCEPTANCE_ROUTING_CLARIFICATION_CONTRACT.md
 - .github/workflows/run-pr-auto-governance.yml
 - 03-system-graph/ZPE-GRAPH-002_APP_DOCTRINE_DEPENDENCY_MAP.md
 
@@ -294,7 +295,7 @@ SELECTED_TARGET_ROUTE:
 TARGET_ID: FIRST_RUNTIME_BUILD_TARGET_SELECTION
 TARGET_STATE: SELECTED_FOR_BUILD_PLANNING
 SELECTED_BUILD_INTENT_OPTION: BUILD_ROSTER_REP_STATUS
-TARGET_SUMMARY: Select BUILD_ROSTER_REP_STATUS as the first runtime build target option for future build-planning consideration only after source review, while routing the future execution-scope approval boundary through ZPE-BUILD-016, routing future B016 governance history WATCH review-evidence acceptance through ZPE-BUILD-017, routing future B016 app artifact validation-routing clarification through ZPE-BUILD-018, routing post-B016 framework/package/runtime foundation approval-gap review through ZPE-BUILD-019, routing post-B019 framework/package/runtime-foundation artifact authorization boundary review through ZPE-BUILD-020, routing post-B020 runtime-foundation artifact route-definition placeholder review through ZPE-BUILD-021, routing post-B021 exact-value readiness checkpoint review through ZPE-BUILD-022, routing runtime foundation value authorization through ZPE-BUILD-023, routing runtime foundation artifact scope authorization through ZPE-BUILD-024, routing lifecycle 002 static TypeScript representation scope through ZPE-BUILD-027, and preserving implementation execution, artifact creation in the current source-only run, app/src mutation outside later-approved B024/B027 paths, package contents, lockfile contents, dependency installation, dependency folders, dependency version selection, package-manager behavior, build-tool behavior, TypeScript/bundler behavior, executable tests, schema, auth, deployment, integrations, UI, customer-data handling, business logic, workflow logic, mutation logic, synchronization logic, recalculation logic, generated artifact commits, governance tooling changes, auto-approval, auto-merge, and merge approval as blocked without separate exact human approval and human review.
+TARGET_SUMMARY: Select BUILD_ROSTER_REP_STATUS as the first runtime build target option for future build-planning consideration only after source review, while routing the future execution-scope approval boundary through ZPE-BUILD-016, routing future B016 governance history WATCH review-evidence acceptance through ZPE-BUILD-017, routing future B016 app artifact validation-routing clarification through ZPE-BUILD-018, routing post-B016 framework/package/runtime foundation approval-gap review through ZPE-BUILD-019, routing post-B019 framework/package/runtime-foundation artifact authorization boundary review through ZPE-BUILD-020, routing post-B020 runtime-foundation artifact route-definition placeholder review through ZPE-BUILD-021, routing post-B021 exact-value readiness checkpoint review through ZPE-BUILD-022, routing runtime foundation value authorization through ZPE-BUILD-023, routing runtime foundation artifact scope authorization through ZPE-BUILD-024, routing lifecycle 002 static TypeScript representation scope through ZPE-BUILD-027, routing B027 app-artifact warning acceptance review through ZPE-BUILD-028, and preserving implementation execution, artifact creation in the current source-only run, app/src mutation outside later-approved B024/B027 paths, package contents, lockfile contents, dependency installation, dependency folders, dependency version selection, package-manager behavior, build-tool behavior, TypeScript/bundler behavior, executable tests, schema, auth, deployment, integrations, UI, customer-data handling, business logic, workflow logic, mutation logic, synchronization logic, recalculation logic, generated artifact commits, governance tooling changes, auto-approval, auto-merge, and merge approval as blocked without separate exact human approval and human review.
 REQUIRED_SOURCE_READS:
 - README.md
 - 00-source-control/ZPE-SPEC-1_AI_OPTIMIZED_SOURCE_DOCUMENT_GRAMMAR.md
@@ -323,6 +324,7 @@ REQUIRED_SOURCE_READS:
 - 20-build-readiness/ZPE-BUILD-023_RUNTIME_FOUNDATION_VALUE_AUTHORIZATION_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-024_RUNTIME_FOUNDATION_ARTIFACT_SCOPE_AUTHORIZATION_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-027_LIFECYCLE_002_STATIC_TYPESCRIPT_REPRESENTATION_SCOPE_AUTHORIZATION_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-028_B027_APP_ARTIFACT_WARNING_ACCEPTANCE_ROUTING_CLARIFICATION_CONTRACT.md
 - 03-system-graph/ZPE-GRAPH-002_APP_DOCTRINE_DEPENDENCY_MAP.md
 - 10-domains/ZPE-DOMAINS-000_DOMAIN_SOURCE_INDEX.md
 - 10-domains/lifecycle/ZPE-LIFECYCLE-000_LIFECYCLE_DOMAIN_SOURCE_INDEX.md
@@ -483,6 +485,7 @@ ACCEPTANCE_CRITERIA:
 - The document routes runtime foundation value authorization review through ZPE-BUILD-023.
 - The document routes runtime foundation artifact scope authorization review through ZPE-BUILD-024.
 - The document routes lifecycle 002 static TypeScript representation scope authorization review through ZPE-BUILD-027.
+- The document routes B027 app-artifact warning acceptance review through ZPE-BUILD-028.
 - The document defines required reading rules.
 - The document defines blockers.
 - The document defines no-approved-target behavior.

@@ -36,6 +36,10 @@ B011_APP_README_HYGIENE_RULE = "B011_APP_README_HYGIENE_SCAFFOLD_BOUNDARY_WATCH_
 B011_APP_README_HYGIENE_TOOLING_TARGET = "20-build-readiness/ZPE-BUILD-004_GOVERNANCE_PIPELINE_ORCHESTRATION_CONTRACT.md"
 B011_APP_README_HYGIENE_TOOLING_SUMMARY = "Add B011 app README hygiene governance acceptance"
 B011_APP_README_HYGIENE_TOOLING_RULE = "B011_APP_README_HYGIENE_TOOLING_SUPPORT_WARNING_ACCEPTANCE_IS_EXACT_SCOPE_ONLY"
+B028_ACCEPTANCE_TARGET = "README.md"
+B028_ACCEPTANCE_SUMMARY = "PR governance validation for [codex] Add B027 static read model representation"
+B028_ACCEPTANCE_RULE = "ZPE-BUILD-028"
+B028_ACCEPTANCE_FILE = "app/src/roster-rep-status/boundary.ts"
 PLACEHOLDER_TARGETING_ACCEPTANCE_TARGET = "20-build-readiness/ZPE-BUILD-005_GOVERNANCE_REPORTING_AND_PR_AUTOMATION_CONTRACT.md"
 PLACEHOLDER_TARGETING_ACCEPTANCE_SUMMARY = "Harden placeholder scaffold governance target selection"
 PLACEHOLDER_TARGETING_CI_SUMMARY = "PR governance validation for Harden placeholder scaffold governance target selection"
@@ -186,9 +190,12 @@ def acceptance_status(changed_files: List[str], target: str, reason: str = "") -
         "actionable_overlap_collisions": 0,
         "actionable_vocab_findings": 0,
         "stale_route_review_finding_count": 0,
+        "review_lifecycle_status": "READY",
+        "retrieval_determinism_status": "READY",
         "changed_file_primary_target": target,
         "changed_file_target_selection_reason": reason,
         "changed_files": changed_files,
+        "changed_file_related_active_source_document_count": 0,
         "placeholder_targeting_regression": {"status": "PASSED"},
         "b011_app_readme_hygiene_regression": {"status": "PASSED"},
     }
@@ -212,6 +219,26 @@ def assert_history_watch_accepted(label: str, status: Dict[str, object], args: S
         errors.append(f"{label} should disclose governance_history_report=WATCH under {rule}.")
     if remaining_warnings:
         errors.append(f"{label} should leave no warning-gated surfaces when all criteria pass.")
+
+
+def assert_b028_warning_acceptance(label: str, status: Dict[str, object], args: SimpleNamespace, errors: List[str]) -> None:
+    accepted_warnings = zpe_governance_pipeline.accepted_warning_surfaces(status, args)
+    remaining_warnings = zpe_governance_pipeline.warning_surfaces(status, [], args)
+    accepted_labels = {f"{item.get('surface')}={item.get('status')}" for item in accepted_warnings}
+    expected_labels = {
+        "governance_snapshot=CAUTION",
+        "governance_trends=WATCH",
+        "governance_history_report=WATCH",
+        "ai_packet=CAUTION",
+    }
+    if len(accepted_warnings) != 4 or accepted_labels != expected_labels:
+        errors.append(f"{label} should disclose exactly the four B028 accepted warning surfaces.")
+    if any(item.get("acceptance_rule") != B028_ACCEPTANCE_RULE for item in accepted_warnings):
+        errors.append(f"{label} should identify ZPE-BUILD-028 as the acceptance route.")
+    if any(item.get("acceptance_effect") != "REVIEW_EVIDENCE_ONLY" for item in accepted_warnings):
+        errors.append(f"{label} should report B028 acceptance as review evidence only.")
+    if remaining_warnings:
+        errors.append(f"{label} should leave no warning-gated surfaces when all B028 criteria pass.")
 
 
 def validate_placeholder_targeting_warning_acceptance() -> List[str]:
@@ -377,6 +404,83 @@ def validate_pipeline_hardening_warning_acceptance() -> List[str]:
     return errors
 
 
+def b028_acceptance_status(include_pr_context: bool = True) -> Dict[str, object]:
+    status = acceptance_status([B028_ACCEPTANCE_FILE], B028_ACCEPTANCE_TARGET, "NO_CHANGED_ACTIVE_SOURCE_DOCUMENT_FALLBACK")
+    status["snapshot_status"] = "CAUTION"
+    status["trend_status"] = "WATCH"
+    status["ai_packet_status"] = "CAUTION"
+    if not include_pr_context:
+        return status
+    status["pr_context_repo"] = "jessevrable/zpe-system"
+    status["pr_context_pr_number"] = 131
+    status["pr_context_pr_title"] = "[codex] Add B027 static read model representation"
+    status["pr_context_base_ref"] = "main"
+    status["pr_context_head_ref"] = "codex/b027-static-ts-read-model-representation"
+    status["pr_context_head_sha"] = "2cff6c5db86c5be0915e22196aa6c576a07e0342"
+    return status
+
+
+def validate_b028_app_artifact_warning_acceptance() -> List[str]:
+    errors: List[str] = []
+    ci_args = SimpleNamespace(
+        target=B028_ACCEPTANCE_TARGET,
+        change_summary=B028_ACCEPTANCE_SUMMARY,
+        change_type="PR_GOVERNANCE_VALIDATION",
+    )
+    pr_auto_args = SimpleNamespace(
+        target=B028_ACCEPTANCE_TARGET,
+        change_summary="Manual command-runner governance validation",
+        change_type="MANUAL_COMMAND_RUNNER_GOVERNANCE_VALIDATION",
+    )
+    fallback_status = b028_acceptance_status(include_pr_context=False)
+    accepted_status = b028_acceptance_status()
+    assert_b028_warning_acceptance("B028 PR #131 normal PR governance acceptance", fallback_status, ci_args, errors)
+    assert_b028_warning_acceptance("B028 PR #131 PR_AUTO governance acceptance", accepted_status, pr_auto_args, errors)
+
+    negative_status_cases = {
+        "extra changed file": b028_acceptance_status(),
+        "package manifest": b028_acceptance_status(),
+        "active source document changed": b028_acceptance_status(),
+        "related active source document": b028_acceptance_status(),
+        "wrong target": b028_acceptance_status(),
+        "wrong reason": b028_acceptance_status(),
+        "route verification finding": b028_acceptance_status(),
+        "source expansion not ready": b028_acceptance_status(),
+        "source expansion finding": b028_acceptance_status(),
+        "source complexity actionable surface": b028_acceptance_status(),
+        "stale route finding": b028_acceptance_status(),
+        "mutation blocker": b028_acceptance_status(),
+        "extra warning surface": b028_acceptance_status(),
+        "blocking snapshot": b028_acceptance_status(),
+        "wrong PR number": b028_acceptance_status(),
+        "wrong head sha": b028_acceptance_status(),
+    }
+    negative_status_cases["extra changed file"]["changed_files"] = [B028_ACCEPTANCE_FILE, "README.md"]
+    negative_status_cases["package manifest"]["changed_files"] = [B028_ACCEPTANCE_FILE, "package.json"]
+    negative_status_cases["active source document changed"]["changed_file_active_source_document_count"] = 1
+    negative_status_cases["related active source document"]["changed_file_related_active_source_document_count"] = 1
+    negative_status_cases["wrong target"]["changed_file_primary_target"] = "20-build-readiness/ZPE-BUILD-028_B027_APP_ARTIFACT_WARNING_ACCEPTANCE_ROUTING_CLARIFICATION_CONTRACT.md"
+    negative_status_cases["wrong reason"]["changed_file_target_selection_reason"] = "CHANGED_FILE_RELATED_ACTIVE_SOURCE_DOCUMENT"
+    negative_status_cases["route verification finding"]["route_verification_finding_count"] = 1
+    negative_status_cases["source expansion not ready"]["source_expansion_preflight_status"] = "REVIEW"
+    negative_status_cases["source expansion finding"]["source_expansion_preflight_finding_count"] = 1
+    negative_status_cases["source complexity actionable surface"]["source_complexity_actionable_review_surface_count"] = 1
+    negative_status_cases["stale route finding"]["stale_route_review_finding_count"] = 1
+    negative_status_cases["mutation blocker"]["mutation_plan_blocking_surface_count"] = 1
+    negative_status_cases["extra warning surface"]["authority_boundary_status"] = "REVIEW"
+    negative_status_cases["blocking snapshot"]["snapshot_status"] = "BLOCKED"
+    negative_status_cases["wrong PR number"]["pr_context_pr_number"] = 130
+    negative_status_cases["wrong head sha"]["pr_context_head_sha"] = "0000000000000000000000000000000000000000"
+    for label, status in negative_status_cases.items():
+        assert_no_acceptance(label, status, pr_auto_args, errors)
+
+    wrong_summary_args = SimpleNamespace(target=B028_ACCEPTANCE_TARGET, change_summary="PR governance validation for Broader B027 change", change_type="PR_GOVERNANCE_VALIDATION")
+    assert_no_acceptance("wrong summary fallback", fallback_status, wrong_summary_args, errors)
+    wrong_type_args = SimpleNamespace(target=B028_ACCEPTANCE_TARGET, change_summary=B028_ACCEPTANCE_SUMMARY, change_type="SOURCE_MODIFICATION")
+    assert_no_acceptance("wrong change type fallback", fallback_status, wrong_type_args, errors)
+    return errors
+
+
 def main(argv: Iterable[str] = sys.argv[1:]) -> int:
     parser = argparse.ArgumentParser(description="Validate governance reporting fixture output.")
     parser.add_argument(
@@ -398,6 +502,7 @@ def main(argv: Iterable[str] = sys.argv[1:]) -> int:
     errors.extend(validate_b011_app_readme_hygiene_warning_acceptance())
     errors.extend(validate_b011_app_readme_hygiene_tooling_warning_acceptance())
     errors.extend(validate_pipeline_hardening_warning_acceptance())
+    errors.extend(validate_b028_app_artifact_warning_acceptance())
     if errors:
         print("ZPE reporting fixture check FAILED:", file=sys.stderr)
         for error in errors:
@@ -413,6 +518,7 @@ def main(argv: Iterable[str] = sys.argv[1:]) -> int:
     print("- B011 app README hygiene warning acceptance checks: 14")
     print("- B011 app README hygiene tooling acceptance checks: 13")
     print("- Pipeline hardening warning acceptance checks: 12")
+    print("- B028 app artifact warning acceptance checks: 22")
     return 0
 
 
