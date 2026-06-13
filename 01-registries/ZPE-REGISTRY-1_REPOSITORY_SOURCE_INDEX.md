@@ -2,9 +2,9 @@ DOC_ID: ZPE-REGISTRY-1
 DOC_TITLE: Repository Source Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 4.1
+VERSION: 4.2
 CREATED_DATE: 2026-05-18
-LAST_UPDATED: 2026-06-12
+LAST_UPDATED: 2026-06-13
 LAST_APPROVED: PENDING
 OWNER: Zimmerman Performance Engine
 
@@ -97,9 +97,10 @@ RELATED_DOCS:
 - 20-build-readiness/ZPE-BUILD-020_POST_B019_FRAMEWORK_PACKAGE_RUNTIME_FOUNDATION_ARTIFACT_AUTHORIZATION_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-021_POST_B020_RUNTIME_FOUNDATION_ARTIFACT_ROUTE_DEFINITION_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-022_POST_B021_EXACT_VALUE_READINESS_CHECKPOINT_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-023_RUNTIME_FOUNDATION_VALUE_AUTHORIZATION_CONTRACT.md
 
 SUPERSEDES:
-- SAME_DOC_ID_VERSION_4.0
+- SAME_DOC_ID_VERSION_4.1
 
 SUPERSEDED_BY:
 - NONE
@@ -335,6 +336,7 @@ CURRENT_PATHS:
 - 20-build-readiness/ZPE-BUILD-020_POST_B019_FRAMEWORK_PACKAGE_RUNTIME_FOUNDATION_ARTIFACT_AUTHORIZATION_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-021_POST_B020_RUNTIME_FOUNDATION_ARTIFACT_ROUTE_DEFINITION_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-022_POST_B021_EXACT_VALUE_READINESS_CHECKPOINT_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-023_RUNTIME_FOUNDATION_VALUE_AUTHORIZATION_CONTRACT.md
 READ_WHEN:
 - build readiness
 - build planning readiness
@@ -388,6 +390,21 @@ READ_WHEN:
 - B021 artifact block preservation
 - runtime foundation exact-value blocker
 - runtime artifact work remains blocked
+- runtime foundation value authorization
+- Web app only runtime-foundation mode
+- Next.js framework value
+- TypeScript language value
+- pnpm package-manager value
+- exact app root path value
+- exact runtime source root path value
+- exact first module path value
+- exact package manifest path value
+- exact lockfile path value
+- excluded dependency folder path value
+- likely config path value
+- Google product preference
+- Firebase / Google Cloud platform direction
+- post-B022 value-filled artifact-blocked state
 - future framework selection approval language
 - future package manifest approval language
 - future package manager configuration approval language
@@ -438,8 +455,9 @@ READ_NEXT:
 - 20-build-readiness/ZPE-BUILD-020_POST_B019_FRAMEWORK_PACKAGE_RUNTIME_FOUNDATION_ARTIFACT_AUTHORIZATION_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-021_POST_B020_RUNTIME_FOUNDATION_ARTIFACT_ROUTE_DEFINITION_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-022_POST_B021_EXACT_VALUE_READINESS_CHECKPOINT_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-023_RUNTIME_FOUNDATION_VALUE_AUTHORIZATION_CONTRACT.md
 CONTROLS_SUMMARY:
-Build-readiness source controls implementation gating, build-target routing, source-definition orientation, rapid source-expansion boundaries, governance pipeline orchestration, governance reporting automation boundaries, command-runner operator guidance, PR_AUTO comment-command operator guidance, one-input PR_AUTO workflow operator guidance, governance operationalization completion, steady-state governance model, governance expansion-control routing, implementation-readiness evaluation, first product skeleton source-only authorization, first product scaffold path authorization, first implementation-lane readiness review and authorization boundaries, app src README placeholder path authorization routing, first runtime build target selection authorization routing, BUILD_ROSTER_REP_STATUS implementation-planning boundary routing, BUILD_ROSTER_REP_STATUS execution-scope authorization routing, B016 governance history WATCH review-evidence acceptance routing, B016 post-merge validation routing clarification, post-B016 framework/package/runtime authorization boundary routing, post-B019 framework/package/runtime-foundation artifact authorization boundary routing, post-B020 runtime-foundation artifact route-definition placeholder routing, and post-B021 exact-value readiness checkpoint routing.
+Build-readiness source controls implementation gating, build-target routing, source-definition orientation, rapid source-expansion boundaries, governance pipeline orchestration, governance reporting automation boundaries, command-runner operator guidance, PR_AUTO comment-command operator guidance, one-input PR_AUTO workflow operator guidance, governance operationalization completion, steady-state governance model, governance expansion-control routing, implementation-readiness evaluation, first product skeleton source-only authorization, first product scaffold path authorization, first implementation-lane readiness review and authorization boundaries, app src README placeholder path authorization routing, first runtime build target selection authorization routing, BUILD_ROSTER_REP_STATUS implementation-planning boundary routing, BUILD_ROSTER_REP_STATUS execution-scope authorization routing, B016 governance history WATCH review-evidence acceptance routing, B016 post-merge validation routing clarification, post-B016 framework/package/runtime authorization boundary routing, post-B019 framework/package/runtime-foundation artifact authorization boundary routing, post-B020 runtime-foundation artifact route-definition placeholder routing, post-B021 exact-value readiness checkpoint routing, and runtime foundation value authorization routing.
 DOES_NOT_CONTROL_SUMMARY:
 Application runtime behavior, Firestore schema, frontend implementation, backend implementation, deployment execution, domain behavior truth, source promotion approval, implementation planning approval, or implementation execution approval.
 
@@ -586,6 +604,7 @@ ACCEPTANCE_CRITERIA:
 - The index identifies build-readiness source including ZPE-BUILD-020 as active post-B019 framework/package/runtime-foundation artifact authorization boundary source.
 - The index identifies build-readiness source including ZPE-BUILD-021 as active post-B020 runtime-foundation artifact route-definition source.
 - The index identifies build-readiness source including ZPE-BUILD-022 as active post-B021 exact-value readiness checkpoint source.
+- The index identifies build-readiness source including ZPE-BUILD-023 as active runtime foundation value authorization source.
 - The index routes PR_AUTO comment-command and one-input workflow guidance through build-readiness source.
 - The index routes implementation-readiness evaluation through build-readiness source.
 - The index routes first product skeleton authorization through build-readiness source.
