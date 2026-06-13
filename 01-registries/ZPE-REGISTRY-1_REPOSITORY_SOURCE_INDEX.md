@@ -2,7 +2,7 @@ DOC_ID: ZPE-REGISTRY-1
 DOC_TITLE: Repository Source Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 4.4
+VERSION: 4.5
 CREATED_DATE: 2026-05-18
 LAST_UPDATED: 2026-06-13
 LAST_APPROVED: PENDING
@@ -100,9 +100,10 @@ RELATED_DOCS:
 - 20-build-readiness/ZPE-BUILD-022_POST_B021_EXACT_VALUE_READINESS_CHECKPOINT_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-023_RUNTIME_FOUNDATION_VALUE_AUTHORIZATION_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-024_RUNTIME_FOUNDATION_ARTIFACT_SCOPE_AUTHORIZATION_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-027_LIFECYCLE_002_STATIC_TYPESCRIPT_REPRESENTATION_SCOPE_AUTHORIZATION_CONTRACT.md
 
 SUPERSEDES:
-- SAME_DOC_ID_VERSION_4.2
+- SAME_DOC_ID_VERSION_4.4
 
 SUPERSEDED_BY:
 - NONE
@@ -340,6 +341,7 @@ CURRENT_PATHS:
 - 20-build-readiness/ZPE-BUILD-022_POST_B021_EXACT_VALUE_READINESS_CHECKPOINT_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-023_RUNTIME_FOUNDATION_VALUE_AUTHORIZATION_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-024_RUNTIME_FOUNDATION_ARTIFACT_SCOPE_AUTHORIZATION_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-027_LIFECYCLE_002_STATIC_TYPESCRIPT_REPRESENTATION_SCOPE_AUTHORIZATION_CONTRACT.md
 READ_WHEN:
 - build readiness
 - build planning readiness
@@ -414,6 +416,10 @@ READ_WHEN:
 - minimal visible Next.js app shell scope
 - B024 app shell path containment
 - post-B023 artifact-class and path authorization
+- lifecycle 002 static TypeScript representation scope
+- roster/rep record read-model TypeScript boundary
+- boundary/read-model TypeScript constants/types/helpers
+- static non-production demo data approval boundary for roster/rep status module
 - future framework selection approval language
 - future package manifest approval language
 - future package manager configuration approval language
@@ -466,8 +472,9 @@ READ_NEXT:
 - 20-build-readiness/ZPE-BUILD-022_POST_B021_EXACT_VALUE_READINESS_CHECKPOINT_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-023_RUNTIME_FOUNDATION_VALUE_AUTHORIZATION_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-024_RUNTIME_FOUNDATION_ARTIFACT_SCOPE_AUTHORIZATION_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-027_LIFECYCLE_002_STATIC_TYPESCRIPT_REPRESENTATION_SCOPE_AUTHORIZATION_CONTRACT.md
 CONTROLS_SUMMARY:
-Build-readiness source controls implementation gating, build-target routing, source-definition orientation, rapid source-expansion boundaries, governance pipeline orchestration, governance reporting automation boundaries, command-runner operator guidance, PR_AUTO comment-command operator guidance, one-input PR_AUTO workflow operator guidance, governance operationalization completion, steady-state governance model, governance expansion-control routing, implementation-readiness evaluation, first product skeleton source-only authorization, first product scaffold path authorization, first implementation-lane readiness review and authorization boundaries, app src README placeholder path authorization routing, first runtime build target selection authorization routing, BUILD_ROSTER_REP_STATUS implementation-planning boundary routing, BUILD_ROSTER_REP_STATUS execution-scope authorization routing, B016 governance history WATCH review-evidence acceptance routing, B016 post-merge validation routing clarification, post-B016 framework/package/runtime authorization boundary routing, post-B019 framework/package/runtime-foundation artifact authorization boundary routing, post-B020 runtime-foundation artifact route-definition placeholder routing, post-B021 exact-value readiness checkpoint routing, runtime foundation value authorization routing, and runtime foundation artifact scope authorization routing.
+Build-readiness source controls implementation gating, build-target routing, source-definition orientation, rapid source-expansion boundaries, governance pipeline orchestration, governance reporting automation boundaries, command-runner operator guidance, PR_AUTO comment-command operator guidance, one-input PR_AUTO workflow operator guidance, governance operationalization completion, steady-state governance model, governance expansion-control routing, implementation-readiness evaluation, first product skeleton source-only authorization, first product scaffold path authorization, first implementation-lane readiness review and authorization boundaries, app src README placeholder path authorization routing, first runtime build target selection authorization routing, BUILD_ROSTER_REP_STATUS implementation-planning boundary routing, BUILD_ROSTER_REP_STATUS execution-scope authorization routing, B016 governance history WATCH review-evidence acceptance routing, B016 post-merge validation routing clarification, post-B016 framework/package/runtime authorization boundary routing, post-B019 framework/package/runtime-foundation artifact authorization boundary routing, post-B020 runtime-foundation artifact route-definition placeholder routing, post-B021 exact-value readiness checkpoint routing, runtime foundation value authorization routing, runtime foundation artifact scope authorization routing, and lifecycle 002 static TypeScript representation scope authorization routing.
 DOES_NOT_CONTROL_SUMMARY:
 Application runtime behavior, Firestore schema, frontend implementation, backend implementation, deployment execution, domain behavior truth, source promotion approval, implementation planning approval, or implementation execution approval.
 
@@ -620,6 +627,7 @@ ACCEPTANCE_CRITERIA:
 - The index identifies build-readiness source including ZPE-BUILD-022 as active post-B021 exact-value readiness checkpoint source.
 - The index identifies build-readiness source including ZPE-BUILD-023 as active runtime foundation value authorization source.
 - The index identifies build-readiness source including ZPE-BUILD-024 as active runtime foundation artifact scope authorization source.
+- The index identifies build-readiness source including ZPE-BUILD-027 as active lifecycle 002 static TypeScript representation scope authorization source.
 - The index routes PR_AUTO comment-command and one-input workflow guidance through build-readiness source.
 - The index routes implementation-readiness evaluation through build-readiness source.
 - The index routes first product skeleton authorization through build-readiness source.
