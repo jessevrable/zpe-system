@@ -294,7 +294,12 @@ def build_summary(args: argparse.Namespace) -> str:
     if warning_gating_caused_failure is True:
         risk_notes.append("Governance pipeline failed because warning surfaces are configured as blocking.")
     if isinstance(accepted_warning_acceptance, dict) and accepted_warning_acceptance.get("applied") is True:
-        risk_notes.append("Accepted warning surfaces remain review evidence under a narrow governance automation hardening rule.")
+        if accepted_warning_acceptance.get("rule_id") == "ZPE-BUILD-028":
+            risk_notes.append(
+                "Accepted warning surfaces are review evidence only under ZPE-BUILD-028; they do not approve merge, PR readiness, scope expansion, warning suppression, or governance bypass."
+            )
+        else:
+            risk_notes.append("Accepted warning surfaces remain review evidence under a narrow governance automation hardening rule.")
 
     if warning_gating_caused_failure is True:
         next_action = "Review warning-gated governance surfaces and uploaded artifacts before merge."

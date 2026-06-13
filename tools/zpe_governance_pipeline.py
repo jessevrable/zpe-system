@@ -62,6 +62,22 @@ B011_APP_README_HYGIENE_TOOLING_ACCEPTANCE_FILES = {
     B011_APP_README_HYGIENE_TOOLING_ACCEPTANCE_TARGET,
 }
 
+B028_ACCEPTANCE_TARGET = "README.md"
+B028_ACCEPTANCE_SOURCE_PATH = "20-build-readiness/ZPE-BUILD-028_B027_APP_ARTIFACT_WARNING_ACCEPTANCE_ROUTING_CLARIFICATION_CONTRACT.md"
+B028_ACCEPTANCE_SUMMARY = "PR governance validation for [codex] Add B027 static read model representation"
+B028_ACCEPTANCE_RULE = "ZPE-BUILD-028"
+B028_ACCEPTANCE_CHANGED_FILES = ["app/src/roster-rep-status/boundary.ts"]
+B028_ACCEPTANCE_WARNING_STATUSES = {
+    "governance_snapshot": "CAUTION",
+    "governance_trends": "WATCH",
+    "governance_history_report": "WATCH",
+    "ai_packet": "CAUTION",
+}
+B028_ACCEPTANCE_EFFECT = (
+    "Accepted as source-only review evidence under ZPE-BUILD-028; not approval "
+    "to merge, mark ready, expand scope, suppress warnings, or bypass governance."
+)
+
 PIPELINE_HARDENING_ACCEPTANCE_TARGET = "20-build-readiness/ZPE-BUILD-004_GOVERNANCE_PIPELINE_ORCHESTRATION_CONTRACT.md"
 PIPELINE_HARDENING_ACCEPTANCE_SUMMARY = "PR governance validation for Accept narrow placeholder scaffold warning surface"
 PIPELINE_HARDENING_ACCEPTANCE_RULE = "PLACEHOLDER_SCAFFOLD_WARNING_ACCEPTANCE_PIPELINE_HARDENING_IS_EXACT_SCOPE_ONLY"
@@ -106,6 +122,7 @@ ARTIFACTS = {
     "governance_dashboard": BASE_DIR / "latest_governance_dashboard.md",
     "governance_pipeline_result": BASE_DIR / "latest_governance_pipeline_result.json",
     "changed_file_targets": BASE_DIR / "latest_changed_file_targets.json",
+    "pr_run_context": BASE_DIR / "latest_pr_run_context.json",
 }
 
 
@@ -306,6 +323,7 @@ def governance_status(repo_root: Path) -> Dict[str, object]:
     review_lifecycle = load_json(repo_root / ARTIFACTS["review_lifecycle"])
     retrieval_determinism = load_json(repo_root / ARTIFACTS["retrieval_determinism"])
     changed_file_targets = load_or_infer_changed_file_targets(repo_root)
+    pr_run_context = load_json(repo_root / ARTIFACTS["pr_run_context"])
     packet_status = read_packet_status(repo_root / ARTIFACTS["ai_packet"])
     mutation_blocking_surface_count = mutation_plan_blocking_surface_count(repo_root)
     return {
@@ -352,9 +370,17 @@ def governance_status(repo_root: Path) -> Dict[str, object]:
         "history_risk_notes": history_report.get("risk_notes", []),
         "changed_file_target_selection_reason": changed_file_targets.get("target_selection_reason", "UNKNOWN"),
         "changed_file_active_source_document_count": changed_file_targets.get("active_source_document_count", "UNKNOWN"),
+        "changed_file_related_active_source_document_count": changed_file_targets.get("related_active_source_document_count", "UNKNOWN"),
         "changed_file_active_source_paths": changed_file_targets.get("active_source_paths", []),
         "changed_files": changed_file_targets.get("changed_files", []),
         "changed_file_primary_target": changed_file_targets.get("primary_target", "UNKNOWN"),
+        "pr_context_repo": pr_run_context.get("repo", ""),
+        "pr_context_pr_number": pr_run_context.get("pr_number", ""),
+        "pr_context_pr_title": pr_run_context.get("pr_title", ""),
+        "pr_context_base_ref": pr_run_context.get("base_ref", ""),
+        "pr_context_base_sha": pr_run_context.get("base_sha", ""),
+        "pr_context_head_ref": pr_run_context.get("head_ref", ""),
+        "pr_context_head_sha": pr_run_context.get("head_sha", ""),
         "mutation_plan_blocking_surface_count": mutation_blocking_surface_count,
         "placeholder_targeting_regression": placeholder_targeting_regression_status(repo_root),
         "b011_app_readme_hygiene_regression": b011_app_readme_hygiene_regression_status(repo_root),
@@ -496,6 +522,31 @@ def changed_files_are_b011_app_readme_hygiene_tooling_scope(status: Dict[str, ob
     changed_set = set(changed_files)
     required = {"tools/zpe_governance_pipeline.py", "tools/zpe_reporting_fixture_check.py"}
     return required.issubset(changed_set) and changed_set.issubset(B011_APP_README_HYGIENE_TOOLING_ACCEPTANCE_FILES)
+
+
+def changed_files_are_b028_acceptance_scope(status: Dict[str, object]) -> bool:
+    return normalized_changed_files(status) == B028_ACCEPTANCE_CHANGED_FILES
+
+
+def b028_source_present() -> bool:
+    return Path(B028_ACCEPTANCE_SOURCE_PATH).exists()
+
+
+def b028_pr_metadata_or_summary_matches(status: Dict[str, object], args: argparse.Namespace) -> bool:
+    pr_number = as_int(status.get("pr_context_pr_number", 0))
+    if pr_number:
+        return (
+            pr_number == 131
+            and str(status.get("pr_context_repo", "")) == "jessevrable/zpe-system"
+            and str(status.get("pr_context_pr_title", "")) == "[codex] Add B027 static read model representation"
+            and str(status.get("pr_context_base_ref", "")) == "main"
+            and str(status.get("pr_context_head_ref", "")) == "codex/b027-static-ts-read-model-representation"
+            and str(status.get("pr_context_head_sha", "")) == "2cff6c5db86c5be0915e22196aa6c576a07e0342"
+        )
+
+    change_summary = str(getattr(args, "change_summary", "") or "")
+    change_type = str(getattr(args, "change_type", "") or "").upper()
+    return change_summary == B028_ACCEPTANCE_SUMMARY and change_type == "PR_GOVERNANCE_VALIDATION"
 
 
 def changed_files_are_pipeline_hardening_acceptance_scope(status: Dict[str, object]) -> bool:
@@ -651,6 +702,34 @@ def is_pipeline_hardening_warning_acceptance(status: Dict[str, object], args: ar
     )
 
 
+def is_b028_app_artifact_warning_acceptance(status: Dict[str, object], args: argparse.Namespace) -> bool:
+    target = str(getattr(args, "target", "") or "").replace("\\", "/")
+    return (
+        b028_source_present()
+        and b028_pr_metadata_or_summary_matches(status, args)
+        and target == B028_ACCEPTANCE_TARGET
+        and str(status.get("changed_file_primary_target", "")).replace("\\", "/") == B028_ACCEPTANCE_TARGET
+        and str(status.get("changed_file_target_selection_reason", "")) == "NO_CHANGED_ACTIVE_SOURCE_DOCUMENT_FALLBACK"
+        and as_int(status.get("changed_file_active_source_document_count", 0)) == 0
+        and as_int(status.get("changed_file_related_active_source_document_count", 0)) == 0
+        and changed_files_are_b028_acceptance_scope(status)
+        and str(status.get("snapshot_status", "UNKNOWN")) == B028_ACCEPTANCE_WARNING_STATUSES["governance_snapshot"]
+        and str(status.get("trend_status", "UNKNOWN")) == B028_ACCEPTANCE_WARNING_STATUSES["governance_trends"]
+        and str(status.get("history_report_status", "UNKNOWN")) == B028_ACCEPTANCE_WARNING_STATUSES["governance_history_report"]
+        and str(status.get("ai_packet_status", "UNKNOWN")) == B028_ACCEPTANCE_WARNING_STATUSES["ai_packet"]
+        and str(status.get("route_verification_status", "UNKNOWN")) == "VERIFIED"
+        and as_int(status.get("route_verification_finding_count", 0)) == 0
+        and str(status.get("source_expansion_preflight_status", "UNKNOWN")) == "READY"
+        and as_int(status.get("source_expansion_preflight_finding_count", 0)) == 0
+        and as_int(status.get("source_complexity_actionable_review_surface_count", 0)) == 0
+        and as_int(status.get("stale_route_review_finding_count", 0)) == 0
+        and as_int(status.get("mutation_plan_blocking_surface_count", 0)) == 0
+        and str(status.get("authority_boundary_status", "UNKNOWN")) in {"READY", "UNKNOWN"}
+        and str(status.get("review_lifecycle_status", "UNKNOWN")) in {"READY", "REVIEW", "UNKNOWN"}
+        and str(status.get("retrieval_determinism_status", "UNKNOWN")) in {"READY", "REVIEW", "UNKNOWN"}
+    )
+
+
 def accepted_warning_surfaces(status: Dict[str, object], args: argparse.Namespace) -> List[Dict[str, str]]:
     surfaces: List[Dict[str, str]] = []
     if is_placeholder_targeting_warning_acceptance(status, args):
@@ -706,6 +785,18 @@ def accepted_warning_surfaces(status: Dict[str, object], args: argparse.Namespac
                 "acceptance_rule": PIPELINE_HARDENING_ACCEPTANCE_RULE,
             }
         )
+    if is_b028_app_artifact_warning_acceptance(status, args):
+        for surface, expected_status in B028_ACCEPTANCE_WARNING_STATUSES.items():
+            surfaces.append(
+                {
+                    "surface": surface,
+                    "status": expected_status,
+                    "reason": B028_ACCEPTANCE_EFFECT,
+                    "acceptance_rule": B028_ACCEPTANCE_RULE,
+                    "acceptance_effect": "REVIEW_EVIDENCE_ONLY",
+                    "approval_limit": "NOT_MERGE_APPROVAL_NOT_PR_READINESS_NOT_SCOPE_EXPANSION_NOT_WARNING_SUPPRESSION",
+                }
+            )
     return surfaces
 
 
