@@ -2,7 +2,7 @@ DOC_ID: ZPE-BUILD-000
 DOC_TITLE: Build Readiness Source Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 3.5
+VERSION: 3.6
 CREATED_DATE: 2026-05-20
 LAST_UPDATED: 2026-06-13
 LAST_APPROVED: PENDING
@@ -32,6 +32,7 @@ PRIMARY_SCOPE:
 - POST_B021_EXACT_VALUE_READINESS_CHECKPOINT_ROUTING
 - RUNTIME_FOUNDATION_VALUE_AUTHORIZATION_ROUTING
 - RUNTIME_FOUNDATION_ARTIFACT_SCOPE_AUTHORIZATION_ROUTING
+- LIFECYCLE_002_STATIC_TYPESCRIPT_REPRESENTATION_SCOPE_ROUTING
 
 OWNS:
 - BUILD_READINESS_SOURCE_INDEX_PURPOSE
@@ -108,6 +109,7 @@ RELATED_DOCS:
 - 20-build-readiness/ZPE-BUILD-022_POST_B021_EXACT_VALUE_READINESS_CHECKPOINT_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-023_RUNTIME_FOUNDATION_VALUE_AUTHORIZATION_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-024_RUNTIME_FOUNDATION_ARTIFACT_SCOPE_AUTHORIZATION_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-027_LIFECYCLE_002_STATIC_TYPESCRIPT_REPRESENTATION_SCOPE_AUTHORIZATION_CONTRACT.md
 - .github/workflows/pr-auto-dispatch.yml
 - .github/workflows/run-pr-auto-governance.yml
 - .github/workflows/zpe-command-runner.yml
@@ -115,7 +117,7 @@ RELATED_DOCS:
 - 03-system-graph/ZPE-GRAPH-002_APP_DOCTRINE_DEPENDENCY_MAP.md
 
 SUPERSEDES:
-- SAME_DOC_ID_VERSION_3.4
+- SAME_DOC_ID_VERSION_3.5
 
 SUPERSEDED_BY:
 - NONE
@@ -232,6 +234,9 @@ Future runtime-foundation value authorization, Web app only runtime-foundation m
 
 DISCOVERY_RULE:
 Future runtime-foundation artifact scope authorization, exact allowed artifact classes and paths, minimal visible Next.js shell scope, B024 app shell path containment, or post-B023 artifact-class/path approval questions must read ZPE-BUILD-024 after ZPE-BUILD-023 while still deferring artifact creation, package contents, lockfile contents, dependency installation, dependency folders, dependency version selection, package-manager behavior, config behavior, runtime business logic, executable tests, schema, payloads, APIs, Firebase config, auth, route guards, security rules, deployment, integrations, customer-data handling, business logic, generated artifact commits, implementation plans, runtime task sequences, implementation execution, auto-approval, auto-merge, merge, and scope expansion to later exact human approval and human review.
+
+DISCOVERY_RULE:
+Future lifecycle 002 static TypeScript representation scope, roster/rep record read-model TypeScript boundary, boundary/read-model TypeScript constants/types/helpers, or static non-production/demo data questions for `app/src/roster-rep-status/` must read ZPE-BUILD-027 after ZPE-BUILD-016, ZPE-BUILD-024, ZPE-LIFECYCLE-001, ZPE-LIFECYCLE-002, and ZPE-IDENTITY-001 while still deferring artifact creation, runtime implementation, UI changes, Firestore, Firebase config, auth, security rules, deployment, APIs, DTOs, payload contracts, schema, persistence, real rep data, customer data, business logic, workflow logic, mutation logic, synchronization logic, recalculation logic, generated artifact commits, implementation plans, runtime task sequences, implementation execution, auto-approval, auto-merge, merge, and scope expansion to later exact human approval and human review.
 
 DISCOVERY_RULE:
 Future governance-pipeline implementation work must read ZPE-BUILD-004 before creating or modifying pipeline tooling.
@@ -472,6 +477,14 @@ ENTRY_STATUS: CURRENT_ACTIVE
 OWNERSHIP_SUMMARY: Authorizes exact source-only runtime-foundation artifact classes and paths for a future minimal visible Next.js / TypeScript / pnpm app shell after B023, while keeping artifact creation and implementation execution blocked pending later exact human approval.
 PRIMARY_ROUTING_USE: Read before discussing post-B023 runtime-foundation artifact class/path authorization, minimal visible Next.js shell scope, B024 path containment, or any claim that B024 authorizes artifact creation in the current source-only run.
 
+INDEX_ENTRY:
+ENTRY_DOC_ID: ZPE-BUILD-027
+ENTRY_DOC_TITLE: Lifecycle 002 Static TypeScript Representation Scope Authorization Contract
+CURRENT_PATH: 20-build-readiness/ZPE-BUILD-027_LIFECYCLE_002_STATIC_TYPESCRIPT_REPRESENTATION_SCOPE_AUTHORIZATION_CONTRACT.md
+ENTRY_STATUS: CURRENT_ACTIVE
+OWNERSHIP_SUMMARY: Authorizes exact source-only future static TypeScript representation scope for ZPE-LIFECYCLE-002 roster/rep record and read-model boundaries under `app/src/roster-rep-status/`, limited to boundary/read-model constants, types, and non-mutating helpers, while keeping artifact creation and implementation execution blocked pending later exact human approval.
+PRIMARY_ROUTING_USE: Read before discussing future static TypeScript representation of ZPE-LIFECYCLE-002, boundary/read-model TypeScript constants/types/helpers, or any claim that B027 authorizes runtime implementation, UI, schema, DTO, payload, API, persistence, real data, customer data, business logic, workflow logic, sync, recalculation, or artifact creation in the current source-only run.
+
 ---
 
 SECTION_ID: BUILD_READINESS_NUMBERING_STATUS_ENTRIES
@@ -628,6 +641,24 @@ NUMBERING_STATE: ASSIGNED_ACTIVE_CURRENT
 PATH: 20-build-readiness/ZPE-BUILD-024_RUNTIME_FOUNDATION_ARTIFACT_SCOPE_AUTHORIZATION_CONTRACT.md
 NOTES: Active runtime foundation artifact scope authorization contract. Source-only artifact class/path authorization; authorizes exact future minimal Next.js shell artifact classes and paths while preserving artifact creation, implementation planning execution, implementation execution, generated artifact, and merge blocking.
 
+NUMBERING_STATUS:
+NUMBERING_DOC_ID: ZPE-BUILD-025
+NUMBERING_STATE: NOT_ASSIGNED_TO_SOURCE_DOCUMENT
+PATH: NONE
+NOTES: No active ZPE-BUILD-025 source document exists in this repository state. This numbering note prevents hidden drift after implementation PR/build labels used B025 outside the build-readiness source-document sequence.
+
+NUMBERING_STATUS:
+NUMBERING_DOC_ID: ZPE-BUILD-026
+NUMBERING_STATE: NOT_ASSIGNED_TO_SOURCE_DOCUMENT
+PATH: NONE
+NOTES: No active ZPE-BUILD-026 source document exists in this repository state. This numbering note prevents hidden drift after implementation PR/build labels used B026 outside the build-readiness source-document sequence.
+
+NUMBERING_STATUS:
+NUMBERING_DOC_ID: ZPE-BUILD-027
+NUMBERING_STATE: ASSIGNED_ACTIVE_CURRENT
+PATH: 20-build-readiness/ZPE-BUILD-027_LIFECYCLE_002_STATIC_TYPESCRIPT_REPRESENTATION_SCOPE_AUTHORIZATION_CONTRACT.md
+NOTES: Active lifecycle 002 static TypeScript representation scope authorization contract. Source-only future artifact-scope authorization; authorizes only future static TypeScript constants, types, and non-mutating boundary/read-model helpers under `app/src/roster-rep-status/` while preserving artifact creation, runtime implementation, UI, schema, DTO, payload, API, persistence, real data, customer data, business logic, workflow logic, synchronization, recalculation, generated artifact, implementation execution, and merge blocking.
+
 ---
 
 SECTION_ID: BUILD_READINESS_INDEX_MAINTENANCE_RULES
@@ -717,6 +748,7 @@ ACCEPTANCE_CRITERIA:
 - The index routes ZPE-BUILD-022 as active post-B021 exact-value readiness checkpoint source.
 - The index routes ZPE-BUILD-023 as active runtime foundation value authorization source.
 - The index routes ZPE-BUILD-024 as active runtime foundation artifact scope authorization source.
+- The index routes ZPE-BUILD-027 as active lifecycle 002 static TypeScript representation scope authorization source.
 - The index distinguishes first runtime build target selection from implementation planning approval.
 - The index distinguishes first runtime build target selection from implementation execution.
 - The index distinguishes governance operationalization completion from implementation planning approval.
