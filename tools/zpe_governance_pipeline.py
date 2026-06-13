@@ -815,14 +815,14 @@ def warning_surfaces(status: Dict[str, object], results: Sequence[StepResult], a
     authority_boundary_status = str(status.get("authority_boundary_status", "UNKNOWN"))
     review_lifecycle_status = str(status.get("review_lifecycle_status", "UNKNOWN"))
     retrieval_determinism_status = str(status.get("retrieval_determinism_status", "UNKNOWN"))
-    if snapshot_status not in {"SAFE", "UNKNOWN"}:
+    if snapshot_status not in {"SAFE", "UNKNOWN"} and "governance_snapshot" not in accepted_surface_keys:
         surfaces.append({"surface": "governance_snapshot", "status": snapshot_status, "reason": "Snapshot status is not SAFE or UNKNOWN."})
-    if trend_status not in {"STABLE", "NO_HISTORY", "UNKNOWN"}:
+    if trend_status not in {"STABLE", "NO_HISTORY", "UNKNOWN"} and "governance_trends" not in accepted_surface_keys:
         surfaces.append({"surface": "governance_trends", "status": trend_status, "reason": "Trend status is not STABLE, NO_HISTORY, or UNKNOWN."})
     if history_report_status not in {"STABLE", "NO_HISTORY", "UNKNOWN"}:
         if "governance_history_report" not in accepted_surface_keys and not is_non_blocking_history_watch(status, args):
             surfaces.append({"surface": "governance_history_report", "status": history_report_status, "reason": "History report status is not stable enough for warning-gated governance."})
-    if ai_packet_status not in {"SAFE", "UNKNOWN"}:
+    if ai_packet_status not in {"SAFE", "UNKNOWN"} and "ai_packet" not in accepted_surface_keys:
         surfaces.append({"surface": "ai_packet", "status": ai_packet_status, "reason": "AI packet status is not SAFE or UNKNOWN."})
     if route_verification_status not in {"VERIFIED", "UNKNOWN"}:
         surfaces.append({"surface": "route_verification", "status": route_verification_status, "reason": "Route verification status is not VERIFIED or UNKNOWN."})
