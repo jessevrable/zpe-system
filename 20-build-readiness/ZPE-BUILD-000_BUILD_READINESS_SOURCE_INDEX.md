@@ -2,7 +2,7 @@ DOC_ID: ZPE-BUILD-000
 DOC_TITLE: Build Readiness Source Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 3.4
+VERSION: 3.5
 CREATED_DATE: 2026-05-20
 LAST_UPDATED: 2026-06-13
 LAST_APPROVED: PENDING
@@ -31,6 +31,7 @@ PRIMARY_SCOPE:
 - POST_B020_RUNTIME_FOUNDATION_ARTIFACT_ROUTE_DEFINITION_ROUTING
 - POST_B021_EXACT_VALUE_READINESS_CHECKPOINT_ROUTING
 - RUNTIME_FOUNDATION_VALUE_AUTHORIZATION_ROUTING
+- RUNTIME_FOUNDATION_ARTIFACT_SCOPE_AUTHORIZATION_ROUTING
 
 OWNS:
 - BUILD_READINESS_SOURCE_INDEX_PURPOSE
@@ -106,6 +107,7 @@ RELATED_DOCS:
 - 20-build-readiness/ZPE-BUILD-021_POST_B020_RUNTIME_FOUNDATION_ARTIFACT_ROUTE_DEFINITION_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-022_POST_B021_EXACT_VALUE_READINESS_CHECKPOINT_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-023_RUNTIME_FOUNDATION_VALUE_AUTHORIZATION_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-024_RUNTIME_FOUNDATION_ARTIFACT_SCOPE_AUTHORIZATION_CONTRACT.md
 - .github/workflows/pr-auto-dispatch.yml
 - .github/workflows/run-pr-auto-governance.yml
 - .github/workflows/zpe-command-runner.yml
@@ -113,7 +115,7 @@ RELATED_DOCS:
 - 03-system-graph/ZPE-GRAPH-002_APP_DOCTRINE_DEPENDENCY_MAP.md
 
 SUPERSEDES:
-- SAME_DOC_ID_VERSION_3.3
+- SAME_DOC_ID_VERSION_3.4
 
 SUPERSEDED_BY:
 - NONE
@@ -227,6 +229,9 @@ Future post-B021 exact-value readiness checkpoint, runtime-foundation exact-valu
 
 DISCOVERY_RULE:
 Future runtime-foundation value authorization, Web app only runtime-foundation mode, Next.js framework value, TypeScript language value, pnpm package-manager value, exact app root path, exact runtime source root path, exact first module path, exact package manifest path, exact lockfile path, excluded dependency folder path, likely config path value, Google product preference, Firebase / Google Cloud platform direction, or post-B022 value-filled artifact-blocked state questions must read ZPE-BUILD-023 after ZPE-BUILD-022 while still deferring package manifests, lockfiles, dependency installation, dependency folders, package manager configuration, build tooling, TypeScript or bundler configuration creation, runtime code, executable tests, schema, payloads, APIs, auth, route guards, security rules, deployment, integrations, UI, customer-data handling, business logic, generated artifact commits, implementation plans, runtime task sequences, implementation execution, auto-approval, auto-merge, merge, and scope expansion to later exact human approval and human review.
+
+DISCOVERY_RULE:
+Future runtime-foundation artifact scope authorization, exact allowed artifact classes and paths, minimal visible Next.js shell scope, B024 app shell path containment, or post-B023 artifact-class/path approval questions must read ZPE-BUILD-024 after ZPE-BUILD-023 while still deferring artifact creation, package contents, lockfile contents, dependency installation, dependency folders, dependency version selection, package-manager behavior, config behavior, runtime business logic, executable tests, schema, payloads, APIs, Firebase config, auth, route guards, security rules, deployment, integrations, customer-data handling, business logic, generated artifact commits, implementation plans, runtime task sequences, implementation execution, auto-approval, auto-merge, merge, and scope expansion to later exact human approval and human review.
 
 DISCOVERY_RULE:
 Future governance-pipeline implementation work must read ZPE-BUILD-004 before creating or modifying pipeline tooling.
@@ -459,6 +464,14 @@ ENTRY_STATUS: CURRENT_ACTIVE
 OWNERSHIP_SUMMARY: Authorizes exact source-only runtime-foundation values after B022, including Web app only, Next.js, TypeScript, pnpm, exact app/runtime/package paths, excluded dependency folder path, likely config path values, and Google/Firebase platform direction, while keeping runtime artifacts blocked.
 PRIMARY_ROUTING_USE: Read before discussing post-B022 exact runtime-foundation value authorization, whether B022 missing values have been filled, or any claim that B023 authorizes artifact creation.
 
+INDEX_ENTRY:
+ENTRY_DOC_ID: ZPE-BUILD-024
+ENTRY_DOC_TITLE: Runtime Foundation Artifact Scope Authorization Contract
+CURRENT_PATH: 20-build-readiness/ZPE-BUILD-024_RUNTIME_FOUNDATION_ARTIFACT_SCOPE_AUTHORIZATION_CONTRACT.md
+ENTRY_STATUS: CURRENT_ACTIVE
+OWNERSHIP_SUMMARY: Authorizes exact source-only runtime-foundation artifact classes and paths for a future minimal visible Next.js / TypeScript / pnpm app shell after B023, while keeping artifact creation and implementation execution blocked pending later exact human approval.
+PRIMARY_ROUTING_USE: Read before discussing post-B023 runtime-foundation artifact class/path authorization, minimal visible Next.js shell scope, B024 path containment, or any claim that B024 authorizes artifact creation in the current source-only run.
+
 ---
 
 SECTION_ID: BUILD_READINESS_NUMBERING_STATUS_ENTRIES
@@ -609,6 +622,12 @@ NUMBERING_STATE: ASSIGNED_ACTIVE_CURRENT
 PATH: 20-build-readiness/ZPE-BUILD-023_RUNTIME_FOUNDATION_VALUE_AUTHORIZATION_CONTRACT.md
 NOTES: Active runtime foundation value authorization contract. Source-only value authorization; fills exact Web app, Next.js, TypeScript, pnpm, path, config-path, and Google/Firebase direction values while approving no artifact class for creation or modification and preserving implementation blocking.
 
+NUMBERING_STATUS:
+NUMBERING_DOC_ID: ZPE-BUILD-024
+NUMBERING_STATE: ASSIGNED_ACTIVE_CURRENT
+PATH: 20-build-readiness/ZPE-BUILD-024_RUNTIME_FOUNDATION_ARTIFACT_SCOPE_AUTHORIZATION_CONTRACT.md
+NOTES: Active runtime foundation artifact scope authorization contract. Source-only artifact class/path authorization; authorizes exact future minimal Next.js shell artifact classes and paths while preserving artifact creation, implementation planning execution, implementation execution, generated artifact, and merge blocking.
+
 ---
 
 SECTION_ID: BUILD_READINESS_INDEX_MAINTENANCE_RULES
@@ -697,6 +716,7 @@ ACCEPTANCE_CRITERIA:
 - The index routes ZPE-BUILD-021 as active post-B020 runtime-foundation artifact route-definition source.
 - The index routes ZPE-BUILD-022 as active post-B021 exact-value readiness checkpoint source.
 - The index routes ZPE-BUILD-023 as active runtime foundation value authorization source.
+- The index routes ZPE-BUILD-024 as active runtime foundation artifact scope authorization source.
 - The index distinguishes first runtime build target selection from implementation planning approval.
 - The index distinguishes first runtime build target selection from implementation execution.
 - The index distinguishes governance operationalization completion from implementation planning approval.

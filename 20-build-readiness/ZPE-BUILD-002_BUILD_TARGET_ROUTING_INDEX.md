@@ -2,7 +2,7 @@ DOC_ID: ZPE-BUILD-002
 DOC_TITLE: Build Target Routing Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 2.4
+VERSION: 2.5
 CREATED_DATE: 2026-05-20
 LAST_UPDATED: 2026-06-13
 LAST_APPROVED: 2026-05-20
@@ -78,11 +78,12 @@ RELATED_DOCS:
 - 20-build-readiness/ZPE-BUILD-021_POST_B020_RUNTIME_FOUNDATION_ARTIFACT_ROUTE_DEFINITION_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-022_POST_B021_EXACT_VALUE_READINESS_CHECKPOINT_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-023_RUNTIME_FOUNDATION_VALUE_AUTHORIZATION_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-024_RUNTIME_FOUNDATION_ARTIFACT_SCOPE_AUTHORIZATION_CONTRACT.md
 - .github/workflows/run-pr-auto-governance.yml
 - 03-system-graph/ZPE-GRAPH-002_APP_DOCTRINE_DEPENDENCY_MAP.md
 
 SUPERSEDES:
-- SAME_DOC_ID_VERSION_2.3
+- SAME_DOC_ID_VERSION_2.4
 
 SUPERSEDED_BY:
 - NONE
@@ -292,7 +293,7 @@ SELECTED_TARGET_ROUTE:
 TARGET_ID: FIRST_RUNTIME_BUILD_TARGET_SELECTION
 TARGET_STATE: SELECTED_FOR_BUILD_PLANNING
 SELECTED_BUILD_INTENT_OPTION: BUILD_ROSTER_REP_STATUS
-TARGET_SUMMARY: Select BUILD_ROSTER_REP_STATUS as the first runtime build target option for future build-planning consideration only after source review, while routing the future execution-scope approval boundary through ZPE-BUILD-016, routing future B016 governance history WATCH review-evidence acceptance through ZPE-BUILD-017, routing future B016 app artifact validation-routing clarification through ZPE-BUILD-018, routing post-B016 framework/package/runtime foundation approval-gap review through ZPE-BUILD-019, routing post-B019 framework/package/runtime-foundation artifact authorization boundary review through ZPE-BUILD-020, routing post-B020 runtime-foundation artifact route-definition placeholder review through ZPE-BUILD-021, routing post-B021 exact-value readiness checkpoint review through ZPE-BUILD-022, routing runtime foundation value authorization through ZPE-BUILD-023, and preserving implementation execution, artifact creation, app/src mutation, package changes, lockfiles, dependency installation, package-manager config, build-tool config, TypeScript/bundler config creation, executable tests, schema, auth, deployment, integrations, UI, customer-data handling, business logic, generated artifact commits, governance tooling changes, auto-approval, auto-merge, and merge approval as blocked without separate exact human approval and human review.
+TARGET_SUMMARY: Select BUILD_ROSTER_REP_STATUS as the first runtime build target option for future build-planning consideration only after source review, while routing the future execution-scope approval boundary through ZPE-BUILD-016, routing future B016 governance history WATCH review-evidence acceptance through ZPE-BUILD-017, routing future B016 app artifact validation-routing clarification through ZPE-BUILD-018, routing post-B016 framework/package/runtime foundation approval-gap review through ZPE-BUILD-019, routing post-B019 framework/package/runtime-foundation artifact authorization boundary review through ZPE-BUILD-020, routing post-B020 runtime-foundation artifact route-definition placeholder review through ZPE-BUILD-021, routing post-B021 exact-value readiness checkpoint review through ZPE-BUILD-022, routing runtime foundation value authorization through ZPE-BUILD-023, routing runtime foundation artifact scope authorization through ZPE-BUILD-024, and preserving implementation execution, artifact creation in the current source-only run, app/src mutation outside later-approved B024 paths, package contents, lockfile contents, dependency installation, dependency folders, dependency version selection, package-manager behavior, build-tool behavior, TypeScript/bundler behavior, executable tests, schema, auth, deployment, integrations, UI, customer-data handling, business logic, generated artifact commits, governance tooling changes, auto-approval, auto-merge, and merge approval as blocked without separate exact human approval and human review.
 REQUIRED_SOURCE_READS:
 - README.md
 - 00-source-control/ZPE-SPEC-1_AI_OPTIMIZED_SOURCE_DOCUMENT_GRAMMAR.md
@@ -319,6 +320,7 @@ REQUIRED_SOURCE_READS:
 - 20-build-readiness/ZPE-BUILD-021_POST_B020_RUNTIME_FOUNDATION_ARTIFACT_ROUTE_DEFINITION_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-022_POST_B021_EXACT_VALUE_READINESS_CHECKPOINT_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-023_RUNTIME_FOUNDATION_VALUE_AUTHORIZATION_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-024_RUNTIME_FOUNDATION_ARTIFACT_SCOPE_AUTHORIZATION_CONTRACT.md
 - 03-system-graph/ZPE-GRAPH-002_APP_DOCTRINE_DEPENDENCY_MAP.md
 - 10-domains/ZPE-DOMAINS-000_DOMAIN_SOURCE_INDEX.md
 - 10-domains/lifecycle/ZPE-LIFECYCLE-000_LIFECYCLE_DOMAIN_SOURCE_INDEX.md
@@ -475,6 +477,7 @@ ACCEPTANCE_CRITERIA:
 - The document routes post-B020 runtime-foundation artifact route-definition placeholder review through ZPE-BUILD-021.
 - The document routes post-B021 exact-value readiness checkpoint review through ZPE-BUILD-022.
 - The document routes runtime foundation value authorization review through ZPE-BUILD-023.
+- The document routes runtime foundation artifact scope authorization review through ZPE-BUILD-024.
 - The document defines required reading rules.
 - The document defines blockers.
 - The document defines no-approved-target behavior.
