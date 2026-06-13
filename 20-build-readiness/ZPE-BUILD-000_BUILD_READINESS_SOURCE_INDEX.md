@@ -33,6 +33,7 @@ PRIMARY_SCOPE:
 - RUNTIME_FOUNDATION_VALUE_AUTHORIZATION_ROUTING
 - RUNTIME_FOUNDATION_ARTIFACT_SCOPE_AUTHORIZATION_ROUTING
 - LIFECYCLE_002_STATIC_TYPESCRIPT_REPRESENTATION_SCOPE_ROUTING
+- B027_APP_ARTIFACT_WARNING_ACCEPTANCE_ROUTING
 
 OWNS:
 - BUILD_READINESS_SOURCE_INDEX_PURPOSE
@@ -110,6 +111,7 @@ RELATED_DOCS:
 - 20-build-readiness/ZPE-BUILD-023_RUNTIME_FOUNDATION_VALUE_AUTHORIZATION_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-024_RUNTIME_FOUNDATION_ARTIFACT_SCOPE_AUTHORIZATION_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-027_LIFECYCLE_002_STATIC_TYPESCRIPT_REPRESENTATION_SCOPE_AUTHORIZATION_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-028_B027_APP_ARTIFACT_WARNING_ACCEPTANCE_ROUTING_CLARIFICATION_CONTRACT.md
 - .github/workflows/pr-auto-dispatch.yml
 - .github/workflows/run-pr-auto-governance.yml
 - .github/workflows/zpe-command-runner.yml
@@ -237,6 +239,9 @@ Future runtime-foundation artifact scope authorization, exact allowed artifact c
 
 DISCOVERY_RULE:
 Future lifecycle 002 static TypeScript representation scope, roster/rep record read-model TypeScript boundary, boundary/read-model TypeScript constants/types/helpers, or static non-production/demo data questions for `app/src/roster-rep-status/` must read ZPE-BUILD-027 after ZPE-BUILD-016, ZPE-BUILD-024, ZPE-LIFECYCLE-001, ZPE-LIFECYCLE-002, and ZPE-IDENTITY-001 while still deferring artifact creation, runtime implementation, UI changes, Firestore, Firebase config, auth, security rules, deployment, APIs, DTOs, payload contracts, schema, persistence, real rep data, customer data, business logic, workflow logic, mutation logic, synchronization logic, recalculation logic, generated artifact commits, implementation plans, runtime task sequences, implementation execution, auto-approval, auto-merge, merge, and scope expansion to later exact human approval and human review.
+
+DISCOVERY_RULE:
+Future B027 app-artifact warning acceptance, PR #131 warning-gated evidence review, B027 README fallback warning acceptance, or exact `governance_snapshot = CAUTION`, `governance_trends = WATCH`, `governance_history_report = WATCH`, and `ai_packet = CAUTION` review-evidence questions for `app/src/roster-rep-status/boundary.ts` must read ZPE-BUILD-028 after ZPE-BUILD-004, ZPE-BUILD-005, ZPE-BUILD-017, ZPE-BUILD-018, ZPE-BUILD-027, ZPE-LIFECYCLE-001, ZPE-LIFECYCLE-002, ZPE-IDENTITY-001, and ZPE-APP-002 while still deferring governance tooling changes, generated artifact commits, app artifact expansion, runtime implementation, UI changes, Firestore, Firebase config, auth, security rules, deployment, APIs, DTOs, payload contracts, schema, persistence, real rep data, customer data, business logic, workflow logic, mutation logic, synchronization logic, recalculation logic, implementation plans, runtime task sequences, implementation execution, auto-approval, auto-merge, merge, PR ready-for-review transition, and scope expansion to later exact human approval and human review.
 
 DISCOVERY_RULE:
 Future governance-pipeline implementation work must read ZPE-BUILD-004 before creating or modifying pipeline tooling.
@@ -485,6 +490,14 @@ ENTRY_STATUS: CURRENT_ACTIVE
 OWNERSHIP_SUMMARY: Authorizes exact source-only future static TypeScript representation scope for ZPE-LIFECYCLE-002 roster/rep record and read-model boundaries under `app/src/roster-rep-status/`, limited to boundary/read-model constants, types, and non-mutating helpers, while keeping artifact creation and implementation execution blocked pending later exact human approval.
 PRIMARY_ROUTING_USE: Read before discussing future static TypeScript representation of ZPE-LIFECYCLE-002, boundary/read-model TypeScript constants/types/helpers, or any claim that B027 authorizes runtime implementation, UI, schema, DTO, payload, API, persistence, real data, customer data, business logic, workflow logic, sync, recalculation, or artifact creation in the current source-only run.
 
+INDEX_ENTRY:
+ENTRY_DOC_ID: ZPE-BUILD-028
+ENTRY_DOC_TITLE: B027 App Artifact Warning Acceptance Routing Clarification Contract
+CURRENT_PATH: 20-build-readiness/ZPE-BUILD-028_B027_APP_ARTIFACT_WARNING_ACCEPTANCE_ROUTING_CLARIFICATION_CONTRACT.md
+ENTRY_STATUS: CURRENT_ACTIVE
+OWNERSHIP_SUMMARY: Defines exact source-only review-evidence acceptance routing for the PR #131 B027 app-artifact warning-gated case, limited to the exact `app/src/roster-rep-status/boundary.ts` changed-file set and exact accepted warning surfaces while preserving governance tooling, generated artifact, implementation execution, PR readiness, and merge blocking.
+PRIMARY_ROUTING_USE: Read before discussing B027 app-artifact warning acceptance, PR #131 warning-gated evidence, README fallback warning acceptance for B027 app artifacts, or any claim that warning-gated governance evidence may be accepted for `app/src/roster-rep-status/boundary.ts`.
+
 ---
 
 SECTION_ID: BUILD_READINESS_NUMBERING_STATUS_ENTRIES
@@ -659,6 +672,12 @@ NUMBERING_STATE: ASSIGNED_ACTIVE_CURRENT
 PATH: 20-build-readiness/ZPE-BUILD-027_LIFECYCLE_002_STATIC_TYPESCRIPT_REPRESENTATION_SCOPE_AUTHORIZATION_CONTRACT.md
 NOTES: Active lifecycle 002 static TypeScript representation scope authorization contract. Source-only future artifact-scope authorization; authorizes only future static TypeScript constants, types, and non-mutating boundary/read-model helpers under `app/src/roster-rep-status/` while preserving artifact creation, runtime implementation, UI, schema, DTO, payload, API, persistence, real data, customer data, business logic, workflow logic, synchronization, recalculation, generated artifact, implementation execution, and merge blocking.
 
+NUMBERING_STATUS:
+NUMBERING_DOC_ID: ZPE-BUILD-028
+NUMBERING_STATE: ASSIGNED_ACTIVE_CURRENT
+PATH: 20-build-readiness/ZPE-BUILD-028_B027_APP_ARTIFACT_WARNING_ACCEPTANCE_ROUTING_CLARIFICATION_CONTRACT.md
+NOTES: Active B027 app-artifact warning acceptance routing clarification contract. Source-only exact review-evidence routing; accepts only the PR #131 B027 `app/src/roster-rep-status/boundary.ts` warning-gated surface set under exact match conditions while preserving governance tooling changes, generated artifact commits, implementation execution, PR readiness, auto-approval, auto-merge, and merge blocking.
+
 ---
 
 SECTION_ID: BUILD_READINESS_INDEX_MAINTENANCE_RULES
@@ -749,6 +768,7 @@ ACCEPTANCE_CRITERIA:
 - The index routes ZPE-BUILD-023 as active runtime foundation value authorization source.
 - The index routes ZPE-BUILD-024 as active runtime foundation artifact scope authorization source.
 - The index routes ZPE-BUILD-027 as active lifecycle 002 static TypeScript representation scope authorization source.
+- The index routes ZPE-BUILD-028 as active B027 app-artifact warning acceptance routing clarification source.
 - The index distinguishes first runtime build target selection from implementation planning approval.
 - The index distinguishes first runtime build target selection from implementation execution.
 - The index distinguishes governance operationalization completion from implementation planning approval.
