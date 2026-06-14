@@ -2,9 +2,9 @@
 DOC_TITLE: Application Doctrine Dependency Map
 DOC_TYPE: SYSTEM_GRAPH
 STATUS: ACTIVE
-VERSION: 2.28
+VERSION: 2.29
 CREATED_DATE: 2026-05-18
-LAST_UPDATED: 2026-06-13
+LAST_UPDATED: 2026-06-14
 LAST_APPROVED: PENDING
 OWNER: Zimmerman Performance Engine
 
@@ -107,6 +107,7 @@ DEPENDS_ON:
 - ZPE-BUILD-024
 - ZPE-BUILD-027
 - ZPE-BUILD-028
+- ZPE-BUILD-029
 
 RELATED_DOCS:
 - 03-system-graph/ZPE-GRAPH-1_RELATIONSHIP_WORKFLOW_GRAMMAR.md
@@ -162,11 +163,12 @@ RELATED_DOCS:
 - 20-build-readiness/ZPE-BUILD-024_RUNTIME_FOUNDATION_ARTIFACT_SCOPE_AUTHORIZATION_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-027_LIFECYCLE_002_STATIC_TYPESCRIPT_REPRESENTATION_SCOPE_AUTHORIZATION_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-028_B027_APP_ARTIFACT_WARNING_ACCEPTANCE_ROUTING_CLARIFICATION_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-029_ROSTER_REP_STATUS_BATCHED_STATIC_READ_MODEL_IMPLEMENTATION_SCOPE_CONTRACT.md
 - 10-domains/goals/ZPE-GOALS-000_GOALS_DOMAIN_SOURCE_INDEX.md
 - 10-domains/goals/ZPE-GOALS-001_GOALS_AND_TARGETS_BOUNDARY_CONTRACT.md
 
 SUPERSEDES:
-- SAME_DOC_ID_VERSION_2.27
+- SAME_DOC_ID_VERSION_2.28
 
 SUPERSEDED_BY:
 - NONE
@@ -218,6 +220,7 @@ GOALS:
 - ROUTE_RUNTIME_FOUNDATION_VALUE_AUTHORIZATION
 - ROUTE_RUNTIME_FOUNDATION_ARTIFACT_SCOPE_AUTHORIZATION
 - ROUTE_B027_APP_ARTIFACT_WARNING_ACCEPTANCE
+- ROUTE_POST_B027_BATCHED_STATIC_READ_MODEL_IMPLEMENTATION_SCOPE
 - IDENTIFY_MANDATORY_DOCS_BY_CONCERN
 - IDENTIFY_CONDITIONAL_DOCS_BY_CONCERN
 - DEFINE_READ_ORDER_FOR_MIGRATED_AND_CREATED_CURRENT_SOURCE_STATE
@@ -301,7 +304,7 @@ ROUTING_SCOPE_RULE:
 For migrated exception behavior, route to ZPE-EXCEPTION-001 under `10-domains/exceptions/`.
 
 ROUTING_SCOPE_RULE:
-For build-readiness behavior, route to ZPE-BUILD-000 through ZPE-BUILD-002 under `20-build-readiness/`; for first product skeleton authorization, route additionally to ZPE-BUILD-010; for first runtime build target selection, route additionally to ZPE-BUILD-014; for BUILD_ROSTER_REP_STATUS implementation-planning boundary, route additionally to ZPE-BUILD-015; for BUILD_ROSTER_REP_STATUS execution-scope authorization, route additionally to ZPE-BUILD-016; for B016 governance history WATCH review-evidence acceptance, route additionally to ZPE-BUILD-017; for B016 post-merge validation routing clarification or non-source-inventory app artifact target reporting, route additionally to ZPE-BUILD-018; for post-B016 framework/package/runtime authorization boundary or runtime foundation approval-gap routing, route additionally to ZPE-BUILD-019; for post-B019 framework/package/runtime-foundation artifact authorization boundary or durable implementation-adjacent artifact approval-language routing, route additionally to ZPE-BUILD-020; for post-B020 runtime-foundation artifact route-definition placeholders, missing framework/package/path/artifact-class values, or unavailable-command reporting placeholder routing, route additionally to ZPE-BUILD-021; for post-B021 exact-value readiness checkpoint, B021 artifact block preservation, missing exact-value readiness, or runtime artifact blocked-state routing, route additionally to ZPE-BUILD-022; for runtime foundation value authorization, Web app only, Next.js, TypeScript, pnpm, exact runtime-foundation paths, likely config path values, Google product preference, Firebase / Google Cloud platform direction, or post-B022 value-filled artifact-blocked state routing, route additionally to ZPE-BUILD-023; for runtime foundation artifact scope authorization, exact allowed artifact classes, exact allowed artifact paths, minimal visible Next.js shell scope, or post-B023 artifact-class/path approval routing, route additionally to ZPE-BUILD-024; for lifecycle 002 static TypeScript representation scope, roster/rep record read-model TypeScript boundary, boundary/read-model constants/types/helpers, or static non-production demo data approval boundary for `app/src/roster-rep-status/`, route additionally to ZPE-BUILD-027; for B027 app-artifact warning acceptance, PR #131 warning-gated review evidence, or B027 README fallback warning acceptance for `app/src/roster-rep-status/boundary.ts`, route additionally to ZPE-BUILD-028.
+For build-readiness behavior, route to ZPE-BUILD-000 through ZPE-BUILD-002 under `20-build-readiness/`; for first product skeleton authorization, route additionally to ZPE-BUILD-010; for first runtime build target selection, route additionally to ZPE-BUILD-014; for BUILD_ROSTER_REP_STATUS implementation-planning boundary, route additionally to ZPE-BUILD-015; for BUILD_ROSTER_REP_STATUS execution-scope authorization, route additionally to ZPE-BUILD-016; for B016 governance history WATCH review-evidence acceptance, route additionally to ZPE-BUILD-017; for B016 post-merge validation routing clarification or non-source-inventory app artifact target reporting, route additionally to ZPE-BUILD-018; for post-B016 framework/package/runtime authorization boundary or runtime foundation approval-gap routing, route additionally to ZPE-BUILD-019; for post-B019 framework/package/runtime-foundation artifact authorization boundary or durable implementation-adjacent artifact approval-language routing, route additionally to ZPE-BUILD-020; for post-B020 runtime-foundation artifact route-definition placeholders, missing framework/package/path/artifact-class values, or unavailable-command reporting placeholder routing, route additionally to ZPE-BUILD-021; for post-B021 exact-value readiness checkpoint, B021 artifact block preservation, missing exact-value readiness, or runtime artifact blocked-state routing, route additionally to ZPE-BUILD-022; for runtime foundation value authorization, Web app only, Next.js, TypeScript, pnpm, exact runtime-foundation paths, likely config path values, Google product preference, Firebase / Google Cloud platform direction, or post-B022 value-filled artifact-blocked state routing, route additionally to ZPE-BUILD-023; for runtime foundation artifact scope authorization, exact allowed artifact classes, exact allowed artifact paths, minimal visible Next.js shell scope, or post-B023 artifact-class/path approval routing, route additionally to ZPE-BUILD-024; for lifecycle 002 static TypeScript representation scope, roster/rep record read-model TypeScript boundary, boundary/read-model constants/types/helpers, or static non-production demo data approval boundary for `app/src/roster-rep-status/`, route additionally to ZPE-BUILD-027; for B027 app-artifact warning acceptance, PR #131 warning-gated review evidence, or B027 README fallback warning acceptance for `app/src/roster-rep-status/boundary.ts`, route additionally to ZPE-BUILD-028; for post-B027 batched static read-model implementation scope, static non-production roster/rep read-model data, read-only roster/rep projection mapping, type-only helper refinement, or static assertion checks for `app/src/roster-rep-status/**`, route additionally to ZPE-BUILD-029.
 
 RULE_TYPE: INVARIANT
 RULE_ID: GRAPH_002_ROUTES_CURRENT_DOMAIN_PATHS_WHEN_MIGRATED
@@ -435,7 +438,8 @@ PRIMARY_DOCS:
 - ZPE-BUILD-024
 - ZPE-BUILD-027
 - ZPE-BUILD-028
-ROLE: Define build-readiness discovery, readiness gates, target-routing state, blockers, required reading, no-approved-target behavior, first product skeleton source-only authorization, first runtime build target selection authorization, BUILD_ROSTER_REP_STATUS source-only implementation-planning boundary routing, BUILD_ROSTER_REP_STATUS source-only execution-scope authorization routing, B016 governance history WATCH review-evidence acceptance routing, B016 post-merge validation routing clarification, post-B016 framework/package/runtime authorization boundary routing, post-B019 framework/package/runtime-foundation artifact authorization boundary routing, post-B020 runtime-foundation artifact route-definition placeholder routing, post-B021 exact-value readiness checkpoint routing, runtime foundation value authorization routing, runtime foundation artifact scope authorization routing, lifecycle 002 static TypeScript representation scope authorization routing, and B027 app-artifact warning acceptance routing.
+- ZPE-BUILD-029
+ROLE: Define build-readiness discovery, readiness gates, target-routing state, blockers, required reading, no-approved-target behavior, first product skeleton source-only authorization, first runtime build target selection authorization, BUILD_ROSTER_REP_STATUS source-only implementation-planning boundary routing, BUILD_ROSTER_REP_STATUS source-only execution-scope authorization routing, B016 governance history WATCH review-evidence acceptance routing, B016 post-merge validation routing clarification, post-B016 framework/package/runtime authorization boundary routing, post-B019 framework/package/runtime-foundation artifact authorization boundary routing, post-B020 runtime-foundation artifact route-definition placeholder routing, post-B021 exact-value readiness checkpoint routing, runtime foundation value authorization routing, runtime foundation artifact scope authorization routing, lifecycle 002 static TypeScript representation scope authorization routing, B027 app-artifact warning acceptance routing, and post-B027 batched static read-model implementation scope routing.
 
 ---
 
@@ -743,6 +747,11 @@ BUILD_ROUTE:
 ROUTE_DOC_ID: ZPE-BUILD-028
 CURRENT_PATH: 20-build-readiness/ZPE-BUILD-028_B027_APP_ARTIFACT_WARNING_ACCEPTANCE_ROUTING_CLARIFICATION_CONTRACT.md
 OWNS_ROUTING_FOR: B027 app-artifact warning acceptance routing, PR #131 warning-gated review evidence, exact `app/src/roster-rep-status/boundary.ts` changed-file containment, README fallback warning acceptance boundary, accepted warning surface set, non-acceptance stop conditions, reporting requirements, and human review or merge boundary.
+
+BUILD_ROUTE:
+ROUTE_DOC_ID: ZPE-BUILD-029
+CURRENT_PATH: 20-build-readiness/ZPE-BUILD-029_ROSTER_REP_STATUS_BATCHED_STATIC_READ_MODEL_IMPLEMENTATION_SCOPE_CONTRACT.md
+OWNS_ROUTING_FOR: Post-B027 batched static read-model implementation scope, synthetic static roster/rep read-model data boundary, read-only roster/rep projection mapping boundary, type-only helper refinement boundary, static assertion check boundary, exact `app/src/roster-rep-status/**` path containment, current source-only containment, fail-closed conditions, validation requirements, and human review or merge boundary.
 
 ---
 
@@ -1335,6 +1344,7 @@ ACCEPTANCE_CRITERIA:
 - The map routes runtime foundation artifact scope authorization source through build-readiness source.
 - The map routes lifecycle 002 static TypeScript representation scope authorization source through build-readiness source.
 - The map routes B027 app-artifact warning acceptance source through build-readiness source.
+- The map routes post-B027 batched static read-model implementation scope source through build-readiness source.
 - The map identifies mandatory and conditional docs by concern.
 - The map identifies mandatory and conditional docs by build intent.
 - The map does not define domain contract behavior.
@@ -1402,4 +1412,4 @@ APPLIES_TO:
 - BUILD_PLANNING
 STATEMENT: Build-intent routing must read build-readiness source before target-specific planning or implementation execution.
 RATIONALE: Build readiness prevents source migration completion from being mistaken for implementation approval.
-ENFORCEMENT: Use ZPE-BUILD-000 through ZPE-BUILD-002 before build planning claims, use ZPE-BUILD-010 before first product skeleton authorization or app scaffold permission claims, use ZPE-BUILD-014 before first runtime build target selection or BUILD_ROSTER_REP_STATUS target-selection claims, use ZPE-BUILD-015 before BUILD_ROSTER_REP_STATUS implementation-planning boundary claims, use ZPE-BUILD-016 before BUILD_ROSTER_REP_STATUS execution-scope authorization or future execution approval boundary claims, use ZPE-BUILD-017 before accepting `governance_history_report = WATCH` as review evidence for future B016 execution PR review, use ZPE-BUILD-018 before reporting target-level validation unavailability for non-source-inventory B016 app artifacts or routing future B016 app artifact governance validation through controlling source, use ZPE-BUILD-019 before post-B016 framework/package/runtime foundation authorization or approval-gap claims, use ZPE-BUILD-020 before post-B019 framework/package/runtime-foundation artifact authorization boundary or durable implementation-adjacent artifact approval-language claims, use ZPE-BUILD-021 before post-B020 runtime-foundation artifact route-definition placeholder or missing route-value claims, use ZPE-BUILD-022 before post-B021 exact-value readiness checkpoint or runtime artifact blocked-state claims, use ZPE-BUILD-023 before runtime foundation value authorization or value-filled artifact-blocked state claims, use ZPE-BUILD-024 before runtime foundation artifact scope authorization or artifact-class/path claims, use ZPE-BUILD-027 before lifecycle 002 static TypeScript representation scope, boundary/read-model constants/types/helpers, or static non-production demo data approval boundary claims, and use ZPE-BUILD-028 before accepting exact B027 app-artifact warning-gated review evidence or B027 README fallback warning surfaces for `app/src/roster-rep-status/boundary.ts`.
+ENFORCEMENT: Use ZPE-BUILD-000 through ZPE-BUILD-002 before build planning claims, use ZPE-BUILD-010 before first product skeleton authorization or app scaffold permission claims, use ZPE-BUILD-014 before first runtime build target selection or BUILD_ROSTER_REP_STATUS target-selection claims, use ZPE-BUILD-015 before BUILD_ROSTER_REP_STATUS implementation-planning boundary claims, use ZPE-BUILD-016 before BUILD_ROSTER_REP_STATUS execution-scope authorization or future execution approval boundary claims, use ZPE-BUILD-017 before accepting `governance_history_report = WATCH` as review evidence for future B016 execution PR review, use ZPE-BUILD-018 before reporting target-level validation unavailability for non-source-inventory B016 app artifacts or routing future B016 app artifact governance validation through controlling source, use ZPE-BUILD-019 before post-B016 framework/package/runtime foundation authorization or approval-gap claims, use ZPE-BUILD-020 before post-B019 framework/package/runtime-foundation artifact authorization boundary or durable implementation-adjacent artifact approval-language claims, use ZPE-BUILD-021 before post-B020 runtime-foundation artifact route-definition placeholder or missing route-value claims, use ZPE-BUILD-022 before post-B021 exact-value readiness checkpoint or runtime artifact blocked-state claims, use ZPE-BUILD-023 before runtime foundation value authorization or value-filled artifact-blocked state claims, use ZPE-BUILD-024 before runtime foundation artifact scope authorization or artifact-class/path claims, use ZPE-BUILD-027 before lifecycle 002 static TypeScript representation scope, boundary/read-model constants/types/helpers, or static non-production demo data approval boundary claims, use ZPE-BUILD-028 before accepting exact B027 app-artifact warning-gated review evidence or B027 README fallback warning surfaces for `app/src/roster-rep-status/boundary.ts`, and use ZPE-BUILD-029 before post-B027 batched static read-model implementation scope, synthetic static roster/rep read-model data, read-only projection mapping, type-only helper refinement, or static assertion claims for `app/src/roster-rep-status/**`.
