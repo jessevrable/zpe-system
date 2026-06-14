@@ -2,9 +2,9 @@ DOC_ID: ZPE-BUILD-000
 DOC_TITLE: Build Readiness Source Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 3.6
+VERSION: 3.7
 CREATED_DATE: 2026-05-20
-LAST_UPDATED: 2026-06-13
+LAST_UPDATED: 2026-06-14
 LAST_APPROVED: PENDING
 OWNER: Zimmerman Performance Engine
 
@@ -34,6 +34,7 @@ PRIMARY_SCOPE:
 - RUNTIME_FOUNDATION_ARTIFACT_SCOPE_AUTHORIZATION_ROUTING
 - LIFECYCLE_002_STATIC_TYPESCRIPT_REPRESENTATION_SCOPE_ROUTING
 - B027_APP_ARTIFACT_WARNING_ACCEPTANCE_ROUTING
+- POST_B027_BATCHED_STATIC_READ_MODEL_IMPLEMENTATION_SCOPE_ROUTING
 
 OWNS:
 - BUILD_READINESS_SOURCE_INDEX_PURPOSE
@@ -112,6 +113,7 @@ RELATED_DOCS:
 - 20-build-readiness/ZPE-BUILD-024_RUNTIME_FOUNDATION_ARTIFACT_SCOPE_AUTHORIZATION_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-027_LIFECYCLE_002_STATIC_TYPESCRIPT_REPRESENTATION_SCOPE_AUTHORIZATION_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-028_B027_APP_ARTIFACT_WARNING_ACCEPTANCE_ROUTING_CLARIFICATION_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-029_ROSTER_REP_STATUS_BATCHED_STATIC_READ_MODEL_IMPLEMENTATION_SCOPE_CONTRACT.md
 - .github/workflows/pr-auto-dispatch.yml
 - .github/workflows/run-pr-auto-governance.yml
 - .github/workflows/zpe-command-runner.yml
@@ -119,7 +121,7 @@ RELATED_DOCS:
 - 03-system-graph/ZPE-GRAPH-002_APP_DOCTRINE_DEPENDENCY_MAP.md
 
 SUPERSEDES:
-- SAME_DOC_ID_VERSION_3.5
+- SAME_DOC_ID_VERSION_3.6
 
 SUPERSEDED_BY:
 - NONE
@@ -242,6 +244,9 @@ Future lifecycle 002 static TypeScript representation scope, roster/rep record r
 
 DISCOVERY_RULE:
 Future B027 app-artifact warning acceptance, PR #131 warning-gated evidence review, B027 README fallback warning acceptance, or exact `governance_snapshot = CAUTION`, `governance_trends = WATCH`, `governance_history_report = WATCH`, and `ai_packet = CAUTION` review-evidence questions for `app/src/roster-rep-status/boundary.ts` must read ZPE-BUILD-028 after ZPE-BUILD-004, ZPE-BUILD-005, ZPE-BUILD-017, ZPE-BUILD-018, ZPE-BUILD-027, ZPE-LIFECYCLE-001, ZPE-LIFECYCLE-002, ZPE-IDENTITY-001, and ZPE-APP-002 while still deferring governance tooling changes, generated artifact commits, app artifact expansion, runtime implementation, UI changes, Firestore, Firebase config, auth, security rules, deployment, APIs, DTOs, payload contracts, schema, persistence, real rep data, customer data, business logic, workflow logic, mutation logic, synchronization logic, recalculation logic, implementation plans, runtime task sequences, implementation execution, auto-approval, auto-merge, merge, PR ready-for-review transition, and scope expansion to later exact human approval and human review.
+
+DISCOVERY_RULE:
+Future post-B027 batched static read-model implementation scope, static non-production roster/rep read-model data, read-only roster/rep projection mapping, type-only roster/rep helper refinement, or static assertion checks for `app/src/roster-rep-status/**` must read ZPE-BUILD-029 after ZPE-BUILD-016, ZPE-BUILD-024, ZPE-BUILD-027, ZPE-BUILD-028, ZPE-LIFECYCLE-001, ZPE-LIFECYCLE-002, ZPE-IDENTITY-001, and ZPE-APP-002 while still deferring current-run artifact creation, UI route or component wiring, schema, APIs, DTOs, payload contracts, auth, route guards, persistence, real rep data, customer data, package or config changes, executable test infrastructure, business logic, workflow logic, mutation logic, synchronization logic, recalculation logic, generated artifact commits, implementation execution without later exact human invocation, auto-approval, auto-merge, merge, PR ready-for-review transition, and scope expansion to later exact human approval and human review.
 
 DISCOVERY_RULE:
 Future governance-pipeline implementation work must read ZPE-BUILD-004 before creating or modifying pipeline tooling.
@@ -498,6 +503,14 @@ ENTRY_STATUS: CURRENT_ACTIVE
 OWNERSHIP_SUMMARY: Defines exact source-only review-evidence acceptance routing for the PR #131 B027 app-artifact warning-gated case, limited to the exact `app/src/roster-rep-status/boundary.ts` changed-file set and exact accepted warning surfaces while preserving governance tooling, generated artifact, implementation execution, PR readiness, and merge blocking.
 PRIMARY_ROUTING_USE: Read before discussing B027 app-artifact warning acceptance, PR #131 warning-gated evidence, README fallback warning acceptance for B027 app artifacts, or any claim that warning-gated governance evidence may be accepted for `app/src/roster-rep-status/boundary.ts`.
 
+INDEX_ENTRY:
+ENTRY_DOC_ID: ZPE-BUILD-029
+ENTRY_DOC_TITLE: Roster Rep Status Batched Static Read Model Implementation Scope Contract
+CURRENT_PATH: 20-build-readiness/ZPE-BUILD-029_ROSTER_REP_STATUS_BATCHED_STATIC_READ_MODEL_IMPLEMENTATION_SCOPE_CONTRACT.md
+ENTRY_STATUS: CURRENT_ACTIVE
+OWNERSHIP_SUMMARY: Defines exact source-only scope for a later human-invoked post-B027 batched implementation tranche under `app/src/roster-rep-status/**`, allowing synthetic static read-model data, module-local read-only projection mapping, type-only helper refinement, and static assertion checks while blocking current-run artifact creation, UI wiring, schema, APIs, auth, persistence, real data, package/config changes, executable test infrastructure, business logic, workflow, mutation, sync, recalculation, generated artifacts, and merge approval.
+PRIMARY_ROUTING_USE: Read before discussing post-B027 batched roster/rep status implementation scope, static non-production read-model data, read-only projection mapping, type-only helper refinement, static assertion checks, or any claim that the next roster/rep status implementation tranche may touch more than the existing B027 boundary file.
+
 ---
 
 SECTION_ID: BUILD_READINESS_NUMBERING_STATUS_ENTRIES
@@ -678,6 +691,12 @@ NUMBERING_STATE: ASSIGNED_ACTIVE_CURRENT
 PATH: 20-build-readiness/ZPE-BUILD-028_B027_APP_ARTIFACT_WARNING_ACCEPTANCE_ROUTING_CLARIFICATION_CONTRACT.md
 NOTES: Active B027 app-artifact warning acceptance routing clarification contract. Source-only exact review-evidence routing; accepts only the PR #131 B027 `app/src/roster-rep-status/boundary.ts` warning-gated surface set under exact match conditions while preserving governance tooling changes, generated artifact commits, implementation execution, PR readiness, auto-approval, auto-merge, and merge blocking.
 
+NUMBERING_STATUS:
+NUMBERING_DOC_ID: ZPE-BUILD-029
+NUMBERING_STATE: ASSIGNED_ACTIVE_CURRENT
+PATH: 20-build-readiness/ZPE-BUILD-029_ROSTER_REP_STATUS_BATCHED_STATIC_READ_MODEL_IMPLEMENTATION_SCOPE_CONTRACT.md
+NOTES: Active post-B027 batched static read-model implementation scope contract. Source-only future tranche authorization; allows only later exact human-invoked static/read-only work under `app/src/roster-rep-status/**` while preserving current-run artifact creation blocking, UI/schema/API/auth/persistence/package/config/executable-test/business/workflow/mutation/sync/recalculation blocking, generated artifact blocking, implementation execution blocking, and merge blocking.
+
 ---
 
 SECTION_ID: BUILD_READINESS_INDEX_MAINTENANCE_RULES
@@ -769,6 +788,7 @@ ACCEPTANCE_CRITERIA:
 - The index routes ZPE-BUILD-024 as active runtime foundation artifact scope authorization source.
 - The index routes ZPE-BUILD-027 as active lifecycle 002 static TypeScript representation scope authorization source.
 - The index routes ZPE-BUILD-028 as active B027 app-artifact warning acceptance routing clarification source.
+- The index routes ZPE-BUILD-029 as active post-B027 batched static read-model implementation scope source.
 - The index distinguishes first runtime build target selection from implementation planning approval.
 - The index distinguishes first runtime build target selection from implementation execution.
 - The index distinguishes governance operationalization completion from implementation planning approval.
