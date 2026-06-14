@@ -1,18 +1,21 @@
 # Roster/Rep Status Boundary
 
-This directory contains the B016-scoped roster/rep status boundary representation for the first runtime build target selection.
+This directory contains the B016/B027/B029-scoped roster/rep status boundary representation for the first runtime build target selection.
 
 ## Current artifacts
 
 - `boundary.ts` defines lifecycle-owned roster/rep status boundary values, types, notes, preservation rules, and non-ownership boundaries.
-- `index.ts` re-exports the boundary artifact for module-level consumption.
+- `static-data.ts` defines visibly synthetic, non-production, module-local roster/rep read-model sample records.
+- `projection.ts` defines deterministic, read-only, non-mutating projection helpers for the synthetic records.
+- `static-assertions.ts` defines TypeScript-level assertions consumed by existing type/build tooling.
+- `index.ts` re-exports the module-local boundary, static data, projection, and assertion artifacts.
 
 ## Boundary
 
-This module may expose lifecycle-owned roster/rep status boundary representation only.
+This module may expose lifecycle-owned roster/rep status boundary representation, visibly synthetic non-production read-model data, and deterministic read-only projection helpers only.
 
-It does not define schema, payloads, APIs, authentication, authorization, route guards, UI components, integrations, customer-data handling, business logic, executable workflow behavior, tests, package configuration, deployment, or runtime task sequencing.
+It does not define schema, payloads, APIs, authentication, authorization, route guards, UI components, integrations, customer-data handling, business logic, executable workflow behavior, executable tests, package configuration, deployment, persistence, synchronization, recalculation, compensation, scoring, or runtime task sequencing.
 
 ## Source authority
 
-The controlling source route remains ZPE-BUILD-016, ZPE-BUILD-017, ZPE-BUILD-018, ZPE-APP-001, ZPE-APP-002, and ZPE-LIFECYCLE-001.
+The controlling source route remains ZPE-BUILD-016, ZPE-BUILD-024, ZPE-BUILD-027, ZPE-BUILD-028, ZPE-BUILD-029, ZPE-APP-002, ZPE-LIFECYCLE-001, ZPE-LIFECYCLE-002, and ZPE-IDENTITY-001.
