@@ -311,7 +311,12 @@ h2 {
 .prototype-note-grid,
 .prototype-concepts,
 .prototype-boundaries,
-.prototype-sources {
+.prototype-sources,
+.scenario-group-grid,
+.lifecycle-distribution,
+.scenario-card-grid,
+.boundary-panel,
+.blocked-scope-grid {
   display: grid;
   gap: 12px;
 }
@@ -336,11 +341,32 @@ h2 {
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
+.scenario-group-grid,
+.lifecycle-distribution {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+
+.scenario-card-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.boundary-panel {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.blocked-scope-grid {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
 .prototype-metrics article,
 .prototype-note-grid article,
 .prototype-concepts article,
 .prototype-boundaries article,
-.prototype-sources article {
+.prototype-sources article,
+.scenario-group-grid article,
+.lifecycle-distribution article,
+.boundary-panel article,
+.blocked-scope-grid article {
   min-width: 0;
   border: 1px solid var(--border);
   border-radius: 8px;
@@ -356,7 +382,11 @@ h2 {
 .prototype-note-grid h3,
 .prototype-concepts span,
 .prototype-boundaries h3,
-.prototype-sources code {
+.prototype-sources code,
+.scenario-group-grid span,
+.lifecycle-distribution span,
+.boundary-panel h3,
+.blocked-scope-grid h3 {
   color: var(--accent);
   font-size: 0.74rem;
   font-weight: 700;
@@ -364,7 +394,9 @@ h2 {
   text-transform: uppercase;
 }
 
-.prototype-metrics strong {
+.prototype-metrics strong,
+.scenario-group-grid strong,
+.lifecycle-distribution strong {
   display: block;
   margin-top: 12px;
   color: var(--foreground);
@@ -376,7 +408,11 @@ h2 {
 .prototype-note-grid p,
 .prototype-concepts p,
 .prototype-boundaries li,
-.prototype-sources p {
+.prototype-sources p,
+.scenario-group-grid p,
+.lifecycle-distribution p,
+.boundary-panel li,
+.blocked-scope-grid p {
   margin: 10px 0 0;
   color: var(--muted);
   font-size: 0.9rem;
@@ -420,6 +456,154 @@ h2 {
   background: #fbfcfd;
 }
 
+.scenario-group-grid article {
+  min-height: 154px;
+  background: var(--accent-soft);
+}
+
+.lifecycle-distribution article {
+  min-height: 202px;
+  background: #fbfcfd;
+}
+
+.scenario-section-stack {
+  display: grid;
+  gap: 20px;
+}
+
+.scenario-section {
+  display: grid;
+  gap: 12px;
+}
+
+.scenario-section__heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.scenario-section__heading h3 {
+  margin: 0;
+  font-size: 1rem;
+  line-height: 1.25;
+  text-transform: capitalize;
+}
+
+.scenario-section__heading span {
+  color: var(--muted);
+  font-size: 0.82rem;
+  line-height: 1.3;
+}
+
+.scenario-card {
+  min-width: 0;
+  display: grid;
+  gap: 12px;
+  border: 1px solid #cbdde5;
+  border-radius: 8px;
+  background: #fbfcfd;
+  padding: 18px;
+}
+
+.scenario-card__header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.scenario-card__header span {
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  padding: 6px 10px;
+  font-size: 0.76rem;
+  font-weight: 700;
+  letter-spacing: 0;
+}
+
+.scenario-card__header code,
+.scenario-card__identity {
+  color: var(--muted);
+  font-size: 0.78rem;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.scenario-card h4 {
+  margin: 0;
+  color: var(--foreground);
+  font-size: 1.05rem;
+  line-height: 1.25;
+}
+
+.scenario-card p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+
+.scenario-card dl {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+}
+
+.scenario-card dl div {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr);
+  gap: 10px;
+}
+
+.scenario-card dt {
+  color: var(--accent);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0;
+  text-transform: uppercase;
+}
+
+.scenario-card dd {
+  margin: 0;
+  color: var(--foreground);
+  font-size: 0.88rem;
+  line-height: 1.35;
+}
+
+.scenario-card__boundary {
+  border-top: 1px solid var(--border);
+  padding-top: 12px;
+}
+
+.boundary-panel article {
+  background: var(--warning-soft);
+}
+
+.boundary-panel h3,
+.blocked-scope-grid h3 {
+  margin: 0;
+}
+
+.boundary-panel ul {
+  display: grid;
+  gap: 8px;
+  margin: 12px 0 0;
+  padding-left: 18px;
+}
+
+.blocked-scope-grid article {
+  border-color: #efcaca;
+  background: var(--danger-soft);
+}
+
+.blocked-scope-grid h3 {
+  color: var(--danger);
+}
+
 .prototype-sources code {
   display: inline-block;
   color: var(--warning);
@@ -449,11 +633,17 @@ h2 {
   .prototype-note-grid,
   .prototype-concepts,
   .prototype-boundaries,
-  .prototype-sources {
+  .prototype-sources,
+  .scenario-group-grid,
+  .lifecycle-distribution,
+  .scenario-card-grid,
+  .boundary-panel,
+  .blocked-scope-grid {
     grid-template-columns: 1fr;
   }
 
-  .projection-record dl div {
+  .projection-record dl div,
+  .scenario-card dl div {
     grid-template-columns: 1fr;
     gap: 4px;
   }
@@ -467,7 +657,12 @@ h2 {
   .prototype-note-grid,
   .prototype-concepts,
   .prototype-boundaries,
-  .prototype-sources {
+  .prototype-sources,
+  .scenario-group-grid,
+  .lifecycle-distribution,
+  .scenario-card-grid,
+  .boundary-panel,
+  .blocked-scope-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }

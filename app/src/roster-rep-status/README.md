@@ -1,6 +1,6 @@
 # Roster/Rep Status Boundary
 
-This directory contains the B016/B027/B029/B030/B031-scoped roster/rep status boundary representation for the first runtime build target selection.
+This directory contains the B016/B027/B029/B030/B031/B032-scoped roster/rep status boundary representation for the first runtime build target selection.
 
 ## Current artifacts
 
@@ -8,16 +8,24 @@ This directory contains the B016/B027/B029/B030/B031-scoped roster/rep status bo
 - `static-data.ts` defines visibly synthetic, non-production, module-local roster/rep read-model sample records.
 - `projection.ts` defines deterministic, read-only, non-mutating projection helpers for the synthetic records.
 - `read-only-display.tsx` defines a module-local, display-only component for the B029 synthetic projection.
-- `prototype-surface.tsx` defines the B031 module-local static prototype surface used by the dedicated read-only route.
+- `scenario-data.ts` defines visibly synthetic, non-production B032 roster/rep prototype scenarios and static scenario groups.
+- `scenario-projection.ts` defines deterministic, read-only B032 scenario grouping, lifecycle status count, dashboard summary, source/boundary projection, and display-section helpers.
+- `prototype-surface.tsx` defines the B032 module-local static prototype surface used by the dedicated read-only route.
 - `static-assertions.ts` defines TypeScript-level assertions consumed by existing type/build tooling.
-- `index.ts` re-exports the module-local boundary, static data, projection, read-only display, prototype surface, and assertion artifacts.
+- `index.ts` re-exports the module-local boundary, static data, projection, read-only display, scenario data, scenario projection, prototype surface, and assertion artifacts.
 
 ## Boundary
 
-This module may expose lifecycle-owned roster/rep status boundary representation, visibly synthetic non-production read-model data, deterministic read-only projection helpers, display-only B030 presentation, and B031 static prototype presentation for the B029/B030 projection only.
+This module may expose lifecycle-owned roster/rep status boundary representation, visibly synthetic non-production read-model data, deterministic read-only projection helpers, display-only B030 presentation, B031 static prototype presentation, and B032 static synthetic scenario data/projection helpers.
 
-It does not define schema, payloads, APIs, authentication, authorization, route guards, shared UI systems, integrations, customer-data handling, business logic, executable workflow behavior, executable tests, package configuration, deployment, persistence, synchronization, recalculation, compensation, scoring, mutation behavior, forms, user input, client-side presentation state, interactions, search, filters, tabs, toggles, or runtime task sequencing.
+It does not define schema, payloads, APIs, authentication, authorization, route guards, shared UI systems, integrations, customer-data handling, real data, production data, seed data, migration data, business logic, executable workflow behavior, executable tests, package configuration, deployment, persistence, synchronization, recalculation, compensation, scoring, mutation behavior, forms, user input, client-side presentation state, interactions, search, filters, tabs, toggles, click handlers, browser storage, or runtime task sequencing.
+
+## B032 scenario expansion
+
+The B032 scenario artifacts are static, synthetic, read-only, deterministic, non-mutating, and module-local. Scenario groups are display/projection groups only and must not be treated as workflow state, authorization groups, manager hierarchy, route access, operational assignment, schema fields, API resources, persistence collections, or production status.
+
+The B032 scenario projection helpers may group, summarize, count, label, derive static display context, and expose source/boundary references from synthetic data only. They must not read external state, call APIs, read Firestore, persist data, mutate state, synchronize data, recalculate operational values, validate production data, authorize access, define workflow transitions, score reps, calculate compensation, or create business-rule results.
 
 ## Source authority
 
-The controlling source route remains ZPE-BUILD-016, ZPE-BUILD-024, ZPE-BUILD-027, ZPE-BUILD-028, ZPE-BUILD-029, ZPE-BUILD-030, ZPE-BUILD-031, ZPE-APP-002, ZPE-LIFECYCLE-001, ZPE-LIFECYCLE-002, and ZPE-IDENTITY-001.
+The controlling source route remains ZPE-BUILD-016, ZPE-BUILD-024, ZPE-BUILD-027, ZPE-BUILD-028, ZPE-BUILD-029, ZPE-BUILD-030, ZPE-BUILD-031, ZPE-BUILD-032, ZPE-APP-002, ZPE-LIFECYCLE-001, ZPE-LIFECYCLE-002, and ZPE-IDENTITY-001.

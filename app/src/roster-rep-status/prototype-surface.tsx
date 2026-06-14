@@ -1,42 +1,44 @@
 import {
   ROSTER_REP_RECORD_READ_MODEL_CONCEPTS,
   ROSTER_REP_RECORD_READ_MODEL_NON_OWNERSHIP_BOUNDARIES,
-  ROSTER_REP_STATUS_NON_OWNERSHIP_BOUNDARIES,
   ROSTER_REP_STATUS_PRESERVATION_RULES,
 } from "./boundary";
-import { SYNTHETIC_ROSTER_REP_STATUS_READ_ONLY_PROJECTION } from "./projection";
-import { RosterRepStatusReadOnlyDisplay } from "./read-only-display";
+import { SYNTHETIC_ROSTER_REP_PROTOTYPE_SCENARIO_PROJECTION } from "./scenario-projection";
 
 const prototypeLabels = [
-  "Static prototype",
-  "Synthetic records only",
-  "Read-only and non-mutating",
+  "B032 static expansion",
+  "Synthetic scenarios only",
+  "Read-only projections",
   "No real data, schema, API, auth, or persistence",
 ] as const;
 
-const blockedScopeNotes = [
-  "No workflow, synchronization, recalculation, compensation, scoring, or business logic.",
-  "No forms, inputs, filters, tabs, toggles, search, local React state, click handlers, or browser storage.",
-  "No Firestore schema, collections, DTOs, payload contracts, API routes, server actions, auth claims, route guards, security rules, or deployment.",
-  "No package, lockfile, dependency, config, generated inventory, executable test-runner, or app/tests changes.",
+const b032BoundaryReminders = [
+  "Scenario groups are static display/projection groups only.",
+  "Projection helpers are deterministic, read-only, non-mutating, and module-local.",
+  "Lifecycle status is preserved from ZPE-LIFECYCLE-001 without reinterpretation.",
+  "Displayable context is not source truth, authorization, official state, schema, API, or UI state contract.",
 ] as const;
 
 const sourceReferenceNotes = [
   {
+    source: "ZPE-BUILD-032",
+    note: "Authorizes this later exact human-invoked static synthetic scenario data and projection expansion.",
+  },
+  {
     source: "ZPE-BUILD-031",
-    note: "Authorizes this later exact human-invoked static read-only prototype app surface scope.",
+    note: "Controls the static read-only prototype app surface that this tranche expands.",
   },
   {
     source: "ZPE-BUILD-030",
-    note: "Controls read-only UI display of the B029 synthetic projection.",
+    note: "Controls read-only UI display of synthetic roster/rep projection context.",
   },
   {
     source: "ZPE-BUILD-029",
-    note: "Controls synthetic static data and deterministic read-only projection helpers.",
+    note: "Controls module-local synthetic static data and deterministic read-only projection helpers.",
   },
   {
     source: "ZPE-LIFECYCLE-001",
-    note: "Controls roster and rep status meanings.",
+    note: "Controls roster and rep lifecycle status meanings.",
   },
   {
     source: "ZPE-LIFECYCLE-002",
@@ -53,23 +55,19 @@ const sourceReferenceNotes = [
 ] as const;
 
 export function RosterRepStatusPrototypeSurface() {
-  const projection = SYNTHETIC_ROSTER_REP_STATUS_READ_ONLY_PROJECTION;
-  const totalSyntheticRecords = projection.records.length;
-  const activeLikeRecords = projection.records.filter(
-    (record) => record.lifecycleStatus === "ACTIVE",
-  ).length;
-  const nonActiveRecords = totalSyntheticRecords - activeLikeRecords;
+  const projection = SYNTHETIC_ROSTER_REP_PROTOTYPE_SCENARIO_PROJECTION;
+  const dashboard = projection.dashboardSummary;
 
   return (
     <main className="shell prototype-shell">
       <div className="shell__panel prototype-shell__panel">
         <section className="prototype-hero" aria-labelledby="prototype-title">
           <p className="shell__eyebrow">Roster/rep status prototype</p>
-          <h1 id="prototype-title">Static read-only roster/rep status surface</h1>
+          <h1 id="prototype-title">Static synthetic roster/rep scenarios</h1>
           <p className="shell__summary">
-            B031-authorized synthetic prototype for inspecting the B029/B030
-            roster/rep status projection. This page is non-production,
-            deterministic, display-only, and non-mutating.
+            B032-authorized synthetic prototype expansion for inspecting richer
+            roster/rep scenarios, static groups, lifecycle distribution,
+            dashboard helpers, and source-boundary reminders.
           </p>
           <div className="shell__status" aria-label="Prototype boundaries">
             {prototypeLabels.map((label) => (
@@ -78,68 +76,195 @@ export function RosterRepStatusPrototypeSurface() {
           </div>
         </section>
 
-        <section className="prototype-section" aria-labelledby="summary-title">
+        <section
+          className="prototype-section"
+          aria-labelledby="dashboard-title"
+        >
           <div className="section-heading">
-            <p className="section-heading__eyebrow">Prototype overview</p>
-            <h2 id="summary-title">Static projection summary</h2>
+            <p className="section-heading__eyebrow">Static dashboard</p>
+            <h2 id="dashboard-title">B032 synthetic summary</h2>
             <p className="section-heading__summary">
-              Summary counts are derived only from the module-local synthetic
-              projection and do not represent real users, customers, reps, seed
-              data, migration data, or production evidence.
+              These dashboard values are deterministic helper output from
+              module-local synthetic scenarios only. They are not operational
+              metrics, scoring, compensation, workflow, or business logic.
             </p>
           </div>
 
-          <div className="prototype-metrics" aria-label="Static counts">
+          <div className="prototype-metrics" aria-label="Static dashboard">
             <article>
-              <span>Total synthetic records</span>
-              <strong>{totalSyntheticRecords}</strong>
-              <p>No real data or production data is included.</p>
+              <span>Total synthetic scenarios</span>
+              <strong>{dashboard.totalSyntheticScenarios}</strong>
+              <p>No real customer, user, rep, seed, migration, or production data.</p>
             </article>
             <article>
-              <span>Lifecycle statuses shown</span>
-              <strong>{projection.statusSummary.length}</strong>
-              <p>Statuses preserve ZPE-LIFECYCLE-001 meanings.</p>
+              <span>Scenario groups</span>
+              <strong>{dashboard.scenarioGroupCount}</strong>
+              <p>All B032-authorized static scenario groups are represented.</p>
             </article>
             <article>
-              <span>Active synthetic records</span>
-              <strong>{activeLikeRecords}</strong>
-              <p>Display context only; not authorization or workflow proof.</p>
+              <span>Active selling scenarios</span>
+              <strong>{dashboard.activeSellingScenarioCount}</strong>
+              <p>Display-only context; not authorization or workflow proof.</p>
             </article>
             <article>
-              <span>Non-active/test records</span>
-              <strong>{nonActiveRecords}</strong>
-              <p>Historical and test boundaries remain explicit.</p>
+              <span>Retained or historical</span>
+              <strong>{dashboard.retainedOrHistoricalScenarioCount}</strong>
+              <p>Historical continuity stays visible without deletion or ID reuse.</p>
             </article>
           </div>
         </section>
 
-        <RosterRepStatusReadOnlyDisplay />
-
-        <section className="prototype-section" aria-labelledby="lifecycle-title">
+        <section className="prototype-section" aria-labelledby="groups-title">
           <div className="section-heading">
-            <p className="section-heading__eyebrow">Lifecycle overview</p>
-            <h2 id="lifecycle-title">Status notes and preservation boundaries</h2>
+            <p className="section-heading__eyebrow">Scenario group overview</p>
+            <h2 id="groups-title">Static scenario groups</h2>
             <p className="section-heading__summary">
-              These notes restate lifecycle source boundaries for inspection;
-              they do not create workflow, authorization, truth, sync,
-              calculation, schema, or API behavior.
+              Groups organize synthetic display context only. They do not define
+              workflow state, route access, hierarchy, assignment, schema fields,
+              API resources, persistence collections, or production status.
             </p>
           </div>
 
-          <div className="prototype-note-grid">
-            {ROSTER_REP_STATUS_PRESERVATION_RULES.map((rule) => (
-              <article key={rule}>
-                <h3>Preservation</h3>
-                <p>{rule}</p>
+          <div className="scenario-group-grid">
+            {projection.groupSummaries.map((summary) => (
+              <article key={summary.scenarioGroup}>
+                <span>{summary.scenarioGroup}</span>
+                <strong>{summary.syntheticScenarioCount}</strong>
+                <p>
+                  Status context:{" "}
+                  {summary.lifecycleStatuses.length > 0
+                    ? summary.lifecycleStatuses.join(", ")
+                    : "none"}
+                </p>
               </article>
             ))}
           </div>
         </section>
 
+        <section
+          className="prototype-section"
+          aria-labelledby="distribution-title"
+        >
+          <div className="section-heading">
+            <p className="section-heading__eyebrow">Lifecycle distribution</p>
+            <h2 id="distribution-title">Status-count projection</h2>
+            <p className="section-heading__summary">
+              Counts preserve lifecycle status meanings from ZPE-LIFECYCLE-001
+              and do not create eligibility, authorization, output, sync, or
+              calculation behavior.
+            </p>
+          </div>
+
+          <div className="lifecycle-distribution">
+            {projection.lifecycleStatusCounts.map((item) => (
+              <article key={item.lifecycleStatus}>
+                <span>{item.lifecycleStatus}</span>
+                <strong>{item.syntheticScenarioCount}</strong>
+                <p>{item.lifecycleStatusNote}</p>
+              </article>
+            ))}
+          </div>
+        </section>
+
+        <section
+          className="prototype-section"
+          aria-labelledby="scenarios-title"
+        >
+          <div className="section-heading">
+            <p className="section-heading__eyebrow">Synthetic scenarios</p>
+            <h2 id="scenarios-title">Richer static roster/rep cards</h2>
+            <p className="section-heading__summary">
+              Every card is non-production prototype display context. Scenario
+              text is narrative only and does not create seed data, migration
+              data, database records, DTOs, API payloads, or test fixtures.
+            </p>
+          </div>
+
+          <div className="scenario-section-stack">
+            {projection.scenarioSections.map((section) => (
+              <section
+                className="scenario-section"
+                aria-label={section.scenarioGroup}
+                key={section.scenarioGroup}
+              >
+                <div className="scenario-section__heading">
+                  <h3>{section.scenarioGroup}</h3>
+                  <span>{section.summary.syntheticScenarioCount} synthetic</span>
+                </div>
+                <div className="scenario-card-grid">
+                  {section.scenarios.map((scenario) => (
+                    <article
+                      className="scenario-card"
+                      key={scenario.syntheticScenarioId}
+                    >
+                      <div className="scenario-card__header">
+                        <span>{scenario.lifecycleStatus}</span>
+                        <code>{scenario.syntheticScenarioId}</code>
+                      </div>
+                      <h4>{scenario.syntheticDisplayName}</h4>
+                      <p className="scenario-card__identity">
+                        {scenario.syntheticRepIdentityRef}
+                      </p>
+                      <dl>
+                        <div>
+                          <dt>Group</dt>
+                          <dd>{scenario.scenarioGroup}</dd>
+                        </div>
+                        <div>
+                          <dt>Context</dt>
+                          <dd>{scenario.syntheticRoleContextLabel}</dd>
+                        </div>
+                      </dl>
+                      <p>{scenario.staticPrototypeNarrative}</p>
+                      <p className="scenario-card__boundary">
+                        {scenario.staticBoundaryNote}
+                      </p>
+                    </article>
+                  ))}
+                </div>
+              </section>
+            ))}
+          </div>
+        </section>
+
+        <section className="prototype-section" aria-labelledby="boundary-title">
+          <div className="section-heading">
+            <p className="section-heading__eyebrow">Source and boundary</p>
+            <h2 id="boundary-title">Projection boundary panel</h2>
+            <p className="section-heading__summary">
+              Source and boundary helpers expose static review context only.
+              They do not create domain meaning or approve implementation
+              expansion.
+            </p>
+          </div>
+
+          <div className="boundary-panel">
+            <article>
+              <h3>B032 boundary reminders</h3>
+              <ul>
+                {b032BoundaryReminders.map((note) => (
+                  <li key={note}>{note}</li>
+                ))}
+              </ul>
+            </article>
+            <article>
+              <h3>Lifecycle and read-model non-ownership</h3>
+              <ul>
+                {[
+                  ...projection.sourceBoundaryProjection.boundaryNotes,
+                  ...ROSTER_REP_RECORD_READ_MODEL_NON_OWNERSHIP_BOUNDARIES,
+                ].map((note) => (
+                  <li key={note}>{note}</li>
+                ))}
+              </ul>
+            </article>
+          </div>
+        </section>
+
         <section className="prototype-section" aria-labelledby="concepts-title">
           <div className="section-heading">
-            <p className="section-heading__eyebrow">Read-model boundary</p>
-            <h2 id="concepts-title">Conceptual roster/rep read-model references</h2>
+            <p className="section-heading__eyebrow">Read-model references</p>
+            <h2 id="concepts-title">Conceptual source references</h2>
             <p className="section-heading__summary">
               Concept references remain source-boundary language, not database
               records, field names, API payloads, DTOs, or UI state contracts.
@@ -157,55 +282,47 @@ export function RosterRepStatusPrototypeSurface() {
           </div>
         </section>
 
-        <section className="prototype-section" aria-labelledby="boundary-title">
+        <section className="prototype-section" aria-labelledby="preserve-title">
           <div className="section-heading">
-            <p className="section-heading__eyebrow">Boundary notes</p>
-            <h2 id="boundary-title">What this prototype is not</h2>
+            <p className="section-heading__eyebrow">Preservation</p>
+            <h2 id="preserve-title">Lifecycle preservation notes</h2>
             <p className="section-heading__summary">
-              The surface is intentionally non-operational: no real data, no
-              schema, no API, no auth, no persistence, and no workflow.
+              Preservation notes restate source boundaries for inspection only.
+              They do not create runtime transition, approval, workflow, sync,
+              recalculation, or mutation behavior.
             </p>
           </div>
 
-          <div className="prototype-boundaries">
-            <article>
-              <h3>Lifecycle non-ownership</h3>
-              <ul>
-                {ROSTER_REP_STATUS_NON_OWNERSHIP_BOUNDARIES.map((note) => (
-                  <li key={note}>{note}</li>
-                ))}
-              </ul>
-            </article>
-            <article>
-              <h3>Read-model non-ownership</h3>
-              <ul>
-                {ROSTER_REP_RECORD_READ_MODEL_NON_OWNERSHIP_BOUNDARIES.map(
-                  (note) => (
-                    <li key={note}>{note}</li>
-                  ),
-                )}
-              </ul>
-            </article>
+          <div className="prototype-note-grid">
+            {ROSTER_REP_STATUS_PRESERVATION_RULES.map((rule) => (
+              <article key={rule}>
+                <h3>Preservation</h3>
+                <p>{rule}</p>
+              </article>
+            ))}
           </div>
         </section>
 
         <section className="prototype-section" aria-labelledby="blocked-title">
           <div className="section-heading">
             <p className="section-heading__eyebrow">Blocked scope</p>
-            <h2 id="blocked-title">Explicit B031 exclusions</h2>
+            <h2 id="blocked-title">Explicit B032 exclusions</h2>
             <p className="section-heading__summary">
-              These reminders keep the prototype from being mistaken for broad
-              app implementation, runtime workflow, or production readiness.
+              These exclusions keep the prototype from becoming runtime
+              implementation, data design, interactive presentation state, or
+              production readiness.
             </p>
           </div>
 
-          <div className="prototype-note-grid">
-            {blockedScopeNotes.map((note) => (
-              <article key={note}>
-                <h3>Blocked</h3>
-                <p>{note}</p>
-              </article>
-            ))}
+          <div className="blocked-scope-grid">
+            {projection.sourceBoundaryProjection.blockedScopeReminder.map(
+              (note) => (
+                <article key={note}>
+                  <h3>Blocked</h3>
+                  <p>{note}</p>
+                </article>
+              ),
+            )}
           </div>
         </section>
 
@@ -215,8 +332,8 @@ export function RosterRepStatusPrototypeSurface() {
             <h2 id="sources-title">Controlling route and boundary sources</h2>
             <p className="section-heading__summary">
               Source references are displayed as static review context only.
-              They do not approve implementation expansion, source promotion, or
-              merge.
+              Human review remains required for approval, readiness, promotion,
+              and merge.
             </p>
           </div>
 
