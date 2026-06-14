@@ -2,7 +2,7 @@ DOC_ID: ZPE-BUILD-000
 DOC_TITLE: Build Readiness Source Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 3.8
+VERSION: 3.9
 CREATED_DATE: 2026-05-20
 LAST_UPDATED: 2026-06-14
 LAST_APPROVED: PENDING
@@ -36,6 +36,7 @@ PRIMARY_SCOPE:
 - B027_APP_ARTIFACT_WARNING_ACCEPTANCE_ROUTING
 - POST_B027_BATCHED_STATIC_READ_MODEL_IMPLEMENTATION_SCOPE_ROUTING
 - POST_B029_READ_ONLY_UI_DISPLAY_SCOPE_ROUTING
+- POST_B030_STATIC_READ_ONLY_PROTOTYPE_APP_SURFACE_SCOPE_ROUTING
 
 OWNS:
 - BUILD_READINESS_SOURCE_INDEX_PURPOSE
@@ -116,6 +117,7 @@ RELATED_DOCS:
 - 20-build-readiness/ZPE-BUILD-028_B027_APP_ARTIFACT_WARNING_ACCEPTANCE_ROUTING_CLARIFICATION_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-029_ROSTER_REP_STATUS_BATCHED_STATIC_READ_MODEL_IMPLEMENTATION_SCOPE_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-030_ROSTER_REP_STATUS_READ_ONLY_UI_DISPLAY_SCOPE_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-031_ROSTER_REP_STATUS_STATIC_READ_ONLY_PROTOTYPE_APP_SURFACE_SCOPE_CONTRACT.md
 - .github/workflows/pr-auto-dispatch.yml
 - .github/workflows/run-pr-auto-governance.yml
 - .github/workflows/zpe-command-runner.yml
@@ -123,7 +125,7 @@ RELATED_DOCS:
 - 03-system-graph/ZPE-GRAPH-002_APP_DOCTRINE_DEPENDENCY_MAP.md
 
 SUPERSEDES:
-- SAME_DOC_ID_VERSION_3.7
+- SAME_DOC_ID_VERSION_3.8
 
 SUPERSEDED_BY:
 - NONE
@@ -252,6 +254,9 @@ Future post-B027 batched static read-model implementation scope, static non-prod
 
 DISCOVERY_RULE:
 Future post-B029 read-only UI display scope, B029 projection display, existing app surface consumption of the B029 synthetic projection, module-local presentational code for roster/rep status display, or exact `app/src/app/page.tsx`, `app/src/app/globals.css`, and conditional `app/src/app/layout.tsx` display-scope questions must read ZPE-BUILD-030 after ZPE-BUILD-016, ZPE-BUILD-024, ZPE-BUILD-027, ZPE-BUILD-029, ZPE-LIFECYCLE-001, ZPE-LIFECYCLE-002, ZPE-IDENTITY-001, and ZPE-APP-002 while still deferring current-run app artifact creation, broad `app/src/app/**` authorization, new routes, navigation expansion, forms, user input, mutation, schema, APIs, DTOs, payload contracts, auth, route guards, persistence, real data, customer data, package or config changes, executable test infrastructure, business logic, workflow logic, synchronization logic, recalculation logic, compensation or scoring logic, generated artifact commits, implementation execution without later exact human invocation, auto-approval, auto-merge, merge, PR ready-for-review transition, and scope expansion to later exact human approval and human review.
+
+DISCOVERY_RULE:
+Future post-B030 static read-only roster/rep status prototype app surface scope, dedicated `app/src/app/roster-rep-status/page.tsx` route/page authorization, root page route-link or summary updates, module-local roster/rep prototype presentation components, scoped CSS prototype surface updates, or client-side presentation state authorization questions must read ZPE-BUILD-031 after ZPE-BUILD-016, ZPE-BUILD-024, ZPE-BUILD-027, ZPE-BUILD-028, ZPE-BUILD-029, ZPE-BUILD-030, ZPE-LIFECYCLE-001, ZPE-LIFECYCLE-002, ZPE-IDENTITY-001, and ZPE-APP-002 while still deferring current-run app artifact creation, broad `app/src/app/**` authorization, navigation expansion beyond the exact route/link surface, filters, tabs, toggles, forms, inputs, search, click handlers, local React state, mutation, schema, APIs, DTOs, payload contracts, auth, route guards, persistence, real data, customer data, package or config changes, executable test infrastructure, business logic, workflow logic, synchronization logic, recalculation logic, compensation or scoring logic, generated artifact commits, implementation execution without later exact human invocation, auto-approval, auto-merge, merge, PR ready-for-review transition, and scope expansion to later exact human approval and human review.
 
 DISCOVERY_RULE:
 Future governance-pipeline implementation work must read ZPE-BUILD-004 before creating or modifying pipeline tooling.
@@ -524,6 +529,14 @@ ENTRY_STATUS: CURRENT_ACTIVE
 OWNERSHIP_SUMMARY: Defines exact source-only scope for a later human-invoked read-only UI/display tranche that may render the B029 synthetic projection in the existing app surface through tightly bounded `app/src/roster-rep-status/**`, `app/src/app/page.tsx`, `app/src/app/globals.css`, and conditional `app/src/app/layout.tsx` changes while blocking current-run app artifact creation, broad app UI redesign, route/navigation expansion, schema, APIs, auth, persistence, real data, package/config changes, executable test infrastructure, business/workflow/mutation/sync/recalculation/compensation/scoring logic, generated artifacts, and merge approval.
 PRIMARY_ROUTING_USE: Read before discussing post-B029 read-only UI/display scope, B029 projection display in the app surface, module-local roster/rep presentation components, exact future `app/src/app/**` path limits, or any claim that the next roster/rep status tranche may display the B029 projection.
 
+INDEX_ENTRY:
+ENTRY_DOC_ID: ZPE-BUILD-031
+ENTRY_DOC_TITLE: Roster Rep Status Static Read Only Prototype App Surface Scope Contract
+CURRENT_PATH: 20-build-readiness/ZPE-BUILD-031_ROSTER_REP_STATUS_STATIC_READ_ONLY_PROTOTYPE_APP_SURFACE_SCOPE_CONTRACT.md
+ENTRY_STATUS: CURRENT_ACTIVE
+OWNERSHIP_SUMMARY: Defines exact source-only scope for a later human-invoked static read-only roster/rep status prototype app surface, including a narrow dedicated route/page, root page link or summary, module-local presentational components, and scoped CSS while blocking current-run app artifact creation, client-side presentation state, broad app UI redesign, schema, APIs, auth, persistence, real data, package/config changes, executable test infrastructure, business/workflow/mutation/sync/recalculation/compensation/scoring logic, generated artifacts, and merge approval.
+PRIMARY_ROUTING_USE: Read before discussing post-B030 static read-only prototype app surface scope, dedicated `app/src/app/roster-rep-status/page.tsx` route/page authorization, root page link or summary updates, module-local roster/rep prototype presentation components, scoped CSS prototype surface updates, or client-side presentation state for roster/rep status display.
+
 ---
 
 SECTION_ID: BUILD_READINESS_NUMBERING_STATUS_ENTRIES
@@ -716,6 +729,12 @@ NUMBERING_STATE: ASSIGNED_ACTIVE_CURRENT
 PATH: 20-build-readiness/ZPE-BUILD-030_ROSTER_REP_STATUS_READ_ONLY_UI_DISPLAY_SCOPE_CONTRACT.md
 NOTES: Active post-B029 read-only UI display scope contract. Source-only future tranche authorization; allows only later exact human-invoked read-only display of the B029 synthetic projection through exact app surface and module-local presentation path classes while preserving current-run app artifact creation blocking, broad UI/schema/API/auth/persistence/package/config/executable-test/business/workflow/mutation/sync/recalculation/compensation/scoring blocking, generated artifact blocking, implementation execution blocking, and merge blocking.
 
+NUMBERING_STATUS:
+NUMBERING_DOC_ID: ZPE-BUILD-031
+NUMBERING_STATE: ASSIGNED_ACTIVE_CURRENT
+PATH: 20-build-readiness/ZPE-BUILD-031_ROSTER_REP_STATUS_STATIC_READ_ONLY_PROTOTYPE_APP_SURFACE_SCOPE_CONTRACT.md
+NOTES: Active post-B030 static read-only prototype app surface scope contract. Source-only future tranche authorization; allows only later exact human-invoked static read-only roster/rep status prototype app surface work through exact dedicated route, root page, stylesheet, conditional layout, and module-local presentation path classes while preserving current-run app artifact creation blocking, client-side state/interactions blocking, schema/API/auth/persistence/package/config/executable-test/business/workflow/mutation/sync/recalculation/compensation/scoring blocking, generated artifact blocking, implementation execution blocking, and merge blocking.
+
 ---
 
 SECTION_ID: BUILD_READINESS_INDEX_MAINTENANCE_RULES
@@ -809,6 +828,7 @@ ACCEPTANCE_CRITERIA:
 - The index routes ZPE-BUILD-028 as active B027 app-artifact warning acceptance routing clarification source.
 - The index routes ZPE-BUILD-029 as active post-B027 batched static read-model implementation scope source.
 - The index routes ZPE-BUILD-030 as active post-B029 read-only UI display scope source.
+- The index routes ZPE-BUILD-031 as active post-B030 static read-only prototype app surface scope source.
 - The index distinguishes first runtime build target selection from implementation planning approval.
 - The index distinguishes first runtime build target selection from implementation execution.
 - The index distinguishes governance operationalization completion from implementation planning approval.
