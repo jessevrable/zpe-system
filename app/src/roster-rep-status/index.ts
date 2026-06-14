@@ -1,5 +1,5 @@
 /**
- * B016/B027/B029/B030-scoped roster/rep status boundary exports.
+ * B016/B027/B029/B030/B031-scoped roster/rep status boundary exports.
  *
  * This module exposes lifecycle-owned boundary representation plus
  * visibly synthetic, read-only module-local projection artifacts. It
@@ -11,6 +11,7 @@
 
 export * from "./boundary";
 export * from "./projection";
+export * from "./prototype-surface";
 export * from "./read-only-display";
 export * from "./static-data";
 export type * from "./static-assertions";
