@@ -1,21 +1,22 @@
 # Roster/Rep Status Boundary
 
-This directory contains the B016/B027/B029-scoped roster/rep status boundary representation for the first runtime build target selection.
+This directory contains the B016/B027/B029/B030-scoped roster/rep status boundary representation for the first runtime build target selection.
 
 ## Current artifacts
 
 - `boundary.ts` defines lifecycle-owned roster/rep status boundary values, types, notes, preservation rules, and non-ownership boundaries.
 - `static-data.ts` defines visibly synthetic, non-production, module-local roster/rep read-model sample records.
 - `projection.ts` defines deterministic, read-only, non-mutating projection helpers for the synthetic records.
+- `read-only-display.tsx` defines a module-local, display-only component for the B029 synthetic projection.
 - `static-assertions.ts` defines TypeScript-level assertions consumed by existing type/build tooling.
-- `index.ts` re-exports the module-local boundary, static data, projection, and assertion artifacts.
+- `index.ts` re-exports the module-local boundary, static data, projection, read-only display, and assertion artifacts.
 
 ## Boundary
 
-This module may expose lifecycle-owned roster/rep status boundary representation, visibly synthetic non-production read-model data, and deterministic read-only projection helpers only.
+This module may expose lifecycle-owned roster/rep status boundary representation, visibly synthetic non-production read-model data, deterministic read-only projection helpers, and display-only B030 presentation for the B029 projection only.
 
-It does not define schema, payloads, APIs, authentication, authorization, route guards, UI components, integrations, customer-data handling, business logic, executable workflow behavior, executable tests, package configuration, deployment, persistence, synchronization, recalculation, compensation, scoring, or runtime task sequencing.
+It does not define schema, payloads, APIs, authentication, authorization, route guards, shared UI systems, integrations, customer-data handling, business logic, executable workflow behavior, executable tests, package configuration, deployment, persistence, synchronization, recalculation, compensation, scoring, mutation behavior, forms, user input, or runtime task sequencing.
 
 ## Source authority
 
-The controlling source route remains ZPE-BUILD-016, ZPE-BUILD-024, ZPE-BUILD-027, ZPE-BUILD-028, ZPE-BUILD-029, ZPE-APP-002, ZPE-LIFECYCLE-001, ZPE-LIFECYCLE-002, and ZPE-IDENTITY-001.
+The controlling source route remains ZPE-BUILD-016, ZPE-BUILD-024, ZPE-BUILD-027, ZPE-BUILD-028, ZPE-BUILD-029, ZPE-BUILD-030, ZPE-APP-002, ZPE-LIFECYCLE-001, ZPE-LIFECYCLE-002, and ZPE-IDENTITY-001.
