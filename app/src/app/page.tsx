@@ -1,10 +1,8 @@
-import { RosterRepStatusReadOnlyDisplay } from "../roster-rep-status";
-
 const boundaryItems = [
-  "Synthetic data only",
-  "Read-only static display",
-  "No schema, API, auth, or persistence",
-  "No workflow, mutation, sync, or business logic"
+  "Dedicated static prototype route",
+  "Synthetic read-only roster/rep status display",
+  "No schema, API, auth, persistence, or workflow",
+  "No forms, inputs, state, mutation, sync, or business logic",
 ];
 
 export default function Home() {
@@ -15,18 +13,19 @@ export default function Home() {
           <p className="shell__eyebrow">Runtime foundation</p>
           <h1 id="shell-title">Zimmerman Performance Engine</h1>
           <p className="shell__summary">
-            Static B030 display of the B029 synthetic roster/rep status
-            projection. This surface is non-production, read-only, and
-            display-only.
+            Static root summary for the B031 roster/rep status prototype app
+            surface. The detailed inspection page remains synthetic,
+            read-only, deterministic, non-mutating, and non-production.
           </p>
           <div className="shell__status" aria-label="Scope boundaries">
             {boundaryItems.map((item) => (
               <span key={item}>{item}</span>
             ))}
           </div>
+          <a className="shell__link" href="/roster-rep-status">
+            Open roster/rep status prototype
+          </a>
         </section>
-
-        <RosterRepStatusReadOnlyDisplay />
       </div>
     </main>
   );

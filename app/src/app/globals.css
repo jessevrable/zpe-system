@@ -11,6 +11,9 @@
   --ok-soft: #e9f6ef;
   --warning: #8a5b13;
   --warning-soft: #fff4df;
+  --danger: #8f3131;
+  --danger-soft: #fff0f0;
+  --info-soft: #eef4ff;
 }
 
 * {
@@ -40,11 +43,7 @@ body {
 .shell__panel {
   width: min(1120px, 100%);
   margin: 0 auto;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  background: var(--panel);
-  padding: 32px;
-  box-shadow: 0 16px 42px rgb(23 32 42 / 8%);
+  padding: 12px 0 32px;
 }
 
 .shell__intro {
@@ -93,6 +92,27 @@ h1 {
   padding: 10px 12px;
   font-size: 0.9rem;
   line-height: 1.3;
+}
+
+.shell__link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-top: 24px;
+  border: 1px solid #1e5972;
+  border-radius: 8px;
+  background: var(--accent);
+  color: #ffffff;
+  padding: 10px 14px;
+  font-size: 0.94rem;
+  font-weight: 700;
+  line-height: 1.3;
+  text-decoration: none;
+}
+
+.shell__link:focus-visible {
+  outline: 3px solid #96d0e4;
+  outline-offset: 3px;
 }
 
 .status-projection {
@@ -270,13 +290,148 @@ h2 {
   font-size: 0.78rem;
 }
 
+.prototype-shell {
+  padding-top: 28px;
+}
+
+.prototype-shell__panel {
+  width: min(1180px, 100%);
+}
+
+.prototype-hero,
+.prototype-section {
+  margin-top: 32px;
+}
+
+.prototype-hero {
+  margin-top: 0;
+}
+
+.prototype-metrics,
+.prototype-note-grid,
+.prototype-concepts,
+.prototype-boundaries,
+.prototype-sources {
+  display: grid;
+  gap: 12px;
+}
+
+.prototype-metrics {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.prototype-note-grid {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.prototype-concepts {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.prototype-boundaries {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.prototype-sources {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.prototype-metrics article,
+.prototype-note-grid article,
+.prototype-concepts article,
+.prototype-boundaries article,
+.prototype-sources article {
+  min-width: 0;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--panel);
+  padding: 16px;
+}
+
+.prototype-metrics article {
+  background: var(--info-soft);
+}
+
+.prototype-metrics span,
+.prototype-note-grid h3,
+.prototype-concepts span,
+.prototype-boundaries h3,
+.prototype-sources code {
+  color: var(--accent);
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0;
+  text-transform: uppercase;
+}
+
+.prototype-metrics strong {
+  display: block;
+  margin-top: 12px;
+  color: var(--foreground);
+  font-size: 2.25rem;
+  line-height: 1;
+}
+
+.prototype-metrics p,
+.prototype-note-grid p,
+.prototype-concepts p,
+.prototype-boundaries li,
+.prototype-sources p {
+  margin: 10px 0 0;
+  color: var(--muted);
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+
+.prototype-note-grid article {
+  background: var(--ok-soft);
+}
+
+.prototype-note-grid h3 {
+  margin: 0;
+  color: var(--ok);
+}
+
+.prototype-concepts h3,
+.prototype-boundaries h3 {
+  margin: 10px 0 0;
+  color: var(--foreground);
+  font-size: 1rem;
+  line-height: 1.25;
+}
+
+.prototype-boundaries ul {
+  display: grid;
+  gap: 8px;
+  margin: 12px 0 0;
+  padding-left: 18px;
+}
+
+.prototype-section[aria-labelledby="blocked-title"] .prototype-note-grid article {
+  border-color: #efcaca;
+  background: var(--danger-soft);
+}
+
+.prototype-section[aria-labelledby="blocked-title"] .prototype-note-grid h3 {
+  color: var(--danger);
+}
+
+.prototype-sources article {
+  background: #fbfcfd;
+}
+
+.prototype-sources code {
+  display: inline-block;
+  color: var(--warning);
+}
+
 @media (max-width: 640px) {
   .shell {
     padding: 20px;
   }
 
   .shell__panel {
-    padding: 24px;
+    padding: 4px 0 24px;
   }
 
   h1 {
@@ -289,7 +444,12 @@ h2 {
 
   .projection-display__notes,
   .projection-records,
-  .projection-summary {
+  .projection-summary,
+  .prototype-metrics,
+  .prototype-note-grid,
+  .prototype-concepts,
+  .prototype-boundaries,
+  .prototype-sources {
     grid-template-columns: 1fr;
   }
 
@@ -302,7 +462,12 @@ h2 {
 @media (min-width: 641px) and (max-width: 980px) {
   .projection-display__notes,
   .projection-records,
-  .projection-summary {
+  .projection-summary,
+  .prototype-metrics,
+  .prototype-note-grid,
+  .prototype-concepts,
+  .prototype-boundaries,
+  .prototype-sources {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
