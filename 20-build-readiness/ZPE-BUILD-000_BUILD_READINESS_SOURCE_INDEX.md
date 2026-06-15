@@ -2,7 +2,7 @@ DOC_ID: ZPE-BUILD-000
 DOC_TITLE: Build Readiness Source Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 3.12
+VERSION: 3.13
 CREATED_DATE: 2026-05-20
 LAST_UPDATED: 2026-06-15
 LAST_APPROVED: PENDING
@@ -40,6 +40,7 @@ PRIMARY_SCOPE:
 - POST_B031_STATIC_SYNTHETIC_ROSTER_REP_PROTOTYPE_DATA_AND_PROJECTION_EXPANSION_ROUTING
 - POST_B032_STATIC_SYNTHETIC_REP_PERFORMANCE_SNAPSHOT_PROTOTYPE_ROUTING
 - ARCHITECTURE_GUIDED_PRODUCT_IMPLEMENTATION_FEEDBACK_LOOP_ROUTING
+- FIRST_PERSISTED_REP_AND_GOAL_FOUNDATION_ROUTING
 
 OWNS:
 - BUILD_READINESS_SOURCE_INDEX_PURPOSE
@@ -124,6 +125,7 @@ RELATED_DOCS:
 - 20-build-readiness/ZPE-BUILD-032_STATIC_SYNTHETIC_ROSTER_REP_PROTOTYPE_DATA_AND_PROJECTION_EXPANSION_SCOPE_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-033_STATIC_SYNTHETIC_REP_PERFORMANCE_SNAPSHOT_PROTOTYPE_SCOPE_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-034_ARCHITECTURE_GUIDED_PRODUCT_IMPLEMENTATION_FEEDBACK_LOOP_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-035_FIRST_PERSISTED_REP_AND_GOAL_FOUNDATION_SCOPE_CONTRACT.md
 - .github/workflows/pr-auto-dispatch.yml
 - .github/workflows/run-pr-auto-governance.yml
 - .github/workflows/zpe-command-runner.yml
@@ -271,7 +273,10 @@ DISCOVERY_RULE:
 Future post-B032 static synthetic rep performance snapshot prototype scope, static synthetic rep performance snapshot records, static call count examples, static quote count examples, static talk-time examples, static pyramid-hit examples, static target/gap examples, static "what needs attention" summaries, static performance snapshot dashboard summary helpers, static performance snapshot projection helpers, TypeScript-only static assertions, module export or README updates, exact `app/src/rep-performance-snapshot/**`, exact `app/src/app/rep-performance-snapshot/page.tsx`, exact `app/src/app/page.tsx`, or exact `app/src/app/globals.css` performance-snapshot prototype questions must read ZPE-BUILD-033 after ZPE-BUILD-032, ZPE-ACTIVITY-002, ZPE-ACTIVITY-006, ZPE-GOALS-001, ZPE-GOALS-002, ZPE-COMP-002, ZPE-OUTPUT-002, and ZPE-APP-002 while still deferring current-run app artifact creation, broad `app/src/app/**` authorization, `app/src/app/layout.tsx`, `app/src/roster-rep-status/**` changes, client-side presentation state, filters, tabs, toggles, forms, inputs, search, click handlers, browser storage, `useState`, `useReducer`, `useEffect`, mutation, schema, APIs, DTOs, payload contracts, auth, route guards, persistence, real data, production data, seed data, migration data, CRM data, Allstate data, financial data, compensation data, official scorecards, official logs, package or config changes, executable test infrastructure, official formulas, business logic, workflow logic, synchronization logic, recalculation logic, compensation logic, scoring logic, ranking logic, leaderboard logic, generated artifact commits, implementation execution without later exact human invocation, auto-approval, auto-merge, merge, PR ready-for-review transition, and scope expansion to later exact human approval and human review.
 
 DISCOVERY_RULE:
-Future architecture-guided product implementation phase, Architecture -> Build -> Learn -> Architecture loop, controlled implementation-as-discovery, implementation learning report, source-gap feedback capture, or larger product-visible tranche stewardship questions must read ZPE-BUILD-034 after ZPE-BUILD-000, ZPE-BUILD-001, ZPE-BUILD-002, ZPE-BUILD-008, ZPE-BUILD-014, and current relevant tranche contracts while still deferring concrete implementation targets, app code, schema, APIs, auth, persistence, package/config changes, generated artifacts, B035 creation, approval, auto-approval, merge, and auto-merge to separate ACTIVE source and exact human approval.
+Future architecture-guided product implementation phase, Architecture -> Build -> Learn -> Architecture loop, controlled implementation-as-discovery, implementation learning report, source-gap feedback capture, or larger product-visible tranche stewardship questions must read ZPE-BUILD-034 after ZPE-BUILD-000, ZPE-BUILD-001, ZPE-BUILD-002, ZPE-BUILD-008, ZPE-BUILD-014, and current relevant tranche contracts while still deferring concrete implementation targets, app code, schema, APIs, auth, persistence, package/config changes, generated artifacts, approval, auto-approval, merge, and auto-merge to separate ACTIVE source and exact human approval.
+
+DISCOVERY_RULE:
+Future first persisted rep and goal foundation, FIRST_PERSISTED_REP_AND_GOAL_FOUNDATION, persisted rep record foundation, official goal record foundation, private planning target record foundation, roster/rep lifecycle context persistence, minimal create/read/update foundation behavior, activity/dashboard/computation blocked-scope review, or B034 implementation learning handoff questions for the first persisted product-foundation tranche must read ZPE-BUILD-035 after ZPE-BUILD-034, ZPE-BUILD-014, ZPE-LIFECYCLE-001, ZPE-LIFECYCLE-002, ZPE-IDENTITY-001, ZPE-GOALS-001, ZPE-GOALS-002, and ZPE-APP-002 while still deferring current-run app artifacts, Firestore files, schema, APIs, auth, route guards, security rules, deployment, activity tracking, dashboards, formulas, scoring, compensation, CRM/Allstate integration, package/config changes, generated artifacts, B035 implementation prompt creation, implementation execution without later exact human invocation, auto-approval, auto-merge, merge, and scope expansion to later exact human approval and human review.
 
 DISCOVERY_RULE:
 Future governance-pipeline implementation work must read ZPE-BUILD-004 before creating or modifying pipeline tooling.
@@ -576,6 +581,14 @@ ENTRY_STATUS: CURRENT_ACTIVE
 OWNERSHIP_SUMMARY: Defines the source-only operating phase and feedback-loop boundary for Architecture -> Build -> Learn -> Architecture, recognizing controlled implementation as architecture discovery while preserving architecture authority, source routing, exact human invocation, implementation learning reports, source-gap feedback capture, and human review boundaries.
 PRIMARY_ROUTING_USE: Read before discussing the architecture-guided product implementation phase, implementation-as-discovery, product tranche size expectations, implementation learning reports, source-gap feedback capture, or whether larger product-visible implementation tranches may be considered under current source.
 
+INDEX_ENTRY:
+ENTRY_DOC_ID: ZPE-BUILD-035
+ENTRY_DOC_TITLE: First Persisted Rep and Goal Foundation Scope Contract
+CURRENT_PATH: 20-build-readiness/ZPE-BUILD-035_FIRST_PERSISTED_REP_AND_GOAL_FOUNDATION_SCOPE_CONTRACT.md
+ENTRY_STATUS: CURRENT_ACTIVE
+OWNERSHIP_SUMMARY: Defines exact source-only scope for a later human-invoked first persisted rep and goal foundation tranche, allowing bounded persistence-backed rep records, roster/rep lifecycle context, official goal records, private planning target records, and minimal create/read/update behavior while blocking current-run app artifacts, Firestore/schema/API/auth/runtime implementation, activity tracking, dashboards, formulas, scoring, compensation, CRM/Allstate integration, generated artifacts, B035 implementation prompt creation, and merge approval.
+PRIMARY_ROUTING_USE: Read before discussing FIRST_PERSISTED_REP_AND_GOAL_FOUNDATION, persisted rep/goal/planning-target foundation scope, minimal create/read/update foundation behavior, B034 learning handoff for the first persisted product tranche, or any claim that B035 authorizes current-run implementation.
+
 ---
 
 SECTION_ID: BUILD_READINESS_NUMBERING_STATUS_ENTRIES
@@ -792,6 +805,12 @@ NUMBERING_STATE: ASSIGNED_ACTIVE_CURRENT
 PATH: 20-build-readiness/ZPE-BUILD-034_ARCHITECTURE_GUIDED_PRODUCT_IMPLEMENTATION_FEEDBACK_LOOP_CONTRACT.md
 NOTES: Active architecture-guided product implementation feedback loop contract. Source-only phase boundary; establishes Architecture -> Build -> Learn -> Architecture and implementation learning/source-gap capture while preserving concrete implementation target, app artifact, schema/API/auth/package/config/generated artifact, B035, approval, implementation execution, and merge blocking.
 
+NUMBERING_STATUS:
+NUMBERING_DOC_ID: ZPE-BUILD-035
+NUMBERING_STATE: ASSIGNED_ACTIVE_CURRENT
+PATH: 20-build-readiness/ZPE-BUILD-035_FIRST_PERSISTED_REP_AND_GOAL_FOUNDATION_SCOPE_CONTRACT.md
+NOTES: Active first persisted rep and goal foundation scope contract. Source-only future tranche authorization; allows only later exact-human-invoked persisted rep, lifecycle context, official goal, private planning target, and minimal create/read/update foundation work while preserving current-run implementation, app artifact, schema/API/auth/security/deployment/activity/dashboard/formula/scoring/compensation/integration/generated artifact, B035 implementation prompt, and merge blocking.
+
 ---
 
 SECTION_ID: BUILD_READINESS_INDEX_MAINTENANCE_RULES
@@ -889,6 +908,7 @@ ACCEPTANCE_CRITERIA:
 - The index routes ZPE-BUILD-032 as active post-B031 static synthetic roster/rep prototype data and projection expansion scope source.
 - The index routes ZPE-BUILD-033 as active post-B032 static synthetic rep performance snapshot prototype scope source.
 - The index routes ZPE-BUILD-034 as active architecture-guided product implementation feedback loop source.
+- The index routes ZPE-BUILD-035 as active first persisted rep and goal foundation scope source.
 - The index distinguishes first runtime build target selection from implementation planning approval.
 - The index distinguishes first runtime build target selection from implementation execution.
 - The index distinguishes governance operationalization completion from implementation planning approval.
