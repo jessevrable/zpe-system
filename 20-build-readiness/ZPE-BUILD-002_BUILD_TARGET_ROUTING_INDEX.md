@@ -2,9 +2,9 @@ DOC_ID: ZPE-BUILD-002
 DOC_TITLE: Build Target Routing Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 2.10
+VERSION: 2.11
 CREATED_DATE: 2026-05-20
-LAST_UPDATED: 2026-06-14
+LAST_UPDATED: 2026-06-15
 LAST_APPROVED: PENDING
 OWNER: Zimmerman Performance Engine
 
@@ -85,11 +85,12 @@ RELATED_DOCS:
 - 20-build-readiness/ZPE-BUILD-030_ROSTER_REP_STATUS_READ_ONLY_UI_DISPLAY_SCOPE_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-031_ROSTER_REP_STATUS_STATIC_READ_ONLY_PROTOTYPE_APP_SURFACE_SCOPE_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-032_STATIC_SYNTHETIC_ROSTER_REP_PROTOTYPE_DATA_AND_PROJECTION_EXPANSION_SCOPE_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-033_STATIC_SYNTHETIC_REP_PERFORMANCE_SNAPSHOT_PROTOTYPE_SCOPE_CONTRACT.md
 - .github/workflows/run-pr-auto-governance.yml
 - 03-system-graph/ZPE-GRAPH-002_APP_DOCTRINE_DEPENDENCY_MAP.md
 
 SUPERSEDES:
-- SAME_DOC_ID_VERSION_2.9
+- SAME_DOC_ID_VERSION_2.10
 
 SUPERSEDED_BY:
 - NONE
@@ -299,7 +300,7 @@ SELECTED_TARGET_ROUTE:
 TARGET_ID: FIRST_RUNTIME_BUILD_TARGET_SELECTION
 TARGET_STATE: SELECTED_FOR_BUILD_PLANNING
 SELECTED_BUILD_INTENT_OPTION: BUILD_ROSTER_REP_STATUS
-TARGET_SUMMARY: Select BUILD_ROSTER_REP_STATUS as the first runtime build target option for future build-planning consideration only after source review, while routing the future execution-scope approval boundary through ZPE-BUILD-016, routing future B016 governance history WATCH review-evidence acceptance through ZPE-BUILD-017, routing future B016 app artifact validation-routing clarification through ZPE-BUILD-018, routing post-B016 framework/package/runtime foundation approval-gap review through ZPE-BUILD-019, routing post-B019 framework/package/runtime-foundation artifact authorization boundary review through ZPE-BUILD-020, routing post-B020 runtime-foundation artifact route-definition placeholder review through ZPE-BUILD-021, routing post-B021 exact-value readiness checkpoint review through ZPE-BUILD-022, routing runtime foundation value authorization through ZPE-BUILD-023, routing runtime foundation artifact scope authorization through ZPE-BUILD-024, routing lifecycle 002 static TypeScript representation scope through ZPE-BUILD-027, routing B027 app-artifact warning acceptance review through ZPE-BUILD-028, routing post-B027 batched static read-model implementation scope through ZPE-BUILD-029, routing post-B029 read-only UI/display scope through ZPE-BUILD-030, routing post-B030 static read-only prototype app surface scope through ZPE-BUILD-031, routing post-B031 static synthetic roster/rep prototype data and projection expansion scope through ZPE-BUILD-032, and preserving implementation execution without later exact human invocation, artifact creation in the current source-only run, app/src mutation outside later-approved B024/B027/B029/B030/B031/B032 paths, client-side presentation state, package contents, lockfile contents, dependency installation, dependency folders, dependency version selection, package-manager behavior, build-tool behavior, TypeScript/bundler behavior, executable test infrastructure, schema, auth, deployment, integrations, broad UI redesign, navigation expansion beyond the exact route/link surface, customer-data handling, real/production/seed/migration data, business logic, workflow logic, mutation logic, synchronization logic, recalculation logic, compensation logic, scoring logic, generated artifact commits, governance tooling changes, auto-approval, auto-merge, and merge approval as blocked without separate exact human approval and human review.
+TARGET_SUMMARY: Select BUILD_ROSTER_REP_STATUS as the first runtime build target option for future build-planning consideration only after source review, while routing the future execution-scope approval boundary through ZPE-BUILD-016, routing future B016 governance history WATCH review-evidence acceptance through ZPE-BUILD-017, routing future B016 app artifact validation-routing clarification through ZPE-BUILD-018, routing post-B016 framework/package/runtime foundation approval-gap review through ZPE-BUILD-019, routing post-B019 framework/package/runtime-foundation artifact authorization boundary review through ZPE-BUILD-020, routing post-B020 runtime-foundation artifact route-definition placeholder review through ZPE-BUILD-021, routing post-B021 exact-value readiness checkpoint review through ZPE-BUILD-022, routing runtime foundation value authorization through ZPE-BUILD-023, routing runtime foundation artifact scope authorization through ZPE-BUILD-024, routing lifecycle 002 static TypeScript representation scope through ZPE-BUILD-027, routing B027 app-artifact warning acceptance review through ZPE-BUILD-028, routing post-B027 batched static read-model implementation scope through ZPE-BUILD-029, routing post-B029 read-only UI/display scope through ZPE-BUILD-030, routing post-B030 static read-only prototype app surface scope through ZPE-BUILD-031, routing post-B031 static synthetic roster/rep prototype data and projection expansion scope through ZPE-BUILD-032, routing post-B032 static synthetic rep performance snapshot prototype scope through ZPE-BUILD-033, and preserving implementation execution without later exact human invocation, artifact creation in the current source-only run, app/src mutation outside later-approved B024/B027/B029/B030/B031/B032/B033 paths, client-side presentation state, package contents, lockfile contents, dependency installation, dependency folders, dependency version selection, package-manager behavior, build-tool behavior, TypeScript/bundler behavior, executable test infrastructure, schema, auth, deployment, integrations, broad UI redesign, navigation expansion beyond the exact route/link surface, customer-data handling, real/production/seed/migration/CRM/Allstate/financial/compensation data, official formulas, business logic, workflow logic, mutation logic, synchronization logic, recalculation logic, compensation logic, scoring logic, ranking logic, leaderboard logic, generated artifact commits, governance tooling changes, auto-approval, auto-merge, and merge approval as blocked without separate exact human approval and human review.
 REQUIRED_SOURCE_READS:
 - README.md
 - 00-source-control/ZPE-SPEC-1_AI_OPTIMIZED_SOURCE_DOCUMENT_GRAMMAR.md
@@ -333,6 +334,7 @@ REQUIRED_SOURCE_READS:
 - 20-build-readiness/ZPE-BUILD-030_ROSTER_REP_STATUS_READ_ONLY_UI_DISPLAY_SCOPE_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-031_ROSTER_REP_STATUS_STATIC_READ_ONLY_PROTOTYPE_APP_SURFACE_SCOPE_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-032_STATIC_SYNTHETIC_ROSTER_REP_PROTOTYPE_DATA_AND_PROJECTION_EXPANSION_SCOPE_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-033_STATIC_SYNTHETIC_REP_PERFORMANCE_SNAPSHOT_PROTOTYPE_SCOPE_CONTRACT.md
 - 03-system-graph/ZPE-GRAPH-002_APP_DOCTRINE_DEPENDENCY_MAP.md
 - 10-domains/ZPE-DOMAINS-000_DOMAIN_SOURCE_INDEX.md
 - 10-domains/lifecycle/ZPE-LIFECYCLE-000_LIFECYCLE_DOMAIN_SOURCE_INDEX.md
@@ -498,6 +500,7 @@ ACCEPTANCE_CRITERIA:
 - The document routes post-B029 read-only UI display scope review through ZPE-BUILD-030.
 - The document routes post-B030 static read-only prototype app surface scope review through ZPE-BUILD-031.
 - The document routes post-B031 static synthetic roster/rep prototype data and projection expansion scope review through ZPE-BUILD-032.
+- The document routes post-B032 static synthetic rep performance snapshot prototype scope review through ZPE-BUILD-033.
 - The document defines required reading rules.
 - The document defines blockers.
 - The document defines no-approved-target behavior.
