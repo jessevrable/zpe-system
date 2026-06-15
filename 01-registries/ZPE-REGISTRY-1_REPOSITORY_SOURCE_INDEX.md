@@ -2,9 +2,9 @@ DOC_ID: ZPE-REGISTRY-1
 DOC_TITLE: Repository Source Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 4.9
+VERSION: 5.0
 CREATED_DATE: 2026-05-18
-LAST_UPDATED: 2026-06-14
+LAST_UPDATED: 2026-06-15
 LAST_APPROVED: PENDING
 OWNER: Zimmerman Performance Engine
 
@@ -106,9 +106,10 @@ RELATED_DOCS:
 - 20-build-readiness/ZPE-BUILD-030_ROSTER_REP_STATUS_READ_ONLY_UI_DISPLAY_SCOPE_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-031_ROSTER_REP_STATUS_STATIC_READ_ONLY_PROTOTYPE_APP_SURFACE_SCOPE_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-032_STATIC_SYNTHETIC_ROSTER_REP_PROTOTYPE_DATA_AND_PROJECTION_EXPANSION_SCOPE_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-033_STATIC_SYNTHETIC_REP_PERFORMANCE_SNAPSHOT_PROTOTYPE_SCOPE_CONTRACT.md
 
 SUPERSEDES:
-- SAME_DOC_ID_VERSION_4.8
+- SAME_DOC_ID_VERSION_4.9
 
 SUPERSEDED_BY:
 - NONE
@@ -352,6 +353,7 @@ CURRENT_PATHS:
 - 20-build-readiness/ZPE-BUILD-030_ROSTER_REP_STATUS_READ_ONLY_UI_DISPLAY_SCOPE_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-031_ROSTER_REP_STATUS_STATIC_READ_ONLY_PROTOTYPE_APP_SURFACE_SCOPE_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-032_STATIC_SYNTHETIC_ROSTER_REP_PROTOTYPE_DATA_AND_PROJECTION_EXPANSION_SCOPE_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-033_STATIC_SYNTHETIC_REP_PERFORMANCE_SNAPSHOT_PROTOTYPE_SCOPE_CONTRACT.md
 READ_WHEN:
 - build readiness
 - build planning readiness
@@ -453,6 +455,17 @@ READ_WHEN:
 - roster/rep status-count projections
 - roster/rep source/boundary projection helpers
 - prototype surface display helpers for expanded static data
+- post-B032 static synthetic rep performance snapshot prototype scope
+- static synthetic rep performance snapshot records
+- static call count examples
+- static quote count examples
+- static talk-time examples
+- static pyramid-hit examples
+- static target/gap examples
+- static what needs attention summaries
+- static rep performance snapshot dashboard summary helpers
+- static rep performance snapshot projection helpers
+- rep performance snapshot TypeScript-only static assertions
 - future framework selection approval language
 - future package manifest approval language
 - future package manager configuration approval language
@@ -511,8 +524,9 @@ READ_NEXT:
 - 20-build-readiness/ZPE-BUILD-030_ROSTER_REP_STATUS_READ_ONLY_UI_DISPLAY_SCOPE_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-031_ROSTER_REP_STATUS_STATIC_READ_ONLY_PROTOTYPE_APP_SURFACE_SCOPE_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-032_STATIC_SYNTHETIC_ROSTER_REP_PROTOTYPE_DATA_AND_PROJECTION_EXPANSION_SCOPE_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-033_STATIC_SYNTHETIC_REP_PERFORMANCE_SNAPSHOT_PROTOTYPE_SCOPE_CONTRACT.md
 CONTROLS_SUMMARY:
-Build-readiness source controls implementation gating, build-target routing, source-definition orientation, rapid source-expansion boundaries, governance pipeline orchestration, governance reporting automation boundaries, command-runner operator guidance, PR_AUTO comment-command operator guidance, one-input PR_AUTO workflow operator guidance, governance operationalization completion, steady-state governance model, governance expansion-control routing, implementation-readiness evaluation, first product skeleton source-only authorization, first product scaffold path authorization, first implementation-lane readiness review and authorization boundaries, app src README placeholder path authorization routing, first runtime build target selection authorization routing, BUILD_ROSTER_REP_STATUS implementation-planning boundary routing, BUILD_ROSTER_REP_STATUS execution-scope authorization routing, B016 governance history WATCH review-evidence acceptance routing, B016 post-merge validation routing clarification, post-B016 framework/package/runtime authorization boundary routing, post-B019 framework/package/runtime-foundation artifact authorization boundary routing, post-B020 runtime-foundation artifact route-definition placeholder routing, post-B021 exact-value readiness checkpoint routing, runtime foundation value authorization routing, runtime foundation artifact scope authorization routing, lifecycle 002 static TypeScript representation scope authorization routing, B027 app-artifact warning acceptance routing, post-B027 batched static read-model implementation scope routing, post-B029 read-only UI display scope routing, post-B030 static read-only prototype app surface scope routing, and post-B031 static synthetic roster/rep prototype data and projection expansion scope routing.
+Build-readiness source controls implementation gating, build-target routing, source-definition orientation, rapid source-expansion boundaries, governance pipeline orchestration, governance reporting automation boundaries, command-runner operator guidance, PR_AUTO comment-command operator guidance, one-input PR_AUTO workflow operator guidance, governance operationalization completion, steady-state governance model, governance expansion-control routing, implementation-readiness evaluation, first product skeleton source-only authorization, first product scaffold path authorization, first implementation-lane readiness review and authorization boundaries, app src README placeholder path authorization routing, first runtime build target selection authorization routing, BUILD_ROSTER_REP_STATUS implementation-planning boundary routing, BUILD_ROSTER_REP_STATUS execution-scope authorization routing, B016 governance history WATCH review-evidence acceptance routing, B016 post-merge validation routing clarification, post-B016 framework/package/runtime authorization boundary routing, post-B019 framework/package/runtime-foundation artifact authorization boundary routing, post-B020 runtime-foundation artifact route-definition placeholder routing, post-B021 exact-value readiness checkpoint routing, runtime foundation value authorization routing, runtime foundation artifact scope authorization routing, lifecycle 002 static TypeScript representation scope authorization routing, B027 app-artifact warning acceptance routing, post-B027 batched static read-model implementation scope routing, post-B029 read-only UI display scope routing, post-B030 static read-only prototype app surface scope routing, post-B031 static synthetic roster/rep prototype data and projection expansion scope routing, and post-B032 static synthetic rep performance snapshot prototype scope routing.
 DOES_NOT_CONTROL_SUMMARY:
 Application runtime behavior, Firestore schema, frontend implementation, backend implementation, deployment execution, domain behavior truth, source promotion approval, implementation planning approval, or implementation execution approval.
 
@@ -671,6 +685,7 @@ ACCEPTANCE_CRITERIA:
 - The index identifies build-readiness source including ZPE-BUILD-030 as active post-B029 read-only UI display scope source.
 - The index identifies build-readiness source including ZPE-BUILD-031 as active post-B030 static read-only prototype app surface scope source.
 - The index identifies build-readiness source including ZPE-BUILD-032 as active post-B031 static synthetic roster/rep prototype data and projection expansion scope source.
+- The index identifies build-readiness source including ZPE-BUILD-033 as active post-B032 static synthetic rep performance snapshot prototype scope source.
 - The index routes PR_AUTO comment-command and one-input workflow guidance through build-readiness source.
 - The index routes implementation-readiness evaluation through build-readiness source.
 - The index routes first product skeleton authorization through build-readiness source.
