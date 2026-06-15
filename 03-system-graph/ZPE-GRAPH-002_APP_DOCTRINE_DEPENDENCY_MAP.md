@@ -2,7 +2,7 @@
 DOC_TITLE: Application Doctrine Dependency Map
 DOC_TYPE: SYSTEM_GRAPH
 STATUS: ACTIVE
-VERSION: 2.35
+VERSION: 2.36
 CREATED_DATE: 2026-05-18
 LAST_UPDATED: 2026-06-15
 LAST_APPROVED: PENDING
@@ -15,6 +15,7 @@ PRIMARY_SCOPE:
 - APP_DOCTRINE_READ_ORDER
 - APP_OWNERSHIP_ROUTING
 - FIRST_PERSISTED_REP_AND_GOAL_FOUNDATION_ROUTING
+- POST_B035_LOCAL_PERSISTED_FOUNDATION_LEARNING_AND_NEXT_AUTHORITY_ROUTING
 - BUILD_INTENT_ROUTING
 - AI_RETRIEVAL_GUIDANCE
 - APP_001_TO_APP_016_ROUTING
@@ -115,6 +116,7 @@ DEPENDS_ON:
 - ZPE-BUILD-033
 - ZPE-BUILD-034
 - ZPE-BUILD-035
+- ZPE-BUILD-036
 
 RELATED_DOCS:
 - 03-system-graph/ZPE-GRAPH-1_RELATIONSHIP_WORKFLOW_GRAMMAR.md
@@ -177,6 +179,7 @@ RELATED_DOCS:
 - 20-build-readiness/ZPE-BUILD-033_STATIC_SYNTHETIC_REP_PERFORMANCE_SNAPSHOT_PROTOTYPE_SCOPE_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-034_ARCHITECTURE_GUIDED_PRODUCT_IMPLEMENTATION_FEEDBACK_LOOP_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-035_FIRST_PERSISTED_REP_AND_GOAL_FOUNDATION_SCOPE_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-036_POST_B035_LOCAL_PERSISTED_FOUNDATION_LEARNING_AND_NEXT_AUTHORITY_ROUTING_CONTRACT.md
 - 10-domains/goals/ZPE-GOALS-000_GOALS_DOMAIN_SOURCE_INDEX.md
 - 10-domains/goals/ZPE-GOALS-001_GOALS_AND_TARGETS_BOUNDARY_CONTRACT.md
 
@@ -332,6 +335,9 @@ For architecture-guided product implementation phase, Architecture -> Build -> L
 
 ROUTING_SCOPE_RULE:
 For first persisted rep and goal foundation scope, FIRST_PERSISTED_REP_AND_GOAL_FOUNDATION, persisted rep record foundation, persisted official goal record foundation, private planning target record foundation, roster/rep lifecycle context persistence, minimal create/read/update foundation behavior, activity/dashboard/computation blocked-scope review, or B034 implementation learning handoff for the first persisted product-foundation tranche, route additionally to ZPE-BUILD-035.
+
+ROUTING_SCOPE_RULE:
+For post-B035 local persisted foundation learning, PR #147 implementation evidence capture, localStorage evidence classification, next authority routing after local persistence, production persistence source-gap classification, backend/API/schema source-gap classification, auth/security/write-authority source-gap classification, official goal mutation authority source-gap classification, private planning visibility source-gap classification, activity/dashboard/formula/output expansion blocker review, or any claim that B035 local persistence unlocks production authority, route additionally to ZPE-BUILD-036.
 
 RULE_TYPE: INVARIANT
 RULE_ID: GRAPH_002_ROUTES_CURRENT_DOMAIN_PATHS_WHEN_MIGRATED
@@ -810,6 +816,11 @@ BUILD_ROUTE:
 ROUTE_DOC_ID: ZPE-BUILD-035
 CURRENT_PATH: 20-build-readiness/ZPE-BUILD-035_FIRST_PERSISTED_REP_AND_GOAL_FOUNDATION_SCOPE_CONTRACT.md
 OWNS_ROUTING_FOR: First persisted rep and goal foundation scope, FIRST_PERSISTED_REP_AND_GOAL_FOUNDATION, persisted rep record foundation boundary, persisted official goal record foundation boundary, private planning target record foundation boundary, roster/rep lifecycle context persistence boundary, minimal create/read/update foundation scope, activity/dashboard/computation blocked-scope rules, B034 implementation learning report handoff, validation and containment requirements, and human review or non-authorization boundary.
+
+BUILD_ROUTE:
+ROUTE_DOC_ID: ZPE-BUILD-036
+CURRENT_PATH: 20-build-readiness/ZPE-BUILD-036_POST_B035_LOCAL_PERSISTED_FOUNDATION_LEARNING_AND_NEXT_AUTHORITY_ROUTING_CONTRACT.md
+OWNS_ROUTING_FOR: Post-B035 local persisted foundation learning, PR #147 implementation evidence capture, local/browser-only persistence evidence classification, next authority-routing fork after B035, production persistence source-gap classification, backend/API/schema source-gap classification, auth/security/write-authority source-gap classification, official goal mutation authority source-gap classification, private planning visibility source-gap classification, activity/dashboard/formula/output expansion blocker continuation, validation and containment requirements, and human review or non-authorization boundary.
 
 ---
 
@@ -1409,6 +1420,7 @@ ACCEPTANCE_CRITERIA:
 - The map routes post-B032 static synthetic rep performance snapshot prototype scope source through build-readiness source.
 - The map routes architecture-guided product implementation feedback loop source through build-readiness source.
 - The map routes first persisted rep and goal foundation scope through build-readiness source.
+- The map routes post-B035 local persisted foundation learning and next authority routing through build-readiness source.
 - The map identifies mandatory and conditional docs by concern.
 - The map identifies mandatory and conditional docs by build intent.
 - The map does not define domain contract behavior.
@@ -1476,4 +1488,4 @@ APPLIES_TO:
 - BUILD_PLANNING
 STATEMENT: Build-intent routing must read build-readiness source before target-specific planning or implementation execution.
 RATIONALE: Build readiness prevents source migration completion from being mistaken for implementation approval.
-ENFORCEMENT: Use ZPE-BUILD-000 through ZPE-BUILD-002 before build planning claims, use ZPE-BUILD-010 before first product skeleton authorization or app scaffold permission claims, use ZPE-BUILD-014 before first runtime build target selection or BUILD_ROSTER_REP_STATUS target-selection claims, use ZPE-BUILD-015 before BUILD_ROSTER_REP_STATUS implementation-planning boundary claims, use ZPE-BUILD-016 before BUILD_ROSTER_REP_STATUS execution-scope authorization or future execution approval boundary claims, use ZPE-BUILD-017 before accepting `governance_history_report = WATCH` as review evidence for future B016 execution PR review, use ZPE-BUILD-018 before reporting target-level validation unavailability for non-source-inventory B016 app artifacts or routing future B016 app artifact governance validation through controlling source, use ZPE-BUILD-019 before post-B016 framework/package/runtime foundation authorization or approval-gap claims, use ZPE-BUILD-020 before post-B019 framework/package/runtime-foundation artifact authorization boundary or durable implementation-adjacent artifact approval-language claims, use ZPE-BUILD-021 before post-B020 runtime-foundation artifact route-definition placeholder or missing route-value claims, use ZPE-BUILD-022 before post-B021 exact-value readiness checkpoint or runtime artifact blocked-state claims, use ZPE-BUILD-023 before runtime foundation value authorization or value-filled artifact-blocked state claims, use ZPE-BUILD-024 before runtime foundation artifact scope authorization or artifact-class/path claims, use ZPE-BUILD-027 before lifecycle 002 static TypeScript representation scope, boundary/read-model constants/types/helpers, or static non-production demo data approval boundary claims, use ZPE-BUILD-028 before accepting exact B027 app-artifact warning-gated review evidence or B027 README fallback warning surfaces for `app/src/roster-rep-status/boundary.ts`, use ZPE-BUILD-029 before post-B027 batched static read-model implementation scope, synthetic static roster/rep read-model data, read-only projection mapping, type-only helper refinement, or static assertion claims for `app/src/roster-rep-status/**`, use ZPE-BUILD-030 before post-B029 read-only UI display scope, B029 projection display in the existing app surface, or exact future display path containment claims, use ZPE-BUILD-031 before post-B030 static read-only prototype app surface scope, dedicated roster/rep status route/page authorization, root page route-link updates, module-local prototype presentation components, scoped CSS prototype surface updates, or client-side presentation state decision claims, use ZPE-BUILD-032 before post-B031 static synthetic roster/rep prototype data and projection expansion scope, richer synthetic roster/rep scenario records, static scenario groups, read-only projection helpers, prototype dashboard data helpers, status-count projections, source/boundary projection helpers, prototype surface display helpers, TypeScript-only static assertions, exact B032 path containment, or B032 client-side presentation state decision claims, use ZPE-BUILD-033 before post-B032 static synthetic rep performance snapshot prototype scope, static calls, quotes, talk time, pyramid hits, target/gap examples, attention summaries, dashboard summary helpers, projection helpers, exact B033 path containment, or B033 client-side presentation state decision claims, use ZPE-BUILD-034 before architecture-guided product implementation phase, implementation-as-discovery, product tranche stewardship, implementation learning report, or source-gap feedback capture claims, and use ZPE-BUILD-035 before first persisted rep and goal foundation scope, persisted rep record foundation, official goal record foundation, private planning target record foundation, lifecycle context persistence, minimal create/read/update foundation, or B034 learning handoff claims for the first persisted product-foundation tranche.
+ENFORCEMENT: Use ZPE-BUILD-000 through ZPE-BUILD-002 before build planning claims, use ZPE-BUILD-010 before first product skeleton authorization or app scaffold permission claims, use ZPE-BUILD-014 before first runtime build target selection or BUILD_ROSTER_REP_STATUS target-selection claims, use ZPE-BUILD-015 before BUILD_ROSTER_REP_STATUS implementation-planning boundary claims, use ZPE-BUILD-016 before BUILD_ROSTER_REP_STATUS execution-scope authorization or future execution approval boundary claims, use ZPE-BUILD-017 before accepting `governance_history_report = WATCH` as review evidence for future B016 execution PR review, use ZPE-BUILD-018 before reporting target-level validation unavailability for non-source-inventory B016 app artifacts or routing future B016 app artifact governance validation through controlling source, use ZPE-BUILD-019 before post-B016 framework/package/runtime foundation authorization or approval-gap claims, use ZPE-BUILD-020 before post-B019 framework/package/runtime-foundation artifact authorization boundary or durable implementation-adjacent artifact approval-language claims, use ZPE-BUILD-021 before post-B020 runtime-foundation artifact route-definition placeholder or missing route-value claims, use ZPE-BUILD-022 before post-B021 exact-value readiness checkpoint or runtime artifact blocked-state claims, use ZPE-BUILD-023 before runtime foundation value authorization or value-filled artifact-blocked state claims, use ZPE-BUILD-024 before runtime foundation artifact scope authorization or artifact-class/path claims, use ZPE-BUILD-027 before lifecycle 002 static TypeScript representation scope, boundary/read-model constants/types/helpers, or static non-production demo data approval boundary claims, use ZPE-BUILD-028 before accepting exact B027 app-artifact warning-gated review evidence or B027 README fallback warning surfaces for `app/src/roster-rep-status/boundary.ts`, use ZPE-BUILD-029 before post-B027 batched static read-model implementation scope, synthetic static roster/rep read-model data, read-only projection mapping, type-only helper refinement, or static assertion claims for `app/src/roster-rep-status/**`, use ZPE-BUILD-030 before post-B029 read-only UI display scope, B029 projection display in the existing app surface, or exact future display path containment claims, use ZPE-BUILD-031 before post-B030 static read-only prototype app surface scope, dedicated roster/rep status route/page authorization, root page route-link updates, module-local prototype presentation components, scoped CSS prototype surface updates, or client-side presentation state decision claims, use ZPE-BUILD-032 before post-B031 static synthetic roster/rep prototype data and projection expansion scope, richer synthetic roster/rep scenario records, static scenario groups, read-only projection helpers, prototype dashboard data helpers, status-count projections, source/boundary projection helpers, prototype surface display helpers, TypeScript-only static assertions, exact B032 path containment, or B032 client-side presentation state decision claims, use ZPE-BUILD-033 before post-B032 static synthetic rep performance snapshot prototype scope, static calls, quotes, talk time, pyramid hits, target/gap examples, attention summaries, dashboard summary helpers, projection helpers, exact B033 path containment, or B033 client-side presentation state decision claims, use ZPE-BUILD-034 before architecture-guided product implementation phase, implementation-as-discovery, product tranche stewardship, implementation learning report, or source-gap feedback capture claims, use ZPE-BUILD-035 before first persisted rep and goal foundation scope, persisted rep record foundation, official goal record foundation, private planning target record foundation, lifecycle context persistence, minimal create/read/update foundation, or B034 learning handoff claims for the first persisted product-foundation tranche, and use ZPE-BUILD-036 before post-B035 local persisted foundation learning, PR #147 implementation evidence capture, localStorage evidence classification, next authority routing after local persistence, production persistence, backend/API/schema, auth/security/write-authority, official goal mutation authority, private planning visibility, or activity/dashboard/formula/output expansion source-gap claims.

@@ -2,7 +2,7 @@ DOC_ID: ZPE-BUILD-002
 DOC_TITLE: Build Target Routing Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 2.13
+VERSION: 2.14
 CREATED_DATE: 2026-05-20
 LAST_UPDATED: 2026-06-15
 LAST_APPROVED: PENDING
@@ -16,6 +16,7 @@ PRIMARY_SCOPE:
 - NO_APPROVED_TARGET_BEHAVIOR
 - SELECTED_FOR_ALIGNMENT_BEHAVIOR
 - FIRST_PERSISTED_REP_AND_GOAL_FOUNDATION_TARGET_ROUTING
+- POST_B035_NEXT_AUTHORITY_ROUTING_TARGET_ROUTING
 
 OWNS:
 - BUILD_TARGET_ROUTING_PURPOSE
@@ -89,6 +90,7 @@ RELATED_DOCS:
 - 20-build-readiness/ZPE-BUILD-033_STATIC_SYNTHETIC_REP_PERFORMANCE_SNAPSHOT_PROTOTYPE_SCOPE_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-034_ARCHITECTURE_GUIDED_PRODUCT_IMPLEMENTATION_FEEDBACK_LOOP_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-035_FIRST_PERSISTED_REP_AND_GOAL_FOUNDATION_SCOPE_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-036_POST_B035_LOCAL_PERSISTED_FOUNDATION_LEARNING_AND_NEXT_AUTHORITY_ROUTING_CONTRACT.md
 - .github/workflows/run-pr-auto-governance.yml
 - 03-system-graph/ZPE-GRAPH-002_APP_DOCTRINE_DEPENDENCY_MAP.md
 
@@ -385,6 +387,41 @@ REQUIRED_SOURCE_READS:
 - 10-domains/outputs/ZPE-OUTPUT-002_DERIVED_VALUE_SHARED_OUTPUT_CONSUMPTION_CONTRACT.md when dashboard or shared output concern appears as blocked scope.
 OUTPUT_LIMIT: Source alignment, future scope boundary review, blocker review, validation evidence, B034 learning-loop handoff, and human review handoff only; no implementation execution without later exact human invocation.
 
+SELECTED_TARGET_ROUTE:
+TARGET_ID: POST_B035_LOCAL_PERSISTED_FOUNDATION_LEARNING_AND_NEXT_AUTHORITY_ROUTING
+TARGET_STATE: SELECTED_FOR_ALIGNMENT
+TARGET_SUMMARY: Align post-B035 local persisted foundation learning and next-authority routing through ZPE-BUILD-036 only as a source-routed review and routing target. The target may classify PR #147 localStorage evidence, production persistence gaps, backend/API/schema gaps, auth/security/write-authority gaps, official goal mutation authority gaps, private planning visibility gaps, and activity/dashboard/formula/output expansion blockers, but it does not authorize implementation planning, implementation execution, app artifacts, Firestore/schema/API/auth/security work, generated artifacts, approval, merge, or auto-merge.
+REQUIRED_SOURCE_READS:
+- README.md
+- 00-source-control/ZPE-SPEC-1_AI_OPTIMIZED_SOURCE_DOCUMENT_GRAMMAR.md
+- 00-source-control/ZPE-001_SOURCE_REGISTRY_DOCTRINE.md
+- 00-source-control/ZPE-002_SOURCE_STATUS_AND_SUPERSESSION_DOCTRINE.md
+- 00-source-control/ZPE-003_DOMAIN_FOLDER_DOCTRINE.md
+- 00-source-control/ZPE-004_SOURCE_CHANGE_CONTROL_DOCTRINE.md
+- 00-source-control/ZPE-005_RETRIEVAL_FIRST_REPOSITORY_STRUCTURE_DOCTRINE.md
+- 00-source-control/ZPE-GIT-002_CODEX_RESOURCE_STEWARDSHIP_DOCTRINE.md
+- 01-registries/ZPE-REGISTRY-1_REPOSITORY_SOURCE_INDEX.md
+- 01-registries/ZPE-REGISTRY-2_WORK_TYPE_ROUTING_INDEX.md
+- 01-registries/ZPE-REGISTRY-5_SOURCE_CREATION_PROTOCOL_INDEX.md
+- 20-build-readiness/ZPE-BUILD-000_BUILD_READINESS_SOURCE_INDEX.md
+- 20-build-readiness/ZPE-BUILD-001_IMPLEMENTATION_READINESS_AND_SEQUENCE_INDEX.md
+- 20-build-readiness/ZPE-BUILD-002_BUILD_TARGET_ROUTING_INDEX.md
+- 20-build-readiness/ZPE-BUILD-008_IMPLEMENTATION_READINESS_EVALUATION_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-034_ARCHITECTURE_GUIDED_PRODUCT_IMPLEMENTATION_FEEDBACK_LOOP_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-035_FIRST_PERSISTED_REP_AND_GOAL_FOUNDATION_SCOPE_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-036_POST_B035_LOCAL_PERSISTED_FOUNDATION_LEARNING_AND_NEXT_AUTHORITY_ROUTING_CONTRACT.md
+- 03-system-graph/ZPE-GRAPH-002_APP_DOCTRINE_DEPENDENCY_MAP.md
+- 10-domains/app/ZPE-APP-002_APPLICATION_RUNTIME_BOUNDARY_CONTRACT.md
+- 10-domains/lifecycle/ZPE-LIFECYCLE-001_ROSTER_AND_REP_STATUS_BOUNDARY_CONTRACT.md
+- 10-domains/lifecycle/ZPE-LIFECYCLE-002_ROSTER_REP_RECORD_AND_READ_MODEL_BOUNDARY_CONTRACT.md
+- 10-domains/identity/ZPE-IDENTITY-001_USER_AND_REP_MAPPING_BOUNDARY_CONTRACT.md
+- 10-domains/goals/ZPE-GOALS-001_GOALS_AND_TARGETS_BOUNDARY_CONTRACT.md
+- 10-domains/goals/ZPE-GOALS-002_PLANNING_TARGET_AND_PROJECTION_SANDBOX_BOUNDARY_CONTRACT.md
+- 10-domains/activity/ZPE-ACTIVITY-006_ACTIVITY_BUSINESS_METRIC_CATALOG_CONTRACT.md when activity/dashboard expansion concern appears as blocked scope.
+- 10-domains/computation/ZPE-COMP-002_OPERATIONAL_FORMULA_AND_DERIVED_METRIC_CALCULATION_CONTRACT.md when formula, projection, pace, or what-it-takes concern appears as blocked scope.
+- 10-domains/outputs/ZPE-OUTPUT-002_DERIVED_VALUE_SHARED_OUTPUT_CONSUMPTION_CONTRACT.md when dashboard or shared output concern appears as blocked scope.
+OUTPUT_LIMIT: Source alignment, PR #147 evidence classification, source-gap classification, next-authority routing, blocker review, validation evidence, and human review handoff only; no implementation planning or implementation execution.
+
 ---
 
 SECTION_ID: BUILD_TARGET_REQUIRED_READING_RULES
@@ -546,6 +583,8 @@ ACCEPTANCE_CRITERIA:
 - The document routes architecture-guided product implementation feedback loop interpretation through ZPE-BUILD-034.
 - The document routes first persisted rep and goal foundation scope review through ZPE-BUILD-035.
 - The document routes FIRST_PERSISTED_REP_AND_GOAL_FOUNDATION as selected for alignment only.
+- The document routes post-B035 local persisted foundation learning and next authority routing through ZPE-BUILD-036.
+- The document routes POST_B035_LOCAL_PERSISTED_FOUNDATION_LEARNING_AND_NEXT_AUTHORITY_ROUTING as selected for alignment only.
 - The document defines required reading rules.
 - The document defines blockers.
 - The document defines no-approved-target behavior.
