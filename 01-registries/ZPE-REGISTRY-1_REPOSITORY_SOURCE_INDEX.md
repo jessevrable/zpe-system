@@ -2,7 +2,7 @@ DOC_ID: ZPE-REGISTRY-1
 DOC_TITLE: Repository Source Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 5.0
+VERSION: 5.1
 CREATED_DATE: 2026-05-18
 LAST_UPDATED: 2026-06-15
 LAST_APPROVED: PENDING
@@ -58,6 +58,7 @@ RELATED_DOCS:
 - 00-source-control/ZPE-004_SOURCE_CHANGE_CONTROL_DOCTRINE.md
 - 00-source-control/ZPE-005_RETRIEVAL_FIRST_REPOSITORY_STRUCTURE_DOCTRINE.md
 - 00-source-control/ZPE-GIT-001_REPOSITORY_OPERATING_WORKFLOW.md
+- 00-source-control/ZPE-GIT-002_CODEX_RESOURCE_STEWARDSHIP_DOCTRINE.md
 - 00-source-control/ZPE-PATCH-001_PATCH_REQUEST_GRAMMAR_AND_LIFECYCLE.md
 - 01-registries/ZPE-REGISTRY-2_WORK_TYPE_ROUTING_INDEX.md
 - 01-registries/ZPE-REGISTRY-3_BEHAVIOR_TOPIC_ROUTING_INDEX.md
@@ -269,6 +270,7 @@ CURRENT_PATHS:
 - 00-source-control/ZPE-004_SOURCE_CHANGE_CONTROL_DOCTRINE.md
 - 00-source-control/ZPE-005_RETRIEVAL_FIRST_REPOSITORY_STRUCTURE_DOCTRINE.md
 - 00-source-control/ZPE-GIT-001_REPOSITORY_OPERATING_WORKFLOW.md
+- 00-source-control/ZPE-GIT-002_CODEX_RESOURCE_STEWARDSHIP_DOCTRINE.md
 - 00-source-control/ZPE-PATCH-001_PATCH_REQUEST_GRAMMAR_AND_LIFECYCLE.md
 READ_WHEN:
 - starting any AI session
@@ -280,6 +282,10 @@ READ_WHEN:
 - preparing implementation routing
 - operating repository branches, commits, pull requests, or merges
 - defining AI-assisted repository mutation boundaries
+- defining Codex resource stewardship
+- deciding Codex usage boundaries
+- conserving finite Codex execution resources
+- separating repository discovery from Codex execution
 - defining mobile-safe repository operation
 - deciding governance-before-promotion workflow
 - defining governed patch request grammar
@@ -295,9 +301,10 @@ READ_FIRST:
 - 00-source-control/ZPE-005_RETRIEVAL_FIRST_REPOSITORY_STRUCTURE_DOCTRINE.md
 READ_NEXT:
 - 00-source-control/ZPE-GIT-001_REPOSITORY_OPERATING_WORKFLOW.md
+- 00-source-control/ZPE-GIT-002_CODEX_RESOURCE_STEWARDSHIP_DOCTRINE.md
 - 00-source-control/ZPE-PATCH-001_PATCH_REQUEST_GRAMMAR_AND_LIFECYCLE.md
 CONTROLS_SUMMARY:
-Source grammar, registry behavior, status/supersession behavior, folder behavior, change control, retrieval-first structure, repository operating workflow, and governed patch request grammar/lifecycle.
+Source grammar, registry behavior, status/supersession behavior, folder behavior, change control, retrieval-first structure, repository operating workflow, Codex resource stewardship, and governed patch request grammar/lifecycle.
 
 SOURCE_FAMILY_ROUTE:
 ROUTE_ID: REGISTRY_LAYER
