@@ -2,9 +2,9 @@ DOC_ID: ZPE-BUILD-000
 DOC_TITLE: Build Readiness Source Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 3.14
+VERSION: 3.15
 CREATED_DATE: 2026-05-20
-LAST_UPDATED: 2026-06-15
+LAST_UPDATED: 2026-06-16
 LAST_APPROVED: PENDING
 OWNER: Zimmerman Performance Engine
 
@@ -42,6 +42,7 @@ PRIMARY_SCOPE:
 - ARCHITECTURE_GUIDED_PRODUCT_IMPLEMENTATION_FEEDBACK_LOOP_ROUTING
 - FIRST_PERSISTED_REP_AND_GOAL_FOUNDATION_ROUTING
 - POST_B035_LOCAL_PERSISTED_FOUNDATION_LEARNING_AND_NEXT_AUTHORITY_ROUTING
+- POST_B036_PRODUCTION_AUTHORITY_BOUNDARY_ROUTING
 
 OWNS:
 - BUILD_READINESS_SOURCE_INDEX_PURPOSE
@@ -128,6 +129,7 @@ RELATED_DOCS:
 - 20-build-readiness/ZPE-BUILD-034_ARCHITECTURE_GUIDED_PRODUCT_IMPLEMENTATION_FEEDBACK_LOOP_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-035_FIRST_PERSISTED_REP_AND_GOAL_FOUNDATION_SCOPE_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-036_POST_B035_LOCAL_PERSISTED_FOUNDATION_LEARNING_AND_NEXT_AUTHORITY_ROUTING_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-037_POST_B036_PRODUCTION_AUTHORITY_BOUNDARY_CONTRACT.md
 - .github/workflows/pr-auto-dispatch.yml
 - .github/workflows/run-pr-auto-governance.yml
 - .github/workflows/zpe-command-runner.yml
@@ -282,6 +284,9 @@ Future first persisted rep and goal foundation, FIRST_PERSISTED_REP_AND_GOAL_FOU
 
 DISCOVERY_RULE:
 Future post-B035 local persisted foundation learning, PR #147 implementation evidence capture, next authority routing after local persistence, production persistence source-gap classification, auth/security/write-authority source-gap classification, backend/API/schema source-gap classification, official goal mutation authority source-gap classification, private planning visibility source-gap classification, activity/dashboard/formula/output expansion blocker review, or any claim that B035 localStorage evidence unlocks production authority must read ZPE-BUILD-036 after ZPE-BUILD-034 and ZPE-BUILD-035, with ZPE-APP-002, ZPE-LIFECYCLE-001, ZPE-LIFECYCLE-002, ZPE-IDENTITY-001, ZPE-GOALS-001, ZPE-GOALS-002, ZPE-ACTIVITY-006, ZPE-COMP-002, and ZPE-OUTPUT-002 as owning adjacent source, while still deferring app code, runtime implementation, Firestore files, schema, database, collection design, DTOs, API routes, server actions, backend persistence, auth, authorization, route guards, security rules, deployment, package/config/dependency changes, generated artifacts, activity tracking, dashboards, formulas/projection engines, scoring, ranking, leaderboard, compensation, CRM/Allstate integration, production ingestion, implementation prompt creation, approval, auto-approval, merge, and auto-merge to later exact human approval and human review.
+
+DISCOVERY_RULE:
+Future post-B036 production authority boundary routing, production persistence source-gap routing, write authority source-gap routing, backend/API/schema source-gap routing, auth/security enforcement source-gap routing, official goal mutation workflow source-gap routing, private planning visibility and consumption source-gap routing, future implementation fail-closed routing, or any claim that localStorage, local TypeScript shapes, local create/read/update controls, or local UI controls unlock production authority must read ZPE-BUILD-037 after ZPE-BUILD-036, with ZPE-APP-002, ZPE-AUTH-001, ZPE-AUTH-002, ZPE-AUTH-003, ZPE-IDENTITY-001, ZPE-LIFECYCLE-001, ZPE-LIFECYCLE-002, ZPE-GOALS-001, ZPE-GOALS-002, ZPE-ACTIVITY-006, ZPE-COMP-002, and ZPE-OUTPUT-002 as owning adjacent source when the future source target touches those concerns, while still deferring app code, runtime implementation, Firestore selection, Firestore files, schema, database, collection design, DTOs, API routes, server actions, backend persistence, auth implementation, authorization implementation, route guards, security rules, deployment, package/config/dependency changes, generated artifacts, activity tracking, dashboards, formulas/projection engines, shared outputs, scoring, ranking, leaderboard, competition, compensation, CRM/Allstate integration, production ingestion, implementation prompt creation, approval, auto-approval, merge, and auto-merge to later exact human approval and human review.
 
 DISCOVERY_RULE:
 Future governance-pipeline implementation work must read ZPE-BUILD-004 before creating or modifying pipeline tooling.
@@ -602,6 +607,14 @@ ENTRY_STATUS: CURRENT_ACTIVE
 OWNERSHIP_SUMMARY: Captures post-PR #147 B035 local/browser-only persisted foundation learning as review evidence, classifies production persistence, backend/API/schema, auth/security/write-authority, official goal mutation authority, private planning visibility, and activity/dashboard/formula/output expansion source gaps, and defines the next authority-routing fork while blocking implementation authority.
 PRIMARY_ROUTING_USE: Read before discussing post-B035 implementation learning, localStorage evidence, production persistence gaps, backend/API/schema gaps, auth/security/write-authority gaps, official goal mutation authority gaps, private planning visibility gaps, downstream activity/dashboard/formula/output blockers, or any claim that B035 local persistence authorizes production implementation.
 
+INDEX_ENTRY:
+ENTRY_DOC_ID: ZPE-BUILD-037
+ENTRY_DOC_TITLE: Post B036 Production Authority Boundary Routing Contract
+CURRENT_PATH: 20-build-readiness/ZPE-BUILD-037_POST_B036_PRODUCTION_AUTHORITY_BOUNDARY_CONTRACT.md
+ENTRY_STATUS: CURRENT_ACTIVE
+OWNERSHIP_SUMMARY: Routes the post-B036 source-only production authority gap grouping for production persistence, write authority/auth-security, backend/API/schema, official goal mutation workflow, private planning visibility and consumption, downstream expansion blockers, and future fail-closed implementation-facing source routing.
+PRIMARY_ROUTING_USE: Read before selecting future production authority source targets, discussing post-B036 production authority gap grouping, or evaluating any claim that B035 local evidence unlocks production implementation.
+
 ---
 
 SECTION_ID: BUILD_READINESS_NUMBERING_STATUS_ENTRIES
@@ -830,6 +843,12 @@ NUMBERING_STATE: ASSIGNED_ACTIVE_CURRENT
 PATH: 20-build-readiness/ZPE-BUILD-036_POST_B035_LOCAL_PERSISTED_FOUNDATION_LEARNING_AND_NEXT_AUTHORITY_ROUTING_CONTRACT.md
 NOTES: Active post-B035 local persisted foundation learning and next authority routing contract. Source-only review and routing contract; captures PR #147 local/browser-only persistence learning as evidence, classifies production persistence, backend/API/schema, auth/security/write-authority, official goal mutation, private planning visibility, and activity/dashboard/formula/output expansion gaps, and preserves implementation, app artifact, schema/API/auth/security/deployment/activity/dashboard/formula/scoring/compensation/integration/generated artifact, implementation prompt, and merge blocking.
 
+NUMBERING_STATUS:
+NUMBERING_DOC_ID: ZPE-BUILD-037
+NUMBERING_STATE: ASSIGNED_ACTIVE_CURRENT
+PATH: 20-build-readiness/ZPE-BUILD-037_POST_B036_PRODUCTION_AUTHORITY_BOUNDARY_CONTRACT.md
+NOTES: Active post-B036 production authority boundary routing contract. Source-only routing contract; groups production persistence, write authority/auth-security, backend/API/schema, official goal mutation workflow, private planning visibility and consumption, and downstream activity/dashboard/formula/output/scoring/compensation/integration blockers for later source definition while preserving implementation, schema/API/auth/security/deployment/package/config/generated artifact, implementation prompt, approval, and merge blocking.
+
 ---
 
 SECTION_ID: BUILD_READINESS_INDEX_MAINTENANCE_RULES
@@ -929,6 +948,7 @@ ACCEPTANCE_CRITERIA:
 - The index routes ZPE-BUILD-034 as active architecture-guided product implementation feedback loop source.
 - The index routes ZPE-BUILD-035 as active first persisted rep and goal foundation scope source.
 - The index routes ZPE-BUILD-036 as active post-B035 local persisted foundation learning and next authority routing source.
+- The index routes ZPE-BUILD-037 as active post-B036 production authority boundary source.
 - The index distinguishes first runtime build target selection from implementation planning approval.
 - The index distinguishes first runtime build target selection from implementation execution.
 - The index distinguishes governance operationalization completion from implementation planning approval.
