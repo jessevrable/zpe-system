@@ -2,7 +2,7 @@ DOC_ID: ZPE-BUILD-000
 DOC_TITLE: Build Readiness Source Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 3.15
+VERSION: 3.16
 CREATED_DATE: 2026-05-20
 LAST_UPDATED: 2026-06-16
 LAST_APPROVED: PENDING
@@ -43,6 +43,7 @@ PRIMARY_SCOPE:
 - FIRST_PERSISTED_REP_AND_GOAL_FOUNDATION_ROUTING
 - POST_B035_LOCAL_PERSISTED_FOUNDATION_LEARNING_AND_NEXT_AUTHORITY_ROUTING
 - POST_B036_PRODUCTION_AUTHORITY_BOUNDARY_ROUTING
+- PRODUCTION_PERSISTENCE_BOUNDARY_ROUTING
 
 OWNS:
 - BUILD_READINESS_SOURCE_INDEX_PURPOSE
@@ -130,6 +131,7 @@ RELATED_DOCS:
 - 20-build-readiness/ZPE-BUILD-035_FIRST_PERSISTED_REP_AND_GOAL_FOUNDATION_SCOPE_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-036_POST_B035_LOCAL_PERSISTED_FOUNDATION_LEARNING_AND_NEXT_AUTHORITY_ROUTING_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-037_POST_B036_PRODUCTION_AUTHORITY_BOUNDARY_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-038_PRODUCTION_PERSISTENCE_BOUNDARY_CONTRACT.md
 - .github/workflows/pr-auto-dispatch.yml
 - .github/workflows/run-pr-auto-governance.yml
 - .github/workflows/zpe-command-runner.yml
@@ -287,6 +289,9 @@ Future post-B035 local persisted foundation learning, PR #147 implementation evi
 
 DISCOVERY_RULE:
 Future post-B036 production authority boundary routing, production persistence source-gap routing, write authority source-gap routing, backend/API/schema source-gap routing, auth/security enforcement source-gap routing, official goal mutation workflow source-gap routing, private planning visibility and consumption source-gap routing, future implementation fail-closed routing, or any claim that localStorage, local TypeScript shapes, local create/read/update controls, or local UI controls unlock production authority must read ZPE-BUILD-037 after ZPE-BUILD-036, with ZPE-APP-002, ZPE-AUTH-001, ZPE-AUTH-002, ZPE-AUTH-003, ZPE-IDENTITY-001, ZPE-LIFECYCLE-001, ZPE-LIFECYCLE-002, ZPE-GOALS-001, ZPE-GOALS-002, ZPE-ACTIVITY-006, ZPE-COMP-002, and ZPE-OUTPUT-002 as owning adjacent source when the future source target touches those concerns, while still deferring app code, runtime implementation, Firestore selection, Firestore files, schema, database, collection design, DTOs, API routes, server actions, backend persistence, auth implementation, authorization implementation, route guards, security rules, deployment, package/config/dependency changes, generated artifacts, activity tracking, dashboards, formulas/projection engines, shared outputs, scoring, ranking, leaderboard, competition, compensation, CRM/Allstate integration, production ingestion, implementation prompt creation, approval, auto-approval, merge, and auto-merge to later exact human approval and human review.
+
+DISCOVERY_RULE:
+Future production persistence boundary review, local-versus-production persistence separation, production persistence source questions, production persistence fail-closed routing, write authority/auth-security routing for persistence writes, backend/API/schema routing for persistence technical representation, official goal mutation workflow routing for production goal writes, private planning visibility or consumption routing, or any claim that B035 local/browser-only persistence unlocks production persistence must read ZPE-BUILD-038 after ZPE-BUILD-037, with ZPE-APP-002, ZPE-AUTH-001, ZPE-AUTH-002, ZPE-AUTH-003, ZPE-IDENTITY-001, ZPE-LIFECYCLE-001, ZPE-LIFECYCLE-002, ZPE-GOALS-001, and ZPE-GOALS-002 as owning adjacent source when the future source target touches those concerns, while still deferring provider selection, Firestore selection, schema, database, collection design, DTOs, API routes, server actions, backend persistence, auth/security implementation, route guards, UI, deployment, package/config/dependency changes, generated artifacts, activity tracking, dashboards, formulas/projection engines, shared outputs, scoring, ranking, leaderboard, competition, compensation, CRM/Allstate integration, production ingestion, implementation prompt creation, approval, auto-approval, merge, and auto-merge to later exact human approval and human review.
 
 DISCOVERY_RULE:
 Future governance-pipeline implementation work must read ZPE-BUILD-004 before creating or modifying pipeline tooling.
@@ -615,6 +620,14 @@ ENTRY_STATUS: CURRENT_ACTIVE
 OWNERSHIP_SUMMARY: Routes the post-B036 source-only production authority gap grouping for production persistence, write authority/auth-security, backend/API/schema, official goal mutation workflow, private planning visibility and consumption, downstream expansion blockers, and future fail-closed implementation-facing source routing.
 PRIMARY_ROUTING_USE: Read before selecting future production authority source targets, discussing post-B036 production authority gap grouping, or evaluating any claim that B035 local evidence unlocks production implementation.
 
+INDEX_ENTRY:
+ENTRY_DOC_ID: ZPE-BUILD-038
+ENTRY_DOC_TITLE: Production Persistence Boundary Contract
+CURRENT_PATH: 20-build-readiness/ZPE-BUILD-038_PRODUCTION_PERSISTENCE_BOUNDARY_CONTRACT.md
+ENTRY_STATUS: CURRENT_ACTIVE
+OWNERSHIP_SUMMARY: Defines the source-only production persistence boundary after B037, preserving B035 local/browser-only persistence as evidence only, separating local storage from durable production system state, routing write authority/auth-security, backend/API/schema, official goal mutation workflow, and private planning visibility or consumption to future source, and keeping downstream expansion blocked.
+PRIMARY_ROUTING_USE: Read before discussing production persistence meaning, local-versus-production persistence separation, future production persistence source questions, or any claim that B035 local persistence authorizes production persistence.
+
 ---
 
 SECTION_ID: BUILD_READINESS_NUMBERING_STATUS_ENTRIES
@@ -849,6 +862,12 @@ NUMBERING_STATE: ASSIGNED_ACTIVE_CURRENT
 PATH: 20-build-readiness/ZPE-BUILD-037_POST_B036_PRODUCTION_AUTHORITY_BOUNDARY_CONTRACT.md
 NOTES: Active post-B036 production authority boundary routing contract. Source-only routing contract; groups production persistence, write authority/auth-security, backend/API/schema, official goal mutation workflow, private planning visibility and consumption, and downstream activity/dashboard/formula/output/scoring/compensation/integration blockers for later source definition while preserving implementation, schema/API/auth/security/deployment/package/config/generated artifact, implementation prompt, approval, and merge blocking.
 
+NUMBERING_STATUS:
+NUMBERING_DOC_ID: ZPE-BUILD-038
+NUMBERING_STATE: ASSIGNED_ACTIVE_CURRENT
+PATH: 20-build-readiness/ZPE-BUILD-038_PRODUCTION_PERSISTENCE_BOUNDARY_CONTRACT.md
+NOTES: Active production persistence boundary contract. Source-only boundary contract; defines production persistence as a future architecture concern, preserves B035 local/browser-only persistence as evidence only, routes write authority/auth-security, backend/API/schema, official goal mutation workflow, and private planning visibility or consumption to future source, and preserves provider/schema/API/auth/security/runtime/generated/implementation prompt/approval/merge blocking.
+
 ---
 
 SECTION_ID: BUILD_READINESS_INDEX_MAINTENANCE_RULES
@@ -949,6 +968,7 @@ ACCEPTANCE_CRITERIA:
 - The index routes ZPE-BUILD-035 as active first persisted rep and goal foundation scope source.
 - The index routes ZPE-BUILD-036 as active post-B035 local persisted foundation learning and next authority routing source.
 - The index routes ZPE-BUILD-037 as active post-B036 production authority boundary source.
+- The index routes ZPE-BUILD-038 as active production persistence boundary source.
 - The index distinguishes first runtime build target selection from implementation planning approval.
 - The index distinguishes first runtime build target selection from implementation execution.
 - The index distinguishes governance operationalization completion from implementation planning approval.
