@@ -50,6 +50,113 @@ body {
   max-width: 840px;
 }
 
+.entry-shell {
+  display: flex;
+  align-items: center;
+}
+
+.entry-hero {
+  max-width: 920px;
+}
+
+.entry-hero__boundary {
+  width: fit-content;
+  max-width: 68ch;
+  margin: 22px 0 0;
+  border: 1px solid #ead8b8;
+  border-radius: 8px;
+  background: var(--warning-soft);
+  color: #5f461a;
+  padding: 12px 14px;
+  font-size: 0.94rem;
+  line-height: 1.45;
+}
+
+.entry-hero__cta {
+  margin-top: 22px;
+}
+
+.entry-section {
+  margin-top: 36px;
+  padding-top: 28px;
+  border-top: 1px solid var(--border);
+}
+
+.entry-loop-grid,
+.entry-status-grid {
+  display: grid;
+  gap: 12px;
+}
+
+.entry-loop-grid {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.entry-status-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.entry-loop-grid article,
+.entry-status-grid article {
+  min-width: 0;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--panel);
+  padding: 16px;
+}
+
+.entry-loop-grid article {
+  background: var(--info-soft);
+}
+
+.entry-loop-grid span,
+.entry-status-grid h3 {
+  color: var(--accent);
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0;
+  text-transform: uppercase;
+}
+
+.entry-loop-grid p,
+.entry-status-grid li {
+  color: var(--muted);
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+
+.entry-loop-grid p {
+  margin: 10px 0 0;
+}
+
+.entry-status-grid article:first-child {
+  background: var(--ok-soft);
+}
+
+.entry-status-grid article:first-child h3 {
+  color: var(--ok);
+}
+
+.entry-status-grid article:last-child {
+  border-color: #efcaca;
+  background: var(--danger-soft);
+}
+
+.entry-status-grid article:last-child h3 {
+  color: var(--danger);
+}
+
+.entry-status-grid h3 {
+  margin: 0;
+}
+
+.entry-status-grid ul {
+  display: grid;
+  gap: 8px;
+  margin: 12px 0 0;
+  padding-left: 18px;
+}
+
 .shell__eyebrow {
   margin: 0 0 12px;
   color: var(--accent);
@@ -1113,6 +1220,10 @@ h2 {
     margin-left: 0;
   }
 
+  .entry-shell {
+    display: block;
+  }
+
   .b035-shell {
     padding: 20px;
   }
@@ -1138,6 +1249,8 @@ h2 {
   .b035-form-grid,
   .b035-record-grid,
   .b035-two-column,
+  .entry-loop-grid,
+  .entry-status-grid,
   .scenario-group-grid,
   .lifecycle-distribution,
   .scenario-card-grid,
@@ -1177,6 +1290,8 @@ h2 {
   .b035-form-grid,
   .b035-record-grid,
   .b035-two-column,
+  .entry-loop-grid,
+  .entry-status-grid,
   .scenario-group-grid,
   .lifecycle-distribution,
   .scenario-card-grid,
