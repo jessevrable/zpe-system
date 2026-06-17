@@ -2,7 +2,7 @@ DOC_ID: ZPE-BUILD-002
 DOC_TITLE: Build Target Routing Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 2.17
+VERSION: 2.18
 CREATED_DATE: 2026-05-20
 LAST_UPDATED: 2026-06-17
 LAST_APPROVED: PENDING
@@ -20,6 +20,8 @@ PRIMARY_SCOPE:
 - POST_B036_PRODUCTION_AUTHORITY_BOUNDARY_TARGET_ROUTING
 - PRODUCTION_PERSISTENCE_BOUNDARY_TARGET_ROUTING
 - MINIMAL_MVP_AUTHORITY_COMPRESSION_BOUNDARY_TARGET_ROUTING
+- FIRST_BUILD_TRANCHE_AUTHORIZATION_TARGET_ROUTING
+- FIRST_BUILD_MODE_REP_DAILY_ACTION_SURFACE_TARGET_ROUTING
 
 OWNS:
 - BUILD_TARGET_ROUTING_PURPOSE
@@ -98,6 +100,7 @@ RELATED_DOCS:
 - 20-build-readiness/ZPE-BUILD-038_PRODUCTION_PERSISTENCE_BOUNDARY_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-039_BUILD_MODE_CADENCE_AND_DOCTRINE_BUDGET_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-040_MINIMAL_MVP_AUTHORITY_COMPRESSION_BOUNDARY_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-041_FIRST_BUILD_TRANCHE_AUTHORIZATION_CONTRACT.md
 - .github/workflows/run-pr-auto-governance.yml
 - 03-system-graph/ZPE-GRAPH-002_APP_DOCTRINE_DEPENDENCY_MAP.md
 
@@ -589,6 +592,49 @@ REQUIRED_SOURCE_READS:
 - 10-domains/outputs/ZPE-OUTPUT-002_DERIVED_VALUE_SHARED_OUTPUT_CONSUMPTION_CONTRACT.md
 OUTPUT_LIMIT: Source alignment, minimal MVP authority compression review, local/prototype containment review, B041 handoff review, protected boundary review, validation evidence, and human review handoff only; no implementation planning or implementation execution.
 
+SELECTED_TARGET_ROUTE:
+TARGET_ID: FIRST_BUILD_MODE_REP_DAILY_ACTION_SURFACE
+TARGET_STATE: SELECTED_FOR_IMPLEMENTATION
+ACTIVATION_CONDITION: AFTER_B041_MERGE_AND_EXACT_HUMAN_INVOCATION
+TARGET_SUMMARY: Route the first build-mode implementation tranche through ZPE-BUILD-041. The target is a contained local/prototype rep-facing daily action surface for B042 inside exact approved app surface paths and artifact classes. It may improve the existing roster/rep status prototype into a clearer "what do I do today?" surface with selected local rep context, local goal or planning target context, today-focused guidance, current-state-to-target gap display, simple display-assistance values, and visible non-production labels, but it does not authorize current B041 app artifacts, production persistence, Firestore/provider selection, schema/API/backend/auth/security/deployment work, package/config/dependency changes, generated artifacts, tests, official formulas, official activity tracking, shared dashboards, reports, exports, scoring, ranking, leaderboard, compensation, CRM/Allstate integration, production ingestion, approval, merge, or auto-merge.
+REQUIRED_SOURCE_READS:
+- README.md
+- 00-source-control/ZPE-SPEC-1_AI_OPTIMIZED_SOURCE_DOCUMENT_GRAMMAR.md
+- 00-source-control/ZPE-001_SOURCE_REGISTRY_DOCTRINE.md
+- 00-source-control/ZPE-002_SOURCE_STATUS_AND_SUPERSESSION_DOCTRINE.md
+- 00-source-control/ZPE-003_DOMAIN_FOLDER_DOCTRINE.md
+- 00-source-control/ZPE-004_SOURCE_CHANGE_CONTROL_DOCTRINE.md
+- 00-source-control/ZPE-005_RETRIEVAL_FIRST_REPOSITORY_STRUCTURE_DOCTRINE.md
+- 00-source-control/ZPE-GIT-002_CODEX_RESOURCE_STEWARDSHIP_DOCTRINE.md
+- 01-registries/ZPE-REGISTRY-1_REPOSITORY_SOURCE_INDEX.md
+- 01-registries/ZPE-REGISTRY-2_WORK_TYPE_ROUTING_INDEX.md
+- 01-registries/ZPE-REGISTRY-5_SOURCE_CREATION_PROTOCOL_INDEX.md
+- 20-build-readiness/ZPE-BUILD-000_BUILD_READINESS_SOURCE_INDEX.md
+- 20-build-readiness/ZPE-BUILD-001_IMPLEMENTATION_READINESS_AND_SEQUENCE_INDEX.md
+- 20-build-readiness/ZPE-BUILD-002_BUILD_TARGET_ROUTING_INDEX.md
+- 20-build-readiness/ZPE-BUILD-008_IMPLEMENTATION_READINESS_EVALUATION_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-034_ARCHITECTURE_GUIDED_PRODUCT_IMPLEMENTATION_FEEDBACK_LOOP_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-038_PRODUCTION_PERSISTENCE_BOUNDARY_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-039_BUILD_MODE_CADENCE_AND_DOCTRINE_BUDGET_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-040_MINIMAL_MVP_AUTHORITY_COMPRESSION_BOUNDARY_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-041_FIRST_BUILD_TRANCHE_AUTHORIZATION_CONTRACT.md
+- 03-system-graph/ZPE-GRAPH-002_APP_DOCTRINE_DEPENDENCY_MAP.md
+- 10-domains/app/ZPE-APP-001_APPLICATION_BOUNDARY_CONTRACT.md
+- 10-domains/app/ZPE-APP-002_APPLICATION_RUNTIME_BOUNDARY_CONTRACT.md
+- 10-domains/authorization/ZPE-AUTH-000_AUTHORIZATION_DOMAIN_SOURCE_INDEX.md
+- 10-domains/authorization/ZPE-AUTH-001_OPERATIONAL_VISIBILITY_AUTHORIZATION_CONTRACT.md
+- 10-domains/authorization/ZPE-AUTH-002_OPERATIONAL_ACTION_AUTHORIZATION_CONTRACT.md
+- 10-domains/authorization/ZPE-AUTH-003_OPERATIONAL_ROLE_AND_SCOPE_BOUNDARY_CONTRACT.md
+- 10-domains/identity/ZPE-IDENTITY-001_USER_AND_REP_MAPPING_BOUNDARY_CONTRACT.md
+- 10-domains/lifecycle/ZPE-LIFECYCLE-001_ROSTER_AND_REP_STATUS_BOUNDARY_CONTRACT.md
+- 10-domains/lifecycle/ZPE-LIFECYCLE-002_ROSTER_REP_RECORD_AND_READ_MODEL_BOUNDARY_CONTRACT.md
+- 10-domains/goals/ZPE-GOALS-001_GOALS_AND_TARGETS_BOUNDARY_CONTRACT.md
+- 10-domains/goals/ZPE-GOALS-002_PLANNING_TARGET_AND_PROJECTION_SANDBOX_BOUNDARY_CONTRACT.md
+- 10-domains/activity/ZPE-ACTIVITY-006_ACTIVITY_BUSINESS_METRIC_CATALOG_CONTRACT.md
+- 10-domains/computation/ZPE-COMP-002_OPERATIONAL_FORMULA_AND_DERIVED_METRIC_CALCULATION_CONTRACT.md
+- 10-domains/outputs/ZPE-OUTPUT-002_DERIVED_VALUE_SHARED_OUTPUT_CONSUMPTION_CONTRACT.md
+OUTPUT_LIMIT: After B041 merge and exact human invocation, B042 local/prototype implementation only inside ZPE-BUILD-041 path and artifact-class containment; current B041 work remains source-only.
+
 ---
 
 SECTION_ID: BUILD_TARGET_REQUIRED_READING_RULES
@@ -760,6 +806,8 @@ ACCEPTANCE_CRITERIA:
 - The document routes BUILD_MODE_CADENCE_AND_DOCTRINE_BUDGET as selected for alignment only.
 - The document routes minimal MVP authority compression boundary through ZPE-BUILD-040.
 - The document routes MINIMAL_MVP_AUTHORITY_COMPRESSION_BOUNDARY as selected for alignment only.
+- The document routes first build tranche authorization through ZPE-BUILD-041.
+- The document routes FIRST_BUILD_MODE_REP_DAILY_ACTION_SURFACE as selected for implementation with activation conditioned on B041 merge and exact human invocation.
 - The document defines required reading rules.
 - The document defines blockers.
 - The document defines no-approved-target behavior.
