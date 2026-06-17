@@ -113,6 +113,7 @@ RELATED_DOCS:
 - 20-build-readiness/ZPE-BUILD-036_POST_B035_LOCAL_PERSISTED_FOUNDATION_LEARNING_AND_NEXT_AUTHORITY_ROUTING_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-037_POST_B036_PRODUCTION_AUTHORITY_BOUNDARY_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-038_PRODUCTION_PERSISTENCE_BOUNDARY_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-039_BUILD_MODE_CADENCE_AND_DOCTRINE_BUDGET_CONTRACT.md
 
 SUPERSEDES:
 - SAME_DOC_ID_VERSION_4.9
@@ -371,6 +372,7 @@ CURRENT_PATHS:
 - 20-build-readiness/ZPE-BUILD-036_POST_B035_LOCAL_PERSISTED_FOUNDATION_LEARNING_AND_NEXT_AUTHORITY_ROUTING_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-037_POST_B036_PRODUCTION_AUTHORITY_BOUNDARY_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-038_PRODUCTION_PERSISTENCE_BOUNDARY_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-039_BUILD_MODE_CADENCE_AND_DOCTRINE_BUDGET_CONTRACT.md
 READ_WHEN:
 - build readiness
 - build planning readiness
@@ -418,6 +420,14 @@ READ_WHEN:
 - framework selection placeholder
 - package manager selection placeholder
 - exact approved path placeholders
+- build mode cadence
+- doctrine budget
+- final pre-build-mode source PR sequence
+- post-B041 default next action
+- source blocker claim
+- timeline violation BUILD_MODE_REQUIRES_IMPLEMENTATION_NEXT
+- no speculative doctrine before build
+- implementation/build required after B041
 - exact approved artifact class placeholders
 - unavailable-command reporting placeholder
 - post-B021 exact-value readiness checkpoint
