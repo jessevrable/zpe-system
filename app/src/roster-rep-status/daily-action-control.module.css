@@ -1,0 +1,306 @@
+.repHome {
+  display: grid;
+  gap: 22px;
+  padding: 4px 0 8px;
+}
+
+.repHomeHeader {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(220px, 280px);
+  gap: 18px;
+  align-items: start;
+}
+
+.repHomeSummary {
+  max-width: 68ch;
+  margin: 16px 0 0;
+  color: var(--muted);
+  font-size: 1rem;
+  line-height: 1.6;
+}
+
+.repHomeSummary strong {
+  color: var(--foreground);
+}
+
+.prototypeBadge {
+  display: grid;
+  gap: 8px;
+  border: 1px solid #cce8d8;
+  border-radius: 8px;
+  background: var(--ok-soft);
+  color: var(--ok);
+  padding: 14px;
+}
+
+.prototypeBadge span {
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0;
+  text-transform: uppercase;
+}
+
+.prototypeBadge strong {
+  color: #173d2a;
+  font-size: 1rem;
+  line-height: 1.25;
+}
+
+.heroGrid,
+.controlGrid,
+.changeGrid,
+.metricGrid {
+  display: grid;
+  gap: 12px;
+}
+
+.heroGrid {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.heroCard,
+.controlCard,
+.changeGrid article,
+.metricCard {
+  min-width: 0;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--panel);
+  padding: 16px;
+}
+
+.heroCard {
+  display: grid;
+  gap: 8px;
+  background: #fbfcfd;
+}
+
+.heroCard span,
+.controlCard span,
+.changePanelHeading span,
+.changeGrid span,
+.metricHeader span {
+  color: var(--accent);
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0;
+  text-transform: uppercase;
+}
+
+.heroCard strong {
+  color: var(--foreground);
+  font-size: 1.05rem;
+  line-height: 1.25;
+}
+
+.heroCard p,
+.controlCard em,
+.changeGrid p,
+.metricCard p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+
+.planningPanel {
+  display: grid;
+  gap: 16px;
+  margin-top: 32px;
+  padding-top: 28px;
+  border-top: 1px solid var(--border);
+}
+
+.panelHeading {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(260px, 420px);
+  gap: 18px;
+  align-items: end;
+}
+
+.panelHeading h2 {
+  margin: 0;
+}
+
+.panelHeading p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.94rem;
+  line-height: 1.5;
+}
+
+.controlGrid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.controlCard {
+  display: grid;
+  gap: 10px;
+  background: var(--accent-soft);
+}
+
+.controlCard select {
+  width: 100%;
+  min-height: 44px;
+  border: 1px solid #b9d2de;
+  border-radius: 8px;
+  background: #ffffff;
+  color: var(--foreground);
+  padding: 8px 10px;
+  font: inherit;
+}
+
+.controlCard select:focus-visible {
+  outline: 3px solid #96d0e4;
+  outline-offset: 2px;
+}
+
+.controlCard em {
+  font-style: normal;
+}
+
+.changePanel {
+  display: grid;
+  gap: 12px;
+}
+
+.changePanelHeading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.changePanelHeading strong {
+  border-radius: 999px;
+  background: var(--warning-soft);
+  color: var(--warning);
+  padding: 6px 10px;
+  font-size: 0.8rem;
+  line-height: 1.2;
+}
+
+.changeGrid {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.changeGrid article {
+  background: #fbfcfd;
+}
+
+.changeGrid strong {
+  display: block;
+  margin-top: 8px;
+  color: var(--foreground);
+  font-size: 1rem;
+  line-height: 1.3;
+}
+
+.changeGrid p {
+  margin-top: 8px;
+}
+
+.metricGrid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.metricCard {
+  display: grid;
+  gap: 12px;
+}
+
+.toneActionable {
+  border-color: #b8dcc7;
+  background: var(--ok-soft);
+}
+
+.toneReview {
+  border-color: #efd798;
+  background: var(--warning-soft);
+}
+
+.toneComplete {
+  border-color: #cbdde5;
+  background: var(--info-soft);
+}
+
+.toneUnavailable {
+  border-color: #efcaca;
+  background: var(--danger-soft);
+}
+
+.metricHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.metricHeader strong {
+  color: var(--foreground);
+  font-size: 0.82rem;
+  line-height: 1.25;
+}
+
+.metricCard h3 {
+  margin: 0;
+  color: var(--foreground);
+  font-size: 1.1rem;
+  line-height: 1.25;
+}
+
+.metricCard dl {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+}
+
+.metricCard dl div {
+  min-width: 0;
+}
+
+.metricCard dt {
+  color: var(--accent);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0;
+  text-transform: uppercase;
+}
+
+.metricCard dd {
+  margin: 4px 0 0;
+  color: var(--foreground);
+  font-size: 0.95rem;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.rawState {
+  border-top: 1px solid rgba(0, 0, 0, 0.08);
+  padding-top: 10px;
+}
+
+@media (max-width: 900px) {
+  .repHomeHeader,
+  .panelHeading,
+  .controlGrid,
+  .metricGrid {
+    grid-template-columns: 1fr;
+  }
+
+  .heroGrid,
+  .changeGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .heroGrid,
+  .changeGrid,
+  .metricCard dl {
+    grid-template-columns: 1fr;
+  }
+}

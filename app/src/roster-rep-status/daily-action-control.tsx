@@ -11,9 +11,34 @@ import {
   projectLocalPrototypeRepDailyActionForControls,
 } from "./daily-action";
 import type {
+  LocalPrototypeDailyActionDisplayTone,
   LocalPrototypeDailyFocusMode,
+  LocalPrototypeDisplayNumber,
   LocalPrototypePlanningTargetMode,
 } from "./daily-action";
+import styles from "./daily-action-control.module.css";
+
+function formatMetricValue(
+  value: LocalPrototypeDisplayNumber,
+  unitLabel: string,
+) {
+  return `${formatLocalPrototypeDisplayNumber(value)}${
+    typeof value === "number" ? ` ${unitLabel}` : ""
+  }`;
+}
+
+function getToneClass(tone: LocalPrototypeDailyActionDisplayTone) {
+  switch (tone) {
+    case "ACTIONABLE":
+      return styles.toneActionable;
+    case "REVIEW":
+      return styles.toneReview;
+    case "COMPLETE":
+      return styles.toneComplete;
+    case "UNAVAILABLE":
+      return styles.toneUnavailable;
+  }
+}
 
 export function LocalPrototypeDailyActionControl() {
   const [selectedFocusMode, setSelectedFocusMode] =
@@ -32,211 +57,221 @@ export function LocalPrototypeDailyActionControl() {
       ),
     [selectedFocusMode, selectedPlanningTargetMode],
   );
+  const primaryMetric = dailyAction.primaryMetric;
+  const selectedRep = dailyAction.selectedSyntheticRep;
 
   return (
     <>
-      <section
-        className="prototype-section"
-        aria-labelledby="daily-action-title"
-      >
-        <div className="section-heading">
-          <p className="section-heading__eyebrow">B046 local daily action</p>
-          <h2 id="daily-action-title">What do I do today?</h2>
-          <p className="section-heading__summary">
-            Local prototype display assistance for one selected synthetic rep.
-            The focus and planning-target selectors change only screen-local
-            guidance; they are not persisted, shared, official, assigned,
-            tracked, manager visible, or goal mutations.
-          </p>
+      <section className={styles.repHome} aria-labelledby="rep-home-title">
+        <div className={styles.repHomeHeader}>
+          <div>
+            <p className="shell__eyebrow">B047 local rep home</p>
+            <h1 id="rep-home-title">
+              {selectedRep.syntheticDisplayName}
+            </h1>
+            <p className={styles.repHomeSummary}>
+              Today, ZPE local display assistance recommends{" "}
+              <strong>{primaryMetric.label.toLowerCase()}</strong> because{" "}
+              {primaryMetric.compactReason.toLowerCase()}.
+            </p>
+          </div>
+          <div className={styles.prototypeBadge}>
+            <span>Local prototype</span>
+            <strong>Not saved or official</strong>
+          </div>
         </div>
 
-        <div className="scenario-card-grid">
-          <article className="scenario-card">
-            <div className="scenario-card__header">
-              <span>{dailyAction.selectedSyntheticRep.lifecycleStatus}</span>
-              <code>
-                {dailyAction.selectedSyntheticRep.syntheticScenarioId}
-              </code>
-            </div>
-            <h4>{dailyAction.selectedSyntheticRep.syntheticDisplayName}</h4>
-            <p className="scenario-card__identity">
-              {dailyAction.selectedSyntheticRep.syntheticRepIdentityRef}
-            </p>
-            <dl>
-              <div>
-                <dt>Context</dt>
-                <dd>
-                  {dailyAction.selectedSyntheticRep.syntheticRoleContextLabel}
-                </dd>
-              </div>
-              <div>
-                <dt>Period</dt>
-                <dd>{dailyAction.planningPeriodLabel}</dd>
-              </div>
-              <div>
-                <dt>Target</dt>
-                <dd>{dailyAction.selectedPlanningTargetOption.label}</dd>
-              </div>
-            </dl>
-            <p className="scenario-card__boundary">
-              {dailyAction.officialTruthBoundaryLabel}
-            </p>
+        <div className={styles.heroGrid} aria-label="Rep home summary">
+          <article className={styles.heroCard}>
+            <span>Selected synthetic rep</span>
+            <strong>{selectedRep.syntheticRoleContextLabel}</strong>
+            <p>{selectedRep.syntheticRepIdentityRef}</p>
+            <p>{selectedRep.lifecycleStatus}</p>
           </article>
-
-          <article className="scenario-card">
-            <div className="scenario-card__header">
-              <span>Local focus control</span>
-              <code>B045_LOCAL</code>
-            </div>
-            <h4>Choose a focus assumption</h4>
-            <label>
-              <span className="scenario-card__identity">Focus mode</span>
-              <select
-                aria-label="Local prototype daily focus mode"
-                value={selectedFocusMode}
-                onChange={(event) =>
-                  setSelectedFocusMode(
-                    event.target.value as LocalPrototypeDailyFocusMode,
-                  )
-                }
-              >
-                {LOCAL_PROTOTYPE_DAILY_FOCUS_OPTIONS.map((option) => (
-                  <option key={option.focusMode} value={option.focusMode}>
-                    {option.label}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <p>{dailyAction.selectedFocusOption.helperText}</p>
-            <p className="scenario-card__boundary">
-              {dailyAction.localFocusControlBoundaryLabel}
-            </p>
+          <article className={styles.heroCard}>
+            <span>Recommended focus</span>
+            <strong>{primaryMetric.label}</strong>
+            <p>{primaryMetric.shortRecommendation}</p>
+            <p>{primaryMetric.nextFocus}</p>
           </article>
-
-          <article className="scenario-card">
-            <div className="scenario-card__header">
-              <span>Local target simulation</span>
-              <code>B046_LOCAL</code>
-            </div>
-            <h4>Compare a planning target</h4>
-            <label>
-              <span className="scenario-card__identity">
-                Planning target mode
-              </span>
-              <select
-                aria-label="Local prototype planning target mode"
-                value={selectedPlanningTargetMode}
-                onChange={(event) =>
-                  setSelectedPlanningTargetMode(
-                    event.target.value as LocalPrototypePlanningTargetMode,
-                  )
-                }
-              >
-                {LOCAL_PROTOTYPE_PLANNING_TARGET_OPTIONS.map((option) => (
-                  <option
-                    key={option.planningTargetMode}
-                    value={option.planningTargetMode}
-                  >
-                    {option.label}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <p>{dailyAction.selectedPlanningTargetOption.helperText}</p>
+          <article className={styles.heroCard}>
+            <span>Current controls</span>
+            <strong>{dailyAction.selectedFocusOption.shortLabel}</strong>
+            <p>{dailyAction.selectedPlanningTargetOption.label}</p>
             <p>{dailyAction.planningTargetAdjustmentSummary}</p>
-            <p className="scenario-card__boundary">
-              {dailyAction.localPlanningTargetControlBoundaryLabel}
-            </p>
           </article>
-
-          <article className="scenario-card">
-            <div className="scenario-card__header">
-              <span>{dailyAction.selectedFocusOption.emphasisLabel}</span>
-              <code>{dailyAction.selectedFocusOption.shortLabel}</code>
-            </div>
-            <h4>{dailyAction.primaryMetric.label}</h4>
-            <dl>
-              <div>
-                <dt>Current</dt>
-                <dd>
-                  {formatLocalPrototypeDisplayNumber(
-                    dailyAction.primaryMetric.currentDisplayValue,
-                  )}{" "}
-                  {dailyAction.primaryMetric.unitLabel}
-                </dd>
-              </div>
-              <div>
-                <dt>Target</dt>
-                <dd>
-                  {formatLocalPrototypeDisplayNumber(
-                    dailyAction.primaryMetric.localPrototypeTargetValue,
-                  )}{" "}
-                  {dailyAction.primaryMetric.unitLabel}
-                </dd>
-              </div>
-              <div>
-                <dt>Baseline</dt>
-                <dd>
-                  {formatLocalPrototypeDisplayNumber(
-                    dailyAction.primaryMetric.baselineLocalPrototypeTargetValue,
-                  )}{" "}
-                  {dailyAction.primaryMetric.unitLabel}
-                </dd>
-              </div>
-              <div>
-                <dt>Gap</dt>
-                <dd>{dailyAction.primaryMetric.gapLabel}</dd>
-              </div>
-              <div>
-                <dt>State</dt>
-                <dd>{dailyAction.primaryMetric.stateDisplayLabel}</dd>
-              </div>
-            </dl>
-            <p>{dailyAction.primaryMetric.compactReason}</p>
-            <p>{dailyAction.primaryMetric.nextFocus}</p>
-            <p className="scenario-card__boundary">
-              {dailyAction.selectedPlanningTargetOption.label};{" "}
-              {dailyAction.selectedFocusOption.recommendationPrefix}:{" "}
-              {dailyAction.primaryMetric.shortRecommendation}.
-            </p>
-          </article>
-
-          <article className="scenario-card">
-            <div className="scenario-card__header">
-              <span>State summary</span>
-              <code>LOCAL_ONLY</code>
-            </div>
-            <h4>Scan the metric set</h4>
-            <dl>
-              {dailyAction.stateSummary.map((summary) => (
-                <div key={summary.groupLabel}>
-                  <dt>{summary.groupLabel}</dt>
-                  <dd>
-                    {summary.metricCount}{" "}
-                    {summary.metricCount === 1 ? "metric" : "metrics"}
-                  </dd>
-                </div>
-              ))}
-            </dl>
-            <p className="scenario-card__boundary">
-              Labels are local prototype display labels, not official workflow
-              or assignment states.
-            </p>
+          <article className={styles.heroCard}>
+            <span>Target and gap</span>
+            <strong>
+              {formatMetricValue(primaryMetric.displayGapValue, primaryMetric.unitLabel)}
+            </strong>
+            <p>{primaryMetric.gapLabel}</p>
+            <p>{primaryMetric.stateDisplayLabel}</p>
           </article>
         </div>
       </section>
 
-      <section className="prototype-section" aria-labelledby="daily-gap-title">
-        <div className="section-heading">
-          <p className="section-heading__eyebrow">Display assistance</p>
-          <h2 id="daily-gap-title">Current state, target, and visible gap</h2>
-          <p className="section-heading__summary">
-            Gaps are deterministic local subtraction helpers for this prototype
-            surface only. Unknown and not-computable states remain visible.
+      <section
+        className={styles.planningPanel}
+        aria-labelledby="local-planning-title"
+      >
+        <div className={styles.panelHeading}>
+          <div>
+            <p className="section-heading__eyebrow">Local planning panel</p>
+            <h2 id="local-planning-title">
+              Test one assumption and watch the recommendation change
+            </h2>
+          </div>
+          <p>
+            These controls are screen-local only. They do not persist, publish,
+            assign work, mutate goals, or create official planning state.
           </p>
         </div>
 
-        <div className="prototype-metrics" aria-label="B044 state summary">
+        <div className={styles.controlGrid}>
+          <label className={styles.controlCard}>
+            <span>Focus mode</span>
+            <select
+              aria-label="Local prototype daily focus mode"
+              value={selectedFocusMode}
+              onChange={(event) =>
+                setSelectedFocusMode(
+                  event.target.value as LocalPrototypeDailyFocusMode,
+                )
+              }
+            >
+              {LOCAL_PROTOTYPE_DAILY_FOCUS_OPTIONS.map((option) => (
+                <option key={option.focusMode} value={option.focusMode}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
+            <em>{dailyAction.selectedFocusOption.helperText}</em>
+          </label>
+
+          <label className={styles.controlCard}>
+            <span>Planning target mode</span>
+            <select
+              aria-label="Local prototype planning target mode"
+              value={selectedPlanningTargetMode}
+              onChange={(event) =>
+                setSelectedPlanningTargetMode(
+                  event.target.value as LocalPrototypePlanningTargetMode,
+                )
+              }
+            >
+              {LOCAL_PROTOTYPE_PLANNING_TARGET_OPTIONS.map((option) => (
+                <option
+                  key={option.planningTargetMode}
+                  value={option.planningTargetMode}
+                >
+                  {option.label}
+                </option>
+              ))}
+            </select>
+            <em>{dailyAction.selectedPlanningTargetOption.helperText}</em>
+          </label>
+        </div>
+
+        <div className={styles.changePanel} aria-label="What changed">
+          <div className={styles.changePanelHeading}>
+            <span>What changed</span>
+            <strong>{primaryMetric.stateDisplayLabel}</strong>
+          </div>
+          <div className={styles.changeGrid}>
+            {dailyAction.controlImpactNotes.map((note) => (
+              <article key={note.label}>
+                <span>{note.label}</span>
+                <strong>{note.value}</strong>
+                <p>{note.detail}</p>
+              </article>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section className="prototype-section" aria-labelledby="target-gap-title">
+        <div className="section-heading">
+          <p className="section-heading__eyebrow">Target and gap view</p>
+          <h2 id="target-gap-title">Current local target situation</h2>
+          <p className="section-heading__summary">
+            Numeric gaps are local display helpers. Unknown and not-computable
+            inputs stay visible and are not collapsed into zero.
+          </p>
+        </div>
+
+        <div className={styles.metricGrid} aria-label="Local metric projections">
+          {dailyAction.metricProjections.map((metric) => (
+            <article
+              className={`${styles.metricCard} ${getToneClass(
+                metric.stateDisplayTone,
+              )}`}
+              key={metric.metricId}
+            >
+              <div className={styles.metricHeader}>
+                <span>
+                  {metric.metricId === primaryMetric.metricId
+                    ? dailyAction.selectedFocusOption.emphasisLabel
+                    : metric.groupLabel}
+                </span>
+                <strong>{metric.stateDisplayLabel}</strong>
+              </div>
+              <h3>{metric.label}</h3>
+              <dl>
+                <div>
+                  <dt>Current</dt>
+                  <dd>
+                    {formatMetricValue(metric.currentDisplayValue, metric.unitLabel)}
+                  </dd>
+                </div>
+                <div>
+                  <dt>Local target</dt>
+                  <dd>
+                    {formatMetricValue(
+                      metric.localPrototypeTargetValue,
+                      metric.unitLabel,
+                    )}
+                  </dd>
+                </div>
+                <div>
+                  <dt>Displayed gap</dt>
+                  <dd>
+                    {formatMetricValue(metric.displayGapValue, metric.unitLabel)}
+                  </dd>
+                </div>
+                <div>
+                  <dt>Today assist</dt>
+                  <dd>
+                    {formatMetricValue(
+                      metric.todayDisplayAssistValue,
+                      metric.unitLabel,
+                    )}
+                  </dd>
+                </div>
+              </dl>
+              <p>{metric.recommendationReason}</p>
+              <p className={styles.rawState}>
+                Raw review state: {metric.recommendationState}
+              </p>
+            </article>
+          ))}
+        </div>
+      </section>
+
+      <section
+        className="prototype-section"
+        aria-labelledby="review-states-title"
+      >
+        <div className="section-heading">
+          <p className="section-heading__eyebrow">Review states</p>
+          <h2 id="review-states-title">Unknown and not-computable stay visible</h2>
+          <p className="section-heading__summary">
+            The lower review path keeps the prototype inspection details without
+            making them the first thing a rep has to parse.
+          </p>
+        </div>
+
+        <div className="prototype-metrics" aria-label="Local state summary">
           {dailyAction.stateSummary.map((summary) => (
             <article key={summary.groupLabel}>
               <span>{summary.groupLabel}</span>
@@ -250,70 +285,29 @@ export function LocalPrototypeDailyActionControl() {
             </article>
           ))}
         </div>
-
-        <div className="prototype-metrics" aria-label="B045 display values">
-          {dailyAction.metricProjections.map((metric) => (
-            <article key={metric.metricId}>
-              <span>
-                {metric.metricId === dailyAction.primaryMetric.metricId
-                  ? dailyAction.selectedFocusOption.emphasisLabel
-                  : metric.groupLabel}
-              </span>
-              <strong>
-                {formatLocalPrototypeDisplayNumber(metric.displayGapValue)}
-              </strong>
-              <h3>{metric.label}</h3>
-              <p>
-                Current:{" "}
-                {formatLocalPrototypeDisplayNumber(metric.currentDisplayValue)}{" "}
-                | Target:{" "}
-                {formatLocalPrototypeDisplayNumber(
-                  metric.localPrototypeTargetValue,
-                )}{" "}
-                | Baseline:{" "}
-                {formatLocalPrototypeDisplayNumber(
-                  metric.baselineLocalPrototypeTargetValue,
-                )}{" "}
-                | Today:{" "}
-                {formatLocalPrototypeDisplayNumber(metric.todayDisplayAssistValue)}
-              </p>
-              <p>
-                Planning target: {dailyAction.selectedPlanningTargetOption.label}
-                .
-              </p>
-              <p>
-                {metric.stateDisplayLabel}: {metric.shortRecommendation}
-              </p>
-              <p>{metric.compactReason}</p>
-              <p className="scenario-card__boundary">
-                Raw review state: {metric.recommendationState}
-              </p>
-            </article>
-          ))}
-        </div>
       </section>
 
       <section
         className="prototype-section"
-        aria-labelledby="daily-guidance-title"
+        aria-labelledby="local-boundary-title"
       >
         <div className="section-heading">
-          <p className="section-heading__eyebrow">Guidance boundary</p>
-          <h2 id="daily-guidance-title">Today-focused guidance</h2>
+          <p className="section-heading__eyebrow">Local prototype boundary</p>
+          <h2 id="local-boundary-title">Why this is still non-production</h2>
           <p className="section-heading__summary">
-            Narrative guidance is local and prototype-only. It does not create
-            official tasks, obligations, queues, workflows, activity tracking,
-            or managerial commitments.
+            B047 improves the rep-facing demo path only. It does not create
+            backend behavior, persistence, auth, official formulas, shared
+            output, or real-data handling.
           </p>
         </div>
 
         <div className="boundary-panel">
           <article>
-            <h3>Prototype guidance</h3>
+            <h3>Control boundaries</h3>
             <ul>
-              {dailyAction.todayGuidance.map((note) => (
-                <li key={note}>{note}</li>
-              ))}
+              <li>{dailyAction.localFocusControlBoundaryLabel}</li>
+              <li>{dailyAction.localPlanningTargetControlBoundaryLabel}</li>
+              <li>{dailyAction.officialTruthBoundaryLabel}</li>
             </ul>
           </article>
           <article>
@@ -322,6 +316,7 @@ export function LocalPrototypeDailyActionControl() {
               {[
                 ...dailyAction.stateLegend,
                 ...dailyAction.unavailableStateNotes,
+                ...dailyAction.sourceBoundaryNotes,
               ].map((note) => (
                 <li key={note}>{note}</li>
               ))}

@@ -62,22 +62,27 @@ export function RosterRepStatusPrototypeSurface() {
   return (
     <main className="shell prototype-shell">
       <div className="shell__panel prototype-shell__panel">
-        <section className="prototype-hero" aria-labelledby="prototype-title">
-          <p className="shell__eyebrow">Roster/rep status prototype</p>
-          <h1 id="prototype-title">Static synthetic roster/rep scenarios</h1>
-          <p className="shell__summary">
-            B032-authorized synthetic prototype expansion for inspecting richer
-            roster/rep scenarios, static groups, lifecycle distribution,
-            dashboard helpers, and source-boundary reminders.
-          </p>
+        <LocalPrototypeDailyActionControl />
+
+        <section className="prototype-section" aria-labelledby="prototype-title">
+          <div className="section-heading">
+            <p className="section-heading__eyebrow">
+              Roster/rep status prototype
+            </p>
+            <h2 id="prototype-title">Static synthetic route context</h2>
+            <p className="section-heading__summary">
+              B047 keeps the route local and prototype-only while making the
+              first rep experience more demo-worthy. The lower sections retain
+              B032 synthetic scenario inspection, lifecycle distribution,
+              dashboard helpers, and source-boundary reminders.
+            </p>
+          </div>
           <div className="shell__status" aria-label="Prototype boundaries">
             {prototypeLabels.map((label) => (
               <span key={label}>{label}</span>
             ))}
           </div>
         </section>
-
-        <LocalPrototypeDailyActionControl />
 
         <section
           className="prototype-section"
