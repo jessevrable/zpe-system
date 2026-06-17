@@ -95,6 +95,7 @@ RELATED_DOCS:
 - 20-build-readiness/ZPE-BUILD-036_POST_B035_LOCAL_PERSISTED_FOUNDATION_LEARNING_AND_NEXT_AUTHORITY_ROUTING_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-037_POST_B036_PRODUCTION_AUTHORITY_BOUNDARY_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-038_PRODUCTION_PERSISTENCE_BOUNDARY_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-039_BUILD_MODE_CADENCE_AND_DOCTRINE_BUDGET_CONTRACT.md
 - .github/workflows/run-pr-auto-governance.yml
 - 03-system-graph/ZPE-GRAPH-002_APP_DOCTRINE_DEPENDENCY_MAP.md
 
@@ -504,6 +505,45 @@ REQUIRED_SOURCE_READS:
 - 10-domains/goals/ZPE-GOALS-002_PLANNING_TARGET_AND_PROJECTION_SANDBOX_BOUNDARY_CONTRACT.md
 OUTPUT_LIMIT: Source alignment, production persistence boundary review, local-versus-production separation, source-question routing, blocker review, validation evidence, and human review handoff only; no implementation planning or implementation execution.
 
+SELECTED_TARGET_ROUTE:
+TARGET_ID: BUILD_MODE_CADENCE_AND_DOCTRINE_BUDGET
+TARGET_STATE: SELECTED_FOR_ALIGNMENT
+TARGET_SUMMARY: Align build-mode cadence and doctrine budget through ZPE-BUILD-039 only as a source-routed cadence, budget, and post-B041 default-next-action target. The target may define the final three planned pre-build-mode source PR slots, the post-B041 doctrine exception rule, the source blocker burden, timeline violation stop condition, no speculative doctrine rule, build-review-adjust loop, protected boundary preservation, and local/prototype/non-production build allowance, but it does not authorize implementation planning, implementation execution, app artifacts, first build tranche details, B040 creation, B041 creation, provider selection, Firestore/schema/API/auth/security work, generated artifacts, approval, merge, or auto-merge.
+REQUIRED_SOURCE_READS:
+- README.md
+- 00-source-control/ZPE-SPEC-1_AI_OPTIMIZED_SOURCE_DOCUMENT_GRAMMAR.md
+- 00-source-control/ZPE-001_SOURCE_REGISTRY_DOCTRINE.md
+- 00-source-control/ZPE-002_SOURCE_STATUS_AND_SUPERSESSION_DOCTRINE.md
+- 00-source-control/ZPE-003_DOMAIN_FOLDER_DOCTRINE.md
+- 00-source-control/ZPE-004_SOURCE_CHANGE_CONTROL_DOCTRINE.md
+- 00-source-control/ZPE-005_RETRIEVAL_FIRST_REPOSITORY_STRUCTURE_DOCTRINE.md
+- 00-source-control/ZPE-GIT-002_CODEX_RESOURCE_STEWARDSHIP_DOCTRINE.md
+- 01-registries/ZPE-REGISTRY-1_REPOSITORY_SOURCE_INDEX.md
+- 01-registries/ZPE-REGISTRY-2_WORK_TYPE_ROUTING_INDEX.md
+- 01-registries/ZPE-REGISTRY-5_SOURCE_CREATION_PROTOCOL_INDEX.md
+- 20-build-readiness/ZPE-BUILD-000_BUILD_READINESS_SOURCE_INDEX.md
+- 20-build-readiness/ZPE-BUILD-001_IMPLEMENTATION_READINESS_AND_SEQUENCE_INDEX.md
+- 20-build-readiness/ZPE-BUILD-002_BUILD_TARGET_ROUTING_INDEX.md
+- 20-build-readiness/ZPE-BUILD-008_IMPLEMENTATION_READINESS_EVALUATION_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-034_ARCHITECTURE_GUIDED_PRODUCT_IMPLEMENTATION_FEEDBACK_LOOP_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-035_FIRST_PERSISTED_REP_AND_GOAL_FOUNDATION_SCOPE_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-036_POST_B035_LOCAL_PERSISTED_FOUNDATION_LEARNING_AND_NEXT_AUTHORITY_ROUTING_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-037_POST_B036_PRODUCTION_AUTHORITY_BOUNDARY_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-038_PRODUCTION_PERSISTENCE_BOUNDARY_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-039_BUILD_MODE_CADENCE_AND_DOCTRINE_BUDGET_CONTRACT.md
+- 03-system-graph/ZPE-GRAPH-002_APP_DOCTRINE_DEPENDENCY_MAP.md
+- 10-domains/app/ZPE-APP-002_APPLICATION_RUNTIME_BOUNDARY_CONTRACT.md
+- 10-domains/authorization/ZPE-AUTH-000_AUTHORIZATION_DOMAIN_SOURCE_INDEX.md
+- 10-domains/authorization/ZPE-AUTH-001_OPERATIONAL_VISIBILITY_AUTHORIZATION_CONTRACT.md
+- 10-domains/authorization/ZPE-AUTH-002_OPERATIONAL_ACTION_AUTHORIZATION_CONTRACT.md
+- 10-domains/authorization/ZPE-AUTH-003_OPERATIONAL_ROLE_AND_SCOPE_BOUNDARY_CONTRACT.md
+- 10-domains/identity/ZPE-IDENTITY-001_USER_AND_REP_MAPPING_BOUNDARY_CONTRACT.md
+- 10-domains/lifecycle/ZPE-LIFECYCLE-001_ROSTER_AND_REP_STATUS_BOUNDARY_CONTRACT.md
+- 10-domains/lifecycle/ZPE-LIFECYCLE-002_ROSTER_REP_RECORD_AND_READ_MODEL_BOUNDARY_CONTRACT.md
+- 10-domains/goals/ZPE-GOALS-001_GOALS_AND_TARGETS_BOUNDARY_CONTRACT.md
+- 10-domains/goals/ZPE-GOALS-002_PLANNING_TARGET_AND_PROJECTION_SANDBOX_BOUNDARY_CONTRACT.md
+OUTPUT_LIMIT: Source alignment, build-mode cadence review, doctrine-budget review, source blocker burden review, timeline violation classification, protected boundary review, validation evidence, and human review handoff only; no implementation planning or implementation execution.
+
 ---
 
 SECTION_ID: BUILD_TARGET_REQUIRED_READING_RULES
@@ -671,6 +711,8 @@ ACCEPTANCE_CRITERIA:
 - The document routes POST_B036_PRODUCTION_AUTHORITY_BOUNDARY as selected for alignment only.
 - The document routes production persistence boundary through ZPE-BUILD-038.
 - The document routes PRODUCTION_PERSISTENCE_BOUNDARY as selected for alignment only.
+- The document routes build mode cadence and doctrine budget through ZPE-BUILD-039.
+- The document routes BUILD_MODE_CADENCE_AND_DOCTRINE_BUDGET as selected for alignment only.
 - The document defines required reading rules.
 - The document defines blockers.
 - The document defines no-approved-target behavior.

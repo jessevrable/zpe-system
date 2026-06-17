@@ -132,6 +132,7 @@ RELATED_DOCS:
 - 20-build-readiness/ZPE-BUILD-036_POST_B035_LOCAL_PERSISTED_FOUNDATION_LEARNING_AND_NEXT_AUTHORITY_ROUTING_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-037_POST_B036_PRODUCTION_AUTHORITY_BOUNDARY_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-038_PRODUCTION_PERSISTENCE_BOUNDARY_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-039_BUILD_MODE_CADENCE_AND_DOCTRINE_BUDGET_CONTRACT.md
 - .github/workflows/pr-auto-dispatch.yml
 - .github/workflows/run-pr-auto-governance.yml
 - .github/workflows/zpe-command-runner.yml
@@ -628,6 +629,14 @@ ENTRY_STATUS: CURRENT_ACTIVE
 OWNERSHIP_SUMMARY: Defines the source-only production persistence boundary after B037, preserving B035 local/browser-only persistence as evidence only, separating local storage from durable production system state, routing write authority/auth-security, backend/API/schema, official goal mutation workflow, and private planning visibility or consumption to future source, and keeping downstream expansion blocked.
 PRIMARY_ROUTING_USE: Read before discussing production persistence meaning, local-versus-production persistence separation, future production persistence source questions, or any claim that B035 local persistence authorizes production persistence.
 
+INDEX_ENTRY:
+ENTRY_DOC_ID: ZPE-BUILD-039
+ENTRY_DOC_TITLE: Build Mode Cadence and Doctrine Budget Contract
+CURRENT_PATH: 20-build-readiness/ZPE-BUILD-039_BUILD_MODE_CADENCE_AND_DOCTRINE_BUDGET_CONTRACT.md
+ENTRY_STATUS: CURRENT_ACTIVE
+OWNERSHIP_SUMMARY: Defines the source-only build-mode cadence and doctrine budget, sets B039 as source-budget slot 1 of the final 3 planned pre-build-mode source PRs, routes B040 and B041 as the remaining planned source-budget slots, flips the post-B041 default next action to implementation/build inside the approved tranche, and defines the source blocker burden and timeline violation rule for unsupported post-B041 doctrine.
+PRIMARY_ROUTING_USE: Read before discussing build-mode cadence, doctrine budget, final pre-build-mode source sequencing, post-B041 default-next-action behavior, source blocker claims, timeline violations, no-speculative-doctrine limits, or any claim that more doctrine should precede a build PR after B041.
+
 ---
 
 SECTION_ID: BUILD_READINESS_NUMBERING_STATUS_ENTRIES
@@ -868,6 +877,12 @@ NUMBERING_STATE: ASSIGNED_ACTIVE_CURRENT
 PATH: 20-build-readiness/ZPE-BUILD-038_PRODUCTION_PERSISTENCE_BOUNDARY_CONTRACT.md
 NOTES: Active production persistence boundary contract. Source-only boundary contract; defines production persistence as a future architecture concern, preserves B035 local/browser-only persistence as evidence only, routes write authority/auth-security, backend/API/schema, official goal mutation workflow, and private planning visibility or consumption to future source, and preserves provider/schema/API/auth/security/runtime/generated/implementation prompt/approval/merge blocking.
 
+NUMBERING_STATUS:
+NUMBERING_DOC_ID: ZPE-BUILD-039
+NUMBERING_STATE: ASSIGNED_ACTIVE_CURRENT
+PATH: 20-build-readiness/ZPE-BUILD-039_BUILD_MODE_CADENCE_AND_DOCTRINE_BUDGET_CONTRACT.md
+NOTES: Active build mode cadence and doctrine budget contract. Source-only cadence contract; consumes source-budget slot 1 of the final 3 planned pre-build-mode source PRs, identifies B040 and B041 as the remaining planned source-budget slots, requires the next PR after B041 to be implementation/build unless a specific source blocker is proven, and preserves implementation, production, schema/API/auth/security/deployment/package/config/generated/test/prompt/approval/merge blocking in the current run.
+
 ---
 
 SECTION_ID: BUILD_READINESS_INDEX_MAINTENANCE_RULES
@@ -969,6 +984,7 @@ ACCEPTANCE_CRITERIA:
 - The index routes ZPE-BUILD-036 as active post-B035 local persisted foundation learning and next authority routing source.
 - The index routes ZPE-BUILD-037 as active post-B036 production authority boundary source.
 - The index routes ZPE-BUILD-038 as active production persistence boundary source.
+- The index routes ZPE-BUILD-039 as active build mode cadence and doctrine budget source.
 - The index distinguishes first runtime build target selection from implementation planning approval.
 - The index distinguishes first runtime build target selection from implementation execution.
 - The index distinguishes governance operationalization completion from implementation planning approval.
