@@ -6,8 +6,9 @@
  * does not define schema, payloads, APIs, auth, route guards, shared
  * UI systems, integrations, customer-data handling, business logic,
  * persistence, synchronization, recalculation, persisted user input,
- * mutation, or executable workflow behavior. B045 permits module-local,
- * client-only presentation state for local prototype daily focus selection.
+ * mutation, or executable workflow behavior. B045/B046 permit module-local,
+ * client-only presentation state for local prototype daily focus and
+ * planning-target selection.
  */
 
 export * from "./boundary";
