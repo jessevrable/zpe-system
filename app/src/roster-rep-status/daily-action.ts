@@ -820,7 +820,7 @@ export function projectLocalPrototypeRepDailyActionForControls(
       "Prototype guidance is narrative display assistance, not an official assignment, queue, workflow, or managerial commitment.",
     ],
     sourceBoundaryNotes: [
-      "B042 local/prototype surface only.",
+      "B049 local/prototype surface only.",
       "Synthetic data only; no real rep, customer, financial, CRM, or Allstate data.",
       "No official formulas, projection engine, compensation, scoring, ranking, leaderboard, backend, schema, auth, API, or production persistence.",
     ],

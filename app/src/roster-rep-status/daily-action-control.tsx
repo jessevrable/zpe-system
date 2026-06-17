@@ -59,55 +59,95 @@ export function LocalPrototypeDailyActionControl() {
   );
   const primaryMetric = dailyAction.primaryMetric;
   const selectedRep = dailyAction.selectedSyntheticRep;
+  const primaryMetricLabel = primaryMetric.label.toLowerCase();
 
   return (
     <>
       <section className={styles.repHome} aria-labelledby="rep-home-title">
         <div className={styles.repHomeHeader}>
-          <div>
-            <p className="shell__eyebrow">B047 local rep home</p>
+          <div className={styles.todayMove}>
+            <div className={styles.todayMoveHeader}>
+              <p className="shell__eyebrow">B049 local rep home</p>
+              <span>{dailyAction.planningPeriodLabel}</span>
+            </div>
             <h1 id="rep-home-title">
-              {selectedRep.syntheticDisplayName}
+              Today&apos;s move for {selectedRep.syntheticDisplayName}
             </h1>
             <p className={styles.repHomeSummary}>
-              Today, ZPE local display assistance recommends{" "}
-              <strong>{primaryMetric.label.toLowerCase()}</strong> because{" "}
+              ZPE local display assistance recommends{" "}
+              <strong>{primaryMetricLabel}</strong> because{" "}
               {primaryMetric.compactReason.toLowerCase()}.
             </p>
+            <div className={styles.moveCallout}>
+              <span>What to do today</span>
+              <strong>{primaryMetric.shortRecommendation}</strong>
+              <p>{primaryMetric.nextFocus}</p>
+            </div>
+            <div className={styles.statGrid} aria-label="Primary local target gap">
+              <article>
+                <span>Current</span>
+                <strong>
+                  {formatMetricValue(
+                    primaryMetric.currentDisplayValue,
+                    primaryMetric.unitLabel,
+                  )}
+                </strong>
+              </article>
+              <article>
+                <span>Local target</span>
+                <strong>
+                  {formatMetricValue(
+                    primaryMetric.localPrototypeTargetValue,
+                    primaryMetric.unitLabel,
+                  )}
+                </strong>
+              </article>
+              <article>
+                <span>Displayed gap</span>
+                <strong>
+                  {formatMetricValue(
+                    primaryMetric.displayGapValue,
+                    primaryMetric.unitLabel,
+                  )}
+                </strong>
+              </article>
+              <article>
+                <span>Today assist</span>
+                <strong>
+                  {formatMetricValue(
+                    primaryMetric.todayDisplayAssistValue,
+                    primaryMetric.unitLabel,
+                  )}
+                </strong>
+              </article>
+            </div>
           </div>
-          <div className={styles.prototypeBadge}>
-            <span>Local prototype</span>
-            <strong>Not saved or official</strong>
+
+          <div className={styles.contextStack}>
+            <article className={styles.contextPanel}>
+              <span>Selected synthetic rep</span>
+              <strong>{selectedRep.syntheticRoleContextLabel}</strong>
+              <p>{selectedRep.syntheticRepIdentityRef}</p>
+              <p>Status context: {selectedRep.lifecycleStatus}</p>
+            </article>
+            <article className={styles.contextPanel}>
+              <span>Current assumptions</span>
+              <strong>{dailyAction.selectedFocusOption.shortLabel}</strong>
+              <p>{dailyAction.selectedPlanningTargetOption.label}</p>
+              <p>{dailyAction.planningTargetAdjustmentSummary}</p>
+            </article>
+            <div className={styles.prototypeBadge}>
+              <span>Local prototype</span>
+              <strong>Not saved, shared, official, or production</strong>
+            </div>
           </div>
         </div>
 
-        <div className={styles.heroGrid} aria-label="Rep home summary">
-          <article className={styles.heroCard}>
-            <span>Selected synthetic rep</span>
-            <strong>{selectedRep.syntheticRoleContextLabel}</strong>
-            <p>{selectedRep.syntheticRepIdentityRef}</p>
-            <p>{selectedRep.lifecycleStatus}</p>
-          </article>
-          <article className={styles.heroCard}>
-            <span>Recommended focus</span>
-            <strong>{primaryMetric.label}</strong>
-            <p>{primaryMetric.shortRecommendation}</p>
-            <p>{primaryMetric.nextFocus}</p>
-          </article>
-          <article className={styles.heroCard}>
-            <span>Current controls</span>
-            <strong>{dailyAction.selectedFocusOption.shortLabel}</strong>
-            <p>{dailyAction.selectedPlanningTargetOption.label}</p>
-            <p>{dailyAction.planningTargetAdjustmentSummary}</p>
-          </article>
-          <article className={styles.heroCard}>
-            <span>Target and gap</span>
-            <strong>
-              {formatMetricValue(primaryMetric.displayGapValue, primaryMetric.unitLabel)}
-            </strong>
-            <p>{primaryMetric.gapLabel}</p>
-            <p>{primaryMetric.stateDisplayLabel}</p>
-          </article>
+        <div className={styles.boundaryChips} aria-label="Prototype boundary">
+          <span>Synthetic values only</span>
+          <span>Local display assistance</span>
+          <span>No official formula or assignment</span>
+          <span>No persistence, backend, auth, or real data</span>
         </div>
       </section>
 
@@ -295,7 +335,7 @@ export function LocalPrototypeDailyActionControl() {
           <p className="section-heading__eyebrow">Local prototype boundary</p>
           <h2 id="local-boundary-title">Why this is still non-production</h2>
           <p className="section-heading__summary">
-            B047 improves the rep-facing demo path only. It does not create
+            B049 improves the rep-facing demo path only. It does not create
             backend behavior, persistence, auth, official formulas, shared
             output, or real-data handling.
           </p>
