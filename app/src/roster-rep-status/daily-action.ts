@@ -18,6 +18,22 @@ export type LocalPrototypeDailyActionMetricId =
   | "CALLS"
   | "TALK_TIME_MINUTES";
 
+export type LocalPrototypeDailyFocusMode =
+  | "CLOSE_SOLD_ITEM_GAP"
+  | "REFILL_QUOTE_PIPELINE"
+  | "MAKE_CALLS_FIRST"
+  | "REVIEW_UNKNOWN_TALK_TIME";
+
+export type LocalPrototypeDailyFocusOption = Readonly<{
+  focusMode: LocalPrototypeDailyFocusMode;
+  label: string;
+  shortLabel: string;
+  helperText: string;
+  primaryMetricId: LocalPrototypeDailyActionMetricId;
+  recommendationPrefix: string;
+  emphasisLabel: string;
+}>;
+
 export type LocalPrototypeDailyActionRecommendationState =
   | "ACTIONABLE_GAP"
   | "COMPLETE_OR_NO_DISPLAYED_GAP"
@@ -71,6 +87,10 @@ export type LocalPrototypeDailyActionStateSummary = Readonly<{
 export type LocalPrototypeRepDailyActionProjection = Readonly<{
   dataKind: typeof LOCAL_PROTOTYPE_DAILY_ACTION_DATA_KIND;
   selectedSyntheticRep: SyntheticRosterRepPrototypeScenario;
+  selectedFocusMode: LocalPrototypeDailyFocusMode;
+  selectedFocusOption: LocalPrototypeDailyFocusOption;
+  localFocusControlBoundaryLabel:
+    "Local prototype focus selection only; not persisted, shared, official, assigned, or tracked";
   planningPeriodLabel: "Synthetic current month";
   planningTargetLabel: "Local prototype planning target";
   officialTruthBoundaryLabel:
@@ -85,6 +105,52 @@ export type LocalPrototypeRepDailyActionProjection = Readonly<{
   projectionLimit:
     "MODULE_LOCAL_DETERMINISTIC_DISPLAY_ASSISTANCE_NO_API_NO_PERSISTENCE_NO_MUTATION";
 }>;
+
+export const DEFAULT_LOCAL_PROTOTYPE_DAILY_FOCUS_MODE =
+  "CLOSE_SOLD_ITEM_GAP" as const satisfies LocalPrototypeDailyFocusMode;
+
+export const LOCAL_PROTOTYPE_DAILY_FOCUS_OPTIONS = [
+  {
+    focusMode: "CLOSE_SOLD_ITEM_GAP",
+    label: "Close the sold-item gap",
+    shortLabel: "Sold-item gap",
+    helperText:
+      "Emphasizes the local displayed gap to the synthetic sold-item planning target.",
+    primaryMetricId: "SOLD_ALLSTATE_ITEMS",
+    recommendationPrefix: "Close the local sold-item gap",
+    emphasisLabel: "Sold-item emphasis",
+  },
+  {
+    focusMode: "REFILL_QUOTE_PIPELINE",
+    label: "Refill quote pipeline",
+    shortLabel: "Quote pipeline",
+    helperText:
+      "Moves the daily focus toward quote activity before the sold-item gap is treated as done.",
+    primaryMetricId: "POLICY_QUOTES",
+    recommendationPrefix: "Refill the local quote pipeline",
+    emphasisLabel: "Quote emphasis",
+  },
+  {
+    focusMode: "MAKE_CALLS_FIRST",
+    label: "Make calls first",
+    shortLabel: "Calls first",
+    helperText:
+      "Starts the day with call activity as a local planning assumption.",
+    primaryMetricId: "CALLS",
+    recommendationPrefix: "Start with the local call block",
+    emphasisLabel: "Call emphasis",
+  },
+  {
+    focusMode: "REVIEW_UNKNOWN_TALK_TIME",
+    label: "Review unknown talk time",
+    shortLabel: "Talk-time review",
+    helperText:
+      "Keeps unknown talk time visible and treats it as review-needed, not zero.",
+    primaryMetricId: "TALK_TIME_MINUTES",
+    recommendationPrefix: "Review the unknown talk-time input",
+    emphasisLabel: "Review emphasis",
+  },
+] as const satisfies readonly LocalPrototypeDailyFocusOption[];
 
 const selectedSyntheticRep = SYNTHETIC_ROSTER_REP_PROTOTYPE_SCENARIOS.find(
   (scenario) =>
@@ -391,6 +457,16 @@ function projectLocalPrototypeDailyActionMetric(
   };
 }
 
+function getLocalPrototypeDailyFocusOption(
+  focusMode: LocalPrototypeDailyFocusMode,
+): LocalPrototypeDailyFocusOption {
+  return (
+    LOCAL_PROTOTYPE_DAILY_FOCUS_OPTIONS.find(
+      (option) => option.focusMode === focusMode,
+    ) ?? LOCAL_PROTOTYPE_DAILY_FOCUS_OPTIONS[0]
+  );
+}
+
 function summarizeLocalPrototypeDailyActionStates(
   metricProjections: readonly LocalPrototypeDailyActionMetricProjection[],
 ): readonly LocalPrototypeDailyActionStateSummary[] {
@@ -434,16 +510,29 @@ function summarizeLocalPrototypeDailyActionStates(
 }
 
 export function projectLocalPrototypeRepDailyAction(): LocalPrototypeRepDailyActionProjection {
+  return projectLocalPrototypeRepDailyActionForFocusMode(
+    DEFAULT_LOCAL_PROTOTYPE_DAILY_FOCUS_MODE,
+  );
+}
+
+export function projectLocalPrototypeRepDailyActionForFocusMode(
+  focusMode: LocalPrototypeDailyFocusMode = DEFAULT_LOCAL_PROTOTYPE_DAILY_FOCUS_MODE,
+): LocalPrototypeRepDailyActionProjection {
+  const selectedFocusOption = getLocalPrototypeDailyFocusOption(focusMode);
   const metricProjections = localPrototypeMetricInputs.map(
     projectLocalPrototypeDailyActionMetric,
   );
   const primaryMetric = metricProjections.find(
-    (metric) => metric.metricId === "SOLD_ALLSTATE_ITEMS",
+    (metric) => metric.metricId === selectedFocusOption.primaryMetricId,
   )!;
 
   return {
     dataKind: LOCAL_PROTOTYPE_DAILY_ACTION_DATA_KIND,
     selectedSyntheticRep,
+    selectedFocusMode: selectedFocusOption.focusMode,
+    selectedFocusOption,
+    localFocusControlBoundaryLabel:
+      "Local prototype focus selection only; not persisted, shared, official, assigned, or tracked",
     planningPeriodLabel: "Synthetic current month",
     planningTargetLabel: "Local prototype planning target",
     officialTruthBoundaryLabel:
@@ -458,6 +547,8 @@ export function projectLocalPrototypeRepDailyAction(): LocalPrototypeRepDailyAct
       "Unavailable or not computable = visible but not converted into zero.",
     ],
     todayGuidance: [
+      `Selected local focus mode: ${selectedFocusOption.label}.`,
+      `${selectedFocusOption.recommendationPrefix}: ${primaryMetric.shortRecommendation}.`,
       `${primaryMetric.label}: ${primaryMetric.shortRecommendation}.`,
       `${primaryMetric.stateDisplayLabel}: ${primaryMetric.compactReason}.`,
       "Leave unknown or not-computable values visible instead of turning them into zero.",
