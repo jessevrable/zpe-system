@@ -5,8 +5,9 @@
  * visibly synthetic, read-only module-local projection artifacts. It
  * does not define schema, payloads, APIs, auth, route guards, shared
  * UI systems, integrations, customer-data handling, business logic,
- * persistence, synchronization, recalculation, user input, mutation, or
- * executable workflow behavior.
+ * persistence, synchronization, recalculation, persisted user input,
+ * mutation, or executable workflow behavior. B045 permits module-local,
+ * client-only presentation state for local prototype daily focus selection.
  */
 
 export * from "./boundary";
