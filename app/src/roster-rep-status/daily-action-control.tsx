@@ -4,20 +4,33 @@ import { useMemo, useState } from "react";
 
 import {
   DEFAULT_LOCAL_PROTOTYPE_DAILY_FOCUS_MODE,
+  DEFAULT_LOCAL_PROTOTYPE_PLANNING_TARGET_MODE,
   formatLocalPrototypeDisplayNumber,
   LOCAL_PROTOTYPE_DAILY_FOCUS_OPTIONS,
-  projectLocalPrototypeRepDailyActionForFocusMode,
+  LOCAL_PROTOTYPE_PLANNING_TARGET_OPTIONS,
+  projectLocalPrototypeRepDailyActionForControls,
 } from "./daily-action";
-import type { LocalPrototypeDailyFocusMode } from "./daily-action";
+import type {
+  LocalPrototypeDailyFocusMode,
+  LocalPrototypePlanningTargetMode,
+} from "./daily-action";
 
 export function LocalPrototypeDailyActionControl() {
   const [selectedFocusMode, setSelectedFocusMode] =
     useState<LocalPrototypeDailyFocusMode>(
       DEFAULT_LOCAL_PROTOTYPE_DAILY_FOCUS_MODE,
     );
+  const [selectedPlanningTargetMode, setSelectedPlanningTargetMode] =
+    useState<LocalPrototypePlanningTargetMode>(
+      DEFAULT_LOCAL_PROTOTYPE_PLANNING_TARGET_MODE,
+    );
   const dailyAction = useMemo(
-    () => projectLocalPrototypeRepDailyActionForFocusMode(selectedFocusMode),
-    [selectedFocusMode],
+    () =>
+      projectLocalPrototypeRepDailyActionForControls(
+        selectedFocusMode,
+        selectedPlanningTargetMode,
+      ),
+    [selectedFocusMode, selectedPlanningTargetMode],
   );
 
   return (
@@ -27,13 +40,13 @@ export function LocalPrototypeDailyActionControl() {
         aria-labelledby="daily-action-title"
       >
         <div className="section-heading">
-          <p className="section-heading__eyebrow">B045 local daily action</p>
+          <p className="section-heading__eyebrow">B046 local daily action</p>
           <h2 id="daily-action-title">What do I do today?</h2>
           <p className="section-heading__summary">
             Local prototype display assistance for one selected synthetic rep.
-            The focus selector changes only screen-local guidance; it is
-            not persisted, shared, official, assigned, tracked, or manager
-            visible.
+            The focus and planning-target selectors change only screen-local
+            guidance; they are not persisted, shared, official, assigned,
+            tracked, manager visible, or goal mutations.
           </p>
         </div>
 
@@ -62,7 +75,7 @@ export function LocalPrototypeDailyActionControl() {
               </div>
               <div>
                 <dt>Target</dt>
-                <dd>{dailyAction.planningTargetLabel}</dd>
+                <dd>{dailyAction.selectedPlanningTargetOption.label}</dd>
               </div>
             </dl>
             <p className="scenario-card__boundary">
@@ -75,7 +88,7 @@ export function LocalPrototypeDailyActionControl() {
               <span>Local focus control</span>
               <code>B045_LOCAL</code>
             </div>
-            <h4>Choose a planning assumption</h4>
+            <h4>Choose a focus assumption</h4>
             <label>
               <span className="scenario-card__identity">Focus mode</span>
               <select
@@ -97,6 +110,42 @@ export function LocalPrototypeDailyActionControl() {
             <p>{dailyAction.selectedFocusOption.helperText}</p>
             <p className="scenario-card__boundary">
               {dailyAction.localFocusControlBoundaryLabel}
+            </p>
+          </article>
+
+          <article className="scenario-card">
+            <div className="scenario-card__header">
+              <span>Local target simulation</span>
+              <code>B046_LOCAL</code>
+            </div>
+            <h4>Compare a planning target</h4>
+            <label>
+              <span className="scenario-card__identity">
+                Planning target mode
+              </span>
+              <select
+                aria-label="Local prototype planning target mode"
+                value={selectedPlanningTargetMode}
+                onChange={(event) =>
+                  setSelectedPlanningTargetMode(
+                    event.target.value as LocalPrototypePlanningTargetMode,
+                  )
+                }
+              >
+                {LOCAL_PROTOTYPE_PLANNING_TARGET_OPTIONS.map((option) => (
+                  <option
+                    key={option.planningTargetMode}
+                    value={option.planningTargetMode}
+                  >
+                    {option.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <p>{dailyAction.selectedPlanningTargetOption.helperText}</p>
+            <p>{dailyAction.planningTargetAdjustmentSummary}</p>
+            <p className="scenario-card__boundary">
+              {dailyAction.localPlanningTargetControlBoundaryLabel}
             </p>
           </article>
 
@@ -126,6 +175,15 @@ export function LocalPrototypeDailyActionControl() {
                 </dd>
               </div>
               <div>
+                <dt>Baseline</dt>
+                <dd>
+                  {formatLocalPrototypeDisplayNumber(
+                    dailyAction.primaryMetric.baselineLocalPrototypeTargetValue,
+                  )}{" "}
+                  {dailyAction.primaryMetric.unitLabel}
+                </dd>
+              </div>
+              <div>
                 <dt>Gap</dt>
                 <dd>{dailyAction.primaryMetric.gapLabel}</dd>
               </div>
@@ -137,6 +195,7 @@ export function LocalPrototypeDailyActionControl() {
             <p>{dailyAction.primaryMetric.compactReason}</p>
             <p>{dailyAction.primaryMetric.nextFocus}</p>
             <p className="scenario-card__boundary">
+              {dailyAction.selectedPlanningTargetOption.label};{" "}
               {dailyAction.selectedFocusOption.recommendationPrefix}:{" "}
               {dailyAction.primaryMetric.shortRecommendation}.
             </p>
@@ -211,8 +270,16 @@ export function LocalPrototypeDailyActionControl() {
                 {formatLocalPrototypeDisplayNumber(
                   metric.localPrototypeTargetValue,
                 )}{" "}
+                | Baseline:{" "}
+                {formatLocalPrototypeDisplayNumber(
+                  metric.baselineLocalPrototypeTargetValue,
+                )}{" "}
                 | Today:{" "}
                 {formatLocalPrototypeDisplayNumber(metric.todayDisplayAssistValue)}
+              </p>
+              <p>
+                Planning target: {dailyAction.selectedPlanningTargetOption.label}
+                .
               </p>
               <p>
                 {metric.stateDisplayLabel}: {metric.shortRecommendation}

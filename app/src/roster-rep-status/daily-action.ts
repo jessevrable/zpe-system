@@ -24,6 +24,12 @@ export type LocalPrototypeDailyFocusMode =
   | "MAKE_CALLS_FIRST"
   | "REVIEW_UNKNOWN_TALK_TIME";
 
+export type LocalPrototypePlanningTargetMode =
+  | "BASELINE_TARGET"
+  | "STRETCH_TARGET"
+  | "RECOVERY_TARGET"
+  | "CONSERVATIVE_TARGET";
+
 export type LocalPrototypeDailyFocusOption = Readonly<{
   focusMode: LocalPrototypeDailyFocusMode;
   label: string;
@@ -32,6 +38,26 @@ export type LocalPrototypeDailyFocusOption = Readonly<{
   primaryMetricId: LocalPrototypeDailyActionMetricId;
   recommendationPrefix: string;
   emphasisLabel: string;
+}>;
+
+export type LocalPrototypePlanningTargetAdjustment = Readonly<{
+  targetDelta: number;
+  todayDisplayAssistDelta: number;
+}>;
+
+export type LocalPrototypePlanningTargetOption = Readonly<{
+  planningTargetMode: LocalPrototypePlanningTargetMode;
+  label: string;
+  shortLabel: string;
+  helperText: string;
+  targetAdjustmentSummary: string;
+  guidancePrefix: string;
+  metricAdjustments: Readonly<
+    Record<
+      LocalPrototypeDailyActionMetricId,
+      LocalPrototypePlanningTargetAdjustment
+    >
+  >;
 }>;
 
 export type LocalPrototypeDailyActionRecommendationState =
@@ -59,6 +85,8 @@ export type LocalPrototypeDailyActionMetricInput = Readonly<{
 
 export type LocalPrototypeDailyActionMetricProjection = Readonly<
   LocalPrototypeDailyActionMetricInput & {
+    baselineLocalPrototypeTargetValue: LocalPrototypeDisplayNumber;
+    baselineTodayDisplayAssistValue: LocalPrototypeDisplayNumber;
     displayGapValue: LocalPrototypeDisplayNumber;
     gapLabel: string;
     recommendationState: LocalPrototypeDailyActionRecommendationState;
@@ -89,10 +117,15 @@ export type LocalPrototypeRepDailyActionProjection = Readonly<{
   selectedSyntheticRep: SyntheticRosterRepPrototypeScenario;
   selectedFocusMode: LocalPrototypeDailyFocusMode;
   selectedFocusOption: LocalPrototypeDailyFocusOption;
+  selectedPlanningTargetMode: LocalPrototypePlanningTargetMode;
+  selectedPlanningTargetOption: LocalPrototypePlanningTargetOption;
   localFocusControlBoundaryLabel:
     "Local prototype focus selection only; not persisted, shared, official, assigned, or tracked";
+  localPlanningTargetControlBoundaryLabel:
+    "Local prototype target simulation only; not persisted, shared, official, manager-approved, or a goal mutation";
   planningPeriodLabel: "Synthetic current month";
   planningTargetLabel: "Local prototype planning target";
+  planningTargetAdjustmentSummary: string;
   officialTruthBoundaryLabel:
     "Not official state, not production persistence, not shared output";
   primaryMetric: LocalPrototypeDailyActionMetricProjection;
@@ -108,6 +141,9 @@ export type LocalPrototypeRepDailyActionProjection = Readonly<{
 
 export const DEFAULT_LOCAL_PROTOTYPE_DAILY_FOCUS_MODE =
   "CLOSE_SOLD_ITEM_GAP" as const satisfies LocalPrototypeDailyFocusMode;
+
+export const DEFAULT_LOCAL_PROTOTYPE_PLANNING_TARGET_MODE =
+  "BASELINE_TARGET" as const satisfies LocalPrototypePlanningTargetMode;
 
 export const LOCAL_PROTOTYPE_DAILY_FOCUS_OPTIONS = [
   {
@@ -151,6 +187,73 @@ export const LOCAL_PROTOTYPE_DAILY_FOCUS_OPTIONS = [
     emphasisLabel: "Review emphasis",
   },
 ] as const satisfies readonly LocalPrototypeDailyFocusOption[];
+
+export const LOCAL_PROTOTYPE_PLANNING_TARGET_OPTIONS = [
+  {
+    planningTargetMode: "BASELINE_TARGET",
+    label: "Baseline target",
+    shortLabel: "Baseline",
+    helperText:
+      "Keeps the B045 local prototype targets unchanged for comparison.",
+    targetAdjustmentSummary:
+      "No local target adjustment; baseline synthetic targets remain displayed.",
+    guidancePrefix: "Baseline local target",
+    metricAdjustments: {
+      SOLD_ALLSTATE_ITEMS: { targetDelta: 0, todayDisplayAssistDelta: 0 },
+      POLICY_QUOTES: { targetDelta: 0, todayDisplayAssistDelta: 0 },
+      CALLS: { targetDelta: 0, todayDisplayAssistDelta: 0 },
+      TALK_TIME_MINUTES: { targetDelta: 0, todayDisplayAssistDelta: 0 },
+    },
+  },
+  {
+    planningTargetMode: "STRETCH_TARGET",
+    label: "Stretch target",
+    shortLabel: "Stretch",
+    helperText:
+      "Raises numeric local targets to test whether a more ambitious assumption clarifies the daily gap.",
+    targetAdjustmentSummary:
+      "Adds local prototype target pressure across numeric metrics.",
+    guidancePrefix: "Stretch local target",
+    metricAdjustments: {
+      SOLD_ALLSTATE_ITEMS: { targetDelta: 5, todayDisplayAssistDelta: 1 },
+      POLICY_QUOTES: { targetDelta: 2, todayDisplayAssistDelta: 1 },
+      CALLS: { targetDelta: 10, todayDisplayAssistDelta: 2 },
+      TALK_TIME_MINUTES: { targetDelta: 15, todayDisplayAssistDelta: 0 },
+    },
+  },
+  {
+    planningTargetMode: "RECOVERY_TARGET",
+    label: "Recovery target",
+    shortLabel: "Recovery",
+    helperText:
+      "Adds a smaller catch-up target assumption and slightly stronger today guidance where values are computable.",
+    targetAdjustmentSummary:
+      "Adds a modest local catch-up target and daily assist adjustment.",
+    guidancePrefix: "Recovery local target",
+    metricAdjustments: {
+      SOLD_ALLSTATE_ITEMS: { targetDelta: 2, todayDisplayAssistDelta: 1 },
+      POLICY_QUOTES: { targetDelta: 1, todayDisplayAssistDelta: 1 },
+      CALLS: { targetDelta: 5, todayDisplayAssistDelta: 1 },
+      TALK_TIME_MINUTES: { targetDelta: 10, todayDisplayAssistDelta: 0 },
+    },
+  },
+  {
+    planningTargetMode: "CONSERVATIVE_TARGET",
+    label: "Conservative target",
+    shortLabel: "Conservative",
+    helperText:
+      "Lowers numeric local targets to test whether a lighter assumption makes the next action easier to interpret.",
+    targetAdjustmentSummary:
+      "Reduces local prototype target pressure without changing official goals.",
+    guidancePrefix: "Conservative local target",
+    metricAdjustments: {
+      SOLD_ALLSTATE_ITEMS: { targetDelta: -4, todayDisplayAssistDelta: -1 },
+      POLICY_QUOTES: { targetDelta: -1, todayDisplayAssistDelta: 0 },
+      CALLS: { targetDelta: -5, todayDisplayAssistDelta: -2 },
+      TALK_TIME_MINUTES: { targetDelta: -10, todayDisplayAssistDelta: 0 },
+    },
+  },
+] as const satisfies readonly LocalPrototypePlanningTargetOption[];
 
 const selectedSyntheticRep = SYNTHETIC_ROSTER_REP_PROTOTYPE_SCENARIOS.find(
   (scenario) =>
@@ -253,6 +356,39 @@ function getRecommendationState(
   return "ACTIONABLE_GAP";
 }
 
+function adjustLocalPrototypeDisplayNumber(
+  value: LocalPrototypeDisplayNumber,
+  delta: number,
+): LocalPrototypeDisplayNumber {
+  if (typeof value !== "number") {
+    return value;
+  }
+
+  return Math.max(value + delta, 0);
+}
+
+export function applyLocalPrototypePlanningTargetMode(
+  metric: LocalPrototypeDailyActionMetricInput,
+  planningTargetMode: LocalPrototypePlanningTargetMode = DEFAULT_LOCAL_PROTOTYPE_PLANNING_TARGET_MODE,
+): LocalPrototypeDailyActionMetricInput {
+  const planningTargetOption =
+    getLocalPrototypePlanningTargetOption(planningTargetMode);
+  const adjustment = planningTargetOption.metricAdjustments[metric.metricId];
+
+  return {
+    ...metric,
+    localPrototypeTargetValue: adjustLocalPrototypeDisplayNumber(
+      metric.localPrototypeTargetValue,
+      adjustment.targetDelta,
+    ),
+    todayDisplayAssistValue: adjustLocalPrototypeDisplayNumber(
+      metric.todayDisplayAssistValue,
+      adjustment.todayDisplayAssistDelta,
+    ),
+    boundaryNote: `${metric.boundaryNote} ${planningTargetOption.shortLabel} mode is local target simulation only.`,
+  };
+}
+
 function getStateDisplayLabel(
   recommendationState: LocalPrototypeDailyActionRecommendationState,
 ) {
@@ -305,10 +441,11 @@ function getGroupLabel(
 function getShortRecommendation(
   metric: LocalPrototypeDailyActionMetricInput,
   recommendationState: LocalPrototypeDailyActionRecommendationState,
+  planningTargetOption: LocalPrototypePlanningTargetOption,
 ) {
   switch (recommendationState) {
     case "ACTIONABLE_GAP":
-      return `Protect ${formatLocalPrototypeDisplayNumber(
+      return `${planningTargetOption.guidancePrefix}: protect ${formatLocalPrototypeDisplayNumber(
         metric.todayDisplayAssistValue,
       )} ${metric.unitLabel} today`;
     case "COMPLETE_OR_NO_DISPLAYED_GAP":
@@ -326,12 +463,13 @@ function getCompactReason(
   metric: LocalPrototypeDailyActionMetricInput,
   displayGapValue: LocalPrototypeDisplayNumber,
   recommendationState: LocalPrototypeDailyActionRecommendationState,
+  planningTargetOption: LocalPrototypePlanningTargetOption,
 ) {
   switch (recommendationState) {
     case "ACTIONABLE_GAP":
       return `${formatLocalPrototypeDisplayNumber(displayGapValue)} ${
         metric.unitLabel
-      } displayed gap`;
+      } displayed gap under ${planningTargetOption.shortLabel.toLowerCase()} mode`;
     case "COMPLETE_OR_NO_DISPLAYED_GAP":
       return "Local target has no displayed gap";
     case "UNKNOWN_CURRENT_VALUE":
@@ -419,6 +557,7 @@ function getStateExplanation(
 
 function projectLocalPrototypeDailyActionMetric(
   metric: LocalPrototypeDailyActionMetricInput,
+  planningTargetOption: LocalPrototypePlanningTargetOption,
 ): LocalPrototypeDailyActionMetricProjection {
   const displayGapValue = getLocalPrototypeDisplayGap(
     metric.currentDisplayValue,
@@ -428,16 +567,29 @@ function projectLocalPrototypeDailyActionMetric(
 
   return {
     ...metric,
+    baselineLocalPrototypeTargetValue:
+      localPrototypeMetricInputs.find(
+        (input) => input.metricId === metric.metricId,
+      )?.localPrototypeTargetValue ?? metric.localPrototypeTargetValue,
+    baselineTodayDisplayAssistValue:
+      localPrototypeMetricInputs.find(
+        (input) => input.metricId === metric.metricId,
+      )?.todayDisplayAssistValue ?? metric.todayDisplayAssistValue,
     displayGapValue,
     gapLabel: getGapLabel(displayGapValue, metric.unitLabel),
     recommendationState,
     stateDisplayLabel: getStateDisplayLabel(recommendationState),
     stateDisplayTone: getStateDisplayTone(recommendationState),
-    shortRecommendation: getShortRecommendation(metric, recommendationState),
+    shortRecommendation: getShortRecommendation(
+      metric,
+      recommendationState,
+      planningTargetOption,
+    ),
     compactReason: getCompactReason(
       metric,
       displayGapValue,
       recommendationState,
+      planningTargetOption,
     ),
     groupLabel: getGroupLabel(recommendationState),
     isActionable: recommendationState === "ACTIONABLE_GAP",
@@ -464,6 +616,16 @@ function getLocalPrototypeDailyFocusOption(
     LOCAL_PROTOTYPE_DAILY_FOCUS_OPTIONS.find(
       (option) => option.focusMode === focusMode,
     ) ?? LOCAL_PROTOTYPE_DAILY_FOCUS_OPTIONS[0]
+  );
+}
+
+function getLocalPrototypePlanningTargetOption(
+  planningTargetMode: LocalPrototypePlanningTargetMode,
+): LocalPrototypePlanningTargetOption {
+  return (
+    LOCAL_PROTOTYPE_PLANNING_TARGET_OPTIONS.find(
+      (option) => option.planningTargetMode === planningTargetMode,
+    ) ?? LOCAL_PROTOTYPE_PLANNING_TARGET_OPTIONS[0]
   );
 }
 
@@ -510,18 +672,41 @@ function summarizeLocalPrototypeDailyActionStates(
 }
 
 export function projectLocalPrototypeRepDailyAction(): LocalPrototypeRepDailyActionProjection {
-  return projectLocalPrototypeRepDailyActionForFocusMode(
+  return projectLocalPrototypeRepDailyActionForControls(
     DEFAULT_LOCAL_PROTOTYPE_DAILY_FOCUS_MODE,
+    DEFAULT_LOCAL_PROTOTYPE_PLANNING_TARGET_MODE,
   );
 }
 
 export function projectLocalPrototypeRepDailyActionForFocusMode(
   focusMode: LocalPrototypeDailyFocusMode = DEFAULT_LOCAL_PROTOTYPE_DAILY_FOCUS_MODE,
 ): LocalPrototypeRepDailyActionProjection {
-  const selectedFocusOption = getLocalPrototypeDailyFocusOption(focusMode);
-  const metricProjections = localPrototypeMetricInputs.map(
-    projectLocalPrototypeDailyActionMetric,
+  return projectLocalPrototypeRepDailyActionForControls(
+    focusMode,
+    DEFAULT_LOCAL_PROTOTYPE_PLANNING_TARGET_MODE,
   );
+}
+
+export function projectLocalPrototypeRepDailyActionForControls(
+  focusMode: LocalPrototypeDailyFocusMode = DEFAULT_LOCAL_PROTOTYPE_DAILY_FOCUS_MODE,
+  planningTargetMode: LocalPrototypePlanningTargetMode = DEFAULT_LOCAL_PROTOTYPE_PLANNING_TARGET_MODE,
+): LocalPrototypeRepDailyActionProjection {
+  const selectedFocusOption = getLocalPrototypeDailyFocusOption(focusMode);
+  const selectedPlanningTargetOption =
+    getLocalPrototypePlanningTargetOption(planningTargetMode);
+  const metricProjections = localPrototypeMetricInputs
+    .map((metric) =>
+      applyLocalPrototypePlanningTargetMode(
+        metric,
+        selectedPlanningTargetOption.planningTargetMode,
+      ),
+    )
+    .map((metric) =>
+      projectLocalPrototypeDailyActionMetric(
+        metric,
+        selectedPlanningTargetOption,
+      ),
+    );
   const primaryMetric = metricProjections.find(
     (metric) => metric.metricId === selectedFocusOption.primaryMetricId,
   )!;
@@ -531,10 +716,17 @@ export function projectLocalPrototypeRepDailyActionForFocusMode(
     selectedSyntheticRep,
     selectedFocusMode: selectedFocusOption.focusMode,
     selectedFocusOption,
+    selectedPlanningTargetMode:
+      selectedPlanningTargetOption.planningTargetMode,
+    selectedPlanningTargetOption,
     localFocusControlBoundaryLabel:
       "Local prototype focus selection only; not persisted, shared, official, assigned, or tracked",
+    localPlanningTargetControlBoundaryLabel:
+      "Local prototype target simulation only; not persisted, shared, official, manager-approved, or a goal mutation",
     planningPeriodLabel: "Synthetic current month",
     planningTargetLabel: "Local prototype planning target",
+    planningTargetAdjustmentSummary:
+      selectedPlanningTargetOption.targetAdjustmentSummary,
     officialTruthBoundaryLabel:
       "Not official state, not production persistence, not shared output",
     primaryMetric,
@@ -548,6 +740,8 @@ export function projectLocalPrototypeRepDailyActionForFocusMode(
     ],
     todayGuidance: [
       `Selected local focus mode: ${selectedFocusOption.label}.`,
+      `Selected local planning target: ${selectedPlanningTargetOption.label}.`,
+      selectedPlanningTargetOption.targetAdjustmentSummary,
       `${selectedFocusOption.recommendationPrefix}: ${primaryMetric.shortRecommendation}.`,
       `${primaryMetric.label}: ${primaryMetric.shortRecommendation}.`,
       `${primaryMetric.stateDisplayLabel}: ${primaryMetric.compactReason}.`,

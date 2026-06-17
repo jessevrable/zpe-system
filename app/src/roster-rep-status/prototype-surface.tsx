@@ -7,7 +7,7 @@ import { LocalPrototypeDailyActionControl } from "./daily-action-control";
 import { SYNTHETIC_ROSTER_REP_PROTOTYPE_SCENARIO_PROJECTION } from "./scenario-projection";
 
 const prototypeLabels = [
-  "B032 static expansion",
+  "B046 local planning target",
   "Synthetic scenarios only",
   "Read-only projections",
   "No real data, schema, API, auth, or persistence",
