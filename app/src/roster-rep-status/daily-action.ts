@@ -25,6 +25,12 @@ export type LocalPrototypeDailyActionRecommendationState =
   | "NOT_COMPUTABLE"
   | "UNAVAILABLE";
 
+export type LocalPrototypeDailyActionDisplayTone =
+  | "ACTIONABLE"
+  | "REVIEW"
+  | "COMPLETE"
+  | "UNAVAILABLE";
+
 export type LocalPrototypeDailyActionMetricInput = Readonly<{
   metricId: LocalPrototypeDailyActionMetricId;
   label: string;
@@ -40,6 +46,11 @@ export type LocalPrototypeDailyActionMetricProjection = Readonly<
     displayGapValue: LocalPrototypeDisplayNumber;
     gapLabel: string;
     recommendationState: LocalPrototypeDailyActionRecommendationState;
+    stateDisplayLabel: string;
+    stateDisplayTone: LocalPrototypeDailyActionDisplayTone;
+    shortRecommendation: string;
+    compactReason: string;
+    groupLabel: string;
     isActionable: boolean;
     recommendationReason: string;
     nextFocus: string;
@@ -48,6 +59,14 @@ export type LocalPrototypeDailyActionMetricProjection = Readonly<
       "LOCAL_PROTOTYPE_DISPLAY_ASSISTANCE_ONLY_NOT_OFFICIAL_FORMULA_OR_SHARED_OUTPUT";
   }
 >;
+
+export type LocalPrototypeDailyActionStateSummary = Readonly<{
+  groupLabel: string;
+  stateDisplayTone: LocalPrototypeDailyActionDisplayTone;
+  stateDisplayLabel: string;
+  metricCount: number;
+  metricLabels: readonly string[];
+}>;
 
 export type LocalPrototypeRepDailyActionProjection = Readonly<{
   dataKind: typeof LOCAL_PROTOTYPE_DAILY_ACTION_DATA_KIND;
@@ -58,6 +77,8 @@ export type LocalPrototypeRepDailyActionProjection = Readonly<{
     "Not official state, not production persistence, not shared output";
   primaryMetric: LocalPrototypeDailyActionMetricProjection;
   metricProjections: readonly LocalPrototypeDailyActionMetricProjection[];
+  stateSummary: readonly LocalPrototypeDailyActionStateSummary[];
+  stateLegend: readonly string[];
   todayGuidance: readonly string[];
   unavailableStateNotes: readonly string[];
   sourceBoundaryNotes: readonly string[];
@@ -166,6 +187,96 @@ function getRecommendationState(
   return "ACTIONABLE_GAP";
 }
 
+function getStateDisplayLabel(
+  recommendationState: LocalPrototypeDailyActionRecommendationState,
+) {
+  switch (recommendationState) {
+    case "ACTIONABLE_GAP":
+      return "Actionable gap";
+    case "COMPLETE_OR_NO_DISPLAYED_GAP":
+      return "No displayed gap";
+    case "UNKNOWN_CURRENT_VALUE":
+      return "Review needed";
+    case "NOT_COMPUTABLE":
+      return "Not computable";
+    case "UNAVAILABLE":
+      return "Unavailable";
+  }
+}
+
+function getStateDisplayTone(
+  recommendationState: LocalPrototypeDailyActionRecommendationState,
+): LocalPrototypeDailyActionDisplayTone {
+  switch (recommendationState) {
+    case "ACTIONABLE_GAP":
+      return "ACTIONABLE";
+    case "COMPLETE_OR_NO_DISPLAYED_GAP":
+      return "COMPLETE";
+    case "UNKNOWN_CURRENT_VALUE":
+      return "REVIEW";
+    case "NOT_COMPUTABLE":
+    case "UNAVAILABLE":
+      return "UNAVAILABLE";
+  }
+}
+
+function getGroupLabel(
+  recommendationState: LocalPrototypeDailyActionRecommendationState,
+) {
+  switch (recommendationState) {
+    case "ACTIONABLE_GAP":
+      return "Actionable";
+    case "COMPLETE_OR_NO_DISPLAYED_GAP":
+      return "Complete / no gap";
+    case "UNKNOWN_CURRENT_VALUE":
+      return "Review";
+    case "NOT_COMPUTABLE":
+    case "UNAVAILABLE":
+      return "Unavailable / not computable";
+  }
+}
+
+function getShortRecommendation(
+  metric: LocalPrototypeDailyActionMetricInput,
+  recommendationState: LocalPrototypeDailyActionRecommendationState,
+) {
+  switch (recommendationState) {
+    case "ACTIONABLE_GAP":
+      return `Protect ${formatLocalPrototypeDisplayNumber(
+        metric.todayDisplayAssistValue,
+      )} ${metric.unitLabel} today`;
+    case "COMPLETE_OR_NO_DISPLAYED_GAP":
+      return "Shift focus to another gap";
+    case "UNKNOWN_CURRENT_VALUE":
+      return "Confirm current value";
+    case "NOT_COMPUTABLE":
+      return "Use another computable gap";
+    case "UNAVAILABLE":
+      return "No focus calculated";
+  }
+}
+
+function getCompactReason(
+  metric: LocalPrototypeDailyActionMetricInput,
+  displayGapValue: LocalPrototypeDisplayNumber,
+  recommendationState: LocalPrototypeDailyActionRecommendationState,
+) {
+  switch (recommendationState) {
+    case "ACTIONABLE_GAP":
+      return `${formatLocalPrototypeDisplayNumber(displayGapValue)} ${
+        metric.unitLabel
+      } displayed gap`;
+    case "COMPLETE_OR_NO_DISPLAYED_GAP":
+      return "Local target has no displayed gap";
+    case "UNKNOWN_CURRENT_VALUE":
+      return "Current value is unknown, not zero";
+    case "NOT_COMPUTABLE":
+      return "Prototype inputs cannot produce a daily number";
+    case "UNAVAILABLE":
+      return "At least one prototype value is unavailable";
+  }
+}
+
 function getRecommendationReason(
   metric: LocalPrototypeDailyActionMetricInput,
   displayGapValue: LocalPrototypeDisplayNumber,
@@ -254,6 +365,15 @@ function projectLocalPrototypeDailyActionMetric(
     displayGapValue,
     gapLabel: getGapLabel(displayGapValue, metric.unitLabel),
     recommendationState,
+    stateDisplayLabel: getStateDisplayLabel(recommendationState),
+    stateDisplayTone: getStateDisplayTone(recommendationState),
+    shortRecommendation: getShortRecommendation(metric, recommendationState),
+    compactReason: getCompactReason(
+      metric,
+      displayGapValue,
+      recommendationState,
+    ),
+    groupLabel: getGroupLabel(recommendationState),
     isActionable: recommendationState === "ACTIONABLE_GAP",
     recommendationReason: getRecommendationReason(
       metric,
@@ -269,6 +389,48 @@ function projectLocalPrototypeDailyActionMetric(
     displayAssistLimit:
       "LOCAL_PROTOTYPE_DISPLAY_ASSISTANCE_ONLY_NOT_OFFICIAL_FORMULA_OR_SHARED_OUTPUT",
   };
+}
+
+function summarizeLocalPrototypeDailyActionStates(
+  metricProjections: readonly LocalPrototypeDailyActionMetricProjection[],
+): readonly LocalPrototypeDailyActionStateSummary[] {
+  const groups = [
+    {
+      groupLabel: "Actionable",
+      stateDisplayTone: "ACTIONABLE",
+      stateDisplayLabel: "Actionable gap",
+    },
+    {
+      groupLabel: "Review",
+      stateDisplayTone: "REVIEW",
+      stateDisplayLabel: "Review needed",
+    },
+    {
+      groupLabel: "Complete / no gap",
+      stateDisplayTone: "COMPLETE",
+      stateDisplayLabel: "No displayed gap",
+    },
+    {
+      groupLabel: "Unavailable / not computable",
+      stateDisplayTone: "UNAVAILABLE",
+      stateDisplayLabel: "Unavailable or not computable",
+    },
+  ] as const satisfies readonly Omit<
+    LocalPrototypeDailyActionStateSummary,
+    "metricCount" | "metricLabels"
+  >[];
+
+  return groups.map((group) => {
+    const matchingMetrics = metricProjections.filter(
+      (metric) => metric.groupLabel === group.groupLabel,
+    );
+
+    return {
+      ...group,
+      metricCount: matchingMetrics.length,
+      metricLabels: matchingMetrics.map((metric) => metric.label),
+    };
+  });
 }
 
 export function projectLocalPrototypeRepDailyAction(): LocalPrototypeRepDailyActionProjection {
@@ -288,13 +450,20 @@ export function projectLocalPrototypeRepDailyAction(): LocalPrototypeRepDailyAct
       "Not official state, not production persistence, not shared output",
     primaryMetric,
     metricProjections,
+    stateSummary: summarizeLocalPrototypeDailyActionStates(metricProjections),
+    stateLegend: [
+      "Actionable gap = local numeric gap that can guide today's focus.",
+      "Review needed = value must be confirmed before it becomes a focus.",
+      "No displayed gap = local prototype target shows no remaining gap.",
+      "Unavailable or not computable = visible but not converted into zero.",
+    ],
     todayGuidance: [
-      `${primaryMetric.label} is the primary focus because its state is ${primaryMetric.recommendationState}.`,
-      primaryMetric.nextFocus,
+      `${primaryMetric.label}: ${primaryMetric.shortRecommendation}.`,
+      `${primaryMetric.stateDisplayLabel}: ${primaryMetric.compactReason}.`,
       "Leave unknown or not-computable values visible instead of turning them into zero.",
     ],
     unavailableStateNotes: [
-      "Unknown talk-time progress is preserved as UNKNOWN_CURRENT_VALUE and shown as not computable for daily guidance.",
+      "Unknown talk-time progress stays visible as review-needed/not-computable guidance.",
       "Unavailable or not-computable prototype inputs do not become zero-valued progress.",
       "Prototype guidance is narrative display assistance, not an official assignment, queue, workflow, or managerial commitment.",
     ],

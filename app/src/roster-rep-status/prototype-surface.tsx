@@ -163,17 +163,36 @@ export function RosterRepStatusPrototypeSurface() {
                 </div>
                 <div>
                   <dt>State</dt>
-                  <dd>{dailyAction.primaryMetric.recommendationState}</dd>
+                  <dd>{dailyAction.primaryMetric.stateDisplayLabel}</dd>
                 </div>
               </dl>
-              <p>{dailyAction.primaryMetric.recommendationReason}</p>
+              <p>{dailyAction.primaryMetric.compactReason}</p>
               <p>{dailyAction.primaryMetric.nextFocus}</p>
               <p className="scenario-card__boundary">
-                Prototype suggestion: protect{" "}
-                {formatLocalPrototypeDisplayNumber(
-                  dailyAction.primaryMetric.todayDisplayAssistValue,
-                )}{" "}
-                {dailyAction.primaryMetric.unitLabel} worth of attention today.
+                {dailyAction.primaryMetric.shortRecommendation}.
+              </p>
+            </article>
+
+            <article className="scenario-card">
+              <div className="scenario-card__header">
+                <span>State summary</span>
+                <code>LOCAL_ONLY</code>
+              </div>
+              <h4>Scan the metric set</h4>
+              <dl>
+                {dailyAction.stateSummary.map((summary) => (
+                  <div key={summary.groupLabel}>
+                    <dt>{summary.groupLabel}</dt>
+                    <dd>
+                      {summary.metricCount}{" "}
+                      {summary.metricCount === 1 ? "metric" : "metrics"}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+              <p className="scenario-card__boundary">
+                Labels are local prototype display labels, not official
+                workflow or assignment states.
               </p>
             </article>
           </div>
@@ -193,13 +212,32 @@ export function RosterRepStatusPrototypeSurface() {
             </p>
           </div>
 
+          <div
+            className="prototype-metrics"
+            aria-label="B044 state summary"
+          >
+            {dailyAction.stateSummary.map((summary) => (
+              <article key={summary.groupLabel}>
+                <span>{summary.groupLabel}</span>
+                <strong>{summary.metricCount}</strong>
+                <p>{summary.stateDisplayLabel}</p>
+                <p>
+                  {summary.metricLabels.length > 0
+                    ? summary.metricLabels.join(", ")
+                    : "No metrics in this local prototype state."}
+                </p>
+              </article>
+            ))}
+          </div>
+
           <div className="prototype-metrics" aria-label="B042 display values">
             {dailyAction.metricProjections.map((metric) => (
               <article key={metric.metricId}>
-                <span>{metric.label}</span>
+                <span>{metric.groupLabel}</span>
                 <strong>
                   {formatLocalPrototypeDisplayNumber(metric.displayGapValue)}
                 </strong>
+                <h3>{metric.label}</h3>
                 <p>
                   Current:{" "}
                   {formatLocalPrototypeDisplayNumber(
@@ -215,13 +253,12 @@ export function RosterRepStatusPrototypeSurface() {
                   )}
                 </p>
                 <p>
-                  State: {metric.recommendationState} | Actionable:{" "}
-                  {metric.isActionable ? "yes" : "no"}
+                  {metric.stateDisplayLabel}: {metric.shortRecommendation}
                 </p>
-                <p>Why: {metric.recommendationReason}</p>
-                <p>Next focus: {metric.nextFocus}</p>
-                <p>{metric.stateExplanation}</p>
-                <p>{metric.boundaryNote}</p>
+                <p>{metric.compactReason}</p>
+                <p className="scenario-card__boundary">
+                  Raw review state: {metric.recommendationState}
+                </p>
               </article>
             ))}
           </div>
@@ -251,9 +288,12 @@ export function RosterRepStatusPrototypeSurface() {
               </ul>
             </article>
             <article>
-              <h3>Unavailable states</h3>
+              <h3>Legend and containment</h3>
               <ul>
-                {dailyAction.unavailableStateNotes.map((note) => (
+                {[
+                  ...dailyAction.stateLegend,
+                  ...dailyAction.unavailableStateNotes,
+                ].map((note) => (
                   <li key={note}>{note}</li>
                 ))}
               </ul>
