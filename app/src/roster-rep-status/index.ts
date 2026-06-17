@@ -6,7 +6,7 @@
  * does not define schema, payloads, APIs, auth, route guards, shared
  * UI systems, integrations, customer-data handling, business logic,
  * persistence, synchronization, recalculation, persisted user input,
- * mutation, or executable workflow behavior. B045/B046 permit module-local,
+ * mutation, or executable workflow behavior. B045/B046/B047 permit module-local,
  * client-only presentation state for local prototype daily focus and
  * planning-target selection.
  */

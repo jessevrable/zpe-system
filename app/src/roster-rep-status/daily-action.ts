@@ -112,6 +112,12 @@ export type LocalPrototypeDailyActionStateSummary = Readonly<{
   metricLabels: readonly string[];
 }>;
 
+export type LocalPrototypeDailyActionControlImpact = Readonly<{
+  label: string;
+  value: string;
+  detail: string;
+}>;
+
 export type LocalPrototypeRepDailyActionProjection = Readonly<{
   dataKind: typeof LOCAL_PROTOTYPE_DAILY_ACTION_DATA_KIND;
   selectedSyntheticRep: SyntheticRosterRepPrototypeScenario;
@@ -131,6 +137,7 @@ export type LocalPrototypeRepDailyActionProjection = Readonly<{
   primaryMetric: LocalPrototypeDailyActionMetricProjection;
   metricProjections: readonly LocalPrototypeDailyActionMetricProjection[];
   stateSummary: readonly LocalPrototypeDailyActionStateSummary[];
+  controlImpactNotes: readonly LocalPrototypeDailyActionControlImpact[];
   stateLegend: readonly string[];
   todayGuidance: readonly string[];
   unavailableStateNotes: readonly string[];
@@ -671,6 +678,61 @@ function summarizeLocalPrototypeDailyActionStates(
   });
 }
 
+function getLocalPrototypeDeltaLabel(
+  adjustedValue: LocalPrototypeDisplayNumber,
+  baselineValue: LocalPrototypeDisplayNumber,
+  unitLabel: string,
+) {
+  if (typeof adjustedValue !== "number" || typeof baselineValue !== "number") {
+    return "No numeric delta";
+  }
+
+  const delta = adjustedValue - baselineValue;
+
+  if (delta === 0) {
+    return `No change from baseline ${unitLabel}`;
+  }
+
+  return `${delta > 0 ? "+" : ""}${delta} ${unitLabel} from baseline`;
+}
+
+function summarizeLocalPrototypeControlImpact(
+  primaryMetric: LocalPrototypeDailyActionMetricProjection,
+  selectedFocusOption: LocalPrototypeDailyFocusOption,
+  selectedPlanningTargetOption: LocalPrototypePlanningTargetOption,
+): readonly LocalPrototypeDailyActionControlImpact[] {
+  return [
+    {
+      label: "Focus assumption",
+      value: selectedFocusOption.shortLabel,
+      detail: `${selectedFocusOption.label} makes ${primaryMetric.label.toLowerCase()} the primary local recommendation input.`,
+    },
+    {
+      label: "Planning target assumption",
+      value: selectedPlanningTargetOption.shortLabel,
+      detail: selectedPlanningTargetOption.targetAdjustmentSummary,
+    },
+    {
+      label: "Target change",
+      value: getLocalPrototypeDeltaLabel(
+        primaryMetric.localPrototypeTargetValue,
+        primaryMetric.baselineLocalPrototypeTargetValue,
+        primaryMetric.unitLabel,
+      ),
+      detail: `Displayed target is ${formatLocalPrototypeDisplayNumber(
+        primaryMetric.localPrototypeTargetValue,
+      )} ${primaryMetric.unitLabel}; baseline is ${formatLocalPrototypeDisplayNumber(
+        primaryMetric.baselineLocalPrototypeTargetValue,
+      )} ${primaryMetric.unitLabel}.`,
+    },
+    {
+      label: "Visible result",
+      value: primaryMetric.stateDisplayLabel,
+      detail: `${primaryMetric.gapLabel}. ${primaryMetric.shortRecommendation}.`,
+    },
+  ];
+}
+
 export function projectLocalPrototypeRepDailyAction(): LocalPrototypeRepDailyActionProjection {
   return projectLocalPrototypeRepDailyActionForControls(
     DEFAULT_LOCAL_PROTOTYPE_DAILY_FOCUS_MODE,
@@ -732,6 +794,11 @@ export function projectLocalPrototypeRepDailyActionForControls(
     primaryMetric,
     metricProjections,
     stateSummary: summarizeLocalPrototypeDailyActionStates(metricProjections),
+    controlImpactNotes: summarizeLocalPrototypeControlImpact(
+      primaryMetric,
+      selectedFocusOption,
+      selectedPlanningTargetOption,
+    ),
     stateLegend: [
       "Actionable gap = local numeric gap that can guide today's focus.",
       "Review needed = value must be confirmed before it becomes a focus.",
