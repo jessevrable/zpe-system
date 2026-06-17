@@ -2,9 +2,9 @@ DOC_ID: ZPE-REGISTRY-1
 DOC_TITLE: Repository Source Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 5.6
+VERSION: 5.7
 CREATED_DATE: 2026-05-18
-LAST_UPDATED: 2026-06-16
+LAST_UPDATED: 2026-06-17
 LAST_APPROVED: PENDING
 OWNER: Zimmerman Performance Engine
 
@@ -114,6 +114,7 @@ RELATED_DOCS:
 - 20-build-readiness/ZPE-BUILD-037_POST_B036_PRODUCTION_AUTHORITY_BOUNDARY_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-038_PRODUCTION_PERSISTENCE_BOUNDARY_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-039_BUILD_MODE_CADENCE_AND_DOCTRINE_BUDGET_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-040_MINIMAL_MVP_AUTHORITY_COMPRESSION_BOUNDARY_CONTRACT.md
 
 SUPERSEDES:
 - SAME_DOC_ID_VERSION_4.9
@@ -373,6 +374,7 @@ CURRENT_PATHS:
 - 20-build-readiness/ZPE-BUILD-037_POST_B036_PRODUCTION_AUTHORITY_BOUNDARY_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-038_PRODUCTION_PERSISTENCE_BOUNDARY_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-039_BUILD_MODE_CADENCE_AND_DOCTRINE_BUDGET_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-040_MINIMAL_MVP_AUTHORITY_COMPRESSION_BOUNDARY_CONTRACT.md
 READ_WHEN:
 - build readiness
 - build planning readiness
@@ -428,6 +430,15 @@ READ_WHEN:
 - timeline violation BUILD_MODE_REQUIRES_IMPLEMENTATION_NEXT
 - no speculative doctrine before build
 - implementation/build required after B041
+- minimal MVP authority compression
+- local/prototype user rep context allowance
+- local/prototype goal planning allowance
+- local/prototype activity display allowance
+- local/prototype calculation display assistance allowance
+- local/browser-only persistence containment
+- visibility and sharing containment
+- B041 first build tranche handoff
+- B039 slot 2 preservation
 - exact approved artifact class placeholders
 - unavailable-command reporting placeholder
 - post-B021 exact-value readiness checkpoint
@@ -597,8 +608,10 @@ READ_NEXT:
 - 20-build-readiness/ZPE-BUILD-036_POST_B035_LOCAL_PERSISTED_FOUNDATION_LEARNING_AND_NEXT_AUTHORITY_ROUTING_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-037_POST_B036_PRODUCTION_AUTHORITY_BOUNDARY_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-038_PRODUCTION_PERSISTENCE_BOUNDARY_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-039_BUILD_MODE_CADENCE_AND_DOCTRINE_BUDGET_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-040_MINIMAL_MVP_AUTHORITY_COMPRESSION_BOUNDARY_CONTRACT.md
 CONTROLS_SUMMARY:
-Build-readiness source controls implementation gating, build-target routing, source-definition orientation, rapid source-expansion boundaries, governance pipeline orchestration, governance reporting automation boundaries, command-runner operator guidance, PR_AUTO comment-command operator guidance, one-input PR_AUTO workflow operator guidance, governance operationalization completion, steady-state governance model, governance expansion-control routing, implementation-readiness evaluation, first product skeleton source-only authorization, first product scaffold path authorization, first implementation-lane readiness review and authorization boundaries, app src README placeholder path authorization routing, first runtime build target selection authorization routing, BUILD_ROSTER_REP_STATUS implementation-planning boundary routing, BUILD_ROSTER_REP_STATUS execution-scope authorization routing, B016 governance history WATCH review-evidence acceptance routing, B016 post-merge validation routing clarification, post-B016 framework/package/runtime authorization boundary routing, post-B019 framework/package/runtime-foundation artifact authorization boundary routing, post-B020 runtime-foundation artifact route-definition placeholder routing, post-B021 exact-value readiness checkpoint routing, runtime foundation value authorization routing, runtime foundation artifact scope authorization routing, lifecycle 002 static TypeScript representation scope authorization routing, B027 app-artifact warning acceptance routing, post-B027 batched static read-model implementation scope routing, post-B029 read-only UI display scope routing, post-B030 static read-only prototype app surface scope routing, post-B031 static synthetic roster/rep prototype data and projection expansion scope routing, post-B032 static synthetic rep performance snapshot prototype scope routing, architecture-guided product implementation feedback loop routing, first persisted rep and goal foundation scope routing, post-B035 local persisted foundation learning and next authority routing, post-B036 production authority boundary routing, and production persistence boundary routing.
+Build-readiness source controls implementation gating, build-target routing, source-definition orientation, rapid source-expansion boundaries, governance pipeline orchestration, governance reporting automation boundaries, command-runner operator guidance, PR_AUTO comment-command operator guidance, one-input PR_AUTO workflow operator guidance, governance operationalization completion, steady-state governance model, governance expansion-control routing, implementation-readiness evaluation, first product skeleton source-only authorization, first product scaffold path authorization, first implementation-lane readiness review and authorization boundaries, app src README placeholder path authorization routing, first runtime build target selection authorization routing, BUILD_ROSTER_REP_STATUS implementation-planning boundary routing, BUILD_ROSTER_REP_STATUS execution-scope authorization routing, B016 governance history WATCH review-evidence acceptance routing, B016 post-merge validation routing clarification, post-B016 framework/package/runtime authorization boundary routing, post-B019 framework/package/runtime-foundation artifact authorization boundary routing, post-B020 runtime-foundation artifact route-definition placeholder routing, post-B021 exact-value readiness checkpoint routing, runtime foundation value authorization routing, runtime foundation artifact scope authorization routing, lifecycle 002 static TypeScript representation scope authorization routing, B027 app-artifact warning acceptance routing, post-B027 batched static read-model implementation scope routing, post-B029 read-only UI display scope routing, post-B030 static read-only prototype app surface scope routing, post-B031 static synthetic roster/rep prototype data and projection expansion scope routing, post-B032 static synthetic rep performance snapshot prototype scope routing, architecture-guided product implementation feedback loop routing, first persisted rep and goal foundation scope routing, post-B035 local persisted foundation learning and next authority routing, post-B036 production authority boundary routing, production persistence boundary routing, build-mode cadence and doctrine-budget routing, and minimal MVP authority compression boundary routing.
 DOES_NOT_CONTROL_SUMMARY:
 Application runtime behavior, Firestore schema, frontend implementation, backend implementation, deployment execution, domain behavior truth, source promotion approval, implementation planning approval, or implementation execution approval.
 
@@ -763,6 +776,8 @@ ACCEPTANCE_CRITERIA:
 - The index identifies build-readiness source including ZPE-BUILD-036 as active post-B035 local persisted foundation learning and next authority routing source.
 - The index identifies build-readiness source including ZPE-BUILD-037 as active post-B036 production authority boundary source.
 - The index identifies build-readiness source including ZPE-BUILD-038 as active production persistence boundary source.
+- The index identifies build-readiness source including ZPE-BUILD-039 as active build mode cadence and doctrine budget source.
+- The index identifies build-readiness source including ZPE-BUILD-040 as active minimal MVP authority compression boundary source.
 - The index routes PR_AUTO comment-command and one-input workflow guidance through build-readiness source.
 - The index routes implementation-readiness evaluation through build-readiness source.
 - The index routes first product skeleton authorization through build-readiness source.

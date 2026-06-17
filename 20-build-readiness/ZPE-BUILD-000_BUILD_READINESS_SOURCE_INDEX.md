@@ -2,9 +2,9 @@ DOC_ID: ZPE-BUILD-000
 DOC_TITLE: Build Readiness Source Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 3.16
+VERSION: 3.17
 CREATED_DATE: 2026-05-20
-LAST_UPDATED: 2026-06-16
+LAST_UPDATED: 2026-06-17
 LAST_APPROVED: PENDING
 OWNER: Zimmerman Performance Engine
 
@@ -44,6 +44,7 @@ PRIMARY_SCOPE:
 - POST_B035_LOCAL_PERSISTED_FOUNDATION_LEARNING_AND_NEXT_AUTHORITY_ROUTING
 - POST_B036_PRODUCTION_AUTHORITY_BOUNDARY_ROUTING
 - PRODUCTION_PERSISTENCE_BOUNDARY_ROUTING
+- MINIMAL_MVP_AUTHORITY_COMPRESSION_BOUNDARY_ROUTING
 
 OWNS:
 - BUILD_READINESS_SOURCE_INDEX_PURPOSE
@@ -133,6 +134,7 @@ RELATED_DOCS:
 - 20-build-readiness/ZPE-BUILD-037_POST_B036_PRODUCTION_AUTHORITY_BOUNDARY_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-038_PRODUCTION_PERSISTENCE_BOUNDARY_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-039_BUILD_MODE_CADENCE_AND_DOCTRINE_BUDGET_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-040_MINIMAL_MVP_AUTHORITY_COMPRESSION_BOUNDARY_CONTRACT.md
 - .github/workflows/pr-auto-dispatch.yml
 - .github/workflows/run-pr-auto-governance.yml
 - .github/workflows/zpe-command-runner.yml
@@ -293,6 +295,9 @@ Future post-B036 production authority boundary routing, production persistence s
 
 DISCOVERY_RULE:
 Future production persistence boundary review, local-versus-production persistence separation, production persistence source questions, production persistence fail-closed routing, write authority/auth-security routing for persistence writes, backend/API/schema routing for persistence technical representation, official goal mutation workflow routing for production goal writes, private planning visibility or consumption routing, or any claim that B035 local/browser-only persistence unlocks production persistence must read ZPE-BUILD-038 after ZPE-BUILD-037, with ZPE-APP-002, ZPE-AUTH-001, ZPE-AUTH-002, ZPE-AUTH-003, ZPE-IDENTITY-001, ZPE-LIFECYCLE-001, ZPE-LIFECYCLE-002, ZPE-GOALS-001, and ZPE-GOALS-002 as owning adjacent source when the future source target touches those concerns, while still deferring provider selection, Firestore selection, schema, database, collection design, DTOs, API routes, server actions, backend persistence, auth/security implementation, route guards, UI, deployment, package/config/dependency changes, generated artifacts, activity tracking, dashboards, formulas/projection engines, shared outputs, scoring, ranking, leaderboard, competition, compensation, CRM/Allstate integration, production ingestion, implementation prompt creation, approval, auto-approval, merge, and auto-merge to later exact human approval and human review.
+
+DISCOVERY_RULE:
+Future minimal MVP authority compression boundary review, MVP authority compression, local/prototype user or rep context allowance, local/prototype goal or planning state allowance, local/prototype activity display state allowance, local/prototype calculation display assistance allowance, local/browser-only persistence containment, visibility or sharing containment, B041 first build tranche handoff, B039 slot-2 timeline preservation, or any claim that B040 authorizes implementation must read ZPE-BUILD-040 after ZPE-BUILD-039, with ZPE-APP-002, ZPE-AUTH-001, ZPE-AUTH-002, ZPE-AUTH-003, ZPE-IDENTITY-001, ZPE-LIFECYCLE-001, ZPE-LIFECYCLE-002, ZPE-GOALS-001, ZPE-GOALS-002, ZPE-ACTIVITY-006, ZPE-COMP-002, and ZPE-OUTPUT-002 as owning adjacent source when the future B041 target touches those concerns, while still deferring B041 creation, app code, runtime implementation, Firestore/provider selection, schema, database, collection design, DTOs, API routes, server actions, backend persistence, auth/security implementation, route guards, security rules, deployment, package/config/dependency changes, generated artifacts, tests, official activity tracking, dashboards, reports, exports, official formulas/projection engines, shared outputs, scoring, ranking, leaderboard, competition, compensation, CRM/Allstate integration, production ingestion, implementation prompt creation, approval, auto-approval, merge, and auto-merge to later exact human approval and human review.
 
 DISCOVERY_RULE:
 Future governance-pipeline implementation work must read ZPE-BUILD-004 before creating or modifying pipeline tooling.
@@ -637,6 +642,14 @@ ENTRY_STATUS: CURRENT_ACTIVE
 OWNERSHIP_SUMMARY: Defines the source-only build-mode cadence and doctrine budget, sets B039 as source-budget slot 1 of the final 3 planned pre-build-mode source PRs, routes B040 and B041 as the remaining planned source-budget slots, flips the post-B041 default next action to implementation/build inside the approved tranche, and defines the source blocker burden and timeline violation rule for unsupported post-B041 doctrine.
 PRIMARY_ROUTING_USE: Read before discussing build-mode cadence, doctrine budget, final pre-build-mode source sequencing, post-B041 default-next-action behavior, source blocker claims, timeline violations, no-speculative-doctrine limits, or any claim that more doctrine should precede a build PR after B041.
 
+INDEX_ENTRY:
+ENTRY_DOC_ID: ZPE-BUILD-040
+ENTRY_DOC_TITLE: Minimal MVP Authority Compression Boundary Contract
+CURRENT_PATH: 20-build-readiness/ZPE-BUILD-040_MINIMAL_MVP_AUTHORITY_COMPRESSION_BOUNDARY_CONTRACT.md
+ENTRY_STATUS: CURRENT_ACTIVE
+OWNERSHIP_SUMMARY: Defines the source-only minimal MVP authority compression boundary, compresses local/prototype user/rep context, goal/planning state, activity display state, calculation display assistance, local/browser-only persistence, and visibility/sharing containment for B041 handoff, preserves B039 slot 2 of 3 and B041 slot 3 of 3, and preserves protected production, authority, schema/API/backend, auth/security, sharing/output, activity/computation, artifact, approval, and merge boundaries.
+PRIMARY_ROUTING_USE: Read before discussing minimal MVP authority compression, local/prototype user/rep context allowance, local/prototype goal/planning allowance, local/prototype activity display allowance, local/prototype calculation display assistance, local/browser-only persistence containment, visibility/sharing containment, B041 first build tranche handoff, B039 slot-2 timeline preservation, or any claim that B040 authorizes implementation.
+
 ---
 
 SECTION_ID: BUILD_READINESS_NUMBERING_STATUS_ENTRIES
@@ -883,6 +896,12 @@ NUMBERING_STATE: ASSIGNED_ACTIVE_CURRENT
 PATH: 20-build-readiness/ZPE-BUILD-039_BUILD_MODE_CADENCE_AND_DOCTRINE_BUDGET_CONTRACT.md
 NOTES: Active build mode cadence and doctrine budget contract. Source-only cadence contract; consumes source-budget slot 1 of the final 3 planned pre-build-mode source PRs, identifies B040 and B041 as the remaining planned source-budget slots, requires the next PR after B041 to be implementation/build unless a specific source blocker is proven, and preserves implementation, production, schema/API/auth/security/deployment/package/config/generated/test/prompt/approval/merge blocking in the current run.
 
+NUMBERING_STATUS:
+NUMBERING_DOC_ID: ZPE-BUILD-040
+NUMBERING_STATE: ASSIGNED_ACTIVE_CURRENT
+PATH: 20-build-readiness/ZPE-BUILD-040_MINIMAL_MVP_AUTHORITY_COMPRESSION_BOUNDARY_CONTRACT.md
+NOTES: Active minimal MVP authority compression boundary contract. Source-only compression contract; consumes source-budget slot 2 of the final 3 planned pre-build-mode source PRs, preserves B041 as slot 3, allows B041 to define exact contained local/prototype MVP build scope without additional B040-family source splitting, and preserves implementation, production, schema/API/auth/security/deployment/package/config/generated/test/prompt/approval/merge blocking in the current run.
+
 ---
 
 SECTION_ID: BUILD_READINESS_INDEX_MAINTENANCE_RULES
@@ -985,6 +1004,7 @@ ACCEPTANCE_CRITERIA:
 - The index routes ZPE-BUILD-037 as active post-B036 production authority boundary source.
 - The index routes ZPE-BUILD-038 as active production persistence boundary source.
 - The index routes ZPE-BUILD-039 as active build mode cadence and doctrine budget source.
+- The index routes ZPE-BUILD-040 as active minimal MVP authority compression boundary source.
 - The index distinguishes first runtime build target selection from implementation planning approval.
 - The index distinguishes first runtime build target selection from implementation execution.
 - The index distinguishes governance operationalization completion from implementation planning approval.
