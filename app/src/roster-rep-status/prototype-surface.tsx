@@ -161,7 +161,13 @@ export function RosterRepStatusPrototypeSurface() {
                   <dt>Gap</dt>
                   <dd>{dailyAction.primaryMetric.gapLabel}</dd>
                 </div>
+                <div>
+                  <dt>State</dt>
+                  <dd>{dailyAction.primaryMetric.recommendationState}</dd>
+                </div>
               </dl>
+              <p>{dailyAction.primaryMetric.recommendationReason}</p>
+              <p>{dailyAction.primaryMetric.nextFocus}</p>
               <p className="scenario-card__boundary">
                 Prototype suggestion: protect{" "}
                 {formatLocalPrototypeDisplayNumber(
@@ -208,6 +214,13 @@ export function RosterRepStatusPrototypeSurface() {
                     metric.todayDisplayAssistValue,
                   )}
                 </p>
+                <p>
+                  State: {metric.recommendationState} | Actionable:{" "}
+                  {metric.isActionable ? "yes" : "no"}
+                </p>
+                <p>Why: {metric.recommendationReason}</p>
+                <p>Next focus: {metric.nextFocus}</p>
+                <p>{metric.stateExplanation}</p>
                 <p>{metric.boundaryNote}</p>
               </article>
             ))}
