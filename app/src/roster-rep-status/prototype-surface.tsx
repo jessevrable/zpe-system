@@ -3,6 +3,10 @@ import {
   ROSTER_REP_RECORD_READ_MODEL_NON_OWNERSHIP_BOUNDARIES,
   ROSTER_REP_STATUS_PRESERVATION_RULES,
 } from "./boundary";
+import {
+  formatLocalPrototypeDisplayNumber,
+  LOCAL_PROTOTYPE_REP_DAILY_ACTION_PROJECTION,
+} from "./daily-action";
 import { SYNTHETIC_ROSTER_REP_PROTOTYPE_SCENARIO_PROJECTION } from "./scenario-projection";
 
 const prototypeLabels = [
@@ -57,6 +61,7 @@ const sourceReferenceNotes = [
 export function RosterRepStatusPrototypeSurface() {
   const projection = SYNTHETIC_ROSTER_REP_PROTOTYPE_SCENARIO_PROJECTION;
   const dashboard = projection.dashboardSummary;
+  const dailyAction = LOCAL_PROTOTYPE_REP_DAILY_ACTION_PROJECTION;
 
   return (
     <main className="shell prototype-shell">
@@ -73,6 +78,173 @@ export function RosterRepStatusPrototypeSurface() {
             {prototypeLabels.map((label) => (
               <span key={label}>{label}</span>
             ))}
+          </div>
+        </section>
+
+        <section
+          className="prototype-section"
+          aria-labelledby="daily-action-title"
+        >
+          <div className="section-heading">
+            <p className="section-heading__eyebrow">B042 local daily action</p>
+            <h2 id="daily-action-title">What do I do today?</h2>
+            <p className="section-heading__summary">
+              Local prototype display assistance for one selected synthetic rep.
+              These values are not official state, official formulas,
+              production persistence, shared output, compensation, scoring, or
+              workflow assignment.
+            </p>
+          </div>
+
+          <div className="scenario-card-grid">
+            <article className="scenario-card">
+              <div className="scenario-card__header">
+                <span>{dailyAction.selectedSyntheticRep.lifecycleStatus}</span>
+                <code>
+                  {dailyAction.selectedSyntheticRep.syntheticScenarioId}
+                </code>
+              </div>
+              <h4>{dailyAction.selectedSyntheticRep.syntheticDisplayName}</h4>
+              <p className="scenario-card__identity">
+                {dailyAction.selectedSyntheticRep.syntheticRepIdentityRef}
+              </p>
+              <dl>
+                <div>
+                  <dt>Context</dt>
+                  <dd>
+                    {
+                      dailyAction.selectedSyntheticRep
+                        .syntheticRoleContextLabel
+                    }
+                  </dd>
+                </div>
+                <div>
+                  <dt>Period</dt>
+                  <dd>{dailyAction.planningPeriodLabel}</dd>
+                </div>
+                <div>
+                  <dt>Target</dt>
+                  <dd>{dailyAction.planningTargetLabel}</dd>
+                </div>
+              </dl>
+              <p className="scenario-card__boundary">
+                {dailyAction.officialTruthBoundaryLabel}
+              </p>
+            </article>
+
+            <article className="scenario-card">
+              <div className="scenario-card__header">
+                <span>Today focus</span>
+                <code>B042_LOCAL</code>
+              </div>
+              <h4>{dailyAction.primaryMetric.label}</h4>
+              <dl>
+                <div>
+                  <dt>Current</dt>
+                  <dd>
+                    {formatLocalPrototypeDisplayNumber(
+                      dailyAction.primaryMetric.currentDisplayValue,
+                    )}{" "}
+                    {dailyAction.primaryMetric.unitLabel}
+                  </dd>
+                </div>
+                <div>
+                  <dt>Target</dt>
+                  <dd>
+                    {formatLocalPrototypeDisplayNumber(
+                      dailyAction.primaryMetric.localPrototypeTargetValue,
+                    )}{" "}
+                    {dailyAction.primaryMetric.unitLabel}
+                  </dd>
+                </div>
+                <div>
+                  <dt>Gap</dt>
+                  <dd>{dailyAction.primaryMetric.gapLabel}</dd>
+                </div>
+              </dl>
+              <p className="scenario-card__boundary">
+                Prototype suggestion: protect{" "}
+                {formatLocalPrototypeDisplayNumber(
+                  dailyAction.primaryMetric.todayDisplayAssistValue,
+                )}{" "}
+                {dailyAction.primaryMetric.unitLabel} worth of attention today.
+              </p>
+            </article>
+          </div>
+        </section>
+
+        <section
+          className="prototype-section"
+          aria-labelledby="daily-gap-title"
+        >
+          <div className="section-heading">
+            <p className="section-heading__eyebrow">Display assistance</p>
+            <h2 id="daily-gap-title">Current state, target, and visible gap</h2>
+            <p className="section-heading__summary">
+              Gaps are deterministic local subtraction helpers for this
+              prototype surface only. Unknown and not-computable states remain
+              visible.
+            </p>
+          </div>
+
+          <div className="prototype-metrics" aria-label="B042 display values">
+            {dailyAction.metricProjections.map((metric) => (
+              <article key={metric.metricId}>
+                <span>{metric.label}</span>
+                <strong>
+                  {formatLocalPrototypeDisplayNumber(metric.displayGapValue)}
+                </strong>
+                <p>
+                  Current:{" "}
+                  {formatLocalPrototypeDisplayNumber(
+                    metric.currentDisplayValue,
+                  )}{" "}
+                  | Target:{" "}
+                  {formatLocalPrototypeDisplayNumber(
+                    metric.localPrototypeTargetValue,
+                  )}{" "}
+                  | Today:{" "}
+                  {formatLocalPrototypeDisplayNumber(
+                    metric.todayDisplayAssistValue,
+                  )}
+                </p>
+                <p>{metric.boundaryNote}</p>
+              </article>
+            ))}
+          </div>
+        </section>
+
+        <section
+          className="prototype-section"
+          aria-labelledby="daily-guidance-title"
+        >
+          <div className="section-heading">
+            <p className="section-heading__eyebrow">Guidance boundary</p>
+            <h2 id="daily-guidance-title">Today-focused guidance</h2>
+            <p className="section-heading__summary">
+              Narrative guidance is local and prototype-only. It does not
+              create official tasks, obligations, queues, workflows, activity
+              tracking, or managerial commitments.
+            </p>
+          </div>
+
+          <div className="boundary-panel">
+            <article>
+              <h3>Prototype guidance</h3>
+              <ul>
+                {dailyAction.todayGuidance.map((note) => (
+                  <li key={note}>{note}</li>
+                ))}
+              </ul>
+            </article>
+            <article>
+              <h3>Unavailable states</h3>
+              <ul>
+                {dailyAction.unavailableStateNotes.map((note) => (
+                  <li key={note}>{note}</li>
+                ))}
+              </ul>
+            </article>
           </div>
         </section>
 

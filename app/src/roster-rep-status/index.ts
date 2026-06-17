@@ -10,6 +10,7 @@
  */
 
 export * from "./boundary";
+export * from "./daily-action";
 export * from "./projection";
 export * from "./prototype-surface";
 export * from "./read-only-display";
