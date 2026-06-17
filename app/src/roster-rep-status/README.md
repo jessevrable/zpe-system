@@ -10,6 +10,7 @@ This directory contains the B016/B027/B029/B030/B031/B032-scoped roster/rep stat
 - `read-only-display.tsx` defines a module-local, display-only component for the B029 synthetic projection.
 - `scenario-data.ts` defines visibly synthetic, non-production B032 roster/rep prototype scenarios and static scenario groups.
 - `scenario-projection.ts` defines deterministic, read-only B032 scenario grouping, lifecycle status count, dashboard summary, source/boundary projection, and display-section helpers.
+- `daily-action.ts` defines B042 module-local, deterministic, visibly synthetic daily-action display assistance for one selected local/prototype rep context.
 - `prototype-surface.tsx` defines the B032 module-local static prototype surface used by the dedicated read-only route.
 - `static-assertions.ts` defines TypeScript-level assertions consumed by existing type/build tooling.
 - `index.ts` re-exports the module-local boundary, static data, projection, read-only display, scenario data, scenario projection, prototype surface, and assertion artifacts.
@@ -28,4 +29,6 @@ The B032 scenario projection helpers may group, summarize, count, label, derive 
 
 ## Source authority
 
-The controlling source route remains ZPE-BUILD-016, ZPE-BUILD-024, ZPE-BUILD-027, ZPE-BUILD-028, ZPE-BUILD-029, ZPE-BUILD-030, ZPE-BUILD-031, ZPE-BUILD-032, ZPE-APP-002, ZPE-LIFECYCLE-001, ZPE-LIFECYCLE-002, and ZPE-IDENTITY-001.
+The B042 daily-action helper is local/prototype display assistance only. It may show selected synthetic rep context, local planning target context, visible gap values, and today-focused guidance, but it does not create official state, official formulas, projection engines, production persistence, shared outputs, workflow assignments, activity tracking, compensation, scoring, ranking, backend behavior, schema, auth, API, security rules, or real data handling.
+
+The controlling source route remains ZPE-BUILD-016, ZPE-BUILD-024, ZPE-BUILD-027, ZPE-BUILD-028, ZPE-BUILD-029, ZPE-BUILD-030, ZPE-BUILD-031, ZPE-BUILD-032, ZPE-BUILD-041, ZPE-APP-002, ZPE-LIFECYCLE-001, ZPE-LIFECYCLE-002, ZPE-IDENTITY-001, ZPE-GOALS-001, ZPE-GOALS-002, ZPE-ACTIVITY-006, ZPE-COMP-002, and ZPE-OUTPUT-002.
