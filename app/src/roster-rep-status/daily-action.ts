@@ -126,6 +126,26 @@ export type LocalPrototypeRepHomeProductItem = Readonly<{
   source: string;
 }>;
 
+export type LocalPrototypeTodayInputValues = Readonly<
+  Record<LocalPrototypeDailyActionMetricId, LocalPrototypeDisplayNumber>
+>;
+
+export type LocalPrototypeMonthlyPaceSummary = Readonly<{
+  targetMetricLabel: string;
+  monthlyTargetValue: LocalPrototypeDisplayNumber;
+  monthToDateProgressValue: LocalPrototypeDisplayNumber;
+  projectedFinishValue: LocalPrototypeDisplayNumber;
+  projectedGapOrSurplusValue: LocalPrototypeDisplayNumber;
+  projectedGapOrSurplusLabel: string;
+  neededPerRemainingWorkdayValue: LocalPrototypeDisplayNumber;
+  neededPerRemainingWorkdayLabel: string;
+  completedWorkdayCount: number;
+  remainingWorkdayCount: number;
+  paceStory: string;
+  bestNextMove: string;
+  projectionBasis: string;
+}>;
+
 export type LocalPrototypeRepDailyActionProjection = Readonly<{
   dataKind: typeof LOCAL_PROTOTYPE_DAILY_ACTION_DATA_KIND;
   selectedSyntheticRep: SyntheticRosterRepPrototypeScenario;
@@ -133,15 +153,17 @@ export type LocalPrototypeRepDailyActionProjection = Readonly<{
   selectedFocusOption: LocalPrototypeDailyFocusOption;
   selectedPlanningTargetMode: LocalPrototypePlanningTargetMode;
   selectedPlanningTargetOption: LocalPrototypePlanningTargetOption;
+  todayInputValues: LocalPrototypeTodayInputValues;
   localFocusControlBoundaryLabel:
-    "Local prototype focus selection only; not persisted, shared, official, assigned, or tracked";
+    "Local prototype focus selection only; not persisted, shared, production, queued, or tracked";
   localPlanningTargetControlBoundaryLabel:
-    "Local prototype target simulation only; not persisted, shared, official, manager-approved, or a goal mutation";
-  planningPeriodLabel: "Synthetic current month";
+    "Local prototype target simulation only; not persisted, shared, production, manager approved, or a goal mutation";
+  planningPeriodLabel: "Local demo projection";
   planningTargetLabel: "Local prototype planning target";
   planningTargetAdjustmentSummary: string;
   officialTruthBoundaryLabel:
     "Not official state, not production persistence, not shared output";
+  monthlyPaceSummary: LocalPrototypeMonthlyPaceSummary;
   primaryMetric: LocalPrototypeDailyActionMetricProjection;
   metricProjections: readonly LocalPrototypeDailyActionMetricProjection[];
   stateSummary: readonly LocalPrototypeDailyActionStateSummary[];
@@ -213,10 +235,10 @@ export const LOCAL_PROTOTYPE_PLANNING_TARGET_OPTIONS = [
     label: "Baseline target",
     shortLabel: "Baseline",
     helperText:
-      "Keeps the B042 local prototype targets unchanged for comparison.",
+      "Keeps the baseline local prototype targets unchanged for comparison.",
     targetAdjustmentSummary:
       "No local target adjustment; baseline synthetic targets remain displayed.",
-    guidancePrefix: "Baseline local target",
+    guidancePrefix: "Baseline local view",
     metricAdjustments: {
       SOLD_ALLSTATE_ITEMS: { targetDelta: 0, todayDisplayAssistDelta: 0 },
       POLICY_QUOTES: { targetDelta: 0, todayDisplayAssistDelta: 0 },
@@ -282,6 +304,17 @@ const selectedSyntheticRep = SYNTHETIC_ROSTER_REP_PROTOTYPE_SCENARIOS.find(
   (scenario) =>
     scenario.syntheticScenarioId === "SYNTHETIC_SCENARIO_ACTIVE_SELLER",
 )!;
+
+export const DEFAULT_LOCAL_PROTOTYPE_TODAY_INPUT_VALUES = {
+  SOLD_ALLSTATE_ITEMS: 0,
+  POLICY_QUOTES: 0,
+  CALLS: 0,
+  TALK_TIME_MINUTES: "UNKNOWN",
+  PYRAMID_HIT_REFERENCE: 0,
+} as const satisfies LocalPrototypeTodayInputValues;
+
+const LOCAL_PROTOTYPE_COMPLETED_WORKDAY_COUNT = 13;
+const LOCAL_PROTOTYPE_REMAINING_WORKDAY_COUNT = 9;
 
 const localPrototypeMetricInputs = [
   {
@@ -400,6 +433,36 @@ function adjustLocalPrototypeDisplayNumber(
   return Math.max(value + delta, 0);
 }
 
+function addLocalPrototypeTodayInputValue(
+  value: LocalPrototypeDisplayNumber,
+  todayValue: LocalPrototypeDisplayNumber,
+): LocalPrototypeDisplayNumber {
+  if (typeof value !== "number" || typeof todayValue !== "number") {
+    return value;
+  }
+
+  return Math.max(value + todayValue, 0);
+}
+
+function applyLocalPrototypeTodayInput(
+  metric: LocalPrototypeDailyActionMetricInput,
+  todayInputValues: LocalPrototypeTodayInputValues,
+): LocalPrototypeDailyActionMetricInput {
+  const todayValue = todayInputValues[metric.metricId];
+
+  if (metric.metricId === "TALK_TIME_MINUTES") {
+    return metric;
+  }
+
+  return {
+    ...metric,
+    currentDisplayValue: addLocalPrototypeTodayInputValue(
+      metric.currentDisplayValue,
+      todayValue,
+    ),
+  };
+}
+
 export function applyLocalPrototypePlanningTargetMode(
   metric: LocalPrototypeDailyActionMetricInput,
   planningTargetMode: LocalPrototypePlanningTargetMode = DEFAULT_LOCAL_PROTOTYPE_PLANNING_TARGET_MODE,
@@ -419,6 +482,113 @@ export function applyLocalPrototypePlanningTargetMode(
       adjustment.todayDisplayAssistDelta,
     ),
     boundaryNote: `${metric.boundaryNote} ${planningTargetOption.shortLabel} mode is local target simulation only.`,
+  };
+}
+
+function divideLocalPrototypeDisplayNumber(
+  numerator: LocalPrototypeDisplayNumber,
+  denominator: number,
+): LocalPrototypeDisplayNumber {
+  if (typeof numerator !== "number" || denominator <= 0) {
+    return "NOT_COMPUTABLE";
+  }
+
+  return Number((numerator / denominator).toFixed(1));
+}
+
+function getLocalPrototypeProjectedFinish(
+  progress: LocalPrototypeDisplayNumber,
+  completedWorkdayCount: number,
+  remainingWorkdayCount: number,
+): LocalPrototypeDisplayNumber {
+  if (typeof progress !== "number" || completedWorkdayCount <= 0) {
+    return "NOT_COMPUTABLE";
+  }
+
+  const averagePerCompletedWorkday = progress / completedWorkdayCount;
+
+  return Math.round(
+    progress + averagePerCompletedWorkday * remainingWorkdayCount,
+  );
+}
+
+function getProjectedGapOrSurplus(
+  projectedFinish: LocalPrototypeDisplayNumber,
+  target: LocalPrototypeDisplayNumber,
+): LocalPrototypeDisplayNumber {
+  if (typeof projectedFinish !== "number" || typeof target !== "number") {
+    return "NOT_COMPUTABLE";
+  }
+
+  return projectedFinish - target;
+}
+
+function buildMonthlyPaceSummary(
+  soldItems: LocalPrototypeDailyActionMetricProjection,
+  selectedPlanningTargetOption: LocalPrototypePlanningTargetOption,
+): LocalPrototypeMonthlyPaceSummary {
+  const projectedFinishValue = getLocalPrototypeProjectedFinish(
+    soldItems.currentDisplayValue,
+    LOCAL_PROTOTYPE_COMPLETED_WORKDAY_COUNT,
+    LOCAL_PROTOTYPE_REMAINING_WORKDAY_COUNT,
+  );
+  const projectedGapOrSurplusValue = getProjectedGapOrSurplus(
+    projectedFinishValue,
+    soldItems.localPrototypeTargetValue,
+  );
+  const remainingNeed =
+    typeof soldItems.displayGapValue === "number"
+      ? soldItems.displayGapValue
+      : "NOT_COMPUTABLE";
+  const neededPerRemainingWorkdayValue = divideLocalPrototypeDisplayNumber(
+    remainingNeed,
+    LOCAL_PROTOTYPE_REMAINING_WORKDAY_COUNT,
+  );
+  const isBehind =
+    typeof projectedGapOrSurplusValue === "number" &&
+    projectedGapOrSurplusValue < 0;
+  const isAhead =
+    typeof projectedGapOrSurplusValue === "number" &&
+    projectedGapOrSurplusValue > 0;
+  const neededLabel =
+    typeof neededPerRemainingWorkdayValue === "number"
+      ? `${neededPerRemainingWorkdayValue} ${soldItems.unitLabel} per remaining workday`
+      : "Needed-per-remaining-workday is not computable";
+  const gapOrSurplusLabel =
+    typeof projectedGapOrSurplusValue !== "number"
+      ? "Projected gap or surplus is not computable"
+      : projectedGapOrSurplusValue < 0
+        ? `${Math.abs(projectedGapOrSurplusValue)} ${soldItems.unitLabel} projected gap`
+        : projectedGapOrSurplusValue > 0
+          ? `${projectedGapOrSurplusValue} ${soldItems.unitLabel} projected surplus`
+          : "Projected to finish exactly at the local target";
+  const paceStory =
+    isBehind
+      ? `You are on pace to finish below the ${selectedPlanningTargetOption.shortLabel.toLowerCase()} monthly item goal.`
+      : isAhead
+        ? `You are on pace to finish above the ${selectedPlanningTargetOption.shortLabel.toLowerCase()} monthly item goal.`
+        : "You are on pace to finish at the local monthly item goal.";
+  const bestNextMove =
+    typeof neededPerRemainingWorkdayValue === "number" &&
+    neededPerRemainingWorkdayValue > 0
+      ? "Keep your month updated and focus today on activity that can move your monthly item projection."
+      : "Keep the current month updated and use another computable gap if this one is closed or unavailable.";
+
+  return {
+    targetMetricLabel: soldItems.label,
+    monthlyTargetValue: soldItems.localPrototypeTargetValue,
+    monthToDateProgressValue: soldItems.currentDisplayValue,
+    projectedFinishValue,
+    projectedGapOrSurplusValue,
+    projectedGapOrSurplusLabel: gapOrSurplusLabel,
+    neededPerRemainingWorkdayValue,
+    neededPerRemainingWorkdayLabel: neededLabel,
+    completedWorkdayCount: LOCAL_PROTOTYPE_COMPLETED_WORKDAY_COUNT,
+    remainingWorkdayCount: LOCAL_PROTOTYPE_REMAINING_WORKDAY_COUNT,
+    paceStory,
+    bestNextMove,
+    projectionBasis:
+      "Based on current month-to-date progress plus screen-local today input. This is local prototype display assistance.",
   };
 }
 
@@ -474,13 +644,22 @@ function getGroupLabel(
 function getShortRecommendation(
   metric: LocalPrototypeDailyActionMetricInput,
   recommendationState: LocalPrototypeDailyActionRecommendationState,
-  planningTargetOption: LocalPrototypePlanningTargetOption,
 ) {
   switch (recommendationState) {
     case "ACTIONABLE_GAP":
-      return `${planningTargetOption.guidancePrefix}: protect ${formatLocalPrototypeDisplayNumber(
-        metric.todayDisplayAssistValue,
-      )} ${metric.unitLabel} today`;
+      switch (metric.metricId) {
+        case "SOLD_ALLSTATE_ITEMS":
+          return "Focus today on activity that can move your monthly item projection";
+        case "POLICY_QUOTES":
+          return "Use quote activity today to support the monthly projection";
+        case "CALLS":
+          return "Use calls today to refill near-term quote and sales opportunities";
+        case "TALK_TIME_MINUTES":
+          return "Review talk-time input before using it for today's projection";
+        case "PYRAMID_HIT_REFERENCE":
+          return "Use the pyramid reference as local context, not scoring";
+      }
+      return "Use today's input to see how your projection changes";
     case "COMPLETE_OR_NO_DISPLAYED_GAP":
       return "Shift focus to another gap";
     case "UNKNOWN_CURRENT_VALUE":
@@ -615,11 +794,7 @@ function projectLocalPrototypeDailyActionMetric(
     recommendationState,
     stateDisplayLabel: getStateDisplayLabel(recommendationState),
     stateDisplayTone: getStateDisplayTone(recommendationState),
-    shortRecommendation: getShortRecommendation(
-      metric,
-      recommendationState,
-      planningTargetOption,
-    ),
+    shortRecommendation: getShortRecommendation(metric, recommendationState),
     compactReason: getCompactReason(
       metric,
       displayGapValue,
@@ -926,11 +1101,15 @@ export function projectLocalPrototypeRepDailyActionForFocusMode(
 export function projectLocalPrototypeRepDailyActionForControls(
   focusMode: LocalPrototypeDailyFocusMode = DEFAULT_LOCAL_PROTOTYPE_DAILY_FOCUS_MODE,
   planningTargetMode: LocalPrototypePlanningTargetMode = DEFAULT_LOCAL_PROTOTYPE_PLANNING_TARGET_MODE,
+  todayInputValues: LocalPrototypeTodayInputValues = DEFAULT_LOCAL_PROTOTYPE_TODAY_INPUT_VALUES,
 ): LocalPrototypeRepDailyActionProjection {
   const selectedFocusOption = getLocalPrototypeDailyFocusOption(focusMode);
   const selectedPlanningTargetOption =
     getLocalPrototypePlanningTargetOption(planningTargetMode);
   const metricProjections = localPrototypeMetricInputs
+    .map((metric) =>
+      applyLocalPrototypeTodayInput(metric, todayInputValues),
+    )
     .map((metric) =>
       applyLocalPrototypePlanningTargetMode(
         metric,
@@ -946,6 +1125,10 @@ export function projectLocalPrototypeRepDailyActionForControls(
   const primaryMetric = metricProjections.find(
     (metric) => metric.metricId === selectedFocusOption.primaryMetricId,
   )!;
+  const soldItemsMetric = findMetricProjection(
+    metricProjections,
+    "SOLD_ALLSTATE_ITEMS",
+  );
 
   return {
     dataKind: LOCAL_PROTOTYPE_DAILY_ACTION_DATA_KIND,
@@ -955,16 +1138,21 @@ export function projectLocalPrototypeRepDailyActionForControls(
     selectedPlanningTargetMode:
       selectedPlanningTargetOption.planningTargetMode,
     selectedPlanningTargetOption,
+    todayInputValues,
     localFocusControlBoundaryLabel:
-      "Local prototype focus selection only; not persisted, shared, official, assigned, or tracked",
+      "Local prototype focus selection only; not persisted, shared, production, queued, or tracked",
     localPlanningTargetControlBoundaryLabel:
-      "Local prototype target simulation only; not persisted, shared, official, manager-approved, or a goal mutation",
-    planningPeriodLabel: "Synthetic current month",
+      "Local prototype target simulation only; not persisted, shared, production, manager approved, or a goal mutation",
+    planningPeriodLabel: "Local demo projection",
     planningTargetLabel: "Local prototype planning target",
     planningTargetAdjustmentSummary:
       selectedPlanningTargetOption.targetAdjustmentSummary,
     officialTruthBoundaryLabel:
       "Not official state, not production persistence, not shared output",
+    monthlyPaceSummary: buildMonthlyPaceSummary(
+      soldItemsMetric,
+      selectedPlanningTargetOption,
+    ),
     primaryMetric,
     metricProjections,
     stateSummary: summarizeLocalPrototypeDailyActionStates(metricProjections),
@@ -1004,7 +1192,7 @@ export function projectLocalPrototypeRepDailyActionForControls(
       "Prototype guidance is narrative display assistance, not an official assignment, queue, workflow, or managerial commitment.",
     ],
     sourceBoundaryNotes: [
-      "B042 local/prototype surface only.",
+      "B045 local/prototype surface only.",
       "Synthetic data only; no real rep, customer, financial, CRM, or Allstate data.",
       "No official formulas, projection engine, compensation, scoring, ranking, leaderboard, backend, schema, auth, API, or production persistence.",
     ],
