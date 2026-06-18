@@ -2,9 +2,9 @@ DOC_ID: ZPE-BUILD-005
 DOC_TITLE: Governance Reporting and PR Automation Contract
 DOC_TYPE: CONTRACT
 STATUS: ACTIVE
-VERSION: 1.14
+VERSION: 1.15
 CREATED_DATE: 2026-05-24
-LAST_UPDATED: 2026-06-07
+LAST_UPDATED: 2026-06-18
 LAST_APPROVED: 2026-05-27
 OWNER: Zimmerman Performance Engine
 
@@ -19,10 +19,12 @@ PRIMARY_SCOPE:
 - NON_MUTATING_PR_AUTOMATION
 - COMMENT_COMMAND_PR_AUTO_DISPATCH
 - ONE_INPUT_PR_AUTO_WORKFLOW
+- SOURCE_READ_EVIDENCE_REVIEW
 
 OWNS:
 - GOVERNANCE_REPORTING_PURPOSE
 - PR_COMMENT_SUMMARY_CONTRACT
+- SOURCE_READ_EVIDENCE_REVIEW_CONTRACT
 - CHANGED_FILE_TARGET_SELECTION_CONTRACT
 - COMMAND_RUNNER_OPERATOR_CONTRACT
 - COMMENT_COMMAND_PR_AUTO_DISPATCH_CONTRACT
@@ -61,6 +63,7 @@ RELATED_DOCS:
 - 00-source-control/ZPE-GIT-001_REPOSITORY_OPERATING_WORKFLOW.md
 - 20-build-readiness/ZPE-BUILD-000_BUILD_READINESS_SOURCE_INDEX.md
 - 20-build-readiness/ZPE-BUILD-004_GOVERNANCE_PIPELINE_ORCHESTRATION_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-051_SOURCE_READ_EVIDENCE_INTEGRITY_REPAIR_CONTRACT.md
 - .github/workflows/governance-pipeline.yml
 - .github/workflows/zpe-command-runner.yml
 - .github/workflows/pr-auto-dispatch.yml
@@ -73,9 +76,12 @@ RELATED_DOCS:
 - tools/zpe_pr_run_context.py
 - tools/zpe_source_expansion_preflight.py
 - tools/zpe_route_verification.py
+- tools/zpe_pr_source_read_evidence_check.py
+- tools/zpe_pr_source_read_evidence_verifier.py
+- tools/source_read_evidence_review_flow.md
 
 SUPERSEDES:
-- SAME_DOC_ID_VERSION_1.13
+- SAME_DOC_ID_VERSION_1.14
 
 SUPERSEDED_BY:
 - NONE
@@ -168,6 +174,52 @@ SUMMARY_COMMENT_MARKERS:
 - COMMAND_RUNNER_GOVERNANCE_SUMMARY: `<!-- ZPE_COMMAND_RUNNER_GOVERNANCE_SUMMARY_COMMENT -->`
 - COMMAND_RUNNER_INPUT_FAILURE: `<!-- ZPE_COMMAND_RUNNER_INPUT_FAILURE_COMMENT -->`
 - PR_AUTO_COMMENT_DISPATCH: `<!-- ZPE_PR_AUTO_COMMENT_DISPATCH_COMMENT -->`
+
+---
+
+SECTION_ID: SOURCE_READ_EVIDENCE_REVIEW_CONTRACT
+SECTION_TYPE: CONTRACT
+SECTION_SCOPE:
+- SOURCE_READ_EVIDENCE_REVIEW
+- PR_GOVERNANCE_SUMMARY
+- OPERATOR_EVIDENCE_REVIEW
+
+SOURCE_READ_EVIDENCE_REVIEW_RULE:
+When a pull request body includes a source-read evidence table, source-read summary, or source-to-section map, review must expect machine-checkable source-read evidence before treating the PR body as repo-grounded review evidence.
+
+SOURCE_READ_EVIDENCE_REVIEW_RULE:
+PR source-read summaries must use exact repository paths.
+
+SOURCE_READ_EVIDENCE_REVIEW_RULE:
+Verified source-read entries must include exact path, DOC_ID, DOC_TITLE, STATUS, and verification method.
+
+SOURCE_READ_EVIDENCE_REVIEW_RULE:
+DOC_ID-only source-read claims are not sufficient unless paired with exact repository path.
+
+SOURCE_READ_EVIDENCE_REVIEW_RULE:
+Source-to-section maps may use DOC_ID shorthand only if those DOC_IDs appear in a verified source-read table or linked machine-checkable evidence.
+
+SOURCE_READ_EVIDENCE_REVIEW_RULE:
+Claimed source paths must be machine-checkable.
+
+SOURCE_READ_EVIDENCE_REVIEW_RULE:
+If source paths cannot be verified, they must be marked unverified or omitted from verified source-read evidence.
+
+SOURCE_READ_EVIDENCE_REVIEW_RULE:
+Source-read evidence check output is review evidence only.
+
+SOURCE_READ_EVIDENCE_REVIEW_RULE:
+Source-read evidence check output does not approve source changes, implementation, merge, auto-approval, auto-merge, or product-build resumption.
+
+RULE_TYPE: REQUIREMENT
+RULE_ID: PR_SOURCE_READ_EVIDENCE_MUST_BE_PATH_BASED
+APPLIES_TO:
+- PR_GOVERNANCE_SUMMARY
+- SOURCE_READ_SUMMARIES
+- SOURCE_TO_SECTION_MAPS
+STATEMENT: Source-read evidence used in PR review must be exact-path, metadata-verified, and machine-checkable before it is treated as verified review evidence.
+RATIONALE: Exact source paths and metadata checks prevent PR-body source-read drift from old paths, title paraphrase, renamed documents, or DOC_ID-only shorthand.
+ENFORCEMENT: If source-read evidence cannot be verified, mark it unverified, omit it from verified evidence, or stop merge review until the PR body is corrected.
 
 ---
 
@@ -621,6 +673,9 @@ SECTION_SCOPE:
 
 ACCEPTANCE_CRITERIA:
 - PR governance summaries are available without reading every artifact manually.
+- PR source-read summaries use exact paths, DOC_ID, DOC_TITLE, STATUS, and verification method before being treated as verified review evidence.
+- Source-to-section DOC_ID shorthand is backed by verified source-read evidence or linked machine-checkable evidence.
+- Source-read evidence check output remains review evidence only and does not approve source changes, implementation, merge, auto-approval, auto-merge, or product-build resumption.
 - Changed active source documents are preferred as governance targets when detectable.
 - Changed implementation, workflow, or tooling files may map to related active source documents through `RELATED_DOCS` before falling back to README.md.
 - Source expansion preflight status, finding counts, and severity counts appear in PR summaries and dashboard artifacts when generated.
