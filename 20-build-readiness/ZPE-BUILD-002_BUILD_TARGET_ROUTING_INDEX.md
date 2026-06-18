@@ -2,9 +2,9 @@ DOC_ID: ZPE-BUILD-002
 DOC_TITLE: Build Target Routing Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 2.18
+VERSION: 2.19
 CREATED_DATE: 2026-05-20
-LAST_UPDATED: 2026-06-17
+LAST_UPDATED: 2026-06-18
 LAST_APPROVED: PENDING
 OWNER: Zimmerman Performance Engine
 
@@ -22,6 +22,7 @@ PRIMARY_SCOPE:
 - MINIMAL_MVP_AUTHORITY_COMPRESSION_BOUNDARY_TARGET_ROUTING
 - FIRST_BUILD_TRANCHE_AUTHORIZATION_TARGET_ROUTING
 - FIRST_BUILD_MODE_REP_DAILY_ACTION_SURFACE_TARGET_ROUTING
+- SOURCE_READ_EVIDENCE_INTEGRITY_REPAIR_TARGET_ROUTING
 
 OWNS:
 - BUILD_TARGET_ROUTING_PURPOSE
@@ -101,6 +102,7 @@ RELATED_DOCS:
 - 20-build-readiness/ZPE-BUILD-039_BUILD_MODE_CADENCE_AND_DOCTRINE_BUDGET_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-040_MINIMAL_MVP_AUTHORITY_COMPRESSION_BOUNDARY_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-041_FIRST_BUILD_TRANCHE_AUTHORIZATION_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-051_SOURCE_READ_EVIDENCE_INTEGRITY_REPAIR_CONTRACT.md
 - .github/workflows/run-pr-auto-governance.yml
 - 03-system-graph/ZPE-GRAPH-002_APP_DOCTRINE_DEPENDENCY_MAP.md
 
@@ -235,6 +237,31 @@ REQUIRED_SOURCE_READS:
 - 20-build-readiness/ZPE-BUILD-005_GOVERNANCE_REPORTING_AND_PR_AUTOMATION_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-006_PR_AUTO_COMMENT_COMMAND_OPERATOR_GUIDE.md
 OUTPUT_LIMIT: Source alignment, governance-tooling review, validation evidence, and PR routing hardening only; no app/runtime/frontend/backend/schema/deployment implementation execution.
+
+SELECTED_TARGET_ROUTE:
+TARGET_ID: SOURCE_READ_EVIDENCE_INTEGRITY_REPAIR
+TARGET_STATE: SELECTED_FOR_ALIGNMENT
+TARGET_SUMMARY: Temporarily align and repair source-read evidence integrity after B050 / PR #162 metadata evidence drift. This route points future repair work through B051 phases, exact source-read evidence requirements, later source-read verifier implementation, PR/governance review-flow wiring, B050 evidence correction or review-note backfill, permanent rule integration, and B051 transition out of ACTIVE control. Normal product-build prompts remain paused until the verifier exists and is wired into review flow unless the human explicitly overrides with a named emergency scope.
+REQUIRED_SOURCE_READS:
+- README.md
+- 00-source-control/ZPE-SPEC-1_AI_OPTIMIZED_SOURCE_DOCUMENT_GRAMMAR.md
+- 00-source-control/ZPE-001_SOURCE_REGISTRY_DOCTRINE.md
+- 00-source-control/ZPE-002_SOURCE_STATUS_AND_SUPERSESSION_DOCTRINE.md
+- 00-source-control/ZPE-003_DOMAIN_FOLDER_DOCTRINE.md
+- 00-source-control/ZPE-004_SOURCE_CHANGE_CONTROL_DOCTRINE.md
+- 00-source-control/ZPE-005_RETRIEVAL_FIRST_REPOSITORY_STRUCTURE_DOCTRINE.md
+- 01-registries/ZPE-REGISTRY-1_REPOSITORY_SOURCE_INDEX.md
+- 01-registries/ZPE-REGISTRY-2_WORK_TYPE_ROUTING_INDEX.md
+- 01-registries/ZPE-REGISTRY-5_SOURCE_CREATION_PROTOCOL_INDEX.md
+- 20-build-readiness/ZPE-BUILD-000_BUILD_READINESS_SOURCE_INDEX.md
+- 20-build-readiness/ZPE-BUILD-001_IMPLEMENTATION_READINESS_AND_SEQUENCE_INDEX.md
+- 20-build-readiness/ZPE-BUILD-002_BUILD_TARGET_ROUTING_INDEX.md
+- 20-build-readiness/ZPE-BUILD-034_ARCHITECTURE_GUIDED_PRODUCT_IMPLEMENTATION_FEEDBACK_LOOP_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-039_BUILD_MODE_CADENCE_AND_DOCTRINE_BUDGET_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-041_FIRST_BUILD_TRANCHE_AUTHORIZATION_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-051_SOURCE_READ_EVIDENCE_INTEGRITY_REPAIR_CONTRACT.md
+- 03-system-graph/ZPE-GRAPH-002_APP_DOCTRINE_DEPENDENCY_MAP.md
+OUTPUT_LIMIT: Source-read evidence integrity repair alignment and phase-controlled repair work only; no product-build work, app/runtime/frontend/backend/schema/deployment implementation, tooling implementation before Phase 2 exact human invocation, tests, generated inventory commits, package/config/dependency changes, approval, merge, auto-approval, or auto-merge.
 
 SELECTED_TARGET_ROUTE:
 TARGET_ID: FIRST_PRODUCT_SOURCE_CONTROLLED_SKELETON_CONTRACT
@@ -808,6 +835,8 @@ ACCEPTANCE_CRITERIA:
 - The document routes MINIMAL_MVP_AUTHORITY_COMPRESSION_BOUNDARY as selected for alignment only.
 - The document routes first build tranche authorization through ZPE-BUILD-041.
 - The document routes FIRST_BUILD_MODE_REP_DAILY_ACTION_SURFACE as selected for implementation with activation conditioned on B041 merge and exact human invocation.
+- The document routes source-read evidence integrity repair through ZPE-BUILD-051 as selected for alignment only.
+- The document preserves the B051 temporary product-build prompt pause until verifier and review-flow wiring exist or the human explicitly overrides with a named emergency scope.
 - The document defines required reading rules.
 - The document defines blockers.
 - The document defines no-approved-target behavior.
