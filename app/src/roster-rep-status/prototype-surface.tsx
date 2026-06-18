@@ -6,7 +6,7 @@ import { LocalPrototypeDailyActionControl } from "./daily-action-control";
 import { SYNTHETIC_ROSTER_REP_PROTOTYPE_SCENARIO_PROJECTION } from "./scenario-projection";
 
 const prototypeLabels = [
-  "B050 source-backed rep home",
+  "B042 source-backed rep daily action",
   "Synthetic values only",
   "Local prototype display assistance",
   "No real data, schema, API, auth, backend, or production persistence",
