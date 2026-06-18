@@ -67,7 +67,7 @@ export function LocalPrototypeDailyActionControl() {
         <div className={styles.repHomeHeader}>
           <div className={styles.todayMove}>
             <div className={styles.todayMoveHeader}>
-              <p className="shell__eyebrow">B049 local rep home</p>
+              <p className="shell__eyebrow">B050 local rep home</p>
               <span>{dailyAction.planningPeriodLabel}</span>
             </div>
             <h1 id="rep-home-title">
@@ -230,10 +230,106 @@ export function LocalPrototypeDailyActionControl() {
         </div>
       </section>
 
+      <section className={styles.productSection} aria-labelledby="goal-title">
+        <div className={styles.sectionHeadingCompact}>
+          <p className="section-heading__eyebrow">Goal situation</p>
+          <h2 id="goal-title">Target, progress, and planning context</h2>
+          <p>
+            The rep home separates the synthetic official target from the
+            private planning target so the daily gap stays useful without
+            becoming official truth.
+          </p>
+        </div>
+        <div className={styles.productGrid}>
+          {dailyAction.goalSituation.map((item) => (
+            <article key={item.label}>
+              <span>{item.label}</span>
+              <strong>{item.value}</strong>
+              <p>{item.detail}</p>
+              <code>{item.source}</code>
+            </article>
+          ))}
+        </div>
+      </section>
+
+      <section
+        className={styles.productSection}
+        aria-labelledby="activity-snapshot-title"
+      >
+        <div className={styles.sectionHeadingCompact}>
+          <p className="section-heading__eyebrow">Activity snapshot</p>
+          <h2 id="activity-snapshot-title">Synthetic activity signals</h2>
+          <p>
+            Calls, quotes, talk time, pyramid hits, and sold items are
+            source-backed prototype display concepts only.
+          </p>
+        </div>
+        <div className={styles.activityGrid}>
+          {dailyAction.activitySnapshot.map((item) => (
+            <article key={item.label}>
+              <span>{item.label}</span>
+              <strong>{item.value}</strong>
+              <p>{item.detail}</p>
+              <code>{item.source}</code>
+            </article>
+          ))}
+        </div>
+      </section>
+
+      <section
+        className={styles.productSection}
+        aria-labelledby="attention-title"
+      >
+        <div className={styles.sectionHeadingCompact}>
+          <p className="section-heading__eyebrow">What needs attention</p>
+          <h2 id="attention-title">Visible gaps and protected review states</h2>
+          <p>
+            This summary groups display states for the rep only. It does not
+            assign tasks, alert a manager, rank work, or create a workflow.
+          </p>
+        </div>
+        <div className={styles.productGrid}>
+          {dailyAction.attentionSummary.map((item) => (
+            <article key={item.label}>
+              <span>{item.label}</span>
+              <strong>{item.value}</strong>
+              <p>{item.detail}</p>
+              <code>{item.source}</code>
+            </article>
+          ))}
+        </div>
+      </section>
+
+      <section
+        className={styles.productSection}
+        aria-labelledby="planning-interpretation-title"
+      >
+        <div className={styles.sectionHeadingCompact}>
+          <p className="section-heading__eyebrow">What it takes</p>
+          <h2 id="planning-interpretation-title">
+            Local planning interpretation
+          </h2>
+          <p>
+            Needed-today and what-it-takes language stays local, synthetic, and
+            display-only. It is not an official formula engine.
+          </p>
+        </div>
+        <div className={styles.productGrid}>
+          {dailyAction.planningInterpretation.map((item) => (
+            <article key={item.label}>
+              <span>{item.label}</span>
+              <strong>{item.value}</strong>
+              <p>{item.detail}</p>
+              <code>{item.source}</code>
+            </article>
+          ))}
+        </div>
+      </section>
+
       <section className="prototype-section" aria-labelledby="target-gap-title">
         <div className="section-heading">
-          <p className="section-heading__eyebrow">Target and gap view</p>
-          <h2 id="target-gap-title">Current local target situation</h2>
+          <p className="section-heading__eyebrow">Metric detail</p>
+          <h2 id="target-gap-title">Current local target detail</h2>
           <p className="section-heading__summary">
             Numeric gaps are local display helpers. Unknown and not-computable
             inputs stay visible and are not collapsed into zero.
@@ -335,7 +431,7 @@ export function LocalPrototypeDailyActionControl() {
           <p className="section-heading__eyebrow">Local prototype boundary</p>
           <h2 id="local-boundary-title">Why this is still non-production</h2>
           <p className="section-heading__summary">
-            B049 improves the rep-facing demo path only. It does not create
+            B050 improves the rep-facing demo path only. It does not create
             backend behavior, persistence, auth, official formulas, shared
             output, or real-data handling.
           </p>
