@@ -158,7 +158,7 @@ export type LocalPrototypeRepDailyActionProjection = Readonly<{
     "Local prototype focus selection only; not persisted, shared, production, queued, or tracked";
   localPlanningTargetControlBoundaryLabel:
     "Local prototype target simulation only; not persisted, shared, production, manager approved, or a goal mutation";
-  planningPeriodLabel: "Synthetic current month";
+  planningPeriodLabel: "Local demo projection";
   planningTargetLabel: "Local prototype planning target";
   planningTargetAdjustmentSummary: string;
   officialTruthBoundaryLabel:
@@ -238,7 +238,7 @@ export const LOCAL_PROTOTYPE_PLANNING_TARGET_OPTIONS = [
       "Keeps the baseline local prototype targets unchanged for comparison.",
     targetAdjustmentSummary:
       "No local target adjustment; baseline synthetic targets remain displayed.",
-    guidancePrefix: "Baseline local target",
+    guidancePrefix: "Baseline local view",
     metricAdjustments: {
       SOLD_ALLSTATE_ITEMS: { targetDelta: 0, todayDisplayAssistDelta: 0 },
       POLICY_QUOTES: { targetDelta: 0, todayDisplayAssistDelta: 0 },
@@ -564,14 +564,14 @@ function buildMonthlyPaceSummary(
           : "Projected to finish exactly at the local target";
   const paceStory =
     isBehind
-      ? `You are tracking slightly behind the ${selectedPlanningTargetOption.shortLabel.toLowerCase()} Sold Allstate Items target.`
+      ? `You are on pace to finish below the ${selectedPlanningTargetOption.shortLabel.toLowerCase()} monthly item goal.`
       : isAhead
-        ? `You are tracking ahead of the ${selectedPlanningTargetOption.shortLabel.toLowerCase()} Sold Allstate Items target.`
-        : "You are tracking on pace for the local Sold Allstate Items target.";
+        ? `You are on pace to finish above the ${selectedPlanningTargetOption.shortLabel.toLowerCase()} monthly item goal.`
+        : "You are on pace to finish at the local monthly item goal.";
   const bestNextMove =
     typeof neededPerRemainingWorkdayValue === "number" &&
     neededPerRemainingWorkdayValue > 0
-      ? `Average ${neededPerRemainingWorkdayValue} more Sold Allstate Items per remaining workday to reach the monthly target.`
+      ? "Keep your month updated and focus today on activity that can move your monthly item projection."
       : "Keep the current month updated and use another computable gap if this one is closed or unavailable.";
 
   return {
@@ -644,13 +644,22 @@ function getGroupLabel(
 function getShortRecommendation(
   metric: LocalPrototypeDailyActionMetricInput,
   recommendationState: LocalPrototypeDailyActionRecommendationState,
-  planningTargetOption: LocalPrototypePlanningTargetOption,
 ) {
   switch (recommendationState) {
     case "ACTIONABLE_GAP":
-      return `${planningTargetOption.guidancePrefix}: protect ${formatLocalPrototypeDisplayNumber(
-        metric.todayDisplayAssistValue,
-      )} ${metric.unitLabel} today`;
+      switch (metric.metricId) {
+        case "SOLD_ALLSTATE_ITEMS":
+          return "Focus today on activity that can move your monthly item projection";
+        case "POLICY_QUOTES":
+          return "Use quote activity today to support the monthly projection";
+        case "CALLS":
+          return "Use calls today to refill near-term quote and sales opportunities";
+        case "TALK_TIME_MINUTES":
+          return "Review talk-time input before using it for today's projection";
+        case "PYRAMID_HIT_REFERENCE":
+          return "Use the pyramid reference as local context, not scoring";
+      }
+      return "Use today's input to see how your projection changes";
     case "COMPLETE_OR_NO_DISPLAYED_GAP":
       return "Shift focus to another gap";
     case "UNKNOWN_CURRENT_VALUE":
@@ -785,11 +794,7 @@ function projectLocalPrototypeDailyActionMetric(
     recommendationState,
     stateDisplayLabel: getStateDisplayLabel(recommendationState),
     stateDisplayTone: getStateDisplayTone(recommendationState),
-    shortRecommendation: getShortRecommendation(
-      metric,
-      recommendationState,
-      planningTargetOption,
-    ),
+    shortRecommendation: getShortRecommendation(metric, recommendationState),
     compactReason: getCompactReason(
       metric,
       displayGapValue,
@@ -1138,7 +1143,7 @@ export function projectLocalPrototypeRepDailyActionForControls(
       "Local prototype focus selection only; not persisted, shared, production, queued, or tracked",
     localPlanningTargetControlBoundaryLabel:
       "Local prototype target simulation only; not persisted, shared, production, manager approved, or a goal mutation",
-    planningPeriodLabel: "Synthetic current month",
+    planningPeriodLabel: "Local demo projection",
     planningTargetLabel: "Local prototype planning target",
     planningTargetAdjustmentSummary:
       selectedPlanningTargetOption.targetAdjustmentSummary,

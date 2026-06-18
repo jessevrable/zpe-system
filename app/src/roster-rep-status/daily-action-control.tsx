@@ -56,14 +56,7 @@ function getLocalTimeGreeting() {
   return "Good evening";
 }
 
-function getSyntheticFirstName(displayName: string) {
-  const displayParts = displayName
-    .replace(/^Synthetic\s+/i, "")
-    .trim()
-    .split(/\s+/);
-
-  return displayParts[0] ?? "there";
-}
+const LOCAL_PROTOTYPE_VISIBLE_REP_FIRST_NAME = "Jesse";
 
 function coerceLocalPrototypeNumberInput(
   value: string,
@@ -169,8 +162,7 @@ export function LocalPrototypeDailyActionControl() {
   );
   const primaryMetric = dailyAction.primaryMetric;
   const monthlyPace = dailyAction.monthlyPaceSummary;
-  const selectedRep = dailyAction.selectedSyntheticRep;
-  const repFirstName = getSyntheticFirstName(selectedRep.syntheticDisplayName);
+  const repFirstName = LOCAL_PROTOTYPE_VISIBLE_REP_FIRST_NAME;
 
   return (
     <>
@@ -178,9 +170,7 @@ export function LocalPrototypeDailyActionControl() {
         <div className={styles.repHomeHeader}>
           <div className={styles.monthlyCoach}>
             <div className={styles.monthlyCoachHeader}>
-              <p className="shell__eyebrow">
-                B045 local prototype rep home
-              </p>
+              <p className="shell__eyebrow">Monthly pace</p>
               <span>{dailyAction.planningPeriodLabel}</span>
             </div>
             <h1 id="rep-home-title">
@@ -193,10 +183,9 @@ export function LocalPrototypeDailyActionControl() {
               className={styles.containmentStrip}
               aria-label="Local prototype containment"
             >
-              <span>Local</span>
-              <span>Synthetic</span>
-              <span>Non-production</span>
-              <span>Display assistance only</span>
+              <span>Local demo</span>
+              <span>Based on prototype values</span>
+              <span>Not official activity tracking</span>
             </div>
 
             <div className={styles.monthlyPaceGrid} aria-label="Monthly pace">
@@ -256,16 +245,16 @@ export function LocalPrototypeDailyActionControl() {
               <span>Best next move today</span>
               <strong>{primaryMetric.shortRecommendation}</strong>
               <p>{primaryMetric.nextFocus}</p>
-              <p>Update today&apos;s numbers to refresh this local projection.</p>
+              <p>Update today&apos;s numbers to refresh this view.</p>
             </div>
           </div>
 
           <div className={styles.contextStack}>
             <article className={styles.contextPanel}>
-              <span>Selected synthetic rep</span>
-              <strong>{selectedRep.syntheticRoleContextLabel}</strong>
-              <p>{selectedRep.syntheticRepIdentityRef}</p>
-              <p>Status context: {selectedRep.lifecycleStatus}</p>
+              <span>Rep context</span>
+              <strong>{repFirstName}</strong>
+              <p>Local demo rep from the synthetic active-selling scenario.</p>
+              <p>Source and lifecycle details remain below for review.</p>
             </article>
             <article className={styles.contextPanel}>
               <span>Current assumptions</span>
@@ -283,13 +272,6 @@ export function LocalPrototypeDailyActionControl() {
               <strong>Not saved, shared, official, or production</strong>
             </div>
           </div>
-        </div>
-
-        <div className={styles.boundaryChips} aria-label="Prototype boundary">
-          <span>Synthetic values only</span>
-          <span>Local display assistance</span>
-          <span>No official formula or assignment</span>
-          <span>No persistence, backend, auth, or real data</span>
         </div>
       </section>
 
