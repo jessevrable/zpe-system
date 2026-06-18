@@ -2,9 +2,9 @@ DOC_ID: ZPE-BUILD-000
 DOC_TITLE: Build Readiness Source Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 3.18
+VERSION: 3.19
 CREATED_DATE: 2026-05-20
-LAST_UPDATED: 2026-06-17
+LAST_UPDATED: 2026-06-18
 LAST_APPROVED: PENDING
 OWNER: Zimmerman Performance Engine
 
@@ -46,6 +46,7 @@ PRIMARY_SCOPE:
 - PRODUCTION_PERSISTENCE_BOUNDARY_ROUTING
 - MINIMAL_MVP_AUTHORITY_COMPRESSION_BOUNDARY_ROUTING
 - FIRST_BUILD_TRANCHE_AUTHORIZATION_ROUTING
+- SOURCE_READ_EVIDENCE_INTEGRITY_REPAIR_ROUTING
 
 OWNS:
 - BUILD_READINESS_SOURCE_INDEX_PURPOSE
@@ -137,6 +138,7 @@ RELATED_DOCS:
 - 20-build-readiness/ZPE-BUILD-039_BUILD_MODE_CADENCE_AND_DOCTRINE_BUDGET_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-040_MINIMAL_MVP_AUTHORITY_COMPRESSION_BOUNDARY_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-041_FIRST_BUILD_TRANCHE_AUTHORIZATION_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-051_SOURCE_READ_EVIDENCE_INTEGRITY_REPAIR_CONTRACT.md
 - .github/workflows/pr-auto-dispatch.yml
 - .github/workflows/run-pr-auto-governance.yml
 - .github/workflows/zpe-command-runner.yml
@@ -303,6 +305,9 @@ Future minimal MVP authority compression boundary review, MVP authority compress
 
 DISCOVERY_RULE:
 Future first build tranche authorization, FIRST_BUILD_MODE_REP_DAILY_ACTION_SURFACE, B042 implementation handoff, exact B042 allowed paths, exact B042 allowed artifact classes, B039 source-budget slot 3 closure, post-B041 implementation/build default next action, post-B041 `SOURCE_BLOCKER_CLAIM`, `TIMELINE_VIOLATION: BUILD_MODE_REQUIRES_IMPLEMENTATION_NEXT`, B040 local/prototype compression use, B038 local/browser-only persistence preservation, or B034 build-review-learn loop preservation must read ZPE-BUILD-041 after ZPE-BUILD-040, with ZPE-APP-002, ZPE-IDENTITY-001, ZPE-LIFECYCLE-001, ZPE-LIFECYCLE-002, ZPE-GOALS-001, ZPE-GOALS-002, ZPE-ACTIVITY-006, ZPE-COMP-002, and ZPE-OUTPUT-002 as adjacent owning source for touched concerns, while still deferring current-run app code, implementation prompt creation, production persistence, Firestore/provider selection, schema, database, collection design, DTOs, API routes, server actions, backend persistence, auth/security implementation, route guards, security rules, deployment, package/config/dependency changes, generated artifacts, tests, official activity tracking, dashboards, reports, exports, official formulas/projection engines, shared outputs, scoring, ranking, leaderboard, competition, compensation, CRM/Allstate integration, production ingestion, approval, auto-approval, merge, and auto-merge to later exact human approval and human review.
+
+DISCOVERY_RULE:
+Future B050 source-read evidence integrity repair, PR metadata evidence drift, source-read verifier repair sequencing, PR source-read evidence requirements, machine-checkable source-read evidence, or temporary product-build prompt pause questions must read ZPE-BUILD-051 after ZPE-BUILD-041 while preserving B051 source-only containment, later exact-human-invoked verifier implementation, and human review boundaries.
 
 DISCOVERY_RULE:
 Future governance-pipeline implementation work must read ZPE-BUILD-004 before creating or modifying pipeline tooling.
@@ -663,6 +668,14 @@ ENTRY_STATUS: CURRENT_ACTIVE
 OWNERSHIP_SUMMARY: Defines the source-only first build tranche authorization contract, consumes B039 source-budget slot 3 of 3, authorizes the next B042 local/prototype FIRST_BUILD_MODE_REP_DAILY_ACTION_SURFACE implementation tranche after B041 merge and exact human invocation, sets exact B042 path and artifact-class containment, preserves B040 compression, B038 persistence boundary, and B034 build-review-learn loop, and blocks production/schema/API/backend/auth/security/package/config/generated/test/deployment and shared-output/compensation/scoring/integration artifacts.
 PRIMARY_ROUTING_USE: Read before discussing first build tranche authorization, FIRST_BUILD_MODE_REP_DAILY_ACTION_SURFACE, B042 implementation handoff, exact B042 implementation paths, B039 slot-3 closure, post-B041 implementation/build default-next-action behavior, post-B041 SOURCE_BLOCKER_CLAIM requirements, or TIMELINE_VIOLATION BUILD_MODE_REQUIRES_IMPLEMENTATION_NEXT.
 
+INDEX_ENTRY:
+ENTRY_DOC_ID: ZPE-BUILD-051
+ENTRY_DOC_TITLE: Source Read Evidence Integrity Repair Contract
+CURRENT_PATH: 20-build-readiness/ZPE-BUILD-051_SOURCE_READ_EVIDENCE_INTEGRITY_REPAIR_CONTRACT.md
+ENTRY_STATUS: CURRENT_ACTIVE
+OWNERSHIP_SUMMARY: Defines the temporary source-only repair contract for B050 / PR #162 source-read evidence integrity concern, records PR metadata evidence drift without overstating committed source contamination, pauses normal product-build prompts until a source-read evidence verifier exists and is wired into review flow, defines exact future source-read evidence requirements, authorizes later exact-human-invoked verifier implementation, and defines exit from ACTIVE control.
+PRIMARY_ROUTING_USE: Read before discussing B050 source-read evidence drift, PR body source-read evidence requirements, machine-checkable source-read evidence, source-read verifier repair sequencing, temporary product-build prompt pause, or B051 transition out of ACTIVE control.
+
 ---
 
 SECTION_ID: BUILD_READINESS_NUMBERING_STATUS_ENTRIES
@@ -921,6 +934,12 @@ NUMBERING_STATE: ASSIGNED_ACTIVE_CURRENT
 PATH: 20-build-readiness/ZPE-BUILD-041_FIRST_BUILD_TRANCHE_AUTHORIZATION_CONTRACT.md
 NOTES: Active first build tranche authorization contract. Source-only final pre-build-mode source contract; consumes source-budget slot 3 of 3, authorizes the next B042 local/prototype FIRST_BUILD_MODE_REP_DAILY_ACTION_SURFACE implementation tranche after B041 merge and exact human invocation, preserves B040 compression, B038 persistence boundary, and B034 build-review-learn loop, and requires implementation/build next unless a complete SOURCE_BLOCKER_CLAIM proves otherwise.
 
+NUMBERING_STATUS:
+NUMBERING_DOC_ID: ZPE-BUILD-051
+NUMBERING_STATE: ASSIGNED_ACTIVE_CURRENT
+PATH: 20-build-readiness/ZPE-BUILD-051_SOURCE_READ_EVIDENCE_INTEGRITY_REPAIR_CONTRACT.md
+NOTES: Active temporary source-read evidence integrity repair contract. Source-only B050 / PR #162 evidence repair sequence; records PR metadata evidence drift, defines product-build prompt pause until verifier and review-flow wiring exist, defines exact source-read evidence requirements, authorizes later exact-human-invoked verifier implementation, and requires transition out of ACTIVE control after permanent controls exist.
+
 ---
 
 SECTION_ID: BUILD_READINESS_INDEX_MAINTENANCE_RULES
@@ -1025,6 +1044,7 @@ ACCEPTANCE_CRITERIA:
 - The index routes ZPE-BUILD-039 as active build mode cadence and doctrine budget source.
 - The index routes ZPE-BUILD-040 as active minimal MVP authority compression boundary source.
 - The index routes ZPE-BUILD-041 as active first build tranche authorization source.
+- The index routes ZPE-BUILD-051 as active temporary source-read evidence integrity repair source.
 - The index distinguishes first runtime build target selection from implementation planning approval.
 - The index distinguishes first runtime build target selection from implementation execution.
 - The index distinguishes governance operationalization completion from implementation planning approval.
