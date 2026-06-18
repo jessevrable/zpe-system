@@ -5,6 +5,7 @@ import { useMemo, useState } from "react";
 import {
   DEFAULT_LOCAL_PROTOTYPE_DAILY_FOCUS_MODE,
   DEFAULT_LOCAL_PROTOTYPE_PLANNING_TARGET_MODE,
+  DEFAULT_LOCAL_PROTOTYPE_TODAY_INPUT_VALUES,
   formatLocalPrototypeDisplayNumber,
   LOCAL_PROTOTYPE_DAILY_FOCUS_OPTIONS,
   LOCAL_PROTOTYPE_PLANNING_TARGET_OPTIONS,
@@ -15,6 +16,7 @@ import type {
   LocalPrototypeDailyFocusMode,
   LocalPrototypeDisplayNumber,
   LocalPrototypePlanningTargetMode,
+  LocalPrototypeTodayInputValues,
 } from "./daily-action";
 import styles from "./daily-action-control.module.css";
 
@@ -40,7 +42,80 @@ function getToneClass(tone: LocalPrototypeDailyActionDisplayTone) {
   }
 }
 
+function getLocalTimeGreeting() {
+  const hour = new Date().getHours();
+
+  if (hour < 12) {
+    return "Good morning";
+  }
+
+  if (hour < 17) {
+    return "Good afternoon";
+  }
+
+  return "Good evening";
+}
+
+function getSyntheticFirstName(displayName: string) {
+  const displayParts = displayName
+    .replace(/^Synthetic\s+/i, "")
+    .trim()
+    .split(/\s+/);
+
+  return displayParts[0] ?? "there";
+}
+
+function coerceLocalPrototypeNumberInput(
+  value: string,
+  emptyState: LocalPrototypeDisplayNumber = 0,
+): LocalPrototypeDisplayNumber {
+  if (value.trim() === "") {
+    return emptyState;
+  }
+
+  const parsedValue = Number(value);
+
+  if (!Number.isFinite(parsedValue)) {
+    return emptyState;
+  }
+
+  return Math.max(Math.round(parsedValue), 0);
+}
+
+const todayInputConfigs = [
+  {
+    metricId: "SOLD_ALLSTATE_ITEMS",
+    label: "Sold Allstate Items",
+    helper: "Updates the local month-to-date and monthly pace display.",
+  },
+  {
+    metricId: "POLICY_QUOTES",
+    label: "Policy Quotes",
+    helper: "Updates local quote display assistance only.",
+  },
+  {
+    metricId: "CALLS",
+    label: "Calls",
+    helper: "Updates local call display assistance only.",
+  },
+  {
+    metricId: "TALK_TIME_MINUTES",
+    label: "Talk Time Minutes",
+    helper: "Blank keeps talk time UNKNOWN and not computable.",
+  },
+  {
+    metricId: "PYRAMID_HIT_REFERENCE",
+    label: "Pyramid hit reference",
+    helper: "Reference-only; not scoring or compensation behavior.",
+  },
+] as const satisfies readonly {
+  metricId: keyof LocalPrototypeTodayInputValues;
+  label: string;
+  helper: string;
+}[];
+
 export function LocalPrototypeDailyActionControl() {
+  const [timeGreeting] = useState(() => getLocalTimeGreeting());
   const [selectedFocusMode, setSelectedFocusMode] =
     useState<LocalPrototypeDailyFocusMode>(
       DEFAULT_LOCAL_PROTOTYPE_DAILY_FOCUS_MODE,
@@ -49,40 +124,70 @@ export function LocalPrototypeDailyActionControl() {
     useState<LocalPrototypePlanningTargetMode>(
       DEFAULT_LOCAL_PROTOTYPE_PLANNING_TARGET_MODE,
     );
+  const [todayInputFields, setTodayInputFields] = useState<
+    Record<keyof LocalPrototypeTodayInputValues, string>
+  >({
+    SOLD_ALLSTATE_ITEMS: String(
+      DEFAULT_LOCAL_PROTOTYPE_TODAY_INPUT_VALUES.SOLD_ALLSTATE_ITEMS,
+    ),
+    POLICY_QUOTES: String(
+      DEFAULT_LOCAL_PROTOTYPE_TODAY_INPUT_VALUES.POLICY_QUOTES,
+    ),
+    CALLS: String(DEFAULT_LOCAL_PROTOTYPE_TODAY_INPUT_VALUES.CALLS),
+    TALK_TIME_MINUTES: "",
+    PYRAMID_HIT_REFERENCE: String(
+      DEFAULT_LOCAL_PROTOTYPE_TODAY_INPUT_VALUES.PYRAMID_HIT_REFERENCE,
+    ),
+  });
+  const todayInputValues = useMemo<LocalPrototypeTodayInputValues>(
+    () => ({
+      SOLD_ALLSTATE_ITEMS: coerceLocalPrototypeNumberInput(
+        todayInputFields.SOLD_ALLSTATE_ITEMS,
+      ),
+      POLICY_QUOTES: coerceLocalPrototypeNumberInput(
+        todayInputFields.POLICY_QUOTES,
+      ),
+      CALLS: coerceLocalPrototypeNumberInput(todayInputFields.CALLS),
+      TALK_TIME_MINUTES: coerceLocalPrototypeNumberInput(
+        todayInputFields.TALK_TIME_MINUTES,
+        "UNKNOWN",
+      ),
+      PYRAMID_HIT_REFERENCE: coerceLocalPrototypeNumberInput(
+        todayInputFields.PYRAMID_HIT_REFERENCE,
+      ),
+    }),
+    [todayInputFields],
+  );
   const dailyAction = useMemo(
     () =>
       projectLocalPrototypeRepDailyActionForControls(
         selectedFocusMode,
         selectedPlanningTargetMode,
+        todayInputValues,
       ),
-    [selectedFocusMode, selectedPlanningTargetMode],
+    [selectedFocusMode, selectedPlanningTargetMode, todayInputValues],
   );
   const primaryMetric = dailyAction.primaryMetric;
+  const monthlyPace = dailyAction.monthlyPaceSummary;
   const selectedRep = dailyAction.selectedSyntheticRep;
-  const primaryMetricLabel = primaryMetric.label.toLowerCase();
-  const visibleTodayGuidance = [
-    `Primary move: ${primaryMetric.shortRecommendation}.`,
-    `Why now: ${primaryMetric.gapLabel}.`,
-    primaryMetric.nextFocus,
-    "Keep unknown or not-computable prototype values visible; do not treat them as zero.",
-  ];
+  const repFirstName = getSyntheticFirstName(selectedRep.syntheticDisplayName);
 
   return (
     <>
       <section className={styles.repHome} aria-labelledby="rep-home-title">
         <div className={styles.repHomeHeader}>
-          <div className={styles.todayMove}>
-            <div className={styles.todayMoveHeader}>
+          <div className={styles.monthlyCoach}>
+            <div className={styles.monthlyCoachHeader}>
               <p className="shell__eyebrow">
-                B042 local prototype rep daily action
+                B045 local prototype rep home
               </p>
               <span>{dailyAction.planningPeriodLabel}</span>
             </div>
-            <h1 id="rep-home-title">What do I do today?</h1>
+            <h1 id="rep-home-title">
+              {timeGreeting}, {repFirstName}.
+            </h1>
             <p className={styles.repHomeSummary}>
-              For <strong>{selectedRep.syntheticDisplayName}</strong>, the
-              local prototype recommends <strong>{primaryMetricLabel}</strong>{" "}
-              because {primaryMetric.compactReason.toLowerCase()}.
+              {monthlyPace.paceStory} {monthlyPace.bestNextMove}
             </p>
             <div
               className={styles.containmentStrip}
@@ -93,53 +198,65 @@ export function LocalPrototypeDailyActionControl() {
               <span>Non-production</span>
               <span>Display assistance only</span>
             </div>
-            <div className={styles.moveCallout}>
-              <span>Do this today</span>
+
+            <div className={styles.monthlyPaceGrid} aria-label="Monthly pace">
+              <article>
+                <span>Monthly target</span>
+                <strong>
+                  {formatMetricValue(
+                    monthlyPace.monthlyTargetValue,
+                    "items",
+                  )}
+                </strong>
+                <p>{dailyAction.selectedPlanningTargetOption.label}</p>
+              </article>
+              <article>
+                <span>Month-to-date</span>
+                <strong>
+                  {formatMetricValue(
+                    monthlyPace.monthToDateProgressValue,
+                    "items",
+                  )}
+                </strong>
+                <p>Includes screen-local today input.</p>
+              </article>
+              <article>
+                <span>Projected finish</span>
+                <strong>
+                  {formatMetricValue(
+                    monthlyPace.projectedFinishValue,
+                    "items",
+                  )}
+                </strong>
+                <p>Local display projection.</p>
+              </article>
+              <article>
+                <span>Gap or surplus</span>
+                <strong>{monthlyPace.projectedGapOrSurplusLabel}</strong>
+                <p>Does not mutate the target.</p>
+              </article>
+              <article>
+                <span>Needed per remaining workday</span>
+                <strong>
+                  {formatMetricValue(
+                    monthlyPace.neededPerRemainingWorkdayValue,
+                    "items",
+                  )}
+                </strong>
+                <p>{monthlyPace.remainingWorkdayCount} remaining workdays.</p>
+              </article>
+              <article>
+                <span>Planning mode</span>
+                <strong>{dailyAction.selectedPlanningTargetOption.shortLabel}</strong>
+                <p>{dailyAction.planningTargetAdjustmentSummary}</p>
+              </article>
+            </div>
+
+            <div className={styles.bestMoveCard}>
+              <span>Best next move today</span>
               <strong>{primaryMetric.shortRecommendation}</strong>
               <p>{primaryMetric.nextFocus}</p>
-            </div>
-            <ol className={styles.dailyStepList}>
-              {visibleTodayGuidance.map((guidance) => (
-                <li key={guidance}>{guidance}</li>
-              ))}
-            </ol>
-            <div className={styles.statGrid} aria-label="Primary local target gap">
-              <article>
-                <span>Current</span>
-                <strong>
-                  {formatMetricValue(
-                    primaryMetric.currentDisplayValue,
-                    primaryMetric.unitLabel,
-                  )}
-                </strong>
-              </article>
-              <article>
-                <span>Local target</span>
-                <strong>
-                  {formatMetricValue(
-                    primaryMetric.localPrototypeTargetValue,
-                    primaryMetric.unitLabel,
-                  )}
-                </strong>
-              </article>
-              <article>
-                <span>Displayed gap</span>
-                <strong>
-                  {formatMetricValue(
-                    primaryMetric.displayGapValue,
-                    primaryMetric.unitLabel,
-                  )}
-                </strong>
-              </article>
-              <article>
-                <span>Today assist</span>
-                <strong>
-                  {formatMetricValue(
-                    primaryMetric.todayDisplayAssistValue,
-                    primaryMetric.unitLabel,
-                  )}
-                </strong>
-              </article>
+              <p>Update today&apos;s numbers to refresh this local projection.</p>
             </div>
           </div>
 
@@ -152,9 +269,14 @@ export function LocalPrototypeDailyActionControl() {
             </article>
             <article className={styles.contextPanel}>
               <span>Current assumptions</span>
-              <strong>{dailyAction.selectedFocusOption.shortLabel}</strong>
-              <p>{dailyAction.selectedPlanningTargetOption.label}</p>
-              <p>{dailyAction.planningTargetAdjustmentSummary}</p>
+              <strong>
+                {monthlyPace.completedWorkdayCount} reflected workdays
+              </strong>
+              <p>
+                {monthlyPace.remainingWorkdayCount} remaining workdays in this
+                local prototype month.
+              </p>
+              <p>{monthlyPace.projectionBasis}</p>
             </article>
             <div className={styles.prototypeBadge}>
               <span>Local prototype</span>
@@ -168,6 +290,42 @@ export function LocalPrototypeDailyActionControl() {
           <span>Local display assistance</span>
           <span>No official formula or assignment</span>
           <span>No persistence, backend, auth, or real data</span>
+        </div>
+      </section>
+
+      <section className={styles.todayInputPanel} aria-labelledby="today-input-title">
+        <div className={styles.panelHeading}>
+          <div>
+            <p className="section-heading__eyebrow">Today&apos;s local input</p>
+            <h2 id="today-input-title">Update today&apos;s numbers</h2>
+          </div>
+          <p>
+            These values stay in this screen session. They are not persisted,
+            not shared, not manager approved, and not official activity tracking.
+          </p>
+        </div>
+
+        <div className={styles.todayInputGrid}>
+          {todayInputConfigs.map((config) => (
+            <label className={styles.todayInputCard} key={config.metricId}>
+              <span>{config.label}</span>
+              <input
+                aria-label={`Today's local ${config.label} input`}
+                min="0"
+                inputMode="numeric"
+                type="number"
+                value={todayInputFields[config.metricId]}
+                placeholder={config.metricId === "TALK_TIME_MINUTES" ? "Unknown" : "0"}
+                onChange={(event) =>
+                  setTodayInputFields((currentFields) => ({
+                    ...currentFields,
+                    [config.metricId]: event.target.value,
+                  }))
+                }
+              />
+              <em>{config.helper}</em>
+            </label>
+          ))}
         </div>
       </section>
 
@@ -250,6 +408,11 @@ export function LocalPrototypeDailyActionControl() {
         </div>
       </section>
 
+      <details className={styles.reviewDetails}>
+        <summary className={styles.reviewDetailsSummary}>
+          Prototype review details
+        </summary>
+        <div className={styles.reviewDetailsBody}>
       <section className={styles.productSection} aria-labelledby="goal-title">
         <div className={styles.sectionHeadingCompact}>
           <p className="section-heading__eyebrow">Goal situation</p>
@@ -451,7 +614,7 @@ export function LocalPrototypeDailyActionControl() {
           <p className="section-heading__eyebrow">Local prototype boundary</p>
           <h2 id="local-boundary-title">Why this is still non-production</h2>
           <p className="section-heading__summary">
-            B042 improves the rep-facing local prototype path only. It does
+            B045 improves the rep-facing local prototype path only. It does
             not create backend behavior, persistence, auth, official formulas,
             shared output, or real-data handling.
           </p>
@@ -480,6 +643,8 @@ export function LocalPrototypeDailyActionControl() {
           </article>
         </div>
       </section>
+        </div>
+      </details>
     </>
   );
 }
