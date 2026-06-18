@@ -16,7 +16,8 @@ export type LocalPrototypeDailyActionMetricId =
   | "SOLD_ALLSTATE_ITEMS"
   | "POLICY_QUOTES"
   | "CALLS"
-  | "TALK_TIME_MINUTES";
+  | "TALK_TIME_MINUTES"
+  | "PYRAMID_HIT_REFERENCE";
 
 export type LocalPrototypeDailyFocusMode =
   | "CLOSE_SOLD_ITEM_GAP"
@@ -118,6 +119,13 @@ export type LocalPrototypeDailyActionControlImpact = Readonly<{
   detail: string;
 }>;
 
+export type LocalPrototypeRepHomeProductItem = Readonly<{
+  label: string;
+  value: string;
+  detail: string;
+  source: string;
+}>;
+
 export type LocalPrototypeRepDailyActionProjection = Readonly<{
   dataKind: typeof LOCAL_PROTOTYPE_DAILY_ACTION_DATA_KIND;
   selectedSyntheticRep: SyntheticRosterRepPrototypeScenario;
@@ -138,6 +146,10 @@ export type LocalPrototypeRepDailyActionProjection = Readonly<{
   metricProjections: readonly LocalPrototypeDailyActionMetricProjection[];
   stateSummary: readonly LocalPrototypeDailyActionStateSummary[];
   controlImpactNotes: readonly LocalPrototypeDailyActionControlImpact[];
+  goalSituation: readonly LocalPrototypeRepHomeProductItem[];
+  activitySnapshot: readonly LocalPrototypeRepHomeProductItem[];
+  attentionSummary: readonly LocalPrototypeRepHomeProductItem[];
+  planningInterpretation: readonly LocalPrototypeRepHomeProductItem[];
   stateLegend: readonly string[];
   todayGuidance: readonly string[];
   unavailableStateNotes: readonly string[];
@@ -210,6 +222,7 @@ export const LOCAL_PROTOTYPE_PLANNING_TARGET_OPTIONS = [
       POLICY_QUOTES: { targetDelta: 0, todayDisplayAssistDelta: 0 },
       CALLS: { targetDelta: 0, todayDisplayAssistDelta: 0 },
       TALK_TIME_MINUTES: { targetDelta: 0, todayDisplayAssistDelta: 0 },
+      PYRAMID_HIT_REFERENCE: { targetDelta: 0, todayDisplayAssistDelta: 0 },
     },
   },
   {
@@ -226,6 +239,7 @@ export const LOCAL_PROTOTYPE_PLANNING_TARGET_OPTIONS = [
       POLICY_QUOTES: { targetDelta: 2, todayDisplayAssistDelta: 1 },
       CALLS: { targetDelta: 10, todayDisplayAssistDelta: 2 },
       TALK_TIME_MINUTES: { targetDelta: 15, todayDisplayAssistDelta: 0 },
+      PYRAMID_HIT_REFERENCE: { targetDelta: 1, todayDisplayAssistDelta: 1 },
     },
   },
   {
@@ -242,6 +256,7 @@ export const LOCAL_PROTOTYPE_PLANNING_TARGET_OPTIONS = [
       POLICY_QUOTES: { targetDelta: 1, todayDisplayAssistDelta: 1 },
       CALLS: { targetDelta: 5, todayDisplayAssistDelta: 1 },
       TALK_TIME_MINUTES: { targetDelta: 10, todayDisplayAssistDelta: 0 },
+      PYRAMID_HIT_REFERENCE: { targetDelta: 1, todayDisplayAssistDelta: 0 },
     },
   },
   {
@@ -258,6 +273,7 @@ export const LOCAL_PROTOTYPE_PLANNING_TARGET_OPTIONS = [
       POLICY_QUOTES: { targetDelta: -1, todayDisplayAssistDelta: 0 },
       CALLS: { targetDelta: -5, todayDisplayAssistDelta: -2 },
       TALK_TIME_MINUTES: { targetDelta: -10, todayDisplayAssistDelta: 0 },
+      PYRAMID_HIT_REFERENCE: { targetDelta: 0, todayDisplayAssistDelta: 0 },
     },
   },
 ] as const satisfies readonly LocalPrototypePlanningTargetOption[];
@@ -297,6 +313,16 @@ const localPrototypeMetricInputs = [
     unitLabel: "calls",
     boundaryNote:
       "Simple display assistance only; no workflow assignment or obligation is created.",
+  },
+  {
+    metricId: "PYRAMID_HIT_REFERENCE",
+    label: "Pyramid hits",
+    currentDisplayValue: 2,
+    localPrototypeTargetValue: 3,
+    todayDisplayAssistValue: 1,
+    unitLabel: "hits",
+    boundaryNote:
+      "Prototype pyramid reference only; this does not create pyramid-hit tracking, scoring, or compensation behavior.",
   },
   {
     metricId: "TALK_TIME_MINUTES",
@@ -523,6 +549,8 @@ function getNextFocus(
         return "Use the call gap to refill near-term quote and sales opportunities.";
       case "TALK_TIME_MINUTES":
         return "Spend focused talk-time blocks only if the current value becomes known.";
+      case "PYRAMID_HIT_REFERENCE":
+        return "Protect one qualifying local pyramid-hit path without treating it as official scoring.";
     }
   }
 
@@ -733,6 +761,152 @@ function summarizeLocalPrototypeControlImpact(
   ];
 }
 
+function getFormattedMetricValue(
+  metric: LocalPrototypeDailyActionMetricProjection,
+  value: LocalPrototypeDisplayNumber,
+) {
+  return `${formatLocalPrototypeDisplayNumber(value)}${
+    typeof value === "number" ? ` ${metric.unitLabel}` : ""
+  }`;
+}
+
+function findMetricProjection(
+  metricProjections: readonly LocalPrototypeDailyActionMetricProjection[],
+  metricId: LocalPrototypeDailyActionMetricId,
+) {
+  return metricProjections.find((metric) => metric.metricId === metricId)!;
+}
+
+function summarizeGoalSituation(
+  metricProjections: readonly LocalPrototypeDailyActionMetricProjection[],
+  selectedPlanningTargetOption: LocalPrototypePlanningTargetOption,
+): readonly LocalPrototypeRepHomeProductItem[] {
+  const soldItems = findMetricProjection(
+    metricProjections,
+    "SOLD_ALLSTATE_ITEMS",
+  );
+
+  return [
+    {
+      label: "Official goal context",
+      value: "Synthetic official target shown separately",
+      detail: `${getFormattedMetricValue(
+        soldItems,
+        soldItems.baselineLocalPrototypeTargetValue,
+      )} remains the source-backed display target; unresolved and zero states must stay distinct.`,
+      source: "ZPE-GOALS-001",
+    },
+    {
+      label: "Private planning target",
+      value: selectedPlanningTargetOption.label,
+      detail:
+        "The selected planning target changes local interpretation only and does not mutate the official goal.",
+      source: "ZPE-GOALS-002",
+    },
+    {
+      label: "Target / gap",
+      value: soldItems.gapLabel,
+      detail:
+        "The displayed gap is local prototype display assistance, not official formula output or shared truth.",
+      source: "ZPE-COMP-002 + ZPE-OUTPUT-002",
+    },
+  ];
+}
+
+function summarizeActivitySnapshot(
+  metricProjections: readonly LocalPrototypeDailyActionMetricProjection[],
+): readonly LocalPrototypeRepHomeProductItem[] {
+  return [
+    findMetricProjection(metricProjections, "CALLS"),
+    findMetricProjection(metricProjections, "POLICY_QUOTES"),
+    findMetricProjection(metricProjections, "TALK_TIME_MINUTES"),
+    findMetricProjection(metricProjections, "PYRAMID_HIT_REFERENCE"),
+    findMetricProjection(metricProjections, "SOLD_ALLSTATE_ITEMS"),
+  ].map((metric) => ({
+    label: metric.label,
+    value: getFormattedMetricValue(metric, metric.currentDisplayValue),
+    detail: metric.boundaryNote,
+    source:
+      metric.metricId === "PYRAMID_HIT_REFERENCE"
+        ? "ZPE-ACTIVITY-006 + ZPE-GOALS-001"
+        : "ZPE-ACTIVITY-006",
+  }));
+}
+
+function summarizeAttention(
+  metricProjections: readonly LocalPrototypeDailyActionMetricProjection[],
+): readonly LocalPrototypeRepHomeProductItem[] {
+  const actionable = metricProjections.filter((metric) => metric.isActionable);
+  const review = metricProjections.filter(
+    (metric) => metric.recommendationState === "UNKNOWN_CURRENT_VALUE",
+  );
+  const notComputable = metricProjections.filter(
+    (metric) =>
+      metric.recommendationState === "NOT_COMPUTABLE" ||
+      metric.recommendationState === "UNAVAILABLE",
+  );
+
+  return [
+    {
+      label: "Actionable gaps",
+      value: `${actionable.length} visible`,
+      detail:
+        actionable.length > 0
+          ? actionable.map((metric) => metric.label).join(", ")
+          : "No metric currently has an actionable local numeric gap.",
+      source: "ZPE-BUILD-033 + ZPE-BUILD-041",
+    },
+    {
+      label: "Review before acting",
+      value: `${review.length} review state`,
+      detail:
+        review.length > 0
+          ? review.map((metric) => metric.label).join(", ")
+          : "No current value is marked UNKNOWN in this synthetic view.",
+      source: "ZPE-COMP-002",
+    },
+    {
+      label: "Not computable",
+      value: `${notComputable.length} protected`,
+      detail:
+        "Unknown, unavailable, and not-computable states stay visible instead of becoming zero.",
+      source: "ZPE-COMP-002 + ZPE-OUTPUT-002",
+    },
+  ];
+}
+
+function summarizePlanningInterpretation(
+  primaryMetric: LocalPrototypeDailyActionMetricProjection,
+  selectedPlanningTargetOption: LocalPrototypePlanningTargetOption,
+): readonly LocalPrototypeRepHomeProductItem[] {
+  return [
+    {
+      label: "What it takes",
+      value: primaryMetric.shortRecommendation,
+      detail:
+        "Interpretation is based on remaining local display gap and today assist only.",
+      source: "ZPE-COMP-002",
+    },
+    {
+      label: "Needed today",
+      value: getFormattedMetricValue(
+        primaryMetric,
+        primaryMetric.todayDisplayAssistValue,
+      ),
+      detail:
+        "Needed-today language is local display assistance, not an official needed-per-day formula.",
+      source: "ZPE-COMP-002 + ZPE-GOALS-002",
+    },
+    {
+      label: "Planning mode",
+      value: selectedPlanningTargetOption.shortLabel,
+      detail:
+        "Private planning interpretation remains non-official and private by default.",
+      source: "ZPE-GOALS-002 + ZPE-OUTPUT-002",
+    },
+  ];
+}
+
 export function projectLocalPrototypeRepDailyAction(): LocalPrototypeRepDailyActionProjection {
   return projectLocalPrototypeRepDailyActionForControls(
     DEFAULT_LOCAL_PROTOTYPE_DAILY_FOCUS_MODE,
@@ -799,6 +973,16 @@ export function projectLocalPrototypeRepDailyActionForControls(
       selectedFocusOption,
       selectedPlanningTargetOption,
     ),
+    goalSituation: summarizeGoalSituation(
+      metricProjections,
+      selectedPlanningTargetOption,
+    ),
+    activitySnapshot: summarizeActivitySnapshot(metricProjections),
+    attentionSummary: summarizeAttention(metricProjections),
+    planningInterpretation: summarizePlanningInterpretation(
+      primaryMetric,
+      selectedPlanningTargetOption,
+    ),
     stateLegend: [
       "Actionable gap = local numeric gap that can guide today's focus.",
       "Review needed = value must be confirmed before it becomes a focus.",
@@ -820,7 +1004,7 @@ export function projectLocalPrototypeRepDailyActionForControls(
       "Prototype guidance is narrative display assistance, not an official assignment, queue, workflow, or managerial commitment.",
     ],
     sourceBoundaryNotes: [
-      "B049 local/prototype surface only.",
+      "B050 local/prototype surface only.",
       "Synthetic data only; no real rep, customer, financial, CRM, or Allstate data.",
       "No official formulas, projection engine, compensation, scoring, ranking, leaderboard, backend, schema, auth, API, or production persistence.",
     ],
