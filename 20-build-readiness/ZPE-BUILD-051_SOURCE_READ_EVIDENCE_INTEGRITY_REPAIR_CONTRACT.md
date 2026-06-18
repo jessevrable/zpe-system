@@ -1,8 +1,8 @@
 DOC_ID: ZPE-BUILD-051
 DOC_TITLE: Source Read Evidence Integrity Repair Contract
 DOC_TYPE: CONTRACT
-STATUS: ACTIVE
-VERSION: 0.1
+STATUS: HISTORICAL
+VERSION: 0.2
 CREATED_DATE: 2026-06-18
 LAST_UPDATED: 2026-06-18
 LAST_APPROVED: PENDING
@@ -112,6 +112,7 @@ TAGS:
 - SOURCE_READ_EVIDENCE
 - EVIDENCE_INTEGRITY
 - TEMPORARY_REPAIR_CONTRACT
+- HISTORICAL_CONTEXT
 - B050_INCIDENT_RECORD
 - GOVERNANCE_REPAIR
 - BUILD_READINESS
@@ -119,8 +120,14 @@ TAGS:
 - SOURCE_ONLY
 - RETRIEVAL_FIRST
 
-TEMPORARY_CONTROL_NOTE:
-This ACTIVE contract is temporary sequence control. It exists to repair source-read evidence integrity after B050 / PR #162 exposed PR metadata evidence drift. It must transition out of ACTIVE control after permanent verifier and workflow controls exist.
+HISTORICAL_CONTEXT_NOTE:
+This document is preserved historical context for the B050 / PR #162 source-read evidence integrity repair sequence. It no longer defines current source-read evidence review truth after Phase 5 permanent rule absorption and Phase 6 transition.
+
+CURRENT_TRUTH_LOCATIONS:
+- 20-build-readiness/ZPE-BUILD-005_GOVERNANCE_REPORTING_AND_PR_AUTOMATION_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-006_PR_AUTO_COMMENT_COMMAND_OPERATOR_GUIDE.md
+- tools/source_read_evidence_review_flow.md
+- 20-build-readiness/evidence/B050_SOURCE_READ_EVIDENCE_CORRECTION_NOTE.md for B050 incident evidence context only.
 
 ---
 
@@ -131,7 +138,7 @@ SECTION_SCOPE:
 - TEMPORARY_REPAIR_SEQUENCE_CONTROL
 
 STATEMENT:
-ZPE-BUILD-051 creates a temporary ACTIVE repair contract for source-read evidence integrity after B050 / PR #162 included source path and title claims in PR metadata that did not match current repository source paths and titles.
+ZPE-BUILD-051 preserves the historical temporary repair contract for source-read evidence integrity after B050 / PR #162 included source path and title claims in PR metadata that did not match current repository source paths and titles.
 
 GOALS:
 - Record the B050 source-read evidence concern without overstating committed source contamination.
@@ -148,14 +155,14 @@ NON_GOALS:
 - Approve source promotion, PR approval, merge, auto-approval, or auto-merge.
 
 RULE_TYPE: INVARIANT
-RULE_ID: B051_IS_TEMPORARY_SOURCE_ONLY_REPAIR_CONTROL
+RULE_ID: B051_WAS_TEMPORARY_SOURCE_ONLY_REPAIR_CONTROL
 APPLIES_TO:
 - ZPE-BUILD-051
-- B051_CURRENT_PR
+- B056_TRANSITION_PR
 - SOURCE_READ_EVIDENCE_REPAIR_SEQUENCE
-STATEMENT: B051 controls only the temporary source-read evidence integrity repair sequence and does not create product behavior, runtime implementation, tooling implementation, test implementation, or merge approval.
+STATEMENT: B051 historically controlled only the temporary source-read evidence integrity repair sequence and does not create current product behavior, runtime implementation, tooling implementation, test implementation, merge approval, or current source-read evidence review truth.
 RATIONALE: The incident affects repo-first evidence trust; the first repair must define the repair sequence without expanding into product or tooling work.
-ENFORCEMENT: Any product, runtime, app, tool, test, package, config, generated inventory, approval, or merge work in the B051 PR is out of scope.
+ENFORCEMENT: Use current accepting ACTIVE sources for source-read evidence review truth and preserve B051 as historical incident and sequence context only.
 
 ---
 
@@ -210,7 +217,7 @@ SECTION_SCOPE:
 - PRODUCT_BUILD_PROMPT_PAUSE_CONTROL
 
 TEMPORARY_SCOPE:
-B051 is an ACTIVE temporary repair contract controlling the source-read evidence integrity repair sequence only.
+B051 was an ACTIVE temporary repair contract controlling the source-read evidence integrity repair sequence only before Phase 6 transition.
 
 OWNS_FOR_TEMPORARY_REPAIR:
 - ordered repair phases
@@ -236,13 +243,13 @@ DOES_NOT_OWN_FOR_TEMPORARY_REPAIR:
 - merge approval
 
 RULE_TYPE: INVARIANT
-RULE_ID: REPAIR_SCOPE_DOES_NOT_OWN_PRODUCT_OR_DOMAIN_TRUTH
+RULE_ID: HISTORICAL_REPAIR_SCOPE_DOES_NOT_OWN_PRODUCT_OR_DOMAIN_TRUTH
 APPLIES_TO:
 - SOURCE_READ_EVIDENCE_REPAIR_SEQUENCE
 - FUTURE_REPAIR_PROMPTS
-STATEMENT: B051 must not be used to define product behavior, domain truth, runtime implementation, schema, auth, backend, deployment, persistence, scoring, compensation, integrations, PR approval, or merge approval.
+STATEMENT: B051 must not be used to define current product behavior, domain truth, runtime implementation, schema, auth, backend, deployment, persistence, scoring, compensation, integrations, PR approval, merge approval, or current source-read evidence review truth.
 RATIONALE: Source-read evidence repair is a governance trust repair, not product architecture expansion.
-ENFORCEMENT: Route any product, runtime, domain, schema, auth, backend, deployment, persistence, scoring, compensation, or integration claim to its owning source and keep B051 limited to repair sequencing.
+ENFORCEMENT: Route current source-read evidence review claims to B005, B006, and the review-flow guide; route product, runtime, domain, schema, auth, backend, deployment, persistence, scoring, compensation, or integration claims to their owning source.
 
 ---
 
@@ -255,44 +262,44 @@ SECTION_SCOPE:
 REPAIR_PHASE:
 PHASE_ID: PHASE_1
 PHASE_NAME: B051_INCIDENT_RECORD_AND_TEMPORARY_REPAIR_CONTRACT
-PHASE_STATUS: CURRENT_B051_SCOPE
+PHASE_STATUS: COMPLETE
 ALLOWED_WORK: Create this temporary repair contract and update required routing/index/map surfaces for discovery.
 DISALLOWED_WORK: Tool implementation, workflow integration implementation, product build work, app/runtime changes, tests, generated inventory commits, package/config/dependency changes, approval, merge, or auto-merge.
 
 REPAIR_PHASE:
 PHASE_ID: PHASE_2
 PHASE_NAME: SOURCE_READ_EVIDENCE_VERIFIER_TOOL_IMPLEMENTATION
-PHASE_STATUS: FUTURE_EXACT_HUMAN_INVOKED_SCOPE_REQUIRED
+PHASE_STATUS: COMPLETE
 ALLOWED_WORK: Implement a source-read evidence verifier tool only after exact human invocation for that phase.
 DISALLOWED_WORK: Product build work unless explicitly overridden under emergency scope.
 
 REPAIR_PHASE:
 PHASE_ID: PHASE_3
 PHASE_NAME: PR_OR_GOVERNANCE_WORKFLOW_INTEGRATION
-PHASE_STATUS: FUTURE_EXACT_HUMAN_INVOKED_SCOPE_REQUIRED
+PHASE_STATUS: COMPLETE
 ALLOWED_WORK: Wire the verifier into PR/governance workflow or command-runner review flow after the verifier exists.
 DISALLOWED_WORK: Auto-fix, auto-approval, auto-merge, or product implementation.
 
 REPAIR_PHASE:
 PHASE_ID: PHASE_4
 PHASE_NAME: B050_EVIDENCE_CORRECTION_OR_SOURCE_CONTROLLED_REVIEW_NOTE
-PHASE_STATUS: FUTURE_EXACT_HUMAN_INVOKED_SCOPE_REQUIRED
+PHASE_STATUS: COMPLETE
 ALLOWED_WORK: Backfill or correct B050 evidence only through a source-controlled review note or other human-approved evidence correction path.
 DISALLOWED_WORK: Rewriting history, pretending PR metadata was correct, or converting evidence correction into product implementation.
 
 REPAIR_PHASE:
 PHASE_ID: PHASE_5
 PHASE_NAME: PERMANENT_RULE_INTEGRATION
-PHASE_STATUS: FUTURE_EXACT_HUMAN_INVOKED_SCOPE_REQUIRED
+PHASE_STATUS: COMPLETE
 ALLOWED_WORK: Integrate accepted source-read evidence requirements into owning source-control, governance tooling, PR body, workflow, or operator docs.
 DISALLOWED_WORK: Leaving B051 as permanent parallel truth when accepted controls have an ACTIVE accepting source.
 
 REPAIR_PHASE:
 PHASE_ID: PHASE_6
 PHASE_NAME: TRANSITION_B051_OUT_OF_ACTIVE_CONTROL
-PHASE_STATUS: FUTURE_EXACT_HUMAN_INVOKED_SCOPE_REQUIRED
-ALLOWED_WORK: Mark B051 INTEGRATED or HISTORICAL according to ZPE-002 when repair phases and permanent controls are complete.
-DISALLOWED_WORK: Leaving B051 ACTIVE indefinitely after its temporary control purpose is complete.
+PHASE_STATUS: COMPLETE_IN_B056
+ALLOWED_WORK: Mark B051 HISTORICAL according to ZPE-002 because direct ACTIVE -> INTEGRATED is not an allowed status transition and the temporary repair-sequence scope is retired.
+DISALLOWED_WORK: Leaving B051 ACTIVE indefinitely after its temporary control purpose is complete or treating B051 as parallel active source-read evidence review truth.
 
 RULE_TYPE: REQUIREMENT
 RULE_ID: REPAIR_PHASES_MUST_RUN_IN_ORDER
@@ -305,6 +312,61 @@ ENFORCEMENT: Future repair prompts must identify the current phase and must not 
 
 ---
 
+SECTION_ID: B056_PHASE_6_TRANSITION_TRACE
+SECTION_TYPE: MIGRATION
+SECTION_SCOPE:
+- REPAIR_CONTRACT_EXIT_AND_TRANSITION_CONTROL
+- SOURCE_LIFECYCLE_CONTROL
+- SOURCE_READ_EVIDENCE_REVIEW
+
+TRANSITION_TRACE:
+TRANSITION_ID: B056_TRANSITION_B051_OUT_OF_ACTIVE_CONTROL
+TRANSITIONED_SOURCE_DOC_ID: ZPE-BUILD-051
+TRANSITIONED_SOURCE_PATH: 20-build-readiness/ZPE-BUILD-051_SOURCE_READ_EVIDENCE_INTEGRITY_REPAIR_CONTRACT.md
+PRIOR_STATUS: ACTIVE
+NEW_STATUS: HISTORICAL
+TRANSITION_DATE: 2026-06-18
+LIFECYCLE_DECISION: ACTIVE_TO_HISTORICAL
+ZPE_002_JUSTIFICATION: Direct ACTIVE -> INTEGRATED is not an allowed status transition. B051 served temporary incident and repair-sequence control; after B055 permanent absorption, the temporary repair-sequence scope is retired and B051 must not remain parallel active truth.
+
+TRANSITION_REASON:
+Phase 1 through Phase 5 repair work is complete, accepted source-read evidence review requirements now live in ACTIVE accepting sources and review-flow guidance, and B051 is preserved only as historical incident and sequence context.
+
+ACCEPTED_CURRENT_TRUTH_LOCATIONS:
+- 20-build-readiness/ZPE-BUILD-005_GOVERNANCE_REPORTING_AND_PR_AUTOMATION_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-006_PR_AUTO_COMMENT_COMMAND_OPERATOR_GUIDE.md
+- tools/source_read_evidence_review_flow.md
+
+PRESERVED_HISTORICAL_EVIDENCE_CONTEXT:
+- 20-build-readiness/evidence/B050_SOURCE_READ_EVIDENCE_CORRECTION_NOTE.md
+- 20-build-readiness/ZPE-BUILD-051_SOURCE_READ_EVIDENCE_INTEGRITY_REPAIR_CONTRACT.md
+
+TRANSITIONED_SCOPE:
+- source-read evidence requirements
+- source-read checker review-flow usage
+- operator review behavior
+- review status semantics
+- non-approval boundary
+- B050 incident evidence correction context
+
+CURRENT_TRUTH_RULE:
+B051 no longer controls current source-read evidence review truth. Accepted source-read evidence review requirements must be read from B005, B006, and the source-read evidence review-flow guide. The B050 correction note remains evidence context only.
+
+PRODUCT_BUILD_BOUNDARY:
+B051 Phase 6 transition does not itself approve product-build work. Future product-build work may proceed only through the active post-repair build/source routing then in force, exact human invocation, and human review.
+
+RULE_TYPE: INVARIANT
+RULE_ID: B051_HISTORICAL_NOT_PARALLEL_ACTIVE_TRUTH
+APPLIES_TO:
+- ZPE-BUILD-051
+- SOURCE_READ_EVIDENCE_REVIEW
+- FUTURE_PR_REVIEW
+STATEMENT: B051 must not be treated as parallel active truth for source-read evidence review after B056 transition.
+RATIONALE: Permanent accepting sources now carry current source-read evidence review requirements.
+ENFORCEMENT: Use B005, B006, and tools/source_read_evidence_review_flow.md for current review behavior; use B051 and the B050 correction note only as historical context unless a future ACTIVE source explicitly incorporates a specific historical scope.
+
+---
+
 SECTION_ID: PROMPT_SEQUENCE_CONTROL
 SECTION_TYPE: CONTRACT
 SECTION_SCOPE:
@@ -312,7 +374,7 @@ SECTION_SCOPE:
 - FUTURE_REPAIR_PROMPTS
 
 PROMPT_PAUSE_RULE:
-Normal product-build prompts are paused until at least the source-read evidence verifier exists and is wired into the review flow, unless the human explicitly overrides with a named emergency scope.
+Normal product-build prompts were paused during the temporary B051 repair sequence until the source-read evidence verifier existed and review-flow wiring was represented in current source. After B056 transition, future product-build work remains subject to active build-readiness routing, exact human invocation, and human review.
 
 EMERGENCY_OVERRIDE_REQUIREMENTS:
 - OVERRIDE_SCOPE_NAME
@@ -344,9 +406,9 @@ RULE_ID: PRODUCT_BUILD_PROMPTS_PAUSED_UNTIL_VERIFIER_WIRED
 APPLIES_TO:
 - POST_B051_WORK_SELECTION
 - PRODUCT_BUILD_PROMPTS
-STATEMENT: Normal product-build prompts remain paused until a source-read evidence verifier exists and is wired into the review flow, unless the human explicitly overrides with a named emergency scope.
+STATEMENT: The B051 temporary product-build prompt pause is closed as a B051 repair-sequence control after Phase 6 transition; future product-build work may proceed only through active post-repair build/source routing and exact human approval.
 RATIONALE: B050 undermined repo-first trust at the PR evidence layer; build progression should not continue on unchecked source-read evidence.
-ENFORCEMENT: Route ordinary product-build prompts back to B051 phase status until the verifier and review-flow wiring are complete or a valid emergency override is named.
+ENFORCEMENT: Do not route current product-build approval through B051. Use active build-readiness source and human approval boundaries then in force.
 
 ---
 
@@ -409,7 +471,7 @@ SECTION_SCOPE:
 - FUTURE_TOOLING_SCOPE
 
 FUTURE_TOOLING_AUTHORIZATION:
-B051 authorizes a later exact-human-invoked implementation PR to create a source-read evidence verifier tool.
+B051 historically authorized a later exact-human-invoked implementation PR to create a source-read evidence verifier tool. Current verifier review behavior is routed through B005, B006, and the review-flow guide after Phase 5 absorption.
 
 CURRENT_B051_TOOLING_BOUNDARY:
 B051 does not implement the verifier tool, tests, workflow integration, command-runner integration, package/config/dependency changes, or generated inventory updates.
@@ -444,7 +506,7 @@ SECTION_SCOPE:
 - SOURCE_LIFECYCLE_CONTROL
 
 EXIT_RULE:
-B051 must not remain ACTIVE indefinitely.
+B051 must not remain ACTIVE after Phase 6 transition.
 
 EXIT_CONDITION:
 Permanent controls exist when accepted source-read evidence requirements are represented in ACTIVE accepting source, governance tooling, PR body guidance, workflow/operator guidance, or command-runner review flow and the ordered repair phases are complete.
@@ -468,9 +530,9 @@ RULE_ID: B051_EXIT_REQUIRES_STATUS_LIFECYCLE_TRACE
 APPLIES_TO:
 - PHASE_6
 - SOURCE_LIFECYCLE_CONTROL
-STATEMENT: B051 must transition out of ACTIVE control after permanent controls exist and repair phases are complete, using INTEGRATED or HISTORICAL only when ZPE-002 lifecycle rules support that transition.
+STATEMENT: B051 has transitioned out of ACTIVE control after permanent controls exist and repair phases are complete, using HISTORICAL because ZPE-002 does not allow direct ACTIVE -> INTEGRATED.
 RATIONALE: Temporary repair doctrine must not become permanent parallel truth.
-ENFORCEMENT: Future sessions must not leave B051 ACTIVE after its temporary repair scope is complete.
+ENFORCEMENT: Future sessions must treat B051 as historical context only and use current accepting ACTIVE sources for source-read evidence review truth.
 
 ---
 
@@ -519,7 +581,7 @@ RULE_ID: B051_CURRENT_PR_IS_SOURCE_ONLY
 APPLIES_TO:
 - B051_CURRENT_PR
 - CURRENT_BRANCH
-STATEMENT: The B051 PR may change only B051 and required routing/index/map surfaces and must not include product app files, tooling, tests, workflows, package/config/dependency changes, generated inventory, implementation prompts, or unrelated dirty worktree changes.
+STATEMENT: The B051/B056 repair-transition PRs may change only B051 and required routing/index/map surfaces and must not include product app files, tooling, tests, workflows, package/config/dependency changes, generated inventory, implementation prompts, or unrelated dirty worktree changes.
 RATIONALE: The current work defines a temporary repair contract only.
 ENFORCEMENT: Stage only the allowed B051 source/routing files and stop if required routing demands broader changes.
 
@@ -571,6 +633,6 @@ APPLIES_TO:
 - FUTURE_PR_BODIES
 - SOURCE_READ_EVIDENCE_REPAIR_SEQUENCE
 - PRODUCT_BUILD_PROMPTS
-STATEMENT: Repo-first build trust requires source-read evidence to be exact, path-based, metadata-verified, and machine-checkable before normal product-build prompts resume.
+STATEMENT: Repo-first build trust requires source-read evidence to be exact, path-based, metadata-verified, and machine-checkable; current review truth lives in the ACTIVE accepting sources after B051 Phase 6 transition.
 RATIONALE: Product building depends on reliable source routing evidence; unverified PR body source-read claims can undermine repo-first trust even when committed source files are correct.
-ENFORCEMENT: Follow the B051 repair phases, keep product-build prompts paused until verifier and review-flow wiring exist, and transition B051 out of ACTIVE control after permanent controls are complete.
+ENFORCEMENT: Use B005, B006, and tools/source_read_evidence_review_flow.md for current source-read evidence review behavior. Use B051 only as historical repair-sequence context after B056 transition.

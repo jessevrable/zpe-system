@@ -2,7 +2,7 @@ DOC_ID: ZPE-BUILD-000
 DOC_TITLE: Build Readiness Source Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 3.19
+VERSION: 3.20
 CREATED_DATE: 2026-05-20
 LAST_UPDATED: 2026-06-18
 LAST_APPROVED: PENDING
@@ -46,7 +46,7 @@ PRIMARY_SCOPE:
 - PRODUCTION_PERSISTENCE_BOUNDARY_ROUTING
 - MINIMAL_MVP_AUTHORITY_COMPRESSION_BOUNDARY_ROUTING
 - FIRST_BUILD_TRANCHE_AUTHORIZATION_ROUTING
-- SOURCE_READ_EVIDENCE_INTEGRITY_REPAIR_ROUTING
+- SOURCE_READ_EVIDENCE_REVIEW_ROUTING
 
 OWNS:
 - BUILD_READINESS_SOURCE_INDEX_PURPOSE
@@ -307,7 +307,7 @@ DISCOVERY_RULE:
 Future first build tranche authorization, FIRST_BUILD_MODE_REP_DAILY_ACTION_SURFACE, B042 implementation handoff, exact B042 allowed paths, exact B042 allowed artifact classes, B039 source-budget slot 3 closure, post-B041 implementation/build default next action, post-B041 `SOURCE_BLOCKER_CLAIM`, `TIMELINE_VIOLATION: BUILD_MODE_REQUIRES_IMPLEMENTATION_NEXT`, B040 local/prototype compression use, B038 local/browser-only persistence preservation, or B034 build-review-learn loop preservation must read ZPE-BUILD-041 after ZPE-BUILD-040, with ZPE-APP-002, ZPE-IDENTITY-001, ZPE-LIFECYCLE-001, ZPE-LIFECYCLE-002, ZPE-GOALS-001, ZPE-GOALS-002, ZPE-ACTIVITY-006, ZPE-COMP-002, and ZPE-OUTPUT-002 as adjacent owning source for touched concerns, while still deferring current-run app code, implementation prompt creation, production persistence, Firestore/provider selection, schema, database, collection design, DTOs, API routes, server actions, backend persistence, auth/security implementation, route guards, security rules, deployment, package/config/dependency changes, generated artifacts, tests, official activity tracking, dashboards, reports, exports, official formulas/projection engines, shared outputs, scoring, ranking, leaderboard, competition, compensation, CRM/Allstate integration, production ingestion, approval, auto-approval, merge, and auto-merge to later exact human approval and human review.
 
 DISCOVERY_RULE:
-Future B050 source-read evidence integrity repair, PR metadata evidence drift, source-read verifier repair sequencing, PR source-read evidence requirements, machine-checkable source-read evidence, or temporary product-build prompt pause questions must read ZPE-BUILD-051 after ZPE-BUILD-041 while preserving B051 source-only containment, later exact-human-invoked verifier implementation, and human review boundaries.
+Future source-read evidence review, PR body source-read evidence requirements, machine-checkable source-read evidence, source-read checker usage, PR_AUTO operator evidence review, or source-read evidence status semantics questions must read ZPE-BUILD-005 and ZPE-BUILD-006. Use tools/source_read_evidence_review_flow.md for checker operation and ZPE-BUILD-051 only as historical B050/B051 repair-sequence context.
 
 DISCOVERY_RULE:
 Future governance-pipeline implementation work must read ZPE-BUILD-004 before creating or modifying pipeline tooling.
@@ -393,16 +393,16 @@ ENTRY_DOC_ID: ZPE-BUILD-005
 ENTRY_DOC_TITLE: Governance Reporting and PR Automation Contract
 CURRENT_PATH: 20-build-readiness/ZPE-BUILD-005_GOVERNANCE_REPORTING_AND_PR_AUTOMATION_CONTRACT.md
 ENTRY_STATUS: CURRENT_ACTIVE
-OWNERSHIP_SUMMARY: Defines non-mutating governance reporting behavior, including PR summaries, changed-file-aware targeting, governance dashboard artifacts, governance history reporting, command-runner operator guidance, PR_AUTO comment-command dispatch, and one-input PR_AUTO workflow boundaries.
-PRIMARY_ROUTING_USE: Read before creating or modifying PR governance summary automation, changed-file target selection, dashboard artifacts, history/reporting behavior, command-runner operator behavior, PR_AUTO dispatch wrappers, or mobile governance validation workflow.
+OWNERSHIP_SUMMARY: Defines non-mutating governance reporting behavior, including PR summaries, source-read evidence review requirements, changed-file-aware targeting, governance dashboard artifacts, governance history reporting, command-runner operator guidance, PR_AUTO comment-command dispatch, and one-input PR_AUTO workflow boundaries.
+PRIMARY_ROUTING_USE: Read before creating or modifying PR governance summary automation, source-read evidence review behavior, changed-file target selection, dashboard artifacts, history/reporting behavior, command-runner operator behavior, PR_AUTO dispatch wrappers, or mobile governance validation workflow.
 
 INDEX_ENTRY:
 ENTRY_DOC_ID: ZPE-BUILD-006
 ENTRY_DOC_TITLE: PR_AUTO Comment Command Operator Guide
 CURRENT_PATH: 20-build-readiness/ZPE-BUILD-006_PR_AUTO_COMMENT_COMMAND_OPERATOR_GUIDE.md
 ENTRY_STATUS: CURRENT_ACTIVE_OPERATOR_GUIDE
-OWNERSHIP_SUMMARY: Defines the operator quickstarts, path selection, success checklist, failure checklist, and authority boundary for using `/zpe run-pr-auto`, `Run PR_AUTO Governance`, or direct command-runner PR_AUTO validation.
-PRIMARY_ROUTING_USE: Read when operating PR_AUTO comment-command validation, one-input workflow validation, or reviewing whether PR_AUTO command-runner evidence is sufficient for human merge decision-making.
+OWNERSHIP_SUMMARY: Defines the operator quickstarts, source-read evidence review guide, path selection, success checklist, failure checklist, and authority boundary for using `/zpe run-pr-auto`, `Run PR_AUTO Governance`, direct command-runner PR_AUTO validation, or the source-read evidence check.
+PRIMARY_ROUTING_USE: Read when operating PR_AUTO comment-command validation, one-input workflow validation, source-read evidence checking, or reviewing whether PR_AUTO command-runner evidence is sufficient for human merge decision-making.
 
 INDEX_ENTRY:
 ENTRY_DOC_ID: ZPE-BUILD-007
@@ -671,10 +671,10 @@ PRIMARY_ROUTING_USE: Read before discussing first build tranche authorization, F
 INDEX_ENTRY:
 ENTRY_DOC_ID: ZPE-BUILD-051
 ENTRY_DOC_TITLE: Source Read Evidence Integrity Repair Contract
-CURRENT_PATH: 20-build-readiness/ZPE-BUILD-051_SOURCE_READ_EVIDENCE_INTEGRITY_REPAIR_CONTRACT.md
-ENTRY_STATUS: CURRENT_ACTIVE
-OWNERSHIP_SUMMARY: Defines the temporary source-only repair contract for B050 / PR #162 source-read evidence integrity concern, records PR metadata evidence drift without overstating committed source contamination, pauses normal product-build prompts until a source-read evidence verifier exists and is wired into review flow, defines exact future source-read evidence requirements, authorizes later exact-human-invoked verifier implementation, and defines exit from ACTIVE control.
-PRIMARY_ROUTING_USE: Read before discussing B050 source-read evidence drift, PR body source-read evidence requirements, machine-checkable source-read evidence, source-read verifier repair sequencing, temporary product-build prompt pause, or B051 transition out of ACTIVE control.
+HISTORICAL_CONTEXT_PATH: 20-build-readiness/ZPE-BUILD-051_SOURCE_READ_EVIDENCE_INTEGRITY_REPAIR_CONTRACT.md
+ENTRY_STATUS: HISTORICAL_CONTEXT
+OWNERSHIP_SUMMARY: Preserves historical B050 / PR #162 source-read evidence integrity repair context, PR metadata evidence drift classification, completed B051 phase sequence, and B056 transition trace. Current source-read evidence review truth lives in B005, B006, and tools/source_read_evidence_review_flow.md.
+PRIMARY_ROUTING_USE: Read only for historical B050/B051 repair context, B051 phase traceability, or B056 transition review. Do not use B051 as current source-read evidence review control.
 
 ---
 
@@ -936,9 +936,9 @@ NOTES: Active first build tranche authorization contract. Source-only final pre-
 
 NUMBERING_STATUS:
 NUMBERING_DOC_ID: ZPE-BUILD-051
-NUMBERING_STATE: ASSIGNED_ACTIVE_CURRENT
+NUMBERING_STATE: ASSIGNED_HISTORICAL_CONTEXT
 PATH: 20-build-readiness/ZPE-BUILD-051_SOURCE_READ_EVIDENCE_INTEGRITY_REPAIR_CONTRACT.md
-NOTES: Active temporary source-read evidence integrity repair contract. Source-only B050 / PR #162 evidence repair sequence; records PR metadata evidence drift, defines product-build prompt pause until verifier and review-flow wiring exist, defines exact source-read evidence requirements, authorizes later exact-human-invoked verifier implementation, and requires transition out of ACTIVE control after permanent controls exist.
+NOTES: Historical source-read evidence integrity repair contract. Source-only B050 / PR #162 evidence repair sequence is preserved as incident and transition context; current source-read evidence review truth routes to B005, B006, and tools/source_read_evidence_review_flow.md.
 
 ---
 
@@ -1009,8 +1009,8 @@ ACCEPTANCE_CRITERIA:
 - The index routes ZPE-BUILD-001 and ZPE-BUILD-002 as current active.
 - The index routes ZPE-BUILD-003 as active helper source only.
 - The index routes ZPE-BUILD-004 as active governance pipeline orchestration source.
-- The index routes ZPE-BUILD-005 as active governance reporting, PR automation, command-runner operator, and PR_AUTO dispatch-wrapper source.
-- The index routes ZPE-BUILD-006 as active PR_AUTO operator guide for comment-command, one-input workflow, and direct command-runner validation paths.
+- The index routes ZPE-BUILD-005 as active governance reporting, PR automation, source-read evidence review, command-runner operator, and PR_AUTO dispatch-wrapper source.
+- The index routes ZPE-BUILD-006 as active PR_AUTO operator guide for comment-command, one-input workflow, direct command-runner validation paths, and source-read evidence review operation.
 - The index routes ZPE-BUILD-007 as active governance operationalization completion and steady-state governance expansion-control source.
 - The index routes ZPE-BUILD-008 as active implementation-readiness evaluation source.
 - The index routes ZPE-BUILD-009 as active rapid architecture source-expansion source.
@@ -1044,7 +1044,7 @@ ACCEPTANCE_CRITERIA:
 - The index routes ZPE-BUILD-039 as active build mode cadence and doctrine budget source.
 - The index routes ZPE-BUILD-040 as active minimal MVP authority compression boundary source.
 - The index routes ZPE-BUILD-041 as active first build tranche authorization source.
-- The index routes ZPE-BUILD-051 as active temporary source-read evidence integrity repair source.
+- The index routes ZPE-BUILD-051 as historical source-read evidence integrity repair context only.
 - The index distinguishes first runtime build target selection from implementation planning approval.
 - The index distinguishes first runtime build target selection from implementation execution.
 - The index distinguishes governance operationalization completion from implementation planning approval.
