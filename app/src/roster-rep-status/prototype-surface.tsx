@@ -7,9 +7,9 @@ import { LocalPrototypeDailyActionControl } from "./daily-action-control";
 import { SYNTHETIC_ROSTER_REP_PROTOTYPE_SCENARIO_PROJECTION } from "./scenario-projection";
 
 const prototypeLabels = [
-  "B046 local planning target",
+  "B049 demo-ready rep home",
   "Synthetic scenarios only",
-  "Read-only projections",
+  "Local focus and planning controls",
   "No real data, schema, API, auth, or persistence",
 ] as const;
 
@@ -71,7 +71,7 @@ export function RosterRepStatusPrototypeSurface() {
             </p>
             <h2 id="prototype-title">Static synthetic route context</h2>
             <p className="section-heading__summary">
-              B047 keeps the route local and prototype-only while making the
+              B049 keeps the route local and prototype-only while making the
               first rep experience more demo-worthy. The lower sections retain
               B032 synthetic scenario inspection, lifecycle distribution,
               dashboard helpers, and source-boundary reminders.

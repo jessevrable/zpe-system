@@ -6,21 +6,143 @@
 
 .repHomeHeader {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(220px, 280px);
+  grid-template-columns: minmax(0, 1fr) minmax(250px, 320px);
   gap: 18px;
   align-items: start;
 }
 
+.todayMove {
+  min-width: 0;
+  display: grid;
+  gap: 16px;
+  border: 1px solid #bfdce8;
+  border-radius: 8px;
+  background: linear-gradient(180deg, #f7fbfd 0%, #ffffff 100%);
+  padding: 22px;
+}
+
+.todayMoveHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.todayMoveHeader p {
+  margin: 0;
+}
+
+.todayMoveHeader span {
+  border: 1px solid #b9d2de;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  padding: 6px 10px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
 .repHomeSummary {
   max-width: 68ch;
-  margin: 16px 0 0;
+  margin: 0;
   color: var(--muted);
-  font-size: 1rem;
+  font-size: 1.05rem;
   line-height: 1.6;
 }
 
 .repHomeSummary strong {
   color: var(--foreground);
+}
+
+.moveCallout {
+  display: grid;
+  gap: 8px;
+  border: 1px solid #ead8b8;
+  border-radius: 8px;
+  background: var(--warning-soft);
+  padding: 16px;
+}
+
+.moveCallout span,
+.statGrid span,
+.contextPanel span,
+.boundaryChips span {
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0;
+  text-transform: uppercase;
+}
+
+.moveCallout span,
+.statGrid span,
+.contextPanel span {
+  color: var(--accent);
+}
+
+.moveCallout strong {
+  color: var(--foreground);
+  font-size: 1.25rem;
+  line-height: 1.25;
+}
+
+.moveCallout p {
+  margin: 0;
+  color: #5f461a;
+  font-size: 0.95rem;
+  line-height: 1.45;
+}
+
+.statGrid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.statGrid article {
+  min-width: 0;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: #fbfcfd;
+  padding: 14px;
+}
+
+.statGrid strong {
+  display: block;
+  margin-top: 8px;
+  color: var(--foreground);
+  font-size: 1.15rem;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.contextStack {
+  display: grid;
+  gap: 12px;
+}
+
+.contextPanel {
+  min-width: 0;
+  display: grid;
+  gap: 8px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--panel);
+  padding: 16px;
+}
+
+.contextPanel strong {
+  color: var(--foreground);
+  font-size: 1rem;
+  line-height: 1.25;
+}
+
+.contextPanel p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.9rem;
+  line-height: 1.45;
 }
 
 .prototypeBadge {
@@ -44,6 +166,25 @@
   color: #173d2a;
   font-size: 1rem;
   line-height: 1.25;
+}
+
+.boundaryChips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.boundaryChips span {
+  min-height: 34px;
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid #efcaca;
+  border-radius: 999px;
+  background: var(--danger-soft);
+  color: var(--danger);
+  padding: 7px 10px;
+  font-size: 0.72rem;
+  line-height: 1.2;
 }
 
 .heroGrid,
@@ -292,7 +433,8 @@
   }
 
   .heroGrid,
-  .changeGrid {
+  .changeGrid,
+  .statGrid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
@@ -300,7 +442,12 @@
 @media (max-width: 640px) {
   .heroGrid,
   .changeGrid,
+  .statGrid,
   .metricCard dl {
     grid-template-columns: 1fr;
+  }
+
+  .todayMove {
+    padding: 18px;
   }
 }
