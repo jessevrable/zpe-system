@@ -2,9 +2,9 @@ DOC_ID: ZPE-BUILD-006
 DOC_TITLE: PR_AUTO Comment Command Operator Guide
 DOC_TYPE: OPERATOR_GUIDE
 STATUS: ACTIVE
-VERSION: 1.2
+VERSION: 1.3
 CREATED_DATE: 2026-05-27
-LAST_UPDATED: 2026-05-29
+LAST_UPDATED: 2026-06-18
 LAST_APPROVED: 2026-05-27
 OWNER: Zimmerman Performance Engine
 
@@ -14,11 +14,13 @@ PRIMARY_SCOPE:
 - MOBILE_GOVERNANCE
 - COMMAND_RUNNER_REVIEW
 - OPERATOR_EVIDENCE_REVIEW
+- SOURCE_READ_EVIDENCE_REVIEW
 
 OWNS:
 - PR_AUTO_COMMENT_COMMAND_QUICKSTART
 - PR_AUTO_ONE_INPUT_WORKFLOW_QUICKSTART
 - PR_AUTO_OPERATOR_PATH_SELECTION
+- SOURCE_READ_EVIDENCE_REVIEW_GUIDE
 - PR_AUTO_SUCCESS_EVIDENCE_CHECKLIST
 - PR_AUTO_FAILURE_EVIDENCE_CHECKLIST
 - PR_AUTO_OPERATOR_BOUNDARY
@@ -42,13 +44,16 @@ DEPENDS_ON:
 RELATED_DOCS:
 - 20-build-readiness/ZPE-BUILD-005_GOVERNANCE_REPORTING_AND_PR_AUTOMATION_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-004_GOVERNANCE_PIPELINE_ORCHESTRATION_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-051_SOURCE_READ_EVIDENCE_INTEGRITY_REPAIR_CONTRACT.md
 - 00-source-control/ZPE-GIT-001_REPOSITORY_OPERATING_WORKFLOW.md
 - .github/workflows/pr-auto-dispatch.yml
 - .github/workflows/run-pr-auto-governance.yml
 - .github/workflows/zpe-command-runner.yml
+- tools/zpe_pr_source_read_evidence_check.py
+- tools/source_read_evidence_review_flow.md
 
 SUPERSEDES:
-- SAME_DOC_ID_VERSION_1.1
+- SAME_DOC_ID_VERSION_1.2
 
 SUPERSEDED_BY:
 - NONE
@@ -143,6 +148,39 @@ PATH_SELECTION:
 
 PATH_SELECTION_RULE:
 All PR_AUTO operator paths must still result in command-runner PR_AUTO evidence before being treated as validation evidence.
+
+---
+
+SECTION_ID: SOURCE_READ_EVIDENCE_REVIEW_GUIDE
+SECTION_TYPE: OPERATOR_GUIDE
+SECTION_SCOPE:
+- SOURCE_READ_EVIDENCE_REVIEW
+- OPERATOR_EVIDENCE_REVIEW
+- COMMAND_RUNNER_REVIEW
+
+WHEN_TO_USE:
+Use the source-read evidence check when a pull request body includes a source-read evidence table, source-read summary, or source-to-section map.
+
+LOCAL_REVIEW_FLOW_ENTRYPOINT:
+`python tools/zpe_pr_source_read_evidence_check.py`
+
+COMMON_COMMAND:
+`python tools/zpe_pr_source_read_evidence_check.py --pr-body path/to/pr_body.md`
+
+STATUS_MEANINGS:
+- `PASS` means source-read evidence is internally consistent and normal human review may continue.
+- `REVIEW` means human judgment is required for ambiguous, intentionally unverified, or known-bad evidence.
+- `FAIL` means stop merge review until source-read evidence is corrected and rerun.
+- `UNAVAILABLE` means do not treat source-read evidence as verified until the check runs successfully.
+
+SOURCE_READ_EVIDENCE_REVIEW_RULE:
+The check is review evidence only. It is not merge approval and does not replace human review.
+
+SOURCE_READ_EVIDENCE_REVIEW_RULE:
+A `PASS` result does not prove the author actually read every listed source; it confirms the PR body evidence is internally consistent against repository paths and metadata.
+
+SOURCE_READ_EVIDENCE_REVIEW_RULE:
+A `REVIEW`, `FAIL`, or `UNAVAILABLE` result must be disclosed in PR review context before a human decides whether review can continue.
 
 ---
 
