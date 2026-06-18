@@ -60,6 +60,12 @@ export function LocalPrototypeDailyActionControl() {
   const primaryMetric = dailyAction.primaryMetric;
   const selectedRep = dailyAction.selectedSyntheticRep;
   const primaryMetricLabel = primaryMetric.label.toLowerCase();
+  const visibleTodayGuidance = [
+    `Primary move: ${primaryMetric.shortRecommendation}.`,
+    `Why now: ${primaryMetric.gapLabel}.`,
+    primaryMetric.nextFocus,
+    "Keep unknown or not-computable prototype values visible; do not treat them as zero.",
+  ];
 
   return (
     <>
@@ -67,22 +73,36 @@ export function LocalPrototypeDailyActionControl() {
         <div className={styles.repHomeHeader}>
           <div className={styles.todayMove}>
             <div className={styles.todayMoveHeader}>
-              <p className="shell__eyebrow">B050 local rep home</p>
+              <p className="shell__eyebrow">
+                B042 local prototype rep daily action
+              </p>
               <span>{dailyAction.planningPeriodLabel}</span>
             </div>
-            <h1 id="rep-home-title">
-              Today&apos;s move for {selectedRep.syntheticDisplayName}
-            </h1>
+            <h1 id="rep-home-title">What do I do today?</h1>
             <p className={styles.repHomeSummary}>
-              ZPE local display assistance recommends{" "}
-              <strong>{primaryMetricLabel}</strong> because{" "}
-              {primaryMetric.compactReason.toLowerCase()}.
+              For <strong>{selectedRep.syntheticDisplayName}</strong>, the
+              local prototype recommends <strong>{primaryMetricLabel}</strong>{" "}
+              because {primaryMetric.compactReason.toLowerCase()}.
             </p>
+            <div
+              className={styles.containmentStrip}
+              aria-label="Local prototype containment"
+            >
+              <span>Local</span>
+              <span>Synthetic</span>
+              <span>Non-production</span>
+              <span>Display assistance only</span>
+            </div>
             <div className={styles.moveCallout}>
-              <span>What to do today</span>
+              <span>Do this today</span>
               <strong>{primaryMetric.shortRecommendation}</strong>
               <p>{primaryMetric.nextFocus}</p>
             </div>
+            <ol className={styles.dailyStepList}>
+              {visibleTodayGuidance.map((guidance) => (
+                <li key={guidance}>{guidance}</li>
+              ))}
+            </ol>
             <div className={styles.statGrid} aria-label="Primary local target gap">
               <article>
                 <span>Current</span>
@@ -431,9 +451,9 @@ export function LocalPrototypeDailyActionControl() {
           <p className="section-heading__eyebrow">Local prototype boundary</p>
           <h2 id="local-boundary-title">Why this is still non-production</h2>
           <p className="section-heading__summary">
-            B050 improves the rep-facing demo path only. It does not create
-            backend behavior, persistence, auth, official formulas, shared
-            output, or real-data handling.
+            B042 improves the rep-facing local prototype path only. It does
+            not create backend behavior, persistence, auth, official formulas,
+            shared output, or real-data handling.
           </p>
         </div>
 

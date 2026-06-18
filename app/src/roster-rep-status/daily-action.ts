@@ -213,7 +213,7 @@ export const LOCAL_PROTOTYPE_PLANNING_TARGET_OPTIONS = [
     label: "Baseline target",
     shortLabel: "Baseline",
     helperText:
-      "Keeps the B045 local prototype targets unchanged for comparison.",
+      "Keeps the B042 local prototype targets unchanged for comparison.",
     targetAdjustmentSummary:
       "No local target adjustment; baseline synthetic targets remain displayed.",
     guidancePrefix: "Baseline local target",
@@ -1004,7 +1004,7 @@ export function projectLocalPrototypeRepDailyActionForControls(
       "Prototype guidance is narrative display assistance, not an official assignment, queue, workflow, or managerial commitment.",
     ],
     sourceBoundaryNotes: [
-      "B050 local/prototype surface only.",
+      "B042 local/prototype surface only.",
       "Synthetic data only; no real rep, customer, financial, CRM, or Allstate data.",
       "No official formulas, projection engine, compensation, scoring, ranking, leaderboard, backend, schema, auth, API, or production persistence.",
     ],

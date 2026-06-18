@@ -56,6 +56,28 @@
   color: var(--foreground);
 }
 
+.containmentStrip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.containmentStrip span {
+  min-height: 32px;
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid #b9d2de;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  padding: 7px 10px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0;
+  line-height: 1.2;
+  text-transform: uppercase;
+}
+
 .moveCallout {
   display: grid;
   gap: 8px;
@@ -92,6 +114,43 @@
   color: #5f461a;
   font-size: 0.95rem;
   line-height: 1.45;
+}
+
+.dailyStepList {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: daily-step;
+}
+
+.dailyStepList li {
+  min-width: 0;
+  display: grid;
+  grid-template-columns: 30px minmax(0, 1fr);
+  gap: 10px;
+  align-items: start;
+  color: var(--foreground);
+  font-size: 0.94rem;
+  line-height: 1.45;
+}
+
+.dailyStepList li::before {
+  counter-increment: daily-step;
+  content: counter(daily-step);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border: 1px solid #b8dcc7;
+  border-radius: 999px;
+  background: var(--ok-soft);
+  color: var(--ok);
+  font-size: 0.78rem;
+  font-weight: 800;
+  line-height: 1;
 }
 
 .statGrid {
