@@ -445,7 +445,7 @@ PYRAMID_RULE:
 Pyramid hit and streak context is core Rep Home display content, not an optional decorative metric.
 
 PYRAMID_RULE:
-Rep Home may show whether the rep is on track for today's pyramid hit, whether a pyramid hit is recorded or still needed, and whether streak context is protected or at risk only when future source defines the required calculation, eligibility, freshness, and protected-state behavior.
+Rep Home may show whether the rep is on track for today's pyramid hit, whether a pyramid hit is recorded or still needed, and whether streak context is protected or at risk by consuming GOALS-001 pyramid and eligible-day semantics, while future source must still define remaining computation, freshness, display, and protected-state behavior before official implementation.
 
 PYRAMID_RULE:
 Rep Home must preserve eligible-day semantics, half-day semantics, weekend and holiday semantics, out-of-office semantics, new-rep semantics, inactive/archived/test-rep semantics, and unresolved state semantics from owning source.
@@ -629,7 +629,7 @@ FUTURE_COMPUTATION_NEED:
 Today's recommended focus requires later source to define allowed inputs, priority behavior, protected states, and whether the recommendation is display assistance, official workflow, or another class of output.
 
 FUTURE_COMPUTATION_NEED:
-Pyramid hit and streak display requires later source to define eligible day behavior, hit behavior, streak behavior, protected states, freshness, and motivational display boundaries.
+Pyramid hit and streak display must consume GOALS-001 pyramid daily goal, pyramid hit, eligible pyramid day, eligible-day/streak, half-day, weekend/holiday, OOO, new-rep, inactive/archived/test-rep, and unresolved-state semantics; future source must define any remaining computation, freshness, protected-state display, official-output, persistence, or implementation behavior before official implementation.
 
 FUTURE_COMPUTATION_NEED:
 Compact leaderboard snapshot requires later source to define points, rank, competition eligibility, tie behavior, reset behavior, freshness, protected states, and official/non-official boundaries before official values appear.
