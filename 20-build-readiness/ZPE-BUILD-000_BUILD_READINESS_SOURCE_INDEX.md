@@ -2,9 +2,9 @@ DOC_ID: ZPE-BUILD-000
 DOC_TITLE: Build Readiness Source Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 3.20
+VERSION: 3.21
 CREATED_DATE: 2026-05-20
-LAST_UPDATED: 2026-06-18
+LAST_UPDATED: 2026-06-22
 LAST_APPROVED: PENDING
 OWNER: Zimmerman Performance Engine
 
@@ -46,6 +46,7 @@ PRIMARY_SCOPE:
 - PRODUCTION_PERSISTENCE_BOUNDARY_ROUTING
 - MINIMAL_MVP_AUTHORITY_COMPRESSION_BOUNDARY_ROUTING
 - FIRST_BUILD_TRANCHE_AUTHORIZATION_ROUTING
+- PRODUCT_SURFACE_BUILD_ORDER_AND_PAGE_DEFINITION_PROGRAM_ROUTING
 - SOURCE_READ_EVIDENCE_REVIEW_ROUTING
 
 OWNS:
@@ -138,6 +139,7 @@ RELATED_DOCS:
 - 20-build-readiness/ZPE-BUILD-039_BUILD_MODE_CADENCE_AND_DOCTRINE_BUDGET_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-040_MINIMAL_MVP_AUTHORITY_COMPRESSION_BOUNDARY_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-041_FIRST_BUILD_TRANCHE_AUTHORIZATION_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-052_PRODUCT_SURFACE_BUILD_ORDER_AND_PAGE_DEFINITION_PROGRAM_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-051_SOURCE_READ_EVIDENCE_INTEGRITY_REPAIR_CONTRACT.md
 - .github/workflows/pr-auto-dispatch.yml
 - .github/workflows/run-pr-auto-governance.yml
@@ -146,7 +148,7 @@ RELATED_DOCS:
 - 03-system-graph/ZPE-GRAPH-002_APP_DOCTRINE_DEPENDENCY_MAP.md
 
 SUPERSEDES:
-- SAME_DOC_ID_VERSION_3.10
+- SAME_DOC_ID_VERSION_3.20
 
 SUPERSEDED_BY:
 - NONE
@@ -167,6 +169,8 @@ TAGS:
 - RAPID_SOURCE_EXPANSION
 - FIRST_IMPLEMENTATION_LANE
 - APP_SRC_README
+- PRODUCT_SURFACE
+- PAGE_DEFINITION_PROGRAM
 - DRIFT_CONTROL
 - RETRIEVAL_FIRST
 
@@ -179,7 +183,7 @@ SECTION_SCOPE:
 - BUILD_READINESS_SOURCE_DISCOVERY
 
 STATEMENT:
-ZPE-BUILD-000 provides the maintained retrieval-first index for build-readiness source documents so future AI sessions can identify current build-readiness routes, implementation-gating documents, build-target routing documents, readiness blockers, source-definition helper documents, rapid source-expansion operating contracts, governance orchestration contracts, governance reporting contracts, command-runner operator guidance, PR_AUTO comment-command guidance, one-input PR_AUTO workflow guidance, implementation-readiness evaluation gates, first product skeleton authorization, first product scaffold path authorization, first implementation-lane authorization boundaries, and source-read requirements before recommending build planning or implementation work.
+ZPE-BUILD-000 provides the maintained retrieval-first index for build-readiness source documents so future AI sessions can identify current build-readiness routes, implementation-gating documents, build-target routing documents, readiness blockers, source-definition helper documents, rapid source-expansion operating contracts, governance orchestration contracts, governance reporting contracts, command-runner operator guidance, PR_AUTO comment-command guidance, one-input PR_AUTO workflow guidance, implementation-readiness evaluation gates, first product skeleton authorization, first product scaffold path authorization, first implementation-lane authorization boundaries, product-surface build-order and page-definition program boundaries, and source-read requirements before recommending build planning or implementation work.
 
 DOCTRINE:
 This file routes build-readiness discovery; it does not approve implementation planning or implementation execution.
@@ -305,6 +309,9 @@ Future minimal MVP authority compression boundary review, MVP authority compress
 
 DISCOVERY_RULE:
 Future first build tranche authorization, FIRST_BUILD_MODE_REP_DAILY_ACTION_SURFACE, B042 implementation handoff, exact B042 allowed paths, exact B042 allowed artifact classes, B039 source-budget slot 3 closure, post-B041 implementation/build default next action, post-B041 `SOURCE_BLOCKER_CLAIM`, `TIMELINE_VIOLATION: BUILD_MODE_REQUIRES_IMPLEMENTATION_NEXT`, B040 local/prototype compression use, B038 local/browser-only persistence preservation, or B034 build-review-learn loop preservation must read ZPE-BUILD-041 after ZPE-BUILD-040, with ZPE-APP-002, ZPE-IDENTITY-001, ZPE-LIFECYCLE-001, ZPE-LIFECYCLE-002, ZPE-GOALS-001, ZPE-GOALS-002, ZPE-ACTIVITY-006, ZPE-COMP-002, and ZPE-OUTPUT-002 as adjacent owning source for touched concerns, while still deferring current-run app code, implementation prompt creation, production persistence, Firestore/provider selection, schema, database, collection design, DTOs, API routes, server actions, backend persistence, auth/security implementation, route guards, security rules, deployment, package/config/dependency changes, generated artifacts, tests, official activity tracking, dashboards, reports, exports, official formulas/projection engines, shared outputs, scoring, ranking, leaderboard, competition, compensation, CRM/Allstate integration, production ingestion, approval, auto-approval, merge, and auto-merge to later exact human approval and human review.
+
+DISCOVERY_RULE:
+Future product surface build order, page-definition program routing, candidate page inventory, page lifecycle state, page-definition contract sequencing before durable page shells, page shell constraints, cross-page layout/nav/UI refinement sequence, computation-after-page-responsibility sequencing, persistence/schema/API/auth/security-after-data-needs sequencing, Leaderboard / Comparison caution, GPT/AI advisory behavior, or product-surface non-authorization boundary questions must read ZPE-BUILD-052 after ZPE-BUILD-041, with ZPE-APP-002, ZPE-AUTH-001, ZPE-AUTH-002, ZPE-AUTH-003, ZPE-IDENTITY-001, ZPE-LIFECYCLE-001, ZPE-LIFECYCLE-002, ZPE-GOALS-001, ZPE-GOALS-002, ZPE-ACTIVITY-006, ZPE-COMP-002, ZPE-OUTPUT-002, and ZPE-BUILD-034, ZPE-BUILD-038, ZPE-BUILD-040, and ZPE-BUILD-041 as adjacent owning source where the future page-definition target touches those concerns, while still deferring app code, durable route creation, runtime implementation, official formulas, schema/API/backend/auth/security work, deployment, generated artifact commits, implementation planning approval, implementation execution approval, auto-approval, merge, and auto-merge to later exact human approval and human review.
 
 DISCOVERY_RULE:
 Future source-read evidence review, PR body source-read evidence requirements, machine-checkable source-read evidence, source-read checker usage, PR_AUTO operator evidence review, or source-read evidence status semantics questions must read ZPE-BUILD-005 and ZPE-BUILD-006. Use tools/source_read_evidence_review_flow.md for checker operation and ZPE-BUILD-051 only as historical B050/B051 repair-sequence context.
@@ -669,6 +676,14 @@ OWNERSHIP_SUMMARY: Defines the source-only first build tranche authorization con
 PRIMARY_ROUTING_USE: Read before discussing first build tranche authorization, FIRST_BUILD_MODE_REP_DAILY_ACTION_SURFACE, B042 implementation handoff, exact B042 implementation paths, B039 slot-3 closure, post-B041 implementation/build default-next-action behavior, post-B041 SOURCE_BLOCKER_CLAIM requirements, or TIMELINE_VIOLATION BUILD_MODE_REQUIRES_IMPLEMENTATION_NEXT.
 
 INDEX_ENTRY:
+ENTRY_DOC_ID: ZPE-BUILD-052
+ENTRY_DOC_TITLE: Product Surface Build Order and Page Definition Program Contract
+CURRENT_PATH: 20-build-readiness/ZPE-BUILD-052_PRODUCT_SURFACE_BUILD_ORDER_AND_PAGE_DEFINITION_PROGRAM_CONTRACT.md
+ENTRY_STATUS: CURRENT_ACTIVE
+OWNERSHIP_SUMMARY: Defines the source-only product-surface build-order and page-definition program contract, including candidate page inventory handling, page lifecycle states, page-definition contract requirements, preferred build order, page shell constraints, Leaderboard / Comparison caution, GPT/AI advisory behavior, and explicit non-authorization boundaries.
+PRIMARY_ROUTING_USE: Read before discussing product-surface build order, page-definition contract sequencing, candidate page inventory, future page discovery, page lifecycle states, page shell containment, cross-page layout/nav/UI refinement, computation-after-page-responsibility sequence, persistence/schema/API/auth/security-after-data-needs sequence, Leaderboard / Comparison caution, GPT/AI advisory behavior, or any claim that source-only product-surface definition authorizes implementation.
+
+INDEX_ENTRY:
 ENTRY_DOC_ID: ZPE-BUILD-051
 ENTRY_DOC_TITLE: Source Read Evidence Integrity Repair Contract
 HISTORICAL_CONTEXT_PATH: 20-build-readiness/ZPE-BUILD-051_SOURCE_READ_EVIDENCE_INTEGRITY_REPAIR_CONTRACT.md
@@ -940,6 +955,12 @@ NUMBERING_STATE: ASSIGNED_HISTORICAL_CONTEXT
 PATH: 20-build-readiness/ZPE-BUILD-051_SOURCE_READ_EVIDENCE_INTEGRITY_REPAIR_CONTRACT.md
 NOTES: Historical source-read evidence integrity repair contract. Source-only B050 / PR #162 evidence repair sequence is preserved as incident and transition context; current source-read evidence review truth routes to B005, B006, and tools/source_read_evidence_review_flow.md.
 
+NUMBERING_STATUS:
+NUMBERING_DOC_ID: ZPE-BUILD-052
+NUMBERING_STATE: ASSIGNED_ACTIVE_CURRENT
+PATH: 20-build-readiness/ZPE-BUILD-052_PRODUCT_SURFACE_BUILD_ORDER_AND_PAGE_DEFINITION_PROGRAM_CONTRACT.md
+NOTES: Active product surface build order and page definition program contract. Source-only contract; defines candidate page inventory handling, page lifecycle states, page-definition contract sequencing before durable page shells, governed product-surface build order preference, page shell constraints, Leaderboard / Comparison caution, GPT/AI advisory behavior, and non-authorization boundaries for implementation, schema/API/backend/auth/security, generated artifacts, approval, and merge.
+
 ---
 
 SECTION_ID: BUILD_READINESS_INDEX_MAINTENANCE_RULES
@@ -1044,6 +1065,7 @@ ACCEPTANCE_CRITERIA:
 - The index routes ZPE-BUILD-039 as active build mode cadence and doctrine budget source.
 - The index routes ZPE-BUILD-040 as active minimal MVP authority compression boundary source.
 - The index routes ZPE-BUILD-041 as active first build tranche authorization source.
+- The index routes ZPE-BUILD-052 as active product surface build order and page definition program source.
 - The index routes ZPE-BUILD-051 as historical source-read evidence integrity repair context only.
 - The index distinguishes first runtime build target selection from implementation planning approval.
 - The index distinguishes first runtime build target selection from implementation execution.
@@ -1069,7 +1091,7 @@ ACCEPTANCE_CRITERIA:
 - The index does not define schema, code, deployment, runtime implementation, or execution work.
 
 VALIDATION_STATEMENT:
-This document is valid when future AI sessions can discover build-readiness source, identify readiness and target-routing docs, optionally identify source-definition helper docs, identify rapid architecture source-expansion operating lane docs, identify governance pipeline orchestration source, identify governance reporting automation source, identify command-runner operator guidance, identify PR_AUTO comment-command guidance, identify one-input PR_AUTO workflow guidance, identify implementation-readiness evaluation source, identify first product skeleton authorization source, identify first product scaffold path authorization source, identify first authorized implementation lane source, and avoid treating source migration completion, helper orientation, rapid source-expansion backlog entries, orchestration reporting, command-runner validation, PR_AUTO comment validation, one-input PR_AUTO workflow validation, governance visibility, implementation-readiness evaluation, first implementation-lane readiness review, or placeholder scaffold approval as implementation approval.
+This document is valid when future AI sessions can discover build-readiness source, identify readiness and target-routing docs, optionally identify source-definition helper docs, identify rapid architecture source-expansion operating lane docs, identify governance pipeline orchestration source, identify governance reporting automation source, identify command-runner operator guidance, identify PR_AUTO comment-command guidance, identify one-input PR_AUTO workflow guidance, identify implementation-readiness evaluation source, identify first product skeleton authorization source, identify first product scaffold path authorization source, identify first authorized implementation lane source, identify product-surface build-order and page-definition program source, and avoid treating source migration completion, helper orientation, rapid source-expansion backlog entries, orchestration reporting, command-runner validation, PR_AUTO comment validation, one-input PR_AUTO workflow validation, governance visibility, implementation-readiness evaluation, first implementation-lane readiness review, placeholder scaffold approval, or page-definition program routing as implementation approval.
 
 ---
 
