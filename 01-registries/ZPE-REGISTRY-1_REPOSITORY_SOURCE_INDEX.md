@@ -2,7 +2,7 @@ DOC_ID: ZPE-REGISTRY-1
 DOC_TITLE: Repository Source Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 5.11
+VERSION: 5.12
 CREATED_DATE: 2026-05-18
 LAST_UPDATED: 2026-06-22
 LAST_APPROVED: PENDING
@@ -117,10 +117,11 @@ RELATED_DOCS:
 - 20-build-readiness/ZPE-BUILD-040_MINIMAL_MVP_AUTHORITY_COMPRESSION_BOUNDARY_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-041_FIRST_BUILD_TRANCHE_AUTHORIZATION_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-052_PRODUCT_SURFACE_BUILD_ORDER_AND_PAGE_DEFINITION_PROGRAM_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-053_REP_HOME_PAGE_DEFINITION_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-051_SOURCE_READ_EVIDENCE_INTEGRITY_REPAIR_CONTRACT.md
 
 SUPERSEDES:
-- SAME_DOC_ID_VERSION_5.10
+- SAME_DOC_ID_VERSION_5.11
 
 SUPERSEDED_BY:
 - NONE
@@ -137,6 +138,8 @@ TAGS:
 - SOURCE_FAMILIES
 - PRODUCT_SURFACE
 - PAGE_DEFINITION_PROGRAM
+- REP_HOME
+- PAGE_DEFINITION_CONTRACT
 - DRIFT_CONTROL
 
 ---
@@ -382,6 +385,7 @@ CURRENT_PATHS:
 - 20-build-readiness/ZPE-BUILD-040_MINIMAL_MVP_AUTHORITY_COMPRESSION_BOUNDARY_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-041_FIRST_BUILD_TRANCHE_AUTHORIZATION_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-052_PRODUCT_SURFACE_BUILD_ORDER_AND_PAGE_DEFINITION_PROGRAM_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-053_REP_HOME_PAGE_DEFINITION_CONTRACT.md
 HISTORICAL_CONTEXT_PATHS:
 - 20-build-readiness/ZPE-BUILD-051_SOURCE_READ_EVIDENCE_INTEGRITY_REPAIR_CONTRACT.md
 READ_WHEN:
@@ -605,6 +609,19 @@ READ_WHEN:
 - GPT advisory behavior
 - AI advisory behavior
 - product surface non-authorization boundary
+- Rep Home page definition
+- canonical Rep Home product identity
+- rep-facing daily operating page definition
+- current-month Sold Allstate Items pace display
+- today's recommended focus display
+- same-day quick activity entry placement on Rep Home
+- pyramid hit and streak display on Rep Home
+- private planning context on Rep Home
+- compact leaderboard snapshot boundary on Rep Home
+- Rep Home protected state and freshness display
+- Rep Home product language
+- Rep Home adjacent page handoffs
+- Rep Home future computation, data, output, persistence, and auth needs
 READ_FIRST:
 - 20-build-readiness/ZPE-BUILD-000_BUILD_READINESS_SOURCE_INDEX.md
 READ_NEXT:
@@ -648,8 +665,9 @@ READ_NEXT:
 - 20-build-readiness/ZPE-BUILD-040_MINIMAL_MVP_AUTHORITY_COMPRESSION_BOUNDARY_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-041_FIRST_BUILD_TRANCHE_AUTHORIZATION_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-052_PRODUCT_SURFACE_BUILD_ORDER_AND_PAGE_DEFINITION_PROGRAM_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-053_REP_HOME_PAGE_DEFINITION_CONTRACT.md
 CONTROLS_SUMMARY:
-Build-readiness source controls implementation gating, build-target routing, source-definition orientation, rapid source-expansion boundaries, governance pipeline orchestration, governance reporting automation boundaries, source-read evidence review routing, command-runner operator guidance, PR_AUTO comment-command operator guidance, one-input PR_AUTO workflow operator guidance, governance operationalization completion, steady-state governance model, governance expansion-control routing, implementation-readiness evaluation, first product skeleton source-only authorization, first product scaffold path authorization, first implementation-lane readiness review and authorization boundaries, app src README placeholder path authorization routing, first runtime build target selection authorization routing, BUILD_ROSTER_REP_STATUS implementation-planning boundary routing, BUILD_ROSTER_REP_STATUS execution-scope authorization routing, B016 governance history WATCH review-evidence acceptance routing, B016 post-merge validation routing clarification, post-B016 framework/package/runtime authorization boundary routing, post-B019 framework/package/runtime-foundation artifact authorization boundary routing, post-B020 runtime-foundation artifact route-definition placeholder routing, post-B021 exact-value readiness checkpoint routing, runtime foundation value authorization routing, runtime foundation artifact scope authorization routing, lifecycle 002 static TypeScript representation scope authorization routing, B027 app-artifact warning acceptance routing, post-B027 batched static read-model implementation scope routing, post-B029 read-only UI display scope routing, post-B030 static read-only prototype app surface scope routing, post-B031 static synthetic roster/rep prototype data and projection expansion scope routing, post-B032 static synthetic rep performance snapshot prototype scope routing, architecture-guided product implementation feedback loop routing, first persisted rep and goal foundation scope routing, post-B035 local persisted foundation learning and next authority routing, post-B036 production authority boundary routing, production persistence boundary routing, build-mode cadence and doctrine-budget routing, minimal MVP authority compression boundary routing, first build tranche authorization routing, and product surface build-order and page-definition program routing.
+Build-readiness source controls implementation gating, build-target routing, source-definition orientation, rapid source-expansion boundaries, governance pipeline orchestration, governance reporting automation boundaries, source-read evidence review routing, command-runner operator guidance, PR_AUTO comment-command operator guidance, one-input PR_AUTO workflow operator guidance, governance operationalization completion, steady-state governance model, governance expansion-control routing, implementation-readiness evaluation, first product skeleton source-only authorization, first product scaffold path authorization, first implementation-lane readiness review and authorization boundaries, app src README placeholder path authorization routing, first runtime build target selection authorization routing, BUILD_ROSTER_REP_STATUS implementation-planning boundary routing, BUILD_ROSTER_REP_STATUS execution-scope authorization routing, B016 governance history WATCH review-evidence acceptance routing, B016 post-merge validation routing clarification, post-B016 framework/package/runtime authorization boundary routing, post-B019 framework/package/runtime-foundation artifact authorization boundary routing, post-B020 runtime-foundation artifact route-definition placeholder routing, post-B021 exact-value readiness checkpoint routing, runtime foundation value authorization routing, runtime foundation artifact scope authorization routing, lifecycle 002 static TypeScript representation scope authorization routing, B027 app-artifact warning acceptance routing, post-B027 batched static read-model implementation scope routing, post-B029 read-only UI display scope routing, post-B030 static read-only prototype app surface scope routing, post-B031 static synthetic roster/rep prototype data and projection expansion scope routing, post-B032 static synthetic rep performance snapshot prototype scope routing, architecture-guided product implementation feedback loop routing, first persisted rep and goal foundation scope routing, post-B035 local persisted foundation learning and next authority routing, post-B036 production authority boundary routing, production persistence boundary routing, build-mode cadence and doctrine-budget routing, minimal MVP authority compression boundary routing, first build tranche authorization routing, product surface build-order and page-definition program routing, and Rep Home page-definition routing.
 DOES_NOT_CONTROL_SUMMARY:
 Application runtime behavior, Firestore schema, frontend implementation, backend implementation, deployment execution, domain behavior truth, source promotion approval, implementation planning approval, or implementation execution approval.
 
@@ -818,6 +836,7 @@ ACCEPTANCE_CRITERIA:
 - The index identifies build-readiness source including ZPE-BUILD-040 as active minimal MVP authority compression boundary source.
 - The index identifies build-readiness source including ZPE-BUILD-041 as active first build tranche authorization source.
 - The index identifies build-readiness source including ZPE-BUILD-052 as active product surface build order and page definition program source.
+- The index identifies build-readiness source including ZPE-BUILD-053 as active Rep Home page definition source.
 - The index identifies ZPE-BUILD-051 as historical source-read evidence integrity repair context only.
 - The index routes PR_AUTO comment-command and one-input workflow guidance through build-readiness source.
 - The index routes implementation-readiness evaluation through build-readiness source.

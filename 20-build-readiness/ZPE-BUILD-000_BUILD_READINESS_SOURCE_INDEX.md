@@ -2,7 +2,7 @@ DOC_ID: ZPE-BUILD-000
 DOC_TITLE: Build Readiness Source Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 3.21
+VERSION: 3.22
 CREATED_DATE: 2026-05-20
 LAST_UPDATED: 2026-06-22
 LAST_APPROVED: PENDING
@@ -47,6 +47,7 @@ PRIMARY_SCOPE:
 - MINIMAL_MVP_AUTHORITY_COMPRESSION_BOUNDARY_ROUTING
 - FIRST_BUILD_TRANCHE_AUTHORIZATION_ROUTING
 - PRODUCT_SURFACE_BUILD_ORDER_AND_PAGE_DEFINITION_PROGRAM_ROUTING
+- REP_HOME_PAGE_DEFINITION_ROUTING
 - SOURCE_READ_EVIDENCE_REVIEW_ROUTING
 
 OWNS:
@@ -140,6 +141,7 @@ RELATED_DOCS:
 - 20-build-readiness/ZPE-BUILD-040_MINIMAL_MVP_AUTHORITY_COMPRESSION_BOUNDARY_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-041_FIRST_BUILD_TRANCHE_AUTHORIZATION_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-052_PRODUCT_SURFACE_BUILD_ORDER_AND_PAGE_DEFINITION_PROGRAM_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-053_REP_HOME_PAGE_DEFINITION_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-051_SOURCE_READ_EVIDENCE_INTEGRITY_REPAIR_CONTRACT.md
 - .github/workflows/pr-auto-dispatch.yml
 - .github/workflows/run-pr-auto-governance.yml
@@ -148,7 +150,7 @@ RELATED_DOCS:
 - 03-system-graph/ZPE-GRAPH-002_APP_DOCTRINE_DEPENDENCY_MAP.md
 
 SUPERSEDES:
-- SAME_DOC_ID_VERSION_3.20
+- SAME_DOC_ID_VERSION_3.21
 
 SUPERSEDED_BY:
 - NONE
@@ -171,6 +173,8 @@ TAGS:
 - APP_SRC_README
 - PRODUCT_SURFACE
 - PAGE_DEFINITION_PROGRAM
+- REP_HOME
+- PAGE_DEFINITION_CONTRACT
 - DRIFT_CONTROL
 - RETRIEVAL_FIRST
 
@@ -183,7 +187,7 @@ SECTION_SCOPE:
 - BUILD_READINESS_SOURCE_DISCOVERY
 
 STATEMENT:
-ZPE-BUILD-000 provides the maintained retrieval-first index for build-readiness source documents so future AI sessions can identify current build-readiness routes, implementation-gating documents, build-target routing documents, readiness blockers, source-definition helper documents, rapid source-expansion operating contracts, governance orchestration contracts, governance reporting contracts, command-runner operator guidance, PR_AUTO comment-command guidance, one-input PR_AUTO workflow guidance, implementation-readiness evaluation gates, first product skeleton authorization, first product scaffold path authorization, first implementation-lane authorization boundaries, product-surface build-order and page-definition program boundaries, and source-read requirements before recommending build planning or implementation work.
+ZPE-BUILD-000 provides the maintained retrieval-first index for build-readiness source documents so future AI sessions can identify current build-readiness routes, implementation-gating documents, build-target routing documents, readiness blockers, source-definition helper documents, rapid source-expansion operating contracts, governance orchestration contracts, governance reporting contracts, command-runner operator guidance, PR_AUTO comment-command guidance, one-input PR_AUTO workflow guidance, implementation-readiness evaluation gates, first product skeleton authorization, first product scaffold path authorization, first implementation-lane authorization boundaries, product-surface build-order and page-definition program boundaries, Rep Home page-definition contract routing, and source-read requirements before recommending build planning or implementation work.
 
 DOCTRINE:
 This file routes build-readiness discovery; it does not approve implementation planning or implementation execution.
@@ -312,6 +316,9 @@ Future first build tranche authorization, FIRST_BUILD_MODE_REP_DAILY_ACTION_SURF
 
 DISCOVERY_RULE:
 Future product surface build order, page-definition program routing, candidate page inventory, page lifecycle state, page-definition contract sequencing before durable page shells, page shell constraints, cross-page layout/nav/UI refinement sequence, computation-after-page-responsibility sequencing, persistence/schema/API/auth/security-after-data-needs sequencing, Leaderboard / Comparison caution, GPT/AI advisory behavior, or product-surface non-authorization boundary questions must read ZPE-BUILD-052 after ZPE-BUILD-041, with ZPE-APP-002, ZPE-AUTH-001, ZPE-AUTH-002, ZPE-AUTH-003, ZPE-IDENTITY-001, ZPE-LIFECYCLE-001, ZPE-LIFECYCLE-002, ZPE-GOALS-001, ZPE-GOALS-002, ZPE-ACTIVITY-006, ZPE-COMP-002, ZPE-OUTPUT-002, and ZPE-BUILD-034, ZPE-BUILD-038, ZPE-BUILD-040, and ZPE-BUILD-041 as adjacent owning source where the future page-definition target touches those concerns, while still deferring app code, durable route creation, runtime implementation, official formulas, schema/API/backend/auth/security work, deployment, generated artifact commits, implementation planning approval, implementation execution approval, auto-approval, merge, and auto-merge to later exact human approval and human review.
+
+DISCOVERY_RULE:
+Future Rep Home page definition, canonical Rep Home product identity, rep-facing daily operating page composition, current-month Sold Allstate Items pace display, today's recommended focus display, same-day quick activity entry placement, pyramid hit or streak display, private planning context display, compact leaderboard snapshot boundary, protected state or freshness display, Rep Home product language, Rep Home handoffs, or Rep Home future computation/data/auth/output gap claims must read ZPE-BUILD-053 after ZPE-BUILD-052, with ZPE-APP-001, ZPE-APP-002, ZPE-AUTH-001, ZPE-AUTH-002, ZPE-AUTH-003, ZPE-IDENTITY-001, ZPE-LIFECYCLE-001, ZPE-LIFECYCLE-002, ZPE-TIME-001, ZPE-GOALS-001, ZPE-GOALS-002, ZPE-ACTIVITY-006, ZPE-COMP-002, ZPE-OUTPUT-002, ZPE-BUILD-034, ZPE-BUILD-038, ZPE-BUILD-040, ZPE-BUILD-041, and ZPE-BUILD-052 as adjacent owning source where the Rep Home question touches those concerns, while still deferring route creation or rename, durable page shell, app code, runtime implementation, official activity workflow, official formulas, leaderboard/ranking/scoring/compensation truth, schema/API/backend/auth/security work, deployment, generated artifacts, tests, implementation prompts, implementation planning approval, implementation execution approval, approval, merge, auto-approval, and auto-merge to later exact human approval and human review.
 
 DISCOVERY_RULE:
 Future source-read evidence review, PR body source-read evidence requirements, machine-checkable source-read evidence, source-read checker usage, PR_AUTO operator evidence review, or source-read evidence status semantics questions must read ZPE-BUILD-005 and ZPE-BUILD-006. Use tools/source_read_evidence_review_flow.md for checker operation and ZPE-BUILD-051 only as historical B050/B051 repair-sequence context.
@@ -684,6 +691,14 @@ OWNERSHIP_SUMMARY: Defines the source-only product-surface build-order and page-
 PRIMARY_ROUTING_USE: Read before discussing product-surface build order, page-definition contract sequencing, candidate page inventory, future page discovery, page lifecycle states, page shell containment, cross-page layout/nav/UI refinement, computation-after-page-responsibility sequence, persistence/schema/API/auth/security-after-data-needs sequence, Leaderboard / Comparison caution, GPT/AI advisory behavior, or any claim that source-only product-surface definition authorizes implementation.
 
 INDEX_ENTRY:
+ENTRY_DOC_ID: ZPE-BUILD-053
+ENTRY_DOC_TITLE: Rep Home Page Definition Contract
+CURRENT_PATH: 20-build-readiness/ZPE-BUILD-053_REP_HOME_PAGE_DEFINITION_CONTRACT.md
+ENTRY_STATUS: CURRENT_ACTIVE
+OWNERSHIP_SUMMARY: Defines the source-only Rep Home page definition contract, including canonical Rep Home identity, rep audience and job-to-be-done, required display inventory, Sold Allstate Items pace anchor, same-day quick activity entry placement, pyramid hit and streak display, private planning context, compact leaderboard snapshot boundary, protected states, language rules, handoffs, future computation/data/auth/output needs, and explicit non-authorization boundaries.
+PRIMARY_ROUTING_USE: Read after ZPE-BUILD-052 before discussing Rep Home page responsibilities, product identity, display composition, current-month Sold Allstate Items pace, today's recommended focus, same-day quick activity entry, pyramid hit or streak context, private planning context, compact leaderboard snapshot, protected states, product language, handoffs, future computation/data needs, or any claim that Rep Home source definition authorizes route, shell, app, schema, auth, security, formula, output, leaderboard, compensation, or implementation work.
+
+INDEX_ENTRY:
 ENTRY_DOC_ID: ZPE-BUILD-051
 ENTRY_DOC_TITLE: Source Read Evidence Integrity Repair Contract
 HISTORICAL_CONTEXT_PATH: 20-build-readiness/ZPE-BUILD-051_SOURCE_READ_EVIDENCE_INTEGRITY_REPAIR_CONTRACT.md
@@ -961,6 +976,12 @@ NUMBERING_STATE: ASSIGNED_ACTIVE_CURRENT
 PATH: 20-build-readiness/ZPE-BUILD-052_PRODUCT_SURFACE_BUILD_ORDER_AND_PAGE_DEFINITION_PROGRAM_CONTRACT.md
 NOTES: Active product surface build order and page definition program contract. Source-only contract; defines candidate page inventory handling, page lifecycle states, page-definition contract sequencing before durable page shells, governed product-surface build order preference, page shell constraints, Leaderboard / Comparison caution, GPT/AI advisory behavior, and non-authorization boundaries for implementation, schema/API/backend/auth/security, generated artifacts, approval, and merge.
 
+NUMBERING_STATUS:
+NUMBERING_DOC_ID: ZPE-BUILD-053
+NUMBERING_STATE: ASSIGNED_ACTIVE_CURRENT
+PATH: 20-build-readiness/ZPE-BUILD-053_REP_HOME_PAGE_DEFINITION_CONTRACT.md
+NOTES: Active Rep Home page definition contract. Source-only contract; defines canonical Rep Home identity, rep-facing daily operating page responsibilities, Sold Allstate Items pace anchor, same-day quick activity entry placement, pyramid hit and streak context, private planning context, compact leaderboard snapshot boundary, protected states, handoffs, future source needs, and non-authorization boundaries for route/shell/app/schema/API/backend/auth/security/formula/output/leaderboard/compensation/generated/test/prompt/approval/merge work.
+
 ---
 
 SECTION_ID: BUILD_READINESS_INDEX_MAINTENANCE_RULES
@@ -1066,6 +1087,7 @@ ACCEPTANCE_CRITERIA:
 - The index routes ZPE-BUILD-040 as active minimal MVP authority compression boundary source.
 - The index routes ZPE-BUILD-041 as active first build tranche authorization source.
 - The index routes ZPE-BUILD-052 as active product surface build order and page definition program source.
+- The index routes ZPE-BUILD-053 as active Rep Home page definition source.
 - The index routes ZPE-BUILD-051 as historical source-read evidence integrity repair context only.
 - The index distinguishes first runtime build target selection from implementation planning approval.
 - The index distinguishes first runtime build target selection from implementation execution.
