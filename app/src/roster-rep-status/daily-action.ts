@@ -159,6 +159,42 @@ export type LocalPrototypeAdjacentHandoff = Readonly<{
   detail: string;
 }>;
 
+export type LocalPrototypeFocusInterpretationPatternId =
+  | "BEHIND_PACE"
+  | "AHEAD_OF_PACE"
+  | "NOT_ENOUGH_INFORMATION"
+  | "SAME_DAY_RECOVERY"
+  | "PRIVATE_PLANNING_GAP"
+  | "STREAK_AT_RISK"
+  | "PYRAMID_MOMENTUM"
+  | "END_OF_MONTH_URGENCY";
+
+export type LocalPrototypeFocusInterpretationSignalClass =
+  | "SOLD_ALLSTATE_ITEMS_PACE_CONTEXT"
+  | "SAME_DAY_LOCAL_QUICK_ENTRY_CONTEXT"
+  | "PROTECTED_DISPLAY_STATE"
+  | "PRIVATE_PLANNING_CONTEXT"
+  | "PYRAMID_STREAK_CONTEXT"
+  | "MONTH_PERIOD_CONTEXT";
+
+export type LocalPrototypeFocusInterpretationSecondaryContext = Readonly<{
+  label: string;
+  value: string;
+  detail: string;
+}>;
+
+export type LocalPrototypeFocusInterpretation = Readonly<{
+  patternId: LocalPrototypeFocusInterpretationPatternId;
+  patternLabel: string;
+  primaryFocus: string;
+  reason: string;
+  signalClass: LocalPrototypeFocusInterpretationSignalClass;
+  stateLabel: string;
+  sourceHandoffLabel: "B055 Rep Home focus interpretation boundary";
+  nonAuthorityBoundary: "Local display assistance only; not a task, not official activity tracking, and not manager approved.";
+  secondaryContext: readonly LocalPrototypeFocusInterpretationSecondaryContext[];
+}>;
+
 export type LocalPrototypeTodayInputValues = Readonly<
   Record<LocalPrototypeDailyActionMetricId, LocalPrototypeDisplayNumber>
 >;
@@ -188,7 +224,7 @@ export type LocalPrototypeRepDailyActionProjection = Readonly<{
   selectedPlanningTargetOption: LocalPrototypePlanningTargetOption;
   todayInputValues: LocalPrototypeTodayInputValues;
   localFocusControlBoundaryLabel:
-    "Local prototype focus selection only; not persisted, shared, production, queued, or tracked";
+    "Local prototype review emphasis only; not persisted, shared, production, queued, or tracked";
   localPlanningTargetControlBoundaryLabel:
     "Local prototype target simulation only; not persisted, shared, production, manager approved, or a goal mutation";
   planningPeriodLabel: "Local demo projection";
@@ -197,6 +233,7 @@ export type LocalPrototypeRepDailyActionProjection = Readonly<{
   officialTruthBoundaryLabel:
     "Not official state, not production persistence, not shared output";
   monthlyPaceSummary: LocalPrototypeMonthlyPaceSummary;
+  focusInterpretation: LocalPrototypeFocusInterpretation;
   primaryMetric: LocalPrototypeDailyActionMetricProjection;
   metricProjections: readonly LocalPrototypeDailyActionMetricProjection[];
   stateSummary: readonly LocalPrototypeDailyActionStateSummary[];
@@ -236,23 +273,23 @@ export const LOCAL_PROTOTYPE_DAILY_FOCUS_OPTIONS = [
   },
   {
     focusMode: "REFILL_QUOTE_PIPELINE",
-    label: "Refill quote pipeline",
-    shortLabel: "Quote pipeline",
+    label: "Review quote display",
+    shortLabel: "Quote review",
     helperText:
-      "Moves the daily focus toward quote activity before the sold-item gap is treated as done.",
+      "Shows quote values as screen-local context without making them the focus driver.",
     primaryMetricId: "POLICY_QUOTES",
-    recommendationPrefix: "Refill the local quote pipeline",
-    emphasisLabel: "Quote emphasis",
+    recommendationPrefix: "Review the local quote display",
+    emphasisLabel: "Quote context",
   },
   {
     focusMode: "MAKE_CALLS_FIRST",
-    label: "Make calls first",
-    shortLabel: "Calls first",
+    label: "Review call display",
+    shortLabel: "Call review",
     helperText:
-      "Starts the day with call activity as a local planning assumption.",
+      "Shows call values as screen-local context without assigning call work.",
     primaryMetricId: "CALLS",
-    recommendationPrefix: "Start with the local call block",
-    emphasisLabel: "Call emphasis",
+    recommendationPrefix: "Review the local call display",
+    emphasisLabel: "Call context",
   },
   {
     focusMode: "REVIEW_UNKNOWN_TALK_TIME",
@@ -688,9 +725,9 @@ function getShortRecommendation(
         case "SOLD_ALLSTATE_ITEMS":
           return "Focus today on activity that can move your monthly item projection";
         case "POLICY_QUOTES":
-          return "Use quote activity today to support the monthly projection";
+          return "Keep quote values as secondary local context";
         case "CALLS":
-          return "Use calls today to refill near-term quote and sales opportunities";
+          return "Keep call values as secondary local context";
         case "TALK_TIME_MINUTES":
           return "Review talk-time input before using it for today's projection";
         case "PYRAMID_HIT_REFERENCE":
@@ -760,9 +797,9 @@ function getNextFocus(
       case "SOLD_ALLSTATE_ITEMS":
         return "Prioritize closing activity that can move the local sold-item gap today.";
       case "POLICY_QUOTES":
-        return "Create or advance quote opportunities before using this metric as completed.";
+        return "Keep quote values explanatory while the B056 focus interpretation remains primary.";
       case "CALLS":
-        return "Use the call gap to refill near-term quote and sales opportunities.";
+        return "Keep call values explanatory while the B056 focus interpretation remains primary.";
       case "TALK_TIME_MINUTES":
         return "Spend focused talk-time blocks only if the current value becomes known.";
       case "PYRAMID_HIT_REFERENCE":
@@ -945,7 +982,7 @@ function summarizeLocalPrototypeControlImpact(
     {
       label: "Focus assumption",
       value: selectedFocusOption.shortLabel,
-      detail: `${selectedFocusOption.label} makes ${primaryMetric.label.toLowerCase()} the primary local recommendation input.`,
+      detail: `${selectedFocusOption.label} changes the lower review metric context; it does not override the B056 primary focus interpretation.`,
     },
     {
       label: "Planning target assumption",
@@ -971,6 +1008,189 @@ function summarizeLocalPrototypeControlImpact(
       detail: `${primaryMetric.gapLabel}. ${primaryMetric.shortRecommendation}.`,
     },
   ];
+}
+
+function getFocusInterpretationPatternLabel(
+  patternId: LocalPrototypeFocusInterpretationPatternId,
+) {
+  switch (patternId) {
+    case "BEHIND_PACE":
+      return "Behind pace";
+    case "AHEAD_OF_PACE":
+      return "Ahead of pace";
+    case "NOT_ENOUGH_INFORMATION":
+      return "Not enough information";
+    case "SAME_DAY_RECOVERY":
+      return "Same-day recovery";
+    case "PRIVATE_PLANNING_GAP":
+      return "Private planning gap";
+    case "STREAK_AT_RISK":
+      return "Streak at risk";
+    case "PYRAMID_MOMENTUM":
+      return "Pyramid momentum";
+    case "END_OF_MONTH_URGENCY":
+      return "End-of-month urgency";
+  }
+}
+
+function buildFocusInterpretationSecondaryContext(
+  soldItemsMetric: LocalPrototypeDailyActionMetricProjection,
+  selectedPlanningTargetOption: LocalPrototypePlanningTargetOption,
+  pyramidContext: LocalPrototypePyramidContext,
+  todayInputValues: LocalPrototypeTodayInputValues,
+): readonly LocalPrototypeFocusInterpretationSecondaryContext[] {
+  const soldItemsUpdatedToday =
+    typeof todayInputValues.SOLD_ALLSTATE_ITEMS === "number" &&
+    todayInputValues.SOLD_ALLSTATE_ITEMS > 0;
+
+  return [
+    {
+      label: "Same-day quick entry",
+      value: soldItemsUpdatedToday ? "Updated today" : "Not entered yet",
+      detail:
+        "Screen-local input can refresh this display only; it is not official activity tracking.",
+    },
+    {
+      label: "Private planning",
+      value: selectedPlanningTargetOption.shortLabel,
+      detail:
+        "The selected planning target changes private local interpretation only.",
+    },
+    {
+      label: "Pyramid streak",
+      value: pyramidContext.streakLabel,
+      detail:
+        "Streak context is motivational only; it does not create scoring, ranking, or compensation behavior.",
+    },
+    {
+      label: "Leaderboard handoff",
+      value: "Open Leaderboard later",
+      detail:
+        "Leaderboard, rank, points, and peer context do not drive this focus.",
+    },
+    {
+      label: "Sold Allstate pace",
+      value: getFormattedMetricValue(
+        soldItemsMetric,
+        soldItemsMetric.currentDisplayValue,
+      ),
+      detail:
+        "Sold Allstate Items pace remains the source-safe monthly focus signal in this prototype.",
+    },
+  ];
+}
+
+function buildLocalPrototypeFocusInterpretation(
+  soldItemsMetric: LocalPrototypeDailyActionMetricProjection,
+  primaryMetric: LocalPrototypeDailyActionMetricProjection,
+  monthlyPaceSummary: LocalPrototypeMonthlyPaceSummary,
+  selectedPlanningTargetOption: LocalPrototypePlanningTargetOption,
+  pyramidContext: LocalPrototypePyramidContext,
+  todayInputValues: LocalPrototypeTodayInputValues,
+): LocalPrototypeFocusInterpretation {
+  const projectedGapOrSurplus =
+    monthlyPaceSummary.projectedGapOrSurplusValue;
+  const hasSameDaySoldItemsUpdate =
+    typeof todayInputValues.SOLD_ALLSTATE_ITEMS === "number" &&
+    todayInputValues.SOLD_ALLSTATE_ITEMS > 0;
+  const hasProtectedPrimaryState =
+    primaryMetric.recommendationState === "UNKNOWN_CURRENT_VALUE" ||
+    primaryMetric.recommendationState === "NOT_COMPUTABLE" ||
+    primaryMetric.recommendationState === "UNAVAILABLE";
+  const hasPrivatePlanningGap =
+    selectedPlanningTargetOption.planningTargetMode !== "BASELINE_TARGET" &&
+    typeof soldItemsMetric.displayGapValue === "number" &&
+    soldItemsMetric.displayGapValue > 0;
+  const isEndOfMonthPressure =
+    monthlyPaceSummary.remainingWorkdayCount <= 3 &&
+    typeof projectedGapOrSurplus === "number" &&
+    projectedGapOrSurplus < 0;
+
+  let patternId: LocalPrototypeFocusInterpretationPatternId;
+  let signalClass: LocalPrototypeFocusInterpretationSignalClass;
+  let primaryFocus: string;
+  let reason: string;
+  let stateLabel: string;
+
+  if (hasProtectedPrimaryState) {
+    patternId = "NOT_ENOUGH_INFORMATION";
+    signalClass = "PROTECTED_DISPLAY_STATE";
+    primaryFocus = "Worth your attention: keep the protected state visible";
+    reason = `${primaryMetric.label} is ${primaryMetric.stateDisplayLabel.toLowerCase()}; this view cannot compute that yet.`;
+    stateLabel = primaryMetric.stateDisplayLabel;
+  } else if (hasSameDaySoldItemsUpdate) {
+    patternId = "SAME_DAY_RECOVERY";
+    signalClass = "SAME_DAY_LOCAL_QUICK_ENTRY_CONTEXT";
+    primaryFocus = "Focus for today: use the updated Sold Allstate view";
+    reason =
+      "Updated today: screen-local Sold Allstate Items input refreshed the month-to-date display. Use this as a local planning signal only.";
+    stateLabel = "Updated today";
+  } else if (hasPrivatePlanningGap) {
+    patternId = "PRIVATE_PLANNING_GAP";
+    signalClass = "PRIVATE_PLANNING_CONTEXT";
+    primaryFocus = "Worth your attention: review the private planning gap";
+    reason = `${selectedPlanningTargetOption.shortLabel} private planning leaves ${soldItemsMetric.gapLabel.toLowerCase()}.`;
+    stateLabel = selectedPlanningTargetOption.shortLabel;
+  } else if (isEndOfMonthPressure) {
+    patternId = "END_OF_MONTH_URGENCY";
+    signalClass = "MONTH_PERIOD_CONTEXT";
+    primaryFocus = "Focus for today: protect the month-end pace";
+    reason = `${monthlyPaceSummary.remainingWorkdayCount} remaining workdays makes the local pace time-sensitive while preserving source-owned period boundaries.`;
+    stateLabel = "Month period context";
+  } else if (typeof projectedGapOrSurplus !== "number") {
+    patternId = "NOT_ENOUGH_INFORMATION";
+    signalClass = "PROTECTED_DISPLAY_STATE";
+    primaryFocus = "Not enough information for a monthly focus";
+    reason =
+      "Projected gap or surplus is not computable from the available local prototype values.";
+    stateLabel = "Not enough information";
+  } else if (projectedGapOrSurplus < 0) {
+    patternId = "BEHIND_PACE";
+    signalClass = "SOLD_ALLSTATE_ITEMS_PACE_CONTEXT";
+    primaryFocus = "Focus for today: close the Sold Allstate pace gap";
+    reason = `${Math.abs(
+      projectedGapOrSurplus,
+    )} items are below the local projected finish target, so today is worth your attention.`;
+    stateLabel = "Behind local pace";
+  } else if (projectedGapOrSurplus > 0) {
+    patternId = "AHEAD_OF_PACE";
+    signalClass = "SOLD_ALLSTATE_ITEMS_PACE_CONTEXT";
+    primaryFocus = "Focus for today: keep the Sold Allstate pace visible";
+    reason = `${projectedGapOrSurplus} items are above the local projected finish target. Keep the month updated and use this as a local planning signal.`;
+    stateLabel = "Ahead of local pace";
+  } else if (pyramidContext.statusLabel === "Pyramid hit open") {
+    patternId = "STREAK_AT_RISK";
+    signalClass = "PYRAMID_STREAK_CONTEXT";
+    primaryFocus = "Worth your attention: keep the streak visible";
+    reason =
+      "Pyramid context is open in this local view; treat it as motivational context only.";
+    stateLabel = pyramidContext.streakLabel;
+  } else {
+    patternId = "PYRAMID_MOMENTUM";
+    signalClass = "PYRAMID_STREAK_CONTEXT";
+    primaryFocus = "Focus for today: carry the pyramid momentum forward";
+    reason =
+      "The local pyramid context shows momentum, but it remains motivational and non-authoritative.";
+    stateLabel = pyramidContext.streakLabel;
+  }
+
+  return {
+    patternId,
+    patternLabel: getFocusInterpretationPatternLabel(patternId),
+    primaryFocus,
+    reason,
+    signalClass,
+    stateLabel,
+    sourceHandoffLabel: "B055 Rep Home focus interpretation boundary",
+    nonAuthorityBoundary:
+      "Local display assistance only; not a task, not official activity tracking, and not manager approved.",
+    secondaryContext: buildFocusInterpretationSecondaryContext(
+      soldItemsMetric,
+      selectedPlanningTargetOption,
+      pyramidContext,
+      todayInputValues,
+    ),
+  };
 }
 
 function getFormattedMetricValue(
@@ -1319,6 +1539,19 @@ export function projectLocalPrototypeRepDailyActionForControls(
     metricProjections,
     "SOLD_ALLSTATE_ITEMS",
   );
+  const monthlyPaceSummary = buildMonthlyPaceSummary(
+    soldItemsMetric,
+    selectedPlanningTargetOption,
+  );
+  const pyramidContext = summarizePyramidContext(metricProjections);
+  const focusInterpretation = buildLocalPrototypeFocusInterpretation(
+    soldItemsMetric,
+    primaryMetric,
+    monthlyPaceSummary,
+    selectedPlanningTargetOption,
+    pyramidContext,
+    todayInputValues,
+  );
 
   return {
     dataKind: LOCAL_PROTOTYPE_DAILY_ACTION_DATA_KIND,
@@ -1330,7 +1563,7 @@ export function projectLocalPrototypeRepDailyActionForControls(
     selectedPlanningTargetOption,
     todayInputValues,
     localFocusControlBoundaryLabel:
-      "Local prototype focus selection only; not persisted, shared, production, queued, or tracked",
+      "Local prototype review emphasis only; not persisted, shared, production, queued, or tracked",
     localPlanningTargetControlBoundaryLabel:
       "Local prototype target simulation only; not persisted, shared, production, manager approved, or a goal mutation",
     planningPeriodLabel: "Local demo projection",
@@ -1339,10 +1572,8 @@ export function projectLocalPrototypeRepDailyActionForControls(
       selectedPlanningTargetOption.targetAdjustmentSummary,
     officialTruthBoundaryLabel:
       "Not official state, not production persistence, not shared output",
-    monthlyPaceSummary: buildMonthlyPaceSummary(
-      soldItemsMetric,
-      selectedPlanningTargetOption,
-    ),
+    monthlyPaceSummary,
+    focusInterpretation,
     primaryMetric,
     metricProjections,
     stateSummary: summarizeLocalPrototypeDailyActionStates(metricProjections),
@@ -1361,7 +1592,7 @@ export function projectLocalPrototypeRepDailyActionForControls(
       primaryMetric,
       selectedPlanningTargetOption,
     ),
-    pyramidContext: summarizePyramidContext(metricProjections),
+    pyramidContext,
     privatePlanningSummary: summarizePrivatePlanning(
       primaryMetric,
       selectedPlanningTargetOption,
@@ -1369,13 +1600,13 @@ export function projectLocalPrototypeRepDailyActionForControls(
     leaderboardSnapshot: getCompactLeaderboardSnapshot(),
     adjacentHandoffs: getAdjacentHandoffs(),
     stateLegend: [
-      "Actionable gap = local numeric gap that can guide today's focus.",
-      "Review needed = value must be confirmed before it becomes a focus.",
+      "Actionable gap = local numeric gap that can guide lower review context.",
+      "Review needed = value must be confirmed before it can inform local context.",
       "No displayed gap = local prototype target shows no remaining gap.",
       "Unavailable or not computable = visible but not converted into zero.",
     ],
     todayGuidance: [
-      `Selected local focus mode: ${selectedFocusOption.label}.`,
+      `Selected local review emphasis: ${selectedFocusOption.label}.`,
       `Selected local planning target: ${selectedPlanningTargetOption.label}.`,
       selectedPlanningTargetOption.targetAdjustmentSummary,
       `${selectedFocusOption.recommendationPrefix}: ${primaryMetric.shortRecommendation}.`,
@@ -1389,7 +1620,7 @@ export function projectLocalPrototypeRepDailyActionForControls(
       "Prototype guidance is narrative display assistance, not an official assignment, queue, workflow, or managerial commitment.",
     ],
     sourceBoundaryNotes: [
-      "B054 local/prototype Rep Home shell refinement only.",
+      "B056 local/prototype Rep Home focus interpretation refinement only.",
       "Synthetic data only; no real rep, customer, financial, CRM, or Allstate data.",
       "No official formulas, projection engine, compensation, scoring, ranking, leaderboard, backend, schema, auth, API, or production persistence.",
     ],

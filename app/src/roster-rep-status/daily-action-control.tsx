@@ -172,6 +172,7 @@ export function LocalPrototypeDailyActionControl() {
   );
   const primaryMetric = dailyAction.primaryMetric;
   const monthlyPace = dailyAction.monthlyPaceSummary;
+  const focusInterpretation = dailyAction.focusInterpretation;
   const pyramidContext = dailyAction.pyramidContext;
   const leaderboardSnapshot = dailyAction.leaderboardSnapshot;
   const repFirstName = LOCAL_PROTOTYPE_VISIBLE_REP_FIRST_NAME;
@@ -253,12 +254,43 @@ export function LocalPrototypeDailyActionControl() {
             </div>
 
             <div className={styles.bestMoveCard}>
-              <span>Focus for today</span>
-              <strong>{primaryMetric.shortRecommendation}</strong>
-              <p>{primaryMetric.nextFocus}</p>
-              <p>
-                This is a local recommendation only. Update today&apos;s
-                numbers to refresh the view.
+              <div className={styles.focusInterpretationHeader}>
+                <span>Focus for today</span>
+                <em>{focusInterpretation.patternLabel}</em>
+              </div>
+              <strong>{focusInterpretation.primaryFocus}</strong>
+              <p>{focusInterpretation.reason}</p>
+              <div
+                className={styles.focusInterpretationGrid}
+                aria-label="Focus interpretation details"
+              >
+                <article>
+                  <span>Signal class</span>
+                  <strong>{focusInterpretation.signalClass}</strong>
+                </article>
+                <article>
+                  <span>Source handoff</span>
+                  <strong>{focusInterpretation.sourceHandoffLabel}</strong>
+                </article>
+                <article>
+                  <span>State</span>
+                  <strong>{focusInterpretation.stateLabel}</strong>
+                </article>
+              </div>
+              <div
+                className={styles.focusSecondaryGrid}
+                aria-label="Secondary focus context"
+              >
+                {focusInterpretation.secondaryContext.map((item) => (
+                  <article key={item.label}>
+                    <span>{item.label}</span>
+                    <strong>{item.value}</strong>
+                    <p>{item.detail}</p>
+                  </article>
+                ))}
+              </div>
+              <p className={styles.focusBoundary}>
+                {focusInterpretation.nonAuthorityBoundary}
               </p>
             </div>
           </div>
@@ -462,7 +494,7 @@ export function LocalPrototypeDailyActionControl() {
           <div>
             <p className="section-heading__eyebrow">Local planning panel</p>
             <h2 id="local-planning-title">
-              Test one assumption and watch the recommendation change
+              Test one assumption and watch the local context change
             </h2>
           </div>
           <p>
@@ -473,9 +505,9 @@ export function LocalPrototypeDailyActionControl() {
 
         <div className={styles.controlGrid}>
           <label className={styles.controlCard}>
-            <span>Focus mode</span>
+            <span>Review emphasis</span>
             <select
-              aria-label="Local prototype daily focus mode"
+              aria-label="Local prototype review emphasis"
               value={selectedFocusMode}
               onChange={(event) =>
                 setSelectedFocusMode(
@@ -745,7 +777,7 @@ export function LocalPrototypeDailyActionControl() {
           <p className="section-heading__eyebrow">Local prototype boundary</p>
           <h2 id="local-boundary-title">Why this is still non-production</h2>
           <p className="section-heading__summary">
-            B054 refines the rep-facing local prototype path only. It does
+            B056 refines the rep-facing focus interpretation path only. It does
             not create backend behavior, persistence, auth, official formulas,
             shared output, or real-data handling.
           </p>

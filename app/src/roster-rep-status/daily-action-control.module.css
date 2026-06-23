@@ -172,6 +172,75 @@
   color: #5f461a;
 }
 
+.focusInterpretationHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.focusInterpretationHeader em {
+  width: fit-content;
+  max-width: 100%;
+  border: 1px solid #d8bd84;
+  border-radius: 999px;
+  background: #fff7e6;
+  color: #6d4d12;
+  padding: 5px 8px;
+  font-size: 0.76rem;
+  font-style: normal;
+  font-weight: 800;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.focusInterpretationGrid,
+.focusSecondaryGrid {
+  display: grid;
+  gap: 10px;
+}
+
+.focusInterpretationGrid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.focusSecondaryGrid {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+
+.focusInterpretationGrid article,
+.focusSecondaryGrid article {
+  min-width: 0;
+  border: 1px solid #e2c98e;
+  border-radius: 8px;
+  background: #fffaf0;
+  padding: 12px;
+}
+
+.focusInterpretationGrid strong,
+.focusSecondaryGrid strong {
+  display: block;
+  margin-top: 6px;
+  color: var(--foreground);
+  font-size: 0.9rem;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.focusSecondaryGrid p {
+  margin-top: 6px;
+  color: #5f461a;
+  font-size: 0.82rem;
+  line-height: 1.4;
+}
+
+.focusBoundary {
+  border-top: 1px solid rgba(95, 70, 26, 0.22);
+  padding-top: 10px;
+  font-weight: 700;
+}
+
 .moveCallout {
   display: grid;
   gap: 8px;
@@ -856,6 +925,8 @@
   .productGrid,
   .activityGrid,
   .todayInputGrid,
+  .focusInterpretationGrid,
+  .focusSecondaryGrid,
   .pyramidGrid,
   .leaderboardSummary,
   .leaderboardRows,
