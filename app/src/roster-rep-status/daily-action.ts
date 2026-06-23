@@ -1144,7 +1144,7 @@ function summarizePyramidContext(
         label: "Eligible day",
         value: "Active selling day",
         detail:
-          "Half-day, weekend, holiday, OOO, new-rep, inactive, archived, test-rep, and unresolved states stay separate when they appear.",
+          "Eligible days, days off, holidays, and not-enough-information states stay separate so your streak is not treated unfairly.",
         source: "ZPE-GOALS-001",
       },
       {
