@@ -413,6 +413,14 @@
   border-top: 1px solid var(--border);
 }
 
+.repHomeSnapshotPanel {
+  display: grid;
+  gap: 16px;
+  margin-top: 28px;
+  padding-top: 24px;
+  border-top: 1px solid var(--border);
+}
+
 .todayInputGrid {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
@@ -529,6 +537,113 @@
   line-height: 1.3;
   white-space: normal;
   overflow-wrap: anywhere;
+}
+
+.pyramidGrid,
+.handoffGrid,
+.leaderboardSummary,
+.leaderboardRows {
+  display: grid;
+  gap: 12px;
+}
+
+.pyramidGrid {
+  grid-template-columns: minmax(260px, 1.2fr) repeat(3, minmax(0, 1fr));
+}
+
+.pyramidGrid article,
+.handoffGrid article,
+.leaderboardSummary article,
+.leaderboardRows article {
+  min-width: 0;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: #fbfcfd;
+  padding: 16px;
+}
+
+.pyramidLeadCard {
+  background: var(--ok-soft) !important;
+  border-color: #b8dcc7 !important;
+}
+
+.pyramidGrid span,
+.leaderboardSummary span,
+.leaderboardRows span {
+  color: var(--accent);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0;
+  text-transform: uppercase;
+}
+
+.pyramidGrid strong,
+.handoffGrid strong,
+.leaderboardSummary strong,
+.leaderboardRows strong {
+  display: block;
+  margin-top: 8px;
+  color: var(--foreground);
+  font-size: 1rem;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.pyramidLeadCard strong {
+  color: #173d2a;
+  font-size: 1.22rem;
+}
+
+.pyramidGrid p,
+.handoffGrid p,
+.leaderboardSummary p,
+.leaderboardRows p,
+.leaderboardBoundary {
+  margin: 8px 0 0;
+  color: var(--muted);
+  font-size: 0.88rem;
+  line-height: 1.45;
+}
+
+.pyramidGrid em,
+.leaderboardRows em {
+  width: fit-content;
+  max-width: 100%;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  padding: 5px 8px;
+  font-size: 0.75rem;
+  font-style: normal;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.leaderboardShell {
+  display: grid;
+  gap: 12px;
+}
+
+.leaderboardSummary {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.leaderboardRows {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+
+.leaderboardRows article {
+  display: grid;
+  gap: 6px;
+}
+
+.currentLeaderboardRow {
+  border-color: #b8dcc7 !important;
+  background: var(--ok-soft) !important;
+}
+
+.handoffGrid {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
 }
 
 .panelHeading {
@@ -740,7 +855,11 @@
   .metricGrid,
   .productGrid,
   .activityGrid,
-  .todayInputGrid {
+  .todayInputGrid,
+  .pyramidGrid,
+  .leaderboardSummary,
+  .leaderboardRows,
+  .handoffGrid {
     grid-template-columns: 1fr;
   }
 

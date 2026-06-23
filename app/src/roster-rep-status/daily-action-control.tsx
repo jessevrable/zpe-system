@@ -7,6 +7,7 @@ import {
   DEFAULT_LOCAL_PROTOTYPE_PLANNING_TARGET_MODE,
   DEFAULT_LOCAL_PROTOTYPE_TODAY_INPUT_VALUES,
   formatLocalPrototypeDisplayNumber,
+  formatRepHomeProtectedDisplayValue,
   LOCAL_PROTOTYPE_DAILY_FOCUS_OPTIONS,
   LOCAL_PROTOTYPE_PLANNING_TARGET_OPTIONS,
   projectLocalPrototypeRepDailyActionForControls,
@@ -21,6 +22,15 @@ import type {
 import styles from "./daily-action-control.module.css";
 
 function formatMetricValue(
+  value: LocalPrototypeDisplayNumber,
+  unitLabel: string,
+) {
+  return `${formatRepHomeProtectedDisplayValue(value)}${
+    typeof value === "number" ? ` ${unitLabel}` : ""
+  }`;
+}
+
+function formatReviewMetricValue(
   value: LocalPrototypeDisplayNumber,
   unitLabel: string,
 ) {
@@ -94,11 +104,11 @@ const todayInputConfigs = [
   {
     metricId: "TALK_TIME_MINUTES",
     label: "Talk Time Minutes",
-    helper: "Blank keeps talk time UNKNOWN and not computable.",
+    helper: "Blank keeps talk time not entered yet.",
   },
   {
     metricId: "PYRAMID_HIT_REFERENCE",
-    label: "Pyramid hit reference",
+    label: "Pyramid hit",
     helper: "Reference-only; not scoring or compensation behavior.",
   },
 ] as const satisfies readonly {
@@ -162,6 +172,8 @@ export function LocalPrototypeDailyActionControl() {
   );
   const primaryMetric = dailyAction.primaryMetric;
   const monthlyPace = dailyAction.monthlyPaceSummary;
+  const pyramidContext = dailyAction.pyramidContext;
+  const leaderboardSnapshot = dailyAction.leaderboardSnapshot;
   const repFirstName = LOCAL_PROTOTYPE_VISIBLE_REP_FIRST_NAME;
 
   return (
@@ -170,14 +182,13 @@ export function LocalPrototypeDailyActionControl() {
         <div className={styles.repHomeHeader}>
           <div className={styles.monthlyCoach}>
             <div className={styles.monthlyCoachHeader}>
-              <p className="shell__eyebrow">Monthly pace</p>
+              <p className="shell__eyebrow">Rep Home</p>
               <span>{dailyAction.planningPeriodLabel}</span>
             </div>
-            <h1 id="rep-home-title">
-              {timeGreeting}, {repFirstName}.
-            </h1>
+            <h1 id="rep-home-title">Rep Home</h1>
             <p className={styles.repHomeSummary}>
-              {monthlyPace.paceStory} {monthlyPace.bestNextMove}
+              {timeGreeting}, {repFirstName}. {monthlyPace.paceStory}{" "}
+              {monthlyPace.bestNextMove}
             </p>
             <div
               className={styles.containmentStrip}
@@ -242,10 +253,13 @@ export function LocalPrototypeDailyActionControl() {
             </div>
 
             <div className={styles.bestMoveCard}>
-              <span>Best next move today</span>
+              <span>Focus for today</span>
               <strong>{primaryMetric.shortRecommendation}</strong>
               <p>{primaryMetric.nextFocus}</p>
-              <p>Update today&apos;s numbers to refresh this view.</p>
+              <p>
+                This is a local recommendation only. Update today&apos;s
+                numbers to refresh the view.
+              </p>
             </div>
           </div>
 
@@ -254,7 +268,7 @@ export function LocalPrototypeDailyActionControl() {
               <span>Rep context</span>
               <strong>{repFirstName}</strong>
               <p>Local demo rep from the synthetic active-selling scenario.</p>
-              <p>Source and lifecycle details remain below for review.</p>
+              <p>Prototype review details remain collapsed below.</p>
             </article>
             <article className={styles.contextPanel}>
               <span>Current assumptions</span>
@@ -278,7 +292,7 @@ export function LocalPrototypeDailyActionControl() {
       <section className={styles.todayInputPanel} aria-labelledby="today-input-title">
         <div className={styles.panelHeading}>
           <div>
-            <p className="section-heading__eyebrow">Today&apos;s local input</p>
+            <p className="section-heading__eyebrow">Same-day quick entry</p>
             <h2 id="today-input-title">Update today&apos;s numbers</h2>
           </div>
           <p>
@@ -307,6 +321,135 @@ export function LocalPrototypeDailyActionControl() {
               />
               <em>{config.helper}</em>
             </label>
+          ))}
+        </div>
+      </section>
+
+      <section
+        className={styles.repHomeSnapshotPanel}
+        aria-labelledby="pyramid-title"
+      >
+        <div className={styles.panelHeading}>
+          <div>
+            <p className="section-heading__eyebrow">Pyramid streak</p>
+            <h2 id="pyramid-title">Keep the streak alive</h2>
+          </div>
+          <p>
+            Pyramid context is motivational and local to this prototype. It is
+            not scoring, compensation, ranking, validation, or manager approval.
+          </p>
+        </div>
+
+        <div className={styles.pyramidGrid}>
+          <article className={styles.pyramidLeadCard}>
+            <span>{pyramidContext.eligibilityLabel}</span>
+            <strong>{pyramidContext.statusLabel}</strong>
+            <p>{pyramidContext.motivation}</p>
+            <em>{pyramidContext.streakLabel}</em>
+          </article>
+          {pyramidContext.protectedStateNotes.map((item) => (
+            <article key={item.label}>
+              <span>{item.label}</span>
+              <strong>{item.value}</strong>
+              <p>{item.detail}</p>
+            </article>
+          ))}
+        </div>
+      </section>
+
+      <section
+        className={styles.repHomeSnapshotPanel}
+        aria-labelledby="private-planning-title"
+      >
+        <div className={styles.panelHeading}>
+          <div>
+            <p className="section-heading__eyebrow">Private planning</p>
+            <h2 id="private-planning-title">Your private planning context</h2>
+          </div>
+          <p>
+            These cards explain the current local assumption. They do not
+            publish a commitment, mutate goals, or feed reports or leaderboard
+            results.
+          </p>
+        </div>
+
+        <div className={styles.productGrid}>
+          {dailyAction.privatePlanningSummary.map((item) => (
+            <article key={item.label}>
+              <span>{item.label}</span>
+              <strong>{item.value}</strong>
+              <p>{item.detail}</p>
+            </article>
+          ))}
+        </div>
+      </section>
+
+      <section
+        className={styles.repHomeSnapshotPanel}
+        aria-labelledby="leaderboard-title"
+      >
+        <div className={styles.panelHeading}>
+          <div>
+            <p className="section-heading__eyebrow">Competition snapshot</p>
+            <h2 id="leaderboard-title">Compact leaderboard</h2>
+          </div>
+          <p>
+            A shallow synthetic snapshot for active competition context only.
+            Open the full Leaderboard later for future detail.
+          </p>
+        </div>
+
+        <div className={styles.leaderboardShell}>
+          <div className={styles.leaderboardSummary}>
+            <article>
+              <span>Your rank</span>
+              <strong>{leaderboardSnapshot.currentRepRankLabel}</strong>
+              <p>{leaderboardSnapshot.currentRepPointsLabel}</p>
+            </article>
+            <article>
+              <span>Current leader</span>
+              <strong>{leaderboardSnapshot.leaderLabel}</strong>
+              <p>{leaderboardSnapshot.leaderPointsLabel}</p>
+            </article>
+            <article>
+              <span>Freshness</span>
+              <strong>{leaderboardSnapshot.freshnessLabel}</strong>
+              <p>{leaderboardSnapshot.handoffLabel}</p>
+            </article>
+          </div>
+          <div className={styles.leaderboardRows}>
+            {leaderboardSnapshot.rows.map((row) => (
+              <article
+                className={row.isCurrentRep ? styles.currentLeaderboardRow : ""}
+                key={`${row.rankLabel}-${row.displayName}`}
+              >
+                <span>{row.rankLabel}</span>
+                <strong>{row.displayName}</strong>
+                <p>{row.pointsLabel}</p>
+                <em>{row.relationLabel}</em>
+              </article>
+            ))}
+          </div>
+          <p className={styles.leaderboardBoundary}>
+            {leaderboardSnapshot.boundaryNote}
+          </p>
+        </div>
+      </section>
+
+      <section
+        className={styles.repHomeSnapshotPanel}
+        aria-labelledby="handoffs-title"
+      >
+        <div className={styles.sectionHeadingCompact}>
+          <p className="section-heading__eyebrow">Next places</p>
+          <h2 id="handoffs-title">Where deeper work belongs</h2>
+        </div>
+        <div className={styles.handoffGrid}>
+          {dailyAction.adjacentHandoffs.map((handoff) => (
+            <article key={handoff.label}>
+              <strong>{handoff.label}</strong>
+              <p>{handoff.detail}</p>
+            </article>
           ))}
         </div>
       </section>
@@ -522,13 +665,16 @@ export function LocalPrototypeDailyActionControl() {
                 <div>
                   <dt>Current</dt>
                   <dd>
-                    {formatMetricValue(metric.currentDisplayValue, metric.unitLabel)}
+                    {formatReviewMetricValue(
+                      metric.currentDisplayValue,
+                      metric.unitLabel,
+                    )}
                   </dd>
                 </div>
                 <div>
                   <dt>Local target</dt>
                   <dd>
-                    {formatMetricValue(
+                    {formatReviewMetricValue(
                       metric.localPrototypeTargetValue,
                       metric.unitLabel,
                     )}
@@ -537,13 +683,16 @@ export function LocalPrototypeDailyActionControl() {
                 <div>
                   <dt>Displayed gap</dt>
                   <dd>
-                    {formatMetricValue(metric.displayGapValue, metric.unitLabel)}
+                    {formatReviewMetricValue(
+                      metric.displayGapValue,
+                      metric.unitLabel,
+                    )}
                   </dd>
                 </div>
                 <div>
                   <dt>Today assist</dt>
                   <dd>
-                    {formatMetricValue(
+                    {formatReviewMetricValue(
                       metric.todayDisplayAssistValue,
                       metric.unitLabel,
                     )}
@@ -596,7 +745,7 @@ export function LocalPrototypeDailyActionControl() {
           <p className="section-heading__eyebrow">Local prototype boundary</p>
           <h2 id="local-boundary-title">Why this is still non-production</h2>
           <p className="section-heading__summary">
-            B045 improves the rep-facing local prototype path only. It does
+            B054 refines the rep-facing local prototype path only. It does
             not create backend behavior, persistence, auth, official formulas,
             shared output, or real-data handling.
           </p>
