@@ -10,16 +10,16 @@ This directory contains the B016/B027/B029/B030/B031/B032-scoped roster/rep stat
 - `read-only-display.tsx` defines a module-local, display-only component for the B029 synthetic projection.
 - `scenario-data.ts` defines visibly synthetic, non-production B032 roster/rep prototype scenarios and static scenario groups.
 - `scenario-projection.ts` defines deterministic, read-only B032 scenario grouping, lifecycle status count, dashboard summary, source/boundary projection, and display-section helpers.
-- `daily-action.ts` defines B042/B045/B046/B047 module-local, deterministic, visibly synthetic daily-action display assistance, local focus-mode projection, local planning-target simulation, and non-authoritative control-impact display notes for one selected local/prototype rep context.
-- `daily-action-control.tsx` defines the B045/B046/B047 module-local client presentation controls and rep-home demo surface for selecting one non-persisted local prototype focus mode and one non-persisted local planning-target mode.
-- `daily-action-control.module.css` defines module-local B047 presentation styles for the roster/rep status route only.
+- `daily-action.ts` defines B042/B045/B046/B047/B054 module-local, deterministic, visibly synthetic daily-action display assistance, local focus-mode projection, local planning-target simulation, Rep Home shell display context, and non-authoritative control-impact display notes for one selected local/prototype rep context.
+- `daily-action-control.tsx` defines the B045/B046/B047/B054 module-local client presentation controls and Rep Home demo surface for selecting one non-persisted local prototype focus mode and one non-persisted local planning-target mode.
+- `daily-action-control.module.css` defines module-local B047/B054 presentation styles for the roster/rep status route only.
 - `prototype-surface.tsx` defines the B032 module-local prototype surface used by the dedicated read-only route.
 - `static-assertions.ts` defines TypeScript-level assertions consumed by existing type/build tooling.
 - `index.ts` re-exports the module-local boundary, static data, projection, read-only display, scenario data, scenario projection, prototype surface, and assertion artifacts.
 
 ## Boundary
 
-This module may expose lifecycle-owned roster/rep status boundary representation, visibly synthetic non-production read-model data, deterministic read-only projection helpers, display-only B030 presentation, B031 static prototype presentation, B032 static synthetic scenario data/projection helpers, and B045/B046/B047 local-only client presentation state for non-persisted daily focus and planning-target selectors.
+This module may expose lifecycle-owned roster/rep status boundary representation, visibly synthetic non-production read-model data, deterministic read-only projection helpers, display-only B030 presentation, B031 static prototype presentation, B032 static synthetic scenario data/projection helpers, and B045/B046/B047/B054 local-only client presentation state for non-persisted daily focus, planning-target selectors, and Rep Home shell display context.
 
 It does not define schema, payloads, APIs, authentication, authorization, route guards, shared UI systems, integrations, customer-data handling, real data, production data, seed data, migration data, business logic, executable workflow behavior, executable tests, package configuration, deployment, persistence, synchronization, recalculation, compensation, scoring, mutation behavior, official forms, persisted user input, browser storage, shared interactions, search, filters, tabs, toggles beyond the local B045/B046 focus and planning-target selectors, or runtime task sequencing.
 
@@ -31,6 +31,6 @@ The B032 scenario projection helpers may group, summarize, count, label, derive 
 
 ## Source authority
 
-The B042/B045/B046/B047 daily-action helper is local/prototype display assistance only. It may show selected synthetic rep context, local planning target context, visible gap values, a non-persisted local focus mode, a non-persisted local planning-target mode, today-focused guidance, and deterministic control-impact display notes, but it does not create official state, official formulas, projection engines, production persistence, shared outputs, workflow assignments, activity tracking, compensation, scoring, ranking, backend behavior, schema, auth, API, security rules, or real data handling.
+The B042/B045/B046/B047/B054 daily-action helper is local/prototype display assistance only. It may show selected synthetic rep context, local planning target context, visible gap values, a non-persisted local focus mode, a non-persisted local planning-target mode, today-focused guidance, pyramid/streak context, private planning context, a compact synthetic leaderboard snapshot, and deterministic control-impact display notes, but it does not create official state, official formulas, projection engines, production persistence, shared outputs, workflow assignments, activity tracking, compensation, scoring, ranking, official leaderboard truth, backend behavior, schema, auth, API, security rules, or real data handling.
 
 The controlling source route remains ZPE-BUILD-016, ZPE-BUILD-024, ZPE-BUILD-027, ZPE-BUILD-028, ZPE-BUILD-029, ZPE-BUILD-030, ZPE-BUILD-031, ZPE-BUILD-032, ZPE-BUILD-041, ZPE-APP-002, ZPE-LIFECYCLE-001, ZPE-LIFECYCLE-002, ZPE-IDENTITY-001, ZPE-GOALS-001, ZPE-GOALS-002, ZPE-ACTIVITY-006, ZPE-COMP-002, and ZPE-OUTPUT-002.

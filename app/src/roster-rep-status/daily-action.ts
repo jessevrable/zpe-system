@@ -126,6 +126,39 @@ export type LocalPrototypeRepHomeProductItem = Readonly<{
   source: string;
 }>;
 
+export type LocalPrototypePyramidContext = Readonly<{
+  statusLabel: string;
+  streakLabel: string;
+  todayLabel: string;
+  eligibilityLabel: string;
+  motivation: string;
+  protectedStateNotes: readonly LocalPrototypeRepHomeProductItem[];
+}>;
+
+export type LocalPrototypeLeaderboardRow = Readonly<{
+  rankLabel: string;
+  displayName: string;
+  pointsLabel: string;
+  relationLabel: string;
+  isCurrentRep: boolean;
+}>;
+
+export type LocalPrototypeLeaderboardSnapshot = Readonly<{
+  freshnessLabel: string;
+  currentRepRankLabel: string;
+  currentRepPointsLabel: string;
+  leaderLabel: string;
+  leaderPointsLabel: string;
+  rows: readonly LocalPrototypeLeaderboardRow[];
+  handoffLabel: string;
+  boundaryNote: string;
+}>;
+
+export type LocalPrototypeAdjacentHandoff = Readonly<{
+  label: string;
+  detail: string;
+}>;
+
 export type LocalPrototypeTodayInputValues = Readonly<
   Record<LocalPrototypeDailyActionMetricId, LocalPrototypeDisplayNumber>
 >;
@@ -172,6 +205,10 @@ export type LocalPrototypeRepDailyActionProjection = Readonly<{
   activitySnapshot: readonly LocalPrototypeRepHomeProductItem[];
   attentionSummary: readonly LocalPrototypeRepHomeProductItem[];
   planningInterpretation: readonly LocalPrototypeRepHomeProductItem[];
+  pyramidContext: LocalPrototypePyramidContext;
+  privatePlanningSummary: readonly LocalPrototypeRepHomeProductItem[];
+  leaderboardSnapshot: LocalPrototypeLeaderboardSnapshot;
+  adjacentHandoffs: readonly LocalPrototypeAdjacentHandoff[];
   stateLegend: readonly string[];
   todayGuidance: readonly string[];
   unavailableStateNotes: readonly string[];
@@ -601,11 +638,11 @@ function getStateDisplayLabel(
     case "COMPLETE_OR_NO_DISPLAYED_GAP":
       return "No displayed gap";
     case "UNKNOWN_CURRENT_VALUE":
-      return "Review needed";
+      return "Needs review";
     case "NOT_COMPUTABLE":
-      return "Not computable";
+      return "Not enough information";
     case "UNAVAILABLE":
-      return "Unavailable";
+      return "Projection unavailable";
   }
 }
 
@@ -1082,6 +1119,159 @@ function summarizePlanningInterpretation(
   ];
 }
 
+function summarizePyramidContext(
+  metricProjections: readonly LocalPrototypeDailyActionMetricProjection[],
+): LocalPrototypePyramidContext {
+  const pyramidHit = findMetricProjection(
+    metricProjections,
+    "PYRAMID_HIT_REFERENCE",
+  );
+  const hasKnownGap = typeof pyramidHit.displayGapValue === "number";
+  const isHitRecorded = hasKnownGap && pyramidHit.displayGapValue === 0;
+
+  return {
+    statusLabel: isHitRecorded ? "Pyramid hit recorded" : "Pyramid hit open",
+    streakLabel: isHitRecorded ? "4-day streak protected" : "3-day streak",
+    todayLabel: isHitRecorded
+      ? "Updated today"
+      : "One local pyramid hit still helps the streak story",
+    eligibilityLabel: "Eligible day",
+    motivation: isHitRecorded
+      ? "Nice work. Keep the streak visible and move to the next focus."
+      : "Keep the streak alive with one more local pyramid hit path today.",
+    protectedStateNotes: [
+      {
+        label: "Eligible day",
+        value: "Active selling day",
+        detail:
+          "Half-day, weekend, holiday, OOO, new-rep, inactive, archived, test-rep, and unresolved states stay separate when they appear.",
+        source: "ZPE-GOALS-001",
+      },
+      {
+        label: "Pyramid daily goal",
+        value: getFormattedMetricValue(
+          pyramidHit,
+          pyramidHit.localPrototypeTargetValue,
+        ),
+        detail:
+          "This is local display context only; it is not scoring, compensation, payout, or official validation.",
+        source: "ZPE-GOALS-001 + ZPE-ACTIVITY-006",
+      },
+      {
+        label: "Streak context",
+        value: isHitRecorded ? "Protected today" : "Needs review",
+        detail:
+          "Streak language is motivational prototype context and does not create leaderboard points or manager approval.",
+        source: "ZPE-BUILD-053",
+      },
+    ],
+  };
+}
+
+function summarizePrivatePlanning(
+  primaryMetric: LocalPrototypeDailyActionMetricProjection,
+  selectedPlanningTargetOption: LocalPrototypePlanningTargetOption,
+): readonly LocalPrototypeRepHomeProductItem[] {
+  return [
+    {
+      label: "Private planning",
+      value: selectedPlanningTargetOption.label,
+      detail:
+        "Only this screen uses the selected planning assumption; it is not shared, approved, or saved.",
+      source: "ZPE-GOALS-002",
+    },
+    {
+      label: "Today interpretation",
+      value: primaryMetric.shortRecommendation,
+      detail:
+        "The recommendation is a local planning interpretation, not assigned work or an official action plan.",
+      source: "ZPE-BUILD-053",
+    },
+    {
+      label: "Visibility",
+      value: "Private planning",
+      detail:
+        "This context is rep-private in the prototype and is not manager-visible, report-visible, or leaderboard input.",
+      source: "ZPE-AUTH-001 + ZPE-OUTPUT-002",
+    },
+  ];
+}
+
+function getCompactLeaderboardSnapshot(): LocalPrototypeLeaderboardSnapshot {
+  return {
+    freshnessLabel: "Leaderboard not updated",
+    currentRepRankLabel: "Rank 4",
+    currentRepPointsLabel: "74 pts",
+    leaderLabel: "Jordan",
+    leaderPointsLabel: "92 pts",
+    rows: [
+      {
+        rankLabel: "2",
+        displayName: "Casey",
+        pointsLabel: "86 pts",
+        relationLabel: "Above",
+        isCurrentRep: false,
+      },
+      {
+        rankLabel: "3",
+        displayName: "Morgan",
+        pointsLabel: "79 pts",
+        relationLabel: "Above",
+        isCurrentRep: false,
+      },
+      {
+        rankLabel: "4",
+        displayName: "You",
+        pointsLabel: "74 pts",
+        relationLabel: "Current rep",
+        isCurrentRep: true,
+      },
+      {
+        rankLabel: "5",
+        displayName: "Riley",
+        pointsLabel: "71 pts",
+        relationLabel: "Below",
+        isCurrentRep: false,
+      },
+      {
+        rankLabel: "6",
+        displayName: "Avery",
+        pointsLabel: "68 pts",
+        relationLabel: "Below",
+        isCurrentRep: false,
+      },
+    ],
+    handoffLabel: "Open Leaderboard later",
+    boundaryNote:
+      "Synthetic active competition snapshot only; points and rank are not official formulas, compensation, payout, or competition rules.",
+  };
+}
+
+function getAdjacentHandoffs(): readonly LocalPrototypeAdjacentHandoff[] {
+  return [
+    {
+      label: "Rep Stats",
+      detail: "Deeper personal performance detail.",
+    },
+    {
+      label: "Goals / Planning",
+      detail: "More private planning context.",
+    },
+    {
+      label: "Activity Review",
+      detail: "Historical, late, correction, or review workflows.",
+    },
+    {
+      label: "Full Leaderboard",
+      detail: "Detailed competition context after later source defines it.",
+    },
+    {
+      label: "Admin / Prototype Review",
+      detail: "Source trace and review details.",
+    },
+  ];
+}
+
 export function projectLocalPrototypeRepDailyAction(): LocalPrototypeRepDailyActionProjection {
   return projectLocalPrototypeRepDailyActionForControls(
     DEFAULT_LOCAL_PROTOTYPE_DAILY_FOCUS_MODE,
@@ -1171,6 +1361,13 @@ export function projectLocalPrototypeRepDailyActionForControls(
       primaryMetric,
       selectedPlanningTargetOption,
     ),
+    pyramidContext: summarizePyramidContext(metricProjections),
+    privatePlanningSummary: summarizePrivatePlanning(
+      primaryMetric,
+      selectedPlanningTargetOption,
+    ),
+    leaderboardSnapshot: getCompactLeaderboardSnapshot(),
+    adjacentHandoffs: getAdjacentHandoffs(),
     stateLegend: [
       "Actionable gap = local numeric gap that can guide today's focus.",
       "Review needed = value must be confirmed before it becomes a focus.",
@@ -1192,7 +1389,7 @@ export function projectLocalPrototypeRepDailyActionForControls(
       "Prototype guidance is narrative display assistance, not an official assignment, queue, workflow, or managerial commitment.",
     ],
     sourceBoundaryNotes: [
-      "B045 local/prototype surface only.",
+      "B054 local/prototype Rep Home shell refinement only.",
       "Synthetic data only; no real rep, customer, financial, CRM, or Allstate data.",
       "No official formulas, projection engine, compensation, scoring, ranking, leaderboard, backend, schema, auth, API, or production persistence.",
     ],
@@ -1205,6 +1402,21 @@ export function formatLocalPrototypeDisplayNumber(
   value: LocalPrototypeDisplayNumber,
 ) {
   return typeof value === "number" ? value.toLocaleString("en-US") : value;
+}
+
+export function formatRepHomeProtectedDisplayValue(
+  value: LocalPrototypeDisplayNumber,
+) {
+  switch (value) {
+    case "UNKNOWN":
+      return "Not entered yet";
+    case "NOT_COMPUTABLE":
+      return "Not enough information";
+    case "UNAVAILABLE":
+      return "Projection unavailable";
+    default:
+      return value.toLocaleString("en-US");
+  }
 }
 
 export const LOCAL_PROTOTYPE_REP_DAILY_ACTION_PROJECTION =
