@@ -16,6 +16,7 @@ import type {
   LocalPrototypeDailyActionDisplayTone,
   LocalPrototypeDailyFocusMode,
   LocalPrototypeDisplayNumber,
+  LocalPrototypeFocusInterpretationSignalClass,
   LocalPrototypePlanningTargetMode,
   LocalPrototypeTodayInputValues,
 } from "./daily-action";
@@ -37,6 +38,25 @@ function formatReviewMetricValue(
   return `${formatLocalPrototypeDisplayNumber(value)}${
     typeof value === "number" ? ` ${unitLabel}` : ""
   }`;
+}
+
+function getFocusSignalDisplayLabel(
+  signalClass: LocalPrototypeFocusInterpretationSignalClass,
+) {
+  switch (signalClass) {
+    case "SOLD_ALLSTATE_ITEMS_PACE_CONTEXT":
+      return "Sold Allstate pace";
+    case "SAME_DAY_LOCAL_QUICK_ENTRY_CONTEXT":
+      return "Updated today";
+    case "PROTECTED_DISPLAY_STATE":
+      return "Not enough information";
+    case "PRIVATE_PLANNING_CONTEXT":
+      return "Private planning";
+    case "PYRAMID_STREAK_CONTEXT":
+      return "Pyramid streak";
+    case "MONTH_PERIOD_CONTEXT":
+      return "Month timing";
+  }
 }
 
 function getToneClass(tone: LocalPrototypeDailyActionDisplayTone) {
@@ -262,18 +282,22 @@ export function LocalPrototypeDailyActionControl() {
               <p>{focusInterpretation.reason}</p>
               <div
                 className={styles.focusInterpretationGrid}
-                aria-label="Focus interpretation details"
+                aria-label="Focus guidance details"
               >
                 <article>
-                  <span>Signal class</span>
-                  <strong>{focusInterpretation.signalClass}</strong>
+                  <span>Why this focus</span>
+                  <strong>
+                    {getFocusSignalDisplayLabel(
+                      focusInterpretation.signalClass,
+                    )}
+                  </strong>
                 </article>
                 <article>
-                  <span>Source handoff</span>
-                  <strong>{focusInterpretation.sourceHandoffLabel}</strong>
+                  <span>What this is</span>
+                  <strong>Local focus guidance</strong>
                 </article>
                 <article>
-                  <span>State</span>
+                  <span>Current view</span>
                   <strong>{focusInterpretation.stateLabel}</strong>
                 </article>
               </div>
