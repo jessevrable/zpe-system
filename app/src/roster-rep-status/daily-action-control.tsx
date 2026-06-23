@@ -301,21 +301,28 @@ export function LocalPrototypeDailyActionControl() {
                   <strong>{focusInterpretation.stateLabel}</strong>
                 </article>
               </div>
-              <div
-                className={styles.focusSecondaryGrid}
-                aria-label="Secondary focus context"
-              >
-                {focusInterpretation.secondaryContext.map((item) => (
-                  <article key={item.label}>
-                    <span>{item.label}</span>
-                    <strong>{item.value}</strong>
-                    <p>{item.detail}</p>
-                  </article>
-                ))}
-              </div>
               <p className={styles.focusBoundary}>
                 {focusInterpretation.nonAuthorityBoundary}
               </p>
+              <details className={styles.focusContextDetails}>
+                <summary>What this considers</summary>
+                <p>
+                  These signals explain the focus. They do not create tasks,
+                  tracking, ranking, compensation, or manager approval.
+                </p>
+                <div
+                  className={styles.focusSecondaryGrid}
+                  aria-label="Secondary focus context"
+                >
+                  {focusInterpretation.secondaryContext.map((item) => (
+                    <article key={item.label}>
+                      <span>{item.label}</span>
+                      <strong>{item.value}</strong>
+                      <p>{item.detail}</p>
+                    </article>
+                  ))}
+                </div>
+              </details>
             </div>
           </div>
 
@@ -801,9 +808,9 @@ export function LocalPrototypeDailyActionControl() {
           <p className="section-heading__eyebrow">Local prototype boundary</p>
           <h2 id="local-boundary-title">Why this is still non-production</h2>
           <p className="section-heading__summary">
-            B056 refines the rep-facing focus interpretation path only. It does
-            not create backend behavior, persistence, auth, official formulas,
-            shared output, or real-data handling.
+            B056/B057 refine the rep-facing focus interpretation path only.
+            They do not create backend behavior, persistence, auth, official
+            formulas, shared output, or real-data handling.
           </p>
         </div>
 
