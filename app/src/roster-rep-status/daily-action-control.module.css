@@ -209,6 +209,36 @@
   grid-template-columns: repeat(5, minmax(0, 1fr));
 }
 
+.focusContextDetails {
+  display: grid;
+  gap: 10px;
+  border-top: 1px solid rgba(95, 70, 26, 0.18);
+  padding-top: 10px;
+}
+
+.focusContextDetails summary {
+  width: fit-content;
+  max-width: 100%;
+  cursor: pointer;
+  color: #6d4d12;
+  font-size: 0.84rem;
+  font-weight: 800;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.focusContextDetails summary:focus-visible {
+  outline: 3px solid #e7c36f;
+  outline-offset: 3px;
+}
+
+.focusContextDetails > p {
+  max-width: 62ch;
+  color: #6d4d12;
+  font-size: 0.84rem;
+  line-height: 1.45;
+}
+
 .focusInterpretationGrid article,
 .focusSecondaryGrid article {
   min-width: 0;
@@ -216,6 +246,11 @@
   border-radius: 8px;
   background: #fffaf0;
   padding: 12px;
+}
+
+.focusSecondaryGrid article {
+  background: #fffdf7;
+  padding: 10px;
 }
 
 .focusInterpretationGrid strong,
