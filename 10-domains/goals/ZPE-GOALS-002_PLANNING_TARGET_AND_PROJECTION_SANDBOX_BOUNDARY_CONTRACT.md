@@ -2,10 +2,10 @@ DOC_ID: ZPE-GOALS-002
 DOC_TITLE: Planning Target and Projection Sandbox Boundary Contract
 DOC_TYPE: CONTRACT
 STATUS: ACTIVE
-VERSION: 1.0
+VERSION: 1.1
 CREATED_DATE: 2026-05-21
-LAST_UPDATED: 2026-05-21
-LAST_APPROVED: 2026-05-21
+LAST_UPDATED: 2026-06-24
+LAST_APPROVED: PENDING
 OWNER: Zimmerman Performance Engine
 
 PRIMARY_SCOPE:
@@ -17,6 +17,10 @@ PRIMARY_SCOPE:
 - PRIVATE_PROJECTION_CONTEXT
 - PROJECTION_CONSUMPTION_BOUNDARY
 - PROJECTION_BASELINE_WINDOW_BOUNDARY
+- SAVED_PRIVATE_PLANNING_CARRY_FORWARD_BOUNDARY
+- PERIOD_ROLLOVER_RECALCULATION_BOUNDARY
+- RESET_TO_OFFICIAL_GOAL_BASELINE_BOUNDARY
+- ADMIN_DIAGNOSTIC_SUPPORT_VISIBILITY_FUTURE_SOURCE_BOUNDARY
 
 OWNS:
 - PLANNING_TARGET_PURPOSE
@@ -28,6 +32,7 @@ OWNS:
 - DERIVED_PROJECTION_OUTPUT_RULES
 - PRIVATE_PROJECTION_VISIBILITY_RULES
 - SAVED_PLANNING_CONFIGURATION_RULES
+- PERIOD_ROLLOVER_RECALCULATION_RULES
 - PROJECTION_RESET_RULES
 - PROJECTION_NON_MUTATION_RULES
 - PROJECTION_CONSUMPTION_RULES
@@ -70,6 +75,15 @@ RELATED_DOCS:
 - 10-domains/goals/ZPE-GOALS-000_GOALS_DOMAIN_SOURCE_INDEX.md
 - 10-domains/goals/ZPE-GOALS-001_GOALS_AND_TARGETS_BOUNDARY_CONTRACT.md
 
+SUPERSEDES:
+- SAME_DOC_ID_VERSION_1.0
+
+SUPERSEDED_BY:
+- NONE
+
+ACTIVE_AMENDMENTS:
+- NONE
+
 TAGS:
 - GOALS
 - PROJECTIONS
@@ -78,6 +92,9 @@ TAGS:
 - COACHING
 - PROJECTION_SANDBOX
 - WHAT_IF
+- SAVED_PRIVATE_PLANNING
+- CARRY_FORWARD
+- RESET_BOUNDARY
 - RETRIEVAL_FIRST
 
 ---
@@ -130,7 +147,23 @@ MEANING: A recalculated projection interpretation result produced from baseline 
 
 DEFINITION:
 TERM: SAVED_PLANNING_CONFIGURATION
-MEANING: A private saved projection configuration containing selected planning assumptions and baseline-window preferences.
+MEANING: A private saved projection configuration containing selected planning assumptions, private target preferences, and baseline-window preferences.
+
+DEFINITION:
+TERM: SAVED_PRIVATE_PLANNING_TARGET_PREFERENCE
+MEANING: A private saved user preference for the active planning target, such as a private monthly Sold Allstate Items target that may differ from the official goal.
+
+DEFINITION:
+TERM: CURRENT_PERIOD_PROJECTION_OUTPUT
+MEANING: A derived private projection output recalculated for the active operational period from current source-defined context, historical baseline inputs, saved planning configuration, and computation-owned formula semantics.
+
+DEFINITION:
+TERM: PERIOD_ROLLOVER_RECALCULATION
+MEANING: The transition where a new operational period may recalculate private planning outputs from carried-forward saved planning configuration without resetting that configuration to the official goal baseline.
+
+DEFINITION:
+TERM: EXPLICIT_PLANNING_RESET
+MEANING: A user-chosen action that returns the active private planning view to the official goal baseline where available and clears private planning overrides for that active planning view.
 
 ---
 
@@ -254,16 +287,45 @@ SECTION_ID: SAVED_PLANNING_CONFIGURATION_RULES
 SECTION_TYPE: CONTRACT
 
 RULE:
-Users may maintain one saved planning configuration per period.
+Users may maintain one active saved private planning configuration for the active planning context.
 
 RULE:
-Saved planning configuration remains private.
+Saved planning configuration remains private by default.
 
 RULE:
 Saved planning configuration must not mutate official goals or operational truth.
 
 RULE:
-Saved planning configuration stores planning assumptions and preferences rather than authoritative operational truth.
+Saved planning configuration stores planning assumptions, private target preferences, and baseline-window preferences rather than authoritative operational truth.
+
+RULE:
+Saved private planning target/configuration carries forward across operational periods unless the user changes it or explicitly resets it.
+
+RULE:
+Period rollover must not silently reset saved private planning target/configuration to the official goal baseline.
+
+RULE:
+Private planning configuration is not manager-visible, admin-visible, report-visible, export-visible, leaderboard-visible, or shared-output-visible by default.
+
+RULE:
+Future admin diagnostic or support visibility into saved private planning configuration requires future authorization, role/scope, privacy, audit, support-workflow, and implementation source.
+
+---
+
+SECTION_ID: PERIOD_ROLLOVER_RECALCULATION_RULES
+SECTION_TYPE: CONTRACT
+
+RULE:
+When a new operational period begins, current-period projection outputs may be recalculated from the carried-forward saved private planning configuration, current period context, source-defined official goal context, source-defined historical baseline inputs, and computation-owned formula semantics.
+
+RULE:
+Period rollover recalculation may change current-period projection outputs without changing the saved private planning target/configuration.
+
+RULE:
+Period rollover recalculation must preserve the distinction between saved private planning target/configuration and current-period projection output.
+
+RULE:
+Period rollover recalculation must not mutate official goals, operational truth, activity truth, leaderboard truth, compensation state, pyramid truth, reports, exports, CRM state, Allstate state, or operational audit history.
 
 ---
 
@@ -271,13 +333,19 @@ SECTION_ID: PROJECTION_RESET_RULES
 SECTION_TYPE: CONTRACT
 
 RULE:
-Projection state may reset when a new operational period begins.
+Projection output may recalculate when a new operational period begins, but saved private planning target/configuration does not reset merely because the period changed.
 
 RULE:
-Users may manually reset saved planning configuration state.
+Users may explicitly reset saved planning configuration state for the active planning view.
 
 RULE:
-Resetting projection state must not mutate operational truth.
+Explicit reset returns the active private planning view to the official goal baseline where available and clears private planning overrides for that active planning view.
+
+RULE:
+If the official goal baseline is unavailable, unresolved, not set, stale, invalidated, or not computable, reset behavior must preserve that protected state rather than inventing a target.
+
+RULE:
+Resetting projection state must not mutate official goals, operational truth, activity truth, leaderboard truth, compensation state, pyramid truth, reports, exports, CRM state, Allstate state, or operational audit history.
 
 ---
 
@@ -294,6 +362,8 @@ Projection sandbox behavior must not mutate:
 - operational audit history
 - official exports
 - official reports
+- CRM state
+- Allstate state
 
 RULE:
 Projection sandbox behavior must remain interpretation-only.
@@ -307,7 +377,7 @@ RULE:
 Projection outputs may be consumed by private rep planning surfaces.
 
 RULE:
-Projection outputs may be consumed by future authorized coaching surfaces.
+Projection outputs may be consumed by future authorized coaching surfaces or compact Rep Home planning summaries only when goals, output, authorization, and page-definition source allow that consumption.
 
 RULE:
 Projection outputs must not automatically feed:
@@ -316,6 +386,8 @@ Projection outputs must not automatically feed:
 - competitions
 - leaderboards
 - operational truth systems
+- CRM systems
+- Allstate systems
 
 unless a future directly owning source explicitly authorizes such behavior.
 
@@ -375,6 +447,11 @@ ACCEPTANCE_CRITERIA:
 - The source prevents unrestricted spreadsheet-style simulation.
 - The source defines selectable baseline windows.
 - The source defines single-variable projection philosophy.
+- The source defines saved private planning carry-forward across periods unless changed or explicitly reset.
+- The source distinguishes saved private planning target/configuration from current-period projection outputs.
+- The source defines period rollover recalculation without resetting saved private planning configuration.
+- The source defines explicit reset to official goal baseline as private planning reset behavior only.
+- The source preserves private planning as private by default and routes admin diagnostic/support visibility to future source.
 - The source prevents projection mutation of operational truth.
 - The source avoids compensation, competition, and implementation ownership.
 
@@ -388,7 +465,7 @@ SECTION_TYPE: INVARIANT
 
 RULE_TYPE: INVARIANT
 RULE_ID: PROJECTION_SOURCE_OWNS_PROJECTION_BOUNDARY_NOT_FORMULAS
-STATEMENT: Projection sandbox source owns projection-boundary meaning and planning-state behavior, but does not own formulas, computation mechanics, implementation, compensation, scoring, or competition behavior.
+STATEMENT: Projection sandbox source owns projection-boundary meaning, planning-state behavior, saved private planning carry-forward, period rollover recalculation boundaries, and explicit reset-to-official-goal-baseline behavior, but does not own formulas, computation mechanics, persistence implementation, authorization implementation, compensation, scoring, or competition behavior.
 
 RATIONALE:
 Projection sandbox doctrine should remain bounded to interpretation and planning behavior while adjacent domains own formulas, outputs, authorization, implementation, compensation, and operational truth.

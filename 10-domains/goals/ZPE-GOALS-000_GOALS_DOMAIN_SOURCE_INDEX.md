@@ -2,10 +2,10 @@ DOC_ID: ZPE-GOALS-000
 DOC_TITLE: Goals Domain Source Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 1.2
+VERSION: 1.3
 CREATED_DATE: 2026-05-21
-LAST_UPDATED: 2026-05-26
-LAST_APPROVED: 2026-05-26
+LAST_UPDATED: 2026-06-24
+LAST_APPROVED: PENDING
 OWNER: Zimmerman Performance Engine
 
 PRIMARY_SCOPE:
@@ -140,7 +140,7 @@ DISCOVERY_RULE:
 Read ZPE-GOALS-001 before making binding claims about official goals, baseline goals, period goals, pyramid daily goals, goal resolution, agency goals, planning targets, or goal consumption eligibility.
 
 DISCOVERY_RULE:
-Read ZPE-GOALS-002 before making binding claims about projection sandbox behavior, historically anchored projection interpretation, what-it-takes interpretation behavior, baseline-window projection behavior, or private planning configuration behavior.
+Read ZPE-GOALS-002 before making binding claims about projection sandbox behavior, historically anchored projection interpretation, what-it-takes interpretation behavior, baseline-window projection behavior, private planning configuration behavior, saved private planning carry-forward, period rollover recalculation, reset-to-official-goal-baseline behavior, or private planning visibility.
 
 DISCOVERY_RULE:
 Read authorization source before making binding claims about runtime action authority, visibility authorization, scoped manager authority, admin authority, or implementation enforcement for goal mutation.
@@ -178,8 +178,8 @@ ENTRY_DOC_ID: ZPE-GOALS-002
 ENTRY_DOC_TITLE: Planning Target and Projection Sandbox Boundary Contract
 CURRENT_PATH: 10-domains/goals/ZPE-GOALS-002_PLANNING_TARGET_AND_PROJECTION_SANDBOX_BOUNDARY_CONTRACT.md
 ENTRY_STATUS: CURRENT_ACTIVE
-OWNERSHIP_SUMMARY: Defines historically anchored projection sandbox behavior, private planning targets, baseline-window projection behavior, single-variable projection philosophy, saved planning configuration boundaries, and non-ownership of formulas, implementation, compensation, competition, and operational truth.
-PRIMARY_ROUTING_USE: Read before interpreting or defining what-it-takes interpretation behavior, projection sandbox behavior, baseline-window projection behavior, private planning behavior, or projection non-mutation boundaries.
+OWNERSHIP_SUMMARY: Defines historically anchored projection sandbox behavior, private planning targets, baseline-window projection behavior, single-variable projection philosophy, saved private planning configuration carry-forward, period rollover recalculation, reset-to-official-goal-baseline boundaries, private planning visibility boundaries, and non-ownership of formulas, implementation, compensation, competition, and operational truth.
+PRIMARY_ROUTING_USE: Read before interpreting or defining what-it-takes interpretation behavior, projection sandbox behavior, baseline-window projection behavior, private planning behavior, saved private planning carry-forward, reset-to-official-goal-baseline behavior, period rollover recalculation, private planning visibility, or projection non-mutation boundaries.
 
 ---
 
@@ -262,13 +262,13 @@ ACCEPTANCE_CRITERIA:
 - The index identifies the goals-domain folder.
 - The index identifies the ZPE-GOALS DOC_ID family.
 - The index routes ZPE-GOALS-001 as current active.
-- The index routes ZPE-GOALS-002 as current active.
+- The index routes ZPE-GOALS-002 as current active including saved private planning carry-forward, period rollover recalculation, and reset-to-official-goal-baseline boundaries.
 - The index distinguishes routing from behavior ownership.
 - The index defines maintenance triggers.
 - The index does not define formulas, compensation, competition, schema, or implementation.
 
 VALIDATION_STATEMENT:
-This document is valid when future AI sessions can discover current goals-domain source, identify the goals DOC_ID family, locate the active goals boundary contracts, identify projection sandbox doctrine ownership, and avoid treating this index as duplicate goals behavior doctrine.
+This document is valid when future AI sessions can discover current goals-domain source, identify the goals DOC_ID family, locate the active goals boundary contracts, identify projection sandbox and saved private planning carry-forward doctrine ownership, and avoid treating this index as duplicate goals behavior doctrine.
 
 ---
 
