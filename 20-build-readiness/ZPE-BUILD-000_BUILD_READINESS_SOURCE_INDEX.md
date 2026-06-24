@@ -2,9 +2,9 @@ DOC_ID: ZPE-BUILD-000
 DOC_TITLE: Build Readiness Source Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 3.24
+VERSION: 3.25
 CREATED_DATE: 2026-05-20
-LAST_UPDATED: 2026-06-23
+LAST_UPDATED: 2026-06-24
 LAST_APPROVED: PENDING
 OWNER: Zimmerman Performance Engine
 
@@ -50,6 +50,7 @@ PRIMARY_SCOPE:
 - REP_HOME_PAGE_DEFINITION_ROUTING
 - REP_HOME_FOCUS_AND_COACHING_INTERPRETATION_LAYER_ROUTING
 - REP_STATS_PAGE_DEFINITION_ROUTING
+- GOALS_PAGE_DEFINITION_ROUTING
 - SOURCE_READ_EVIDENCE_REVIEW_ROUTING
 
 OWNS:
@@ -146,6 +147,7 @@ RELATED_DOCS:
 - 20-build-readiness/ZPE-BUILD-053_REP_HOME_PAGE_DEFINITION_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-055_REP_HOME_FOCUS_AND_COACHING_INTERPRETATION_LAYER_BOUNDARY_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-058_REP_STATS_PAGE_DEFINITION_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-059_GOALS_PAGE_DEFINITION_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-051_SOURCE_READ_EVIDENCE_INTEGRITY_REPAIR_CONTRACT.md
 - .github/workflows/pr-auto-dispatch.yml
 - .github/workflows/run-pr-auto-governance.yml
@@ -154,7 +156,7 @@ RELATED_DOCS:
 - 03-system-graph/ZPE-GRAPH-002_APP_DOCTRINE_DEPENDENCY_MAP.md
 
 SUPERSEDES:
-- SAME_DOC_ID_VERSION_3.23
+- SAME_DOC_ID_VERSION_3.24
 
 SUPERSEDED_BY:
 - NONE
@@ -183,6 +185,8 @@ TAGS:
 - COACHING_INTERPRETATION
 - REP_STATS
 - PERSONAL_PERFORMANCE_DETAIL
+- GOALS_PAGE
+- PRIVATE_PLANNING
 - DRIFT_CONTROL
 - RETRIEVAL_FIRST
 
@@ -333,6 +337,9 @@ Future Rep Home focus interpretation layer, coaching interpretation boundary, on
 
 DISCOVERY_RULE:
 Future Rep Stats page definition, rep-facing personal performance detail, deeper personal performance detail after Rep Home, Sold Allstate Items detail display, supporting activity metric detail, personal trend context, protected state or freshness display, Rep Stats handoffs, private planning display boundary, leaderboard/comparison non-ownership, activity workflow non-ownership, output/report/export non-ownership, authorization visibility/action risk, or Rep Stats future computation/data/auth/output gap claims must read ZPE-BUILD-058 after ZPE-BUILD-052, ZPE-BUILD-053, and ZPE-BUILD-055, with ZPE-APP-001, ZPE-APP-002, ZPE-AUTH-001, ZPE-AUTH-002, ZPE-AUTH-003, ZPE-IDENTITY-001, ZPE-LIFECYCLE-001, ZPE-LIFECYCLE-002, ZPE-TIME-001, ZPE-GOALS-001, ZPE-GOALS-002, ZPE-ACTIVITY-006, ZPE-COMP-002, ZPE-OUTPUT-002, ZPE-BUILD-034, ZPE-BUILD-038, ZPE-BUILD-040, ZPE-BUILD-041, ZPE-BUILD-052, ZPE-BUILD-053, and ZPE-BUILD-055 as adjacent owning source where the Rep Stats question touches those concerns, while still deferring route creation, durable page shell, app code, runtime implementation, official activity workflow, official goal mutation, official formulas, projection/trend engine implementation, leaderboard/ranking/scoring/competition/compensation/bonus/payout/pay-plan truth, shared dashboard truth, schema/API/backend/auth/security work, reports, exports, CRM/Allstate integration, production ingestion, generated artifacts, tests, implementation prompts, implementation planning approval, implementation execution approval, approval, merge, auto-approval, and auto-merge to later exact human approval and human review.
+
+DISCOVERY_RULE:
+Future Goals page definition, rep-facing Goals page, official goal display, private monthly Sold Allstate Items target, saved private planning carry-forward, reset to official goal baseline, what-it-takes projection output, baseline-window selector, one-active-assumption planning, Rep Home private planning consumption, pyramid goal progress display, manager/admin goal setup non-ownership, admin diagnostic/support visibility future-source boundary, or Goals future computation/data/auth/output gap claims must read ZPE-BUILD-059 after ZPE-BUILD-052, ZPE-BUILD-053, ZPE-BUILD-055, ZPE-BUILD-058, ZPE-GOALS-001, and ZPE-GOALS-002, with ZPE-APP-001, ZPE-APP-002, ZPE-AUTH-001, ZPE-AUTH-002, ZPE-AUTH-003, ZPE-IDENTITY-001, ZPE-LIFECYCLE-001, ZPE-LIFECYCLE-002, ZPE-TIME-001, ZPE-ACTIVITY-006, ZPE-COMP-002, ZPE-OUTPUT-002, ZPE-BUILD-034, ZPE-BUILD-038, ZPE-BUILD-040, ZPE-BUILD-041, ZPE-BUILD-052, ZPE-BUILD-053, ZPE-BUILD-055, and ZPE-BUILD-058 as adjacent owning source where the Goals question touches those concerns, while still deferring route creation, durable page shell, app code, runtime implementation, official goal mutation, manager/admin goal setup workflow, official formulas, projection engine implementation, production persistence, schema/API/backend/auth/security work, reports, exports, leaderboard/ranking/scoring/competition/compensation/bonus/payout/pay-plan truth, CRM/Allstate integration, production ingestion, generated artifacts, tests, implementation prompts, implementation planning approval, implementation execution approval, approval, merge, auto-approval, and auto-merge to later exact human approval and human review.
 
 DISCOVERY_RULE:
 Future source-read evidence review, PR body source-read evidence requirements, machine-checkable source-read evidence, source-read checker usage, PR_AUTO operator evidence review, or source-read evidence status semantics questions must read ZPE-BUILD-005 and ZPE-BUILD-006. Use tools/source_read_evidence_review_flow.md for checker operation and ZPE-BUILD-051 only as historical B050/B051 repair-sequence context.
@@ -729,6 +736,14 @@ OWNERSHIP_SUMMARY: Defines the source-only Rep Stats page definition contract, i
 PRIMARY_ROUTING_USE: Read after ZPE-BUILD-052, ZPE-BUILD-053, and ZPE-BUILD-055 before discussing Rep Stats page responsibilities, personal performance detail, Sold Allstate Items detail, supporting activity metrics, personal trend context, protected states, private planning display boundaries, adjacent handoffs, future computation/data needs, or any claim that Rep Stats source definition authorizes route, shell, app, schema, auth, security, formula, output, leaderboard, compensation, report/export, CRM/Allstate, prompt, approval, merge, or implementation work.
 
 INDEX_ENTRY:
+ENTRY_DOC_ID: ZPE-BUILD-059
+ENTRY_DOC_TITLE: Goals Page Definition Contract
+CURRENT_PATH: 20-build-readiness/ZPE-BUILD-059_GOALS_PAGE_DEFINITION_CONTRACT.md
+ENTRY_STATUS: CURRENT_ACTIVE
+OWNERSHIP_SUMMARY: Defines the source-only Goals page definition contract, including official goal display, private monthly Sold Allstate Items target planning, saved private planning carry-forward and reset boundaries, what-it-takes projection output framing, baseline-window selection, one-active-assumption planning, Rep Home private planning consumption boundaries, pyramid goal progress display, future manager/admin goal setup non-ownership, future admin diagnostic/support visibility routing, protected states, future source needs, and explicit non-authorization boundaries.
+PRIMARY_ROUTING_USE: Read after ZPE-BUILD-052, ZPE-BUILD-053, ZPE-BUILD-055, ZPE-BUILD-058, ZPE-GOALS-001, and ZPE-GOALS-002 before discussing Goals page responsibilities, official goal display, private planning target review, saved private planning carry-forward, reset to official goal baseline, what-it-takes projection outputs, baseline-window selectors, one-active-assumption planning, Rep Home planning-summary consumption, pyramid goal progress display, manager/admin goal setup non-ownership, future admin diagnostic/support visibility, future computation/data/auth/output needs, or any claim that Goals source definition authorizes route, shell, app, schema, auth, security, persistence, formula, output, leaderboard, compensation, report/export, CRM/Allstate, prompt, approval, merge, or implementation work.
+
+INDEX_ENTRY:
 ENTRY_DOC_ID: ZPE-BUILD-051
 ENTRY_DOC_TITLE: Source Read Evidence Integrity Repair Contract
 HISTORICAL_CONTEXT_PATH: 20-build-readiness/ZPE-BUILD-051_SOURCE_READ_EVIDENCE_INTEGRITY_REPAIR_CONTRACT.md
@@ -1024,6 +1039,12 @@ NUMBERING_STATE: ASSIGNED_ACTIVE_CURRENT
 PATH: 20-build-readiness/ZPE-BUILD-058_REP_STATS_PAGE_DEFINITION_CONTRACT.md
 NOTES: Active Rep Stats page definition contract. Source-only contract; defines rep-facing personal performance detail after Rep Home, Sold Allstate Items detail, supporting activity metric detail, personal trend context boundaries, protected states, adjacent handoffs, future source needs, and non-authorization boundaries for route/shell/app/schema/API/backend/auth/security/formula/output/leaderboard/competition/compensation/report/export/CRM/Allstate/generated/test/prompt/approval/merge work.
 
+NUMBERING_STATUS:
+NUMBERING_DOC_ID: ZPE-BUILD-059
+NUMBERING_STATE: ASSIGNED_ACTIVE_CURRENT
+PATH: 20-build-readiness/ZPE-BUILD-059_GOALS_PAGE_DEFINITION_CONTRACT.md
+NOTES: Active Goals page definition contract. Source-only contract; defines official goal display, private monthly Sold Allstate Items target planning, saved private planning carry-forward and reset boundaries, what-it-takes projection output framing, baseline-window selection, one-active-assumption planning, Rep Home private planning consumption, pyramid goal progress display, future manager/admin setup non-ownership, future admin diagnostic/support visibility routing, protected states, adjacent handoffs, future source needs, and non-authorization boundaries for route/shell/app/schema/API/backend/auth/security/persistence/formula/output/leaderboard/competition/compensation/report/export/CRM/Allstate/generated/test/prompt/approval/merge work.
+
 ---
 
 SECTION_ID: BUILD_READINESS_INDEX_MAINTENANCE_RULES
@@ -1132,6 +1153,7 @@ ACCEPTANCE_CRITERIA:
 - The index routes ZPE-BUILD-053 as active Rep Home page definition source.
 - The index routes ZPE-BUILD-055 as active Rep Home focus and coaching interpretation layer boundary source.
 - The index routes ZPE-BUILD-058 as active Rep Stats page definition source.
+- The index routes ZPE-BUILD-059 as active Goals page definition source.
 - The index routes ZPE-BUILD-051 as historical source-read evidence integrity repair context only.
 - The index distinguishes first runtime build target selection from implementation planning approval.
 - The index distinguishes first runtime build target selection from implementation execution.
