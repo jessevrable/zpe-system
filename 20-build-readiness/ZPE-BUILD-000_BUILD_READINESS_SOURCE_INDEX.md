@@ -2,7 +2,7 @@ DOC_ID: ZPE-BUILD-000
 DOC_TITLE: Build Readiness Source Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 3.27
+VERSION: 3.28
 CREATED_DATE: 2026-05-20
 LAST_UPDATED: 2026-06-25
 LAST_APPROVED: PENDING
@@ -53,6 +53,7 @@ PRIMARY_SCOPE:
 - REP_STATS_ANALYTICS_CLARIFICATION_ROUTING
 - GOALS_PAGE_DEFINITION_ROUTING
 - ACTIVITY_PAGE_DEFINITION_ROUTING
+- ACTIVITY_PERMISSION_OVERLAY_AND_AMENDMENT_AUTHORITY_ROUTING
 - SOURCE_READ_EVIDENCE_REVIEW_ROUTING
 
 OWNS:
@@ -152,6 +153,7 @@ RELATED_DOCS:
 - 20-build-readiness/ZPE-BUILD-059_GOALS_PAGE_DEFINITION_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-060_REP_STATS_ANALYTICS_CLARIFICATION_AMENDMENT.md
 - 20-build-readiness/ZPE-BUILD-061_ACTIVITY_PAGE_DEFINITION_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-062_ACTIVITY_PERMISSION_OVERLAY_AND_AMENDMENT_AUTHORITY_BOUNDARY_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-051_SOURCE_READ_EVIDENCE_INTEGRITY_REPAIR_CONTRACT.md
 - .github/workflows/pr-auto-dispatch.yml
 - .github/workflows/run-pr-auto-governance.yml
@@ -160,7 +162,7 @@ RELATED_DOCS:
 - 03-system-graph/ZPE-GRAPH-002_APP_DOCTRINE_DEPENDENCY_MAP.md
 
 SUPERSEDES:
-- SAME_DOC_ID_VERSION_3.26
+- SAME_DOC_ID_VERSION_3.27
 
 SUPERSEDED_BY:
 - NONE
@@ -198,6 +200,9 @@ TAGS:
 - DAILY_ACTIVITY_ROW
 - HOUSEHOLD_DETAIL
 - ADMIN_AMENDMENT
+- PERMISSION_OVERLAY
+- CAPABILITY_OVERLAY
+- ROLE_CAPABILITY_SEPARATION
 - DRIFT_CONTROL
 - RETRIEVAL_FIRST
 
@@ -210,7 +215,7 @@ SECTION_SCOPE:
 - BUILD_READINESS_SOURCE_DISCOVERY
 
 STATEMENT:
-ZPE-BUILD-000 provides the maintained retrieval-first index for build-readiness source documents so future AI sessions can identify current build-readiness routes, implementation-gating documents, build-target routing documents, readiness blockers, source-definition helper documents, rapid source-expansion operating contracts, governance orchestration contracts, governance reporting contracts, command-runner operator guidance, PR_AUTO comment-command guidance, one-input PR_AUTO workflow guidance, implementation-readiness evaluation gates, first product skeleton authorization, first product scaffold path authorization, first implementation-lane authorization boundaries, product-surface build-order and page-definition program boundaries, Rep Home page-definition contract routing, Activity page-definition contract routing, and source-read requirements before recommending build planning or implementation work.
+ZPE-BUILD-000 provides the maintained retrieval-first index for build-readiness source documents so future AI sessions can identify current build-readiness routes, implementation-gating documents, build-target routing documents, readiness blockers, source-definition helper documents, rapid source-expansion operating contracts, governance orchestration contracts, governance reporting contracts, command-runner operator guidance, PR_AUTO comment-command guidance, one-input PR_AUTO workflow guidance, implementation-readiness evaluation gates, first product skeleton authorization, first product scaffold path authorization, first implementation-lane authorization boundaries, product-surface build-order and page-definition program boundaries, Rep Home page-definition contract routing, Activity page-definition contract routing, Activity permission overlay and amendment authority boundary routing, and source-read requirements before recommending build planning or implementation work.
 
 DOCTRINE:
 This file routes build-readiness discovery; it does not approve implementation planning or implementation execution.
@@ -354,6 +359,9 @@ Future Goals page definition, rep-facing Goals page, official goal display, priv
 
 DISCOVERY_RULE:
 Future Activity page definition, rep-facing daily activity row review, Activity product page identity, one row per affected rep/effective activity date, required Activity row metric fields, today-row highlight, clean official row quiet default behavior, row status/action marker concepts, current month plus previous two calendar months self-edit window, older-row admin amendment routing, Household Detail requirement, Household Detail admin/month-end review future need, row protected-state behavior, audit/trace display context, metric-definition non-duplication, or Activity future implementation/data/auth/source gap claims must read ZPE-BUILD-061 after ZPE-BUILD-052, ZPE-BUILD-053, ZPE-BUILD-055, ZPE-BUILD-058, ZPE-BUILD-059, ZPE-BUILD-060, ZPE-ACTIVITY-001, ZPE-ACTIVITY-002, ZPE-ACTIVITY-006, ZPE-TIME-001, authorization source, identity source, lifecycle source, computation source, and output source as applicable, while still deferring route creation, route rename, durable page shell, app code, runtime implementation, editable-cell or save behavior, admin amendment implementation, Household Detail storage, official activity mutation, schema/API/backend/auth/security work, official formulas, analytics, reports, exports, leaderboard/ranking/scoring/competition/compensation/bonus/payout/pay-plan truth, CRM/Allstate integration, production ingestion, generated artifacts, tests, implementation prompts, implementation planning approval, implementation execution approval, approval, merge, auto-approval, and auto-merge to later exact human approval and human review.
+
+DISCOVERY_RULE:
+Future Activity permission overlay, same-page elevated Activity review, role versus capability separation, performance identity versus elevated system authority, selected affected-rep context, broader Activity row visibility, older-row amendment authority, admin-like Activity amendment, Activity actor versus affected-rep trace, Household Detail elevated review, or claims about why Activity remains one page instead of a separate Admin Activity page must read ZPE-BUILD-062 after ZPE-BUILD-061 and with ZPE-AUTH-001, ZPE-AUTH-002, ZPE-AUTH-003, ZPE-ACTIVITY-001, ZPE-ACTIVITY-004, ZPE-ACTIVITY-005, ZPE-ACTIVITY-006, identity source, lifecycle source, time source, goals source, computation source, and output source as applicable, while still deferring route creation, Admin Activity route creation, durable page shell, app code, runtime implementation, selected-rep controls, editable rows, save behavior, permission schema, role schema, claims/ACL implementation, authorization checks, route guards, admin amendment workflow implementation, Household Detail storage/privacy/report/export behavior, schema/API/backend/auth/security work, generated artifacts, tests, implementation prompts, implementation planning approval, implementation execution approval, approval, merge, auto-approval, and auto-merge to later exact human approval and human review.
 
 DISCOVERY_RULE:
 Future source-read evidence review, PR body source-read evidence requirements, machine-checkable source-read evidence, source-read checker usage, PR_AUTO operator evidence review, or source-read evidence status semantics questions must read ZPE-BUILD-005 and ZPE-BUILD-006. Use tools/source_read_evidence_review_flow.md for checker operation and ZPE-BUILD-051 only as historical B050/B051 repair-sequence context.
@@ -774,6 +782,14 @@ OWNERSHIP_SUMMARY: Defines the source-only Activity page definition contract, in
 PRIMARY_ROUTING_USE: Read after ZPE-BUILD-052, ZPE-BUILD-053, ZPE-BUILD-055, ZPE-BUILD-058, ZPE-BUILD-059, ZPE-BUILD-060, ZPE-ACTIVITY-001, ZPE-ACTIVITY-002, and ZPE-ACTIVITY-006 before discussing Activity page responsibilities, daily activity row review, Activity product page identity, row metric fields, today-row highlight, clean official row default status behavior, action markers, recent self-edit window, older-row admin amendment routing, Household Detail requirements, audit/trace context, future admin/month-end review needs, protected states, or any claim that Activity source definition authorizes route, shell, app, schema, auth, security, persistence, editable-cell implementation, save behavior, admin amendment implementation, Household Detail storage, formula, analytics, report/export, leaderboard, compensation, CRM/Allstate, prompt, approval, merge, or implementation work.
 
 INDEX_ENTRY:
+ENTRY_DOC_ID: ZPE-BUILD-062
+ENTRY_DOC_TITLE: Activity Permission Overlay and Amendment Authority Boundary Contract
+CURRENT_PATH: 20-build-readiness/ZPE-BUILD-062_ACTIVITY_PERMISSION_OVERLAY_AND_AMENDMENT_AUTHORITY_BOUNDARY_CONTRACT.md
+ENTRY_STATUS: CURRENT_ACTIVE
+OWNERSHIP_SUMMARY: Defines the source-only Activity permission overlay and amendment authority boundary, preserving Activity as one page identity while separating rep mode from elevated Activity review capability, separating operational role from permission, requiring explicit visibility authorization for broader row visibility, requiring explicit action authorization for amendment authority, preserving actor/affected-rep trace requirements, keeping Household Detail review inside Activity row review/amendment concern, and blocking implementation drift.
+PRIMARY_ROUTING_USE: Read after ZPE-BUILD-061 and with authorization and Activity domain source before discussing Activity permission overlays, same-page elevated Activity review, selected affected-rep context, role versus capability separation, performance identity versus elevated system authority, broader Activity row visibility, older-row amendment authority, admin-like Activity amendment, actor/affected-rep trace, Household Detail elevated review, or any claim that Activity permission overlay source authorizes route, shell, app, schema, auth, security, permission schema, role schema, claims/ACLs, route guards, selected-rep controls, editable rows, save behavior, admin amendment implementation, Household Detail storage/privacy, report/export, prompt, approval, merge, or implementation work.
+
+INDEX_ENTRY:
 ENTRY_DOC_ID: ZPE-BUILD-051
 ENTRY_DOC_TITLE: Source Read Evidence Integrity Repair Contract
 HISTORICAL_CONTEXT_PATH: 20-build-readiness/ZPE-BUILD-051_SOURCE_READ_EVIDENCE_INTEGRITY_REPAIR_CONTRACT.md
@@ -1087,6 +1103,12 @@ NUMBERING_STATE: ASSIGNED_ACTIVE_CURRENT
 PATH: 20-build-readiness/ZPE-BUILD-061_ACTIVITY_PAGE_DEFINITION_CONTRACT.md
 NOTES: Active Activity page definition contract. Source-only contract; defines Activity as the rep-facing daily activity row review page, with one source-defined row per affected rep/effective activity date, expected row metric fields, today-row highlight, clean official row quiet default behavior, status/action marker concepts, recent self-edit window, older-row admin amendment routing, Household Detail requirements, future admin/month-end review needs, protected states, audit/trace context, adjacent source boundaries, and non-authorization boundaries for route/shell/app/schema/API/backend/auth/security/persistence/editable-cell/save/admin-amendment/Household Detail storage/formula/analytics/report/export/leaderboard/compensation/CRM/Allstate/generated/test/prompt/approval/merge work.
 
+NUMBERING_STATUS:
+NUMBERING_DOC_ID: ZPE-BUILD-062
+NUMBERING_STATE: ASSIGNED_ACTIVE_CURRENT
+PATH: 20-build-readiness/ZPE-BUILD-062_ACTIVITY_PERMISSION_OVERLAY_AND_AMENDMENT_AUTHORITY_BOUNDARY_CONTRACT.md
+NOTES: Active Activity permission overlay and amendment authority boundary contract. Source-only contract; preserves Activity as one page identity, defines same-page elevated Activity review overlay boundaries, separates operational role/performance identity from elevated capability, requires explicit visibility authorization for broader row visibility, requires explicit action authorization for amendment authority, preserves actor/affected-rep trace requirements, keeps Household Detail review inside Activity row review/amendment concern, and preserves non-authorization boundaries for route/shell/app/schema/API/backend/auth/security/permission-schema/role-schema/claims/ACL/route-guard/selected-rep-control/editable-row/save/admin-amendment/Household Detail storage/report/export/generated/test/prompt/approval/merge work.
+
 ---
 
 SECTION_ID: BUILD_READINESS_INDEX_MAINTENANCE_RULES
@@ -1198,6 +1220,7 @@ ACCEPTANCE_CRITERIA:
 - The index routes ZPE-BUILD-059 as active Goals page definition source.
 - The index routes ZPE-BUILD-060 as active Rep Stats analytics clarification amendment source.
 - The index routes ZPE-BUILD-061 as active Activity page definition source.
+- The index routes ZPE-BUILD-062 as active Activity permission overlay and amendment authority boundary source.
 - The index routes ZPE-BUILD-051 as historical source-read evidence integrity repair context only.
 - The index distinguishes first runtime build target selection from implementation planning approval.
 - The index distinguishes first runtime build target selection from implementation execution.
