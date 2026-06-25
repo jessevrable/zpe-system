@@ -2,9 +2,9 @@ DOC_ID: ZPE-BUILD-000
 DOC_TITLE: Build Readiness Source Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 3.25
+VERSION: 3.26
 CREATED_DATE: 2026-05-20
-LAST_UPDATED: 2026-06-24
+LAST_UPDATED: 2026-06-25
 LAST_APPROVED: PENDING
 OWNER: Zimmerman Performance Engine
 
@@ -50,6 +50,7 @@ PRIMARY_SCOPE:
 - REP_HOME_PAGE_DEFINITION_ROUTING
 - REP_HOME_FOCUS_AND_COACHING_INTERPRETATION_LAYER_ROUTING
 - REP_STATS_PAGE_DEFINITION_ROUTING
+- REP_STATS_ANALYTICS_CLARIFICATION_ROUTING
 - GOALS_PAGE_DEFINITION_ROUTING
 - SOURCE_READ_EVIDENCE_REVIEW_ROUTING
 
@@ -148,6 +149,7 @@ RELATED_DOCS:
 - 20-build-readiness/ZPE-BUILD-055_REP_HOME_FOCUS_AND_COACHING_INTERPRETATION_LAYER_BOUNDARY_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-058_REP_STATS_PAGE_DEFINITION_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-059_GOALS_PAGE_DEFINITION_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-060_REP_STATS_ANALYTICS_CLARIFICATION_AMENDMENT.md
 - 20-build-readiness/ZPE-BUILD-051_SOURCE_READ_EVIDENCE_INTEGRITY_REPAIR_CONTRACT.md
 - .github/workflows/pr-auto-dispatch.yml
 - .github/workflows/run-pr-auto-governance.yml
@@ -156,7 +158,7 @@ RELATED_DOCS:
 - 03-system-graph/ZPE-GRAPH-002_APP_DOCTRINE_DEPENDENCY_MAP.md
 
 SUPERSEDES:
-- SAME_DOC_ID_VERSION_3.24
+- SAME_DOC_ID_VERSION_3.25
 
 SUPERSEDED_BY:
 - NONE
@@ -184,6 +186,9 @@ TAGS:
 - FOCUS_INTERPRETATION
 - COACHING_INTERPRETATION
 - REP_STATS
+- REP_STATS_ANALYTICS
+- TRUSTED_PERSONAL_ANALYTICS_HUB
+- GOAL_BENCHMARK_ONLY
 - PERSONAL_PERFORMANCE_DETAIL
 - GOALS_PAGE
 - PRIVATE_PLANNING
@@ -732,8 +737,8 @@ ENTRY_DOC_ID: ZPE-BUILD-058
 ENTRY_DOC_TITLE: Rep Stats Page Definition Contract
 CURRENT_PATH: 20-build-readiness/ZPE-BUILD-058_REP_STATS_PAGE_DEFINITION_CONTRACT.md
 ENTRY_STATUS: CURRENT_ACTIVE
-OWNERSHIP_SUMMARY: Defines the source-only Rep Stats page definition contract, including rep-facing deeper personal performance detail after Rep Home, Sold Allstate Items detail display, supporting activity metric detail, personal trend context boundaries, protected states, adjacent handoffs, future computation/data/auth/output needs, and explicit non-authorization boundaries.
-PRIMARY_ROUTING_USE: Read after ZPE-BUILD-052, ZPE-BUILD-053, and ZPE-BUILD-055 before discussing Rep Stats page responsibilities, personal performance detail, Sold Allstate Items detail, supporting activity metrics, personal trend context, protected states, private planning display boundaries, adjacent handoffs, future computation/data needs, or any claim that Rep Stats source definition authorizes route, shell, app, schema, auth, security, formula, output, leaderboard, compensation, report/export, CRM/Allstate, prompt, approval, merge, or implementation work.
+OWNERSHIP_SUMMARY: Defines the source-only Rep Stats page definition contract, as amended by ZPE-BUILD-060, including rep-facing trusted personal analytics hub identity, holistic own-rep number review, period views, grouping/filtering, metric family organization, charts/trends, personal bests, achievements/milestones, self-comparison, complex source-defined analytics outputs, trusted numbers surface discipline, official goal benchmark-only context, protected states, adjacent handoffs, future computation/data/auth/output needs, and explicit non-authorization boundaries.
+PRIMARY_ROUTING_USE: Read after ZPE-BUILD-052, ZPE-BUILD-053, and ZPE-BUILD-055 before discussing Rep Stats page responsibilities, trusted personal analytics hub identity, holistic own-rep number review, Sold Allstate Items detail, supporting activity metrics, period views, grouping/filtering, metric families, charts/trends, personal bests, achievements/milestones, self-comparison, complex analytics outputs, trusted numbers surface discipline, official goal benchmark-only context, protected states, data-question handoffs, adjacent handoffs, future computation/data needs, or any claim that Rep Stats source definition authorizes route, shell, app, schema, auth, security, formula, output, leaderboard, compensation, report/export, CRM/Allstate, prompt, approval, merge, or implementation work.
 
 INDEX_ENTRY:
 ENTRY_DOC_ID: ZPE-BUILD-059
@@ -742,6 +747,14 @@ CURRENT_PATH: 20-build-readiness/ZPE-BUILD-059_GOALS_PAGE_DEFINITION_CONTRACT.md
 ENTRY_STATUS: CURRENT_ACTIVE
 OWNERSHIP_SUMMARY: Defines the source-only Goals page definition contract, including official goal display, private monthly Sold Allstate Items target planning, saved private planning carry-forward and reset boundaries, what-it-takes projection output framing, baseline-window selection, one-active-assumption planning, Rep Home private planning consumption boundaries, pyramid goal progress display, future manager/admin goal setup non-ownership, future admin diagnostic/support visibility routing, protected states, future source needs, and explicit non-authorization boundaries.
 PRIMARY_ROUTING_USE: Read after ZPE-BUILD-052, ZPE-BUILD-053, ZPE-BUILD-055, ZPE-BUILD-058, ZPE-GOALS-001, and ZPE-GOALS-002 before discussing Goals page responsibilities, official goal display, private planning target review, saved private planning carry-forward, reset to official goal baseline, what-it-takes projection outputs, baseline-window selectors, one-active-assumption planning, Rep Home planning-summary consumption, pyramid goal progress display, manager/admin goal setup non-ownership, future admin diagnostic/support visibility, future computation/data/auth/output needs, or any claim that Goals source definition authorizes route, shell, app, schema, auth, security, persistence, formula, output, leaderboard, compensation, report/export, CRM/Allstate, prompt, approval, merge, or implementation work.
+
+INDEX_ENTRY:
+ENTRY_DOC_ID: ZPE-BUILD-060
+ENTRY_DOC_TITLE: Rep Stats Analytics Clarification Amendment
+CURRENT_PATH: 20-build-readiness/ZPE-BUILD-060_REP_STATS_ANALYTICS_CLARIFICATION_AMENDMENT.md
+ENTRY_STATUS: CURRENT_ACTIVE
+OWNERSHIP_SUMMARY: Defines the source-only scoped amendment to ZPE-BUILD-058 clarifying Rep Stats as the rep-facing trusted personal analytics hub, not a goal-planning page; sets official goal benchmark-only context, period/grouping/filtering/metric-family/chart/personal-best/achievement/self-comparison/complex analytics boundaries, trusted numbers discipline, calculation and metric-definition non-duplication boundaries, no-insight-summary boundary, Activity Review data-question handoff, explicit blocked behavior, and human review boundary.
+PRIMARY_ROUTING_USE: Read with ZPE-BUILD-058 before discussing Rep Stats analytics identity, trusted numbers surface discipline, goal benchmark-only context, Goals separation after ZPE-BUILD-059, period views, grouping/filtering, metric families, charts/trends, personal bests, achievements/milestones, compared-to-myself self-comparison, complex analytics outputs, calculation-method ownership, metric-definition ownership, insight-summary exclusions, data-question handoffs, protected states, or any claim that B058 authorizes route, shell, app, schema, auth, security, formula, output, leaderboard, compensation, report/export, CRM/Allstate, prompt, approval, merge, or implementation work.
 
 INDEX_ENTRY:
 ENTRY_DOC_ID: ZPE-BUILD-051
@@ -1037,13 +1050,19 @@ NUMBERING_STATUS:
 NUMBERING_DOC_ID: ZPE-BUILD-058
 NUMBERING_STATE: ASSIGNED_ACTIVE_CURRENT
 PATH: 20-build-readiness/ZPE-BUILD-058_REP_STATS_PAGE_DEFINITION_CONTRACT.md
-NOTES: Active Rep Stats page definition contract. Source-only contract; defines rep-facing personal performance detail after Rep Home, Sold Allstate Items detail, supporting activity metric detail, personal trend context boundaries, protected states, adjacent handoffs, future source needs, and non-authorization boundaries for route/shell/app/schema/API/backend/auth/security/formula/output/leaderboard/competition/compensation/report/export/CRM/Allstate/generated/test/prompt/approval/merge work.
+NOTES: Active Rep Stats page definition contract as amended by ZPE-BUILD-060. Source-only contract; defines Rep Stats as the rep-facing trusted personal analytics hub after Rep Home, with holistic own-rep number review, period views, grouping/filtering, metric families, charts/trends, personal bests, achievements/milestones, self-comparison, complex source-defined analytics outputs, trusted numbers discipline, official goal benchmark-only context, protected states, adjacent handoffs, future source needs, and non-authorization boundaries for route/shell/app/schema/API/backend/auth/security/formula/output/leaderboard/competition/compensation/report/export/CRM/Allstate/generated/test/prompt/approval/merge work.
 
 NUMBERING_STATUS:
 NUMBERING_DOC_ID: ZPE-BUILD-059
 NUMBERING_STATE: ASSIGNED_ACTIVE_CURRENT
 PATH: 20-build-readiness/ZPE-BUILD-059_GOALS_PAGE_DEFINITION_CONTRACT.md
 NOTES: Active Goals page definition contract. Source-only contract; defines official goal display, private monthly Sold Allstate Items target planning, saved private planning carry-forward and reset boundaries, what-it-takes projection output framing, baseline-window selection, one-active-assumption planning, Rep Home private planning consumption, pyramid goal progress display, future manager/admin setup non-ownership, future admin diagnostic/support visibility routing, protected states, adjacent handoffs, future source needs, and non-authorization boundaries for route/shell/app/schema/API/backend/auth/security/persistence/formula/output/leaderboard/competition/compensation/report/export/CRM/Allstate/generated/test/prompt/approval/merge work.
+
+NUMBERING_STATUS:
+NUMBERING_DOC_ID: ZPE-BUILD-060
+NUMBERING_STATE: ASSIGNED_ACTIVE_CURRENT
+PATH: 20-build-readiness/ZPE-BUILD-060_REP_STATS_ANALYTICS_CLARIFICATION_AMENDMENT.md
+NOTES: Active source-only Rep Stats analytics clarification amendment to ZPE-BUILD-058. Clarifies Rep Stats as the trusted personal analytics hub, separates Goals planning ownership after ZPE-BUILD-059, limits official goal display to lightweight benchmarks, reserves source-defined analytics concepts, and preserves non-authorization boundaries for route/shell/app/schema/API/backend/auth/security/formula/output/workflow/leaderboard/competition/compensation/report/export/CRM/Allstate/generated/test/prompt/approval/merge work.
 
 ---
 
@@ -1154,6 +1173,7 @@ ACCEPTANCE_CRITERIA:
 - The index routes ZPE-BUILD-055 as active Rep Home focus and coaching interpretation layer boundary source.
 - The index routes ZPE-BUILD-058 as active Rep Stats page definition source.
 - The index routes ZPE-BUILD-059 as active Goals page definition source.
+- The index routes ZPE-BUILD-060 as active Rep Stats analytics clarification amendment source.
 - The index routes ZPE-BUILD-051 as historical source-read evidence integrity repair context only.
 - The index distinguishes first runtime build target selection from implementation planning approval.
 - The index distinguishes first runtime build target selection from implementation execution.

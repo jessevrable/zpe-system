@@ -2,9 +2,9 @@
 DOC_TITLE: Application Doctrine Dependency Map
 DOC_TYPE: SYSTEM_GRAPH
 STATUS: ACTIVE
-VERSION: 2.47
+VERSION: 2.48
 CREATED_DATE: 2026-05-18
-LAST_UPDATED: 2026-06-24
+LAST_UPDATED: 2026-06-25
 LAST_APPROVED: PENDING
 OWNER: Zimmerman Performance Engine
 
@@ -24,6 +24,7 @@ PRIMARY_SCOPE:
 - REP_HOME_PAGE_DEFINITION_ROUTING
 - REP_HOME_FOCUS_AND_COACHING_INTERPRETATION_LAYER_ROUTING
 - REP_STATS_PAGE_DEFINITION_ROUTING
+- REP_STATS_ANALYTICS_CLARIFICATION_ROUTING
 - GOALS_PAGE_DEFINITION_ROUTING
 - FIRST_BUILD_MODE_REP_DAILY_ACTION_SURFACE_ROUTING
 - SOURCE_READ_EVIDENCE_REVIEW_ROUTING
@@ -138,6 +139,7 @@ DEPENDS_ON:
 - ZPE-BUILD-055
 - ZPE-BUILD-058
 - ZPE-BUILD-059
+- ZPE-BUILD-060
 
 RELATED_DOCS:
 - 03-system-graph/ZPE-GRAPH-1_RELATIONSHIP_WORKFLOW_GRAMMAR.md
@@ -211,13 +213,14 @@ RELATED_DOCS:
 - 20-build-readiness/ZPE-BUILD-055_REP_HOME_FOCUS_AND_COACHING_INTERPRETATION_LAYER_BOUNDARY_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-058_REP_STATS_PAGE_DEFINITION_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-059_GOALS_PAGE_DEFINITION_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-060_REP_STATS_ANALYTICS_CLARIFICATION_AMENDMENT.md
 - 20-build-readiness/ZPE-BUILD-051_SOURCE_READ_EVIDENCE_INTEGRITY_REPAIR_CONTRACT.md
 - 10-domains/goals/ZPE-GOALS-000_GOALS_DOMAIN_SOURCE_INDEX.md
 - 10-domains/goals/ZPE-GOALS-001_GOALS_AND_TARGETS_BOUNDARY_CONTRACT.md
 - 10-domains/goals/ZPE-GOALS-002_PLANNING_TARGET_AND_PROJECTION_SANDBOX_BOUNDARY_CONTRACT.md
 
 SUPERSEDES:
-- SAME_DOC_ID_VERSION_2.46
+- SAME_DOC_ID_VERSION_2.47
 
 SUPERSEDED_BY:
 - NONE
@@ -240,6 +243,9 @@ TAGS:
 - FOCUS_INTERPRETATION
 - COACHING_INTERPRETATION
 - REP_STATS
+- REP_STATS_ANALYTICS
+- TRUSTED_PERSONAL_ANALYTICS_HUB
+- GOAL_BENCHMARK_ONLY
 - PERSONAL_PERFORMANCE_DETAIL
 - GOALS_PAGE
 - PRIVATE_PLANNING
@@ -294,6 +300,7 @@ GOALS:
 - ROUTE_REP_HOME_PAGE_DEFINITION
 - ROUTE_REP_HOME_FOCUS_AND_COACHING_INTERPRETATION_LAYER
 - ROUTE_REP_STATS_PAGE_DEFINITION
+- ROUTE_REP_STATS_ANALYTICS_CLARIFICATION
 - ROUTE_SOURCE_READ_EVIDENCE_REVIEW
 - IDENTIFY_MANDATORY_DOCS_BY_CONCERN
 - IDENTIFY_CONDITIONAL_DOCS_BY_CONCERN
@@ -417,7 +424,7 @@ ROUTING_SCOPE_RULE:
 For Rep Home focus interpretation layer, coaching interpretation boundary, one primary daily focus recommendation, allowed focus pattern categories, same-day quick-entry consumption for focus interpretation, private planning consumption for focus interpretation, pyramid/streak motivational interpretation, leaderboard non-input boundary, focus recommendation protected-state behavior, motivational non-authority language, blocked coaching language, or focus/coaching adjacent handoff claims, route additionally to ZPE-BUILD-055 after ZPE-BUILD-053.
 
 ROUTING_SCOPE_RULE:
-For Rep Stats page definition, rep-facing personal performance detail, deeper personal performance detail after Rep Home, Sold Allstate Items detail display, supporting activity metric detail, personal trend context, protected state or freshness display, Rep Stats handoffs, private planning display boundary, leaderboard/comparison non-ownership, activity workflow non-ownership, output/report/export non-ownership, authorization visibility/action risk, or Rep Stats future computation/data/auth/output gap claims, route additionally to ZPE-BUILD-058 after ZPE-BUILD-052, ZPE-BUILD-053, and ZPE-BUILD-055.
+For Rep Stats page definition, rep-facing trusted personal analytics hub identity, holistic own-rep number review, trusted numbers surface discipline, official goal benchmark-only context, Goals separation after ZPE-BUILD-059, period views, grouping/filtering, metric family organization, charts/trends, personal bests, achievements/milestones, compared-to-myself self-comparison, complex analytics outputs, calculation-method ownership, metric-definition non-duplication, no-insight-summary boundary, data-question handoff, protected state or freshness display, Rep Stats handoffs, leaderboard/comparison non-ownership, activity workflow non-ownership, output/report/export non-ownership, authorization visibility/action risk, or Rep Stats future computation/data/auth/output gap claims, route additionally to ZPE-BUILD-058 and ZPE-BUILD-060 after ZPE-BUILD-052, ZPE-BUILD-053, ZPE-BUILD-055, ZPE-BUILD-059, ZPE-ACTIVITY-006, ZPE-COMP-002, ZPE-OUTPUT-002, ZPE-TIME-001, and authorization source as applicable.
 
 ROUTING_SCOPE_RULE:
 For Goals page definition, rep-facing Goals page definition, official goal display, private monthly Sold Allstate Items target, saved private planning carry-forward, reset to official goal baseline, what-it-takes projection output, baseline-window selector, one-active-assumption planning, Rep Home private planning consumption, pyramid goal progress display, manager/admin goal setup non-ownership, admin diagnostic/support visibility future-source boundary, or Goals future computation/data/auth/output gap claims, route additionally to ZPE-BUILD-059 after ZPE-BUILD-052, ZPE-BUILD-053, ZPE-BUILD-055, ZPE-BUILD-058, ZPE-GOALS-001, and ZPE-GOALS-002.
@@ -961,12 +968,17 @@ OWNS_ROUTING_FOR: Rep Home focus interpretation layer, coaching interpretation b
 BUILD_ROUTE:
 ROUTE_DOC_ID: ZPE-BUILD-058
 CURRENT_PATH: 20-build-readiness/ZPE-BUILD-058_REP_STATS_PAGE_DEFINITION_CONTRACT.md
-OWNS_ROUTING_FOR: Rep Stats page definition, rep-facing personal performance detail, deeper personal performance detail after Rep Home, Sold Allstate Items detail display, supporting activity metric detail, personal trend context boundary, protected state and freshness display, adjacent page handoffs, private planning display boundary, leaderboard/comparison non-ownership, activity workflow non-ownership, output/report/export non-ownership, authorization visibility/action risk, future computation/data/authority needs, source-only containment, validation requirements, and human review or non-authorization boundary.
+OWNS_ROUTING_FOR: Rep Stats page definition, rep-facing trusted personal analytics hub identity, holistic own-rep number review, Sold Allstate Items detail display, supporting activity metric detail, period views, grouping/filtering, metric family organization, chart and trend block boundaries, personal bests, achievements/milestones, compared-to-myself self-comparison, complex analytics output boundaries, trusted numbers surface discipline, official goal benchmark-only context, protected state and freshness display, adjacent page handoffs, leaderboard/comparison non-ownership, activity workflow non-ownership, output/report/export non-ownership, authorization visibility/action risk, future computation/data/authority needs, source-only containment, validation requirements, and human review or non-authorization boundary.
 
 BUILD_ROUTE:
 ROUTE_DOC_ID: ZPE-BUILD-059
 CURRENT_PATH: 20-build-readiness/ZPE-BUILD-059_GOALS_PAGE_DEFINITION_CONTRACT.md
 OWNS_ROUTING_FOR: Goals page definition, rep-facing Goals page, official goal display, private monthly Sold Allstate Items target, saved private planning carry-forward, reset to official goal baseline, what-it-takes projection output framing, baseline-window selector, one-active-assumption planning, Rep Home private planning consumption, pyramid goal progress display, manager/admin goal setup non-ownership, admin diagnostic/support visibility future-source boundary, protected states, adjacent page handoffs, future computation/data/authority needs, source-only containment, validation requirements, and human review or non-authorization boundary.
+
+BUILD_ROUTE:
+ROUTE_DOC_ID: ZPE-BUILD-060
+CURRENT_PATH: 20-build-readiness/ZPE-BUILD-060_REP_STATS_ANALYTICS_CLARIFICATION_AMENDMENT.md
+OWNS_ROUTING_FOR: Source-only B058 amendment routing for Rep Stats analytics clarification, trusted personal analytics hub identity, trusted numbers surface discipline, official goal benchmark-only context, Goals separation after B059, period views, grouping/filtering, metric family organization, charts/trends, personal bests, achievements/milestones, self-comparison, complex analytics outputs, calculation methodology boundary, metric-definition non-duplication boundary, no-insight-summary boundary, data-question handoff, explicit blocked behavior, validation requirements, and human review or non-authorization boundary.
 
 BUILD_ROUTE:
 ROUTE_DOC_ID: ZPE-BUILD-051
@@ -1584,6 +1596,7 @@ ACCEPTANCE_CRITERIA:
 - The map routes Rep Home focus and coaching interpretation layer boundary source through build-readiness source.
 - The map routes Rep Stats page definition source through build-readiness source.
 - The map routes Goals page definition source through build-readiness source.
+- The map routes Rep Stats analytics clarification amendment source through build-readiness source.
 - The map routes current source-read evidence review through B005, B006, and tools/source_read_evidence_review_flow.md while preserving B051 as historical repair context only.
 - The map identifies mandatory and conditional docs by concern.
 - The map identifies mandatory and conditional docs by build intent.
