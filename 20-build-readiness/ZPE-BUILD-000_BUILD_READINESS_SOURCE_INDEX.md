@@ -2,7 +2,7 @@ DOC_ID: ZPE-BUILD-000
 DOC_TITLE: Build Readiness Source Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 3.28
+VERSION: 3.29
 CREATED_DATE: 2026-05-20
 LAST_UPDATED: 2026-06-25
 LAST_APPROVED: PENDING
@@ -54,6 +54,7 @@ PRIMARY_SCOPE:
 - GOALS_PAGE_DEFINITION_ROUTING
 - ACTIVITY_PAGE_DEFINITION_ROUTING
 - ACTIVITY_PERMISSION_OVERLAY_AND_AMENDMENT_AUTHORITY_ROUTING
+- HOME_SURFACE_IDENTITY_AND_ROLE_CAPABILITY_MODE_BOUNDARY_ROUTING
 - SOURCE_READ_EVIDENCE_REVIEW_ROUTING
 
 OWNS:
@@ -154,6 +155,7 @@ RELATED_DOCS:
 - 20-build-readiness/ZPE-BUILD-060_REP_STATS_ANALYTICS_CLARIFICATION_AMENDMENT.md
 - 20-build-readiness/ZPE-BUILD-061_ACTIVITY_PAGE_DEFINITION_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-062_ACTIVITY_PERMISSION_OVERLAY_AND_AMENDMENT_AUTHORITY_BOUNDARY_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-063_HOME_SURFACE_IDENTITY_AND_ROLE_CAPABILITY_MODE_BOUNDARY_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-051_SOURCE_READ_EVIDENCE_INTEGRITY_REPAIR_CONTRACT.md
 - .github/workflows/pr-auto-dispatch.yml
 - .github/workflows/run-pr-auto-governance.yml
@@ -162,7 +164,7 @@ RELATED_DOCS:
 - 03-system-graph/ZPE-GRAPH-002_APP_DOCTRINE_DEPENDENCY_MAP.md
 
 SUPERSEDES:
-- SAME_DOC_ID_VERSION_3.27
+- SAME_DOC_ID_VERSION_3.28
 
 SUPERSEDED_BY:
 - NONE
@@ -362,6 +364,9 @@ Future Activity page definition, rep-facing daily activity row review, Activity 
 
 DISCOVERY_RULE:
 Future Activity permission overlay, same-page elevated Activity review, role versus capability separation, performance identity versus elevated system authority, selected affected-rep context, broader Activity row visibility, older-row amendment authority, admin-like Activity amendment, Activity actor versus affected-rep trace, Household Detail elevated review, or claims about why Activity remains one page instead of a separate Admin Activity page must read ZPE-BUILD-062 after ZPE-BUILD-061 and with ZPE-AUTH-001, ZPE-AUTH-002, ZPE-AUTH-003, ZPE-ACTIVITY-001, ZPE-ACTIVITY-004, ZPE-ACTIVITY-005, ZPE-ACTIVITY-006, identity source, lifecycle source, time source, goals source, computation source, and output source as applicable, while still deferring route creation, Admin Activity route creation, durable page shell, app code, runtime implementation, selected-rep controls, editable rows, save behavior, permission schema, role schema, claims/ACL implementation, authorization checks, route guards, admin amendment workflow implementation, Household Detail storage/privacy/report/export behavior, schema/API/backend/auth/security work, generated artifacts, tests, implementation prompts, implementation planning approval, implementation execution approval, approval, merge, auto-approval, and auto-merge to later exact human approval and human review.
+
+DISCOVERY_RULE:
+Future Home product page identity, Home surface identity, Home mode taxonomy, Home: Rep Mode interpretation, relationship between Home and Rep Home, Manager Home or Admin Home mode-versus-page identity, role/capability Home context, Active Home Context, Home route/label/nav separation, or claims that Rep Home, Manager Home, or Admin Home are separate page identities must read ZPE-BUILD-063 after ZPE-BUILD-052 and ZPE-BUILD-053 and with ZPE-BUILD-062, authorization source, identity source, lifecycle source, time source, goals source, Activity source, computation source, and output source as applicable, while still deferring route creation, route rename, durable page shell, app code, runtime implementation, Home mode resolver, mode switcher, selected-rep controls, manager/admin controls, permission schema, role schema, claims/ACL implementation, authorization checks, route guards, schema/API/backend/auth/security work, generated artifacts, tests, implementation prompts, implementation planning approval, implementation execution approval, approval, merge, auto-approval, and auto-merge to later exact human approval and human review.
 
 DISCOVERY_RULE:
 Future source-read evidence review, PR body source-read evidence requirements, machine-checkable source-read evidence, source-read checker usage, PR_AUTO operator evidence review, or source-read evidence status semantics questions must read ZPE-BUILD-005 and ZPE-BUILD-006. Use tools/source_read_evidence_review_flow.md for checker operation and ZPE-BUILD-051 only as historical B050/B051 repair-sequence context.
@@ -790,6 +795,14 @@ OWNERSHIP_SUMMARY: Defines the source-only Activity permission overlay and amend
 PRIMARY_ROUTING_USE: Read after ZPE-BUILD-061 and with authorization and Activity domain source before discussing Activity permission overlays, same-page elevated Activity review, selected affected-rep context, role versus capability separation, performance identity versus elevated system authority, broader Activity row visibility, older-row amendment authority, admin-like Activity amendment, actor/affected-rep trace, Household Detail elevated review, or any claim that Activity permission overlay source authorizes route, shell, app, schema, auth, security, permission schema, role schema, claims/ACLs, route guards, selected-rep controls, editable rows, save behavior, admin amendment implementation, Household Detail storage/privacy, report/export, prompt, approval, merge, or implementation work.
 
 INDEX_ENTRY:
+ENTRY_DOC_ID: ZPE-BUILD-063
+ENTRY_DOC_TITLE: Home Surface Identity and Role/Capability Mode Boundary Contract
+CURRENT_PATH: 20-build-readiness/ZPE-BUILD-063_HOME_SURFACE_IDENTITY_AND_ROLE_CAPABILITY_MODE_BOUNDARY_CONTRACT.md
+ENTRY_STATUS: CURRENT_ACTIVE
+OWNERSHIP_SUMMARY: Defines the source-only Home surface identity and role/capability mode boundary contract, establishing Home as the canonical product page identity, preserving B053 as the current Home: Rep Mode source, treating Manager Home and Admin Home as future Home modes by default unless future ACTIVE source proves separate page identity, separating Home mode from route identity, labels, navigation, implementation, role, scope, visibility authorization, action authorization, and elevated capability, and blocking implementation drift.
+PRIMARY_ROUTING_USE: Read after ZPE-BUILD-052 and ZPE-BUILD-053 and with ZPE-BUILD-062, authorization source, identity source, lifecycle source, time source, goals source, Activity source, computation source, and output source before discussing Home product page identity, Home modes, Home: Rep Mode, Rep Home relationship, Manager Home or Admin Home mode-versus-page identity, Active Home Context, Home role/capability separation, Home route/label/nav separation, or any claim about whether Home source does or does not authorize route, shell, app, schema, auth, security, permission schema, role schema, claims/ACLs, route guards, mode resolvers, switchers, selected-rep controls, manager/admin controls, report/export, prompt, approval, merge, or implementation work.
+
+INDEX_ENTRY:
 ENTRY_DOC_ID: ZPE-BUILD-051
 ENTRY_DOC_TITLE: Source Read Evidence Integrity Repair Contract
 HISTORICAL_CONTEXT_PATH: 20-build-readiness/ZPE-BUILD-051_SOURCE_READ_EVIDENCE_INTEGRITY_REPAIR_CONTRACT.md
@@ -1109,6 +1122,12 @@ NUMBERING_STATE: ASSIGNED_ACTIVE_CURRENT
 PATH: 20-build-readiness/ZPE-BUILD-062_ACTIVITY_PERMISSION_OVERLAY_AND_AMENDMENT_AUTHORITY_BOUNDARY_CONTRACT.md
 NOTES: Active Activity permission overlay and amendment authority boundary contract. Source-only contract; preserves Activity as one page identity, defines same-page elevated Activity review overlay boundaries, separates operational role/performance identity from elevated capability, requires explicit visibility authorization for broader row visibility, requires explicit action authorization for amendment authority, preserves actor/affected-rep trace requirements, keeps Household Detail review inside Activity row review/amendment concern, and preserves non-authorization boundaries for route/shell/app/schema/API/backend/auth/security/permission-schema/role-schema/claims/ACL/route-guard/selected-rep-control/editable-row/save/admin-amendment/Household Detail storage/report/export/generated/test/prompt/approval/merge work.
 
+NUMBERING_STATUS:
+NUMBERING_DOC_ID: ZPE-BUILD-063
+NUMBERING_STATE: ASSIGNED_ACTIVE_CURRENT
+PATH: 20-build-readiness/ZPE-BUILD-063_HOME_SURFACE_IDENTITY_AND_ROLE_CAPABILITY_MODE_BOUNDARY_CONTRACT.md
+NOTES: Active Home surface identity and role/capability mode boundary contract. Source-only contract; defines Home as the canonical product page identity, preserves B053 as current Home: Rep Mode source, treats Manager Home and Admin Home as future Home modes by default unless future ACTIVE source proves separate page identity, separates Home mode from role/scope/visibility/action/capability and route/label/nav implementation, defines Active Home Context as source vocabulary only, and preserves non-authorization boundaries for route/shell/app/schema/API/backend/auth/security/permission-schema/role-schema/claims/ACL/route-guard/mode-resolver/switcher/selected-rep-control/manager-admin-control/report/export/generated/test/prompt/approval/merge work.
+
 ---
 
 SECTION_ID: BUILD_READINESS_INDEX_MAINTENANCE_RULES
@@ -1221,6 +1240,7 @@ ACCEPTANCE_CRITERIA:
 - The index routes ZPE-BUILD-060 as active Rep Stats analytics clarification amendment source.
 - The index routes ZPE-BUILD-061 as active Activity page definition source.
 - The index routes ZPE-BUILD-062 as active Activity permission overlay and amendment authority boundary source.
+- The index routes ZPE-BUILD-063 as active Home surface identity and role/capability mode boundary source.
 - The index routes ZPE-BUILD-051 as historical source-read evidence integrity repair context only.
 - The index distinguishes first runtime build target selection from implementation planning approval.
 - The index distinguishes first runtime build target selection from implementation execution.
