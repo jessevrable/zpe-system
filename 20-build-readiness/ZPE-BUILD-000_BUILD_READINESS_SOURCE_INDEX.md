@@ -2,7 +2,7 @@ DOC_ID: ZPE-BUILD-000
 DOC_TITLE: Build Readiness Source Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 3.26
+VERSION: 3.27
 CREATED_DATE: 2026-05-20
 LAST_UPDATED: 2026-06-25
 LAST_APPROVED: PENDING
@@ -52,6 +52,7 @@ PRIMARY_SCOPE:
 - REP_STATS_PAGE_DEFINITION_ROUTING
 - REP_STATS_ANALYTICS_CLARIFICATION_ROUTING
 - GOALS_PAGE_DEFINITION_ROUTING
+- ACTIVITY_PAGE_DEFINITION_ROUTING
 - SOURCE_READ_EVIDENCE_REVIEW_ROUTING
 
 OWNS:
@@ -150,6 +151,7 @@ RELATED_DOCS:
 - 20-build-readiness/ZPE-BUILD-058_REP_STATS_PAGE_DEFINITION_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-059_GOALS_PAGE_DEFINITION_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-060_REP_STATS_ANALYTICS_CLARIFICATION_AMENDMENT.md
+- 20-build-readiness/ZPE-BUILD-061_ACTIVITY_PAGE_DEFINITION_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-051_SOURCE_READ_EVIDENCE_INTEGRITY_REPAIR_CONTRACT.md
 - .github/workflows/pr-auto-dispatch.yml
 - .github/workflows/run-pr-auto-governance.yml
@@ -158,7 +160,7 @@ RELATED_DOCS:
 - 03-system-graph/ZPE-GRAPH-002_APP_DOCTRINE_DEPENDENCY_MAP.md
 
 SUPERSEDES:
-- SAME_DOC_ID_VERSION_3.25
+- SAME_DOC_ID_VERSION_3.26
 
 SUPERSEDED_BY:
 - NONE
@@ -192,6 +194,10 @@ TAGS:
 - PERSONAL_PERFORMANCE_DETAIL
 - GOALS_PAGE
 - PRIVATE_PLANNING
+- ACTIVITY_PAGE
+- DAILY_ACTIVITY_ROW
+- HOUSEHOLD_DETAIL
+- ADMIN_AMENDMENT
 - DRIFT_CONTROL
 - RETRIEVAL_FIRST
 
@@ -204,7 +210,7 @@ SECTION_SCOPE:
 - BUILD_READINESS_SOURCE_DISCOVERY
 
 STATEMENT:
-ZPE-BUILD-000 provides the maintained retrieval-first index for build-readiness source documents so future AI sessions can identify current build-readiness routes, implementation-gating documents, build-target routing documents, readiness blockers, source-definition helper documents, rapid source-expansion operating contracts, governance orchestration contracts, governance reporting contracts, command-runner operator guidance, PR_AUTO comment-command guidance, one-input PR_AUTO workflow guidance, implementation-readiness evaluation gates, first product skeleton authorization, first product scaffold path authorization, first implementation-lane authorization boundaries, product-surface build-order and page-definition program boundaries, Rep Home page-definition contract routing, and source-read requirements before recommending build planning or implementation work.
+ZPE-BUILD-000 provides the maintained retrieval-first index for build-readiness source documents so future AI sessions can identify current build-readiness routes, implementation-gating documents, build-target routing documents, readiness blockers, source-definition helper documents, rapid source-expansion operating contracts, governance orchestration contracts, governance reporting contracts, command-runner operator guidance, PR_AUTO comment-command guidance, one-input PR_AUTO workflow guidance, implementation-readiness evaluation gates, first product skeleton authorization, first product scaffold path authorization, first implementation-lane authorization boundaries, product-surface build-order and page-definition program boundaries, Rep Home page-definition contract routing, Activity page-definition contract routing, and source-read requirements before recommending build planning or implementation work.
 
 DOCTRINE:
 This file routes build-readiness discovery; it does not approve implementation planning or implementation execution.
@@ -345,6 +351,9 @@ Future Rep Stats page definition, rep-facing personal performance detail, deeper
 
 DISCOVERY_RULE:
 Future Goals page definition, rep-facing Goals page, official goal display, private monthly Sold Allstate Items target, saved private planning carry-forward, reset to official goal baseline, what-it-takes projection output, baseline-window selector, one-active-assumption planning, Rep Home private planning consumption, pyramid goal progress display, manager/admin goal setup non-ownership, admin diagnostic/support visibility future-source boundary, or Goals future computation/data/auth/output gap claims must read ZPE-BUILD-059 after ZPE-BUILD-052, ZPE-BUILD-053, ZPE-BUILD-055, ZPE-BUILD-058, ZPE-GOALS-001, and ZPE-GOALS-002, with ZPE-APP-001, ZPE-APP-002, ZPE-AUTH-001, ZPE-AUTH-002, ZPE-AUTH-003, ZPE-IDENTITY-001, ZPE-LIFECYCLE-001, ZPE-LIFECYCLE-002, ZPE-TIME-001, ZPE-ACTIVITY-006, ZPE-COMP-002, ZPE-OUTPUT-002, ZPE-BUILD-034, ZPE-BUILD-038, ZPE-BUILD-040, ZPE-BUILD-041, ZPE-BUILD-052, ZPE-BUILD-053, ZPE-BUILD-055, and ZPE-BUILD-058 as adjacent owning source where the Goals question touches those concerns, while still deferring route creation, durable page shell, app code, runtime implementation, official goal mutation, manager/admin goal setup workflow, official formulas, projection engine implementation, production persistence, schema/API/backend/auth/security work, reports, exports, leaderboard/ranking/scoring/competition/compensation/bonus/payout/pay-plan truth, CRM/Allstate integration, production ingestion, generated artifacts, tests, implementation prompts, implementation planning approval, implementation execution approval, approval, merge, auto-approval, and auto-merge to later exact human approval and human review.
+
+DISCOVERY_RULE:
+Future Activity page definition, rep-facing daily activity row review, Activity product page identity, one row per affected rep/effective activity date, required Activity row metric fields, today-row highlight, clean official row quiet default behavior, row status/action marker concepts, current month plus previous two calendar months self-edit window, older-row admin amendment routing, Household Detail requirement, Household Detail admin/month-end review future need, row protected-state behavior, audit/trace display context, metric-definition non-duplication, or Activity future implementation/data/auth/source gap claims must read ZPE-BUILD-061 after ZPE-BUILD-052, ZPE-BUILD-053, ZPE-BUILD-055, ZPE-BUILD-058, ZPE-BUILD-059, ZPE-BUILD-060, ZPE-ACTIVITY-001, ZPE-ACTIVITY-002, ZPE-ACTIVITY-006, ZPE-TIME-001, authorization source, identity source, lifecycle source, computation source, and output source as applicable, while still deferring route creation, route rename, durable page shell, app code, runtime implementation, editable-cell or save behavior, admin amendment implementation, Household Detail storage, official activity mutation, schema/API/backend/auth/security work, official formulas, analytics, reports, exports, leaderboard/ranking/scoring/competition/compensation/bonus/payout/pay-plan truth, CRM/Allstate integration, production ingestion, generated artifacts, tests, implementation prompts, implementation planning approval, implementation execution approval, approval, merge, auto-approval, and auto-merge to later exact human approval and human review.
 
 DISCOVERY_RULE:
 Future source-read evidence review, PR body source-read evidence requirements, machine-checkable source-read evidence, source-read checker usage, PR_AUTO operator evidence review, or source-read evidence status semantics questions must read ZPE-BUILD-005 and ZPE-BUILD-006. Use tools/source_read_evidence_review_flow.md for checker operation and ZPE-BUILD-051 only as historical B050/B051 repair-sequence context.
@@ -757,6 +766,14 @@ OWNERSHIP_SUMMARY: Defines the source-only scoped amendment to ZPE-BUILD-058 cla
 PRIMARY_ROUTING_USE: Read with ZPE-BUILD-058 before discussing Rep Stats analytics identity, trusted numbers surface discipline, goal benchmark-only context, Goals separation after ZPE-BUILD-059, period views, grouping/filtering, metric families, charts/trends, personal bests, achievements/milestones, compared-to-myself self-comparison, complex analytics outputs, calculation-method ownership, metric-definition ownership, insight-summary exclusions, data-question handoffs, protected states, or any claim that B058 authorizes route, shell, app, schema, auth, security, formula, output, leaderboard, compensation, report/export, CRM/Allstate, prompt, approval, merge, or implementation work.
 
 INDEX_ENTRY:
+ENTRY_DOC_ID: ZPE-BUILD-061
+ENTRY_DOC_TITLE: Activity Page Definition Contract
+CURRENT_PATH: 20-build-readiness/ZPE-BUILD-061_ACTIVITY_PAGE_DEFINITION_CONTRACT.md
+ENTRY_STATUS: CURRENT_ACTIVE
+OWNERSHIP_SUMMARY: Defines the source-only Activity page definition contract, including Activity product page identity, rep-facing daily activity row review, one row per affected rep/effective activity date, expected row metric fields, today-row highlight, clean official row quiet default behavior, status/action marker concepts, current month plus previous two calendar months self-edit window, older-row admin amendment routing, Household Detail requirement, future admin/month-end Household Detail review need, row protected-state behavior, audit/trace display context, future source needs, and explicit non-authorization boundaries.
+PRIMARY_ROUTING_USE: Read after ZPE-BUILD-052, ZPE-BUILD-053, ZPE-BUILD-055, ZPE-BUILD-058, ZPE-BUILD-059, ZPE-BUILD-060, ZPE-ACTIVITY-001, ZPE-ACTIVITY-002, and ZPE-ACTIVITY-006 before discussing Activity page responsibilities, daily activity row review, Activity product page identity, row metric fields, today-row highlight, clean official row default status behavior, action markers, recent self-edit window, older-row admin amendment routing, Household Detail requirements, audit/trace context, future admin/month-end review needs, protected states, or any claim that Activity source definition authorizes route, shell, app, schema, auth, security, persistence, editable-cell implementation, save behavior, admin amendment implementation, Household Detail storage, formula, analytics, report/export, leaderboard, compensation, CRM/Allstate, prompt, approval, merge, or implementation work.
+
+INDEX_ENTRY:
 ENTRY_DOC_ID: ZPE-BUILD-051
 ENTRY_DOC_TITLE: Source Read Evidence Integrity Repair Contract
 HISTORICAL_CONTEXT_PATH: 20-build-readiness/ZPE-BUILD-051_SOURCE_READ_EVIDENCE_INTEGRITY_REPAIR_CONTRACT.md
@@ -1064,6 +1081,12 @@ NUMBERING_STATE: ASSIGNED_ACTIVE_CURRENT
 PATH: 20-build-readiness/ZPE-BUILD-060_REP_STATS_ANALYTICS_CLARIFICATION_AMENDMENT.md
 NOTES: Active source-only Rep Stats analytics clarification amendment to ZPE-BUILD-058. Clarifies Rep Stats as the trusted personal analytics hub, separates Goals planning ownership after ZPE-BUILD-059, limits official goal display to lightweight benchmarks, reserves source-defined analytics concepts, and preserves non-authorization boundaries for route/shell/app/schema/API/backend/auth/security/formula/output/workflow/leaderboard/competition/compensation/report/export/CRM/Allstate/generated/test/prompt/approval/merge work.
 
+NUMBERING_STATUS:
+NUMBERING_DOC_ID: ZPE-BUILD-061
+NUMBERING_STATE: ASSIGNED_ACTIVE_CURRENT
+PATH: 20-build-readiness/ZPE-BUILD-061_ACTIVITY_PAGE_DEFINITION_CONTRACT.md
+NOTES: Active Activity page definition contract. Source-only contract; defines Activity as the rep-facing daily activity row review page, with one source-defined row per affected rep/effective activity date, expected row metric fields, today-row highlight, clean official row quiet default behavior, status/action marker concepts, recent self-edit window, older-row admin amendment routing, Household Detail requirements, future admin/month-end review needs, protected states, audit/trace context, adjacent source boundaries, and non-authorization boundaries for route/shell/app/schema/API/backend/auth/security/persistence/editable-cell/save/admin-amendment/Household Detail storage/formula/analytics/report/export/leaderboard/compensation/CRM/Allstate/generated/test/prompt/approval/merge work.
+
 ---
 
 SECTION_ID: BUILD_READINESS_INDEX_MAINTENANCE_RULES
@@ -1174,6 +1197,7 @@ ACCEPTANCE_CRITERIA:
 - The index routes ZPE-BUILD-058 as active Rep Stats page definition source.
 - The index routes ZPE-BUILD-059 as active Goals page definition source.
 - The index routes ZPE-BUILD-060 as active Rep Stats analytics clarification amendment source.
+- The index routes ZPE-BUILD-061 as active Activity page definition source.
 - The index routes ZPE-BUILD-051 as historical source-read evidence integrity repair context only.
 - The index distinguishes first runtime build target selection from implementation planning approval.
 - The index distinguishes first runtime build target selection from implementation execution.
