@@ -2,9 +2,9 @@ DOC_ID: ZPE-REGISTRY-4
 DOC_TITLE: Authority Lane Routing Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 1.4
+VERSION: 1.5
 CREATED_DATE: 2026-05-18
-LAST_UPDATED: 2026-06-13
+LAST_UPDATED: 2026-06-26
 LAST_APPROVED: PENDING
 OWNER: Zimmerman Performance Engine
 
@@ -14,6 +14,7 @@ PRIMARY_SCOPE:
 - AUTHORIZATION_QUESTION_ROUTING
 - SOURCE_AUTHORITY_SELECTION
 - CROSS_DOMAIN_AUTHORITY_READING_ROUTES
+- ROLE_TEMPLATE_CUSTOM_ROLE_PERMISSION_CATALOG_ROUTING
 
 OWNS:
 - AUTHORITY_LANE_ROUTE_INDEX
@@ -64,6 +65,7 @@ RELATED_DOCS:
 - 10-domains/authorization/ZPE-AUTH-001_OPERATIONAL_VISIBILITY_AUTHORIZATION_CONTRACT.md
 - 10-domains/authorization/ZPE-AUTH-002_OPERATIONAL_ACTION_AUTHORIZATION_CONTRACT.md
 - 10-domains/authorization/ZPE-AUTH-003_OPERATIONAL_ROLE_AND_SCOPE_BOUNDARY_CONTRACT.md
+- 10-domains/authorization/ZPE-AUTH-004_ROLE_TEMPLATE_CUSTOM_ROLE_PERMISSION_SCOPE_AND_DEPENDENCY_BOUNDARY_CONTRACT.md
 - 10-domains/truth/ZPE-TRUTH-001_OPERATIONAL_TRUTH_AND_FRESHNESS_SEMANTICS_CONTRACT.md
 - 10-domains/truth/ZPE-TRUTH-002_AUTHORITATIVE_STATE_LIFECYCLE_AND_INVALIDATION_SEMANTICS_CONTRACT.md
 - 10-domains/synchronization/ZPE-SYNC-001_SYSTEM_SYNCHRONIZATION_AND_PROPAGATION_TOPOLOGY_CONTRACT.md
@@ -90,6 +92,10 @@ TAGS:
 - AUTHORITY_ROUTING
 - AUTHORIZATION_ROUTING
 - AUTHORITY_LANES
+- ROLE_TEMPLATE
+- CUSTOM_ROLE
+- PERMISSION_CATALOG
+- PERMISSION_DEPENDENCY
 - AI_RETRIEVAL
 - SOURCE_DISCOVERY
 - DRIFT_CONTROL
@@ -109,7 +115,7 @@ DOCTRINE:
 Authority questions must route through the controlling authority lane before answer, source change, build planning, or implementation work.
 
 DOCTRINE:
-Authority-lane routing distinguishes identity mapping, roster/rep status interpretation, visibility authorization, action authorization, mutation authority, workflow execution authority, role/scope, operational truth authority, computational authority, synchronization responsibility, authoritative-state lifecycle authority, and exception/override authority.
+Authority-lane routing distinguishes identity mapping, roster/rep status interpretation, visibility authorization, action authorization, mutation authority, workflow execution authority, role/scope, role-template/custom-role/permission-catalog boundaries, operational truth authority, computational authority, synchronization responsibility, authoritative-state lifecycle authority, and exception/override authority.
 
 DOCTRINE:
 Authority-lane routing does not replace work-type routing, behavior-topic routing, vocabulary source, domain indexes, or owning source documents.
@@ -256,6 +262,11 @@ PATTERNS:
 - difference between roster status and validity
 - difference between visibility and action
 - role versus permission
+- role template versus permission
+- custom role permission set
+- permission catalog
+- permission dependency
+- scoped permission
 - mutation authority versus workflow execution
 - official state versus visible state
 - computational authority versus source authority
@@ -347,6 +358,7 @@ READ_VERIFY_WITH:
 - 10-domains/identity/ZPE-IDENTITY-001_USER_AND_REP_MAPPING_BOUNDARY_CONTRACT.md when actor identity, rep mapping, or identity handoff affects visibility interpretation.
 - 10-domains/lifecycle/ZPE-LIFECYCLE-001_ROSTER_AND_REP_STATUS_BOUNDARY_CONTRACT.md when archived, inactive, or test rep status affects visibility interpretation.
 - 10-domains/authorization/ZPE-AUTH-003_OPERATIONAL_ROLE_AND_SCOPE_BOUNDARY_CONTRACT.md
+- 10-domains/authorization/ZPE-AUTH-004_ROLE_TEMPLATE_CUSTOM_ROLE_PERMISSION_SCOPE_AND_DEPENDENCY_BOUNDARY_CONTRACT.md when permission catalog, default-role profile, custom-role inclusion, permission dependency, or permission scope vocabulary affects the visibility answer.
 - 02-vocabulary/ZPE-VOCAB-2_OPERATIONAL_STATE_AND_AUTHORITY_VOCABULARY.md
 ANSWER_LIMIT:
 Visibility authorization permits seeing information only. Do not infer action, mutation, workflow execution, override authority, or roster/rep status behavior.
@@ -367,6 +379,7 @@ READ_VERIFY_WITH:
 - 10-domains/identity/ZPE-IDENTITY-001_USER_AND_REP_MAPPING_BOUNDARY_CONTRACT.md when actor identity, rep mapping, or identity handoff affects action interpretation.
 - 10-domains/lifecycle/ZPE-LIFECYCLE-001_ROSTER_AND_REP_STATUS_BOUNDARY_CONTRACT.md when archived, inactive, or test rep status affects action interpretation.
 - 10-domains/authorization/ZPE-AUTH-003_OPERATIONAL_ROLE_AND_SCOPE_BOUNDARY_CONTRACT.md
+- 10-domains/authorization/ZPE-AUTH-004_ROLE_TEMPLATE_CUSTOM_ROLE_PERMISSION_SCOPE_AND_DEPENDENCY_BOUNDARY_CONTRACT.md when permission catalog, default-role profile, custom-role inclusion, permission dependency, or permission scope vocabulary affects the action answer.
 - 02-vocabulary/ZPE-VOCAB-2_OPERATIONAL_STATE_AND_AUTHORITY_VOCABULARY.md
 ANSWER_LIMIT:
 Action authorization is action-specific and target-specific. Do not infer global permission from one approved action or from roster/rep status.
@@ -390,9 +403,38 @@ READ_VERIFY_WITH:
 - 10-domains/lifecycle/ZPE-LIFECYCLE-001_ROSTER_AND_REP_STATUS_BOUNDARY_CONTRACT.md when roster/rep status affects scope interpretation.
 - 10-domains/authorization/ZPE-AUTH-001_OPERATIONAL_VISIBILITY_AUTHORIZATION_CONTRACT.md
 - 10-domains/authorization/ZPE-AUTH-002_OPERATIONAL_ACTION_AUTHORIZATION_CONTRACT.md
+- 10-domains/authorization/ZPE-AUTH-004_ROLE_TEMPLATE_CUSTOM_ROLE_PERMISSION_SCOPE_AND_DEPENDENCY_BOUNDARY_CONTRACT.md when role-template, locked default role, custom role, permission catalog, permission dependency, or permission scope vocabulary is affected.
 - 02-vocabulary/ZPE-VOCAB-2_OPERATIONAL_STATE_AND_AUTHORITY_VOCABULARY.md
 ANSWER_LIMIT:
 Role and scope classify operational context. They do not automatically grant visibility, action, mutation, workflow execution, override authority, or roster/rep status behavior.
+
+AUTHORITY_LANE_ROUTE:
+ROUTE_ID: ALR_ROLE_TEMPLATE_CUSTOM_ROLE_PERMISSION_CATALOG
+AUTHORITY_LANE: ROLE_TEMPLATE_CUSTOM_ROLE_PERMISSION_CATALOG
+QUESTION_PATTERNS:
+- role template
+- locked default role
+- default role profile
+- custom role
+- custom permission set
+- permission catalog
+- permission scope vocabulary
+- permission dependency
+- direct user permission grants
+- selected reps permission scope
+WORK_TYPE_ROUTE:
+- WT_AUTHORIZATION_REVIEW
+READ_CONTROLLING_SOURCE:
+- 10-domains/authorization/ZPE-AUTH-004_ROLE_TEMPLATE_CUSTOM_ROLE_PERMISSION_SCOPE_AND_DEPENDENCY_BOUNDARY_CONTRACT.md
+READ_VERIFY_WITH:
+- 10-domains/authorization/ZPE-AUTH-001_OPERATIONAL_VISIBILITY_AUTHORIZATION_CONTRACT.md when visibility eligibility or visibility scope is affected.
+- 10-domains/authorization/ZPE-AUTH-002_OPERATIONAL_ACTION_AUTHORIZATION_CONTRACT.md when action eligibility, mutation authority, workflow execution authority, amendment authority, export authority, or manage authority is affected.
+- 10-domains/authorization/ZPE-AUTH-003_OPERATIONAL_ROLE_AND_SCOPE_BOUNDARY_CONTRACT.md when operational role/scope separation or role-scope interpretation is affected.
+- 10-domains/identity/ZPE-IDENTITY-001_USER_AND_REP_MAPPING_BOUNDARY_CONTRACT.md when actor identity, user-to-rep mapping, or role assignment interpretation is affected.
+- 10-domains/lifecycle/ZPE-LIFECYCLE-001_ROSTER_AND_REP_STATUS_BOUNDARY_CONTRACT.md when roster/rep status affects role assignment or permission interpretation.
+- 02-vocabulary/ZPE-VOCAB-2_OPERATIONAL_STATE_AND_AUTHORITY_VOCABULARY.md
+ANSWER_LIMIT:
+Role-template/custom-role/permission-catalog source defines source vocabulary and dependency boundaries only. Do not infer permission schema, role schema, direct user grants, claims, ACLs, security rules, route guards, UI, reports, exports, Activity amendment, agency true-up, implementation planning, or implementation execution from permission vocabulary.
 
 AUTHORITY_LANE_ROUTE:
 ROUTE_ID: ALR_MUTATION_AND_WORKFLOW_EXECUTION_AUTHORITY
@@ -412,6 +454,7 @@ READ_VERIFY_WITH:
 - 10-domains/identity/ZPE-IDENTITY-001_USER_AND_REP_MAPPING_BOUNDARY_CONTRACT.md when actor identity, rep mapping, or audit actor attribution affects workflow authority interpretation.
 - 10-domains/lifecycle/ZPE-LIFECYCLE-001_ROSTER_AND_REP_STATUS_BOUNDARY_CONTRACT.md when roster/rep status affects workflow authority interpretation.
 - 10-domains/authorization/ZPE-AUTH-003_OPERATIONAL_ROLE_AND_SCOPE_BOUNDARY_CONTRACT.md
+- 10-domains/authorization/ZPE-AUTH-004_ROLE_TEMPLATE_CUSTOM_ROLE_PERMISSION_SCOPE_AND_DEPENDENCY_BOUNDARY_CONTRACT.md when permission catalog, permission dependency, default-role profile, custom-role inclusion, or permission scope vocabulary affects workflow authority interpretation.
 - relevant workflow source from domain index
 - 02-vocabulary/ZPE-VOCAB-2_OPERATIONAL_STATE_AND_AUTHORITY_VOCABULARY.md
 ANSWER_LIMIT:
@@ -629,6 +672,9 @@ VERIFY_WITH_RULE:
 Use vocabulary source when an answer depends on authority term distinctions such as identity versus authorization, actor versus rep, roster/rep status versus authorization, roster/rep status versus authoritative-state validity, visibility authorization versus action authorization, role versus permission, mutation authority versus workflow execution authority, override authority versus exception governance, computational authority versus source authority, synchronization topology versus source authority, or truth validity versus visibility/freshness.
 
 VERIFY_WITH_RULE:
+Use ZPE-AUTH-004 when an authority answer depends on role templates, locked default roles, custom roles, custom permission sets, permission catalog vocabulary, permission scope vocabulary, permission dependencies, direct user permission grants, default role profiles, `SELECTED_REPS` exclusion, or future permission catalog update rules.
+
+VERIFY_WITH_RULE:
 Use behavior-topic routing when the authority answer is part of a behavior explanation.
 
 VERIFY_WITH_RULE:
@@ -740,6 +786,7 @@ ACCEPTANCE_CRITERIA:
 - The index routes migrated visibility authorization source through retrieval-first paths.
 - The index routes migrated action authorization source through retrieval-first paths.
 - The index routes migrated role and scope source through retrieval-first paths.
+- The index routes created role-template, custom-role, permission-scope, permission-dependency, and permission-catalog source through retrieval-first paths.
 - The index routes mutation and workflow execution authority through migrated authorization source.
 - The index routes migrated operational truth authority through retrieval-first paths.
 - The index routes migrated computational authority through retrieval-first paths.

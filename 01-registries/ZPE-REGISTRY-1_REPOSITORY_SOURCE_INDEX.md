@@ -2,9 +2,9 @@ DOC_ID: ZPE-REGISTRY-1
 DOC_TITLE: Repository Source Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 5.19
+VERSION: 5.20
 CREATED_DATE: 2026-05-18
-LAST_UPDATED: 2026-06-25
+LAST_UPDATED: 2026-06-26
 LAST_APPROVED: PENDING
 OWNER: Zimmerman Performance Engine
 
@@ -76,6 +76,11 @@ RELATED_DOCS:
 - 10-domains/goals/ZPE-GOALS-001_GOALS_AND_TARGETS_BOUNDARY_CONTRACT.md
 - 10-domains/goals/ZPE-GOALS-002_PLANNING_TARGET_AND_PROJECTION_SANDBOX_BOUNDARY_CONTRACT.md
 - 10-domains/activity/ZPE-ACTIVITY-006_ACTIVITY_BUSINESS_METRIC_CATALOG_CONTRACT.md
+- 10-domains/authorization/ZPE-AUTH-000_AUTHORIZATION_DOMAIN_SOURCE_INDEX.md
+- 10-domains/authorization/ZPE-AUTH-001_OPERATIONAL_VISIBILITY_AUTHORIZATION_CONTRACT.md
+- 10-domains/authorization/ZPE-AUTH-002_OPERATIONAL_ACTION_AUTHORIZATION_CONTRACT.md
+- 10-domains/authorization/ZPE-AUTH-003_OPERATIONAL_ROLE_AND_SCOPE_BOUNDARY_CONTRACT.md
+- 10-domains/authorization/ZPE-AUTH-004_ROLE_TEMPLATE_CUSTOM_ROLE_PERMISSION_SCOPE_AND_DEPENDENCY_BOUNDARY_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-000_BUILD_READINESS_SOURCE_INDEX.md
 - 20-build-readiness/ZPE-BUILD-001_IMPLEMENTATION_READINESS_AND_SEQUENCE_INDEX.md
 - 20-build-readiness/ZPE-BUILD-002_BUILD_TARGET_ROUTING_INDEX.md
@@ -798,6 +803,12 @@ READ_WHEN:
 - goal-progress shared output consumption
 - formula-output shared output consumption
 - authorization
+- role templates
+- custom roles
+- permission scope vocabulary
+- permission dependencies
+- permission catalog vocabulary
+- default role profiles
 - identity mapping
 - lifecycle and roster status
 - roster/rep records
@@ -812,7 +823,7 @@ READ_WHEN:
 READ_NEXT:
 - 10-domains/ZPE-DOMAINS-000_DOMAIN_SOURCE_INDEX.md
 NOTES:
-Use the domain source index and directly owning domain indexes for all non-goals domain routes. For lifecycle-owned roster/rep record, rep record, roster, conceptual attribute, or read-model projection boundaries, read the lifecycle domain index and ZPE-LIFECYCLE-002 after ZPE-LIFECYCLE-001. For activity metric business meanings, read the activity domain index, ZPE-ACTIVITY-002 for the metric framework, and ZPE-ACTIVITY-006 for the specific catalog and business meanings. For operational formula semantics, derived metric calculation meaning, pace, projection, what-it-takes, needed-per-day, close-ratio, projected finish, projected gap, or projected surplus, read the computation domain index and ZPE-COMP-002. For shared output consumption of derived formula values, goal progress, projected finish, projected gap, projected surplus, stale derived values, invalidated derived values, private planning derived values, or not-computable derived values, read the output domain index and ZPE-OUTPUT-002.
+Use the domain source index and directly owning domain indexes for all non-goals domain routes. For authorization role-template, custom-role, permission-scope, permission-dependency, permission-catalog, default-role-profile, or permission-catalog update-rule boundaries, read the authorization domain index and ZPE-AUTH-004 after ZPE-AUTH-001, ZPE-AUTH-002, and ZPE-AUTH-003 as applicable. For lifecycle-owned roster/rep record, rep record, roster, conceptual attribute, or read-model projection boundaries, read the lifecycle domain index and ZPE-LIFECYCLE-002 after ZPE-LIFECYCLE-001. For activity metric business meanings, read the activity domain index, ZPE-ACTIVITY-002 for the metric framework, and ZPE-ACTIVITY-006 for the specific catalog and business meanings. For operational formula semantics, derived metric calculation meaning, pace, projection, what-it-takes, needed-per-day, close-ratio, projected finish, projected gap, or projected surplus, read the computation domain index and ZPE-COMP-002. For shared output consumption of derived formula values, goal progress, projected finish, projected gap, projected surplus, stale derived values, invalidated derived values, private planning derived values, or not-computable derived values, read the output domain index and ZPE-OUTPUT-002.
 
 ---
 
@@ -956,6 +967,7 @@ ACCEPTANCE_CRITERIA:
 - The index identifies build-readiness source including ZPE-BUILD-062 as active Activity permission overlay and amendment authority boundary source.
 - The index identifies build-readiness source including ZPE-BUILD-063 as active Home surface identity and role/capability mode boundary source.
 - The index identifies ZPE-BUILD-051 as historical source-read evidence integrity repair context only.
+- The index routes authorization role-template, custom-role, permission-scope, permission-dependency, permission-catalog, and default-role-profile discovery through ZPE-AUTH-004.
 - The index routes PR_AUTO comment-command and one-input workflow guidance through build-readiness source.
 - The index routes implementation-readiness evaluation through build-readiness source.
 - The index routes first product skeleton authorization through build-readiness source.
