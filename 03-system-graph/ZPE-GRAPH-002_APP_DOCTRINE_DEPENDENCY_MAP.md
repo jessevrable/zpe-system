@@ -2,9 +2,9 @@
 DOC_TITLE: Application Doctrine Dependency Map
 DOC_TYPE: SYSTEM_GRAPH
 STATUS: ACTIVE
-VERSION: 2.51
+VERSION: 2.52
 CREATED_DATE: 2026-05-18
-LAST_UPDATED: 2026-06-25
+LAST_UPDATED: 2026-06-26
 LAST_APPROVED: PENDING
 OWNER: Zimmerman Performance Engine
 
@@ -29,6 +29,7 @@ PRIMARY_SCOPE:
 - ACTIVITY_PAGE_DEFINITION_ROUTING
 - ACTIVITY_PERMISSION_OVERLAY_AND_AMENDMENT_AUTHORITY_ROUTING
 - HOME_SURFACE_IDENTITY_AND_ROLE_CAPABILITY_MODE_BOUNDARY_ROUTING
+- ROLE_TEMPLATE_CUSTOM_ROLE_PERMISSION_SCOPE_DEPENDENCY_ROUTING
 - FIRST_BUILD_MODE_REP_DAILY_ACTION_SURFACE_ROUTING
 - SOURCE_READ_EVIDENCE_REVIEW_ROUTING
 - BUILD_INTENT_ROUTING
@@ -90,6 +91,7 @@ DEPENDS_ON:
 - ZPE-AUTH-001
 - ZPE-AUTH-002
 - ZPE-AUTH-003
+- ZPE-AUTH-004
 - ZPE-IDENTITY-000
 - ZPE-IDENTITY-001
 - ZPE-LIFECYCLE-000
@@ -167,6 +169,7 @@ RELATED_DOCS:
 - 10-domains/authorization/ZPE-AUTH-001_OPERATIONAL_VISIBILITY_AUTHORIZATION_CONTRACT.md
 - 10-domains/authorization/ZPE-AUTH-002_OPERATIONAL_ACTION_AUTHORIZATION_CONTRACT.md
 - 10-domains/authorization/ZPE-AUTH-003_OPERATIONAL_ROLE_AND_SCOPE_BOUNDARY_CONTRACT.md
+- 10-domains/authorization/ZPE-AUTH-004_ROLE_TEMPLATE_CUSTOM_ROLE_PERMISSION_SCOPE_AND_DEPENDENCY_BOUNDARY_CONTRACT.md
 - 10-domains/identity/ZPE-IDENTITY-000_IDENTITY_DOMAIN_SOURCE_INDEX.md
 - 10-domains/identity/ZPE-IDENTITY-001_USER_AND_REP_MAPPING_BOUNDARY_CONTRACT.md
 - 10-domains/lifecycle/ZPE-LIFECYCLE-000_LIFECYCLE_DOMAIN_SOURCE_INDEX.md
@@ -229,7 +232,7 @@ RELATED_DOCS:
 - 10-domains/goals/ZPE-GOALS-002_PLANNING_TARGET_AND_PROJECTION_SANDBOX_BOUNDARY_CONTRACT.md
 
 SUPERSEDES:
-- SAME_DOC_ID_VERSION_2.50
+- SAME_DOC_ID_VERSION_2.51
 
 SUPERSEDED_BY:
 - NONE
@@ -246,6 +249,10 @@ TAGS:
 - BUILD_INTENT_ROUTING
 - BUILD_READINESS_ROUTING
 - PRODUCT_SURFACE
+- ROLE_TEMPLATE
+- CUSTOM_ROLE
+- PERMISSION_CATALOG
+- PERMISSION_DEPENDENCY
 - PAGE_DEFINITION_PROGRAM
 - HOME_SURFACE
 - HOME_MODE
@@ -280,7 +287,7 @@ SECTION_SCOPE:
 - AI_RETRIEVAL_GUIDANCE
 
 STATEMENT:
-ZPE-GRAPH-002 routes architecture, dependency, product-surface, and build-intent discovery across migrated app, activity, output, authorization, created identity, created lifecycle, created time, truth, synchronization, computation, exception, and build-readiness source so AI sessions can identify the correct doctrine sources before architecture interpretation, implementation planning, or build work begins.
+ZPE-GRAPH-002 routes architecture, dependency, product-surface, and build-intent discovery across migrated app, activity, output, authorization, created authorization, created identity, created lifecycle, created time, truth, synchronization, computation, exception, and build-readiness source so AI sessions can identify the correct doctrine sources before architecture interpretation, implementation planning, or build work begins.
 
 GOALS:
 - ROUTE_MIGRATED_APP_DISCOVERY
@@ -384,6 +391,9 @@ ROUTING_SCOPE_RULE:
 For migrated authorization behavior, route to ZPE-AUTH-001 through ZPE-AUTH-003.
 
 ROUTING_SCOPE_RULE:
+For created authorization role-template, custom-role, permission-scope, permission-dependency, permission-catalog, default-role-profile, locked-default-role, direct-user-permission-grant prohibition, and permission update-rule behavior, route to ZPE-AUTH-004 under `10-domains/authorization/`.
+
+ROUTING_SCOPE_RULE:
 For created identity behavior, route to ZPE-IDENTITY-001 under `10-domains/identity/`.
 
 ROUTING_SCOPE_RULE:
@@ -453,10 +463,10 @@ ROUTING_SCOPE_RULE:
 For Activity page definition, rep-facing Activity page, daily activity row review, one row per affected rep and effective activity date, Activity row metric fields, today-row highlight, clean official row quiet default behavior, row status/action marker concepts, current month plus previous two calendar months self-edit window, older-row admin amendment routing, Household Detail requirement, Household Detail admin/month-end review future need, row protected-state behavior, audit/trace display context, Activity metric-definition non-duplication, or Activity future implementation/data/auth/source gap claims, route additionally to ZPE-BUILD-061 after ZPE-BUILD-052, ZPE-BUILD-053, ZPE-BUILD-055, ZPE-BUILD-058, ZPE-BUILD-059, ZPE-BUILD-060, ZPE-ACTIVITY-001, ZPE-ACTIVITY-002, ZPE-ACTIVITY-006, ZPE-TIME-001, and authorization, identity, lifecycle, computation, and output source as applicable.
 
 ROUTING_SCOPE_RULE:
-For Activity permission overlay, same-page elevated Activity review, selected affected-rep context, role versus capability separation, performance identity versus elevated system authority, broader Activity row visibility, older-row amendment authority, admin-like Activity amendment, actor versus affected-rep trace, Household Detail elevated review, or why Activity remains one page instead of a separate Admin Activity page, route additionally to ZPE-BUILD-062 after ZPE-BUILD-061 and with ZPE-AUTH-001, ZPE-AUTH-002, ZPE-AUTH-003, ZPE-ACTIVITY-001, ZPE-ACTIVITY-004, ZPE-ACTIVITY-005, ZPE-ACTIVITY-006, identity source, lifecycle source, time source, goals source, computation source, and output source as applicable.
+For Activity permission overlay, same-page elevated Activity review, selected affected-rep context, role versus capability separation, performance identity versus elevated system authority, broader Activity row visibility, older-row amendment authority, admin-like Activity amendment, actor versus affected-rep trace, Household Detail elevated review, Activity permission catalog vocabulary, Activity permission dependency, Activity role-template/custom-role inclusion, or why Activity remains one page instead of a separate Admin Activity page, route additionally to ZPE-BUILD-062 after ZPE-BUILD-061 and with ZPE-AUTH-001, ZPE-AUTH-002, ZPE-AUTH-003, ZPE-AUTH-004, ZPE-ACTIVITY-001, ZPE-ACTIVITY-004, ZPE-ACTIVITY-005, ZPE-ACTIVITY-006, identity source, lifecycle source, time source, goals source, computation source, and output source as applicable.
 
 ROUTING_SCOPE_RULE:
-For Home surface identity, Home product page identity, Home mode taxonomy, Home: Rep Mode, Rep Home relationship to Home, Manager Home or Admin Home mode-versus-page identity, Active Home Context, Home role versus capability separation, Home route/label/navigation separation, or why Manager Home and Admin Home remain Home modes by default instead of separate page identities, route additionally to ZPE-BUILD-063 after ZPE-BUILD-052 and ZPE-BUILD-053 and with ZPE-BUILD-062, ZPE-AUTH-001, ZPE-AUTH-002, ZPE-AUTH-003, ZPE-IDENTITY-001, lifecycle source, time source, goals source, Activity source, computation source, and output source as applicable.
+For Home surface identity, Home product page identity, Home mode taxonomy, Home: Rep Mode, Rep Home relationship to Home, Manager Home or Admin Home mode-versus-page identity, Active Home Context, Home role versus capability separation, Home route/label/navigation separation, Home permission catalog vocabulary, Home permission dependency, Home default-role profile inclusion, or why Manager Home and Admin Home remain Home modes by default instead of separate page identities, route additionally to ZPE-BUILD-063 after ZPE-BUILD-052 and ZPE-BUILD-053 and with ZPE-BUILD-062, ZPE-AUTH-001, ZPE-AUTH-002, ZPE-AUTH-003, ZPE-AUTH-004, ZPE-IDENTITY-001, lifecycle source, time source, goals source, Activity source, computation source, and output source as applicable.
 
 ROUTING_SCOPE_RULE:
 For current source-read evidence review, PR source-read evidence requirements, machine-checkable source-read evidence, source-read checker operation, source-read evidence status semantics, operator evidence review, or non-approval boundary claims, route to ZPE-BUILD-005, ZPE-BUILD-006, and tools/source_read_evidence_review_flow.md. For B050 / PR #162 source-read evidence concern, PR metadata evidence drift, B051 repair sequencing, or B056 transition traceability, use ZPE-BUILD-051 as historical context only.
@@ -545,7 +555,8 @@ PRIMARY_DOCS:
 - ZPE-AUTH-001
 - ZPE-AUTH-002
 - ZPE-AUTH-003
-ROLE: Define visibility authorization, action authorization, mutation/workflow execution authority, role boundaries, and operational scope boundaries.
+- ZPE-AUTH-004
+ROLE: Define visibility authorization, action authorization, mutation/workflow execution authority, role boundaries, operational scope boundaries, role-template boundaries, custom-role boundaries, permission scope vocabulary, permission dependency relationships, and initial permission catalog routing.
 
 LAYER:
 LAYER_ID: TRUTH_AND_AUTHORITATIVE_STATE_LIFECYCLE_MODEL
@@ -650,7 +661,7 @@ READ_ORDER_RULE:
 Read ZPE-TIME-000 and ZPE-TIME-001 before operational calendar, agency workday, holiday, non-working-day, OOO marker, workday-state, daily/weekly/monthly period-key, close-window, late-entry-window, reset-boundary, or temporal handoff work.
 
 READ_ORDER_RULE:
-Read ZPE-AUTH-001 through ZPE-AUTH-003 before access, permission, role, visibility, action, mutation authority, workflow execution authority, or scope work.
+Read ZPE-AUTH-001 through ZPE-AUTH-004 before access, permission, role, visibility, action, mutation authority, workflow execution authority, scope, role-template, custom-role, permission catalog, permission metadata, or permission dependency work.
 
 READ_ORDER_RULE:
 Read ZPE-IDENTITY-001 with authorization source when actor identity, rep mapping, or identity handoff materially affects visibility, action, role, scope, mutation, workflow execution, override, or audit interpretation.
@@ -804,6 +815,11 @@ SECTION_TYPE: REGISTRY
 SECTION_SCOPE:
 - CREATED_CURRENT_DOMAIN_ROUTING
 - APP_OWNERSHIP_ROUTING
+
+ROUTE:
+ROUTE_DOC_ID: ZPE-AUTH-004
+CURRENT_PATH: 10-domains/authorization/ZPE-AUTH-004_ROLE_TEMPLATE_CUSTOM_ROLE_PERMISSION_SCOPE_AND_DEPENDENCY_BOUNDARY_CONTRACT.md
+OWNS_ROUTING_FOR: Role template boundaries, locked default roles, custom-role-only customized permission sets, one-role-per-user assignment, direct user-level permission grant prohibition, permission scope vocabulary, permission dependency relationships, initial permission catalog vocabulary, default role starting profiles, and future permission catalog update rules.
 
 ROUTE:
 ROUTE_DOC_ID: ZPE-IDENTITY-001
@@ -1070,6 +1086,7 @@ CONDITIONAL_DOCS:
 - ZPE-OUTPUT-001 when shared outputs, exports, reports, or downstream shared visibility are affected.
 - ZPE-AUTH-001 when visibility eligibility or visibility scope is affected.
 - ZPE-AUTH-003 when role/scope interpretation is affected.
+- ZPE-AUTH-004 when permission catalog vocabulary, permission dependencies, role-template inclusion, custom-role inclusion, or Activity permission mapping is affected.
 - ZPE-SYNC-001 when refresh, propagation, synchronization, dependency sequencing, or downstream recalculation topology are affected.
 - ZPE-COMP-001 when derived computation or aggregation ownership is affected.
 - ZPE-TRUTH-002 when validity, invalidation, replacement, restoration, or authoritative-state lifecycle interpretation is affected.
@@ -1093,6 +1110,7 @@ CONDITIONAL_DOCS:
 - ZPE-TIME-001 when correction interpretation depends on close windows, late-entry windows, reset boundaries, period keys, workday state, OOO marker, or temporal handoff boundaries.
 - ZPE-OUTPUT-001 when correction affects shared outputs, exports, reports, or reconciliation.
 - ZPE-AUTH-001 when correction visibility is affected.
+- ZPE-AUTH-004 when Activity amendment permission vocabulary, permission dependency, role-template inclusion, or custom-role inclusion is affected.
 - ZPE-SYNC-001 when correction triggers propagation, refresh, or downstream recalculation topology.
 - ZPE-COMP-001 when correction affects derived state or canonical computation.
 - ZPE-EXCEPTION-001 when correction occurs through exception, override, emergency deviation, or temporary governance deviation.
@@ -1113,6 +1131,7 @@ CONDITIONAL_DOCS:
 - ZPE-TIME-001 when output period grouping, workday state, holiday/non-working-day classification, OOO marker, close window, late-entry window, reset boundary, or temporal handoff interpretation is affected.
 - ZPE-AUTH-002 when output generation, exposure, export, distribution, reconciliation, or mutation requires action authorization.
 - ZPE-AUTH-003 when output visibility depends on role/scope interpretation.
+- ZPE-AUTH-004 when report/export permission vocabulary, default-role inclusion, custom-role inclusion, scope compatibility, or permission dependency is affected.
 - ZPE-SYNC-001 when output refresh, propagation, synchronization, or dependency sequencing is affected.
 - ZPE-COMP-001 when output depends on derived state, aggregation, or canonical computation.
 - ZPE-TRUTH-002 when output validity depends on authoritative-state lifecycle, invalidation, supersession, restoration, or retirement semantics.
@@ -1127,6 +1146,7 @@ CONDITIONAL_DOCS:
 - ZPE-AUTH-001 when identity mapping affects visibility eligibility or visibility scope interpretation.
 - ZPE-AUTH-002 when identity mapping affects action eligibility, mutation authority, workflow execution authority, correction authority, or override authority interpretation.
 - ZPE-AUTH-003 when identity mapping affects role/scope interpretation.
+- ZPE-AUTH-004 when identity mapping affects role assignment, custom role assignment, one-role-per-user interpretation, or permission catalog interpretation.
 - ZPE-ACTIVITY-001 when actor identity participates in activity entry/edit workflow.
 - ZPE-ACTIVITY-004 when actor identity participates in correction, supersession, void, or restoration workflow.
 - ZPE-ACTIVITY-005 when audit actor attribution, traceability, reconstructability, or lineage is affected.
@@ -1143,6 +1163,7 @@ CONDITIONAL_DOCS:
 - ZPE-AUTH-001 when roster/rep status affects or is confused with visibility eligibility.
 - ZPE-AUTH-002 when roster/rep status affects or is confused with action eligibility, mutation authority, or workflow execution authority.
 - ZPE-AUTH-003 when roster/rep status affects or is confused with role/scope interpretation.
+- ZPE-AUTH-004 when roster/rep status affects or is confused with role assignment, custom role assignment, one-role-per-user interpretation, or permission catalog interpretation.
 - ZPE-ACTIVITY-003 when roster/rep status affects activity state source interpretation.
 - ZPE-ACTIVITY-005 when historical rep preservation, output reconstruction, or audit lineage is affected.
 - ZPE-OUTPUT-001 when roster/rep status affects shared outputs, historical outputs, exports, reports, or output filtering interpretation.
@@ -1157,6 +1178,7 @@ MANDATORY_DOCS:
 - ZPE-AUTH-001
 - ZPE-AUTH-002
 - ZPE-AUTH-003
+- ZPE-AUTH-004
 CONDITIONAL_DOCS:
 - ZPE-IDENTITY-001 when actor identity, user-to-rep mapping, rep ownership, or identity handoff affects authorization interpretation.
 - ZPE-LIFECYCLE-001 when roster/rep status affects or is confused with authorization interpretation.
@@ -1286,6 +1308,7 @@ MANDATORY_READ:
 - ZPE-AUTH-001
 - ZPE-AUTH-002
 - ZPE-AUTH-003
+- ZPE-AUTH-004
 CONDITIONAL_READ:
 - ZPE-LIFECYCLE-001 if roster/rep status affects user-to-rep mapping, active user mapping expectations, archived/inactive/test interpretation, or historical rep preservation.
 - ZPE-APP-002 if runtime authority, frontend authority limits, optimistic display, or shared visibility boundaries are affected.
@@ -1346,6 +1369,7 @@ CONDITIONAL_READ:
 - ZPE-GOALS-002 if private planning targets, projection sandbox behavior, baseline-window projection behavior, saved private planning carry-forward, reset-to-official-goal-baseline behavior, period rollover recalculation, or private planning visibility are affected.
 - ZPE-BUILD-059 if Goals page definition, official goal display on Goals, private monthly target review, what-it-takes projection output display, baseline-window selector, one-active-assumption planning, Rep Home private planning consumption, pyramid goal progress display, or manager/admin goal setup non-ownership is affected.
 - ZPE-AUTH-001 if goal visibility or planning target privacy affects the build.
+- ZPE-AUTH-004 if goal permission catalog vocabulary, role-template inclusion, custom-role inclusion, scope compatibility, or permission dependency is affected.
 - ZPE-COMP-002 if the build touches pace, projection, needed-per-day, close-ratio, what-it-takes, projected finish, projected gap, projected surplus, or what-if formula semantics.
 - ZPE-COMP-001 if the build touches computational authority topology, derived-state authority, aggregation ownership, or canonical calculation ownership.
 - ZPE-OUTPUT-001 if dashboards, live tracker, manager views, reports, exports, leaderboards, or shared outputs consume goals.
@@ -1374,6 +1398,7 @@ CONDITIONAL_READ:
 - ZPE-OUTPUT-001 if shared outputs, exports, reports, or downstream visibility are affected.
 - ZPE-AUTH-001 if visibility eligibility is affected.
 - ZPE-AUTH-003 if role/scope behavior is affected.
+- ZPE-AUTH-004 if Activity permission catalog vocabulary, role-template inclusion, custom-role inclusion, or permission dependency is affected.
 - ZPE-SYNC-001 if refresh, propagation, synchronization, dependency sequencing, or downstream recalculation topology are affected.
 - ZPE-COMP-001 if derived state or computation is affected.
 - ZPE-TRUTH-002 if authoritative-state lifecycle, validity, invalidation, or restoration is affected.
@@ -1400,6 +1425,7 @@ CONDITIONAL_READ:
 - ZPE-ACTIVITY-003 if official/shared/export-safe activity state source is affected.
 - ZPE-OUTPUT-001 if shared outputs, exports, reports, or reconciliation are affected.
 - ZPE-AUTH-001 if correction visibility is affected.
+- ZPE-AUTH-004 if Activity amendment permission vocabulary, permission dependency, role-template inclusion, or custom-role inclusion is affected.
 - ZPE-SYNC-001 if correction triggers refresh, propagation, synchronization, or recalculation topology.
 - ZPE-COMP-001 if correction affects derived state or computation.
 - ZPE-EXCEPTION-001 if the correction uses override, exception, emergency deviation, or temporary deviation governance.
@@ -1414,6 +1440,7 @@ MANDATORY_READ:
 - ZPE-AUTH-001
 - ZPE-AUTH-002
 - ZPE-AUTH-003
+- ZPE-AUTH-004
 CONDITIONAL_READ:
 - ZPE-LIFECYCLE-001 if roster/rep status affects or is confused with visibility, action, role, or scope behavior.
 - ZPE-APP-002 if runtime authority or frontend/shared visibility boundaries are affected.
@@ -1445,6 +1472,7 @@ CONDITIONAL_READ:
 - ZPE-TIME-001 if output period grouping, workday state, holiday/non-working-day classification, OOO marker, close window, late-entry window, reset boundary, or temporal handoff interpretation is affected.
 - ZPE-AUTH-002 if generation, refresh, export, reconciliation, or distribution requires action authorization.
 - ZPE-AUTH-003 if output scope depends on role/scope.
+- ZPE-AUTH-004 if report/export permission vocabulary, default-role inclusion, custom-role inclusion, scope compatibility, or permission dependency is affected.
 - ZPE-TRUTH-002 if authoritative-state lifecycle validity, invalidation, supersession, or restoration affects output eligibility.
 - ZPE-EXCEPTION-001 if exceptional output handling or override governance is involved.
 - ZPE-GOALS-001 if output includes official goals, goal progress, pyramid goal interpretation, planning-target privacy, or goal-based display.
@@ -1538,6 +1566,9 @@ UNOWNED_INTENT_RULE:
 Identity-domain source does not define Firebase auth implementation, claims implementation, role schema, user schema, security rules, frontend implementation, backend implementation, or runtime code behavior.
 
 UNOWNED_INTENT_RULE:
+Authorization-domain source does not define permission schema, role schema, claims implementation, ACL implementation, security rules, route guards, frontend implementation, backend implementation, deployment, or runtime code behavior.
+
+UNOWNED_INTENT_RULE:
 Lifecycle-domain source does not define user-to-rep mapping implementation, authorization, authoritative-state validity or invalidation, synchronization topology, computation authority, schema, frontend implementation, backend implementation, or runtime code behavior.
 
 UNOWNED_INTENT_RULE:
@@ -1605,6 +1636,7 @@ ACCEPTANCE_CRITERIA:
 - The map routes created-current activity business metric catalog source through retrieval-first paths.
 - The map routes migrated output source through retrieval-first paths.
 - The map routes migrated authorization source through retrieval-first paths.
+- The map routes created-current authorization role-template, custom-role, permission-scope, permission-dependency, and permission-catalog source through retrieval-first paths.
 - The map routes created identity source through retrieval-first paths.
 - The map routes created lifecycle source through retrieval-first paths.
 - The map routes created time source through retrieval-first paths.
@@ -1718,6 +1750,6 @@ APPLIES_TO:
 - BUILD_PLANNING
 STATEMENT: Build-intent routing must read build-readiness source before target-specific planning or implementation execution.
 RATIONALE: Build readiness prevents source migration completion from being mistaken for implementation approval.
-ENFORCEMENT: Use ZPE-BUILD-061 after page-definition, Activity workflow, Activity metric, time, identity, lifecycle, authorization, computation, and output source before Activity page definition, rep-facing daily activity row review, Activity product page identity, Activity row metric fields, today-row highlight, row status/action markers, recent self-edit window, older-row admin amendment routing, Household Detail requirement, row protected states, audit/trace display context, or Activity future implementation/data/auth/source gap claims. Use ZPE-BUILD-062 after ZPE-BUILD-061 and authorization/activity source before Activity permission overlay, same-page elevated Activity review, selected affected-rep context, role versus capability separation, broader Activity row visibility, older-row amendment authority, admin-like Activity amendment, actor versus affected-rep trace, Household Detail elevated review, or Admin Activity page split claims.
-ENFORCEMENT: Use ZPE-BUILD-063 after ZPE-BUILD-052 and ZPE-BUILD-053 and with ZPE-BUILD-062, authorization, identity, lifecycle, time, goals, Activity, computation, and output source before Home product page identity, Home surface identity, Home mode taxonomy, Home: Rep Mode, Rep Home relationship to Home, Manager Home mode-versus-page identity, Admin Home mode-versus-page identity, Active Home Context, Home role/capability separation, Home route/label/navigation separation, or claims about whether Home source does or does not authorize route, shell, app, schema, auth/security, permission schema, role schema, claims/ACLs, route guards, mode resolvers, switchers, selected-rep controls, manager/admin controls, report/export, prompt, approval, merge, or implementation work.
+ENFORCEMENT: Use ZPE-BUILD-061 after page-definition, Activity workflow, Activity metric, time, identity, lifecycle, authorization, computation, and output source before Activity page definition, rep-facing daily activity row review, Activity product page identity, Activity row metric fields, today-row highlight, row status/action markers, recent self-edit window, older-row admin amendment routing, Household Detail requirement, row protected states, audit/trace display context, or Activity future implementation/data/auth/source gap claims. Use ZPE-BUILD-062 after ZPE-BUILD-061 and authorization/activity source, including ZPE-AUTH-004 when permission catalog vocabulary, role-template/custom-role inclusion, or permission dependency is affected, before Activity permission overlay, same-page elevated Activity review, selected affected-rep context, role versus capability separation, broader Activity row visibility, older-row amendment authority, admin-like Activity amendment, actor versus affected-rep trace, Household Detail elevated review, or Admin Activity page split claims.
+ENFORCEMENT: Use ZPE-BUILD-063 after ZPE-BUILD-052 and ZPE-BUILD-053 and with ZPE-BUILD-062, authorization, identity, lifecycle, time, goals, Activity, computation, and output source, including ZPE-AUTH-004 when Home permission catalog vocabulary, default-role profile inclusion, custom-role inclusion, or permission dependency is affected, before Home product page identity, Home surface identity, Home mode taxonomy, Home: Rep Mode, Rep Home relationship to Home, Manager Home mode-versus-page identity, Admin Home mode-versus-page identity, Active Home Context, Home role/capability separation, Home route/label/navigation separation, or claims about whether Home source does or does not authorize route, shell, app, schema, auth/security, permission schema, role schema, claims/ACLs, route guards, mode resolvers, switchers, selected-rep controls, manager/admin controls, report/export, prompt, approval, merge, or implementation work.
 ENFORCEMENT: Use ZPE-BUILD-000 through ZPE-BUILD-002 before build planning claims, use ZPE-BUILD-010 before first product skeleton authorization or app scaffold permission claims, use ZPE-BUILD-014 before first runtime build target selection or BUILD_ROSTER_REP_STATUS target-selection claims, use ZPE-BUILD-015 before BUILD_ROSTER_REP_STATUS implementation-planning boundary claims, use ZPE-BUILD-016 before BUILD_ROSTER_REP_STATUS execution-scope authorization or future execution approval boundary claims, use ZPE-BUILD-017 before accepting `governance_history_report = WATCH` as review evidence for future B016 execution PR review, use ZPE-BUILD-018 before reporting target-level validation unavailability for non-source-inventory B016 app artifacts or routing future B016 app artifact governance validation through controlling source, use ZPE-BUILD-019 before post-B016 framework/package/runtime foundation authorization or approval-gap claims, use ZPE-BUILD-020 before post-B019 framework/package/runtime-foundation artifact authorization boundary or durable implementation-adjacent artifact approval-language claims, use ZPE-BUILD-021 before post-B020 runtime-foundation artifact route-definition placeholder or missing route-value claims, use ZPE-BUILD-022 before post-B021 exact-value readiness checkpoint or runtime artifact blocked-state claims, use ZPE-BUILD-023 before runtime foundation value authorization or value-filled artifact-blocked state claims, use ZPE-BUILD-024 before runtime foundation artifact scope authorization or artifact-class/path claims, use ZPE-BUILD-027 before lifecycle 002 static TypeScript representation scope, boundary/read-model constants/types/helpers, or static non-production demo data approval boundary claims, use ZPE-BUILD-028 before accepting exact B027 app-artifact warning-gated review evidence or B027 README fallback warning surfaces for `app/src/roster-rep-status/boundary.ts`, use ZPE-BUILD-029 before post-B027 batched static read-model implementation scope, synthetic static roster/rep read-model data, read-only projection mapping, type-only helper refinement, or static assertion claims for `app/src/roster-rep-status/**`, use ZPE-BUILD-030 before post-B029 read-only UI display scope, B029 projection display in the existing app surface, or exact future display path containment claims, use ZPE-BUILD-031 before post-B030 static read-only prototype app surface scope, dedicated roster/rep status route/page authorization, root page route-link updates, module-local prototype presentation components, scoped CSS prototype surface updates, or client-side presentation state decision claims, use ZPE-BUILD-032 before post-B031 static synthetic roster/rep prototype data and projection expansion scope, richer synthetic roster/rep scenario records, static scenario groups, read-only projection helpers, prototype dashboard data helpers, status-count projections, source/boundary projection helpers, prototype surface display helpers, TypeScript-only static assertions, exact B032 path containment, or B032 client-side presentation state decision claims, use ZPE-BUILD-033 before post-B032 static synthetic rep performance snapshot prototype scope, static calls, quotes, talk time, pyramid hits, target/gap examples, attention summaries, dashboard summary helpers, projection helpers, exact B033 path containment, or B033 client-side presentation state decision claims, use ZPE-BUILD-034 before architecture-guided product implementation phase, implementation-as-discovery, product tranche stewardship, implementation learning report, or source-gap feedback capture claims, use ZPE-BUILD-035 before first persisted rep and goal foundation scope, persisted rep record foundation, official goal record foundation, private planning target record foundation, lifecycle context persistence, minimal create/read/update foundation, or B034 learning handoff claims for the first persisted product-foundation tranche, use ZPE-BUILD-036 before post-B035 local persisted foundation learning, PR #147 implementation evidence capture, localStorage evidence classification, next authority routing after local persistence, production persistence, backend/API/schema, auth/security/write-authority, official goal mutation authority, private planning visibility, or activity/dashboard/formula/output expansion source-gap claims, use ZPE-BUILD-037 before post-B036 production authority boundary routing, production authority gap grouping, future production persistence source routing, future write authority/auth-security source routing, future backend/API/schema source routing, future official goal mutation workflow source routing, future private planning visibility and consumption source routing, or future implementation fail-closed routing claims, use ZPE-BUILD-038 before production persistence boundary, production persistence meaning, local-versus-production persistence separation, durable protected non-browser-local system state boundary, B035 local/browser-only evidence preservation, source-question routing before implementation, or production persistence non-authorization containment claims, use ZPE-BUILD-039 before build-mode cadence, doctrine budget, final pre-build-mode source sequence, post-B041 default-next-action flip, source blocker claim, timeline violation, no speculative doctrine, or claims that new doctrine should precede a build PR after B041, use ZPE-BUILD-040 before minimal MVP authority compression, local/prototype MVP authority allowance, B041 first build tranche handoff, or claims that B040 authorizes implementation, use ZPE-BUILD-041 before first build tranche authorization, FIRST_BUILD_MODE_REP_DAILY_ACTION_SURFACE, B042 implementation handoff, exact B042 allowed paths, B039 slot-3 closure, post-B041 SOURCE_BLOCKER_CLAIM, or claims about what the first post-B041 implementation PR may touch, use ZPE-BUILD-052 before product surface build order, page-definition program, candidate page inventory, page lifecycle state, page-definition-before-page-shell, Leaderboard / Comparison caution, GPT/AI advisory behavior, or product-surface non-authorization boundary claims, use ZPE-BUILD-053 after ZPE-BUILD-052 before Rep Home page definition, canonical Rep Home product identity, current-month Sold Allstate Items pace, same-day quick activity entry placement, pyramid hit or streak display, private planning context, compact leaderboard snapshot, protected state, product language, handoff, or Rep Home future computation/data/auth/output claims, use ZPE-BUILD-055 after ZPE-BUILD-053 before Rep Home focus interpretation layer, coaching interpretation boundary, one primary daily focus recommendation, focus pattern catalog, private planning or same-day quick-entry focus consumption, pyramid/streak motivational interpretation, leaderboard non-input boundary, protected-state focus language, motivational non-authority language, blocked coaching language, or focus/coaching handoff claims, use ZPE-BUILD-058 after ZPE-BUILD-052, ZPE-BUILD-053, and ZPE-BUILD-055 before Rep Stats page definition, rep-facing personal performance detail, deeper personal performance detail after Rep Home, Sold Allstate Items detail display, supporting activity metric detail, personal trend context, protected state or freshness display, Rep Stats handoff, private planning display boundary, leaderboard/comparison non-ownership, activity workflow non-ownership, output/report/export non-ownership, authorization visibility/action risk, or Rep Stats future computation/data/auth/output claims, use ZPE-BUILD-059 after ZPE-BUILD-052, ZPE-BUILD-053, ZPE-BUILD-055, ZPE-BUILD-058, ZPE-GOALS-001, and ZPE-GOALS-002 before Goals page definition, rep-facing Goals page, official goal display, private monthly Sold Allstate Items target, saved private planning carry-forward, reset to official goal baseline, what-it-takes projection output, baseline-window selector, one-active-assumption planning, Rep Home private planning consumption, pyramid goal progress display, manager/admin goal setup non-ownership, admin diagnostic/support visibility future-source boundary, or Goals future computation/data/auth/output claims, use ZPE-BUILD-005, ZPE-BUILD-006, and tools/source_read_evidence_review_flow.md before current source-read evidence review claims, and use ZPE-BUILD-051 only for historical B050/B051 repair and B056 transition context.

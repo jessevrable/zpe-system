@@ -2,10 +2,10 @@ DOC_ID: ZPE-AUTH-000
 DOC_TITLE: Authorization Domain Source Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 1.1
+VERSION: 1.2
 CREATED_DATE: 2026-05-19
-LAST_UPDATED: 2026-05-19
-LAST_APPROVED: 2026-05-19
+LAST_UPDATED: 2026-06-26
+LAST_APPROVED: PENDING
 OWNER: Zimmerman Performance Engine
 
 PRIMARY_SCOPE:
@@ -44,6 +44,8 @@ DOES_NOT_OWN:
 - FIRESTORE_SECURITY_RULES
 - USER_SCHEMA
 - ROLE_SCHEMA
+- PERMISSION_SCHEMA
+- PERMISSION_METADATA_SCHEMA
 - ACL_SCHEMA
 - CLAIMS_SCHEMA
 - FRONTEND_AUTHORIZATION_IMPLEMENTATION
@@ -80,6 +82,7 @@ RELATED_DOCS:
 - 10-domains/authorization/ZPE-AUTH-001_OPERATIONAL_VISIBILITY_AUTHORIZATION_CONTRACT.md
 - 10-domains/authorization/ZPE-AUTH-002_OPERATIONAL_ACTION_AUTHORIZATION_CONTRACT.md
 - 10-domains/authorization/ZPE-AUTH-003_OPERATIONAL_ROLE_AND_SCOPE_BOUNDARY_CONTRACT.md
+- 10-domains/authorization/ZPE-AUTH-004_ROLE_TEMPLATE_CUSTOM_ROLE_PERMISSION_SCOPE_AND_DEPENDENCY_BOUNDARY_CONTRACT.md
 - 01-registries/ZPE-REGISTRY-4_AUTHORITY_LANE_ROUTING_INDEX.md
 - 03-system-graph/ZPE-GRAPH-002_APP_DOCTRINE_DEPENDENCY_MAP.md
 
@@ -125,6 +128,9 @@ DOCTRINE:
 ZPE-AUTH-001 through ZPE-AUTH-003 are migrated current under `10-domains/authorization/`.
 
 DOCTRINE:
+ZPE-AUTH-004 is created current under `10-domains/authorization/` as the role-template, custom-role, permission-scope, and dependency boundary contract.
+
+DOCTRINE:
 Old `app/` paths for APP-009 through APP-011 are historical trace only after corresponding ZPE-AUTH documents are routed current.
 
 RULE_TYPE: REQUIREMENT
@@ -168,6 +174,9 @@ Future AI sessions must use `10-domains/authorization/ZPE-AUTH-002_OPERATIONAL_A
 
 DISCOVERY_RULE:
 Future AI sessions must use `10-domains/authorization/ZPE-AUTH-003_OPERATIONAL_ROLE_AND_SCOPE_BOUNDARY_CONTRACT.md` for current operational role and scope boundaries.
+
+DISCOVERY_RULE:
+Future AI sessions must use `10-domains/authorization/ZPE-AUTH-004_ROLE_TEMPLATE_CUSTOM_ROLE_PERMISSION_SCOPE_AND_DEPENDENCY_BOUNDARY_CONTRACT.md` for role templates, locked default roles, custom roles, permission scope vocabulary, permission dependencies, and permission catalog vocabulary.
 
 DISCOVERY_RULE:
 Old APP-009 through APP-011 paths may be read only as historical migration trace after corresponding ZPE-AUTH documents are routed current.
@@ -218,6 +227,16 @@ HISTORICAL_OLD_PATH: app/ZPE-APP-011_OPERATIONAL_ROLE_AND_SCOPE_BOUNDARY_CONTRAC
 STATUS: CURRENT_ACTIVE
 OWNERSHIP_SUMMARY: Defines operational role boundaries, operational scope boundaries, role-scope separation, role-permission separation, role inheritance, and operational scope drift prevention.
 PRIMARY_ROUTING_USE: Read before defining role categories, scope boundaries, role/scope relationships, or role/permission separation.
+
+INDEX_ENTRY:
+DOC_ID: ZPE-AUTH-004
+DOC_TITLE: Role Template, Custom Role, Permission Scope, and Dependency Boundary Contract
+CURRENT_PATH: 10-domains/authorization/ZPE-AUTH-004_ROLE_TEMPLATE_CUSTOM_ROLE_PERMISSION_SCOPE_AND_DEPENDENCY_BOUNDARY_CONTRACT.md
+HISTORICAL_OLD_DOC_ID: NONE
+HISTORICAL_OLD_PATH: NONE
+STATUS: CURRENT_ACTIVE
+OWNERSHIP_SUMMARY: Defines locked default role templates, custom-role-only customized permission sets, permission scope vocabulary, permission dependency relationships, initial permission catalog vocabulary, and future permission catalog update rules.
+PRIMARY_ROUTING_USE: Read before defining role templates, custom roles, permission IDs, permission scopes, permission dependencies, permission catalog entries, default role profiles, role-management source gaps, or permission-catalog implementation blockers.
 
 ---
 
@@ -285,9 +304,15 @@ HISTORICAL_OLD_PATH: app/ZPE-APP-011_OPERATIONAL_ROLE_AND_SCOPE_BOUNDARY_CONTRAC
 
 NUMBERING_STATUS:
 DOC_ID: ZPE-AUTH-004
-STATUS: NEXT_UNASSIGNED_AFTER_MIGRATION_DECISION
+STATUS: ASSIGNED_ACTIVE_CURRENT
+PATH: 10-domains/authorization/ZPE-AUTH-004_ROLE_TEMPLATE_CUSTOM_ROLE_PERMISSION_SCOPE_AND_DEPENDENCY_BOUNDARY_CONTRACT.md
+NOTES: Role-template, custom-role, permission-scope, dependency, and initial permission catalog boundary contract.
+
+NUMBERING_STATUS:
+DOC_ID: ZPE-AUTH-005
+STATUS: NEXT_UNASSIGNED
 PATH: NONE
-NOTES: Do not assign ZPE-AUTH-004 until the authorization domain explicitly needs a new authorization source document.
+NOTES: Do not assign ZPE-AUTH-005 until the authorization domain explicitly needs a new authorization source document.
 
 RULE_TYPE: REQUIREMENT
 RULE_ID: AUTHORIZATION_DOMAIN_INDEX_UPDATED_WITH_AUTH_DOC_CHANGES
@@ -357,8 +382,9 @@ SECTION_SCOPE:
 ACCEPTANCE_CRITERIA:
 - The index routes authorization-domain source documents.
 - The index routes ZPE-AUTH-001 through ZPE-AUTH-003 as migrated current.
+- The index routes ZPE-AUTH-004 as created current.
 - The index identifies old APP paths for APP-009 through APP-011 as historical trace only.
-- The index distinguishes visibility authorization, action authorization, and role/scope boundaries.
+- The index distinguishes visibility authorization, action authorization, role/scope boundaries, and role-template/custom-role/permission-scope/dependency boundaries.
 - The index identifies authorization implementation scopes it does not own.
 - The index does not redefine owning authorization contract behavior.
 - The index defines when it must be maintained.
