@@ -2,7 +2,7 @@ DOC_ID: ZPE-AUTH-004
 DOC_TITLE: Role Template, Custom Role, Permission Scope, and Dependency Boundary Contract
 DOC_TYPE: CONTRACT
 STATUS: ACTIVE
-VERSION: 0.2
+VERSION: 0.3
 CREATED_DATE: 2026-06-26
 LAST_UPDATED: 2026-06-30
 LAST_APPROVED: PENDING
@@ -15,6 +15,7 @@ PRIMARY_SCOPE:
 - PERMISSION_DEPENDENCY_BOUNDARY
 - INITIAL_PERMISSION_CATALOG_BOUNDARY
 - DEFAULT_ROLE_PROFILE_BOUNDARY
+- AGENCY_SETUP_PERMISSION_CATALOG_BOUNDARY
 - SOURCE_ONLY_AUTHORIZATION_VOCABULARY
 
 OWNS:
@@ -31,6 +32,7 @@ OWNS:
 - DEFAULT_ROLE_TEMPLATE_BOUNDARIES
 - DEFAULT_ROLE_STARTING_PROFILES
 - B064_PERMISSION_MAPPING_CLARIFICATION
+- B065_AGENCY_SETUP_PERMISSION_MAPPING
 - INITIAL_PERMISSION_CATALOG
 - FUTURE_UI_LEGIBILITY_EXPECTATIONS
 - FUTURE_PAGE_PERMISSION_UPDATE_RULE
@@ -62,6 +64,9 @@ DOES_NOT_OWN:
 - EXPORT_BEHAVIOR
 - TEAM_BUILDER_WORKFLOW
 - TEAM_ASSIGNMENT_WORKFLOW
+- AGENCY_SETUP_PAGE_DEFINITION
+- GOOGLE_ACCOUNT_PROVISIONING
+- GOAL_PROFILE_BEHAVIOR
 - AGENCY_TRUE_UP_WORKFLOW
 - AGENCY_MANUAL_OVERRIDE_WORKFLOW
 - USER_SCHEMA
@@ -144,6 +149,7 @@ DEPENDS_ON:
 - ZPE-BUILD-062
 - ZPE-BUILD-063
 - ZPE-BUILD-064
+- ZPE-BUILD-065
 
 RELATED_DOCS:
 - README.md
@@ -187,9 +193,10 @@ RELATED_DOCS:
 - 20-build-readiness/ZPE-BUILD-062_ACTIVITY_PERMISSION_OVERLAY_AND_AMENDMENT_AUTHORITY_BOUNDARY_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-063_HOME_SURFACE_IDENTITY_AND_ROLE_CAPABILITY_MODE_BOUNDARY_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-064_HOME_OPERATING_OVERVIEW_MODE_RESPONSIBILITY_BOUNDARY_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-065_AGENCY_SETUP_PAGE_DEFINITION_CONTRACT.md
 
 SUPERSEDES:
-- SAME_DOC_ID_VERSION_0.1
+- SAME_DOC_ID_VERSION_0.2
 
 SUPERSEDED_BY:
 - NONE
@@ -207,6 +214,7 @@ TAGS:
 - PERMISSION_CATALOG
 - ROLE_CAPABILITY_SEPARATION
 - OPERATING_OVERVIEW
+- AGENCY_SETUP
 - SOURCE_ONLY
 - NON_IMPLEMENTATION
 
@@ -802,6 +810,16 @@ STARTING_PERMISSIONS:
 - `MANAGE_ORG_SETTINGS` with `SYSTEM`
 - `VIEW_INTEGRATION_STATUS` with `SYSTEM`
 - `MANAGE_INTEGRATIONS` with `SYSTEM`
+- `VIEW_AGENCY_SETUP` with `SYSTEM`
+- `VIEW_REP_SETUP` with `ALL_REPS`
+- `CREATE_REP` with `SYSTEM`
+- `EDIT_REP_DETAILS` with `ALL_REPS`
+- `VIEW_GOAL_PROFILES` with `SYSTEM`
+- `MANAGE_GOAL_PROFILES` with `SYSTEM`
+- `ASSIGN_GOAL_PROFILE_TO_REP` with `SYSTEM`
+- `VIEW_GOOGLE_ACCOUNT_LINK` with `SYSTEM`
+- `MANAGE_GOOGLE_ACCOUNT_LINK` with `SYSTEM`
+- `VIEW_AGENCY_ITEM_OVERRIDE_ENTRY_POINT` with `SYSTEM`
 
 DEFAULT_ROLE_PROFILE:
 ROLE_ID: VIEWER
@@ -849,6 +867,35 @@ APPLIES_TO:
 STATEMENT: Manager `AGENCY_AGGREGATE` Home Operating Overview permissions are shared agency context only and must not be interpreted as all-rep operational detail access.
 RATIONALE: B064 needs managers to see agency operating context while preserving assigned-team rep focus.
 ENFORCEMENT: Future source and implementation planning must preserve separate `AGENCY_AGGREGATE`, `ASSIGNED_TEAM`, and `ALL_REPS` meanings.
+
+---
+
+SECTION_ID: B065_AGENCY_SETUP_PERMISSION_MAPPING
+SECTION_TYPE: CONTRACT
+SECTION_SCOPE:
+- DEFAULT_ROLE_PROFILE_BOUNDARY
+- AGENCY_SETUP_PERMISSION_CATALOG_BOUNDARY
+
+CLARIFICATION:
+ZPE-BUILD-065 requires Agency Setup vocabulary for admin-facing setup/configuration access, including Agency Setup visibility, Rep Setup visibility, rep create/edit entry points, goal profile setup, Google account link status/linking, and future Allstate Item Override entry-point visibility.
+
+CLARIFICATION:
+Agency Setup permission vocabulary is source-only. It does not define route guards, claims, security rules, role schema, permission schema, UI implementation, schema, Google provisioning, team assignment implementation, role assignment implementation, goal profile implementation, or Allstate override authority.
+
+CLARIFICATION:
+`VIEW_AGENCY_ITEM_OVERRIDE_ENTRY_POINT` is entry-point visibility only. It does not grant manual override authority, override math, display precedence, expiration, audit, downstream consumer authority, or implementation permission.
+
+CLARIFICATION:
+Goal profile permission vocabulary is separate from role permission vocabulary. Permission roles control see/do authority; goal profiles control production expectation defaults; individual goal overrides are future goals/setup exceptions.
+
+RULE_TYPE: INVARIANT
+RULE_ID: B065_AGENCY_SETUP_PERMISSIONS_DO_NOT_IMPLEMENT_SETUP
+APPLIES_TO:
+- AGENCY_SETUP_PERMISSION_CATALOG_BOUNDARY
+- IMPLEMENTATION_CONTROL
+STATEMENT: Agency Setup permission IDs in AUTH-004 are access vocabulary only and do not implement Agency Setup, Google account linking, role assignment, goal profile assignment, team assignment, or Allstate Item Override behavior.
+RATIONALE: Permission vocabulary must exist before implementation planning without becoming implementation approval.
+ENFORCEMENT: Future setup implementation requests must route through B065 plus owning authorization, identity, lifecycle, goals, team, computation, output, schema, auth/security, and implementation source as applicable.
 
 ---
 
@@ -1850,6 +1897,160 @@ DEFAULT_ROLE_INCLUSION:
 FUTURE_SOURCE_REQUIRED_BEFORE_IMPLEMENTATION: YES
 
 CATALOG_CATEGORY:
+AGENCY_SETUP_PERMISSIONS
+
+PERMISSION_ENTRY:
+PERMISSION_ID: VIEW_AGENCY_SETUP
+LABEL: View Agency Setup
+ACTION_TYPE: VIEW
+GRANTS: Allows viewing Agency Setup where future page source allows.
+DOES_NOT_GRANT: Editing setup values, user management, role management, team assignment, goal profile management, Google linking, Allstate override authority, schema, route guards, or implementation.
+ALLOWED_SCOPES:
+- SYSTEM
+REQUIRES:
+- VIEW_ADMIN_TOOLS
+DEFAULT_ROLE_INCLUSION:
+- ADMIN
+FUTURE_SOURCE_REQUIRED_BEFORE_IMPLEMENTATION: YES
+
+PERMISSION_ENTRY:
+PERMISSION_ID: VIEW_REP_SETUP
+LABEL: View Rep Setup
+ACTION_TYPE: VIEW
+GRANTS: Allows viewing rep setup context, including source-defined selected rep setup fields, where future Agency Setup source allows.
+DOES_NOT_GRANT: Rep creation, rep editing, lifecycle mutation, team assignment, role assignment, goal profile assignment, Google linking, schema, or implementation.
+ALLOWED_SCOPES:
+- ALL_REPS
+REQUIRES:
+- VIEW_AGENCY_SETUP
+- VIEW_REP_LIST
+DEFAULT_ROLE_INCLUSION:
+- ADMIN
+FUTURE_SOURCE_REQUIRED_BEFORE_IMPLEMENTATION: YES
+
+PERMISSION_ENTRY:
+PERMISSION_ID: CREATE_REP
+LABEL: Create Rep
+ACTION_TYPE: CREATE
+GRANTS: Allows future add-rep entry point authority where future source allows.
+DOES_NOT_GRANT: Rep schema, user account creation, Google account creation, lifecycle mutation semantics, role assignment, team assignment, goal assignment, or implementation.
+ALLOWED_SCOPES:
+- SYSTEM
+REQUIRES:
+- VIEW_AGENCY_SETUP
+- VIEW_REP_SETUP
+HIGH_RISK: YES
+DEFAULT_ROLE_INCLUSION:
+- ADMIN
+FUTURE_SOURCE_REQUIRED_BEFORE_IMPLEMENTATION: YES
+
+PERMISSION_ENTRY:
+PERMISSION_ID: EDIT_REP_DETAILS
+LABEL: Edit Rep Details
+ACTION_TYPE: EDIT
+GRANTS: Allows future basic rep setup detail editing where future source allows.
+DOES_NOT_GRANT: Lifecycle transition semantics, rep deletion, user account edits, role assignment, team assignment, goal assignment, Google linking, schema, or implementation.
+ALLOWED_SCOPES:
+- ALL_REPS
+REQUIRES:
+- VIEW_REP_SETUP
+HIGH_RISK: YES
+DEFAULT_ROLE_INCLUSION:
+- ADMIN
+FUTURE_SOURCE_REQUIRED_BEFORE_IMPLEMENTATION: YES
+
+PERMISSION_ENTRY:
+PERMISSION_ID: VIEW_GOAL_PROFILES
+LABEL: View Goal Profiles
+ACTION_TYPE: VIEW
+GRANTS: Allows viewing goal profiles / rep goal templates where future source allows.
+DOES_NOT_GRANT: Creating, editing, deactivating, assigning goal profiles, goal propagation, formulas, official goal mutation, schema, or implementation.
+ALLOWED_SCOPES:
+- SYSTEM
+REQUIRES:
+- VIEW_AGENCY_SETUP
+DEFAULT_ROLE_INCLUSION:
+- ADMIN
+FUTURE_SOURCE_REQUIRED_BEFORE_IMPLEMENTATION: YES
+
+PERMISSION_ENTRY:
+PERMISSION_ID: MANAGE_GOAL_PROFILES
+LABEL: Manage Goal Profiles
+ACTION_TYPE: MANAGE
+GRANTS: Allows future create/edit/deactivate goal profile behavior where future goals/setup source allows.
+DOES_NOT_GRANT: Permission role editing, goal profile assignment to reps, automatic goal propagation, formulas, effective-date behavior, audit implementation, schema, or implementation.
+ALLOWED_SCOPES:
+- SYSTEM
+REQUIRES:
+- VIEW_GOAL_PROFILES
+HIGH_RISK: YES
+DEFAULT_ROLE_INCLUSION:
+- ADMIN
+FUTURE_SOURCE_REQUIRED_BEFORE_IMPLEMENTATION: YES
+
+PERMISSION_ENTRY:
+PERMISSION_ID: ASSIGN_GOAL_PROFILE_TO_REP
+LABEL: Assign Goal Profile To Rep
+ACTION_TYPE: MANAGE
+GRANTS: Allows assigning a goal profile / rep goal template to a rep where future source allows.
+DOES_NOT_GRANT: Creating or editing goal profiles, permission role assignment, direct goal mutation, goal propagation, formulas, schema, or implementation.
+ALLOWED_SCOPES:
+- SYSTEM
+REQUIRES:
+- VIEW_GOAL_PROFILES
+- VIEW_REP_SETUP
+HIGH_RISK: YES
+DEFAULT_ROLE_INCLUSION:
+- ADMIN
+FUTURE_SOURCE_REQUIRED_BEFORE_IMPLEMENTATION: YES
+
+PERMISSION_ENTRY:
+PERMISSION_ID: VIEW_GOOGLE_ACCOUNT_LINK
+LABEL: View Google Account Link
+ACTION_TYPE: VIEW
+GRANTS: Allows viewing Google account link status where future identity/auth source allows.
+DOES_NOT_GRANT: Linking, unlinking, Google account creation, Google Workspace admin, OAuth/sign-in behavior, claims, ACLs, route guards, security rules, schema, or implementation.
+ALLOWED_SCOPES:
+- SYSTEM
+REQUIRES:
+- VIEW_AGENCY_SETUP
+- VIEW_USERS
+DEFAULT_ROLE_INCLUSION:
+- ADMIN
+FUTURE_SOURCE_REQUIRED_BEFORE_IMPLEMENTATION: YES
+
+PERMISSION_ENTRY:
+PERMISSION_ID: MANAGE_GOOGLE_ACCOUNT_LINK
+LABEL: Manage Google Account Link
+ACTION_TYPE: MANAGE
+GRANTS: Allows linking or unlinking an existing Google account to ZPE identity context where future identity/auth source allows.
+DOES_NOT_GRANT: Google account creation, Google Workspace admin, OAuth/sign-in behavior, password, MFA, sessions, claims, ACLs, route guards, security rules, schema, or implementation.
+ALLOWED_SCOPES:
+- SYSTEM
+REQUIRES:
+- VIEW_GOOGLE_ACCOUNT_LINK
+- VIEW_USERS
+HIGH_RISK: YES
+DEFAULT_ROLE_INCLUSION:
+- ADMIN
+FUTURE_SOURCE_REQUIRED_BEFORE_IMPLEMENTATION: YES
+
+PERMISSION_ENTRY:
+PERMISSION_ID: VIEW_AGENCY_ITEM_OVERRIDE_ENTRY_POINT
+LABEL: View Agency Item Override Entry Point
+ACTION_TYPE: VIEW
+GRANTS: Allows viewing a future Allstate Item Override entry point where future source allows.
+DOES_NOT_GRANT: Override authority, override math, display precedence, expiration, audit, downstream consumer authority, true-up behavior, schema, or implementation.
+ALLOWED_SCOPES:
+- SYSTEM
+REQUIRES:
+- VIEW_AGENCY_SETUP
+HIGH_RISK: YES
+DEFAULT_ROLE_INCLUSION:
+- ADMIN
+FUTURE_SOURCE_REQUIRED_BEFORE_IMPLEMENTATION: YES
+
+CATALOG_CATEGORY:
 AGENCY_DATA_OVERVIEW_PERMISSIONS
 
 PERMISSION_ENTRY:
@@ -1930,10 +2131,10 @@ DEFAULT_ROLE_INCLUSION:
 FUTURE_SOURCE_REQUIRED_BEFORE_IMPLEMENTATION: YES
 
 AGENCY_TRUE_UP_EXCLUSION:
-Agency true-up and manual agency item override permissions are intentionally excluded from AUTH-004.
+Agency true-up and manual agency item override action permissions are intentionally excluded from AUTH-004. `VIEW_AGENCY_ITEM_OVERRIDE_ENTRY_POINT` is only future entry-point visibility.
 
 AGENCY_TRUE_UP_GAP:
-Agency total correction, true-up, and manual agency item override require future owning source before any permission IDs are introduced.
+Agency total correction, true-up, manual agency item override authority, override math, display precedence, expiration, audit, downstream consumer authority, schema, and implementation require future owning source before any action or manage permission IDs are introduced.
 
 CATALOG_CATEGORY:
 ADMIN_OPERATOR_DEBUG_PERMISSIONS
@@ -2213,7 +2414,10 @@ SECTION_SCOPE:
 
 FUTURE_SOURCE_NEEDED_FOR:
 - Permission catalog extension as pages are added.
+- Agency Setup page implementation and setup-specific authorization behavior.
+- Google account link mapping and auth/identity implementation.
 - Team builder and team assignment source.
+- Goal profile / rep goal template behavior.
 - Role editor UI source.
 - Permission dependency UI source.
 - Permission persistence/schema source.
@@ -2228,7 +2432,7 @@ SOURCE_GAP_RULE:
 `ASSIGNED_TEAM` permission scope depends on future team-builder and team-assignment source before implementation.
 
 SOURCE_GAP_RULE:
-Agency total correction, agency true-up, and manual agency item override permissions are intentionally excluded from AUTH-004 until the true-up workflow is better source-defined.
+Agency total correction, agency true-up, and manual agency item override action/manage permissions are intentionally excluded from AUTH-004 until the true-up or override workflow is better source-defined. `VIEW_AGENCY_ITEM_OVERRIDE_ENTRY_POINT` remains entry-point visibility only.
 
 SOURCE_GAP_RULE:
 Future source needs named here are blocker classification and routing guidance only. They are not implementation tasks, implementation plans, implementation prompts, or execution approval.
@@ -2251,6 +2455,9 @@ BLOCKED_BEHAVIOR:
 - implementing checkbox dependency UI
 - implementing team builder
 - implementing team assignment UI
+- implementing Agency Setup
+- implementing Google account linking
+- implementing goal profiles
 - implementing claims
 - implementing ACLs
 - implementing route guards
@@ -2267,6 +2474,7 @@ BLOCKED_BEHAVIOR:
 - implementing role management
 - implementing admin/operator/debug tools
 - implementing agency true-up
+- implementing Allstate Item Override authority or math
 - modifying app/runtime files
 - modifying package/config/dependency files
 - staging generated inventory
@@ -2285,11 +2493,15 @@ BLOCKED_LANGUAGE:
 - "AUTH-004 authorizes role editor UI."
 - "AUTH-004 authorizes permission checkboxes."
 - "AUTH-004 authorizes team builder."
+- "AUTH-004 authorizes Agency Setup implementation."
+- "AUTH-004 authorizes Google account linking implementation."
+- "AUTH-004 authorizes goal profile implementation."
 - "AUTH-004 authorizes reports or exports."
 - "AUTH-004 authorizes Activity amendment."
 - "AUTH-004 authorizes official goal editing."
 - "AUTH-004 authorizes user or role management implementation."
 - "AUTH-004 authorizes agency true-up."
+- "AUTH-004 authorizes Allstate Item Override authority or math."
 - "Admin is unrestricted."
 - "Manager means all reps."
 - "Selected reps is a scope."
@@ -2303,7 +2515,7 @@ APPLIES_TO:
 - IMPLEMENTATION_CONTROL
 - PERMISSION_CATALOG_BOUNDARY
 - ROLE_TEMPLATE_BOUNDARY
-STATEMENT: AUTH-004 does not authorize implementation of roles, custom roles, permission schema, role schema, metadata schema, role editor UI, checkbox dependency UI, team builder, claims, ACLs, route guards, security rules, permission checks, default role records, user role assignment, user permission grants, reports, exports, Activity amendment, goal editing, user management, role management, admin/operator/debug tools, agency true-up, app/runtime files, package/config/dependency files, generated inventory staging, or implementation prompts.
+STATEMENT: AUTH-004 does not authorize implementation of roles, custom roles, permission schema, role schema, metadata schema, role editor UI, checkbox dependency UI, team builder, Agency Setup, Google account linking, goal profiles, claims, ACLs, route guards, security rules, permission checks, default role records, user role assignment, user permission grants, reports, exports, Activity amendment, goal editing, user management, role management, admin/operator/debug tools, agency true-up, Allstate Item Override authority or math, app/runtime files, package/config/dependency files, generated inventory staging, or implementation prompts.
 RATIONALE: Permission vocabulary must be defined before implementation but must not become implementation approval.
 ENFORCEMENT: Future implementation requests must route through owning source and require exact human approval for a defined target.
 
@@ -2356,8 +2568,10 @@ ACCEPTANCE_CRITERIA:
 - AUTH-004 requires view permission before edit, export, manage, amend, or inspect permissions.
 - AUTH-004 requires export permission separately from view permission.
 - AUTH-004 requires manage permission separately from view/edit permission.
-- AUTH-004 includes the initial permission catalog categories and IDs required for Home, rep data, goals, stats, Activity, leaderboard/competition, reports/exports, users/roles, teams, agency data/overview, admin/operator/debug, and settings/integrations.
-- AUTH-004 excludes agency true-up/manual agency item override permissions and names them only as a future source gap.
+- AUTH-004 includes the initial permission catalog categories and IDs required for Home, rep data, goals, stats, Activity, leaderboard/competition, reports/exports, users/roles, teams, Agency Setup, agency data/overview, admin/operator/debug, and settings/integrations.
+- AUTH-004 includes B065 Agency Setup permission vocabulary for `VIEW_AGENCY_SETUP`, `VIEW_REP_SETUP`, `CREATE_REP`, `EDIT_REP_DETAILS`, `VIEW_GOAL_PROFILES`, `MANAGE_GOAL_PROFILES`, `ASSIGN_GOAL_PROFILE_TO_REP`, `VIEW_GOOGLE_ACCOUNT_LINK`, `MANAGE_GOOGLE_ACCOUNT_LINK`, and `VIEW_AGENCY_ITEM_OVERRIDE_ENTRY_POINT`.
+- AUTH-004 defines `VIEW_AGENCY_ITEM_OVERRIDE_ENTRY_POINT` as entry-point visibility only, not override authority, override math, display precedence, expiration, audit, downstream consumer authority, schema, or implementation.
+- AUTH-004 excludes agency true-up/manual agency item override action or manage permissions and names them only as a future source gap.
 - AUTH-004 defines default role starting profiles as source guidance, not implementation records.
 - AUTH-004 maps Manager Home Operating Overview shared agency aggregate context without granting Manager all-rep operational detail access.
 - AUTH-004 maps Manager Home Operating Overview rep summary focus to `ASSIGNED_TEAM`.
@@ -2370,7 +2584,7 @@ ACCEPTANCE_CRITERIA:
 - AUTH-004 preserves AUTH-003 role/scope separation.
 - AUTH-004 preserves B062 Activity permission overlay precedent.
 - AUTH-004 preserves B063 Home mode non-authority boundary.
-- AUTH-004 blocks schema, auth/security, route guards, role editor UI, permission UI, team builder, reports/exports, Activity amendment, goal editing, user/role management, admin/operator/debug, agency true-up, app/runtime, package/config/dependency, generated inventory staging, implementation prompts, implementation planning, implementation execution, approval, merge, auto-approval, and auto-merge.
+- AUTH-004 blocks schema, auth/security, route guards, role editor UI, permission UI, team builder, Agency Setup implementation, Google account linking implementation, goal profile implementation, reports/exports, Activity amendment, goal editing, user/role management, admin/operator/debug, agency true-up, Allstate Item Override authority/math, app/runtime, package/config/dependency, generated inventory staging, implementation prompts, implementation planning, implementation execution, approval, merge, auto-approval, and auto-merge.
 - Required routing/index/map files are updated.
 - Changed-file containment remains source-only.
 
@@ -2392,7 +2606,7 @@ APPLIES_TO:
 - FUTURE_PAGE_SOURCE_ROUTING
 - PERMISSION_CATALOG_BOUNDARY
 - IMPLEMENTATION_PLANNING
-STATEMENT: Any future page, section, action, export, mutation, report, admin tool, selected-scope behavior, private/protected section, or role-sensitive display behavior must either map to an existing permission in the active permission catalog or update the active permission catalog before implementation planning, while preserving locked default roles, custom-role-only customization, explicit scopes, explicit permission dependencies, no direct user-level custom permission grants, no `SELECTED_REPS` scope, no agency true-up permissions until future source defines them, and no implementation authority from source vocabulary alone.
+STATEMENT: Any future page, section, action, export, mutation, report, admin tool, selected-scope behavior, private/protected section, or role-sensitive display behavior must either map to an existing permission in the active permission catalog or update the active permission catalog before implementation planning, while preserving locked default roles, custom-role-only customization, explicit scopes, explicit permission dependencies, no direct user-level custom permission grants, no `SELECTED_REPS` scope, no agency true-up/manual agency item override action or manage permissions until future source defines them, and no implementation authority from source vocabulary alone.
 RATIONALE: ZPE access behavior must remain source-readable before implementation creates hidden authorization behavior.
 ENFORCEMENT: Future implementation planning must stop at source update or permission mapping when the active permission catalog does not cover the requested access behavior.
 
