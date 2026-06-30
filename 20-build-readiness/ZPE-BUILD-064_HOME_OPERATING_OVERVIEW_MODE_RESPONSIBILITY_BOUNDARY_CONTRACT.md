@@ -562,6 +562,12 @@ DEFAULT_VALUE: Current week
 PERIOD_RULE:
 The support activity period selector applies only to selected-period support activity metrics and selected-period support fields in the rep summary focus section.
 
+SCOPE_RULE:
+Selected-period support activity metrics in the selected-period support activity section are agency-level shared operating context by default for Admin and Manager where source-defined authorization allows.
+
+SCOPE_RULE:
+Selected-period support activity fields inside rep summary focus are scoped to rep summary focus and preserve the Manager assigned-team focus and no-all-rep-fallback rule.
+
 PERIOD_RULE:
 The support activity period selector must not change current-month or goal-period Sold Allstate Items goal progress, agency goal values, Allstate Items podium periods, official goals, or monthly households in rep summary.
 
@@ -740,6 +746,7 @@ B064 expects Home Operating Overview Mode source to consume AUTH-004 vocabulary 
 - `VIEW_AGENCY_GOALS`
 - `VIEW_AGENCY_REP_SUMMARY`
 - `VIEW_REP_DATA`
+- `VIEW_REP_OFFICIAL_GOALS`
 - `VIEW_LEADERBOARD`
 - `VIEW_LEADERBOARD_PREVIEW`
 
