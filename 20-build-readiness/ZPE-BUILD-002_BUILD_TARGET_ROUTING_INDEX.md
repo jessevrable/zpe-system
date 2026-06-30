@@ -2,9 +2,9 @@ DOC_ID: ZPE-BUILD-002
 DOC_TITLE: Build Target Routing Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 2.20
+VERSION: 2.21
 CREATED_DATE: 2026-05-20
-LAST_UPDATED: 2026-06-18
+LAST_UPDATED: 2026-06-30
 LAST_APPROVED: PENDING
 OWNER: Zimmerman Performance Engine
 
@@ -22,6 +22,7 @@ PRIMARY_SCOPE:
 - MINIMAL_MVP_AUTHORITY_COMPRESSION_BOUNDARY_TARGET_ROUTING
 - FIRST_BUILD_TRANCHE_AUTHORIZATION_TARGET_ROUTING
 - FIRST_BUILD_MODE_REP_DAILY_ACTION_SURFACE_TARGET_ROUTING
+- AUGUST_TEAM_ROLLOUT_MVP_TARGET_ROUTING
 - SOURCE_READ_EVIDENCE_REVIEW_TARGET_ROUTING
 
 OWNS:
@@ -62,6 +63,7 @@ DEPENDS_ON:
 - ZPE-REGISTRY-2
 - ZPE-BUILD-000
 - ZPE-BUILD-001
+- ZPE-BUILD-066
 
 RELATED_DOCS:
 - README.md
@@ -102,12 +104,13 @@ RELATED_DOCS:
 - 20-build-readiness/ZPE-BUILD-039_BUILD_MODE_CADENCE_AND_DOCTRINE_BUDGET_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-040_MINIMAL_MVP_AUTHORITY_COMPRESSION_BOUNDARY_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-041_FIRST_BUILD_TRANCHE_AUTHORIZATION_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-066_AUGUST_MVP_IMPLEMENTATION_SCOPE_AND_ROLLOUT_TARGET_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-051_SOURCE_READ_EVIDENCE_INTEGRITY_REPAIR_CONTRACT.md
 - .github/workflows/run-pr-auto-governance.yml
 - 03-system-graph/ZPE-GRAPH-002_APP_DOCTRINE_DEPENDENCY_MAP.md
 
 SUPERSEDES:
-- SAME_DOC_ID_VERSION_2.10
+- SAME_DOC_ID_VERSION_2.20
 
 SUPERSEDED_BY:
 - NONE
@@ -121,6 +124,10 @@ TAGS:
 - IMPLEMENTATION_GATE
 - BUILD_PLANNING
 - GOVERNANCE_INFRASTRUCTURE
+- AUGUST_MVP
+- MVP_ROLLOUT
+- TEAM_ROLLOUT
+- IMPLEMENTATION_PLANNING_HANDOFF
 - PR_AUTO
 - ONE_INPUT_WORKFLOW
 - NO_APPROVED_TARGET
@@ -216,9 +223,86 @@ SECTION_SCOPE:
 - BUILD_TARGET_APPROVAL_STATE
 
 CURRENT_BUILD_TARGET_STATE:
-STATE: SELECTED_FOR_ALIGNMENT
-TARGET_ID: GOVERNANCE_INFRASTRUCTURE_HARDENING
-RATIONALE: The repository has an active governance-infrastructure track for non-mutating governance orchestration, reporting, PR automation, PR_AUTO operator guidance, anti-drift tooling, and review-evidence hardening. This target is selected for source alignment and blocker review only; it does not approve runtime implementation, app work, schema work, deployment work, auto-fixing, auto-approval, or auto-merge.
+STATE: SELECTED_FOR_BUILD_PLANNING
+TARGET_ID: AUGUST_TEAM_ROLLOUT_MVP
+RATIONALE: ZPE-BUILD-066 selects the August Team Rollout MVP target for future human-requested implementation-planning handoff only. This selection does not approve implementation execution, app/runtime work, route creation, schema, persistence, API/server actions, auth/security, deployment, tests, generated inventory staging, package/config/dependency changes, auto-fixing, auto-approval, or auto-merge.
+
+SELECTED_TARGET_ROUTE:
+TARGET_ID: AUGUST_TEAM_ROLLOUT_MVP
+TARGET_STATE: SELECTED_FOR_BUILD_PLANNING
+TARGET_SUMMARY: Route the August full-team MVP rollout target through ZPE-BUILD-066 for a future human-requested Phase 2 shells/navigation implementation-planning prompt only. The required MVP surfaces are Home / Rep Home, Activity, Goals, Rep Stats, Leaderboard / Active Competition Standings, Agency Setup Minimum, and Operating Overview Lite. Leaderboard and Rep Stats are required MVP rollout surfaces. Hall of Fame, full Competition Setup, competition audit, reports, exports, compensation, pay-plan, CRM/Allstate integrations, production ingestion, full data import tooling, custom role editor, permission editor, bulk setup actions, deployment automation, and runtime execution remain outside this selected target unless future ACTIVE source and exact human approval change the scope.
+REQUIRED_SOURCE_READS:
+- README.md
+- 00-source-control/ZPE-SPEC-1_AI_OPTIMIZED_SOURCE_DOCUMENT_GRAMMAR.md
+- 00-source-control/ZPE-001_SOURCE_REGISTRY_DOCTRINE.md
+- 00-source-control/ZPE-002_SOURCE_STATUS_AND_SUPERSESSION_DOCTRINE.md
+- 00-source-control/ZPE-003_DOMAIN_FOLDER_DOCTRINE.md
+- 00-source-control/ZPE-004_SOURCE_CHANGE_CONTROL_DOCTRINE.md
+- 00-source-control/ZPE-005_RETRIEVAL_FIRST_REPOSITORY_STRUCTURE_DOCTRINE.md
+- 01-registries/ZPE-REGISTRY-1_REPOSITORY_SOURCE_INDEX.md
+- 01-registries/ZPE-REGISTRY-2_WORK_TYPE_ROUTING_INDEX.md
+- 01-registries/ZPE-REGISTRY-5_SOURCE_CREATION_PROTOCOL_INDEX.md
+- 20-build-readiness/ZPE-BUILD-000_BUILD_READINESS_SOURCE_INDEX.md
+- 20-build-readiness/ZPE-BUILD-001_IMPLEMENTATION_READINESS_AND_SEQUENCE_INDEX.md
+- 20-build-readiness/ZPE-BUILD-002_BUILD_TARGET_ROUTING_INDEX.md
+- 20-build-readiness/ZPE-BUILD-052_PRODUCT_SURFACE_BUILD_ORDER_AND_PAGE_DEFINITION_PROGRAM_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-053_REP_HOME_PAGE_DEFINITION_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-055_REP_HOME_FOCUS_AND_COACHING_INTERPRETATION_LAYER_BOUNDARY_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-058_REP_STATS_PAGE_DEFINITION_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-059_GOALS_PAGE_DEFINITION_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-060_REP_STATS_ANALYTICS_CLARIFICATION_AMENDMENT.md
+- 20-build-readiness/ZPE-BUILD-061_ACTIVITY_PAGE_DEFINITION_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-062_ACTIVITY_PERMISSION_OVERLAY_AND_AMENDMENT_AUTHORITY_BOUNDARY_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-063_HOME_SURFACE_IDENTITY_AND_ROLE_CAPABILITY_MODE_BOUNDARY_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-064_HOME_OPERATING_OVERVIEW_MODE_RESPONSIBILITY_BOUNDARY_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-065_AGENCY_SETUP_PAGE_DEFINITION_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-066_AUGUST_MVP_IMPLEMENTATION_SCOPE_AND_ROLLOUT_TARGET_CONTRACT.md
+- 10-domains/app/ZPE-APP-001_APPLICATION_BOUNDARY_CONTRACT.md
+- 10-domains/app/ZPE-APP-002_APPLICATION_RUNTIME_BOUNDARY_CONTRACT.md
+- 10-domains/activity/ZPE-ACTIVITY-000_ACTIVITY_DOMAIN_SOURCE_INDEX.md
+- 10-domains/activity/ZPE-ACTIVITY-001_ACTIVITY_ENTRY_WORKFLOW_CONTRACT.md
+- 10-domains/activity/ZPE-ACTIVITY-002_ACTIVITY_METRIC_BOUNDARY_CONTRACT.md
+- 10-domains/activity/ZPE-ACTIVITY-003_ACTIVITY_STATE_SOURCE_CONTRACT.md
+- 10-domains/activity/ZPE-ACTIVITY-004_ACTIVITY_CORRECTION_AND_SUPERSESSION_WORKFLOW_CONTRACT.md
+- 10-domains/activity/ZPE-ACTIVITY-005_ACTIVITY_AUDIT_AND_TRACE_BOUNDARY_CONTRACT.md
+- 10-domains/activity/ZPE-ACTIVITY-006_ACTIVITY_BUSINESS_METRIC_CATALOG_CONTRACT.md
+- 10-domains/goals/ZPE-GOALS-000_GOALS_DOMAIN_SOURCE_INDEX.md
+- 10-domains/goals/ZPE-GOALS-001_GOALS_AND_TARGETS_BOUNDARY_CONTRACT.md
+- 10-domains/goals/ZPE-GOALS-002_PLANNING_TARGET_AND_PROJECTION_SANDBOX_BOUNDARY_CONTRACT.md
+- 10-domains/authorization/ZPE-AUTH-000_AUTHORIZATION_DOMAIN_SOURCE_INDEX.md
+- 10-domains/authorization/ZPE-AUTH-001_OPERATIONAL_VISIBILITY_AUTHORIZATION_CONTRACT.md
+- 10-domains/authorization/ZPE-AUTH-002_OPERATIONAL_ACTION_AUTHORIZATION_CONTRACT.md
+- 10-domains/authorization/ZPE-AUTH-003_OPERATIONAL_ROLE_AND_SCOPE_BOUNDARY_CONTRACT.md
+- 10-domains/authorization/ZPE-AUTH-004_ROLE_TEMPLATE_CUSTOM_ROLE_PERMISSION_SCOPE_AND_DEPENDENCY_BOUNDARY_CONTRACT.md
+- 10-domains/identity/ZPE-IDENTITY-001_USER_AND_REP_MAPPING_BOUNDARY_CONTRACT.md
+- 10-domains/lifecycle/ZPE-LIFECYCLE-001_ROSTER_AND_REP_STATUS_BOUNDARY_CONTRACT.md
+- 10-domains/lifecycle/ZPE-LIFECYCLE-002_ROSTER_REP_RECORD_AND_READ_MODEL_BOUNDARY_CONTRACT.md
+- 10-domains/time/ZPE-TIME-001_OPERATIONAL_CALENDAR_PERIOD_AND_WORKDAY_BOUNDARY_CONTRACT.md
+- 10-domains/computation/ZPE-COMP-001_DERIVED_STATE_AND_COMPUTATIONAL_AUTHORITY_TOPOLOGY_CONTRACT.md
+- 10-domains/computation/ZPE-COMP-002_OPERATIONAL_FORMULA_AND_DERIVED_METRIC_CALCULATION_CONTRACT.md
+- 10-domains/outputs/ZPE-OUTPUT-001_ACTIVITY_SHARED_OUTPUT_CONSUMPTION_CONTRACT.md
+- 10-domains/outputs/ZPE-OUTPUT-002_DERIVED_VALUE_SHARED_OUTPUT_CONSUMPTION_CONTRACT.md
+- 10-domains/outputs/ZPE-OUTPUT-003_AGENCY_ALLSTATE_ITEM_OVERRIDE_OUTPUT_AUTHORITY_CONTRACT.md
+- 10-domains/competition/ZPE-COMPETITION-000_COMPETITION_DOMAIN_SOURCE_INDEX.md
+- 10-domains/competition/ZPE-COMPETITION-001_COMPETITION_AND_LEADERBOARD_AUTHORITY_CONTRACT.md
+- 03-system-graph/ZPE-GRAPH-002_APP_DOCTRINE_DEPENDENCY_MAP.md
+OUTPUT_LIMIT: Future human-requested implementation-planning prompt for Phase 2 shells/navigation only; no implementation execution, app/runtime/frontend/backend/schema/persistence/API/auth/security/deployment/test/data-import/generated/package/config/dependency work, approval, merge, auto-approval, or auto-merge.
+IMPLEMENTATION_EXECUTION_BLOCKERS:
+- Production persistence source gap
+- Database schema and collection design source gap
+- API and server action source gap
+- Authentication and authorization implementation source gap
+- Role, permission, and identity mapping implementation source gap
+- Activity mutation workflow implementation source gap
+- Audit and trace storage source gap
+- Goal storage and mutation source gap
+- Competition storage, setup, and standings source gap
+- Leaderboard computation implementation source gap
+- Protected-state implementation source gap
+- UI route, navigation, and page shell source gap
+- Production deployment and environment source gap
+- Test strategy and validation implementation source gap
+- Data import and initialization source gap
 
 SELECTED_TARGET_ROUTE:
 TARGET_ID: GOVERNANCE_INFRASTRUCTURE_HARDENING
@@ -835,6 +919,10 @@ ACCEPTANCE_CRITERIA:
 - The document routes MINIMAL_MVP_AUTHORITY_COMPRESSION_BOUNDARY as selected for alignment only.
 - The document routes first build tranche authorization through ZPE-BUILD-041.
 - The document routes FIRST_BUILD_MODE_REP_DAILY_ACTION_SURFACE as selected for implementation with activation conditioned on B041 merge and exact human invocation.
+- The document routes AUGUST_TEAM_ROLLOUT_MVP as selected for build planning only through ZPE-BUILD-066.
+- The document identifies Home / Rep Home, Activity, Goals, Rep Stats, Leaderboard / Active Competition Standings, Agency Setup Minimum, and Operating Overview Lite as required August MVP surfaces through ZPE-BUILD-066.
+- The document confirms Leaderboard and Rep Stats are required MVP rollout surfaces through ZPE-BUILD-066.
+- The document keeps AUGUST_TEAM_ROLLOUT_MVP implementation execution blocked pending explicit human approval and required source gaps.
 - The document preserves source-read evidence integrity repair through ZPE-BUILD-051 as historical context only.
 - The document routes current source-read evidence review through B005, B006, and tools/source_read_evidence_review_flow.md rather than B051 active temporary control.
 - The document defines required reading rules.

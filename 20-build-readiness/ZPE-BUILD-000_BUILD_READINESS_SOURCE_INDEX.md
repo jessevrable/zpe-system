@@ -2,7 +2,7 @@ DOC_ID: ZPE-BUILD-000
 DOC_TITLE: Build Readiness Source Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 3.31
+VERSION: 3.32
 CREATED_DATE: 2026-05-20
 LAST_UPDATED: 2026-06-30
 LAST_APPROVED: PENDING
@@ -57,6 +57,7 @@ PRIMARY_SCOPE:
 - HOME_SURFACE_IDENTITY_AND_ROLE_CAPABILITY_MODE_BOUNDARY_ROUTING
 - HOME_OPERATING_OVERVIEW_MODE_RESPONSIBILITY_ROUTING
 - AGENCY_SETUP_PAGE_DEFINITION_ROUTING
+- AUGUST_MVP_IMPLEMENTATION_SCOPE_AND_ROLLOUT_TARGET_ROUTING
 - SOURCE_READ_EVIDENCE_REVIEW_ROUTING
 
 OWNS:
@@ -160,6 +161,7 @@ RELATED_DOCS:
 - 20-build-readiness/ZPE-BUILD-063_HOME_SURFACE_IDENTITY_AND_ROLE_CAPABILITY_MODE_BOUNDARY_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-064_HOME_OPERATING_OVERVIEW_MODE_RESPONSIBILITY_BOUNDARY_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-065_AGENCY_SETUP_PAGE_DEFINITION_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-066_AUGUST_MVP_IMPLEMENTATION_SCOPE_AND_ROLLOUT_TARGET_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-051_SOURCE_READ_EVIDENCE_INTEGRITY_REPAIR_CONTRACT.md
 - .github/workflows/pr-auto-dispatch.yml
 - .github/workflows/run-pr-auto-governance.yml
@@ -168,7 +170,7 @@ RELATED_DOCS:
 - 03-system-graph/ZPE-GRAPH-002_APP_DOCTRINE_DEPENDENCY_MAP.md
 
 SUPERSEDES:
-- SAME_DOC_ID_VERSION_3.30
+- SAME_DOC_ID_VERSION_3.31
 
 SUPERSEDED_BY:
 - NONE
@@ -211,6 +213,10 @@ TAGS:
 - ROLE_CAPABILITY_SEPARATION
 - OPERATING_OVERVIEW
 - AGENCY_SETUP
+- AUGUST_MVP
+- MVP_ROLLOUT
+- TEAM_ROLLOUT
+- IMPLEMENTATION_PLANNING_HANDOFF
 - DRIFT_CONTROL
 - RETRIEVAL_FIRST
 
@@ -379,6 +385,9 @@ Future Home Operating Overview Mode responsibility, Admin/Manager Home operating
 
 DISCOVERY_RULE:
 Future Agency Setup page definition, PAGE_ID AGENCY_SETUP, admin-facing agency setup/configuration page model, Reps and Agency setup areas, Selected Rep Setup Panel, active rep list setup, archived/deactivated/inactive hidden-by-default setup behavior, Google account linking entry point, role assignment entry point, default/custom role setup relationship, goal profile / rep goal template setup, assigned goal profile, individual goal override placeholder, team setup and assignment entry points, Manager no-assigned-team setup/protected state, agency official goal setup context, future Allstate Item Override entry-point visibility, setup validation states, assignment-versus-editing distinction, high-impact setup change future-source needs, bulk setup action exclusion, setup audit/history source needs, or Agency Setup permission-source compatibility claims must read ZPE-BUILD-065 after ZPE-BUILD-052, ZPE-BUILD-059, ZPE-BUILD-063, and ZPE-BUILD-064 and with ZPE-AUTH-004, authorization source, identity source, lifecycle source, time source, goals source, Activity source, computation source, and output source as applicable, while still deferring route creation, durable page shell, app code, runtime implementation, selected-rep state, modal/drawer/popout behavior, save/validation behavior, Google provisioning, OAuth/sign-in/auth-provider behavior, schema/API/backend/auth/security work, role/permission schema, claims/ACL implementation, route guards, formula/computation implementation, output display precedence, competition setup, Allstate override authority/math, bulk actions, generated artifacts, tests, implementation prompts, implementation planning approval, implementation execution approval, approval, merge, auto-approval, and auto-merge to later exact human approval and human review.
+
+DISCOVERY_RULE:
+Future August MVP rollout target, `AUGUST_TEAM_ROLLOUT_MVP`, August Team Rollout MVP, MVP required surface set, Home / Rep Home, Activity, Goals, Rep Stats, Leaderboard / Active Competition Standings, Agency Setup Minimum, Operating Overview Lite, Leaderboard and Rep Stats required-surface confirmation, Phase 2 shells/navigation implementation-planning handoff, or August MVP implementation source-gap classification must read ZPE-BUILD-066 after ZPE-BUILD-052 through ZPE-BUILD-065 and with directly owning Activity, Goals, Authorization, Identity, Lifecycle, Time, Computation, Output, App Runtime, and Competition source as applicable, while still deferring route creation, page shells, navigation, app code, runtime implementation, persistence, Firestore/database schema, API/server actions, auth/security implementation, role/permission schema, claims/ACL implementation, route guards, deployment, data import, tests, generated artifacts, package/config/dependency changes, implementation prompt creation, implementation planning approval beyond the future human-requested prompt, implementation execution approval, approval, merge, auto-approval, and auto-merge to later exact human approval and human review.
 
 DISCOVERY_RULE:
 Future source-read evidence review, PR body source-read evidence requirements, machine-checkable source-read evidence, source-read checker usage, PR_AUTO operator evidence review, or source-read evidence status semantics questions must read ZPE-BUILD-005 and ZPE-BUILD-006. Use tools/source_read_evidence_review_flow.md for checker operation and ZPE-BUILD-051 only as historical B050/B051 repair-sequence context.
@@ -831,6 +840,14 @@ OWNERSHIP_SUMMARY: Defines the source-only Agency Setup page definition for PAGE
 PRIMARY_ROUTING_USE: Read after ZPE-BUILD-052, ZPE-BUILD-059, ZPE-BUILD-063, and ZPE-BUILD-064 and with ZPE-AUTH-004, authorization source, identity source, lifecycle source, time source, goals source, Activity source, computation source, and output source as applicable before discussing Agency Setup, Reps/Agency setup areas, Selected Rep Setup Panel, Google account linking, team setup/assignment, role assignment, goal profiles, rep goal templates, assigned goal profiles, individual goal override placeholders, agency official goal setup, future Allstate Item Override entry-point visibility, setup validation states, assignment-versus-editing boundaries, bulk setup exclusions, setup audit/history needs, or any claim that B065 authorizes route, shell, app, schema, auth/security, Google provisioning, formulas, competition setup, Allstate override authority/math, bulk actions, report/export, prompt, approval, merge, or implementation work.
 
 INDEX_ENTRY:
+ENTRY_DOC_ID: ZPE-BUILD-066
+ENTRY_DOC_TITLE: August MVP Implementation Scope and Rollout Target Contract
+CURRENT_PATH: 20-build-readiness/ZPE-BUILD-066_AUGUST_MVP_IMPLEMENTATION_SCOPE_AND_ROLLOUT_TARGET_CONTRACT.md
+ENTRY_STATUS: CURRENT_ACTIVE
+OWNERSHIP_SUMMARY: Defines the source-only August MVP implementation scope and rollout target contract for `AUGUST_TEAM_ROLLOUT_MVP`; selects the target for future human-requested build-planning handoff only; names Home / Rep Home, Activity, Goals, Rep Stats, Leaderboard / Active Competition Standings, Agency Setup Minimum, and Operating Overview Lite as required MVP surfaces; confirms Leaderboard and Rep Stats are required; names explicit deferrals and source gaps before implementation execution; and preserves no-implementation, human-review, and no-auto-approval boundaries.
+PRIMARY_ROUTING_USE: Read after ZPE-BUILD-052 through ZPE-BUILD-065 and with Activity, Goals, Authorization, Identity, Lifecycle, Time, Computation, Output, App Runtime, and Competition source as applicable before discussing the August MVP rollout target, required MVP surface set, Leaderboard and Rep Stats requirement, Phase 2 shells/navigation implementation-planning handoff, MVP source gaps, aggressive August cadence assumptions, or any claim that B066 authorizes route, shell, navigation, app, schema, persistence, API, auth/security, deployment, data import, tests, generated artifacts, prompt creation, approval, merge, or implementation execution.
+
+INDEX_ENTRY:
 ENTRY_DOC_ID: ZPE-BUILD-051
 ENTRY_DOC_TITLE: Source Read Evidence Integrity Repair Contract
 HISTORICAL_CONTEXT_PATH: 20-build-readiness/ZPE-BUILD-051_SOURCE_READ_EVIDENCE_INTEGRITY_REPAIR_CONTRACT.md
@@ -1168,6 +1185,12 @@ NUMBERING_STATE: ASSIGNED_ACTIVE_CURRENT
 PATH: 20-build-readiness/ZPE-BUILD-065_AGENCY_SETUP_PAGE_DEFINITION_CONTRACT.md
 NOTES: Active Agency Setup page definition contract. Source-only contract; defines PAGE_ID AGENCY_SETUP, Reps and Agency setup areas, Selected Rep Setup Panel, Google account linking entry point, team setup and assignment entry points, role assignment entry points, goal profiles / rep goal templates, official goal setup context, future Allstate Item Override entry-point visibility only, setup validation states, assignment-versus-editing distinction, bulk action exclusions, audit/history future source needs, AUTH-004 consumption, and non-authorization boundaries for route/shell/app/schema/API/backend/auth/security/Google provisioning/formula/competition/Allstate override authority/math/bulk action/report/export/generated/test/prompt/approval/merge work.
 
+NUMBERING_STATUS:
+NUMBERING_DOC_ID: ZPE-BUILD-066
+NUMBERING_STATE: ASSIGNED_ACTIVE_CURRENT
+PATH: 20-build-readiness/ZPE-BUILD-066_AUGUST_MVP_IMPLEMENTATION_SCOPE_AND_ROLLOUT_TARGET_CONTRACT.md
+NOTES: Active August MVP implementation scope and rollout target contract. Source-only contract; selects `AUGUST_TEAM_ROLLOUT_MVP` for future human-requested build-planning handoff only; requires Home / Rep Home, Activity, Goals, Rep Stats, Leaderboard / Active Competition Standings, Agency Setup Minimum, and Operating Overview Lite; confirms Leaderboard and Rep Stats are required MVP rollout surfaces; names deferred surfaces and implementation-execution source gaps; and blocks route/shell/navigation/app/schema/API/backend/auth/security/persistence/deployment/data-import/test/generated/package/prompt/approval/merge work.
+
 ---
 
 SECTION_ID: BUILD_READINESS_INDEX_MAINTENANCE_RULES
@@ -1283,6 +1306,7 @@ ACCEPTANCE_CRITERIA:
 - The index routes ZPE-BUILD-063 as active Home surface identity and role/capability mode boundary source.
 - The index routes ZPE-BUILD-064 as active Home Operating Overview Mode responsibility boundary source.
 - The index routes ZPE-BUILD-065 as active Agency Setup page definition source.
+- The index routes ZPE-BUILD-066 as active August MVP implementation scope and rollout target source.
 - The index routes ZPE-BUILD-051 as historical source-read evidence integrity repair context only.
 - The index distinguishes first runtime build target selection from implementation planning approval.
 - The index distinguishes first runtime build target selection from implementation execution.
