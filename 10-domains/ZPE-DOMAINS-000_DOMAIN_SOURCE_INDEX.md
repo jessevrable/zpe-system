@@ -2,9 +2,9 @@
 DOC_TITLE: Domain Source Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 1.7
+VERSION: 1.8
 CREATED_DATE: 2026-05-18
-LAST_UPDATED: 2026-06-13
+LAST_UPDATED: 2026-06-30
 LAST_APPROVED: PENDING
 OWNER: Zimmerman Performance Engine
 
@@ -70,9 +70,11 @@ RELATED_DOCS:
 - 10-domains/goals/ZPE-GOALS-000_GOALS_DOMAIN_SOURCE_INDEX.md
 - 10-domains/goals/ZPE-GOALS-001_GOALS_AND_TARGETS_BOUNDARY_CONTRACT.md
 - 10-domains/goals/ZPE-GOALS-002_PLANNING_TARGET_AND_PROJECTION_SANDBOX_BOUNDARY_CONTRACT.md
+- 10-domains/competition/ZPE-COMPETITION-000_COMPETITION_DOMAIN_SOURCE_INDEX.md
+- 10-domains/competition/ZPE-COMPETITION-001_COMPETITION_AND_LEADERBOARD_AUTHORITY_CONTRACT.md
 
 SUPERSEDES:
-- SAME_DOC_ID_VERSION_1.5
+- SAME_DOC_ID_VERSION_1.7
 
 SUPERSEDED_BY:
 - NONE
@@ -86,6 +88,8 @@ TAGS:
 - AUTHORITY_LANES
 - SOURCE_DISCOVERY
 - MIGRATION_ROUTING
+- COMPETITION
+- LEADERBOARD
 - DRIFT_CONTROL
 
 ---
@@ -181,6 +185,32 @@ ROUTES_SOURCE_FOR:
 - goal consumption eligibility
 
 DOMAIN_ROUTE:
+DOMAIN_ID: COMPETITION
+DOMAIN_FOLDER: 10-domains/competition/
+DOMAIN_INDEX_TARGET: 10-domains/competition/ZPE-COMPETITION-000_COMPETITION_DOMAIN_SOURCE_INDEX.md
+DOC_ID_FAMILY: ZPE-COMPETITION
+MIGRATION_STATUS: CREATED_CURRENT
+CURRENT_PATHS:
+- 10-domains/competition/ZPE-COMPETITION-000_COMPETITION_DOMAIN_SOURCE_INDEX.md
+- 10-domains/competition/ZPE-COMPETITION-001_COMPETITION_AND_LEADERBOARD_AUTHORITY_CONTRACT.md
+HISTORICAL_OLD_PATHS:
+- NONE
+ROUTES_SOURCE_FOR:
+- competition source discovery
+- competition engine authority
+- leaderboard behavior
+- standings behavior
+- Home competition podium preview
+- Hall of Fame finalized competition results
+- participant eligibility
+- scoring input boundaries
+- scoring model family boundaries
+- ranking and tie boundaries
+- weekly competition finalization lock
+- competition setup authority boundary
+- competition audit/history future source needs
+
+DOMAIN_ROUTE:
 DOMAIN_ID: OTHER_CURRENT_DOMAINS
 DOMAIN_FOLDER: 10-domains/
 DOMAIN_INDEX_TARGET: USE_DIRECT_DOMAIN_INDEXES
@@ -222,10 +252,11 @@ MIGRATION_SEQUENCE:
 10. Create the exceptions domain index.
 11. Create and maintain time domain source routing under the ZPE-TIME DOC_ID family when operational calendar, period-key, workday, OOO, close-window, late-entry-window, or reset-boundary source is approved as a separate source family.
 12. Create and maintain goals domain source routing under the ZPE-GOALS DOC_ID family.
-13. Update this domain source index so all domain index routes are ACTIVE.
-14. Reclassify and migrate source documents into their destination domain folders under their target DOC_ID families.
-15. Update repository, work-type, behavior-topic, authority-lane, and graph routes affected by path or DOC_ID changes.
-16. Verify old `app/` active paths are removed, superseded, archived, or excluded from current routing.
+13. Create and maintain competition domain source routing under the ZPE-COMPETITION DOC_ID family when competition, leaderboard, standings, Home podium preview, Hall of Fame, participant eligibility, scoring input, scoring model family, ranking/tie, finalization lock, setup, or audit/history source is approved as a separate source family.
+14. Update this domain source index so all domain index routes are ACTIVE.
+15. Reclassify and migrate source documents into their destination domain folders under their target DOC_ID families.
+16. Update repository, work-type, behavior-topic, authority-lane, and graph routes affected by path or DOC_ID changes.
+17. Verify old `app/` active paths are removed, superseded, archived, or excluded from current routing.
 
 MIGRATION_RULE:
 Domain indexes may initially point to old-path source during migration, but each index must be updated to retrieval-first paths as documents are migrated.
@@ -277,6 +308,7 @@ ACCEPTANCE_CRITERIA:
 - The index identifies retrieval-first domain folders.
 - The index identifies time domain source including ZPE-TIME-001 as current active source.
 - The index identifies goals domain source including ZPE-GOALS-002 as current active source.
+- The index identifies competition domain source including ZPE-COMPETITION-001 as current active source.
 - The index identifies target domain indexes.
 - The index identifies DOC_ID families for each domain.
 - The index identifies migrated current paths where migration is complete.

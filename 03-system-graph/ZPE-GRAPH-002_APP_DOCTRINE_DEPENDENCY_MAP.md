@@ -2,7 +2,7 @@
 DOC_TITLE: Application Doctrine Dependency Map
 DOC_TYPE: SYSTEM_GRAPH
 STATUS: ACTIVE
-VERSION: 2.55
+VERSION: 2.56
 CREATED_DATE: 2026-05-18
 LAST_UPDATED: 2026-06-30
 LAST_APPROVED: PENDING
@@ -33,6 +33,7 @@ PRIMARY_SCOPE:
 - AGENCY_SETUP_PAGE_DEFINITION_ROUTING
 - AGENCY_ALLSTATE_ITEM_OVERRIDE_OUTPUT_AUTHORITY_ROUTING
 - ROLE_TEMPLATE_CUSTOM_ROLE_PERMISSION_SCOPE_DEPENDENCY_ROUTING
+- COMPETITION_LEADERBOARD_AUTHORITY_ROUTING
 - FIRST_BUILD_MODE_REP_DAILY_ACTION_SURFACE_ROUTING
 - SOURCE_READ_EVIDENCE_REVIEW_ROUTING
 - BUILD_INTENT_ROUTING
@@ -111,6 +112,8 @@ DEPENDS_ON:
 - ZPE-COMP-000
 - ZPE-COMP-001
 - ZPE-COMP-002
+- ZPE-COMPETITION-000
+- ZPE-COMPETITION-001
 - ZPE-EXCEPTION-000
 - ZPE-EXCEPTION-001
 - ZPE-BUILD-000
@@ -192,6 +195,8 @@ RELATED_DOCS:
 - 10-domains/computation/ZPE-COMP-000_COMPUTATION_DOMAIN_SOURCE_INDEX.md
 - 10-domains/computation/ZPE-COMP-001_DERIVED_STATE_AND_COMPUTATIONAL_AUTHORITY_TOPOLOGY_CONTRACT.md
 - 10-domains/computation/ZPE-COMP-002_OPERATIONAL_FORMULA_AND_DERIVED_METRIC_CALCULATION_CONTRACT.md
+- 10-domains/competition/ZPE-COMPETITION-000_COMPETITION_DOMAIN_SOURCE_INDEX.md
+- 10-domains/competition/ZPE-COMPETITION-001_COMPETITION_AND_LEADERBOARD_AUTHORITY_CONTRACT.md
 - 10-domains/exceptions/ZPE-EXCEPTION-000_EXCEPTION_DOMAIN_SOURCE_INDEX.md
 - 10-domains/exceptions/ZPE-EXCEPTION-001_OPERATIONAL_EXCEPTION_AND_OVERRIDE_GOVERNANCE_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-000_BUILD_READINESS_SOURCE_INDEX.md
@@ -241,7 +246,7 @@ RELATED_DOCS:
 - 10-domains/goals/ZPE-GOALS-002_PLANNING_TARGET_AND_PROJECTION_SANDBOX_BOUNDARY_CONTRACT.md
 
 SUPERSEDES:
-- SAME_DOC_ID_VERSION_2.54
+- SAME_DOC_ID_VERSION_2.55
 
 SUPERSEDED_BY:
 - NONE
@@ -261,6 +266,9 @@ TAGS:
 - AGENCY_SETUP
 - AGENCY_ITEM_OVERRIDE
 - OUTPUT_PRECEDENCE
+- COMPETITION
+- LEADERBOARD
+- HALL_OF_FAME
 - ROLE_TEMPLATE
 - CUSTOM_ROLE
 - PERMISSION_CATALOG
@@ -300,7 +308,7 @@ SECTION_SCOPE:
 - AI_RETRIEVAL_GUIDANCE
 
 STATEMENT:
-ZPE-GRAPH-002 routes architecture, dependency, product-surface, and build-intent discovery across migrated app, activity, output, authorization, created authorization, created identity, created lifecycle, created time, truth, synchronization, computation, exception, and build-readiness source so AI sessions can identify the correct doctrine sources before architecture interpretation, implementation planning, or build work begins.
+ZPE-GRAPH-002 routes architecture, dependency, product-surface, and build-intent discovery across migrated app, activity, output, authorization, created authorization, created identity, created lifecycle, created time, created competition, truth, synchronization, computation, exception, and build-readiness source so AI sessions can identify the correct doctrine sources before architecture interpretation, implementation planning, or build work begins.
 
 GOALS:
 - ROUTE_MIGRATED_APP_DISCOVERY
@@ -420,6 +428,9 @@ For created lifecycle behavior, route to ZPE-LIFECYCLE-001 for roster/rep status
 
 ROUTING_SCOPE_RULE:
 For created time/calendar behavior, route to ZPE-TIME-001 under `10-domains/time/`.
+
+ROUTING_SCOPE_RULE:
+For created competition behavior, competition engine authority, leaderboard behavior, standings behavior, Home competition podium preview, Hall of Fame finalized results, participant eligibility, scoring inputs, scoring model families, ranking/tie behavior, finalization locks, competition setup boundaries, or competition audit/history future source needs, route to ZPE-COMPETITION-001 under `10-domains/competition/`.
 
 ROUTING_SCOPE_RULE:
 For migrated truth behavior, route to ZPE-TRUTH-001 through ZPE-TRUTH-002.
@@ -605,6 +616,12 @@ PRIMARY_DOCS:
 ROLE: Define computational authority, derived state authority, canonical calculation ownership, derivative ownership, and authoritative aggregation.
 
 LAYER:
+LAYER_ID: COMPETITION_AND_LEADERBOARD_MODEL
+PRIMARY_DOCS:
+- ZPE-COMPETITION-001
+ROLE: Define source-only competition engine authority, leaderboard and standings boundaries, Home competition podium preview, Hall of Fame finalized result boundaries, participant eligibility, scoring input boundaries, scoring model family boundaries, ranking/tie boundaries, finalization lock behavior, competition setup boundaries, and competition audit/history future source needs.
+
+LAYER:
 LAYER_ID: EXCEPTIONAL_GOVERNANCE
 PRIMARY_DOCS:
 - ZPE-EXCEPTION-001
@@ -711,6 +728,9 @@ Read ZPE-SYNC-000 and ZPE-SYNC-001 before synchronization, propagation, refresh 
 
 READ_ORDER_RULE:
 Read ZPE-COMP-000 and ZPE-COMP-001 before computational authority, derived state, canonical calculation ownership, authoritative aggregation, or derivative ownership work. Read ZPE-COMP-002 before pace, projection, what-it-takes, needed-per-day, close-ratio, projected finish, projected gap, projected surplus, or related formula-semantics work.
+
+READ_ORDER_RULE:
+Read ZPE-COMPETITION-000 and ZPE-COMPETITION-001 before competition, leaderboard, standings, Home competition podium preview, Hall of Fame, participant eligibility, scoring input, scoring model family, ranking/tie, finalization lock, competition setup, or competition audit/history work.
 
 READ_ORDER_RULE:
 Read ZPE-EXCEPTION-000 and ZPE-EXCEPTION-001 before exception, override, emergency deviation, temporary operational deviation, or exceptional governance work.
@@ -877,6 +897,11 @@ ROUTE:
 ROUTE_DOC_ID: ZPE-TIME-001
 CURRENT_PATH: 10-domains/time/ZPE-TIME-001_OPERATIONAL_CALENDAR_PERIOD_AND_WORKDAY_BOUNDARY_CONTRACT.md
 OWNS_ROUTING_FOR: Operational calendar primitives, agency workday calendar semantics, holiday and non-working-day classification, daily/weekly/monthly period-key semantics, close-window boundaries, late-entry-window boundaries, reset boundary semantics, OOO marker and workday-state semantics, temporal handoff boundaries.
+
+ROUTE:
+ROUTE_DOC_ID: ZPE-COMPETITION-001
+CURRENT_PATH: 10-domains/competition/ZPE-COMPETITION-001_COMPETITION_AND_LEADERBOARD_AUTHORITY_CONTRACT.md
+OWNS_ROUTING_FOR: Competition engine authority, leaderboard and standings boundaries, participant eligibility, scoring input boundaries, scoring model family boundaries, ranking and tie boundaries, Home competition podium preview boundaries, Hall of Fame finalized result boundaries, weekly finalization lock behavior, competition setup boundaries, competition permission vocabulary requirements, and competition audit/history future source needs.
 
 ---
 
@@ -1632,6 +1657,9 @@ Goals source does not define pace formulas, projection formulas, what-it-takes f
 Computation formula source defines operational formula semantics, derived metric calculation meaning, pace semantics, projection semantics, what-it-takes semantics, needed-per-day semantics, close-ratio semantics, projected finish semantics, projected gap semantics, and projected surplus semantics without defining implementation code, schema, compensation payout logic, competition scoring, leaderboard scoring, frontend, backend, security, deployment, or route guards.
 
 UNOWNED_INTENT_RULE:
+Competition source defines competition, leaderboard, standings, Home competition podium preview, Hall of Fame, participant eligibility, scoring input, scoring model family, ranking/tie, finalization lock, setup, and audit/history boundaries without defining Activity truth, Time period primitives, goal target values, exact formulas, output authority outside competition, authorization implementation, reports, exports, compensation, schema, frontend implementation, backend implementation, security rules, route guards, or runtime code behavior.
+
+UNOWNED_INTENT_RULE:
 Time source does not define formulas, goal values, goal scoring, activity entry workflow, correction workflow, authorization or role permissions, truth/freshness/officiality/invalidation semantics, lifecycle/rep status, HR/PTO/payroll/attendance approval, schema, frontend implementation, backend implementation, runtime code, deployment, security, route guards, competition logic, or compensation logic.
 
 UNOWNED_INTENT_RULE:
@@ -1666,6 +1694,9 @@ ANTI_DRIFT_RULE:
 Do not infer computation ownership from output visibility, storage location, presentation logic, roster/rep status, or synchronization topology.
 
 ANTI_DRIFT_RULE:
+Do not infer competition scoring, participant eligibility, ranking, tie behavior, finalization, Home competition podium preview, Hall of Fame preservation, or competition setup authority from Activity metrics, goal source, Time source, computation formulas, output visibility, Agency Allstate Item Override, Home page context, Agency Setup, UI state, generated inventory, implementation observation, or prior chat memory.
+
+ANTI_DRIFT_RULE:
 Do not infer implementation approval from architecture-source readiness.
 
 ANTI_DRIFT_RULE:
@@ -1692,6 +1723,7 @@ ACCEPTANCE_CRITERIA:
 - The map routes created identity source through retrieval-first paths.
 - The map routes created lifecycle source through retrieval-first paths.
 - The map routes created time source through retrieval-first paths.
+- The map routes created competition source through retrieval-first paths.
 - The map routes created goals source through retrieval-first paths.
 - The map routes migrated truth source through retrieval-first paths.
 - The map routes migrated synchronization source through retrieval-first paths.
@@ -1736,6 +1768,7 @@ ACCEPTANCE_CRITERIA:
 - The map routes Home surface identity and role/capability mode boundary source through build-readiness source.
 - The map routes Home Operating Overview Mode responsibility boundary source through build-readiness source.
 - The map routes Agency Setup page definition source through build-readiness source.
+- The map routes competition, leaderboard, standings, Home competition podium preview, Hall of Fame, participant eligibility, scoring input, scoring model family, ranking/tie, finalization lock, setup, and audit/history concerns through competition source.
 - The map routes current source-read evidence review through B005, B006, and tools/source_read_evidence_review_flow.md while preserving B051 as historical repair context only.
 - The map identifies mandatory and conditional docs by concern.
 - The map identifies mandatory and conditional docs by build intent.
@@ -1796,6 +1829,15 @@ APPLIES_TO:
 STATEMENT: Roster/rep status must not independently establish visibility authorization, action authorization, mutation authority, workflow execution authority, authoritative-state validity, authoritative-state invalidation, synchronization topology, computation authority, or implementation authority.
 RATIONALE: Roster/rep status interpretation and adjacent authority semantics are separate architecture concerns.
 ENFORCEMENT: Use lifecycle source for roster/rep status and the relevant owning source for authorization, truth, synchronization, computation, or implementation claims.
+
+RULE_TYPE: INVARIANT
+RULE_ID: COMPETITION_AUTHORITY_REQUIRES_COMPETITION_SOURCE
+APPLIES_TO:
+- COMPETITION_LEADERBOARD_AUTHORITY_ROUTING
+- AI_RESPONSES
+STATEMENT: Competition, leaderboard, standings, Home competition podium preview, Hall of Fame, participant eligibility, scoring input, scoring model family, ranking/tie, finalization lock, setup, and audit/history claims must route through ZPE-COMPETITION-001 before binding interpretation or implementation claims.
+RATIONALE: Competition authority touches Activity, Time, Goals, Computation, Output, Authorization, Lifecycle, Home, and Agency Setup, and must not be inferred from any adjacent source alone.
+ENFORCEMENT: Use ZPE-COMPETITION-001 with adjacent owning sources as applicable; stop before route, shell, app, schema, auth/security, formula implementation, report/export, compensation, approval, merge, or implementation work unless future exact human approval and owning source authorize the defined scope.
 
 RULE_TYPE: INVARIANT
 RULE_ID: BUILD_INTENT_REQUIRES_BUILD_READINESS_SOURCE

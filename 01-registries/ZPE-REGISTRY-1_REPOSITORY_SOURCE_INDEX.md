@@ -2,7 +2,7 @@ DOC_ID: ZPE-REGISTRY-1
 DOC_TITLE: Repository Source Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 5.23
+VERSION: 5.24
 CREATED_DATE: 2026-05-18
 LAST_UPDATED: 2026-06-30
 LAST_APPROVED: PENDING
@@ -14,6 +14,7 @@ PRIMARY_SCOPE:
 - RETRIEVAL_FIRST_SOURCE_DISCOVERY
 - MIGRATION_BRANCH_SOURCE_ROUTING
 - AI_SESSION_SOURCE_ROUTING
+- COMPETITION_SOURCE_ROUTING
 
 OWNS:
 - REPOSITORY_SOURCE_FAMILY_INDEX
@@ -75,6 +76,8 @@ RELATED_DOCS:
 - 10-domains/goals/ZPE-GOALS-000_GOALS_DOMAIN_SOURCE_INDEX.md
 - 10-domains/goals/ZPE-GOALS-001_GOALS_AND_TARGETS_BOUNDARY_CONTRACT.md
 - 10-domains/goals/ZPE-GOALS-002_PLANNING_TARGET_AND_PROJECTION_SANDBOX_BOUNDARY_CONTRACT.md
+- 10-domains/competition/ZPE-COMPETITION-000_COMPETITION_DOMAIN_SOURCE_INDEX.md
+- 10-domains/competition/ZPE-COMPETITION-001_COMPETITION_AND_LEADERBOARD_AUTHORITY_CONTRACT.md
 - 10-domains/activity/ZPE-ACTIVITY-006_ACTIVITY_BUSINESS_METRIC_CATALOG_CONTRACT.md
 - 10-domains/outputs/ZPE-OUTPUT-000_OUTPUT_DOMAIN_SOURCE_INDEX.md
 - 10-domains/outputs/ZPE-OUTPUT-003_AGENCY_ALLSTATE_ITEM_OVERRIDE_OUTPUT_AUTHORITY_CONTRACT.md
@@ -137,7 +140,7 @@ RELATED_DOCS:
 - 20-build-readiness/ZPE-BUILD-051_SOURCE_READ_EVIDENCE_INTEGRITY_REPAIR_CONTRACT.md
 
 SUPERSEDES:
-- SAME_DOC_ID_VERSION_5.22
+- SAME_DOC_ID_VERSION_5.23
 
 SUPERSEDED_BY:
 - NONE
@@ -174,6 +177,9 @@ TAGS:
 - OPERATING_OVERVIEW
 - AGENCY_ITEM_OVERRIDE
 - OUTPUT_AUTHORITY
+- COMPETITION
+- LEADERBOARD
+- HALL_OF_FAME
 - DRIFT_CONTROL
 
 ---
@@ -310,6 +316,45 @@ CONTROLS_SUMMARY:
 Goals-domain source controls official goal meaning, goal target values, baseline goals, period goals, pyramid daily goal boundaries, planning-target boundaries, projection sandbox boundaries, baseline-window projection boundaries, saved private planning carry-forward, period rollover recalculation, reset-to-official-goal-baseline behavior, private planning visibility boundaries, goal resolution, and goal consumption eligibility. It does not control formulas, compensation, competition, schema, or implementation.
 DOES_NOT_CONTROL_SUMMARY:
 Formula definitions, projection math, close-ratio formulas, what-it-takes formulas, compensation, competition, schema, frontend implementation, backend implementation, security rules implementation, or implementation execution.
+
+SOURCE_FAMILY_ROUTE:
+ROUTE_ID: COMPETITION_SOURCE
+ROUTING_FAMILY: COMPETITION_DOMAIN
+MIGRATION_STATUS: CREATED_CURRENT
+CURRENT_PATHS:
+- 10-domains/competition/ZPE-COMPETITION-000_COMPETITION_DOMAIN_SOURCE_INDEX.md
+- 10-domains/competition/ZPE-COMPETITION-001_COMPETITION_AND_LEADERBOARD_AUTHORITY_CONTRACT.md
+HISTORICAL_OLD_PATHS:
+- NONE
+TARGET_FOLDER:
+- 10-domains/competition/
+TARGET_DOC_ID_FAMILY:
+- ZPE-COMPETITION
+READ_WHEN:
+- competition engine authority
+- competition source discovery
+- leaderboard behavior
+- standings behavior
+- Home competition podium preview
+- Hall of Fame competition results
+- participant eligibility
+- active competition selection
+- primary active competition selection
+- scoring input boundaries
+- scoring model family boundaries
+- ranking and tie behavior
+- weekly competition finalization lock
+- competition setup boundary
+- competition audit history future source needs
+- competition permission vocabulary requirements
+READ_FIRST:
+- 10-domains/competition/ZPE-COMPETITION-000_COMPETITION_DOMAIN_SOURCE_INDEX.md
+READ_NEXT:
+- 10-domains/competition/ZPE-COMPETITION-001_COMPETITION_AND_LEADERBOARD_AUTHORITY_CONTRACT.md
+CONTROLS_SUMMARY:
+Competition-domain source controls source-only competition engine authority, leaderboard and standings boundaries, participant eligibility, approved scoring input categories, scoring model family boundaries, ranking and tie boundaries, Home competition podium preview boundaries, Hall of Fame finalized result boundaries, weekly finalization lock behavior, competition setup authority boundaries, and competition audit/history future source needs.
+DOES_NOT_CONTROL_SUMMARY:
+Activity metric identity, activity business meaning, activity correction workflow, time period-key semantics, goal target values, exact formula math, shared output consumption outside competition, Agency Allstate Item Override output authority, authorization implementation, schema, frontend implementation, backend implementation, reports, exports, compensation, security rules, route guards, deployment, or implementation execution.
 
 SOURCE_FAMILY_ROUTE:
 ROUTE_ID: SOURCE_CONTROL_FOUNDATION
@@ -838,7 +883,7 @@ READ_WHEN:
 READ_NEXT:
 - 10-domains/ZPE-DOMAINS-000_DOMAIN_SOURCE_INDEX.md
 NOTES:
-Use the domain source index and directly owning domain indexes for all non-goals domain routes. For authorization role-template, custom-role, permission-scope, permission-dependency, permission-catalog, default-role-profile, or permission-catalog update-rule boundaries, read the authorization domain index and ZPE-AUTH-004 after ZPE-AUTH-001, ZPE-AUTH-002, and ZPE-AUTH-003 as applicable. For lifecycle-owned roster/rep record, rep record, roster, conceptual attribute, or read-model projection boundaries, read the lifecycle domain index and ZPE-LIFECYCLE-002 after ZPE-LIFECYCLE-001. For activity metric business meanings, read the activity domain index, ZPE-ACTIVITY-002 for the metric framework, and ZPE-ACTIVITY-006 for the specific catalog and business meanings. For operational formula semantics, derived metric calculation meaning, pace, projection, what-it-takes, needed-per-day, close-ratio, projected finish, projected gap, or projected surplus, read the computation domain index and ZPE-COMP-002. For shared output consumption of derived formula values, goal progress, projected finish, projected gap, projected surplus, stale derived values, invalidated derived values, private planning derived values, or not-computable derived values, read the output domain index and ZPE-OUTPUT-002. For Agency Allstate Item Override output authority, current-period agency Sold Allstate Items display-floor precedence, effective displayed agency Sold Allstate Items total, caught-up override behavior, override provenance, or approved agency-level operating output consumers, read the output domain index and ZPE-OUTPUT-003.
+Use the domain source index and directly owning domain indexes for all non-goals and non-competition domain routes. For competition, leaderboard, standings, Home competition podium preview, Hall of Fame, participant eligibility, scoring input, scoring model family, ranking/tie, finalization lock, competition setup, or competition audit/history boundaries, read the competition domain index and ZPE-COMPETITION-001. For authorization role-template, custom-role, permission-scope, permission-dependency, permission-catalog, default-role-profile, or permission-catalog update-rule boundaries, read the authorization domain index and ZPE-AUTH-004 after ZPE-AUTH-001, ZPE-AUTH-002, and ZPE-AUTH-003 as applicable. For lifecycle-owned roster/rep record, rep record, roster, conceptual attribute, or read-model projection boundaries, read the lifecycle domain index and ZPE-LIFECYCLE-002 after ZPE-LIFECYCLE-001. For activity metric business meanings, read the activity domain index, ZPE-ACTIVITY-002 for the metric framework, and ZPE-ACTIVITY-006 for the specific catalog and business meanings. For operational formula semantics, derived metric calculation meaning, pace, projection, what-it-takes, needed-per-day, close-ratio, projected finish, projected gap, or projected surplus, read the computation domain index and ZPE-COMP-002. For shared output consumption of derived formula values, goal progress, projected finish, projected gap, projected surplus, stale derived values, invalidated derived values, private planning derived values, or not-computable derived values, read the output domain index and ZPE-OUTPUT-002. For Agency Allstate Item Override output authority, current-period agency Sold Allstate Items display-floor precedence, effective displayed agency Sold Allstate Items total, caught-up override behavior, override provenance, or approved agency-level operating output consumers, read the output domain index and ZPE-OUTPUT-003.
 
 ---
 
@@ -994,6 +1039,7 @@ ACCEPTANCE_CRITERIA:
 - The index routes app src README placeholder path authorization through build-readiness source.
 - The index routes first runtime build target selection authorization through build-readiness source.
 - The index routes goals source including ZPE-GOALS-002 as active current source for projection sandbox, saved private planning carry-forward, period rollover recalculation, reset-to-official-goal-baseline behavior, and private planning visibility boundaries.
+- The index routes competition source including ZPE-COMPETITION-001 as active current source for competition, leaderboard, standings, Home competition podium preview, Hall of Fame, participant eligibility, scoring input, scoring model family, ranking/tie, finalization lock, setup, and audit/history boundaries.
 - The index routes activity business metric catalog discovery through domain source and ZPE-ACTIVITY-006.
 - The index gives read conditions for source families.
 - The index distinguishes routing from controlling domain truth.
