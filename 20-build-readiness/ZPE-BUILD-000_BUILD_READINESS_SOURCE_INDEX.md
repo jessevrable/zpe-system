@@ -2,7 +2,7 @@ DOC_ID: ZPE-BUILD-000
 DOC_TITLE: Build Readiness Source Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 3.30
+VERSION: 3.31
 CREATED_DATE: 2026-05-20
 LAST_UPDATED: 2026-06-30
 LAST_APPROVED: PENDING
@@ -56,6 +56,7 @@ PRIMARY_SCOPE:
 - ACTIVITY_PERMISSION_OVERLAY_AND_AMENDMENT_AUTHORITY_ROUTING
 - HOME_SURFACE_IDENTITY_AND_ROLE_CAPABILITY_MODE_BOUNDARY_ROUTING
 - HOME_OPERATING_OVERVIEW_MODE_RESPONSIBILITY_ROUTING
+- AGENCY_SETUP_PAGE_DEFINITION_ROUTING
 - SOURCE_READ_EVIDENCE_REVIEW_ROUTING
 
 OWNS:
@@ -158,6 +159,7 @@ RELATED_DOCS:
 - 20-build-readiness/ZPE-BUILD-062_ACTIVITY_PERMISSION_OVERLAY_AND_AMENDMENT_AUTHORITY_BOUNDARY_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-063_HOME_SURFACE_IDENTITY_AND_ROLE_CAPABILITY_MODE_BOUNDARY_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-064_HOME_OPERATING_OVERVIEW_MODE_RESPONSIBILITY_BOUNDARY_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-065_AGENCY_SETUP_PAGE_DEFINITION_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-051_SOURCE_READ_EVIDENCE_INTEGRITY_REPAIR_CONTRACT.md
 - .github/workflows/pr-auto-dispatch.yml
 - .github/workflows/run-pr-auto-governance.yml
@@ -166,7 +168,7 @@ RELATED_DOCS:
 - 03-system-graph/ZPE-GRAPH-002_APP_DOCTRINE_DEPENDENCY_MAP.md
 
 SUPERSEDES:
-- SAME_DOC_ID_VERSION_3.29
+- SAME_DOC_ID_VERSION_3.30
 
 SUPERSEDED_BY:
 - NONE
@@ -208,6 +210,7 @@ TAGS:
 - CAPABILITY_OVERLAY
 - ROLE_CAPABILITY_SEPARATION
 - OPERATING_OVERVIEW
+- AGENCY_SETUP
 - DRIFT_CONTROL
 - RETRIEVAL_FIRST
 
@@ -373,6 +376,9 @@ Future Home product page identity, Home surface identity, Home mode taxonomy, Ho
 
 DISCOVERY_RULE:
 Future Home Operating Overview Mode responsibility, Admin/Manager Home operating overview page model, agency operating context, assigned-team rep focus, team scope as focus lens, Manager no-assigned-team fallback behavior, operating overview section responsibilities, Sold Allstate Items agency goal progress priority, selected-period support activity metrics, universal weekly competition podium context, rep summary focus, premium exclusion, Household Detail review exclusion, monthly households placement, value-level protected states, or Home Operating Overview permission-source compatibility claims must read ZPE-BUILD-064 after ZPE-BUILD-063 and with ZPE-AUTH-004, authorization source, identity source, lifecycle source, time source, goals source, Activity source, computation source, output source, and future leaderboard/competition source as applicable, while still deferring route creation, route rename, durable page shell, app code, runtime implementation, Home mode resolver, mode switcher, manager/admin controls, permission schema, role schema, claims/ACL implementation, authorization checks, route guards, formula/computation implementation, leaderboard or competition mechanics, schema/API/backend/auth/security work, generated artifacts, tests, implementation prompts, implementation planning approval, implementation execution approval, approval, merge, auto-approval, and auto-merge to later exact human approval and human review.
+
+DISCOVERY_RULE:
+Future Agency Setup page definition, PAGE_ID AGENCY_SETUP, admin-facing agency setup/configuration page model, Reps and Agency setup areas, Selected Rep Setup Panel, active rep list setup, archived/deactivated/inactive hidden-by-default setup behavior, Google account linking entry point, role assignment entry point, default/custom role setup relationship, goal profile / rep goal template setup, assigned goal profile, individual goal override placeholder, team setup and assignment entry points, Manager no-assigned-team setup/protected state, agency official goal setup context, future Allstate Item Override entry-point visibility, setup validation states, assignment-versus-editing distinction, high-impact setup change future-source needs, bulk setup action exclusion, setup audit/history source needs, or Agency Setup permission-source compatibility claims must read ZPE-BUILD-065 after ZPE-BUILD-052, ZPE-BUILD-059, ZPE-BUILD-063, and ZPE-BUILD-064 and with ZPE-AUTH-004, authorization source, identity source, lifecycle source, time source, goals source, Activity source, computation source, and output source as applicable, while still deferring route creation, durable page shell, app code, runtime implementation, selected-rep state, modal/drawer/popout behavior, save/validation behavior, Google provisioning, OAuth/sign-in/auth-provider behavior, schema/API/backend/auth/security work, role/permission schema, claims/ACL implementation, route guards, formula/computation implementation, output display precedence, competition setup, Allstate override authority/math, bulk actions, generated artifacts, tests, implementation prompts, implementation planning approval, implementation execution approval, approval, merge, auto-approval, and auto-merge to later exact human approval and human review.
 
 DISCOVERY_RULE:
 Future source-read evidence review, PR body source-read evidence requirements, machine-checkable source-read evidence, source-read checker usage, PR_AUTO operator evidence review, or source-read evidence status semantics questions must read ZPE-BUILD-005 and ZPE-BUILD-006. Use tools/source_read_evidence_review_flow.md for checker operation and ZPE-BUILD-051 only as historical B050/B051 repair-sequence context.
@@ -817,6 +823,14 @@ OWNERSHIP_SUMMARY: Defines the source-only Home Operating Overview Mode responsi
 PRIMARY_ROUTING_USE: Read after ZPE-BUILD-063 and with ZPE-AUTH-004, authorization source, identity source, lifecycle source, time source, goals source, Activity source, computation source, output source, and future leaderboard/competition source as applicable before discussing Home Operating Overview Mode responsibilities, Admin/Manager Home operating overview, agency operating context, assigned-team focus, team focus lens, Manager no-team fallback behavior, support-period metrics, weekly competition podium context, rep summary focus, premium exclusion, Household Detail review exclusion, monthly households placement, protected states, or any claim that B064 authorizes route, shell, app, schema, auth/security, formulas, leaderboard/competition mechanics, report/export, prompt, approval, merge, or implementation work.
 
 INDEX_ENTRY:
+ENTRY_DOC_ID: ZPE-BUILD-065
+ENTRY_DOC_TITLE: Agency Setup Page Definition Contract
+CURRENT_PATH: 20-build-readiness/ZPE-BUILD-065_AGENCY_SETUP_PAGE_DEFINITION_CONTRACT.md
+ENTRY_STATUS: CURRENT_ACTIVE
+OWNERSHIP_SUMMARY: Defines the source-only Agency Setup page definition for PAGE_ID AGENCY_SETUP, an admin-facing setup/configuration page for agency operating structure; defines Reps and Agency setup areas, Selected Rep Setup Panel responsibility, Google account linking entry point, team setup and assignment entry points, role assignment entry points, goal profiles / rep goal templates, official goal setup context, future Allstate Item Override entry-point visibility only, setup validation states, assignment-versus-editing distinction, bulk action exclusions, audit/history future source needs, AUTH-004 consumption, and non-authorization boundaries.
+PRIMARY_ROUTING_USE: Read after ZPE-BUILD-052, ZPE-BUILD-059, ZPE-BUILD-063, and ZPE-BUILD-064 and with ZPE-AUTH-004, authorization source, identity source, lifecycle source, time source, goals source, Activity source, computation source, and output source as applicable before discussing Agency Setup, Reps/Agency setup areas, Selected Rep Setup Panel, Google account linking, team setup/assignment, role assignment, goal profiles, rep goal templates, assigned goal profiles, individual goal override placeholders, agency official goal setup, future Allstate Item Override entry-point visibility, setup validation states, assignment-versus-editing boundaries, bulk setup exclusions, setup audit/history needs, or any claim that B065 authorizes route, shell, app, schema, auth/security, Google provisioning, formulas, competition setup, Allstate override authority/math, bulk actions, report/export, prompt, approval, merge, or implementation work.
+
+INDEX_ENTRY:
 ENTRY_DOC_ID: ZPE-BUILD-051
 ENTRY_DOC_TITLE: Source Read Evidence Integrity Repair Contract
 HISTORICAL_CONTEXT_PATH: 20-build-readiness/ZPE-BUILD-051_SOURCE_READ_EVIDENCE_INTEGRITY_REPAIR_CONTRACT.md
@@ -1148,6 +1162,12 @@ NUMBERING_STATE: ASSIGNED_ACTIVE_CURRENT
 PATH: 20-build-readiness/ZPE-BUILD-064_HOME_OPERATING_OVERVIEW_MODE_RESPONSIBILITY_BOUNDARY_CONTRACT.md
 NOTES: Active Home Operating Overview Mode responsibility boundary contract. Source-only contract; defines one Admin/Manager/custom-role operating overview Home mode under B063, agency totals as shared operating context, team focus as a lens rather than complete secrecy, Manager assigned-team rep focus with no all-rep fallback, Sold Allstate Items goal progress priority, selected-period support metrics for Quotes, Talk time, and Calls, universal weekly competition podium context, rep summary focus, premium and Household Detail review exclusions, value-level protected states, AUTH-004 consumption, and non-authorization boundaries for route/shell/app/schema/API/backend/auth/security/permission-schema/role-schema/claims/ACL/route-guard/mode-resolver/formula/leaderboard/competition/report/export/generated/test/prompt/approval/merge work.
 
+NUMBERING_STATUS:
+NUMBERING_DOC_ID: ZPE-BUILD-065
+NUMBERING_STATE: ASSIGNED_ACTIVE_CURRENT
+PATH: 20-build-readiness/ZPE-BUILD-065_AGENCY_SETUP_PAGE_DEFINITION_CONTRACT.md
+NOTES: Active Agency Setup page definition contract. Source-only contract; defines PAGE_ID AGENCY_SETUP, Reps and Agency setup areas, Selected Rep Setup Panel, Google account linking entry point, team setup and assignment entry points, role assignment entry points, goal profiles / rep goal templates, official goal setup context, future Allstate Item Override entry-point visibility only, setup validation states, assignment-versus-editing distinction, bulk action exclusions, audit/history future source needs, AUTH-004 consumption, and non-authorization boundaries for route/shell/app/schema/API/backend/auth/security/Google provisioning/formula/competition/Allstate override authority/math/bulk action/report/export/generated/test/prompt/approval/merge work.
+
 ---
 
 SECTION_ID: BUILD_READINESS_INDEX_MAINTENANCE_RULES
@@ -1262,6 +1282,7 @@ ACCEPTANCE_CRITERIA:
 - The index routes ZPE-BUILD-062 as active Activity permission overlay and amendment authority boundary source.
 - The index routes ZPE-BUILD-063 as active Home surface identity and role/capability mode boundary source.
 - The index routes ZPE-BUILD-064 as active Home Operating Overview Mode responsibility boundary source.
+- The index routes ZPE-BUILD-065 as active Agency Setup page definition source.
 - The index routes ZPE-BUILD-051 as historical source-read evidence integrity repair context only.
 - The index distinguishes first runtime build target selection from implementation planning approval.
 - The index distinguishes first runtime build target selection from implementation execution.
