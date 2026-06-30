@@ -2,7 +2,7 @@ DOC_ID: ZPE-COMPETITION-001
 DOC_TITLE: Competition and Leaderboard Authority Contract
 DOC_TYPE: CONTRACT
 STATUS: ACTIVE
-VERSION: 0.1
+VERSION: 0.2
 CREATED_DATE: 2026-06-30
 LAST_UPDATED: 2026-06-30
 LAST_APPROVED: PENDING
@@ -183,7 +183,7 @@ RELATED_DOCS:
 - 20-build-readiness/ZPE-BUILD-065_AGENCY_SETUP_PAGE_DEFINITION_CONTRACT.md
 
 SUPERSEDES:
-- NONE
+- SAME_DOC_ID_VERSION_0.1
 
 SUPERSEDED_BY:
 - NONE
@@ -333,7 +333,7 @@ TERM:
 COMPETITION_ENGINE = The bounded source authority that interprets participant eligibility, approved scoring inputs, scoring model family, standings, ranking/tie behavior, finalization, and result preservation for a competition.
 
 TERM:
-LEADERBOARD = A competition surface that displays current or finalized standings for an approved competition according to visibility authorization and competition source boundaries.
+LEADERBOARD = A competition surface that displays current/live active competition standings only for one or more approved active/current competitions where future source allows, according to visibility authorization and competition source boundaries. Leaderboard does not own finalized history/archive, Hall of Fame results, Competition Setup, Competition Audit, full rep detail access, or finalized historical standings by default.
 
 TERM:
 STANDINGS = Ordered or grouped participant positions for a competition based on approved scoring output and tie behavior.
@@ -361,6 +361,9 @@ SCORING_MODEL_FAMILY = A source-level category of possible scoring logic. It nam
 
 TERM:
 COMPETITION_SETUP = Source-defined configuration authority for creating, editing, starting, pausing, ending, finalizing, archiving, and selecting competitions.
+
+TERM:
+COMPETITION_AUDIT = Source-defined admin review and reconstruction authority for competition setup, lifecycle, finalization, reopen/refinalize, permission-relevant, and result-preservation events. This term names future source needs only; it is not schema, report/export authority, UI, route, or implementation.
 
 TERM:
 COMPETITION_FINALIZATION = The source-defined event that converts provisional competition standings for a period into finalized results eligible for Hall of Fame preservation.
@@ -391,10 +394,10 @@ SECTION_SCOPE:
 - HALL_OF_FAME_RESULT_BOUNDARY
 
 SURFACE_FAMILY_RULE:
-The Competition surface family may include a future Leaderboard page, a Home competition podium preview, a Hall of Fame result surface, and future setup or audit surfaces only when future page-definition and implementation source authorize those surfaces.
+The Competition surface family may include `Leaderboard`, `Hall of Fame`, `Competition Setup`, and `Competition Audit` conceptual surfaces. This source names the family and visibility vocabulary only; future page-definition and implementation source are required before routes, pages, tabs, dropdowns, navigation, page shells, admin UI, storage, security, or runtime behavior exist.
 
 SURFACE_FAMILY_RULE:
-A Leaderboard surface displays competition standings only. It does not define scoring formulas, participant eligibility, activity metric meaning, period-key semantics, visibility authorization, reports/exports, compensation, schema, or implementation.
+A Leaderboard surface displays current/live active competition standings only. It may show one or more active/current competitions where future source allows, but it does not display finalized historical standings by default, does not own finalized history/archive, does not own Hall of Fame results, does not own setup or audit, does not grant full rep detail access, and does not define scoring formulas, participant eligibility, activity metric meaning, period-key semantics, visibility authorization, reports/exports, compensation, schema, or implementation.
 
 SURFACE_FAMILY_RULE:
 The Home competition podium preview may show a shallow current podium for the primary active competition where ZPE-BUILD-064, authorization source, and this competition source allow it.
@@ -404,6 +407,59 @@ The Hall of Fame may preserve finalized competition results for historical recog
 
 SURFACE_FAMILY_RULE:
 Competition setup and audit/history surfaces are future-source requirements. This contract names their authority boundaries but does not create routes, pages, shells, navigation, modal behavior, admin UI, storage, security, or runtime behavior.
+
+SURFACE_VISIBILITY_DEFAULT:
+ROLE_CONTEXT: REP_OR_DEFAULT_USER
+VISIBLE_SURFACES:
+- Leaderboard
+- Hall of Fame
+BOUNDARY: Rep/default user visibility is read-only competition visibility vocabulary and does not grant setup, audit, finalization, Activity detail, report/export, schema, security, or implementation authority.
+
+SURFACE_VISIBILITY_DEFAULT:
+ROLE_CONTEXT: ADMIN
+VISIBLE_SURFACES:
+- Leaderboard
+- Hall of Fame
+- Competition Setup
+- Competition Audit
+BOUNDARY: Admin visibility is source vocabulary only and remains subject to AUTH-004 permission mapping and future setup/audit/action source before implementation.
+
+SURFACE_VISIBILITY_DEFAULT:
+ROLE_CONTEXT: MANAGER
+VISIBLE_SURFACES:
+- Leaderboard where authorization source allows
+- Hall of Fame where authorization source allows
+- Competition Setup only if future custom role or permission source allows
+- Competition Audit only if future custom role or permission source allows
+BOUNDARY: Manager visibility must not be inferred as all-rep operational detail, setup management, audit access, report/export authority, or implementation authority.
+
+SURFACE_VISIBILITY_DEFAULT:
+ROLE_CONTEXT: VIEWER
+VISIBLE_SURFACES:
+- Leaderboard where authorization source allows
+- Hall of Fame where authorization source allows
+BOUNDARY: Viewer visibility is read-only and does not grant setup, audit, finalization, Activity detail, report/export, schema, security, or implementation authority.
+
+SURFACE_VISIBILITY_DEFAULT:
+ROLE_CONTEXT: CUSTOM_ROLE
+VISIBLE_SURFACES:
+- Future source-defined only after mapping to AUTH-004 permission vocabulary
+BOUNDARY: Custom role competition visibility must map to AUTH-004 permission vocabulary before implementation planning and must not be inferred from role title, route presence, or participant eligibility.
+
+SURFACE_FAMILY_RULE:
+Seeing competition-visible metrics for another rep does not grant access to that rep's full Activity rows, notes, correction history, private planning, coaching detail, reports, exports, admin setup record, protected source details, or broader operational detail.
+
+SURFACE_FAMILY_RULE:
+Role-sensitive Competition surface visibility is source vocabulary only. It does not implement navigation, routes, UI, role rendering, claims, ACLs, route guards, security rules, permission checks, or runtime authorization behavior.
+
+RULE_TYPE: INVARIANT
+RULE_ID: LEADERBOARD_IS_CURRENT_ACTIVE_STANDINGS_ONLY
+APPLIES_TO:
+- LEADERBOARD_BOUNDARY
+- HALL_OF_FAME_RESULT_BOUNDARY
+STATEMENT: Leaderboard means current/live active competition standings only, while Hall of Fame means finalized historical recognition/results, Competition Audit means admin review/reconstruction, and Competition Setup means admin configuration.
+RATIONALE: Current standings, finalized recognition, audit reconstruction, and setup configuration carry different authority and visibility boundaries.
+ENFORCEMENT: Future source must not use Leaderboard as the owner of finalized historical standings, Hall of Fame results, setup, audit, or full rep detail access.
 
 RULE_TYPE: INVARIANT
 RULE_ID: COMPETITION_SURFACES_REQUIRE_FUTURE_PAGE_SOURCE_FOR_IMPLEMENTATION
@@ -490,6 +546,27 @@ INPUT_RULE:
 Household and bundled-household threshold concepts may be competition inputs only where the owning activity/computation/goals source defines the underlying value and the competition source selects it.
 
 INPUT_RULE:
+`TOTAL_HOUSEHOLDS_SOLD` may be used as a competition scoring input when the source-resolved household count is available from owning Activity, Computation, Output, or future household source.
+
+INPUT_RULE:
+An admin may configure a `TOTAL_HOUSEHOLDS_SOLD` threshold such as `3 households sold in one day`; a rep earns configured points or qualification when the source-resolved household count meets or exceeds the configured threshold for the configured day or period.
+
+INPUT_RULE:
+Competition source does not define household matching, household deduplication, household grouping, household qualification, formula math, schema, or implementation for `TOTAL_HOUSEHOLDS_SOLD`.
+
+INPUT_RULE:
+`BUNDLED_HOUSEHOLDS` may be used as a competition scoring input when the source-resolved bundled-household count is available from owning Activity, Computation, Output, or future bundle/household source.
+
+INPUT_RULE:
+An admin may configure a bundled-household threshold; a rep earns configured points or qualification when the source-resolved bundled-household count meets or exceeds the configured threshold for the configured day or period.
+
+INPUT_RULE:
+Competition source does not define bundle qualification formula, bundle grouping, household matching, household deduplication, formula math, schema, or implementation for `BUNDLED_HOUSEHOLDS`.
+
+INPUT_RULE:
+Household and bundled-household metric identities route to Activity metric catalog source, and derivation/formula behavior routes to computation, household, or bundle-owning source before implementation.
+
+INPUT_RULE:
 Pyramid-related competition scoring may consume only approved pyramid goal status or pyramid-hit reference meaning from goals/activity source. This contract does not redefine pyramid daily goals, eligible pyramid days, weighted workday semantics, or pyramid-hit truth.
 
 INPUT_RULE:
@@ -537,11 +614,21 @@ FORMULA_STATUS: FUTURE_SOURCE_REQUIRED
 SCORING_MODEL_FAMILY:
 MODEL_FAMILY_ID: PYRAMID_LEVEL_THRESHOLD_SCORING
 MEANING: Participants receive competition credit based on meeting source-approved pyramid-related threshold levels.
+ADMIN_CONFIGURATION: Admin selects required pyramid level 1, 2, or 3.
+QUALIFICATION_BEHAVIOR: A rep qualifies or earns configured competition credit when the source-defined pyramid level reached is greater than or equal to the selected required level.
+THRESHOLD_BEHAVIOR: Higher levels qualify for lower required thresholds.
+EXAMPLE: If required level is 2, then level 2 and level 3 qualify.
+OWNERSHIP_BOUNDARY: Underlying pyramid level calculation remains owned by goals, pyramid, and computation source. ZPE-COMPETITION-001 owns only competition scoring usage of the source-defined level.
 FORMULA_STATUS: FUTURE_SOURCE_REQUIRED
 
 SCORING_MODEL_FAMILY:
 MODEL_FAMILY_ID: PYRAMID_TIERED_CUMULATIVE_SCORING
 MEANING: Participants receive competition credit from cumulative pyramid-related tier achievement.
+ADMIN_CONFIGURATION: Admin may configure points for pyramid levels 1, 2, and 3.
+CUMULATIVE_BEHAVIOR: A rep earns cumulative configured points for each source-defined level reached.
+EXAMPLE: 50 points for level 1, additional 50 points for level 2, and additional 100 points for level 3.
+LEVEL_3_BEHAVIOR: A level 3 result may receive level 1 plus level 2 plus level 3 configured points if admin configures cumulative scoring.
+OWNERSHIP_BOUNDARY: Exact pyramid daily goal targets, eligible pyramid days, weighted workday interpretation, streaks, payout logic, and pyramid calculation implementation remain outside ZPE-COMPETITION-001.
 FORMULA_STATUS: FUTURE_SOURCE_REQUIRED
 
 SCORING_MODEL_FAMILY:
@@ -579,7 +666,7 @@ RULE_ID: SCORING_MODEL_FAMILIES_ARE_CATEGORIES_NOT_FORMULAS
 APPLIES_TO:
 - SCORING_MODEL_FAMILY_BOUNDARY
 - COMPUTATION_HANDOFF
-STATEMENT: Scoring model families name allowed categories for future scoring configuration but do not define exact formulas, weights, tie-breakers, thresholds, baseline windows, smoothing behavior, implementation functions, storage schema, or UI controls.
+STATEMENT: Scoring model families name allowed categories for future scoring configuration but do not define exact formulas, weights, tie-breakers, configurable threshold values, baseline windows, smoothing behavior, implementation functions, storage schema, or UI controls.
 RATIONALE: This source defines authority boundaries while leaving exact computation to future source.
 ENFORCEMENT: Treat exact math as future-source-required unless a later ACTIVE source defines it.
 
@@ -933,15 +1020,21 @@ ACCEPTANCE_CRITERIA:
 - The document preserves lifecycle ownership of active/inactive/archived/deactivated/test rep status.
 - The document preserves Activity ownership of metric identity and metric business meaning.
 - The document names approved candidate scoring input categories without defining exact scoring formulas.
+- The document explicitly allows source-resolved `TOTAL_HOUSEHOLDS_SOLD` and `BUNDLED_HOUSEHOLDS` threshold scoring inputs while preserving Activity/computation/household/bundle ownership of metric identity, derivation, formula behavior, schema, and implementation.
 - The document treats premium metrics as non-default competition scoring inputs requiring future source approval.
 - The document states private planning/projection values do not feed competitions by default.
 - The document states Agency Allstate Item Override output values do not feed competitions by default.
-- The document names scoring model families without defining exact formulas, weights, thresholds, or implementation.
+- The document names scoring model families without defining exact scoring formulas, weights, configurable threshold values, or implementation.
+- The document defines `PYRAMID_LEVEL_THRESHOLD_SCORING` as greater-than-or-equal threshold behavior for selected pyramid levels 1, 2, or 3 while preserving goals/pyramid/computation ownership of underlying pyramid calculation.
+- The document defines `PYRAMID_TIERED_CUMULATIVE_SCORING` as cumulative configured level points while preserving pyramid target, eligible-day, weighted-workday, streak, payout, and implementation ownership outside this contract.
 - The document defines weekly competition finalization lock no later than Monday at 12:00 p.m. agency operating time.
 - The document states finalized competition results and Hall of Fame records do not automatically change after later Activity edits.
 - The document requires explicit tie behavior and prohibits silent hidden tie-breakers.
 - The document defines Home podium preview as shallow context, not full leaderboard, setup, report/export, compensation, or implementation authority.
-- The document defines Hall of Fame as finalized-result preservation, not live standings.
+- The document defines Leaderboard as current/live active competition standings only and not finalized historical standings by default.
+- The document defines Hall of Fame as finalized-result preservation, not live standings or Leaderboard behavior.
+- The document distinguishes Leaderboard, Hall of Fame, Competition Audit, and Competition Setup authority.
+- The document defines role-sensitive Competition surface family visibility as source vocabulary without implementing nav, routes, UI, role rendering, claims, ACLs, route guards, security rules, or permission checks.
 - The document states B065 Agency Setup does not own competition setup.
 - The document names competition setup and audit/history future-source needs without defining schema, UI, or implementation.
 - The document routes competition visibility/action permission vocabulary through authorization source.
