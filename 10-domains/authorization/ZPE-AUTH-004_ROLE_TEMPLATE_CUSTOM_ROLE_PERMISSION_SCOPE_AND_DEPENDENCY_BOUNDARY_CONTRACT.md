@@ -2,7 +2,7 @@ DOC_ID: ZPE-AUTH-004
 DOC_TITLE: Role Template, Custom Role, Permission Scope, and Dependency Boundary Contract
 DOC_TYPE: CONTRACT
 STATUS: ACTIVE
-VERSION: 0.3
+VERSION: 0.4
 CREATED_DATE: 2026-06-26
 LAST_UPDATED: 2026-06-30
 LAST_APPROVED: PENDING
@@ -16,6 +16,7 @@ PRIMARY_SCOPE:
 - INITIAL_PERMISSION_CATALOG_BOUNDARY
 - DEFAULT_ROLE_PROFILE_BOUNDARY
 - AGENCY_SETUP_PERMISSION_CATALOG_BOUNDARY
+- AGENCY_ITEM_OVERRIDE_PERMISSION_CATALOG_BOUNDARY
 - SOURCE_ONLY_AUTHORIZATION_VOCABULARY
 
 OWNS:
@@ -33,6 +34,7 @@ OWNS:
 - DEFAULT_ROLE_STARTING_PROFILES
 - B064_PERMISSION_MAPPING_CLARIFICATION
 - B065_AGENCY_SETUP_PERMISSION_MAPPING
+- OUTPUT_003_AGENCY_ITEM_OVERRIDE_PERMISSION_MAPPING
 - INITIAL_PERMISSION_CATALOG
 - FUTURE_UI_LEGIBILITY_EXPECTATIONS
 - FUTURE_PAGE_PERMISSION_UPDATE_RULE
@@ -69,6 +71,8 @@ DOES_NOT_OWN:
 - GOAL_PROFILE_BEHAVIOR
 - AGENCY_TRUE_UP_WORKFLOW
 - AGENCY_MANUAL_OVERRIDE_WORKFLOW
+- AGENCY_ALLSTATE_ITEM_OVERRIDE_OUTPUT_AUTHORITY
+- OUTPUT_DISPLAY_PRECEDENCE
 - USER_SCHEMA
 - ROLE_SCHEMA
 - PERMISSION_SCHEMA
@@ -140,6 +144,7 @@ DEPENDS_ON:
 - ZPE-COMP-002
 - ZPE-OUTPUT-001
 - ZPE-OUTPUT-002
+- ZPE-OUTPUT-003
 - ZPE-BUILD-052
 - ZPE-BUILD-053
 - ZPE-BUILD-055
@@ -184,6 +189,7 @@ RELATED_DOCS:
 - 10-domains/computation/ZPE-COMP-002_OPERATIONAL_FORMULA_AND_DERIVED_METRIC_CALCULATION_CONTRACT.md
 - 10-domains/outputs/ZPE-OUTPUT-001_ACTIVITY_SHARED_OUTPUT_CONSUMPTION_CONTRACT.md
 - 10-domains/outputs/ZPE-OUTPUT-002_DERIVED_VALUE_SHARED_OUTPUT_CONSUMPTION_CONTRACT.md
+- 10-domains/outputs/ZPE-OUTPUT-003_AGENCY_ALLSTATE_ITEM_OVERRIDE_OUTPUT_AUTHORITY_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-052_PRODUCT_SURFACE_BUILD_ORDER_AND_PAGE_DEFINITION_PROGRAM_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-053_REP_HOME_PAGE_DEFINITION_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-055_REP_HOME_FOCUS_AND_COACHING_INTERPRETATION_LAYER_BOUNDARY_CONTRACT.md
@@ -196,7 +202,7 @@ RELATED_DOCS:
 - 20-build-readiness/ZPE-BUILD-065_AGENCY_SETUP_PAGE_DEFINITION_CONTRACT.md
 
 SUPERSEDES:
-- SAME_DOC_ID_VERSION_0.2
+- SAME_DOC_ID_VERSION_0.3
 
 SUPERSEDED_BY:
 - NONE
@@ -215,6 +221,7 @@ TAGS:
 - ROLE_CAPABILITY_SEPARATION
 - OPERATING_OVERVIEW
 - AGENCY_SETUP
+- AGENCY_ITEM_OVERRIDE
 - SOURCE_ONLY
 - NON_IMPLEMENTATION
 
@@ -820,6 +827,10 @@ STARTING_PERMISSIONS:
 - `VIEW_GOOGLE_ACCOUNT_LINK` with `SYSTEM`
 - `MANAGE_GOOGLE_ACCOUNT_LINK` with `SYSTEM`
 - `VIEW_AGENCY_ITEM_OVERRIDE_ENTRY_POINT` with `SYSTEM`
+- `VIEW_AGENCY_ITEM_OVERRIDE` with `SYSTEM`
+- `SET_AGENCY_ITEM_OVERRIDE` with `SYSTEM`
+- `CLEAR_AGENCY_ITEM_OVERRIDE` with `SYSTEM`
+- `VIEW_AGENCY_ITEM_OVERRIDE_HISTORY` with `SYSTEM`
 
 DEFAULT_ROLE_PROFILE:
 ROLE_ID: VIEWER
@@ -886,6 +897,9 @@ CLARIFICATION:
 `VIEW_AGENCY_ITEM_OVERRIDE_ENTRY_POINT` is entry-point visibility only. It does not grant manual override authority, override math, display precedence, expiration, audit, downstream consumer authority, or implementation permission.
 
 CLARIFICATION:
+After OUTPUT-003, Agency Allstate Item Override permission vocabulary includes `VIEW_AGENCY_ITEM_OVERRIDE`, `SET_AGENCY_ITEM_OVERRIDE`, `CLEAR_AGENCY_ITEM_OVERRIDE`, and `VIEW_AGENCY_ITEM_OVERRIDE_HISTORY` as source-only permission IDs. OUTPUT-003 owns the output authority, display precedence, caught-up behavior, provenance, consumers, non-consumers, and audit/history future source requirements.
+
+CLARIFICATION:
 Goal profile permission vocabulary is separate from role permission vocabulary. Permission roles control see/do authority; goal profiles control production expectation defaults; individual goal overrides are future goals/setup exceptions.
 
 RULE_TYPE: INVARIANT
@@ -896,6 +910,41 @@ APPLIES_TO:
 STATEMENT: Agency Setup permission IDs in AUTH-004 are access vocabulary only and do not implement Agency Setup, Google account linking, role assignment, goal profile assignment, team assignment, or Allstate Item Override behavior.
 RATIONALE: Permission vocabulary must exist before implementation planning without becoming implementation approval.
 ENFORCEMENT: Future setup implementation requests must route through B065 plus owning authorization, identity, lifecycle, goals, team, computation, output, schema, auth/security, and implementation source as applicable.
+
+---
+
+SECTION_ID: OUTPUT_003_AGENCY_ITEM_OVERRIDE_PERMISSION_MAPPING
+SECTION_TYPE: CONTRACT
+SECTION_SCOPE:
+- AGENCY_ITEM_OVERRIDE_PERMISSION_CATALOG_BOUNDARY
+- PERMISSION_DEPENDENCY_BOUNDARY
+
+CLARIFICATION:
+ZPE-OUTPUT-003 requires permission vocabulary for viewing, setting, clearing, and viewing history for Agency Allstate Item Override context.
+
+CLARIFICATION:
+Agency Item Override permissions are source-only access vocabulary. They do not define output math, display precedence, expiration, audit storage, history storage, UI implementation, schema, permission checks, route guards, security rules, API behavior, or implementation.
+
+CLARIFICATION:
+`VIEW_AGENCY_ITEM_OVERRIDE_ENTRY_POINT` remains entry-point visibility only and does not grant `VIEW_AGENCY_ITEM_OVERRIDE`, `SET_AGENCY_ITEM_OVERRIDE`, `CLEAR_AGENCY_ITEM_OVERRIDE`, or `VIEW_AGENCY_ITEM_OVERRIDE_HISTORY`.
+
+CLARIFICATION:
+`VIEW_AGENCY_ITEM_OVERRIDE` does not grant set, clear, history, schema, UI, route guard, security-rule, or implementation authority.
+
+CLARIFICATION:
+`SET_AGENCY_ITEM_OVERRIDE` and `CLEAR_AGENCY_ITEM_OVERRIDE` are separate high-risk action permissions. Set does not grant clear, and clear does not grant set unless future ACTIVE source explicitly defines that relationship.
+
+CLARIFICATION:
+`VIEW_AGENCY_ITEM_OVERRIDE_HISTORY` does not grant set or clear authority.
+
+RULE_TYPE: INVARIANT
+RULE_ID: OUTPUT_003_PERMISSION_VOCABULARY_DOES_NOT_IMPLEMENT_OVERRIDE
+APPLIES_TO:
+- AGENCY_ITEM_OVERRIDE_PERMISSION_CATALOG_BOUNDARY
+- IMPLEMENTATION_CONTROL
+STATEMENT: Agency Item Override permission IDs in AUTH-004 are source vocabulary only and do not implement Agency Allstate Item Override output authority, display precedence, audit/history, storage, UI, permission checks, route guards, security rules, or runtime behavior.
+RATIONALE: Permission vocabulary must exist before implementation planning without becoming implementation approval.
+ENFORCEMENT: Future Agency Item Override implementation requests must route through OUTPUT-003, AUTH-004, audit/history source, schema/auth/security source, and exact human implementation approval before execution.
 
 ---
 
@@ -2040,12 +2089,71 @@ PERMISSION_ID: VIEW_AGENCY_ITEM_OVERRIDE_ENTRY_POINT
 LABEL: View Agency Item Override Entry Point
 ACTION_TYPE: VIEW
 GRANTS: Allows viewing a future Allstate Item Override entry point where future source allows.
-DOES_NOT_GRANT: Override authority, override math, display precedence, expiration, audit, downstream consumer authority, true-up behavior, schema, or implementation.
+DOES_NOT_GRANT: VIEW_AGENCY_ITEM_OVERRIDE, SET_AGENCY_ITEM_OVERRIDE, CLEAR_AGENCY_ITEM_OVERRIDE, VIEW_AGENCY_ITEM_OVERRIDE_HISTORY, override authority, override math, display precedence, expiration, audit, downstream consumer authority, true-up behavior, schema, or implementation.
 ALLOWED_SCOPES:
 - SYSTEM
 REQUIRES:
 - VIEW_AGENCY_SETUP
 HIGH_RISK: YES
+DEFAULT_ROLE_INCLUSION:
+- ADMIN
+FUTURE_SOURCE_REQUIRED_BEFORE_IMPLEMENTATION: YES
+
+PERMISSION_ENTRY:
+PERMISSION_ID: VIEW_AGENCY_ITEM_OVERRIDE
+LABEL: View Agency Item Override
+ACTION_TYPE: VIEW
+GRANTS: Allows viewing Agency Allstate Item Override value and provenance context where OUTPUT-003 and future source allow.
+DOES_NOT_GRANT: Setting, clearing, history access, override math, display precedence implementation, audit storage, schema, UI, route guards, security rules, or implementation.
+ALLOWED_SCOPES:
+- SYSTEM
+REQUIRES:
+- VIEW_AGENCY_SETUP
+- VIEW_AGENCY_ITEM_OVERRIDE_ENTRY_POINT
+DEFAULT_ROLE_INCLUSION:
+- ADMIN
+FUTURE_SOURCE_REQUIRED_BEFORE_IMPLEMENTATION: YES
+
+PERMISSION_ENTRY:
+PERMISSION_ID: SET_AGENCY_ITEM_OVERRIDE
+LABEL: Set Agency Item Override
+ACTION_TYPE: SET
+GRANTS: Allows source-defined eligibility to set a new Agency Allstate Item Override instance where OUTPUT-003 and future source allow.
+DOES_NOT_GRANT: Clearing an override, viewing history, raw Activity correction, report/export truth, compensation truth, schema, UI, route guards, security rules, or implementation.
+ALLOWED_SCOPES:
+- SYSTEM
+REQUIRES:
+- VIEW_AGENCY_ITEM_OVERRIDE
+HIGH_RISK: YES
+DEFAULT_ROLE_INCLUSION:
+- ADMIN
+FUTURE_SOURCE_REQUIRED_BEFORE_IMPLEMENTATION: YES
+
+PERMISSION_ENTRY:
+PERMISSION_ID: CLEAR_AGENCY_ITEM_OVERRIDE
+LABEL: Clear Agency Item Override
+ACTION_TYPE: CLEAR
+GRANTS: Allows source-defined eligibility to clear an active Agency Allstate Item Override instance where OUTPUT-003 and future source allow.
+DOES_NOT_GRANT: Setting an override, viewing history, raw Activity correction, report/export truth, compensation truth, schema, UI, route guards, security rules, or implementation.
+ALLOWED_SCOPES:
+- SYSTEM
+REQUIRES:
+- VIEW_AGENCY_ITEM_OVERRIDE
+HIGH_RISK: YES
+DEFAULT_ROLE_INCLUSION:
+- ADMIN
+FUTURE_SOURCE_REQUIRED_BEFORE_IMPLEMENTATION: YES
+
+PERMISSION_ENTRY:
+PERMISSION_ID: VIEW_AGENCY_ITEM_OVERRIDE_HISTORY
+LABEL: View Agency Item Override History
+ACTION_TYPE: VIEW
+GRANTS: Allows viewing Agency Allstate Item Override history where future audit/history source allows.
+DOES_NOT_GRANT: Setting, clearing, audit storage, history storage, schema, UI, route guards, security rules, or implementation.
+ALLOWED_SCOPES:
+- SYSTEM
+REQUIRES:
+- VIEW_AGENCY_ITEM_OVERRIDE
 DEFAULT_ROLE_INCLUSION:
 - ADMIN
 FUTURE_SOURCE_REQUIRED_BEFORE_IMPLEMENTATION: YES
@@ -2131,10 +2239,10 @@ DEFAULT_ROLE_INCLUSION:
 FUTURE_SOURCE_REQUIRED_BEFORE_IMPLEMENTATION: YES
 
 AGENCY_TRUE_UP_EXCLUSION:
-Agency true-up and manual agency item override action permissions are intentionally excluded from AUTH-004. `VIEW_AGENCY_ITEM_OVERRIDE_ENTRY_POINT` is only future entry-point visibility.
+Agency true-up permissions are intentionally excluded from AUTH-004. Agency Allstate Item Override permissions are limited to OUTPUT-003 source vocabulary and do not create a broad manage/true-up permission. `VIEW_AGENCY_ITEM_OVERRIDE_ENTRY_POINT` remains entry-point visibility only.
 
 AGENCY_TRUE_UP_GAP:
-Agency total correction, true-up, manual agency item override authority, override math, display precedence, expiration, audit, downstream consumer authority, schema, and implementation require future owning source before any action or manage permission IDs are introduced.
+Agency total correction, true-up, override math implementation, display precedence implementation, expiration implementation, audit/history implementation, downstream consumer expansion, schema, and implementation require future owning source before any additional action or manage permission IDs are introduced.
 
 CATALOG_CATEGORY:
 ADMIN_OPERATOR_DEBUG_PERMISSIONS
@@ -2426,13 +2534,14 @@ FUTURE_SOURCE_NEEDED_FOR:
 - Report and export source.
 - Admin/operator/debug tools source.
 - Agency total correction and true-up source.
+- Agency Allstate Item Override audit/history, schema/auth/security, and implementation source after OUTPUT-003.
 - Implementation planning source.
 
 SOURCE_GAP_RULE:
 `ASSIGNED_TEAM` permission scope depends on future team-builder and team-assignment source before implementation.
 
 SOURCE_GAP_RULE:
-Agency total correction, agency true-up, and manual agency item override action/manage permissions are intentionally excluded from AUTH-004 until the true-up or override workflow is better source-defined. `VIEW_AGENCY_ITEM_OVERRIDE_ENTRY_POINT` remains entry-point visibility only.
+Agency total correction and agency true-up permissions remain intentionally excluded from AUTH-004 until true-up source is better source-defined. Agency Allstate Item Override permission vocabulary is limited to `VIEW_AGENCY_ITEM_OVERRIDE`, `SET_AGENCY_ITEM_OVERRIDE`, `CLEAR_AGENCY_ITEM_OVERRIDE`, and `VIEW_AGENCY_ITEM_OVERRIDE_HISTORY` under OUTPUT-003 and remains source-only.
 
 SOURCE_GAP_RULE:
 Future source needs named here are blocker classification and routing guidance only. They are not implementation tasks, implementation plans, implementation prompts, or execution approval.
@@ -2571,7 +2680,9 @@ ACCEPTANCE_CRITERIA:
 - AUTH-004 includes the initial permission catalog categories and IDs required for Home, rep data, goals, stats, Activity, leaderboard/competition, reports/exports, users/roles, teams, Agency Setup, agency data/overview, admin/operator/debug, and settings/integrations.
 - AUTH-004 includes B065 Agency Setup permission vocabulary for `VIEW_AGENCY_SETUP`, `VIEW_REP_SETUP`, `CREATE_REP`, `EDIT_REP_DETAILS`, `VIEW_GOAL_PROFILES`, `MANAGE_GOAL_PROFILES`, `ASSIGN_GOAL_PROFILE_TO_REP`, `VIEW_GOOGLE_ACCOUNT_LINK`, `MANAGE_GOOGLE_ACCOUNT_LINK`, and `VIEW_AGENCY_ITEM_OVERRIDE_ENTRY_POINT`.
 - AUTH-004 defines `VIEW_AGENCY_ITEM_OVERRIDE_ENTRY_POINT` as entry-point visibility only, not override authority, override math, display precedence, expiration, audit, downstream consumer authority, schema, or implementation.
-- AUTH-004 excludes agency true-up/manual agency item override action or manage permissions and names them only as a future source gap.
+- AUTH-004 includes OUTPUT-003 Agency Item Override permission vocabulary for `VIEW_AGENCY_ITEM_OVERRIDE`, `SET_AGENCY_ITEM_OVERRIDE`, `CLEAR_AGENCY_ITEM_OVERRIDE`, and `VIEW_AGENCY_ITEM_OVERRIDE_HISTORY`.
+- AUTH-004 keeps `SET_AGENCY_ITEM_OVERRIDE` separate from `CLEAR_AGENCY_ITEM_OVERRIDE`, keeps history view separate from set/clear, and requires view before set, clear, or history.
+- AUTH-004 excludes agency true-up permissions and broad manual agency item override manage permissions; Agency Item Override permissions are limited to OUTPUT-003 source vocabulary.
 - AUTH-004 defines default role starting profiles as source guidance, not implementation records.
 - AUTH-004 maps Manager Home Operating Overview shared agency aggregate context without granting Manager all-rep operational detail access.
 - AUTH-004 maps Manager Home Operating Overview rep summary focus to `ASSIGNED_TEAM`.
@@ -2584,7 +2695,7 @@ ACCEPTANCE_CRITERIA:
 - AUTH-004 preserves AUTH-003 role/scope separation.
 - AUTH-004 preserves B062 Activity permission overlay precedent.
 - AUTH-004 preserves B063 Home mode non-authority boundary.
-- AUTH-004 blocks schema, auth/security, route guards, role editor UI, permission UI, team builder, Agency Setup implementation, Google account linking implementation, goal profile implementation, reports/exports, Activity amendment, goal editing, user/role management, admin/operator/debug, agency true-up, Allstate Item Override authority/math, app/runtime, package/config/dependency, generated inventory staging, implementation prompts, implementation planning, implementation execution, approval, merge, auto-approval, and auto-merge.
+- AUTH-004 blocks schema, auth/security, route guards, role editor UI, permission UI, team builder, Agency Setup implementation, Google account linking implementation, goal profile implementation, reports/exports, Activity amendment, goal editing, user/role management, admin/operator/debug, agency true-up, Allstate Item Override output-authority implementation/math/display precedence implementation, app/runtime, package/config/dependency, generated inventory staging, implementation prompts, implementation planning, implementation execution, approval, merge, auto-approval, and auto-merge.
 - Required routing/index/map files are updated.
 - Changed-file containment remains source-only.
 
@@ -2606,7 +2717,7 @@ APPLIES_TO:
 - FUTURE_PAGE_SOURCE_ROUTING
 - PERMISSION_CATALOG_BOUNDARY
 - IMPLEMENTATION_PLANNING
-STATEMENT: Any future page, section, action, export, mutation, report, admin tool, selected-scope behavior, private/protected section, or role-sensitive display behavior must either map to an existing permission in the active permission catalog or update the active permission catalog before implementation planning, while preserving locked default roles, custom-role-only customization, explicit scopes, explicit permission dependencies, no direct user-level custom permission grants, no `SELECTED_REPS` scope, no agency true-up/manual agency item override action or manage permissions until future source defines them, and no implementation authority from source vocabulary alone.
+STATEMENT: Any future page, section, action, export, mutation, report, admin tool, selected-scope behavior, private/protected section, or role-sensitive display behavior must either map to an existing permission in the active permission catalog or update the active permission catalog before implementation planning, while preserving locked default roles, custom-role-only customization, explicit scopes, explicit permission dependencies, no direct user-level custom permission grants, no `SELECTED_REPS` scope, no agency true-up permissions, no broad manual agency item override manage permission beyond OUTPUT-003 source vocabulary, and no implementation authority from source vocabulary alone.
 RATIONALE: ZPE access behavior must remain source-readable before implementation creates hidden authorization behavior.
 ENFORCEMENT: Future implementation planning must stop at source update or permission mapping when the active permission catalog does not cover the requested access behavior.
 

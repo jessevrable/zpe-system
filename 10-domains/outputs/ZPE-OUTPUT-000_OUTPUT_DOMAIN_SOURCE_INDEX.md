@@ -2,9 +2,9 @@ DOC_ID: ZPE-OUTPUT-000
 DOC_TITLE: Output Domain Source Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 1.1
+VERSION: 1.2
 CREATED_DATE: 2026-05-19
-LAST_UPDATED: 2026-06-05
+LAST_UPDATED: 2026-06-30
 LAST_APPROVED: PENDING
 OWNER: Zimmerman Performance Engine
 
@@ -78,9 +78,10 @@ RELATED_DOCS:
 - 03-system-graph/ZPE-GRAPH-002_APP_DOCTRINE_DEPENDENCY_MAP.md
 - 10-domains/outputs/ZPE-OUTPUT-001_ACTIVITY_SHARED_OUTPUT_CONSUMPTION_CONTRACT.md
 - 10-domains/outputs/ZPE-OUTPUT-002_DERIVED_VALUE_SHARED_OUTPUT_CONSUMPTION_CONTRACT.md
+- 10-domains/outputs/ZPE-OUTPUT-003_AGENCY_ALLSTATE_ITEM_OVERRIDE_OUTPUT_AUTHORITY_CONTRACT.md
 
 SUPERSEDES:
-- SAME_DOC_ID_VERSION_0.1
+- SAME_DOC_ID_VERSION_1.1
 
 SUPERSEDED_BY:
 - NONE
@@ -126,6 +127,9 @@ DOCTRINE:
 ZPE-OUTPUT-002 is the current retrieval-first source document for derived-value shared output consumption.
 
 DOCTRINE:
+ZPE-OUTPUT-003 is the current retrieval-first source document for Agency Allstate Item Override output authority, display precedence, provenance, caught-up behavior, consumers, non-consumers, and source-only permission vocabulary handoff.
+
+DOCTRINE:
 ZPE-APP-008 is historical trace only for the output-domain migration and must not be used as current output-domain source.
 
 RULE_TYPE: REQUIREMENT
@@ -168,6 +172,9 @@ DISCOVERY_RULE:
 Future AI sessions must use `10-domains/outputs/ZPE-OUTPUT-002_DERIVED_VALUE_SHARED_OUTPUT_CONSUMPTION_CONTRACT.md` as the current source for output-domain derived-value shared output consumption behavior.
 
 DISCOVERY_RULE:
+Future AI sessions must use `10-domains/outputs/ZPE-OUTPUT-003_AGENCY_ALLSTATE_ITEM_OVERRIDE_OUTPUT_AUTHORITY_CONTRACT.md` as the current source for Agency Allstate Item Override output authority, current-period agency Sold Allstate Items display-floor precedence, override provenance, caught-up/non-reactivation behavior, approved output consumers, non-consumer boundaries, and source-only permission vocabulary requirements.
+
+DISCOVERY_RULE:
 `app/ZPE-APP-008_ACTIVITY_SHARED_OUTPUT_CONSUMPTION_CONTRACT.md` may be read only as historical migration trace after ZPE-OUTPUT-001 is routed current.
 
 RULE_TYPE: REQUIREMENT
@@ -197,24 +204,34 @@ SECTION_SCOPE:
 - OUTPUT_DOC_ROUTING
 
 INDEX_ENTRY:
-DOC_ID: ZPE-OUTPUT-001
-DOC_TITLE: Activity Shared Output Consumption Contract
+ENTRY_DOC_ID: ZPE-OUTPUT-001
+ENTRY_DOC_TITLE: Activity Shared Output Consumption Contract
 CURRENT_PATH: 10-domains/outputs/ZPE-OUTPUT-001_ACTIVITY_SHARED_OUTPUT_CONSUMPTION_CONTRACT.md
 HISTORICAL_OLD_DOC_ID: ZPE-APP-008
 HISTORICAL_OLD_PATH: app/ZPE-APP-008_ACTIVITY_SHARED_OUTPUT_CONSUMPTION_CONTRACT.md
-STATUS: CURRENT_ACTIVE
+ENTRY_STATUS: CURRENT_ACTIVE
 OWNERSHIP_SUMMARY: Routes shared output consumption, shared operational visibility boundaries, output reconciliation, output consistency, freshness sensitivity, export/report consumption, and output non-ownership boundaries.
 PRIMARY_ROUTING_USE: Read before defining or changing shared output consumption, output visibility timing, shared-visible state consumption, export/report consumption, output reconciliation, output consistency, or output freshness boundary behavior.
 
 INDEX_ENTRY:
-DOC_ID: ZPE-OUTPUT-002
-DOC_TITLE: Derived Value Shared Output Consumption Contract
+ENTRY_DOC_ID: ZPE-OUTPUT-002
+ENTRY_DOC_TITLE: Derived Value Shared Output Consumption Contract
 CURRENT_PATH: 10-domains/outputs/ZPE-OUTPUT-002_DERIVED_VALUE_SHARED_OUTPUT_CONSUMPTION_CONTRACT.md
 HISTORICAL_OLD_DOC_ID: NONE
 HISTORICAL_OLD_PATH: NONE
-STATUS: CURRENT_ACTIVE
+ENTRY_STATUS: CURRENT_ACTIVE
 OWNERSHIP_SUMMARY: Routes derived-value shared output consumption, goal-progress output consumption, formula-output consumption, freshness/officiality labeling expectations, private planning output boundaries, synchronization visibility boundaries, and authorization handoff rules.
 PRIMARY_ROUTING_USE: Read before defining or changing shared output consumption of goal progress, pace, projection, what-it-takes, needed-per-day, projected finish, projected gap, projected surplus, stale derived values, invalidated derived values, private planning derived values, or not-computable derived values.
+
+INDEX_ENTRY:
+ENTRY_DOC_ID: ZPE-OUTPUT-003
+ENTRY_DOC_TITLE: Agency Allstate Item Override Output Authority Contract
+CURRENT_PATH: 10-domains/outputs/ZPE-OUTPUT-003_AGENCY_ALLSTATE_ITEM_OVERRIDE_OUTPUT_AUTHORITY_CONTRACT.md
+HISTORICAL_OLD_DOC_ID: NONE
+HISTORICAL_OLD_PATH: NONE
+ENTRY_STATUS: CURRENT_ACTIVE
+OWNERSHIP_SUMMARY: Routes Agency Allstate Item Override output authority, agency-level current-period Sold Allstate Items display-floor precedence, effective displayed agency item total, override provenance, caught-up/non-reactivation behavior, approved agency operating output consumers, non-consumer boundaries, report/export/competition/compensation guardrails, source-only permission vocabulary requirements, and audit/history future source requirements.
+PRIMARY_ROUTING_USE: Read before defining or changing Agency Allstate Item Override authority, agency Sold Allstate Items displayed output floors, effective displayed agency Sold Allstate Items totals, override provenance, caught-up override behavior, Home Operating Overview agency progress consumption, or Agency Item Override permission vocabulary requirements.
 
 ---
 
@@ -253,29 +270,35 @@ SECTION_SCOPE:
 - NUMBERING_STATUS
 
 NUMBERING_STATUS:
-DOC_ID: ZPE-OUTPUT-000
-STATUS: ASSIGNED_ACTIVE_INDEX
+NUMBERING_DOC_ID: ZPE-OUTPUT-000
+NUMBERING_STATE: ASSIGNED_ACTIVE_INDEX
 PATH: 10-domains/outputs/ZPE-OUTPUT-000_OUTPUT_DOMAIN_SOURCE_INDEX.md
 NOTES: Maintained output-domain source index.
 
 NUMBERING_STATUS:
-DOC_ID: ZPE-OUTPUT-001
-STATUS: ASSIGNED_ACTIVE_CURRENT
+NUMBERING_DOC_ID: ZPE-OUTPUT-001
+NUMBERING_STATE: ASSIGNED_ACTIVE_CURRENT
 PATH: 10-domains/outputs/ZPE-OUTPUT-001_ACTIVITY_SHARED_OUTPUT_CONSUMPTION_CONTRACT.md
 HISTORICAL_OLD_DOC_ID: ZPE-APP-008
 HISTORICAL_OLD_PATH: app/ZPE-APP-008_ACTIVITY_SHARED_OUTPUT_CONSUMPTION_CONTRACT.md
 
 NUMBERING_STATUS:
-DOC_ID: ZPE-OUTPUT-002
-STATUS: ASSIGNED_ACTIVE_CURRENT
+NUMBERING_DOC_ID: ZPE-OUTPUT-002
+NUMBERING_STATE: ASSIGNED_ACTIVE_CURRENT
 PATH: 10-domains/outputs/ZPE-OUTPUT-002_DERIVED_VALUE_SHARED_OUTPUT_CONSUMPTION_CONTRACT.md
 NOTES: Derived-value shared output consumption source.
 
 NUMBERING_STATUS:
-DOC_ID: ZPE-OUTPUT-003
-STATUS: NEXT_UNASSIGNED
+NUMBERING_DOC_ID: ZPE-OUTPUT-003
+NUMBERING_STATE: ASSIGNED_ACTIVE_CURRENT
+PATH: 10-domains/outputs/ZPE-OUTPUT-003_AGENCY_ALLSTATE_ITEM_OVERRIDE_OUTPUT_AUTHORITY_CONTRACT.md
+NOTES: Agency Allstate Item Override output authority source.
+
+NUMBERING_STATUS:
+NUMBERING_DOC_ID: ZPE-OUTPUT-004
+NUMBERING_STATE: NEXT_UNASSIGNED
 PATH: NONE
-NOTES: Next available output-domain DOC_ID after derived-value shared output consumption source.
+NOTES: Next available output-domain DOC_ID after Agency Allstate Item Override output authority source.
 
 RULE_TYPE: REQUIREMENT
 RULE_ID: OUTPUT_DOMAIN_INDEX_UPDATED_WITH_OUTPUT_DOC_CHANGES
@@ -345,11 +368,12 @@ ACCEPTANCE_CRITERIA:
 - The index routes current ZPE-OUTPUT source paths.
 - The index identifies APP-008 as historical trace only after migration completion.
 - The index routes ZPE-OUTPUT-002 as current active derived-value shared output consumption source.
+- The index routes ZPE-OUTPUT-003 as current active Agency Allstate Item Override output authority source.
 - The index owns output-domain source discovery, output DOC_ID routing, output migration routing, and output index maintenance.
 - The index does not own output behavior itself.
 - The index requires direct reading of owning output documents for binding behavior claims.
 - The index requires repository read-back verification before routing migrated output documents current.
-- The index defines numbering ownership and next unassigned output DOC_ID.
+- The index defines numbering ownership and next unassigned output DOC_ID after ZPE-OUTPUT-003.
 - The index includes maintenance rules.
 - The index includes final invariants.
 
