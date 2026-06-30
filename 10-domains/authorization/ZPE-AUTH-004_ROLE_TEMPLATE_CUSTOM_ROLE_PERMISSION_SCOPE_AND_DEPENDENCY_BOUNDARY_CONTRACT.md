@@ -2,7 +2,7 @@ DOC_ID: ZPE-AUTH-004
 DOC_TITLE: Role Template, Custom Role, Permission Scope, and Dependency Boundary Contract
 DOC_TYPE: CONTRACT
 STATUS: ACTIVE
-VERSION: 0.4
+VERSION: 0.5
 CREATED_DATE: 2026-06-26
 LAST_UPDATED: 2026-06-30
 LAST_APPROVED: PENDING
@@ -17,6 +17,7 @@ PRIMARY_SCOPE:
 - DEFAULT_ROLE_PROFILE_BOUNDARY
 - AGENCY_SETUP_PERMISSION_CATALOG_BOUNDARY
 - AGENCY_ITEM_OVERRIDE_PERMISSION_CATALOG_BOUNDARY
+- COMPETITION_PERMISSION_CATALOG_BOUNDARY
 - SOURCE_ONLY_AUTHORIZATION_VOCABULARY
 
 OWNS:
@@ -35,6 +36,7 @@ OWNS:
 - B064_PERMISSION_MAPPING_CLARIFICATION
 - B065_AGENCY_SETUP_PERMISSION_MAPPING
 - OUTPUT_003_AGENCY_ITEM_OVERRIDE_PERMISSION_MAPPING
+- COMPETITION_PERMISSION_MAPPING
 - INITIAL_PERMISSION_CATALOG
 - FUTURE_UI_LEGIBILITY_EXPECTATIONS
 - FUTURE_PAGE_PERMISSION_UPDATE_RULE
@@ -61,6 +63,10 @@ DOES_NOT_OWN:
 - PRIVATE_PLANNING_OUTPUT_BEHAVIOR
 - HOME_PAGE_IDENTITY
 - HOME_MODE_RESOLUTION
+- COMPETITION_ENGINE_AUTHORITY
+- COMPETITION_SETUP_BEHAVIOR
+- LEADERBOARD_BEHAVIOR
+- HALL_OF_FAME_BEHAVIOR
 - ACTIVITY_PAGE_DEFINITION
 - REPORT_BEHAVIOR
 - EXPORT_BEHAVIOR
@@ -142,6 +148,8 @@ DEPENDS_ON:
 - ZPE-ACTIVITY-006
 - ZPE-COMP-001
 - ZPE-COMP-002
+- ZPE-COMPETITION-000
+- ZPE-COMPETITION-001
 - ZPE-OUTPUT-001
 - ZPE-OUTPUT-002
 - ZPE-OUTPUT-003
@@ -178,6 +186,8 @@ RELATED_DOCS:
 - 10-domains/time/ZPE-TIME-001_OPERATIONAL_CALENDAR_PERIOD_AND_WORKDAY_BOUNDARY_CONTRACT.md
 - 10-domains/goals/ZPE-GOALS-001_GOALS_AND_TARGETS_BOUNDARY_CONTRACT.md
 - 10-domains/goals/ZPE-GOALS-002_PLANNING_TARGET_AND_PROJECTION_SANDBOX_BOUNDARY_CONTRACT.md
+- 10-domains/competition/ZPE-COMPETITION-000_COMPETITION_DOMAIN_SOURCE_INDEX.md
+- 10-domains/competition/ZPE-COMPETITION-001_COMPETITION_AND_LEADERBOARD_AUTHORITY_CONTRACT.md
 - 10-domains/activity/ZPE-ACTIVITY-000_ACTIVITY_DOMAIN_SOURCE_INDEX.md
 - 10-domains/activity/ZPE-ACTIVITY-001_ACTIVITY_ENTRY_WORKFLOW_CONTRACT.md
 - 10-domains/activity/ZPE-ACTIVITY-002_ACTIVITY_METRIC_BOUNDARY_CONTRACT.md
@@ -202,7 +212,7 @@ RELATED_DOCS:
 - 20-build-readiness/ZPE-BUILD-065_AGENCY_SETUP_PAGE_DEFINITION_CONTRACT.md
 
 SUPERSEDES:
-- SAME_DOC_ID_VERSION_0.3
+- SAME_DOC_ID_VERSION_0.4
 
 SUPERSEDED_BY:
 - NONE
@@ -222,6 +232,9 @@ TAGS:
 - OPERATING_OVERVIEW
 - AGENCY_SETUP
 - AGENCY_ITEM_OVERRIDE
+- COMPETITION
+- LEADERBOARD
+- HALL_OF_FAME
 - SOURCE_ONLY
 - NON_IMPLEMENTATION
 
@@ -250,6 +263,7 @@ GOALS:
 - DEFINE_PERMISSION_DEPENDENCY_RELATIONSHIP_TYPES
 - DEFINE_PERMISSION_ATOMICITY_AND_EFFECT_NAMING_RULES
 - DEFINE_INITIAL_PERMISSION_CATALOG
+- DEFINE_COMPETITION_PERMISSION_VOCABULARY
 - DEFINE_DEFAULT_ROLE_STARTING_PROFILES
 - DEFINE_FUTURE_PERMISSION_CATALOG_UPDATE_RULE
 - PRESERVE_AUTH_001_VISIBILITY_BOUNDARIES
@@ -741,6 +755,8 @@ STARTING_PERMISSIONS:
 - `EDIT_OWN_RECENT_ACTIVITY` with `OWN_REP`
 - `VIEW_LEADERBOARD` with rep/source-defined scope if future leaderboard source allows
 - `VIEW_LEADERBOARD_PREVIEW` if future source allows
+- `VIEW_COMPETITION_STANDINGS` with own-rep/source-defined scope where future competition source allows
+- `VIEW_HALL_OF_FAME` with source-defined scope where future competition source allows
 
 DEFAULT_ROLE_PROFILE:
 ROLE_ID: MANAGER
@@ -763,6 +779,8 @@ STARTING_PERMISSIONS:
 - `VIEW_LEADERBOARD` with assigned-team/source-defined scope or agency aggregate weekly competition preview scope if future leaderboard source allows
 - `VIEW_LEADERBOARD_PREVIEW` with compatible scope where future source allows
 - `VIEW_HOME_LEADERBOARD_PREVIEW` with compatible scope where future Home and leaderboard source allows
+- `VIEW_COMPETITION_STANDINGS` with assigned-team/source-defined scope or agency aggregate weekly competition preview scope where future competition source allows
+- `VIEW_HALL_OF_FAME` with compatible source-defined scope where future competition source allows
 - `VIEW_REPORTS` with `ASSIGNED_TEAM` if future report source allows
 DEFAULT_EXCLUSION:
 Manager has no export by default unless later ACTIVE source changes the Manager default role.
@@ -784,6 +802,12 @@ STARTING_PERMISSIONS:
 - `VIEW_ACTIVITY_AUDIT` with `ALL_REPS` if future source allows
 - `VIEW_LEADERBOARD` with agency/source-defined scope
 - `VIEW_LEADERBOARD_PREVIEW` with compatible scope
+- `VIEW_COMPETITION_STANDINGS` with agency/source-defined scope where future competition source allows
+- `VIEW_HALL_OF_FAME` with agency/source-defined scope where future competition source allows
+- `VIEW_COMPETITION_SETUP` with `SYSTEM` where future competition setup source allows
+- `MANAGE_COMPETITION_SETUP` with `SYSTEM` where future competition setup source allows
+- `VIEW_COMPETITION_AUDIT` with `SYSTEM` where future competition audit/history source allows
+- `MANAGE_COMPETITION_FINALIZATION` with `SYSTEM` where future competition finalization source allows
 - `VIEW_REPORTS` with `ALL_REPS` and/or `AGENCY_AGGREGATE`
 - `VIEW_REP_REPORTS` with `ALL_REPS`
 - `VIEW_AGENCY_REPORTS` with `AGENCY_AGGREGATE`
@@ -840,6 +864,8 @@ STARTING_PERMISSIONS:
 - `VIEW_LEADERBOARD` with compatible source-defined scope where future leaderboard source allows
 - `VIEW_LEADERBOARD_PREVIEW` with compatible source-defined scope where future leaderboard source allows
 - `VIEW_HOME_LEADERBOARD_PREVIEW` with compatible source-defined scope where future Home and leaderboard source allows
+- `VIEW_COMPETITION_STANDINGS` with compatible source-defined scope where future competition source allows
+- `VIEW_HALL_OF_FAME` with compatible source-defined scope where future competition source allows
 DEFAULT_EXCLUSION:
 Viewer has no edit, export, manage, amend, debug, operator, admin, or implementation permissions by default.
 
@@ -878,6 +904,39 @@ APPLIES_TO:
 STATEMENT: Manager `AGENCY_AGGREGATE` Home Operating Overview permissions are shared agency context only and must not be interpreted as all-rep operational detail access.
 RATIONALE: B064 needs managers to see agency operating context while preserving assigned-team rep focus.
 ENFORCEMENT: Future source and implementation planning must preserve separate `AGENCY_AGGREGATE`, `ASSIGNED_TEAM`, and `ALL_REPS` meanings.
+
+---
+
+SECTION_ID: COMPETITION_PERMISSION_MAPPING
+SECTION_TYPE: CONTRACT
+SECTION_SCOPE:
+- DEFAULT_ROLE_PROFILE_BOUNDARY
+- COMPETITION_PERMISSION_CATALOG_BOUNDARY
+- SOURCE_ONLY_AUTHORIZATION_VOCABULARY
+
+CLARIFICATION:
+ZPE-COMPETITION-001 requires authorization vocabulary that distinguishes generic leaderboard visibility from competition standings visibility, Hall of Fame visibility, competition setup visibility, competition setup management, competition audit visibility, and competition finalization management.
+
+CLARIFICATION:
+`VIEW_LEADERBOARD` and `VIEW_LEADERBOARD_PREVIEW` remain generic leaderboard/preview visibility vocabulary and must not be interpreted as competition setup, competition audit, finalization, reopen, refinalization, report/export, compensation, schema, security, route guard, or implementation authority.
+
+CLARIFICATION:
+`VIEW_COMPETITION_STANDINGS` is competition standings visibility only. It may expose source-approved standings and selected scoring metric values only where competition and authorization source allow, and it must not grant broader Activity row detail, Household Detail, setup management, reports, exports, compensation, or implementation authority.
+
+CLARIFICATION:
+`VIEW_HALL_OF_FAME` is finalized historical competition result visibility only. It must not grant live leaderboard management, setup authority, all-rep operational detail, report/export authority, compensation authority, or implementation authority.
+
+CLARIFICATION:
+`VIEW_COMPETITION_SETUP`, `MANAGE_COMPETITION_SETUP`, `VIEW_COMPETITION_AUDIT`, and `MANAGE_COMPETITION_FINALIZATION` are future-source-dependent high-risk competition administration vocabulary. They do not define setup UI, audit UI, finalization workflow implementation, reopen/refinalize implementation, schema, route guards, security rules, claims, or ACLs.
+
+RULE_TYPE: INVARIANT
+RULE_ID: COMPETITION_VIEW_PERMISSIONS_DO_NOT_GRANT_MANAGE_AUTHORITY
+APPLIES_TO:
+- COMPETITION_PERMISSION_CATALOG_BOUNDARY
+- VISIBILITY_ACTION_SEPARATION
+STATEMENT: Competition view permissions must not grant setup, manage, audit mutation, finalization, reopen, refinalization, export, report, compensation, schema, security, route guard, UI, or implementation authority.
+RATIONALE: Competition visibility and competition action authority must remain separate.
+ENFORCEMENT: Future implementation planning must route through competition source and authorization source before any competition access behavior is implemented.
 
 ---
 
@@ -1540,6 +1599,48 @@ DEFAULT_ROLE_INCLUSION:
 FUTURE_SOURCE_REQUIRED_BEFORE_IMPLEMENTATION: YES
 
 PERMISSION_ENTRY:
+PERMISSION_ID: VIEW_COMPETITION_STANDINGS
+LABEL: View Competition Standings
+ACTION_TYPE: VIEW
+GRANTS: Allows viewing competition standings, ranking context, and source-approved competition scoring metric values where competition source allows.
+DOES_NOT_GRANT: Competition setup, finalization, reopen/refinalization, audit mutation, full Activity row detail, Household Detail, reports, exports, compensation, schema, route guards, security rules, or implementation.
+ALLOWED_SCOPES:
+- OWN_REP
+- ASSIGNED_TEAM
+- AGENCY_AGGREGATE
+REQUIRES:
+- VIEW_LEADERBOARD
+SCOPE_COMPATIBLE_WITH:
+- VIEW_LEADERBOARD
+DEFAULT_ROLE_INCLUSION:
+- REP where future competition source allows
+- MANAGER where future competition source allows
+- ADMIN where future competition source allows
+- VIEWER where future competition source allows
+FUTURE_SOURCE_REQUIRED_BEFORE_IMPLEMENTATION: YES
+
+PERMISSION_ENTRY:
+PERMISSION_ID: VIEW_HALL_OF_FAME
+LABEL: View Hall of Fame
+ACTION_TYPE: VIEW
+GRANTS: Allows viewing finalized historical competition results where competition source allows.
+DOES_NOT_GRANT: Live standings management, setup management, finalization, reopen/refinalization, full Activity row detail, reports, exports, compensation, schema, route guards, security rules, or implementation.
+ALLOWED_SCOPES:
+- OWN_REP
+- ASSIGNED_TEAM
+- AGENCY_AGGREGATE
+REQUIRES:
+- VIEW_LEADERBOARD
+SCOPE_COMPATIBLE_WITH:
+- VIEW_LEADERBOARD
+DEFAULT_ROLE_INCLUSION:
+- REP where future competition source allows
+- MANAGER where future competition source allows
+- ADMIN where future competition source allows
+- VIEWER where future competition source allows
+FUTURE_SOURCE_REQUIRED_BEFORE_IMPLEMENTATION: YES
+
+PERMISSION_ENTRY:
 PERMISSION_ID: VIEW_REP_RANK_INDICATOR
 LABEL: View Rep Rank Indicator
 ACTION_TYPE: VIEW
@@ -1573,6 +1674,81 @@ REQUIRES:
 HIGH_RISK: YES
 DEFAULT_ROLE_INCLUSION:
 - NONE until future source allows
+FUTURE_SOURCE_REQUIRED_BEFORE_IMPLEMENTATION: YES
+
+PERMISSION_ENTRY:
+PERMISSION_ID: VIEW_COMPETITION_SETUP
+LABEL: View Competition Setup
+ACTION_TYPE: VIEW
+GRANTS: Allows viewing future competition setup context where competition setup source allows.
+DOES_NOT_GRANT: Editing setup, starting competitions, pausing/resuming, finalizing, reopening, refinalizing, audit mutation, schema, route guards, security rules, UI, or implementation.
+ALLOWED_SCOPES:
+- SYSTEM
+- AGENCY_AGGREGATE
+REQUIRES:
+- VIEW_ADMIN_TOOLS
+SCOPE_COMPATIBLE_WITH:
+- VIEW_ADMIN_TOOLS
+DEFAULT_ROLE_INCLUSION:
+- ADMIN where future competition setup source allows
+FUTURE_SOURCE_REQUIRED_BEFORE_IMPLEMENTATION: YES
+
+PERMISSION_ENTRY:
+PERMISSION_ID: MANAGE_COMPETITION_SETUP
+LABEL: Manage Competition Setup
+ACTION_TYPE: MANAGE
+GRANTS: Allows future competition setup management where competition setup source allows.
+DOES_NOT_GRANT: Finalization, reopen/refinalization, compensation/pay plan logic, formula implementation, schema, route guards, security rules, UI, or implementation.
+ALLOWED_SCOPES:
+- SYSTEM
+- AGENCY_AGGREGATE
+REQUIRES:
+- VIEW_COMPETITION_SETUP
+- VIEW_ADMIN_TOOLS
+SCOPE_COMPATIBLE_WITH:
+- VIEW_COMPETITION_SETUP
+- VIEW_ADMIN_TOOLS
+HIGH_RISK: YES
+DEFAULT_ROLE_INCLUSION:
+- ADMIN where future competition setup source allows
+FUTURE_SOURCE_REQUIRED_BEFORE_IMPLEMENTATION: YES
+
+PERMISSION_ENTRY:
+PERMISSION_ID: VIEW_COMPETITION_AUDIT
+LABEL: View Competition Audit
+ACTION_TYPE: VIEW
+GRANTS: Allows viewing future competition setup/finalization audit context where competition audit/history source allows.
+DOES_NOT_GRANT: Mutating audit history, changing competition setup, finalizing, reopening, refinalizing, schema, route guards, security rules, UI, or implementation.
+ALLOWED_SCOPES:
+- SYSTEM
+REQUIRES:
+- VIEW_COMPETITION_SETUP
+- VIEW_AUDIT_LOG
+SCOPE_COMPATIBLE_WITH:
+- VIEW_COMPETITION_SETUP
+- VIEW_AUDIT_LOG
+HIGH_RISK: YES
+DEFAULT_ROLE_INCLUSION:
+- ADMIN where future competition audit/history source allows
+FUTURE_SOURCE_REQUIRED_BEFORE_IMPLEMENTATION: YES
+
+PERMISSION_ENTRY:
+PERMISSION_ID: MANAGE_COMPETITION_FINALIZATION
+LABEL: Manage Competition Finalization
+ACTION_TYPE: MANAGE
+GRANTS: Allows future competition finalization, reopen, or refinalization actions where competition finalization source allows.
+DOES_NOT_GRANT: Scoring formula ownership, Activity correction authority, compensation/pay plan logic, report/export behavior, schema, route guards, security rules, UI, or implementation.
+ALLOWED_SCOPES:
+- SYSTEM
+REQUIRES:
+- MANAGE_COMPETITION_SETUP
+- VIEW_COMPETITION_AUDIT
+SCOPE_COMPATIBLE_WITH:
+- MANAGE_COMPETITION_SETUP
+- VIEW_COMPETITION_AUDIT
+HIGH_RISK: YES
+DEFAULT_ROLE_INCLUSION:
+- ADMIN where future competition finalization source allows
 FUTURE_SOURCE_REQUIRED_BEFORE_IMPLEMENTATION: YES
 
 PERMISSION_ENTRY:
@@ -2535,6 +2711,7 @@ FUTURE_SOURCE_NEEDED_FOR:
 - Admin/operator/debug tools source.
 - Agency total correction and true-up source.
 - Agency Allstate Item Override audit/history, schema/auth/security, and implementation source after OUTPUT-003.
+- Competition setup, finalization, Hall of Fame, standings visibility, and audit/history source after ZPE-COMPETITION-001.
 - Implementation planning source.
 
 SOURCE_GAP_RULE:
@@ -2542,6 +2719,9 @@ SOURCE_GAP_RULE:
 
 SOURCE_GAP_RULE:
 Agency total correction and agency true-up permissions remain intentionally excluded from AUTH-004 until true-up source is better source-defined. Agency Allstate Item Override permission vocabulary is limited to `VIEW_AGENCY_ITEM_OVERRIDE`, `SET_AGENCY_ITEM_OVERRIDE`, `CLEAR_AGENCY_ITEM_OVERRIDE`, and `VIEW_AGENCY_ITEM_OVERRIDE_HISTORY` under OUTPUT-003 and remains source-only.
+
+SOURCE_GAP_RULE:
+Competition permission vocabulary is limited to source-readable view/manage/action labels after ZPE-COMPETITION-001 and remains source-only until future competition setup, finalization, audit/history, auth/security, and implementation source define exact behavior.
 
 SOURCE_GAP_RULE:
 Future source needs named here are blocker classification and routing guidance only. They are not implementation tasks, implementation plans, implementation prompts, or execution approval.
@@ -2584,6 +2764,10 @@ BLOCKED_BEHAVIOR:
 - implementing admin/operator/debug tools
 - implementing agency true-up
 - implementing Allstate Item Override authority or math
+- implementing competition setup
+- implementing competition finalization
+- implementing competition audit/history
+- implementing leaderboard or Hall of Fame pages
 - modifying app/runtime files
 - modifying package/config/dependency files
 - staging generated inventory
@@ -2611,6 +2795,12 @@ BLOCKED_LANGUAGE:
 - "AUTH-004 authorizes user or role management implementation."
 - "AUTH-004 authorizes agency true-up."
 - "AUTH-004 authorizes Allstate Item Override authority or math."
+- "AUTH-004 authorizes competition setup implementation."
+- "AUTH-004 authorizes leaderboard implementation."
+- "AUTH-004 authorizes Hall of Fame implementation."
+- "VIEW_LEADERBOARD grants competition management."
+- "VIEW_COMPETITION_STANDINGS grants all-rep detail."
+- "VIEW_HALL_OF_FAME grants live standings management."
 - "Admin is unrestricted."
 - "Manager means all reps."
 - "Selected reps is a scope."
@@ -2624,7 +2814,7 @@ APPLIES_TO:
 - IMPLEMENTATION_CONTROL
 - PERMISSION_CATALOG_BOUNDARY
 - ROLE_TEMPLATE_BOUNDARY
-STATEMENT: AUTH-004 does not authorize implementation of roles, custom roles, permission schema, role schema, metadata schema, role editor UI, checkbox dependency UI, team builder, Agency Setup, Google account linking, goal profiles, claims, ACLs, route guards, security rules, permission checks, default role records, user role assignment, user permission grants, reports, exports, Activity amendment, goal editing, user management, role management, admin/operator/debug tools, agency true-up, Allstate Item Override authority or math, app/runtime files, package/config/dependency files, generated inventory staging, or implementation prompts.
+STATEMENT: AUTH-004 does not authorize implementation of roles, custom roles, permission schema, role schema, metadata schema, role editor UI, checkbox dependency UI, team builder, Agency Setup, Google account linking, goal profiles, claims, ACLs, route guards, security rules, permission checks, default role records, user role assignment, user permission grants, reports, exports, Activity amendment, goal editing, user management, role management, admin/operator/debug tools, agency true-up, Allstate Item Override authority or math, competition setup, competition finalization, competition audit/history, leaderboard pages, Hall of Fame pages, app/runtime files, package/config/dependency files, generated inventory staging, or implementation prompts.
 RATIONALE: Permission vocabulary must be defined before implementation but must not become implementation approval.
 ENFORCEMENT: Future implementation requests must route through owning source and require exact human approval for a defined target.
 
@@ -2678,6 +2868,8 @@ ACCEPTANCE_CRITERIA:
 - AUTH-004 requires export permission separately from view permission.
 - AUTH-004 requires manage permission separately from view/edit permission.
 - AUTH-004 includes the initial permission catalog categories and IDs required for Home, rep data, goals, stats, Activity, leaderboard/competition, reports/exports, users/roles, teams, Agency Setup, agency data/overview, admin/operator/debug, and settings/integrations.
+- AUTH-004 includes competition permission vocabulary for `VIEW_COMPETITION_STANDINGS`, `VIEW_HALL_OF_FAME`, `VIEW_COMPETITION_SETUP`, `MANAGE_COMPETITION_SETUP`, `VIEW_COMPETITION_AUDIT`, and `MANAGE_COMPETITION_FINALIZATION`.
+- AUTH-004 keeps competition standings visibility separate from competition setup, audit, finalization, report/export, compensation, schema, security, route guard, UI, and implementation authority.
 - AUTH-004 includes B065 Agency Setup permission vocabulary for `VIEW_AGENCY_SETUP`, `VIEW_REP_SETUP`, `CREATE_REP`, `EDIT_REP_DETAILS`, `VIEW_GOAL_PROFILES`, `MANAGE_GOAL_PROFILES`, `ASSIGN_GOAL_PROFILE_TO_REP`, `VIEW_GOOGLE_ACCOUNT_LINK`, `MANAGE_GOOGLE_ACCOUNT_LINK`, and `VIEW_AGENCY_ITEM_OVERRIDE_ENTRY_POINT`.
 - AUTH-004 defines `VIEW_AGENCY_ITEM_OVERRIDE_ENTRY_POINT` as entry-point visibility only, not override authority, override math, display precedence, expiration, audit, downstream consumer authority, schema, or implementation.
 - AUTH-004 includes OUTPUT-003 Agency Item Override permission vocabulary for `VIEW_AGENCY_ITEM_OVERRIDE`, `SET_AGENCY_ITEM_OVERRIDE`, `CLEAR_AGENCY_ITEM_OVERRIDE`, and `VIEW_AGENCY_ITEM_OVERRIDE_HISTORY`.
@@ -2688,6 +2880,7 @@ ACCEPTANCE_CRITERIA:
 - AUTH-004 maps Manager Home Operating Overview rep summary focus to `ASSIGNED_TEAM`.
 - AUTH-004 preserves the B064 rule that Manager missing assigned-team resolution must not fall back to all reps.
 - AUTH-004 maps universal weekly competition preview vocabulary as future-source-dependent read-only preview context without granting leaderboard mechanics, competition scoring, all-rep operational detail, reports, exports, or implementation authority.
+- AUTH-004 maps competition setup/finalization/audit vocabulary as future-source-dependent high-risk administration vocabulary without granting implementation authority.
 - AUTH-004 defines future UI legibility expectations without implementing UI.
 - AUTH-004 requires future access needs to map to the active permission catalog or update the catalog before implementation planning.
 - AUTH-004 preserves AUTH-001 visibility authorization boundaries.
@@ -2695,7 +2888,7 @@ ACCEPTANCE_CRITERIA:
 - AUTH-004 preserves AUTH-003 role/scope separation.
 - AUTH-004 preserves B062 Activity permission overlay precedent.
 - AUTH-004 preserves B063 Home mode non-authority boundary.
-- AUTH-004 blocks schema, auth/security, route guards, role editor UI, permission UI, team builder, Agency Setup implementation, Google account linking implementation, goal profile implementation, reports/exports, Activity amendment, goal editing, user/role management, admin/operator/debug, agency true-up, Allstate Item Override output-authority implementation/math/display precedence implementation, app/runtime, package/config/dependency, generated inventory staging, implementation prompts, implementation planning, implementation execution, approval, merge, auto-approval, and auto-merge.
+- AUTH-004 blocks schema, auth/security, route guards, role editor UI, permission UI, team builder, Agency Setup implementation, Google account linking implementation, goal profile implementation, reports/exports, Activity amendment, goal editing, user/role management, admin/operator/debug, agency true-up, Allstate Item Override output-authority implementation/math/display precedence implementation, competition setup implementation, competition finalization implementation, competition audit/history implementation, leaderboard implementation, Hall of Fame implementation, app/runtime, package/config/dependency, generated inventory staging, implementation prompts, implementation planning, implementation execution, approval, merge, auto-approval, and auto-merge.
 - Required routing/index/map files are updated.
 - Changed-file containment remains source-only.
 
@@ -2717,7 +2910,7 @@ APPLIES_TO:
 - FUTURE_PAGE_SOURCE_ROUTING
 - PERMISSION_CATALOG_BOUNDARY
 - IMPLEMENTATION_PLANNING
-STATEMENT: Any future page, section, action, export, mutation, report, admin tool, selected-scope behavior, private/protected section, or role-sensitive display behavior must either map to an existing permission in the active permission catalog or update the active permission catalog before implementation planning, while preserving locked default roles, custom-role-only customization, explicit scopes, explicit permission dependencies, no direct user-level custom permission grants, no `SELECTED_REPS` scope, no agency true-up permissions, no broad manual agency item override manage permission beyond OUTPUT-003 source vocabulary, and no implementation authority from source vocabulary alone.
+STATEMENT: Any future page, section, action, export, mutation, report, admin tool, selected-scope behavior, private/protected section, or role-sensitive display behavior must either map to an existing permission in the active permission catalog or update the active permission catalog before implementation planning, while preserving locked default roles, custom-role-only customization, explicit scopes, explicit permission dependencies, no direct user-level custom permission grants, no `SELECTED_REPS` scope, no agency true-up permissions, no broad manual agency item override manage permission beyond OUTPUT-003 source vocabulary, no competition setup/finalization/audit implementation authority from competition permission vocabulary alone, and no implementation authority from source vocabulary alone.
 RATIONALE: ZPE access behavior must remain source-readable before implementation creates hidden authorization behavior.
 ENFORCEMENT: Future implementation planning must stop at source update or permission mapping when the active permission catalog does not cover the requested access behavior.
 

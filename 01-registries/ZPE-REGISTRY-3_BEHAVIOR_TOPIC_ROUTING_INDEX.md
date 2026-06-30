@@ -2,7 +2,7 @@ DOC_ID: ZPE-REGISTRY-3
 DOC_TITLE: Behavior Topic Routing Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 1.5
+VERSION: 1.6
 CREATED_DATE: 2026-05-18
 LAST_UPDATED: 2026-06-30
 LAST_APPROVED: PENDING
@@ -14,6 +14,7 @@ PRIMARY_SCOPE:
 - NATURAL_LANGUAGE_BEHAVIOR_QUESTION_ROUTING
 - CONTROLLING_BEHAVIOR_SOURCE_SELECTION
 - CROSS_DOMAIN_BEHAVIOR_READING_ROUTES
+- COMPETITION_BEHAVIOR_ROUTING
 
 OWNS:
 - BEHAVIOR_TOPIC_ROUTE_INDEX
@@ -80,13 +81,15 @@ RELATED_DOCS:
 - 10-domains/time/ZPE-TIME-001_OPERATIONAL_CALENDAR_PERIOD_AND_WORKDAY_BOUNDARY_CONTRACT.md
 - 10-domains/goals/ZPE-GOALS-000_GOALS_DOMAIN_SOURCE_INDEX.md
 - 10-domains/goals/ZPE-GOALS-001_GOALS_AND_TARGETS_BOUNDARY_CONTRACT.md
+- 10-domains/competition/ZPE-COMPETITION-000_COMPETITION_DOMAIN_SOURCE_INDEX.md
+- 10-domains/competition/ZPE-COMPETITION-001_COMPETITION_AND_LEADERBOARD_AUTHORITY_CONTRACT.md
 - 10-domains/exceptions/ZPE-EXCEPTION-000_EXCEPTION_DOMAIN_SOURCE_INDEX.md
 - 10-domains/exceptions/ZPE-EXCEPTION-001_OPERATIONAL_EXCEPTION_AND_OVERRIDE_GOVERNANCE_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-064_HOME_OPERATING_OVERVIEW_MODE_RESPONSIBILITY_BOUNDARY_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-065_AGENCY_SETUP_PAGE_DEFINITION_CONTRACT.md
 
 SUPERSEDES:
-- SAME_DOC_ID_VERSION_1.4
+- SAME_DOC_ID_VERSION_1.5
 
 SUPERSEDED_BY:
 - NONE
@@ -102,6 +105,9 @@ TAGS:
 - BEHAVIOR_EXPLANATION
 - AGENCY_ITEM_OVERRIDE
 - OUTPUT_PRECEDENCE
+- COMPETITION
+- LEADERBOARD
+- HALL_OF_FAME
 - DRIFT_CONTROL
 
 ---
@@ -382,6 +388,48 @@ READ_VERIFY_WITH:
 - 20-build-readiness/ZPE-BUILD-065_AGENCY_SETUP_PAGE_DEFINITION_CONTRACT.md when Agency Setup entry-point visibility or non-ownership boundaries are affected.
 ANSWER_LIMIT:
 Explain Agency Allstate Item Override as agency-level current-period Sold Allstate Items output display precedence with provenance. Do not treat it as raw Activity correction, rep/team output mutation, report/export truth, leaderboard/competition behavior, compensation/pay-plan truth, schema, UI, or implementation.
+
+BEHAVIOR_TOPIC_ROUTE:
+ROUTE_ID: BTR_COMPETITION_LEADERBOARD_STANDINGS_AND_FINALIZATION
+QUESTION_PATTERNS:
+- why does this leaderboard show these standings
+- why does this competition include or exclude a participant
+- why did the Home competition podium show this result
+- why did Hall of Fame preserve this winner
+- why did the leaderboard not change after an Activity correction
+- why did weekly competition results lock on Monday
+- why does Agency Allstate Item Override not affect competition
+- why can this role see standings but not manage competition setup
+WORK_TYPE_ROUTE:
+- WT_BEHAVIOR_QUESTION
+- WT_AUTHORIZATION_REVIEW
+- WT_COMPUTATION_REVIEW
+- WT_FRESHNESS_OR_SYNC_REVIEW
+READ_CONTROLLING_SOURCE:
+- 10-domains/competition/ZPE-COMPETITION-001_COMPETITION_AND_LEADERBOARD_AUTHORITY_CONTRACT.md
+READ_VERIFY_WITH:
+- 10-domains/competition/ZPE-COMPETITION-000_COMPETITION_DOMAIN_SOURCE_INDEX.md
+- 10-domains/activity/ZPE-ACTIVITY-006_ACTIVITY_BUSINESS_METRIC_CATALOG_CONTRACT.md when metric identity, metric meaning, Allstate/non-Allstate classification, premium metric use, household metric use, referral metric use, or pyramid-hit reference meaning is affected.
+- 10-domains/activity/ZPE-ACTIVITY-004_ACTIVITY_CORRECTION_AND_SUPERSESSION_WORKFLOW_CONTRACT.md when later Activity corrections, supersession, voiding, or historical preservation affects leaderboard questions.
+- 10-domains/activity/ZPE-ACTIVITY-005_ACTIVITY_AUDIT_AND_TRACE_BOUNDARY_CONTRACT.md when reconstructable history, audit context, or traceability is affected.
+- 10-domains/time/ZPE-TIME-001_OPERATIONAL_CALENDAR_PERIOD_AND_WORKDAY_BOUNDARY_CONTRACT.md when daily, weekly, monthly, workday, period key, close-window, reset-boundary, or agency operating time semantics are affected.
+- 10-domains/goals/ZPE-GOALS-001_GOALS_AND_TARGETS_BOUNDARY_CONTRACT.md when official goals, pyramid daily goals, eligible pyramid days, weighted workdays, or goal-bearing status is affected.
+- 10-domains/goals/ZPE-GOALS-002_PLANNING_TARGET_AND_PROJECTION_SANDBOX_BOUNDARY_CONTRACT.md when private planning, projection sandbox, saved planning configuration, or what-if values are being confused with competition inputs.
+- 10-domains/computation/ZPE-COMP-001_DERIVED_STATE_AND_COMPUTATIONAL_AUTHORITY_TOPOLOGY_CONTRACT.md when derived-state authority, canonical calculation ownership, or authoritative aggregation is affected.
+- 10-domains/computation/ZPE-COMP-002_OPERATIONAL_FORMULA_AND_DERIVED_METRIC_CALCULATION_CONTRACT.md when formula semantics, pace, projection, goal progress, or derived metric calculation meaning is affected.
+- 10-domains/outputs/ZPE-OUTPUT-001_ACTIVITY_SHARED_OUTPUT_CONSUMPTION_CONTRACT.md when official activity-state shared output consumption is affected.
+- 10-domains/outputs/ZPE-OUTPUT-002_DERIVED_VALUE_SHARED_OUTPUT_CONSUMPTION_CONTRACT.md when derived-value shared output consumption is affected.
+- 10-domains/outputs/ZPE-OUTPUT-003_AGENCY_ALLSTATE_ITEM_OVERRIDE_OUTPUT_AUTHORITY_CONTRACT.md when Agency Allstate Item Override output authority, display precedence, or non-consumer boundaries are affected.
+- 10-domains/authorization/ZPE-AUTH-001_OPERATIONAL_VISIBILITY_AUTHORIZATION_CONTRACT.md when visibility eligibility is affected.
+- 10-domains/authorization/ZPE-AUTH-002_OPERATIONAL_ACTION_AUTHORIZATION_CONTRACT.md when setup, manage, finalization, reopen, refinalization, or audit action authority is affected.
+- 10-domains/authorization/ZPE-AUTH-003_OPERATIONAL_ROLE_AND_SCOPE_BOUNDARY_CONTRACT.md when role/scope meaning is affected.
+- 10-domains/authorization/ZPE-AUTH-004_ROLE_TEMPLATE_CUSTOM_ROLE_PERMISSION_SCOPE_AND_DEPENDENCY_BOUNDARY_CONTRACT.md when competition permission vocabulary, default-role profile inclusion, custom-role inclusion, permission dependency, or scope compatibility is affected.
+- 10-domains/identity/ZPE-IDENTITY-001_USER_AND_REP_MAPPING_BOUNDARY_CONTRACT.md when actor identity, affected rep, or finalization actor attribution is affected.
+- 10-domains/lifecycle/ZPE-LIFECYCLE-001_ROSTER_AND_REP_STATUS_BOUNDARY_CONTRACT.md when active, inactive, archived, deactivated, or test rep status affects participant eligibility or historical preservation.
+- 20-build-readiness/ZPE-BUILD-064_HOME_OPERATING_OVERVIEW_MODE_RESPONSIBILITY_BOUNDARY_CONTRACT.md when Home competition podium preview context is affected.
+- 20-build-readiness/ZPE-BUILD-065_AGENCY_SETUP_PAGE_DEFINITION_CONTRACT.md when Agency Setup non-ownership of competition setup is affected.
+ANSWER_LIMIT:
+Explain competition behavior from competition source and separate it from Activity metric truth, Activity corrections, Time periods, Goals, private planning, computation formulas, output consumption, Agency Allstate Item Override, authorization, Home page context, Agency Setup, reports/exports, compensation, schema, UI, or implementation.
 
 BEHAVIOR_TOPIC_ROUTE:
 ROUTE_ID: BTR_USER_CAN_SEE_BUT_NOT_ACT
@@ -678,6 +726,7 @@ ACCEPTANCE_CRITERIA:
 - The index includes a route for derived-value shared output consumption.
 - The index includes a route for activity business metric catalog and metric business meaning questions.
 - The index includes a route for time-domain calendar, period-key, workday-state, OOO marker, close-window, late-entry-window, and reset-boundary behavior.
+- The index includes a route for competition, leaderboard, standings, Home competition podium preview, Hall of Fame, participant eligibility, scoring input, scoring model family, finalization lock, setup, and audit/history behavior.
 - The index routes migrated app runtime, activity, output, authorization, truth, synchronization, computation, exception, and goals behavior source through retrieval-first paths.
 - The index defines verification rules.
 - The index defines non-controlling behavior context.

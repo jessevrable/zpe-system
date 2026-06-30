@@ -2,7 +2,7 @@ DOC_ID: ZPE-REGISTRY-4
 DOC_TITLE: Authority Lane Routing Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 1.6
+VERSION: 1.7
 CREATED_DATE: 2026-05-18
 LAST_UPDATED: 2026-06-30
 LAST_APPROVED: PENDING
@@ -16,6 +16,7 @@ PRIMARY_SCOPE:
 - CROSS_DOMAIN_AUTHORITY_READING_ROUTES
 - ROLE_TEMPLATE_CUSTOM_ROLE_PERMISSION_CATALOG_ROUTING
 - AGENCY_ALLSTATE_ITEM_OVERRIDE_OUTPUT_AUTHORITY_ROUTING
+- COMPETITION_LEADERBOARD_AUTHORITY_ROUTING
 
 OWNS:
 - AUTHORITY_LANE_ROUTE_INDEX
@@ -80,11 +81,13 @@ RELATED_DOCS:
 - 10-domains/exceptions/ZPE-EXCEPTION-001_OPERATIONAL_EXCEPTION_AND_OVERRIDE_GOVERNANCE_CONTRACT.md
 - 10-domains/goals/ZPE-GOALS-000_GOALS_DOMAIN_SOURCE_INDEX.md
 - 10-domains/goals/ZPE-GOALS-001_GOALS_AND_TARGETS_BOUNDARY_CONTRACT.md
+- 10-domains/competition/ZPE-COMPETITION-000_COMPETITION_DOMAIN_SOURCE_INDEX.md
+- 10-domains/competition/ZPE-COMPETITION-001_COMPETITION_AND_LEADERBOARD_AUTHORITY_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-064_HOME_OPERATING_OVERVIEW_MODE_RESPONSIBILITY_BOUNDARY_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-065_AGENCY_SETUP_PAGE_DEFINITION_CONTRACT.md
 
 SUPERSEDES:
-- SAME_DOC_ID_VERSION_1.5
+- SAME_DOC_ID_VERSION_1.6
 
 SUPERSEDED_BY:
 - NONE
@@ -102,6 +105,9 @@ TAGS:
 - PERMISSION_DEPENDENCY
 - AGENCY_ITEM_OVERRIDE
 - OUTPUT_AUTHORITY
+- COMPETITION
+- LEADERBOARD
+- HALL_OF_FAME
 - AI_RETRIEVAL
 - SOURCE_DISCOVERY
 - DRIFT_CONTROL
@@ -571,6 +577,47 @@ ANSWER_LIMIT:
 Separate Agency Allstate Item Override output authority, permission vocabulary, visibility authorization, action authorization, formula meaning, raw Activity truth, Home responsibility, Agency Setup entry-point placement, reports/exports, leaderboards/competition, compensation, schema, UI, and implementation approval.
 
 AUTHORITY_LANE_ROUTE:
+ROUTE_ID: ALR_COMPETITION_LEADERBOARD_AND_HALL_OF_FAME_AUTHORITY
+AUTHORITY_LANE: COMPETITION_LEADERBOARD_HALL_OF_FAME
+QUESTION_PATTERNS:
+- who can see competition standings
+- who can view leaderboard
+- who can view Hall of Fame
+- who can manage competition setup
+- who can finalize competition
+- who can reopen or refinalize competition
+- who can view competition audit
+- who controls participant eligibility
+- who controls competition scoring inputs
+- who controls Home competition podium preview
+WORK_TYPE_ROUTE:
+- WT_AUTHORIZATION_REVIEW
+- WT_BEHAVIOR_QUESTION
+- WT_COMPUTATION_REVIEW
+READ_CONTROLLING_SOURCE:
+- 10-domains/competition/ZPE-COMPETITION-001_COMPETITION_AND_LEADERBOARD_AUTHORITY_CONTRACT.md
+- 10-domains/authorization/ZPE-AUTH-004_ROLE_TEMPLATE_CUSTOM_ROLE_PERMISSION_SCOPE_AND_DEPENDENCY_BOUNDARY_CONTRACT.md when permission vocabulary, default-role profile inclusion, custom-role inclusion, permission dependency, or scope compatibility is affected.
+READ_VERIFY_WITH:
+- 10-domains/competition/ZPE-COMPETITION-000_COMPETITION_DOMAIN_SOURCE_INDEX.md
+- 10-domains/authorization/ZPE-AUTH-001_OPERATIONAL_VISIBILITY_AUTHORIZATION_CONTRACT.md when standings, podium, Hall of Fame, or metric-value visibility is affected.
+- 10-domains/authorization/ZPE-AUTH-002_OPERATIONAL_ACTION_AUTHORIZATION_CONTRACT.md when setup, manage, finalization, reopen, refinalization, audit, lifecycle, or mutation authority is affected.
+- 10-domains/authorization/ZPE-AUTH-003_OPERATIONAL_ROLE_AND_SCOPE_BOUNDARY_CONTRACT.md when rep, manager, admin, viewer, role, or scope interpretation is affected.
+- 10-domains/identity/ZPE-IDENTITY-001_USER_AND_REP_MAPPING_BOUNDARY_CONTRACT.md when actor identity, participant identity, affected rep, or finalization actor attribution is affected.
+- 10-domains/lifecycle/ZPE-LIFECYCLE-001_ROSTER_AND_REP_STATUS_BOUNDARY_CONTRACT.md when active, inactive, archived, deactivated, or test rep status affects participant eligibility or historical result preservation.
+- 10-domains/lifecycle/ZPE-LIFECYCLE-002_ROSTER_REP_RECORD_AND_READ_MODEL_BOUNDARY_CONTRACT.md when roster/rep record or read-model boundaries affect participant display context.
+- 10-domains/activity/ZPE-ACTIVITY-006_ACTIVITY_BUSINESS_METRIC_CATALOG_CONTRACT.md when scoring input metric identity or business meaning is affected.
+- 10-domains/time/ZPE-TIME-001_OPERATIONAL_CALENDAR_PERIOD_AND_WORKDAY_BOUNDARY_CONTRACT.md when period, weekly lock, or agency operating time semantics are affected.
+- 10-domains/goals/ZPE-GOALS-001_GOALS_AND_TARGETS_BOUNDARY_CONTRACT.md when official goals, pyramid daily goals, eligible pyramid days, or weighted workdays are affected.
+- 10-domains/goals/ZPE-GOALS-002_PLANNING_TARGET_AND_PROJECTION_SANDBOX_BOUNDARY_CONTRACT.md when private planning/projection values are being confused with competition inputs.
+- 10-domains/computation/ZPE-COMP-001_DERIVED_STATE_AND_COMPUTATIONAL_AUTHORITY_TOPOLOGY_CONTRACT.md when derived-state authority or authoritative aggregation is affected.
+- 10-domains/computation/ZPE-COMP-002_OPERATIONAL_FORMULA_AND_DERIVED_METRIC_CALCULATION_CONTRACT.md when formula semantics or derived metric meanings are affected.
+- 10-domains/outputs/ZPE-OUTPUT-003_AGENCY_ALLSTATE_ITEM_OVERRIDE_OUTPUT_AUTHORITY_CONTRACT.md when Agency Allstate Item Override non-consumer boundaries or display precedence are being confused with competition authority.
+- 20-build-readiness/ZPE-BUILD-064_HOME_OPERATING_OVERVIEW_MODE_RESPONSIBILITY_BOUNDARY_CONTRACT.md when Home competition podium preview context is affected.
+- 20-build-readiness/ZPE-BUILD-065_AGENCY_SETUP_PAGE_DEFINITION_CONTRACT.md when Agency Setup non-ownership of competition setup is affected.
+ANSWER_LIMIT:
+Separate competition engine authority, leaderboard visibility, standings visibility, Home podium preview, Hall of Fame preservation, participant eligibility, scoring input authority, setup/manage/finalization action authority, permission vocabulary, Activity truth, Time periods, Goals, computation formulas, output consumption, Agency Allstate Item Override, reports/exports, compensation, schema, UI, security, route guards, and implementation approval.
+
+AUTHORITY_LANE_ROUTE:
 ROUTE_ID: ALR_SYNCHRONIZATION_AND_PROPAGATION_RESPONSIBILITY
 AUTHORITY_LANE: SYNCHRONIZATION_TOPOLOGY
 QUESTION_PATTERNS:
@@ -836,6 +883,7 @@ ACCEPTANCE_CRITERIA:
 - The index routes migrated operational truth authority through retrieval-first paths.
 - The index routes migrated computational authority through retrieval-first paths.
 - The index routes shared derived output consumption authority through retrieval-first paths.
+- The index routes competition, leaderboard, Home competition podium preview, Hall of Fame, participant eligibility, scoring input, setup, finalization, and audit authority through retrieval-first paths.
 - The index routes migrated synchronization and propagation responsibility through retrieval-first paths.
 - The index routes migrated authoritative-state lifecycle authority through retrieval-first paths.
 - The index routes migrated exception and override authority through retrieval-first paths.
