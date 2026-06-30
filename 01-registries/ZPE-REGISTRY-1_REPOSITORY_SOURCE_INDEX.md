@@ -2,9 +2,9 @@ DOC_ID: ZPE-REGISTRY-1
 DOC_TITLE: Repository Source Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 5.20
+VERSION: 5.21
 CREATED_DATE: 2026-05-18
-LAST_UPDATED: 2026-06-26
+LAST_UPDATED: 2026-06-30
 LAST_APPROVED: PENDING
 OWNER: Zimmerman Performance Engine
 
@@ -130,10 +130,11 @@ RELATED_DOCS:
 - 20-build-readiness/ZPE-BUILD-061_ACTIVITY_PAGE_DEFINITION_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-062_ACTIVITY_PERMISSION_OVERLAY_AND_AMENDMENT_AUTHORITY_BOUNDARY_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-063_HOME_SURFACE_IDENTITY_AND_ROLE_CAPABILITY_MODE_BOUNDARY_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-064_HOME_OPERATING_OVERVIEW_MODE_RESPONSIBILITY_BOUNDARY_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-051_SOURCE_READ_EVIDENCE_INTEGRITY_REPAIR_CONTRACT.md
 
 SUPERSEDES:
-- SAME_DOC_ID_VERSION_5.18
+- SAME_DOC_ID_VERSION_5.20
 
 SUPERSEDED_BY:
 - NONE
@@ -166,6 +167,7 @@ TAGS:
 - PERMISSION_OVERLAY
 - CAPABILITY_OVERLAY
 - ROLE_CAPABILITY_SEPARATION
+- OPERATING_OVERVIEW
 - DRIFT_CONTROL
 
 ---
@@ -423,6 +425,7 @@ CURRENT_PATHS:
 - 20-build-readiness/ZPE-BUILD-061_ACTIVITY_PAGE_DEFINITION_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-062_ACTIVITY_PERMISSION_OVERLAY_AND_AMENDMENT_AUTHORITY_BOUNDARY_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-063_HOME_SURFACE_IDENTITY_AND_ROLE_CAPABILITY_MODE_BOUNDARY_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-064_HOME_OPERATING_OVERVIEW_MODE_RESPONSIBILITY_BOUNDARY_CONTRACT.md
 HISTORICAL_CONTEXT_PATHS:
 - 20-build-readiness/ZPE-BUILD-051_SOURCE_READ_EVIDENCE_INTEGRITY_REPAIR_CONTRACT.md
 READ_WHEN:
@@ -783,7 +786,7 @@ READ_NEXT:
 - 20-build-readiness/ZPE-BUILD-062_ACTIVITY_PERMISSION_OVERLAY_AND_AMENDMENT_AUTHORITY_BOUNDARY_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-063_HOME_SURFACE_IDENTITY_AND_ROLE_CAPABILITY_MODE_BOUNDARY_CONTRACT.md
 CONTROLS_SUMMARY:
-Build-readiness source controls implementation gating, build-target routing, source-definition orientation, rapid source-expansion boundaries, governance pipeline orchestration, governance reporting automation boundaries, source-read evidence review routing, command-runner operator guidance, PR_AUTO comment-command operator guidance, one-input PR_AUTO workflow operator guidance, governance operationalization completion, steady-state governance model, governance expansion-control routing, implementation-readiness evaluation, first product skeleton source-only authorization, first product scaffold path authorization, first implementation-lane readiness review and authorization boundaries, app src README placeholder path authorization routing, first runtime build target selection authorization routing, BUILD_ROSTER_REP_STATUS implementation-planning boundary routing, BUILD_ROSTER_REP_STATUS execution-scope authorization routing, B016 governance history WATCH review-evidence acceptance routing, B016 post-merge validation routing clarification, post-B016 framework/package/runtime authorization boundary routing, post-B019 framework/package/runtime-foundation artifact authorization routing, post-B020 runtime-foundation artifact route-definition placeholder routing, post-B021 exact-value readiness checkpoint routing, runtime foundation value authorization routing, runtime foundation artifact scope authorization routing, lifecycle 002 static TypeScript representation scope authorization routing, B027 app-artifact warning acceptance routing, post-B027 batched static read-model implementation scope routing, post-B029 read-only UI display scope routing, post-B030 static read-only prototype app surface scope routing, post-B031 static synthetic roster/rep prototype data and projection expansion scope routing, post-B032 static synthetic rep performance snapshot prototype scope routing, architecture-guided product implementation feedback loop routing, first persisted rep and goal foundation scope routing, post-B035 local persisted foundation learning and next authority routing, post-B036 production authority boundary routing, production persistence boundary routing, build-mode cadence and doctrine-budget routing, minimal MVP authority compression boundary routing, first build tranche authorization routing, product surface build-order and page-definition program routing, Rep Home page-definition routing, Rep Home focus/coaching interpretation layer routing, Rep Stats page-definition routing, Rep Stats analytics clarification routing, Goals page-definition routing, Activity page-definition routing, Activity permission overlay/amendment authority routing, and Home surface identity and role/capability mode boundary routing.
+Build-readiness source controls implementation gating, build-target routing, source-definition orientation, rapid source-expansion boundaries, governance pipeline orchestration, governance reporting automation boundaries, source-read evidence review routing, command-runner operator guidance, PR_AUTO comment-command operator guidance, one-input PR_AUTO workflow operator guidance, governance operationalization completion, steady-state governance model, governance expansion-control routing, implementation-readiness evaluation, first product skeleton source-only authorization, first product scaffold path authorization, first implementation-lane readiness review and authorization boundaries, app src README placeholder path authorization routing, first runtime build target selection authorization routing, BUILD_ROSTER_REP_STATUS implementation-planning boundary routing, BUILD_ROSTER_REP_STATUS execution-scope authorization routing, B016 governance history WATCH review-evidence acceptance routing, B016 post-merge validation routing clarification, post-B016 framework/package/runtime authorization boundary routing, post-B019 framework/package/runtime-foundation artifact authorization routing, post-B020 runtime-foundation artifact route-definition placeholder routing, post-B021 exact-value readiness checkpoint routing, runtime foundation value authorization routing, runtime foundation artifact scope authorization routing, lifecycle 002 static TypeScript representation scope authorization routing, B027 app-artifact warning acceptance routing, post-B027 batched static read-model implementation scope routing, post-B029 read-only UI display scope routing, post-B030 static read-only prototype app surface scope routing, post-B031 static synthetic roster/rep prototype data and projection expansion scope routing, post-B032 static synthetic rep performance snapshot prototype scope routing, architecture-guided product implementation feedback loop routing, first persisted rep and goal foundation scope routing, post-B035 local persisted foundation learning and next authority routing, post-B036 production authority boundary routing, production persistence boundary routing, build-mode cadence and doctrine-budget routing, minimal MVP authority compression boundary routing, first build tranche authorization routing, product surface build-order and page-definition program routing, Rep Home page-definition routing, Rep Home focus/coaching interpretation layer routing, Rep Stats page-definition routing, Rep Stats analytics clarification routing, Goals page-definition routing, Activity page-definition routing, Activity permission overlay/amendment authority routing, Home surface identity and role/capability mode boundary routing, and Home Operating Overview Mode responsibility routing.
 DOES_NOT_CONTROL_SUMMARY:
 Application runtime behavior, Firestore schema, frontend implementation, backend implementation, deployment execution, domain behavior truth, source promotion approval, implementation planning approval, or implementation execution approval.
 
@@ -966,6 +969,7 @@ ACCEPTANCE_CRITERIA:
 - The index identifies build-readiness source including ZPE-BUILD-061 as active Activity page definition source.
 - The index identifies build-readiness source including ZPE-BUILD-062 as active Activity permission overlay and amendment authority boundary source.
 - The index identifies build-readiness source including ZPE-BUILD-063 as active Home surface identity and role/capability mode boundary source.
+- The index identifies build-readiness source including ZPE-BUILD-064 as active Home Operating Overview Mode responsibility boundary source.
 - The index identifies ZPE-BUILD-051 as historical source-read evidence integrity repair context only.
 - The index routes authorization role-template, custom-role, permission-scope, permission-dependency, permission-catalog, and default-role-profile discovery through ZPE-AUTH-004.
 - The index routes PR_AUTO comment-command and one-input workflow guidance through build-readiness source.

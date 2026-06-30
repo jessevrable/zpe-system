@@ -2,9 +2,9 @@ DOC_ID: ZPE-AUTH-004
 DOC_TITLE: Role Template, Custom Role, Permission Scope, and Dependency Boundary Contract
 DOC_TYPE: CONTRACT
 STATUS: ACTIVE
-VERSION: 0.1
+VERSION: 0.2
 CREATED_DATE: 2026-06-26
-LAST_UPDATED: 2026-06-26
+LAST_UPDATED: 2026-06-30
 LAST_APPROVED: PENDING
 OWNER: Zimmerman Performance Engine
 
@@ -30,6 +30,7 @@ OWNS:
 - PERMISSION_DEPENDENCY_AND_SCOPE_COMPATIBILITY_RULES
 - DEFAULT_ROLE_TEMPLATE_BOUNDARIES
 - DEFAULT_ROLE_STARTING_PROFILES
+- B064_PERMISSION_MAPPING_CLARIFICATION
 - INITIAL_PERMISSION_CATALOG
 - FUTURE_UI_LEGIBILITY_EXPECTATIONS
 - FUTURE_PAGE_PERMISSION_UPDATE_RULE
@@ -142,6 +143,7 @@ DEPENDS_ON:
 - ZPE-BUILD-061
 - ZPE-BUILD-062
 - ZPE-BUILD-063
+- ZPE-BUILD-064
 
 RELATED_DOCS:
 - README.md
@@ -184,9 +186,10 @@ RELATED_DOCS:
 - 20-build-readiness/ZPE-BUILD-061_ACTIVITY_PAGE_DEFINITION_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-062_ACTIVITY_PERMISSION_OVERLAY_AND_AMENDMENT_AUTHORITY_BOUNDARY_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-063_HOME_SURFACE_IDENTITY_AND_ROLE_CAPABILITY_MODE_BOUNDARY_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-064_HOME_OPERATING_OVERVIEW_MODE_RESPONSIBILITY_BOUNDARY_CONTRACT.md
 
 SUPERSEDES:
-- NONE
+- SAME_DOC_ID_VERSION_0.1
 
 SUPERSEDED_BY:
 - NONE
@@ -203,6 +206,7 @@ TAGS:
 - PERMISSION_DEPENDENCIES
 - PERMISSION_CATALOG
 - ROLE_CAPABILITY_SEPARATION
+- OPERATING_OVERVIEW
 - SOURCE_ONLY
 - NON_IMPLEMENTATION
 
@@ -727,14 +731,23 @@ DEFAULT_ROLE_PROFILE:
 ROLE_ID: MANAGER
 STARTING_PERMISSIONS:
 - `VIEW_HOME_TEAM_OVERVIEW` with `ASSIGNED_TEAM`
+- `VIEW_HOME_AGENCY_OVERVIEW` with `AGENCY_AGGREGATE` for Home Operating Overview Mode shared agency context
 - `VIEW_REP_LIST` with `ASSIGNED_TEAM`
 - `VIEW_REP_PROFILE` with `ASSIGNED_TEAM`
 - `VIEW_REP_DATA` with `ASSIGNED_TEAM`
 - `VIEW_REP_OFFICIAL_GOALS` with `ASSIGNED_TEAM`
+- `VIEW_AGENCY_GOALS` with `AGENCY_AGGREGATE` for Home Operating Overview Mode shared agency context
 - `VIEW_REP_STATS` with `ASSIGNED_TEAM`
 - `VIEW_TEAM_STATS` with `ASSIGNED_TEAM`
 - `VIEW_REP_ACTIVITY` with `ASSIGNED_TEAM`
-- `VIEW_LEADERBOARD` with assigned-team/source-defined scope if future leaderboard source allows
+- `VIEW_AGENCY_DATA` with `AGENCY_AGGREGATE` for Home Operating Overview Mode shared agency context
+- `VIEW_AGENCY_OVERVIEW` with `AGENCY_AGGREGATE` for Home Operating Overview Mode shared agency context
+- `VIEW_AGENCY_ITEM_TOTAL` with `AGENCY_AGGREGATE` for Home Operating Overview Mode shared agency context
+- `VIEW_AGENCY_GOAL_PROGRESS` with `AGENCY_AGGREGATE` for Home Operating Overview Mode shared agency context
+- `VIEW_AGENCY_REP_SUMMARY` with `ASSIGNED_TEAM` for Home Operating Overview Mode rep summary focus
+- `VIEW_LEADERBOARD` with assigned-team/source-defined scope or agency aggregate weekly competition preview scope if future leaderboard source allows
+- `VIEW_LEADERBOARD_PREVIEW` with compatible scope where future source allows
+- `VIEW_HOME_LEADERBOARD_PREVIEW` with compatible scope where future Home and leaderboard source allows
 - `VIEW_REPORTS` with `ASSIGNED_TEAM` if future report source allows
 DEFAULT_EXCLUSION:
 Manager has no export by default unless later ACTIVE source changes the Manager default role.
@@ -795,8 +808,47 @@ ROLE_ID: VIEWER
 STARTING_PERMISSIONS:
 - read-only permissions only
 - exact view scope remains future-source-defined
+- `VIEW_LEADERBOARD` with compatible source-defined scope where future leaderboard source allows
+- `VIEW_LEADERBOARD_PREVIEW` with compatible source-defined scope where future leaderboard source allows
+- `VIEW_HOME_LEADERBOARD_PREVIEW` with compatible source-defined scope where future Home and leaderboard source allows
 DEFAULT_EXCLUSION:
 Viewer has no edit, export, manage, amend, debug, operator, admin, or implementation permissions by default.
+
+---
+
+SECTION_ID: B064_PERMISSION_MAPPING_CLARIFICATION
+SECTION_TYPE: CONTRACT
+SECTION_SCOPE:
+- DEFAULT_ROLE_PROFILE_BOUNDARY
+- HOME_OPERATING_OVERVIEW_PERMISSION_MAPPING
+
+CLARIFICATION:
+ZPE-BUILD-064 requires Manager default-role vocabulary to distinguish Home Operating Overview Mode shared agency aggregate context from Manager assigned-team rep focus.
+
+CLARIFICATION:
+Manager agency aggregate permissions for Home Operating Overview Mode are limited to shared agency operating context, including agency totals, agency goal context, agency Sold Allstate Items goal progress, and universal weekly competition preview where future source allows.
+
+CLARIFICATION:
+Manager agency aggregate Home context does not grant all-rep row detail, all-rep reports, exports, Rep Detail, private planning visibility, Activity amendment, admin/operator tools, agency true-up, manual agency item override, team-builder authority, team-assignment authority, or implementation authority.
+
+CLARIFICATION:
+Manager rep summary focus under Home Operating Overview Mode remains `ASSIGNED_TEAM` by default and must not silently fall back to all reps when no assigned team is source-resolved.
+
+CLARIFICATION:
+Universal weekly competition preview visibility is placement or podium context only. It does not grant deeper all-rep operational access, competition scoring, leaderboard mechanics, compensation, report/export behavior, or competition management.
+
+CLARIFICATION:
+Viewer leaderboard and Home leaderboard preview inclusions are future-source-dependent read-only preview vocabulary only. They do not grant edit, export, manage, amend, debug, operator, admin, report, or implementation permissions.
+
+RULE_TYPE: INVARIANT
+RULE_ID: B064_MANAGER_AGENCY_CONTEXT_NOT_ALL_REP_ACCESS
+APPLIES_TO:
+- MANAGER
+- AGENCY_AGGREGATE
+- HOME_OPERATING_OVERVIEW_MODE
+STATEMENT: Manager `AGENCY_AGGREGATE` Home Operating Overview permissions are shared agency context only and must not be interpreted as all-rep operational detail access.
+RATIONALE: B064 needs managers to see agency operating context while preserving assigned-team rep focus.
+ENFORCEMENT: Future source and implementation planning must preserve separate `AGENCY_AGGREGATE`, `ASSIGNED_TEAM`, and `ALL_REPS` meanings.
 
 ---
 
@@ -882,6 +934,7 @@ ALLOWED_SCOPES:
 REQUIRES:
 - VIEW_AGENCY_DATA
 DEFAULT_ROLE_INCLUSION:
+- MANAGER with AGENCY_AGGREGATE for Home Operating Overview Mode shared agency context
 - ADMIN
 FUTURE_SOURCE_REQUIRED_BEFORE_IMPLEMENTATION: YES
 
@@ -901,7 +954,9 @@ SCOPE_COMPATIBLE_WITH:
 - VIEW_LEADERBOARD
 DEFAULT_ROLE_INCLUSION:
 - REP where future source allows
+- MANAGER where future source allows
 - ADMIN where future source allows
+- VIEWER where future source allows
 FUTURE_SOURCE_REQUIRED_BEFORE_IMPLEMENTATION: YES
 
 PERMISSION_ENTRY:
@@ -1063,6 +1118,7 @@ ALLOWED_SCOPES:
 REQUIRES:
 - VIEW_AGENCY_DATA
 DEFAULT_ROLE_INCLUSION:
+- MANAGER with AGENCY_AGGREGATE for Home Operating Overview Mode shared agency context
 - ADMIN
 FUTURE_SOURCE_REQUIRED_BEFORE_IMPLEMENTATION: NO
 
@@ -1363,6 +1419,7 @@ DEFAULT_ROLE_INCLUSION:
 - REP where future source allows
 - MANAGER where future source allows
 - ADMIN where future source allows
+- VIEWER where future source allows
 FUTURE_SOURCE_REQUIRED_BEFORE_IMPLEMENTATION: YES
 
 PERMISSION_ENTRY:
@@ -1381,7 +1438,9 @@ SCOPE_COMPATIBLE_WITH:
 - VIEW_LEADERBOARD
 DEFAULT_ROLE_INCLUSION:
 - REP where future source allows
+- MANAGER where future source allows
 - ADMIN where future source allows
+- VIEWER where future source allows
 FUTURE_SOURCE_REQUIRED_BEFORE_IMPLEMENTATION: YES
 
 PERMISSION_ENTRY:
@@ -1804,6 +1863,7 @@ ALLOWED_SCOPES:
 REQUIRES:
 - NONE
 DEFAULT_ROLE_INCLUSION:
+- MANAGER with AGENCY_AGGREGATE for Home Operating Overview Mode shared agency context
 - ADMIN
 FUTURE_SOURCE_REQUIRED_BEFORE_IMPLEMENTATION: NO
 
@@ -1818,6 +1878,7 @@ ALLOWED_SCOPES:
 REQUIRES:
 - VIEW_AGENCY_DATA
 DEFAULT_ROLE_INCLUSION:
+- MANAGER with AGENCY_AGGREGATE for Home Operating Overview Mode shared agency context
 - ADMIN
 FUTURE_SOURCE_REQUIRED_BEFORE_IMPLEMENTATION: NO
 
@@ -1832,6 +1893,7 @@ ALLOWED_SCOPES:
 REQUIRES:
 - VIEW_AGENCY_DATA
 DEFAULT_ROLE_INCLUSION:
+- MANAGER with AGENCY_AGGREGATE for Home Operating Overview Mode shared agency context
 - ADMIN
 FUTURE_SOURCE_REQUIRED_BEFORE_IMPLEMENTATION: NO
 
@@ -1847,6 +1909,7 @@ REQUIRES:
 - VIEW_AGENCY_GOALS
 - VIEW_AGENCY_DATA
 DEFAULT_ROLE_INCLUSION:
+- MANAGER with AGENCY_AGGREGATE for Home Operating Overview Mode shared agency context
 - ADMIN
 FUTURE_SOURCE_REQUIRED_BEFORE_IMPLEMENTATION: NO
 
@@ -1862,6 +1925,7 @@ ALLOWED_SCOPES:
 REQUIRES:
 - VIEW_REP_DATA
 DEFAULT_ROLE_INCLUSION:
+- MANAGER with ASSIGNED_TEAM for Home Operating Overview Mode rep summary focus
 - ADMIN with ALL_REPS
 FUTURE_SOURCE_REQUIRED_BEFORE_IMPLEMENTATION: YES
 
@@ -2295,6 +2359,10 @@ ACCEPTANCE_CRITERIA:
 - AUTH-004 includes the initial permission catalog categories and IDs required for Home, rep data, goals, stats, Activity, leaderboard/competition, reports/exports, users/roles, teams, agency data/overview, admin/operator/debug, and settings/integrations.
 - AUTH-004 excludes agency true-up/manual agency item override permissions and names them only as a future source gap.
 - AUTH-004 defines default role starting profiles as source guidance, not implementation records.
+- AUTH-004 maps Manager Home Operating Overview shared agency aggregate context without granting Manager all-rep operational detail access.
+- AUTH-004 maps Manager Home Operating Overview rep summary focus to `ASSIGNED_TEAM`.
+- AUTH-004 preserves the B064 rule that Manager missing assigned-team resolution must not fall back to all reps.
+- AUTH-004 maps universal weekly competition preview vocabulary as future-source-dependent read-only preview context without granting leaderboard mechanics, competition scoring, all-rep operational detail, reports, exports, or implementation authority.
 - AUTH-004 defines future UI legibility expectations without implementing UI.
 - AUTH-004 requires future access needs to map to the active permission catalog or update the catalog before implementation planning.
 - AUTH-004 preserves AUTH-001 visibility authorization boundaries.
