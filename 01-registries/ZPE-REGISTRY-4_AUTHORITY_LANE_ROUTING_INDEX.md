@@ -2,9 +2,9 @@ DOC_ID: ZPE-REGISTRY-4
 DOC_TITLE: Authority Lane Routing Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 1.5
+VERSION: 1.6
 CREATED_DATE: 2026-05-18
-LAST_UPDATED: 2026-06-26
+LAST_UPDATED: 2026-06-30
 LAST_APPROVED: PENDING
 OWNER: Zimmerman Performance Engine
 
@@ -15,6 +15,7 @@ PRIMARY_SCOPE:
 - SOURCE_AUTHORITY_SELECTION
 - CROSS_DOMAIN_AUTHORITY_READING_ROUTES
 - ROLE_TEMPLATE_CUSTOM_ROLE_PERMISSION_CATALOG_ROUTING
+- AGENCY_ALLSTATE_ITEM_OVERRIDE_OUTPUT_AUTHORITY_ROUTING
 
 OWNS:
 - AUTHORITY_LANE_ROUTE_INDEX
@@ -72,15 +73,18 @@ RELATED_DOCS:
 - 10-domains/computation/ZPE-COMP-001_DERIVED_STATE_AND_COMPUTATIONAL_AUTHORITY_TOPOLOGY_CONTRACT.md
 - 10-domains/computation/ZPE-COMP-002_OPERATIONAL_FORMULA_AND_DERIVED_METRIC_CALCULATION_CONTRACT.md
 - 10-domains/outputs/ZPE-OUTPUT-002_DERIVED_VALUE_SHARED_OUTPUT_CONSUMPTION_CONTRACT.md
+- 10-domains/outputs/ZPE-OUTPUT-003_AGENCY_ALLSTATE_ITEM_OVERRIDE_OUTPUT_AUTHORITY_CONTRACT.md
 - 10-domains/time/ZPE-TIME-000_TIME_DOMAIN_SOURCE_INDEX.md
 - 10-domains/time/ZPE-TIME-001_OPERATIONAL_CALENDAR_PERIOD_AND_WORKDAY_BOUNDARY_CONTRACT.md
 - 10-domains/exceptions/ZPE-EXCEPTION-000_EXCEPTION_DOMAIN_SOURCE_INDEX.md
 - 10-domains/exceptions/ZPE-EXCEPTION-001_OPERATIONAL_EXCEPTION_AND_OVERRIDE_GOVERNANCE_CONTRACT.md
 - 10-domains/goals/ZPE-GOALS-000_GOALS_DOMAIN_SOURCE_INDEX.md
 - 10-domains/goals/ZPE-GOALS-001_GOALS_AND_TARGETS_BOUNDARY_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-064_HOME_OPERATING_OVERVIEW_MODE_RESPONSIBILITY_BOUNDARY_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-065_AGENCY_SETUP_PAGE_DEFINITION_CONTRACT.md
 
 SUPERSEDES:
-- SAME_DOC_ID_VERSION_1.1
+- SAME_DOC_ID_VERSION_1.5
 
 SUPERSEDED_BY:
 - NONE
@@ -96,6 +100,8 @@ TAGS:
 - CUSTOM_ROLE
 - PERMISSION_CATALOG
 - PERMISSION_DEPENDENCY
+- AGENCY_ITEM_OVERRIDE
+- OUTPUT_AUTHORITY
 - AI_RETRIEVAL
 - SOURCE_DISCOVERY
 - DRIFT_CONTROL
@@ -530,6 +536,41 @@ ANSWER_LIMIT:
 Output source controls the shared consumption boundary only. Formula semantics, goal authority, truth/freshness state, synchronization topology, authorization, UI topology, leaderboard ranking, compensation, schema, and implementation remain owned elsewhere or unresolved.
 
 AUTHORITY_LANE_ROUTE:
+ROUTE_ID: ALR_AGENCY_ALLSTATE_ITEM_OVERRIDE_OUTPUT_AUTHORITY
+AUTHORITY_LANE: SHARED_OUTPUTS_AND_OVERRIDE_AUTHORITY
+QUESTION_PATTERNS:
+- who owns Agency Allstate Item Override output authority
+- who can set agency item override
+- who can clear agency item override
+- who can view agency item override history
+- who controls whether agency Sold Allstate Items uses an override
+- who controls caught-up override behavior
+- who controls effective displayed agency Sold Allstate Items total
+WORK_TYPE_ROUTE:
+- WT_AUTHORIZATION_REVIEW
+- WT_BEHAVIOR_QUESTION
+- WT_EXCEPTION_OR_OVERRIDE_REVIEW
+- WT_COMPUTATION_REVIEW
+READ_CONTROLLING_SOURCE:
+- 10-domains/outputs/ZPE-OUTPUT-003_AGENCY_ALLSTATE_ITEM_OVERRIDE_OUTPUT_AUTHORITY_CONTRACT.md
+READ_VERIFY_WITH:
+- 10-domains/authorization/ZPE-AUTH-004_ROLE_TEMPLATE_CUSTOM_ROLE_PERMISSION_SCOPE_AND_DEPENDENCY_BOUNDARY_CONTRACT.md when permission catalog vocabulary, default-role inclusion, scope compatibility, or permission dependency is affected.
+- 10-domains/authorization/ZPE-AUTH-001_OPERATIONAL_VISIBILITY_AUTHORIZATION_CONTRACT.md when viewing override context, history, or effective displayed output is affected.
+- 10-domains/authorization/ZPE-AUTH-002_OPERATIONAL_ACTION_AUTHORIZATION_CONTRACT.md when set, clear, mutation, workflow execution, override, or audit action authority is affected.
+- 10-domains/authorization/ZPE-AUTH-003_OPERATIONAL_ROLE_AND_SCOPE_BOUNDARY_CONTRACT.md when Admin, Manager, custom role, or scope interpretation is affected.
+- 10-domains/outputs/ZPE-OUTPUT-001_ACTIVITY_SHARED_OUTPUT_CONSUMPTION_CONTRACT.md when official activity-state shared output consumption or shared output scope separation is affected.
+- 10-domains/outputs/ZPE-OUTPUT-002_DERIVED_VALUE_SHARED_OUTPUT_CONSUMPTION_CONTRACT.md when derived goal progress, gap, pace, projection, or needed-per-day output consumption is affected.
+- 10-domains/activity/ZPE-ACTIVITY-006_ACTIVITY_BUSINESS_METRIC_CATALOG_CONTRACT.md when Sold Allstate Items metric meaning or Allstate item classification is affected.
+- 10-domains/computation/ZPE-COMP-001_DERIVED_STATE_AND_COMPUTATIONAL_AUTHORITY_TOPOLOGY_CONTRACT.md when calculated agency total or derived-state authority is affected.
+- 10-domains/computation/ZPE-COMP-002_OPERATIONAL_FORMULA_AND_DERIVED_METRIC_CALCULATION_CONTRACT.md when formula semantics or derived metric meanings are affected.
+- 10-domains/goals/ZPE-GOALS-001_GOALS_AND_TARGETS_BOUNDARY_CONTRACT.md when official agency goals, current goal period, or agency goal consumption eligibility is affected.
+- 10-domains/time/ZPE-TIME-001_OPERATIONAL_CALENDAR_PERIOD_AND_WORKDAY_BOUNDARY_CONTRACT.md when period or eligible workday semantics are affected.
+- 20-build-readiness/ZPE-BUILD-064_HOME_OPERATING_OVERVIEW_MODE_RESPONSIBILITY_BOUNDARY_CONTRACT.md when Home Operating Overview Mode agency progress responsibility is affected.
+- 20-build-readiness/ZPE-BUILD-065_AGENCY_SETUP_PAGE_DEFINITION_CONTRACT.md when Agency Setup entry-point visibility or non-ownership boundaries are affected.
+ANSWER_LIMIT:
+Separate Agency Allstate Item Override output authority, permission vocabulary, visibility authorization, action authorization, formula meaning, raw Activity truth, Home responsibility, Agency Setup entry-point placement, reports/exports, leaderboards/competition, compensation, schema, UI, and implementation approval.
+
+AUTHORITY_LANE_ROUTE:
 ROUTE_ID: ALR_SYNCHRONIZATION_AND_PROPAGATION_RESPONSIBILITY
 AUTHORITY_LANE: SYNCHRONIZATION_TOPOLOGY
 QUESTION_PATTERNS:
@@ -585,6 +626,7 @@ READ_VERIFY_WITH:
 - 10-domains/lifecycle/ZPE-LIFECYCLE-001_ROSTER_AND_REP_STATUS_BOUNDARY_CONTRACT.md when roster/rep status affects exception/override interpretation.
 - 10-domains/exceptions/ZPE-EXCEPTION-000_EXCEPTION_DOMAIN_SOURCE_INDEX.md
 - 10-domains/authorization/ZPE-AUTH-002_OPERATIONAL_ACTION_AUTHORIZATION_CONTRACT.md
+- 10-domains/outputs/ZPE-OUTPUT-003_AGENCY_ALLSTATE_ITEM_OVERRIDE_OUTPUT_AUTHORITY_CONTRACT.md when Agency Allstate Item Override output authority, display precedence, caught-up behavior, or effective displayed agency Sold Allstate Items total is affected.
 - 02-vocabulary/ZPE-VOCAB-2_OPERATIONAL_STATE_AND_AUTHORITY_VOCABULARY.md
 ANSWER_LIMIT:
 Exception and override authority are bounded. They do not become baseline authority, unrestricted admin power, or roster/rep status ownership.
@@ -673,6 +715,9 @@ Use vocabulary source when an answer depends on authority term distinctions such
 
 VERIFY_WITH_RULE:
 Use ZPE-AUTH-004 when an authority answer depends on role templates, locked default roles, custom roles, custom permission sets, permission catalog vocabulary, permission scope vocabulary, permission dependencies, direct user permission grants, default role profiles, `SELECTED_REPS` exclusion, or future permission catalog update rules.
+
+VERIFY_WITH_RULE:
+Use ZPE-OUTPUT-003 when an authority answer depends on Agency Allstate Item Override output authority, agency Sold Allstate Items display precedence, effective displayed agency Sold Allstate Items total, caught-up/non-reactivation behavior, override provenance, approved consumers, non-consumers, or Agency Item Override permission vocabulary requirements.
 
 VERIFY_WITH_RULE:
 Use behavior-topic routing when the authority answer is part of a behavior explanation.

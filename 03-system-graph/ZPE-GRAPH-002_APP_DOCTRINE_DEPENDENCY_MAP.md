@@ -2,7 +2,7 @@
 DOC_TITLE: Application Doctrine Dependency Map
 DOC_TYPE: SYSTEM_GRAPH
 STATUS: ACTIVE
-VERSION: 2.54
+VERSION: 2.55
 CREATED_DATE: 2026-05-18
 LAST_UPDATED: 2026-06-30
 LAST_APPROVED: PENDING
@@ -31,6 +31,7 @@ PRIMARY_SCOPE:
 - HOME_SURFACE_IDENTITY_AND_ROLE_CAPABILITY_MODE_BOUNDARY_ROUTING
 - HOME_OPERATING_OVERVIEW_MODE_RESPONSIBILITY_ROUTING
 - AGENCY_SETUP_PAGE_DEFINITION_ROUTING
+- AGENCY_ALLSTATE_ITEM_OVERRIDE_OUTPUT_AUTHORITY_ROUTING
 - ROLE_TEMPLATE_CUSTOM_ROLE_PERMISSION_SCOPE_DEPENDENCY_ROUTING
 - FIRST_BUILD_MODE_REP_DAILY_ACTION_SURFACE_ROUTING
 - SOURCE_READ_EVIDENCE_REVIEW_ROUTING
@@ -89,6 +90,7 @@ DEPENDS_ON:
 - ZPE-OUTPUT-000
 - ZPE-OUTPUT-001
 - ZPE-OUTPUT-002
+- ZPE-OUTPUT-003
 - ZPE-AUTH-000
 - ZPE-AUTH-001
 - ZPE-AUTH-002
@@ -169,6 +171,7 @@ RELATED_DOCS:
 - 10-domains/outputs/ZPE-OUTPUT-000_OUTPUT_DOMAIN_SOURCE_INDEX.md
 - 10-domains/outputs/ZPE-OUTPUT-001_ACTIVITY_SHARED_OUTPUT_CONSUMPTION_CONTRACT.md
 - 10-domains/outputs/ZPE-OUTPUT-002_DERIVED_VALUE_SHARED_OUTPUT_CONSUMPTION_CONTRACT.md
+- 10-domains/outputs/ZPE-OUTPUT-003_AGENCY_ALLSTATE_ITEM_OVERRIDE_OUTPUT_AUTHORITY_CONTRACT.md
 - 10-domains/authorization/ZPE-AUTH-000_AUTHORIZATION_DOMAIN_SOURCE_INDEX.md
 - 10-domains/authorization/ZPE-AUTH-001_OPERATIONAL_VISIBILITY_AUTHORIZATION_CONTRACT.md
 - 10-domains/authorization/ZPE-AUTH-002_OPERATIONAL_ACTION_AUTHORIZATION_CONTRACT.md
@@ -238,7 +241,7 @@ RELATED_DOCS:
 - 10-domains/goals/ZPE-GOALS-002_PLANNING_TARGET_AND_PROJECTION_SANDBOX_BOUNDARY_CONTRACT.md
 
 SUPERSEDES:
-- SAME_DOC_ID_VERSION_2.53
+- SAME_DOC_ID_VERSION_2.54
 
 SUPERSEDED_BY:
 - NONE
@@ -256,6 +259,8 @@ TAGS:
 - BUILD_READINESS_ROUTING
 - PRODUCT_SURFACE
 - AGENCY_SETUP
+- AGENCY_ITEM_OVERRIDE
+- OUTPUT_PRECEDENCE
 - ROLE_TEMPLATE
 - CUSTOM_ROLE
 - PERMISSION_CATALOG
@@ -396,6 +401,12 @@ ROUTING_SCOPE_RULE:
 For migrated output behavior, route to ZPE-OUTPUT-001.
 
 ROUTING_SCOPE_RULE:
+For created output behavior involving derived-value shared output consumption, route to ZPE-OUTPUT-002 under `10-domains/outputs/`.
+
+ROUTING_SCOPE_RULE:
+For Agency Allstate Item Override output authority, current-period agency Sold Allstate Items display-floor precedence, effective displayed agency Sold Allstate Items total, override provenance, caught-up override behavior, approved agency-level operating output consumers, non-consumers, report/export/competition/compensation guardrails, or Agency Item Override permission vocabulary requirements, route to ZPE-OUTPUT-003 under `10-domains/outputs/`.
+
+ROUTING_SCOPE_RULE:
 For migrated authorization behavior, route to ZPE-AUTH-001 through ZPE-AUTH-003.
 
 ROUTING_SCOPE_RULE:
@@ -477,10 +488,10 @@ ROUTING_SCOPE_RULE:
 For Home surface identity, Home product page identity, Home mode taxonomy, Home: Rep Mode, Rep Home relationship to Home, Manager Home or Admin Home mode-versus-page identity, Active Home Context, Home role versus capability separation, Home route/label/navigation separation, Home permission catalog vocabulary, Home permission dependency, Home default-role profile inclusion, or why Manager Home and Admin Home remain Home modes by default instead of separate page identities, route additionally to ZPE-BUILD-063 after ZPE-BUILD-052 and ZPE-BUILD-053 and with ZPE-BUILD-062, ZPE-AUTH-001, ZPE-AUTH-002, ZPE-AUTH-003, ZPE-AUTH-004, ZPE-IDENTITY-001, lifecycle source, time source, goals source, Activity source, computation source, and output source as applicable.
 
 ROUTING_SCOPE_RULE:
-For Home Operating Overview Mode responsibility, Admin/Manager Home operating overview page model, agency operating context, assigned-team rep focus, team focus lens, Manager no-assigned-team fallback behavior, Sold Allstate Items agency goal progress priority, selected-period support metrics, universal weekly competition podium context, rep summary focus, premium exclusion, Household Detail review exclusion, monthly households placement, value-level protected states, or Home Operating Overview permission-source compatibility claims, route additionally to ZPE-BUILD-064 after ZPE-BUILD-063 and with ZPE-AUTH-004, authorization source, identity source, lifecycle source, time source, goals source, Activity source, computation source, output source, and future leaderboard/competition source as applicable.
+For Home Operating Overview Mode responsibility, Admin/Manager Home operating overview page model, agency operating context, assigned-team rep focus, team focus lens, Manager no-assigned-team fallback behavior, Sold Allstate Items agency goal progress priority, selected-period support metrics, universal weekly competition podium context, rep summary focus, premium exclusion, Household Detail review exclusion, monthly households placement, value-level protected states, or Home Operating Overview permission-source compatibility claims, route additionally to ZPE-BUILD-064 after ZPE-BUILD-063 and with ZPE-AUTH-004, authorization source, identity source, lifecycle source, time source, goals source, Activity source, computation source, output source, and future leaderboard/competition source as applicable. When the question concerns Agency Allstate Item Override display precedence, effective displayed agency Sold Allstate Items total, caught-up behavior, or override provenance, read ZPE-OUTPUT-003 directly.
 
 ROUTING_SCOPE_RULE:
-For Agency Setup page definition, PAGE_ID AGENCY_SETUP, admin-facing agency setup/configuration page model, Reps and Agency setup areas, Selected Rep Setup Panel, active rep setup list behavior, archived/deactivated/inactive hidden-by-default setup behavior, Google account linking entry point, team setup and assignment entry points, Manager no-assigned-team setup/protected state, role assignment entry point, default/custom role setup relationship, goal profile / rep goal template setup, assigned goal profile, individual goal override placeholder, agency official goal setup context, future Allstate Item Override entry-point visibility, setup validation states, assignment-versus-editing distinction, high-impact setup change future-source needs, bulk setup action exclusion, setup audit/history source needs, or Agency Setup permission-source compatibility claims, route additionally to ZPE-BUILD-065 after ZPE-BUILD-052, ZPE-BUILD-059, ZPE-BUILD-063, and ZPE-BUILD-064 and with ZPE-AUTH-004, authorization source, identity source, lifecycle source, time source, goals source, Activity source, computation source, and output source as applicable.
+For Agency Setup page definition, PAGE_ID AGENCY_SETUP, admin-facing agency setup/configuration page model, Reps and Agency setup areas, Selected Rep Setup Panel, active rep setup list behavior, archived/deactivated/inactive hidden-by-default setup behavior, Google account linking entry point, team setup and assignment entry points, Manager no-assigned-team setup/protected state, role assignment entry point, default/custom role setup relationship, goal profile / rep goal template setup, assigned goal profile, individual goal override placeholder, agency official goal setup context, future Allstate Item Override entry-point visibility, setup validation states, assignment-versus-editing distinction, high-impact setup change future-source needs, bulk setup action exclusion, setup audit/history source needs, or Agency Setup permission-source compatibility claims, route additionally to ZPE-BUILD-065 after ZPE-BUILD-052, ZPE-BUILD-059, ZPE-BUILD-063, and ZPE-BUILD-064 and with ZPE-AUTH-004, authorization source, identity source, lifecycle source, time source, goals source, Activity source, computation source, and output source as applicable. When the question concerns Allstate Item Override output authority, display precedence, caught-up behavior, audit/history future requirements, or downstream consumers, read ZPE-OUTPUT-003; B065 remains entry-point visibility only.
 
 ROUTING_SCOPE_RULE:
 For current source-read evidence review, PR source-read evidence requirements, machine-checkable source-read evidence, source-read checker operation, source-read evidence status semantics, operator evidence review, or non-approval boundary claims, route to ZPE-BUILD-005, ZPE-BUILD-006, and tools/source_read_evidence_review_flow.md. For B050 / PR #162 source-read evidence concern, PR metadata evidence drift, B051 repair sequencing, or B056 transition traceability, use ZPE-BUILD-051 as historical context only.
@@ -542,7 +553,8 @@ LAYER_ID: OUTPUT_OPERATING_MODEL
 PRIMARY_DOCS:
 - ZPE-OUTPUT-001
 - ZPE-OUTPUT-002
-ROLE: Define activity shared output consumption, derived-value shared output consumption, goal-progress and formula-output consumption boundaries, shared output visibility, output reconciliation, output scope separation, output consistency, output freshness boundary, and export/report consumption.
+- ZPE-OUTPUT-003
+ROLE: Define activity shared output consumption, derived-value shared output consumption, goal-progress and formula-output consumption boundaries, Agency Allstate Item Override output authority, agency Sold Allstate Items display precedence, override provenance, shared output visibility, output reconciliation, output scope separation, output consistency, output freshness boundary, and export/report consumption.
 
 LAYER:
 LAYER_ID: IDENTITY_AND_ACTOR_CONTEXT_MODEL
@@ -668,6 +680,9 @@ READ_ORDER_RULE:
 Read ZPE-OUTPUT-002 before derived-value shared output consumption, goal-progress output consumption, formula-output shared consumption, private planning output boundary, stale/invalidated/not-computable derived-value output behavior, or freshness/officiality labeling for derived values in shared outputs.
 
 READ_ORDER_RULE:
+Read ZPE-OUTPUT-003 before Agency Allstate Item Override output authority, current-period agency Sold Allstate Items display-floor precedence, effective displayed agency Sold Allstate Items total, override provenance, caught-up/non-reactivation behavior, approved agency-level operating output consumers, non-consumer boundaries, report/export/competition/compensation guardrails, or Agency Item Override permission vocabulary requirement work.
+
+READ_ORDER_RULE:
 Read ZPE-IDENTITY-000 and ZPE-IDENTITY-001 before identity, user-to-rep mapping, operational actor context, audit actor attribution, or identity-to-authorization handoff work.
 
 READ_ORDER_RULE:
@@ -770,6 +785,12 @@ ROUTE_DOC_ID: ZPE-OUTPUT-002
 HISTORICAL_OLD_DOC_ID: NONE
 CURRENT_PATH: 10-domains/outputs/ZPE-OUTPUT-002_DERIVED_VALUE_SHARED_OUTPUT_CONSUMPTION_CONTRACT.md
 OWNS_ROUTING_FOR: Derived-value shared output consumption, goal-progress output consumption, formula-output consumption eligibility, private planning derived output boundary, stale/invalidated/not-computable derived-value output behavior, and shared output handoff from computation, goals, truth, synchronization, and authorization.
+
+ROUTE:
+ROUTE_DOC_ID: ZPE-OUTPUT-003
+HISTORICAL_OLD_DOC_ID: NONE
+CURRENT_PATH: 10-domains/outputs/ZPE-OUTPUT-003_AGENCY_ALLSTATE_ITEM_OVERRIDE_OUTPUT_AUTHORITY_CONTRACT.md
+OWNS_ROUTING_FOR: Agency Allstate Item Override output authority, current-period agency Sold Allstate Items display-floor precedence, effective displayed agency Sold Allstate Items total, override provenance, caught-up/non-reactivation behavior, approved agency-level operating output consumers, non-consumer boundaries, report/export/competition/compensation guardrails, permission vocabulary requirements, and audit/history future source requirements.
 
 ROUTE:
 ROUTE_DOC_ID: ZPE-AUTH-001
@@ -1162,6 +1183,7 @@ CONDITIONAL_DOCS:
 - ZPE-COMP-001 when output depends on derived state, aggregation, or canonical computation.
 - ZPE-TRUTH-002 when output validity depends on authoritative-state lifecycle, invalidation, supersession, restoration, or retirement semantics.
 - ZPE-EXCEPTION-001 when output behavior involves exception or override governance.
+- ZPE-OUTPUT-003 when output behavior involves Agency Allstate Item Override display precedence, effective displayed agency Sold Allstate Items total, caught-up/non-reactivation behavior, override provenance, or Agency Item Override consumers/non-consumers.
 
 CONCERN_CLUSTER:
 CLUSTER_ID: IDENTITY_AND_ACTOR_CONTEXT
@@ -1477,6 +1499,7 @@ CONDITIONAL_READ:
 - ZPE-TIME-001 if permissions/access work affects temporal marker actions, close-window actions, late-entry actions, reset-boundary actions, or calendar-configuration actions.
 - ZPE-GOALS-001 if permissions/access work affects official goal mutation, agency goal mutation, manager scoped goal authority, or planning target privacy.
 - ZPE-EXCEPTION-001 if override, escalation, emergency deviation, or temporary elevated scope is affected.
+- ZPE-OUTPUT-003 if permissions/access work affects Agency Allstate Item Override view, set, clear, history, provenance, or effective displayed agency Sold Allstate Items total.
 
 BUILD_INTENT:
 INTENT_ID: BUILD_LEADERBOARD_SHARED_OUTPUT
@@ -1503,6 +1526,7 @@ CONDITIONAL_READ:
 - ZPE-EXCEPTION-001 if exceptional output handling or override governance is involved.
 - ZPE-GOALS-001 if output includes official goals, goal progress, pyramid goal interpretation, planning-target privacy, or goal-based display.
 - ZPE-OUTPUT-002 if output includes goal progress, derived formula values, private planning output boundaries, stale/invalidated derived values, or not-computable derived values.
+- ZPE-OUTPUT-003 if output includes Agency Allstate Item Override display precedence, effective displayed agency Sold Allstate Items total, caught-up/non-reactivation behavior, override provenance, or Agency Item Override consumers/non-consumers.
 
 BUILD_INTENT:
 INTENT_ID: BUILD_REFRESH_RECALC_ENGINE
@@ -1522,6 +1546,7 @@ CONDITIONAL_READ:
 - ZPE-ACTIVITY-005 if recalculation must preserve traceability or reconstructability.
 - ZPE-OUTPUT-001 if shared outputs are refreshed or reconciled.
 - ZPE-OUTPUT-002 if refreshed or reconciled shared outputs consume derived values, goal progress, formula outputs, private planning values, stale/invalidated derived values, or not-computable derived values.
+- ZPE-OUTPUT-003 if refresh or recalculation affects Agency Allstate Item Override display precedence, caught-up/non-reactivation behavior, or effective displayed agency Sold Allstate Items total.
 - ZPE-TIME-001 if refresh/recalculation consumes period keys, reset boundaries, workday states, OOO markers, close windows, late-entry windows, or temporal handoffs.
 - ZPE-AUTH-002 if refresh/recalculation/reconciliation requires action authorization.
 - ZPE-EXCEPTION-001 if override or exception governance affects refresh behavior.
@@ -1548,6 +1573,7 @@ CONDITIONAL_READ:
 - ZPE-COMP-001 if derived state or computational authority is affected.
 - ZPE-TIME-001 if exception/override context changes temporal markers, workday states, calendar configuration, close windows, late-entry windows, reset boundaries, or temporal handoffs.
 - ZPE-TRUTH-002 if authoritative-state lifecycle, invalidation, replacement, restoration, survivability, or retirement is affected.
+- ZPE-OUTPUT-003 if the exception or override flow concerns Agency Allstate Item Override output authority, display precedence, caught-up behavior, provenance, or approved consumers.
 
 BUILD_INTENT:
 INTENT_ID: BUILD_AUDIT_DEBUG_RECONSTRUCTION
@@ -1780,6 +1806,6 @@ STATEMENT: Build-intent routing must read build-readiness source before target-s
 RATIONALE: Build readiness prevents source migration completion from being mistaken for implementation approval.
 ENFORCEMENT: Use ZPE-BUILD-061 after page-definition, Activity workflow, Activity metric, time, identity, lifecycle, authorization, computation, and output source before Activity page definition, rep-facing daily activity row review, Activity product page identity, Activity row metric fields, today-row highlight, row status/action markers, recent self-edit window, older-row admin amendment routing, Household Detail requirement, row protected states, audit/trace display context, or Activity future implementation/data/auth/source gap claims. Use ZPE-BUILD-062 after ZPE-BUILD-061 and authorization/activity source, including ZPE-AUTH-004 when permission catalog vocabulary, role-template/custom-role inclusion, or permission dependency is affected, before Activity permission overlay, same-page elevated Activity review, selected affected-rep context, role versus capability separation, broader Activity row visibility, older-row amendment authority, admin-like Activity amendment, actor versus affected-rep trace, Household Detail elevated review, or Admin Activity page split claims.
 ENFORCEMENT: Use ZPE-BUILD-063 after ZPE-BUILD-052 and ZPE-BUILD-053 and with ZPE-BUILD-062, authorization, identity, lifecycle, time, goals, Activity, computation, and output source, including ZPE-AUTH-004 when Home permission catalog vocabulary, default-role profile inclusion, custom-role inclusion, or permission dependency is affected, before Home product page identity, Home surface identity, Home mode taxonomy, Home: Rep Mode, Rep Home relationship to Home, Manager Home mode-versus-page identity, Admin Home mode-versus-page identity, Active Home Context, Home role/capability separation, Home route/label/navigation separation, or claims about whether Home source does or does not authorize route, shell, app, schema, auth/security, permission schema, role schema, claims/ACLs, route guards, mode resolvers, switchers, selected-rep controls, manager/admin controls, report/export, prompt, approval, merge, or implementation work.
-ENFORCEMENT: Use ZPE-BUILD-064 after ZPE-BUILD-063 and with ZPE-AUTH-004, authorization, identity, lifecycle, time, goals, Activity, computation, output, and future leaderboard/competition source before Home Operating Overview Mode responsibility, Admin/Manager Home operating overview page model, agency operating context, assigned-team focus, team focus lens, Manager no-assigned-team fallback behavior, Sold Allstate Items agency goal progress priority, selected-period support metrics, universal weekly competition podium context, rep summary focus, premium exclusion, Household Detail review exclusion, monthly households placement, value-level protected states, or claims about whether B064 does or does not authorize route, shell, app, schema, auth/security, formula/computation implementation, leaderboard/competition mechanics, report/export, prompt, approval, merge, or implementation work.
-ENFORCEMENT: Use ZPE-BUILD-065 after ZPE-BUILD-052, ZPE-BUILD-059, ZPE-BUILD-063, and ZPE-BUILD-064 and with ZPE-AUTH-004, authorization, identity, lifecycle, time, goals, Activity, computation, and output source before Agency Setup page definition, PAGE_ID AGENCY_SETUP, Reps and Agency setup areas, Selected Rep Setup Panel, Google account linking entry points, team setup and assignment entry points, Manager no-assigned-team setup/protected state, role assignment entry points, goal profile / rep goal template setup, assigned goal profile, individual goal override placeholder, agency official goal setup context, future Allstate Item Override entry-point visibility, setup validation states, assignment-versus-editing distinction, high-impact setup change future-source needs, bulk action exclusion, setup audit/history needs, or claims about whether B065 does or does not authorize route, shell, app, schema, auth/security, Google provisioning, formula/computation implementation, output display precedence, competition setup, Allstate override authority/math, bulk actions, report/export, prompt, approval, merge, or implementation work.
+ENFORCEMENT: Use ZPE-BUILD-064 after ZPE-BUILD-063 and with ZPE-AUTH-004, authorization, identity, lifecycle, time, goals, Activity, computation, output, and future leaderboard/competition source before Home Operating Overview Mode responsibility, Admin/Manager Home operating overview page model, agency operating context, assigned-team focus, team focus lens, Manager no-assigned-team fallback behavior, Sold Allstate Items agency goal progress priority, selected-period support metrics, universal weekly competition podium context, rep summary focus, premium exclusion, Household Detail review exclusion, monthly households placement, value-level protected states, or claims about whether B064 does or does not authorize route, shell, app, schema, auth/security, formula/computation implementation, leaderboard/competition mechanics, report/export, prompt, approval, merge, or implementation work. Use ZPE-OUTPUT-003 when Home agency progress depends on Agency Allstate Item Override display precedence, effective displayed agency Sold Allstate Items total, caught-up behavior, or override provenance.
+ENFORCEMENT: Use ZPE-BUILD-065 after ZPE-BUILD-052, ZPE-BUILD-059, ZPE-BUILD-063, and ZPE-BUILD-064 and with ZPE-AUTH-004, authorization, identity, lifecycle, time, goals, Activity, computation, and output source before Agency Setup page definition, PAGE_ID AGENCY_SETUP, Reps and Agency setup areas, Selected Rep Setup Panel, Google account linking entry points, team setup and assignment entry points, Manager no-assigned-team setup/protected state, role assignment entry points, goal profile / rep goal template setup, assigned goal profile, individual goal override placeholder, agency official goal setup context, future Allstate Item Override entry-point visibility, setup validation states, assignment-versus-editing distinction, high-impact setup change future-source needs, bulk action exclusion, setup audit/history needs, or claims about whether B065 does or does not authorize route, shell, app, schema, auth/security, Google provisioning, formula/computation implementation, output display precedence, competition setup, Allstate override authority/math, bulk actions, report/export, prompt, approval, merge, or implementation work. Use ZPE-OUTPUT-003 for Allstate Item Override output authority, display precedence, caught-up behavior, provenance, audit/history future requirements, and downstream consumer boundaries; B065 remains entry-point visibility only.
 ENFORCEMENT: Use ZPE-BUILD-000 through ZPE-BUILD-002 before build planning claims, use ZPE-BUILD-010 before first product skeleton authorization or app scaffold permission claims, use ZPE-BUILD-014 before first runtime build target selection or BUILD_ROSTER_REP_STATUS target-selection claims, use ZPE-BUILD-015 before BUILD_ROSTER_REP_STATUS implementation-planning boundary claims, use ZPE-BUILD-016 before BUILD_ROSTER_REP_STATUS execution-scope authorization or future execution approval boundary claims, use ZPE-BUILD-017 before accepting `governance_history_report = WATCH` as review evidence for future B016 execution PR review, use ZPE-BUILD-018 before reporting target-level validation unavailability for non-source-inventory B016 app artifacts or routing future B016 app artifact governance validation through controlling source, use ZPE-BUILD-019 before post-B016 framework/package/runtime foundation authorization or approval-gap claims, use ZPE-BUILD-020 before post-B019 framework/package/runtime-foundation artifact authorization boundary or durable implementation-adjacent artifact approval-language claims, use ZPE-BUILD-021 before post-B020 runtime-foundation artifact route-definition placeholder or missing route-value claims, use ZPE-BUILD-022 before post-B021 exact-value readiness checkpoint or runtime artifact blocked-state claims, use ZPE-BUILD-023 before runtime foundation value authorization or value-filled artifact-blocked state claims, use ZPE-BUILD-024 before runtime foundation artifact scope authorization or artifact-class/path claims, use ZPE-BUILD-027 before lifecycle 002 static TypeScript representation scope, boundary/read-model constants/types/helpers, or static non-production demo data approval boundary claims, use ZPE-BUILD-028 before accepting exact B027 app-artifact warning-gated review evidence or B027 README fallback warning surfaces for `app/src/roster-rep-status/boundary.ts`, use ZPE-BUILD-029 before post-B027 batched static read-model implementation scope, synthetic static roster/rep read-model data, read-only projection mapping, type-only helper refinement, or static assertion claims for `app/src/roster-rep-status/**`, use ZPE-BUILD-030 before post-B029 read-only UI display scope, B029 projection display in the existing app surface, or exact future display path containment claims, use ZPE-BUILD-031 before post-B030 static read-only prototype app surface scope, dedicated roster/rep status route/page authorization, root page route-link updates, module-local prototype presentation components, scoped CSS prototype surface updates, or client-side presentation state decision claims, use ZPE-BUILD-032 before post-B031 static synthetic roster/rep prototype data and projection expansion scope, richer synthetic roster/rep scenario records, static scenario groups, read-only projection helpers, prototype dashboard data helpers, status-count projections, source/boundary projection helpers, prototype surface display helpers, TypeScript-only static assertions, exact B032 path containment, or B032 client-side presentation state decision claims, use ZPE-BUILD-033 before post-B032 static synthetic rep performance snapshot prototype scope, static calls, quotes, talk time, pyramid hits, target/gap examples, attention summaries, dashboard summary helpers, projection helpers, exact B033 path containment, or B033 client-side presentation state decision claims, use ZPE-BUILD-034 before architecture-guided product implementation phase, implementation-as-discovery, product tranche stewardship, implementation learning report, or source-gap feedback capture claims, use ZPE-BUILD-035 before first persisted rep and goal foundation scope, persisted rep record foundation, official goal record foundation, private planning target record foundation, lifecycle context persistence, minimal create/read/update foundation, or B034 learning handoff claims for the first persisted product-foundation tranche, use ZPE-BUILD-036 before post-B035 local persisted foundation learning, PR #147 implementation evidence capture, localStorage evidence classification, next authority routing after local persistence, production persistence, backend/API/schema, auth/security/write-authority, official goal mutation authority, private planning visibility, or activity/dashboard/formula/output expansion source-gap claims, use ZPE-BUILD-037 before post-B036 production authority boundary routing, production authority gap grouping, future production persistence source routing, future write authority/auth-security source routing, future backend/API/schema source routing, future official goal mutation workflow source routing, future private planning visibility and consumption source routing, or future implementation fail-closed routing claims, use ZPE-BUILD-038 before production persistence boundary, production persistence meaning, local-versus-production persistence separation, durable protected non-browser-local system state boundary, B035 local/browser-only evidence preservation, source-question routing before implementation, or production persistence non-authorization containment claims, use ZPE-BUILD-039 before build-mode cadence, doctrine budget, final pre-build-mode source sequence, post-B041 default-next-action flip, source blocker claim, timeline violation, no speculative doctrine, or claims that new doctrine should precede a build PR after B041, use ZPE-BUILD-040 before minimal MVP authority compression, local/prototype MVP authority allowance, B041 first build tranche handoff, or claims that B040 authorizes implementation, use ZPE-BUILD-041 before first build tranche authorization, FIRST_BUILD_MODE_REP_DAILY_ACTION_SURFACE, B042 implementation handoff, exact B042 allowed paths, B039 slot-3 closure, post-B041 SOURCE_BLOCKER_CLAIM, or claims about what the first post-B041 implementation PR may touch, use ZPE-BUILD-052 before product surface build order, page-definition program, candidate page inventory, page lifecycle state, page-definition-before-page-shell, Leaderboard / Comparison caution, GPT/AI advisory behavior, or product-surface non-authorization boundary claims, use ZPE-BUILD-053 after ZPE-BUILD-052 before Rep Home page definition, canonical Rep Home product identity, current-month Sold Allstate Items pace, same-day quick activity entry placement, pyramid hit or streak display, private planning context, compact leaderboard snapshot, protected state, product language, handoff, or Rep Home future computation/data/auth/output claims, use ZPE-BUILD-055 after ZPE-BUILD-053 before Rep Home focus interpretation layer, coaching interpretation boundary, one primary daily focus recommendation, focus pattern catalog, private planning or same-day quick-entry focus consumption, pyramid/streak motivational interpretation, leaderboard non-input boundary, protected-state focus language, motivational non-authority language, blocked coaching language, or focus/coaching handoff claims, use ZPE-BUILD-058 after ZPE-BUILD-052, ZPE-BUILD-053, and ZPE-BUILD-055 before Rep Stats page definition, rep-facing personal performance detail, deeper personal performance detail after Rep Home, Sold Allstate Items detail display, supporting activity metric detail, personal trend context, protected state or freshness display, Rep Stats handoff, private planning display boundary, leaderboard/comparison non-ownership, activity workflow non-ownership, output/report/export non-ownership, authorization visibility/action risk, or Rep Stats future computation/data/auth/output claims, use ZPE-BUILD-059 after ZPE-BUILD-052, ZPE-BUILD-053, ZPE-BUILD-055, ZPE-BUILD-058, ZPE-GOALS-001, and ZPE-GOALS-002 before Goals page definition, rep-facing Goals page, official goal display, private monthly Sold Allstate Items target, saved private planning carry-forward, reset to official goal baseline, what-it-takes projection output, baseline-window selector, one-active-assumption planning, Rep Home private planning consumption, pyramid goal progress display, manager/admin goal setup non-ownership, admin diagnostic/support visibility future-source boundary, or Goals future computation/data/auth/output claims, use ZPE-BUILD-005, ZPE-BUILD-006, and tools/source_read_evidence_review_flow.md before current source-read evidence review claims, and use ZPE-BUILD-051 only for historical B050/B051 repair and B056 transition context.

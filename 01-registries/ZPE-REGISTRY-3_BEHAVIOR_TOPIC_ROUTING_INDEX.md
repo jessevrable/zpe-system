@@ -2,9 +2,9 @@ DOC_ID: ZPE-REGISTRY-3
 DOC_TITLE: Behavior Topic Routing Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 1.4
+VERSION: 1.5
 CREATED_DATE: 2026-05-18
-LAST_UPDATED: 2026-06-05
+LAST_UPDATED: 2026-06-30
 LAST_APPROVED: PENDING
 OWNER: Zimmerman Performance Engine
 
@@ -66,9 +66,11 @@ RELATED_DOCS:
 - 10-domains/activity/ZPE-ACTIVITY-006_ACTIVITY_BUSINESS_METRIC_CATALOG_CONTRACT.md
 - 10-domains/outputs/ZPE-OUTPUT-001_ACTIVITY_SHARED_OUTPUT_CONSUMPTION_CONTRACT.md
 - 10-domains/outputs/ZPE-OUTPUT-002_DERIVED_VALUE_SHARED_OUTPUT_CONSUMPTION_CONTRACT.md
+- 10-domains/outputs/ZPE-OUTPUT-003_AGENCY_ALLSTATE_ITEM_OVERRIDE_OUTPUT_AUTHORITY_CONTRACT.md
 - 10-domains/authorization/ZPE-AUTH-001_OPERATIONAL_VISIBILITY_AUTHORIZATION_CONTRACT.md
 - 10-domains/authorization/ZPE-AUTH-002_OPERATIONAL_ACTION_AUTHORIZATION_CONTRACT.md
 - 10-domains/authorization/ZPE-AUTH-003_OPERATIONAL_ROLE_AND_SCOPE_BOUNDARY_CONTRACT.md
+- 10-domains/authorization/ZPE-AUTH-004_ROLE_TEMPLATE_CUSTOM_ROLE_PERMISSION_SCOPE_AND_DEPENDENCY_BOUNDARY_CONTRACT.md
 - 10-domains/truth/ZPE-TRUTH-001_OPERATIONAL_TRUTH_AND_FRESHNESS_SEMANTICS_CONTRACT.md
 - 10-domains/truth/ZPE-TRUTH-002_AUTHORITATIVE_STATE_LIFECYCLE_AND_INVALIDATION_SEMANTICS_CONTRACT.md
 - 10-domains/synchronization/ZPE-SYNC-001_SYSTEM_SYNCHRONIZATION_AND_PROPAGATION_TOPOLOGY_CONTRACT.md
@@ -80,9 +82,11 @@ RELATED_DOCS:
 - 10-domains/goals/ZPE-GOALS-001_GOALS_AND_TARGETS_BOUNDARY_CONTRACT.md
 - 10-domains/exceptions/ZPE-EXCEPTION-000_EXCEPTION_DOMAIN_SOURCE_INDEX.md
 - 10-domains/exceptions/ZPE-EXCEPTION-001_OPERATIONAL_EXCEPTION_AND_OVERRIDE_GOVERNANCE_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-064_HOME_OPERATING_OVERVIEW_MODE_RESPONSIBILITY_BOUNDARY_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-065_AGENCY_SETUP_PAGE_DEFINITION_CONTRACT.md
 
 SUPERSEDES:
-- SAME_DOC_ID_VERSION_1.2
+- SAME_DOC_ID_VERSION_1.4
 
 SUPERSEDED_BY:
 - NONE
@@ -96,6 +100,8 @@ TAGS:
 - AI_RETRIEVAL
 - SOURCE_DISCOVERY
 - BEHAVIOR_EXPLANATION
+- AGENCY_ITEM_OVERRIDE
+- OUTPUT_PRECEDENCE
 - DRIFT_CONTROL
 
 ---
@@ -347,6 +353,35 @@ READ_VERIFY_WITH:
 - 10-domains/authorization/ZPE-AUTH-001_OPERATIONAL_VISIBILITY_AUTHORIZATION_CONTRACT.md when actor, role, scope, or shared visibility eligibility is affected.
 ANSWER_LIMIT:
 Explain shared consumption eligibility for derived values separately from formula meaning, goal authority, operational truth, synchronization topology, authorization, UI topology, report/export format, leaderboard ranking, compensation, schema, or implementation.
+
+BEHAVIOR_TOPIC_ROUTE:
+ROUTE_ID: BTR_AGENCY_ALLSTATE_ITEM_OVERRIDE_DISPLAY_PRECEDENCE
+QUESTION_PATTERNS:
+- why is the agency Allstate item total higher than calculated
+- why is agency Sold Allstate Items using an override
+- why did the agency item override stop applying
+- why did a caught-up override not reactivate
+- why does Home agency progress use an effective displayed item total
+- why is the override provenance calculated, active, caught up, cleared, expired, invalid, unavailable, or future-source-required
+WORK_TYPE_ROUTE:
+- WT_BEHAVIOR_QUESTION
+- WT_COMPUTATION_REVIEW
+- WT_AUTHORIZATION_REVIEW
+READ_CONTROLLING_SOURCE:
+- 10-domains/outputs/ZPE-OUTPUT-003_AGENCY_ALLSTATE_ITEM_OVERRIDE_OUTPUT_AUTHORITY_CONTRACT.md
+READ_VERIFY_WITH:
+- 10-domains/outputs/ZPE-OUTPUT-001_ACTIVITY_SHARED_OUTPUT_CONSUMPTION_CONTRACT.md when official activity-state consumption or shared output scope separation is affected.
+- 10-domains/outputs/ZPE-OUTPUT-002_DERIVED_VALUE_SHARED_OUTPUT_CONSUMPTION_CONTRACT.md when goal progress, gap, pace, projection, or needed-per-day derived output consumption is affected.
+- 10-domains/activity/ZPE-ACTIVITY-006_ACTIVITY_BUSINESS_METRIC_CATALOG_CONTRACT.md when Sold Allstate Items metric meaning or Allstate item classification is affected.
+- 10-domains/computation/ZPE-COMP-001_DERIVED_STATE_AND_COMPUTATIONAL_AUTHORITY_TOPOLOGY_CONTRACT.md when canonical calculation or derived-state authority is affected.
+- 10-domains/computation/ZPE-COMP-002_OPERATIONAL_FORMULA_AND_DERIVED_METRIC_CALCULATION_CONTRACT.md when formula semantics, goal progress, gap, pace, projection, or needed-per-day meaning is affected.
+- 10-domains/goals/ZPE-GOALS-001_GOALS_AND_TARGETS_BOUNDARY_CONTRACT.md when official agency goals, goal periods, unresolved-vs-zero goals, or agency goal authority are affected.
+- 10-domains/time/ZPE-TIME-001_OPERATIONAL_CALENDAR_PERIOD_AND_WORKDAY_BOUNDARY_CONTRACT.md when current goal period or eligible workday meaning is affected.
+- 10-domains/authorization/ZPE-AUTH-004_ROLE_TEMPLATE_CUSTOM_ROLE_PERMISSION_SCOPE_AND_DEPENDENCY_BOUNDARY_CONTRACT.md when permission vocabulary, default-role inclusion, permission dependency, or scope compatibility is affected.
+- 20-build-readiness/ZPE-BUILD-064_HOME_OPERATING_OVERVIEW_MODE_RESPONSIBILITY_BOUNDARY_CONTRACT.md when Home Operating Overview agency progress responsibility is affected.
+- 20-build-readiness/ZPE-BUILD-065_AGENCY_SETUP_PAGE_DEFINITION_CONTRACT.md when Agency Setup entry-point visibility or non-ownership boundaries are affected.
+ANSWER_LIMIT:
+Explain Agency Allstate Item Override as agency-level current-period Sold Allstate Items output display precedence with provenance. Do not treat it as raw Activity correction, rep/team output mutation, report/export truth, leaderboard/competition behavior, compensation/pay-plan truth, schema, UI, or implementation.
 
 BEHAVIOR_TOPIC_ROUTE:
 ROUTE_ID: BTR_USER_CAN_SEE_BUT_NOT_ACT
