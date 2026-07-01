@@ -2,9 +2,9 @@ DOC_ID: ZPE-BUILD-000
 DOC_TITLE: Build Readiness Source Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 3.32
+VERSION: 3.33
 CREATED_DATE: 2026-05-20
-LAST_UPDATED: 2026-06-30
+LAST_UPDATED: 2026-07-01
 LAST_APPROVED: PENDING
 OWNER: Zimmerman Performance Engine
 
@@ -58,6 +58,7 @@ PRIMARY_SCOPE:
 - HOME_OPERATING_OVERVIEW_MODE_RESPONSIBILITY_ROUTING
 - AGENCY_SETUP_PAGE_DEFINITION_ROUTING
 - AUGUST_MVP_IMPLEMENTATION_SCOPE_AND_ROLLOUT_TARGET_ROUTING
+- OFFICIAL_RUNTIME_TRUTH_AND_PERSISTENCE_HANDOFF_ROUTING
 - SOURCE_READ_EVIDENCE_REVIEW_ROUTING
 
 OWNS:
@@ -162,6 +163,7 @@ RELATED_DOCS:
 - 20-build-readiness/ZPE-BUILD-064_HOME_OPERATING_OVERVIEW_MODE_RESPONSIBILITY_BOUNDARY_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-065_AGENCY_SETUP_PAGE_DEFINITION_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-066_AUGUST_MVP_IMPLEMENTATION_SCOPE_AND_ROLLOUT_TARGET_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-067_OFFICIAL_RUNTIME_TRUTH_AND_PERSISTENCE_HANDOFF_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-051_SOURCE_READ_EVIDENCE_INTEGRITY_REPAIR_CONTRACT.md
 - .github/workflows/pr-auto-dispatch.yml
 - .github/workflows/run-pr-auto-governance.yml
@@ -170,7 +172,7 @@ RELATED_DOCS:
 - 03-system-graph/ZPE-GRAPH-002_APP_DOCTRINE_DEPENDENCY_MAP.md
 
 SUPERSEDES:
-- SAME_DOC_ID_VERSION_3.31
+- SAME_DOC_ID_VERSION_3.32
 
 SUPERSEDED_BY:
 - NONE
@@ -216,6 +218,8 @@ TAGS:
 - AUGUST_MVP
 - MVP_ROLLOUT
 - TEAM_ROLLOUT
+- OFFICIAL_RUNTIME_TRUTH
+- PERSISTENCE_HANDOFF
 - IMPLEMENTATION_PLANNING_HANDOFF
 - DRIFT_CONTROL
 - RETRIEVAL_FIRST
@@ -848,6 +852,14 @@ OWNERSHIP_SUMMARY: Defines the source-only August MVP implementation scope and r
 PRIMARY_ROUTING_USE: Read after ZPE-BUILD-052 through ZPE-BUILD-065 and with Activity, Goals, Authorization, Identity, Lifecycle, Time, Computation, Output, App Runtime, and Competition source as applicable before discussing the August MVP rollout target, required MVP surface set, Leaderboard and Rep Stats requirement, Phase 2 shells/navigation implementation-planning handoff, MVP source gaps, aggressive August cadence assumptions, or any claim that B066 authorizes route, shell, navigation, app, schema, persistence, API, auth/security, deployment, data import, tests, generated artifacts, prompt creation, approval, merge, or implementation execution.
 
 INDEX_ENTRY:
+ENTRY_DOC_ID: ZPE-BUILD-067
+ENTRY_DOC_TITLE: Official Runtime Truth and Persistence Handoff Contract
+CURRENT_PATH: 20-build-readiness/ZPE-BUILD-067_OFFICIAL_RUNTIME_TRUTH_AND_PERSISTENCE_HANDOFF_CONTRACT.md
+ENTRY_STATUS: CURRENT_ACTIVE
+OWNERSHIP_SUMMARY: Defines the source-only official runtime truth and persistence handoff after B066; routes the next future human-requested Phase 7B MVP runtime data model and storage boundary planning step; distinguishes official runtime truth from app display, local/browser, session, optimistic, prototype, fixture, and page-shell state; preserves Activity, Goals, Identity, Lifecycle, Authorization, Computation, Output, Competition, Truth, and App Runtime ownership; classifies persistence, schema/API, auth/security, mutation, computation, leaderboard, protected-state, deployment, import, test, and operations source gaps; and preserves no-implementation, human-review, and no-auto-approval boundaries.
+PRIMARY_ROUTING_USE: Read after ZPE-BUILD-066 and with Activity, Goals, Authorization, Identity, Lifecycle, Time, Computation, Output, Competition, Truth, and App Runtime source before discussing official runtime truth, persistence handoff, Phase 7B MVP runtime data model and storage boundary planning, official-vs-local state, private planning separation, protected-state persistence, source-gap classification, or any claim that B067 authorizes schema, collections, DTOs, APIs, server actions, auth/security, route guards, deployment, tests, package/config/dependency changes, generated artifacts, prompt creation, approval, merge, or implementation execution.
+
+INDEX_ENTRY:
 ENTRY_DOC_ID: ZPE-BUILD-051
 ENTRY_DOC_TITLE: Source Read Evidence Integrity Repair Contract
 HISTORICAL_CONTEXT_PATH: 20-build-readiness/ZPE-BUILD-051_SOURCE_READ_EVIDENCE_INTEGRITY_REPAIR_CONTRACT.md
@@ -1191,6 +1203,12 @@ NUMBERING_STATE: ASSIGNED_ACTIVE_CURRENT
 PATH: 20-build-readiness/ZPE-BUILD-066_AUGUST_MVP_IMPLEMENTATION_SCOPE_AND_ROLLOUT_TARGET_CONTRACT.md
 NOTES: Active August MVP implementation scope and rollout target contract. Source-only contract; selects `AUGUST_TEAM_ROLLOUT_MVP` for future human-requested build-planning handoff only; requires Home / Rep Home, Activity, Goals, Rep Stats, Leaderboard / Active Competition Standings, Agency Setup Minimum, and Operating Overview Lite; confirms Leaderboard and Rep Stats are required MVP rollout surfaces; names deferred surfaces and implementation-execution source gaps; and blocks route/shell/navigation/app/schema/API/backend/auth/security/persistence/deployment/data-import/test/generated/package/prompt/approval/merge work.
 
+NUMBERING_STATUS:
+NUMBERING_DOC_ID: ZPE-BUILD-067
+NUMBERING_STATE: ASSIGNED_ACTIVE_CURRENT
+PATH: 20-build-readiness/ZPE-BUILD-067_OFFICIAL_RUNTIME_TRUTH_AND_PERSISTENCE_HANDOFF_CONTRACT.md
+NOTES: Active official runtime truth and persistence handoff contract. Source-only contract; routes the next future human-requested Phase 7B MVP runtime data model and storage boundary planning step; distinguishes official runtime truth from app display, local/browser, session, optimistic, prototype, fixture, and page-shell state; preserves domain ownership of Activity, Goals, Identity, Lifecycle, Authorization, Computation, Output, Competition, Truth, and App Runtime boundaries; classifies execution blockers for storage, schema/API, auth/security, mutation, computation/output, leaderboard, protected states, deployment, import, test, and operations; and blocks app/runtime/frontend/backend/schema/API/auth/security/deployment/data-import/test/generated/package/prompt/approval/merge work.
+
 ---
 
 SECTION_ID: BUILD_READINESS_INDEX_MAINTENANCE_RULES
@@ -1307,6 +1325,7 @@ ACCEPTANCE_CRITERIA:
 - The index routes ZPE-BUILD-064 as active Home Operating Overview Mode responsibility boundary source.
 - The index routes ZPE-BUILD-065 as active Agency Setup page definition source.
 - The index routes ZPE-BUILD-066 as active August MVP implementation scope and rollout target source.
+- The index routes ZPE-BUILD-067 as active official runtime truth and persistence handoff source.
 - The index routes ZPE-BUILD-051 as historical source-read evidence integrity repair context only.
 - The index distinguishes first runtime build target selection from implementation planning approval.
 - The index distinguishes first runtime build target selection from implementation execution.
