@@ -12,16 +12,13 @@ import {
   getTeamForRep,
   setupData,
 } from "../mvp-setup";
-import { resolveSaiGoalProgress } from "./goal-progress";
+import { repStatsMetricCatalog } from "./metrics";
 import {
-  buildPeriodRollups,
-  repStatsMetricCatalog,
-  resolvePyramidProgress,
-} from "./metrics";
-import { getCurrentRepStatsPeriods } from "./periods";
+  buildPersonalProgressModel,
+  type PersonalProgressModel,
+} from "./personal-progress";
 import {
   PERSONAL_REP_STATS_BOUNDARY,
-  type GoalProgressResult,
   type PeriodMetricRollup,
   type RepStatsMetricDefinition,
   type RepStatsValue,
@@ -66,7 +63,9 @@ function formatProtectedValue(value: RepStatsValue<unknown>): string {
   return value.kind === "protected" ? value.label : "Computed";
 }
 
-function formatPercent(goalProgress: GoalProgressResult): string {
+function formatPercent(
+  goalProgress: PersonalProgressModel["goalProgress"],
+): string {
   if (goalProgress.kind === "protected") {
     return goalProgress.label;
   }
@@ -76,13 +75,6 @@ function formatPercent(goalProgress: GoalProgressResult): string {
   }
 
   return `${oneDecimalFormatter.format(goalProgress.value.percentToGoal * 100)}%`;
-}
-
-function getRollup(
-  rollups: readonly PeriodMetricRollup[],
-  kind: PeriodMetricRollup["period"]["kind"],
-): PeriodMetricRollup | undefined {
-  return rollups.find((rollup) => rollup.period.kind === kind);
 }
 
 function PeriodSummaryCard({ rollup }: { rollup: PeriodMetricRollup }) {
@@ -152,7 +144,11 @@ function MetricCard({
   );
 }
 
-function GoalProgressCard({ goalProgress }: { goalProgress: GoalProgressResult }) {
+function GoalProgressCard({
+  goalProgress,
+}: {
+  goalProgress: PersonalProgressModel["goalProgress"];
+}) {
   if (goalProgress.kind === "protected") {
     return (
       <article className="august-card august-card--blocked">
@@ -216,7 +212,11 @@ function GoalProgressCard({ goalProgress }: { goalProgress: GoalProgressResult }
   );
 }
 
-function PaceCard({ goalProgress }: { goalProgress: GoalProgressResult }) {
+function PaceCard({
+  goalProgress,
+}: {
+  goalProgress: PersonalProgressModel["goalProgress"];
+}) {
   if (goalProgress.kind === "protected") {
     return (
       <article className="august-card august-card--blocked">
@@ -280,7 +280,7 @@ function PaceCard({ goalProgress }: { goalProgress: GoalProgressResult }) {
 function PyramidCard({
   pyramidProgress,
 }: {
-  pyramidProgress: ReturnType<typeof resolvePyramidProgress>;
+  pyramidProgress: PersonalProgressModel["pyramidProgress"];
 }) {
   if (pyramidProgress.kind === "protected") {
     return (
@@ -327,28 +327,22 @@ function PyramidCard({
 
 export function RepStatsPanel() {
   const now = useMemo(() => new Date(), []);
-  const periods = useMemo(() => getCurrentRepStatsPeriods(now), [now]);
   const { rows } = useActivityDogfoodState();
   const currentRepId = currentRep?.id;
-  const rollups = useMemo(
-    () => buildPeriodRollups(rows, currentRepId, periods),
-    [currentRepId, periods, rows],
+  const progressModel = useMemo(
+    () =>
+      buildPersonalProgressModel({
+        dailyGoals: setupData.dailyActivityGoals,
+        goal: currentRepOfficialGoal,
+        now,
+        repId: currentRepId,
+        rows,
+      }),
+    [currentRepId, now, rows],
   );
-  const dayRollup = getRollup(rollups, "day");
-  const monthRollup = getRollup(rollups, "month");
+  const { goalProgress, monthRollup, pyramidProgress, rollups } = progressModel;
   const role = getRoleByKey(currentUser.assignedRoleKey);
   const team = currentRep ? getTeamForRep(currentRep) : undefined;
-  const goalProgress = resolveSaiGoalProgress({
-    goal: currentRepOfficialGoal,
-    monthPeriod: monthRollup?.period,
-    monthRows: monthRollup?.rows ?? [],
-    now,
-  });
-  const pyramidProgress = resolvePyramidProgress({
-    dailyGoals: setupData.dailyActivityGoals,
-    todayKey: dayRollup?.period.key ?? "",
-    todayRows: dayRollup?.rows ?? [],
-  });
 
   if (!currentRep || !currentRepMapping) {
     return (

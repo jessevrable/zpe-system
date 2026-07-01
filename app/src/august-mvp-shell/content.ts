@@ -99,7 +99,12 @@ export const surfaces: Record<SurfaceId, SurfaceContent> = {
     title: "Home / Rep Home",
     summary:
       "Daily rep operating context with a single focus, goal context, quick Activity path, private planning summary, and compact competition context.",
-    status: sharedStatus,
+    status: [
+      "Personal dogfood computation only",
+      "No production persistence, schema, API, auth, or security enforcement",
+      "Private planning remains session-only and private by default",
+      "No Leaderboard, competition, report, export, or compensation feed",
+    ],
     actions: [
       { label: "Enter Activity", href: "/activity", variant: "primary" },
       { label: "Review Goals", href: "/goals", variant: "secondary" },
@@ -331,7 +336,12 @@ export const surfaces: Record<SurfaceId, SurfaceContent> = {
     title: "Goals",
     summary:
       "Rep-facing goal shell that separates official goals, agency context, private monthly planning, what-it-takes placeholders, and pyramid progress.",
-    status: sharedStatus,
+    status: [
+      "Personal dogfood computation only",
+      "No production persistence, schema, API, auth, or security enforcement",
+      "Official goals are not rep-editable or mutated",
+      "Private planning remains session-only and private by default",
+    ],
     actions: [
       { label: "Return Home", href: "/", variant: "secondary" },
       { label: "Open Activity", href: "/activity" },
@@ -425,7 +435,7 @@ export const surfaces: Record<SurfaceId, SurfaceContent> = {
     ],
     protectedStates: [
       "Private planning does not mutate official goals or activity truth.",
-      "What-it-takes, projection, gap, surplus, and needed-per-workday have no implemented formulas here.",
+      "What-it-takes, projection, gap, surplus, and needed-per-workday appear only through protected-aware dogfood display.",
       "Unresolved, unavailable, stale, invalidated, and not-computable states are preserved.",
     ],
   },

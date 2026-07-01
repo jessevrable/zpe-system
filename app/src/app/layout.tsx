@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { ActivityDogfoodProvider } from "../august-mvp-shell/activity/activity-session-state";
+import { PrivatePlanningSessionProvider } from "../august-mvp-shell/goals";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -16,7 +17,9 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body>
-        <ActivityDogfoodProvider>{children}</ActivityDogfoodProvider>
+        <PrivatePlanningSessionProvider>
+          <ActivityDogfoodProvider>{children}</ActivityDogfoodProvider>
+        </PrivatePlanningSessionProvider>
       </body>
     </html>
   );
