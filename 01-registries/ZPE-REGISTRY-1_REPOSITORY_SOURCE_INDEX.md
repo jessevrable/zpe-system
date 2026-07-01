@@ -2,7 +2,7 @@ DOC_ID: ZPE-REGISTRY-1
 DOC_TITLE: Repository Source Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 5.27
+VERSION: 5.28
 CREATED_DATE: 2026-05-18
 LAST_UPDATED: 2026-07-01
 LAST_APPROVED: PENDING
@@ -16,6 +16,7 @@ PRIMARY_SCOPE:
 - AI_SESSION_SOURCE_ROUTING
 - COMPETITION_SOURCE_ROUTING
 - AUGUST_MVP_ROLLOUT_SOURCE_ROUTING
+- OFFICIAL_ACTIVITY_PERSISTENCE_SOURCE_ROUTING
 
 OWNS:
 - REPOSITORY_SOURCE_FAMILY_INDEX
@@ -141,6 +142,7 @@ RELATED_DOCS:
 - 20-build-readiness/ZPE-BUILD-066_AUGUST_MVP_IMPLEMENTATION_SCOPE_AND_ROLLOUT_TARGET_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-067_OFFICIAL_RUNTIME_TRUTH_AND_PERSISTENCE_HANDOFF_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-068_MVP_RUNTIME_DATA_MODEL_AND_STORAGE_BOUNDARY_PLAN.md
+- 20-build-readiness/ZPE-BUILD-069_OFFICIAL_ACTIVITY_PERSISTENCE_IMPLEMENTATION_AUTHORIZATION_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-051_SOURCE_READ_EVIDENCE_INTEGRITY_REPAIR_CONTRACT.md
 
 SUPERSEDES:
@@ -488,6 +490,7 @@ CURRENT_PATHS:
 - 20-build-readiness/ZPE-BUILD-066_AUGUST_MVP_IMPLEMENTATION_SCOPE_AND_ROLLOUT_TARGET_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-067_OFFICIAL_RUNTIME_TRUTH_AND_PERSISTENCE_HANDOFF_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-068_MVP_RUNTIME_DATA_MODEL_AND_STORAGE_BOUNDARY_PLAN.md
+- 20-build-readiness/ZPE-BUILD-069_OFFICIAL_ACTIVITY_PERSISTENCE_IMPLEMENTATION_AUTHORIZATION_CONTRACT.md
 HISTORICAL_CONTEXT_PATHS:
 - 20-build-readiness/ZPE-BUILD-051_SOURCE_READ_EVIDENCE_INTEGRITY_REPAIR_CONTRACT.md
 READ_WHEN:
@@ -497,6 +500,9 @@ READ_WHEN:
 - August MVP rollout target
 - official runtime truth and persistence handoff
 - MVP runtime data model and storage boundary planning
+- official Activity persistence implementation authorization
+- AUGUST_MVP_OFFICIAL_ACTIVITY_PERSISTENCE
+- Activity-only official persistence boundary
 - AUGUST_TEAM_ROLLOUT_MVP
 - MVP required surface set
 - Leaderboard and Rep Stats required MVP surfaces
@@ -1048,6 +1054,7 @@ ACCEPTANCE_CRITERIA:
 - The index identifies build-readiness source including ZPE-BUILD-066 as active August MVP implementation scope and rollout target source.
 - The index identifies build-readiness source including ZPE-BUILD-067 as active official runtime truth and persistence handoff source.
 - The index identifies build-readiness source including ZPE-BUILD-068 as active MVP runtime data model and storage boundary plan source.
+- The index identifies build-readiness source including ZPE-BUILD-069 as active official Activity persistence implementation authorization source.
 - The index identifies ZPE-BUILD-051 as historical source-read evidence integrity repair context only.
 - The index routes authorization role-template, custom-role, permission-scope, permission-dependency, permission-catalog, and default-role-profile discovery through ZPE-AUTH-004.
 - The index routes Agency Allstate Item Override output authority and display precedence discovery through ZPE-OUTPUT-003.
