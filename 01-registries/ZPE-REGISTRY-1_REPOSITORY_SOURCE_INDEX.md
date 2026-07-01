@@ -2,7 +2,7 @@ DOC_ID: ZPE-REGISTRY-1
 DOC_TITLE: Repository Source Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 5.26
+VERSION: 5.27
 CREATED_DATE: 2026-05-18
 LAST_UPDATED: 2026-07-01
 LAST_APPROVED: PENDING
@@ -140,10 +140,11 @@ RELATED_DOCS:
 - 20-build-readiness/ZPE-BUILD-065_AGENCY_SETUP_PAGE_DEFINITION_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-066_AUGUST_MVP_IMPLEMENTATION_SCOPE_AND_ROLLOUT_TARGET_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-067_OFFICIAL_RUNTIME_TRUTH_AND_PERSISTENCE_HANDOFF_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-068_MVP_RUNTIME_DATA_MODEL_AND_STORAGE_BOUNDARY_PLAN.md
 - 20-build-readiness/ZPE-BUILD-051_SOURCE_READ_EVIDENCE_INTEGRITY_REPAIR_CONTRACT.md
 
 SUPERSEDES:
-- SAME_DOC_ID_VERSION_5.25
+- SAME_DOC_ID_VERSION_5.26
 
 SUPERSEDED_BY:
 - NONE
@@ -486,6 +487,7 @@ CURRENT_PATHS:
 - 20-build-readiness/ZPE-BUILD-065_AGENCY_SETUP_PAGE_DEFINITION_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-066_AUGUST_MVP_IMPLEMENTATION_SCOPE_AND_ROLLOUT_TARGET_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-067_OFFICIAL_RUNTIME_TRUTH_AND_PERSISTENCE_HANDOFF_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-068_MVP_RUNTIME_DATA_MODEL_AND_STORAGE_BOUNDARY_PLAN.md
 HISTORICAL_CONTEXT_PATHS:
 - 20-build-readiness/ZPE-BUILD-051_SOURCE_READ_EVIDENCE_INTEGRITY_REPAIR_CONTRACT.md
 READ_WHEN:
@@ -1045,6 +1047,7 @@ ACCEPTANCE_CRITERIA:
 - The index identifies build-readiness source including ZPE-BUILD-065 as active Agency Setup page definition source.
 - The index identifies build-readiness source including ZPE-BUILD-066 as active August MVP implementation scope and rollout target source.
 - The index identifies build-readiness source including ZPE-BUILD-067 as active official runtime truth and persistence handoff source.
+- The index identifies build-readiness source including ZPE-BUILD-068 as active MVP runtime data model and storage boundary plan source.
 - The index identifies ZPE-BUILD-051 as historical source-read evidence integrity repair context only.
 - The index routes authorization role-template, custom-role, permission-scope, permission-dependency, permission-catalog, and default-role-profile discovery through ZPE-AUTH-004.
 - The index routes Agency Allstate Item Override output authority and display precedence discovery through ZPE-OUTPUT-003.

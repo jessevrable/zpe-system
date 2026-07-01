@@ -2,7 +2,7 @@ DOC_ID: ZPE-BUILD-000
 DOC_TITLE: Build Readiness Source Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 3.33
+VERSION: 3.34
 CREATED_DATE: 2026-05-20
 LAST_UPDATED: 2026-07-01
 LAST_APPROVED: PENDING
@@ -164,6 +164,7 @@ RELATED_DOCS:
 - 20-build-readiness/ZPE-BUILD-065_AGENCY_SETUP_PAGE_DEFINITION_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-066_AUGUST_MVP_IMPLEMENTATION_SCOPE_AND_ROLLOUT_TARGET_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-067_OFFICIAL_RUNTIME_TRUTH_AND_PERSISTENCE_HANDOFF_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-068_MVP_RUNTIME_DATA_MODEL_AND_STORAGE_BOUNDARY_PLAN.md
 - 20-build-readiness/ZPE-BUILD-051_SOURCE_READ_EVIDENCE_INTEGRITY_REPAIR_CONTRACT.md
 - .github/workflows/pr-auto-dispatch.yml
 - .github/workflows/run-pr-auto-governance.yml
@@ -172,7 +173,7 @@ RELATED_DOCS:
 - 03-system-graph/ZPE-GRAPH-002_APP_DOCTRINE_DEPENDENCY_MAP.md
 
 SUPERSEDES:
-- SAME_DOC_ID_VERSION_3.32
+- SAME_DOC_ID_VERSION_3.33
 
 SUPERSEDED_BY:
 - NONE
@@ -860,6 +861,14 @@ OWNERSHIP_SUMMARY: Defines the source-only official runtime truth and persistenc
 PRIMARY_ROUTING_USE: Read after ZPE-BUILD-066 and with Activity, Goals, Authorization, Identity, Lifecycle, Time, Computation, Output, Competition, Truth, and App Runtime source before discussing official runtime truth, persistence handoff, Phase 7B MVP runtime data model and storage boundary planning, official-vs-local state, private planning separation, protected-state persistence, source-gap classification, or any claim that B067 authorizes schema, collections, DTOs, APIs, server actions, auth/security, route guards, deployment, tests, package/config/dependency changes, generated artifacts, prompt creation, approval, merge, or implementation execution.
 
 INDEX_ENTRY:
+ENTRY_DOC_ID: ZPE-BUILD-068
+ENTRY_DOC_TITLE: MVP Runtime Data Model and Storage Boundary Plan
+CURRENT_PATH: 20-build-readiness/ZPE-BUILD-068_MVP_RUNTIME_DATA_MODEL_AND_STORAGE_BOUNDARY_PLAN.md
+ENTRY_STATUS: CURRENT_ACTIVE
+OWNERSHIP_SUMMARY: Defines the source-only MVP runtime data model and storage boundary plan after B067; classifies semantic MVP runtime record families, stored-versus-derived boundaries, official/private/dogfood/protected state categories, write and read boundaries, conceptual storage-interface constraints, blocked/deferred scope, source gaps, and the next future human-requested Phase 7C app-local runtime data model and storage adapter skeleton planning handoff only.
+PRIMARY_ROUTING_USE: Read after ZPE-BUILD-067 and with Activity, Goals, Authorization, Identity, Lifecycle, Time, Computation, Output, Competition, Truth, App Runtime, and production persistence source before discussing MVP runtime data model and storage boundary planning, semantic record families, stored-versus-derived MVP state, official/private/protected state categories, conceptual storage-interface constraints, future Phase 7C app-local runtime data model planning, or any claim that B068 authorizes schema, collections, fields, DTOs, APIs, server actions, auth/security, route guards, deployment, tests, package/config/dependency changes, generated artifacts, prompt creation, approval, merge, or implementation execution.
+
+INDEX_ENTRY:
 ENTRY_DOC_ID: ZPE-BUILD-051
 ENTRY_DOC_TITLE: Source Read Evidence Integrity Repair Contract
 HISTORICAL_CONTEXT_PATH: 20-build-readiness/ZPE-BUILD-051_SOURCE_READ_EVIDENCE_INTEGRITY_REPAIR_CONTRACT.md
@@ -1209,6 +1218,12 @@ NUMBERING_STATE: ASSIGNED_ACTIVE_CURRENT
 PATH: 20-build-readiness/ZPE-BUILD-067_OFFICIAL_RUNTIME_TRUTH_AND_PERSISTENCE_HANDOFF_CONTRACT.md
 NOTES: Active official runtime truth and persistence handoff contract. Source-only contract; routes the next future human-requested Phase 7B MVP runtime data model and storage boundary planning step; distinguishes official runtime truth from app display, local/browser, session, optimistic, prototype, fixture, and page-shell state; preserves domain ownership of Activity, Goals, Identity, Lifecycle, Authorization, Computation, Output, Competition, Truth, and App Runtime boundaries; classifies execution blockers for storage, schema/API, auth/security, mutation, computation/output, leaderboard, protected states, deployment, import, test, and operations; and blocks app/runtime/frontend/backend/schema/API/auth/security/deployment/data-import/test/generated/package/prompt/approval/merge work.
 
+NUMBERING_STATUS:
+NUMBERING_DOC_ID: ZPE-BUILD-068
+NUMBERING_STATE: ASSIGNED_ACTIVE_CURRENT
+PATH: 20-build-readiness/ZPE-BUILD-068_MVP_RUNTIME_DATA_MODEL_AND_STORAGE_BOUNDARY_PLAN.md
+NOTES: Active MVP runtime data model and storage boundary plan. Source-only contract; classifies semantic record families, stored-versus-derived state, official/private/dogfood/protected state categories, write/read boundaries, conceptual storage-interface needs, blocked/deferred scope, source gaps, and the next future human-requested Phase 7C planning handoff; and blocks schema/collection/field/DTO/API/server-action/auth-security/route-guard/deployment/test/generated/package/prompt/approval/merge/runtime execution work.
+
 ---
 
 SECTION_ID: BUILD_READINESS_INDEX_MAINTENANCE_RULES
@@ -1326,6 +1341,7 @@ ACCEPTANCE_CRITERIA:
 - The index routes ZPE-BUILD-065 as active Agency Setup page definition source.
 - The index routes ZPE-BUILD-066 as active August MVP implementation scope and rollout target source.
 - The index routes ZPE-BUILD-067 as active official runtime truth and persistence handoff source.
+- The index routes ZPE-BUILD-068 as active MVP runtime data model and storage boundary plan source.
 - The index routes ZPE-BUILD-051 as historical source-read evidence integrity repair context only.
 - The index distinguishes first runtime build target selection from implementation planning approval.
 - The index distinguishes first runtime build target selection from implementation execution.
