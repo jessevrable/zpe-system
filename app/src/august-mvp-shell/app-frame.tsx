@@ -3,6 +3,7 @@ import { ActivityEntryClient } from "./activity/activity-entry-client";
 import { HomeActivityDogfoodStatus } from "./activity/home-activity-status";
 import { navItems, surfaces, type CardTone, type SurfaceCard, type SurfaceId } from "./content";
 import { mvpSetupSurfaceSections, type MvpSetupSurfaceCard } from "./mvp-setup";
+import { RepStatsPanel } from "./stats";
 
 const toneClassNames: Record<CardTone, string> = {
   info: "august-card--info",
@@ -183,6 +184,8 @@ export function AugustMvpSurfacePage({ surfaceId }: AugustMvpSurfacePageProps) {
             <ActivityEntryClient />
             <MvpSetupFoundationSections surfaceId={surfaceId} />
           </>
+        ) : surfaceId === "repStats" ? (
+          <RepStatsPanel />
         ) : (
           <>
             <section className="august-section" aria-labelledby={`${surface.id}-snapshot-title`}>

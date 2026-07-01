@@ -228,15 +228,15 @@ export const mvpSetupSurfaceSections: Record<
         },
         {
           title: "Official goal reference",
-          eyebrow: "No formula",
+          eyebrow: "Personal Stats context",
           value: formatRepGoal(currentRepOfficialGoal),
-          body: "The official goal may be displayed as context, but goal progress, pace, gap, and projection are not computed here.",
+          body: "The official goal may be displayed as context for dogfood-only personal Rep Stats without becoming rep-editable or official shared output.",
           tone: "warning",
         },
         {
           title: "Metric lanes",
-          eyebrow: "Synthetic seed",
-          body: "Activity metric lanes come from setup seed labels and remain non-official display values.",
+          eyebrow: "Source catalog",
+          body: "Activity metric lanes come from the source-approved catalog and may be computed only from session dogfood rows for current-rep personal display.",
           tone: "blocked",
           details: setupData.activityMetricSeedValues.slice(0, 4).map((metric) => ({
             label: metric.label,

@@ -99,7 +99,8 @@ function buildDogfoodRow(
     productionPersistence: false,
     officialActivityState: false,
     sharedVisibleActivityState: false,
-    feedsStats: false,
+    feedsPersonalRepStats: true,
+    feedsOfficialStats: false,
     feedsLeaderboard: false,
     feedsCompetitionStandings: false,
     feedsReportsOrExports: false,
@@ -198,7 +199,8 @@ function TodayRowPanel({ row }: { row: ActivityDogfoodRow | undefined }) {
       </div>
       <p>
         Captured in session memory only at {formatTimestamp(row.updatedAt)}. This row is
-        not connected to official persistence or shared output.
+        available to personal Rep Stats only and is not connected to official
+        persistence or shared output.
       </p>
     </article>
   );
@@ -215,6 +217,9 @@ function ActivityRowStatusLabels({ row }: { row: ActivityDogfoodRow }) {
         Dogfood/local entry
       </span>
       <span className="activity-status-pill">Not official shared output</span>
+      <span className="activity-status-pill activity-status-pill--safe">
+        Personal Stats only
+      </span>
       <span className="activity-status-pill">No official persistence</span>
       {editable ? (
         <span className="activity-status-pill activity-status-pill--safe">
@@ -385,7 +390,7 @@ export function ActivityEntryClient() {
     setSaveMessage({
       tone: "safe",
       text:
-        "Dogfood Activity row staged in session memory only. It is not official, not shared, and not persisted.",
+        "Dogfood Activity row staged in session memory only. It can feed personal Rep Stats only; it is not official, not shared, and not persisted.",
     });
   }
 
