@@ -335,6 +335,7 @@ export const surfaces: Record<SurfaceId, SurfaceContent> = {
     actions: [
       { label: "Return Home", href: "/", variant: "secondary" },
       { label: "Open Activity", href: "/activity" },
+      { label: "Open Stats", href: "/rep-stats" },
     ],
     stats: [
       {
@@ -433,39 +434,45 @@ export const surfaces: Record<SurfaceId, SurfaceContent> = {
     eyebrow: "Personal analytics",
     title: "Rep Stats",
     summary:
-      "Trusted personal analytics shell for a rep to review source-defined activity metrics, period context, goal progress placeholders, and protected states.",
-    status: sharedStatus,
+      "Trusted personal analytics surface for dogfood-only current-rep Activity totals, source-defined goal context, pace/gap values, and protected states.",
+    status: [
+      "Personal dogfood computation only",
+      "No production persistence, schema, API, auth, or security enforcement",
+      "Not official shared truth",
+      "Not connected to Leaderboard, competitions, reports, exports, or compensation",
+    ],
     actions: [
       { label: "Return Home", href: "/", variant: "secondary" },
+      { label: "Enter Activity", href: "/activity", variant: "primary" },
       { label: "Review Goals", href: "/goals" },
     ],
     stats: [
       {
         title: "Period views",
-        eyebrow: "Tabs placeholder",
-        value: "Today / Week / Month / Year",
-        body: "Period controls are static labels. No filtering, state, or route params are implemented.",
+        eyebrow: "Dogfood",
+        value: "Day / Week / Month",
+        body: "The Rep Stats panel computes current day, current week, and current month personal totals from session-only Activity rows.",
         tone: "info",
       },
       {
         title: "Goal progress",
         eyebrow: "Monthly SAI",
-        value: "60%",
-        body: `Synthetic display value against ${currentRepGoalLabel}. Shared output presence does not define formula authority.`,
+        value: currentRepGoalLabel,
+        body: "Official setup goal context can be used for personal dogfood progress display without becoming rep-editable or official production truth.",
         tone: "warning",
       },
       {
         title: "Pace and gap",
         eyebrow: "Derived",
-        value: "Protected",
-        body: "Pace, gap, surplus, projection, and needed-per-workday remain source-defined placeholders.",
+        value: "Protected-aware",
+        body: "Pace, gap, surplus, projection, and needed-per-workday preserve no-data, no-goal, and not-computable states.",
         tone: "blocked",
       },
       {
-        title: "Personal best",
-        eyebrow: "Self comparison",
-        value: "Synthetic",
-        body: "Self-comparison context only. No peer comparison, manager scorecard, or coaching diagnosis.",
+        title: "Leaderboard boundary",
+        eyebrow: "Not connected",
+        value: "Personal only",
+        body: "Dogfood Activity totals do not feed Leaderboard, active competition standings, manager scorecards, or reports.",
         tone: "safe",
       },
     ],
@@ -474,11 +481,11 @@ export const surfaces: Record<SurfaceId, SurfaceContent> = {
         eyebrow: "Metrics",
         title: "Activity Metric Lanes",
         summary:
-          "Rep Stats can show the source-defined metric catalog without defining formulas or official shared truth.",
+          "Rep Stats uses the source-defined metric catalog for personal dogfood totals without creating official shared truth.",
         cards: [
           {
             title: "Daily activity metrics",
-            body: "Input lanes from the activity metric catalog are visible as synthetic values.",
+            body: "Input lanes from the activity metric catalog are computed in the dogfood Rep Stats panel when session rows exist.",
             tone: "info",
             details: [
               { label: "Calls", value: activityMetricDisplay("CALLS") },
@@ -492,21 +499,21 @@ export const surfaces: Record<SurfaceId, SurfaceContent> = {
             body: "Allstate and non-Allstate item classifications are metric meaning only, not compensation or scoring.",
             tone: "warning",
             details: [
-              { label: "Sold Allstate Items", value: "18" },
-              { label: "Sold Non-Allstate Items", value: "6" },
-              { label: "Allstate Premium", value: "Protected" },
-              { label: "Non-Allstate Premium", value: "Protected" },
+              { label: "Sold Allstate Items", value: "Dogfood computed" },
+              { label: "Sold Non-Allstate Items", value: "Dogfood computed" },
+              { label: "Allstate Premium", value: "Dogfood computed" },
+              { label: "Non-Allstate Premium", value: "Dogfood computed" },
             ],
           },
           {
             title: "Household and referral metrics",
-            body: "Households and bundled households are source-defined lanes; bundle qualification is not implemented.",
+            body: "Households, bundled households, referrals, and pyramid hit state remain source-bound personal display values.",
             tone: "safe",
             details: [
-              { label: "Total households sold", value: "8" },
-              { label: "Bundled households", value: "Protected" },
-              { label: "FS referrals", value: "3" },
-              { label: "Pyramid hit", value: "Reference only" },
+              { label: "Total households sold", value: "Dogfood computed" },
+              { label: "Bundled households", value: "Dogfood computed" },
+              { label: "FS referrals", value: "Dogfood computed" },
+              { label: "Pyramid hit", value: "Dogfood/protected" },
             ],
           },
         ],
@@ -534,7 +541,7 @@ export const surfaces: Record<SurfaceId, SurfaceContent> = {
     ],
     protectedStates: [
       "Unavailable, stale, unresolved, zero-versus-unresolved, unauthorized, and not-computable values remain explicit.",
-      "Premium lanes are visible only as protected placeholders in this shell.",
+      "Dogfood Activity rows may feed personal Rep Stats only and do not feed Leaderboard or competition standings.",
       "Personal analytics do not define peer comparison, manager scorecards, reports, exports, or compensation.",
     ],
   },
@@ -641,6 +648,7 @@ export const surfaces: Record<SurfaceId, SurfaceContent> = {
     protectedStates: [
       "No active competition, no eligible participants, unresolved inputs, stale values, not-computable standings, and unauthorized visibility are explicit states.",
       "Leaderboard display does not define exact scoring formulas or competition setup.",
+      "Dogfood Activity rows do not feed Leaderboard or active competition standings.",
       "Agency Allstate Item Override values do not feed competition scoring by default.",
     ],
   },

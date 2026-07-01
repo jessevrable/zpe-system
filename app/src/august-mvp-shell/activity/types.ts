@@ -1,7 +1,7 @@
 import type { RepId, UserId } from "../mvp-setup";
 
 export const ACTIVITY_DOGFOOD_BOUNDARY =
-  "Dogfood-only, session-memory Activity row state. It is non-production, disposable, not official activity truth, not shared, and not connected to persistence, auth, reports, exports, Stats, Leaderboard, competition, compensation, CRM, or Allstate ingestion.";
+  "Dogfood-only, session-memory Activity row state. It is non-production, disposable, not official activity truth, not shared, and connected only to current-rep personal Rep Stats display; it is not connected to official Stats, persistence, auth, reports, exports, Leaderboard, competition, compensation, CRM, or Allstate ingestion.";
 
 export const HOUSEHOLD_DETAIL_THRESHOLD = 3;
 
@@ -92,7 +92,8 @@ export type ActivityDogfoodRow = {
   productionPersistence: false;
   officialActivityState: false;
   sharedVisibleActivityState: false;
-  feedsStats: false;
+  feedsPersonalRepStats: true;
+  feedsOfficialStats: false;
   feedsLeaderboard: false;
   feedsCompetitionStandings: false;
   feedsReportsOrExports: false;
