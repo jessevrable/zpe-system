@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { navItems, surfaces, type CardTone, type SurfaceCard, type SurfaceId } from "./content";
+import { mvpSetupSurfaceSections, type MvpSetupSurfaceCard } from "./mvp-setup";
 
 const toneClassNames: Record<CardTone, string> = {
   info: "august-card--info",
@@ -110,6 +111,45 @@ function SurfaceCardView({ card }: { card: SurfaceCard }) {
   return <article className={`august-card ${toneClassName}`}>{content}</article>;
 }
 
+function toSurfaceCard(card: MvpSetupSurfaceCard): SurfaceCard {
+  return {
+    body: card.body,
+    details: card.details ? [...card.details] : undefined,
+    disabledAction: card.disabledAction,
+    eyebrow: card.eyebrow,
+    title: card.title,
+    tone: card.tone,
+    value: card.value,
+  };
+}
+
+function MvpSetupFoundationSections({ surfaceId }: { surfaceId: SurfaceId }) {
+  const setupSections = mvpSetupSurfaceSections[surfaceId];
+
+  return (
+    <>
+      {setupSections.map((section, index) => {
+        const sectionId = `${surfaceId}-setup-section-${index}`;
+
+        return (
+          <section className="august-section" aria-labelledby={sectionId} key={section.title}>
+            <div className="section-heading">
+              <p className="section-heading__eyebrow">{section.eyebrow}</p>
+              <h2 id={sectionId}>{section.title}</h2>
+              <p className="section-heading__summary">{section.summary}</p>
+            </div>
+            <div className="august-grid">
+              {section.cards.map((card) => (
+                <SurfaceCardView card={toSurfaceCard(card)} key={card.title} />
+              ))}
+            </div>
+          </section>
+        );
+      })}
+    </>
+  );
+}
+
 export function AugustMvpSurfacePage({ surfaceId }: AugustMvpSurfacePageProps) {
   const surface = surfaces[surfaceId];
 
@@ -148,6 +188,8 @@ export function AugustMvpSurfacePage({ surfaceId }: AugustMvpSurfacePageProps) {
             ))}
           </div>
         </section>
+
+        <MvpSetupFoundationSections surfaceId={surfaceId} />
 
         {surface.sections.map((section, index) => {
           const sectionId = `${surface.id}-section-${index}`;

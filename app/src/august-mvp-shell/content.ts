@@ -73,11 +73,24 @@ export const navItems: NavItem[] = [
 ];
 
 const sharedStatus = [
-  "Synthetic display only",
-  "No persistence or schema",
-  "No auth or route guards",
-  "No official formulas or scoring",
+  "Synthetic/non-production setup seed only",
+  "No persistence, schema, or mutations",
+  "No auth, security enforcement, or route guards",
+  "No real computation, formulas, scoring, or standings",
 ];
+
+const currentRepName = currentRep?.displayName ?? "Unresolved synthetic rep";
+const currentRepGoalLabel = formatRepGoal(currentRepOfficialGoal);
+const privatePlanningLabel = formatPrivatePlanningTarget(currentPrivatePlanningTarget);
+const agencyGoalLabel = formatAgencyGoal(agencyOfficialGoal);
+const dailyGoalLabel = formatDailyGoals();
+const activityMetricDisplay = (metric: string) =>
+  setupData.activityMetricSeedValues.find((value) => value.metric === metric)?.displayValue ??
+  "Seed unresolved";
+const leaderboardRows = setupData.leaderboardSeedRows.map((row) => ({
+  ...row,
+  repName: getRepById(row.repId).displayName,
+}));
 
 export const surfaces: Record<SurfaceId, SurfaceContent> = {
   home: {
@@ -96,8 +109,8 @@ export const surfaces: Record<SurfaceId, SurfaceContent> = {
       {
         title: "Sold Allstate Items",
         eyebrow: "Current month",
-        value: "18 / 30",
-        body: "Synthetic monthly progress context. Display does not create official production truth.",
+        value: `18 seed / ${currentRepGoalLabel}`,
+        body: "Synthetic monthly progress context for the shared current rep. Display does not create official production truth.",
         tone: "info",
       },
       {
@@ -110,7 +123,7 @@ export const surfaces: Record<SurfaceId, SurfaceContent> = {
       {
         title: "Private plan",
         eyebrow: "Rep-only",
-        value: "34 SAI",
+        value: privatePlanningLabel,
         body: "Private monthly planning target placeholder. It does not feed shared outputs, competitions, or reports.",
         tone: "warning",
       },
@@ -147,13 +160,13 @@ export const surfaces: Record<SurfaceId, SurfaceContent> = {
             actionLabel: "Open Goals",
             tone: "warning",
             details: [
-              { label: "Official goal", value: "30 Sold Allstate Items" },
-              { label: "Private target", value: "34 Sold Allstate Items" },
+              { label: "Official goal", value: currentRepGoalLabel },
+              { label: "Private target", value: privatePlanningLabel },
             ],
           },
           {
             title: "Stats Hand-off",
-            body: "Rep Stats carries the deeper personal analytics view for the same synthetic rep context.",
+            body: `Rep Stats carries the deeper personal analytics view for ${currentRepName}, the shared synthetic current rep context.`,
             href: "/rep-stats",
             actionLabel: "Open Stats",
             tone: "safe",
@@ -178,7 +191,8 @@ export const surfaces: Record<SurfaceId, SurfaceContent> = {
             actionLabel: "Open Leaderboard",
             tone: "info",
             details: [
-              { label: "Rep position", value: "T-2" },
+              { label: "Rep", value: currentRepName },
+              { label: "Rep position", value: "T-2 seed row" },
               { label: "Tie behavior", value: "Visible tie, no hidden tiebreaker" },
             ],
           },
@@ -253,10 +267,10 @@ export const surfaces: Record<SurfaceId, SurfaceContent> = {
             tone: "info",
             disabledAction: "Save not connected",
             details: [
-              { label: "Calls", value: "42" },
-              { label: "Talk time", value: "96 min" },
-              { label: "Policy quotes", value: "11" },
-              { label: "SAI", value: "4" },
+              { label: "Calls", value: activityMetricDisplay("CALLS") },
+              { label: "Talk time", value: activityMetricDisplay("TALK_TIME_MINUTES") },
+              { label: "Policy quotes", value: activityMetricDisplay("POLICY_QUOTES") },
+              { label: "SAI", value: activityMetricDisplay("SOLD_ALLSTATE_ITEMS") },
             ],
           },
           {
@@ -266,7 +280,7 @@ export const surfaces: Record<SurfaceId, SurfaceContent> = {
             body: "A completed row may be shown quietly, but display is not proof of official activity state.",
             tone: "safe",
             details: [
-              { label: "Affected rep", value: "Synthetic rep" },
+              { label: "Affected rep", value: currentRepName },
               { label: "Officiality", value: "Placeholder label" },
             ],
           },
@@ -322,21 +336,21 @@ export const surfaces: Record<SurfaceId, SurfaceContent> = {
       {
         title: "Official rep goal",
         eyebrow: "Monthly SAI",
-        value: "30",
+        value: currentRepGoalLabel,
         body: "Official goal display placeholder. Reps cannot create, modify, or override official goals.",
         tone: "info",
       },
       {
         title: "Agency goal context",
         eyebrow: "Monthly SAI",
-        value: "420",
+        value: agencyGoalLabel,
         body: "Agency goals do not default to the sum of rep goals. This is synthetic display context only.",
         tone: "warning",
       },
       {
         title: "Private monthly target",
         eyebrow: "Planning",
-        value: "34",
+        value: privatePlanningLabel,
         body: "Private planning target may differ from official goal and remains private by default.",
         tone: "safe",
       },
@@ -387,9 +401,9 @@ export const surfaces: Record<SurfaceId, SurfaceContent> = {
             body: "The shell can name pyramid context without defining eligible-day logic or hit formulas.",
             tone: "info",
             details: [
-              { label: "Calls", value: "Goal-bearing candidate" },
-              { label: "Quotes", value: "Goal-bearing candidate" },
-              { label: "Sold policies", value: "Goal-bearing candidate" },
+              { label: "Daily goals", value: dailyGoalLabel },
+              { label: "Goal source", value: "Synthetic setup seed" },
+              { label: "Formula", value: "Not implemented" },
             ],
           },
           {
@@ -433,7 +447,7 @@ export const surfaces: Record<SurfaceId, SurfaceContent> = {
         title: "Goal progress",
         eyebrow: "Monthly SAI",
         value: "60%",
-        body: "Synthetic display value. Shared output presence does not define formula authority.",
+        body: `Synthetic display value against ${currentRepGoalLabel}. Shared output presence does not define formula authority.`,
         tone: "warning",
       },
       {
@@ -463,10 +477,10 @@ export const surfaces: Record<SurfaceId, SurfaceContent> = {
             body: "Input lanes from the activity metric catalog are visible as synthetic values.",
             tone: "info",
             details: [
-              { label: "Calls", value: "42" },
-              { label: "Talk time", value: "96 min" },
-              { label: "Policy quotes", value: "11" },
-              { label: "Sold policies", value: "5" },
+              { label: "Calls", value: activityMetricDisplay("CALLS") },
+              { label: "Talk time", value: activityMetricDisplay("TALK_TIME_MINUTES") },
+              { label: "Policy quotes", value: activityMetricDisplay("POLICY_QUOTES") },
+              { label: "Sold policies", value: activityMetricDisplay("SOLD_POLICIES") },
             ],
           },
           {
@@ -542,7 +556,7 @@ export const surfaces: Record<SurfaceId, SurfaceContent> = {
       {
         title: "Rep standing",
         eyebrow: "Tie visible",
-        value: "T-2",
+        value: `${currentRepName} T-2`,
         body: "Ties are not silently broken by hidden implementation order.",
         tone: "safe",
       },
@@ -569,32 +583,32 @@ export const surfaces: Record<SurfaceId, SurfaceContent> = {
           "Rows are synthetic and only demonstrate page structure, protected states, and tie behavior.",
         cards: [
           {
-            title: "Rank 1",
-            value: "Jordan Lee",
+            title: `Rank ${leaderboardRows[0]?.rankLabel ?? "1"}`,
+            value: leaderboardRows[0]?.repName ?? "Synthetic participant",
             body: "Synthetic participant with source-supported identity and lifecycle assumptions.",
             tone: "safe",
             details: [
-              { label: "SAI", value: "21" },
+              { label: "Value", value: leaderboardRows[0]?.displayValue ?? "Seed value" },
               { label: "Eligibility", value: "Active rep placeholder" },
             ],
           },
           {
-            title: "Rank T-2",
-            value: "Morgan Diaz",
+            title: `Rank ${leaderboardRows[1]?.rankLabel ?? "T-2"}`,
+            value: leaderboardRows[1]?.repName ?? "Synthetic participant",
             body: "Tie is displayed directly because no hidden tie-breaker is approved here.",
             tone: "info",
             details: [
-              { label: "SAI", value: "18" },
+              { label: "Value", value: leaderboardRows[1]?.displayValue ?? "Seed value" },
               { label: "Tie", value: "Visible tie" },
             ],
           },
           {
-            title: "Rank T-2",
-            value: "Taylor Brooks",
+            title: `Rank ${leaderboardRows[2]?.rankLabel ?? "T-2"}`,
+            value: leaderboardRows[2]?.repName ?? "Synthetic participant",
             body: "Synthetic current/live standings row. It is not finalized history.",
             tone: "info",
             details: [
-              { label: "SAI", value: "18" },
+              { label: "Value", value: leaderboardRows[2]?.displayValue ?? "Seed value" },
               { label: "Tie", value: "Visible tie" },
             ],
           },
@@ -641,7 +655,7 @@ export const surfaces: Record<SurfaceId, SurfaceContent> = {
       {
         title: "Active reps",
         eyebrow: "Default list",
-        value: "8",
+        value: `${activeOperationalReps.length}`,
         body: "Archived, inactive, deactivated, and test reps are hidden by default in this shell.",
         tone: "info",
       },
@@ -655,8 +669,8 @@ export const surfaces: Record<SurfaceId, SurfaceContent> = {
       {
         title: "Default roles",
         eyebrow: "Locked",
-        value: "Admin / Manager / Rep",
-        body: "Role assignment entry point only. No role editor, custom role editor, or direct user grants.",
+        value: lockedDefaultRoleLabel,
+        body: "Role assignment entry point only. Default roles are locked; no role editor, custom role editor, or direct user-level custom permission grants.",
         tone: "safe",
       },
       {
@@ -680,7 +694,7 @@ export const surfaces: Record<SurfaceId, SurfaceContent> = {
             tone: "info",
             details: [
               { label: "Rep status", value: "Active placeholder" },
-              { label: "Mapping", value: "User-to-rep context" },
+              { label: "Mapping", value: `${activeOperationalReps.length} active operational reps` },
               { label: "Google link", value: "Missing protected state" },
             ],
           },
@@ -746,8 +760,8 @@ export const surfaces: Record<SurfaceId, SurfaceContent> = {
       {
         title: "Agency SAI progress",
         eyebrow: "Primary context",
-        value: "248 / 420",
-        body: "Synthetic agency operating output. It is not report, export, compensation, or official formula output.",
+        value: `248 seed / ${agencyGoalLabel}`,
+        body: "Synthetic agency operating output against the shared official agency goal. It is not report, export, compensation, or official formula output.",
         tone: "info",
       },
       {
@@ -784,8 +798,8 @@ export const surfaces: Record<SurfaceId, SurfaceContent> = {
             body: "Progress is shown as synthetic shell content and preserves source/freshness status.",
             tone: "info",
             details: [
-              { label: "Current SAI", value: "248" },
-              { label: "Official goal", value: "420" },
+              { label: "Current SAI", value: "248 seed" },
+              { label: "Official goal", value: agencyGoalLabel },
               { label: "Projection", value: "Protected" },
             ],
           },
@@ -818,8 +832,8 @@ export const surfaces: Record<SurfaceId, SurfaceContent> = {
             body: "Monthly/goal-period fields and support-period fields stay visibly separate.",
             tone: "info",
             details: [
-              { label: "Rep", value: "Synthetic rep" },
-              { label: "Official SAI goal", value: "30" },
+              { label: "Rep", value: currentRepName },
+              { label: "Official SAI goal", value: currentRepGoalLabel },
               { label: "Current SAI", value: "18" },
               { label: "Needed/workday", value: "Protected" },
             ],
@@ -839,3 +853,17 @@ export const surfaces: Record<SurfaceId, SurfaceContent> = {
     ],
   },
 };
+import {
+  activeOperationalReps,
+  agencyOfficialGoal,
+  currentPrivatePlanningTarget,
+  currentRep,
+  currentRepOfficialGoal,
+  formatAgencyGoal,
+  formatDailyGoals,
+  formatPrivatePlanningTarget,
+  formatRepGoal,
+  getRepById,
+  lockedDefaultRoleLabel,
+  setupData,
+} from "./mvp-setup";
