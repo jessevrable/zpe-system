@@ -4,7 +4,7 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: "Zimmerman Performance Engine",
-  description: "Runtime foundation shell"
+  description: "August MVP app frame shell"
 };
 
 export default function RootLayout({
