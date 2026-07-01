@@ -1,0 +1,302 @@
+import {
+  ACTIVITY_SELF_EDIT_WINDOW_LABEL,
+  HOUSEHOLD_DETAIL_THRESHOLD,
+  type ActivityEntryFormValues,
+  type ActivityFieldKey,
+  type ActivityMetricField,
+  type ActivityNumericFieldKey,
+  type ActivityRowValues,
+  type ActivityValidationIssue,
+  type ActivityValidationResult,
+} from "./types";
+
+export const activityMetricFields: readonly ActivityMetricField[] = [
+  {
+    key: "calls",
+    sourceMetricId: "CALLS",
+    label: "Calls",
+    kind: "whole",
+    inputMode: "numeric",
+    step: "1",
+  },
+  {
+    key: "talkTimeMinutes",
+    sourceMetricId: "TALK_TIME_MINUTES",
+    label: "Talk Time (minutes)",
+    kind: "whole",
+    inputMode: "numeric",
+    step: "1",
+  },
+  {
+    key: "policyQuotes",
+    sourceMetricId: "POLICY_QUOTES",
+    label: "Policy Quotes",
+    kind: "whole",
+    inputMode: "numeric",
+    step: "1",
+  },
+  {
+    key: "soldPolicies",
+    sourceMetricId: "SOLD_POLICIES",
+    label: "Sold Policies",
+    kind: "whole",
+    inputMode: "numeric",
+    step: "1",
+  },
+  {
+    key: "soldAllstateItems",
+    sourceMetricId: "SOLD_ALLSTATE_ITEMS",
+    label: "Sold Allstate Items",
+    kind: "whole",
+    inputMode: "numeric",
+    step: "1",
+  },
+  {
+    key: "soldNonAllstateItems",
+    sourceMetricId: "SOLD_NON_ALLSTATE_ITEMS",
+    label: "Sold Non-Allstate Items",
+    kind: "whole",
+    inputMode: "numeric",
+    step: "1",
+  },
+  {
+    key: "soldAllstatePremium",
+    sourceMetricId: "SOLD_ALLSTATE_PREMIUM",
+    label: "Sold Allstate Premium",
+    kind: "currency",
+    inputMode: "decimal",
+    step: "0.01",
+  },
+  {
+    key: "soldNonAllstatePremium",
+    sourceMetricId: "SOLD_NON_ALLSTATE_PREMIUM",
+    label: "Sold Non-Allstate Premium",
+    kind: "currency",
+    inputMode: "decimal",
+    step: "0.01",
+  },
+  {
+    key: "totalHouseholdsSold",
+    sourceMetricId: "TOTAL_HOUSEHOLDS_SOLD",
+    label: "Total Households Sold",
+    kind: "whole",
+    inputMode: "numeric",
+    step: "1",
+  },
+  {
+    key: "bundledHouseholds",
+    sourceMetricId: "BUNDLED_HOUSEHOLDS",
+    label: "Bundled Households",
+    kind: "whole",
+    inputMode: "numeric",
+    step: "1",
+  },
+  {
+    key: "financialServicesReferrals",
+    sourceMetricId: "FINANCIAL_SERVICES_REFERRALS",
+    label: "Financial Services Referrals",
+    kind: "whole",
+    inputMode: "numeric",
+    step: "1",
+  },
+] as const;
+
+const wholeNumberPattern = /^\d+$/;
+const currencyPattern = /^\d+(?:\.\d{1,2})?$/;
+
+export function getTodayDateValue(date = new Date()): string {
+  const year = date.getFullYear();
+  const month = `${date.getMonth() + 1}`.padStart(2, "0");
+  const day = `${date.getDate()}`.padStart(2, "0");
+
+  return `${year}-${month}-${day}`;
+}
+
+export function createInitialActivityFormValues(
+  date = getTodayDateValue(),
+): ActivityEntryFormValues {
+  return {
+    date,
+    calls: "",
+    talkTimeMinutes: "",
+    policyQuotes: "",
+    soldPolicies: "",
+    soldAllstateItems: "",
+    soldNonAllstateItems: "",
+    soldAllstatePremium: "",
+    soldNonAllstatePremium: "",
+    totalHouseholdsSold: "",
+    bundledHouseholds: "",
+    financialServicesReferrals: "",
+    householdDetail: "",
+  };
+}
+
+export function activityRowToFormValues(row: {
+  date: string;
+  values: ActivityRowValues;
+  householdDetail: string;
+}): ActivityEntryFormValues {
+  return {
+    date: row.date,
+    calls: String(row.values.calls),
+    talkTimeMinutes: String(row.values.talkTimeMinutes),
+    policyQuotes: String(row.values.policyQuotes),
+    soldPolicies: String(row.values.soldPolicies),
+    soldAllstateItems: String(row.values.soldAllstateItems),
+    soldNonAllstateItems: String(row.values.soldNonAllstateItems),
+    soldAllstatePremium: formatCurrencyInput(row.values.soldAllstatePremium),
+    soldNonAllstatePremium: formatCurrencyInput(row.values.soldNonAllstatePremium),
+    totalHouseholdsSold: String(row.values.totalHouseholdsSold),
+    bundledHouseholds: String(row.values.bundledHouseholds),
+    financialServicesReferrals: String(row.values.financialServicesReferrals),
+    householdDetail: row.householdDetail,
+  };
+}
+
+export function parseDateInput(value: string): Date | undefined {
+  const parts = value.split("-").map((part) => Number(part));
+
+  if (parts.length !== 3 || parts.some((part) => !Number.isInteger(part))) {
+    return undefined;
+  }
+
+  const year = parts[0];
+  const month = parts[1];
+  const day = parts[2];
+
+  if (year === undefined || month === undefined || day === undefined) {
+    return undefined;
+  }
+
+  const parsed = new Date(year, month - 1, day);
+
+  if (
+    parsed.getFullYear() !== year ||
+    parsed.getMonth() !== month - 1 ||
+    parsed.getDate() !== day
+  ) {
+    return undefined;
+  }
+
+  return parsed;
+}
+
+export function isActivityDateInsideSelfEditWindow(
+  dateValue: string,
+  today = new Date(),
+): boolean {
+  const parsed = parseDateInput(dateValue);
+
+  if (!parsed) {
+    return false;
+  }
+
+  const start = new Date(today.getFullYear(), today.getMonth() - 2, 1);
+  const end = new Date(today.getFullYear(), today.getMonth() + 1, 0);
+
+  return parsed >= start && parsed <= end;
+}
+
+export function shouldRequireHouseholdDetail(values: ActivityEntryFormValues): boolean {
+  const totalHouseholds = Number(values.totalHouseholdsSold);
+
+  return Number.isFinite(totalHouseholds) && totalHouseholds >= HOUSEHOLD_DETAIL_THRESHOLD;
+}
+
+export function validateActivityEntryForm(
+  values: ActivityEntryFormValues,
+  today = new Date(),
+): ActivityValidationResult {
+  const issues: ActivityValidationIssue[] = [];
+  const parsedValues = {} as Record<ActivityNumericFieldKey, number>;
+
+  if (!values.date) {
+    issues.push({ field: "date", message: "Date is required." });
+  } else if (!parseDateInput(values.date)) {
+    issues.push({ field: "date", message: "Use a valid date." });
+  } else if (!isActivityDateInsideSelfEditWindow(values.date, today)) {
+    issues.push({
+      field: "date",
+      message: `Date is outside the dogfood self-edit window: ${ACTIVITY_SELF_EDIT_WINDOW_LABEL}.`,
+    });
+  }
+
+  for (const field of activityMetricFields) {
+    const rawValue = values[field.key].trim();
+
+    if (!rawValue) {
+      issues.push({
+        field: field.key,
+        message: `${field.label} is required. Enter 0 when no activity occurred.`,
+      });
+      continue;
+    }
+
+    if (field.kind === "whole" && !wholeNumberPattern.test(rawValue)) {
+      issues.push({
+        field: field.key,
+        message: `${field.label} must be a whole non-negative number.`,
+      });
+      continue;
+    }
+
+    if (field.kind === "currency" && !currencyPattern.test(rawValue)) {
+      issues.push({
+        field: field.key,
+        message: `${field.label} must be a non-negative amount with up to two decimals.`,
+      });
+      continue;
+    }
+
+    const parsed = Number(rawValue);
+
+    if (!Number.isFinite(parsed) || parsed < 0) {
+      issues.push({
+        field: field.key,
+        message: `${field.label} must be non-negative.`,
+      });
+      continue;
+    }
+
+    parsedValues[field.key] = parsed;
+  }
+
+  if (
+    shouldRequireHouseholdDetail(values) &&
+    values.householdDetail.trim().length === 0
+  ) {
+    issues.push({
+      field: "householdDetail",
+      message:
+        "Household Detail is required when Total Households Sold is 3 or more.",
+    });
+  }
+
+  if (issues.length > 0) {
+    return { valid: false, issues };
+  }
+
+  return {
+    valid: true,
+    issues: [],
+    parsed: {
+      date: values.date,
+      values: parsedValues as ActivityRowValues,
+      householdDetail: values.householdDetail.trim(),
+    },
+  };
+}
+
+export function getFieldIssueMap(
+  issues: readonly ActivityValidationIssue[],
+): Partial<Record<ActivityFieldKey, string>> {
+  return issues.reduce<Partial<Record<ActivityFieldKey, string>>>((issueMap, issue) => {
+    issueMap[issue.field] = issue.message;
+    return issueMap;
+  }, {});
+}
+
+export function formatCurrencyInput(value: number): string {
+  return value.toFixed(2);
+}
