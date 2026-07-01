@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { ActivityEntryClient } from "./activity/activity-entry-client";
+import { HomeActivityDogfoodStatus } from "./activity/home-activity-status";
 import { navItems, surfaces, type CardTone, type SurfaceCard, type SurfaceId } from "./content";
 import { mvpSetupSurfaceSections, type MvpSetupSurfaceCard } from "./mvp-setup";
 
@@ -174,41 +176,52 @@ export function AugustMvpSurfacePage({ surfaceId }: AugustMvpSurfacePageProps) {
           <BoundaryStrip status={surface.status} />
         </section>
 
-        <section className="august-section" aria-labelledby={`${surface.id}-snapshot-title`}>
-          <div className="section-heading">
-            <p className="section-heading__eyebrow">Surface snapshot</p>
-            <h2 id={`${surface.id}-snapshot-title`}>Clickable Shell State</h2>
-            <p className="section-heading__summary">
-              Static, synthetic, source-aligned display content for route and navigation review.
-            </p>
-          </div>
-          <div className="august-grid august-grid--four">
-            {surface.stats.map((card) => (
-              <SurfaceCardView card={card} key={card.title} />
-            ))}
-          </div>
-        </section>
+        {surfaceId === "home" ? <HomeActivityDogfoodStatus /> : null}
 
-        <MvpSetupFoundationSections surfaceId={surfaceId} />
-
-        {surface.sections.map((section, index) => {
-          const sectionId = `${surface.id}-section-${index}`;
-
-          return (
-            <section className="august-section" aria-labelledby={sectionId} key={section.title}>
+        {surfaceId === "activity" ? (
+          <>
+            <ActivityEntryClient />
+            <MvpSetupFoundationSections surfaceId={surfaceId} />
+          </>
+        ) : (
+          <>
+            <section className="august-section" aria-labelledby={`${surface.id}-snapshot-title`}>
               <div className="section-heading">
-                <p className="section-heading__eyebrow">{section.eyebrow}</p>
-                <h2 id={sectionId}>{section.title}</h2>
-                <p className="section-heading__summary">{section.summary}</p>
+                <p className="section-heading__eyebrow">Surface snapshot</p>
+                <h2 id={`${surface.id}-snapshot-title`}>Clickable Shell State</h2>
+                <p className="section-heading__summary">
+                  Static, synthetic, source-aligned display content for route and navigation review.
+                </p>
               </div>
-              <div className="august-grid">
-                {section.cards.map((card) => (
+              <div className="august-grid august-grid--four">
+                {surface.stats.map((card) => (
                   <SurfaceCardView card={card} key={card.title} />
                 ))}
               </div>
             </section>
-          );
-        })}
+
+            <MvpSetupFoundationSections surfaceId={surfaceId} />
+
+            {surface.sections.map((section, index) => {
+              const sectionId = `${surface.id}-section-${index}`;
+
+              return (
+                <section className="august-section" aria-labelledby={sectionId} key={section.title}>
+                  <div className="section-heading">
+                    <p className="section-heading__eyebrow">{section.eyebrow}</p>
+                    <h2 id={sectionId}>{section.title}</h2>
+                    <p className="section-heading__summary">{section.summary}</p>
+                  </div>
+                  <div className="august-grid">
+                    {section.cards.map((card) => (
+                      <SurfaceCardView card={card} key={card.title} />
+                    ))}
+                  </div>
+                </section>
+              );
+            })}
+          </>
+        )}
 
         <section className="august-section" aria-labelledby={`${surface.id}-protected-title`}>
           <div className="section-heading">

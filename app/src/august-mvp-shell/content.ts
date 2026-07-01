@@ -144,7 +144,7 @@ export const surfaces: Record<SurfaceId, SurfaceContent> = {
         cards: [
           {
             title: "Same-day Activity",
-            body: "The quick path points to the Activity shell. No activity entry, edit, save, or official completion exists in this branch.",
+            body: "The quick path points to Activity. Dogfood rows can be staged in session memory only and cannot become official completion or shared output.",
             href: "/activity",
             actionLabel: "Open Activity",
             tone: "info",
@@ -216,8 +216,11 @@ export const surfaces: Record<SurfaceId, SurfaceContent> = {
     eyebrow: "Daily activity",
     title: "Activity",
     summary:
-      "Rep-facing daily activity review shell for current and recent rows, with actor and affected-rep trace language preserved.",
-    status: sharedStatus,
+      "Rep-facing daily activity entry and review surface for session-only dogfood rows, with actor and affected-rep trace language preserved.",
+    status: [
+      ...sharedStatus,
+      "Dogfood Activity rows are session-only and disposable",
+    ],
     actions: [
       { label: "Return Home", href: "/", variant: "secondary" },
       { label: "Open Stats", href: "/rep-stats" },
@@ -227,14 +230,14 @@ export const surfaces: Record<SurfaceId, SurfaceContent> = {
         title: "Effective date",
         eyebrow: "Today",
         value: "Current day",
-        body: "A daily row can be reviewed here, but no row can be saved, confirmed, or made official.",
+        body: "A daily row can be staged in session memory only. It cannot be confirmed, persisted, shared, or made official.",
         tone: "info",
       },
       {
         title: "Self-edit window",
         eyebrow: "Boundary",
         value: "Current + 2 months",
-        body: "Source-aligned window label only. Permission, validation, and amendment behavior are not implemented.",
+        body: "Dogfood row editing is limited to the source-aligned current month plus previous two calendar months window.",
         tone: "warning",
       },
       {
@@ -248,7 +251,7 @@ export const surfaces: Record<SurfaceId, SurfaceContent> = {
         title: "Trace",
         eyebrow: "Actor context",
         value: "Known / known",
-        body: "Initiating actor and affected rep remain distinct. The shell does not create audit storage.",
+        body: "Initiating actor and affected rep remain distinct. The dogfood engine does not create official audit storage.",
         tone: "safe",
       },
     ],
@@ -257,13 +260,13 @@ export const surfaces: Record<SurfaceId, SurfaceContent> = {
         eyebrow: "Rows",
         title: "Daily Row Review",
         summary:
-          "Rows are static examples that preserve official, submitted, protected, and future-source-required states.",
+          "Rows are session-only dogfood entries that preserve local, protected, and future-source-required states.",
         cards: [
           {
             title: "Today row",
             eyebrow: "Highlighted",
-            value: "Draft display",
-            body: "Calls, Talk time, Policy quotes, Sold policies, Sold Allstate Items, and referrals are visible as synthetic row fields.",
+            value: "Dogfood entry",
+            body: "Calls, Talk Time, Policy Quotes, Sold Policies, Sold Allstate Items, and referrals can be staged locally after validation.",
             tone: "info",
             disabledAction: "Save not connected",
             details: [
@@ -276,8 +279,8 @@ export const surfaces: Record<SurfaceId, SurfaceContent> = {
           {
             title: "Recent official row",
             eyebrow: "Quiet state",
-            value: "Official placeholder",
-            body: "A completed row may be shown quietly, but display is not proof of official activity state.",
+            value: "Protected",
+            body: "Official-row display remains future-source protected. Dogfood rows are never promoted into official activity state.",
             tone: "safe",
             details: [
               { label: "Affected rep", value: currentRepName },
@@ -302,9 +305,9 @@ export const surfaces: Record<SurfaceId, SurfaceContent> = {
         cards: [
           {
             title: "Activity entry",
-            body: "Entry fields are represented as static placeholders. No API, server action, local storage, or optimistic shared state exists.",
+            body: "Entry fields stage dogfood rows in session memory only. No API, server action, browser storage, or optimistic shared state exists.",
             tone: "warning",
-            disabledAction: "Entry disabled",
+            disabledAction: "Production save not connected",
           },
           {
             title: "Assisted entry",
@@ -316,8 +319,9 @@ export const surfaces: Record<SurfaceId, SurfaceContent> = {
       },
     ],
     protectedStates: [
+      "Session-only dogfood rows are disposable local display state and not official Activity truth.",
       "Missing, stale, rejected, unapproved, failed, unauthorized, and future-source-required rows remain explicit.",
-      "Submitted display is not official activity state.",
+      "Validated local display is not official activity state.",
       "Household Detail requirements are shown without implementing review workflow.",
     ],
   },
