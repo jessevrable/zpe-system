@@ -2,7 +2,7 @@ DOC_ID: ZPE-BUILD-002
 DOC_TITLE: Build Target Routing Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 2.22
+VERSION: 2.23
 CREATED_DATE: 2026-05-20
 LAST_UPDATED: 2026-07-01
 LAST_APPROVED: PENDING
@@ -24,6 +24,7 @@ PRIMARY_SCOPE:
 - FIRST_BUILD_MODE_REP_DAILY_ACTION_SURFACE_TARGET_ROUTING
 - AUGUST_TEAM_ROLLOUT_MVP_TARGET_ROUTING
 - PHASE_7B_MVP_RUNTIME_DATA_MODEL_AND_STORAGE_BOUNDARY_TARGET_ROUTING
+- PHASE_7C_APP_LOCAL_RUNTIME_DATA_MODEL_AND_STORAGE_ADAPTER_SKELETON_TARGET_ROUTING
 - SOURCE_READ_EVIDENCE_REVIEW_TARGET_ROUTING
 
 OWNS:
@@ -66,6 +67,7 @@ DEPENDS_ON:
 - ZPE-BUILD-001
 - ZPE-BUILD-066
 - ZPE-BUILD-067
+- ZPE-BUILD-068
 
 RELATED_DOCS:
 - README.md
@@ -108,12 +110,13 @@ RELATED_DOCS:
 - 20-build-readiness/ZPE-BUILD-041_FIRST_BUILD_TRANCHE_AUTHORIZATION_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-066_AUGUST_MVP_IMPLEMENTATION_SCOPE_AND_ROLLOUT_TARGET_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-067_OFFICIAL_RUNTIME_TRUTH_AND_PERSISTENCE_HANDOFF_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-068_MVP_RUNTIME_DATA_MODEL_AND_STORAGE_BOUNDARY_PLAN.md
 - 20-build-readiness/ZPE-BUILD-051_SOURCE_READ_EVIDENCE_INTEGRITY_REPAIR_CONTRACT.md
 - .github/workflows/run-pr-auto-governance.yml
 - 03-system-graph/ZPE-GRAPH-002_APP_DOCTRINE_DEPENDENCY_MAP.md
 
 SUPERSEDES:
-- SAME_DOC_ID_VERSION_2.21
+- SAME_DOC_ID_VERSION_2.22
 
 SUPERSEDED_BY:
 - NONE
@@ -228,12 +231,12 @@ SECTION_SCOPE:
 CURRENT_BUILD_TARGET_STATE:
 STATE: SELECTED_FOR_IMPLEMENTATION_PLANNING_HANDOFF_ONLY
 TARGET_ID: AUGUST_TEAM_ROLLOUT_MVP
-RATIONALE: ZPE-BUILD-066 selects the August Team Rollout MVP target for build-planning handoff only, and ZPE-BUILD-067 refines the next future human-requested planning step to Phase 7B MVP runtime data model and storage boundary planning. This selection does not approve implementation execution, app/runtime work, route creation, schema, persistence implementation, API/server actions, auth/security, deployment, tests, generated inventory staging, package/config/dependency changes, auto-fixing, auto-approval, or auto-merge.
+RATIONALE: ZPE-BUILD-066 selects the August Team Rollout MVP target for build-planning handoff only, ZPE-BUILD-067 routes Phase 7B MVP runtime data model and storage boundary planning, and ZPE-BUILD-068 defines that source-only boundary while narrowing the next future human-requested step to Phase 7C app-local runtime data model types and storage adapter skeleton planning only. This selection does not approve implementation execution, app/runtime work, route creation, schema, persistence implementation, API/server actions, auth/security, deployment, tests, generated inventory staging, package/config/dependency changes, auto-fixing, auto-approval, or auto-merge.
 
 SELECTED_TARGET_ROUTE:
 TARGET_ID: AUGUST_TEAM_ROLLOUT_MVP
 TARGET_STATE: SELECTED_FOR_IMPLEMENTATION_PLANNING_HANDOFF_ONLY
-TARGET_SUMMARY: Route the August full-team MVP rollout target through ZPE-BUILD-066 and ZPE-BUILD-067 for a future human-requested Phase 7B MVP runtime data model and storage boundary implementation-planning prompt only. The required MVP surfaces remain Home / Rep Home, Activity, Goals, Rep Stats, Leaderboard / Active Competition Standings, Agency Setup Minimum, and Operating Overview Lite. Leaderboard and Rep Stats remain required MVP rollout surfaces. Phase 7B planning may classify official runtime truth, private/shared/official state separation, protected-state categories, and semantic storage boundary needs, but it must not create schema, collections, DTOs, APIs, server actions, auth/security implementation, route guards, deployment, tests, package/config/dependency changes, generated inventory, or runtime execution. Hall of Fame, full Competition Setup, competition audit, reports, exports, compensation, pay-plan, CRM/Allstate integrations, production ingestion, full data import tooling, custom role editor, permission editor, bulk setup actions, deployment automation, and runtime execution remain outside this selected target unless future ACTIVE source and exact human approval change the scope.
+TARGET_SUMMARY: Route the August full-team MVP rollout target through ZPE-BUILD-066, ZPE-BUILD-067, and ZPE-BUILD-068 for a future human-requested Phase 7C app-local runtime data model types and storage adapter skeleton planning discussion only. The required MVP surfaces remain Home / Rep Home, Activity, Goals, Rep Stats, Leaderboard / Active Competition Standings, Agency Setup Minimum, and Operating Overview Lite. Leaderboard and Rep Stats remain required MVP rollout surfaces. B068 classifies semantic MVP runtime record families, stored-versus-derived state, official/private/dogfood/protected state categories, write/read boundaries, conceptual storage-interface constraints, blocked scope, and source gaps, but it must not be treated as schema, collections, fields, DTOs, APIs, server actions, auth/security implementation, route guards, deployment, tests, package/config/dependency changes, generated inventory, prompt creation, or runtime execution. Hall of Fame, full Competition Setup, competition audit, reports, exports, compensation, pay-plan, CRM/Allstate integrations, production ingestion, full data import tooling, custom role editor, permission editor, bulk setup actions, deployment automation, and runtime execution remain outside this selected target unless future ACTIVE source and exact human approval change the scope.
 REQUIRED_SOURCE_READS:
 - README.md
 - 00-source-control/ZPE-SPEC-1_AI_OPTIMIZED_SOURCE_DOCUMENT_GRAMMAR.md
@@ -261,6 +264,7 @@ REQUIRED_SOURCE_READS:
 - 20-build-readiness/ZPE-BUILD-065_AGENCY_SETUP_PAGE_DEFINITION_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-066_AUGUST_MVP_IMPLEMENTATION_SCOPE_AND_ROLLOUT_TARGET_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-067_OFFICIAL_RUNTIME_TRUTH_AND_PERSISTENCE_HANDOFF_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-068_MVP_RUNTIME_DATA_MODEL_AND_STORAGE_BOUNDARY_PLAN.md
 - 10-domains/app/ZPE-APP-001_APPLICATION_BOUNDARY_CONTRACT.md
 - 10-domains/app/ZPE-APP-002_APPLICATION_RUNTIME_BOUNDARY_CONTRACT.md
 - 10-domains/truth/ZPE-TRUTH-000_TRUTH_DOMAIN_SOURCE_INDEX.md
@@ -929,6 +933,8 @@ ACCEPTANCE_CRITERIA:
 - The document routes AUGUST_TEAM_ROLLOUT_MVP as selected for build planning only through ZPE-BUILD-066.
 - The document routes the next AUGUST_TEAM_ROLLOUT_MVP planning handoff through ZPE-BUILD-067 as Phase 7B MVP runtime data model and storage boundary planning only.
 - The document confirms ZPE-BUILD-067 does not authorize implementation execution, schema, APIs, auth/security, route guards, deployment, tests, package/config/dependency changes, generated inventory, approval, merge, auto-approval, or auto-merge.
+- The document routes the next AUGUST_TEAM_ROLLOUT_MVP planning handoff through ZPE-BUILD-068 as Phase 7C app-local runtime data model types and storage adapter skeleton planning only.
+- The document confirms ZPE-BUILD-068 does not authorize implementation execution, schema, collections, fields, DTOs, APIs, server actions, auth/security, route guards, deployment, tests, package/config/dependency changes, generated inventory, prompt creation, approval, merge, auto-approval, or auto-merge.
 - The document identifies Home / Rep Home, Activity, Goals, Rep Stats, Leaderboard / Active Competition Standings, Agency Setup Minimum, and Operating Overview Lite as required August MVP surfaces through ZPE-BUILD-066.
 - The document confirms Leaderboard and Rep Stats are required MVP rollout surfaces through ZPE-BUILD-066.
 - The document keeps AUGUST_TEAM_ROLLOUT_MVP implementation execution blocked pending explicit human approval and required source gaps.
