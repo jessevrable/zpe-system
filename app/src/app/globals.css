@@ -2014,6 +2014,85 @@ h2 {
   background: var(--ok);
 }
 
+.leaderboard-rank {
+  min-width: 72px;
+  display: inline-grid;
+  gap: 4px;
+  justify-items: center;
+  border: 1px solid #bcdcc9;
+  border-radius: 8px;
+  background: var(--ok-soft);
+  color: var(--ok);
+  padding: 8px 10px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.leaderboard-rank em {
+  color: var(--muted);
+  font-size: 0.68rem;
+  font-style: normal;
+  font-weight: 700;
+  line-height: 1.15;
+  text-transform: uppercase;
+}
+
+.leaderboard-table-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--panel);
+}
+
+.leaderboard-table {
+  width: 100%;
+  min-width: 860px;
+  border-collapse: collapse;
+}
+
+.leaderboard-table th,
+.leaderboard-table td {
+  border-bottom: 1px solid var(--border);
+  padding: 14px;
+  text-align: left;
+  vertical-align: top;
+}
+
+.leaderboard-table th {
+  background: #f5fbfd;
+  color: var(--accent);
+  font-size: 0.74rem;
+  font-weight: 800;
+  letter-spacing: 0;
+  text-transform: uppercase;
+}
+
+.leaderboard-table tr:last-child td {
+  border-bottom: 0;
+}
+
+.leaderboard-table td {
+  color: var(--foreground);
+  font-size: 0.88rem;
+  line-height: 1.4;
+}
+
+.leaderboard-table td strong,
+.leaderboard-table td span {
+  display: block;
+}
+
+.leaderboard-table td > span,
+.leaderboard-table td strong + span {
+  margin-top: 5px;
+  color: var(--muted);
+}
+
+.leaderboard-protected--blocked {
+  border-color: #efcaca;
+  background: #fff4f4;
+}
+
 @media (max-width: 760px) {
   .august-shell {
     padding: 18px;

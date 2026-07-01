@@ -79,6 +79,13 @@ const sharedStatus = [
   "No real computation, formulas, scoring, or standings",
 ];
 
+const leaderboardStatus = [
+  "Synthetic/non-production active standings only",
+  "No persistence, schema, API, auth, security enforcement, or route guards",
+  "Visible ties only; no hidden tie-breakers",
+  "No setup, audit, finalization, Hall of Fame, reports, exports, or compensation",
+];
+
 const currentRepName = currentRep?.displayName ?? "Unresolved synthetic rep";
 const currentRepGoalLabel = formatRepGoal(currentRepOfficialGoal);
 const privatePlanningLabel = formatPrivatePlanningTarget(currentPrivatePlanningTarget);
@@ -87,10 +94,6 @@ const dailyGoalLabel = formatDailyGoals();
 const activityMetricDisplay = (metric: string) =>
   setupData.activityMetricSeedValues.find((value) => value.metric === metric)?.displayValue ??
   "Seed unresolved";
-const leaderboardRows = setupData.leaderboardSeedRows.map((row) => ({
-  ...row,
-  repName: getRepById(row.repId).displayName,
-}));
 
 export const surfaces: Record<SurfaceId, SurfaceContent> = {
   home: {
@@ -560,8 +563,8 @@ export const surfaces: Record<SurfaceId, SurfaceContent> = {
     eyebrow: "Active competition standings",
     title: "Leaderboard",
     summary:
-      "Current active competition standings shell with visible tie behavior, participant eligibility boundaries, and no scoring implementation.",
-    status: sharedStatus,
+      "Current active competition standings shell with visible tie behavior, participant eligibility boundaries, and synthetic-only scoring inputs.",
+    status: leaderboardStatus,
     actions: [
       { label: "Return Home", href: "/", variant: "secondary" },
       { label: "Open Operating Overview", href: "/operating-overview" },
@@ -599,38 +602,38 @@ export const surfaces: Record<SurfaceId, SurfaceContent> = {
     sections: [
       {
         eyebrow: "Standings",
-        title: "Current Standings Preview",
+        title: "Active Standings Boundaries",
         summary:
-          "Rows are synthetic and only demonstrate page structure, protected states, and tie behavior.",
+          "The dedicated Leaderboard panel owns the active standings table. These cards preserve the page-level boundaries around that table.",
         cards: [
           {
-            title: `Rank ${leaderboardRows[0]?.rankLabel ?? "1"}`,
-            value: leaderboardRows[0]?.repName ?? "Synthetic participant",
-            body: "Synthetic participant with source-supported identity and lifecycle assumptions.",
+            title: "Active competition only",
+            value: "Current/live",
+            body: "The MVP Leaderboard shows current active competition standings and not finalized historical standings.",
             tone: "safe",
             details: [
-              { label: "Value", value: leaderboardRows[0]?.displayValue ?? "Seed value" },
-              { label: "Eligibility", value: "Active rep placeholder" },
+              { label: "Primary active", value: "Weekly SAI Sprint" },
+              { label: "History", value: "Hall of Fame deferred" },
             ],
           },
           {
-            title: `Rank ${leaderboardRows[1]?.rankLabel ?? "T-2"}`,
-            value: leaderboardRows[1]?.repName ?? "Synthetic participant",
-            body: "Tie is displayed directly because no hidden tie-breaker is approved here.",
+            title: "Eligibility boundary",
+            value: "Active reps",
+            body: "Inactive, archived, pending, and test reps do not participate in active competition standings by default.",
             tone: "info",
             details: [
-              { label: "Value", value: leaderboardRows[1]?.displayValue ?? "Seed value" },
-              { label: "Tie", value: "Visible tie" },
+              { label: "Participant", value: "Individual active rep" },
+              { label: "Scope", value: "Not authorization scope" },
             ],
           },
           {
-            title: `Rank ${leaderboardRows[2]?.rankLabel ?? "T-2"}`,
-            value: leaderboardRows[2]?.repName ?? "Synthetic participant",
-            body: "Synthetic current/live standings row. It is not finalized history.",
-            tone: "info",
+            title: "Tie boundary",
+            value: "Visible",
+            body: "Equal seed output rows keep the same visible rank because no approved tie-breaker exists in this MVP scope.",
+            tone: "warning",
             details: [
-              { label: "Value", value: leaderboardRows[2]?.displayValue ?? "Seed value" },
-              { label: "Tie", value: "Visible tie" },
+              { label: "No hidden sort", value: "No name, timestamp, or storage-order breaker" },
+              { label: "Display", value: "Shared rank label" },
             ],
           },
         ],
@@ -885,7 +888,6 @@ import {
   formatDailyGoals,
   formatPrivatePlanningTarget,
   formatRepGoal,
-  getRepById,
   lockedDefaultRoleLabel,
   setupData,
 } from "./mvp-setup";

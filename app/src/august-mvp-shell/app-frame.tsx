@@ -3,6 +3,11 @@ import { ActivityEntryClient } from "./activity/activity-entry-client";
 import { HomeActivityDogfoodStatus } from "./activity/home-activity-status";
 import { navItems, surfaces, type CardTone, type SurfaceCard, type SurfaceId } from "./content";
 import { GoalsPanel } from "./goals";
+import {
+  HomeCompetitionContext,
+  LeaderboardPanel,
+  OperatingOverviewCompetitionPodium,
+} from "./leaderboard";
 import { mvpSetupSurfaceSections, type MvpSetupSurfaceCard } from "./mvp-setup";
 import { RepStatsPanel } from "./stats";
 
@@ -181,6 +186,27 @@ function SurfaceNarrativeSections({ surfaceId }: { surfaceId: SurfaceId }) {
   );
 }
 
+function SurfaceSnapshotSection({ surfaceId }: { surfaceId: SurfaceId }) {
+  const surface = surfaces[surfaceId];
+
+  return (
+    <section className="august-section" aria-labelledby={`${surface.id}-snapshot-title`}>
+      <div className="section-heading">
+        <p className="section-heading__eyebrow">Surface snapshot</p>
+        <h2 id={`${surface.id}-snapshot-title`}>Clickable Shell State</h2>
+        <p className="section-heading__summary">
+          Static, synthetic, source-aligned display content for route and navigation review.
+        </p>
+      </div>
+      <div className="august-grid august-grid--four">
+        {surface.stats.map((card) => (
+          <SurfaceCardView card={card} key={card.title} />
+        ))}
+      </div>
+    </section>
+  );
+}
+
 export function AugustMvpSurfacePage({ surfaceId }: AugustMvpSurfacePageProps) {
   const surface = surfaces[surfaceId];
 
@@ -213,6 +239,7 @@ export function AugustMvpSurfacePage({ surfaceId }: AugustMvpSurfacePageProps) {
         ) : surfaceId === "home" ? (
           <>
             <HomeActivityDogfoodStatus />
+            <HomeCompetitionContext />
             <MvpSetupFoundationSections surfaceId={surfaceId} />
             <SurfaceNarrativeSections surfaceId={surfaceId} />
           </>
@@ -223,23 +250,22 @@ export function AugustMvpSurfacePage({ surfaceId }: AugustMvpSurfacePageProps) {
           </>
         ) : surfaceId === "repStats" ? (
           <RepStatsPanel />
+        ) : surfaceId === "leaderboard" ? (
+          <>
+            <LeaderboardPanel />
+            <MvpSetupFoundationSections surfaceId={surfaceId} />
+            <SurfaceNarrativeSections surfaceId={surfaceId} />
+          </>
+        ) : surfaceId === "operatingOverview" ? (
+          <>
+            <OperatingOverviewCompetitionPodium />
+            <SurfaceSnapshotSection surfaceId={surfaceId} />
+            <MvpSetupFoundationSections surfaceId={surfaceId} />
+            <SurfaceNarrativeSections surfaceId={surfaceId} />
+          </>
         ) : (
           <>
-            <section className="august-section" aria-labelledby={`${surface.id}-snapshot-title`}>
-              <div className="section-heading">
-                <p className="section-heading__eyebrow">Surface snapshot</p>
-                <h2 id={`${surface.id}-snapshot-title`}>Clickable Shell State</h2>
-                <p className="section-heading__summary">
-                  Static, synthetic, source-aligned display content for route and navigation review.
-                </p>
-              </div>
-              <div className="august-grid august-grid--four">
-                {surface.stats.map((card) => (
-                  <SurfaceCardView card={card} key={card.title} />
-                ))}
-              </div>
-            </section>
-
+            <SurfaceSnapshotSection surfaceId={surfaceId} />
             <MvpSetupFoundationSections surfaceId={surfaceId} />
 
             <SurfaceNarrativeSections surfaceId={surfaceId} />
