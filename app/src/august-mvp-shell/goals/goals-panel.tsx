@@ -1,0 +1,449 @@
+"use client";
+
+import Link from "next/link";
+import { useMemo } from "react";
+import { useActivityDogfoodState } from "../activity";
+import {
+  currentRep,
+  currentRepOfficialGoal,
+  formatAgencyGoal,
+  formatDailyGoals,
+  setupData,
+} from "../mvp-setup";
+import { resolveSaiPlanningTargetProgress } from "../stats/goal-progress";
+import { buildPersonalProgressModel } from "../stats/personal-progress";
+import type { GoalProgressResult } from "../stats/types";
+import { usePrivatePlanningSession } from "./private-planning-session-state";
+
+const wholeFormatter = new Intl.NumberFormat("en-US", {
+  maximumFractionDigits: 0,
+});
+const oneDecimalFormatter = new Intl.NumberFormat("en-US", {
+  maximumFractionDigits: 1,
+  minimumFractionDigits: 0,
+});
+
+function formatWhole(value: number): string {
+  return wholeFormatter.format(value);
+}
+
+function formatDecimal(value: number): string {
+  return oneDecimalFormatter.format(value);
+}
+
+function formatSigned(value: number, suffix = ""): string {
+  const sign = value > 0 ? "+" : "";
+
+  return `${sign}${formatDecimal(value)}${suffix}`;
+}
+
+function formatPercent(progress: GoalProgressResult): string {
+  if (progress.kind === "protected") {
+    return progress.label;
+  }
+
+  if (progress.value.percentToGoal === undefined) {
+    return "Not computable";
+  }
+
+  return `${formatDecimal(progress.value.percentToGoal * 100)}%`;
+}
+
+function formatTarget(value: number | undefined): string {
+  return value === undefined ? "No target" : `${formatWhole(value)} SAI`;
+}
+
+function ProgressCard({
+  eyebrow,
+  progress,
+  title,
+}: {
+  eyebrow: string;
+  progress: GoalProgressResult;
+  title: string;
+}) {
+  if (progress.kind === "protected") {
+    return (
+      <article className="august-card august-card--blocked">
+        <div className="august-card__head">
+          <div>
+            <span className="august-card__eyebrow">{progress.reason}</span>
+            <h3>{title}</h3>
+          </div>
+          <strong>{progress.label}</strong>
+        </div>
+        <p>{progress.detail}</p>
+      </article>
+    );
+  }
+
+  const progressWidth = Math.max(
+    0,
+    Math.min(100, (progress.value.percentToGoal ?? 0) * 100),
+  );
+
+  return (
+    <article className="august-card august-card--safe rep-stats-goal-card">
+      <div className="august-card__head">
+        <div>
+          <span className="august-card__eyebrow">{eyebrow}</span>
+          <h3>{title}</h3>
+        </div>
+        <strong>{formatPercent(progress)}</strong>
+      </div>
+      <div
+        aria-label={`${title} progress`}
+        aria-valuemax={100}
+        aria-valuemin={0}
+        aria-valuenow={progressWidth}
+        className="rep-stats-progress"
+        role="progressbar"
+      >
+        <span style={{ width: `${progressWidth}%` }} />
+      </div>
+      <dl className="august-detail-list">
+        <div>
+          <dt>Current SAI</dt>
+          <dd>{formatWhole(progress.value.actual)}</dd>
+        </div>
+        <div>
+          <dt>Target</dt>
+          <dd>{formatWhole(progress.value.target)}</dd>
+        </div>
+        <div>
+          <dt>Remaining</dt>
+          <dd>{formatWhole(progress.value.remaining)}</dd>
+        </div>
+        <div>
+          <dt>Gap/surplus</dt>
+          <dd>{formatSigned(progress.value.gapOrSurplus)}</dd>
+        </div>
+      </dl>
+      <p>{progress.detail}</p>
+    </article>
+  );
+}
+
+function WhatItTakesCard({ progress }: { progress: GoalProgressResult }) {
+  if (progress.kind === "protected") {
+    return (
+      <article className="august-card august-card--blocked">
+        <div className="august-card__head">
+          <div>
+            <span className="august-card__eyebrow">{progress.reason}</span>
+            <h3>What It Takes</h3>
+          </div>
+          <strong>{progress.label}</strong>
+        </div>
+        <p>{progress.detail}</p>
+      </article>
+    );
+  }
+
+  return (
+    <article className="august-card august-card--warning">
+      <div className="august-card__head">
+        <div>
+          <span className="august-card__eyebrow">Default workdays</span>
+          <h3>What It Takes</h3>
+        </div>
+        <strong>{formatDecimal(progress.value.neededPerRemainingWorkday)}</strong>
+      </div>
+      <dl className="august-detail-list">
+        <div>
+          <dt>Expected</dt>
+          <dd>{formatDecimal(progress.value.expectedThroughToday)}</dd>
+        </div>
+        <div>
+          <dt>Projected</dt>
+          <dd>{formatDecimal(progress.value.projectedFinish)}</dd>
+        </div>
+        <div>
+          <dt>Projection gap</dt>
+          <dd>{formatSigned(progress.value.projectedGapOrSurplus)}</dd>
+        </div>
+        <div>
+          <dt>Workdays</dt>
+          <dd>
+            {progress.value.workdays.elapsedWorkdays}/
+            {progress.value.workdays.totalWorkdays} elapsed,{" "}
+            {progress.value.workdays.remainingWorkdaysIncludingToday} remaining
+          </dd>
+        </div>
+      </dl>
+      <p>{progress.value.workdays.limitation}</p>
+    </article>
+  );
+}
+
+export function GoalsPanel() {
+  const now = useMemo(() => new Date(), []);
+  const { rows } = useActivityDogfoodState();
+  const {
+    officialBaselineValue,
+    periodKey,
+    seedTargetValue,
+    setSessionTargetValue,
+    targetValue,
+  } = usePrivatePlanningSession();
+  const currentRepId = currentRep?.id;
+  const progressModel = useMemo(
+    () =>
+      buildPersonalProgressModel({
+        dailyGoals: setupData.dailyActivityGoals,
+        goal: currentRepOfficialGoal,
+        now,
+        repId: currentRepId,
+        rows,
+      }),
+    [currentRepId, now, rows],
+  );
+  const privatePlanningProgress = resolveSaiPlanningTargetProgress({
+    monthPeriod: progressModel.monthRollup?.period,
+    monthRows: progressModel.monthRollup?.rows ?? [],
+    now,
+    periodKey,
+    targetValue,
+  });
+  const targetInputValue = targetValue === undefined ? "" : String(targetValue);
+  const monthRows = progressModel.monthRollup?.rows.length ?? 0;
+
+  function updatePrivateTarget(value: string) {
+    setSessionTargetValue(value === "" ? undefined : Number(value));
+  }
+
+  if (!currentRep) {
+    return (
+      <section className="august-section" aria-labelledby="goals-panel-title">
+        <div className="section-heading">
+          <p className="section-heading__eyebrow">Goals computed display</p>
+          <h2 id="goals-panel-title">Unavailable Current Rep Context</h2>
+          <p className="section-heading__summary">
+            Goals is protected because the shared MVP setup foundation did not resolve a
+            current rep mapping.
+          </p>
+        </div>
+      </section>
+    );
+  }
+
+  return (
+    <>
+      <section className="august-section goals-panel" aria-labelledby="goals-panel-title">
+        <div className="section-heading">
+          <p className="section-heading__eyebrow">Goals</p>
+          <h2 id="goals-panel-title">Official Goal and Private Plan</h2>
+          <p className="section-heading__summary">
+            Official goals remain setup context. Private planning is session-only,
+            personal display state and does not feed shared outputs.
+          </p>
+        </div>
+
+        <div className="activity-context-grid">
+          <article>
+            <span>Official rep goal</span>
+            <strong>{formatTarget(currentRepOfficialGoal?.targetValue)}</strong>
+            <p>Not rep-editable; no mutation, persistence, or official save path.</p>
+          </article>
+          <article>
+            <span>Private target</span>
+            <strong>{formatTarget(targetValue)}</strong>
+            <p>
+              Session-only adjustment. Missing remains no private target, not zero.
+            </p>
+          </article>
+          <article>
+            <span>Activity rows</span>
+            <strong>{monthRows}</strong>
+            <p>Dogfood current-month rows for {currentRep.displayName} only.</p>
+          </article>
+        </div>
+
+        <form
+          className="private-planning-control"
+          onSubmit={(event) => event.preventDefault()}
+        >
+          <label className="activity-form-field" htmlFor="private-planning-target">
+            <span>Private monthly SAI target</span>
+            <input
+              id="private-planning-target"
+              inputMode="numeric"
+              min="0"
+              onChange={(event) => updatePrivateTarget(event.currentTarget.value)}
+              placeholder="No private target"
+              step="1"
+              type="number"
+              value={targetInputValue}
+            />
+          </label>
+          <div className="private-planning-control__actions">
+            <button
+              className="activity-secondary-button"
+              disabled={seedTargetValue === undefined}
+              onClick={() => setSessionTargetValue(seedTargetValue)}
+              type="button"
+            >
+              Reset seed target
+            </button>
+            <button
+              className="activity-secondary-button"
+              disabled={officialBaselineValue === undefined}
+              onClick={() => setSessionTargetValue(officialBaselineValue)}
+              type="button"
+            >
+              Reset official baseline
+            </button>
+            <button className="august-card__disabled" disabled type="button">
+              Production save not connected
+            </button>
+          </div>
+        </form>
+      </section>
+
+      <section className="august-section" aria-labelledby="goals-progress-title">
+        <div className="section-heading">
+          <p className="section-heading__eyebrow">Computed display</p>
+          <h2 id="goals-progress-title">Progress and What It Takes</h2>
+          <p className="section-heading__summary">
+            Official and private planning values stay separated while reusing the same
+            protected-aware computation layer.
+          </p>
+        </div>
+        <div className="august-grid">
+          <ProgressCard
+            eyebrow="Official setup goal"
+            progress={progressModel.goalProgress}
+            title="Official SAI Progress"
+          />
+          <ProgressCard
+            eyebrow="Private planning"
+            progress={privatePlanningProgress}
+            title="Private Target Progress"
+          />
+          <WhatItTakesCard progress={privatePlanningProgress} />
+        </div>
+      </section>
+
+      <section className="august-section" aria-labelledby="goals-pyramid-title">
+        <div className="section-heading">
+          <p className="section-heading__eyebrow">Pyramid</p>
+          <h2 id="goals-pyramid-title">Daily Goal Context</h2>
+          <p className="section-heading__summary">
+            Pyramid state is personal dogfood display only and does not define scoring,
+            payout, official completion, or competition results.
+          </p>
+        </div>
+        <div className="august-grid">
+          <article
+            className={`august-card ${
+              progressModel.pyramidProgress.kind === "computed"
+                ? "august-card--info"
+                : "august-card--blocked"
+            }`}
+          >
+            <div className="august-card__head">
+              <div>
+                <span className="august-card__eyebrow">
+                  {progressModel.pyramidProgress.kind === "computed"
+                    ? "Daily activity goals"
+                    : progressModel.pyramidProgress.reason}
+                </span>
+                <h3>Pyramid Hit State</h3>
+              </div>
+              <strong>
+                {progressModel.pyramidProgress.kind === "computed"
+                  ? progressModel.pyramidProgress.value.hit
+                    ? "Hit"
+                    : "Not hit"
+                  : progressModel.pyramidProgress.label}
+              </strong>
+            </div>
+            {progressModel.pyramidProgress.kind === "computed" ? (
+              <dl className="august-detail-list">
+                <div>
+                  <dt>Matched</dt>
+                  <dd>
+                    {progressModel.pyramidProgress.value.matchedGoals.length > 0
+                      ? progressModel.pyramidProgress.value.matchedGoals.join(" / ")
+                      : "None"}
+                  </dd>
+                </div>
+                <div>
+                  <dt>Evaluated</dt>
+                  <dd>
+                    {progressModel.pyramidProgress.value.evaluatedGoals.join(" / ")}
+                  </dd>
+                </div>
+              </dl>
+            ) : (
+              <p>{progressModel.pyramidProgress.detail}</p>
+            )}
+          </article>
+          <article className="august-card august-card--info">
+            <div className="august-card__head">
+              <div>
+                <span className="august-card__eyebrow">Setup context</span>
+                <h3>Daily Goals</h3>
+              </div>
+              <strong>{setupData.dailyActivityGoals.length}</strong>
+            </div>
+            <p>{formatDailyGoals()}</p>
+          </article>
+          <article className="august-card august-card--warning">
+            <div className="august-card__head">
+              <div>
+                <span className="august-card__eyebrow">Agency context</span>
+                <h3>Agency Goal</h3>
+              </div>
+              <strong>{formatAgencyGoal()}</strong>
+            </div>
+            <p>
+              Agency goal display does not default to the sum of rep goals and is not
+              affected by private planning.
+            </p>
+          </article>
+        </div>
+      </section>
+
+      <section className="august-section" aria-labelledby="goals-considers-title">
+        <div className="section-heading">
+          <p className="section-heading__eyebrow">What this considers</p>
+          <h2 id="goals-considers-title">Personal Planning Inputs</h2>
+        </div>
+        <div className="august-protected-list">
+          <article>
+            <span>Official</span>
+            <p>Official rep goal is displayed but never modified by this page.</p>
+          </article>
+          <article>
+            <span>Private</span>
+            <p>
+              Private target is held in React session state only and stays private by
+              default.
+            </p>
+          </article>
+          <article>
+            <span>No data</span>
+            <p>No Activity row suppresses progress instead of becoming zero progress.</p>
+          </article>
+          <article>
+            <span>Zero</span>
+            <p>A typed target of 0 remains a real zero private target, not missing.</p>
+          </article>
+          <article>
+            <span>Not used</span>
+            <p>No Leaderboard, competition, report, export, or compensation feed.</p>
+          </article>
+          <article>
+            <span>Cross-links</span>
+            <p>
+              <Link href="/">Home</Link>, <Link href="/activity">Activity</Link>,{" "}
+              <Link href="/rep-stats">Rep Stats</Link>, and{" "}
+              <Link href="/leaderboard">Leaderboard</Link>.
+            </p>
+          </article>
+        </div>
+      </section>
+    </>
+  );
+}

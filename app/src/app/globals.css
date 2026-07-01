@@ -1966,6 +1966,34 @@ h2 {
   gap: 18px;
 }
 
+.home-rep-panel,
+.goals-panel {
+  display: grid;
+  gap: 18px;
+}
+
+.home-focus-card {
+  align-content: start;
+}
+
+.private-planning-control {
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(220px, 0.75fr) minmax(0, 1.25fr);
+  gap: 14px;
+  align-items: end;
+  border: 1px solid #ead8b8;
+  border-radius: 8px;
+  background: #fff8ea;
+  padding: 16px;
+}
+
+.private-planning-control__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
 .rep-stats-goal-card {
   align-content: start;
 }
@@ -2007,7 +2035,8 @@ h2 {
   .activity-context-grid,
   .activity-compact-metrics,
   .activity-form-grid,
-  .activity-household-detail {
+  .activity-household-detail,
+  .private-planning-control {
     grid-template-columns: 1fr;
   }
 
@@ -2057,6 +2086,10 @@ h2 {
   }
 
   .activity-household-detail {
+    grid-template-columns: 1fr;
+  }
+
+  .private-planning-control {
     grid-template-columns: 1fr;
   }
 }

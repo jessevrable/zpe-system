@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ActivityEntryClient } from "./activity/activity-entry-client";
 import { HomeActivityDogfoodStatus } from "./activity/home-activity-status";
 import { navItems, surfaces, type CardTone, type SurfaceCard, type SurfaceId } from "./content";
+import { GoalsPanel } from "./goals";
 import { mvpSetupSurfaceSections, type MvpSetupSurfaceCard } from "./mvp-setup";
 import { RepStatsPanel } from "./stats";
 
@@ -153,6 +154,33 @@ function MvpSetupFoundationSections({ surfaceId }: { surfaceId: SurfaceId }) {
   );
 }
 
+function SurfaceNarrativeSections({ surfaceId }: { surfaceId: SurfaceId }) {
+  const surface = surfaces[surfaceId];
+
+  return (
+    <>
+      {surface.sections.map((section, index) => {
+        const sectionId = `${surface.id}-section-${index}`;
+
+        return (
+          <section className="august-section" aria-labelledby={sectionId} key={section.title}>
+            <div className="section-heading">
+              <p className="section-heading__eyebrow">{section.eyebrow}</p>
+              <h2 id={sectionId}>{section.title}</h2>
+              <p className="section-heading__summary">{section.summary}</p>
+            </div>
+            <div className="august-grid">
+              {section.cards.map((card) => (
+                <SurfaceCardView card={card} key={card.title} />
+              ))}
+            </div>
+          </section>
+        );
+      })}
+    </>
+  );
+}
+
 export function AugustMvpSurfacePage({ surfaceId }: AugustMvpSurfacePageProps) {
   const surface = surfaces[surfaceId];
 
@@ -177,11 +205,20 @@ export function AugustMvpSurfacePage({ surfaceId }: AugustMvpSurfacePageProps) {
           <BoundaryStrip status={surface.status} />
         </section>
 
-        {surfaceId === "home" ? <HomeActivityDogfoodStatus /> : null}
-
         {surfaceId === "activity" ? (
           <>
             <ActivityEntryClient />
+            <MvpSetupFoundationSections surfaceId={surfaceId} />
+          </>
+        ) : surfaceId === "home" ? (
+          <>
+            <HomeActivityDogfoodStatus />
+            <MvpSetupFoundationSections surfaceId={surfaceId} />
+            <SurfaceNarrativeSections surfaceId={surfaceId} />
+          </>
+        ) : surfaceId === "goals" ? (
+          <>
+            <GoalsPanel />
             <MvpSetupFoundationSections surfaceId={surfaceId} />
           </>
         ) : surfaceId === "repStats" ? (
@@ -205,24 +242,7 @@ export function AugustMvpSurfacePage({ surfaceId }: AugustMvpSurfacePageProps) {
 
             <MvpSetupFoundationSections surfaceId={surfaceId} />
 
-            {surface.sections.map((section, index) => {
-              const sectionId = `${surface.id}-section-${index}`;
-
-              return (
-                <section className="august-section" aria-labelledby={sectionId} key={section.title}>
-                  <div className="section-heading">
-                    <p className="section-heading__eyebrow">{section.eyebrow}</p>
-                    <h2 id={sectionId}>{section.title}</h2>
-                    <p className="section-heading__summary">{section.summary}</p>
-                  </div>
-                  <div className="august-grid">
-                    {section.cards.map((card) => (
-                      <SurfaceCardView card={card} key={card.title} />
-                    ))}
-                  </div>
-                </section>
-              );
-            })}
+            <SurfaceNarrativeSections surfaceId={surfaceId} />
           </>
         )}
 
