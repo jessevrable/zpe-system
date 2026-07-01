@@ -1300,3 +1300,361 @@ h2 {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
+.august-shell {
+  min-height: 100vh;
+  background:
+    linear-gradient(180deg, #f7f9fb 0%, #eef3f7 46%, #f8faf9 100%);
+  padding: 24px;
+}
+
+.august-shell__inner {
+  width: min(1240px, 100%);
+  margin: 0 auto;
+}
+
+.august-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 28px;
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 16px;
+}
+
+.august-brand {
+  min-width: 220px;
+  color: var(--foreground);
+  text-decoration: none;
+}
+
+.august-brand span,
+.august-brand strong {
+  display: block;
+}
+
+.august-brand span {
+  color: var(--muted);
+  font-size: 0.78rem;
+  line-height: 1.3;
+}
+
+.august-brand strong {
+  margin-top: 3px;
+  color: var(--accent);
+  font-size: 1rem;
+  line-height: 1.2;
+}
+
+.august-nav {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+.august-nav__link {
+  min-height: 36px;
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  color: #33404c;
+  padding: 8px 10px;
+  font-size: 0.86rem;
+  font-weight: 700;
+  line-height: 1.2;
+  text-decoration: none;
+}
+
+.august-nav__link:hover,
+.august-nav__link:focus-visible {
+  border-color: #b9d7e3;
+  background: #edf7fb;
+}
+
+.august-nav__link[aria-current="page"] {
+  border-color: #1e5972;
+  background: var(--accent);
+  color: #ffffff;
+}
+
+.august-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(280px, 380px);
+  gap: 22px;
+  align-items: end;
+  margin-bottom: 34px;
+}
+
+.august-hero__copy {
+  min-width: 0;
+}
+
+.august-boundary-strip {
+  display: grid;
+  gap: 8px;
+}
+
+.august-boundary-strip span {
+  min-height: 38px;
+  display: flex;
+  align-items: center;
+  border: 1px solid #d8c8a9;
+  border-radius: 8px;
+  background: #fff8e8;
+  color: #5f461a;
+  padding: 9px 12px;
+  font-size: 0.84rem;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.august-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 22px;
+}
+
+.august-button,
+.august-card__disabled {
+  min-height: 42px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid #c7d0da;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #263440;
+  padding: 9px 12px;
+  font: inherit;
+  font-size: 0.88rem;
+  font-weight: 700;
+  line-height: 1.25;
+  text-decoration: none;
+}
+
+.august-button--primary {
+  border-color: #1e5972;
+  background: var(--accent);
+  color: #ffffff;
+}
+
+.august-button--secondary {
+  border-color: #547264;
+  background: #e2f0e8;
+  color: #173324;
+}
+
+.august-button:focus-visible,
+.august-card--linked:focus-visible,
+.august-card__disabled:focus-visible {
+  outline: 3px solid #96d0e4;
+  outline-offset: 3px;
+}
+
+.august-section {
+  margin-top: 30px;
+  border-top: 1px solid var(--border);
+  padding-top: 24px;
+}
+
+.august-grid,
+.august-protected-list {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.august-grid--four {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.august-card,
+.august-protected-list article {
+  min-width: 0;
+  display: grid;
+  gap: 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--panel);
+  padding: 16px;
+}
+
+.august-card {
+  color: var(--foreground);
+  text-decoration: none;
+}
+
+.august-card--linked:hover {
+  border-color: #91bfce;
+  box-shadow: 0 8px 22px rgb(37 111 143 / 10%);
+}
+
+.august-card--info {
+  background: #f5fbfd;
+}
+
+.august-card--safe {
+  background: #f2faf5;
+}
+
+.august-card--warning {
+  background: #fff8ea;
+}
+
+.august-card--blocked {
+  border-color: #efcaca;
+  background: #fff4f4;
+}
+
+.august-card__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.august-card__eyebrow,
+.august-card__link,
+.august-protected-list span {
+  color: var(--accent);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0;
+  line-height: 1.2;
+  text-transform: uppercase;
+}
+
+.august-card h3 {
+  margin: 6px 0 0;
+  font-size: 1rem;
+  line-height: 1.25;
+}
+
+.august-card strong {
+  max-width: 45%;
+  color: var(--foreground);
+  font-size: 1.45rem;
+  line-height: 1;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+.august-card p,
+.august-protected-list p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.88rem;
+  line-height: 1.45;
+}
+
+.august-card__link {
+  width: fit-content;
+  border-bottom: 1px solid currentColor;
+  padding-bottom: 2px;
+}
+
+.august-card__disabled {
+  width: fit-content;
+  min-height: 36px;
+  border-color: #d8c8a9;
+  background: #f7eedc;
+  color: #75551c;
+  cursor: not-allowed;
+}
+
+.august-detail-list {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+}
+
+.august-detail-list div {
+  display: grid;
+  grid-template-columns: minmax(86px, 0.72fr) minmax(0, 1fr);
+  gap: 10px;
+}
+
+.august-detail-list dt {
+  color: var(--accent);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0;
+  line-height: 1.25;
+  text-transform: uppercase;
+}
+
+.august-detail-list dd {
+  margin: 0;
+  color: var(--foreground);
+  font-size: 0.86rem;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.august-detail-list dd span {
+  display: block;
+  margin-top: 3px;
+  color: var(--muted);
+}
+
+.august-protected-list article {
+  background: #f9fbfc;
+}
+
+@media (max-width: 760px) {
+  .august-shell {
+    padding: 18px;
+  }
+
+  .august-topbar {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .august-nav {
+    justify-content: flex-start;
+  }
+
+  .august-hero,
+  .august-grid,
+  .august-grid--four,
+  .august-protected-list {
+    grid-template-columns: 1fr;
+  }
+
+  .august-card__head {
+    display: grid;
+  }
+
+  .august-card strong {
+    max-width: none;
+    text-align: left;
+  }
+
+  .august-detail-list div {
+    grid-template-columns: 1fr;
+    gap: 4px;
+  }
+}
+
+@media (min-width: 761px) and (max-width: 1080px) {
+  .august-topbar {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .august-nav {
+    justify-content: flex-start;
+  }
+
+  .august-hero,
+  .august-grid,
+  .august-grid--four,
+  .august-protected-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

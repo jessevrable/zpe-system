@@ -1,0 +1,841 @@
+export type SurfaceId =
+  | "home"
+  | "activity"
+  | "goals"
+  | "repStats"
+  | "leaderboard"
+  | "agencySetup"
+  | "operatingOverview";
+
+export type CardTone = "info" | "safe" | "warning" | "blocked";
+
+export type NavItem = {
+  id: SurfaceId;
+  label: string;
+  href: string;
+};
+
+export type ActionLink = {
+  label: string;
+  href: string;
+  variant?: "primary" | "secondary";
+};
+
+export type DetailItem = {
+  label: string;
+  value: string;
+  note?: string;
+};
+
+export type SurfaceCard = {
+  title: string;
+  eyebrow?: string;
+  value?: string;
+  body: string;
+  tone?: CardTone;
+  href?: string;
+  actionLabel?: string;
+  disabledAction?: string;
+  details?: DetailItem[];
+};
+
+export type SurfaceSection = {
+  eyebrow: string;
+  title: string;
+  summary: string;
+  cards: SurfaceCard[];
+};
+
+export type SurfaceContent = {
+  id: SurfaceId;
+  eyebrow: string;
+  title: string;
+  summary: string;
+  status: string[];
+  actions: ActionLink[];
+  stats: SurfaceCard[];
+  sections: SurfaceSection[];
+  protectedStates: string[];
+};
+
+export const navItems: NavItem[] = [
+  { id: "home", label: "Home", href: "/" },
+  { id: "activity", label: "Activity", href: "/activity" },
+  { id: "goals", label: "Goals", href: "/goals" },
+  { id: "repStats", label: "Stats", href: "/rep-stats" },
+  { id: "leaderboard", label: "Leaderboard", href: "/leaderboard" },
+  { id: "agencySetup", label: "Agency Setup", href: "/agency-setup" },
+  {
+    id: "operatingOverview",
+    label: "Operating Overview",
+    href: "/operating-overview",
+  },
+];
+
+const sharedStatus = [
+  "Synthetic display only",
+  "No persistence or schema",
+  "No auth or route guards",
+  "No official formulas or scoring",
+];
+
+export const surfaces: Record<SurfaceId, SurfaceContent> = {
+  home: {
+    id: "home",
+    eyebrow: "August MVP app frame",
+    title: "Home / Rep Home",
+    summary:
+      "Daily rep operating context with a single focus, goal context, quick Activity path, private planning summary, and compact competition context.",
+    status: sharedStatus,
+    actions: [
+      { label: "Enter Activity", href: "/activity", variant: "primary" },
+      { label: "Review Goals", href: "/goals", variant: "secondary" },
+      { label: "Open legacy prototype", href: "/roster-rep-status" },
+    ],
+    stats: [
+      {
+        title: "Sold Allstate Items",
+        eyebrow: "Current month",
+        value: "18 / 30",
+        body: "Synthetic monthly progress context. Display does not create official production truth.",
+        tone: "info",
+      },
+      {
+        title: "Primary focus",
+        eyebrow: "Today",
+        value: "Policy quotes",
+        body: "One source-aligned recommendation for the day. It is not a task assignment or workflow obligation.",
+        tone: "safe",
+      },
+      {
+        title: "Private plan",
+        eyebrow: "Rep-only",
+        value: "34 SAI",
+        body: "Private monthly planning target placeholder. It does not feed shared outputs, competitions, or reports.",
+        tone: "warning",
+      },
+      {
+        title: "Pyramid context",
+        eyebrow: "Eligible days",
+        value: "3",
+        body: "Streak and pyramid references stay display-only until computation and output authority resolve them.",
+        tone: "info",
+      },
+    ],
+    sections: [
+      {
+        eyebrow: "Today",
+        title: "Operating Snapshot",
+        summary:
+          "The Home shell keeps current day and current month context together without creating official activity state.",
+        cards: [
+          {
+            title: "Same-day Activity",
+            body: "The quick path points to the Activity shell. No activity entry, edit, save, or official completion exists in this branch.",
+            href: "/activity",
+            actionLabel: "Open Activity",
+            tone: "info",
+            details: [
+              { label: "Date", value: "Current operating day" },
+              { label: "State", value: "Display-only shell" },
+            ],
+          },
+          {
+            title: "Goal Context",
+            body: "Official goal and private planning context stay visibly separate so a planning value cannot become an official goal.",
+            href: "/goals",
+            actionLabel: "Open Goals",
+            tone: "warning",
+            details: [
+              { label: "Official goal", value: "30 Sold Allstate Items" },
+              { label: "Private target", value: "34 Sold Allstate Items" },
+            ],
+          },
+          {
+            title: "Stats Hand-off",
+            body: "Rep Stats carries the deeper personal analytics view for the same synthetic rep context.",
+            href: "/rep-stats",
+            actionLabel: "Open Stats",
+            tone: "safe",
+            details: [
+              { label: "Default view", value: "Month to date" },
+              { label: "Freshness", value: "Synthetic current-state label" },
+            ],
+          },
+        ],
+      },
+      {
+        eyebrow: "Competition",
+        title: "Compact Leaderboard Context",
+        summary:
+          "Home may show shallow active competition context only where visibility and competition source allow it.",
+        cards: [
+          {
+            title: "Primary active competition",
+            value: "Weekly SAI Sprint",
+            body: "Synthetic active competition label. It is not setup, audit, Hall of Fame, finalization, or compensation behavior.",
+            href: "/leaderboard",
+            actionLabel: "Open Leaderboard",
+            tone: "info",
+            details: [
+              { label: "Rep position", value: "T-2" },
+              { label: "Tie behavior", value: "Visible tie, no hidden tiebreaker" },
+            ],
+          },
+          {
+            title: "No-active-competition state",
+            body: "If active competition context cannot be resolved, Home must preserve a protected state instead of inventing podium content.",
+            tone: "blocked",
+            disabledAction: "Protected state only",
+          },
+        ],
+      },
+    ],
+    protectedStates: [
+      "Unavailable, stale, unresolved, unauthorized, not-computable, and no-active-competition states remain visible.",
+      "Private planning values stay private by default.",
+      "Leaderboard context does not drive the daily focus recommendation.",
+    ],
+  },
+  activity: {
+    id: "activity",
+    eyebrow: "Daily activity",
+    title: "Activity",
+    summary:
+      "Rep-facing daily activity review shell for current and recent rows, with actor and affected-rep trace language preserved.",
+    status: sharedStatus,
+    actions: [
+      { label: "Return Home", href: "/", variant: "secondary" },
+      { label: "Open Stats", href: "/rep-stats" },
+    ],
+    stats: [
+      {
+        title: "Effective date",
+        eyebrow: "Today",
+        value: "Current day",
+        body: "A daily row can be reviewed here, but no row can be saved, confirmed, or made official.",
+        tone: "info",
+      },
+      {
+        title: "Self-edit window",
+        eyebrow: "Boundary",
+        value: "Current + 2 months",
+        body: "Source-aligned window label only. Permission, validation, and amendment behavior are not implemented.",
+        tone: "warning",
+      },
+      {
+        title: "Household Detail",
+        eyebrow: "Required trigger",
+        value: "3+ households",
+        body: "When Total Households Sold reaches the source-defined threshold, missing detail is shown as action-needed context only.",
+        tone: "blocked",
+      },
+      {
+        title: "Trace",
+        eyebrow: "Actor context",
+        value: "Known / known",
+        body: "Initiating actor and affected rep remain distinct. The shell does not create audit storage.",
+        tone: "safe",
+      },
+    ],
+    sections: [
+      {
+        eyebrow: "Rows",
+        title: "Daily Row Review",
+        summary:
+          "Rows are static examples that preserve official, submitted, protected, and future-source-required states.",
+        cards: [
+          {
+            title: "Today row",
+            eyebrow: "Highlighted",
+            value: "Draft display",
+            body: "Calls, Talk time, Policy quotes, Sold policies, Sold Allstate Items, and referrals are visible as synthetic row fields.",
+            tone: "info",
+            disabledAction: "Save not connected",
+            details: [
+              { label: "Calls", value: "42" },
+              { label: "Talk time", value: "96 min" },
+              { label: "Policy quotes", value: "11" },
+              { label: "SAI", value: "4" },
+            ],
+          },
+          {
+            title: "Recent official row",
+            eyebrow: "Quiet state",
+            value: "Official placeholder",
+            body: "A completed row may be shown quietly, but display is not proof of official activity state.",
+            tone: "safe",
+            details: [
+              { label: "Affected rep", value: "Synthetic rep" },
+              { label: "Officiality", value: "Placeholder label" },
+            ],
+          },
+          {
+            title: "Prior month row",
+            eyebrow: "Protected",
+            value: "Amendment needed",
+            body: "Older or restricted rows stay protected. This branch does not create admin amendment workflow.",
+            tone: "blocked",
+            disabledAction: "Amendment unavailable",
+          },
+        ],
+      },
+      {
+        eyebrow: "Boundaries",
+        title: "Activity Controls",
+        summary:
+          "Controls are visible for shell review only and cannot mutate activity truth.",
+        cards: [
+          {
+            title: "Activity entry",
+            body: "Entry fields are represented as static placeholders. No API, server action, local storage, or optimistic shared state exists.",
+            tone: "warning",
+            disabledAction: "Entry disabled",
+          },
+          {
+            title: "Assisted entry",
+            body: "Own-entry and assisted-entry authority remain separate; manager/admin entry is not implemented.",
+            tone: "blocked",
+            disabledAction: "Future source required",
+          },
+        ],
+      },
+    ],
+    protectedStates: [
+      "Missing, stale, rejected, unapproved, failed, unauthorized, and future-source-required rows remain explicit.",
+      "Submitted display is not official activity state.",
+      "Household Detail requirements are shown without implementing review workflow.",
+    ],
+  },
+  goals: {
+    id: "goals",
+    eyebrow: "Goals and private planning",
+    title: "Goals",
+    summary:
+      "Rep-facing goal shell that separates official goals, agency context, private monthly planning, what-it-takes placeholders, and pyramid progress.",
+    status: sharedStatus,
+    actions: [
+      { label: "Return Home", href: "/", variant: "secondary" },
+      { label: "Open Activity", href: "/activity" },
+    ],
+    stats: [
+      {
+        title: "Official rep goal",
+        eyebrow: "Monthly SAI",
+        value: "30",
+        body: "Official goal display placeholder. Reps cannot create, modify, or override official goals.",
+        tone: "info",
+      },
+      {
+        title: "Agency goal context",
+        eyebrow: "Monthly SAI",
+        value: "420",
+        body: "Agency goals do not default to the sum of rep goals. This is synthetic display context only.",
+        tone: "warning",
+      },
+      {
+        title: "Private monthly target",
+        eyebrow: "Planning",
+        value: "34",
+        body: "Private planning target may differ from official goal and remains private by default.",
+        tone: "safe",
+      },
+      {
+        title: "Needed per workday",
+        eyebrow: "What-it-takes",
+        value: "Protected",
+        body: "No formula is implemented. Remaining capacity and computation authority are future-source-bound.",
+        tone: "blocked",
+      },
+    ],
+    sections: [
+      {
+        eyebrow: "Planning",
+        title: "Private Planning Sandbox",
+        summary:
+          "Planning values are interpretation-only and cannot feed official goals, leaderboards, reports, or compensation.",
+        cards: [
+          {
+            title: "Baseline window",
+            value: "Last 30 days",
+            body: "Approved baseline-window label for the shell. No averaging, smoothing, or projection math is implemented.",
+            tone: "info",
+          },
+          {
+            title: "Carry-forward",
+            value: "Private target retained",
+            body: "Saved planning carry-forward is represented as source-aligned copy only; there is no persistence.",
+            tone: "warning",
+          },
+          {
+            title: "Reset to official baseline",
+            body: "Reset behavior stays disabled because official goal resolution and private planning storage are not implemented.",
+            tone: "blocked",
+            disabledAction: "Reset not connected",
+          },
+        ],
+      },
+      {
+        eyebrow: "Pyramid",
+        title: "Pyramid Goal Progress",
+        summary:
+          "Pyramid references remain goal/computation/output placeholders and do not define scoring or payout.",
+        cards: [
+          {
+            title: "Pyramid hit reference",
+            value: "Eligible day placeholder",
+            body: "The shell can name pyramid context without defining eligible-day logic or hit formulas.",
+            tone: "info",
+            details: [
+              { label: "Calls", value: "Goal-bearing candidate" },
+              { label: "Quotes", value: "Goal-bearing candidate" },
+              { label: "Sold policies", value: "Goal-bearing candidate" },
+            ],
+          },
+          {
+            title: "Unresolved vs zero",
+            body: "Unresolved goals and intentionally zero-valued goals remain distinct states.",
+            tone: "warning",
+            details: [
+              { label: "Unresolved", value: "Configuration missing" },
+              { label: "Zero", value: "Officially set to 0" },
+            ],
+          },
+        ],
+      },
+    ],
+    protectedStates: [
+      "Private planning does not mutate official goals or activity truth.",
+      "What-it-takes, projection, gap, surplus, and needed-per-workday have no implemented formulas here.",
+      "Unresolved, unavailable, stale, invalidated, and not-computable states are preserved.",
+    ],
+  },
+  repStats: {
+    id: "repStats",
+    eyebrow: "Personal analytics",
+    title: "Rep Stats",
+    summary:
+      "Trusted personal analytics shell for a rep to review source-defined activity metrics, period context, goal progress placeholders, and protected states.",
+    status: sharedStatus,
+    actions: [
+      { label: "Return Home", href: "/", variant: "secondary" },
+      { label: "Review Goals", href: "/goals" },
+    ],
+    stats: [
+      {
+        title: "Period views",
+        eyebrow: "Tabs placeholder",
+        value: "Today / Week / Month / Year",
+        body: "Period controls are static labels. No filtering, state, or route params are implemented.",
+        tone: "info",
+      },
+      {
+        title: "Goal progress",
+        eyebrow: "Monthly SAI",
+        value: "60%",
+        body: "Synthetic display value. Shared output presence does not define formula authority.",
+        tone: "warning",
+      },
+      {
+        title: "Pace and gap",
+        eyebrow: "Derived",
+        value: "Protected",
+        body: "Pace, gap, surplus, projection, and needed-per-workday remain source-defined placeholders.",
+        tone: "blocked",
+      },
+      {
+        title: "Personal best",
+        eyebrow: "Self comparison",
+        value: "Synthetic",
+        body: "Self-comparison context only. No peer comparison, manager scorecard, or coaching diagnosis.",
+        tone: "safe",
+      },
+    ],
+    sections: [
+      {
+        eyebrow: "Metrics",
+        title: "Activity Metric Lanes",
+        summary:
+          "Rep Stats can show the source-defined metric catalog without defining formulas or official shared truth.",
+        cards: [
+          {
+            title: "Daily activity metrics",
+            body: "Input lanes from the activity metric catalog are visible as synthetic values.",
+            tone: "info",
+            details: [
+              { label: "Calls", value: "42" },
+              { label: "Talk time", value: "96 min" },
+              { label: "Policy quotes", value: "11" },
+              { label: "Sold policies", value: "5" },
+            ],
+          },
+          {
+            title: "Sold item metrics",
+            body: "Allstate and non-Allstate item classifications are metric meaning only, not compensation or scoring.",
+            tone: "warning",
+            details: [
+              { label: "Sold Allstate Items", value: "18" },
+              { label: "Sold Non-Allstate Items", value: "6" },
+              { label: "Allstate Premium", value: "Protected" },
+              { label: "Non-Allstate Premium", value: "Protected" },
+            ],
+          },
+          {
+            title: "Household and referral metrics",
+            body: "Households and bundled households are source-defined lanes; bundle qualification is not implemented.",
+            tone: "safe",
+            details: [
+              { label: "Total households sold", value: "8" },
+              { label: "Bundled households", value: "Protected" },
+              { label: "FS referrals", value: "3" },
+              { label: "Pyramid hit", value: "Reference only" },
+            ],
+          },
+        ],
+      },
+      {
+        eyebrow: "Analytics",
+        title: "Trusted Interpretation",
+        summary:
+          "Analytics placeholders are framed so display cannot become official formula or coaching authority.",
+        cards: [
+          {
+            title: "Trend placeholder",
+            body: "Trend context may appear here after formula and output source support it. No chart library or deep analytics are included.",
+            tone: "info",
+            disabledAction: "Trend not connected",
+          },
+          {
+            title: "Complex analytics",
+            body: "AI insights, close-ratio coaching, peer comparison coaching, reports, exports, and compensation interpretation are deferred.",
+            tone: "blocked",
+            disabledAction: "Deferred from MVP",
+          },
+        ],
+      },
+    ],
+    protectedStates: [
+      "Unavailable, stale, unresolved, zero-versus-unresolved, unauthorized, and not-computable values remain explicit.",
+      "Premium lanes are visible only as protected placeholders in this shell.",
+      "Personal analytics do not define peer comparison, manager scorecards, reports, exports, or compensation.",
+    ],
+  },
+  leaderboard: {
+    id: "leaderboard",
+    eyebrow: "Active competition standings",
+    title: "Leaderboard",
+    summary:
+      "Current active competition standings shell with visible tie behavior, participant eligibility boundaries, and no scoring implementation.",
+    status: sharedStatus,
+    actions: [
+      { label: "Return Home", href: "/", variant: "secondary" },
+      { label: "Open Operating Overview", href: "/operating-overview" },
+    ],
+    stats: [
+      {
+        title: "Competition",
+        eyebrow: "Primary active",
+        value: "Weekly SAI Sprint",
+        body: "Synthetic active competition context only. Setup, audit, finalization, and Hall of Fame are deferred.",
+        tone: "info",
+      },
+      {
+        title: "Rep standing",
+        eyebrow: "Tie visible",
+        value: "T-2",
+        body: "Ties are not silently broken by hidden implementation order.",
+        tone: "safe",
+      },
+      {
+        title: "Score",
+        eyebrow: "Not computed",
+        value: "Protected",
+        body: "This branch does not define ranking math, scoring formulas, or refresh behavior.",
+        tone: "blocked",
+      },
+      {
+        title: "Visibility",
+        eyebrow: "Read-only",
+        value: "VIEW only",
+        body: "Viewing standings does not grant setup, finalization, audit, export, report, or compensation authority.",
+        tone: "warning",
+      },
+    ],
+    sections: [
+      {
+        eyebrow: "Standings",
+        title: "Current Standings Preview",
+        summary:
+          "Rows are synthetic and only demonstrate page structure, protected states, and tie behavior.",
+        cards: [
+          {
+            title: "Rank 1",
+            value: "Jordan Lee",
+            body: "Synthetic participant with source-supported identity and lifecycle assumptions.",
+            tone: "safe",
+            details: [
+              { label: "SAI", value: "21" },
+              { label: "Eligibility", value: "Active rep placeholder" },
+            ],
+          },
+          {
+            title: "Rank T-2",
+            value: "Morgan Diaz",
+            body: "Tie is displayed directly because no hidden tie-breaker is approved here.",
+            tone: "info",
+            details: [
+              { label: "SAI", value: "18" },
+              { label: "Tie", value: "Visible tie" },
+            ],
+          },
+          {
+            title: "Rank T-2",
+            value: "Taylor Brooks",
+            body: "Synthetic current/live standings row. It is not finalized history.",
+            tone: "info",
+            details: [
+              { label: "SAI", value: "18" },
+              { label: "Tie", value: "Visible tie" },
+            ],
+          },
+        ],
+      },
+      {
+        eyebrow: "Deferred",
+        title: "Competition Scope Guardrails",
+        summary:
+          "The August MVP shell includes Leaderboard, not the full competition administration family.",
+        cards: [
+          {
+            title: "No active competition",
+            body: "If no active competition can be resolved, standings must show a protected state.",
+            tone: "blocked",
+            disabledAction: "Protected state only",
+          },
+          {
+            title: "Deferred surfaces",
+            body: "Hall of Fame, Competition Setup, Competition Audit, historical archive browsing, reports, exports, payout logic, and awards archive are out of scope.",
+            tone: "warning",
+          },
+        ],
+      },
+    ],
+    protectedStates: [
+      "No active competition, no eligible participants, unresolved inputs, stale values, not-computable standings, and unauthorized visibility are explicit states.",
+      "Leaderboard display does not define exact scoring formulas or competition setup.",
+      "Agency Allstate Item Override values do not feed competition scoring by default.",
+    ],
+  },
+  agencySetup: {
+    id: "agencySetup",
+    eyebrow: "Admin setup shell",
+    title: "Agency Setup",
+    summary:
+      "Minimum setup/configuration shell for reps and agency operating structure, with all high-impact changes disabled.",
+    status: sharedStatus,
+    actions: [
+      { label: "Return Home", href: "/", variant: "secondary" },
+      { label: "Open Operating Overview", href: "/operating-overview" },
+    ],
+    stats: [
+      {
+        title: "Active reps",
+        eyebrow: "Default list",
+        value: "8",
+        body: "Archived, inactive, deactivated, and test reps are hidden by default in this shell.",
+        tone: "info",
+      },
+      {
+        title: "Missing setup",
+        eyebrow: "Validation states",
+        value: "4",
+        body: "Validation states are safe display states only, not tasks or remediation workflows.",
+        tone: "warning",
+      },
+      {
+        title: "Default roles",
+        eyebrow: "Locked",
+        value: "Admin / Manager / Rep",
+        body: "Role assignment entry point only. No role editor, custom role editor, or direct user grants.",
+        tone: "safe",
+      },
+      {
+        title: "Google link",
+        eyebrow: "External account",
+        value: "Status only",
+        body: "Existing Google account link status placeholder; no provisioning, OAuth, sign-in, password, or MFA behavior.",
+        tone: "blocked",
+      },
+    ],
+    sections: [
+      {
+        eyebrow: "Reps",
+        title: "Selected Rep Setup Panel",
+        summary:
+          "Selected-rep setup context is represented without runtime selected state, save behavior, modal, drawer, or URL query state.",
+        cards: [
+          {
+            title: "Basic setup",
+            body: "Rep details, lifecycle/status context, user-to-rep mapping context, and linked Google account status are display-only.",
+            tone: "info",
+            details: [
+              { label: "Rep status", value: "Active placeholder" },
+              { label: "Mapping", value: "User-to-rep context" },
+              { label: "Google link", value: "Missing protected state" },
+            ],
+          },
+          {
+            title: "Team assignment",
+            body: "Team assignment entry point preserves the no-assigned-team/no-all-rep-fallback boundary.",
+            tone: "warning",
+            disabledAction: "Assign not connected",
+          },
+          {
+            title: "Role assignment",
+            body: "Assigned permission role is visible, but permission checks, claims, ACLs, and route guards are not implemented.",
+            tone: "blocked",
+            disabledAction: "Role save disabled",
+          },
+        ],
+      },
+      {
+        eyebrow: "Agency",
+        title: "Agency Setup Areas",
+        summary:
+          "Agency setup stays distinct from competition setup, reports, exports, bulk actions, and generic admin inputs.",
+        cards: [
+          {
+            title: "Goal profiles",
+            body: "Goal Profile and Rep Goal Template entry points are visible without propagation, effective dates, or audit storage.",
+            tone: "info",
+            disabledAction: "Profile editor deferred",
+          },
+          {
+            title: "Official goals",
+            body: "Agency and rep official goal setup context is visible, but goal mutation workflow is not implemented.",
+            tone: "warning",
+            disabledAction: "Goal setup disabled",
+          },
+          {
+            title: "Allstate Item Override",
+            body: "Future entry-point visibility only. No override authority, math, precedence, expiration, audit, or downstream implementation.",
+            tone: "blocked",
+            disabledAction: "Future source required",
+          },
+        ],
+      },
+    ],
+    protectedStates: [
+      "Missing Google link, duplicate mapping, missing assigned role, missing team, missing goal profile, missing official goal, and future-source-required gaps remain visible.",
+      "Bulk actions, role editor, permission editor, Google provisioning, OAuth, reports, exports, and competition setup are out of scope.",
+      "Manager with no assigned team must not silently receive all-rep focus.",
+    ],
+  },
+  operatingOverview: {
+    id: "operatingOverview",
+    eyebrow: "Home mode shell",
+    title: "Operating Overview Lite",
+    summary:
+      "Authorized manager/admin Home operating mode shell with agency SAI progress, support activity context, shallow podium context, and assigned-team boundaries.",
+    status: sharedStatus,
+    actions: [
+      { label: "Return Home", href: "/", variant: "secondary" },
+      { label: "Open Leaderboard", href: "/leaderboard" },
+    ],
+    stats: [
+      {
+        title: "Agency SAI progress",
+        eyebrow: "Primary context",
+        value: "248 / 420",
+        body: "Synthetic agency operating output. It is not report, export, compensation, or official formula output.",
+        tone: "info",
+      },
+      {
+        title: "Support period",
+        eyebrow: "Current week",
+        value: "Calls / Talk / Quotes",
+        body: "Selected support period affects support metrics only, not monthly goal-period interpretation.",
+        tone: "safe",
+      },
+      {
+        title: "Assigned-team focus",
+        eyebrow: "Manager",
+        value: "Resolved",
+        body: "Manager view requires assigned-team resolution. Missing team does not fall back to all reps.",
+        tone: "warning",
+      },
+      {
+        title: "Podium",
+        eyebrow: "Shallow context",
+        value: "Top 3",
+        body: "Home podium preview is context only and not full Leaderboard, setup, audit, report, export, or compensation.",
+        tone: "blocked",
+      },
+    ],
+    sections: [
+      {
+        eyebrow: "Agency",
+        title: "Operating Summary",
+        summary:
+          "Overview Lite keeps agency Sold Allstate Items as the primary operating context.",
+        cards: [
+          {
+            title: "Agency goal progress",
+            body: "Progress is shown as synthetic shell content and preserves source/freshness status.",
+            tone: "info",
+            details: [
+              { label: "Current SAI", value: "248" },
+              { label: "Official goal", value: "420" },
+              { label: "Projection", value: "Protected" },
+            ],
+          },
+          {
+            title: "Support activity",
+            body: "Quotes, Talk time, and Calls are support metrics for the selected support period.",
+            tone: "safe",
+            details: [
+              { label: "Quotes", value: "132" },
+              { label: "Talk time", value: "1,280 min" },
+              { label: "Calls", value: "642" },
+            ],
+          },
+          {
+            title: "No-assigned-team state",
+            body: "If a manager has no assigned team, the page must show protected setup context rather than all-rep data.",
+            tone: "blocked",
+            disabledAction: "Protected state only",
+          },
+        ],
+      },
+      {
+        eyebrow: "Rep focus",
+        title: "Rep Summary Focus",
+        summary:
+          "Rep summary fields are static examples of the source-supported focus, without Household Detail or premium analysis.",
+        cards: [
+          {
+            title: "Team rep summary",
+            body: "Monthly/goal-period fields and support-period fields stay visibly separate.",
+            tone: "info",
+            details: [
+              { label: "Rep", value: "Synthetic rep" },
+              { label: "Official SAI goal", value: "30" },
+              { label: "Current SAI", value: "18" },
+              { label: "Needed/workday", value: "Protected" },
+            ],
+          },
+          {
+            title: "Deferred operating views",
+            body: "Full manager dashboards, reports, exports, premium analysis, Household Detail review, custom saved views, and pay-plan views are not included.",
+            tone: "warning",
+          },
+        ],
+      },
+    ],
+    protectedStates: [
+      "Unresolved team, no active competition, unavailable agency goal, stale values, not-computable values, unauthorized views, and future-source-required values remain visible.",
+      "Operating Overview Lite is a Home mode shell, not a separate authorization system.",
+      "Support-period metrics do not change monthly goal-period progress.",
+    ],
+  },
+};
