@@ -1628,6 +1628,15 @@ h2 {
   background: #fff8e8;
 }
 
+.activity-product-note {
+  border-color: #b9d7e3;
+  background: #eef8fb;
+}
+
+.activity-product-note strong {
+  color: var(--accent);
+}
+
 .activity-boundary-callout strong,
 .activity-context-grid span,
 .activity-form__heading span,

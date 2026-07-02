@@ -22,7 +22,7 @@ function StandingDetails({ standing }: { standing: LeaderboardStanding }) {
     <dl className="august-detail-list">
       <div>
         <dt>Eligibility</dt>
-        <dd>Active rep, non-test seed</dd>
+        <dd>Active rep, non-test</dd>
       </div>
       <div>
         <dt>Team</dt>
@@ -30,7 +30,7 @@ function StandingDetails({ standing }: { standing: LeaderboardStanding }) {
       </div>
       <div>
         <dt>State</dt>
-        <dd>{standing.tieVisible ? "Visible shared rank" : "Seed standing"}</dd>
+        <dd>{standing.tieVisible ? "Visible shared rank" : "Preview standing"}</dd>
       </div>
     </dl>
   );
@@ -97,8 +97,8 @@ function CompetitionContextCards({ model }: { model: ActiveCompetitionStandingsM
         </div>
         <p>
           {currentRepStanding
-            ? `${currentRepStanding.rep.displayName} appears in the synthetic active standings only.`
-            : "Current rep standing is protected because a matching eligible row was not resolved."}
+            ? `${currentRepStanding.rep.displayName} appears in the active standings preview.`
+            : "Current rep standing is unavailable because a matching eligible row was not resolved."}
         </p>
       </article>
     </div>
@@ -111,12 +111,12 @@ function StandingsTable({ model }: { model: ActiveCompetitionStandingsModel }) {
       <article className="august-card august-card--blocked">
         <div className="august-card__head">
           <div>
-            <span className="august-card__eyebrow">Protected</span>
+            <span className="august-card__eyebrow">Unavailable</span>
             <h3>No Eligible Standings</h3>
           </div>
           <strong>None</strong>
         </div>
-        <p>No active non-test participants resolved for the synthetic active competition.</p>
+        <p>No active non-test participants resolved for the active competition preview.</p>
       </article>
     );
   }
@@ -128,9 +128,9 @@ function StandingsTable({ model }: { model: ActiveCompetitionStandingsModel }) {
           <tr>
             <th scope="col">Rank</th>
             <th scope="col">Participant</th>
-            <th scope="col">Seed value</th>
+            <th scope="col">Score</th>
             <th scope="col">Eligibility</th>
-            <th scope="col">Boundary</th>
+            <th scope="col">State</th>
           </tr>
         </thead>
         <tbody>
@@ -145,7 +145,7 @@ function StandingsTable({ model }: { model: ActiveCompetitionStandingsModel }) {
               </td>
               <td>
                 <strong>{standing.row.displayValue}</strong>
-                <span>Source-resolved seed</span>
+                <span>Preview value</span>
               </td>
               <td>
                 <strong>Eligible</strong>
@@ -188,10 +188,9 @@ export function LeaderboardPanel() {
           <p className="section-heading__eyebrow">Active competition</p>
           <h2 id="leaderboard-active-title">Current Standings</h2>
           <p className="section-heading__summary">
-            Synthetic current/live standings for the primary active competition. The page
-            shows source-routed rank, eligibility, tie, and protected-state boundaries
-            without setup, persistence, auth enforcement, finalization, reports, exports,
-            Hall of Fame, or compensation behavior.
+            Current standings preview for the primary active competition. The page shows
+            rank, eligibility, tie behavior, and unavailable states without setup,
+            finalization, reports, exports, or Hall of Fame behavior.
           </p>
         </div>
         <CompetitionContextCards model={model} />
@@ -202,7 +201,7 @@ export function LeaderboardPanel() {
           <p className="section-heading__eyebrow">Standings table</p>
           <h2 id="leaderboard-standings-title">Eligible Active Rep Rows</h2>
           <p className="section-heading__summary">
-            Rank labels are seed-resolved display state. Equal output rows keep the same
+            Rank labels are preview display state. Equal output rows keep the same
             visible rank because no approved tie-breaker exists in this MVP scope.
           </p>
         </div>
@@ -211,7 +210,7 @@ export function LeaderboardPanel() {
 
       <section className="august-section" aria-labelledby="leaderboard-guardrail-title">
         <div className="section-heading">
-          <p className="section-heading__eyebrow">Protected states</p>
+          <p className="section-heading__eyebrow">States</p>
           <h2 id="leaderboard-guardrail-title">Leaderboard Guardrails</h2>
           <p className="section-heading__summary">
             These states are part of the visible surface so missing or unsafe values do
@@ -235,8 +234,8 @@ export function HomeCompetitionContext() {
         <h2 id="home-leaderboard-context-title">Compact Leaderboard Context</h2>
         <p className="section-heading__summary">
           Home shows shallow active competition context only. It does not drive the
-          daily focus card, private planning, reports, exports, compensation, or
-          competition setup behavior.
+          daily focus card, private planning, reports, exports, or competition setup
+          behavior.
         </p>
       </div>
 
@@ -249,7 +248,7 @@ export function HomeCompetitionContext() {
             </div>
             <strong>{competition.periodKey}</strong>
           </div>
-          <p>{competition.metricLabel} standings are seed-only and current/live, not finalized history.</p>
+          <p>{competition.metricLabel} standings are current preview, not finalized history.</p>
           <Link className="august-card__link" href="/leaderboard">
             Open Leaderboard
           </Link>
@@ -266,21 +265,21 @@ export function HomeCompetitionContext() {
           <p>
             {currentRepStanding
               ? `${currentRepStanding.row.displayValue}. Tie status remains visible where applicable.`
-              : "No eligible synthetic current-rep standing resolved."}
+              : "No eligible current-rep standing resolved."}
           </p>
         </article>
 
         <article className="august-card august-card--warning">
           <div className="august-card__head">
             <div>
-              <span className="august-card__eyebrow">Boundary</span>
+              <span className="august-card__eyebrow">Scope</span>
               <h3>Shallow Preview</h3>
             </div>
             <strong>View only</strong>
           </div>
           <p>
-            Home preview does not grant Activity row detail, setup, audit, finalization,
-            reports, exports, or compensation authority.
+            Home preview does not allow Activity row detail, setup, audit, finalization,
+            reports, or exports.
           </p>
         </article>
       </div>
@@ -320,10 +319,10 @@ export function OperatingOverviewCompetitionPodium() {
         <article className="august-card august-card--blocked">
           <div className="august-card__head">
             <div>
-              <span className="august-card__eyebrow">Manager boundary</span>
+              <span className="august-card__eyebrow">Manager view</span>
               <h3>No All-Rep Fallback</h3>
             </div>
-            <strong>Protected</strong>
+            <strong>Limited</strong>
           </div>
           <p>
             Assigned-team rep summaries remain scoped. Universal podium context does

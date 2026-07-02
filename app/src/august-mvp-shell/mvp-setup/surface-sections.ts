@@ -54,7 +54,7 @@ export type MvpSetupSurfaceSection = {
   cards: readonly MvpSetupSurfaceCard[];
 };
 
-const currentRepName = currentRep?.displayName ?? "Unresolved synthetic rep";
+const currentRepName = currentRep?.displayName ?? "Rep unavailable";
 const currentRepTeam = currentRep?.teamId ?? "No team";
 const currentUserRole = getRoleByKey(currentUser.assignedRoleKey);
 const activeRepNames = formatRepList(activeOperationalReps);
@@ -73,10 +73,10 @@ const managerTeamSummary =
     : "No assigned team";
 
 const sourceBoundary =
-  "Synthetic/non-production setup seed only. Persistence, auth/security enforcement, official mutation, computation, and scoring remain disconnected.";
+  "Preview setup data only. Shared saving, live access enforcement, official edits, advanced calculations, and scoring remain disconnected.";
 
 const roleBoundary =
-  "Default roles are locked and not editable in this MVP. Direct user-level custom permission grants are prohibited, and role display is not production security enforcement.";
+  "Default roles are locked and not editable in this MVP. Custom permissions are deferred, and role display is not live access enforcement.";
 
 const officialPlanningBoundary =
   "Official goals are not rep-editable. Private planning targets remain separate and do not feed Leaderboard or competition standings by default.";
@@ -95,7 +95,7 @@ export const mvpSetupSurfaceSections: Record<
           title: "Current user-to-rep mapping",
           eyebrow: "Identity display",
           value: currentRepName,
-          body: "Home reads the current synthetic user and active rep mapping from the shared setup seed instead of a page-local placeholder.",
+          body: "Home reads the current user and active rep mapping from the shared setup preview.",
           tone: "safe",
           details: [
             { label: "User", value: currentUser.displayName },
@@ -106,7 +106,7 @@ export const mvpSetupSurfaceSections: Record<
         },
         {
           title: "Official versus private target",
-          eyebrow: "Goal boundary",
+          eyebrow: "Goal context",
           value: formatRepGoal(currentRepOfficialGoal),
           body: officialPlanningBoundary,
           tone: "warning",
@@ -118,7 +118,7 @@ export const mvpSetupSurfaceSections: Record<
         {
           title: "Daily setup goals",
           eyebrow: "Activity context",
-          body: "Daily activity/pyramid goal examples come from setup seed data, but activity submission and official completion are not implemented.",
+          body: "Daily activity and pyramid goal examples come from setup preview data, while shared activity completion is not connected.",
           tone: "info",
           details: [{ label: "Daily goals", value: dailyActivityGoalSummary }],
         },
@@ -135,7 +135,7 @@ export const mvpSetupSurfaceSections: Record<
           title: "Actor and affected rep",
           eyebrow: "Identity mapping",
           value: currentRepName,
-          body: "The Activity shell uses the shared current user-to-rep mapping for display context only.",
+          body: "Activity uses the shared current user-to-rep mapping for display context.",
           tone: "safe",
           details: [
             { label: "Actor", value: currentUser.displayName },
@@ -146,7 +146,7 @@ export const mvpSetupSurfaceSections: Record<
         {
           title: "Activity metric seed row",
           eyebrow: "Display-only",
-          body: "Metric values are synthetic seed display values, not submitted rows, official activity state, formulas, or shared outputs.",
+          body: "Metric values are preview display values, not submitted shared rows, formulas, or shared outputs.",
           tone: "warning",
           details: setupData.activityMetricSeedValues.map((metric) => ({
             label: metric.label,
@@ -155,9 +155,9 @@ export const mvpSetupSurfaceSections: Record<
         },
         {
           title: "Daily goal examples",
-          eyebrow: "Setup source",
+          eyebrow: "Setup preview",
           value: "No entry",
-          body: "Daily goals are represented for setup context only. No activity save, correction, supersession, audit storage, or official completion exists here.",
+          body: "Daily goals are represented for setup context only. Shared save, correction, audit storage, and completion flows are not connected.",
           tone: "blocked",
           details: [{ label: "Goal lanes", value: dailyActivityGoalSummary }],
         },
@@ -179,7 +179,7 @@ export const mvpSetupSurfaceSections: Record<
           details: [
             { label: "Rep", value: currentRepName },
             { label: "Period", value: setupData.periodKey },
-            { label: "Mutation", value: "Disabled" },
+            { label: "Editing", value: "Disabled" },
           ],
         },
         {
@@ -202,7 +202,7 @@ export const mvpSetupSurfaceSections: Record<
           details: [
             { label: "Official", value: "false" },
             { label: "Leaderboard feed", value: "false" },
-            { label: "Mutation", value: "Disabled" },
+            { label: "Editing", value: "Disabled" },
           ],
         },
       ],
@@ -218,7 +218,7 @@ export const mvpSetupSurfaceSections: Record<
           title: "Rep and period",
           eyebrow: "Display context",
           value: currentRepName,
-          body: "Rep Stats reads the same current synthetic rep and period as Home and Goals.",
+          body: "Rep Stats reads the same current rep and period as Home and Goals.",
           tone: "safe",
           details: [
             { label: "Lifecycle", value: currentRep?.lifecycleStatus ?? "Unresolved" },
@@ -230,13 +230,13 @@ export const mvpSetupSurfaceSections: Record<
           title: "Official goal reference",
           eyebrow: "Personal Stats context",
           value: formatRepGoal(currentRepOfficialGoal),
-          body: "The official goal may be displayed as context for personal app-local Rep Stats without becoming rep-editable or official shared output.",
+          body: "The official goal may be displayed as context for personal Rep Stats without becoming rep-editable or shared output.",
           tone: "warning",
         },
         {
           title: "Metric lanes",
-          eyebrow: "Source catalog",
-          body: "Activity metric lanes come from the source-approved catalog and may be computed only from accepted app-local repository rows for current-rep personal display.",
+          eyebrow: "Metric catalog",
+          body: "Activity metric lanes use the standard catalog and may be computed only from session rows for current-rep personal display.",
           tone: "blocked",
           details: setupData.activityMetricSeedValues.slice(0, 4).map((metric) => ({
             label: metric.label,
@@ -256,15 +256,15 @@ export const mvpSetupSurfaceSections: Record<
           title: "Eligible operational reps",
           eyebrow: "Active non-test",
           value: `${activeOperationalReps.length}`,
-          body: "Leaderboard rows draw names from active non-test reps in the setup seed, while standings remain synthetic and uncomputed.",
+          body: "Leaderboard rows draw names from active non-test reps in setup preview data, while standings remain preview-only.",
           tone: "info",
           details: [{ label: "Participants", value: activeRepNames }],
         },
         {
-          title: "Synthetic standings preview",
+          title: "Standings preview",
           eyebrow: "No scoring",
-          value: "Seed-only",
-          body: "Rank labels and values are fixed seed content. No real leaderboard computation, scoring, refresh, eligibility engine, or finalization exists.",
+          value: "Preview only",
+          body: "Rank labels and values are fixed preview content. Live computation, scoring, refresh, eligibility engine, and finalization are not connected.",
           tone: "blocked",
           details: [{ label: "Rows", value: leaderboardPreview }],
         },
@@ -304,7 +304,7 @@ export const mvpSetupSurfaceSections: Record<
           value: `${testReps.length}`,
           body: "Test reps remain distinguishable from operational reps and are not operational output participants by default.",
           tone: "warning",
-          details: [{ label: "Seed reps", value: testRepNames }],
+          details: [{ label: "Preview reps", value: testRepNames }],
         },
         {
           title: "Inactive and archived",
@@ -330,14 +330,14 @@ export const mvpSetupSurfaceSections: Record<
           details: [
             { label: "Roles", value: defaultRoleSummary },
             { label: "Direct grants", value: "Prohibited" },
-            { label: "Security", value: "Display only" },
+            { label: "Access", value: "Display only" },
           ],
         },
         {
           title: "Team assignment",
           eyebrow: "Assigned-team only",
           value: `${setupData.teams.length}`,
-          body: "Teams represent assigned reps and managers without creating selected-rep ad hoc permission subsets.",
+          body: "Teams represent assigned reps and managers without creating ad hoc selected-rep access.",
           tone: "info",
           details: setupData.teams.map((team) => ({
             label: team.name,
@@ -348,13 +348,15 @@ export const mvpSetupSurfaceSections: Record<
           title: "Manager scope",
           eyebrow: "No fallback",
           value: managerTeamSummary,
-          body: assignedManagerScope?.boundary ?? "Manager team scope unresolved.",
+          body:
+            assignedManagerScope?.boundary ??
+            "Manager team scope is unavailable until an assigned team is resolved.",
           tone: "warning",
           details: [
             { label: "Assigned manager reps", value: formatRepList(assignedManagerReps) },
             {
               label: "No-team manager",
-              value: noTeamManagerScope?.boundary ?? "Protected setup context",
+              value: noTeamManagerScope?.boundary ?? "Missing team assignment",
             },
           ],
         },
@@ -362,14 +364,14 @@ export const mvpSetupSurfaceSections: Record<
     },
     {
       eyebrow: "Goals and deferred controls",
-      title: "Official Goals, Private Planning, and Disabled Mutation",
+      title: "Official Goals, Private Planning, and Disabled Edits",
       summary: officialPlanningBoundary,
       cards: [
         {
           title: "Official rep goals",
           eyebrow: "Not rep-editable",
           value: `${setupData.repGoals.length}`,
-          body: "Rep official SAI goals are represented for setup review only; no rep goal mutation or persistence is connected.",
+          body: "Rep official SAI goals are represented for setup review only; shared goal editing is not connected.",
           tone: "info",
           details: setupData.repGoals.map((goal) => ({
             label: getRepById(goal.repId).displayName,
@@ -382,14 +384,14 @@ export const mvpSetupSurfaceSections: Record<
           value: formatAgencyGoal(agencyOfficialGoal),
           body: agencyOfficialGoal.boundary,
           tone: "warning",
-          details: [{ label: "Mutation", value: "Disabled" }],
+          details: [{ label: "Editing", value: "Disabled" }],
         },
         {
           title: "Deferred setup actions",
           eyebrow: "Protected",
-          body: "Add, edit, delete, save, custom role editor, persistence, schema, API/server actions, auth/security enforcement, and real goal mutation remain disconnected.",
+          body: "Add, edit, delete, save, custom role editing, access checks, and live goal editing remain disconnected.",
           tone: "blocked",
-          disabledAction: "Mutation disabled",
+          disabledAction: "Editing disabled",
           details: [
             { label: "Private planning", value: formatPrivatePlanningTarget(currentPrivatePlanningTarget) },
             { label: "Daily goals", value: dailyActivityGoalSummary },
@@ -408,15 +410,17 @@ export const mvpSetupSurfaceSections: Record<
           title: "Agency goal context",
           eyebrow: "Official setup",
           value: formatAgencyGoal(agencyOfficialGoal),
-          body: "Operating Overview can reference the official agency SAI goal from setup seed data, but displayed progress is synthetic and not a formula output.",
+          body: "Operating Overview can reference the official agency SAI goal from setup preview data, but displayed progress is preview-only.",
           tone: "info",
           details: [{ label: "Period", value: agencyOfficialGoal.periodKey }],
         },
         {
           title: "Assigned-team focus",
-          eyebrow: "Manager boundary",
+          eyebrow: "Manager view",
           value: managerTeamSummary,
-          body: assignedManagerScope?.boundary ?? "Assigned manager scope unresolved.",
+          body:
+            assignedManagerScope?.boundary ??
+            "Assigned manager scope is unavailable until team assignment is resolved.",
           tone: "safe",
           details: [
             { label: "Reps", value: formatRepList(assignedManagerReps) },
@@ -428,9 +432,9 @@ export const mvpSetupSurfaceSections: Record<
           eyebrow: "No fallback",
           body:
             noTeamManagerScope?.boundary ??
-            "Manager without assigned team must remain protected.",
+            "Manager without assigned team stays limited.",
           tone: "blocked",
-          disabledAction: "Protected state only",
+          disabledAction: "No team assigned",
         },
       ],
     },

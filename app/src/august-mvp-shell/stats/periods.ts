@@ -8,7 +8,7 @@ const dayFormatter = new Intl.DateTimeFormat("en-US", {
 });
 
 export const DEFAULT_WORKDAY_LIMITATION =
-  "Default Monday-Friday workdays only; holiday, OOO, half-day, and full calendar support are not implemented in this app-local helper.";
+  "Default Monday-Friday workdays only; holiday, OOO, half-day, and full calendar support are not connected in this preview.";
 
 export function getDateKey(date: Date): string {
   const year = date.getFullYear();

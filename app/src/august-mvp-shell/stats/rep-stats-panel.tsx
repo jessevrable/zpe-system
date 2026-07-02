@@ -137,7 +137,7 @@ function MetricCard({
       </div>
       <p>
         {computed
-          ? "Current-month app-local repository personal total. Display-only, not official shared truth."
+          ? "Current-month personal total for this preview."
           : totals.detail}
       </p>
     </article>
@@ -180,7 +180,7 @@ function GoalProgressCard({
         <strong>{formatPercent(goalProgress)}</strong>
       </div>
       <div
-        aria-label="App-local SAI progress"
+        aria-label="SAI progress"
         aria-valuemax={100}
         aria-valuemin={0}
         aria-valuenow={progressWidth}
@@ -238,7 +238,7 @@ function PaceCard({
     <article className="august-card august-card--warning">
       <div className="august-card__head">
         <div>
-          <span className="august-card__eyebrow">App-local derived values</span>
+          <span className="august-card__eyebrow">Pace values</span>
           <h3>Pace / Gap / Needed</h3>
         </div>
         <strong>{formatSigned(progress.gapOrSurplus)}</strong>
@@ -355,8 +355,7 @@ export function RepStatsPanel() {
           <p className="section-heading__eyebrow">Personal Rep Stats</p>
           <h2 id="rep-stats-engine-title">Unavailable Current Rep Context</h2>
           <p className="section-heading__summary">
-            Rep Stats is protected because the shared MVP setup foundation did not
-            resolve a current rep mapping.
+            Rep Stats needs a current rep before personal analytics can be shown.
           </p>
         </div>
       </section>
@@ -371,16 +370,16 @@ export function RepStatsPanel() {
       >
         <div className="section-heading">
           <p className="section-heading__eyebrow">Personal Rep Stats</p>
-          <h2 id="rep-stats-engine-title">App-Local Personal Computation</h2>
+          <h2 id="rep-stats-engine-title">Personal Activity Snapshot</h2>
           <p className="section-heading__summary">
-            Accepted app-local Activity repository rows for {currentRep.displayName}
-            are summarized for current day, current week, and current month only.
-            These values are not production database-backed or official shared truth.
+            Preview Activity rows for {currentRep.displayName} are summarized for
+            current day, current week, and current month only. These values stay private
+            to this session.
           </p>
         </div>
 
-        <div className="activity-boundary-callout" role="note">
-          <strong>App-local/non-production personal read boundary</strong>
+        <div className="activity-boundary-callout activity-product-note" role="note">
+          <strong>Preview note</strong>
           <p>{PERSONAL_REP_STATS_BOUNDARY}</p>
           <p>{APP_LOCAL_PERSONAL_READ_BOUNDARY}</p>
         </div>
@@ -394,19 +393,12 @@ export function RepStatsPanel() {
           <article>
             <span>Actor context</span>
             <strong>{currentUser.displayName}</strong>
-            <p>
-              {role.label} display only; no production auth, permission enforcement, or
-              route guard behavior.
-            </p>
+            <p>{role.label} view. Personal analytics stay tied to the current rep.</p>
           </article>
           <article>
-            <span>Leaderboard boundary</span>
+            <span>Leaderboard</span>
             <strong>Not connected</strong>
-            <p>
-              App-local Activity repository rows feed personal Rep Stats, Home, and
-              Goals only. Leaderboard and active competition standings remain
-              synthetic/protected.
-            </p>
+            <p>Preview Activity can feed personal Rep Stats, Home, and Goals only.</p>
           </article>
         </div>
 
@@ -425,7 +417,7 @@ export function RepStatsPanel() {
           <p className="section-heading__eyebrow">Period totals</p>
           <h2 id="rep-stats-period-title">Current Day / Week / Month</h2>
           <p className="section-heading__summary">
-            Week uses the source-defined Monday-Sunday operational week. Month uses the
+            Week uses the Monday-Sunday operating week. Month uses the
             calendar month containing the current operating date.
           </p>
         </div>
@@ -441,8 +433,8 @@ export function RepStatsPanel() {
           <p className="section-heading__eyebrow">Primary activity metrics</p>
           <h2 id="rep-stats-metrics-title">Current-Month Metric Totals</h2>
           <p className="section-heading__summary">
-            These are source-catalog metric lanes only. They do not become official
-            production totals, reports, exports, compensation, or competition scoring.
+            These metric totals are for the current rep preview only. They do not feed
+            exports or competition scoring.
           </p>
         </div>
         <div className="august-grid august-grid--four">
@@ -470,8 +462,8 @@ export function RepStatsPanel() {
           <p className="section-heading__eyebrow">Goals and pace</p>
           <h2 id="rep-stats-goal-title">Personal SAI Goal Progress</h2>
           <p className="section-heading__summary">
-            Official goal setup remains not rep-editable. App-local Activity repository
-            totals are used only for this current-rep personal display.
+            Official goal setup remains not rep-editable. Preview Activity totals are
+            used only for this current-rep personal display.
           </p>
         </div>
         <div className="august-grid">
@@ -483,17 +475,17 @@ export function RepStatsPanel() {
 
       <section className="august-section" aria-labelledby="rep-stats-protected-title">
         <div className="section-heading">
-          <p className="section-heading__eyebrow">Protected state examples</p>
+          <p className="section-heading__eyebrow">Value states</p>
           <h2 id="rep-stats-protected-title">Zero Is Not Missing</h2>
           <p className="section-heading__summary">
             The computation layer preserves missing, no-goal, not-computable,
-            unavailable, app-local-only, and real zero states separately.
+            unavailable, preview-only, and real zero states separately.
           </p>
         </div>
         <div className="august-protected-list">
           <article>
             <span>No data</span>
-            <p>No accepted app-local repository row means no data, not zero activity.</p>
+            <p>No saved Activity row means no data, not zero activity.</p>
           </article>
           <article>
             <span>No goal</span>
@@ -504,17 +496,16 @@ export function RepStatsPanel() {
             <p>Needed-per-workday is suppressed when remaining capacity is unavailable.</p>
           </article>
           <article>
-            <span>App-local only</span>
+            <span>Preview only</span>
             <p>
-              Computed values are memory-only personal display values and not official
-              shared truth.
+              Computed values are personal display values for this browser session.
             </p>
           </article>
           <article>
             <span>Leaderboard</span>
             <p>
-              App-local Activity rows do not feed Leaderboard, competition standings,
-              or Operating Overview official metrics.
+              Preview Activity rows do not feed Leaderboard, competition standings, or
+              Operating Overview metrics.
             </p>
           </article>
           <article>

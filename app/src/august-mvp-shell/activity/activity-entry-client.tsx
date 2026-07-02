@@ -85,7 +85,7 @@ function ProtectedStatePanel() {
     <div className="activity-protected-state-grid">
       <article>
         <span>Invalid rows</span>
-        <p>Rejected rows stay out of app-local official prototype state.</p>
+        <p>Rows with missing or invalid values stay out of the preview.</p>
       </article>
       <article>
         <span>Unresolved identity</span>
@@ -96,12 +96,12 @@ function ProtectedStatePanel() {
         <p>Rows outside {ACTIVITY_SELF_EDIT_WINDOW_LABEL} cannot be overwritten here.</p>
       </article>
       <article>
-        <span>Production storage</span>
-        <p>Database persistence, schema, APIs, auth, and route guards are unavailable.</p>
+        <span>Preview storage</span>
+        <p>Saved rows stay in this browser session.</p>
       </article>
       <article>
-        <span>Dogfood rows</span>
-        <p>Existing dogfood/session rows are not auto-migrated into official state.</p>
+        <span>Older session rows</span>
+        <p>Earlier session-only rows stay separate from the saved preview list.</p>
       </article>
       <article>
         <span>Downstream</span>
@@ -166,11 +166,11 @@ function TodayRowPanel({ row }: { row: ActivityOfficialRow | undefined }) {
           <span className="activity-status-pill activity-status-pill--warning">
             No accepted row
           </span>
-          <h3>Today needs an app-local official Activity row</h3>
+          <h3>Today needs an Activity row</h3>
         </div>
         <p>
           Missing is not treated as zero. Enter explicit values, including 0 where no
-          activity occurred, before the repository can accept a row.
+          activity occurred, before saving this preview row.
         </p>
       </article>
     );
@@ -181,9 +181,9 @@ function TodayRowPanel({ row }: { row: ActivityOfficialRow | undefined }) {
       <div className="activity-row-heading">
         <div>
           <span className="activity-status-pill activity-status-pill--safe">
-            App-local official prototype
+            Saved for this session
           </span>
-          <h3>Today&apos;s row is accepted locally</h3>
+          <h3>Today&apos;s row is ready for review</h3>
         </div>
         <strong>{formatDateLabel(row.date)}</strong>
       </div>
@@ -194,9 +194,9 @@ function TodayRowPanel({ row }: { row: ActivityOfficialRow | undefined }) {
         <span>SAI {formatWhole(row.values.soldAllstateItems)}</span>
       </div>
       <p>
-        Accepted in app memory at {formatTimestamp(row.updatedAt)}. Refreshing the app
-        may reset this prototype state. It does not feed Leaderboard, Competition,
-        Operating Overview, reports, exports, compensation, CRM, or Allstate systems.
+        Saved in this browser session at {formatTimestamp(row.updatedAt)}. It can help
+        personalize Home and Rep Stats in the preview, but it is not shared or used for
+        Leaderboard.
       </p>
     </article>
   );
@@ -206,11 +206,11 @@ function ActivityRowStatusLabels({ row }: { row: ActivityOfficialRow }) {
   return (
     <div className="activity-status-cluster" aria-label="Row status">
       <span className="activity-status-pill activity-status-pill--safe">
-        {row.status === "APP_LOCAL_OFFICIAL_UPDATED" ? "Updated" : "Accepted"}
+        {row.status === "APP_LOCAL_OFFICIAL_UPDATED" ? "Updated" : "Saved"}
       </span>
-      <span className="activity-status-pill">App-local memory</span>
-      <span className="activity-status-pill">No database</span>
-      <span className="activity-status-pill">No shared output feed</span>
+      <span className="activity-status-pill">Browser session</span>
+      <span className="activity-status-pill">Personal preview</span>
+      <span className="activity-status-pill">Not shared</span>
       <span className="activity-status-pill">Actor/owner resolved</span>
       <span className="activity-status-pill activity-status-pill--safe">
         Inside self-edit window
@@ -230,11 +230,11 @@ function RecentRowsTable({
     return (
       <div className="activity-empty-state">
         <span className="activity-status-pill activity-status-pill--warning">
-          No accepted app-local rows
+          No recent rows
         </span>
         <p>
-          Accepted rows will appear here after validation and identity mapping pass.
-          They are in memory only and may disappear on refresh.
+          Saved preview rows will appear here after valid entries are added. Reloading
+          the browser or clearing rows removes them.
         </p>
       </div>
     );
@@ -297,7 +297,7 @@ function RecentRowsTable({
                     </button>
                   ) : (
                     <span className="activity-row-protected">
-                      Protected: outside edit window
+                      Amendment review needed
                     </span>
                   )}
                 </td>
@@ -315,9 +315,9 @@ function TracePanel({ trace }: { trace: readonly ActivityTraceEntry[] }) {
     return (
       <div className="activity-empty-state">
         <span className="activity-status-pill activity-status-pill--warning">
-          No app-local trace yet
+          No save attempts yet
         </span>
-        <p>Create or update attempts will add local provenance entries here.</p>
+        <p>Create or update attempts will appear here for review.</p>
       </div>
     );
   }
@@ -384,10 +384,9 @@ function DogfoodRowsPanel({ rows }: { rows: readonly ActivityDogfoodRow[] }) {
   if (rows.length === 0) {
     return (
       <div className="activity-empty-state">
-        <span className="activity-status-pill">No dogfood/session rows</span>
+        <span className="activity-status-pill">No older session rows</span>
         <p>
-          Existing dogfood state remains separate and is not imported into the app-local
-          official Activity repository.
+          Earlier session-only rows remain separate from the saved preview list.
         </p>
       </div>
     );
@@ -398,14 +397,14 @@ function DogfoodRowsPanel({ rows }: { rows: readonly ActivityDogfoodRow[] }) {
       {rows.map((row) => (
         <article key={row.id}>
           <span className="activity-status-pill activity-status-pill--warning">
-            Dogfood only
+            Separate session row
           </span>
           <h3>{formatDateLabel(row.date)}</h3>
           <p>
             {row.affectedRepName}: calls {formatWhole(row.values.calls)}, talk{" "}
             {formatWhole(row.values.talkTimeMinutes)} min, SAI{" "}
-            {formatWhole(row.values.soldAllstateItems)}. This row is disposable and was
-            not migrated.
+            {formatWhole(row.values.soldAllstateItems)}. This row remains separate from
+            the saved preview list.
           </p>
         </article>
       ))}
@@ -469,7 +468,7 @@ export function ActivityEntryClient() {
     if (!result.ok) {
       setSaveMessage({
         tone: "warning",
-        text: `${result.message} Protected state: ${result.protectedReason}.`,
+        text: "This row needs a little more information before it can be saved.",
       });
       return;
     }
@@ -477,7 +476,8 @@ export function ActivityEntryClient() {
     setEditingRowId(undefined);
     setSaveMessage({
       tone: "safe",
-      text: result.message,
+      text:
+        "Activity row saved for this browser session. It can personalize Home and Rep Stats in the preview, but it is not shared or used for Leaderboard.",
     });
   }
 
@@ -506,7 +506,7 @@ export function ActivityEntryClient() {
     setSaveMessage({
       tone: "warning",
       text:
-        "Editing an app-local official Activity prototype row inside the self-edit window. No admin amendment or production correction workflow is implemented.",
+        "Editing this preview row only. Older locked rows still need amendment review.",
     });
   }
 
@@ -514,16 +514,14 @@ export function ActivityEntryClient() {
     return (
       <section className="august-section activity-engine" aria-labelledby="activity-engine-title">
         <div className="section-heading">
-          <p className="section-heading__eyebrow">Activity repository boundary</p>
-          <h2 id="activity-engine-title">Protected: Unresolved Identity</h2>
+          <p className="section-heading__eyebrow">Activity entry</p>
+          <h2 id="activity-engine-title">Unavailable Current Rep Context</h2>
           <p className="section-heading__summary">
-            Activity entry is blocked because the shared MVP setup foundation did not
-            resolve an acting user to activity owner rep mapping. The app will not
-            default to elevated access.
+            Activity entry needs a current rep before rows can be shown.
           </p>
         </div>
         <div className="activity-boundary-callout" role="note">
-          <strong>App-local protected state</strong>
+          <strong>Preview note</strong>
           <p>{APP_LOCAL_OFFICIAL_ACTIVITY_BOUNDARY}</p>
         </div>
       </section>
@@ -533,22 +531,17 @@ export function ActivityEntryClient() {
   return (
     <section className="august-section activity-engine" aria-labelledby="activity-engine-title">
       <div className="section-heading">
-        <p className="section-heading__eyebrow">Activity repository boundary</p>
-        <h2 id="activity-engine-title">App-Local Official Activity</h2>
+        <p className="section-heading__eyebrow">Daily entry</p>
+        <h2 id="activity-engine-title">Today&apos;s Activity Row</h2>
         <p className="section-heading__summary">
-          The Activity page now writes validated rows through the app-local repository
-          boundary. This is a prototype official-state boundary only, stored in memory.
+          Enter today&apos;s activity once, review recent rows, and keep Household Detail
+          visible when it is required. Preview rows stay in this browser session.
         </p>
       </div>
 
-      <div className="activity-boundary-callout" role="note">
-        <strong>Non-production persistence boundary</strong>
+      <div className="activity-boundary-callout activity-product-note" role="note">
+        <strong>Preview note</strong>
         <p>{boundary}</p>
-        <p>
-          Refreshing the app may reset accepted rows. Production storage is explicitly
-          unavailable, and accepted rows do not feed Leaderboard, Competition, Operating
-          Overview official metrics, reports, exports, compensation, CRM, or Allstate.
-        </p>
       </div>
 
       <div className="activity-context-grid">
@@ -560,18 +553,12 @@ export function ActivityEntryClient() {
         <article>
           <span>Acting user</span>
           <strong>{currentUser.displayName}</strong>
-          <p>
-            {role.label} display only; not production auth, permission enforcement, or
-            route guard behavior.
-          </p>
+          <p>{role.label} view. Acting user and affected rep stay separate.</p>
         </article>
         <article>
-          <span>User-to-rep mapping</span>
-          <strong>{currentRepMapping.status}</strong>
-          <p>
-            Self-entry only for {currentRep.displayName}; ambiguous identity does not
-            become manager/admin authority.
-          </p>
+          <span>Edit window</span>
+          <strong>{ACTIVITY_SELF_EDIT_WINDOW_LABEL}</strong>
+          <p>Rows outside this window are marked for amendment review.</p>
         </article>
       </div>
 
@@ -583,9 +570,9 @@ export function ActivityEntryClient() {
         <div className="activity-form__heading">
           <div>
             <span className="activity-status-pill activity-status-pill--safe">
-              App-local official prototype
+              Preview entry
             </span>
-            <h3>{editingRowId ? "Update accepted row" : "Enter activity values"}</h3>
+            <h3>{editingRowId ? "Edit Activity row" : "Enter activity values"}</h3>
           </div>
           <button className="activity-secondary-button" onClick={resetForm} type="button">
             Reset form
@@ -686,7 +673,7 @@ export function ActivityEntryClient() {
                 id="householdDetail"
                 name="householdDetail"
                 onChange={(event) => updateField("householdDetail", event.target.value)}
-                placeholder="Household names or equivalent source-defined household detail"
+                placeholder="Household names or equivalent detail"
                 value={formValues.householdDetail}
               />
               {issueForField("householdDetail", issueMap) ? (
@@ -706,7 +693,7 @@ export function ActivityEntryClient() {
 
         <div className="activity-form-actions">
           <button className="august-button august-button--primary" type="submit">
-            {editingRowId ? "Update app-local row" : "Save app-local row"}
+            {editingRowId ? "Update row" : "Save row"}
           </button>
           <button className="activity-secondary-button" onClick={resetForm} type="button">
             Reset form
@@ -716,11 +703,11 @@ export function ActivityEntryClient() {
 
       <section className="activity-recent" aria-labelledby="activity-recent-title">
         <div className="section-heading">
-          <p className="section-heading__eyebrow">Accepted app-local rows</p>
-          <h2 id="activity-recent-title">Official Prototype Row Review</h2>
+          <p className="section-heading__eyebrow">Recent rows</p>
+          <h2 id="activity-recent-title">Activity Row Review</h2>
           <p className="section-heading__summary">
-            Rows inside the self-edit window can be updated. Rows outside that window
-            remain protected; no admin amendment or manager approval workflow exists.
+            Rows are editable inside the activity edit window. Older rows remain visible
+            and are marked for amendment review.
           </p>
         </div>
         <RecentRowsTable onEdit={handleEdit} rows={currentRepRows} />
@@ -728,11 +715,10 @@ export function ActivityEntryClient() {
 
       <section className="activity-recent" aria-labelledby="activity-trace-title">
         <div className="section-heading">
-          <p className="section-heading__eyebrow">Trace and provenance</p>
-          <h2 id="activity-trace-title">App-Local Attempt Trace</h2>
+          <p className="section-heading__eyebrow">Save history</p>
+          <h2 id="activity-trace-title">Activity Save Review</h2>
           <p className="section-heading__summary">
-            Trace entries are local provenance only. They are not reports, exports,
-            production audit storage, or a durable reconstruction system.
+            Recent save attempts show what changed and whether the row was accepted.
           </p>
         </div>
         <TracePanel trace={repositoryTrace} />
@@ -740,15 +726,14 @@ export function ActivityEntryClient() {
 
       <section className="activity-recent" aria-labelledby="activity-dogfood-title">
         <div className="section-heading">
-          <p className="section-heading__eyebrow">Dogfood/session boundary</p>
-          <h2 id="activity-dogfood-title">Separate Non-Migrated Rows</h2>
+          <p className="section-heading__eyebrow">Separate session rows</p>
+          <h2 id="activity-dogfood-title">Earlier Preview Rows</h2>
           <p className="section-heading__summary">
-            Older dogfood/session Activity rows stay disposable and separate. This PR
-            does not import or migrate them into app-local official state.
+            Earlier session-only Activity rows stay separate from the saved preview list.
           </p>
         </div>
-        <div className="activity-boundary-callout" role="note">
-          <strong>Dogfood remains separate</strong>
+        <div className="activity-boundary-callout activity-product-note" role="note">
+          <strong>Preview note</strong>
           <p>{ACTIVITY_DOGFOOD_BOUNDARY}</p>
         </div>
         <DogfoodRowsPanel rows={currentDogfoodRows} />

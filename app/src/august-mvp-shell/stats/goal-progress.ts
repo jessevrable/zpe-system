@@ -24,18 +24,18 @@ type SaiTargetCopy = {
 const officialGoalCopy: SaiTargetCopy = {
   missingLabel: "No official rep SAI goal",
   missingDetail:
-    "The setup foundation did not resolve an official Sold Allstate Items goal for the current rep.",
+    "Setup does not have an official SAI goal for the current rep.",
   unsupportedLabel: "Unsupported goal metric",
   unsupportedDetail:
-    "Current Rep Stats app-local repository progress supports official rep Sold Allstate Items goals only.",
+    "Current Rep Stats progress supports SAI goals only.",
   noMonthPeriodDetail:
     "Current month period context was unavailable, so goal progress was suppressed.",
   noMonthRowsDetail:
-    "Goal progress needs at least one current-month accepted app-local Activity repository row. Missing state is not zero progress.",
+    "Goal progress needs at least one current-month Activity row. Missing state is not zero progress.",
   computedSamePeriodDetail:
-    "Computed from current-month accepted app-local repository SAI rows against the same-period official setup goal context.",
+    "Computed from current-month Activity rows against the same-period official setup goal context.",
   computedDifferentPeriodDetail:
-    "Computed as an app-local setup-goal benchmark because the setup goal period differs from the current calendar month; it is not official same-period goal truth.",
+    "Computed as a setup-goal benchmark because the setup goal period differs from the current calendar month.",
 };
 
 const privatePlanningCopy: SaiTargetCopy = {
@@ -44,15 +44,15 @@ const privatePlanningCopy: SaiTargetCopy = {
     "No session or setup private planning target is available. Missing planning state is not treated as a zero target.",
   unsupportedLabel: "Unsupported planning metric",
   unsupportedDetail:
-    "Private planning progress supports Sold Allstate Items planning targets only.",
+    "Private planning progress supports SAI planning targets only.",
   noMonthPeriodDetail:
     "Current month period context was unavailable, so private planning progress was suppressed.",
   noMonthRowsDetail:
-    "Private planning progress needs at least one current-month accepted app-local Activity repository row. Missing state is not zero progress.",
+    "Private planning progress needs at least one current-month Activity row. Missing state is not zero progress.",
   computedSamePeriodDetail:
-    "Computed from current-month accepted app-local repository SAI rows against the same-period private planning target for personal display only.",
+    "Computed from current-month Activity rows against the same-period private planning target for personal display only.",
   computedDifferentPeriodDetail:
-    "Computed as an app-local planning benchmark because the private planning target period differs from the current calendar month; it is not official same-period goal truth.",
+    "Computed as a planning benchmark because the private planning target period differs from the current calendar month.",
 };
 
 function resolveSaiTargetProgress({
@@ -95,7 +95,7 @@ function resolveSaiTargetProgress({
   if (monthRows.length === 0) {
     return protectedRepStatsValue(
       "NO_DATA",
-      "No current-month app-local rows",
+      "No current-month Activity rows",
       copy.noMonthRowsDetail,
       true,
     );

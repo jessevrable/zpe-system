@@ -73,20 +73,20 @@ export const navItems: NavItem[] = [
 ];
 
 const sharedStatus = [
-  "Synthetic/non-production setup seed only",
-  "No persistence, schema, or mutations",
-  "No auth, security enforcement, or route guards",
-  "No real computation, formulas, scoring, or standings",
+  "Preview setup data",
+  "Session-only changes",
+  "Team access controls not connected",
+  "Advanced formulas and standings not live yet",
 ];
 
 const leaderboardStatus = [
-  "Synthetic/non-production active standings only",
-  "No persistence, schema, API, auth, security enforcement, or route guards",
+  "Preview active standings",
+  "Team access controls not connected",
   "Visible ties only; no hidden tie-breakers",
-  "No setup, audit, finalization, Hall of Fame, reports, exports, or compensation",
+  "Setup, Hall of Fame, and exports stay out of scope",
 ];
 
-const currentRepName = currentRep?.displayName ?? "Unresolved synthetic rep";
+const currentRepName = currentRep?.displayName ?? "Rep unavailable";
 const currentRepGoalLabel = formatRepGoal(currentRepOfficialGoal);
 const privatePlanningLabel = formatPrivatePlanningTarget(currentPrivatePlanningTarget);
 const agencyGoalLabel = formatAgencyGoal(agencyOfficialGoal);
@@ -103,43 +103,43 @@ export const surfaces: Record<SurfaceId, SurfaceContent> = {
     summary:
       "Daily rep operating context with a single focus, goal context, quick Activity path, private planning summary, and compact competition context.",
     status: [
-      "Personal app-local Activity repository computation only",
-      "No production persistence, schema, API, auth, or security enforcement",
-      "Private planning remains session-only and private by default",
-      "No Leaderboard, competition, report, export, or compensation feed",
+      "Personal preview calculations",
+      "Session-only Activity and planning values",
+      "Private planning stays private",
+      "No Leaderboard, report, or export feed",
     ],
     actions: [
       { label: "Enter Activity", href: "/activity", variant: "primary" },
       { label: "Review Goals", href: "/goals", variant: "secondary" },
-      { label: "Open legacy prototype", href: "/roster-rep-status" },
+      { label: "Open original daily view", href: "/roster-rep-status" },
     ],
     stats: [
       {
-        title: "Sold Allstate Items",
+        title: "SAI",
         eyebrow: "Current month",
         value: `18 seed / ${currentRepGoalLabel}`,
-        body: "Synthetic monthly progress context for the shared current rep. Display does not create official production truth.",
+        body: "Monthly progress context for the current rep preview.",
         tone: "info",
       },
       {
         title: "Primary focus",
         eyebrow: "Today",
         value: "Policy quotes",
-        body: "One source-aligned recommendation for the day. It is not a task assignment or workflow obligation.",
+        body: "One recommended focus for the day. It is guidance, not an assigned task.",
         tone: "safe",
       },
       {
         title: "Private plan",
         eyebrow: "Rep-only",
         value: privatePlanningLabel,
-        body: "Private monthly planning target placeholder. It does not feed shared outputs, competitions, or reports.",
+        body: "Private monthly planning target. It stays out of shared outputs, competitions, and reports.",
         tone: "warning",
       },
       {
         title: "Pyramid context",
         eyebrow: "Eligible days",
         value: "3",
-        body: "Streak and pyramid references stay display-only until computation and output authority resolve them.",
+        body: "Streak and pyramid references are shown as preview context.",
         tone: "info",
       },
     ],
@@ -148,11 +148,11 @@ export const surfaces: Record<SurfaceId, SurfaceContent> = {
         eyebrow: "Today",
         title: "Operating Snapshot",
         summary:
-          "The Home shell keeps current day and current month context together without creating official activity state.",
+          "Home keeps current day and current month context together for the rep.",
         cards: [
           {
             title: "Same-day Activity",
-            body: "The quick path points to Activity. Accepted app-local repository rows can acknowledge today's personal Activity only and cannot become production database truth or shared output.",
+            body: "The quick path opens Activity. Rows saved there stay in this session and do not feed shared output.",
             href: "/activity",
             actionLabel: "Open Activity",
             tone: "info",
@@ -163,7 +163,7 @@ export const surfaces: Record<SurfaceId, SurfaceContent> = {
           },
           {
             title: "Goal Context",
-            body: "Official goal and private planning context stay visibly separate so a planning value cannot become an official goal.",
+            body: "Official goals and private planning stay visibly separate.",
             href: "/goals",
             actionLabel: "Open Goals",
             tone: "warning",
@@ -174,13 +174,13 @@ export const surfaces: Record<SurfaceId, SurfaceContent> = {
           },
           {
             title: "Stats Hand-off",
-            body: `Rep Stats carries the deeper personal analytics view for ${currentRepName}, the shared synthetic current rep context.`,
+            body: `Rep Stats carries the deeper personal analytics view for ${currentRepName}.`,
             href: "/rep-stats",
             actionLabel: "Open Stats",
             tone: "safe",
             details: [
               { label: "Default view", value: "Month to date" },
-              { label: "Freshness", value: "Synthetic current-state label" },
+              { label: "Freshness", value: "Current preview" },
             ],
           },
         ],
@@ -189,12 +189,12 @@ export const surfaces: Record<SurfaceId, SurfaceContent> = {
         eyebrow: "Competition",
         title: "Compact Leaderboard Context",
         summary:
-          "Home may show shallow active competition context only where visibility and competition source allow it.",
+          "Home may show a small active competition preview while keeping ranking separate from daily focus.",
         cards: [
           {
             title: "Primary active competition",
             value: "Weekly SAI Sprint",
-            body: "Synthetic active competition label. It is not setup, audit, Hall of Fame, finalization, or compensation behavior.",
+            body: "Active competition preview. Setup, Hall of Fame, and finalization are not part of this page.",
             href: "/leaderboard",
             actionLabel: "Open Leaderboard",
             tone: "info",
@@ -206,15 +206,15 @@ export const surfaces: Record<SurfaceId, SurfaceContent> = {
           },
           {
             title: "No-active-competition state",
-            body: "If active competition context cannot be resolved, Home must preserve a protected state instead of inventing podium content.",
+            body: "If active competition context cannot be resolved, Home shows an unavailable state instead of inventing podium content.",
             tone: "blocked",
-            disabledAction: "Protected state only",
+            disabledAction: "Unavailable",
           },
         ],
       },
     ],
     protectedStates: [
-      "Unavailable, stale, unresolved, unauthorized, not-computable, and no-active-competition states remain visible.",
+      "Unavailable, stale, unresolved, restricted, not-computable, and no-active-competition states remain visible.",
       "Private planning values stay private by default.",
       "Leaderboard context does not drive the daily focus recommendation.",
     ],
@@ -224,12 +224,12 @@ export const surfaces: Record<SurfaceId, SurfaceContent> = {
     eyebrow: "Daily activity",
     title: "Activity",
     summary:
-      "Rep-facing daily activity entry and review surface for app-local official prototype rows, with actor and activity owner rep trace language preserved.",
+      "Daily activity entry and row review for the current rep, with clear edit-window, Household Detail, and save history.",
     status: [
-      "App-local official Activity rows are in-memory only",
-      "No production persistence, schema, API, auth, security enforcement, or route guards",
-      "Dogfood/session rows are separate and not auto-migrated",
-      "No Leaderboard, competition, Operating Overview official metric, report, export, or compensation feed",
+      "Activity rows stay in this browser session",
+      "Personal Home and Stats preview only",
+      "Leaderboard and shared reports are not connected",
+      "Older rows remain amendment-review only",
     ],
     actions: [
       { label: "Return Home", href: "/", variant: "secondary" },
@@ -240,28 +240,28 @@ export const surfaces: Record<SurfaceId, SurfaceContent> = {
         title: "Effective date",
         eyebrow: "Today",
         value: "Current day",
-        body: "A daily row can be accepted into app-local official prototype state only. It is not production database persistence.",
+        body: "A daily row can be saved for this preview session. It is not shared with the team.",
         tone: "info",
       },
       {
         title: "Self-edit window",
-        eyebrow: "Boundary",
+        eyebrow: "Edit window",
         value: "Current + 2 months",
-        body: "App-local row editing is limited to the source-aligned current month plus previous two calendar months window.",
+        body: "Rep editing is limited to the current month plus previous two calendar months.",
         tone: "warning",
       },
       {
         title: "Household Detail",
         eyebrow: "Required trigger",
         value: "3+ households",
-        body: "When Total Households Sold reaches the source-defined threshold, missing detail is shown as action-needed context only.",
+        body: "When Total Households Sold reaches the threshold, missing Household Detail is shown as action needed.",
         tone: "blocked",
       },
       {
-        title: "Trace",
+        title: "Save history",
         eyebrow: "Actor context",
         value: "Known / known",
-        body: "Acting user and activity owner rep remain distinct. Trace is app-local provenance only, not production audit storage.",
+        body: "Initiating actor and affected rep remain distinct for review context.",
         tone: "safe",
       },
     ],
@@ -270,15 +270,15 @@ export const surfaces: Record<SurfaceId, SurfaceContent> = {
         eyebrow: "Rows",
         title: "Daily Row Review",
         summary:
-          "Rows are app-local official prototype entries that preserve protected states and future-source-required production boundaries.",
+          "Rows stay quiet when they are clean and call attention to missing detail, locked dates, or unavailable values.",
         cards: [
           {
             title: "Today row",
             eyebrow: "Highlighted",
-            value: "App-local row",
-            body: "Calls, Talk Time, Policy Quotes, Sold Policies, Sold Allstate Items, and referrals can be accepted locally after validation.",
+            value: "Ready for entry",
+            body: "Calls, Talk Time, Policy Quotes, Sold Policies, SAI, and referrals can be saved after validation.",
             tone: "info",
-            disabledAction: "Production save unavailable",
+            disabledAction: "Use form above",
             details: [
               { label: "Calls", value: activityMetricDisplay("CALLS") },
               { label: "Talk time", value: activityMetricDisplay("TALK_TIME_MINUTES") },
@@ -287,53 +287,52 @@ export const surfaces: Record<SurfaceId, SurfaceContent> = {
             ],
           },
           {
-            title: "Recent app-local row",
+            title: "Recent official row",
             eyebrow: "Quiet state",
-            value: "Protected",
-            body: "Official production persistence remains future-source protected. Dogfood rows are never promoted into app-local official state.",
+            value: "No action",
+            body: "Clean rows stay visually quiet so attention goes to rows that need review.",
             tone: "safe",
             details: [
               { label: "Affected rep", value: currentRepName },
-              { label: "Officiality", value: "Placeholder label" },
+              { label: "Review state", value: "Preview label" },
             ],
           },
           {
             title: "Prior month row",
-            eyebrow: "Protected",
+            eyebrow: "Locked date",
             value: "Amendment needed",
-            body: "Older or restricted rows stay protected. This branch does not create admin amendment workflow.",
+            body: "Older or restricted rows remain visible and marked for amendment review.",
             tone: "blocked",
             disabledAction: "Amendment unavailable",
           },
         ],
       },
       {
-        eyebrow: "Boundaries",
-        title: "Activity Controls",
+        eyebrow: "Controls",
+        title: "Activity Actions",
         summary:
-          "Controls are visible for shell review only and cannot mutate activity truth.",
+          "Entry actions support the preview workflow while keeping shared records untouched.",
         cards: [
           {
             title: "Activity entry",
-            body: "Entry fields save app-local official prototype rows in memory only. No API, server action, browser storage, or optimistic shared state exists.",
+            body: "Entry fields save rows for this browser session after validation.",
             tone: "warning",
-            disabledAction: "Production save not connected",
+            disabledAction: "Shared save not connected",
           },
           {
             title: "Assisted entry",
-            body: "Own-entry and assisted-entry authority remain separate; manager/admin entry is not implemented.",
+            body: "Own entry and assisted entry remain separate; manager/admin entry is not part of this preview.",
             tone: "blocked",
-            disabledAction: "Future source required",
+            disabledAction: "Coming later",
           },
         ],
       },
     ],
     protectedStates: [
-      "App-local official rows are memory-only prototype state and not production database persistence.",
-      "Session-only dogfood rows remain disposable local display state and are not auto-migrated.",
-      "Missing, stale, rejected, unapproved, failed, unauthorized, and future-source-required rows remain explicit.",
-      "Validated local display is not production official persistence.",
-      "Household Detail requirements are shown without implementing review workflow.",
+      "Session rows are local preview state and not shared Activity records.",
+      "Missing, stale, rejected, unapproved, failed, restricted, and unavailable rows remain explicit.",
+      "Validated preview display is not a shared team record.",
+      "Household Detail requirements are shown without a review workflow.",
     ],
   },
   goals: {
@@ -341,10 +340,10 @@ export const surfaces: Record<SurfaceId, SurfaceContent> = {
     eyebrow: "Goals and private planning",
     title: "Goals",
     summary:
-      "Rep-facing goal shell that separates official goals, agency context, private monthly planning, what-it-takes placeholders, and pyramid progress.",
+      "Rep-facing goal page that separates official goals, agency context, private monthly planning, what-it-takes previews, and pyramid progress.",
     status: [
-      "Personal app-local Activity repository computation only",
-      "No production persistence, schema, API, auth, or security enforcement",
+      "Personal preview calculations",
+      "Session-only private planning",
       "Official goals are not rep-editable or mutated",
       "Private planning remains session-only and private by default",
     ],
@@ -358,14 +357,14 @@ export const surfaces: Record<SurfaceId, SurfaceContent> = {
         title: "Official rep goal",
         eyebrow: "Monthly SAI",
         value: currentRepGoalLabel,
-        body: "Official goal display placeholder. Reps cannot create, modify, or override official goals.",
+        body: "Official goal display. Reps cannot create, modify, or override official goals here.",
         tone: "info",
       },
       {
         title: "Agency goal context",
         eyebrow: "Monthly SAI",
         value: agencyGoalLabel,
-        body: "Agency goals do not default to the sum of rep goals. This is synthetic display context only.",
+        body: "Agency goals do not default to the sum of rep goals.",
         tone: "warning",
       },
       {
@@ -379,7 +378,7 @@ export const surfaces: Record<SurfaceId, SurfaceContent> = {
         title: "Needed per workday",
         eyebrow: "What-it-takes",
         value: "Protected",
-        body: "No formula is implemented. Remaining capacity and computation authority are future-source-bound.",
+        body: "Remaining capacity appears only when enough supported inputs exist.",
         tone: "blocked",
       },
     ],
@@ -388,23 +387,23 @@ export const surfaces: Record<SurfaceId, SurfaceContent> = {
         eyebrow: "Planning",
         title: "Private Planning Sandbox",
         summary:
-          "Planning values are interpretation-only and cannot feed official goals, leaderboards, reports, or compensation.",
+          "Planning values stay private and cannot feed official goals, leaderboards, or reports.",
         cards: [
           {
             title: "Baseline window",
             value: "Last 30 days",
-            body: "Approved baseline-window label for the shell. No averaging, smoothing, or projection math is implemented.",
+            body: "Baseline-window label for the preview. No averaging, smoothing, or projection math is live.",
             tone: "info",
           },
           {
             title: "Carry-forward",
             value: "Private target retained",
-            body: "Saved planning carry-forward is represented as source-aligned copy only; there is no persistence.",
+            body: "Planning carry-forward is represented in-session only.",
             tone: "warning",
           },
           {
             title: "Reset to official baseline",
-            body: "Reset behavior stays disabled because official goal resolution and private planning storage are not implemented.",
+            body: "Reset behavior stays disabled until official goal and private planning storage are connected.",
             tone: "blocked",
             disabledAction: "Reset not connected",
           },
@@ -414,16 +413,16 @@ export const surfaces: Record<SurfaceId, SurfaceContent> = {
         eyebrow: "Pyramid",
         title: "Pyramid Goal Progress",
         summary:
-          "Pyramid references remain goal/computation/output placeholders and do not define scoring or payout.",
+          "Pyramid references remain planning context and do not define scoring or payout.",
         cards: [
           {
             title: "Pyramid hit reference",
-            value: "Eligible day placeholder",
-            body: "The shell can name pyramid context without defining eligible-day logic or hit formulas.",
+            value: "Eligible day preview",
+            body: "The preview can show pyramid context without running eligible-day logic or hit formulas.",
             tone: "info",
             details: [
               { label: "Daily goals", value: dailyGoalLabel },
-              { label: "Goal source", value: "Synthetic setup seed" },
+              { label: "Goal source", value: "Setup preview" },
               { label: "Formula", value: "Not implemented" },
             ],
           },
@@ -441,7 +440,7 @@ export const surfaces: Record<SurfaceId, SurfaceContent> = {
     ],
     protectedStates: [
       "Private planning does not mutate official goals or activity truth.",
-      "What-it-takes, projection, gap, surplus, and needed-per-workday appear only through protected-aware app-local display.",
+      "What-it-takes, projection, gap, surplus, and needed-per-workday appear only when supported inputs exist.",
       "Unresolved, unavailable, stale, invalidated, and not-computable states are preserved.",
     ],
   },
@@ -450,12 +449,12 @@ export const surfaces: Record<SurfaceId, SurfaceContent> = {
     eyebrow: "Personal analytics",
     title: "Rep Stats",
     summary:
-      "Trusted personal analytics surface for app-local current-rep Activity repository totals, source-defined goal context, pace/gap values, and protected states.",
+      "Trusted personal analytics surface for current-rep Activity totals, goal context, pace/gap values, and clear value states.",
     status: [
-      "Personal app-local Activity repository computation only",
-      "No production persistence, schema, API, auth, or security enforcement",
-      "Not official shared truth",
-      "Not connected to Leaderboard, competitions, reports, exports, or compensation",
+      "Personal preview calculations",
+      "Session Activity rows only",
+      "Not shared team truth",
+      "Not connected to Leaderboard, competitions, reports, or exports",
     ],
     actions: [
       { label: "Return Home", href: "/", variant: "secondary" },
@@ -465,16 +464,16 @@ export const surfaces: Record<SurfaceId, SurfaceContent> = {
     stats: [
       {
         title: "Period views",
-        eyebrow: "App-local",
+        eyebrow: "Preview",
         value: "Day / Week / Month",
-        body: "The Rep Stats panel computes current day, current week, and current month personal totals from accepted app-local Activity repository rows.",
+        body: "The Rep Stats panel computes current day, current week, and current month personal totals from session Activity rows.",
         tone: "info",
       },
       {
         title: "Goal progress",
         eyebrow: "Monthly SAI",
         value: currentRepGoalLabel,
-        body: "Official setup goal context can be used for personal app-local progress display without becoming rep-editable or official production truth.",
+        body: "Official setup goal context can be used for personal progress display without becoming rep-editable.",
         tone: "warning",
       },
       {
@@ -485,10 +484,10 @@ export const surfaces: Record<SurfaceId, SurfaceContent> = {
         tone: "blocked",
       },
       {
-        title: "Leaderboard boundary",
+        title: "Leaderboard",
         eyebrow: "Not connected",
         value: "Personal only",
-        body: "App-local Activity totals do not feed Leaderboard, active competition standings, manager scorecards, Operating Overview official metrics, or reports.",
+        body: "Preview Activity totals do not feed Leaderboard, active competition standings, manager scorecards, or reports.",
         tone: "safe",
       },
     ],
@@ -497,11 +496,11 @@ export const surfaces: Record<SurfaceId, SurfaceContent> = {
         eyebrow: "Metrics",
         title: "Activity Metric Lanes",
         summary:
-          "Rep Stats uses the source-defined metric catalog for personal app-local totals without creating official shared truth.",
+          "Rep Stats uses the standard activity metric set for personal preview totals.",
         cards: [
           {
             title: "Daily activity metrics",
-            body: "Input lanes from the activity metric catalog are computed in the Rep Stats panel when accepted app-local repository rows exist.",
+            body: "Input lanes from the activity metric set are computed in Rep Stats when session rows exist.",
             tone: "info",
             details: [
               { label: "Calls", value: activityMetricDisplay("CALLS") },
@@ -512,24 +511,24 @@ export const surfaces: Record<SurfaceId, SurfaceContent> = {
           },
           {
             title: "Sold item metrics",
-            body: "Allstate and non-Allstate item classifications are metric meaning only, not compensation or scoring.",
+            body: "SAI and non-SAI item classifications are metric meaning only, not scoring.",
             tone: "warning",
             details: [
-              { label: "Sold Allstate Items", value: "App-local computed" },
-              { label: "Sold Non-Allstate Items", value: "App-local computed" },
-              { label: "Allstate Premium", value: "App-local computed" },
-              { label: "Non-Allstate Premium", value: "App-local computed" },
+              { label: "Sold SAI", value: "Preview computed" },
+              { label: "Sold Non-SAI", value: "Preview computed" },
+              { label: "SAI Premium", value: "Preview computed" },
+              { label: "Non-SAI Premium", value: "Preview computed" },
             ],
           },
           {
             title: "Household and referral metrics",
-            body: "Households, bundled households, referrals, and pyramid hit state remain source-bound personal display values.",
+            body: "Households, bundled households, referrals, and pyramid hit state remain personal display values.",
             tone: "safe",
             details: [
-              { label: "Total households sold", value: "App-local computed" },
-              { label: "Bundled households", value: "App-local computed" },
-              { label: "FS referrals", value: "App-local computed" },
-              { label: "Pyramid hit", value: "App-local/protected" },
+              { label: "Total households sold", value: "Preview computed" },
+              { label: "Bundled households", value: "Preview computed" },
+              { label: "FS referrals", value: "Preview computed" },
+              { label: "Pyramid hit", value: "Preview/protected" },
             ],
           },
         ],
@@ -538,17 +537,17 @@ export const surfaces: Record<SurfaceId, SurfaceContent> = {
         eyebrow: "Analytics",
         title: "Trusted Interpretation",
         summary:
-          "Analytics placeholders are framed so display cannot become official formula or coaching authority.",
+          "Analytics previews are framed so display cannot become official formula or coaching guidance.",
         cards: [
           {
-            title: "Trend placeholder",
-            body: "Trend context may appear here after formula and output source support it. No chart library or deep analytics are included.",
+            title: "Trend preview",
+            body: "Trend context may appear here after formulas and outputs are connected. No chart library or deep analytics are included.",
             tone: "info",
             disabledAction: "Trend not connected",
           },
           {
             title: "Complex analytics",
-            body: "AI insights, close-ratio coaching, peer comparison coaching, reports, exports, and compensation interpretation are deferred.",
+            body: "AI insights, close-ratio coaching, peer comparison coaching, reports, and exports are deferred.",
             tone: "blocked",
             disabledAction: "Deferred from MVP",
           },
@@ -556,9 +555,9 @@ export const surfaces: Record<SurfaceId, SurfaceContent> = {
       },
     ],
     protectedStates: [
-      "Unavailable, stale, unresolved, zero-versus-unresolved, unauthorized, and not-computable values remain explicit.",
-      "App-local Activity rows may feed personal Home, Goals, and Rep Stats only and do not feed Leaderboard, competition standings, or Operating Overview official metrics.",
-      "Personal analytics do not define peer comparison, manager scorecards, reports, exports, or compensation.",
+      "Unavailable, stale, unresolved, zero-versus-unresolved, restricted, and not-computable values remain explicit.",
+      "Preview Activity rows may feed personal Rep Stats only and do not feed Leaderboard or competition standings.",
+      "Personal analytics do not define peer comparison, manager scorecards, reports, or exports.",
     ],
   },
   leaderboard: {
@@ -566,7 +565,7 @@ export const surfaces: Record<SurfaceId, SurfaceContent> = {
     eyebrow: "Active competition standings",
     title: "Leaderboard",
     summary:
-      "Current active competition standings shell with visible tie behavior, participant eligibility boundaries, and synthetic-only scoring inputs.",
+      "Current active competition standings preview with visible tie behavior, participant eligibility, and clearly limited scoring inputs.",
     status: leaderboardStatus,
     actions: [
       { label: "Return Home", href: "/", variant: "secondary" },
@@ -577,14 +576,14 @@ export const surfaces: Record<SurfaceId, SurfaceContent> = {
         title: "Competition",
         eyebrow: "Primary active",
         value: "Weekly SAI Sprint",
-        body: "Synthetic active competition context only. Setup, audit, finalization, and Hall of Fame are deferred.",
+        body: "Active competition context. Setup, audit, finalization, and Hall of Fame are deferred.",
         tone: "info",
       },
       {
         title: "Rep standing",
         eyebrow: "Tie visible",
         value: `${currentRepName} T-2`,
-        body: "Ties are not silently broken by hidden implementation order.",
+        body: "Ties are not silently broken by hidden ordering.",
         tone: "safe",
       },
       {
@@ -598,7 +597,7 @@ export const surfaces: Record<SurfaceId, SurfaceContent> = {
         title: "Visibility",
         eyebrow: "Read-only",
         value: "VIEW only",
-        body: "Viewing standings does not grant setup, finalization, audit, export, report, or compensation authority.",
+        body: "Viewing standings does not allow setup, finalization, audit, export, or report actions.",
         tone: "warning",
       },
     ],
@@ -620,17 +619,17 @@ export const surfaces: Record<SurfaceId, SurfaceContent> = {
             ],
           },
           {
-            title: "Eligibility boundary",
+            title: "Eligibility",
             value: "Active reps",
             body: "Inactive, archived, pending, and test reps do not participate in active competition standings by default.",
             tone: "info",
             details: [
               { label: "Participant", value: "Individual active rep" },
-              { label: "Scope", value: "Not authorization scope" },
+              { label: "Scope", value: "Standings display only" },
             ],
           },
           {
-            title: "Tie boundary",
+            title: "Tie behavior",
             value: "Visible",
             body: "Equal seed output rows keep the same visible rank because no approved tie-breaker exists in this MVP scope.",
             tone: "warning",
@@ -649,9 +648,9 @@ export const surfaces: Record<SurfaceId, SurfaceContent> = {
         cards: [
           {
             title: "No active competition",
-            body: "If no active competition can be resolved, standings must show a protected state.",
+            body: "If no active competition can be resolved, standings must show an unavailable state.",
             tone: "blocked",
-            disabledAction: "Protected state only",
+            disabledAction: "Unavailable",
           },
           {
             title: "Deferred surfaces",
@@ -662,10 +661,10 @@ export const surfaces: Record<SurfaceId, SurfaceContent> = {
       },
     ],
     protectedStates: [
-      "No active competition, no eligible participants, unresolved inputs, stale values, not-computable standings, and unauthorized visibility are explicit states.",
+      "No active competition, no eligible participants, unresolved inputs, stale values, not-computable standings, and restricted visibility are explicit states.",
       "Leaderboard display does not define exact scoring formulas or competition setup.",
-      "App-local Activity rows do not feed Leaderboard or active competition standings.",
-      "Agency Allstate Item Override values do not feed competition scoring by default.",
+      "Preview Activity rows do not feed Leaderboard or active competition standings.",
+      "Agency item override values do not feed competition scoring by default.",
     ],
   },
   agencySetup: {
@@ -705,7 +704,7 @@ export const surfaces: Record<SurfaceId, SurfaceContent> = {
         title: "Google link",
         eyebrow: "External account",
         value: "Status only",
-        body: "Existing Google account link status placeholder; no provisioning, OAuth, sign-in, password, or MFA behavior.",
+        body: "Existing Google account link status only; provisioning and sign-in flows are not connected.",
         tone: "blocked",
       },
     ],
@@ -721,20 +720,20 @@ export const surfaces: Record<SurfaceId, SurfaceContent> = {
             body: "Rep details, lifecycle/status context, user-to-rep mapping context, and linked Google account status are display-only.",
             tone: "info",
             details: [
-              { label: "Rep status", value: "Active placeholder" },
+              { label: "Rep status", value: "Active preview" },
               { label: "Mapping", value: `${activeOperationalReps.length} active operational reps` },
-              { label: "Google link", value: "Missing protected state" },
+              { label: "Google link", value: "Missing" },
             ],
           },
           {
             title: "Team assignment",
-            body: "Team assignment entry point preserves the no-assigned-team/no-all-rep-fallback boundary.",
+            body: "Team assignment entry point keeps missing team assignments visible.",
             tone: "warning",
             disabledAction: "Assign not connected",
           },
           {
             title: "Role assignment",
-            body: "Assigned permission role is visible, but permission checks, claims, ACLs, and route guards are not implemented.",
+            body: "Assigned permission role is visible, but live permission enforcement is not connected.",
             tone: "blocked",
             disabledAction: "Role save disabled",
           },
@@ -754,22 +753,22 @@ export const surfaces: Record<SurfaceId, SurfaceContent> = {
           },
           {
             title: "Official goals",
-            body: "Agency and rep official goal setup context is visible, but goal mutation workflow is not implemented.",
+            body: "Agency and rep official goal setup context is visible, but live goal editing is not connected.",
             tone: "warning",
             disabledAction: "Goal setup disabled",
           },
           {
-            title: "Allstate Item Override",
-            body: "Future entry-point visibility only. No override authority, math, precedence, expiration, audit, or downstream implementation.",
+            title: "Agency Item Override",
+            body: "Future entry point visibility only. Override rules and downstream effects are not connected.",
             tone: "blocked",
-            disabledAction: "Future source required",
+            disabledAction: "Coming later",
           },
         ],
       },
     ],
     protectedStates: [
-      "Missing Google link, duplicate mapping, missing assigned role, missing team, missing goal profile, missing official goal, and future-source-required gaps remain visible.",
-      "Bulk actions, role editor, permission editor, Google provisioning, OAuth, reports, exports, and competition setup are out of scope.",
+      "Missing Google link, duplicate mapping, missing assigned role, missing team, missing goal profile, missing official goal, and coming-later gaps remain visible.",
+      "Bulk actions, role editor, permission editor, Google provisioning, sign-in setup, reports, exports, and competition setup are out of scope.",
       "Manager with no assigned team must not silently receive all-rep focus.",
     ],
   },
@@ -778,7 +777,7 @@ export const surfaces: Record<SurfaceId, SurfaceContent> = {
     eyebrow: "Home mode shell",
     title: "Operating Overview Lite",
     summary:
-      "Authorized manager/admin Home operating mode shell with agency SAI progress, support activity context, shallow podium context, and assigned-team boundaries.",
+      "Manager/admin Home operating mode shell with agency SAI progress, support activity context, shallow podium context, and assigned-team boundaries.",
     status: sharedStatus,
     actions: [
       { label: "Return Home", href: "/", variant: "secondary" },
@@ -789,7 +788,7 @@ export const surfaces: Record<SurfaceId, SurfaceContent> = {
         title: "Agency SAI progress",
         eyebrow: "Primary context",
         value: `248 seed / ${agencyGoalLabel}`,
-        body: "Synthetic agency operating output against the shared official agency goal. It is not report, export, compensation, or official formula output.",
+        body: "Agency operating progress against the shared official agency goal. It is not a report, export, or formula output.",
         tone: "info",
       },
       {
@@ -810,7 +809,7 @@ export const surfaces: Record<SurfaceId, SurfaceContent> = {
         title: "Podium",
         eyebrow: "Shallow context",
         value: "Top 3",
-        body: "Home podium preview is context only and not full Leaderboard, setup, audit, report, export, or compensation.",
+        body: "Home podium preview is context only and not full Leaderboard, setup, audit, report, or export.",
         tone: "blocked",
       },
     ],
@@ -819,11 +818,11 @@ export const surfaces: Record<SurfaceId, SurfaceContent> = {
         eyebrow: "Agency",
         title: "Operating Summary",
         summary:
-          "Overview Lite keeps agency Sold Allstate Items as the primary operating context.",
+          "Overview Lite keeps agency SAI as the primary operating context.",
         cards: [
           {
             title: "Agency goal progress",
-            body: "Progress is shown as synthetic shell content and preserves source/freshness status.",
+            body: "Progress is shown as preview content and preserves freshness status.",
             tone: "info",
             details: [
               { label: "Current SAI", value: "248 seed" },
@@ -845,7 +844,7 @@ export const surfaces: Record<SurfaceId, SurfaceContent> = {
             title: "No-assigned-team state",
             body: "If a manager has no assigned team, the page must show protected setup context rather than all-rep data.",
             tone: "blocked",
-            disabledAction: "Protected state only",
+            disabledAction: "Unavailable",
           },
         ],
       },
@@ -853,7 +852,7 @@ export const surfaces: Record<SurfaceId, SurfaceContent> = {
         eyebrow: "Rep focus",
         title: "Rep Summary Focus",
         summary:
-          "Rep summary fields are static examples of the source-supported focus, without Household Detail or premium analysis.",
+          "Rep summary fields are preview examples of the supported focus, without Household Detail or premium analysis.",
         cards: [
           {
             title: "Team rep summary",
@@ -868,15 +867,15 @@ export const surfaces: Record<SurfaceId, SurfaceContent> = {
           },
           {
             title: "Deferred operating views",
-            body: "Full manager dashboards, reports, exports, premium analysis, Household Detail review, custom saved views, and pay-plan views are not included.",
+            body: "Full manager dashboards, reports, exports, premium analysis, Household Detail review, and custom saved views are not included.",
             tone: "warning",
           },
         ],
       },
     ],
     protectedStates: [
-      "Unresolved team, no active competition, unavailable agency goal, stale values, not-computable values, unauthorized views, and future-source-required values remain visible.",
-      "Operating Overview Lite is a Home mode shell, not a separate authorization system.",
+      "Unresolved team, no active competition, unavailable agency goal, stale values, not-computable values, restricted views, and coming-later values remain visible.",
+      "Operating Overview Lite is a Home mode preview, not a separate access system.",
       "Support-period metrics do not change monthly goal-period progress.",
     ],
   },

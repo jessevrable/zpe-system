@@ -24,7 +24,7 @@ type AugustMvpSurfacePageProps = {
 
 function BoundaryStrip({ status }: { status: string[] }) {
   return (
-    <div className="august-boundary-strip" aria-label="Implementation boundaries">
+    <div className="august-boundary-strip" aria-label="Preview notes">
       {status.map((item) => (
         <span key={item}>{item}</span>
       ))}
@@ -192,10 +192,10 @@ function SurfaceSnapshotSection({ surfaceId }: { surfaceId: SurfaceId }) {
   return (
     <section className="august-section" aria-labelledby={`${surface.id}-snapshot-title`}>
       <div className="section-heading">
-        <p className="section-heading__eyebrow">Surface snapshot</p>
-        <h2 id={`${surface.id}-snapshot-title`}>Clickable Shell State</h2>
+        <p className="section-heading__eyebrow">Snapshot</p>
+        <h2 id={`${surface.id}-snapshot-title`}>Current Page State</h2>
         <p className="section-heading__summary">
-          Static, synthetic, source-aligned display content for route and navigation review.
+          Preview content for reviewing the page flow and navigation.
         </p>
       </div>
       <div className="august-grid august-grid--four">
@@ -274,13 +274,13 @@ export function AugustMvpSurfacePage({ surfaceId }: AugustMvpSurfacePageProps) {
 
         <section className="august-section" aria-labelledby={`${surface.id}-protected-title`}>
           <div className="section-heading">
-            <p className="section-heading__eyebrow">Protected states</p>
-            <h2 id={`${surface.id}-protected-title`}>Boundaries Preserved</h2>
+            <p className="section-heading__eyebrow">States</p>
+            <h2 id={`${surface.id}-protected-title`}>What Stays Clear</h2>
           </div>
           <div className="august-protected-list">
             {surface.protectedStates.map((item) => (
               <article key={item}>
-                <span>Protected</span>
+                <span>State</span>
                 <p>{item}</p>
               </article>
             ))}

@@ -238,19 +238,18 @@ export function GoalsPanel() {
           <p className="section-heading__eyebrow">Goals</p>
           <h2 id="goals-panel-title">Official Goal and Private Plan</h2>
           <p className="section-heading__summary">
-            Official goals remain setup context. Personal progress reads accepted
-            app-local Activity repository rows, while private planning stays
-            session-only and separate from shared outputs.
+            Official goals remain setup context. Personal progress reads preview
+            Activity rows, while private planning stays session-only and separate from
+            shared standings.
           </p>
         </div>
 
-        <div className="activity-boundary-callout" role="note">
-          <strong>App-local/non-production personal read boundary</strong>
+        <div className="activity-boundary-callout activity-product-note" role="note">
+          <strong>Preview note</strong>
           <p>{APP_LOCAL_PERSONAL_READ_BOUNDARY}</p>
           <p>
-            These Goals reads are memory-only and not database-backed. They do not
-            mutate official goals or feed Leaderboard, Competition, reports, exports,
-            compensation, CRM, or Allstate systems.
+            These Goals reads do not change official goals or feed Leaderboard,
+            Competition, exports, or integrations.
           </p>
         </div>
 
@@ -258,7 +257,7 @@ export function GoalsPanel() {
           <article>
             <span>Official rep goal</span>
             <strong>{formatTarget(currentRepOfficialGoal?.targetValue)}</strong>
-            <p>Not rep-editable; no mutation, persistence, or official save path.</p>
+            <p>Not editable from this page.</p>
           </article>
           <article>
             <span>Private target</span>
@@ -270,10 +269,7 @@ export function GoalsPanel() {
           <article>
             <span>Activity rows</span>
             <strong>{monthRows}</strong>
-            <p>
-              Accepted current-month app-local repository rows for{" "}
-              {currentRep.displayName} only.
-            </p>
+            <p>Current-month Activity rows for {currentRep.displayName} only.</p>
           </article>
         </div>
 
@@ -347,8 +343,8 @@ export function GoalsPanel() {
           <p className="section-heading__eyebrow">Pyramid</p>
           <h2 id="goals-pyramid-title">Daily Goal Context</h2>
           <p className="section-heading__summary">
-            Pyramid state is personal app-local display only and does not define
-            scoring, payout, official completion, or competition results.
+            Pyramid state is personal preview display only and does not define scoring,
+            payout, official completion, or competition results.
           </p>
         </div>
         <div className="august-grid">
@@ -451,8 +447,7 @@ export function GoalsPanel() {
           <article>
             <span>Not used</span>
             <p>
-              No Leaderboard, Competition, report, export, compensation, CRM, or
-              Allstate feed.
+              No Leaderboard, Competition, export, or integration feed.
             </p>
           </article>
           <article>

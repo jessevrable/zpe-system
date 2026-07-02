@@ -46,7 +46,7 @@ export const activityMetricFields: readonly ActivityMetricField[] = [
   {
     key: "soldAllstateItems",
     sourceMetricId: "SOLD_ALLSTATE_ITEMS",
-    label: "Sold Allstate Items",
+    label: "Sold SAI",
     kind: "whole",
     inputMode: "numeric",
     step: "1",
@@ -54,7 +54,7 @@ export const activityMetricFields: readonly ActivityMetricField[] = [
   {
     key: "soldNonAllstateItems",
     sourceMetricId: "SOLD_NON_ALLSTATE_ITEMS",
-    label: "Sold Non-Allstate Items",
+    label: "Sold Non-SAI",
     kind: "whole",
     inputMode: "numeric",
     step: "1",
@@ -62,7 +62,7 @@ export const activityMetricFields: readonly ActivityMetricField[] = [
   {
     key: "soldAllstatePremium",
     sourceMetricId: "SOLD_ALLSTATE_PREMIUM",
-    label: "Sold Allstate Premium",
+    label: "SAI Premium",
     kind: "currency",
     inputMode: "decimal",
     step: "0.01",
@@ -70,7 +70,7 @@ export const activityMetricFields: readonly ActivityMetricField[] = [
   {
     key: "soldNonAllstatePremium",
     sourceMetricId: "SOLD_NON_ALLSTATE_PREMIUM",
-    label: "Sold Non-Allstate Premium",
+    label: "Non-SAI Premium",
     kind: "currency",
     inputMode: "decimal",
     step: "0.01",
@@ -218,7 +218,7 @@ export function validateActivityEntryForm(
   } else if (!isActivityDateInsideSelfEditWindow(values.date, today)) {
     issues.push({
       field: "date",
-      message: `Date is outside the dogfood self-edit window: ${ACTIVITY_SELF_EDIT_WINDOW_LABEL}.`,
+      message: `Date is outside the activity edit window: ${ACTIVITY_SELF_EDIT_WINDOW_LABEL}.`,
     });
   }
 

@@ -96,8 +96,8 @@ function resolveHomeFocus({
       body: goalProgress.detail,
       category: goalProgress.reason,
       detail:
-        "The focus card stops at protected state copy when pace cannot be computed safely.",
-      title: "Protect the source boundary",
+        "The focus card waits when pace cannot be computed safely.",
+      title: "Needs more information",
       tone: "blocked",
       value: goalProgress.label,
     };
@@ -106,10 +106,10 @@ function resolveHomeFocus({
   if (goalProgress.value.gapOrSurplus < 0) {
     return {
       body:
-        "Current-month app-local repository SAI is behind the default-workday pace for the official setup goal.",
+        "Current-month SAI is behind the default-workday pace for the official setup goal.",
       category: "BEHIND_PACE",
       detail:
-        "Considers accepted current-month repository SAI rows, official SAI goal, and default Monday-Friday workdays only.",
+        "Considers current-month Activity rows, official SAI goal, and default Monday-Friday workdays only.",
       title: "Close the SAI pace gap",
       tone: "warning",
       value: formatSigned(goalProgress.value.gapOrSurplus),
@@ -119,10 +119,10 @@ function resolveHomeFocus({
   if (pyramidProgress.kind === "computed" && !pyramidProgress.value.hit) {
     return {
       body:
-        "Today has accepted app-local Activity, but the supported daily activity goals have not been met yet.",
+        "Today has Activity, but the supported daily activity goals have not been met yet.",
       category: "PYRAMID_MOMENTUM",
       detail:
-        "Considers same-day accepted repository Activity and setup-supported daily activity goals only.",
+        "Considers same-day Activity and setup-supported daily activity goals only.",
       title: "Build pyramid momentum",
       tone: "warning",
       value: "Not hit",
@@ -130,11 +130,11 @@ function resolveHomeFocus({
   }
 
   return {
-      body:
-      "Current-month app-local repository SAI is at or ahead of default-workday pace for the official setup goal.",
+    body:
+      "Current-month SAI is at or ahead of default-workday pace for the official setup goal.",
     category: "AHEAD_OF_PACE",
     detail:
-      "No peer comparison, Leaderboard advancement, ranking, assignment, or compensation signal is used.",
+      "No peer comparison, Leaderboard advancement, ranking, or assignment signal is used.",
     title: "Keep the plan steady",
     tone: "safe",
     value: formatSigned(goalProgress.value.gapOrSurplus),
@@ -177,7 +177,7 @@ function GoalProgressCard({
         <strong>{formatPercent(goalProgress)}</strong>
       </div>
       <div
-        aria-label="Home app-local SAI progress"
+        aria-label="Home SAI progress"
         aria-valuemax={100}
         aria-valuemin={0}
         aria-valuenow={progressWidth}
@@ -227,7 +227,7 @@ function FocusCard({ focus }: { focus: HomeFocus }) {
         </div>
         <div>
           <dt>Does not use</dt>
-          <dd>Leaderboard rank, peer comparison, compensation, or manager assignment.</dd>
+          <dd>Leaderboard rank, peer comparison, or manager assignment.</dd>
         </div>
       </dl>
     </article>
@@ -321,8 +321,7 @@ export function HomeActivityRepositoryStatus() {
           <p className="section-heading__eyebrow">Home computed display</p>
           <h2 id="home-computed-title">Unavailable Current Rep Context</h2>
           <p className="section-heading__summary">
-            Home is protected because the shared MVP setup foundation did not resolve a
-            current rep mapping.
+            Home needs a current rep before personal progress can be shown.
           </p>
         </div>
       </section>
@@ -337,16 +336,15 @@ export function HomeActivityRepositoryStatus() {
       >
         <div className="section-heading">
           <p className="section-heading__eyebrow">Rep Home</p>
-          <h2 id="home-computed-title">App-Local Operating Snapshot</h2>
+          <h2 id="home-computed-title">Today&apos;s Operating Snapshot</h2>
           <p className="section-heading__summary">
-            Home uses the same accepted app-local Activity repository rows and personal
-            computation layer as Rep Stats. Display is personal, memory-only, and not
-            official shared truth.
+            Home uses your preview Activity rows and personal progress context. The
+            view is private to this session and does not feed shared standings.
           </p>
         </div>
 
-        <div className="activity-boundary-callout" role="note">
-          <strong>App-local/non-production personal read boundary</strong>
+        <div className="activity-boundary-callout activity-product-note" role="note">
+          <strong>Preview note</strong>
           <p>{PERSONAL_REP_STATS_BOUNDARY}</p>
           <p>{APP_LOCAL_PERSONAL_READ_BOUNDARY}</p>
         </div>
@@ -361,17 +359,14 @@ export function HomeActivityRepositoryStatus() {
             <span>Activity feed</span>
             <strong>{monthRows} month row{monthRows === 1 ? "" : "s"}</strong>
             <p>
-              Today is {todayRow ? "accepted in the repository" : "missing in the repository"};
-              missing same-day state is not zero.
+              Today is {todayRow ? "saved in this session" : "missing"}; missing
+              same-day state is not zero.
             </p>
           </article>
           <article>
-            <span>Leaderboard boundary</span>
+            <span>Leaderboard</span>
             <strong>Not connected</strong>
-            <p>
-              App-local Activity rows can feed personal Home, Goals, and Rep Stats only.
-              Leaderboard remains synthetic/non-production and does not consume them.
-            </p>
+            <p>Preview Activity can feed personal Home, Goals, and Rep Stats only.</p>
           </article>
         </div>
       </section>
@@ -404,8 +399,7 @@ export function HomeActivityRepositoryStatus() {
           <article>
             <span>Activity</span>
             <p>
-              Accepted app-local repository rows for {currentRep.displayName}; no row
-              remains no data.
+              Saved Activity rows for {currentRep.displayName}; no row remains no data.
             </p>
           </article>
           <article>
@@ -413,7 +407,7 @@ export function HomeActivityRepositoryStatus() {
             <p>
               {currentRepOfficialGoal
                 ? `${formatWhole(currentRepOfficialGoal.targetValue)} SAI setup goal`
-                : "Unresolved official goal protected state"}
+                : "Unresolved official goal"}
             </p>
           </article>
           <article>
@@ -427,14 +421,14 @@ export function HomeActivityRepositoryStatus() {
           <article>
             <span>Workdays</span>
             <p>
-              Default Monday-Friday workdays only; holidays and OOO are not implemented.
+              Default Monday-Friday workdays only; holidays and OOO are not connected in this preview.
             </p>
           </article>
           <article>
             <span>Leaderboard</span>
             <p>
-              Linked for navigation only; app-local Activity rows do not feed
-              computation, scoring, rank, or standings.
+              Linked for navigation only; preview Activity rows do not feed scoring,
+              rank, or standings.
             </p>
           </article>
           <article>

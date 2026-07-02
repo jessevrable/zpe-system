@@ -65,7 +65,7 @@ export function computedRepStatsValue<T>(
     authority: "APP_LOCAL_ACTIVITY_REPOSITORY_PERSONAL_DISPLAY_ONLY",
     appLocalOnly: true,
     officialSharedTruth: false,
-    label: "Computed app-local value",
+    label: "Preview value",
     detail,
   };
 }
@@ -159,13 +159,13 @@ export function buildPeriodRollups(
         periodRows.length === 0
           ? protectedRepStatsValue(
               "NO_DATA",
-              "No accepted app-local Activity rows",
-              `No accepted app-local Activity repository rows were found for ${period.label.toLowerCase()}. Missing state is not treated as zero.`,
+              "No Activity rows",
+              `No current-rep Activity rows are saved for ${period.label.toLowerCase()}. Missing state is not treated as zero.`,
               true,
             )
           : computedRepStatsValue(
               sumActivityRows(periodRows),
-              `Summed ${periodRows.length} accepted app-local repository row${
+              `Summed ${periodRows.length} saved Activity row${
                 periodRows.length === 1 ? "" : "s"
               } for ${period.label.toLowerCase()}.`,
             ),
@@ -194,7 +194,7 @@ export function resolvePyramidProgress({
     return protectedRepStatsValue(
       "NOT_COMPUTABLE",
       "Not an eligible default workday",
-      "The conservative app-local helper treats Monday-Friday as eligible and does not implement holiday or OOO calendar state.",
+      "This preview treats Monday-Friday as eligible and does not include holiday or OOO calendar state.",
       true,
     );
   }
@@ -202,7 +202,7 @@ export function resolvePyramidProgress({
   if (todayRows.length === 0) {
     return protectedRepStatsValue(
       "NO_DATA",
-      "No current-day app-local row",
+      "No current-day Activity row",
       "Pyramid hit state needs an explicit current-day Activity row. Missing state is not a miss or a zero.",
       true,
     );
