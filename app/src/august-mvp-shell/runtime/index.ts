@@ -16,6 +16,7 @@ export {
   type RuntimeActivityMetricFieldKey,
   type RuntimeActivityRowRecord,
   type RuntimeActivityRowIdentity,
+  type RuntimeActivityTraceRecord,
   type RuntimeActivityTraceSkeleton,
   type RuntimeAgencyContext,
   type RuntimeCompetitionRecord,
@@ -61,6 +62,7 @@ export {
   type RuntimeSourceStateDefinition,
 } from "./source-state";
 export {
+  createAppLocalOfficialActivityRepository,
   createDogfoodSessionActivityRepository,
   createFutureOfficialRuntimePlaceholder,
   createSyntheticSeedRuntimeAdapter,

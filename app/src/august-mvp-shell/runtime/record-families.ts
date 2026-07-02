@@ -1,4 +1,9 @@
-import type { ActivityDogfoodRow, ActivityMetricId } from "../activity/types";
+import type {
+  ActivityDogfoodRow,
+  ActivityMetricId,
+  ActivityOfficialRow,
+  ActivityTraceEntry,
+} from "../activity/types";
 import type { ActiveCompetitionSeed, LeaderboardStandingSeedRow } from "../leaderboard/seed";
 import type {
   AgencyGoal,
@@ -362,8 +367,14 @@ export type RuntimePrivatePlanningRecord = RuntimeRecordEnvelope<
 
 export type RuntimeActivityRowRecord = RuntimeRecordEnvelope<
   "ACTIVITY_ROW",
-  ActivityDogfoodRow,
-  "DOGFOOD_SESSION_STATE" | "OFFICIAL_PERSISTED_INPUT"
+  ActivityDogfoodRow | ActivityOfficialRow,
+  "DOGFOOD_SESSION_STATE" | "APP_LOCAL_OFFICIAL_ACTIVITY_STATE" | "OFFICIAL_PERSISTED_INPUT"
+>;
+
+export type RuntimeActivityTraceRecord = RuntimeRecordEnvelope<
+  "ACTIVITY_TRACE",
+  ActivityTraceEntry,
+  "APP_LOCAL_OFFICIAL_ACTIVITY_STATE" | "OFFICIAL_PERSISTED_INPUT"
 >;
 
 export type RuntimeDerivedOutputRecord<T> = RuntimeRecordEnvelope<

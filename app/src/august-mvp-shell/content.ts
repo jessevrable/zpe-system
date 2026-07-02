@@ -224,10 +224,12 @@ export const surfaces: Record<SurfaceId, SurfaceContent> = {
     eyebrow: "Daily activity",
     title: "Activity",
     summary:
-      "Rep-facing daily activity entry and review surface for session-only dogfood rows, with actor and affected-rep trace language preserved.",
+      "Rep-facing daily activity entry and review surface for app-local official prototype rows, with actor and activity owner rep trace language preserved.",
     status: [
-      ...sharedStatus,
-      "Dogfood Activity rows are session-only and disposable",
+      "App-local official Activity rows are in-memory only",
+      "No production persistence, schema, API, auth, security enforcement, or route guards",
+      "Dogfood/session rows are separate and not auto-migrated",
+      "No Leaderboard, competition, Operating Overview official metric, report, export, or compensation feed",
     ],
     actions: [
       { label: "Return Home", href: "/", variant: "secondary" },
@@ -238,7 +240,7 @@ export const surfaces: Record<SurfaceId, SurfaceContent> = {
         title: "Effective date",
         eyebrow: "Today",
         value: "Current day",
-        body: "A daily row can be staged in session memory only. It cannot be confirmed, persisted, shared, or made official.",
+        body: "A daily row can be accepted into app-local official prototype state only. It is not production database persistence.",
         tone: "info",
       },
       {
@@ -259,7 +261,7 @@ export const surfaces: Record<SurfaceId, SurfaceContent> = {
         title: "Trace",
         eyebrow: "Actor context",
         value: "Known / known",
-        body: "Initiating actor and affected rep remain distinct. The dogfood engine does not create official audit storage.",
+        body: "Acting user and activity owner rep remain distinct. Trace is app-local provenance only, not production audit storage.",
         tone: "safe",
       },
     ],
@@ -268,15 +270,15 @@ export const surfaces: Record<SurfaceId, SurfaceContent> = {
         eyebrow: "Rows",
         title: "Daily Row Review",
         summary:
-          "Rows are session-only dogfood entries that preserve local, protected, and future-source-required states.",
+          "Rows are app-local official prototype entries that preserve protected states and future-source-required production boundaries.",
         cards: [
           {
             title: "Today row",
             eyebrow: "Highlighted",
-            value: "Dogfood entry",
-            body: "Calls, Talk Time, Policy Quotes, Sold Policies, Sold Allstate Items, and referrals can be staged locally after validation.",
+            value: "App-local row",
+            body: "Calls, Talk Time, Policy Quotes, Sold Policies, Sold Allstate Items, and referrals can be accepted locally after validation.",
             tone: "info",
-            disabledAction: "Save not connected",
+            disabledAction: "Production save unavailable",
             details: [
               { label: "Calls", value: activityMetricDisplay("CALLS") },
               { label: "Talk time", value: activityMetricDisplay("TALK_TIME_MINUTES") },
@@ -285,10 +287,10 @@ export const surfaces: Record<SurfaceId, SurfaceContent> = {
             ],
           },
           {
-            title: "Recent official row",
+            title: "Recent app-local row",
             eyebrow: "Quiet state",
             value: "Protected",
-            body: "Official-row display remains future-source protected. Dogfood rows are never promoted into official activity state.",
+            body: "Official production persistence remains future-source protected. Dogfood rows are never promoted into app-local official state.",
             tone: "safe",
             details: [
               { label: "Affected rep", value: currentRepName },
@@ -313,7 +315,7 @@ export const surfaces: Record<SurfaceId, SurfaceContent> = {
         cards: [
           {
             title: "Activity entry",
-            body: "Entry fields stage dogfood rows in session memory only. No API, server action, browser storage, or optimistic shared state exists.",
+            body: "Entry fields save app-local official prototype rows in memory only. No API, server action, browser storage, or optimistic shared state exists.",
             tone: "warning",
             disabledAction: "Production save not connected",
           },
@@ -327,9 +329,10 @@ export const surfaces: Record<SurfaceId, SurfaceContent> = {
       },
     ],
     protectedStates: [
-      "Session-only dogfood rows are disposable local display state and not official Activity truth.",
+      "App-local official rows are memory-only prototype state and not production database persistence.",
+      "Session-only dogfood rows remain disposable local display state and are not auto-migrated.",
       "Missing, stale, rejected, unapproved, failed, unauthorized, and future-source-required rows remain explicit.",
-      "Validated local display is not official activity state.",
+      "Validated local display is not production official persistence.",
       "Household Detail requirements are shown without implementing review workflow.",
     ],
   },

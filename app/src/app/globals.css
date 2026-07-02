@@ -1657,7 +1657,9 @@ h2 {
 
 .activity-context-grid,
 .activity-compact-metrics,
-.activity-form-grid {
+.activity-form-grid,
+.activity-protected-state-grid,
+.activity-trace-list {
   display: grid;
   gap: 12px;
 }
@@ -1666,12 +1668,64 @@ h2 {
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
-.activity-context-grid article {
+.activity-protected-state-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.activity-context-grid article,
+.activity-protected-state-grid article,
+.activity-trace-list article {
   min-width: 0;
   border: 1px solid #cbdde5;
   border-radius: 8px;
   background: #f5fbfd;
   padding: 16px;
+}
+
+.activity-protected-state-grid article {
+  border-color: #ead8b8;
+  background: #fff8e8;
+}
+
+.activity-protected-state-grid span {
+  color: var(--warning);
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0;
+  line-height: 1.25;
+  text-transform: uppercase;
+}
+
+.activity-protected-state-grid p,
+.activity-trace-list p {
+  margin: 8px 0 0;
+  color: var(--muted);
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+
+.activity-trace-list {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.activity-trace-list article {
+  background: #fbfcfd;
+}
+
+.activity-trace-list h3 {
+  margin: 8px 0 0;
+  font-size: 1rem;
+  line-height: 1.25;
+}
+
+.activity-trace-messages {
+  display: grid;
+  gap: 6px;
+  margin: 12px 0 0;
+  padding-left: 18px;
+  color: var(--muted);
+  font-size: 0.86rem;
+  line-height: 1.4;
 }
 
 .activity-context-grid strong {
@@ -2114,6 +2168,8 @@ h2 {
   .activity-context-grid,
   .activity-compact-metrics,
   .activity-form-grid,
+  .activity-protected-state-grid,
+  .activity-trace-list,
   .activity-household-detail,
   .private-planning-control {
     grid-template-columns: 1fr;
@@ -2160,7 +2216,9 @@ h2 {
   .august-protected-list,
   .activity-context-grid,
   .activity-compact-metrics,
-  .activity-form-grid {
+  .activity-form-grid,
+  .activity-protected-state-grid,
+  .activity-trace-list {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
