@@ -19,7 +19,8 @@ import {
   PERSONAL_REP_STATS_BOUNDARY,
   type GoalProgressResult,
 } from "../stats/types";
-import { useActivityDogfoodState } from "./activity-session-state";
+import { useActivityRepository } from "./activity-repository";
+import { APP_LOCAL_PERSONAL_READ_BOUNDARY } from "./types";
 import { getTodayDateValue } from "./validation";
 
 const wholeFormatter = new Intl.NumberFormat("en-US", {
@@ -105,10 +106,10 @@ function resolveHomeFocus({
   if (goalProgress.value.gapOrSurplus < 0) {
     return {
       body:
-        "Current-month dogfood SAI is behind the default-workday pace for the official setup goal.",
+        "Current-month app-local repository SAI is behind the default-workday pace for the official setup goal.",
       category: "BEHIND_PACE",
       detail:
-        "Considers current-month SAI rows, official SAI goal, and default Monday-Friday workdays only.",
+        "Considers accepted current-month repository SAI rows, official SAI goal, and default Monday-Friday workdays only.",
       title: "Close the SAI pace gap",
       tone: "warning",
       value: formatSigned(goalProgress.value.gapOrSurplus),
@@ -118,10 +119,10 @@ function resolveHomeFocus({
   if (pyramidProgress.kind === "computed" && !pyramidProgress.value.hit) {
     return {
       body:
-        "Today has local Activity, but the supported daily activity goals have not been met yet.",
+        "Today has accepted app-local Activity, but the supported daily activity goals have not been met yet.",
       category: "PYRAMID_MOMENTUM",
       detail:
-        "Considers same-day dogfood Activity and setup-supported daily activity goals only.",
+        "Considers same-day accepted repository Activity and setup-supported daily activity goals only.",
       title: "Build pyramid momentum",
       tone: "warning",
       value: "Not hit",
@@ -129,8 +130,8 @@ function resolveHomeFocus({
   }
 
   return {
-    body:
-      "Current-month dogfood SAI is at or ahead of default-workday pace for the official setup goal.",
+      body:
+      "Current-month app-local repository SAI is at or ahead of default-workday pace for the official setup goal.",
     category: "AHEAD_OF_PACE",
     detail:
       "No peer comparison, Leaderboard advancement, ranking, assignment, or compensation signal is used.",
@@ -176,7 +177,7 @@ function GoalProgressCard({
         <strong>{formatPercent(goalProgress)}</strong>
       </div>
       <div
-        aria-label="Home dogfood SAI progress"
+        aria-label="Home app-local SAI progress"
         aria-valuemax={100}
         aria-valuemin={0}
         aria-valuenow={progressWidth}
@@ -276,12 +277,16 @@ function PrivatePlanningCard({
   );
 }
 
-export function HomeActivityDogfoodStatus() {
+export function HomeActivityRepositoryStatus() {
   const now = useMemo(() => new Date(), []);
   const todayDate = getTodayDateValue(now);
-  const { rows } = useActivityDogfoodState();
+  const { listActivityRowsForRep } = useActivityRepository();
   const { periodKey, targetValue } = usePrivatePlanningSession();
   const currentRepId = currentRep?.id;
+  const rows = useMemo(
+    () => (currentRepId ? listActivityRowsForRep(currentRepId) : []),
+    [currentRepId, listActivityRowsForRep],
+  );
   const progressModel = useMemo(
     () =>
       buildPersonalProgressModel({
@@ -293,9 +298,7 @@ export function HomeActivityDogfoodStatus() {
       }),
     [currentRepId, now, rows],
   );
-  const todayRow = currentRepId
-    ? rows.find((row) => row.affectedRepId === currentRepId && row.date === todayDate)
-    : undefined;
+  const todayRow = rows.find((row) => row.date === todayDate);
   const privatePlanningProgress = resolveSaiPlanningTargetProgress({
     monthPeriod: progressModel.monthRollup?.period,
     monthRows: progressModel.monthRollup?.rows ?? [],
@@ -334,16 +337,18 @@ export function HomeActivityDogfoodStatus() {
       >
         <div className="section-heading">
           <p className="section-heading__eyebrow">Rep Home</p>
-          <h2 id="home-computed-title">Dogfood Operating Snapshot</h2>
+          <h2 id="home-computed-title">App-Local Operating Snapshot</h2>
           <p className="section-heading__summary">
-            Home uses the same session-only Activity rows and personal computation
-            layer as Rep Stats. Display is personal and not official shared truth.
+            Home uses the same accepted app-local Activity repository rows and personal
+            computation layer as Rep Stats. Display is personal, memory-only, and not
+            official shared truth.
           </p>
         </div>
 
         <div className="activity-boundary-callout" role="note">
-          <strong>Dogfood/non-production boundary</strong>
+          <strong>App-local/non-production personal read boundary</strong>
           <p>{PERSONAL_REP_STATS_BOUNDARY}</p>
+          <p>{APP_LOCAL_PERSONAL_READ_BOUNDARY}</p>
         </div>
 
         <div className="activity-context-grid">
@@ -356,15 +361,16 @@ export function HomeActivityDogfoodStatus() {
             <span>Activity feed</span>
             <strong>{monthRows} month row{monthRows === 1 ? "" : "s"}</strong>
             <p>
-              Today is {todayRow ? "staged locally" : "missing locally"}; missing
-              same-day state is not zero.
+              Today is {todayRow ? "accepted in the repository" : "missing in the repository"};
+              missing same-day state is not zero.
             </p>
           </article>
           <article>
             <span>Leaderboard boundary</span>
             <strong>Not connected</strong>
             <p>
-              Dogfood Activity can feed personal Home, Goals, and Rep Stats only.
+              App-local Activity rows can feed personal Home, Goals, and Rep Stats only.
+              Leaderboard remains synthetic/non-production and does not consume them.
             </p>
           </article>
         </div>
@@ -397,7 +403,10 @@ export function HomeActivityDogfoodStatus() {
         <div className="august-protected-list">
           <article>
             <span>Activity</span>
-            <p>Session-only rows for {currentRep.displayName}; no row remains no data.</p>
+            <p>
+              Accepted app-local repository rows for {currentRep.displayName}; no row
+              remains no data.
+            </p>
           </article>
           <article>
             <span>Official goal</span>
@@ -423,7 +432,10 @@ export function HomeActivityDogfoodStatus() {
           </article>
           <article>
             <span>Leaderboard</span>
-            <p>Linked for navigation only; no computation, scoring, or standings feed.</p>
+            <p>
+              Linked for navigation only; app-local Activity rows do not feed
+              computation, scoring, rank, or standings.
+            </p>
           </article>
           <article>
             <span>Cross-links</span>

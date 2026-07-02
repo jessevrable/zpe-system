@@ -1,11 +1,11 @@
 import type {
-  ActivityDogfoodRow,
+  ActivityOfficialRow,
   ActivityMetricId,
   ActivityRowValues,
 } from "../activity/types";
 
 export const PERSONAL_REP_STATS_BOUNDARY =
-  "Personal dogfood Rep Stats computation only. Values are derived from current browser session Activity rows for the current rep, are non-production display values, are not official shared truth, and do not feed Leaderboard, competition standings, reports, exports, compensation, CRM, or Allstate integrations.";
+  "Personal app-local Activity repository computation only. Values are derived from accepted app-local official prototype rows for the current rep, are memory-only and not database-backed, are not official shared truth, and do not feed Leaderboard, competition standings, Operating Overview official metrics, reports, exports, compensation, CRM, or Allstate integrations.";
 
 export type RepStatsMetricId = ActivityMetricId | "PYRAMID_HIT_REFERENCE";
 
@@ -30,8 +30,8 @@ export type RepStatsValue<T> =
   | {
       kind: "computed";
       value: T;
-      authority: "DOGFOOD_PERSONAL_DISPLAY_ONLY";
-      dogfoodOnly: true;
+      authority: "APP_LOCAL_ACTIVITY_REPOSITORY_PERSONAL_DISPLAY_ONLY";
+      appLocalOnly: true;
       officialSharedTruth: false;
       label: string;
       detail: string;
@@ -41,7 +41,7 @@ export type RepStatsValue<T> =
       reason: RepStatsProtectedReason;
       label: string;
       detail: string;
-      dogfoodOnly: boolean;
+      appLocalOnly: boolean;
       officialSharedTruth: false;
     };
 
@@ -58,7 +58,7 @@ export type RepStatsPeriod = {
 
 export type PeriodMetricRollup = {
   period: RepStatsPeriod;
-  rows: readonly ActivityDogfoodRow[];
+  rows: readonly ActivityOfficialRow[];
   totals: RepStatsValue<ActivityRowValues>;
 };
 

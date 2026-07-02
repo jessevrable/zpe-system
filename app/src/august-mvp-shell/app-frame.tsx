@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { ActivityEntryClient } from "./activity/activity-entry-client";
-import { HomeActivityDogfoodStatus } from "./activity/home-activity-status";
+import { HomeActivityRepositoryStatus } from "./activity/home-activity-status";
 import { navItems, surfaces, type CardTone, type SurfaceCard, type SurfaceId } from "./content";
 import { GoalsPanel } from "./goals";
 import {
@@ -238,7 +238,7 @@ export function AugustMvpSurfacePage({ surfaceId }: AugustMvpSurfacePageProps) {
           </>
         ) : surfaceId === "home" ? (
           <>
-            <HomeActivityDogfoodStatus />
+            <HomeActivityRepositoryStatus />
             <HomeCompetitionContext />
             <MvpSetupFoundationSections surfaceId={surfaceId} />
             <SurfaceNarrativeSections surfaceId={surfaceId} />

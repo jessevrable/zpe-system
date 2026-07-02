@@ -41,7 +41,7 @@ const syntheticSeedDetail =
   "Read from existing synthetic app seed data only. This adapter does not create production persistence, schema, auth, API, reports, exports, or official mutation.";
 
 const dogfoodSessionDetail =
-  "Dogfood Activity rows are current-session memory only and may feed personal Rep Stats display, not official stats, Leaderboard, competitions, reports, exports, or compensation.";
+  "Dogfood Activity rows are current-session memory only and remain isolated from personal Home, Goals, and Rep Stats unless a future source-approved path explicitly accepts them into the app-local Activity repository. They do not feed official stats, Leaderboard, competitions, reports, exports, or compensation.";
 
 const appLocalOfficialActivityDetail =
   "App-local official Activity rows are accepted into memory only after validation. They are not production persisted and do not feed Leaderboard, competitions, Operating Overview official metrics, reports, exports, compensation, CRM, or Allstate integrations.";
@@ -230,7 +230,7 @@ export function createSyntheticSeedRuntimeAdapter({
       listPersonalDerivedOutputs: () =>
         runtimeProtectedValue<readonly RuntimeDerivedOutputRecord<unknown>[]>({
           detail:
-            "Personal derived outputs are produced by existing dogfood Stats helpers at render time and are not stored in this adapter.",
+            "Personal derived outputs are produced by existing app-local personal helpers at render time and are not stored in this adapter.",
           protectedState: "LOCAL_ONLY",
           sourceDocuments: runtimeBoundarySourceDocuments,
           sourceState: "LOCAL_DISPLAY_STATE",
@@ -471,7 +471,7 @@ export function createFutureOfficialRuntimePlaceholder(): RuntimeRepositoryProvi
     derivedOutputs: {
       listPersonalDerivedOutputs: () =>
         protectedRead(
-          "Personal derived outputs are render-time dogfood values and are not persisted as official truth.",
+          "Personal derived outputs are render-time app-local values and are not persisted as official truth.",
         ),
       listSharedDerivedOutputs: () =>
         protectedRead(

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useMemo } from "react";
-import { useActivityDogfoodState } from "../activity";
+import { APP_LOCAL_PERSONAL_READ_BOUNDARY, useActivityRepository } from "../activity";
 import {
   currentRep,
   currentRepOfficialGoal,
@@ -178,7 +178,7 @@ function WhatItTakesCard({ progress }: { progress: GoalProgressResult }) {
 
 export function GoalsPanel() {
   const now = useMemo(() => new Date(), []);
-  const { rows } = useActivityDogfoodState();
+  const { listActivityRowsForRep } = useActivityRepository();
   const {
     officialBaselineValue,
     periodKey,
@@ -187,6 +187,10 @@ export function GoalsPanel() {
     targetValue,
   } = usePrivatePlanningSession();
   const currentRepId = currentRep?.id;
+  const rows = useMemo(
+    () => (currentRepId ? listActivityRowsForRep(currentRepId) : []),
+    [currentRepId, listActivityRowsForRep],
+  );
   const progressModel = useMemo(
     () =>
       buildPersonalProgressModel({
@@ -234,8 +238,19 @@ export function GoalsPanel() {
           <p className="section-heading__eyebrow">Goals</p>
           <h2 id="goals-panel-title">Official Goal and Private Plan</h2>
           <p className="section-heading__summary">
-            Official goals remain setup context. Private planning is session-only,
-            personal display state and does not feed shared outputs.
+            Official goals remain setup context. Personal progress reads accepted
+            app-local Activity repository rows, while private planning stays
+            session-only and separate from shared outputs.
+          </p>
+        </div>
+
+        <div className="activity-boundary-callout" role="note">
+          <strong>App-local/non-production personal read boundary</strong>
+          <p>{APP_LOCAL_PERSONAL_READ_BOUNDARY}</p>
+          <p>
+            These Goals reads are memory-only and not database-backed. They do not
+            mutate official goals or feed Leaderboard, Competition, reports, exports,
+            compensation, CRM, or Allstate systems.
           </p>
         </div>
 
@@ -255,7 +270,10 @@ export function GoalsPanel() {
           <article>
             <span>Activity rows</span>
             <strong>{monthRows}</strong>
-            <p>Dogfood current-month rows for {currentRep.displayName} only.</p>
+            <p>
+              Accepted current-month app-local repository rows for{" "}
+              {currentRep.displayName} only.
+            </p>
           </article>
         </div>
 
@@ -329,8 +347,8 @@ export function GoalsPanel() {
           <p className="section-heading__eyebrow">Pyramid</p>
           <h2 id="goals-pyramid-title">Daily Goal Context</h2>
           <p className="section-heading__summary">
-            Pyramid state is personal dogfood display only and does not define scoring,
-            payout, official completion, or competition results.
+            Pyramid state is personal app-local display only and does not define
+            scoring, payout, official completion, or competition results.
           </p>
         </div>
         <div className="august-grid">
@@ -418,8 +436,8 @@ export function GoalsPanel() {
           <article>
             <span>Private</span>
             <p>
-              Private target is held in React session state only and stays private by
-              default.
+              Private target is held in React session state only, stays private by
+              default, and is not shared to Leaderboard or Competition.
             </p>
           </article>
           <article>
@@ -432,7 +450,10 @@ export function GoalsPanel() {
           </article>
           <article>
             <span>Not used</span>
-            <p>No Leaderboard, competition, report, export, or compensation feed.</p>
+            <p>
+              No Leaderboard, Competition, report, export, compensation, CRM, or
+              Allstate feed.
+            </p>
           </article>
           <article>
             <span>Cross-links</span>

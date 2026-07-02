@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useMemo } from "react";
-import { useActivityDogfoodState } from "../activity";
+import { APP_LOCAL_PERSONAL_READ_BOUNDARY, useActivityRepository } from "../activity";
 import {
   currentRep,
   currentRepMapping,
@@ -137,7 +137,7 @@ function MetricCard({
       </div>
       <p>
         {computed
-          ? "Current-month dogfood personal total. Display-only, not official shared truth."
+          ? "Current-month app-local repository personal total. Display-only, not official shared truth."
           : totals.detail}
       </p>
     </article>
@@ -180,7 +180,7 @@ function GoalProgressCard({
         <strong>{formatPercent(goalProgress)}</strong>
       </div>
       <div
-        aria-label="Dogfood SAI progress"
+        aria-label="App-local SAI progress"
         aria-valuemax={100}
         aria-valuemin={0}
         aria-valuenow={progressWidth}
@@ -238,7 +238,7 @@ function PaceCard({
     <article className="august-card august-card--warning">
       <div className="august-card__head">
         <div>
-          <span className="august-card__eyebrow">Dogfood derived values</span>
+          <span className="august-card__eyebrow">App-local derived values</span>
           <h3>Pace / Gap / Needed</h3>
         </div>
         <strong>{formatSigned(progress.gapOrSurplus)}</strong>
@@ -327,8 +327,12 @@ function PyramidCard({
 
 export function RepStatsPanel() {
   const now = useMemo(() => new Date(), []);
-  const { rows } = useActivityDogfoodState();
+  const { listActivityRowsForRep } = useActivityRepository();
   const currentRepId = currentRep?.id;
+  const rows = useMemo(
+    () => (currentRepId ? listActivityRowsForRep(currentRepId) : []),
+    [currentRepId, listActivityRowsForRep],
+  );
   const progressModel = useMemo(
     () =>
       buildPersonalProgressModel({
@@ -367,17 +371,18 @@ export function RepStatsPanel() {
       >
         <div className="section-heading">
           <p className="section-heading__eyebrow">Personal Rep Stats</p>
-          <h2 id="rep-stats-engine-title">Dogfood Personal Computation</h2>
+          <h2 id="rep-stats-engine-title">App-Local Personal Computation</h2>
           <p className="section-heading__summary">
-            Session Activity rows for {currentRep.displayName} are summarized for
-            current day, current week, and current month only. These values are not
-            official shared truth.
+            Accepted app-local Activity repository rows for {currentRep.displayName}
+            are summarized for current day, current week, and current month only.
+            These values are not production database-backed or official shared truth.
           </p>
         </div>
 
         <div className="activity-boundary-callout" role="note">
-          <strong>Dogfood/non-production boundary</strong>
+          <strong>App-local/non-production personal read boundary</strong>
           <p>{PERSONAL_REP_STATS_BOUNDARY}</p>
+          <p>{APP_LOCAL_PERSONAL_READ_BOUNDARY}</p>
         </div>
 
         <div className="activity-context-grid">
@@ -398,8 +403,9 @@ export function RepStatsPanel() {
             <span>Leaderboard boundary</span>
             <strong>Not connected</strong>
             <p>
-              Dogfood Activity feeds personal Rep Stats only. Leaderboard and active
-              competition standings remain synthetic/protected.
+              App-local Activity repository rows feed personal Rep Stats, Home, and
+              Goals only. Leaderboard and active competition standings remain
+              synthetic/protected.
             </p>
           </article>
         </div>
@@ -450,7 +456,7 @@ export function RepStatsPanel() {
                   reason: "PROTECTED_UNAVAILABLE",
                   label: "Unavailable",
                   detail: "Current-month period rollup was unavailable.",
-                  dogfoodOnly: true,
+                  appLocalOnly: true,
                   officialSharedTruth: false,
                 }
               }
@@ -464,8 +470,8 @@ export function RepStatsPanel() {
           <p className="section-heading__eyebrow">Goals and pace</p>
           <h2 id="rep-stats-goal-title">Personal SAI Goal Progress</h2>
           <p className="section-heading__summary">
-            Official goal setup remains not rep-editable. Dogfood Activity totals are
-            used only for this current-rep personal display.
+            Official goal setup remains not rep-editable. App-local Activity repository
+            totals are used only for this current-rep personal display.
           </p>
         </div>
         <div className="august-grid">
@@ -481,13 +487,13 @@ export function RepStatsPanel() {
           <h2 id="rep-stats-protected-title">Zero Is Not Missing</h2>
           <p className="section-heading__summary">
             The computation layer preserves missing, no-goal, not-computable,
-            unavailable, dogfood-only, and real zero states separately.
+            unavailable, app-local-only, and real zero states separately.
           </p>
         </div>
         <div className="august-protected-list">
           <article>
             <span>No data</span>
-            <p>No session row means no data, not zero activity.</p>
+            <p>No accepted app-local repository row means no data, not zero activity.</p>
           </article>
           <article>
             <span>No goal</span>
@@ -498,12 +504,18 @@ export function RepStatsPanel() {
             <p>Needed-per-workday is suppressed when remaining capacity is unavailable.</p>
           </article>
           <article>
-            <span>Dogfood only</span>
-            <p>Computed values are personal display values and not official shared truth.</p>
+            <span>App-local only</span>
+            <p>
+              Computed values are memory-only personal display values and not official
+              shared truth.
+            </p>
           </article>
           <article>
             <span>Leaderboard</span>
-            <p>Dogfood Activity does not feed Leaderboard or competition standings yet.</p>
+            <p>
+              App-local Activity rows do not feed Leaderboard, competition standings,
+              or Operating Overview official metrics.
+            </p>
           </article>
           <article>
             <span>{formatProtectedValue(goalProgress)}</span>

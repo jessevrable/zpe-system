@@ -1,4 +1,4 @@
-import type { ActivityDogfoodRow } from "../activity/types";
+import type { ActivityOfficialRow } from "../activity/types";
 import type { DailyActivityGoal, RepGoal, RepId } from "../mvp-setup";
 import { resolveSaiGoalProgress } from "./goal-progress";
 import { buildPeriodRollups, resolvePyramidProgress } from "./metrics";
@@ -37,7 +37,7 @@ export function buildPersonalProgressModel({
   goal: RepGoal | undefined;
   now: Date;
   repId: RepId | undefined;
-  rows: readonly ActivityDogfoodRow[];
+  rows: readonly ActivityOfficialRow[];
 }): PersonalProgressModel {
   const periods = getCurrentRepStatsPeriods(now);
   const rollups = buildPeriodRollups(rows, repId, periods);
