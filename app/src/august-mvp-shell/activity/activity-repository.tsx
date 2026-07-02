@@ -282,7 +282,7 @@ function buildOfficialRow({
     officialActivityState: true,
     officialProductionPersistence: false,
     sharedVisibleActivityState: false,
-    feedsPersonalRepStats: false,
+    feedsPersonalRepStats: true,
     feedsOfficialStats: false,
     feedsLeaderboard: false,
     feedsCompetitionStandings: false,

@@ -1,4 +1,8 @@
-import type { ActivityDogfoodRow, ActivityRowValues } from "../activity/types";
+import {
+  APP_LOCAL_OFFICIAL_ACTIVITY_BOUNDARY,
+  type ActivityOfficialRow,
+  type ActivityRowValues,
+} from "../activity/types";
 import type { DailyActivityGoal, RepId } from "../mvp-setup";
 import { activityMetricFields } from "../activity/validation";
 import { isDateValueWithinPeriod, isDefaultWorkdayDateValue } from "./periods";
@@ -58,10 +62,10 @@ export function computedRepStatsValue<T>(
   return {
     kind: "computed",
     value,
-    authority: "DOGFOOD_PERSONAL_DISPLAY_ONLY",
-    dogfoodOnly: true,
+    authority: "APP_LOCAL_ACTIVITY_REPOSITORY_PERSONAL_DISPLAY_ONLY",
+    appLocalOnly: true,
     officialSharedTruth: false,
-    label: "Computed dogfood value",
+    label: "Computed app-local value",
     detail,
   };
 }
@@ -70,46 +74,53 @@ export function protectedRepStatsValue<T>(
   reason: RepStatsProtectedReason,
   label: string,
   detail: string,
-  dogfoodOnly = false,
+  appLocalOnly = false,
 ): RepStatsValue<T> {
   return {
     kind: "protected",
     reason,
     label,
     detail,
-    dogfoodOnly,
+    appLocalOnly,
     officialSharedTruth: false,
   };
 }
 
 export function filterRowsForRepAndPeriod(
-  rows: readonly ActivityDogfoodRow[],
+  rows: readonly ActivityOfficialRow[],
   repId: RepId | undefined,
   period: RepStatsPeriod,
-): readonly ActivityDogfoodRow[] {
+): readonly ActivityOfficialRow[] {
   if (!repId) {
     return [];
   }
 
   return rows.filter(
     (row) =>
-      row.affectedRepId === repId &&
-      row.status === "DOGFOOD_SESSION_ENTRY" &&
-      row.storageMode === "SESSION_MEMORY_ONLY" &&
+      row.activityOwnerRep.repId === repId &&
+      (row.status === "APP_LOCAL_OFFICIAL_ACCEPTED" ||
+        row.status === "APP_LOCAL_OFFICIAL_UPDATED") &&
+      row.storageMode === "APP_LOCAL_MEMORY_ONLY" &&
       row.productionPersistence === false &&
-      row.officialActivityState === false &&
+      row.officialActivityState === true &&
+      row.officialProductionPersistence === false &&
       row.sharedVisibleActivityState === false &&
       row.feedsPersonalRepStats === true &&
       row.feedsOfficialStats === false &&
       row.feedsLeaderboard === false &&
       row.feedsCompetitionStandings === false &&
+      row.feedsOperatingOverviewOfficialMetrics === false &&
       row.feedsReportsOrExports === false &&
       row.feedsCompensation === false &&
+      row.feedsCrmOrAllstate === false &&
+      row.sourceProvenance.appLocalOnly === true &&
+      row.sourceProvenance.dogfoodMigrated === false &&
+      row.boundary === APP_LOCAL_OFFICIAL_ACTIVITY_BOUNDARY &&
       isDateValueWithinPeriod(row.date, period),
   );
 }
 
-export function sumActivityRows(rows: readonly ActivityDogfoodRow[]): ActivityRowValues {
+export function sumActivityRows(rows: readonly ActivityOfficialRow[]): ActivityRowValues {
   return rows.reduce<ActivityRowValues>(
     (totals, row) => ({
       calls: totals.calls + row.values.calls,
@@ -134,7 +145,7 @@ export function sumActivityRows(rows: readonly ActivityDogfoodRow[]): ActivityRo
 }
 
 export function buildPeriodRollups(
-  rows: readonly ActivityDogfoodRow[],
+  rows: readonly ActivityOfficialRow[],
   repId: RepId | undefined,
   periods: readonly RepStatsPeriod[],
 ): readonly PeriodMetricRollup[] {
@@ -148,13 +159,13 @@ export function buildPeriodRollups(
         periodRows.length === 0
           ? protectedRepStatsValue(
               "NO_DATA",
-              "No dogfood Activity rows",
-              `No current-rep dogfood Activity rows were staged for ${period.label.toLowerCase()}. Missing state is not treated as zero.`,
+              "No accepted app-local Activity rows",
+              `No accepted app-local Activity repository rows were found for ${period.label.toLowerCase()}. Missing state is not treated as zero.`,
               true,
             )
           : computedRepStatsValue(
               sumActivityRows(periodRows),
-              `Summed ${periodRows.length} session-only row${
+              `Summed ${periodRows.length} accepted app-local repository row${
                 periodRows.length === 1 ? "" : "s"
               } for ${period.label.toLowerCase()}.`,
             ),
@@ -169,7 +180,7 @@ export function resolvePyramidProgress({
 }: {
   dailyGoals: readonly DailyActivityGoal[];
   todayKey: string;
-  todayRows: readonly ActivityDogfoodRow[];
+  todayRows: readonly ActivityOfficialRow[];
 }): PyramidProgressResult {
   if (dailyGoals.length === 0) {
     return protectedRepStatsValue(
@@ -183,7 +194,7 @@ export function resolvePyramidProgress({
     return protectedRepStatsValue(
       "NOT_COMPUTABLE",
       "Not an eligible default workday",
-      "The conservative dogfood helper treats Monday-Friday as eligible and does not implement holiday or OOO calendar state.",
+      "The conservative app-local helper treats Monday-Friday as eligible and does not implement holiday or OOO calendar state.",
       true,
     );
   }
@@ -191,7 +202,7 @@ export function resolvePyramidProgress({
   if (todayRows.length === 0) {
     return protectedRepStatsValue(
       "NO_DATA",
-      "No current-day dogfood row",
+      "No current-day app-local row",
       "Pyramid hit state needs an explicit current-day Activity row. Missing state is not a miss or a zero.",
       true,
     );

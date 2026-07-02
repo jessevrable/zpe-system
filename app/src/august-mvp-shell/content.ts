@@ -103,7 +103,7 @@ export const surfaces: Record<SurfaceId, SurfaceContent> = {
     summary:
       "Daily rep operating context with a single focus, goal context, quick Activity path, private planning summary, and compact competition context.",
     status: [
-      "Personal dogfood computation only",
+      "Personal app-local Activity repository computation only",
       "No production persistence, schema, API, auth, or security enforcement",
       "Private planning remains session-only and private by default",
       "No Leaderboard, competition, report, export, or compensation feed",
@@ -152,7 +152,7 @@ export const surfaces: Record<SurfaceId, SurfaceContent> = {
         cards: [
           {
             title: "Same-day Activity",
-            body: "The quick path points to Activity. Dogfood rows can be staged in session memory only and cannot become official completion or shared output.",
+            body: "The quick path points to Activity. Accepted app-local repository rows can acknowledge today's personal Activity only and cannot become production database truth or shared output.",
             href: "/activity",
             actionLabel: "Open Activity",
             tone: "info",
@@ -247,7 +247,7 @@ export const surfaces: Record<SurfaceId, SurfaceContent> = {
         title: "Self-edit window",
         eyebrow: "Boundary",
         value: "Current + 2 months",
-        body: "Dogfood row editing is limited to the source-aligned current month plus previous two calendar months window.",
+        body: "App-local row editing is limited to the source-aligned current month plus previous two calendar months window.",
         tone: "warning",
       },
       {
@@ -343,7 +343,7 @@ export const surfaces: Record<SurfaceId, SurfaceContent> = {
     summary:
       "Rep-facing goal shell that separates official goals, agency context, private monthly planning, what-it-takes placeholders, and pyramid progress.",
     status: [
-      "Personal dogfood computation only",
+      "Personal app-local Activity repository computation only",
       "No production persistence, schema, API, auth, or security enforcement",
       "Official goals are not rep-editable or mutated",
       "Private planning remains session-only and private by default",
@@ -441,7 +441,7 @@ export const surfaces: Record<SurfaceId, SurfaceContent> = {
     ],
     protectedStates: [
       "Private planning does not mutate official goals or activity truth.",
-      "What-it-takes, projection, gap, surplus, and needed-per-workday appear only through protected-aware dogfood display.",
+      "What-it-takes, projection, gap, surplus, and needed-per-workday appear only through protected-aware app-local display.",
       "Unresolved, unavailable, stale, invalidated, and not-computable states are preserved.",
     ],
   },
@@ -450,9 +450,9 @@ export const surfaces: Record<SurfaceId, SurfaceContent> = {
     eyebrow: "Personal analytics",
     title: "Rep Stats",
     summary:
-      "Trusted personal analytics surface for dogfood-only current-rep Activity totals, source-defined goal context, pace/gap values, and protected states.",
+      "Trusted personal analytics surface for app-local current-rep Activity repository totals, source-defined goal context, pace/gap values, and protected states.",
     status: [
-      "Personal dogfood computation only",
+      "Personal app-local Activity repository computation only",
       "No production persistence, schema, API, auth, or security enforcement",
       "Not official shared truth",
       "Not connected to Leaderboard, competitions, reports, exports, or compensation",
@@ -465,16 +465,16 @@ export const surfaces: Record<SurfaceId, SurfaceContent> = {
     stats: [
       {
         title: "Period views",
-        eyebrow: "Dogfood",
+        eyebrow: "App-local",
         value: "Day / Week / Month",
-        body: "The Rep Stats panel computes current day, current week, and current month personal totals from session-only Activity rows.",
+        body: "The Rep Stats panel computes current day, current week, and current month personal totals from accepted app-local Activity repository rows.",
         tone: "info",
       },
       {
         title: "Goal progress",
         eyebrow: "Monthly SAI",
         value: currentRepGoalLabel,
-        body: "Official setup goal context can be used for personal dogfood progress display without becoming rep-editable or official production truth.",
+        body: "Official setup goal context can be used for personal app-local progress display without becoming rep-editable or official production truth.",
         tone: "warning",
       },
       {
@@ -488,7 +488,7 @@ export const surfaces: Record<SurfaceId, SurfaceContent> = {
         title: "Leaderboard boundary",
         eyebrow: "Not connected",
         value: "Personal only",
-        body: "Dogfood Activity totals do not feed Leaderboard, active competition standings, manager scorecards, or reports.",
+        body: "App-local Activity totals do not feed Leaderboard, active competition standings, manager scorecards, Operating Overview official metrics, or reports.",
         tone: "safe",
       },
     ],
@@ -497,11 +497,11 @@ export const surfaces: Record<SurfaceId, SurfaceContent> = {
         eyebrow: "Metrics",
         title: "Activity Metric Lanes",
         summary:
-          "Rep Stats uses the source-defined metric catalog for personal dogfood totals without creating official shared truth.",
+          "Rep Stats uses the source-defined metric catalog for personal app-local totals without creating official shared truth.",
         cards: [
           {
             title: "Daily activity metrics",
-            body: "Input lanes from the activity metric catalog are computed in the dogfood Rep Stats panel when session rows exist.",
+            body: "Input lanes from the activity metric catalog are computed in the Rep Stats panel when accepted app-local repository rows exist.",
             tone: "info",
             details: [
               { label: "Calls", value: activityMetricDisplay("CALLS") },
@@ -515,10 +515,10 @@ export const surfaces: Record<SurfaceId, SurfaceContent> = {
             body: "Allstate and non-Allstate item classifications are metric meaning only, not compensation or scoring.",
             tone: "warning",
             details: [
-              { label: "Sold Allstate Items", value: "Dogfood computed" },
-              { label: "Sold Non-Allstate Items", value: "Dogfood computed" },
-              { label: "Allstate Premium", value: "Dogfood computed" },
-              { label: "Non-Allstate Premium", value: "Dogfood computed" },
+              { label: "Sold Allstate Items", value: "App-local computed" },
+              { label: "Sold Non-Allstate Items", value: "App-local computed" },
+              { label: "Allstate Premium", value: "App-local computed" },
+              { label: "Non-Allstate Premium", value: "App-local computed" },
             ],
           },
           {
@@ -526,10 +526,10 @@ export const surfaces: Record<SurfaceId, SurfaceContent> = {
             body: "Households, bundled households, referrals, and pyramid hit state remain source-bound personal display values.",
             tone: "safe",
             details: [
-              { label: "Total households sold", value: "Dogfood computed" },
-              { label: "Bundled households", value: "Dogfood computed" },
-              { label: "FS referrals", value: "Dogfood computed" },
-              { label: "Pyramid hit", value: "Dogfood/protected" },
+              { label: "Total households sold", value: "App-local computed" },
+              { label: "Bundled households", value: "App-local computed" },
+              { label: "FS referrals", value: "App-local computed" },
+              { label: "Pyramid hit", value: "App-local/protected" },
             ],
           },
         ],
@@ -557,7 +557,7 @@ export const surfaces: Record<SurfaceId, SurfaceContent> = {
     ],
     protectedStates: [
       "Unavailable, stale, unresolved, zero-versus-unresolved, unauthorized, and not-computable values remain explicit.",
-      "Dogfood Activity rows may feed personal Rep Stats only and do not feed Leaderboard or competition standings.",
+      "App-local Activity rows may feed personal Home, Goals, and Rep Stats only and do not feed Leaderboard, competition standings, or Operating Overview official metrics.",
       "Personal analytics do not define peer comparison, manager scorecards, reports, exports, or compensation.",
     ],
   },
@@ -664,7 +664,7 @@ export const surfaces: Record<SurfaceId, SurfaceContent> = {
     protectedStates: [
       "No active competition, no eligible participants, unresolved inputs, stale values, not-computable standings, and unauthorized visibility are explicit states.",
       "Leaderboard display does not define exact scoring formulas or competition setup.",
-      "Dogfood Activity rows do not feed Leaderboard or active competition standings.",
+      "App-local Activity rows do not feed Leaderboard or active competition standings.",
       "Agency Allstate Item Override values do not feed competition scoring by default.",
     ],
   },

@@ -1,10 +1,13 @@
 import type { RepId, UserId } from "../mvp-setup";
 
 export const ACTIVITY_DOGFOOD_BOUNDARY =
-  "Dogfood-only, session-memory Activity row state. It is non-production, disposable, not official activity truth, not shared, and connected only to current-rep personal Rep Stats display; it is not connected to official Stats, persistence, auth, reports, exports, Leaderboard, competition, compensation, CRM, or Allstate ingestion.";
+  "Dogfood-only, session-memory Activity row state. It is non-production, disposable, not official activity truth, not shared, not silently migrated into app-local official prototype rows, and not consumed by personal Home, Goals, or Rep Stats unless a future source-approved path explicitly accepts it into the repository; it is not connected to official Stats, persistence, auth, reports, exports, Leaderboard, competition, compensation, CRM, or Allstate ingestion.";
 
 export const APP_LOCAL_OFFICIAL_ACTIVITY_BOUNDARY =
   "App-local official Activity prototype state. Rows are validated and accepted into in-memory React state only; there is no production database, schema, API, server action, auth/security enforcement, route guard, report/export, compensation, CRM, Allstate, Leaderboard, Competition, or Operating Overview consumption.";
+
+export const APP_LOCAL_PERSONAL_READ_BOUNDARY =
+  "Personal app-local Activity repository read boundary. Accepted repository rows may feed current-rep Home, Goals, and Rep Stats personal displays only; reads are memory-only, non-production, not database-backed, and do not feed official shared stats, Leaderboard, Competition, Operating Overview official metrics, reports, exports, compensation, CRM, or Allstate integrations.";
 
 export const HOUSEHOLD_DETAIL_THRESHOLD = 3;
 
@@ -95,7 +98,7 @@ export type ActivityDogfoodRow = {
   productionPersistence: false;
   officialActivityState: false;
   sharedVisibleActivityState: false;
-  feedsPersonalRepStats: true;
+  feedsPersonalRepStats: false;
   feedsOfficialStats: false;
   feedsLeaderboard: false;
   feedsCompetitionStandings: false;
@@ -156,7 +159,7 @@ export type ActivityOfficialRow = {
   officialActivityState: true;
   officialProductionPersistence: false;
   sharedVisibleActivityState: false;
-  feedsPersonalRepStats: false;
+  feedsPersonalRepStats: true;
   feedsOfficialStats: false;
   feedsLeaderboard: false;
   feedsCompetitionStandings: false;

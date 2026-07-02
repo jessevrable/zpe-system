@@ -1,4 +1,4 @@
-import type { ActivityDogfoodRow } from "../activity/types";
+import type { ActivityOfficialRow } from "../activity/types";
 import type { RepGoal } from "../mvp-setup";
 import { getWorkdayContext } from "./periods";
 import { computedRepStatsValue, protectedRepStatsValue, sumActivityRows } from "./metrics";
@@ -27,15 +27,15 @@ const officialGoalCopy: SaiTargetCopy = {
     "The setup foundation did not resolve an official Sold Allstate Items goal for the current rep.",
   unsupportedLabel: "Unsupported goal metric",
   unsupportedDetail:
-    "Current Rep Stats dogfood progress supports official rep Sold Allstate Items goals only.",
+    "Current Rep Stats app-local repository progress supports official rep Sold Allstate Items goals only.",
   noMonthPeriodDetail:
     "Current month period context was unavailable, so goal progress was suppressed.",
   noMonthRowsDetail:
-    "Goal progress needs at least one current-month dogfood Activity row. Missing state is not zero progress.",
+    "Goal progress needs at least one current-month accepted app-local Activity repository row. Missing state is not zero progress.",
   computedSamePeriodDetail:
-    "Computed from current-month dogfood SAI rows against the same-period official setup goal context.",
+    "Computed from current-month accepted app-local repository SAI rows against the same-period official setup goal context.",
   computedDifferentPeriodDetail:
-    "Computed as a dogfood setup-goal benchmark because the setup goal period differs from the current calendar month; it is not official same-period goal truth.",
+    "Computed as an app-local setup-goal benchmark because the setup goal period differs from the current calendar month; it is not official same-period goal truth.",
 };
 
 const privatePlanningCopy: SaiTargetCopy = {
@@ -48,11 +48,11 @@ const privatePlanningCopy: SaiTargetCopy = {
   noMonthPeriodDetail:
     "Current month period context was unavailable, so private planning progress was suppressed.",
   noMonthRowsDetail:
-    "Private planning progress needs at least one current-month dogfood Activity row. Missing state is not zero progress.",
+    "Private planning progress needs at least one current-month accepted app-local Activity repository row. Missing state is not zero progress.",
   computedSamePeriodDetail:
-    "Computed from current-month dogfood SAI rows against the same-period private planning target for personal display only.",
+    "Computed from current-month accepted app-local repository SAI rows against the same-period private planning target for personal display only.",
   computedDifferentPeriodDetail:
-    "Computed as a dogfood planning benchmark because the private planning target period differs from the current calendar month; it is not official same-period goal truth.",
+    "Computed as an app-local planning benchmark because the private planning target period differs from the current calendar month; it is not official same-period goal truth.",
 };
 
 function resolveSaiTargetProgress({
@@ -64,7 +64,7 @@ function resolveSaiTargetProgress({
 }: {
   copy: SaiTargetCopy;
   monthPeriod: RepStatsPeriod | undefined;
-  monthRows: readonly ActivityDogfoodRow[];
+  monthRows: readonly ActivityOfficialRow[];
   now: Date;
   target: SaiTarget | undefined;
 }): GoalProgressResult {
@@ -95,7 +95,7 @@ function resolveSaiTargetProgress({
   if (monthRows.length === 0) {
     return protectedRepStatsValue(
       "NO_DATA",
-      "No current-month dogfood rows",
+      "No current-month app-local rows",
       copy.noMonthRowsDetail,
       true,
     );
@@ -159,7 +159,7 @@ export function resolveSaiGoalProgress({
 }: {
   goal: RepGoal | undefined;
   monthPeriod: RepStatsPeriod | undefined;
-  monthRows: readonly ActivityDogfoodRow[];
+  monthRows: readonly ActivityOfficialRow[];
   now: Date;
 }): GoalProgressResult {
   return resolveSaiTargetProgress({
@@ -179,7 +179,7 @@ export function resolveSaiPlanningTargetProgress({
   targetValue,
 }: {
   monthPeriod: RepStatsPeriod | undefined;
-  monthRows: readonly ActivityDogfoodRow[];
+  monthRows: readonly ActivityOfficialRow[];
   now: Date;
   periodKey: string | undefined;
   targetValue: number | undefined;
