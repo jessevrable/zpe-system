@@ -1,13 +1,13 @@
 import type { RepId, UserId } from "../mvp-setup";
 
 export const ACTIVITY_DOGFOOD_BOUNDARY =
-  "Dogfood-only, session-memory Activity row state. It is non-production, disposable, not official activity truth, not shared, not silently migrated into app-local official prototype rows, and not consumed by personal Home, Goals, or Rep Stats unless a future source-approved path explicitly accepts it into the repository; it is not connected to official Stats, persistence, auth, reports, exports, Leaderboard, competition, compensation, CRM, or Allstate ingestion.";
+  "Preview Activity rows stay in the current browser session. They are available for personal Home and Rep Stats display only; they are not shared, exported, used for Leaderboard, or treated as finalized records.";
 
 export const APP_LOCAL_OFFICIAL_ACTIVITY_BOUNDARY =
-  "App-local official Activity prototype state. Rows are validated and accepted into in-memory React state only; there is no production database, schema, API, server action, auth/security enforcement, route guard, report/export, compensation, CRM, Allstate, Leaderboard, Competition, or Operating Overview consumption.";
+  "Saved Activity preview rows stay in this browser session after validation. They can support personal Home, Goals, and Rep Stats views for the current rep; they are not shared, exported, used for Leaderboard, or treated as finalized records.";
 
 export const APP_LOCAL_PERSONAL_READ_BOUNDARY =
-  "Personal app-local Activity repository read boundary. Accepted repository rows may feed current-rep Home, Goals, and Rep Stats personal displays only; reads are memory-only, non-production, not database-backed, and do not feed official shared stats, Leaderboard, Competition, Operating Overview official metrics, reports, exports, compensation, CRM, or Allstate integrations.";
+  "Personal Home, Goals, and Rep Stats can use saved preview Activity rows for the current rep only. These rows stay private to this browser session and do not feed Leaderboard, Competition, shared team views, exports, or integrations.";
 
 export const HOUSEHOLD_DETAIL_THRESHOLD = 3;
 

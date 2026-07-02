@@ -6,28 +6,28 @@ export const runtimeProtectedStateDefinitions = {
     zeroEquivalent: false,
     currentOfficialTruth: false,
     detail:
-      "The value is not known. It must not be flattened into zero, unavailable, or official truth.",
+      "The value is not known. It should not be shown as zero, unavailable, or a shared record.",
   },
   UNAVAILABLE: {
     label: "Unavailable",
     zeroEquivalent: false,
     currentOfficialTruth: false,
     detail:
-      "Required source context is not available, so the consumer must preserve a protected state or suppress the value.",
+      "Required context is not available, so the page should preserve the state or suppress the value.",
   },
   STALE: {
     label: "Stale",
     zeroEquivalent: false,
     currentOfficialTruth: false,
     detail:
-      "The value may no longer represent current approved state and must not silently appear authoritative.",
+      "The value may no longer represent current approved state and should not appear final.",
   },
   INVALIDATED: {
     label: "Invalidated",
     zeroEquivalent: false,
     currentOfficialTruth: false,
     detail:
-      "The value lost authoritative validity due to upstream mutation, correction, supersession, or invalidation.",
+      "The value lost validity because an upstream record changed, was corrected, or was invalidated.",
   },
   RECALCULATION_PENDING: {
     label: "Recalculation pending",
@@ -41,14 +41,14 @@ export const runtimeProtectedStateDefinitions = {
     zeroEquivalent: false,
     currentOfficialTruth: false,
     detail:
-      "The value cannot be calculated safely from available source-defined inputs and denominator/capacity context.",
+      "The value cannot be calculated from the available inputs and denominator or capacity context.",
   },
   NOT_ENOUGH_INFORMATION: {
     label: "Not enough information",
     zeroEquivalent: false,
     currentOfficialTruth: false,
     detail:
-      "The consumer lacks source-defined input, scope, period, or meaning needed to present a safe value.",
+      "The page lacks the input, scope, period, or meaning needed to present the value.",
   },
   UNRESOLVED_IDENTITY: {
     label: "Unresolved identity",
@@ -62,24 +62,24 @@ export const runtimeProtectedStateDefinitions = {
     zeroEquivalent: false,
     currentOfficialTruth: false,
     detail:
-      "No source-resolved goal is available. This is distinct from an official zero-value goal.",
+      "No goal is available. This is distinct from a zero-value goal.",
   },
   NO_ACTIVE_COMPETITION: {
     label: "No active competition",
     zeroEquivalent: false,
     currentOfficialTruth: false,
     detail:
-      "No primary active competition is source-resolved, so standings or podium content must not be invented.",
+      "No primary active competition is available, so standings or podium content should not be invented.",
   },
   NO_ELIGIBLE_PARTICIPANTS: {
     label: "No eligible participants",
     zeroEquivalent: false,
     currentOfficialTruth: false,
     detail:
-      "No source-eligible active non-test participant set is available for active standings.",
+      "No eligible active non-test participant set is available for active standings.",
   },
   UNAUTHORIZED_VISIBILITY: {
-    label: "Unauthorized visibility",
+    label: "Limited visibility",
     zeroEquivalent: false,
     currentOfficialTruth: false,
     detail:
@@ -93,11 +93,11 @@ export const runtimeProtectedStateDefinitions = {
       "The value is local display or session state and cannot feed shared outputs by default.",
   },
   FUTURE_SOURCE_REQUIRED: {
-    label: "Future source required",
+    label: "Needs future setup",
     zeroEquivalent: false,
     currentOfficialTruth: false,
     detail:
-      "The value needs additional owning source before the app may represent it as runtime behavior.",
+      "The value needs additional setup before the app may represent it as live behavior.",
   },
 } as const;
 

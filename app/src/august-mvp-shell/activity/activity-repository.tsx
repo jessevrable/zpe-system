@@ -197,7 +197,7 @@ function validateIdentityContext({
   if (!mapping) {
     issues.push({
       field: "date",
-      message: "User-to-rep mapping is unresolved; app-local official acceptance is blocked.",
+      message: "User-to-rep mapping is unresolved, so this row cannot be saved yet.",
     });
   }
 
@@ -225,7 +225,7 @@ function validateIdentityContext({
   if (ownerRep && (ownerRep.lifecycleStatus !== "ACTIVE" || ownerRep.isTest)) {
     issues.push({
       field: "date",
-      message: "Activity owner rep must resolve to an active non-test rep for this app-local boundary.",
+      message: "Activity owner rep must be an active, non-test rep.",
     });
   }
 
@@ -325,7 +325,7 @@ export function ActivityRepositoryProvider({ children }: { children: ReactNode }
       if (actionType === "UPDATE" && !existingRow) {
         issues.push({
           field: "date",
-          message: "Requested app-local official Activity row is unavailable for update.",
+          message: "Requested Activity row is unavailable for update.",
         });
       }
 
@@ -369,8 +369,7 @@ export function ActivityRepositoryProvider({ children }: { children: ReactNode }
           issues,
           protectedReason,
           trace: rejectedTrace,
-          message:
-            "Invalid or protected Activity input was not accepted into app-local official prototype state.",
+          message: "This Activity row needs more information before it can be saved.",
         };
       }
 
@@ -391,7 +390,7 @@ export function ActivityRepositoryProvider({ children }: { children: ReactNode }
         rowDate: row.date,
         rowId: row.id,
         timestamp,
-        validationMessages: ["Accepted by app-local official Activity repository validation."],
+        validationMessages: ["Activity row saved for this preview."],
       });
 
       setRows((currentRows) => {
@@ -416,8 +415,7 @@ export function ActivityRepositoryProvider({ children }: { children: ReactNode }
         ok: true,
         row,
         trace: acceptedTrace,
-        message:
-          "Accepted into app-local official Activity prototype state only. No production persistence or downstream shared output was updated.",
+        message: "Activity row saved for this browser session.",
       };
     },
     [rows],

@@ -1,10 +1,10 @@
 import type { MvpSetupSeedData } from "./types";
 
 export const MVP_SETUP_SYNTHETIC_BOUNDARY =
-  "Synthetic/non-production MVP setup seed only; no persistence, schema, authentication, security enforcement, official mutation, computation, scoring, reports, exports, imports, or production data.";
+  "Preview MVP setup data only; shared saving, live sign-in, access enforcement, official edits, advanced calculations, scoring, reports, exports, imports, and live agency data are not connected.";
 
 const officialGoalBoundary =
-  "Official goal setup representation only; values are not rep-editable and mutation/persistence are not connected.";
+  "Official goal setup display only; values are not rep-editable and shared saving is not connected.";
 
 export const mvpSetupSeedData: MvpSetupSeedData = {
   boundary: MVP_SETUP_SYNTHETIC_BOUNDARY,
@@ -20,7 +20,7 @@ export const mvpSetupSeedData: MvpSetupSeedData = {
       assignedRoleKey: "REP",
       roleDisplayIsSecurityEnforcement: false,
       productionAuthImplemented: false,
-      boundary: "Current synthetic rep context. Displayed role is not production security enforcement.",
+      boundary: "Current rep preview context. Displayed role is not live access enforcement.",
     },
     {
       id: "user-ben",
@@ -29,7 +29,7 @@ export const mvpSetupSeedData: MvpSetupSeedData = {
       assignedRoleKey: "REP",
       roleDisplayIsSecurityEnforcement: false,
       productionAuthImplemented: false,
-      boundary: "Synthetic active rep user. Mapping context is seed-only.",
+      boundary: "Preview active rep user. Mapping context is setup-only.",
     },
     {
       id: "user-carmen",
@@ -38,7 +38,7 @@ export const mvpSetupSeedData: MvpSetupSeedData = {
       assignedRoleKey: "REP",
       roleDisplayIsSecurityEnforcement: false,
       productionAuthImplemented: false,
-      boundary: "Synthetic active rep user. Mapping context is seed-only.",
+      boundary: "Preview active rep user. Mapping context is setup-only.",
     },
     {
       id: "user-devon",
@@ -47,7 +47,7 @@ export const mvpSetupSeedData: MvpSetupSeedData = {
       assignedRoleKey: "REP",
       roleDisplayIsSecurityEnforcement: false,
       productionAuthImplemented: false,
-      boundary: "Synthetic active rep user. Mapping context is seed-only.",
+      boundary: "Preview active rep user. Mapping context is setup-only.",
     },
     {
       id: "user-morgan",
@@ -56,7 +56,7 @@ export const mvpSetupSeedData: MvpSetupSeedData = {
       assignedRoleKey: "MANAGER",
       roleDisplayIsSecurityEnforcement: false,
       productionAuthImplemented: false,
-      boundary: "Synthetic manager context with assigned-team scope only.",
+      boundary: "Preview manager context with assigned-team scope only.",
     },
     {
       id: "user-casey",
@@ -65,7 +65,7 @@ export const mvpSetupSeedData: MvpSetupSeedData = {
       assignedRoleKey: "MANAGER",
       roleDisplayIsSecurityEnforcement: false,
       productionAuthImplemented: false,
-      boundary: "Synthetic manager protected-state example with no assigned team and no manager all-rep fallback.",
+      boundary: "Manager preview with no assigned team and no all-rep fallback.",
     },
     {
       id: "user-riley",
@@ -74,7 +74,7 @@ export const mvpSetupSeedData: MvpSetupSeedData = {
       assignedRoleKey: "ADMIN",
       roleDisplayIsSecurityEnforcement: false,
       productionAuthImplemented: false,
-      boundary: "Synthetic admin context. Admin is not unrestricted superuser behavior.",
+      boundary: "Admin preview context. Admin is not unrestricted superuser behavior.",
     },
     {
       id: "user-quinn",
@@ -83,7 +83,7 @@ export const mvpSetupSeedData: MvpSetupSeedData = {
       assignedRoleKey: "VIEWER",
       roleDisplayIsSecurityEnforcement: false,
       productionAuthImplemented: false,
-      boundary: "Synthetic viewer context. Viewer display is not route or permission enforcement.",
+      boundary: "Viewer preview context. Viewer display is not live access enforcement.",
     },
   ],
   reps: [
@@ -98,7 +98,7 @@ export const mvpSetupSeedData: MvpSetupSeedData = {
       deletionAllowed: false,
       repIdReuseAllowed: false,
       requiresUserMappingContext: true,
-      boundary: "Active non-test rep with synthetic user mapping context.",
+      boundary: "Active non-test rep with preview user mapping context.",
     },
     {
       id: "rep-ben",
@@ -111,7 +111,7 @@ export const mvpSetupSeedData: MvpSetupSeedData = {
       deletionAllowed: false,
       repIdReuseAllowed: false,
       requiresUserMappingContext: true,
-      boundary: "Active non-test rep with synthetic user mapping context.",
+      boundary: "Active non-test rep with preview user mapping context.",
     },
     {
       id: "rep-carmen",
@@ -124,7 +124,7 @@ export const mvpSetupSeedData: MvpSetupSeedData = {
       deletionAllowed: false,
       repIdReuseAllowed: false,
       requiresUserMappingContext: true,
-      boundary: "Active non-test rep showing missing external account link protected state.",
+      boundary: "Active non-test rep showing a missing external account link.",
     },
     {
       id: "rep-devon",
@@ -137,7 +137,7 @@ export const mvpSetupSeedData: MvpSetupSeedData = {
       deletionAllowed: false,
       repIdReuseAllowed: false,
       requiresUserMappingContext: true,
-      boundary: "Active non-test rep with synthetic user mapping context.",
+      boundary: "Active non-test rep with preview user mapping context.",
     },
     {
       id: "rep-training",
@@ -194,7 +194,7 @@ export const mvpSetupSeedData: MvpSetupSeedData = {
       repIds: ["rep-devon"],
       operatingOverviewScope: "ASSIGNED_TEAM_ONLY",
       managerAllRepFallbackAllowed: false,
-      boundary: "Synthetic team with an unresolved manager assignment protected state.",
+      boundary: "Team preview with an unresolved manager assignment.",
     },
     {
       id: "team-training",
@@ -203,7 +203,7 @@ export const mvpSetupSeedData: MvpSetupSeedData = {
       repIds: ["rep-training"],
       operatingOverviewScope: "ASSIGNED_TEAM_ONLY",
       managerAllRepFallbackAllowed: false,
-      boundary: "Test-team display context only; not operational assignment authority.",
+      boundary: "Test-team display context only; not an operational assignment.",
     },
   ],
   defaultRoles: [
@@ -217,7 +217,7 @@ export const mvpSetupSeedData: MvpSetupSeedData = {
       roleDisplayIsSecurityEnforcement: false,
       scopeSummary: "Own-rep display context only.",
       boundary:
-        "Locked default role. Direct user-level custom permission grants are prohibited; role display is not production security enforcement.",
+        "Locked default role. Direct user-level custom permission grants are unavailable; role display is not live access enforcement.",
     },
     {
       key: "MANAGER",
@@ -227,7 +227,7 @@ export const mvpSetupSeedData: MvpSetupSeedData = {
       customRoleEditorDeferred: true,
       directUserLevelCustomPermissionGrantsAllowed: false,
       roleDisplayIsSecurityEnforcement: false,
-      scopeSummary: "Assigned-team operating context only; no selected-rep ad hoc permission subsets.",
+      scopeSummary: "Assigned-team operating context only; no ad hoc selected-rep access subsets.",
       boundary:
         "Locked default role. Manager scope requires assigned teams and must not fall back to all reps.",
     },
@@ -239,9 +239,9 @@ export const mvpSetupSeedData: MvpSetupSeedData = {
       customRoleEditorDeferred: true,
       directUserLevelCustomPermissionGrantsAllowed: false,
       roleDisplayIsSecurityEnforcement: false,
-      scopeSummary: "Agency setup display context, still source-bound and not unrestricted superuser authority.",
+      scopeSummary: "Agency setup display context, not unrestricted superuser access.",
       boundary:
-        "Locked default role. Admin display does not implement claims, ACLs, route guards, or unrestricted action authority.",
+        "Locked default role. Admin display does not create unrestricted action access.",
     },
     {
       key: "VIEWER",
@@ -252,7 +252,7 @@ export const mvpSetupSeedData: MvpSetupSeedData = {
       directUserLevelCustomPermissionGrantsAllowed: false,
       roleDisplayIsSecurityEnforcement: false,
       scopeSummary: "Read-only display context.",
-      boundary: "Locked default role. Viewing data does not authorize mutation or official state changes.",
+      boundary: "Locked default role. Viewing data does not allow edits or official state changes.",
     },
   ],
   userRepMappings: [
@@ -263,7 +263,7 @@ export const mvpSetupSeedData: MvpSetupSeedData = {
       isPrimary: true,
       active: true,
       productionAuthImplemented: false,
-      boundary: "Synthetic active user-to-rep mapping for current rep context.",
+      boundary: "Preview active user-to-rep mapping for current rep context.",
     },
     {
       userId: "user-ben",
@@ -272,7 +272,7 @@ export const mvpSetupSeedData: MvpSetupSeedData = {
       isPrimary: true,
       active: true,
       productionAuthImplemented: false,
-      boundary: "Synthetic active user-to-rep mapping.",
+      boundary: "Preview active user-to-rep mapping.",
     },
     {
       userId: "user-carmen",
@@ -281,7 +281,7 @@ export const mvpSetupSeedData: MvpSetupSeedData = {
       isPrimary: true,
       active: true,
       productionAuthImplemented: false,
-      boundary: "Synthetic active user-to-rep mapping; external account link remains missing.",
+      boundary: "Preview active user-to-rep mapping; external account link remains missing.",
     },
     {
       userId: "user-devon",
@@ -290,7 +290,7 @@ export const mvpSetupSeedData: MvpSetupSeedData = {
       isPrimary: true,
       active: true,
       productionAuthImplemented: false,
-      boundary: "Synthetic active user-to-rep mapping.",
+      boundary: "Preview active user-to-rep mapping.",
     },
     {
       userId: "user-quinn",
@@ -298,7 +298,7 @@ export const mvpSetupSeedData: MvpSetupSeedData = {
       isPrimary: false,
       active: false,
       productionAuthImplemented: false,
-      boundary: "Viewer has no rep mapping in this seed. Missing mapping does not create authority.",
+      boundary: "Viewer has no rep mapping in this preview. Missing mapping does not create access.",
     },
   ],
   repGoals: [
@@ -362,7 +362,7 @@ export const mvpSetupSeedData: MvpSetupSeedData = {
       repEditable: false,
       mutationConnected: false,
       boundary:
-        "Official agency Sold Allstate Items goal representation only; not derived as a sum of rep goals and not mutable in this MVP shell.",
+        "Official agency SAI goal display only; not derived as a sum of rep goals and not editable in this MVP preview.",
     },
   ],
   dailyActivityGoals: [
@@ -374,7 +374,7 @@ export const mvpSetupSeedData: MvpSetupSeedData = {
       official: true,
       period: "DAILY",
       mutationConnected: false,
-      boundary: "Daily activity/pyramid goal setup representation only; no activity entry or formula is implemented.",
+      boundary: "Daily activity/pyramid goal setup display only; Activity entry and formulas are not connected here.",
     },
     {
       id: "daily-goal-talk-time",
@@ -384,7 +384,7 @@ export const mvpSetupSeedData: MvpSetupSeedData = {
       official: true,
       period: "DAILY",
       mutationConnected: false,
-      boundary: "Daily activity/pyramid goal setup representation only; no activity entry or formula is implemented.",
+      boundary: "Daily activity/pyramid goal setup display only; Activity entry and formulas are not connected here.",
     },
     {
       id: "daily-goal-policy-quotes",
@@ -394,7 +394,7 @@ export const mvpSetupSeedData: MvpSetupSeedData = {
       official: true,
       period: "DAILY",
       mutationConnected: false,
-      boundary: "Daily activity/pyramid goal setup representation only; no activity entry or formula is implemented.",
+      boundary: "Daily activity/pyramid goal setup display only; Activity entry and formulas are not connected here.",
     },
     {
       id: "daily-goal-sold-policies",
@@ -404,7 +404,7 @@ export const mvpSetupSeedData: MvpSetupSeedData = {
       official: true,
       period: "DAILY",
       mutationConnected: false,
-      boundary: "Daily activity/pyramid goal setup representation only; no activity entry or formula is implemented.",
+      boundary: "Daily activity/pyramid goal setup display only; Activity entry and formulas are not connected here.",
     },
   ],
   privatePlanningTargets: [
@@ -432,7 +432,7 @@ export const mvpSetupSeedData: MvpSetupSeedData = {
       assignedTeamIds: ["team-north"],
       allRepFallbackAllowed: false,
       selectedRepSubsetAllowed: false,
-      boundary: "Operating Overview manager scope is assigned-team only; no manager all-rep fallback.",
+      boundary: "Operating Overview manager view is assigned-team only; no all-rep fallback.",
     },
     {
       managerUserId: "user-casey",
@@ -440,33 +440,33 @@ export const mvpSetupSeedData: MvpSetupSeedData = {
       allRepFallbackAllowed: false,
       selectedRepSubsetAllowed: false,
       boundary:
-        "Manager without assigned team must show protected setup context and must not receive all-rep data.",
+        "Manager without assigned team stays limited and must not receive all-rep data.",
     },
   ],
   leaderboardSeedRows: [
     {
       rankLabel: "1",
       repId: "rep-ben",
-      displayValue: "21 seed SAI",
+      displayValue: "21 preview SAI",
       syntheticStanding: true,
       computed: false,
-      boundary: "Synthetic standings row only; no real leaderboard computation or scoring.",
+      boundary: "Preview standings row only; live leaderboard computation and scoring are not connected.",
     },
     {
       rankLabel: "T-2",
       repId: "rep-ava",
-      displayValue: "18 seed SAI",
+      displayValue: "18 preview SAI",
       syntheticStanding: true,
       computed: false,
-      boundary: "Synthetic standings row only; no real leaderboard computation or scoring.",
+      boundary: "Preview standings row only; live leaderboard computation and scoring are not connected.",
     },
     {
       rankLabel: "T-2",
       repId: "rep-carmen",
-      displayValue: "18 seed SAI",
+      displayValue: "18 preview SAI",
       syntheticStanding: true,
       computed: false,
-      boundary: "Synthetic standings row only; no real leaderboard computation or scoring.",
+      boundary: "Preview standings row only; live leaderboard computation and scoring are not connected.",
     },
   ],
   activityMetricSeedValues: [
@@ -476,7 +476,7 @@ export const mvpSetupSeedData: MvpSetupSeedData = {
       displayValue: "42",
       officialActivityState: false,
       computed: false,
-      boundary: "Synthetic activity display value only; not submitted or official activity state.",
+      boundary: "Preview activity display value only; not submitted or shared Activity state.",
     },
     {
       metric: "TALK_TIME_MINUTES",
@@ -484,7 +484,7 @@ export const mvpSetupSeedData: MvpSetupSeedData = {
       displayValue: "96 min",
       officialActivityState: false,
       computed: false,
-      boundary: "Synthetic activity display value only; not submitted or official activity state.",
+      boundary: "Preview activity display value only; not submitted or shared Activity state.",
     },
     {
       metric: "POLICY_QUOTES",
@@ -492,7 +492,7 @@ export const mvpSetupSeedData: MvpSetupSeedData = {
       displayValue: "11",
       officialActivityState: false,
       computed: false,
-      boundary: "Synthetic activity display value only; not submitted or official activity state.",
+      boundary: "Preview activity display value only; not submitted or shared Activity state.",
     },
     {
       metric: "SOLD_POLICIES",
@@ -500,15 +500,15 @@ export const mvpSetupSeedData: MvpSetupSeedData = {
       displayValue: "5",
       officialActivityState: false,
       computed: false,
-      boundary: "Synthetic activity display value only; not submitted or official activity state.",
+      boundary: "Preview activity display value only; not submitted or shared Activity state.",
     },
     {
       metric: "SOLD_ALLSTATE_ITEMS",
-      label: "Sold Allstate Items",
+      label: "Sold SAI",
       displayValue: "4",
       officialActivityState: false,
       computed: false,
-      boundary: "Synthetic activity display value only; not submitted or official activity state.",
+      boundary: "Preview activity display value only; not submitted or shared Activity state.",
     },
   ],
 } as const;

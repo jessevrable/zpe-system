@@ -116,7 +116,7 @@ export function formatRepGoal(goal: RepGoal | undefined): string {
     return "Unresolved official goal";
   }
 
-  return `${goal.targetValue} Sold Allstate Items`;
+  return `${goal.targetValue} SAI`;
 }
 
 export function formatAgencyGoal(goal: AgencyGoal | undefined = agencyOfficialGoal): string {
@@ -124,7 +124,7 @@ export function formatAgencyGoal(goal: AgencyGoal | undefined = agencyOfficialGo
     return "Unresolved agency goal";
   }
 
-  return `${goal.targetValue} Sold Allstate Items`;
+  return `${goal.targetValue} SAI`;
 }
 
 export function formatPrivatePlanningTarget(

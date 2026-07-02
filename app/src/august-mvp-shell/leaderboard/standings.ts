@@ -81,7 +81,7 @@ export function getActiveCompetitionStandingsModel(): ActiveCompetitionStandings
       {
         label: "No active competition",
         detail:
-          "If the primary active competition cannot be resolved, the surface shows a protected state instead of fallback standings.",
+          "If the primary active competition cannot be resolved, the page shows an unavailable state instead of fallback standings.",
         tone: "blocked",
       },
       {
@@ -93,19 +93,19 @@ export function getActiveCompetitionStandingsModel(): ActiveCompetitionStandings
       {
         label: "Unresolved scoring input",
         detail:
-          "Missing, unavailable, stale, unauthorized, or not-computable source values stay visible and do not become zero.",
+          "Missing, unavailable, stale, restricted, or not-computable values stay visible and do not become zero.",
         tone: "warning",
       },
       {
-        label: "Visibility boundary",
+        label: "Visibility",
         detail:
-          "Viewing standings does not grant setup, finalization, audit, report, export, compensation, or full Activity-row access.",
+          "Viewing standings does not allow setup, finalization, audit, report, export, or full Activity-row access.",
         tone: "warning",
       },
       {
         label: "Agency override excluded",
         detail:
-          "Agency Allstate Item Override values do not affect this synthetic competition standing.",
+          "Agency item override values do not affect this preview standing.",
         tone: "warning",
       },
     ],

@@ -5,7 +5,7 @@ import type {
 } from "../activity/types";
 
 export const PERSONAL_REP_STATS_BOUNDARY =
-  "Personal app-local Activity repository computation only. Values are derived from accepted app-local official prototype rows for the current rep, are memory-only and not database-backed, are not official shared truth, and do not feed Leaderboard, competition standings, Operating Overview official metrics, reports, exports, compensation, CRM, or Allstate integrations.";
+  "Preview Home and Rep Stats values use Activity rows saved in this browser session for the current rep. They are not shared, exported, used for Leaderboard, or treated as finalized records.";
 
 export type RepStatsMetricId = ActivityMetricId | "PYRAMID_HIT_REFERENCE";
 

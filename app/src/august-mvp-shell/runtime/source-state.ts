@@ -1,48 +1,48 @@
 export const runtimeSourceStateDefinitions = {
   OFFICIAL_PERSISTED_INPUT: {
-    label: "Official persisted input",
+    label: "Shared saved input",
     officialInput: true,
     derivedOutput: false,
     productionPersistence: true,
     sharedOutputEligibleByDefault: true,
     detail:
-      "A future source-approved persisted input such as users, reps, mappings, goals, Activity rows, trace, or active competition setup.",
+      "A future shared input such as users, reps, mappings, goals, Activity rows, trace, or active competition setup.",
   },
   OFFICIAL_DERIVED_OUTPUT: {
-    label: "Official derived output",
+    label: "Shared calculated output",
     officialInput: false,
     derivedOutput: true,
     productionPersistence: false,
     sharedOutputEligibleByDefault: true,
     detail:
-      "A future source-approved derived value produced by a bounded computation authority without replacing upstream source truth.",
+      "A future calculated value produced from approved upstream inputs without replacing the underlying records.",
   },
   SYNTHETIC_SEED_STATE: {
-    label: "Synthetic seed state",
+    label: "Preview setup state",
     officialInput: false,
     derivedOutput: false,
     productionPersistence: false,
     sharedOutputEligibleByDefault: false,
     detail:
-      "Non-production app seed data for shell review only; not schema, production data, reports, exports, or official truth.",
+      "Preview setup data for page review only; not shared data, reports, exports, or official records.",
   },
   DOGFOOD_SESSION_STATE: {
-    label: "Dogfood session state",
+    label: "Session preview state",
     officialInput: false,
     derivedOutput: false,
     productionPersistence: false,
     sharedOutputEligibleByDefault: false,
     detail:
-      "Current browser-session state used for local dogfood surfaces only; disposable and not official shared output.",
+      "Current browser-session state used for personal preview surfaces only; disposable and not shared output.",
   },
   APP_LOCAL_OFFICIAL_ACTIVITY_STATE: {
-    label: "App-local official Activity state",
+    label: "Saved Activity preview state",
     officialInput: true,
     derivedOutput: false,
     productionPersistence: false,
     sharedOutputEligibleByDefault: false,
     detail:
-      "Prototype official Activity input accepted through the app-local runtime boundary only; memory-scoped, non-production, and excluded from shared outputs.",
+      "Prototype Activity input accepted for this preview only; memory-scoped and excluded from shared outputs.",
   },
   PRIVATE_PLANNING_STATE: {
     label: "Private planning state",
@@ -60,16 +60,16 @@ export const runtimeSourceStateDefinitions = {
     productionPersistence: false,
     sharedOutputEligibleByDefault: false,
     detail:
-      "Presentation-only state that may help a surface render but cannot create official activity, authority, or shared truth.",
+      "Presentation-only state that may help a page render but cannot create shared Activity, access, or team records.",
   },
   FUTURE_SOURCE_REQUIRED: {
-    label: "Future source required",
+    label: "Needs future setup",
     officialInput: false,
     derivedOutput: false,
     productionPersistence: false,
     sharedOutputEligibleByDefault: false,
     detail:
-      "A state that cannot be represented safely until owning source and exact implementation approval define the boundary.",
+      "A state that needs future setup and exact approval before the app can represent it as live behavior.",
   },
 } as const;
 
