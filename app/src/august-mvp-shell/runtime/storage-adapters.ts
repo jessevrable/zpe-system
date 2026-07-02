@@ -1,4 +1,8 @@
-import type { ActivityDogfoodRow } from "../activity/types";
+import type {
+  ActivityDogfoodRow,
+  ActivityOfficialRow,
+  ActivityTraceEntry,
+} from "../activity/types";
 import { runtimeAvailableValue, runtimeProtectedValue } from "./protected-state";
 import type {
   RuntimeActivityRowRecord,
@@ -38,6 +42,9 @@ const syntheticSeedDetail =
 
 const dogfoodSessionDetail =
   "Dogfood Activity rows are current-session memory only and may feed personal Rep Stats display, not official stats, Leaderboard, competitions, reports, exports, or compensation.";
+
+const appLocalOfficialActivityDetail =
+  "App-local official Activity rows are accepted into memory only after validation. They are not production persisted and do not feed Leaderboard, competitions, Operating Overview official metrics, reports, exports, compensation, CRM, or Allstate integrations.";
 
 export function denyOfficialRuntimeWrite(
   reason: RuntimeWriteDeniedReason,
@@ -82,7 +89,7 @@ function officialWriteBoundary(): RuntimeOfficialWriteBoundary {
     saveManagerTeamScope: () =>
       deny("Manager team scope persistence and team assignment workflows require future source and approval."),
     saveOfficialActivityRow: () =>
-      deny("Official Activity persistence requires future source-defined workflow, validation, authorization, schema, trace, and approval."),
+      deny("Production official Activity persistence remains unavailable. Phase 7E supports only app-local in-memory Activity rows and trace without schema, API, server action, auth, security, or downstream consumers."),
     saveOfficialGoal: () =>
       deny("Official goal mutation and persistence are not connected in this Phase 7C boundary."),
     savePrivatePlanningTarget: () =>
@@ -345,6 +352,69 @@ export function createDogfoodSessionActivityRepository({
         officialSharedTruth: false,
         productionPersistence: false,
         sourceState: "DOGFOOD_SESSION_STATE",
+      };
+    },
+  };
+}
+
+export function createAppLocalOfficialActivityRepository({
+  readRows,
+  readTrace,
+  saveRow,
+}: {
+  readRows: () => readonly ActivityOfficialRow[];
+  readTrace: () => readonly ActivityTraceEntry[];
+  saveRow: (row: ActivityOfficialRow) => void;
+}): RuntimeActivityRepository {
+  return {
+    listAppLocalActivityTrace: () =>
+      runtimeAvailableValue({
+        detail:
+          "Trace/provenance is app-local and non-production. It is not report/export behavior or durable production audit storage.",
+        officialSharedTruth: false,
+        sourceDocuments: runtimeBoundarySourceDocuments,
+        sourceState: "APP_LOCAL_OFFICIAL_ACTIVITY_STATE",
+        value: readTrace().map((trace) => ({
+          boundary: trace.boundary,
+          family: "ACTIVITY_TRACE",
+          officialSharedTruth: false,
+          productionPersistence: false,
+          record: trace,
+          sourceState: "APP_LOCAL_OFFICIAL_ACTIVITY_STATE",
+        })),
+      }),
+    listAppLocalOfficialRows: () =>
+      runtimeAvailableValue({
+        detail: appLocalOfficialActivityDetail,
+        officialSharedTruth: false,
+        sourceDocuments: runtimeBoundarySourceDocuments,
+        sourceState: "APP_LOCAL_OFFICIAL_ACTIVITY_STATE",
+        value: readRows().map((row) => ({
+          boundary: row.boundary,
+          family: "ACTIVITY_ROW",
+          officialSharedTruth: false,
+          productionPersistence: false,
+          record: row,
+          sourceState: "APP_LOCAL_OFFICIAL_ACTIVITY_STATE",
+        })),
+      }),
+    listDogfoodRows: () =>
+      runtimeProtectedValue<readonly RuntimeActivityRowRecord[]>({
+        detail:
+          "Dogfood/session rows remain separate and are not automatically migrated into app-local official Activity state.",
+        protectedState: "LOCAL_ONLY",
+        sourceDocuments: runtimeBoundarySourceDocuments,
+        sourceState: "DOGFOOD_SESSION_STATE",
+      }),
+    saveAppLocalOfficialRow: (row: ActivityOfficialRow) => {
+      saveRow(row);
+
+      return {
+        ok: true,
+        detail: appLocalOfficialActivityDetail,
+        officialSharedTruth: false,
+        productionPersistence: false,
+        sourceState: "APP_LOCAL_OFFICIAL_ACTIVITY_STATE",
       };
     },
   };

@@ -1,4 +1,7 @@
-import type { ActivityDogfoodRow } from "../activity/types";
+import type {
+  ActivityDogfoodRow,
+  ActivityOfficialRow,
+} from "../activity/types";
 import type { ActiveCompetitionSeed } from "../leaderboard/seed";
 import type {
   AgencyGoal,
@@ -16,6 +19,7 @@ import type {
 import type { RuntimeValue } from "./protected-state";
 import type {
   RuntimeActivityRowRecord,
+  RuntimeActivityTraceRecord,
   RuntimeActivityTraceSkeleton,
   RuntimeCompetitionRecord,
   RuntimeDerivedOutputRecord,
@@ -48,7 +52,7 @@ export type RuntimeWriteDeniedReason =
 export type RuntimeWriteResult =
   | {
       ok: true;
-      sourceState: "DOGFOOD_SESSION_STATE";
+      sourceState: "DOGFOOD_SESSION_STATE" | "APP_LOCAL_OFFICIAL_ACTIVITY_STATE";
       productionPersistence: false;
       officialSharedTruth: false;
       detail: string;
@@ -83,6 +87,9 @@ export type RuntimeGoalRepository = {
 
 export type RuntimeActivityRepository = {
   listDogfoodRows(): RuntimeReadResult<readonly RuntimeActivityRowRecord[]>;
+  listAppLocalOfficialRows?(): RuntimeReadResult<readonly RuntimeActivityRowRecord[]>;
+  listAppLocalActivityTrace?(): RuntimeReadResult<readonly RuntimeActivityTraceRecord[]>;
+  saveAppLocalOfficialRow?(row: ActivityOfficialRow): RuntimeWriteResult;
   saveDogfoodSessionRow?(row: ActivityDogfoodRow): RuntimeWriteResult;
   resetDogfoodSessionRows?(): RuntimeWriteResult;
   writeActivityTraceSkeleton?(

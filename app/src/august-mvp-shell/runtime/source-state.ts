@@ -35,6 +35,15 @@ export const runtimeSourceStateDefinitions = {
     detail:
       "Current browser-session state used for local dogfood surfaces only; disposable and not official shared output.",
   },
+  APP_LOCAL_OFFICIAL_ACTIVITY_STATE: {
+    label: "App-local official Activity state",
+    officialInput: true,
+    derivedOutput: false,
+    productionPersistence: false,
+    sharedOutputEligibleByDefault: false,
+    detail:
+      "Prototype official Activity input accepted through the app-local runtime boundary only; memory-scoped, non-production, and excluded from shared outputs.",
+  },
   PRIVATE_PLANNING_STATE: {
     label: "Private planning state",
     officialInput: false,

@@ -3,6 +3,9 @@ import type { RepId, UserId } from "../mvp-setup";
 export const ACTIVITY_DOGFOOD_BOUNDARY =
   "Dogfood-only, session-memory Activity row state. It is non-production, disposable, not official activity truth, not shared, and connected only to current-rep personal Rep Stats display; it is not connected to official Stats, persistence, auth, reports, exports, Leaderboard, competition, compensation, CRM, or Allstate ingestion.";
 
+export const APP_LOCAL_OFFICIAL_ACTIVITY_BOUNDARY =
+  "App-local official Activity prototype state. Rows are validated and accepted into in-memory React state only; there is no production database, schema, API, server action, auth/security enforcement, route guard, report/export, compensation, CRM, Allstate, Leaderboard, Competition, or Operating Overview consumption.";
+
 export const HOUSEHOLD_DETAIL_THRESHOLD = 3;
 
 export const ACTIVITY_SELF_EDIT_WINDOW_LABEL =
@@ -98,6 +101,91 @@ export type ActivityDogfoodRow = {
   feedsCompetitionStandings: false;
   feedsReportsOrExports: false;
   feedsCompensation: false;
+};
+
+export type ActivityOfficialRowStatus =
+  | "APP_LOCAL_OFFICIAL_ACCEPTED"
+  | "APP_LOCAL_OFFICIAL_UPDATED";
+
+export type ActivityTraceActionType = "CREATE" | "UPDATE";
+
+export type ActivityTraceValidationResult = "ACCEPTED" | "REJECTED";
+
+export type ActivityTraceSourceOrigin =
+  | "ACTIVITY_PAGE_FORM"
+  | "APP_LOCAL_REPOSITORY";
+
+export type ActivityActorContext = {
+  userId: UserId;
+  displayName: string;
+};
+
+export type ActivityOwnerRepContext = {
+  repId: RepId;
+  displayName: string;
+};
+
+export type ActivityOfficialSourceProvenance = {
+  sourceChannel: "ACTIVITY_PAGE_FORM";
+  sourceDocuments: readonly string[];
+  productionPersistence: false;
+  officialProductionPersistence: false;
+  appLocalOnly: true;
+  dogfoodMigrated: false;
+  boundary: string;
+};
+
+export type ActivityOfficialRow = {
+  id: string;
+  date: string;
+  actingUser: ActivityActorContext;
+  activityOwnerRep: ActivityOwnerRepContext;
+  userRepMappingStatus: "RESOLVED_SELF_ENTRY";
+  selfEntry: true;
+  status: ActivityOfficialRowStatus;
+  createdAt: string;
+  updatedAt: string;
+  editCount: number;
+  editReviewState: "INSIDE_SELF_EDIT_WINDOW";
+  values: ActivityRowValues;
+  householdDetail: string;
+  sourceProvenance: ActivityOfficialSourceProvenance;
+  boundary: string;
+  storageMode: "APP_LOCAL_MEMORY_ONLY";
+  productionPersistence: false;
+  officialActivityState: true;
+  officialProductionPersistence: false;
+  sharedVisibleActivityState: false;
+  feedsPersonalRepStats: false;
+  feedsOfficialStats: false;
+  feedsLeaderboard: false;
+  feedsCompetitionStandings: false;
+  feedsOperatingOverviewOfficialMetrics: false;
+  feedsReportsOrExports: false;
+  feedsCompensation: false;
+  feedsCrmOrAllstate: false;
+};
+
+export type ActivityTraceEntry = {
+  id: string;
+  rowId?: string;
+  rowDate?: string;
+  actor?: ActivityActorContext;
+  ownerRep?: ActivityOwnerRepContext;
+  actionType: ActivityTraceActionType;
+  timestamp: string;
+  statusTransition?: {
+    from: ActivityOfficialRowStatus | "NO_PRIOR_ROW";
+    to: ActivityOfficialRowStatus | "REJECTED";
+  };
+  validationResult: ActivityTraceValidationResult;
+  validationMessages: readonly string[];
+  sourceOrigin: ActivityTraceSourceOrigin;
+  priorValueSummary?: string;
+  newValueSummary?: string;
+  productionAuditStorage: false;
+  appLocalOnly: true;
+  boundary: string;
 };
 
 export type ActivityValidationIssue = {
