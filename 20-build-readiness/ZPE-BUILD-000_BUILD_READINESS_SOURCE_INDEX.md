@@ -2,7 +2,7 @@ DOC_ID: ZPE-BUILD-000
 DOC_TITLE: Build Readiness Source Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 3.34
+VERSION: 3.35
 CREATED_DATE: 2026-05-20
 LAST_UPDATED: 2026-07-01
 LAST_APPROVED: PENDING
@@ -59,6 +59,7 @@ PRIMARY_SCOPE:
 - AGENCY_SETUP_PAGE_DEFINITION_ROUTING
 - AUGUST_MVP_IMPLEMENTATION_SCOPE_AND_ROLLOUT_TARGET_ROUTING
 - OFFICIAL_RUNTIME_TRUTH_AND_PERSISTENCE_HANDOFF_ROUTING
+- OFFICIAL_ACTIVITY_PERSISTENCE_IMPLEMENTATION_AUTHORIZATION_ROUTING
 - SOURCE_READ_EVIDENCE_REVIEW_ROUTING
 
 OWNS:
@@ -165,6 +166,7 @@ RELATED_DOCS:
 - 20-build-readiness/ZPE-BUILD-066_AUGUST_MVP_IMPLEMENTATION_SCOPE_AND_ROLLOUT_TARGET_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-067_OFFICIAL_RUNTIME_TRUTH_AND_PERSISTENCE_HANDOFF_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-068_MVP_RUNTIME_DATA_MODEL_AND_STORAGE_BOUNDARY_PLAN.md
+- 20-build-readiness/ZPE-BUILD-069_OFFICIAL_ACTIVITY_PERSISTENCE_IMPLEMENTATION_AUTHORIZATION_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-051_SOURCE_READ_EVIDENCE_INTEGRITY_REPAIR_CONTRACT.md
 - .github/workflows/pr-auto-dispatch.yml
 - .github/workflows/run-pr-auto-governance.yml
@@ -220,6 +222,8 @@ TAGS:
 - MVP_ROLLOUT
 - TEAM_ROLLOUT
 - OFFICIAL_RUNTIME_TRUTH
+- OFFICIAL_ACTIVITY_PERSISTENCE
+- AUGUST_MVP_OFFICIAL_ACTIVITY_PERSISTENCE
 - PERSISTENCE_HANDOFF
 - IMPLEMENTATION_PLANNING_HANDOFF
 - DRIFT_CONTROL
@@ -393,6 +397,9 @@ Future Agency Setup page definition, PAGE_ID AGENCY_SETUP, admin-facing agency s
 
 DISCOVERY_RULE:
 Future August MVP rollout target, `AUGUST_TEAM_ROLLOUT_MVP`, August Team Rollout MVP, MVP required surface set, Home / Rep Home, Activity, Goals, Rep Stats, Leaderboard / Active Competition Standings, Agency Setup Minimum, Operating Overview Lite, Leaderboard and Rep Stats required-surface confirmation, Phase 2 shells/navigation implementation-planning handoff, or August MVP implementation source-gap classification must read ZPE-BUILD-066 after ZPE-BUILD-052 through ZPE-BUILD-065 and with directly owning Activity, Goals, Authorization, Identity, Lifecycle, Time, Computation, Output, App Runtime, and Competition source as applicable, while still deferring route creation, page shells, navigation, app code, runtime implementation, persistence, Firestore/database schema, API/server actions, auth/security implementation, role/permission schema, claims/ACL implementation, route guards, deployment, data import, tests, generated artifacts, package/config/dependency changes, implementation prompt creation, implementation planning approval beyond the future human-requested prompt, implementation execution approval, approval, merge, auto-approval, and auto-merge to later exact human approval and human review.
+
+DISCOVERY_RULE:
+Future official Activity persistence implementation authorization, `AUGUST_MVP_OFFICIAL_ACTIVITY_PERSISTENCE`, Activity-only official write boundary, official Activity validation/trace requirements, dogfood/session-to-official separation, storage technology decision gap, or Phase 7E app-local official Activity persistence handoff claims must read ZPE-BUILD-069 after ZPE-BUILD-068 and Phase 7C runtime boundary context and with directly owning Activity, Authorization, Identity, Lifecycle, Time, Truth, Computation, Output, Competition, App Runtime, and production persistence source as applicable, while still deferring production storage provider selection, schema, collections, DTOs, APIs, server actions, auth/security implementation, route guards, deployment, data import, tests, generated artifacts, package/config/dependency changes, reports, exports, integrations, approval, merge, auto-approval, and auto-merge to later exact human approval and human review.
 
 DISCOVERY_RULE:
 Future source-read evidence review, PR body source-read evidence requirements, machine-checkable source-read evidence, source-read checker usage, PR_AUTO operator evidence review, or source-read evidence status semantics questions must read ZPE-BUILD-005 and ZPE-BUILD-006. Use tools/source_read_evidence_review_flow.md for checker operation and ZPE-BUILD-051 only as historical B050/B051 repair-sequence context.
@@ -869,6 +876,14 @@ OWNERSHIP_SUMMARY: Defines the source-only MVP runtime data model and storage bo
 PRIMARY_ROUTING_USE: Read after ZPE-BUILD-067 and with Activity, Goals, Authorization, Identity, Lifecycle, Time, Computation, Output, Competition, Truth, App Runtime, and production persistence source before discussing MVP runtime data model and storage boundary planning, semantic record families, stored-versus-derived MVP state, official/private/protected state categories, conceptual storage-interface constraints, future Phase 7C app-local runtime data model planning, or any claim that B068 authorizes schema, collections, fields, DTOs, APIs, server actions, auth/security, route guards, deployment, tests, package/config/dependency changes, generated artifacts, prompt creation, approval, merge, or implementation execution.
 
 INDEX_ENTRY:
+ENTRY_DOC_ID: ZPE-BUILD-069
+ENTRY_DOC_TITLE: Official Activity Persistence Implementation Authorization Contract
+CURRENT_PATH: 20-build-readiness/ZPE-BUILD-069_OFFICIAL_ACTIVITY_PERSISTENCE_IMPLEMENTATION_AUTHORIZATION_CONTRACT.md
+ENTRY_STATUS: CURRENT_ACTIVE
+OWNERSHIP_SUMMARY: Defines the source-only official Activity persistence implementation authorization contract after B068 and Phase 7C; authorizes the future human-invoked `AUGUST_MVP_OFFICIAL_ACTIVITY_PERSISTENCE` app-local Activity-only persistence boundary handoff; defines minimum official Activity row context, validation, actor/owner/action authority, trace/provenance, edit/review/amendment, dogfood/session separation, storage technology non-selection, read-consumption boundaries, blocked scope, validation, and human-review containment.
+PRIMARY_ROUTING_USE: Read after ZPE-BUILD-068 and Phase 7C runtime boundary context, with Activity, Authorization, Identity, Lifecycle, Time, Truth, Computation, Output, Competition, App Runtime, and production persistence source before discussing official Activity persistence implementation authorization, Activity-only official write boundaries, official Activity validation/trace requirements, app-local official Activity state, dogfood/session-to-official separation, storage technology decision gaps, future Phase 7E app-local Activity persistence handoff, or any claim that B069 authorizes production storage provider selection, schema, collections, DTOs, APIs, server actions, auth/security, route guards, deployment, tests, package/config/dependency changes, generated artifacts, reports, exports, integrations, approval, merge, auto-approval, or auto-merge.
+
+INDEX_ENTRY:
 ENTRY_DOC_ID: ZPE-BUILD-051
 ENTRY_DOC_TITLE: Source Read Evidence Integrity Repair Contract
 HISTORICAL_CONTEXT_PATH: 20-build-readiness/ZPE-BUILD-051_SOURCE_READ_EVIDENCE_INTEGRITY_REPAIR_CONTRACT.md
@@ -1224,6 +1239,12 @@ NUMBERING_STATE: ASSIGNED_ACTIVE_CURRENT
 PATH: 20-build-readiness/ZPE-BUILD-068_MVP_RUNTIME_DATA_MODEL_AND_STORAGE_BOUNDARY_PLAN.md
 NOTES: Active MVP runtime data model and storage boundary plan. Source-only contract; classifies semantic record families, stored-versus-derived state, official/private/dogfood/protected state categories, write/read boundaries, conceptual storage-interface needs, blocked/deferred scope, source gaps, and the next future human-requested Phase 7C planning handoff; and blocks schema/collection/field/DTO/API/server-action/auth-security/route-guard/deployment/test/generated/package/prompt/approval/merge/runtime execution work.
 
+NUMBERING_STATUS:
+NUMBERING_DOC_ID: ZPE-BUILD-069
+NUMBERING_STATE: ASSIGNED_ACTIVE_CURRENT
+PATH: 20-build-readiness/ZPE-BUILD-069_OFFICIAL_ACTIVITY_PERSISTENCE_IMPLEMENTATION_AUTHORIZATION_CONTRACT.md
+NOTES: Active official Activity persistence implementation authorization contract. Source-only contract; authorizes the future human-invoked Activity-only app-local official persistence boundary handoff; defines minimum official Activity row context, validation, trace/provenance, actor/owner/action authority, edit/review/amendment, dogfood/session separation, storage technology non-selection, read-consumption limits, blocked scope, validation, and human-review boundaries; and blocks production provider selection, schema/collection/field/DTO/API/server-action/auth-security/route-guard/deployment/test/generated/package/report/export/integration/approval/merge/runtime execution work in the source PR.
+
 ---
 
 SECTION_ID: BUILD_READINESS_INDEX_MAINTENANCE_RULES
@@ -1342,6 +1363,7 @@ ACCEPTANCE_CRITERIA:
 - The index routes ZPE-BUILD-066 as active August MVP implementation scope and rollout target source.
 - The index routes ZPE-BUILD-067 as active official runtime truth and persistence handoff source.
 - The index routes ZPE-BUILD-068 as active MVP runtime data model and storage boundary plan source.
+- The index routes ZPE-BUILD-069 as active official Activity persistence implementation authorization source.
 - The index routes ZPE-BUILD-051 as historical source-read evidence integrity repair context only.
 - The index distinguishes first runtime build target selection from implementation planning approval.
 - The index distinguishes first runtime build target selection from implementation execution.
