@@ -5,6 +5,7 @@ import { useMemo } from "react";
 import { usePrivatePlanningSession } from "../goals";
 import { getActiveCompetitionStandingsModel } from "../leaderboard";
 import {
+  type DailyActivityGoal,
   currentRep,
   currentRepOfficialGoal,
   getTeamForRep,
@@ -18,6 +19,7 @@ import {
 import {
   type GoalProgressResult,
 } from "../stats/types";
+import type { ActivityOfficialRow, ActivityRowValues } from "./types";
 import { useActivityRepository } from "./activity-repository";
 import { getTodayDateValue } from "./validation";
 
@@ -31,12 +33,37 @@ const oneDecimalFormatter = new Intl.NumberFormat("en-US", {
 
 type HomeFocus = {
   body: string;
-  category: string;
-  detail: string;
   title: string;
   tone: "safe" | "warning" | "blocked";
   value: string;
 };
+
+type DailyTargetMetric = Extract<
+  DailyActivityGoal["metric"],
+  "CALLS" | "TALK_TIME_MINUTES" | "POLICY_QUOTES" | "SOLD_POLICIES"
+>;
+
+type DailyTargetPlan = {
+  currentValue: number | undefined;
+  field: keyof ActivityRowValues;
+  label: string;
+  metric: DailyTargetMetric;
+  remainingValue: number | undefined;
+  targetValue: number | undefined;
+  unitLabel?: string;
+};
+
+const dailyTargetOrder: readonly {
+  field: keyof ActivityRowValues;
+  label: string;
+  metric: DailyTargetMetric;
+  unitLabel?: string;
+}[] = [
+  { field: "calls", label: "Calls", metric: "CALLS" },
+  { field: "talkTimeMinutes", label: "Talk Time", metric: "TALK_TIME_MINUTES", unitLabel: "min" },
+  { field: "policyQuotes", label: "Quotes", metric: "POLICY_QUOTES" },
+  { field: "soldPolicies", label: "Policies", metric: "SOLD_POLICIES" },
+];
 
 function formatWhole(value: number): string {
   return wholeFormatter.format(value);
@@ -64,6 +91,78 @@ function formatPaceLabel(gapOrSurplus: number): string {
   return gapOrSurplus > 0 ? "Ahead of pace" : "Behind pace";
 }
 
+function formatTargetValue(value: number | undefined, unitLabel?: string): string {
+  if (value === undefined) {
+    return "Not set";
+  }
+
+  return `${formatWhole(value)}${unitLabel ? ` ${unitLabel}` : ""}`;
+}
+
+function formatCurrentVsTarget(plan: DailyTargetPlan, hasTodayRow: boolean): string {
+  if (!hasTodayRow) {
+    return formatTargetValue(plan.targetValue, plan.unitLabel);
+  }
+
+  if (plan.currentValue === undefined) {
+    return "Not entered";
+  }
+
+  if (plan.targetValue === undefined) {
+    return `${formatWhole(plan.currentValue)}${plan.unitLabel ? ` ${plan.unitLabel}` : ""}`;
+  }
+
+  return `${formatWhole(plan.currentValue)} / ${formatWhole(plan.targetValue)}${
+    plan.unitLabel ? ` ${plan.unitLabel}` : ""
+  }`;
+}
+
+function formatRemainingTarget(plan: DailyTargetPlan, hasTodayRow: boolean): string {
+  if (!hasTodayRow) {
+    return "Target for today";
+  }
+
+  if (plan.targetValue === undefined || plan.currentValue === undefined) {
+    return "Target not set";
+  }
+
+  const remainingValue = plan.remainingValue;
+
+  if (remainingValue === undefined) {
+    return "Target not set";
+  }
+
+  if (remainingValue <= 0) {
+    return "Target met";
+  }
+
+  return `${formatWhole(remainingValue)}${plan.unitLabel ? ` ${plan.unitLabel}` : ""} left`;
+}
+
+function buildDailyTargetPlans({
+  dailyGoals,
+  todayRow,
+}: {
+  dailyGoals: readonly DailyActivityGoal[];
+  todayRow: ActivityOfficialRow | undefined;
+}): readonly DailyTargetPlan[] {
+  return dailyTargetOrder.map((config) => {
+    const goal = dailyGoals.find((dailyGoal) => dailyGoal.metric === config.metric);
+    const currentValue = todayRow?.values[config.field];
+    const targetValue = goal?.targetValue;
+
+    return {
+      ...config,
+      currentValue,
+      targetValue,
+      remainingValue:
+        currentValue === undefined || targetValue === undefined
+          ? undefined
+          : Math.max(targetValue - currentValue, 0),
+    };
+  });
+}
+
 function resolveHomeFocus({
   goalProgress,
   hasTodayRow,
@@ -75,21 +174,17 @@ function resolveHomeFocus({
 }): HomeFocus {
   if (!hasTodayRow) {
     return {
-      body: "Start with today. Once Activity is entered, Home can make the rest of the day easier to read.",
-      category: "NOT_ENOUGH_INFORMATION",
-      detail: "Missing same-day Activity is not zero activity.",
-      title: "Enter today's Activity row",
+      body: "Start there so the rest of the day is easier to read.",
+      title: "Enter today's activity",
       tone: "blocked",
-      value: "No local row",
+      value: "Not entered",
     };
   }
 
   if (goalProgress.kind === "protected") {
     return {
-      body: goalProgress.detail,
-      category: goalProgress.reason,
-      detail: "The focus card waits when pace cannot be computed safely.",
-      title: "Needs more information",
+      body: "Keep the day updated and use Stats when more detail is available.",
+      title: "Keep the plan steady",
       tone: "blocked",
       value: goalProgress.label,
     };
@@ -97,9 +192,7 @@ function resolveHomeFocus({
 
   if (goalProgress.value.gapOrSurplus < 0) {
     return {
-      body: "Put the next action toward SAI. The month is still workable if today gets a clean entry.",
-      category: "BEHIND_PACE",
-      detail: "Uses current-month Activity, official SAI goal, and default workdays.",
+      body: "Put the next push toward items today.",
       title: "Close the SAI pace gap",
       tone: "warning",
       value: formatSigned(goalProgress.value.gapOrSurplus),
@@ -108,19 +201,15 @@ function resolveHomeFocus({
 
   if (pyramidProgress.kind === "computed" && !pyramidProgress.value.hit) {
     return {
-      body: "Today has Activity. Add enough activity quality to make the daily pyramid visible.",
-      category: "PYRAMID_MOMENTUM",
-      detail: "Uses same-day Activity and supported daily activity goals.",
-      title: "Build pyramid momentum",
+      body: "Keep the activity targets moving while the day is still open.",
+      title: "Push activity today",
       tone: "warning",
-      value: "Not hit",
+      value: "In progress",
     };
   }
 
   return {
-    body: "You are in a good spot. Keep the day clean and protect the pace you already have.",
-    category: "AHEAD_OF_PACE",
-    detail: "No peer, rank, or manager-assignment signal is used.",
+    body: "You are in a good spot. Keep the day clean and protect the pace.",
     title: "Keep the plan steady",
     tone: "safe",
     value: formatSigned(goalProgress.value.gapOrSurplus),
@@ -129,18 +218,48 @@ function resolveHomeFocus({
 
 function HomeHeroProgress({
   goalProgress,
+  officialGoalTarget,
 }: {
   goalProgress: GoalProgressResult;
+  officialGoalTarget: number | undefined;
 }) {
   if (goalProgress.kind === "protected") {
     return (
       <article className="home-command-hero home-command-hero--blocked">
         <div>
-          <span className="august-card__eyebrow">{goalProgress.reason}</span>
+          <span className="august-card__eyebrow">Monthly SAI</span>
           <h2>Monthly SAI</h2>
-          <strong>{goalProgress.label}</strong>
-          <p>{goalProgress.detail}</p>
+          <strong>
+            {goalProgress.reason === "NO_DATA" ? "Not entered yet" : goalProgress.label}
+            {officialGoalTarget === undefined ? "" : ` / ${formatWhole(officialGoalTarget)}`}
+          </strong>
+          <p>Enter Activity to unlock pace, projected finish, and remaining workday needs.</p>
         </div>
+        <div
+          aria-label="Home SAI progress unavailable"
+          aria-valuetext="Progress unavailable"
+          className="rep-stats-progress home-command-hero__progress"
+          role="progressbar"
+        >
+          <span style={{ width: "0%" }} />
+        </div>
+        <dl className="home-command-hero__metrics">
+          <div>
+            <dt>Remaining</dt>
+            <dd>Needs Activity</dd>
+          </div>
+          <div>
+            <dt>Needed / day</dt>
+            <dd>Needs Activity</dd>
+          </div>
+          <div>
+            <dt>Projected</dt>
+            <dd>Needs Activity</dd>
+          </div>
+        </dl>
+        <Link className="august-card__link" href="/rep-stats">
+          Open Stats
+        </Link>
       </article>
     );
   }
@@ -182,11 +301,97 @@ function HomeHeroProgress({
           <dd>{formatDecimal(progress.projectedFinish)}</dd>
         </div>
       </dl>
+      <Link className="august-card__link" href="/rep-stats">
+        Open Stats
+      </Link>
     </article>
   );
 }
 
-function TodayCard({
+function TodayPacePlanCard({
+  dailyPlans,
+  goalProgress,
+  hasTodayRow,
+}: {
+  dailyPlans: readonly DailyTargetPlan[];
+  goalProgress: GoalProgressResult;
+  hasTodayRow: boolean;
+}) {
+  const monthlyPace =
+    goalProgress.kind === "computed" ? goalProgress.value : undefined;
+
+  return (
+    <article className="august-card august-card--safe home-pace-plan-card">
+      <div className="august-card__head">
+        <div>
+          <span className="august-card__eyebrow">Today</span>
+          <h3>Today&apos;s Pace Plan</h3>
+        </div>
+        <strong>
+          {monthlyPace ? formatDecimal(monthlyPace.neededPerRemainingWorkday) : "Needs Activity"}
+        </strong>
+      </div>
+      <div className="home-pace-plan-grid">
+        <div className="home-pace-plan-group">
+          <h4>Monthly Item Pace</h4>
+          <dl className="august-detail-list">
+            <div>
+              <dt>Current SAI</dt>
+              <dd>{monthlyPace ? formatWhole(monthlyPace.actual) : "Needs Activity"}</dd>
+            </div>
+            <div>
+              <dt>Monthly Item Target</dt>
+              <dd>
+                {monthlyPace
+                  ? formatWhole(monthlyPace.target)
+                  : formatTargetValue(currentRepOfficialGoal?.targetValue)}
+              </dd>
+            </div>
+            <div>
+              <dt>Remaining SAI</dt>
+              <dd>{monthlyPace ? formatWhole(monthlyPace.remaining) : "Needs Activity"}</dd>
+            </div>
+            <div>
+              <dt>Needed/workday</dt>
+              <dd>{monthlyPace ? formatDecimal(monthlyPace.neededPerRemainingWorkday) : "Not enough info"}</dd>
+            </div>
+            <div>
+              <dt>Projected finish</dt>
+              <dd>{monthlyPace ? formatDecimal(monthlyPace.projectedFinish) : "Not enough info"}</dd>
+            </div>
+            <div>
+              <dt>Pace</dt>
+              <dd>{monthlyPace ? formatPaceLabel(monthlyPace.gapOrSurplus) : goalProgress.label}</dd>
+            </div>
+          </dl>
+        </div>
+        <div className="home-pace-plan-group">
+          <h4>Daily Targets</h4>
+          <div className="home-daily-targets">
+            {dailyPlans.map((plan) => (
+              <div key={plan.metric}>
+                <span>{plan.label}</span>
+                <strong>{formatCurrentVsTarget(plan, hasTodayRow)}</strong>
+                <small>{formatRemainingTarget(plan, hasTodayRow)}</small>
+              </div>
+            ))}
+            <div>
+              <span>SAI pace</span>
+              <strong>
+                {monthlyPace
+                  ? `${formatDecimal(monthlyPace.neededPerRemainingWorkday)} needed/day`
+                  : "Not enough info"}
+              </strong>
+              <small>Monthly pace value</small>
+            </div>
+          </div>
+        </div>
+      </div>
+    </article>
+  );
+}
+
+function ActivitySnapshotCard({
   monthRows,
   todayRowSaved,
 }: {
@@ -194,17 +399,17 @@ function TodayCard({
   todayRowSaved: boolean;
 }) {
   return (
-    <article className={`august-card ${todayRowSaved ? "august-card--safe" : "august-card--warning"} home-today-card`}>
+    <article className={`august-card ${todayRowSaved ? "august-card--safe" : "august-card--warning"} home-snapshot-card`}>
       <div className="august-card__head">
         <div>
-          <span className="august-card__eyebrow">Today</span>
+          <span className="august-card__eyebrow">Today&apos;s Activity</span>
           <h3>{todayRowSaved ? "Activity entered" : "Activity needed"}</h3>
         </div>
         <strong>{todayRowSaved ? "Updated" : "Not entered"}</strong>
       </div>
       <p>
         {todayRowSaved
-          ? `${monthRows} month row${monthRows === 1 ? "" : "s"} saved for this personal view.`
+          ? `${monthRows} saved row${monthRows === 1 ? "" : "s"} this month.`
           : "Enter today before reading pace as complete."}
       </p>
       <Link className="august-card__link" href="/activity">
@@ -219,13 +424,12 @@ function FocusCard({ focus }: { focus: HomeFocus }) {
     <article className={`august-card august-card--${focus.tone} home-focus-card`}>
       <div className="august-card__head">
         <div>
-          <span className="august-card__eyebrow">{focus.category}</span>
+          <span className="august-card__eyebrow">Focus for Today</span>
           <h3>{focus.title}</h3>
         </div>
         <strong>{focus.value}</strong>
       </div>
       <p>{focus.body}</p>
-      <small>{focus.detail}</small>
     </article>
   );
 }
@@ -243,8 +447,8 @@ function PrivatePlanningCard({
     <article className={`august-card august-card--${tone}`}>
       <div className="august-card__head">
         <div>
-          <span className="august-card__eyebrow">Rep-only planning</span>
-          <h3>Private Target Context</h3>
+          <span className="august-card__eyebrow">Goals</span>
+          <h3>Private Target</h3>
         </div>
         <strong>{formatPlanningTarget(targetValue)}</strong>
       </div>
@@ -267,7 +471,42 @@ function PrivatePlanningCard({
         <p>{planningProgress.detail}</p>
       )}
       <Link className="august-card__link" href="/goals">
-        Adjust in Goals
+        Review Goals
+      </Link>
+    </article>
+  );
+}
+
+function StatsSnapshotCard({ goalProgress }: { goalProgress: GoalProgressResult }) {
+  return (
+    <article className="august-card august-card--info home-snapshot-card">
+      <div className="august-card__head">
+        <div>
+          <span className="august-card__eyebrow">Stats</span>
+          <h3>Pace Snapshot</h3>
+        </div>
+        <strong>
+          {goalProgress.kind === "computed"
+            ? formatPaceLabel(goalProgress.value.gapOrSurplus)
+            : goalProgress.label}
+        </strong>
+      </div>
+      {goalProgress.kind === "computed" ? (
+        <dl className="august-detail-list">
+          <div>
+            <dt>Projected</dt>
+            <dd>{formatDecimal(goalProgress.value.projectedFinish)}</dd>
+          </div>
+          <div>
+            <dt>Needed/day</dt>
+            <dd>{formatDecimal(goalProgress.value.neededPerRemainingWorkday)}</dd>
+          </div>
+        </dl>
+      ) : (
+        <p>Open Stats after Activity is entered for the deeper pace view.</p>
+      )}
+      <Link className="august-card__link" href="/rep-stats">
+        Open Stats
       </Link>
     </article>
   );
@@ -281,14 +520,14 @@ function CompactLeaderboardPreview() {
     <article className="august-card august-card--info home-leaderboard-card">
       <div className="august-card__head">
         <div>
-          <span className="august-card__eyebrow">Leaderboard</span>
+          <span className="august-card__eyebrow">Leaderboard Snapshot</span>
           <h3>{competition.name}</h3>
         </div>
         <strong>{currentRepStanding?.row.rankLabel ?? "Unavailable"}</strong>
       </div>
       <p>
         {currentRepStanding
-          ? `${currentRepStanding.row.displayValue}. Shallow active-competition context only.`
+          ? `${currentRepStanding.row.displayValue}.`
           : "No eligible current-rep standing resolved."}
       </p>
       <Link className="august-card__link" href="/leaderboard">
@@ -320,6 +559,10 @@ export function HomeActivityRepositoryStatus() {
     [currentRepId, now, rows],
   );
   const todayRow = rows.find((row) => row.date === todayDate);
+  const dailyPlans = buildDailyTargetPlans({
+    dailyGoals: setupData.dailyActivityGoals,
+    todayRow,
+  });
   const privatePlanningProgress = resolveSaiPlanningTargetProgress({
     monthPeriod: progressModel.monthRollup?.period,
     monthRows: progressModel.monthRollup?.rows ?? [],
@@ -359,17 +602,26 @@ export function HomeActivityRepositoryStatus() {
           <p className="section-heading__eyebrow">{currentRep.displayName}{team ? ` / ${team.name}` : ""}</p>
           <h2 id="home-computed-title">Daily Command Center</h2>
           <p className="section-heading__summary">
-            Start with monthly SAI, today&apos;s Activity status, and one focus.
+            Start with Monthly SAI, today&apos;s pace plan, and one clear push.
           </p>
         </div>
 
         <div className="home-command-layout">
-          <HomeHeroProgress goalProgress={progressModel.goalProgress} />
-          <TodayCard monthRows={monthRows} todayRowSaved={Boolean(todayRow)} />
+          <HomeHeroProgress
+            goalProgress={progressModel.goalProgress}
+            officialGoalTarget={currentRepOfficialGoal?.targetValue}
+          />
+          <TodayPacePlanCard
+            dailyPlans={dailyPlans}
+            goalProgress={progressModel.goalProgress}
+            hasTodayRow={Boolean(todayRow)}
+          />
         </div>
 
         <div className="home-priority-grid">
+          <ActivitySnapshotCard monthRows={monthRows} todayRowSaved={Boolean(todayRow)} />
           <FocusCard focus={focus} />
+          <StatsSnapshotCard goalProgress={progressModel.goalProgress} />
           <PrivatePlanningCard
             planningProgress={privatePlanningProgress}
             targetValue={targetValue}

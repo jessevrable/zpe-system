@@ -98,10 +98,10 @@ const activityMetricDisplay = (metric: string) =>
 export const surfaces: Record<SurfaceId, SurfaceContent> = {
   home: {
     id: "home",
-    eyebrow: "August MVP app frame",
-    title: "Home / Rep Home",
+    eyebrow: "Rep command center",
+    title: "Home",
     summary:
-      "Daily rep operating context with a single focus, goal context, quick Activity path, private planning summary, and compact competition context.",
+      "Monthly SAI, today's pace plan, Activity status, private target context, and a small Leaderboard snapshot.",
     status: [
       "Personal preview calculations",
       "Session-only Activity and planning values",
@@ -109,9 +109,8 @@ export const surfaces: Record<SurfaceId, SurfaceContent> = {
       "No Leaderboard, report, or export feed",
     ],
     actions: [
-      { label: "Enter Activity", href: "/activity", variant: "primary" },
+      { label: "Open Activity", href: "/activity", variant: "primary" },
       { label: "Review Goals", href: "/goals", variant: "secondary" },
-      { label: "Open original daily view", href: "/roster-rep-status" },
     ],
     stats: [
       {
