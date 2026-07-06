@@ -2,7 +2,7 @@ DOC_ID: ZPE-REGISTRY-1
 DOC_TITLE: Repository Source Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 5.29
+VERSION: 5.30
 CREATED_DATE: 2026-05-18
 LAST_UPDATED: 2026-07-06
 LAST_APPROVED: PENDING
@@ -18,6 +18,7 @@ PRIMARY_SCOPE:
 - AUGUST_MVP_ROLLOUT_SOURCE_ROUTING
 - OFFICIAL_ACTIVITY_PERSISTENCE_SOURCE_ROUTING
 - ACTIVITY_DURABLE_PERSISTENCE_SOURCE_ROUTING
+- PRODUCTION_DATA_FOUNDATION_AND_CALCULATION_READINESS_SOURCE_ROUTING
 
 OWNS:
 - REPOSITORY_SOURCE_FAMILY_INDEX
@@ -145,10 +146,11 @@ RELATED_DOCS:
 - 20-build-readiness/ZPE-BUILD-068_MVP_RUNTIME_DATA_MODEL_AND_STORAGE_BOUNDARY_PLAN.md
 - 20-build-readiness/ZPE-BUILD-069_OFFICIAL_ACTIVITY_PERSISTENCE_IMPLEMENTATION_AUTHORIZATION_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-070_ACTIVITY_DURABLE_PERSISTENCE_VERTICAL_SLICE_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-071_PRODUCTION_DATA_FOUNDATION_AND_CALCULATION_READINESS_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-051_SOURCE_READ_EVIDENCE_INTEGRITY_REPAIR_CONTRACT.md
 
 SUPERSEDES:
-- SAME_DOC_ID_VERSION_5.28
+- SAME_DOC_ID_VERSION_5.29
 
 SUPERSEDED_BY:
 - NONE
@@ -165,6 +167,9 @@ TAGS:
 - SOURCE_FAMILIES
 - PRODUCT_SURFACE
 - ACTIVITY_DURABLE_PERSISTENCE
+- PRODUCTION_DATA_FOUNDATION
+- CALCULATION_READINESS
+- AUGUST_MVP_PRODUCTION_ACTIVITY_TRUTH_SLICE
 - PAGE_DEFINITION_PROGRAM
 - AGENCY_SETUP
 - REP_HOME
@@ -495,6 +500,7 @@ CURRENT_PATHS:
 - 20-build-readiness/ZPE-BUILD-068_MVP_RUNTIME_DATA_MODEL_AND_STORAGE_BOUNDARY_PLAN.md
 - 20-build-readiness/ZPE-BUILD-069_OFFICIAL_ACTIVITY_PERSISTENCE_IMPLEMENTATION_AUTHORIZATION_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-070_ACTIVITY_DURABLE_PERSISTENCE_VERTICAL_SLICE_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-071_PRODUCTION_DATA_FOUNDATION_AND_CALCULATION_READINESS_CONTRACT.md
 HISTORICAL_CONTEXT_PATHS:
 - 20-build-readiness/ZPE-BUILD-051_SOURCE_READ_EVIDENCE_INTEGRITY_REPAIR_CONTRACT.md
 READ_WHEN:
@@ -510,6 +516,11 @@ READ_WHEN:
 - Activity durable persistence vertical slice
 - AUGUST_MVP_ACTIVITY_DURABLE_PERSISTENCE_SLICE
 - dev/local durable Activity storage
+- production data foundation readiness
+- calculation readiness
+- AUGUST_MVP_PRODUCTION_ACTIVITY_TRUTH_SLICE
+- AUGUST_MVP_PRODUCTION_PROVIDER_AND_SCHEMA_DECISION
+- production provider/schema/auth decision handoff
 - AUGUST_TEAM_ROLLOUT_MVP
 - MVP required surface set
 - Leaderboard and Rep Stats required MVP surfaces
@@ -1063,6 +1074,7 @@ ACCEPTANCE_CRITERIA:
 - The index identifies build-readiness source including ZPE-BUILD-068 as active MVP runtime data model and storage boundary plan source.
 - The index identifies build-readiness source including ZPE-BUILD-069 as active official Activity persistence implementation authorization source.
 - The index identifies build-readiness source including ZPE-BUILD-070 as active Activity durable persistence vertical slice source.
+- The index identifies build-readiness source including ZPE-BUILD-071 as active production data foundation and calculation readiness source.
 - The index identifies ZPE-BUILD-051 as historical source-read evidence integrity repair context only.
 - The index routes authorization role-template, custom-role, permission-scope, permission-dependency, permission-catalog, and default-role-profile discovery through ZPE-AUTH-004.
 - The index routes Agency Allstate Item Override output authority and display precedence discovery through ZPE-OUTPUT-003.
