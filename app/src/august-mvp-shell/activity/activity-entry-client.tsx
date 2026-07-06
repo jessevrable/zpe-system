@@ -48,6 +48,8 @@ type DirtyState = {
   dirty: boolean;
 };
 
+type ActivityRowStatus = "" | "Today" | "Changed" | "Needs detail" | "Invalid" | "Failed";
+
 type ActivityDay = {
   repDateKey: string;
   repId: string;
@@ -62,7 +64,7 @@ type ActivityDay = {
   metrics: ActivityEntryFormValues;
   householdDetail: string;
   detailStatus: "not-needed" | "needs-detail" | "complete";
-  rowStatus: string;
+  rowStatus: ActivityRowStatus;
   validation: ReturnType<typeof validateActivityEntryForm>;
   dirtyState: DirtyState;
   existingRepositoryRow?: ActivityOfficialRow;
@@ -209,32 +211,30 @@ function getDirtyFields(
 function getRowStatus({
   detailStatus,
   dirty,
-  existingRow,
   isEditable,
-  isFuture,
   isToday,
+  saveFailed,
   validation,
   values,
 }: {
   detailStatus: ActivityDay["detailStatus"];
   dirty: boolean;
-  existingRow?: ActivityOfficialRow;
   isEditable: boolean;
-  isFuture: boolean;
   isToday: boolean;
+  saveFailed: boolean;
   validation: ReturnType<typeof validateActivityEntryForm>;
   values: ActivityEntryFormValues;
-}): string {
-  if (isFuture) {
-    return "Review only";
-  }
-
+}): ActivityRowStatus {
   if (!isEditable) {
-    return "Review only";
+    return "";
   }
 
-  if (dirty && !validation.valid) {
-    return "Needs info";
+  if (saveFailed) {
+    return "Failed";
+  }
+
+  if ((dirty || hasAnyEnteredValue(values)) && !validation.valid) {
+    return "Invalid";
   }
 
   if (detailStatus === "needs-detail") {
@@ -245,35 +245,30 @@ function getRowStatus({
     return "Changed";
   }
 
-  if (existingRow) {
-    return isToday ? "Today saved" : "Saved";
-  }
-
   if (isToday) {
     return "Today";
   }
 
-  if (hasAnyEnteredValue(values)) {
-    return validation.valid ? "Ready" : "Needs info";
-  }
-
-  return "No activity";
+  return "";
 }
 
 function buildActivityDays({
   drafts,
   monthDate,
   rows,
+  saveFailedDateKeys,
   selectedRepId,
   todayDate,
 }: {
   drafts: Record<string, ActivityEntryFormValues>;
   monthDate: Date;
   rows: readonly ActivityOfficialRow[];
+  saveFailedDateKeys: readonly string[];
   selectedRepId: string;
   todayDate: string;
 }): readonly ActivityDay[] {
   const rowsByDate = new Map(rows.map((row) => [row.date, row]));
+  const saveFailedDateKeySet = new Set(saveFailedDateKeys);
   const today = parseDateInput(todayDate) ?? new Date();
   const todayKey = toDateKey(today);
 
@@ -296,10 +291,9 @@ function buildActivityDays({
     const rowStatus = getRowStatus({
       detailStatus,
       dirty,
-      existingRow: existingRepositoryRow,
       isEditable,
-      isFuture,
       isToday: dateKey === todayDate,
+      saveFailed: saveFailedDateKeySet.has(dateKey),
       validation,
       values,
     });
@@ -336,15 +330,15 @@ function buildActivityDays({
 }
 
 function getStatusTone(day: ActivityDay): "safe" | "warning" | "blocked" | undefined {
-  if (!day.isEditable || day.isFuture) {
+  if (day.rowStatus === "Invalid" || day.rowStatus === "Failed") {
     return "blocked";
   }
 
-  if (day.rowStatus === "Needs info" || day.rowStatus === "Needs detail") {
+  if (day.rowStatus === "Changed" || day.rowStatus === "Needs detail") {
     return "warning";
   }
 
-  if (day.rowStatus === "Saved" || day.rowStatus === "Today saved") {
+  if (day.rowStatus === "Today") {
     return "safe";
   }
 
@@ -355,6 +349,34 @@ function statusClassName(day: ActivityDay): string {
   const tone = getStatusTone(day);
 
   return tone ? `activity-status-pill activity-status-pill--${tone}` : "activity-status-pill";
+}
+
+function readOnlyMessage(day: ActivityDay): string | undefined {
+  if (day.isEditable) {
+    return undefined;
+  }
+
+  if (day.isFuture) {
+    return "Future days cannot be edited yet.";
+  }
+
+  return "Older rows are read-only here.";
+}
+
+function detailSaveStateLabel(day: ActivityDay): string {
+  if (day.rowStatus) {
+    return day.rowStatus;
+  }
+
+  if (!day.isEditable) {
+    return "Read-only";
+  }
+
+  if (day.existingRepositoryRow) {
+    return "Saved";
+  }
+
+  return "Editable";
 }
 
 function changedFieldLabels(day: ActivityDay): string {
@@ -485,9 +507,8 @@ function ActivityTableView({
                   </button>
                 </td>
                 <td>
-                  <span className={statusClassName(day)}>{day.rowStatus}</span>
-                  {day.dirtyState.dirty ? (
-                    <span className="activity-row-marker">Unsaved</span>
+                  {day.rowStatus ? (
+                    <span className={statusClassName(day)}>{day.rowStatus}</span>
                   ) : null}
                 </td>
                 {tableFields.map((field) => {
@@ -572,17 +593,14 @@ function ActivityCalendarView({
             <strong>{day.dateLabel}</strong>
             <em>{day.dayOfWeek}</em>
           </span>
-          <span className={statusClassName(day)}>{day.rowStatus}</span>
+          {day.rowStatus ? (
+            <span className={statusClassName(day)}>{day.rowStatus}</span>
+          ) : null}
           <span className="activity-day-card__metrics">
             <span>Calls {day.metrics.calls || "-"}</span>
             <span>Quotes {day.metrics.policyQuotes || "-"}</span>
             <span>SAI {day.metrics.soldAllstateItems || "-"}</span>
           </span>
-          {day.detailStatus === "needs-detail" ? (
-            <span className="activity-row-marker activity-row-marker--warning">
-              Needs detail
-            </span>
-          ) : null}
         </button>
       ))}
     </div>
@@ -600,21 +618,32 @@ function ActivityDayDetailPanel({
     day.dirtyState.dirty && !day.validation.valid ? day.validation.issues : [],
   );
   const householdDetailRequired = shouldRequireHouseholdDetail(day.metrics);
+  const selectedReadOnlyMessage = readOnlyMessage(day);
 
   return (
     <section className="activity-day-detail" aria-labelledby="activity-day-detail-title">
       <div className="activity-row-heading">
         <div>
-          <span className={statusClassName(day)}>{day.rowStatus}</span>
+          {day.rowStatus ? (
+            <span className={statusClassName(day)}>{day.rowStatus}</span>
+          ) : null}
           <h3 id="activity-day-detail-title">{day.dateLabel}</h3>
         </div>
         <strong>{day.dayOfWeek}</strong>
       </div>
 
+      {selectedReadOnlyMessage ? (
+        <div className="activity-read-only-note" role="note">
+          {selectedReadOnlyMessage}
+        </div>
+      ) : null}
+
       <div className="activity-detail-meta">
         <article>
           <span>Save state</span>
-          <strong>{day.dirtyState.dirty ? "Unsaved changes" : day.rowStatus}</strong>
+          <strong>
+            {day.dirtyState.dirty ? "Unsaved changes" : detailSaveStateLabel(day)}
+          </strong>
         </article>
         <article>
           <span>Changed fields</span>
@@ -768,7 +797,9 @@ function ActivityChangeReview({
           <div className="activity-review-list">
             {changedDays.map((day) => (
               <article key={`review-${day.repDateKey}`}>
-                <span className={statusClassName(day)}>{day.rowStatus}</span>
+                {day.rowStatus ? (
+                  <span className={statusClassName(day)}>{day.rowStatus}</span>
+                ) : null}
                 <strong>{day.dateLabel}</strong>
                 <p>{changedFieldLabels(day)}</p>
                 {!day.validation.valid ? (
@@ -836,6 +867,7 @@ export function ActivityEntryClient() {
   const [selectedDayKey, setSelectedDayKey] = useState(todayDate);
   const [reviewed, setReviewed] = useState(false);
   const [saveMessage, setSaveMessage] = useState<SaveMessage | undefined>();
+  const [saveFailedDateKeys, setSaveFailedDateKeys] = useState<readonly string[]>([]);
   const { rows: dogfoodRows } = useActivityDogfoodState();
   const { createActivityRow, listActivityRowsForRep, updateActivityRow } =
     useActivityRepository();
@@ -860,11 +892,12 @@ export function ActivityEntryClient() {
             drafts,
             monthDate: selectedMonth,
             rows: currentRepRows,
+            saveFailedDateKeys,
             selectedRepId: currentRepId,
             todayDate,
           })
         : [],
-    [currentRepId, currentRepRows, drafts, selectedMonth, todayDate],
+    [currentRepId, currentRepRows, drafts, saveFailedDateKeys, selectedMonth, todayDate],
   );
   const selectedDay = days.find((day) => day.dateKey === selectedDayKey) ?? days[0];
   const changedDays = days.filter((day) => day.dirtyState.dirty);
@@ -884,6 +917,9 @@ export function ActivityEntryClient() {
     setSelectedDayKey(dateKey);
     setReviewed(false);
     setSaveMessage(undefined);
+    setSaveFailedDateKeys((currentFailedDateKeys) =>
+      currentFailedDateKeys.filter((failedDateKey) => failedDateKey !== dateKey),
+    );
   }
 
   function applyRepositoryResult(result: ActivityRepositoryWriteResult): boolean {
@@ -910,6 +946,7 @@ export function ActivityEntryClient() {
 
     let savedCount = 0;
     const savedDateKeys: string[] = [];
+    const failedDateKeys: string[] = [];
 
     for (const day of changedDays) {
       const input = {
@@ -925,8 +962,12 @@ export function ActivityEntryClient() {
       if (applyRepositoryResult(result)) {
         savedCount += 1;
         savedDateKeys.push(day.dateKey);
+      } else {
+        failedDateKeys.push(day.dateKey);
       }
     }
+
+    setSaveFailedDateKeys(failedDateKeys);
 
     if (savedCount > 0) {
       setDrafts((currentDrafts) => {
@@ -940,8 +981,11 @@ export function ActivityEntryClient() {
       });
       setReviewed(false);
       setSaveMessage({
-        tone: "safe",
-        text: `Saved ${savedCount} day${savedCount === 1 ? "" : "s"} for this session.`,
+        tone: failedDateKeys.length > 0 ? "warning" : "safe",
+        text:
+          failedDateKeys.length > 0
+            ? `Saved ${savedCount} day${savedCount === 1 ? "" : "s"}; ${failedDateKeys.length} still failed.`
+            : `Saved ${savedCount} day${savedCount === 1 ? "" : "s"} for this session.`,
       });
     }
   }
@@ -1020,7 +1064,7 @@ export function ActivityEntryClient() {
         </span>
         <p>
           {currentRepRows.length === 0
-            ? "No activity entered yet for this month."
+            ? "Blank cells stay blank until you enter values."
             : "Saved rows populate the month. Blank cells stay blank until you enter values."}
         </p>
       </div>
