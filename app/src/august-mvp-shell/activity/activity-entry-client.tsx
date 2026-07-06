@@ -12,6 +12,7 @@ import {
 import {
   officialActivityRowToFormValues,
   useActivityRepository,
+  type ActivityRepositoryDurableStorageStatus,
   type ActivityRepositoryWriteResult,
 } from "./activity-repository";
 import {
@@ -784,6 +785,25 @@ function ActivityCalendarView({
   );
 }
 
+function ActivityDurableStorageStatusNote({
+  status,
+}: {
+  status: ActivityRepositoryDurableStorageStatus;
+}) {
+  if (status.kind === "available") {
+    return null;
+  }
+
+  return (
+    <div className="activity-boundary-callout activity-product-note" role="status">
+      <strong>
+        {status.kind === "checking" ? "Checking Activity storage" : "Activity storage protected"}
+      </strong>
+      <p>{status.detail}</p>
+    </div>
+  );
+}
+
 function ActivityDetailsCell({
   day,
   onChange,
@@ -1068,7 +1088,12 @@ export function ActivityEntryClient() {
   const [reviewed, setReviewed] = useState(false);
   const [saveMessage, setSaveMessage] = useState<SaveMessage | undefined>();
   const [saveFailedDateKeys, setSaveFailedDateKeys] = useState<readonly string[]>([]);
-  const { createActivityRow, listActivityRowsForRep, updateActivityRow } =
+  const {
+    createActivityRow,
+    durableStorageStatus,
+    listActivityRowsForRep,
+    updateActivityRow,
+  } =
     useActivityRepository();
   const currentRepId = currentRep?.id;
   const currentRepRows = useMemo(
@@ -1196,7 +1221,7 @@ export function ActivityEntryClient() {
         text:
           failedDateKeys.length > 0
             ? `Saved ${savedCount} day${savedCount === 1 ? "" : "s"}; ${failedDateKeys.length} still failed.`
-            : `Saved ${savedCount} day${savedCount === 1 ? "" : "s"} for this session.`,
+            : `Saved ${savedCount} day${savedCount === 1 ? "" : "s"} in this browser preview.`,
       });
     }
   }
@@ -1281,6 +1306,8 @@ export function ActivityEntryClient() {
           </button>
         </div>
       </div>
+
+      <ActivityDurableStorageStatusNote status={durableStorageStatus} />
 
       <ActivityMonthSummary days={days} rows={currentRepRows} />
 

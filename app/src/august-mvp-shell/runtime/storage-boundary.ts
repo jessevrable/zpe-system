@@ -38,6 +38,7 @@ import type { RuntimeSourceState } from "./source-state";
 export type RuntimeStorageMode =
   | "SYNTHETIC_SEED_READONLY"
   | "DOGFOOD_SESSION_MEMORY"
+  | "APP_LOCAL_BROWSER_DURABLE"
   | "FUTURE_OFFICIAL_PERSISTENCE_PLACEHOLDER";
 
 export type RuntimeReadResult<T> = RuntimeValue<T>;

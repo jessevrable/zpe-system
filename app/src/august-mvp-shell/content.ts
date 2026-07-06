@@ -104,7 +104,7 @@ export const surfaces: Record<SurfaceId, SurfaceContent> = {
       "Monthly SAI, today's pace plan, Activity status, private target context, and a small Leaderboard snapshot.",
     status: [
       "Personal preview calculations",
-      "Session-only Activity and planning values",
+      "Browser-local Activity and session planning values",
       "Private planning stays private",
       "No Leaderboard, report, or export feed",
     ],
@@ -151,7 +151,7 @@ export const surfaces: Record<SurfaceId, SurfaceContent> = {
         cards: [
           {
             title: "Same-day Activity",
-            body: "The quick path opens Activity. Rows saved there stay in this session and do not feed shared output.",
+            body: "The quick path opens Activity. Rows saved there stay in browser-local preview storage and do not feed shared output.",
             href: "/activity",
             actionLabel: "Open Activity",
             tone: "info",
@@ -225,7 +225,7 @@ export const surfaces: Record<SurfaceId, SurfaceContent> = {
     summary:
       "Enter and review your activity for the month with Table and Calendar views, clear edit-window status, and Household Detail prompts.",
     status: [
-      "Month workspace stays in this browser session",
+      "Month workspace persists in this browser preview",
       "Personal Home and Stats preview only",
       "Leaderboard and shared reports are not connected",
       "Older rows are review only",
@@ -314,7 +314,7 @@ export const surfaces: Record<SurfaceId, SurfaceContent> = {
         cards: [
           {
             title: "Activity table",
-            body: "Table cells and day detail fields save rows for this browser session after validation.",
+            body: "Table cells and day detail fields save rows in browser-local preview storage after validation.",
             tone: "warning",
             disabledAction: "Shared save not connected",
           },
@@ -451,7 +451,7 @@ export const surfaces: Record<SurfaceId, SurfaceContent> = {
       "Trusted personal analytics surface for current-rep Activity totals, goal context, pace/gap values, and clear value states.",
     status: [
       "Personal preview calculations",
-      "Session Activity rows only",
+      "Browser-local Activity rows only",
       "Not shared team truth",
       "Not connected to Leaderboard, competitions, reports, or exports",
     ],
@@ -465,7 +465,7 @@ export const surfaces: Record<SurfaceId, SurfaceContent> = {
         title: "Period views",
         eyebrow: "Preview",
         value: "Day / Week / Month",
-        body: "The Rep Stats panel computes current day, current week, and current month personal totals from session Activity rows.",
+        body: "The Rep Stats panel computes current day, current week, and current month personal totals from browser-local Activity rows.",
         tone: "info",
       },
       {
@@ -499,7 +499,7 @@ export const surfaces: Record<SurfaceId, SurfaceContent> = {
         cards: [
           {
             title: "Daily activity metrics",
-            body: "Input lanes from the activity metric set are computed in Rep Stats when session rows exist.",
+            body: "Input lanes from the activity metric set are computed in Rep Stats when browser-local rows exist.",
             tone: "info",
             details: [
               { label: "Calls", value: activityMetricDisplay("CALLS") },

@@ -100,7 +100,7 @@ export function filterRowsForRepAndPeriod(
       row.activityOwnerRep.repId === repId &&
       (row.status === "APP_LOCAL_OFFICIAL_ACCEPTED" ||
         row.status === "APP_LOCAL_OFFICIAL_UPDATED") &&
-      row.storageMode === "APP_LOCAL_MEMORY_ONLY" &&
+      row.storageMode === "APP_LOCAL_BROWSER_DURABLE" &&
       row.productionPersistence === false &&
       row.officialActivityState === true &&
       row.officialProductionPersistence === false &&
