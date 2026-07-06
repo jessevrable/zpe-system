@@ -221,15 +221,15 @@ export const surfaces: Record<SurfaceId, SurfaceContent> = {
   },
   activity: {
     id: "activity",
-    eyebrow: "Daily activity",
+    eyebrow: "Monthly activity",
     title: "Activity",
     summary:
-      "Daily activity entry and row review for the current rep, with clear edit-window, Household Detail, and save history.",
+      "Enter and review your activity for the month with Table and Calendar views, clear edit-window status, and Household Detail prompts.",
     status: [
-      "Activity rows stay in this browser session",
+      "Month workspace stays in this browser session",
       "Personal Home and Stats preview only",
       "Leaderboard and shared reports are not connected",
-      "Older rows remain amendment-review only",
+      "Older rows are review only",
     ],
     actions: [
       { label: "Return Home", href: "/", variant: "secondary" },
@@ -237,17 +237,17 @@ export const surfaces: Record<SurfaceId, SurfaceContent> = {
     ],
     stats: [
       {
-        title: "Effective date",
-        eyebrow: "Today",
-        value: "Current day",
-        body: "A daily row can be saved for this preview session. It is not shared with the team.",
+        title: "Month view",
+        eyebrow: "Current month",
+        value: "Table / Calendar",
+        body: "The month can be reviewed as editable rows or compact day cards.",
         tone: "info",
       },
       {
         title: "Self-edit window",
         eyebrow: "Edit window",
         value: "Current + 2 months",
-        body: "Rep editing is limited to the current month plus previous two calendar months.",
+        body: "Rep editing is limited to supported recent dates. Older dates remain review only.",
         tone: "warning",
       },
       {
@@ -268,13 +268,13 @@ export const surfaces: Record<SurfaceId, SurfaceContent> = {
     sections: [
       {
         eyebrow: "Rows",
-        title: "Daily Row Review",
+        title: "Monthly Row Review",
         summary:
-          "Rows stay quiet when they are clean and call attention to missing detail, locked dates, or unavailable values.",
+          "Rows stay quiet when they are clean and call attention to missing detail, review-only dates, or unavailable values.",
         cards: [
           {
-            title: "Today row",
-            eyebrow: "Highlighted",
+            title: "Month row",
+            eyebrow: "Editable day",
             value: "Ready for entry",
             body: "Calls, Talk Time, Policy Quotes, Sold Policies, SAI, and referrals can be saved after validation.",
             tone: "info",
@@ -311,11 +311,11 @@ export const surfaces: Record<SurfaceId, SurfaceContent> = {
         eyebrow: "Controls",
         title: "Activity Actions",
         summary:
-          "Entry actions support the preview workflow while keeping shared records untouched.",
+          "Entry actions support the month workspace while keeping shared records untouched.",
         cards: [
           {
-            title: "Activity entry",
-            body: "Entry fields save rows for this browser session after validation.",
+            title: "Activity table",
+            body: "Table cells and day detail fields save rows for this browser session after validation.",
             tone: "warning",
             disabledAction: "Shared save not connected",
           },

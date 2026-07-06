@@ -2004,6 +2004,396 @@ h2 {
   text-transform: none;
 }
 
+.activity-workspace-heading,
+.activity-month-bar,
+.activity-change-bar,
+.activity-day-detail,
+.activity-change-review,
+.activity-recent-compact {
+  min-width: 0;
+}
+
+.activity-workspace-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 18px;
+}
+
+.activity-heading-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.activity-heading-links a {
+  min-height: 36px;
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid #c7d0da;
+  border-radius: 8px;
+  background: #ffffff;
+  color: var(--accent);
+  padding: 8px 10px;
+  font-size: 0.84rem;
+  font-weight: 800;
+  text-decoration: none;
+}
+
+.activity-month-bar,
+.activity-change-bar,
+.activity-day-detail,
+.activity-change-review,
+.activity-recent-compact {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--panel);
+  padding: 16px;
+}
+
+.activity-month-bar {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  gap: 10px;
+  align-items: center;
+}
+
+.activity-month-bar > strong {
+  color: var(--foreground);
+  font-size: 1.25rem;
+  line-height: 1.1;
+  text-align: center;
+}
+
+.activity-month-bar button,
+.activity-view-toggle button,
+.activity-date-button,
+.activity-detail-button {
+  border: 1px solid #c7d0da;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #263440;
+  font: inherit;
+  font-size: 0.84rem;
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.activity-month-bar button {
+  min-height: 38px;
+  padding: 8px 10px;
+}
+
+.activity-month-bar button:disabled {
+  color: var(--muted);
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.activity-view-toggle {
+  display: inline-grid;
+  grid-template-columns: repeat(2, minmax(84px, auto));
+  gap: 4px;
+  border: 1px solid #c7d0da;
+  border-radius: 8px;
+  background: #eef4f7;
+  padding: 4px;
+}
+
+.activity-view-toggle button {
+  border-color: transparent;
+  min-height: 32px;
+  background: transparent;
+  cursor: pointer;
+}
+
+.activity-view-toggle button[aria-pressed="true"] {
+  background: #ffffff;
+  color: var(--accent);
+  box-shadow: 0 1px 4px rgba(38, 52, 64, 0.12);
+}
+
+.activity-month-summary {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.activity-month-summary article,
+.activity-detail-meta article,
+.activity-review-list article {
+  min-width: 0;
+  border: 1px solid #cbdde5;
+  border-radius: 8px;
+  background: #f5fbfd;
+  padding: 12px;
+}
+
+.activity-month-summary span,
+.activity-detail-meta span {
+  display: block;
+  color: var(--accent);
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0;
+  line-height: 1.25;
+  text-transform: uppercase;
+}
+
+.activity-month-summary strong,
+.activity-detail-meta strong {
+  display: block;
+  margin-top: 7px;
+  color: var(--foreground);
+  font-size: 1.05rem;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+
+.activity-change-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.activity-change-bar p,
+.activity-change-review p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.9rem;
+  line-height: 1.45;
+}
+
+.activity-month-table {
+  min-width: 1280px;
+}
+
+.activity-month-table th {
+  white-space: nowrap;
+}
+
+.activity-month-table td {
+  padding: 9px;
+}
+
+.activity-month-row--today td {
+  background: #f0fbf6;
+}
+
+.activity-month-row--weekend td {
+  background-image: linear-gradient(0deg, rgba(234, 216, 184, 0.16), rgba(234, 216, 184, 0.16));
+}
+
+.activity-month-row--muted {
+  opacity: 0.64;
+}
+
+.activity-month-row--changed td {
+  box-shadow: inset 3px 0 0 var(--warning);
+}
+
+.activity-month-row--selected td {
+  outline: 2px solid #96d0e4;
+  outline-offset: -2px;
+}
+
+.activity-date-button {
+  display: grid;
+  gap: 4px;
+  width: 100%;
+  min-width: 86px;
+  padding: 8px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.activity-date-button strong,
+.activity-date-button span {
+  display: block;
+  margin: 0;
+}
+
+.activity-date-button span {
+  color: var(--muted);
+  font-size: 0.74rem;
+}
+
+.activity-grid-input {
+  width: 100%;
+  min-width: 78px;
+  min-height: 36px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: #ffffff;
+  color: var(--foreground);
+  padding: 7px 8px;
+  font: inherit;
+  font-size: 0.84rem;
+}
+
+.activity-grid-input:disabled {
+  background: #f1f4f6;
+  color: var(--muted);
+  cursor: not-allowed;
+}
+
+.activity-grid-input--invalid {
+  border-color: #df8f8f;
+  background: #fff5f5;
+}
+
+.activity-detail-button {
+  min-height: 36px;
+  width: 100%;
+  padding: 7px 8px;
+  cursor: pointer;
+}
+
+.activity-detail-button--warning {
+  border-color: #ead8b8;
+  background: var(--warning-soft);
+  color: var(--warning);
+}
+
+.activity-row-marker {
+  display: block;
+  margin-top: 7px;
+  color: var(--warning);
+  font-size: 0.76rem;
+  font-weight: 800;
+  line-height: 1.25;
+}
+
+.activity-row-marker--warning {
+  color: var(--warning);
+}
+
+.activity-calendar-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.activity-day-card {
+  min-width: 0;
+  min-height: 156px;
+  display: grid;
+  align-content: start;
+  gap: 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: #ffffff;
+  color: var(--foreground);
+  padding: 12px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.activity-day-card--today {
+  border-color: #bcdcc9;
+  background: #f0fbf6;
+}
+
+.activity-day-card--weekend {
+  background: #fffaf0;
+}
+
+.activity-day-card--muted {
+  opacity: 0.64;
+}
+
+.activity-day-card--changed {
+  box-shadow: inset 0 3px 0 var(--warning);
+}
+
+.activity-day-card--selected {
+  outline: 3px solid #96d0e4;
+  outline-offset: 1px;
+}
+
+.activity-day-card__date {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.activity-day-card__date strong {
+  font-size: 0.94rem;
+  line-height: 1.2;
+}
+
+.activity-day-card__date em {
+  color: var(--muted);
+  font-size: 0.76rem;
+  font-style: normal;
+  font-weight: 800;
+}
+
+.activity-day-card__metrics {
+  display: grid;
+  gap: 5px;
+  color: var(--muted);
+  font-size: 0.82rem;
+  line-height: 1.25;
+}
+
+.activity-day-detail {
+  display: grid;
+  gap: 16px;
+}
+
+.activity-detail-meta {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.activity-detail-field-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.activity-day-detail__household {
+  margin: 0;
+}
+
+.activity-change-review {
+  display: grid;
+  gap: 14px;
+}
+
+.activity-review-list {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.activity-review-list strong {
+  display: block;
+  margin-top: 8px;
+  color: var(--foreground);
+  line-height: 1.25;
+}
+
+.activity-review-list p {
+  margin-top: 7px;
+}
+
+.activity-review-list small {
+  display: block;
+  margin-top: 7px;
+  color: var(--danger);
+  font-weight: 800;
+}
+
+.activity-recent-compact {
+  display: grid;
+  gap: 14px;
+}
+
 .activity-row-protected {
   display: block;
   max-width: 18ch;
@@ -2176,6 +2566,11 @@ h2 {
   .august-protected-list,
   .activity-context-grid,
   .activity-compact-metrics,
+  .activity-month-summary,
+  .activity-calendar-grid,
+  .activity-detail-meta,
+  .activity-detail-field-grid,
+  .activity-review-list,
   .activity-form-grid,
   .activity-protected-state-grid,
   .activity-trace-list,
@@ -2189,9 +2584,25 @@ h2 {
   }
 
   .activity-row-heading,
+  .activity-workspace-heading,
+  .activity-month-bar,
+  .activity-change-bar,
   .activity-form__heading,
   .activity-home-status__panel {
     display: grid;
+  }
+
+  .activity-heading-links,
+  .activity-view-toggle {
+    width: 100%;
+  }
+
+  .activity-view-toggle {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .activity-change-bar {
+    justify-items: start;
   }
 
   .activity-row-heading strong {
@@ -2225,14 +2636,26 @@ h2 {
   .august-protected-list,
   .activity-context-grid,
   .activity-compact-metrics,
+  .activity-month-summary,
+  .activity-calendar-grid,
+  .activity-detail-meta,
+  .activity-detail-field-grid,
+  .activity-review-list,
   .activity-form-grid,
   .activity-protected-state-grid,
   .activity-trace-list {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
+  .activity-workspace-heading,
+  .activity-month-bar,
+  .activity-change-bar,
   .activity-household-detail {
     grid-template-columns: 1fr;
+  }
+
+  .activity-calendar-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 
   .private-planning-control {
