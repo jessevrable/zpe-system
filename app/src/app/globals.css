@@ -2036,6 +2036,7 @@ h2 {
 .activity-month-bar,
 .activity-change-bar,
 .activity-day-detail,
+.activity-details-editor,
 .activity-change-review,
 .activity-recent-compact {
   min-width: 0;
@@ -2071,6 +2072,7 @@ h2 {
 .activity-month-bar,
 .activity-change-bar,
 .activity-day-detail,
+.activity-details-editor,
 .activity-change-review,
 .activity-recent-compact {
   border: 1px solid var(--border);
@@ -2276,12 +2278,7 @@ h2 {
 
 .activity-month-table th:first-child,
 .activity-month-table td:first-child {
-  width: 76px;
-}
-
-.activity-month-table th:nth-child(2),
-.activity-month-table td:nth-child(2) {
-  width: 96px;
+  width: 94px;
 }
 
 .activity-month-table th:last-child,
@@ -2343,6 +2340,14 @@ h2 {
 .activity-date-button span {
   color: var(--muted);
   font-size: 0.74rem;
+}
+
+.activity-date-button .activity-status-pill {
+  display: inline-flex;
+  width: fit-content;
+  margin-top: 2px;
+  padding: 3px 5px;
+  font-size: 0.64rem;
 }
 
 .activity-grid-input {
@@ -2492,6 +2497,17 @@ h2 {
   line-height: 1.25;
 }
 
+.activity-day-card__detail {
+  width: fit-content;
+  border-radius: 999px;
+  background: var(--warning-soft);
+  color: var(--warning);
+  padding: 5px 7px;
+  font-size: 0.72rem;
+  font-weight: 900;
+  line-height: 1.15;
+}
+
 .activity-day-detail {
   display: grid;
   gap: 16px;
@@ -2511,6 +2527,62 @@ h2 {
 
 .activity-day-detail__household {
   margin: 0;
+}
+
+.activity-details-editor {
+  width: min(100%, 640px);
+  justify-self: end;
+  display: grid;
+  gap: 14px;
+  border-color: #cbdde5;
+  background: #f8fbfc;
+}
+
+.activity-details-editor__heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.activity-details-editor__heading h3 {
+  margin: 8px 0 0;
+  color: var(--foreground);
+  font-size: 1rem;
+  line-height: 1.2;
+}
+
+.activity-details-editor__heading p {
+  margin: 5px 0 0;
+  color: var(--muted);
+  font-size: 0.84rem;
+  line-height: 1.35;
+}
+
+.activity-details-needed {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  border: 1px solid #ead8b8;
+  border-radius: 8px;
+  background: var(--warning-soft);
+  color: var(--warning);
+  padding: 9px 10px;
+  font-size: 0.82rem;
+  line-height: 1.3;
+}
+
+.activity-details-needed strong {
+  color: var(--warning);
+}
+
+.activity-detail-field-grid--compact {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.activity-form-field--wide {
+  grid-column: 1 / -1;
 }
 
 .activity-change-review {

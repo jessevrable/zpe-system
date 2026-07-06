@@ -47,6 +47,11 @@ export type ActivityFieldKey = keyof ActivityEntryFormValues;
 
 export type ActivityNumericFieldKey = Exclude<ActivityFieldKey, "date" | "householdDetail">;
 
+export type ActivityDetailFieldKey =
+  | "soldAllstatePremium"
+  | "soldNonAllstatePremium"
+  | "householdDetail";
+
 export type ActivityNumericFieldKind = "whole" | "currency";
 
 export type ActivityMetricField = {
@@ -138,6 +143,12 @@ export type ActivityOfficialSourceProvenance = {
   boundary: string;
 };
 
+export type ActivityDetailCompletion = {
+  soldAllstatePremiumProvided: boolean;
+  soldNonAllstatePremiumProvided: boolean;
+  householdDetailProvided: boolean;
+};
+
 export type ActivityOfficialRow = {
   id: string;
   date: string;
@@ -152,6 +163,7 @@ export type ActivityOfficialRow = {
   editReviewState: "INSIDE_SELF_EDIT_WINDOW";
   values: ActivityRowValues;
   householdDetail: string;
+  detailCompletion: ActivityDetailCompletion;
   sourceProvenance: ActivityOfficialSourceProvenance;
   boundary: string;
   storageMode: "APP_LOCAL_MEMORY_ONLY";
@@ -200,6 +212,7 @@ export type ParsedActivityEntry = {
   date: string;
   values: ActivityRowValues;
   householdDetail: string;
+  detailCompletion: ActivityDetailCompletion;
 };
 
 export type ActivityValidationResult =

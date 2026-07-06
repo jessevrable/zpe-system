@@ -134,6 +134,11 @@ export function createInitialActivityFormValues(
 
 export function activityRowToFormValues(row: {
   date: string;
+  detailCompletion?: {
+    soldAllstatePremiumProvided: boolean;
+    soldNonAllstatePremiumProvided: boolean;
+    householdDetailProvided: boolean;
+  };
   values: ActivityRowValues;
   householdDetail: string;
 }): ActivityEntryFormValues {
@@ -145,12 +150,19 @@ export function activityRowToFormValues(row: {
     soldPolicies: String(row.values.soldPolicies),
     soldAllstateItems: String(row.values.soldAllstateItems),
     soldNonAllstateItems: String(row.values.soldNonAllstateItems),
-    soldAllstatePremium: formatCurrencyInput(row.values.soldAllstatePremium),
-    soldNonAllstatePremium: formatCurrencyInput(row.values.soldNonAllstatePremium),
+    soldAllstatePremium:
+      row.detailCompletion?.soldAllstatePremiumProvided === false
+        ? ""
+        : formatCurrencyInput(row.values.soldAllstatePremium),
+    soldNonAllstatePremium:
+      row.detailCompletion?.soldNonAllstatePremiumProvided === false
+        ? ""
+        : formatCurrencyInput(row.values.soldNonAllstatePremium),
     totalHouseholdsSold: String(row.values.totalHouseholdsSold),
     bundledHouseholds: String(row.values.bundledHouseholds),
     financialServicesReferrals: String(row.values.financialServicesReferrals),
-    householdDetail: row.householdDetail,
+    householdDetail:
+      row.detailCompletion?.householdDetailProvided === false ? "" : row.householdDetail,
   };
 }
 
@@ -204,6 +216,22 @@ export function shouldRequireHouseholdDetail(values: ActivityEntryFormValues): b
   return Number.isFinite(totalHouseholds) && totalHouseholds >= HOUSEHOLD_DETAIL_THRESHOLD;
 }
 
+export function shouldRequireSoldAllstatePremium(
+  values: ActivityEntryFormValues,
+): boolean {
+  const soldAllstateItems = Number(values.soldAllstateItems);
+
+  return Number.isFinite(soldAllstateItems) && soldAllstateItems >= 1;
+}
+
+export function shouldRequireSoldNonAllstatePremium(
+  values: ActivityEntryFormValues,
+): boolean {
+  const soldNonAllstateItems = Number(values.soldNonAllstateItems);
+
+  return Number.isFinite(soldNonAllstateItems) && soldNonAllstateItems >= 1;
+}
+
 export function validateActivityEntryForm(
   values: ActivityEntryFormValues,
   today = new Date(),
@@ -226,10 +254,7 @@ export function validateActivityEntryForm(
     const rawValue = values[field.key].trim();
 
     if (!rawValue) {
-      issues.push({
-        field: field.key,
-        message: `${field.label} is required. Enter 0 when no activity occurred.`,
-      });
+      parsedValues[field.key] = 0;
       continue;
     }
 
@@ -262,17 +287,6 @@ export function validateActivityEntryForm(
     parsedValues[field.key] = parsed;
   }
 
-  if (
-    shouldRequireHouseholdDetail(values) &&
-    values.householdDetail.trim().length === 0
-  ) {
-    issues.push({
-      field: "householdDetail",
-      message:
-        "Household Detail is required when Total Households Sold is 3 or more.",
-    });
-  }
-
   if (issues.length > 0) {
     return { valid: false, issues };
   }
@@ -284,6 +298,12 @@ export function validateActivityEntryForm(
       date: values.date,
       values: parsedValues as ActivityRowValues,
       householdDetail: values.householdDetail.trim(),
+      detailCompletion: {
+        soldAllstatePremiumProvided: values.soldAllstatePremium.trim().length > 0,
+        soldNonAllstatePremiumProvided:
+          values.soldNonAllstatePremium.trim().length > 0,
+        householdDetailProvided: values.householdDetail.trim().length > 0,
+      },
     },
   };
 }

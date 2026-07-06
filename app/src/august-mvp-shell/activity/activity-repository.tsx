@@ -106,7 +106,9 @@ function ownerRepContext(ownerRep: Rep): ActivityOwnerRepContext {
   };
 }
 
-function summarizeValues(parsed: ParsedActivityEntry): string {
+function summarizeValues(
+  parsed: Pick<ParsedActivityEntry, "date" | "values">,
+): string {
   return [
     `date ${parsed.date}`,
     `calls ${parsed.values.calls}`,
@@ -166,7 +168,6 @@ function createTrace({
     priorValueSummary: prior
       ? summarizeValues({
           date: prior.date,
-          householdDetail: prior.householdDetail,
           values: prior.values,
         })
       : undefined,
@@ -267,6 +268,7 @@ function buildOfficialRow({
     editReviewState: "INSIDE_SELF_EDIT_WINDOW",
     values: parsed.values,
     householdDetail: parsed.householdDetail,
+    detailCompletion: parsed.detailCompletion,
     sourceProvenance: {
       sourceChannel: "ACTIVITY_PAGE_FORM",
       sourceDocuments: activityRepositorySourceDocuments,
@@ -497,6 +499,7 @@ export function officialActivityRowToFormValues(
 ): ActivityEntryFormValues {
   return activityRowToFormValues({
     date: row.date,
+    detailCompletion: row.detailCompletion,
     householdDetail: row.householdDetail,
     values: row.values,
   });
