@@ -14,12 +14,9 @@ import {
   useActivityRepository,
   type ActivityRepositoryWriteResult,
 } from "./activity-repository";
-import { useActivityDogfoodState } from "./activity-session-state";
 import {
   APP_LOCAL_OFFICIAL_ACTIVITY_BOUNDARY,
-  ACTIVITY_DOGFOOD_BOUNDARY,
   ACTIVITY_SELF_EDIT_WINDOW_LABEL,
-  type ActivityDogfoodRow,
   type ActivityEntryFormValues,
   type ActivityFieldKey,
   type ActivityNumericFieldKey,
@@ -69,6 +66,18 @@ type ActivityDay = {
   dirtyState: DirtyState;
   existingRepositoryRow?: ActivityOfficialRow;
 };
+
+type ActivityCalendarCell =
+  | {
+      type: "blank";
+      key: string;
+    }
+  | {
+      type: "day";
+      day: ActivityDay;
+    };
+
+const weekdayHeaders = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"] as const;
 
 const summaryFields: readonly ActivityNumericFieldKey[] = [
   "calls",
@@ -184,6 +193,33 @@ function getMonthDays(monthDate: Date): readonly Date[] {
   }
 
   return days;
+}
+
+function buildCalendarCells(days: readonly ActivityDay[]): readonly ActivityCalendarCell[] {
+  const firstDay = days[0];
+  const firstDate = firstDay ? parseDateInput(firstDay.dateKey) : undefined;
+  const leadingBlankCount = firstDate ? firstDate.getDay() : 0;
+  const leadingCells: ActivityCalendarCell[] = Array.from(
+    { length: leadingBlankCount },
+    (_, index) => ({
+      type: "blank",
+      key: `leading-${index}`,
+    }),
+  );
+  const dayCells: ActivityCalendarCell[] = days.map((day) => ({
+    type: "day",
+    day,
+  }));
+  const trailingBlankCount = (7 - ((leadingCells.length + dayCells.length) % 7)) % 7;
+  const trailingCells: ActivityCalendarCell[] = Array.from(
+    { length: trailingBlankCount },
+    (_, index) => ({
+      type: "blank",
+      key: `trailing-${index}`,
+    }),
+  );
+
+  return [...leadingCells, ...dayCells, ...trailingCells];
 }
 
 function getWeekdayLabel(date: Date): string {
@@ -571,38 +607,60 @@ function ActivityCalendarView({
   onSelectDay: (dateKey: string) => void;
   selectedDayKey: string;
 }) {
+  const cells = buildCalendarCells(days);
+
   return (
-    <div className="activity-calendar-grid" aria-label="Calendar activity cards">
-      {days.map((day) => (
-        <button
-          className={[
-            "activity-day-card",
-            day.isToday ? "activity-day-card--today" : "",
-            day.isWeekend ? "activity-day-card--weekend" : "",
-            day.isFuture || !day.isEditable ? "activity-day-card--muted" : "",
-            day.dirtyState.dirty ? "activity-day-card--changed" : "",
-            selectedDayKey === day.dateKey ? "activity-day-card--selected" : "",
-          ]
-            .filter(Boolean)
-            .join(" ")}
-          key={day.repDateKey}
-          onClick={() => onSelectDay(day.dateKey)}
-          type="button"
-        >
-          <span className="activity-day-card__date">
-            <strong>{day.dateLabel}</strong>
-            <em>{day.dayOfWeek}</em>
-          </span>
-          {day.rowStatus ? (
-            <span className={statusClassName(day)}>{day.rowStatus}</span>
-          ) : null}
-          <span className="activity-day-card__metrics">
-            <span>Calls {day.metrics.calls || "-"}</span>
-            <span>Quotes {day.metrics.policyQuotes || "-"}</span>
-            <span>SAI {day.metrics.soldAllstateItems || "-"}</span>
-          </span>
-        </button>
+    <div className="activity-calendar-grid" aria-label="Calendar activity cards" role="grid">
+      {weekdayHeaders.map((weekday) => (
+        <div className="activity-calendar-weekday" key={weekday} role="columnheader">
+          {weekday}
+        </div>
       ))}
+      {cells.map((cell) => {
+        if (cell.type === "blank") {
+          return (
+            <div
+              aria-hidden="true"
+              className="activity-day-card activity-day-card--blank"
+              key={cell.key}
+            />
+          );
+        }
+
+        const { day } = cell;
+
+        return (
+          <button
+            className={[
+              "activity-day-card",
+              day.isToday ? "activity-day-card--today" : "",
+              day.isWeekend ? "activity-day-card--weekend" : "",
+              day.isFuture || !day.isEditable ? "activity-day-card--muted" : "",
+              day.dirtyState.dirty ? "activity-day-card--changed" : "",
+              selectedDayKey === day.dateKey ? "activity-day-card--selected" : "",
+            ]
+              .filter(Boolean)
+              .join(" ")}
+            key={day.repDateKey}
+            onClick={() => onSelectDay(day.dateKey)}
+            role="gridcell"
+            type="button"
+          >
+            <span className="activity-day-card__date">
+              <strong>{day.dateLabel}</strong>
+              <em>{day.dayOfWeek}</em>
+            </span>
+            {day.rowStatus ? (
+              <span className={statusClassName(day)}>{day.rowStatus}</span>
+            ) : null}
+            <span className="activity-day-card__metrics">
+              <span>Calls {day.metrics.calls || "-"}</span>
+              <span>Quotes {day.metrics.policyQuotes || "-"}</span>
+              <span>SAI {day.metrics.soldAllstateItems || "-"}</span>
+            </span>
+          </button>
+        );
+      })}
     </div>
   );
 }
@@ -750,6 +808,7 @@ function ActivityDayDetailPanel({
 function ActivityChangeReview({
   changedDays,
   invalidCount,
+  onDiscard,
   onSave,
   reviewed,
   saveMessage,
@@ -757,28 +816,58 @@ function ActivityChangeReview({
 }: {
   changedDays: readonly ActivityDay[];
   invalidCount: number;
+  onDiscard: () => void;
   onSave: () => void;
   reviewed: boolean;
   saveMessage?: SaveMessage;
   setReviewed: (reviewed: boolean) => void;
 }) {
+  const hasChanges = changedDays.length > 0;
+
   return (
-    <section className="activity-change-review" aria-labelledby="activity-review-title">
-      <div className="activity-row-heading">
+    <section
+      className={[
+        "activity-change-review",
+        hasChanges ? "activity-change-review--active" : "activity-change-review--quiet",
+      ]
+        .filter(Boolean)
+        .join(" ")}
+      aria-labelledby="activity-review-title"
+    >
+      <div className="activity-review-toolbar">
         <div>
-          <span className="activity-status-pill">
-            {changedDays.length} changed day{changedDays.length === 1 ? "" : "s"}
+          <span
+            className={
+              hasChanges
+                ? "activity-status-pill activity-status-pill--warning"
+                : "activity-status-pill"
+            }
+          >
+            {hasChanges
+              ? `${changedDays.length} day${changedDays.length === 1 ? "" : "s"} changed`
+              : "No unsaved changes"}
           </span>
-          <h3 id="activity-review-title">Review Changes</h3>
+          <h3 id="activity-review-title">Save / Review Changes</h3>
+          <p>
+            {hasChanges
+              ? "Review changed days before saving or discard the edits from this session."
+              : "Saved rows populate the month. Blank cells stay blank until you enter values."}
+          </p>
         </div>
-        <button
-          className="activity-secondary-button"
-          disabled={changedDays.length === 0}
-          onClick={() => setReviewed(!reviewed)}
-          type="button"
-        >
-          {reviewed ? "Hide review" : "Review changes"}
-        </button>
+        {hasChanges ? (
+          <div className="activity-review-actions">
+            <button
+              className="august-button august-button--primary"
+              onClick={() => setReviewed(true)}
+              type="button"
+            >
+              Review and save changes
+            </button>
+            <button className="activity-secondary-button" onClick={onDiscard} type="button">
+              Discard changes
+            </button>
+          </div>
+        ) : null}
       </div>
 
       {saveMessage ? (
@@ -790,72 +879,41 @@ function ActivityChangeReview({
         </div>
       ) : null}
 
-      {reviewed ? (
-        changedDays.length === 0 ? (
-          <p>No unsaved changes.</p>
-        ) : (
-          <div className="activity-review-list">
-            {changedDays.map((day) => (
-              <article key={`review-${day.repDateKey}`}>
-                {day.rowStatus ? (
-                  <span className={statusClassName(day)}>{day.rowStatus}</span>
-                ) : null}
-                <strong>{day.dateLabel}</strong>
-                <p>{changedFieldLabels(day)}</p>
-                {!day.validation.valid ? (
-                  <small>{day.validation.issues.length} issue(s) to fix</small>
-                ) : null}
-              </article>
-            ))}
-          </div>
-        )
+      {reviewed && hasChanges ? (
+        <div className="activity-review-list">
+          {changedDays.map((day) => (
+            <article key={`review-${day.repDateKey}`}>
+              {day.rowStatus ? (
+                <span className={statusClassName(day)}>{day.rowStatus}</span>
+              ) : null}
+              <strong>{day.dateLabel}</strong>
+              <p>{changedFieldLabels(day)}</p>
+              {!day.validation.valid ? (
+                <small>{day.validation.issues.length} issue(s) to fix</small>
+              ) : null}
+            </article>
+          ))}
+        </div>
       ) : null}
 
-      <div className="activity-form-actions">
-        <button
-          className="august-button august-button--primary"
-          disabled={changedDays.length === 0 || invalidCount > 0}
-          onClick={onSave}
-          type="button"
-        >
-          Save changes
-        </button>
-        {invalidCount > 0 ? (
-          <span className="activity-row-protected">
-            Fix {invalidCount} changed day{invalidCount === 1 ? "" : "s"} before saving.
-          </span>
-        ) : null}
-      </div>
+      {reviewed && hasChanges ? (
+        <div className="activity-form-actions">
+          <button
+            className="august-button august-button--primary"
+            disabled={invalidCount > 0}
+            onClick={onSave}
+            type="button"
+          >
+            Save changes
+          </button>
+          {invalidCount > 0 ? (
+            <span className="activity-row-protected">
+              Fix {invalidCount} changed day{invalidCount === 1 ? "" : "s"} before saving.
+            </span>
+          ) : null}
+        </div>
+      ) : null}
     </section>
-  );
-}
-
-function DogfoodRowsPanel({ rows }: { rows: readonly ActivityDogfoodRow[] }) {
-  if (rows.length === 0) {
-    return (
-      <div className="activity-empty-state">
-        <span className="activity-status-pill">No older session rows</span>
-        <p>Earlier preview rows remain separate from saved month rows.</p>
-      </div>
-    );
-  }
-
-  return (
-    <div className="activity-review-list">
-      {rows.slice(0, 4).map((row) => (
-        <article key={row.id}>
-          <span className="activity-status-pill activity-status-pill--warning">
-            Separate preview row
-          </span>
-          <strong>{formatDateLabel(row.date)}</strong>
-          <p>
-            Calls {formatWhole(row.values.calls)}, Quotes{" "}
-            {formatWhole(row.values.policyQuotes)}, SAI{" "}
-            {formatWhole(row.values.soldAllstateItems)}
-          </p>
-        </article>
-      ))}
-    </div>
   );
 }
 
@@ -868,20 +926,12 @@ export function ActivityEntryClient() {
   const [reviewed, setReviewed] = useState(false);
   const [saveMessage, setSaveMessage] = useState<SaveMessage | undefined>();
   const [saveFailedDateKeys, setSaveFailedDateKeys] = useState<readonly string[]>([]);
-  const { rows: dogfoodRows } = useActivityDogfoodState();
   const { createActivityRow, listActivityRowsForRep, updateActivityRow } =
     useActivityRepository();
   const currentRepId = currentRep?.id;
   const currentRepRows = useMemo(
     () => (currentRepId ? listActivityRowsForRep(currentRepId) : []),
     [currentRepId, listActivityRowsForRep],
-  );
-  const currentDogfoodRows = useMemo(
-    () =>
-      currentRepId
-        ? dogfoodRows.filter((row) => row.affectedRepId === currentRepId)
-        : [],
-    [currentRepId, dogfoodRows],
   );
   const team = currentRep ? getTeamForRep(currentRep) : undefined;
   const role = getRoleByKey(currentUser.assignedRoleKey);
@@ -990,6 +1040,20 @@ export function ActivityEntryClient() {
     }
   }
 
+  function discardChangedDays() {
+    if (changedDays.length === 0) {
+      return;
+    }
+
+    setDrafts({});
+    setSaveFailedDateKeys([]);
+    setReviewed(false);
+    setSaveMessage({
+      tone: "safe",
+      text: "Discarded unsaved Activity changes.",
+    });
+  }
+
   if (!currentRep || !currentRepMapping || !selectedDay) {
     return (
       <section className="august-section activity-engine" aria-labelledby="activity-engine-title">
@@ -1058,16 +1122,15 @@ export function ActivityEntryClient() {
 
       <ActivityMonthSummary days={days} rows={currentRepRows} />
 
-      <div className="activity-change-bar">
-        <span className={changedDays.length > 0 ? "activity-status-pill activity-status-pill--warning" : "activity-status-pill"}>
-          {changedDays.length} unsaved day{changedDays.length === 1 ? "" : "s"}
-        </span>
-        <p>
-          {currentRepRows.length === 0
-            ? "Blank cells stay blank until you enter values."
-            : "Saved rows populate the month. Blank cells stay blank until you enter values."}
-        </p>
-      </div>
+      <ActivityChangeReview
+        changedDays={changedDays}
+        invalidCount={invalidChangedDays.length}
+        onDiscard={discardChangedDays}
+        onSave={saveChangedDays}
+        reviewed={reviewed}
+        saveMessage={saveMessage}
+        setReviewed={setReviewed}
+      />
 
       {viewMode === "table" ? (
         <ActivityTableView
@@ -1085,30 +1148,6 @@ export function ActivityEntryClient() {
       )}
 
       <ActivityDayDetailPanel day={selectedDay} onChange={updateDayField} />
-
-      <ActivityChangeReview
-        changedDays={changedDays}
-        invalidCount={invalidChangedDays.length}
-        onSave={saveChangedDays}
-        reviewed={reviewed}
-        saveMessage={saveMessage}
-        setReviewed={setReviewed}
-      />
-
-      <section className="activity-recent-compact" aria-labelledby="activity-session-title">
-        <div className="section-heading">
-          <p className="section-heading__eyebrow">Preview rows</p>
-          <h2 id="activity-session-title">Earlier Preview Rows</h2>
-          <p className="section-heading__summary">
-            Older preview rows are kept compact so the month grid stays primary.
-          </p>
-        </div>
-        <div className="activity-boundary-callout activity-product-note" role="note">
-          <strong>Preview note</strong>
-          <p>{ACTIVITY_DOGFOOD_BOUNDARY}</p>
-        </div>
-        <DogfoodRowsPanel rows={currentDogfoodRows} />
-      </section>
     </section>
   );
 }

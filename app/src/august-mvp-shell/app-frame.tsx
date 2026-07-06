@@ -236,10 +236,7 @@ export function AugustMvpSurfacePage({ surfaceId }: AugustMvpSurfacePageProps) {
         </section>
 
         {surfaceId === "activity" ? (
-          <>
-            <ActivityEntryClient />
-            <MvpSetupFoundationSections surfaceId={surfaceId} />
-          </>
+          <ActivityEntryClient />
         ) : surfaceId === "home" ? (
           <>
             <HomeActivityRepositoryStatus />
@@ -276,20 +273,22 @@ export function AugustMvpSurfacePage({ surfaceId }: AugustMvpSurfacePageProps) {
           </>
         )}
 
-        <section className="august-section" aria-labelledby={`${surface.id}-protected-title`}>
-          <div className="section-heading">
-            <p className="section-heading__eyebrow">States</p>
-            <h2 id={`${surface.id}-protected-title`}>What Stays Clear</h2>
-          </div>
-          <div className="august-protected-list">
-            {surface.protectedStates.map((item) => (
-              <article key={item}>
-                <span>State</span>
-                <p>{item}</p>
-              </article>
-            ))}
-          </div>
-        </section>
+        {surfaceId === "activity" ? null : (
+          <section className="august-section" aria-labelledby={`${surface.id}-protected-title`}>
+            <div className="section-heading">
+              <p className="section-heading__eyebrow">States</p>
+              <h2 id={`${surface.id}-protected-title`}>What Stays Clear</h2>
+            </div>
+            <div className="august-protected-list">
+              {surface.protectedStates.map((item) => (
+                <article key={item}>
+                  <span>State</span>
+                  <p>{item}</p>
+                </article>
+              ))}
+            </div>
+          </section>
+        )}
       </div>
     </main>
   );
