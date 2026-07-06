@@ -2784,12 +2784,12 @@ h2 {
 }
 
 .home-command-layout {
-  grid-template-columns: minmax(0, 1.7fr) minmax(260px, 0.8fr);
+  grid-template-columns: minmax(0, 1.25fr) minmax(320px, 1fr);
   align-items: stretch;
 }
 
 .home-priority-grid {
-  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr) minmax(0, 0.9fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
 .home-command-hero {
@@ -2867,9 +2867,72 @@ h2 {
   overflow-wrap: anywhere;
 }
 
-.home-today-card,
+.home-pace-plan-card,
+.home-snapshot-card,
 .home-leaderboard-card {
   align-content: start;
+}
+
+.home-pace-plan-card {
+  gap: 16px;
+}
+
+.home-pace-plan-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr);
+  gap: 14px;
+}
+
+.home-pace-plan-group {
+  min-width: 0;
+  display: grid;
+  gap: 10px;
+}
+
+.home-pace-plan-group h4 {
+  margin: 0;
+  color: var(--foreground);
+  font-size: 0.96rem;
+  line-height: 1.2;
+}
+
+.home-daily-targets {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.home-daily-targets div {
+  min-width: 0;
+  border: 1px solid #cbdde5;
+  border-radius: 8px;
+  background: #ffffff;
+  padding: 10px;
+}
+
+.home-daily-targets span {
+  color: var(--accent);
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0;
+  line-height: 1.2;
+  text-transform: uppercase;
+}
+
+.home-daily-targets strong {
+  display: block;
+  margin-top: 6px;
+  font-size: 1.08rem;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+
+.home-daily-targets small {
+  display: block;
+  margin-top: 5px;
+  color: var(--muted);
+  font-size: 0.76rem;
+  line-height: 1.25;
 }
 
 .private-planning-control {
@@ -3067,6 +3130,8 @@ h2 {
   .august-protected-list,
   .home-command-layout,
   .home-priority-grid,
+  .home-pace-plan-grid,
+  .home-daily-targets,
   .home-command-hero__metrics,
   .stats-dashboard-header,
   .stats-dashboard-header dl,
@@ -3148,6 +3213,7 @@ h2 {
   .august-protected-list,
   .home-command-layout,
   .home-priority-grid,
+  .home-pace-plan-grid,
   .stats-dashboard-header,
   .activity-context-grid,
   .activity-compact-metrics,
@@ -3166,6 +3232,7 @@ h2 {
   .activity-month-bar,
   .activity-change-bar,
   .home-command-hero__metrics,
+  .home-daily-targets,
   .stats-dashboard-header dl,
   .activity-household-detail {
     grid-template-columns: 1fr;
