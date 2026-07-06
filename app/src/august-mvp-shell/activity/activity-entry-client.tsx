@@ -18,6 +18,7 @@ import {
   APP_LOCAL_OFFICIAL_ACTIVITY_BOUNDARY,
   ACTIVITY_SELF_EDIT_WINDOW_LABEL,
   type ActivityEntryFormValues,
+  type ActivityDetailFieldKey,
   type ActivityFieldKey,
   type ActivityNumericFieldKey,
   type ActivityOfficialRow,
@@ -30,6 +31,8 @@ import {
   isActivityDateInsideSelfEditWindow,
   parseDateInput,
   shouldRequireHouseholdDetail,
+  shouldRequireSoldAllstatePremium,
+  shouldRequireSoldNonAllstatePremium,
   validateActivityEntryForm,
 } from "./validation";
 
@@ -61,10 +64,17 @@ type ActivityDay = {
   metrics: ActivityEntryFormValues;
   householdDetail: string;
   detailStatus: "not-needed" | "needs-detail" | "complete";
+  missingDetails: readonly ActivityDetailRequirement[];
   rowStatus: ActivityRowStatus;
   validation: ReturnType<typeof validateActivityEntryForm>;
   dirtyState: DirtyState;
   existingRepositoryRow?: ActivityOfficialRow;
+};
+
+type ActivityDetailRequirement = {
+  field: ActivityDetailFieldKey;
+  label: string;
+  shortLabel: string;
 };
 
 type ActivityCalendarCell =
@@ -92,6 +102,11 @@ const summaryFields: readonly ActivityNumericFieldKey[] = [
 const tableFields = activityMetricFields.filter(
   (field) =>
     field.key !== "soldAllstatePremium" && field.key !== "soldNonAllstatePremium",
+);
+
+const detailNumericFields = activityMetricFields.filter(
+  (field) =>
+    field.key === "soldAllstatePremium" || field.key === "soldNonAllstatePremium",
 );
 
 const tableFieldLabels: Record<ActivityNumericFieldKey, string> = {
@@ -235,6 +250,91 @@ function hasAnyEnteredValue(values: ActivityEntryFormValues): boolean {
     values.householdDetail.trim() !== "";
 }
 
+function getMissingDetails(
+  values: ActivityEntryFormValues,
+): readonly ActivityDetailRequirement[] {
+  const missingDetails: ActivityDetailRequirement[] = [];
+
+  if (shouldRequireSoldAllstatePremium(values) && values.soldAllstatePremium.trim() === "") {
+    missingDetails.push({
+      field: "soldAllstatePremium",
+      label: "Needs SAI Premium",
+      shortLabel: "SAI Premium",
+    });
+  }
+
+  if (
+    shouldRequireSoldNonAllstatePremium(values) &&
+    values.soldNonAllstatePremium.trim() === ""
+  ) {
+    missingDetails.push({
+      field: "soldNonAllstatePremium",
+      label: "Needs Non-SAI Premium",
+      shortLabel: "Non-SAI Premium",
+    });
+  }
+
+  if (shouldRequireHouseholdDetail(values) && values.householdDetail.trim() === "") {
+    missingDetails.push({
+      field: "householdDetail",
+      label: "Needs Household Detail",
+      shortLabel: "Household Detail",
+    });
+  }
+
+  return missingDetails;
+}
+
+function detailButtonLabel(day: ActivityDay): string {
+  if (day.missingDetails.length === 1) {
+    return day.missingDetails[0]?.label ?? "Needs detail";
+  }
+
+  if (day.missingDetails.length > 1) {
+    return `${day.missingDetails.length} details`;
+  }
+
+  return day.detailStatus === "complete" ? "Details" : "Details";
+}
+
+function detailStatusLabel(day: ActivityDay): string {
+  if (day.missingDetails.length === 1) {
+    return day.missingDetails[0]?.label ?? "Needs detail";
+  }
+
+  if (day.missingDetails.length > 1) {
+    return `${day.missingDetails.length} details needed`;
+  }
+
+  return day.detailStatus === "complete" ? "Complete" : "Not needed";
+}
+
+function calendarMetricSummaries(day: ActivityDay): readonly string[] {
+  const metricSummaryFields: readonly ActivityNumericFieldKey[] = [
+    "calls",
+    "policyQuotes",
+    "soldAllstateItems",
+  ];
+
+  return metricSummaryFields.flatMap((fieldKey) => {
+    const rawValue = day.metrics[fieldKey].trim();
+    const value = Number(rawValue);
+
+    if (!rawValue || !Number.isFinite(value) || value <= 0) {
+      return [];
+    }
+
+    const label =
+      fieldKey === "calls"
+        ? "calls"
+        : fieldKey === "policyQuotes"
+          ? "quotes"
+          : "SAI";
+
+    return [`${formatWhole(value)} ${label}`];
+  });
+}
+
 function getDirtyFields(
   values: ActivityEntryFormValues,
   baseline: ActivityEntryFormValues,
@@ -318,12 +418,13 @@ function buildActivityDays({
     const isFuture = dateKey > todayKey;
     const isEditable = !isFuture && isActivityDateInsideSelfEditWindow(dateKey, today);
     const validation = validateActivityEntryForm(values, today);
-    const detailRequired = shouldRequireHouseholdDetail(values);
-    const detailStatus: ActivityDay["detailStatus"] = !detailRequired
-      ? "not-needed"
-      : values.householdDetail.trim()
-        ? "complete"
-        : "needs-detail";
+    const missingDetails = getMissingDetails(values);
+    const detailRequired =
+      shouldRequireSoldAllstatePremium(values) ||
+      shouldRequireSoldNonAllstatePremium(values) ||
+      shouldRequireHouseholdDetail(values);
+    const detailStatus: ActivityDay["detailStatus"] =
+      missingDetails.length > 0 ? "needs-detail" : detailRequired ? "complete" : "not-needed";
     const rowStatus = getRowStatus({
       detailStatus,
       dirty,
@@ -354,6 +455,7 @@ function buildActivityDays({
       metrics: values,
       householdDetail: values.householdDetail,
       detailStatus,
+      missingDetails,
       rowStatus,
       validation,
       dirtyState: {
@@ -397,22 +499,6 @@ function readOnlyMessage(day: ActivityDay): string | undefined {
   }
 
   return "Older rows are read-only here.";
-}
-
-function detailSaveStateLabel(day: ActivityDay): string {
-  if (day.rowStatus) {
-    return day.rowStatus;
-  }
-
-  if (!day.isEditable) {
-    return "Read-only";
-  }
-
-  if (day.existingRepositoryRow) {
-    return "Saved";
-  }
-
-  return "Editable";
 }
 
 function changedFieldLabels(day: ActivityDay): string {
@@ -487,11 +573,13 @@ function ActivityMonthSummary({
 function ActivityTableView({
   days,
   onChange,
+  onOpenDetails,
   onSelectDay,
   selectedDayKey,
 }: {
   days: readonly ActivityDay[];
   onChange: (dateKey: string, field: ActivityFieldKey, value: string) => void;
+  onOpenDetails: (dateKey: string) => void;
   onSelectDay: (dateKey: string) => void;
   selectedDayKey: string;
 }) {
@@ -501,7 +589,6 @@ function ActivityTableView({
         <thead>
           <tr>
             <th>Date</th>
-            <th>Status</th>
             {tableFields.map((field) => (
               <th
                 className={`activity-month-table__metric activity-month-table__metric--${field.key}`}
@@ -540,12 +627,10 @@ function ActivityTableView({
                   >
                     <strong>{day.dateLabel}</strong>
                     <span>{day.dayOfWeek}</span>
+                    {day.rowStatus ? (
+                      <span className={statusClassName(day)}>{day.rowStatus}</span>
+                    ) : null}
                   </button>
-                </td>
-                <td>
-                  {day.rowStatus ? (
-                    <span className={statusClassName(day)}>{day.rowStatus}</span>
-                  ) : null}
                 </td>
                 {tableFields.map((field) => {
                   const issue = issueMap[field.key];
@@ -579,14 +664,10 @@ function ActivityTableView({
                         ? "activity-detail-button activity-detail-button--warning"
                         : "activity-detail-button"
                     }
-                    onClick={() => onSelectDay(day.dateKey)}
+                    onClick={() => onOpenDetails(day.dateKey)}
                     type="button"
                   >
-                    {day.detailStatus === "needs-detail"
-                      ? "Needs detail"
-                      : day.detailStatus === "complete"
-                        ? "Complete"
-                        : "None"}
+                    {detailButtonLabel(day)}
                   </button>
                 </td>
               </tr>
@@ -600,10 +681,12 @@ function ActivityTableView({
 
 function ActivityCalendarView({
   days,
+  onOpenDetails,
   onSelectDay,
   selectedDayKey,
 }: {
   days: readonly ActivityDay[];
+  onOpenDetails: (dateKey: string) => void;
   onSelectDay: (dateKey: string) => void;
   selectedDayKey: string;
 }) {
@@ -628,6 +711,7 @@ function ActivityCalendarView({
         }
 
         const { day } = cell;
+        const metricSummaries = calendarMetricSummaries(day);
 
         return (
           <button
@@ -642,7 +726,12 @@ function ActivityCalendarView({
               .filter(Boolean)
               .join(" ")}
             key={day.repDateKey}
-            onClick={() => onSelectDay(day.dateKey)}
+            onClick={() => {
+              onSelectDay(day.dateKey);
+              if (day.detailStatus !== "not-needed") {
+                onOpenDetails(day.dateKey);
+              }
+            }}
             role="gridcell"
             type="button"
           >
@@ -653,11 +742,16 @@ function ActivityCalendarView({
             {day.rowStatus ? (
               <span className={statusClassName(day)}>{day.rowStatus}</span>
             ) : null}
-            <span className="activity-day-card__metrics">
-              <span>Calls {day.metrics.calls || "-"}</span>
-              <span>Quotes {day.metrics.policyQuotes || "-"}</span>
-              <span>SAI {day.metrics.soldAllstateItems || "-"}</span>
-            </span>
+            {metricSummaries.length > 0 ? (
+              <span className="activity-day-card__metrics">
+                {metricSummaries.map((summary) => (
+                  <span key={`${day.dateKey}-${summary}`}>{summary}</span>
+                ))}
+              </span>
+            ) : null}
+            {day.detailStatus === "needs-detail" ? (
+              <span className="activity-day-card__detail">{detailStatusLabel(day)}</span>
+            ) : null}
           </button>
         );
       })}
@@ -665,29 +759,37 @@ function ActivityCalendarView({
   );
 }
 
-function ActivityDayDetailPanel({
+function ActivityDetailsEditor({
   day,
   onChange,
+  onClose,
 }: {
   day: ActivityDay;
   onChange: (dateKey: string, field: ActivityFieldKey, value: string) => void;
+  onClose: () => void;
 }) {
   const issueMap = getFieldIssueMap(
     day.dirtyState.dirty && !day.validation.valid ? day.validation.issues : [],
   );
-  const householdDetailRequired = shouldRequireHouseholdDetail(day.metrics);
   const selectedReadOnlyMessage = readOnlyMessage(day);
 
   return (
-    <section className="activity-day-detail" aria-labelledby="activity-day-detail-title">
-      <div className="activity-row-heading">
+    <section
+      className="activity-details-editor"
+      aria-labelledby="activity-details-editor-title"
+      role="dialog"
+    >
+      <div className="activity-details-editor__heading">
         <div>
           {day.rowStatus ? (
             <span className={statusClassName(day)}>{day.rowStatus}</span>
           ) : null}
-          <h3 id="activity-day-detail-title">{day.dateLabel}</h3>
+          <h3 id="activity-details-editor-title">Details for {day.dateLabel}</h3>
+          <p>{day.dayOfWeek} / {detailStatusLabel(day)}</p>
         </div>
-        <strong>{day.dayOfWeek}</strong>
+        <button className="activity-secondary-button" onClick={onClose} type="button">
+          Close
+        </button>
       </div>
 
       {selectedReadOnlyMessage ? (
@@ -695,29 +797,6 @@ function ActivityDayDetailPanel({
           {selectedReadOnlyMessage}
         </div>
       ) : null}
-
-      <div className="activity-detail-meta">
-        <article>
-          <span>Save state</span>
-          <strong>
-            {day.dirtyState.dirty ? "Unsaved changes" : detailSaveStateLabel(day)}
-          </strong>
-        </article>
-        <article>
-          <span>Changed fields</span>
-          <strong>{changedFieldLabels(day)}</strong>
-        </article>
-        <article>
-          <span>Details</span>
-          <strong>
-            {day.detailStatus === "needs-detail"
-              ? "Needs detail"
-              : day.detailStatus === "complete"
-                ? "Complete"
-                : "Not needed"}
-          </strong>
-        </article>
-      </div>
 
       {day.dirtyState.dirty && !day.validation.valid ? (
         <div className="activity-validation-summary" role="alert">
@@ -732,8 +811,15 @@ function ActivityDayDetailPanel({
         </div>
       ) : null}
 
-      <div className="activity-detail-field-grid">
-        {activityMetricFields.map((field) => {
+      {day.missingDetails.length > 0 ? (
+        <div className="activity-details-needed" role="note">
+          <strong>Still needed</strong>
+          <span>{day.missingDetails.map((detail) => detail.shortLabel).join(", ")}</span>
+        </div>
+      ) : null}
+
+      <div className="activity-detail-field-grid activity-detail-field-grid--compact">
+        {detailNumericFields.map((field) => {
           const issue = issueMap[field.key];
 
           return (
@@ -758,27 +844,8 @@ function ActivityDayDetailPanel({
             </label>
           );
         })}
-      </div>
-
-      <div className="activity-household-detail activity-day-detail__household">
-        <div>
-          <span
-            className={
-              householdDetailRequired
-                ? "activity-status-pill activity-status-pill--warning"
-                : "activity-status-pill"
-            }
-          >
-            Household Detail
-          </span>
-          <h3>Household details are required when Total Households Sold is 3 or more.</h3>
-          <p>
-            Current Total Households Sold value:{" "}
-            {day.metrics.totalHouseholdsSold || "not entered"}.
-          </p>
-        </div>
         <label
-          className="activity-form-field"
+          className="activity-form-field activity-form-field--wide"
           htmlFor={`detail-${day.dateKey}-householdDetail`}
         >
           <span>Household Detail</span>
@@ -789,16 +856,9 @@ function ActivityDayDetailPanel({
             onChange={(event) =>
               onChange(day.dateKey, "householdDetail", event.target.value)
             }
-            placeholder={
-              householdDetailRequired
-                ? "Household names or equivalent detail"
-                : "Optional unless Total Households Sold is 3 or more"
-            }
+            placeholder="Household names or equivalent detail"
             value={day.householdDetail}
           />
-          {issueMap.householdDetail ? (
-            <small className="activity-field-error">{issueMap.householdDetail}</small>
-          ) : null}
         </label>
       </div>
     </section>
@@ -807,6 +867,7 @@ function ActivityDayDetailPanel({
 
 function ActivityChangeReview({
   changedDays,
+  detailNeededCount,
   invalidCount,
   onDiscard,
   onSave,
@@ -815,6 +876,7 @@ function ActivityChangeReview({
   setReviewed,
 }: {
   changedDays: readonly ActivityDay[];
+  detailNeededCount: number;
   invalidCount: number;
   onDiscard: () => void;
   onSave: () => void;
@@ -849,9 +911,13 @@ function ActivityChangeReview({
           </span>
           <h3 id="activity-review-title">Save / Review Changes</h3>
           <p>
-            {hasChanges
-              ? "Review changed days before saving or discard the edits from this session."
-              : "Saved rows populate the month. Blank cells stay blank until you enter values."}
+            {hasChanges && invalidCount > 0
+              ? "Fix invalid values before saving. Missing detail fields are action items, not hard validation failures."
+              : hasChanges && detailNeededCount > 0
+                ? "Rows can save with missing details and will remain action-needed until completed."
+                : hasChanges
+                  ? "Review changed days before saving or discard the edits from this session."
+                  : "Saved rows populate the month. Blank cells stay blank until you enter values."}
           </p>
         </div>
         {hasChanges ? (
@@ -890,6 +956,8 @@ function ActivityChangeReview({
               <p>{changedFieldLabels(day)}</p>
               {!day.validation.valid ? (
                 <small>{day.validation.issues.length} issue(s) to fix</small>
+              ) : day.missingDetails.length > 0 ? (
+                <small>{detailStatusLabel(day)} after save</small>
               ) : null}
             </article>
           ))}
@@ -923,6 +991,7 @@ export function ActivityEntryClient() {
   const [viewMode, setViewMode] = useState<ActivityViewMode>("table");
   const [drafts, setDrafts] = useState<Record<string, ActivityEntryFormValues>>({});
   const [selectedDayKey, setSelectedDayKey] = useState(todayDate);
+  const [detailEditorDayKey, setDetailEditorDayKey] = useState<string | undefined>();
   const [reviewed, setReviewed] = useState(false);
   const [saveMessage, setSaveMessage] = useState<SaveMessage | undefined>();
   const [saveFailedDateKeys, setSaveFailedDateKeys] = useState<readonly string[]>([]);
@@ -950,8 +1019,19 @@ export function ActivityEntryClient() {
     [currentRepId, currentRepRows, drafts, saveFailedDateKeys, selectedMonth, todayDate],
   );
   const selectedDay = days.find((day) => day.dateKey === selectedDayKey) ?? days[0];
+  const detailEditorDay = detailEditorDayKey
+    ? days.find((day) => day.dateKey === detailEditorDayKey)
+    : undefined;
   const changedDays = days.filter((day) => day.dirtyState.dirty);
   const invalidChangedDays = changedDays.filter((day) => !day.validation.valid);
+  const changedDaysMissingDetails = changedDays.filter(
+    (day) => day.missingDetails.length > 0,
+  );
+
+  function openDetails(dateKey: string) {
+    setSelectedDayKey(dateKey);
+    setDetailEditorDayKey(dateKey);
+  }
 
   function updateDayField(dateKey: string, field: ActivityFieldKey, value: string) {
     const row = currentRepRows.find((candidate) => candidate.date === dateKey);
@@ -1047,6 +1127,7 @@ export function ActivityEntryClient() {
 
     setDrafts({});
     setSaveFailedDateKeys([]);
+    setDetailEditorDayKey(undefined);
     setReviewed(false);
     setSaveMessage({
       tone: "safe",
@@ -1124,6 +1205,7 @@ export function ActivityEntryClient() {
 
       <ActivityChangeReview
         changedDays={changedDays}
+        detailNeededCount={changedDaysMissingDetails.length}
         invalidCount={invalidChangedDays.length}
         onDiscard={discardChangedDays}
         onSave={saveChangedDays}
@@ -1136,18 +1218,26 @@ export function ActivityEntryClient() {
         <ActivityTableView
           days={days}
           onChange={updateDayField}
+          onOpenDetails={openDetails}
           onSelectDay={setSelectedDayKey}
           selectedDayKey={selectedDay.dateKey}
         />
       ) : (
         <ActivityCalendarView
           days={days}
+          onOpenDetails={openDetails}
           onSelectDay={setSelectedDayKey}
           selectedDayKey={selectedDay.dateKey}
         />
       )}
 
-      <ActivityDayDetailPanel day={selectedDay} onChange={updateDayField} />
+      {detailEditorDay ? (
+        <ActivityDetailsEditor
+          day={detailEditorDay}
+          onChange={updateDayField}
+          onClose={() => setDetailEditorDayKey(undefined)}
+        />
+      ) : null}
     </section>
   );
 }
