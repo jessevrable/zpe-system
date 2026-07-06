@@ -65,7 +65,7 @@ export const activityMetricFields: readonly ActivityMetricField[] = [
     label: "Sold Allstate Premium",
     kind: "currency",
     inputMode: "decimal",
-    step: "0.01",
+    step: "1",
   },
   {
     key: "soldNonAllstatePremium",
@@ -73,7 +73,7 @@ export const activityMetricFields: readonly ActivityMetricField[] = [
     label: "Sold Non-Allstate Premium",
     kind: "currency",
     inputMode: "decimal",
-    step: "0.01",
+    step: "1",
   },
   {
     key: "totalHouseholdsSold",
@@ -102,7 +102,7 @@ export const activityMetricFields: readonly ActivityMetricField[] = [
 ] as const;
 
 const wholeNumberPattern = /^\d+$/;
-const currencyPattern = /^\d+(?:\.\d{1,2})?$/;
+const currencyPattern = /^\d+(?:\.\d+)?$/;
 
 export function getTodayDateValue(date = new Date()): string {
   const year = date.getFullYear();
@@ -269,7 +269,7 @@ export function validateActivityEntryForm(
     if (field.kind === "currency" && !currencyPattern.test(rawValue)) {
       issues.push({
         field: field.key,
-        message: `${field.label} must be a non-negative amount with up to two decimals.`,
+        message: `${field.label} must be a non-negative whole-dollar amount.`,
       });
       continue;
     }
@@ -284,7 +284,7 @@ export function validateActivityEntryForm(
       continue;
     }
 
-    parsedValues[field.key] = parsed;
+    parsedValues[field.key] = field.kind === "currency" ? Math.round(parsed) : parsed;
   }
 
   if (issues.length > 0) {
@@ -318,5 +318,25 @@ export function getFieldIssueMap(
 }
 
 export function formatCurrencyInput(value: number): string {
-  return value.toFixed(2);
+  return String(Math.round(value));
+}
+
+export function normalizePremiumInput(value: string): string {
+  const trimmed = value.trim();
+
+  if (!trimmed) {
+    return "";
+  }
+
+  if (!currencyPattern.test(trimmed)) {
+    return trimmed;
+  }
+
+  const parsed = Number(trimmed);
+
+  if (!Number.isFinite(parsed) || parsed < 0) {
+    return trimmed;
+  }
+
+  return String(Math.round(parsed));
 }
