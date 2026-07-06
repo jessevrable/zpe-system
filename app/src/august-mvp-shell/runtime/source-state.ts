@@ -42,7 +42,7 @@ export const runtimeSourceStateDefinitions = {
     productionPersistence: false,
     sharedOutputEligibleByDefault: false,
     detail:
-      "Prototype Activity input accepted for this preview only; memory-scoped and excluded from shared outputs.",
+      "Prototype Activity input accepted for this preview only; browser-local durable and excluded from shared outputs.",
   },
   PRIVATE_PLANNING_STATE: {
     label: "Private planning state",

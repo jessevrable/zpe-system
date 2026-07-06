@@ -44,7 +44,7 @@ const dogfoodSessionDetail =
   "Dogfood Activity rows are current-session memory only and remain isolated from personal Home, Goals, and Rep Stats unless a future source-approved path explicitly accepts them into the app-local Activity repository. They do not feed official stats, Leaderboard, competitions, reports, exports, or compensation.";
 
 const appLocalOfficialActivityDetail =
-  "App-local official Activity rows are accepted into memory only after validation. They are not production persisted and do not feed Leaderboard, competitions, Operating Overview official metrics, reports, exports, compensation, CRM, or Allstate integrations.";
+  "App-local official Activity rows are accepted into browser-local durable storage only after validation. They are not production persisted and do not feed Leaderboard, competitions, Operating Overview official metrics, reports, exports, compensation, CRM, or Allstate integrations.";
 
 export function denyOfficialRuntimeWrite(
   reason: RuntimeWriteDeniedReason,
@@ -89,7 +89,7 @@ function officialWriteBoundary(): RuntimeOfficialWriteBoundary {
     saveManagerTeamScope: () =>
       deny("Manager team scope persistence and team assignment workflows require future source and approval."),
     saveOfficialActivityRow: () =>
-      deny("Production official Activity persistence remains unavailable. Phase 7E supports only app-local in-memory Activity rows and trace without schema, API, server action, auth, security, or downstream consumers."),
+      deny("Production official Activity persistence remains unavailable. The current slice supports only app-local browser-durable Activity rows and trace without schema, API, server action, auth, security, or downstream consumers."),
     saveOfficialGoal: () =>
       deny("Official goal mutation and persistence are not connected in this Phase 7C boundary."),
     savePrivatePlanningTarget: () =>

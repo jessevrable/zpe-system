@@ -236,7 +236,7 @@ export const mvpSetupSurfaceSections: Record<
         {
           title: "Metric lanes",
           eyebrow: "Metric catalog",
-          body: "Activity metric lanes use the standard catalog and may be computed only from session rows for current-rep personal display.",
+          body: "Activity metric lanes use the standard catalog and may be computed only from browser-local rows for current-rep personal display.",
           tone: "blocked",
           details: setupData.activityMetricSeedValues.slice(0, 4).map((metric) => ({
             label: metric.label,

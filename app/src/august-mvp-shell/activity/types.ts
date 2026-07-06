@@ -4,10 +4,10 @@ export const ACTIVITY_DOGFOOD_BOUNDARY =
   "Preview Activity rows stay in the current browser session. They are available for personal Home and Rep Stats display only; they are not shared, exported, used for Leaderboard, or treated as finalized records.";
 
 export const APP_LOCAL_OFFICIAL_ACTIVITY_BOUNDARY =
-  "Saved Activity preview rows stay in this browser session after validation. They can support personal Home, Goals, and Rep Stats views for the current rep; they are not shared, exported, used for Leaderboard, or treated as finalized records.";
+  "Saved Activity preview rows use browser-local durable storage after validation. They can support personal Home, Goals, and Rep Stats views for the current rep; they are not shared, exported, used for Leaderboard, or treated as finalized records.";
 
 export const APP_LOCAL_PERSONAL_READ_BOUNDARY =
-  "Personal Home, Goals, and Rep Stats can use saved preview Activity rows for the current rep only. These rows stay private to this browser session and do not feed Leaderboard, Competition, shared team views, exports, or integrations.";
+  "Personal Home, Goals, and Rep Stats can use saved preview Activity rows for the current rep only. These rows stay private to browser-local preview storage and do not feed Leaderboard, Competition, shared team views, exports, or integrations.";
 
 export const HOUSEHOLD_DETAIL_THRESHOLD = 3;
 
@@ -166,7 +166,7 @@ export type ActivityOfficialRow = {
   detailCompletion: ActivityDetailCompletion;
   sourceProvenance: ActivityOfficialSourceProvenance;
   boundary: string;
-  storageMode: "APP_LOCAL_MEMORY_ONLY";
+  storageMode: "APP_LOCAL_BROWSER_DURABLE";
   productionPersistence: false;
   officialActivityState: true;
   officialProductionPersistence: false;

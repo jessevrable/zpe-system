@@ -5,7 +5,7 @@ import type {
 } from "../activity/types";
 
 export const PERSONAL_REP_STATS_BOUNDARY =
-  "Preview Home and Rep Stats values use Activity rows saved in this browser session for the current rep. They are not shared, exported, used for Leaderboard, or treated as finalized records.";
+  "Preview Home and Rep Stats values use Activity rows saved in browser-local preview storage for the current rep. They are not shared, exported, used for Leaderboard, or treated as finalized records.";
 
 export type RepStatsMetricId = ActivityMetricId | "PYRAMID_HIT_REFERENCE";
 

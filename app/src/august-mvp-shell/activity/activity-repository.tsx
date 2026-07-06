@@ -4,7 +4,9 @@ import {
   createContext,
   useCallback,
   useContext,
+  useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
@@ -38,6 +40,7 @@ const activityRepositorySourceDocuments = [
 ] as const;
 
 export type ActivityRepositoryProtectedReason =
+  | "APP_LOCAL_DURABLE_STORAGE_UNAVAILABLE"
   | "INVALID_ROW"
   | "UNAVAILABLE_CONTEXT"
   | "OUTSIDE_EDIT_WINDOW"
@@ -68,9 +71,25 @@ export type ActivityRepositoryWriteResult =
       message: string;
     };
 
+export type ActivityRepositoryDurableStorageStatus =
+  | {
+      kind: "checking";
+      detail: string;
+    }
+  | {
+      kind: "available";
+      detail: string;
+    }
+  | {
+      kind: "protected";
+      reason: "STORAGE_UNAVAILABLE" | "READ_FAILURE" | "WRITE_FAILURE";
+      detail: string;
+    };
+
 type ActivityRepositoryContextValue = {
   boundary: string;
   createActivityRow: (input: ActivityRepositoryWriteInput) => ActivityRepositoryWriteResult;
+  durableStorageStatus: ActivityRepositoryDurableStorageStatus;
   listActivityRowsForRep: (repId: Rep["id"]) => readonly ActivityOfficialRow[];
   listActivityTrace: (rowId?: string) => readonly ActivityTraceEntry[];
   rows: readonly ActivityOfficialRow[];
@@ -83,6 +102,30 @@ type ActivityRepositoryContextValue = {
 
 const ActivityRepositoryContext =
   createContext<ActivityRepositoryContextValue | undefined>(undefined);
+
+const activityDurableStorageKey =
+  "zpe:august-mvp:activity:app-local-official:v1";
+
+type ActivityRepositoryState = {
+  durableStorageStatus: ActivityRepositoryDurableStorageStatus;
+  rows: ActivityOfficialRow[];
+  trace: ActivityTraceEntry[];
+};
+
+const initialActivityRepositoryState: ActivityRepositoryState = {
+  durableStorageStatus: {
+    kind: "checking",
+    detail: "Checking browser-local Activity storage.",
+  },
+  rows: [],
+  trace: [],
+};
+
+type StoredActivitySnapshot = {
+  version: 1;
+  rows: ActivityOfficialRow[];
+  trace: ActivityTraceEntry[];
+};
 
 function createRowId(repId: string, date: string): string {
   return `app-local-activity-${repId}-${date}-${Date.now()}`;
@@ -121,6 +164,310 @@ function summarizeValues(
 
 function issuesToMessages(issues: readonly ActivityValidationIssue[]): readonly string[] {
   return issues.map((issue) => issue.message);
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null;
+}
+
+function isString(value: unknown): value is string {
+  return typeof value === "string";
+}
+
+function isFiniteNonNegativeNumber(value: unknown): value is number {
+  return typeof value === "number" && Number.isFinite(value) && value >= 0;
+}
+
+function isActivityRowValues(value: unknown): value is ActivityOfficialRow["values"] {
+  if (!isRecord(value)) {
+    return false;
+  }
+
+  return [
+    "calls",
+    "talkTimeMinutes",
+    "policyQuotes",
+    "soldPolicies",
+    "soldAllstateItems",
+    "soldNonAllstateItems",
+    "soldAllstatePremium",
+    "soldNonAllstatePremium",
+    "totalHouseholdsSold",
+    "bundledHouseholds",
+    "financialServicesReferrals",
+  ].every((key) => isFiniteNonNegativeNumber(value[key]));
+}
+
+function isActivityActorContext(value: unknown): value is ActivityActorContext {
+  return (
+    isRecord(value) &&
+    isString(value.userId) &&
+    isString(value.displayName)
+  );
+}
+
+function isActivityOwnerRepContext(value: unknown): value is ActivityOwnerRepContext {
+  return (
+    isRecord(value) &&
+    isString(value.repId) &&
+    isString(value.displayName)
+  );
+}
+
+function isActivityDetailCompletion(
+  value: unknown,
+): value is ActivityOfficialRow["detailCompletion"] {
+  return (
+    isRecord(value) &&
+    typeof value.soldAllstatePremiumProvided === "boolean" &&
+    typeof value.soldNonAllstatePremiumProvided === "boolean" &&
+    typeof value.householdDetailProvided === "boolean"
+  );
+}
+
+function isActivityOfficialSourceProvenance(
+  value: unknown,
+): value is ActivityOfficialRow["sourceProvenance"] {
+  return (
+    isRecord(value) &&
+    value.sourceChannel === "ACTIVITY_PAGE_FORM" &&
+    Array.isArray(value.sourceDocuments) &&
+    value.sourceDocuments.every(isString) &&
+    value.productionPersistence === false &&
+    value.officialProductionPersistence === false &&
+    value.appLocalOnly === true &&
+    value.dogfoodMigrated === false &&
+    value.boundary === APP_LOCAL_OFFICIAL_ACTIVITY_BOUNDARY
+  );
+}
+
+function isDurableActivityRow(value: unknown): value is ActivityOfficialRow {
+  return (
+    isRecord(value) &&
+    isString(value.id) &&
+    isString(value.date) &&
+    isActivityActorContext(value.actingUser) &&
+    isActivityOwnerRepContext(value.activityOwnerRep) &&
+    value.userRepMappingStatus === "RESOLVED_SELF_ENTRY" &&
+    value.selfEntry === true &&
+    (value.status === "APP_LOCAL_OFFICIAL_ACCEPTED" ||
+      value.status === "APP_LOCAL_OFFICIAL_UPDATED") &&
+    isString(value.createdAt) &&
+    isString(value.updatedAt) &&
+    Number.isInteger(value.editCount) &&
+    (value.editCount as number) >= 0 &&
+    value.editReviewState === "INSIDE_SELF_EDIT_WINDOW" &&
+    isActivityRowValues(value.values) &&
+    isString(value.householdDetail) &&
+    isActivityDetailCompletion(value.detailCompletion) &&
+    isActivityOfficialSourceProvenance(value.sourceProvenance) &&
+    value.boundary === APP_LOCAL_OFFICIAL_ACTIVITY_BOUNDARY &&
+    value.storageMode === "APP_LOCAL_BROWSER_DURABLE" &&
+    value.productionPersistence === false &&
+    value.officialActivityState === true &&
+    value.officialProductionPersistence === false &&
+    value.sharedVisibleActivityState === false &&
+    value.feedsPersonalRepStats === true &&
+    value.feedsOfficialStats === false &&
+    value.feedsLeaderboard === false &&
+    value.feedsCompetitionStandings === false &&
+    value.feedsOperatingOverviewOfficialMetrics === false &&
+    value.feedsReportsOrExports === false &&
+    value.feedsCompensation === false &&
+    value.feedsCrmOrAllstate === false
+  );
+}
+
+function isDurableActivityTrace(value: unknown): value is ActivityTraceEntry {
+  return (
+    isRecord(value) &&
+    isString(value.id) &&
+    (value.rowId === undefined || isString(value.rowId)) &&
+    (value.rowDate === undefined || isString(value.rowDate)) &&
+    (value.actor === undefined || isActivityActorContext(value.actor)) &&
+    (value.ownerRep === undefined || isActivityOwnerRepContext(value.ownerRep)) &&
+    (value.actionType === "CREATE" || value.actionType === "UPDATE") &&
+    isString(value.timestamp) &&
+    value.validationResult === "ACCEPTED" &&
+    Array.isArray(value.validationMessages) &&
+    value.validationMessages.every(isString) &&
+    (value.sourceOrigin === "ACTIVITY_PAGE_FORM" ||
+      value.sourceOrigin === "APP_LOCAL_REPOSITORY") &&
+    value.productionAuditStorage === false &&
+    value.appLocalOnly === true &&
+    value.boundary === APP_LOCAL_OFFICIAL_ACTIVITY_BOUNDARY
+  );
+}
+
+function getBrowserActivityStorage():
+  | { ok: true; storage: Storage }
+  | { ok: false; status: ActivityRepositoryDurableStorageStatus } {
+  if (typeof window === "undefined") {
+    return {
+      ok: false,
+      status: {
+        kind: "protected",
+        reason: "STORAGE_UNAVAILABLE",
+        detail:
+          "Browser-local Activity storage is unavailable, so saved rows cannot be read or written durably.",
+      },
+    };
+  }
+
+  try {
+    return { ok: true, storage: window.localStorage };
+  } catch {
+    return {
+      ok: false,
+      status: {
+        kind: "protected",
+        reason: "STORAGE_UNAVAILABLE",
+        detail:
+          "Browser-local Activity storage is blocked, so saved rows cannot be read or written durably.",
+      },
+    };
+  }
+}
+
+function readDurableActivityState(): ActivityRepositoryState {
+  const storageResult = getBrowserActivityStorage();
+
+  if (!storageResult.ok) {
+    return {
+      ...initialActivityRepositoryState,
+      durableStorageStatus: storageResult.status,
+    };
+  }
+
+  try {
+    const rawSnapshot = storageResult.storage.getItem(activityDurableStorageKey);
+
+    if (!rawSnapshot) {
+      return {
+        durableStorageStatus: {
+          kind: "available",
+          detail:
+            "Browser-local Activity storage is available. No saved preview rows were found.",
+        },
+        rows: [],
+        trace: [],
+      };
+    }
+
+    const parsed = JSON.parse(rawSnapshot) as unknown;
+
+    if (!isRecord(parsed) || parsed.version !== 1) {
+      throw new Error("Unsupported Activity storage snapshot.");
+    }
+
+    const rows = Array.isArray(parsed.rows) ? parsed.rows : undefined;
+    const trace = Array.isArray(parsed.trace) ? parsed.trace : undefined;
+
+    if (!rows || !trace || !rows.every(isDurableActivityRow) || !trace.every(isDurableActivityTrace)) {
+      throw new Error("Invalid Activity storage snapshot.");
+    }
+
+    return {
+      durableStorageStatus: {
+        kind: "available",
+        detail:
+          "Browser-local Activity storage loaded saved preview rows for this browser.",
+      },
+      rows,
+      trace,
+    };
+  } catch {
+    return {
+      durableStorageStatus: {
+        kind: "protected",
+        reason: "READ_FAILURE",
+        detail:
+          "Saved Activity preview rows could not be read, so the app keeps the storage state protected instead of treating missing rows as zero.",
+      },
+      rows: [],
+      trace: [],
+    };
+  }
+}
+
+function writeDurableActivityState({
+  rows,
+  trace,
+}: {
+  rows: readonly ActivityOfficialRow[];
+  trace: readonly ActivityTraceEntry[];
+}): ActivityRepositoryDurableStorageStatus {
+  const storageResult = getBrowserActivityStorage();
+
+  if (!storageResult.ok) {
+    return storageResult.status;
+  }
+
+  const snapshot: StoredActivitySnapshot = {
+    version: 1,
+    rows: [...rows],
+    trace: trace.filter((entry) => entry.validationResult === "ACCEPTED"),
+  };
+
+  try {
+    storageResult.storage.setItem(activityDurableStorageKey, JSON.stringify(snapshot));
+
+    return {
+      kind: "available",
+      detail:
+        "Activity preview rows were saved to browser-local durable storage.",
+    };
+  } catch {
+    return {
+      kind: "protected",
+      reason: "WRITE_FAILURE",
+      detail:
+        "Activity preview rows passed validation but browser-local durable storage could not save them.",
+    };
+  }
+}
+
+function upsertActivityRow(
+  rows: readonly ActivityOfficialRow[],
+  row: ActivityOfficialRow,
+): ActivityOfficialRow[] {
+  const replacementIndex = rows.findIndex(
+    (candidate) =>
+      candidate.id === row.id ||
+      (candidate.activityOwnerRep.repId === row.activityOwnerRep.repId &&
+        candidate.date === row.date),
+  );
+
+  if (replacementIndex === -1) {
+    return [row, ...rows];
+  }
+
+  return rows.map((candidate, index) => (index === replacementIndex ? row : candidate));
+}
+
+function mergeActivityRows(
+  storedRows: readonly ActivityOfficialRow[],
+  currentRows: readonly ActivityOfficialRow[],
+): ActivityOfficialRow[] {
+  return currentRows.reduce<ActivityOfficialRow[]>(
+    (mergedRows, row) => upsertActivityRow(mergedRows, row),
+    [...storedRows],
+  );
+}
+
+function mergeActivityTrace(
+  storedTrace: readonly ActivityTraceEntry[],
+  currentTrace: readonly ActivityTraceEntry[],
+): ActivityTraceEntry[] {
+  const traceById = new Map<string, ActivityTraceEntry>();
+
+  for (const entry of [...storedTrace, ...currentTrace]) {
+    traceById.set(entry.id, entry);
+  }
+
+  return Array.from(traceById.values()).sort((a, b) =>
+    b.timestamp.localeCompare(a.timestamp),
+  );
 }
 
 function createTrace({
@@ -279,7 +626,7 @@ function buildOfficialRow({
       boundary: APP_LOCAL_OFFICIAL_ACTIVITY_BOUNDARY,
     },
     boundary: APP_LOCAL_OFFICIAL_ACTIVITY_BOUNDARY,
-    storageMode: "APP_LOCAL_MEMORY_ONLY",
+    storageMode: "APP_LOCAL_BROWSER_DURABLE",
     productionPersistence: false,
     officialActivityState: true,
     officialProductionPersistence: false,
@@ -296,8 +643,39 @@ function buildOfficialRow({
 }
 
 export function ActivityRepositoryProvider({ children }: { children: ReactNode }) {
-  const [rows, setRows] = useState<ActivityOfficialRow[]>([]);
-  const [trace, setTrace] = useState<ActivityTraceEntry[]>([]);
+  const [repositoryState, setRepositoryState] = useState<ActivityRepositoryState>(
+    initialActivityRepositoryState,
+  );
+  const repositoryStateRef = useRef<ActivityRepositoryState>(
+    initialActivityRepositoryState,
+  );
+
+  useEffect(() => {
+    const durableState = readDurableActivityState();
+
+    setRepositoryState((currentState) => {
+      if (durableState.durableStorageStatus.kind === "protected") {
+        const nextState = {
+          ...currentState,
+          durableStorageStatus: durableState.durableStorageStatus,
+        };
+
+        repositoryStateRef.current = nextState;
+
+        return nextState;
+      }
+
+      const nextState = {
+        durableStorageStatus: durableState.durableStorageStatus,
+        rows: mergeActivityRows(durableState.rows, currentState.rows),
+        trace: mergeActivityTrace(durableState.trace, currentState.trace),
+      };
+
+      repositoryStateRef.current = nextState;
+
+      return nextState;
+    });
+  }, []);
 
   const writeAttempt = useCallback(
     ({
@@ -309,9 +687,12 @@ export function ActivityRepositoryProvider({ children }: { children: ReactNode }
       input: ActivityRepositoryWriteInput;
       rowId?: string;
     }): ActivityRepositoryWriteResult => {
+      const currentRepositoryState = repositoryStateRef.current;
       const timestamp = new Date().toISOString();
       const existingRow =
-        rowId === undefined ? undefined : rows.find((candidate) => candidate.id === rowId);
+        rowId === undefined
+          ? undefined
+          : currentRepositoryState.rows.find((candidate) => candidate.id === rowId);
       const formValidation = validateActivityEntryForm(input.formValues);
       const identityValidation = validateIdentityContext(input);
       const issues: ActivityValidationIssue[] = [];
@@ -364,7 +745,13 @@ export function ActivityRepositoryProvider({ children }: { children: ReactNode }
           validationMessages: issuesToMessages(issues),
         });
 
-        setTrace((currentTrace) => [rejectedTrace, ...currentTrace]);
+        const nextState = {
+          ...repositoryStateRef.current,
+          trace: [rejectedTrace, ...repositoryStateRef.current.trace],
+        };
+
+        repositoryStateRef.current = nextState;
+        setRepositoryState(nextState);
 
         return {
           ok: false,
@@ -394,33 +781,71 @@ export function ActivityRepositoryProvider({ children }: { children: ReactNode }
         timestamp,
         validationMessages: ["Activity row saved for this preview."],
       });
-
-      setRows((currentRows) => {
-        const replacementIndex = currentRows.findIndex(
-          (candidate) =>
-            candidate.id === row.id ||
-            (candidate.activityOwnerRep.repId === row.activityOwnerRep.repId &&
-              candidate.date === row.date),
-        );
-
-        if (replacementIndex === -1) {
-          return [row, ...currentRows];
-        }
-
-        return currentRows.map((candidate, index) =>
-          index === replacementIndex ? row : candidate,
-        );
+      const latestState = repositoryStateRef.current;
+      const nextRows = upsertActivityRow(latestState.rows, row);
+      const durableTrace = [
+        acceptedTrace,
+        ...latestState.trace.filter((entry) => entry.validationResult === "ACCEPTED"),
+      ];
+      const durableStorageStatus = writeDurableActivityState({
+        rows: nextRows,
+        trace: durableTrace,
       });
-      setTrace((currentTrace) => [acceptedTrace, ...currentTrace]);
+
+      if (durableStorageStatus.kind === "protected") {
+        const storageFailureTrace = createTrace({
+          actionType,
+          actor: identityValidation.actor,
+          newValueSummary: summarizeValues(parsed),
+          ownerRep: identityValidation.ownerRep,
+          prior: existingRow,
+          result: "REJECTED",
+          rowDate: row.date,
+          rowId: row.id,
+          timestamp,
+          validationMessages: [durableStorageStatus.detail],
+        });
+        const nextState = {
+          ...repositoryStateRef.current,
+          durableStorageStatus,
+          trace: [storageFailureTrace, ...repositoryStateRef.current.trace],
+        };
+
+        repositoryStateRef.current = nextState;
+        setRepositoryState(nextState);
+
+        return {
+          ok: false,
+          issues: [
+            {
+              field: "date",
+              message: durableStorageStatus.detail,
+            },
+          ],
+          protectedReason: "APP_LOCAL_DURABLE_STORAGE_UNAVAILABLE",
+          trace: storageFailureTrace,
+          message:
+            "Activity storage is unavailable, so this row was not saved durably.",
+        };
+      }
+
+      const nextState = {
+        durableStorageStatus,
+        rows: nextRows,
+        trace: [acceptedTrace, ...repositoryStateRef.current.trace],
+      };
+
+      repositoryStateRef.current = nextState;
+      setRepositoryState(nextState);
 
       return {
         ok: true,
         row,
         trace: acceptedTrace,
-        message: "Activity row saved for this browser session.",
+        message: "Activity row saved in this browser preview.",
       };
     },
-    [rows],
+    [],
   );
 
   const createActivityRow = useCallback(
@@ -444,35 +869,39 @@ export function ActivityRepositoryProvider({ children }: { children: ReactNode }
 
   const listActivityRowsForRep = useCallback(
     (repId: Rep["id"]) =>
-      rows
+      repositoryState.rows
         .filter((row) => row.activityOwnerRep.repId === repId)
         .slice()
         .sort((a, b) => b.date.localeCompare(a.date)),
-    [rows],
+    [repositoryState.rows],
   );
 
   const listActivityTrace = useCallback(
     (rowId?: string) =>
-      rowId ? trace.filter((entry) => entry.rowId === rowId) : trace,
-    [trace],
+      rowId
+        ? repositoryState.trace.filter((entry) => entry.rowId === rowId)
+        : repositoryState.trace,
+    [repositoryState.trace],
   );
 
   const value = useMemo(
     () => ({
       boundary: APP_LOCAL_OFFICIAL_ACTIVITY_BOUNDARY,
       createActivityRow,
+      durableStorageStatus: repositoryState.durableStorageStatus,
       listActivityRowsForRep,
       listActivityTrace,
-      rows,
-      trace,
+      rows: repositoryState.rows,
+      trace: repositoryState.trace,
       updateActivityRow,
     }),
     [
       createActivityRow,
+      repositoryState.durableStorageStatus,
+      repositoryState.rows,
+      repositoryState.trace,
       listActivityRowsForRep,
       listActivityTrace,
-      rows,
-      trace,
       updateActivityRow,
     ],
   );
