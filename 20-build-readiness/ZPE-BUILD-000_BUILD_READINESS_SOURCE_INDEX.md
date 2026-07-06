@@ -2,7 +2,7 @@ DOC_ID: ZPE-BUILD-000
 DOC_TITLE: Build Readiness Source Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 3.37
+VERSION: 3.38
 CREATED_DATE: 2026-05-20
 LAST_UPDATED: 2026-07-06
 LAST_APPROVED: PENDING
@@ -62,6 +62,7 @@ PRIMARY_SCOPE:
 - OFFICIAL_ACTIVITY_PERSISTENCE_IMPLEMENTATION_AUTHORIZATION_ROUTING
 - ACTIVITY_DURABLE_PERSISTENCE_VERTICAL_SLICE_ROUTING
 - PRODUCTION_DATA_FOUNDATION_AND_CALCULATION_READINESS_ROUTING
+- PRODUCTION_PROVIDER_AND_SCHEMA_DECISION_ROUTING
 - SOURCE_READ_EVIDENCE_REVIEW_ROUTING
 
 OWNS:
@@ -171,6 +172,7 @@ RELATED_DOCS:
 - 20-build-readiness/ZPE-BUILD-069_OFFICIAL_ACTIVITY_PERSISTENCE_IMPLEMENTATION_AUTHORIZATION_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-070_ACTIVITY_DURABLE_PERSISTENCE_VERTICAL_SLICE_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-071_PRODUCTION_DATA_FOUNDATION_AND_CALCULATION_READINESS_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-072_PRODUCTION_PROVIDER_AND_SCHEMA_DECISION_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-051_SOURCE_READ_EVIDENCE_INTEGRITY_REPAIR_CONTRACT.md
 - .github/workflows/pr-auto-dispatch.yml
 - .github/workflows/run-pr-auto-governance.yml
@@ -233,6 +235,9 @@ TAGS:
 - PRODUCTION_DATA_FOUNDATION
 - CALCULATION_READINESS
 - AUGUST_MVP_PRODUCTION_ACTIVITY_TRUTH_SLICE
+- PRODUCTION_PROVIDER_DECISION
+- FIRESTORE
+- CONCEPTUAL_SCHEMA_BOUNDARY
 - PERSISTENCE_HANDOFF
 - IMPLEMENTATION_PLANNING_HANDOFF
 - DRIFT_CONTROL
@@ -912,6 +917,14 @@ OWNERSHIP_SUMMARY: Defines the source-only production data foundation and calcul
 PRIMARY_ROUTING_USE: Read after ZPE-BUILD-070 and current app-local durable Activity evidence, with Activity, Authorization, Identity, Lifecycle, Time, Truth, Computation, Output, Competition, App Runtime, Goals, and production persistence source before discussing production data foundation readiness, calculation readiness, first production Activity truth slice candidates, production provider/schema/auth decision needs, or any claim that B071 authorizes provider selection, schema, collections, tables, fields, DTOs, APIs, server actions, auth/security, route guards, deployment, tests, package/config/dependency changes, generated artifacts, reports, exports, integrations, Leaderboard consumption, Competition consumption, approval, merge, auto-approval, or auto-merge.
 
 INDEX_ENTRY:
+ENTRY_DOC_ID: ZPE-BUILD-072
+ENTRY_DOC_TITLE: Production Provider and Schema Decision Contract
+CURRENT_PATH: 20-build-readiness/ZPE-BUILD-072_PRODUCTION_PROVIDER_AND_SCHEMA_DECISION_CONTRACT.md
+ENTRY_STATUS: CURRENT_ACTIVE
+OWNERSHIP_SUMMARY: Defines the source-only production provider and conceptual schema decision contract after B071; selects Firestore as the bounded provider for the first production Activity truth slice only, classifies conceptual record families, auth/security boundaries, first write/read classes, personal compute-on-read posture, protected-state behavior, validation strategy, downstream non-expansion constraints, and the next source-only implementation authorization handoff.
+PRIMARY_ROUTING_USE: Read after ZPE-BUILD-071 and current app-local durable Activity evidence, with Activity, Authorization, Identity, Lifecycle, Time, Truth, Computation, Output, Competition, App Runtime, Goals, and production persistence source before discussing production provider selection, conceptual record-family representation, Firestore selection, first Activity truth slice auth/security boundaries, first write/read classes, personal calculation read model posture, protected-state behavior, `AUGUST_MVP_PRODUCTION_ACTIVITY_TRUTH_SLICE`, `AUGUST_MVP_PRODUCTION_ACTIVITY_TRUTH_IMPLEMENTATION_AUTHORIZATION`, or any claim that B072 authorizes runtime implementation, exact schema, collections, paths, fields, indexes, DTOs, APIs, server actions, auth/security implementation, route guards, security rules, deployment, tests, package/config/dependency changes, generated artifacts, reports, exports, integrations, Leaderboard consumption, Competition consumption, approval, merge, auto-approval, or auto-merge.
+
+INDEX_ENTRY:
 ENTRY_DOC_ID: ZPE-BUILD-051
 ENTRY_DOC_TITLE: Source Read Evidence Integrity Repair Contract
 HISTORICAL_CONTEXT_PATH: 20-build-readiness/ZPE-BUILD-051_SOURCE_READ_EVIDENCE_INTEGRITY_REPAIR_CONTRACT.md
@@ -1285,6 +1298,12 @@ NUMBERING_STATE: ASSIGNED_ACTIVE_CURRENT
 PATH: 20-build-readiness/ZPE-BUILD-071_PRODUCTION_DATA_FOUNDATION_AND_CALCULATION_READINESS_CONTRACT.md
 NOTES: Active production data foundation and calculation readiness contract. Source-only contract; classifies B070/PR #213 local durable Activity evidence, production data families, calculation readiness, the candidate `AUGUST_MVP_PRODUCTION_ACTIVITY_TRUTH_SLICE`, production implementation blockers, and the next source-only provider/schema/auth decision handoff; and blocks provider selection, schema/API/server-action/auth-security/deployment/test/generated/package/dependency/Leaderboard/Competition/report/export/integration/approval/merge/runtime execution work in the source PR.
 
+NUMBERING_STATUS:
+NUMBERING_DOC_ID: ZPE-BUILD-072
+NUMBERING_STATE: ASSIGNED_ACTIVE_CURRENT
+PATH: 20-build-readiness/ZPE-BUILD-072_PRODUCTION_PROVIDER_AND_SCHEMA_DECISION_CONTRACT.md
+NOTES: Active production provider and schema decision contract. Source-only contract; selects Firestore as bounded provider for the first production Activity truth slice only; defines conceptual record-family, auth/security, write/read, personal compute-on-read, protected-state, validation, and downstream exclusion boundaries; recommends `AUGUST_MVP_PRODUCTION_ACTIVITY_TRUTH_IMPLEMENTATION_AUTHORIZATION` as the next source-only implementation authorization handoff; and blocks runtime implementation, exact schema/API/server-action/auth-security/deployment/test/generated/package/dependency/Leaderboard/Competition/report/export/integration/approval/merge work in the source PR.
+
 ---
 
 SECTION_ID: BUILD_READINESS_INDEX_MAINTENANCE_RULES
@@ -1406,6 +1425,7 @@ ACCEPTANCE_CRITERIA:
 - The index routes ZPE-BUILD-069 as active official Activity persistence implementation authorization source.
 - The index routes ZPE-BUILD-070 as active Activity durable persistence vertical slice source.
 - The index routes ZPE-BUILD-071 as active production data foundation and calculation readiness source.
+- The index routes ZPE-BUILD-072 as active production provider and schema decision source.
 - The index routes ZPE-BUILD-051 as historical source-read evidence integrity repair context only.
 - The index distinguishes first runtime build target selection from implementation planning approval.
 - The index distinguishes first runtime build target selection from implementation execution.
