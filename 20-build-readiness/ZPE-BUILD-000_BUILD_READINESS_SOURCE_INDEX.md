@@ -2,9 +2,9 @@ DOC_ID: ZPE-BUILD-000
 DOC_TITLE: Build Readiness Source Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 3.35
+VERSION: 3.36
 CREATED_DATE: 2026-05-20
-LAST_UPDATED: 2026-07-01
+LAST_UPDATED: 2026-07-06
 LAST_APPROVED: PENDING
 OWNER: Zimmerman Performance Engine
 
@@ -60,6 +60,7 @@ PRIMARY_SCOPE:
 - AUGUST_MVP_IMPLEMENTATION_SCOPE_AND_ROLLOUT_TARGET_ROUTING
 - OFFICIAL_RUNTIME_TRUTH_AND_PERSISTENCE_HANDOFF_ROUTING
 - OFFICIAL_ACTIVITY_PERSISTENCE_IMPLEMENTATION_AUTHORIZATION_ROUTING
+- ACTIVITY_DURABLE_PERSISTENCE_VERTICAL_SLICE_ROUTING
 - SOURCE_READ_EVIDENCE_REVIEW_ROUTING
 
 OWNS:
@@ -167,6 +168,7 @@ RELATED_DOCS:
 - 20-build-readiness/ZPE-BUILD-067_OFFICIAL_RUNTIME_TRUTH_AND_PERSISTENCE_HANDOFF_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-068_MVP_RUNTIME_DATA_MODEL_AND_STORAGE_BOUNDARY_PLAN.md
 - 20-build-readiness/ZPE-BUILD-069_OFFICIAL_ACTIVITY_PERSISTENCE_IMPLEMENTATION_AUTHORIZATION_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-070_ACTIVITY_DURABLE_PERSISTENCE_VERTICAL_SLICE_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-051_SOURCE_READ_EVIDENCE_INTEGRITY_REPAIR_CONTRACT.md
 - .github/workflows/pr-auto-dispatch.yml
 - .github/workflows/run-pr-auto-governance.yml
@@ -175,7 +177,7 @@ RELATED_DOCS:
 - 03-system-graph/ZPE-GRAPH-002_APP_DOCTRINE_DEPENDENCY_MAP.md
 
 SUPERSEDES:
-- SAME_DOC_ID_VERSION_3.33
+- SAME_DOC_ID_VERSION_3.35
 
 SUPERSEDED_BY:
 - NONE
@@ -224,6 +226,8 @@ TAGS:
 - OFFICIAL_RUNTIME_TRUTH
 - OFFICIAL_ACTIVITY_PERSISTENCE
 - AUGUST_MVP_OFFICIAL_ACTIVITY_PERSISTENCE
+- ACTIVITY_DURABLE_PERSISTENCE
+- AUGUST_MVP_ACTIVITY_DURABLE_PERSISTENCE_SLICE
 - PERSISTENCE_HANDOFF
 - IMPLEMENTATION_PLANNING_HANDOFF
 - DRIFT_CONTROL
@@ -400,6 +404,9 @@ Future August MVP rollout target, `AUGUST_TEAM_ROLLOUT_MVP`, August Team Rollout
 
 DISCOVERY_RULE:
 Future official Activity persistence implementation authorization, `AUGUST_MVP_OFFICIAL_ACTIVITY_PERSISTENCE`, Activity-only official write boundary, official Activity validation/trace requirements, dogfood/session-to-official separation, storage technology decision gap, or Phase 7E app-local official Activity persistence handoff claims must read ZPE-BUILD-069 after ZPE-BUILD-068 and Phase 7C runtime boundary context and with directly owning Activity, Authorization, Identity, Lifecycle, Time, Truth, Computation, Output, Competition, App Runtime, and production persistence source as applicable, while still deferring production storage provider selection, schema, collections, DTOs, APIs, server actions, auth/security implementation, route guards, deployment, data import, tests, generated artifacts, package/config/dependency changes, reports, exports, integrations, approval, merge, auto-approval, and auto-merge to later exact human approval and human review.
+
+DISCOVERY_RULE:
+Future Activity durable persistence vertical slice, `AUGUST_MVP_ACTIVITY_DURABLE_PERSISTENCE_SLICE`, dev/local Activity durable storage, Activity row readback after refresh or local restart, Activity session-to-durable migration, durable Activity failure behavior, durable local MVP Activity row shape, or provider-selection boundary claims must read ZPE-BUILD-070 after ZPE-BUILD-069 and with directly owning Activity, Authorization, Identity, Lifecycle, Time, Truth, Computation, Output, Competition, App Runtime, and production persistence source as applicable, while still deferring runtime implementation in source PRs, production/external provider selection, schema, collections, tables, fields, DTOs, APIs, server actions, auth/security implementation, route guards, deployment, tests, generated artifacts, package/config/dependency changes, reports, exports, integrations, Leaderboard consumption, Competition consumption, approval, merge, auto-approval, and auto-merge to later exact human approval and human review.
 
 DISCOVERY_RULE:
 Future source-read evidence review, PR body source-read evidence requirements, machine-checkable source-read evidence, source-read checker usage, PR_AUTO operator evidence review, or source-read evidence status semantics questions must read ZPE-BUILD-005 and ZPE-BUILD-006. Use tools/source_read_evidence_review_flow.md for checker operation and ZPE-BUILD-051 only as historical B050/B051 repair-sequence context.
@@ -884,6 +891,14 @@ OWNERSHIP_SUMMARY: Defines the source-only official Activity persistence impleme
 PRIMARY_ROUTING_USE: Read after ZPE-BUILD-068 and Phase 7C runtime boundary context, with Activity, Authorization, Identity, Lifecycle, Time, Truth, Computation, Output, Competition, App Runtime, and production persistence source before discussing official Activity persistence implementation authorization, Activity-only official write boundaries, official Activity validation/trace requirements, app-local official Activity state, dogfood/session-to-official separation, storage technology decision gaps, future Phase 7E app-local Activity persistence handoff, or any claim that B069 authorizes production storage provider selection, schema, collections, DTOs, APIs, server actions, auth/security, route guards, deployment, tests, package/config/dependency changes, generated artifacts, reports, exports, integrations, approval, merge, auto-approval, or auto-merge.
 
 INDEX_ENTRY:
+ENTRY_DOC_ID: ZPE-BUILD-070
+ENTRY_DOC_TITLE: Activity Durable Persistence Vertical Slice Contract
+CURRENT_PATH: 20-build-readiness/ZPE-BUILD-070_ACTIVITY_DURABLE_PERSISTENCE_VERTICAL_SLICE_CONTRACT.md
+ENTRY_STATUS: CURRENT_ACTIVE
+OWNERSHIP_SUMMARY: Defines the source-only Activity durable persistence vertical slice contract after B069; authorizes the future human-invoked `AUGUST_MVP_ACTIVITY_DURABLE_PERSISTENCE_SLICE` dev/local Activity-only durable storage boundary; defines minimum durable Activity row shape, durable local MVP officiality and visibility limits, session-to-durable migration limits, save/read failure behavior, future artifact routing, blocked provider/schema/API/auth/deployment/dependency/downstream scope, validation, and human-review containment.
+PRIMARY_ROUTING_USE: Read after ZPE-BUILD-069 and runtime/activity context, with Activity, Authorization, Identity, Lifecycle, Time, Truth, Computation, Output, Competition, App Runtime, and production persistence source before discussing Activity durable persistence vertical slice, dev/local durable Activity rows, Activity readback after refresh or local restart, session-to-durable migration, durable Activity failure behavior, durable local MVP row shape, or any claim that B070 authorizes production/external provider selection, schema, collections, tables, fields, DTOs, APIs, server actions, auth/security, route guards, deployment, tests, package/config/dependency changes, generated artifacts, reports, exports, integrations, Leaderboard consumption, Competition consumption, approval, merge, auto-approval, or auto-merge.
+
+INDEX_ENTRY:
 ENTRY_DOC_ID: ZPE-BUILD-051
 ENTRY_DOC_TITLE: Source Read Evidence Integrity Repair Contract
 HISTORICAL_CONTEXT_PATH: 20-build-readiness/ZPE-BUILD-051_SOURCE_READ_EVIDENCE_INTEGRITY_REPAIR_CONTRACT.md
@@ -1245,6 +1260,12 @@ NUMBERING_STATE: ASSIGNED_ACTIVE_CURRENT
 PATH: 20-build-readiness/ZPE-BUILD-069_OFFICIAL_ACTIVITY_PERSISTENCE_IMPLEMENTATION_AUTHORIZATION_CONTRACT.md
 NOTES: Active official Activity persistence implementation authorization contract. Source-only contract; authorizes the future human-invoked Activity-only app-local official persistence boundary handoff; defines minimum official Activity row context, validation, trace/provenance, actor/owner/action authority, edit/review/amendment, dogfood/session separation, storage technology non-selection, read-consumption limits, blocked scope, validation, and human-review boundaries; and blocks production provider selection, schema/collection/field/DTO/API/server-action/auth-security/route-guard/deployment/test/generated/package/report/export/integration/approval/merge/runtime execution work in the source PR.
 
+NUMBERING_STATUS:
+NUMBERING_DOC_ID: ZPE-BUILD-070
+NUMBERING_STATE: ASSIGNED_ACTIVE_CURRENT
+PATH: 20-build-readiness/ZPE-BUILD-070_ACTIVITY_DURABLE_PERSISTENCE_VERTICAL_SLICE_CONTRACT.md
+NOTES: Active Activity durable persistence vertical slice contract. Source-only contract; authorizes the future human-invoked `AUGUST_MVP_ACTIVITY_DURABLE_PERSISTENCE_SLICE` dev/local Activity-only durable storage boundary; defines minimum durable row shape, officiality/visibility limits, session-to-durable migration limits, failure behavior, future artifact routing, blocked scope, validation, and human-review boundaries; and blocks production/external provider selection, schema/API/server-action/auth-security/deployment/test/generated/package/dependency/Leaderboard/Competition/report/export/integration/approval/merge/runtime execution work in the source PR.
+
 ---
 
 SECTION_ID: BUILD_READINESS_INDEX_MAINTENANCE_RULES
@@ -1364,6 +1385,7 @@ ACCEPTANCE_CRITERIA:
 - The index routes ZPE-BUILD-067 as active official runtime truth and persistence handoff source.
 - The index routes ZPE-BUILD-068 as active MVP runtime data model and storage boundary plan source.
 - The index routes ZPE-BUILD-069 as active official Activity persistence implementation authorization source.
+- The index routes ZPE-BUILD-070 as active Activity durable persistence vertical slice source.
 - The index routes ZPE-BUILD-051 as historical source-read evidence integrity repair context only.
 - The index distinguishes first runtime build target selection from implementation planning approval.
 - The index distinguishes first runtime build target selection from implementation execution.
