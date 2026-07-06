@@ -22,7 +22,7 @@ export const activityMetricFields: readonly ActivityMetricField[] = [
   {
     key: "talkTimeMinutes",
     sourceMetricId: "TALK_TIME_MINUTES",
-    label: "Talk Time (minutes)",
+    label: "Talk Time (Minutes)",
     kind: "whole",
     inputMode: "numeric",
     step: "1",
@@ -46,7 +46,7 @@ export const activityMetricFields: readonly ActivityMetricField[] = [
   {
     key: "soldAllstateItems",
     sourceMetricId: "SOLD_ALLSTATE_ITEMS",
-    label: "Sold SAI",
+    label: "Sold Allstate Items",
     kind: "whole",
     inputMode: "numeric",
     step: "1",
@@ -54,7 +54,7 @@ export const activityMetricFields: readonly ActivityMetricField[] = [
   {
     key: "soldNonAllstateItems",
     sourceMetricId: "SOLD_NON_ALLSTATE_ITEMS",
-    label: "Sold Non-SAI",
+    label: "Sold Non-Allstate Items",
     kind: "whole",
     inputMode: "numeric",
     step: "1",
@@ -62,7 +62,7 @@ export const activityMetricFields: readonly ActivityMetricField[] = [
   {
     key: "soldAllstatePremium",
     sourceMetricId: "SOLD_ALLSTATE_PREMIUM",
-    label: "SAI Premium",
+    label: "Sold Allstate Premium",
     kind: "currency",
     inputMode: "decimal",
     step: "0.01",
@@ -70,7 +70,7 @@ export const activityMetricFields: readonly ActivityMetricField[] = [
   {
     key: "soldNonAllstatePremium",
     sourceMetricId: "SOLD_NON_ALLSTATE_PREMIUM",
-    label: "Non-SAI Premium",
+    label: "Sold Non-Allstate Premium",
     kind: "currency",
     inputMode: "decimal",
     step: "0.01",
