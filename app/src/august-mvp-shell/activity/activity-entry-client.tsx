@@ -108,14 +108,17 @@ const tableFields = activityMetricFields.filter(
 const premiumDetailFields = [
   {
     key: "soldAllstatePremium",
+    label: "SAI premium",
     placeholder: "SAI premium",
   },
   {
     key: "soldNonAllstatePremium",
+    label: "Non-SAI premium",
     placeholder: "SNAI premium",
   },
 ] as const satisfies readonly {
   key: Extract<ActivityDetailFieldKey, "soldAllstatePremium" | "soldNonAllstatePremium">;
+  label: string;
   placeholder: string;
 }[];
 
@@ -812,26 +815,31 @@ function ActivityDetailsCell({
             const issue = issueMap[field.key];
 
             return (
-              <input
-                aria-label={`${field.placeholder} for ${day.dateLabel}`}
-                aria-invalid={issue ? "true" : undefined}
-                className={[
-                  "activity-premium-detail-input",
-                  issue ? "activity-premium-detail-input--invalid" : "",
-                ]
-                  .filter(Boolean)
-                  .join(" ")}
-                disabled={!day.isEditable}
-                inputMode="decimal"
+              <label
+                className="activity-premium-detail-field"
                 key={`${day.dateKey}-${field.key}`}
-                onBlur={(event) =>
-                  onNormalizePremium(day.dateKey, field.key, event.target.value)
-                }
-                onChange={(event) => onChange(day.dateKey, field.key, event.target.value)}
-                placeholder={field.placeholder}
-                type="text"
-                value={day.metrics[field.key]}
-              />
+              >
+                <span>{field.label}</span>
+                <input
+                  aria-label={`${field.label} for ${day.dateLabel}`}
+                  aria-invalid={issue ? "true" : undefined}
+                  className={[
+                    "activity-premium-detail-input",
+                    issue ? "activity-premium-detail-input--invalid" : "",
+                  ]
+                    .filter(Boolean)
+                    .join(" ")}
+                  disabled={!day.isEditable}
+                  inputMode="decimal"
+                  onBlur={(event) =>
+                    onNormalizePremium(day.dateKey, field.key, event.target.value)
+                  }
+                  onChange={(event) => onChange(day.dateKey, field.key, event.target.value)}
+                  placeholder={field.placeholder}
+                  type="text"
+                  value={day.metrics[field.key]}
+                />
+              </label>
             );
           })}
         </div>
