@@ -78,7 +78,33 @@ const summaryFields: readonly ActivityNumericFieldKey[] = [
   "financialServicesReferrals",
 ];
 
-const tableFields = activityMetricFields;
+const tableFields = activityMetricFields.filter(
+  (field) =>
+    field.key !== "soldAllstatePremium" && field.key !== "soldNonAllstatePremium",
+);
+
+const tableFieldLabels: Record<ActivityNumericFieldKey, string> = {
+  calls: "Calls",
+  talkTimeMinutes: "Talk",
+  policyQuotes: "Quotes",
+  soldPolicies: "Sold",
+  soldAllstateItems: "SAI",
+  soldNonAllstateItems: "Non-SAI",
+  soldAllstatePremium: "SAI Premium",
+  soldNonAllstatePremium: "Non-SAI Premium",
+  totalHouseholdsSold: "HH",
+  bundledHouseholds: "Bundle",
+  financialServicesReferrals: "FS",
+};
+
+const summaryFieldLabels: Partial<Record<ActivityNumericFieldKey, string>> = {
+  talkTimeMinutes: "Talk",
+  policyQuotes: "Quotes",
+  soldPolicies: "Sold",
+  soldAllstateItems: "SAI",
+  totalHouseholdsSold: "HH",
+  financialServicesReferrals: "FS",
+};
 
 const wholeFormatter = new Intl.NumberFormat("en-US", {
   maximumFractionDigits: 0,
@@ -121,6 +147,21 @@ function formatMetricValue(value: number, fieldKey: ActivityNumericFieldKey): st
   }
 
   return formatWhole(value);
+}
+
+function metricInputClassName(
+  fieldKey: ActivityNumericFieldKey,
+  invalid: boolean,
+): string {
+  return [
+    "activity-grid-input",
+    fieldKey === "talkTimeMinutes"
+      ? "activity-grid-input--talk"
+      : "activity-grid-input--count",
+    invalid ? "activity-grid-input--invalid" : "",
+  ]
+    .filter(Boolean)
+    .join(" ");
 }
 
 function toDateKey(date: Date): string {
@@ -376,7 +417,7 @@ function ActivityMonthSummary({
 
         return (
           <article key={fieldKey}>
-            <span>{field?.label ?? fieldKey}</span>
+            <span>{summaryFieldLabels[fieldKey] ?? field?.label ?? fieldKey}</span>
             <strong>{formatMetricValue(totals[fieldKey], fieldKey)}</strong>
           </article>
         );
@@ -404,7 +445,12 @@ function ActivityTableView({
             <th>Date</th>
             <th>Status</th>
             {tableFields.map((field) => (
-              <th key={field.key}>{field.label}</th>
+              <th
+                className={`activity-month-table__metric activity-month-table__metric--${field.key}`}
+                key={field.key}
+              >
+                {tableFieldLabels[field.key]}
+              </th>
             ))}
             <th>Details</th>
           </tr>
@@ -448,11 +494,14 @@ function ActivityTableView({
                   const issue = issueMap[field.key];
 
                   return (
-                    <td key={`${day.dateKey}-${field.key}`}>
+                    <td
+                      className={`activity-month-table__metric activity-month-table__metric--${field.key}`}
+                      key={`${day.dateKey}-${field.key}`}
+                    >
                       <input
                         aria-label={`${field.label} for ${day.dateLabel}`}
                         aria-invalid={issue ? "true" : undefined}
-                        className={issue ? "activity-grid-input activity-grid-input--invalid" : "activity-grid-input"}
+                        className={metricInputClassName(field.key, Boolean(issue))}
                         disabled={!day.isEditable}
                         inputMode={field.inputMode}
                         min="0"
@@ -597,7 +646,7 @@ function ActivityDayDetailPanel({
       ) : null}
 
       <div className="activity-detail-field-grid">
-        {tableFields.map((field) => {
+        {activityMetricFields.map((field) => {
           const issue = issueMap[field.key];
 
           return (
@@ -920,9 +969,10 @@ export function ActivityEntryClient() {
       <div className="section-heading activity-workspace-heading">
         <div>
           <p className="section-heading__eyebrow">Activity</p>
-          <h2 id="activity-engine-title">Monthly Activity Workspace</h2>
+          <h2 id="activity-engine-title">Activity</h2>
           <p className="section-heading__summary">
-            Enter and review your activity for the month.
+            {currentRep.displayName} / {team ? team.name : "No team"} /{" "}
+            {formatMonthLabel(selectedMonth)}
           </p>
         </div>
         <div className="activity-heading-links" aria-label="Activity links">
@@ -931,32 +981,19 @@ export function ActivityEntryClient() {
         </div>
       </div>
 
-      <div className="activity-context-grid">
-        <article>
-          <span>Current rep</span>
-          <strong>{currentRep.displayName}</strong>
-          <p>{team ? team.name : "No team context resolved"}</p>
-        </article>
-        <article>
-          <span>Acting user</span>
-          <strong>{currentUser.displayName}</strong>
-          <p>{role.label} view. Acting user and affected rep stay separate.</p>
-        </article>
-        <article>
-          <span>Edit window</span>
-          <strong>{ACTIVITY_SELF_EDIT_WINDOW_LABEL}</strong>
-          <p>Older rows are review only here.</p>
-        </article>
-      </div>
-
       <div className="activity-month-bar">
-        <button aria-label="Previous month not available" disabled type="button">
-          Prev
-        </button>
-        <strong>{formatMonthLabel(selectedMonth)}</strong>
-        <button aria-label="Next month not available" disabled type="button">
-          Next
-        </button>
+        <div className="activity-month-context">
+          <span>Rep / team</span>
+          <strong>{currentRep.displayName}</strong>
+          <p>
+            {team ? team.name : "No team"} / {currentUser.displayName} / {role.label}
+          </p>
+        </div>
+        <div className="activity-month-context">
+          <span>Selected month</span>
+          <strong>{formatMonthLabel(selectedMonth)}</strong>
+          <p>{ACTIVITY_SELF_EDIT_WINDOW_LABEL}</p>
+        </div>
         <div className="activity-view-toggle" aria-label="Activity view">
           <button
             aria-pressed={viewMode === "table"}

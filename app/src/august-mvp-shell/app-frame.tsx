@@ -211,7 +211,11 @@ export function AugustMvpSurfacePage({ surfaceId }: AugustMvpSurfacePageProps) {
   const surface = surfaces[surfaceId];
 
   return (
-    <main className="august-shell">
+    <main
+      className={
+        surfaceId === "activity" ? "august-shell august-shell--activity" : "august-shell"
+      }
+    >
       <div className="august-shell__inner">
         <header className="august-topbar">
           <Link className="august-brand" href="/">
