@@ -3,8 +3,8 @@
 import Link from "next/link";
 import { useMemo } from "react";
 import { usePrivatePlanningSession } from "../goals";
+import { getActiveCompetitionStandingsModel } from "../leaderboard";
 import {
-  currentPrivatePlanningTarget,
   currentRep,
   currentRepOfficialGoal,
   getTeamForRep,
@@ -16,11 +16,9 @@ import {
   type PersonalProgressModel,
 } from "../stats/personal-progress";
 import {
-  PERSONAL_REP_STATS_BOUNDARY,
   type GoalProgressResult,
 } from "../stats/types";
 import { useActivityRepository } from "./activity-repository";
-import { APP_LOCAL_PERSONAL_READ_BOUNDARY } from "./types";
 import { getTodayDateValue } from "./validation";
 
 const wholeFormatter = new Intl.NumberFormat("en-US", {
@@ -54,20 +52,16 @@ function formatSigned(value: number, suffix = ""): string {
   return `${sign}${formatDecimal(value)}${suffix}`;
 }
 
-function formatPercent(goalProgress: GoalProgressResult): string {
-  if (goalProgress.kind === "protected") {
-    return goalProgress.label;
-  }
-
-  if (goalProgress.value.percentToGoal === undefined) {
-    return "Not computable";
-  }
-
-  return `${formatDecimal(goalProgress.value.percentToGoal * 100)}%`;
-}
-
 function formatPlanningTarget(value: number | undefined): string {
   return value === undefined ? "No private target" : `${formatWhole(value)} private SAI`;
+}
+
+function formatPaceLabel(gapOrSurplus: number): string {
+  if (gapOrSurplus === 0) {
+    return "On pace";
+  }
+
+  return gapOrSurplus > 0 ? "Ahead of pace" : "Behind pace";
 }
 
 function resolveHomeFocus({
@@ -81,8 +75,7 @@ function resolveHomeFocus({
 }): HomeFocus {
   if (!hasTodayRow) {
     return {
-      body:
-        "Stage an explicit Activity row for today before treating same-day state as progress.",
+      body: "Start with today. Once Activity is entered, Home can make the rest of the day easier to read.",
       category: "NOT_ENOUGH_INFORMATION",
       detail: "Missing same-day Activity is not zero activity.",
       title: "Enter today's Activity row",
@@ -95,8 +88,7 @@ function resolveHomeFocus({
     return {
       body: goalProgress.detail,
       category: goalProgress.reason,
-      detail:
-        "The focus card waits when pace cannot be computed safely.",
+      detail: "The focus card waits when pace cannot be computed safely.",
       title: "Needs more information",
       tone: "blocked",
       value: goalProgress.label,
@@ -105,11 +97,9 @@ function resolveHomeFocus({
 
   if (goalProgress.value.gapOrSurplus < 0) {
     return {
-      body:
-        "Current-month SAI is behind the default-workday pace for the official setup goal.",
+      body: "Put the next action toward SAI. The month is still workable if today gets a clean entry.",
       category: "BEHIND_PACE",
-      detail:
-        "Considers current-month Activity rows, official SAI goal, and default Monday-Friday workdays only.",
+      detail: "Uses current-month Activity, official SAI goal, and default workdays.",
       title: "Close the SAI pace gap",
       tone: "warning",
       value: formatSigned(goalProgress.value.gapOrSurplus),
@@ -118,11 +108,9 @@ function resolveHomeFocus({
 
   if (pyramidProgress.kind === "computed" && !pyramidProgress.value.hit) {
     return {
-      body:
-        "Today has Activity, but the supported daily activity goals have not been met yet.",
+      body: "Today has Activity. Add enough activity quality to make the daily pyramid visible.",
       category: "PYRAMID_MOMENTUM",
-      detail:
-        "Considers same-day Activity and setup-supported daily activity goals only.",
+      detail: "Uses same-day Activity and supported daily activity goals.",
       title: "Build pyramid momentum",
       tone: "warning",
       value: "Not hit",
@@ -130,33 +118,29 @@ function resolveHomeFocus({
   }
 
   return {
-    body:
-      "Current-month SAI is at or ahead of default-workday pace for the official setup goal.",
+    body: "You are in a good spot. Keep the day clean and protect the pace you already have.",
     category: "AHEAD_OF_PACE",
-    detail:
-      "No peer comparison, Leaderboard advancement, ranking, or assignment signal is used.",
+    detail: "No peer, rank, or manager-assignment signal is used.",
     title: "Keep the plan steady",
     tone: "safe",
     value: formatSigned(goalProgress.value.gapOrSurplus),
   };
 }
 
-function GoalProgressCard({
+function HomeHeroProgress({
   goalProgress,
 }: {
   goalProgress: GoalProgressResult;
 }) {
   if (goalProgress.kind === "protected") {
     return (
-      <article className="august-card august-card--blocked">
-        <div className="august-card__head">
-          <div>
-            <span className="august-card__eyebrow">{goalProgress.reason}</span>
-            <h3>Monthly SAI Progress</h3>
-          </div>
+      <article className="home-command-hero home-command-hero--blocked">
+        <div>
+          <span className="august-card__eyebrow">{goalProgress.reason}</span>
+          <h2>Monthly SAI</h2>
           <strong>{goalProgress.label}</strong>
+          <p>{goalProgress.detail}</p>
         </div>
-        <p>{goalProgress.detail}</p>
       </article>
     );
   }
@@ -168,43 +152,64 @@ function GoalProgressCard({
   );
 
   return (
-    <article className="august-card august-card--safe rep-stats-goal-card">
-      <div className="august-card__head">
-        <div>
-          <span className="august-card__eyebrow">Official goal context</span>
-          <h3>Monthly SAI Progress</h3>
-        </div>
-        <strong>{formatPercent(goalProgress)}</strong>
+    <article className="home-command-hero">
+      <div className="home-command-hero__main">
+        <span className="august-card__eyebrow">Monthly SAI</span>
+        <h2>{formatWhole(progress.actual)} / {formatWhole(progress.target)}</h2>
+        <p>{formatPaceLabel(progress.gapOrSurplus)}: {formatSigned(progress.gapOrSurplus)} SAI vs pace.</p>
       </div>
       <div
         aria-label="Home SAI progress"
         aria-valuemax={100}
         aria-valuemin={0}
         aria-valuenow={progressWidth}
-        className="rep-stats-progress"
+        className="rep-stats-progress home-command-hero__progress"
         role="progressbar"
       >
         <span style={{ width: `${progressWidth}%` }} />
       </div>
-      <dl className="august-detail-list">
+      <dl className="home-command-hero__metrics">
         <div>
-          <dt>Current SAI</dt>
-          <dd>{formatWhole(progress.actual)}</dd>
+          <dt>Remaining</dt>
+          <dd>{formatWhole(progress.remaining)}</dd>
         </div>
         <div>
-          <dt>Official goal</dt>
-          <dd>{formatWhole(progress.target)}</dd>
-        </div>
-        <div>
-          <dt>Gap/surplus</dt>
-          <dd>{formatSigned(progress.gapOrSurplus)}</dd>
-        </div>
-        <div>
-          <dt>Needed/workday</dt>
+          <dt>Needed / day</dt>
           <dd>{formatDecimal(progress.neededPerRemainingWorkday)}</dd>
         </div>
+        <div>
+          <dt>Projected</dt>
+          <dd>{formatDecimal(progress.projectedFinish)}</dd>
+        </div>
       </dl>
-      <p>{goalProgress.detail}</p>
+    </article>
+  );
+}
+
+function TodayCard({
+  monthRows,
+  todayRowSaved,
+}: {
+  monthRows: number;
+  todayRowSaved: boolean;
+}) {
+  return (
+    <article className={`august-card ${todayRowSaved ? "august-card--safe" : "august-card--warning"} home-today-card`}>
+      <div className="august-card__head">
+        <div>
+          <span className="august-card__eyebrow">Today</span>
+          <h3>{todayRowSaved ? "Activity entered" : "Activity needed"}</h3>
+        </div>
+        <strong>{todayRowSaved ? "Updated" : "Not entered"}</strong>
+      </div>
+      <p>
+        {todayRowSaved
+          ? `${monthRows} month row${monthRows === 1 ? "" : "s"} saved for this personal view.`
+          : "Enter today before reading pace as complete."}
+      </p>
+      <Link className="august-card__link" href="/activity">
+        Open Activity
+      </Link>
     </article>
   );
 }
@@ -220,16 +225,7 @@ function FocusCard({ focus }: { focus: HomeFocus }) {
         <strong>{focus.value}</strong>
       </div>
       <p>{focus.body}</p>
-      <dl className="august-detail-list">
-        <div>
-          <dt>Considers</dt>
-          <dd>{focus.detail}</dd>
-        </div>
-        <div>
-          <dt>Does not use</dt>
-          <dd>Leaderboard rank, peer comparison, or manager assignment.</dd>
-        </div>
-      </dl>
+      <small>{focus.detail}</small>
     </article>
   );
 }
@@ -272,6 +268,31 @@ function PrivatePlanningCard({
       )}
       <Link className="august-card__link" href="/goals">
         Adjust in Goals
+      </Link>
+    </article>
+  );
+}
+
+function CompactLeaderboardPreview() {
+  const model = getActiveCompetitionStandingsModel();
+  const { competition, currentRepStanding } = model;
+
+  return (
+    <article className="august-card august-card--info home-leaderboard-card">
+      <div className="august-card__head">
+        <div>
+          <span className="august-card__eyebrow">Leaderboard</span>
+          <h3>{competition.name}</h3>
+        </div>
+        <strong>{currentRepStanding?.row.rankLabel ?? "Unavailable"}</strong>
+      </div>
+      <p>
+        {currentRepStanding
+          ? `${currentRepStanding.row.displayValue}. Shallow active-competition context only.`
+          : "No eligible current-rep standing resolved."}
+      </p>
+      <Link className="august-card__link" href="/leaderboard">
+        Open Leaderboard
       </Link>
     </article>
   );
@@ -331,114 +352,29 @@ export function HomeActivityRepositoryStatus() {
   return (
     <>
       <section
-        className="august-section home-rep-panel"
+        className="august-section home-rep-panel home-command-center"
         aria-labelledby="home-computed-title"
       >
         <div className="section-heading">
-          <p className="section-heading__eyebrow">Rep Home</p>
-          <h2 id="home-computed-title">Today&apos;s Operating Snapshot</h2>
+          <p className="section-heading__eyebrow">{currentRep.displayName}{team ? ` / ${team.name}` : ""}</p>
+          <h2 id="home-computed-title">Daily Command Center</h2>
           <p className="section-heading__summary">
-            Home uses your preview Activity rows and personal progress context. The
-            view is private to this session and does not feed shared standings.
+            Start with monthly SAI, today&apos;s Activity status, and one focus.
           </p>
         </div>
 
-        <div className="activity-boundary-callout activity-product-note" role="note">
-          <strong>Preview note</strong>
-          <p>{PERSONAL_REP_STATS_BOUNDARY}</p>
-          <p>{APP_LOCAL_PERSONAL_READ_BOUNDARY}</p>
+        <div className="home-command-layout">
+          <HomeHeroProgress goalProgress={progressModel.goalProgress} />
+          <TodayCard monthRows={monthRows} todayRowSaved={Boolean(todayRow)} />
         </div>
 
-        <div className="activity-context-grid">
-          <article>
-            <span>Current rep</span>
-            <strong>{currentRep.displayName}</strong>
-            <p>{team ? team.name : "No team context resolved"}</p>
-          </article>
-          <article>
-            <span>Activity feed</span>
-            <strong>{monthRows} month row{monthRows === 1 ? "" : "s"}</strong>
-            <p>
-              Today is {todayRow ? "saved in this session" : "missing"}; missing
-              same-day state is not zero.
-            </p>
-          </article>
-          <article>
-            <span>Leaderboard</span>
-            <strong>Not connected</strong>
-            <p>Preview Activity can feed personal Home, Goals, and Rep Stats only.</p>
-          </article>
-        </div>
-      </section>
-
-      <section className="august-section" aria-labelledby="home-progress-title">
-        <div className="section-heading">
-          <p className="section-heading__eyebrow">Computed display</p>
-          <h2 id="home-progress-title">SAI Progress, Focus, and Private Plan</h2>
-          <p className="section-heading__summary">
-            Pace and what-it-takes values appear only when the helper can preserve
-            no-data, no-goal, and not-computable states safely.
-          </p>
-        </div>
-        <div className="august-grid">
-          <GoalProgressCard goalProgress={progressModel.goalProgress} />
+        <div className="home-priority-grid">
           <FocusCard focus={focus} />
           <PrivatePlanningCard
             planningProgress={privatePlanningProgress}
             targetValue={targetValue}
           />
-        </div>
-      </section>
-
-      <section className="august-section" aria-labelledby="home-considers-title">
-        <div className="section-heading">
-          <p className="section-heading__eyebrow">What this considers</p>
-          <h2 id="home-considers-title">Personal Inputs Only</h2>
-        </div>
-        <div className="august-protected-list">
-          <article>
-            <span>Activity</span>
-            <p>
-              Saved Activity rows for {currentRep.displayName}; no row remains no data.
-            </p>
-          </article>
-          <article>
-            <span>Official goal</span>
-            <p>
-              {currentRepOfficialGoal
-                ? `${formatWhole(currentRepOfficialGoal.targetValue)} SAI setup goal`
-                : "Unresolved official goal"}
-            </p>
-          </article>
-          <article>
-            <span>Private plan</span>
-            <p>
-              {currentPrivatePlanningTarget
-                ? "Seed target plus session-only adjustments, private by default."
-                : "No seed private target; missing remains distinct from zero."}
-            </p>
-          </article>
-          <article>
-            <span>Workdays</span>
-            <p>
-              Default Monday-Friday workdays only; holidays and OOO are not connected in this preview.
-            </p>
-          </article>
-          <article>
-            <span>Leaderboard</span>
-            <p>
-              Linked for navigation only; preview Activity rows do not feed scoring,
-              rank, or standings.
-            </p>
-          </article>
-          <article>
-            <span>Cross-links</span>
-            <p>
-              <Link href="/activity">Activity</Link>, <Link href="/goals">Goals</Link>,{" "}
-              <Link href="/rep-stats">Rep Stats</Link>, and{" "}
-              <Link href="/leaderboard">Leaderboard</Link>.
-            </p>
-          </article>
+          <CompactLeaderboardPreview />
         </div>
       </section>
     </>

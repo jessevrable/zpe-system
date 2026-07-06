@@ -4,7 +4,6 @@ import { HomeActivityRepositoryStatus } from "./activity/home-activity-status";
 import { navItems, surfaces, type CardTone, type SurfaceCard, type SurfaceId } from "./content";
 import { GoalsPanel } from "./goals";
 import {
-  HomeCompetitionContext,
   LeaderboardPanel,
   OperatingOverviewCompetitionPodium,
 } from "./leaderboard";
@@ -232,18 +231,15 @@ export function AugustMvpSurfacePage({ surfaceId }: AugustMvpSurfacePageProps) {
             <p className="shell__summary">{surface.summary}</p>
             <ActionRow surfaceId={surfaceId} />
           </div>
-          <BoundaryStrip status={surface.status} />
+          {surfaceId === "home" || surfaceId === "repStats" ? null : (
+            <BoundaryStrip status={surface.status} />
+          )}
         </section>
 
         {surfaceId === "activity" ? (
           <ActivityEntryClient />
         ) : surfaceId === "home" ? (
-          <>
-            <HomeActivityRepositoryStatus />
-            <HomeCompetitionContext />
-            <MvpSetupFoundationSections surfaceId={surfaceId} />
-            <SurfaceNarrativeSections surfaceId={surfaceId} />
-          </>
+          <HomeActivityRepositoryStatus />
         ) : surfaceId === "goals" ? (
           <>
             <GoalsPanel />
@@ -273,7 +269,7 @@ export function AugustMvpSurfacePage({ surfaceId }: AugustMvpSurfacePageProps) {
           </>
         )}
 
-        {surfaceId === "activity" ? null : (
+        {surfaceId === "activity" || surfaceId === "home" || surfaceId === "repStats" ? null : (
           <section className="august-section" aria-labelledby={`${surface.id}-protected-title`}>
             <div className="section-heading">
               <p className="section-heading__eyebrow">States</p>

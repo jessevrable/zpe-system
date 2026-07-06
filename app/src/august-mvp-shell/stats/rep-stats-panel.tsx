@@ -2,13 +2,11 @@
 
 import Link from "next/link";
 import { useMemo } from "react";
-import { APP_LOCAL_PERSONAL_READ_BOUNDARY, useActivityRepository } from "../activity";
+import { useActivityRepository } from "../activity";
 import {
   currentRep,
   currentRepMapping,
   currentRepOfficialGoal,
-  currentUser,
-  getRoleByKey,
   getTeamForRep,
   setupData,
 } from "../mvp-setup";
@@ -18,7 +16,6 @@ import {
   type PersonalProgressModel,
 } from "./personal-progress";
 import {
-  PERSONAL_REP_STATS_BOUNDARY,
   type PeriodMetricRollup,
   type RepStatsMetricDefinition,
   type RepStatsValue,
@@ -81,7 +78,7 @@ function PeriodSummaryCard({ rollup }: { rollup: PeriodMetricRollup }) {
   const totals = rollup.totals;
 
   return (
-    <article className={`august-card ${totals.kind === "computed" ? "august-card--safe" : "august-card--blocked"}`}>
+    <article className={`august-card stats-period-card ${totals.kind === "computed" ? "august-card--safe" : "august-card--info"}`}>
       <div className="august-card__head">
         <div>
           <span className="august-card__eyebrow">{rollup.period.label}</span>
@@ -109,7 +106,7 @@ function PeriodSummaryCard({ rollup }: { rollup: PeriodMetricRollup }) {
           </div>
         </dl>
       ) : (
-        <p>{totals.detail}</p>
+        <p>No activity entered for this period yet.</p>
       )}
     </article>
   );
@@ -125,21 +122,12 @@ function MetricCard({
   const computed = totals.kind === "computed";
 
   return (
-    <article className={`august-card ${computed ? "august-card--info" : "august-card--blocked"}`}>
-      <div className="august-card__head">
-        <div>
-          <span className="august-card__eyebrow">{metric.sourceMetricId}</span>
-          <h3>{metric.shortLabel}</h3>
-        </div>
-        <strong>
-          {computed ? formatMetricValue(totals.value[metric.field], metric) : totals.label}
-        </strong>
-      </div>
-      <p>
-        {computed
-          ? "Current-month personal total for this preview."
-          : totals.detail}
-      </p>
+    <article className={`august-card stats-metric-card ${computed ? "august-card--info" : "august-card--safe"}`}>
+      <span className="august-card__eyebrow">{metric.shortLabel}</span>
+      <strong>
+        {computed ? formatMetricValue(totals.value[metric.field], metric) : "No data"}
+      </strong>
+      <p>{computed ? "Month to date" : "Enter activity to see this metric."}</p>
     </article>
   );
 }
@@ -151,7 +139,7 @@ function GoalProgressCard({
 }) {
   if (goalProgress.kind === "protected") {
     return (
-      <article className="august-card august-card--blocked">
+      <article className="august-card august-card--info">
         <div className="august-card__head">
           <div>
             <span className="august-card__eyebrow">{goalProgress.reason}</span>
@@ -159,7 +147,7 @@ function GoalProgressCard({
           </div>
           <strong>{goalProgress.label}</strong>
         </div>
-        <p>{goalProgress.detail}</p>
+        <p>{goalProgress.label === "No Activity rows" ? "No activity entered for this period yet." : goalProgress.detail}</p>
       </article>
     );
   }
@@ -207,7 +195,6 @@ function GoalProgressCard({
           <dd>{progress.samePeriod ? "Same period" : "Setup benchmark"}</dd>
         </div>
       </dl>
-      <p>{goalProgress.detail}</p>
     </article>
   );
 }
@@ -219,7 +206,7 @@ function PaceCard({
 }) {
   if (goalProgress.kind === "protected") {
     return (
-      <article className="august-card august-card--blocked">
+      <article className="august-card august-card--info">
         <div className="august-card__head">
           <div>
             <span className="august-card__eyebrow">{goalProgress.reason}</span>
@@ -235,7 +222,7 @@ function PaceCard({
   const progress = goalProgress.value;
 
   return (
-    <article className="august-card august-card--warning">
+    <article className="august-card august-card--warning stats-pace-card">
       <div className="august-card__head">
         <div>
           <span className="august-card__eyebrow">Pace values</span>
@@ -272,7 +259,6 @@ function PaceCard({
           </dd>
         </div>
       </dl>
-      <p>{progress.workdays.limitation}</p>
     </article>
   );
 }
@@ -284,25 +270,25 @@ function PyramidCard({
 }) {
   if (pyramidProgress.kind === "protected") {
     return (
-      <article className="august-card august-card--blocked">
+      <article className="august-card august-card--info">
         <div className="august-card__head">
           <div>
             <span className="august-card__eyebrow">{pyramidProgress.reason}</span>
-            <h3>Pyramid Hit State</h3>
+            <h3>Daily Activity Goal</h3>
           </div>
           <strong>{pyramidProgress.label}</strong>
         </div>
-        <p>{pyramidProgress.detail}</p>
+        <p>{pyramidProgress.reason === "NO_DATA" ? "No activity entered for this period yet." : pyramidProgress.detail}</p>
       </article>
     );
   }
 
   return (
-    <article className="august-card august-card--info">
+    <article className="august-card august-card--info stats-pyramid-card">
       <div className="august-card__head">
         <div>
           <span className="august-card__eyebrow">Daily activity goals</span>
-          <h3>Pyramid Hit State</h3>
+          <h3>Daily Activity Goal</h3>
         </div>
         <strong>{pyramidProgress.value.hit ? "Hit" : "Not hit"}</strong>
       </div>
@@ -320,7 +306,6 @@ function PyramidCard({
           <dd>{pyramidProgress.value.evaluatedGoals.join(" / ")}</dd>
         </div>
       </dl>
-      <p>{pyramidProgress.detail}</p>
     </article>
   );
 }
@@ -345,8 +330,8 @@ export function RepStatsPanel() {
     [currentRepId, now, rows],
   );
   const { goalProgress, monthRollup, pyramidProgress, rollups } = progressModel;
-  const role = getRoleByKey(currentUser.assignedRoleKey);
   const team = currentRep ? getTeamForRep(currentRep) : undefined;
+  const monthContext = monthRollup?.period.rangeLabel ?? "Current month";
 
   if (!currentRep || !currentRepMapping) {
     return (
@@ -368,46 +353,27 @@ export function RepStatsPanel() {
         className="august-section rep-stats-engine"
         aria-labelledby="rep-stats-engine-title"
       >
-        <div className="section-heading">
-          <p className="section-heading__eyebrow">Personal Rep Stats</p>
-          <h2 id="rep-stats-engine-title">Personal Activity Snapshot</h2>
-          <p className="section-heading__summary">
-            Preview Activity rows for {currentRep.displayName} are summarized for
-            current day, current week, and current month only. These values stay private
-            to this session.
-          </p>
-        </div>
-
-        <div className="activity-boundary-callout activity-product-note" role="note">
-          <strong>Preview note</strong>
-          <p>{PERSONAL_REP_STATS_BOUNDARY}</p>
-          <p>{APP_LOCAL_PERSONAL_READ_BOUNDARY}</p>
-        </div>
-
-        <div className="activity-context-grid">
-          <article>
-            <span>Current rep</span>
-            <strong>{currentRep.displayName}</strong>
-            <p>{team ? team.name : "No team context resolved"}</p>
-          </article>
-          <article>
-            <span>Actor context</span>
-            <strong>{currentUser.displayName}</strong>
-            <p>{role.label} view. Personal analytics stay tied to the current rep.</p>
-          </article>
-          <article>
-            <span>Leaderboard</span>
-            <strong>Not connected</strong>
-            <p>Preview Activity can feed personal Rep Stats, Home, and Goals only.</p>
-          </article>
-        </div>
-
-        <div className="august-actions">
+        <div className="stats-dashboard-header">
+          <div>
+            <p className="section-heading__eyebrow">Rep Stats</p>
+            <h2 id="rep-stats-engine-title">Personal Analytics</h2>
+          </div>
+          <dl>
+            <div>
+              <dt>Rep</dt>
+              <dd>{currentRep.displayName}</dd>
+            </div>
+            <div>
+              <dt>Team</dt>
+              <dd>{team ? team.name : "No team"}</dd>
+            </div>
+            <div>
+              <dt>Period</dt>
+              <dd>{monthContext}</dd>
+            </div>
+          </dl>
           <Link className="august-button august-button--primary" href="/activity">
             Enter Activity
-          </Link>
-          <Link className="august-button august-button--secondary" href="/goals">
-            Review Goals
           </Link>
         </div>
       </section>
@@ -415,11 +381,7 @@ export function RepStatsPanel() {
       <section className="august-section" aria-labelledby="rep-stats-period-title">
         <div className="section-heading">
           <p className="section-heading__eyebrow">Period totals</p>
-          <h2 id="rep-stats-period-title">Current Day / Week / Month</h2>
-          <p className="section-heading__summary">
-            Week uses the Monday-Sunday operating week. Month uses the
-            calendar month containing the current operating date.
-          </p>
+          <h2 id="rep-stats-period-title">Day / Week / Month</h2>
         </div>
         <div className="august-grid">
           {rollups.map((rollup) => (
@@ -431,11 +393,7 @@ export function RepStatsPanel() {
       <section className="august-section" aria-labelledby="rep-stats-metrics-title">
         <div className="section-heading">
           <p className="section-heading__eyebrow">Primary activity metrics</p>
-          <h2 id="rep-stats-metrics-title">Current-Month Metric Totals</h2>
-          <p className="section-heading__summary">
-            These metric totals are for the current rep preview only. They do not feed
-            exports or competition scoring.
-          </p>
+          <h2 id="rep-stats-metrics-title">Month-To-Date Totals</h2>
         </div>
         <div className="august-grid august-grid--four">
           {repStatsMetricCatalog.map((metric) => (
@@ -460,11 +418,7 @@ export function RepStatsPanel() {
       <section className="august-section" aria-labelledby="rep-stats-goal-title">
         <div className="section-heading">
           <p className="section-heading__eyebrow">Goals and pace</p>
-          <h2 id="rep-stats-goal-title">Personal SAI Goal Progress</h2>
-          <p className="section-heading__summary">
-            Official goal setup remains not rep-editable. Preview Activity totals are
-            used only for this current-rep personal display.
-          </p>
+          <h2 id="rep-stats-goal-title">SAI Goal Progress</h2>
         </div>
         <div className="august-grid">
           <GoalProgressCard goalProgress={goalProgress} />
@@ -473,47 +427,9 @@ export function RepStatsPanel() {
         </div>
       </section>
 
-      <section className="august-section" aria-labelledby="rep-stats-protected-title">
-        <div className="section-heading">
-          <p className="section-heading__eyebrow">Value states</p>
-          <h2 id="rep-stats-protected-title">Zero Is Not Missing</h2>
-          <p className="section-heading__summary">
-            The computation layer preserves missing, no-goal, not-computable,
-            unavailable, preview-only, and real zero states separately.
-          </p>
-        </div>
-        <div className="august-protected-list">
-          <article>
-            <span>No data</span>
-            <p>No saved Activity row means no data, not zero activity.</p>
-          </article>
-          <article>
-            <span>No goal</span>
-            <p>Missing official SAI goal context suppresses percent-to-goal output.</p>
-          </article>
-          <article>
-            <span>Not computable</span>
-            <p>Needed-per-workday is suppressed when remaining capacity is unavailable.</p>
-          </article>
-          <article>
-            <span>Preview only</span>
-            <p>
-              Computed values are personal display values for this browser session.
-            </p>
-          </article>
-          <article>
-            <span>Leaderboard</span>
-            <p>
-              Preview Activity rows do not feed Leaderboard, competition standings, or
-              Operating Overview metrics.
-            </p>
-          </article>
-          <article>
-            <span>{formatProtectedValue(goalProgress)}</span>
-            <p>Current SAI goal-progress state: {goalProgress.detail}</p>
-          </article>
-        </div>
-      </section>
+      <p className="stats-footnote">
+        {formatProtectedValue(goalProgress)} values stay personal and do not feed Leaderboard or Competition.
+      </p>
     </>
   );
 }
