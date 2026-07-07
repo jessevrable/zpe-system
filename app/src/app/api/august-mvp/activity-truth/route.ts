@@ -53,10 +53,18 @@ const firestoreScope = "https://www.googleapis.com/auth/datastore";
 const tokenAudience = "https://oauth2.googleapis.com/token";
 
 type FirestoreConfig = {
-  clientEmail: string;
   databaseId: string;
-  privateKey: string;
   projectId: string;
+  credential:
+    | {
+        mode: "ACCESS_TOKEN";
+        accessToken: string;
+      }
+    | {
+        mode: "SERVICE_ACCOUNT";
+        clientEmail: string;
+        privateKey: string;
+      };
 };
 
 type ContextValidation =
@@ -130,6 +138,34 @@ function protectedWrite(
 function getFirestoreConfig():
   | { ok: true; config: FirestoreConfig }
   | { ok: false; protectedReason: ProductionActivityTruthProtectedReason; detail: string } {
+  const accessToken = process.env.ZPE_ACTIVITY_TRUTH_FIRESTORE_ACCESS_TOKEN?.trim();
+  const databaseId = process.env.ZPE_ACTIVITY_TRUTH_FIRESTORE_DATABASE_ID ?? "(default)";
+
+  if (accessToken) {
+    const projectId = process.env.ZPE_ACTIVITY_TRUTH_FIRESTORE_PROJECT_ID?.trim();
+
+    if (!projectId) {
+      return {
+        ok: false,
+        protectedReason: "PROVIDER_UNAVAILABLE",
+        detail:
+          "Firestore first Activity truth slice access-token config is unavailable. Set the slice-specific Firestore project env before production reads or writes can run.",
+      };
+    }
+
+    return {
+      ok: true,
+      config: {
+        credential: {
+          mode: "ACCESS_TOKEN",
+          accessToken,
+        },
+        databaseId,
+        projectId,
+      },
+    };
+  }
+
   const serviceAccountJson = process.env.ZPE_ACTIVITY_TRUTH_FIRESTORE_SERVICE_ACCOUNT_JSON;
   let serviceAccount:
     | Partial<{
@@ -166,7 +202,6 @@ function getFirestoreConfig():
     serviceAccount?.private_key ??
     ""
   ).replace(/\\n/g, "\n");
-  const databaseId = process.env.ZPE_ACTIVITY_TRUTH_FIRESTORE_DATABASE_ID ?? "(default)";
 
   if (!projectId || !clientEmail || !privateKey) {
     return {
@@ -180,9 +215,12 @@ function getFirestoreConfig():
   return {
     ok: true,
     config: {
-      clientEmail,
+      credential: {
+        mode: "SERVICE_ACCOUNT",
+        clientEmail,
+        privateKey,
+      },
       databaseId,
-      privateKey,
       projectId,
     },
   };
@@ -197,6 +235,10 @@ function base64Url(input: string): string {
 }
 
 async function getAccessToken(config: FirestoreConfig): Promise<string> {
+  if (config.credential.mode === "ACCESS_TOKEN") {
+    return config.credential.accessToken;
+  }
+
   const now = Math.floor(Date.now() / 1000);
   const header = base64Url(JSON.stringify({ alg: "RS256", typ: "JWT" }));
   const payload = base64Url(
@@ -204,14 +246,14 @@ async function getAccessToken(config: FirestoreConfig): Promise<string> {
       aud: tokenAudience,
       exp: now + 3600,
       iat: now,
-      iss: config.clientEmail,
+      iss: config.credential.clientEmail,
       scope: firestoreScope,
     }),
   );
   const unsignedJwt = `${header}.${payload}`;
   const signature = createSign("RSA-SHA256")
     .update(unsignedJwt)
-    .sign(config.privateKey, "base64")
+    .sign(config.credential.privateKey, "base64")
     .replace(/=/g, "")
     .replace(/\+/g, "-")
     .replace(/\//g, "_");
