@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useMemo } from "react";
-import { APP_LOCAL_PERSONAL_READ_BOUNDARY, useActivityRepository } from "../activity";
+import { useActivityRepository } from "../activity";
 import {
   currentRep,
   currentRepOfficialGoal,
@@ -178,7 +178,7 @@ function WhatItTakesCard({ progress }: { progress: GoalProgressResult }) {
 
 export function GoalsPanel() {
   const now = useMemo(() => new Date(), []);
-  const { listActivityRowsForRep } = useActivityRepository();
+  const { boundary, listActivityRowsForRep } = useActivityRepository();
   const {
     officialBaselineValue,
     periodKey,
@@ -246,7 +246,7 @@ export function GoalsPanel() {
 
         <div className="activity-boundary-callout activity-product-note" role="note">
           <strong>Preview note</strong>
-          <p>{APP_LOCAL_PERSONAL_READ_BOUNDARY}</p>
+          <p>{boundary}</p>
           <p>
             These Goals reads do not change official goals or feed Leaderboard,
             Competition, exports, or integrations.

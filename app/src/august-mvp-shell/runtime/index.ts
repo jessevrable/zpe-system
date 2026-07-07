@@ -65,6 +65,7 @@ export {
   createAppLocalOfficialActivityRepository,
   createDogfoodSessionActivityRepository,
   createFutureOfficialRuntimePlaceholder,
+  createProductionActivityTruthSliceRuntimeAdapter,
   createSyntheticSeedRuntimeAdapter,
   denyOfficialRuntimeWrite,
 } from "./storage-adapters";

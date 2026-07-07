@@ -39,6 +39,7 @@ export type RuntimeStorageMode =
   | "SYNTHETIC_SEED_READONLY"
   | "DOGFOOD_SESSION_MEMORY"
   | "APP_LOCAL_BROWSER_DURABLE"
+  | "FIRESTORE_FIRST_ACTIVITY_TRUTH_SLICE"
   | "FUTURE_OFFICIAL_PERSISTENCE_PLACEHOLDER";
 
 export type RuntimeReadResult<T> = RuntimeValue<T>;
@@ -53,8 +54,11 @@ export type RuntimeWriteDeniedReason =
 export type RuntimeWriteResult =
   | {
       ok: true;
-      sourceState: "DOGFOOD_SESSION_STATE" | "APP_LOCAL_OFFICIAL_ACTIVITY_STATE";
-      productionPersistence: false;
+      sourceState:
+        | "DOGFOOD_SESSION_STATE"
+        | "APP_LOCAL_OFFICIAL_ACTIVITY_STATE"
+        | "PRODUCTION_ACTIVITY_TRUTH_SLICE";
+      productionPersistence: boolean;
       officialSharedTruth: false;
       detail: string;
     }

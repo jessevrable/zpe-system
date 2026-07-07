@@ -9,6 +9,12 @@ export const APP_LOCAL_OFFICIAL_ACTIVITY_BOUNDARY =
 export const APP_LOCAL_PERSONAL_READ_BOUNDARY =
   "Personal Home, Goals, and Rep Stats can use saved preview Activity rows for the current rep only. These rows stay private to browser-local preview storage and do not feed Leaderboard, Competition, shared team views, exports, or integrations.";
 
+export const PRODUCTION_ACTIVITY_TRUTH_SLICE_BOUNDARY =
+  "First production Activity truth slice only: current-rep self-entry Activity rows persisted to Firestore for personal Activity, Home, Goals, and Rep Stats compute-on-read. It is not a general persistence layer and does not feed Leaderboard, Competition, Operating Overview official metrics, reports, exports, compensation, CRM, Allstate, manager/admin all-rep reads, team views, or agency aggregates.";
+
+export const PRODUCTION_ACTIVITY_PERSONAL_READ_BOUNDARY =
+  "Production Activity truth rows may be read only for the current mapped active non-test rep's personal Activity, Home, Goals, and Rep Stats compute-on-read surfaces. Missing, unavailable, unauthorized, stale, invalid, or not-computable state stays protected and is not zero.";
+
 export const HOUSEHOLD_DETAIL_THRESHOLD = 3;
 
 export const ACTIVITY_SELF_EDIT_WINDOW_LABEL =
@@ -113,7 +119,9 @@ export type ActivityDogfoodRow = {
 
 export type ActivityOfficialRowStatus =
   | "APP_LOCAL_OFFICIAL_ACCEPTED"
-  | "APP_LOCAL_OFFICIAL_UPDATED";
+  | "APP_LOCAL_OFFICIAL_UPDATED"
+  | "PRODUCTION_OFFICIAL_ACCEPTED"
+  | "PRODUCTION_OFFICIAL_UPDATED";
 
 export type ActivityTraceActionType = "CREATE" | "UPDATE";
 
@@ -121,7 +129,8 @@ export type ActivityTraceValidationResult = "ACCEPTED" | "REJECTED";
 
 export type ActivityTraceSourceOrigin =
   | "ACTIVITY_PAGE_FORM"
-  | "APP_LOCAL_REPOSITORY";
+  | "APP_LOCAL_REPOSITORY"
+  | "PRODUCTION_ACTIVITY_TRUTH_SLICE";
 
 export type ActivityActorContext = {
   userId: UserId;
@@ -136,9 +145,9 @@ export type ActivityOwnerRepContext = {
 export type ActivityOfficialSourceProvenance = {
   sourceChannel: "ACTIVITY_PAGE_FORM";
   sourceDocuments: readonly string[];
-  productionPersistence: false;
-  officialProductionPersistence: false;
-  appLocalOnly: true;
+  productionPersistence: boolean;
+  officialProductionPersistence: boolean;
+  appLocalOnly: boolean;
   dogfoodMigrated: false;
   boundary: string;
 };
@@ -166,10 +175,10 @@ export type ActivityOfficialRow = {
   detailCompletion: ActivityDetailCompletion;
   sourceProvenance: ActivityOfficialSourceProvenance;
   boundary: string;
-  storageMode: "APP_LOCAL_BROWSER_DURABLE";
-  productionPersistence: false;
+  storageMode: "APP_LOCAL_BROWSER_DURABLE" | "FIRESTORE_FIRST_ACTIVITY_TRUTH_SLICE";
+  productionPersistence: boolean;
   officialActivityState: true;
-  officialProductionPersistence: false;
+  officialProductionPersistence: boolean;
   sharedVisibleActivityState: false;
   feedsPersonalRepStats: true;
   feedsOfficialStats: false;
@@ -198,8 +207,8 @@ export type ActivityTraceEntry = {
   sourceOrigin: ActivityTraceSourceOrigin;
   priorValueSummary?: string;
   newValueSummary?: string;
-  productionAuditStorage: false;
-  appLocalOnly: true;
+  productionAuditStorage: boolean;
+  appLocalOnly: boolean;
   boundary: string;
 };
 

@@ -31,6 +31,8 @@ import type {
 } from "./storage-boundary";
 
 const runtimeBoundarySourceDocuments = [
+  "20-build-readiness/ZPE-BUILD-073_PRODUCTION_ACTIVITY_TRUTH_IMPLEMENTATION_AUTHORIZATION_CONTRACT.md",
+  "20-build-readiness/ZPE-BUILD-072_PRODUCTION_PROVIDER_AND_SCHEMA_DECISION_CONTRACT.md",
   "20-build-readiness/ZPE-BUILD-068_MVP_RUNTIME_DATA_MODEL_AND_STORAGE_BOUNDARY_PLAN.md",
   "10-domains/app/ZPE-APP-002_APPLICATION_RUNTIME_BOUNDARY_CONTRACT.md",
   "10-domains/truth/ZPE-TRUTH-001_OPERATIONAL_TRUTH_AND_FRESHNESS_SEMANTICS_CONTRACT.md",
@@ -45,6 +47,9 @@ const dogfoodSessionDetail =
 
 const appLocalOfficialActivityDetail =
   "App-local official Activity rows are accepted into browser-local durable storage only after validation. They are not production persisted and do not feed Leaderboard, competitions, Operating Overview official metrics, reports, exports, compensation, CRM, or Allstate integrations.";
+
+const productionActivityTruthSliceDetail =
+  "Production Activity truth is limited to the Firestore-backed first Activity slice for current-rep self-entry and personal Activity, Home, Goals, and Rep Stats compute-on-read only. It is not a general provider foundation and does not feed shared downstream consumers.";
 
 export function denyOfficialRuntimeWrite(
   reason: RuntimeWriteDeniedReason,
@@ -89,7 +94,7 @@ function officialWriteBoundary(): RuntimeOfficialWriteBoundary {
     saveManagerTeamScope: () =>
       deny("Manager team scope persistence and team assignment workflows require future source and approval."),
     saveOfficialActivityRow: () =>
-      deny("Production official Activity persistence remains unavailable. The current slice supports only app-local browser-durable Activity rows and trace without schema, API, server action, auth, security, or downstream consumers."),
+      deny("Generic official Activity persistence remains unavailable. The only production path is the B073 first Activity truth slice route, which must enforce current-rep self-entry, Firestore containment, protected states, and downstream non-consumption."),
     saveOfficialGoal: () =>
       deny("Official goal mutation and persistence are not connected in this Phase 7C boundary."),
     savePrivatePlanningTarget: () =>
@@ -433,11 +438,11 @@ export function createFutureOfficialRuntimePlaceholder(): RuntimeRepositoryProvi
     mode: "FUTURE_OFFICIAL_PERSISTENCE_PLACEHOLDER",
     sourceState: "FUTURE_SOURCE_REQUIRED",
     boundary:
-      "Placeholder only. Production persistence, schema, API/server actions, auth/security enforcement, deployment, reports, exports, and runtime official mutation require future source and exact approval.",
+      "Placeholder for non-slice official runtime persistence. B073 separately bounds the first Firestore Activity truth slice; all other production persistence, schema, API/server actions, auth/security enforcement, deployment, reports, exports, and runtime official mutation require future source and exact approval.",
     activity: {
       listDogfoodRows: () =>
         protectedRead(
-          "Official persistence cannot read or promote dogfood Activity rows in Phase 7C.",
+          "Official persistence cannot read or promote dogfood Activity rows. The B073 production Activity truth slice accepts only validated current-rep self-entry rows through its bounded route.",
         ),
     },
     competition: {
@@ -493,5 +498,16 @@ export function createFutureOfficialRuntimePlaceholder(): RuntimeRepositoryProvi
       listUsers: () =>
         protectedRead("Official user persistence and auth identity storage are future-source-required."),
     },
+  };
+}
+
+export function createProductionActivityTruthSliceRuntimeAdapter(): RuntimeRepositoryProvider {
+  const placeholder = createFutureOfficialRuntimePlaceholder();
+
+  return {
+    ...placeholder,
+    mode: "FIRESTORE_FIRST_ACTIVITY_TRUTH_SLICE",
+    sourceState: "PRODUCTION_ACTIVITY_TRUTH_SLICE",
+    boundary: productionActivityTruthSliceDetail,
   };
 }
