@@ -11,9 +11,6 @@ import {
   type ReactNode,
 } from "react";
 import {
-  currentRep,
-  currentRepMapping,
-  currentUser,
   type Rep,
   type User,
   type UserRepMapping,
@@ -680,11 +677,7 @@ export function ActivityRepositoryProvider({ children }: { children: ReactNode }
       let cancelled = false;
 
       async function loadProductionActivityTruth() {
-        const readResult = await readProductionActivityTruthRows({
-          actor: currentUser,
-          mapping: currentRepMapping,
-          ownerRep: currentRep,
-        });
+        const readResult = await readProductionActivityTruthRows();
 
         if (cancelled) {
           return;
@@ -773,10 +766,7 @@ export function ActivityRepositoryProvider({ children }: { children: ReactNode }
       if (PRODUCTION_ACTIVITY_TRUTH_MODE) {
         const productionResult = await writeProductionActivityTruthRow({
           actionType,
-          actor: input.actor,
           formValues: input.formValues,
-          mapping: input.mapping,
-          ownerRep: input.ownerRep,
           rowId,
         });
 
