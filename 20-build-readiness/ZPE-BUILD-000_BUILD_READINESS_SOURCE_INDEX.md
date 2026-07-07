@@ -2,7 +2,7 @@ DOC_ID: ZPE-BUILD-000
 DOC_TITLE: Build Readiness Source Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 3.38
+VERSION: 3.39
 CREATED_DATE: 2026-05-20
 LAST_UPDATED: 2026-07-06
 LAST_APPROVED: PENDING
@@ -63,6 +63,7 @@ PRIMARY_SCOPE:
 - ACTIVITY_DURABLE_PERSISTENCE_VERTICAL_SLICE_ROUTING
 - PRODUCTION_DATA_FOUNDATION_AND_CALCULATION_READINESS_ROUTING
 - PRODUCTION_PROVIDER_AND_SCHEMA_DECISION_ROUTING
+- PRODUCTION_ACTIVITY_TRUTH_IMPLEMENTATION_AUTHORIZATION_ROUTING
 - SOURCE_READ_EVIDENCE_REVIEW_ROUTING
 
 OWNS:
@@ -173,6 +174,7 @@ RELATED_DOCS:
 - 20-build-readiness/ZPE-BUILD-070_ACTIVITY_DURABLE_PERSISTENCE_VERTICAL_SLICE_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-071_PRODUCTION_DATA_FOUNDATION_AND_CALCULATION_READINESS_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-072_PRODUCTION_PROVIDER_AND_SCHEMA_DECISION_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-073_PRODUCTION_ACTIVITY_TRUTH_IMPLEMENTATION_AUTHORIZATION_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-051_SOURCE_READ_EVIDENCE_INTEGRITY_REPAIR_CONTRACT.md
 - .github/workflows/pr-auto-dispatch.yml
 - .github/workflows/run-pr-auto-governance.yml
@@ -181,7 +183,7 @@ RELATED_DOCS:
 - 03-system-graph/ZPE-GRAPH-002_APP_DOCTRINE_DEPENDENCY_MAP.md
 
 SUPERSEDES:
-- SAME_DOC_ID_VERSION_3.36
+- SAME_DOC_ID_VERSION_3.38
 
 SUPERSEDED_BY:
 - NONE
@@ -238,6 +240,8 @@ TAGS:
 - PRODUCTION_PROVIDER_DECISION
 - FIRESTORE
 - CONCEPTUAL_SCHEMA_BOUNDARY
+- PRODUCTION_ACTIVITY_TRUTH_IMPLEMENTATION_AUTHORIZATION
+- FUTURE_HUMAN_INVOKED_IMPLEMENTATION_ONLY
 - PERSISTENCE_HANDOFF
 - IMPLEMENTATION_PLANNING_HANDOFF
 - DRIFT_CONTROL
@@ -925,6 +929,14 @@ OWNERSHIP_SUMMARY: Defines the source-only production provider and conceptual sc
 PRIMARY_ROUTING_USE: Read after ZPE-BUILD-071 and current app-local durable Activity evidence, with Activity, Authorization, Identity, Lifecycle, Time, Truth, Computation, Output, Competition, App Runtime, Goals, and production persistence source before discussing production provider selection, conceptual record-family representation, Firestore selection, first Activity truth slice auth/security boundaries, first write/read classes, personal calculation read model posture, protected-state behavior, `AUGUST_MVP_PRODUCTION_ACTIVITY_TRUTH_SLICE`, `AUGUST_MVP_PRODUCTION_ACTIVITY_TRUTH_IMPLEMENTATION_AUTHORIZATION`, or any claim that B072 authorizes runtime implementation, exact schema, collections, paths, fields, indexes, DTOs, APIs, server actions, auth/security implementation, route guards, security rules, deployment, tests, package/config/dependency changes, generated artifacts, reports, exports, integrations, Leaderboard consumption, Competition consumption, approval, merge, auto-approval, or auto-merge.
 
 INDEX_ENTRY:
+ENTRY_DOC_ID: ZPE-BUILD-073
+ENTRY_DOC_TITLE: Production Activity Truth Implementation Authorization Contract
+CURRENT_PATH: 20-build-readiness/ZPE-BUILD-073_PRODUCTION_ACTIVITY_TRUTH_IMPLEMENTATION_AUTHORIZATION_CONTRACT.md
+ENTRY_STATUS: CURRENT_ACTIVE
+OWNERSHIP_SUMMARY: Defines the source-only production Activity truth implementation authorization contract after B072; resolves `AUGUST_MVP_PRODUCTION_ACTIVITY_TRUTH_IMPLEMENTATION_AUTHORIZATION` as authorized for future human-invoked implementation only; classifies allowed and blocked future artifact classes, Firestore containment, current-rep self-entry write requirements, current-rep personal read requirements, personal compute-on-read behavior, protected states, downstream non-consumption, validation expectations, and source PR containment.
+PRIMARY_ROUTING_USE: Read after ZPE-BUILD-072 and current app-local durable Activity evidence, with Activity, Authorization, Identity, Lifecycle, Time, Truth, Computation, Output, Competition, App Runtime, Goals, production persistence source, and implementation evidence before discussing future implementation execution for `AUGUST_MVP_PRODUCTION_ACTIVITY_TRUTH_SLICE`, Firestore implementation containment, current-rep self-entry production writes, current-rep personal production reads, personal Home/Goals/Rep Stats production Activity consumption, protected-state validation, allowed artifact classes, or any claim that B073 authorizes current-run runtime implementation, exact schema, collections, paths, fields, indexes, DTOs, APIs, server actions, auth/security implementation, route guards, security rules, deployment, tests, package/config/dependency changes in the source PR, generated artifacts, reports, exports, integrations, Leaderboard consumption, Competition consumption, Operating Overview official consumption, approval, merge, auto-approval, or auto-merge.
+
+INDEX_ENTRY:
 ENTRY_DOC_ID: ZPE-BUILD-051
 ENTRY_DOC_TITLE: Source Read Evidence Integrity Repair Contract
 HISTORICAL_CONTEXT_PATH: 20-build-readiness/ZPE-BUILD-051_SOURCE_READ_EVIDENCE_INTEGRITY_REPAIR_CONTRACT.md
@@ -1304,6 +1316,12 @@ NUMBERING_STATE: ASSIGNED_ACTIVE_CURRENT
 PATH: 20-build-readiness/ZPE-BUILD-072_PRODUCTION_PROVIDER_AND_SCHEMA_DECISION_CONTRACT.md
 NOTES: Active production provider and schema decision contract. Source-only contract; selects Firestore as bounded provider for the first production Activity truth slice only; defines conceptual record-family, auth/security, write/read, personal compute-on-read, protected-state, validation, and downstream exclusion boundaries; recommends `AUGUST_MVP_PRODUCTION_ACTIVITY_TRUTH_IMPLEMENTATION_AUTHORIZATION` as the next source-only implementation authorization handoff; and blocks runtime implementation, exact schema/API/server-action/auth-security/deployment/test/generated/package/dependency/Leaderboard/Competition/report/export/integration/approval/merge work in the source PR.
 
+NUMBERING_STATUS:
+NUMBERING_DOC_ID: ZPE-BUILD-073
+NUMBERING_STATE: ASSIGNED_ACTIVE_CURRENT
+PATH: 20-build-readiness/ZPE-BUILD-073_PRODUCTION_ACTIVITY_TRUTH_IMPLEMENTATION_AUTHORIZATION_CONTRACT.md
+NOTES: Active production Activity truth implementation authorization contract. Source-only contract; resolves `AUGUST_MVP_PRODUCTION_ACTIVITY_TRUTH_IMPLEMENTATION_AUTHORIZATION` as authorized for future human-invoked implementation only; limits future implementation to the first production Activity truth slice; defines allowed/blocked artifact classes, Firestore containment, current-rep self-entry writes, current-rep personal reads, personal compute-on-read behavior, protected states, downstream non-consumption, validation expectations, and source PR containment; and blocks current-run runtime/schema/API/server-action/auth-security/deployment/test/generated/package/dependency/Leaderboard/Competition/report/export/integration/approval/merge work in the source PR.
+
 ---
 
 SECTION_ID: BUILD_READINESS_INDEX_MAINTENANCE_RULES
@@ -1426,6 +1444,7 @@ ACCEPTANCE_CRITERIA:
 - The index routes ZPE-BUILD-070 as active Activity durable persistence vertical slice source.
 - The index routes ZPE-BUILD-071 as active production data foundation and calculation readiness source.
 - The index routes ZPE-BUILD-072 as active production provider and schema decision source.
+- The index routes ZPE-BUILD-073 as active production Activity truth implementation authorization source.
 - The index routes ZPE-BUILD-051 as historical source-read evidence integrity repair context only.
 - The index distinguishes first runtime build target selection from implementation planning approval.
 - The index distinguishes first runtime build target selection from implementation execution.

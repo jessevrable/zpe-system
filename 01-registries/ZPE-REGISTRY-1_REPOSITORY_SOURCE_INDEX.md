@@ -2,7 +2,7 @@ DOC_ID: ZPE-REGISTRY-1
 DOC_TITLE: Repository Source Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 5.31
+VERSION: 5.32
 CREATED_DATE: 2026-05-18
 LAST_UPDATED: 2026-07-06
 LAST_APPROVED: PENDING
@@ -20,6 +20,7 @@ PRIMARY_SCOPE:
 - ACTIVITY_DURABLE_PERSISTENCE_SOURCE_ROUTING
 - PRODUCTION_DATA_FOUNDATION_AND_CALCULATION_READINESS_SOURCE_ROUTING
 - PRODUCTION_PROVIDER_AND_SCHEMA_DECISION_SOURCE_ROUTING
+- PRODUCTION_ACTIVITY_TRUTH_IMPLEMENTATION_AUTHORIZATION_SOURCE_ROUTING
 
 OWNS:
 - REPOSITORY_SOURCE_FAMILY_INDEX
@@ -149,10 +150,11 @@ RELATED_DOCS:
 - 20-build-readiness/ZPE-BUILD-070_ACTIVITY_DURABLE_PERSISTENCE_VERTICAL_SLICE_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-071_PRODUCTION_DATA_FOUNDATION_AND_CALCULATION_READINESS_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-072_PRODUCTION_PROVIDER_AND_SCHEMA_DECISION_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-073_PRODUCTION_ACTIVITY_TRUTH_IMPLEMENTATION_AUTHORIZATION_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-051_SOURCE_READ_EVIDENCE_INTEGRITY_REPAIR_CONTRACT.md
 
 SUPERSEDES:
-- SAME_DOC_ID_VERSION_5.29
+- SAME_DOC_ID_VERSION_5.31
 
 SUPERSEDED_BY:
 - NONE
@@ -174,6 +176,8 @@ TAGS:
 - PRODUCTION_PROVIDER_DECISION
 - FIRESTORE
 - CONCEPTUAL_SCHEMA_BOUNDARY
+- PRODUCTION_ACTIVITY_TRUTH_IMPLEMENTATION_AUTHORIZATION
+- FUTURE_HUMAN_INVOKED_IMPLEMENTATION_ONLY
 - AUGUST_MVP_PRODUCTION_ACTIVITY_TRUTH_SLICE
 - PAGE_DEFINITION_PROGRAM
 - AGENCY_SETUP
@@ -507,6 +511,7 @@ CURRENT_PATHS:
 - 20-build-readiness/ZPE-BUILD-070_ACTIVITY_DURABLE_PERSISTENCE_VERTICAL_SLICE_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-071_PRODUCTION_DATA_FOUNDATION_AND_CALCULATION_READINESS_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-072_PRODUCTION_PROVIDER_AND_SCHEMA_DECISION_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-073_PRODUCTION_ACTIVITY_TRUTH_IMPLEMENTATION_AUTHORIZATION_CONTRACT.md
 HISTORICAL_CONTEXT_PATHS:
 - 20-build-readiness/ZPE-BUILD-051_SOURCE_READ_EVIDENCE_INTEGRITY_REPAIR_CONTRACT.md
 READ_WHEN:
@@ -535,6 +540,8 @@ READ_WHEN:
 - personal compute-on-read production posture
 - production protected-state behavior
 - production provider/schema/auth decision handoff
+- production Activity truth implementation authorization
+- future human-invoked production Activity truth implementation
 - AUGUST_TEAM_ROLLOUT_MVP
 - MVP required surface set
 - Leaderboard and Rep Stats required MVP surfaces
@@ -1090,6 +1097,7 @@ ACCEPTANCE_CRITERIA:
 - The index identifies build-readiness source including ZPE-BUILD-070 as active Activity durable persistence vertical slice source.
 - The index identifies build-readiness source including ZPE-BUILD-071 as active production data foundation and calculation readiness source.
 - The index identifies build-readiness source including ZPE-BUILD-072 as active production provider and schema decision source.
+- The index identifies build-readiness source including ZPE-BUILD-073 as active production Activity truth implementation authorization source.
 - The index identifies ZPE-BUILD-051 as historical source-read evidence integrity repair context only.
 - The index routes authorization role-template, custom-role, permission-scope, permission-dependency, permission-catalog, and default-role-profile discovery through ZPE-AUTH-004.
 - The index routes Agency Allstate Item Override output authority and display precedence discovery through ZPE-OUTPUT-003.
