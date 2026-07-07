@@ -1,4 +1,3 @@
-import type { Rep, User, UserRepMapping } from "../mvp-setup";
 import type {
   ActivityOfficialRow,
   ActivityTraceEntry,
@@ -34,12 +33,6 @@ export type ProductionActivityTruthProtectedReason =
   | "IMPORT_SEED_OR_MIGRATION_INCOMPLETE"
   | "DOWNSTREAM_CONSUMER_BLOCKED_BY_SOURCE";
 
-export type ProductionActivityTruthContext = {
-  actor: User | undefined;
-  mapping: UserRepMapping | undefined;
-  ownerRep: Rep | undefined;
-};
-
 export type ProductionActivityTruthReadResult =
   | {
       ok: true;
@@ -68,47 +61,19 @@ export type ProductionActivityTruthWriteResult =
       message: string;
     };
 
-type ProductionActivityTruthWriteRequest = ProductionActivityTruthContext & {
+type ProductionActivityTruthWriteRequest = {
   actionType: "CREATE" | "UPDATE";
   formValues: ActivityEntryFormValues;
   rowId?: string;
 };
 
-function appendContextSearchParams(
-  searchParams: URLSearchParams,
-  context: ProductionActivityTruthContext,
-): void {
-  if (context.actor) {
-    searchParams.set("actorId", context.actor.id);
-  }
-
-  if (context.mapping) {
-    searchParams.set("mappingUserId", context.mapping.userId);
-    searchParams.set("mappingRepId", context.mapping.repId ?? "");
-    searchParams.set("mappingStatus", context.mapping.status);
-    searchParams.set("mappingPrimary", String(context.mapping.isPrimary));
-    searchParams.set("mappingActive", String(context.mapping.active));
-  }
-
-  if (context.ownerRep) {
-    searchParams.set("ownerRepId", context.ownerRep.id);
-    searchParams.set("ownerRepStatus", context.ownerRep.lifecycleStatus);
-    searchParams.set("ownerRepIsTest", String(context.ownerRep.isTest));
-  }
-}
-
 async function readJson<ResponseShape>(response: Response): Promise<ResponseShape> {
   return (await response.json()) as ResponseShape;
 }
 
-export async function readProductionActivityTruthRows(
-  context: ProductionActivityTruthContext,
-): Promise<ProductionActivityTruthReadResult> {
-  const searchParams = new URLSearchParams();
-  appendContextSearchParams(searchParams, context);
-
+export async function readProductionActivityTruthRows(): Promise<ProductionActivityTruthReadResult> {
   try {
-    const response = await fetch(`/api/august-mvp/activity-truth?${searchParams}`, {
+    const response = await fetch("/api/august-mvp/activity-truth", {
       method: "GET",
     });
     const payload = await readJson<ProductionActivityTruthReadResult>(response);

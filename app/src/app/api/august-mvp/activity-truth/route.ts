@@ -1,11 +1,17 @@
 import { createSign } from "node:crypto";
 import { NextResponse, type NextRequest } from "next/server";
-import type { Rep, User, UserRepMapping } from "../../../../august-mvp-shell/mvp-setup";
+import {
+  mvpSetupSeedData,
+  type Rep,
+  type User,
+  type UserRepMapping,
+} from "../../../../august-mvp-shell/mvp-setup";
 import type {
   ActivityActorContext,
   ActivityEntryFormValues,
   ActivityOfficialRow,
   ActivityOfficialRowStatus,
+  ActivityTraceActionType,
   ActivityOwnerRepContext,
   ActivityTraceEntry,
   ActivityTraceValidationResult,
@@ -80,6 +86,12 @@ type FirestoreValue =
 type FirestoreListResponse = {
   documents?: FirestoreDocument[];
 };
+
+type ActivityTruthWriteBody = {
+  actionType?: unknown;
+  formValues?: ActivityEntryFormValues;
+  rowId?: string;
+} & Record<string, unknown>;
 
 function protectedRead(
   protectedReason: ProductionActivityTruthProtectedReason,
@@ -429,77 +441,71 @@ function createTrace({
   };
 }
 
-function parseBooleanQuery(value: string | null): boolean {
-  return value === "true";
+const clientAuthorityContextKeys = [
+  "actor",
+  "actorId",
+  "mapping",
+  "mappingUserId",
+  "mappingRepId",
+  "mappingStatus",
+  "mappingPrimary",
+  "mappingActive",
+  "ownerRep",
+  "ownerRepId",
+  "ownerRepStatus",
+  "ownerRepIsTest",
+  "capability",
+  "roleCapability",
+  "selfEntryCapability",
+] as const;
+
+const activityEntryFormKeys = [
+  "date",
+  "calls",
+  "talkTimeMinutes",
+  "policyQuotes",
+  "soldPolicies",
+  "soldAllstateItems",
+  "soldNonAllstateItems",
+  "soldAllstatePremium",
+  "soldNonAllstatePremium",
+  "totalHouseholdsSold",
+  "bundledHouseholds",
+  "financialServicesReferrals",
+  "householdDetail",
+] as const satisfies readonly (keyof ActivityEntryFormValues)[];
+
+function parseActionType(value: unknown): ActivityTraceActionType | undefined {
+  return value === "CREATE" || value === "UPDATE" ? value : undefined;
 }
 
-function readContextFromSearchParams(searchParams: URLSearchParams): {
-  actor: Partial<User> | undefined;
-  mapping: Partial<UserRepMapping> | undefined;
-  ownerRep: Partial<Rep> | undefined;
-} {
-  const actorId = searchParams.get("actorId");
-  const ownerRepId = searchParams.get("ownerRepId");
-  const mappingUserId = searchParams.get("mappingUserId");
-  const mappingRepId = searchParams.get("mappingRepId") || undefined;
+function isActivityEntryFormValues(value: unknown): value is ActivityEntryFormValues {
+  if (!value || typeof value !== "object") {
+    return false;
+  }
 
+  const candidate = value as Partial<Record<keyof ActivityEntryFormValues, unknown>>;
+
+  return activityEntryFormKeys.every((key) => typeof candidate[key] === "string");
+}
+
+function findClientAuthorityContextKeys(
+  candidateKeys: Iterable<string>,
+): readonly string[] {
+  const keySet = new Set(candidateKeys);
+
+  return clientAuthorityContextKeys.filter((key) => keySet.has(key));
+}
+
+function clientAuthorityIssue(keys: readonly string[]): ActivityValidationIssue {
   return {
-    actor: actorId
-      ? {
-          id: actorId as User["id"],
-          assignedRoleKey: "REP",
-          displayName: actorId,
-          email: "",
-          productionAuthImplemented: false,
-          roleDisplayIsSecurityEnforcement: false,
-          boundary: PRODUCTION_ACTIVITY_TRUTH_SLICE_BOUNDARY,
-        }
-      : undefined,
-    mapping: mappingUserId
-      ? {
-          userId: mappingUserId as User["id"],
-          repId: mappingRepId as UserRepMapping["repId"],
-          status: searchParams.get("mappingStatus") as UserRepMapping["status"],
-          isPrimary: parseBooleanQuery(searchParams.get("mappingPrimary")),
-          active: parseBooleanQuery(searchParams.get("mappingActive")),
-          productionAuthImplemented: false,
-          boundary: PRODUCTION_ACTIVITY_TRUTH_SLICE_BOUNDARY,
-        }
-      : undefined,
-    ownerRep: ownerRepId
-      ? {
-          id: ownerRepId as Rep["id"],
-          displayName: ownerRepId,
-          lifecycleStatus: searchParams.get("ownerRepStatus") as Rep["lifecycleStatus"],
-          isTest: parseBooleanQuery(searchParams.get("ownerRepIsTest")),
-          externalAccountLinkStatus: "LINKED",
-          hasHistory: true,
-          deletionAllowed: false,
-          repIdReuseAllowed: false,
-          requiresUserMappingContext: true,
-          boundary: PRODUCTION_ACTIVITY_TRUTH_SLICE_BOUNDARY,
-        }
-      : undefined,
+    field: "date",
+    message:
+      `Client-supplied Activity authority context is not accepted (${keys.join(", ")}).`,
   };
 }
 
-function isCompleteContext(
-  actor: Partial<User> | undefined,
-  mapping: Partial<UserRepMapping> | undefined,
-  ownerRep: Partial<Rep> | undefined,
-): actor is User {
-  return Boolean(actor?.id && mapping?.userId && ownerRep?.id);
-}
-
-function validateContext({
-  actor,
-  mapping,
-  ownerRep,
-}: {
-  actor: Partial<User> | undefined;
-  mapping: Partial<UserRepMapping> | undefined;
-  ownerRep: Partial<Rep> | undefined;
-}): ContextValidation {
+function validateContext(): ContextValidation {
   const issues: ActivityValidationIssue[] = [];
   const authenticatedUserId = process.env.ZPE_ACTIVITY_TRUTH_AUTHENTICATED_USER_ID;
   const selfEntryCapability =
@@ -515,32 +521,68 @@ function validateContext({
     };
   }
 
-  if (!isCompleteContext(actor, mapping, ownerRep)) {
+  const resolvedActor = mvpSetupSeedData.users.find(
+    (user) => user.id === (authenticatedUserId as User["id"]),
+  );
+
+  if (!resolvedActor) {
     return {
       ok: false,
-      issues: [{ field: "date", message: "User, mapping, or rep context is unresolved." }],
+      issues: [{ field: "date", message: "Authenticated user identity is unresolved." }],
       protectedReason: "UNRESOLVED_USER_IDENTITY",
       detail:
-        "Production Activity truth requires resolved user identity, active primary mapping, and owner rep context.",
+        "Production Activity truth requires the authenticated server user to resolve in MVP setup context.",
     };
   }
 
-  const resolvedActor = actor as User;
-  const resolvedMapping = mapping as UserRepMapping;
-  const resolvedOwnerRep = ownerRep as Rep;
+  const actorMappings = mvpSetupSeedData.userRepMappings.filter(
+    (mapping) => mapping.userId === resolvedActor.id,
+  );
+  const activePrimaryMappings = actorMappings.filter(
+    (mapping) => mapping.active && mapping.isPrimary,
+  );
 
-  if (resolvedActor.id !== authenticatedUserId) {
+  if (
+    actorMappings.some((mapping) => mapping.status === "AMBIGUOUS") ||
+    activePrimaryMappings.length > 1
+  ) {
     issues.push({
       field: "date",
-      message: "Authenticated actor does not match the requested Activity actor.",
+      message: "Ambiguous user-to-rep mapping cannot select a production owner rep.",
     });
   }
 
-  if (resolvedMapping.userId !== resolvedActor.id) {
+  if (activePrimaryMappings.length === 0) {
     issues.push({
       field: "date",
-      message: "User-to-rep mapping does not belong to the authenticated actor.",
+      message: "Missing active primary user-to-rep mapping blocks production Activity truth.",
     });
+  }
+
+  const resolvedMapping = activePrimaryMappings.length === 1
+    ? activePrimaryMappings[0]
+    : undefined;
+  const resolvedOwnerRep = resolvedMapping?.repId
+    ? mvpSetupSeedData.reps.find((rep) => rep.id === resolvedMapping.repId)
+    : undefined;
+
+  if (!resolvedMapping || !resolvedOwnerRep) {
+    const issueText = issues.map((issue) => issue.message).join(" ");
+    const protectedReason: ProductionActivityTruthProtectedReason =
+      issueText.includes("Ambiguous")
+        ? "AMBIGUOUS_USER_REP_MAPPING"
+        : "MISSING_ACTIVE_PRIMARY_MAPPING";
+
+    return {
+      ok: false,
+      issues:
+        issues.length > 0
+          ? issues
+          : [{ field: "date", message: "User, mapping, or rep context is unresolved." }],
+      protectedReason,
+      detail:
+        "Production Activity truth requires server-resolved user identity, active primary mapping, and owner rep context.",
+    };
   }
 
   if (resolvedMapping.repId !== resolvedOwnerRep.id) {
@@ -798,7 +840,19 @@ async function readStoredRow({
 }
 
 export async function GET(request: NextRequest): Promise<NextResponse<ProductionActivityTruthReadResult>> {
-  const context = validateContext(readContextFromSearchParams(request.nextUrl.searchParams));
+  const clientContextKeys = findClientAuthorityContextKeys(
+    request.nextUrl.searchParams.keys(),
+  );
+
+  if (clientContextKeys.length > 0) {
+    return protectedRead(
+      "UNAUTHORIZED_ACTOR",
+      "Production Activity truth resolves actor, mapping, owner rep, and capability only from server-side context.",
+      403,
+    );
+  }
+
+  const context = validateContext();
 
   if (!context.ok) {
     return protectedRead(context.protectedReason, context.detail, 403);
@@ -843,28 +897,51 @@ export async function GET(request: NextRequest): Promise<NextResponse<Production
 export async function POST(
   request: NextRequest,
 ): Promise<NextResponse<ProductionActivityTruthWriteResult>> {
-  const body = (await request.json()) as {
-    actionType?: "CREATE" | "UPDATE";
-    actor?: User;
-    formValues?: ActivityEntryFormValues;
-    mapping?: UserRepMapping;
-    ownerRep?: Rep;
-    rowId?: string;
-  };
-  const context = validateContext({
-    actor: body.actor,
-    mapping: body.mapping,
-    ownerRep: body.ownerRep,
-  });
+  const body = (await request.json()) as ActivityTruthWriteBody;
+  const actionType = parseActionType(body.actionType);
+  const formValues = isActivityEntryFormValues(body.formValues)
+    ? body.formValues
+    : undefined;
   const timestamp = new Date().toISOString();
+
+  if (!actionType || !formValues) {
+    return protectedWrite(
+      "INVALID_ACTIVITY_ROW",
+      "Production Activity write requires action type and Activity values.",
+      [{ field: "date", message: "Activity write payload is incomplete or has an invalid action type." }],
+      400,
+    );
+  }
+
+  const clientContextKeys = findClientAuthorityContextKeys(Object.keys(body));
+
+  if (clientContextKeys.length > 0) {
+    const issue = clientAuthorityIssue(clientContextKeys);
+    const trace = createTrace({
+      actionType,
+      result: "REJECTED",
+      rowDate: formValues.date,
+      rowId: body.rowId,
+      timestamp,
+      validationMessages: [issue.message],
+    });
+
+    return protectedWrite(
+      "UNAUTHORIZED_ACTOR",
+      "Production Activity truth resolves actor, mapping, owner rep, and capability only from server-side context.",
+      [issue],
+      403,
+      trace,
+    );
+  }
+
+  const context = validateContext();
 
   if (!context.ok) {
     const trace = createTrace({
-      actionType: body.actionType ?? "CREATE",
-      actor: body.actor,
-      ownerRep: body.ownerRep,
+      actionType,
       result: "REJECTED",
-      rowDate: body.formValues?.date,
+      rowDate: formValues.date,
       rowId: body.rowId,
       timestamp,
       validationMessages: context.issues.map((issue) => issue.message),
@@ -879,30 +956,21 @@ export async function POST(
     );
   }
 
-  if (!body.actionType || !body.formValues) {
-    return protectedWrite(
-      "INVALID_ACTIVITY_ROW",
-      "Production Activity write requires action type and Activity values.",
-      [{ field: "date", message: "Activity write payload is incomplete." }],
-      400,
-    );
-  }
-
-  const formValidation = validateActivityEntryForm(body.formValues);
+  const formValidation = validateActivityEntryForm(formValues);
 
   if (!formValidation.valid) {
     const protectedReason = formValidation.issues.some((issue) =>
       issue.message.includes("outside"),
     )
-      ? protectedReasonForDate(body.formValues.date)
+      ? protectedReasonForDate(formValues.date)
       : "INVALID_ACTIVITY_ROW";
     const rejectedTrace = createTrace({
-      actionType: body.actionType,
+      actionType,
       actor: context.actor,
-      newValueSummary: body.formValues.date ? undefined : "Invalid Activity values",
+      newValueSummary: formValues.date ? undefined : "Invalid Activity values",
       ownerRep: context.ownerRep,
       result: "REJECTED",
-      rowDate: body.formValues.date,
+      rowDate: formValues.date,
       rowId: body.rowId,
       timestamp,
       validationMessages: issueMessages(formValidation.issues),
@@ -951,13 +1019,13 @@ export async function POST(
       token,
     });
 
-    if (body.actionType === "UPDATE" && !existingRow) {
+    if (actionType === "UPDATE" && !existingRow) {
       const issue = {
         field: "date" as const,
         message: "Requested production Activity row is missing for update.",
       };
       const trace = createTrace({
-        actionType: body.actionType,
+        actionType,
         actor: context.actor,
         newValueSummary: summarizeValues(formValidation.parsed),
         ownerRep: context.ownerRep,
@@ -979,9 +1047,9 @@ export async function POST(
 
     const existingValues = existingRow ? activityRowToFormValues(existingRow) : undefined;
     const effectiveExistingRow =
-      existingRow && body.actionType === "UPDATE" && body.rowId === existingRow.id
+      existingRow && actionType === "UPDATE" && body.rowId === existingRow.id
         ? existingRow
-        : existingRow && body.actionType === "CREATE" && existingValues
+        : existingRow && actionType === "CREATE" && existingValues
           ? existingRow
           : existingRow;
     const row = buildProductionRow({
@@ -992,7 +1060,7 @@ export async function POST(
       timestamp,
     });
     const trace = createTrace({
-      actionType: effectiveExistingRow ? "UPDATE" : body.actionType,
+      actionType: effectiveExistingRow ? "UPDATE" : actionType,
       actor: context.actor,
       newValueSummary: summarizeValues(formValidation.parsed),
       ownerRep: context.ownerRep,
