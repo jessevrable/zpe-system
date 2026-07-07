@@ -2,9 +2,9 @@ DOC_ID: ZPE-BUILD-002
 DOC_TITLE: Build Target Routing Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 2.28
+VERSION: 2.29
 CREATED_DATE: 2026-05-20
-LAST_UPDATED: 2026-07-06
+LAST_UPDATED: 2026-07-07
 LAST_APPROVED: PENDING
 OWNER: Zimmerman Performance Engine
 
@@ -31,6 +31,7 @@ PRIMARY_SCOPE:
 - AUGUST_MVP_PRODUCTION_ACTIVITY_TRUTH_SLICE_TARGET_ROUTING
 - AUGUST_MVP_PRODUCTION_PROVIDER_AND_SCHEMA_DECISION_TARGET_ROUTING
 - AUGUST_MVP_PRODUCTION_ACTIVITY_TRUTH_IMPLEMENTATION_AUTHORIZATION_TARGET_ROUTING
+- FIRESTORE_ACTIVITY_TRUTH_VERIFICATION_EVIDENCE_TARGET_ROUTING
 - SOURCE_READ_EVIDENCE_REVIEW_TARGET_ROUTING
 
 OWNS:
@@ -79,6 +80,7 @@ DEPENDS_ON:
 - ZPE-BUILD-071
 - ZPE-BUILD-072
 - ZPE-BUILD-073
+- ZPE-BUILD-074
 
 RELATED_DOCS:
 - README.md
@@ -127,12 +129,13 @@ RELATED_DOCS:
 - 20-build-readiness/ZPE-BUILD-071_PRODUCTION_DATA_FOUNDATION_AND_CALCULATION_READINESS_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-072_PRODUCTION_PROVIDER_AND_SCHEMA_DECISION_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-073_PRODUCTION_ACTIVITY_TRUTH_IMPLEMENTATION_AUTHORIZATION_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-074_FIRESTORE_ACTIVITY_TRUTH_VERIFICATION_EVIDENCE.md
 - 20-build-readiness/ZPE-BUILD-051_SOURCE_READ_EVIDENCE_INTEGRITY_REPAIR_CONTRACT.md
 - .github/workflows/run-pr-auto-governance.yml
 - 03-system-graph/ZPE-GRAPH-002_APP_DOCTRINE_DEPENDENCY_MAP.md
 
 SUPERSEDES:
-- SAME_DOC_ID_VERSION_2.27
+- SAME_DOC_ID_VERSION_2.28
 
 SUPERSEDED_BY:
 - NONE
@@ -253,12 +256,12 @@ SECTION_SCOPE:
 CURRENT_BUILD_TARGET_STATE:
 STATE: SELECTED_FOR_IMPLEMENTATION_PLANNING_HANDOFF_ONLY
 TARGET_ID: AUGUST_TEAM_ROLLOUT_MVP
-RATIONALE: ZPE-BUILD-066 selects the August Team Rollout MVP target for build-planning handoff only, ZPE-BUILD-067 routes Phase 7B MVP runtime data model and storage boundary planning, ZPE-BUILD-068 defines that source-only boundary and Phase 7C app-local runtime model/storage-adapter skeleton handoff, ZPE-BUILD-069 authorizes the future human-invoked Activity-only app-local official persistence boundary handoff, ZPE-BUILD-070 authorizes the future human-invoked dev/local durable Activity persistence vertical slice, ZPE-BUILD-071 classifies production data foundation and calculation readiness for a candidate production Activity truth slice, ZPE-BUILD-072 selects Firestore as bounded provider with conceptual record-family/auth/read-write/calculation/protected-state boundaries for the first production Activity truth slice, and ZPE-BUILD-073 resolves production Activity truth implementation authorization as future human-invoked implementation only. This selection does not approve automatic implementation execution, current-run provider implementation, route creation, schema, collections, paths, fields, indexes, DTOs, APIs, server actions, auth/security implementation, route guards, security rules, deployment, tests, generated inventory staging, package/config/dependency changes, downstream shared-output consumption, auto-fixing, auto-approval, or auto-merge.
+RATIONALE: ZPE-BUILD-066 selects the August Team Rollout MVP target for build-planning handoff only, ZPE-BUILD-067 routes Phase 7B MVP runtime data model and storage boundary planning, ZPE-BUILD-068 defines that source-only boundary and Phase 7C app-local runtime model/storage-adapter skeleton handoff, ZPE-BUILD-069 authorizes the future human-invoked Activity-only app-local official persistence boundary handoff, ZPE-BUILD-070 authorizes the future human-invoked dev/local durable Activity persistence vertical slice, ZPE-BUILD-071 classifies production data foundation and calculation readiness for a candidate production Activity truth slice, ZPE-BUILD-072 selects Firestore as bounded provider with conceptual record-family/auth/read-write/calculation/protected-state boundaries for the first production Activity truth slice, ZPE-BUILD-073 resolves production Activity truth implementation authorization as future human-invoked implementation only, and ZPE-BUILD-074 captures post-PR #219 local Firestore Activity truth verification evidence only. This selection does not approve automatic implementation execution, current-run provider implementation, default Firestore mode, production rollout, broad auth/session behavior, route creation, schema, collections, paths, fields, indexes, DTOs, APIs, server actions, auth/security implementation, route guards, security rules, deployment, tests, generated inventory staging, package/config/dependency changes, downstream shared-output consumption, auto-fixing, auto-approval, or auto-merge.
 
 SELECTED_TARGET_ROUTE:
 TARGET_ID: AUGUST_TEAM_ROLLOUT_MVP
 TARGET_STATE: SELECTED_FOR_IMPLEMENTATION_PLANNING_HANDOFF_ONLY
-TARGET_SUMMARY: Route the August full-team MVP rollout target through ZPE-BUILD-066, ZPE-BUILD-067, ZPE-BUILD-068, ZPE-BUILD-069, ZPE-BUILD-070, ZPE-BUILD-071, ZPE-BUILD-072, and ZPE-BUILD-073 for production Activity truth implementation authorization after the dev/local durable Activity slice and provider/schema decision. The required MVP surfaces remain Home / Rep Home, Activity, Goals, Rep Stats, Leaderboard / Active Competition Standings, Agency Setup Minimum, and Operating Overview Lite. Leaderboard and Rep Stats remain required MVP rollout surfaces, but B073 does not authorize Leaderboard, Competition, Operating Overview official metrics, reports, exports, or integrations to consume production Activity rows. B073 authorizes only future human-invoked implementation for the first production Activity truth slice and must not be treated as current-run runtime implementation, exact schema, collections, paths, fields, indexes, DTOs, APIs, server actions, auth/security implementation, route guards, security rules, deployment, tests, package/config/dependency changes in the source PR, generated inventory, prompt creation, approval, merge, auto-approval, auto-merge, or automatic runtime execution.
+TARGET_SUMMARY: Route the August full-team MVP rollout target through ZPE-BUILD-066, ZPE-BUILD-067, ZPE-BUILD-068, ZPE-BUILD-069, ZPE-BUILD-070, ZPE-BUILD-071, ZPE-BUILD-072, ZPE-BUILD-073, and ZPE-BUILD-074 for production Activity truth implementation authorization and verification-evidence capture after the dev/local durable Activity slice, provider/schema decision, and PR #219 local Firestore verification evidence. The required MVP surfaces remain Home / Rep Home, Activity, Goals, Rep Stats, Leaderboard / Active Competition Standings, Agency Setup Minimum, and Operating Overview Lite. Leaderboard and Rep Stats remain required MVP rollout surfaces, but B073 and B074 do not authorize Leaderboard, Competition, Operating Overview official metrics, reports, exports, or integrations to consume production Activity rows. B073 authorizes only future human-invoked implementation for the first production Activity truth slice; B074 captures source-only verification evidence; neither must be treated as current-run runtime implementation, default Firestore mode, production rollout, broad auth/session behavior, exact schema, collections, paths, fields, indexes, DTOs, APIs, server actions, auth/security implementation, route guards, security rules, deployment, tests, package/config/dependency changes in the source PR, generated inventory, prompt creation, approval, merge, auto-approval, auto-merge, or automatic runtime execution.
 REQUIRED_SOURCE_READS:
 - README.md
 - 00-source-control/ZPE-SPEC-1_AI_OPTIMIZED_SOURCE_DOCUMENT_GRAMMAR.md
@@ -469,7 +472,7 @@ IMPLEMENTATION_EXECUTION_BLOCKERS:
 SELECTED_TARGET_ROUTE:
 TARGET_ID: AUGUST_MVP_PRODUCTION_ACTIVITY_TRUTH_SLICE
 TARGET_STATE: AUTHORIZED_FOR_FUTURE_HUMAN_INVOKED_IMPLEMENTATION_ONLY
-TARGET_SUMMARY: Route the first production Activity truth slice through ZPE-BUILD-071, ZPE-BUILD-072, and ZPE-BUILD-073 after B070 and PR #213 app-local durable Activity evidence. The slice is limited to future human-invoked production official Activity row persistence for current-rep self-entry, production readback, validation, actor/owner/mapping context, trace/provenance, protected-state behavior, and personal Home, Goals, and Rep Stats read consumption. B072 selects Firestore as bounded provider and conceptual representation source for this first slice only; B073 authorizes future implementation only within allowed artifact classes and blocked downstream scope. The route still does not approve current-run runtime implementation, exact schema, collections, paths, fields, indexes, DTOs, APIs, server actions, auth/security implementation, route guards, security rules, deployment, tests, generated inventory, package/config/dependency changes in the source PR, Leaderboard consumption, Competition consumption, Operating Overview official metrics, reports, exports, compensation, CRM, Allstate integrations, approval, merge, auto-approval, or auto-merge.
+TARGET_SUMMARY: Route the first production Activity truth slice through ZPE-BUILD-071, ZPE-BUILD-072, ZPE-BUILD-073, and ZPE-BUILD-074 after B070 and PR #213 app-local durable Activity evidence. The slice is limited to future human-invoked production official Activity row persistence for current-rep self-entry, production readback, validation, actor/owner/mapping context, trace/provenance, protected-state behavior, and personal Home, Goals, and Rep Stats read consumption. B072 selects Firestore as bounded provider and conceptual representation source for this first slice only; B073 authorizes future implementation only within allowed artifact classes and blocked downstream scope; B074 captures post-PR #219 local Firestore verification evidence and downstream non-consumption evidence only. The route still does not approve current-run runtime implementation, default Firestore mode, production rollout, exact schema, collections, paths, fields, indexes, DTOs, APIs, server actions, auth/security implementation, route guards, security rules, deployment, tests, generated inventory, package/config/dependency changes in the source PR, Leaderboard consumption, Competition consumption, Operating Overview official metrics, reports, exports, compensation, CRM, Allstate integrations, approval, merge, auto-approval, or auto-merge.
 REQUIRED_SOURCE_READS:
 - README.md
 - 00-source-control/ZPE-SPEC-1_AI_OPTIMIZED_SOURCE_DOCUMENT_GRAMMAR.md
@@ -493,6 +496,7 @@ REQUIRED_SOURCE_READS:
 - 20-build-readiness/ZPE-BUILD-071_PRODUCTION_DATA_FOUNDATION_AND_CALCULATION_READINESS_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-072_PRODUCTION_PROVIDER_AND_SCHEMA_DECISION_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-073_PRODUCTION_ACTIVITY_TRUTH_IMPLEMENTATION_AUTHORIZATION_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-074_FIRESTORE_ACTIVITY_TRUTH_VERIFICATION_EVIDENCE.md
 - 10-domains/app/ZPE-APP-001_APPLICATION_BOUNDARY_CONTRACT.md
 - 10-domains/app/ZPE-APP-002_APPLICATION_RUNTIME_BOUNDARY_CONTRACT.md
 - 10-domains/truth/ZPE-TRUTH-001_OPERATIONAL_TRUTH_AND_FRESHNESS_SEMANTICS_CONTRACT.md
@@ -592,6 +596,7 @@ REQUIRED_SOURCE_READS:
 - 20-build-readiness/ZPE-BUILD-071_PRODUCTION_DATA_FOUNDATION_AND_CALCULATION_READINESS_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-072_PRODUCTION_PROVIDER_AND_SCHEMA_DECISION_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-073_PRODUCTION_ACTIVITY_TRUTH_IMPLEMENTATION_AUTHORIZATION_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-074_FIRESTORE_ACTIVITY_TRUTH_VERIFICATION_EVIDENCE.md
 - 10-domains/app/ZPE-APP-001_APPLICATION_BOUNDARY_CONTRACT.md
 - 10-domains/app/ZPE-APP-002_APPLICATION_RUNTIME_BOUNDARY_CONTRACT.md
 - 10-domains/truth/ZPE-TRUTH-001_OPERATIONAL_TRUTH_AND_FRESHNESS_SEMANTICS_CONTRACT.md
@@ -624,6 +629,48 @@ IMPLEMENTATION_EXECUTION_BLOCKERS:
 - Exact human implementation execution approval is absent
 - Future implementation has not been explicitly invoked by a human
 - Exact implementation details remain bounded by B073 and must be resolved inside a future implementation pass without exceeding allowed artifact classes
+
+SELECTED_TARGET_ROUTE:
+TARGET_ID: FIRESTORE_ACTIVITY_TRUTH_VERIFICATION_EVIDENCE
+TARGET_STATE: SOURCE_EVIDENCE_CAPTURED_BY_ZPE_BUILD_074
+TARGET_SUMMARY: Route post-PR #219 Firestore Activity truth verification evidence through ZPE-BUILD-074 after B071, B072, and B073. B074 captures local evidence that the bounded first Firestore-backed Activity truth loop saved, read after refresh, and updated current-rep self-entry Activity rows; records keyless local access-token context, `user-ava` to `rep-ava` server-side identity evidence, personal Activity/Home/Goals/Rep Stats compute-on-read evidence, Leaderboard and Operating Overview non-consumption evidence, secret-handling boundaries, limitations, and recommended next source-only handoff. This route does not approve current-run implementation execution, default Firestore mode, production rollout, broad auth/session behavior, exact schema, collections, paths, fields, indexes, DTOs, APIs, server actions, auth/security implementation, route guards, security rules, deployment, tests, package/config/dependency changes, generated inventory, downstream consumption, reports, exports, compensation, CRM, Allstate integrations, approval, merge, auto-approval, or auto-merge.
+REQUIRED_SOURCE_READS:
+- README.md
+- 00-source-control/ZPE-SPEC-1_AI_OPTIMIZED_SOURCE_DOCUMENT_GRAMMAR.md
+- 00-source-control/ZPE-001_SOURCE_REGISTRY_DOCTRINE.md
+- 00-source-control/ZPE-002_SOURCE_STATUS_AND_SUPERSESSION_DOCTRINE.md
+- 00-source-control/ZPE-003_DOMAIN_FOLDER_DOCTRINE.md
+- 00-source-control/ZPE-004_SOURCE_CHANGE_CONTROL_DOCTRINE.md
+- 00-source-control/ZPE-005_RETRIEVAL_FIRST_REPOSITORY_STRUCTURE_DOCTRINE.md
+- 01-registries/ZPE-REGISTRY-1_REPOSITORY_SOURCE_INDEX.md
+- 01-registries/ZPE-REGISTRY-2_WORK_TYPE_ROUTING_INDEX.md
+- 01-registries/ZPE-REGISTRY-5_SOURCE_CREATION_PROTOCOL_INDEX.md
+- 20-build-readiness/ZPE-BUILD-000_BUILD_READINESS_SOURCE_INDEX.md
+- 20-build-readiness/ZPE-BUILD-001_IMPLEMENTATION_READINESS_AND_SEQUENCE_INDEX.md
+- 20-build-readiness/ZPE-BUILD-002_BUILD_TARGET_ROUTING_INDEX.md
+- 20-build-readiness/ZPE-BUILD-071_PRODUCTION_DATA_FOUNDATION_AND_CALCULATION_READINESS_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-072_PRODUCTION_PROVIDER_AND_SCHEMA_DECISION_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-073_PRODUCTION_ACTIVITY_TRUTH_IMPLEMENTATION_AUTHORIZATION_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-074_FIRESTORE_ACTIVITY_TRUTH_VERIFICATION_EVIDENCE.md
+- 10-domains/activity/ZPE-ACTIVITY-001_ACTIVITY_ENTRY_WORKFLOW_CONTRACT.md
+- 10-domains/activity/ZPE-ACTIVITY-003_ACTIVITY_STATE_SOURCE_CONTRACT.md
+- 10-domains/activity/ZPE-ACTIVITY-005_ACTIVITY_AUDIT_AND_TRACE_BOUNDARY_CONTRACT.md
+- 10-domains/authorization/ZPE-AUTH-001_OPERATIONAL_VISIBILITY_AUTHORIZATION_CONTRACT.md
+- 10-domains/authorization/ZPE-AUTH-002_OPERATIONAL_ACTION_AUTHORIZATION_CONTRACT.md
+- 10-domains/identity/ZPE-IDENTITY-001_USER_AND_REP_MAPPING_BOUNDARY_CONTRACT.md
+- 10-domains/lifecycle/ZPE-LIFECYCLE-001_ROSTER_AND_REP_STATUS_BOUNDARY_CONTRACT.md
+- 10-domains/truth/ZPE-TRUTH-001_OPERATIONAL_TRUTH_AND_FRESHNESS_SEMANTICS_CONTRACT.md
+- 10-domains/truth/ZPE-TRUTH-002_AUTHORITATIVE_STATE_LIFECYCLE_AND_INVALIDATION_SEMANTICS_CONTRACT.md
+- 10-domains/computation/ZPE-COMP-001_DERIVED_STATE_AND_COMPUTATIONAL_AUTHORITY_TOPOLOGY_CONTRACT.md
+- 10-domains/computation/ZPE-COMP-002_OPERATIONAL_FORMULA_AND_DERIVED_METRIC_CALCULATION_CONTRACT.md
+- 10-domains/competition/ZPE-COMPETITION-001_COMPETITION_AND_LEADERBOARD_AUTHORITY_CONTRACT.md
+- 03-system-graph/ZPE-GRAPH-002_APP_DOCTRINE_DEPENDENCY_MAP.md
+OUTPUT_LIMIT: Source-only verification evidence capture and routing only; no app/runtime/frontend/backend/schema/auth/security/deployment/test/package/generated/downstream-consumption work, approval, merge, auto-approval, or auto-merge.
+IMPLEMENTATION_EXECUTION_BLOCKERS:
+- Human approval for implementation execution is absent
+- Production auth/session boundary remains unapproved for broader use
+- Default Firestore mode and production rollout remain unapproved
+- Downstream shared-output consumption remains blocked by B071, B072, B073, and B074
 
 SELECTED_TARGET_ROUTE:
 TARGET_ID: GOVERNANCE_INFRASTRUCTURE_HARDENING
@@ -1252,8 +1299,10 @@ ACCEPTANCE_CRITERIA:
 - The document routes AUGUST_MVP_PRODUCTION_ACTIVITY_TRUTH_SLICE through ZPE-BUILD-071, ZPE-BUILD-072, and ZPE-BUILD-073 as authorized for future human-invoked implementation only.
 - The document routes AUGUST_MVP_PRODUCTION_PROVIDER_AND_SCHEMA_DECISION through ZPE-BUILD-072 as the source-resolved provider/schema decision.
 - The document routes AUGUST_MVP_PRODUCTION_ACTIVITY_TRUTH_IMPLEMENTATION_AUTHORIZATION through ZPE-BUILD-073 as the source-resolved implementation authorization.
+- The document routes FIRESTORE_ACTIVITY_TRUTH_VERIFICATION_EVIDENCE through ZPE-BUILD-074 as source-only post-PR #219 local Firestore verification evidence.
 - The document confirms ZPE-BUILD-072 does not authorize runtime implementation, exact schema, collections, paths, fields, indexes, DTOs, APIs, server actions, auth/security implementation, route guards, security rules, deployment, tests, package/dependency changes, generated inventory, reports, exports, integrations, Leaderboard consumption, Competition consumption, Operating Overview official consumption, approval, merge, auto-approval, or auto-merge.
 - The document confirms ZPE-BUILD-073 authorizes future human-invoked implementation only and does not authorize current-run runtime implementation, exact schema, collections, paths, fields, indexes, DTOs, APIs, server actions, auth/security implementation, route guards, security rules, deployment, tests, package/dependency changes in the source PR, generated inventory, reports, exports, integrations, Leaderboard consumption, Competition consumption, Operating Overview official consumption, approval, merge, auto-approval, or auto-merge.
+- The document confirms ZPE-BUILD-074 captures verification evidence only and does not authorize current-run implementation, default Firestore mode, production rollout, broad auth/session behavior, schema, auth/security, deployment, tests, package/dependency changes, generated inventory, downstream consumption, approval, merge, auto-approval, or auto-merge.
 - The document identifies Home / Rep Home, Activity, Goals, Rep Stats, Leaderboard / Active Competition Standings, Agency Setup Minimum, and Operating Overview Lite as required August MVP surfaces through ZPE-BUILD-066.
 - The document confirms Leaderboard and Rep Stats are required MVP rollout surfaces through ZPE-BUILD-066.
 - The document keeps AUGUST_TEAM_ROLLOUT_MVP implementation execution blocked pending explicit human approval and required source gaps.
