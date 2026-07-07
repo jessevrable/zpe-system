@@ -1,5 +1,6 @@
 import {
   APP_LOCAL_OFFICIAL_ACTIVITY_BOUNDARY,
+  PRODUCTION_ACTIVITY_TRUTH_SLICE_BOUNDARY,
   type ActivityOfficialRow,
   type ActivityRowValues,
 } from "../activity/types";
@@ -58,14 +59,18 @@ export const repStatsMetricCatalog: readonly RepStatsMetricDefinition[] =
 export function computedRepStatsValue<T>(
   value: T,
   detail: string,
+  productionActivityTruthSlice = false,
 ): RepStatsValue<T> {
   return {
     kind: "computed",
     value,
-    authority: "APP_LOCAL_ACTIVITY_REPOSITORY_PERSONAL_DISPLAY_ONLY",
-    appLocalOnly: true,
+    authority: productionActivityTruthSlice
+      ? "PRODUCTION_ACTIVITY_TRUTH_SLICE_PERSONAL_COMPUTE_ON_READ"
+      : "APP_LOCAL_ACTIVITY_REPOSITORY_PERSONAL_DISPLAY_ONLY",
+    appLocalOnly: !productionActivityTruthSlice,
+    productionActivityTruthSlice,
     officialSharedTruth: false,
-    label: "Preview value",
+    label: productionActivityTruthSlice ? "Production personal value" : "Preview value",
     detail,
   };
 }
@@ -82,8 +87,43 @@ export function protectedRepStatsValue<T>(
     label,
     detail,
     appLocalOnly,
+    productionActivityTruthSlice: false,
     officialSharedTruth: false,
   };
+}
+
+function isAppLocalPersonalActivityRow(row: ActivityOfficialRow): boolean {
+  return (
+    (row.status === "APP_LOCAL_OFFICIAL_ACCEPTED" ||
+      row.status === "APP_LOCAL_OFFICIAL_UPDATED") &&
+    row.storageMode === "APP_LOCAL_BROWSER_DURABLE" &&
+    row.productionPersistence === false &&
+    row.officialProductionPersistence === false &&
+    row.sourceProvenance.appLocalOnly === true &&
+    row.boundary === APP_LOCAL_OFFICIAL_ACTIVITY_BOUNDARY
+  );
+}
+
+function isProductionPersonalActivityRow(row: ActivityOfficialRow): boolean {
+  return (
+    (row.status === "PRODUCTION_OFFICIAL_ACCEPTED" ||
+      row.status === "PRODUCTION_OFFICIAL_UPDATED") &&
+    row.storageMode === "FIRESTORE_FIRST_ACTIVITY_TRUTH_SLICE" &&
+    row.productionPersistence === true &&
+    row.officialProductionPersistence === true &&
+    row.sourceProvenance.appLocalOnly === false &&
+    row.boundary === PRODUCTION_ACTIVITY_TRUTH_SLICE_BOUNDARY
+  );
+}
+
+function isPersonalActivityRowSource(row: ActivityOfficialRow): boolean {
+  return isAppLocalPersonalActivityRow(row) || isProductionPersonalActivityRow(row);
+}
+
+function isProductionActivityTruthSliceRollup(
+  rows: readonly ActivityOfficialRow[],
+): boolean {
+  return rows.length > 0 && rows.every(isProductionPersonalActivityRow);
 }
 
 export function filterRowsForRepAndPeriod(
@@ -98,12 +138,8 @@ export function filterRowsForRepAndPeriod(
   return rows.filter(
     (row) =>
       row.activityOwnerRep.repId === repId &&
-      (row.status === "APP_LOCAL_OFFICIAL_ACCEPTED" ||
-        row.status === "APP_LOCAL_OFFICIAL_UPDATED") &&
-      row.storageMode === "APP_LOCAL_BROWSER_DURABLE" &&
-      row.productionPersistence === false &&
+      isPersonalActivityRowSource(row) &&
       row.officialActivityState === true &&
-      row.officialProductionPersistence === false &&
       row.sharedVisibleActivityState === false &&
       row.feedsPersonalRepStats === true &&
       row.feedsOfficialStats === false &&
@@ -113,9 +149,7 @@ export function filterRowsForRepAndPeriod(
       row.feedsReportsOrExports === false &&
       row.feedsCompensation === false &&
       row.feedsCrmOrAllstate === false &&
-      row.sourceProvenance.appLocalOnly === true &&
       row.sourceProvenance.dogfoodMigrated === false &&
-      row.boundary === APP_LOCAL_OFFICIAL_ACTIVITY_BOUNDARY &&
       isDateValueWithinPeriod(row.date, period),
   );
 }
@@ -168,6 +202,7 @@ export function buildPeriodRollups(
               `Summed ${periodRows.length} saved Activity row${
                 periodRows.length === 1 ? "" : "s"
               } for ${period.label.toLowerCase()}.`,
+              isProductionActivityTruthSliceRollup(periodRows),
             ),
     };
   });
@@ -240,5 +275,6 @@ export function resolvePyramidProgress({
       evaluatedGoals,
     },
     "Pyramid hit state is true when at least one supported daily activity goal is met on a default eligible workday.",
+    isProductionActivityTruthSliceRollup(todayRows),
   );
 }

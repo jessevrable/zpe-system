@@ -5,7 +5,7 @@ import type {
 } from "../activity/types";
 
 export const PERSONAL_REP_STATS_BOUNDARY =
-  "Preview Home and Rep Stats values use Activity rows saved in browser-local preview storage for the current rep. They are not shared, exported, used for Leaderboard, or treated as finalized records.";
+  "Personal Home, Goals, and Rep Stats values compute on read from current-rep Activity rows only. Supported rows are either browser-local preview rows or the first production Activity truth slice; neither path feeds Leaderboard, Competition, Operating Overview official metrics, reports, exports, compensation, CRM, or Allstate integrations.";
 
 export type RepStatsMetricId = ActivityMetricId | "PYRAMID_HIT_REFERENCE";
 
@@ -30,8 +30,11 @@ export type RepStatsValue<T> =
   | {
       kind: "computed";
       value: T;
-      authority: "APP_LOCAL_ACTIVITY_REPOSITORY_PERSONAL_DISPLAY_ONLY";
-      appLocalOnly: true;
+      authority:
+        | "APP_LOCAL_ACTIVITY_REPOSITORY_PERSONAL_DISPLAY_ONLY"
+        | "PRODUCTION_ACTIVITY_TRUTH_SLICE_PERSONAL_COMPUTE_ON_READ";
+      appLocalOnly: boolean;
+      productionActivityTruthSlice: boolean;
       officialSharedTruth: false;
       label: string;
       detail: string;
@@ -42,6 +45,7 @@ export type RepStatsValue<T> =
       label: string;
       detail: string;
       appLocalOnly: boolean;
+      productionActivityTruthSlice: boolean;
       officialSharedTruth: false;
     };
 

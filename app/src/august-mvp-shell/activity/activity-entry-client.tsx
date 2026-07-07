@@ -16,7 +16,6 @@ import {
   type ActivityRepositoryWriteResult,
 } from "./activity-repository";
 import {
-  APP_LOCAL_OFFICIAL_ACTIVITY_BOUNDARY,
   ACTIVITY_SELF_EDIT_WINDOW_LABEL,
   type ActivityEntryFormValues,
   type ActivityDetailFieldKey,
@@ -972,7 +971,7 @@ function ActivityChangeReview({
   detailNeededCount: number;
   invalidCount: number;
   onDiscard: () => void;
-  onSave: () => void;
+  onSave: () => void | Promise<void>;
   reviewed: boolean;
   saveMessage?: SaveMessage;
   setReviewed: (reviewed: boolean) => void;
@@ -1089,6 +1088,7 @@ export function ActivityEntryClient() {
   const [saveMessage, setSaveMessage] = useState<SaveMessage | undefined>();
   const [saveFailedDateKeys, setSaveFailedDateKeys] = useState<readonly string[]>([]);
   const {
+    boundary,
     createActivityRow,
     durableStorageStatus,
     listActivityRowsForRep,
@@ -1170,7 +1170,7 @@ export function ActivityEntryClient() {
     return true;
   }
 
-  function saveChangedDays() {
+  async function saveChangedDays() {
     if (invalidChangedDays.length > 0) {
       setReviewed(true);
       setSaveMessage({
@@ -1192,8 +1192,8 @@ export function ActivityEntryClient() {
         ownerRep: currentRep,
       };
       const result = day.existingRepositoryRow
-        ? updateActivityRow(day.existingRepositoryRow.id, input)
-        : createActivityRow(input);
+        ? await updateActivityRow(day.existingRepositoryRow.id, input)
+        : await createActivityRow(input);
 
       if (applyRepositoryResult(result)) {
         savedCount += 1;
@@ -1221,7 +1221,7 @@ export function ActivityEntryClient() {
         text:
           failedDateKeys.length > 0
             ? `Saved ${savedCount} day${savedCount === 1 ? "" : "s"}; ${failedDateKeys.length} still failed.`
-            : `Saved ${savedCount} day${savedCount === 1 ? "" : "s"} in this browser preview.`,
+            : `Saved ${savedCount} day${savedCount === 1 ? "" : "s"} through the active Activity boundary.`,
       });
     }
   }
@@ -1253,7 +1253,7 @@ export function ActivityEntryClient() {
         </div>
         <div className="activity-boundary-callout activity-product-note" role="note">
           <strong>Preview note</strong>
-          <p>{APP_LOCAL_OFFICIAL_ACTIVITY_BOUNDARY}</p>
+          <p>{boundary}</p>
         </div>
       </section>
     );

@@ -44,6 +44,15 @@ export const runtimeSourceStateDefinitions = {
     detail:
       "Prototype Activity input accepted for this preview only; browser-local durable and excluded from shared outputs.",
   },
+  PRODUCTION_ACTIVITY_TRUTH_SLICE: {
+    label: "Production Activity truth slice",
+    officialInput: true,
+    derivedOutput: false,
+    productionPersistence: true,
+    sharedOutputEligibleByDefault: false,
+    detail:
+      "Firestore-backed first production Activity truth slice for current-rep self-entry and personal Activity/Home/Goals/Rep Stats compute-on-read only. It is excluded from Leaderboard, Competition, Operating Overview official metrics, reports, exports, compensation, CRM, Allstate, manager/admin all-rep reads, team views, and agency aggregates.",
+  },
   PRIVATE_PLANNING_STATE: {
     label: "Private planning state",
     officialInput: false,

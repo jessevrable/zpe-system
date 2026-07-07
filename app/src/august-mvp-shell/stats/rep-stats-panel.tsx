@@ -407,6 +407,7 @@ export function RepStatsPanel() {
                   label: "Unavailable",
                   detail: "Current-month period rollup was unavailable.",
                   appLocalOnly: true,
+                  productionActivityTruthSlice: false,
                   officialSharedTruth: false,
                 }
               }

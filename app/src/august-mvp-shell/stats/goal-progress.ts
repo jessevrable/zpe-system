@@ -113,6 +113,14 @@ function resolveSaiTargetProgress({
   }
 
   const actual = sumActivityRows(monthRows).soldAllstateItems;
+  const productionActivityTruthSlice =
+    monthRows.length > 0 &&
+    monthRows.every(
+      (row) =>
+        row.storageMode === "FIRESTORE_FIRST_ACTIVITY_TRUTH_SLICE" &&
+        row.productionPersistence === true &&
+        row.officialProductionPersistence === true,
+    );
   const targetValue = target.targetValue;
   const remaining = Math.max(targetValue - actual, 0);
 
@@ -148,6 +156,7 @@ function resolveSaiTargetProgress({
       workdays,
     },
     samePeriod ? copy.computedSamePeriodDetail : copy.computedDifferentPeriodDetail,
+    productionActivityTruthSlice,
   );
 }
 

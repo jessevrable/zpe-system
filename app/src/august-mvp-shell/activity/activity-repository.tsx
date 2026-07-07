@@ -10,9 +10,17 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import type { Rep, User, UserRepMapping } from "../mvp-setup";
+import {
+  currentRep,
+  currentRepMapping,
+  currentUser,
+  type Rep,
+  type User,
+  type UserRepMapping,
+} from "../mvp-setup";
 import {
   APP_LOCAL_OFFICIAL_ACTIVITY_BOUNDARY,
+  PRODUCTION_ACTIVITY_TRUTH_SLICE_BOUNDARY,
   type ActivityActorContext,
   type ActivityEntryFormValues,
   type ActivityOfficialRow,
@@ -24,12 +32,20 @@ import {
   type ParsedActivityEntry,
 } from "./types";
 import {
+  PRODUCTION_ACTIVITY_TRUTH_MODE,
+  readProductionActivityTruthRows,
+  writeProductionActivityTruthRow,
+  type ProductionActivityTruthProtectedReason,
+} from "./production-activity-truth-client";
+import {
   activityRowToFormValues,
   isActivityDateInsideSelfEditWindow,
   validateActivityEntryForm,
 } from "./validation";
 
 const activityRepositorySourceDocuments = [
+  "20-build-readiness/ZPE-BUILD-073_PRODUCTION_ACTIVITY_TRUTH_IMPLEMENTATION_AUTHORIZATION_CONTRACT.md",
+  "20-build-readiness/ZPE-BUILD-072_PRODUCTION_PROVIDER_AND_SCHEMA_DECISION_CONTRACT.md",
   "20-build-readiness/ZPE-BUILD-069_OFFICIAL_ACTIVITY_PERSISTENCE_IMPLEMENTATION_AUTHORIZATION_CONTRACT.md",
   "20-build-readiness/ZPE-BUILD-068_MVP_RUNTIME_DATA_MODEL_AND_STORAGE_BOUNDARY_PLAN.md",
   "20-build-readiness/ZPE-BUILD-061_ACTIVITY_PAGE_DEFINITION_CONTRACT.md",
@@ -47,7 +63,8 @@ export type ActivityRepositoryProtectedReason =
   | "UNRESOLVED_IDENTITY"
   | "DOGFOOD_ONLY_NOT_MIGRATED"
   | "NOT_OFFICIAL_PRODUCTION"
-  | "OFFICIAL_PRODUCTION_STORAGE_UNAVAILABLE";
+  | "OFFICIAL_PRODUCTION_STORAGE_UNAVAILABLE"
+  | ProductionActivityTruthProtectedReason;
 
 export type ActivityRepositoryWriteInput = {
   actor: User | undefined;
@@ -82,13 +99,19 @@ export type ActivityRepositoryDurableStorageStatus =
     }
   | {
       kind: "protected";
-      reason: "STORAGE_UNAVAILABLE" | "READ_FAILURE" | "WRITE_FAILURE";
+      reason:
+        | "STORAGE_UNAVAILABLE"
+        | "READ_FAILURE"
+        | "WRITE_FAILURE"
+        | ProductionActivityTruthProtectedReason;
       detail: string;
     };
 
 type ActivityRepositoryContextValue = {
   boundary: string;
-  createActivityRow: (input: ActivityRepositoryWriteInput) => ActivityRepositoryWriteResult;
+  createActivityRow: (
+    input: ActivityRepositoryWriteInput,
+  ) => Promise<ActivityRepositoryWriteResult>;
   durableStorageStatus: ActivityRepositoryDurableStorageStatus;
   listActivityRowsForRep: (repId: Rep["id"]) => readonly ActivityOfficialRow[];
   listActivityTrace: (rowId?: string) => readonly ActivityTraceEntry[];
@@ -97,7 +120,7 @@ type ActivityRepositoryContextValue = {
   updateActivityRow: (
     rowId: string,
     input: ActivityRepositoryWriteInput,
-  ) => ActivityRepositoryWriteResult;
+  ) => Promise<ActivityRepositoryWriteResult>;
 };
 
 const ActivityRepositoryContext =
@@ -115,7 +138,9 @@ type ActivityRepositoryState = {
 const initialActivityRepositoryState: ActivityRepositoryState = {
   durableStorageStatus: {
     kind: "checking",
-    detail: "Checking browser-local Activity storage.",
+    detail: PRODUCTION_ACTIVITY_TRUTH_MODE
+      ? "Checking Firestore first Activity truth slice."
+      : "Checking browser-local Activity storage.",
   },
   rows: [],
   trace: [],
@@ -651,6 +676,57 @@ export function ActivityRepositoryProvider({ children }: { children: ReactNode }
   );
 
   useEffect(() => {
+    if (PRODUCTION_ACTIVITY_TRUTH_MODE) {
+      let cancelled = false;
+
+      async function loadProductionActivityTruth() {
+        const readResult = await readProductionActivityTruthRows({
+          actor: currentUser,
+          mapping: currentRepMapping,
+          ownerRep: currentRep,
+        });
+
+        if (cancelled) {
+          return;
+        }
+
+        if (!readResult.ok) {
+          const nextState = {
+            durableStorageStatus: {
+              kind: "protected" as const,
+              reason: readResult.protectedReason,
+              detail: readResult.detail,
+            },
+            rows: [],
+            trace: [],
+          };
+
+          repositoryStateRef.current = nextState;
+          setRepositoryState(nextState);
+
+          return;
+        }
+
+        const nextState = {
+          durableStorageStatus: {
+            kind: "available" as const,
+            detail: readResult.detail,
+          },
+          rows: [...readResult.rows],
+          trace: [...readResult.trace],
+        };
+
+        repositoryStateRef.current = nextState;
+        setRepositoryState(nextState);
+      }
+
+      void loadProductionActivityTruth();
+
+      return () => {
+        cancelled = true;
+      };
+    }
+
     const durableState = readDurableActivityState();
 
     setRepositoryState((currentState) => {
@@ -678,7 +754,7 @@ export function ActivityRepositoryProvider({ children }: { children: ReactNode }
   }, []);
 
   const writeAttempt = useCallback(
-    ({
+    async ({
       actionType,
       input,
       rowId,
@@ -686,13 +762,79 @@ export function ActivityRepositoryProvider({ children }: { children: ReactNode }
       actionType: "CREATE" | "UPDATE";
       input: ActivityRepositoryWriteInput;
       rowId?: string;
-    }): ActivityRepositoryWriteResult => {
+    }): Promise<ActivityRepositoryWriteResult> => {
       const currentRepositoryState = repositoryStateRef.current;
       const timestamp = new Date().toISOString();
       const existingRow =
         rowId === undefined
           ? undefined
           : currentRepositoryState.rows.find((candidate) => candidate.id === rowId);
+
+      if (PRODUCTION_ACTIVITY_TRUTH_MODE) {
+        const productionResult = await writeProductionActivityTruthRow({
+          actionType,
+          actor: input.actor,
+          formValues: input.formValues,
+          mapping: input.mapping,
+          ownerRep: input.ownerRep,
+          rowId,
+        });
+
+        if (!productionResult.ok) {
+          const nextState = {
+            ...repositoryStateRef.current,
+            durableStorageStatus: {
+              kind: "protected" as const,
+              reason: productionResult.protectedReason,
+              detail: productionResult.message,
+            },
+            trace: productionResult.trace
+              ? [productionResult.trace, ...repositoryStateRef.current.trace]
+              : repositoryStateRef.current.trace,
+          };
+
+          repositoryStateRef.current = nextState;
+          setRepositoryState(nextState);
+
+          return {
+            ok: false,
+            issues: productionResult.issues,
+            protectedReason: productionResult.protectedReason,
+            trace:
+              productionResult.trace ??
+              createTrace({
+                actionType,
+                actor: input.actor,
+                ownerRep: input.ownerRep,
+                result: "REJECTED",
+                rowDate: input.formValues.date || existingRow?.date,
+                rowId,
+                timestamp,
+                validationMessages: [productionResult.message],
+              }),
+            message: productionResult.message,
+          };
+        }
+
+        const nextRows = upsertActivityRow(
+          repositoryStateRef.current.rows,
+          productionResult.row,
+        );
+        const nextState = {
+          durableStorageStatus: {
+            kind: "available" as const,
+            detail: productionResult.message,
+          },
+          rows: nextRows,
+          trace: [productionResult.trace, ...repositoryStateRef.current.trace],
+        };
+
+        repositoryStateRef.current = nextState;
+        setRepositoryState(nextState);
+
+        return productionResult;
+      }
+
       const formValidation = validateActivityEntryForm(input.formValues);
       const identityValidation = validateIdentityContext(input);
       const issues: ActivityValidationIssue[] = [];
@@ -886,7 +1028,9 @@ export function ActivityRepositoryProvider({ children }: { children: ReactNode }
 
   const value = useMemo(
     () => ({
-      boundary: APP_LOCAL_OFFICIAL_ACTIVITY_BOUNDARY,
+      boundary: PRODUCTION_ACTIVITY_TRUTH_MODE
+        ? PRODUCTION_ACTIVITY_TRUTH_SLICE_BOUNDARY
+        : APP_LOCAL_OFFICIAL_ACTIVITY_BOUNDARY,
       createActivityRow,
       durableStorageStatus: repositoryState.durableStorageStatus,
       listActivityRowsForRep,
