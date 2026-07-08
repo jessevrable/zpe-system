@@ -73,14 +73,12 @@ const dailyTargetConfig: readonly {
 ];
 
 const mountainRoutePoints: readonly MountainPoint[] = [
-  { x: 168, y: 284 },
-  { x: 232, y: 258 },
-  { x: 300, y: 236 },
-  { x: 358, y: 206 },
-  { x: 418, y: 172 },
-  { x: 478, y: 132 },
-  { x: 528, y: 88 },
-  { x: 572, y: 52 },
+  { x: 214, y: 286 },
+  { x: 304, y: 254 },
+  { x: 382, y: 222 },
+  { x: 438, y: 178 },
+  { x: 504, y: 122 },
+  { x: 572, y: 58 },
 ];
 
 const pyramidSvgLayers: readonly {
@@ -636,13 +634,7 @@ function HomeHeroProgressOverlay({
   return (
     <div className="home-hero-progress-overlay" aria-hidden="true">
       <svg viewBox="0 0 680 310">
-        <defs>
-          <linearGradient id="home-mountain-route" x1="0" x2="1">
-            <stop offset="0%" stopColor="#ffe07a" />
-            <stop offset="100%" stopColor="#73f0b8" />
-          </linearGradient>
-        </defs>
-        <polyline className="home-mountain-route home-mountain-route--base" points={routePoints} />
+        <polyline className="home-mountain-route home-mountain-route--scaffold" points={routePoints} />
         {routeProgress && routeProgressLength !== undefined ? (
           <polyline
             className="home-mountain-route home-mountain-route--progress"
@@ -661,11 +653,9 @@ function HomeHeroProgressOverlay({
             cx={point.x}
             cy={point.y}
             key={`${point.x}-${point.y}`}
-            r={index === mountainRoutePoints.length - 1 ? 8 : 6}
+            r={index === mountainRoutePoints.length - 1 ? 6 : 5}
           />
         ))}
-        <path className="home-mountain-flag-pole" d="M572 52 L572 24" />
-        <path className="home-mountain-flag" d="M572 26 L618 37 L572 49 Z" />
         {markerPosition ? (
           <g className="home-mountain-marker" transform={`translate(${markerPosition.x} ${markerPosition.y})`}>
             <circle r="14" />
