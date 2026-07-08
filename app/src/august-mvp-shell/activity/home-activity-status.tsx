@@ -73,13 +73,14 @@ const dailyTargetConfig: readonly {
 ];
 
 const mountainRoutePoints: readonly MountainPoint[] = [
-  { x: 54, y: 250 },
-  { x: 132, y: 220 },
-  { x: 226, y: 230 },
-  { x: 312, y: 184 },
-  { x: 414, y: 198 },
-  { x: 512, y: 128 },
-  { x: 628, y: 74 },
+  { x: 168, y: 284 },
+  { x: 232, y: 258 },
+  { x: 300, y: 236 },
+  { x: 358, y: 206 },
+  { x: 418, y: 172 },
+  { x: 478, y: 132 },
+  { x: 528, y: 88 },
+  { x: 572, y: 52 },
 ];
 
 const pyramidSvgLayers: readonly {
@@ -663,8 +664,8 @@ function HomeHeroProgressOverlay({
             r={index === mountainRoutePoints.length - 1 ? 8 : 6}
           />
         ))}
-        <path className="home-mountain-flag-pole" d="M628 74 L628 37" />
-        <path className="home-mountain-flag" d="M628 39 L672 50 L628 62 Z" />
+        <path className="home-mountain-flag-pole" d="M572 52 L572 24" />
+        <path className="home-mountain-flag" d="M572 26 L618 37 L572 49 Z" />
         {markerPosition ? (
           <g className="home-mountain-marker" transform={`translate(${markerPosition.x} ${markerPosition.y})`}>
             <circle r="14" />
