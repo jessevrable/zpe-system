@@ -606,122 +606,73 @@ function MonthlySnapshotStrip({
   );
 }
 
-function MountainHeroScene({
-  focus,
+function HomeHeroProgressOverlay({
   goalProgress,
-  storageDetail,
-  storageKind,
 }: {
-  focus: ReturnType<typeof getFocus>;
   goalProgress: GoalProgressResult;
-  storageDetail: string;
-  storageKind: StorageKind;
 }) {
   const routeProgress =
-    storageKind === "available" &&
     goalProgress.kind === "computed" &&
     typeof goalProgress.value.percentToGoal === "number" &&
     Number.isFinite(goalProgress.value.percentToGoal)
       ? {
-          actual: goalProgress.value.actual,
           percentToGoal: goalProgress.value.percentToGoal,
-          target: goalProgress.value.target,
         }
       : undefined;
   const routePoints = mountainRoutePoints.map((point) => `${point.x},${point.y}`).join(" ");
   const routeLength = getPolylineLength(mountainRoutePoints);
-  const boundedRoutePercent = routeProgress ? Math.min(1, Math.max(0, routeProgress.percentToGoal)) : 0;
-  const markerPosition = routeProgress
-    ? getMountainMarkerPosition(boundedRoutePercent)
+  const boundedRoutePercent = routeProgress
+    ? Math.min(1, Math.max(0, routeProgress.percentToGoal))
     : undefined;
-  const heroTone = routeProgress ? getPaceTone(goalProgress) : "action";
-  const title = routeProgress
-    ? `${formatPercent(routeProgress.percentToGoal)} to monthly SAI goal`
-    : storageKind === "available" && goalProgress.kind === "protected"
-      ? goalProgress.label
-      : getActivityStateTitle(storageKind);
-  const detail = routeProgress
-    ? `${formatWhole(routeProgress.actual)} SAI logged against ${formatWhole(routeProgress.target)}. ${focus.detail}`
-    : storageKind === "available" && goalProgress.kind === "protected"
-      ? goalProgress.detail
-      : storageDetail;
-  const routeProgressLength = routeLength * boundedRoutePercent;
+  const markerPosition = routeProgress
+    ? getMountainMarkerPosition(boundedRoutePercent ?? 0)
+    : undefined;
+  const routeProgressLength =
+    routeProgress && boundedRoutePercent !== undefined
+      ? routeLength * boundedRoutePercent
+      : undefined;
 
   return (
-    <section className={`home-mountain-hero home-mountain-hero--${heroTone}`} aria-label="Monthly SAI route scene">
-      <div className="home-mountain-hero__copy">
-        <span className="home-section-kicker">Mountain Route</span>
-        <h2>{title}</h2>
-        <p>{detail}</p>
-        <div className="home-mountain-hero__actions">
-          <Link className="home-button-link" href="/activity">
-            Open Activity
-          </Link>
-          <Link className="home-button-link home-button-link--secondary" href="/goals">
-            Review Goals
-          </Link>
-        </div>
-      </div>
-      <div className="home-mountain-scene" aria-hidden="true">
-        <svg viewBox="0 0 680 310">
-          <defs>
-            <linearGradient id="home-mountain-sky" x1="0" x2="1" y1="0" y2="1">
-              <stop offset="0%" stopColor="#65c5e8" />
-              <stop offset="48%" stopColor="#2379bf" />
-              <stop offset="100%" stopColor="#123966" />
-            </linearGradient>
-            <linearGradient id="home-mountain-slope" x1="0" x2="1" y1="0" y2="1">
-              <stop offset="0%" stopColor="#a7e2d0" />
-              <stop offset="58%" stopColor="#287c7c" />
-              <stop offset="100%" stopColor="#17486c" />
-            </linearGradient>
-            <linearGradient id="home-mountain-route" x1="0" x2="1">
-              <stop offset="0%" stopColor="#f4c75d" />
-              <stop offset="100%" stopColor="#55d09f" />
-            </linearGradient>
-          </defs>
-          <rect className="home-mountain-scene__sky" height="310" rx="8" width="680" />
-          <circle className="home-mountain-scene__sun" cx="118" cy="78" r="42" />
-          <path className="home-mountain-scene__ridge home-mountain-scene__ridge--back" d="M0 224 L102 132 L158 174 L256 92 L346 176 L456 80 L680 214 L680 310 L0 310 Z" />
-          <path className="home-mountain-scene__snow" d="M456 80 L421 124 L454 112 L482 134 Z" />
-          <path className="home-mountain-scene__ridge" d="M0 252 L86 178 L158 218 L250 146 L338 222 L444 132 L548 212 L680 150 L680 310 L0 310 Z" />
-          <polyline className="home-mountain-route home-mountain-route--base" points={routePoints} />
-          {routeProgress ? (
-            <polyline
-              className="home-mountain-route home-mountain-route--progress"
-              points={routePoints}
-              style={{ strokeDasharray: `${routeProgressLength} ${routeLength}` }}
-            />
-          ) : null}
-          {mountainRoutePoints.map((point, index) => (
-            <circle
-              className={`home-mountain-checkpoint${
-                routeProgress && index / (mountainRoutePoints.length - 1) <= boundedRoutePercent
-                  ? " home-mountain-checkpoint--reached"
-                  : ""
-              }`}
-              cx={point.x}
-              cy={point.y}
-              key={`${point.x}-${point.y}`}
-              r={index === mountainRoutePoints.length - 1 ? 8 : 6}
-            />
-          ))}
-          <path className="home-mountain-flag-pole" d="M628 74 L628 37" />
-          <path className="home-mountain-flag" d="M628 39 L672 50 L628 62 Z" />
-          {markerPosition ? (
-            <g className="home-mountain-marker" transform={`translate(${markerPosition.x} ${markerPosition.y})`}>
-              <circle r="14" />
-              <circle r="5" />
-            </g>
-          ) : (
-            <g className="home-mountain-marker home-mountain-marker--protected" transform="translate(76 246)">
-              <circle r="14" />
-              <path d="M-5 0 L5 0 M0 -5 L0 5" />
-            </g>
-          )}
-        </svg>
-      </div>
-    </section>
+    <div className="home-hero-progress-overlay" aria-hidden="true">
+      <svg viewBox="0 0 680 310">
+        <defs>
+          <linearGradient id="home-mountain-route" x1="0" x2="1">
+            <stop offset="0%" stopColor="#ffe07a" />
+            <stop offset="100%" stopColor="#73f0b8" />
+          </linearGradient>
+        </defs>
+        <polyline className="home-mountain-route home-mountain-route--base" points={routePoints} />
+        {routeProgress && routeProgressLength !== undefined ? (
+          <polyline
+            className="home-mountain-route home-mountain-route--progress"
+            points={routePoints}
+            style={{ strokeDasharray: `${routeProgressLength} ${routeLength}` }}
+          />
+        ) : null}
+        {mountainRoutePoints.map((point, index) => (
+          <circle
+            className={`home-mountain-checkpoint${
+              boundedRoutePercent !== undefined &&
+              index / (mountainRoutePoints.length - 1) <= boundedRoutePercent
+                ? " home-mountain-checkpoint--reached"
+                : ""
+            }`}
+            cx={point.x}
+            cy={point.y}
+            key={`${point.x}-${point.y}`}
+            r={index === mountainRoutePoints.length - 1 ? 8 : 6}
+          />
+        ))}
+        <path className="home-mountain-flag-pole" d="M628 74 L628 37" />
+        <path className="home-mountain-flag" d="M628 39 L672 50 L628 62 Z" />
+        {markerPosition ? (
+          <g className="home-mountain-marker" transform={`translate(${markerPosition.x} ${markerPosition.y})`}>
+            <circle r="14" />
+            <circle r="5" />
+          </g>
+        ) : null}
+      </svg>
+    </div>
   );
 }
 
@@ -1228,12 +1179,7 @@ export function HomeActivityRepositoryStatus() {
       className="august-section home-rep-panel home-command-center"
       aria-label={`Home command center for ${currentRep.displayName}${team ? `, ${team.name}` : ""}`}
     >
-      <MountainHeroScene
-        focus={focus}
-        goalProgress={progressModel.goalProgress}
-        storageDetail={durableStorageStatus.detail}
-        storageKind={durableStorageStatus.kind}
-      />
+      <HomeHeroProgressOverlay goalProgress={progressModel.goalProgress} />
 
       <CommandHeader
         goalProgress={progressModel.goalProgress}
