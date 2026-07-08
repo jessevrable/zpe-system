@@ -1,14 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
 import { usePrivatePlanningSession } from "../goals";
 import { getActiveCompetitionStandingsModel } from "../leaderboard";
 import {
   type DailyActivityGoal,
   currentRep,
   currentRepOfficialGoal,
-  getTeamForRep,
   setupData,
 } from "../mvp-setup";
 import { resolveSaiPlanningTargetProgress } from "../stats/goal-progress";
@@ -60,6 +59,11 @@ type MountainPoint = {
   y: number;
 };
 
+const mountainRouteViewBox = {
+  height: 724,
+  width: 2172,
+} as const;
+
 const dailyTargetConfig: readonly {
   field: keyof ActivityRowValues;
   label: string;
@@ -73,12 +77,12 @@ const dailyTargetConfig: readonly {
 ];
 
 const mountainRoutePoints: readonly MountainPoint[] = [
-  { x: 214, y: 286 },
-  { x: 304, y: 254 },
-  { x: 382, y: 222 },
-  { x: 438, y: 178 },
-  { x: 504, y: 122 },
-  { x: 572, y: 58 },
+  { x: 1306, y: 591 },
+  { x: 1450, y: 547 },
+  { x: 1539, y: 475 },
+  { x: 1666, y: 402 },
+  { x: 1784, y: 326 },
+  { x: 1872, y: 246 },
 ];
 
 const pyramidSvgLayers: readonly {
@@ -199,6 +203,12 @@ function getPlanningLabel(targetValue: number | undefined): string {
   return targetValue === undefined ? "No private target" : `${formatWhole(targetValue)} SAI`;
 }
 
+function getRepFirstName(displayName: string | undefined): string {
+  const firstName = displayName?.trim().split(/\s+/)[0];
+
+  return firstName ? `Hi, ${firstName}` : "Hi there";
+}
+
 function getDailyRemaining(plan: DailyTargetPlan): string {
   if (plan.targetValue === undefined) {
     return "No daily target";
@@ -312,7 +322,7 @@ function getMountainMarkerPosition(progressPercent: number): MountainPoint {
     remainingDistance -= segmentLength;
   }
 
-  return mountainRoutePoints[mountainRoutePoints.length - 1] ?? { x: 628, y: 74 };
+  return mountainRoutePoints[mountainRoutePoints.length - 1] ?? { x: 1872, y: 246 };
 }
 
 function getStorageStateLabel(storageKind: StorageKind): string {
@@ -449,66 +459,6 @@ function getFocus({
   };
 }
 
-function CommandHeader({
-  goalProgress,
-  monthRows,
-  storageKind,
-  teamName,
-  todayRow,
-}: {
-  goalProgress: GoalProgressResult;
-  monthRows: readonly ActivityOfficialRow[];
-  storageKind: StorageKind;
-  teamName: string | undefined;
-  todayRow: ActivityOfficialRow | undefined;
-}) {
-  const paceTone = getPaceTone(goalProgress);
-  const activityStatusLabel =
-    storageKind !== "available"
-      ? getActivityStateTitle(storageKind)
-      : todayRow
-        ? "Activity entered"
-        : "Needs Activity row";
-  const monthRowsLabel =
-    storageKind !== "available"
-      ? `Month data ${getStorageStateLabel(storageKind).toLowerCase()}`
-      : monthRows.length > 0
-        ? `${monthRows.length} month row${monthRows.length === 1 ? "" : "s"}`
-        : "No month rows";
-
-  return (
-    <section className="home-command-header" aria-label="Home command status">
-      <div>
-        <span className="home-section-kicker">Daily Command Status</span>
-        <h2>{currentRep?.displayName ?? "Current rep"}</h2>
-        <p>
-          {teamName ? `${teamName}. ` : ""}
-          Personal Activity, goals, and focus signals for today&apos;s operating rhythm.
-        </p>
-      </div>
-      <div className="home-status-strip" aria-label="Current operating states">
-        <span className={`home-status-pill home-status-pill--${paceTone}`}>
-          {getPaceLabel(goalProgress)}
-        </span>
-        <span
-          className={`home-status-pill home-status-pill--${
-            storageKind === "available" && todayRow ? "healthy" : "action"
-          }`}
-        >
-          {activityStatusLabel}
-        </span>
-        <span
-          className={`home-status-pill home-status-pill--${
-            storageKind === "available" && monthRows.length > 0 ? "neutral" : "action"
-          }`}
-        >
-          {monthRowsLabel}
-        </span>
-      </div>
-    </section>
-  );
-}
-
 function MetricTile({
   className,
   label,
@@ -633,7 +583,7 @@ function HomeHeroProgressOverlay({
 
   return (
     <div className="home-hero-progress-overlay" aria-hidden="true">
-      <svg viewBox="0 0 680 310">
+      <svg viewBox={`0 0 ${mountainRouteViewBox.width} ${mountainRouteViewBox.height}`}>
         <polyline className="home-mountain-route home-mountain-route--scaffold" points={routePoints} />
         {routeProgress && routeProgressLength !== undefined ? (
           <polyline
@@ -642,29 +592,32 @@ function HomeHeroProgressOverlay({
             style={{ strokeDasharray: `${routeProgressLength} ${routeLength}` }}
           />
         ) : null}
-        {mountainRoutePoints.map((point, index) => (
-          <circle
-            className={`home-mountain-checkpoint${
-              boundedRoutePercent !== undefined &&
-              index / (mountainRoutePoints.length - 1) <= boundedRoutePercent
-                ? " home-mountain-checkpoint--reached"
-                : ""
-            }`}
-            cx={point.x}
-            cy={point.y}
-            key={`${point.x}-${point.y}`}
-            r={index === mountainRoutePoints.length - 1 ? 6 : 5}
-          />
-        ))}
         {markerPosition ? (
           <g className="home-mountain-marker" transform={`translate(${markerPosition.x} ${markerPosition.y})`}>
-            <circle r="14" />
-            <circle r="5" />
+            <circle r="24" />
+            <circle r="8" />
           </g>
         ) : null}
       </svg>
     </div>
   );
+}
+
+function HomeHeroGreetingSync({ displayName }: { displayName: string | undefined }) {
+  const greeting = getRepFirstName(displayName);
+
+  useEffect(() => {
+    const eyebrow = document.querySelector<HTMLElement>(".august-shell--home .shell__eyebrow");
+
+    if (!eyebrow) {
+      return;
+    }
+
+    eyebrow.textContent = greeting;
+    eyebrow.setAttribute("aria-label", greeting);
+  }, [greeting]);
+
+  return null;
 }
 
 function PyramidSvgVisual({
@@ -944,56 +897,6 @@ function SaiTrendCard({
   );
 }
 
-function ActivityStatusCard({
-  monthRows,
-  storageDetail,
-  storageKind,
-  todayRow,
-}: {
-  monthRows: readonly ActivityOfficialRow[];
-  storageDetail: string;
-  storageKind: StorageKind;
-  todayRow: ActivityOfficialRow | undefined;
-}) {
-  const isStorageAvailable = storageKind === "available";
-  const title = !isStorageAvailable
-    ? getActivityStateTitle(storageKind)
-    : todayRow
-      ? "Today is entered"
-      : "Needs today's row";
-
-  return (
-    <article className={`home-mini-card home-mini-card--${storageKind === "protected" ? "action" : todayRow ? "healthy" : "caution"}`}>
-      <div>
-        <span className="home-section-kicker">Activity Status</span>
-        <h3>{title}</h3>
-      </div>
-      <p>{storageDetail}</p>
-      <dl className="home-mini-details">
-        <MetricTile
-          label="Today"
-          tone={isStorageAvailable && todayRow ? "healthy" : "action"}
-          value={
-            !isStorageAvailable
-              ? getStorageStateLabel(storageKind)
-              : todayRow
-                ? "Entered"
-                : "Needs row"
-          }
-        />
-        <MetricTile
-          label="Month Rows"
-          tone={!isStorageAvailable ? "action" : "neutral"}
-          value={isStorageAvailable ? formatWhole(monthRows.length) : getStorageStateLabel(storageKind)}
-        />
-      </dl>
-      <Link className="home-text-link" href="/activity">
-        Open Activity
-      </Link>
-    </article>
-  );
-}
-
 function StatsSnapshotCard({
   monthRollup,
   storageKind,
@@ -1149,8 +1052,6 @@ export function HomeActivityRepositoryStatus() {
     storageKind: durableStorageStatus.kind,
     todayRow,
   });
-  const team = currentRep ? getTeamForRep(currentRep) : undefined;
-
   if (!currentRep) {
     return (
       <section className="august-section" aria-labelledby="home-computed-title">
@@ -1168,17 +1069,10 @@ export function HomeActivityRepositoryStatus() {
   return (
     <section
       className="august-section home-rep-panel home-command-center"
-      aria-label={`Home command center for ${currentRep.displayName}${team ? `, ${team.name}` : ""}`}
+      aria-label={`Home for ${currentRep.displayName}`}
     >
+      <HomeHeroGreetingSync displayName={currentRep.displayName} />
       <HomeHeroProgressOverlay goalProgress={progressModel.goalProgress} />
-
-      <CommandHeader
-        goalProgress={progressModel.goalProgress}
-        monthRows={monthRows}
-        storageKind={durableStorageStatus.kind}
-        teamName={team?.name}
-        todayRow={todayRow}
-      />
 
       <MonthlySnapshotStrip
         goalProgress={progressModel.goalProgress}
@@ -1204,12 +1098,6 @@ export function HomeActivityRepositoryStatus() {
       </div>
 
       <div className="home-secondary-grid">
-        <ActivityStatusCard
-          monthRows={monthRows}
-          storageDetail={durableStorageStatus.detail}
-          storageKind={durableStorageStatus.kind}
-          todayRow={todayRow}
-        />
         <StatsSnapshotCard
           monthRollup={progressModel.monthRollup}
           storageKind={durableStorageStatus.kind}
