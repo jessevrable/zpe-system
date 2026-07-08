@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo } from "react";
+import { type CSSProperties, useMemo } from "react";
 import { usePrivatePlanningSession } from "../goals";
 import { getActiveCompetitionStandingsModel } from "../leaderboard";
 import {
@@ -148,6 +148,54 @@ function getDailyRemaining(plan: DailyTargetPlan): string {
   return remaining === 0 ? "Met" : `${formatWhole(remaining)} left`;
 }
 
+function getDailyPercent(plan: DailyTargetPlan): number {
+  if (!plan.targetValue || plan.targetValue <= 0) {
+    return 0;
+  }
+
+  return Math.min(100, Math.max(0, ((plan.currentValue ?? 0) / plan.targetValue) * 100));
+}
+
+function formatRowDateLabel(dateValue: string): string {
+  const [, month, day] = dateValue.split("-");
+
+  return month && day ? `${Number(month)}/${Number(day)}` : dateValue;
+}
+
+function buildTrendPoints(monthRows: readonly ActivityOfficialRow[]) {
+  const rows = [...monthRows].sort((left, right) => left.date.localeCompare(right.date));
+  const width = 520;
+  const height = 190;
+  const paddingX = 24;
+  const paddingTop = 24;
+  const paddingBottom = 34;
+  const values = rows.map((row) => row.values.soldAllstateItems);
+  const maxValue = Math.max(1, ...values);
+  const usableWidth = width - paddingX * 2;
+  const usableHeight = height - paddingTop - paddingBottom;
+
+  return {
+    height,
+    maxValue,
+    points: rows.map((row, index) => {
+      const x =
+        rows.length === 1
+          ? width / 2
+          : paddingX + (index / (rows.length - 1)) * usableWidth;
+      const y = paddingTop + usableHeight - (row.values.soldAllstateItems / maxValue) * usableHeight;
+
+      return {
+        date: row.date,
+        label: formatRowDateLabel(row.date),
+        value: row.values.soldAllstateItems,
+        x,
+        y,
+      };
+    }),
+    width,
+  };
+}
+
 function getFocus({
   dailyPlans,
   goalProgress,
@@ -222,11 +270,11 @@ function CommandHeader({
   return (
     <section className="home-command-header" aria-label="Home command status">
       <div>
-        <span className="home-section-kicker">Rep Command Center</span>
+        <span className="home-section-kicker">Daily Command Status</span>
         <h2>{currentRep?.displayName ?? "Current rep"}</h2>
         <p>
           {teamName ? `${teamName}. ` : ""}
-          Monthly SAI, today&apos;s execution, and the fastest path to deeper work.
+          Personal Activity, goals, and focus signals for today&apos;s operating rhythm.
         </p>
       </div>
       <div className="home-status-strip" aria-label="Current operating states">
@@ -245,18 +293,20 @@ function CommandHeader({
 }
 
 function MetricTile({
+  className,
   label,
   note,
   tone = "neutral",
   value,
 }: {
+  className?: string;
   label: string;
   note?: string;
   tone?: Tone;
   value: string;
 }) {
   return (
-    <div className={`home-metric-tile home-metric-tile--${tone}`}>
+    <div className={`home-metric-tile home-metric-tile--${tone}${className ? ` ${className}` : ""}`}>
       <dt>{label}</dt>
       <dd>{value}</dd>
       {note ? <span>{note}</span> : null}
@@ -264,69 +314,64 @@ function MetricTile({
   );
 }
 
-function MonthlyMomentumCard({ goalProgress }: { goalProgress: GoalProgressResult }) {
+function MonthlySnapshotStrip({ goalProgress }: { goalProgress: GoalProgressResult }) {
   if (goalProgress.kind === "protected") {
     return (
-      <article className="home-command-card home-command-card--primary home-command-card--action">
-        <div className="home-card-heading">
-          <span className="home-section-kicker">Monthly Momentum</span>
+      <section className="home-monthly-strip home-monthly-strip--protected" aria-label="Monthly snapshot">
+        <div className="home-monthly-strip__intro">
+          <span className="home-section-kicker">Monthly Snapshot</span>
           <h2>{goalProgress.label}</h2>
           <p>{goalProgress.detail}</p>
         </div>
-        <dl className="home-metric-grid home-metric-grid--two">
-          <MetricTile label="Current SAI" tone="action" value="Missing data" />
+        <dl className="home-monthly-strip__metrics">
+          <MetricTile label="Current SAI" tone="action" value="Unavailable" />
           <MetricTile label="Target" tone="neutral" value="Protected" />
-          <MetricTile label="Needed / Workday" tone="action" value="Not computable" />
+          <MetricTile label="Needed / Day" tone="action" value="Not computable" />
           <MetricTile label="Projected Finish" tone="action" value="Not computable" />
         </dl>
         <Link className="home-button-link" href="/activity">
           Enter Activity
         </Link>
-      </article>
+      </section>
     );
   }
 
   const progress = goalProgress.value;
   const percentToGoal = progress.percentToGoal ?? 0;
   const paceTone = getPaceTone(goalProgress);
+  const boundedPercent = Math.min(100, Math.max(0, percentToGoal * 100));
 
   return (
-    <article className={`home-command-card home-command-card--primary home-command-card--${paceTone}`}>
-      <div className="home-card-heading home-card-heading--row">
-        <div>
-          <span className="home-section-kicker">Monthly Momentum</span>
-          <h2>{getPaceLabel(goalProgress)}</h2>
-          <p>{progress.workdays.limitation}</p>
-        </div>
-        <div
-          aria-label="Monthly SAI progress"
-          aria-valuemax={100}
-          aria-valuemin={0}
-          aria-valuenow={Math.min(100, Math.max(0, percentToGoal * 100))}
-          className="home-pace-ring"
-          role="progressbar"
-          style={{
-            background: `conic-gradient(#158f80 ${Math.min(100, Math.max(0, percentToGoal * 100))}%, #e3edf1 0)`,
-          }}
-        >
-          <span>{formatPercent(percentToGoal)}</span>
-        </div>
+    <section className={`home-monthly-strip home-monthly-strip--${paceTone}`} aria-label="Monthly snapshot">
+      <div className="home-monthly-strip__intro">
+        <span className="home-section-kicker">Monthly Snapshot</span>
+        <h2>{getPaceLabel(goalProgress)}</h2>
+        <p>{progress.workdays.limitation}</p>
       </div>
-      <dl className="home-metric-grid">
+      <div
+        aria-label="Monthly SAI progress"
+        aria-valuemax={100}
+        aria-valuemin={0}
+        aria-valuenow={boundedPercent}
+        className="home-pace-ring"
+        role="progressbar"
+        style={{
+          background: `conic-gradient(#1e78d6 ${boundedPercent}%, #dce8f2 0)`,
+        }}
+      >
+        <span>{formatPercent(percentToGoal)}</span>
+      </div>
+      <dl className="home-monthly-strip__metrics">
         <MetricTile label="Current SAI" tone="healthy" value={formatWhole(progress.actual)} />
-        <MetricTile label="Monthly Target" value={formatWhole(progress.target)} />
-        <MetricTile label="Progress" tone="healthy" value={formatPercent(percentToGoal)} />
-        <MetricTile label="Pace" tone={paceTone} value={formatSigned(progress.gapOrSurplus, " SAI")} />
-        <MetricTile label="Remaining SAI" tone={progress.remaining > 0 ? "action" : "healthy"} value={formatWhole(progress.remaining)} />
-        <MetricTile label="Needed / Workday" tone={progress.remaining > 0 ? "action" : "healthy"} value={formatDecimal(progress.neededPerRemainingWorkday)} />
+        <MetricTile label="Target" value={formatWhole(progress.target)} />
+        <MetricTile label="Needed / Day" tone={progress.remaining > 0 ? "action" : "healthy"} value={formatDecimal(progress.neededPerRemainingWorkday)} />
         <MetricTile label="Projected Finish" value={formatDecimal(progress.projectedFinish)} />
-        <MetricTile label="Projected Gap" tone={progress.projectedGapOrSurplus < 0 ? "caution" : "healthy"} value={formatSigned(progress.projectedGapOrSurplus, " SAI")} />
       </dl>
-    </article>
+    </section>
   );
 }
 
-function TodayExecutionCard({
+function PyramidVisualCard({
   dailyPlans,
   focus,
   pyramidProgress,
@@ -338,20 +383,45 @@ function TodayExecutionCard({
   todayRow: ActivityOfficialRow | undefined;
 }) {
   const dailySai = todayRow?.values.soldAllstateItems;
+  const cardTone =
+    pyramidProgress.kind === "computed" && pyramidProgress.value.hit
+      ? "healthy"
+      : pyramidProgress.kind === "protected"
+        ? "action"
+        : focus.tone;
 
   return (
-    <article className={`home-command-card home-command-card--primary home-command-card--${focus.tone}`}>
-      <div className="home-card-heading home-card-heading--row">
+    <article className={`home-command-card home-command-card--feature home-command-card--${cardTone}`}>
+      <div className="home-card-heading">
         <div>
-          <span className="home-section-kicker">Today&apos;s Execution</span>
-          <h2>{todayRow ? "Activity entered" : "No Activity entered"}</h2>
-          <p>{focus.detail}</p>
+          <span className="home-section-kicker">Today&apos;s Pyramid</span>
+          <h2>
+            {pyramidProgress.kind === "computed"
+              ? pyramidProgress.value.hit
+                ? "Pyramid lane hit"
+                : "Pyramid lane open"
+              : pyramidProgress.label}
+          </h2>
+          <p>
+            {pyramidProgress.kind === "computed"
+              ? "Daily goal context is personal display only and stays separate from scoring, payout, and task assignment."
+              : pyramidProgress.detail}
+          </p>
         </div>
-        <Link className="home-button-link" href="/activity">
-          Update Activity
-        </Link>
       </div>
-      <dl className="home-metric-grid">
+      <div className="home-pyramid-visual" aria-hidden="true">
+        {dailyPlans.map((plan) => (
+          <div
+            className={`home-pyramid-level home-pyramid-level--${(plan.currentValue ?? 0) >= (plan.targetValue ?? Number.POSITIVE_INFINITY) ? "complete" : "open"}`}
+            key={plan.metric}
+            style={{ "--level-progress": `${getDailyPercent(plan)}%` } as CSSProperties}
+          >
+            <span>{plan.label}</span>
+            <strong>{formatDailyValue(plan.currentValue, plan.unitLabel)}</strong>
+          </div>
+        ))}
+      </div>
+      <dl className="home-metric-grid home-metric-grid--pyramid">
         {dailyPlans.map((plan) => (
           <MetricTile
             key={plan.metric}
@@ -392,8 +462,70 @@ function TodayExecutionCard({
         />
       </dl>
       <div className={`home-focus-callout home-focus-callout--${focus.tone}`}>
-        <span>Next action</span>
+        <span>Focus cue</span>
         <strong>{focus.title}</strong>
+      </div>
+    </article>
+  );
+}
+
+function SaiTrendCard({
+  goalProgress,
+  monthRows,
+}: {
+  goalProgress: GoalProgressResult;
+  monthRows: readonly ActivityOfficialRow[];
+}) {
+  const chart = buildTrendPoints(monthRows);
+  const polyline = chart.points.map((point) => `${point.x},${point.y}`).join(" ");
+  const hasRows = chart.points.length > 0;
+  const targetValue = goalProgress.kind === "computed" ? goalProgress.value.target : undefined;
+
+  return (
+    <article className="home-command-card home-command-card--feature home-command-card--trend">
+      <div className="home-card-heading home-card-heading--row">
+        <div>
+          <span className="home-section-kicker">Daily SAI Trend</span>
+          <h2>{hasRows ? "Current-month actuals" : "No trend available"}</h2>
+          <p>
+            {hasRows
+              ? "Each plotted point is a saved current-month Activity row for the current rep."
+              : "Trend stays unavailable until current-month Activity rows exist. Missing state is not zero."}
+          </p>
+        </div>
+        {targetValue !== undefined ? <span className="home-preview-pill">{formatWhole(targetValue)} target</span> : null}
+      </div>
+      <div className={`home-trend-chart${hasRows ? "" : " home-trend-chart--empty"}`}>
+        {hasRows ? (
+          <svg aria-label="Current month daily SAI trend" role="img" viewBox={`0 0 ${chart.width} ${chart.height}`}>
+            <line className="home-trend-gridline" x1="24" x2="496" y1="156" y2="156" />
+            <line className="home-trend-gridline" x1="24" x2="496" y1="90" y2="90" />
+            {chart.points.length > 1 ? <polyline className="home-trend-line" points={polyline} /> : null}
+            {chart.points.map((point) => (
+              <g key={point.date}>
+                <circle className="home-trend-point" cx={point.x} cy={point.y} r="6" />
+                <text className="home-trend-value" x={point.x} y={point.y - 12}>
+                  {formatWhole(point.value)}
+                </text>
+              </g>
+            ))}
+            {chart.points.length > 0 ? (
+              <>
+                <text className="home-trend-axis" x="24" y="182">
+                  {chart.points[0]?.label}
+                </text>
+                <text className="home-trend-axis" textAnchor="end" x="496" y="182">
+                  {chart.points[chart.points.length - 1]?.label}
+                </text>
+              </>
+            ) : null}
+          </svg>
+        ) : (
+          <div>
+            <strong>Activity rows needed</strong>
+            <span>Open Activity to enter current-month rows.</span>
+          </div>
+        )}
       </div>
     </article>
   );
@@ -428,19 +560,6 @@ function ActivityStatusCard({
   );
 }
 
-function FocusCard({ focus }: { focus: ReturnType<typeof getFocus> }) {
-  return (
-    <article className={`home-mini-card home-mini-card--${focus.tone}`}>
-      <div>
-        <span className="home-section-kicker">Focus for Today</span>
-        <h3>{focus.title}</h3>
-      </div>
-      <p>{focus.detail}</p>
-      <span className={`home-status-pill home-status-pill--${focus.tone}`}>Guidance only</span>
-    </article>
-  );
-}
-
 function StatsSnapshotCard({ monthRollup }: { monthRollup: PeriodMetricRollup | undefined }) {
   const totals = monthRollup?.totals.kind === "computed" ? monthRollup.totals.value : undefined;
 
@@ -448,13 +567,13 @@ function StatsSnapshotCard({ monthRollup }: { monthRollup: PeriodMetricRollup | 
     <article className="home-mini-card home-mini-card--neutral">
       <div>
         <span className="home-section-kicker">Stats Snapshot</span>
-        <h3>Month-to-date lanes</h3>
+        <h3>{totals ? "Month-to-date lanes" : "No current-month rows"}</h3>
       </div>
       <dl className="home-mini-details">
+        <MetricTile label="SAI" value={totals ? formatWhole(totals.soldAllstateItems) : "No data"} />
         <MetricTile label="Calls" value={totals ? formatWhole(totals.calls) : "No data"} />
         <MetricTile label="Quotes" value={totals ? formatWhole(totals.policyQuotes) : "No data"} />
-        <MetricTile label="Policies" value={totals ? formatWhole(totals.soldPolicies) : "No data"} />
-        <MetricTile label="Talk Time" value={totals ? `${formatWhole(totals.talkTimeMinutes)} min` : "No data"} />
+        <MetricTile label="Households" value={totals ? formatWhole(totals.totalHouseholdsSold) : "No data"} />
       </dl>
       <Link className="home-text-link" href="/rep-stats">
         Open Stats
@@ -470,6 +589,13 @@ function GoalsSnapshotCard({
   planningProgress: GoalProgressResult;
   targetValue: number | undefined;
 }) {
+  const planningTone =
+    planningProgress.kind === "computed" && planningProgress.value.gapOrSurplus >= 0
+      ? "healthy"
+      : planningProgress.kind === "protected"
+        ? "action"
+        : "caution";
+
   return (
     <article className="home-mini-card home-mini-card--secondary">
       <div>
@@ -479,7 +605,7 @@ function GoalsSnapshotCard({
       <dl className="home-mini-details">
         <MetricTile
           label="Private Gap"
-          tone={planningProgress.kind === "computed" && planningProgress.value.gapOrSurplus >= 0 ? "healthy" : "caution"}
+          tone={planningTone}
           value={
             planningProgress.kind === "computed"
               ? formatSigned(planningProgress.value.gapOrSurplus, " SAI")
@@ -502,7 +628,7 @@ function GoalsSnapshotCard({
   );
 }
 
-function LeaderboardSnapshotCard() {
+function LeaderboardSnapshotCard({ focus }: { focus: ReturnType<typeof getFocus> }) {
   const { competition, currentRepStanding, podiumRows } = getActiveCompetitionStandingsModel();
 
   return (
@@ -526,6 +652,7 @@ function LeaderboardSnapshotCard() {
       <p>
         Your place: {currentRepStanding?.row.rankLabel ?? "Unavailable"}. Not official and not used for focus.
       </p>
+      <span className={`home-status-pill home-status-pill--${focus.tone}`}>Focus remains personal</span>
       <Link className="home-text-link" href="/leaderboard">
         Open Leaderboard
       </Link>
@@ -601,13 +728,18 @@ export function HomeActivityRepositoryStatus() {
         todayRow={todayRow}
       />
 
-      <div className="home-command-zone">
-        <MonthlyMomentumCard goalProgress={progressModel.goalProgress} />
-        <TodayExecutionCard
+      <MonthlySnapshotStrip goalProgress={progressModel.goalProgress} />
+
+      <div className="home-feature-grid">
+        <PyramidVisualCard
           dailyPlans={dailyPlans}
           focus={focus}
           pyramidProgress={progressModel.pyramidProgress}
           todayRow={todayRow}
+        />
+        <SaiTrendCard
+          goalProgress={progressModel.goalProgress}
+          monthRows={monthRows}
         />
       </div>
 
@@ -618,13 +750,12 @@ export function HomeActivityRepositoryStatus() {
           storageKind={durableStorageStatus.kind}
           todayRow={todayRow}
         />
-        <FocusCard focus={focus} />
         <StatsSnapshotCard monthRollup={progressModel.monthRollup} />
         <GoalsSnapshotCard
           planningProgress={privatePlanningProgress}
           targetValue={targetValue}
         />
-        <LeaderboardSnapshotCard />
+        <LeaderboardSnapshotCard focus={focus} />
       </div>
     </section>
   );

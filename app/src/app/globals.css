@@ -1310,9 +1310,7 @@ h2 {
 
 .august-shell--home {
   background:
-    radial-gradient(circle at 16% 10%, rgb(68 198 184 / 18%), transparent 30%),
-    radial-gradient(circle at 82% 4%, rgb(124 92 255 / 14%), transparent 26%),
-    linear-gradient(180deg, #eaf8fb 0%, #f2fbf8 46%, #f7fbfd 100%);
+    linear-gradient(180deg, #dbeef9 0%, #eef8fb 40%, #f7fbfd 100%);
 }
 
 .august-shell__inner {
@@ -1335,17 +1333,56 @@ h2 {
 }
 
 .august-shell--home .august-hero {
+  position: relative;
+  overflow: hidden;
+  grid-template-columns: minmax(0, 0.92fr) minmax(320px, 0.78fr);
   align-items: start;
-  min-height: 0;
-  border: 1px solid #cfe1e6;
+  min-height: 360px;
+  border: 1px solid #b8d6e5;
   border-radius: 8px;
-  background: rgb(255 255 255 / 86%);
-  box-shadow: 0 14px 34px rgb(30 89 114 / 10%);
-  padding: 22px 24px;
+  background:
+    linear-gradient(135deg, rgb(255 255 255 / 96%) 0%, rgb(237 248 255 / 96%) 48%, rgb(216 235 249 / 96%) 100%);
+  box-shadow: 0 22px 48px rgb(30 89 114 / 14%);
+  padding: 36px;
+}
+
+.august-shell--home .august-hero::before {
+  content: "";
+  position: absolute;
+  right: 32px;
+  bottom: 0;
+  width: min(44%, 500px);
+  height: 88%;
+  background:
+    linear-gradient(146deg, transparent 0 38%, #1f72bd 39% 46%, transparent 47%),
+    linear-gradient(152deg, transparent 0 50%, #ffffff 51% 56%, transparent 57%),
+    linear-gradient(22deg, transparent 0 52%, #0f4f92 53% 59%, transparent 60%),
+    linear-gradient(140deg, transparent 0 22%, #6aa2d6 23% 48%, transparent 49%),
+    linear-gradient(28deg, transparent 0 38%, #89c9e7 39% 62%, transparent 63%),
+    linear-gradient(180deg, transparent 0 58%, #b8d7e7 59% 100%);
+  clip-path: polygon(4% 92%, 14% 58%, 29% 68%, 44% 26%, 58% 57%, 72% 36%, 96% 92%);
+  opacity: 0.95;
+}
+
+.august-shell--home .august-hero::after {
+  content: "";
+  position: absolute;
+  right: 5%;
+  bottom: 0;
+  width: min(36%, 410px);
+  height: 54%;
+  background:
+    linear-gradient(116deg, transparent 0 43%, #1b3857 44% 50%, transparent 51%),
+    linear-gradient(64deg, transparent 0 47%, #1b3857 48% 54%, transparent 55%),
+    linear-gradient(180deg, #eff8fc 0 28%, #ffffff 29% 34%, #2a74bc 35% 100%);
+  clip-path: polygon(42% 100%, 50% 34%, 58% 100%);
+  opacity: 0.9;
 }
 
 .august-shell--home .august-hero__copy {
-  max-width: 840px;
+  position: relative;
+  z-index: 1;
+  max-width: 720px;
 }
 
 .august-shell--home .shell__eyebrow,
@@ -1364,8 +1401,16 @@ h2 {
 }
 
 .august-shell--home .shell__summary {
-  max-width: 720px;
+  max-width: 580px;
   color: #526273;
+  font-size: 1.06rem;
+}
+
+.august-shell--home h1 {
+  max-width: 11ch;
+  color: #123553;
+  font-size: 5.4rem;
+  line-height: 0.94;
 }
 
 .august-shell--home .august-actions .august-button {
@@ -1427,14 +1472,56 @@ h2 {
   min-height: 36px;
   display: inline-flex;
   align-items: center;
+  gap: 7px;
   border: 1px solid transparent;
   border-radius: 8px;
   color: #33404c;
-  padding: 8px 10px;
+  padding: 7px 10px;
   font-size: 0.86rem;
   font-weight: 700;
   line-height: 1.2;
   text-decoration: none;
+}
+
+.august-nav__link::before {
+  display: grid;
+  width: 22px;
+  aspect-ratio: 1;
+  place-items: center;
+  border-radius: 999px;
+  background: #e8f3f8;
+  color: #176f8a;
+  font-size: 0.74rem;
+  font-weight: 900;
+  line-height: 1;
+}
+
+.august-nav__link:nth-child(1)::before {
+  content: "H";
+}
+
+.august-nav__link:nth-child(2)::before {
+  content: "+";
+}
+
+.august-nav__link:nth-child(3)::before {
+  content: "G";
+}
+
+.august-nav__link:nth-child(4)::before {
+  content: "%";
+}
+
+.august-nav__link:nth-child(5)::before {
+  content: "#";
+}
+
+.august-nav__link:nth-child(6)::before {
+  content: "S";
+}
+
+.august-nav__link:nth-child(7)::before {
+  content: "O";
 }
 
 .august-nav__link:hover,
@@ -1446,6 +1533,11 @@ h2 {
 .august-nav__link[aria-current="page"] {
   border-color: #1e5972;
   background: var(--accent);
+  color: #ffffff;
+}
+
+.august-nav__link[aria-current="page"]::before {
+  background: rgb(255 255 255 / 20%);
   color: #ffffff;
 }
 
@@ -3196,6 +3288,297 @@ h2 {
   text-align: right;
 }
 
+.august-shell--home h1 {
+  font-size: 5.4rem;
+}
+
+.home-command-center {
+  gap: 18px;
+  margin-top: 18px;
+}
+
+.home-command-header {
+  grid-template-columns: minmax(0, 1fr) minmax(260px, auto);
+  border-color: #bcd9e7;
+  background: linear-gradient(135deg, rgb(255 255 255 / 96%), rgb(239 248 253 / 96%));
+  box-shadow: 0 18px 38px rgb(28 92 130 / 12%);
+  padding: 18px 20px;
+}
+
+.home-command-header h2 {
+  color: #123553;
+  font-size: 1.45rem;
+}
+
+.home-section-kicker,
+.stats-dashboard-header dt {
+  color: #1e78d6;
+}
+
+.home-monthly-strip {
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(210px, 0.85fr) auto minmax(0, 1.7fr);
+  gap: 14px;
+  align-items: center;
+  border: 1px solid #b9d7e6;
+  border-radius: 8px;
+  background: #ffffff;
+  box-shadow: 0 18px 40px rgb(28 92 130 / 11%);
+  padding: 16px;
+}
+
+.home-monthly-strip--protected {
+  grid-template-columns: minmax(210px, 0.85fr) minmax(0, 1.7fr) auto;
+  border-color: #e8c98f;
+}
+
+.home-monthly-strip__intro {
+  min-width: 0;
+}
+
+.home-monthly-strip__intro h2 {
+  margin-top: 5px;
+  color: #123553;
+  font-size: 1.18rem;
+  line-height: 1.15;
+}
+
+.home-monthly-strip__intro p {
+  margin: 5px 0 0;
+  color: #526273;
+  font-size: 0.86rem;
+  line-height: 1.35;
+}
+
+.home-monthly-strip__metrics {
+  min-width: 0;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  margin: 0;
+}
+
+.home-feature-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 0.94fr) minmax(0, 1.06fr);
+  gap: 16px;
+}
+
+.home-command-card,
+.home-mini-card {
+  border-color: #bfd9e6;
+  background: rgb(255 255 255 / 94%);
+  box-shadow: 0 18px 40px rgb(28 92 130 / 12%);
+}
+
+.home-command-card--feature {
+  min-height: 390px;
+  padding: 20px;
+}
+
+.home-command-card--trend {
+  background:
+    linear-gradient(180deg, rgb(255 255 255 / 96%), rgb(243 249 253 / 96%));
+}
+
+.home-card-heading h2 {
+  color: #123553;
+  font-size: 1.24rem;
+}
+
+.home-card-heading p,
+.home-command-card p,
+.home-mini-card p {
+  color: #536879;
+}
+
+.home-pyramid-visual {
+  display: grid;
+  justify-items: center;
+  gap: 7px;
+  padding: 10px 0;
+}
+
+.home-pyramid-level {
+  --level-progress: 0%;
+  position: relative;
+  overflow: hidden;
+  width: var(--level-width);
+  min-height: 54px;
+  display: grid;
+  place-items: center;
+  border: 1px solid #bfd9e6;
+  border-radius: 8px;
+  background: #edf6fb;
+  color: #123553;
+  text-align: center;
+}
+
+.home-pyramid-level::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: var(--level-progress);
+  background: linear-gradient(90deg, #277ed6, #60b4df);
+}
+
+.home-pyramid-level:nth-child(1) {
+  --level-width: 42%;
+}
+
+.home-pyramid-level:nth-child(2) {
+  --level-width: 58%;
+}
+
+.home-pyramid-level:nth-child(3) {
+  --level-width: 74%;
+}
+
+.home-pyramid-level:nth-child(4) {
+  --level-width: 90%;
+}
+
+.home-pyramid-level span,
+.home-pyramid-level strong {
+  position: relative;
+  z-index: 1;
+  display: block;
+}
+
+.home-pyramid-level span {
+  font-size: 0.68rem;
+  font-weight: 900;
+  line-height: 1.15;
+  text-transform: uppercase;
+}
+
+.home-pyramid-level strong {
+  margin-top: 4px;
+  font-size: 0.92rem;
+  line-height: 1.15;
+}
+
+.home-pyramid-level--complete {
+  border-color: #82cda9;
+  background: #e9f8f1;
+}
+
+.home-pyramid-level--complete::before {
+  background: linear-gradient(90deg, #20966a, #61c99a);
+}
+
+.home-metric-grid--pyramid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.home-trend-chart {
+  min-height: 238px;
+  display: grid;
+  align-items: center;
+  border: 1px solid #d3e6ef;
+  border-radius: 8px;
+  background: #f6fbfe;
+  padding: 12px;
+}
+
+.home-trend-chart svg {
+  width: 100%;
+  height: auto;
+}
+
+.home-trend-gridline {
+  stroke: #d2e2ea;
+  stroke-width: 1;
+}
+
+.home-trend-line {
+  fill: none;
+  stroke: #1e78d6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 5;
+}
+
+.home-trend-point {
+  fill: #ffffff;
+  stroke: #1e78d6;
+  stroke-width: 4;
+}
+
+.home-trend-value,
+.home-trend-axis {
+  fill: #3f5263;
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.home-trend-axis {
+  fill: #6b7a89;
+  font-size: 12px;
+}
+
+.home-trend-chart--empty {
+  place-items: center;
+  border-style: dashed;
+  color: #526273;
+  text-align: center;
+}
+
+.home-trend-chart--empty strong,
+.home-trend-chart--empty span {
+  display: block;
+}
+
+.home-trend-chart--empty strong {
+  color: #123553;
+}
+
+.home-trend-chart--empty span {
+  margin-top: 6px;
+  font-size: 0.86rem;
+}
+
+.home-secondary-grid {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.home-mini-card {
+  min-height: 250px;
+  padding: 16px;
+}
+
+.home-metric-tile {
+  background: #f7fbfd;
+}
+
+.home-metric-tile dd,
+.stats-dashboard-header dd {
+  color: #123553;
+  font-size: 1.02rem;
+}
+
+.home-pace-ring {
+  width: 86px;
+  box-shadow: inset 0 0 0 1px #c6dce8;
+}
+
+.home-pace-ring span {
+  width: 62px;
+  color: #165b9c;
+}
+
+.home-button-link {
+  border: 1px solid #1b65ad;
+  background: #1e78d6;
+}
+
+.home-button-link:hover,
+.home-button-link:focus-visible {
+  background: #165b9c;
+}
+
 .private-planning-control {
   min-width: 0;
   display: grid;
@@ -3417,18 +3800,48 @@ h2 {
   }
 
   .august-shell--home .august-hero {
+    grid-template-columns: 1fr;
     min-height: 0;
     padding: 18px;
+  }
+
+  .august-shell--home .august-hero::before,
+  .august-shell--home .august-hero::after {
+    display: none;
+  }
+
+  .august-shell--home h1 {
+    font-size: 3.1rem;
   }
 
   .home-status-strip {
     justify-content: flex-start;
   }
 
+  .home-monthly-strip,
+  .home-monthly-strip--protected,
+  .home-feature-grid,
+  .home-monthly-strip__metrics,
+  .home-metric-grid--pyramid {
+    grid-template-columns: 1fr;
+  }
+
   .home-command-card,
   .home-mini-card,
   .home-command-header {
     padding: 14px;
+  }
+
+  .home-command-card--feature,
+  .home-mini-card {
+    min-height: 0;
+  }
+
+  .home-pyramid-level:nth-child(1),
+  .home-pyramid-level:nth-child(2),
+  .home-pyramid-level:nth-child(3),
+  .home-pyramid-level:nth-child(4) {
+    width: 100%;
   }
 
   .home-pace-ring {
@@ -3500,6 +3913,7 @@ h2 {
   .home-command-header,
   .home-command-zone,
   .home-secondary-grid,
+  .home-feature-grid,
   .home-metric-grid,
   .home-mini-details,
   .stats-dashboard-header,
@@ -3521,9 +3935,21 @@ h2 {
   .activity-change-bar,
   .home-status-strip,
   .home-card-heading--row,
+  .home-monthly-strip,
+  .home-monthly-strip--protected,
+  .home-monthly-strip__metrics,
   .stats-dashboard-header dl,
   .activity-household-detail {
     grid-template-columns: 1fr;
+  }
+
+  .august-shell--home .august-hero {
+    grid-template-columns: 1fr;
+    min-height: 320px;
+  }
+
+  .august-shell--home h1 {
+    font-size: 4.2rem;
   }
 
   .activity-calendar-grid {
