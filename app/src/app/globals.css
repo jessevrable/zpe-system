@@ -3592,10 +3592,10 @@ h2 {
   align-items: center;
   border: 0;
   background:
-    linear-gradient(90deg, rgb(5 20 45 / 92%) 0%, rgb(7 41 76 / 84%) 36%, rgb(7 62 105 / 34%) 64%, rgb(5 37 70 / 10%) 100%),
+    linear-gradient(90deg, rgb(5 20 45 / 94%) 0%, rgb(7 41 76 / 74%) 34%, rgb(7 62 105 / 18%) 62%, rgb(5 37 70 / 0%) 100%),
     url("/home/hero-mountain-bg.webp");
-  background-position: center right;
-  background-size: cover;
+  background-position: 76% center;
+  background-size: auto 100%;
   color: #ffffff;
   box-shadow: 0 28px 70px rgb(15 64 112 / 28%);
   padding: 42px 42px 58px;
@@ -3610,7 +3610,7 @@ h2 {
   position: absolute;
   inset: 0;
   background:
-    linear-gradient(180deg, rgb(255 255 255 / 14%) 0%, transparent 42%, rgb(3 17 34 / 28%) 100%);
+    linear-gradient(180deg, rgb(255 255 255 / 8%) 0%, transparent 44%, rgb(3 17 34 / 14%) 100%);
   pointer-events: none;
 }
 
@@ -3688,16 +3688,16 @@ h2 {
 .home-hero-progress-overlay {
   position: relative;
   z-index: 3;
-  width: min(40%, 470px);
-  min-width: 360px;
-  margin: -260px 54px 78px auto;
+  width: min(36%, 420px);
+  min-width: 320px;
+  margin: -278px 72px 96px auto;
   pointer-events: none;
 }
 
 .home-hero-progress-overlay svg {
   width: 100%;
   display: block;
-  filter: drop-shadow(0 14px 22px rgb(2 19 38 / 32%));
+  filter: drop-shadow(0 10px 18px rgb(2 19 38 / 22%));
 }
 
 .home-mountain-route {
@@ -3707,20 +3707,21 @@ h2 {
 }
 
 .home-mountain-route--base {
-  stroke: rgb(255 255 255 / 62%);
-  stroke-dasharray: 5 12;
-  stroke-width: 6;
+  stroke: rgb(255 255 255 / 34%);
+  stroke-dasharray: 2 18;
+  stroke-width: 4;
 }
 
 .home-mountain-route--progress {
   stroke: url(#home-mountain-route);
-  stroke-width: 8;
+  stroke-dasharray: 1 13;
+  stroke-width: 6;
 }
 
 .home-mountain-checkpoint {
-  fill: rgb(255 255 255 / 88%);
-  stroke: rgb(18 54 83 / 32%);
-  stroke-width: 3;
+  fill: rgb(255 255 255 / 74%);
+  stroke: rgb(18 54 83 / 26%);
+  stroke-width: 2;
 }
 
 .home-mountain-checkpoint--reached {
@@ -3730,22 +3731,22 @@ h2 {
 
 .home-mountain-flag-pole {
   fill: none;
-  stroke: #ffffff;
+  stroke: rgb(255 255 255 / 78%);
   stroke-linecap: round;
-  stroke-width: 5;
+  stroke-width: 4;
 }
 
 .home-mountain-flag {
   fill: #ffe07a;
-  stroke: rgb(255 255 255 / 80%);
+  stroke: rgb(255 255 255 / 72%);
   stroke-linejoin: round;
   stroke-width: 2;
 }
 
 .home-mountain-marker circle:first-child {
-  fill: #ffffff;
+  fill: rgb(255 255 255 / 92%);
   stroke: #ffe07a;
-  stroke-width: 5;
+  stroke-width: 4;
 }
 
 .home-mountain-marker circle:last-child {
@@ -4274,6 +4275,8 @@ h2 {
   .august-shell--home .august-hero {
     grid-template-columns: 1fr;
     min-height: 0;
+    background-position: 70% center;
+    background-size: auto 100%;
     padding: 16px;
   }
 
@@ -4323,9 +4326,9 @@ h2 {
   }
 
   .home-hero-progress-overlay {
-    width: min(74%, 360px);
+    width: min(68%, 300px);
     min-width: 0;
-    margin: -156px 14px 34px auto;
+    margin: -138px 18px 28px auto;
   }
 
   .home-monthly-strip {
@@ -4457,6 +4460,8 @@ h2 {
   .august-shell--home .august-hero {
     grid-template-columns: 1fr;
     min-height: 320px;
+    background-position: 72% center;
+    background-size: auto 100%;
   }
 
   .august-shell--home h1 {
@@ -4469,9 +4474,9 @@ h2 {
   }
 
   .home-hero-progress-overlay {
-    width: min(58%, 440px);
+    width: min(50%, 390px);
     min-width: 0;
-    margin: -190px 28px 44px auto;
+    margin: -222px 42px 58px auto;
   }
 
   .home-command-header {
