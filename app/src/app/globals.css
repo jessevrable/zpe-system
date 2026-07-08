@@ -3697,7 +3697,7 @@ h2 {
 .home-hero-progress-overlay svg {
   width: 100%;
   display: block;
-  filter: drop-shadow(0 10px 18px rgb(2 19 38 / 22%));
+  filter: drop-shadow(0 8px 14px rgb(2 19 38 / 14%));
 }
 
 .home-mountain-route {
@@ -3706,46 +3706,34 @@ h2 {
   stroke-linejoin: round;
 }
 
-.home-mountain-route--base {
-  stroke: rgb(255 255 255 / 34%);
-  stroke-dasharray: 2 18;
-  stroke-width: 4;
+.home-mountain-route--scaffold {
+  opacity: 0;
+  stroke: transparent;
+  stroke-width: 10;
 }
 
 .home-mountain-route--progress {
-  stroke: url(#home-mountain-route);
-  stroke-dasharray: 1 13;
-  stroke-width: 6;
+  opacity: 0;
+  stroke: transparent;
+  stroke-linecap: round;
+  stroke-width: 10;
 }
 
 .home-mountain-checkpoint {
-  fill: rgb(255 255 255 / 74%);
-  stroke: rgb(18 54 83 / 26%);
+  fill: rgb(255 255 255 / 78%);
+  filter: drop-shadow(0 0 5px rgb(255 255 255 / 48%)) drop-shadow(0 3px 6px rgb(3 24 40 / 20%));
+  stroke: rgb(20 70 76 / 34%);
   stroke-width: 2;
 }
 
 .home-mountain-checkpoint--reached {
-  fill: #73f0b8;
+  fill: rgb(115 240 184 / 86%);
   stroke: #ffffff;
-}
-
-.home-mountain-flag-pole {
-  fill: none;
-  stroke: rgb(255 255 255 / 78%);
-  stroke-linecap: round;
-  stroke-width: 4;
-}
-
-.home-mountain-flag {
-  fill: #ffe07a;
-  stroke: rgb(255 255 255 / 72%);
-  stroke-linejoin: round;
-  stroke-width: 2;
 }
 
 .home-mountain-marker circle:first-child {
   fill: rgb(255 255 255 / 92%);
-  stroke: #ffe07a;
+  stroke: #73f0b8;
   stroke-width: 4;
 }
 
