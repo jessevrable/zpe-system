@@ -22,7 +22,10 @@ import type {
   PyramidProgressResult,
 } from "../stats/types";
 import type { ActivityOfficialRow, ActivityRowValues } from "./types";
-import { useActivityRepository } from "./activity-repository";
+import {
+  type ActivityRepositoryDurableStorageStatus,
+  useActivityRepository,
+} from "./activity-repository";
 import { getTodayDateValue } from "./validation";
 
 const wholeFormatter = new Intl.NumberFormat("en-US", {
@@ -48,6 +51,8 @@ type DailyTargetPlan = {
   targetValue: number | undefined;
   unitLabel?: string;
 };
+
+type StorageKind = ActivityRepositoryDurableStorageStatus["kind"];
 
 const dailyTargetConfig: readonly {
   field: keyof ActivityRowValues;
@@ -156,6 +161,30 @@ function getDailyPercent(plan: DailyTargetPlan): number {
   return Math.min(100, Math.max(0, ((plan.currentValue ?? 0) / plan.targetValue) * 100));
 }
 
+function getStorageStateLabel(storageKind: StorageKind): string {
+  if (storageKind === "checking") {
+    return "Checking";
+  }
+
+  if (storageKind === "protected") {
+    return "Unavailable";
+  }
+
+  return "Available";
+}
+
+function getActivityStateTitle(storageKind: StorageKind): string {
+  if (storageKind === "checking") {
+    return "Checking Activity data";
+  }
+
+  if (storageKind === "protected") {
+    return "Activity data unavailable";
+  }
+
+  return "Activity data available";
+}
+
 function formatRowDateLabel(dateValue: string): string {
   const [, month, day] = dateValue.split("-");
 
@@ -200,13 +229,25 @@ function getFocus({
   dailyPlans,
   goalProgress,
   pyramidProgress,
+  storageDetail,
+  storageKind,
   todayRow,
 }: {
   dailyPlans: readonly DailyTargetPlan[];
   goalProgress: GoalProgressResult;
   pyramidProgress: PyramidProgressResult;
+  storageDetail: string;
+  storageKind: StorageKind;
   todayRow: ActivityOfficialRow | undefined;
 }): { title: string; detail: string; tone: Tone } {
+  if (storageKind !== "available") {
+    return {
+      title: getActivityStateTitle(storageKind),
+      detail: storageDetail,
+      tone: storageKind === "protected" ? "action" : "neutral",
+    };
+  }
+
   if (!todayRow) {
     return {
       title: "Enter today's Activity",
@@ -257,15 +298,29 @@ function getFocus({
 function CommandHeader({
   goalProgress,
   monthRows,
+  storageKind,
   teamName,
   todayRow,
 }: {
   goalProgress: GoalProgressResult;
   monthRows: readonly ActivityOfficialRow[];
+  storageKind: StorageKind;
   teamName: string | undefined;
   todayRow: ActivityOfficialRow | undefined;
 }) {
   const paceTone = getPaceTone(goalProgress);
+  const activityStatusLabel =
+    storageKind !== "available"
+      ? getActivityStateTitle(storageKind)
+      : todayRow
+        ? "Activity entered"
+        : "Needs Activity row";
+  const monthRowsLabel =
+    storageKind !== "available"
+      ? `Month data ${getStorageStateLabel(storageKind).toLowerCase()}`
+      : monthRows.length > 0
+        ? `${monthRows.length} month row${monthRows.length === 1 ? "" : "s"}`
+        : "No month rows";
 
   return (
     <section className="home-command-header" aria-label="Home command status">
@@ -281,11 +336,19 @@ function CommandHeader({
         <span className={`home-status-pill home-status-pill--${paceTone}`}>
           {getPaceLabel(goalProgress)}
         </span>
-        <span className={`home-status-pill home-status-pill--${todayRow ? "healthy" : "action"}`}>
-          {todayRow ? "Activity entered" : "No Activity today"}
+        <span
+          className={`home-status-pill home-status-pill--${
+            storageKind === "available" && todayRow ? "healthy" : "action"
+          }`}
+        >
+          {activityStatusLabel}
         </span>
-        <span className={`home-status-pill home-status-pill--${monthRows.length > 0 ? "neutral" : "action"}`}>
-          {monthRows.length > 0 ? `${monthRows.length} month row${monthRows.length === 1 ? "" : "s"}` : "Month data missing"}
+        <span
+          className={`home-status-pill home-status-pill--${
+            storageKind === "available" && monthRows.length > 0 ? "neutral" : "action"
+          }`}
+        >
+          {monthRowsLabel}
         </span>
       </div>
     </section>
@@ -314,14 +377,31 @@ function MetricTile({
   );
 }
 
-function MonthlySnapshotStrip({ goalProgress }: { goalProgress: GoalProgressResult }) {
-  if (goalProgress.kind === "protected") {
+function MonthlySnapshotStrip({
+  goalProgress,
+  storageDetail,
+  storageKind,
+}: {
+  goalProgress: GoalProgressResult;
+  storageDetail: string;
+  storageKind: StorageKind;
+}) {
+  if (storageKind !== "available" || goalProgress.kind === "protected") {
+    const title =
+      storageKind === "available" && goalProgress.kind === "protected"
+        ? goalProgress.label
+        : getActivityStateTitle(storageKind);
+    const detail =
+      storageKind === "available" && goalProgress.kind === "protected"
+        ? goalProgress.detail
+        : storageDetail;
+
     return (
       <section className="home-monthly-strip home-monthly-strip--protected" aria-label="Monthly snapshot">
         <div className="home-monthly-strip__intro">
           <span className="home-section-kicker">Monthly Snapshot</span>
-          <h2>{goalProgress.label}</h2>
-          <p>{goalProgress.detail}</p>
+          <h2>{title}</h2>
+          <p>{detail}</p>
         </div>
         <dl className="home-monthly-strip__metrics">
           <MetricTile label="Current SAI" tone="action" value="Unavailable" />
@@ -375,16 +455,26 @@ function PyramidVisualCard({
   dailyPlans,
   focus,
   pyramidProgress,
+  storageDetail,
+  storageKind,
   todayRow,
 }: {
   dailyPlans: readonly DailyTargetPlan[];
   focus: ReturnType<typeof getFocus>;
   pyramidProgress: PyramidProgressResult;
+  storageDetail: string;
+  storageKind: StorageKind;
   todayRow: ActivityOfficialRow | undefined;
 }) {
   const dailySai = todayRow?.values.soldAllstateItems;
+  const activityUnavailable = storageKind !== "available";
+  const unavailableValue = getStorageStateLabel(storageKind);
   const cardTone =
-    pyramidProgress.kind === "computed" && pyramidProgress.value.hit
+    activityUnavailable
+      ? storageKind === "protected"
+        ? "action"
+        : "neutral"
+      : pyramidProgress.kind === "computed" && pyramidProgress.value.hit
       ? "healthy"
       : pyramidProgress.kind === "protected"
         ? "action"
@@ -396,14 +486,18 @@ function PyramidVisualCard({
         <div>
           <span className="home-section-kicker">Today&apos;s Pyramid</span>
           <h2>
-            {pyramidProgress.kind === "computed"
+            {activityUnavailable
+              ? getActivityStateTitle(storageKind)
+              : pyramidProgress.kind === "computed"
               ? pyramidProgress.value.hit
                 ? "Pyramid lane hit"
                 : "Pyramid lane open"
               : pyramidProgress.label}
           </h2>
           <p>
-            {pyramidProgress.kind === "computed"
+            {activityUnavailable
+              ? storageDetail
+              : pyramidProgress.kind === "computed"
               ? "Daily goal context is personal display only and stays separate from scoring, payout, and task assignment."
               : pyramidProgress.detail}
           </p>
@@ -417,7 +511,7 @@ function PyramidVisualCard({
             style={{ "--level-progress": `${getDailyPercent(plan)}%` } as CSSProperties}
           >
             <span>{plan.label}</span>
-            <strong>{formatDailyValue(plan.currentValue, plan.unitLabel)}</strong>
+            <strong>{activityUnavailable ? unavailableValue : formatDailyValue(plan.currentValue, plan.unitLabel)}</strong>
           </div>
         ))}
       </div>
@@ -434,26 +528,38 @@ function PyramidVisualCard({
                   ? "action"
                   : "neutral"
             }
-            value={formatDailyValue(plan.currentValue, plan.unitLabel)}
+            value={activityUnavailable ? unavailableValue : formatDailyValue(plan.currentValue, plan.unitLabel)}
           />
         ))}
         <MetricTile
           label="Daily SAI"
           tone={dailySai && dailySai > 0 ? "healthy" : todayRow ? "action" : "neutral"}
-          value={formatDailyValue(dailySai)}
+          value={activityUnavailable ? unavailableValue : formatDailyValue(dailySai)}
         />
         <MetricTile
           label="Pyramid Context"
-          note={pyramidProgress.kind === "computed" ? "Personal preview only" : pyramidProgress.detail}
+          note={
+            activityUnavailable
+              ? storageDetail
+              : pyramidProgress.kind === "computed"
+                ? "Personal preview only"
+                : pyramidProgress.detail
+          }
           tone={
-            pyramidProgress.kind === "computed" && pyramidProgress.value.hit
+            activityUnavailable
+              ? storageKind === "protected"
+                ? "action"
+                : "neutral"
+              : pyramidProgress.kind === "computed" && pyramidProgress.value.hit
               ? "healthy"
               : pyramidProgress.kind === "protected"
                 ? "action"
                 : "neutral"
           }
           value={
-            pyramidProgress.kind === "computed"
+            activityUnavailable
+              ? unavailableValue
+              : pyramidProgress.kind === "computed"
               ? pyramidProgress.value.hit
                 ? "Hit"
                 : "Open"
@@ -472,25 +578,35 @@ function PyramidVisualCard({
 function SaiTrendCard({
   goalProgress,
   monthRows,
+  storageDetail,
+  storageKind,
 }: {
   goalProgress: GoalProgressResult;
   monthRows: readonly ActivityOfficialRow[];
+  storageDetail: string;
+  storageKind: StorageKind;
 }) {
   const chart = buildTrendPoints(monthRows);
   const polyline = chart.points.map((point) => `${point.x},${point.y}`).join(" ");
-  const hasRows = chart.points.length > 0;
+  const hasRows = storageKind === "available" && chart.points.length > 0;
   const targetValue = goalProgress.kind === "computed" ? goalProgress.value.target : undefined;
+  const emptyTitle =
+    storageKind === "available" ? "No trend available" : getActivityStateTitle(storageKind);
+  const emptyDetail =
+    storageKind === "available"
+      ? "Trend stays unavailable until current-month Activity rows exist. Missing state is not zero."
+      : storageDetail;
 
   return (
     <article className="home-command-card home-command-card--feature home-command-card--trend">
       <div className="home-card-heading home-card-heading--row">
         <div>
           <span className="home-section-kicker">Daily SAI Trend</span>
-          <h2>{hasRows ? "Current-month actuals" : "No trend available"}</h2>
+          <h2>{hasRows ? "Current-month actuals" : emptyTitle}</h2>
           <p>
             {hasRows
               ? "Each plotted point is a saved current-month Activity row for the current rep."
-              : "Trend stays unavailable until current-month Activity rows exist. Missing state is not zero."}
+              : emptyDetail}
           </p>
         </div>
         {targetValue !== undefined ? <span className="home-preview-pill">{formatWhole(targetValue)} target</span> : null}
@@ -522,8 +638,8 @@ function SaiTrendCard({
           </svg>
         ) : (
           <div>
-            <strong>Activity rows needed</strong>
-            <span>Open Activity to enter current-month rows.</span>
+            <strong>{storageKind === "available" ? "Activity rows needed" : getStorageStateLabel(storageKind)}</strong>
+            <span>{storageKind === "available" ? "Open Activity to enter current-month rows." : "Home is preserving this as unavailable, not zero."}</span>
           </div>
         )}
       </div>
@@ -539,19 +655,40 @@ function ActivityStatusCard({
 }: {
   monthRows: readonly ActivityOfficialRow[];
   storageDetail: string;
-  storageKind: "checking" | "available" | "protected";
+  storageKind: StorageKind;
   todayRow: ActivityOfficialRow | undefined;
 }) {
+  const isStorageAvailable = storageKind === "available";
+  const title = !isStorageAvailable
+    ? getActivityStateTitle(storageKind)
+    : todayRow
+      ? "Today is entered"
+      : "Needs today's row";
+
   return (
     <article className={`home-mini-card home-mini-card--${storageKind === "protected" ? "action" : todayRow ? "healthy" : "caution"}`}>
       <div>
         <span className="home-section-kicker">Activity Status</span>
-        <h3>{todayRow ? "Today is entered" : "Needs today's row"}</h3>
+        <h3>{title}</h3>
       </div>
       <p>{storageDetail}</p>
       <dl className="home-mini-details">
-        <MetricTile label="Today" tone={todayRow ? "healthy" : "action"} value={todayRow ? "Entered" : "Missing"} />
-        <MetricTile label="Month Rows" value={formatWhole(monthRows.length)} />
+        <MetricTile
+          label="Today"
+          tone={isStorageAvailable && todayRow ? "healthy" : "action"}
+          value={
+            !isStorageAvailable
+              ? getStorageStateLabel(storageKind)
+              : todayRow
+                ? "Entered"
+                : "Needs row"
+          }
+        />
+        <MetricTile
+          label="Month Rows"
+          tone={!isStorageAvailable ? "action" : "neutral"}
+          value={isStorageAvailable ? formatWhole(monthRows.length) : getStorageStateLabel(storageKind)}
+        />
       </dl>
       <Link className="home-text-link" href="/activity">
         Open Activity
@@ -560,20 +697,33 @@ function ActivityStatusCard({
   );
 }
 
-function StatsSnapshotCard({ monthRollup }: { monthRollup: PeriodMetricRollup | undefined }) {
+function StatsSnapshotCard({
+  monthRollup,
+  storageKind,
+}: {
+  monthRollup: PeriodMetricRollup | undefined;
+  storageKind: StorageKind;
+}) {
   const totals = monthRollup?.totals.kind === "computed" ? monthRollup.totals.value : undefined;
+  const protectedValue = storageKind === "available" ? "No data" : getStorageStateLabel(storageKind);
 
   return (
     <article className="home-mini-card home-mini-card--neutral">
       <div>
         <span className="home-section-kicker">Stats Snapshot</span>
-        <h3>{totals ? "Month-to-date lanes" : "No current-month rows"}</h3>
+        <h3>
+          {totals
+            ? "Month-to-date lanes"
+            : storageKind === "available"
+              ? "No current-month rows"
+              : getActivityStateTitle(storageKind)}
+        </h3>
       </div>
       <dl className="home-mini-details">
-        <MetricTile label="SAI" value={totals ? formatWhole(totals.soldAllstateItems) : "No data"} />
-        <MetricTile label="Calls" value={totals ? formatWhole(totals.calls) : "No data"} />
-        <MetricTile label="Quotes" value={totals ? formatWhole(totals.policyQuotes) : "No data"} />
-        <MetricTile label="Households" value={totals ? formatWhole(totals.totalHouseholdsSold) : "No data"} />
+        <MetricTile label="SAI" value={totals ? formatWhole(totals.soldAllstateItems) : protectedValue} />
+        <MetricTile label="Calls" value={totals ? formatWhole(totals.calls) : protectedValue} />
+        <MetricTile label="Quotes" value={totals ? formatWhole(totals.policyQuotes) : protectedValue} />
+        <MetricTile label="Households" value={totals ? formatWhole(totals.totalHouseholdsSold) : protectedValue} />
       </dl>
       <Link className="home-text-link" href="/rep-stats">
         Open Stats
@@ -698,6 +848,8 @@ export function HomeActivityRepositoryStatus() {
     dailyPlans,
     goalProgress: progressModel.goalProgress,
     pyramidProgress: progressModel.pyramidProgress,
+    storageDetail: durableStorageStatus.detail,
+    storageKind: durableStorageStatus.kind,
     todayRow,
   });
   const team = currentRep ? getTeamForRep(currentRep) : undefined;
@@ -724,22 +876,31 @@ export function HomeActivityRepositoryStatus() {
       <CommandHeader
         goalProgress={progressModel.goalProgress}
         monthRows={monthRows}
+        storageKind={durableStorageStatus.kind}
         teamName={team?.name}
         todayRow={todayRow}
       />
 
-      <MonthlySnapshotStrip goalProgress={progressModel.goalProgress} />
+      <MonthlySnapshotStrip
+        goalProgress={progressModel.goalProgress}
+        storageDetail={durableStorageStatus.detail}
+        storageKind={durableStorageStatus.kind}
+      />
 
       <div className="home-feature-grid">
         <PyramidVisualCard
           dailyPlans={dailyPlans}
           focus={focus}
           pyramidProgress={progressModel.pyramidProgress}
+          storageDetail={durableStorageStatus.detail}
+          storageKind={durableStorageStatus.kind}
           todayRow={todayRow}
         />
         <SaiTrendCard
           goalProgress={progressModel.goalProgress}
           monthRows={monthRows}
+          storageDetail={durableStorageStatus.detail}
+          storageKind={durableStorageStatus.kind}
         />
       </div>
 
@@ -750,7 +911,10 @@ export function HomeActivityRepositoryStatus() {
           storageKind={durableStorageStatus.kind}
           todayRow={todayRow}
         />
-        <StatsSnapshotCard monthRollup={progressModel.monthRollup} />
+        <StatsSnapshotCard
+          monthRollup={progressModel.monthRollup}
+          storageKind={durableStorageStatus.kind}
+        />
         <GoalsSnapshotCard
           planningProgress={privatePlanningProgress}
           targetValue={targetValue}
