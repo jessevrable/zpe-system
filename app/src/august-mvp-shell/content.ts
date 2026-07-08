@@ -98,10 +98,10 @@ const activityMetricDisplay = (metric: string) =>
 export const surfaces: Record<SurfaceId, SurfaceContent> = {
   home: {
     id: "home",
-    eyebrow: "Rep command center",
-    title: "Home",
+    eyebrow: "Momentum Command Center",
+    title: "Today's game plan",
     summary:
-      "Monthly SAI, today's pace plan, Activity status, private target context, and a small Leaderboard snapshot.",
+      "Small steps. Smart focus. Strong finish. You're building momentum. Stay focused on today's priorities and keep the wins stacking up.",
     status: [
       "Personal preview calculations",
       "Browser-local Activity and session planning values",

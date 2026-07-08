@@ -208,13 +208,15 @@ function SurfaceSnapshotSection({ surfaceId }: { surfaceId: SurfaceId }) {
 
 export function AugustMvpSurfacePage({ surfaceId }: AugustMvpSurfacePageProps) {
   const surface = surfaces[surfaceId];
+  const shellClassName =
+    surfaceId === "activity"
+      ? "august-shell august-shell--activity"
+      : surfaceId === "home"
+        ? "august-shell august-shell--home"
+        : "august-shell";
 
   return (
-    <main
-      className={
-        surfaceId === "activity" ? "august-shell august-shell--activity" : "august-shell"
-      }
-    >
+    <main className={shellClassName}>
       <div className="august-shell__inner">
         <header className="august-topbar">
           <Link className="august-brand" href="/">
