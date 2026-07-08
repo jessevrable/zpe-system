@@ -3588,14 +3588,15 @@ h2 {
 .august-shell--home .august-hero {
   position: relative;
   overflow: hidden;
-  min-height: 430px;
+  aspect-ratio: 2172 / 724;
+  min-height: 0;
   align-items: center;
   border: 0;
   background:
     linear-gradient(90deg, rgb(5 20 45 / 94%) 0%, rgb(7 41 76 / 74%) 34%, rgb(7 62 105 / 18%) 62%, rgb(5 37 70 / 0%) 100%),
     url("/home/hero-mountain-bg.webp");
-  background-position: 76% center;
-  background-size: auto 100%;
+  background-position: center;
+  background-size: 100% 100%;
   color: #ffffff;
   box-shadow: 0 28px 70px rgb(15 64 112 / 28%);
   padding: 42px 42px 58px;
@@ -3688,14 +3689,16 @@ h2 {
 .home-hero-progress-overlay {
   position: relative;
   z-index: 3;
-  width: min(36%, 420px);
-  min-width: 320px;
-  margin: -278px 72px 96px auto;
+  width: calc(100% + 4px);
+  max-width: none;
+  aspect-ratio: 2172 / 724;
+  margin: calc(((100% + 4px) / -3) - 34px) -2px 34px;
   pointer-events: none;
 }
 
 .home-hero-progress-overlay svg {
   width: 100%;
+  height: 100%;
   display: block;
   filter: drop-shadow(0 8px 14px rgb(2 19 38 / 14%));
 }
@@ -3709,21 +3712,21 @@ h2 {
 .home-mountain-route--scaffold {
   opacity: 0;
   stroke: transparent;
-  stroke-width: 10;
+  stroke-width: 24;
 }
 
 .home-mountain-route--progress {
   opacity: 0;
   stroke: transparent;
   stroke-linecap: round;
-  stroke-width: 10;
+  stroke-width: 24;
 }
 
 .home-mountain-checkpoint {
   fill: rgb(255 255 255 / 78%);
   filter: drop-shadow(0 0 5px rgb(255 255 255 / 48%)) drop-shadow(0 3px 6px rgb(3 24 40 / 20%));
   stroke: rgb(20 70 76 / 34%);
-  stroke-width: 2;
+  stroke-width: 4;
 }
 
 .home-mountain-checkpoint--reached {
@@ -4447,9 +4450,9 @@ h2 {
 
   .august-shell--home .august-hero {
     grid-template-columns: 1fr;
-    min-height: 320px;
-    background-position: 72% center;
-    background-size: auto 100%;
+    min-height: 0;
+    background-position: center;
+    background-size: 100% 100%;
   }
 
   .august-shell--home h1 {
@@ -4462,9 +4465,9 @@ h2 {
   }
 
   .home-hero-progress-overlay {
-    width: min(50%, 390px);
+    width: calc(100% + 4px);
     min-width: 0;
-    margin: -222px 42px 58px auto;
+    margin: calc(((100% + 4px) / -3) - 34px) -2px 34px;
   }
 
   .home-command-header {

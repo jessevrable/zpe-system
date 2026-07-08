@@ -60,6 +60,11 @@ type MountainPoint = {
   y: number;
 };
 
+const mountainRouteViewBox = {
+  height: 724,
+  width: 2172,
+} as const;
+
 const dailyTargetConfig: readonly {
   field: keyof ActivityRowValues;
   label: string;
@@ -73,12 +78,12 @@ const dailyTargetConfig: readonly {
 ];
 
 const mountainRoutePoints: readonly MountainPoint[] = [
-  { x: 214, y: 286 },
-  { x: 304, y: 254 },
-  { x: 382, y: 222 },
-  { x: 438, y: 178 },
-  { x: 504, y: 122 },
-  { x: 572, y: 58 },
+  { x: 1306, y: 591 },
+  { x: 1450, y: 547 },
+  { x: 1539, y: 475 },
+  { x: 1666, y: 402 },
+  { x: 1784, y: 326 },
+  { x: 1872, y: 246 },
 ];
 
 const pyramidSvgLayers: readonly {
@@ -312,7 +317,7 @@ function getMountainMarkerPosition(progressPercent: number): MountainPoint {
     remainingDistance -= segmentLength;
   }
 
-  return mountainRoutePoints[mountainRoutePoints.length - 1] ?? { x: 628, y: 74 };
+  return mountainRoutePoints[mountainRoutePoints.length - 1] ?? { x: 1872, y: 246 };
 }
 
 function getStorageStateLabel(storageKind: StorageKind): string {
@@ -633,7 +638,7 @@ function HomeHeroProgressOverlay({
 
   return (
     <div className="home-hero-progress-overlay" aria-hidden="true">
-      <svg viewBox="0 0 680 310">
+      <svg viewBox={`0 0 ${mountainRouteViewBox.width} ${mountainRouteViewBox.height}`}>
         <polyline className="home-mountain-route home-mountain-route--scaffold" points={routePoints} />
         {routeProgress && routeProgressLength !== undefined ? (
           <polyline
@@ -653,13 +658,13 @@ function HomeHeroProgressOverlay({
             cx={point.x}
             cy={point.y}
             key={`${point.x}-${point.y}`}
-            r={index === mountainRoutePoints.length - 1 ? 6 : 5}
+            r={index === mountainRoutePoints.length - 1 ? 13 : 11}
           />
         ))}
         {markerPosition ? (
           <g className="home-mountain-marker" transform={`translate(${markerPosition.x} ${markerPosition.y})`}>
-            <circle r="14" />
-            <circle r="5" />
+            <circle r="24" />
+            <circle r="8" />
           </g>
         ) : null}
       </svg>
