@@ -261,7 +261,7 @@ function getFocus({
   if (storageKind !== "available") {
     return {
       title: getActivityStateTitle(storageKind),
-      detail: "Values are protected right now.",
+      detail: "Protected",
       tone: storageKind === "protected" ? "action" : "neutral",
     };
   }
@@ -269,7 +269,7 @@ function getFocus({
   if (!todayRow) {
     return {
       title: "Enter today's Activity",
-      detail: "No current-day Activity row is saved yet. Start there so Home can show a real daily read.",
+      detail: "Not entered",
       tone: "action",
     };
   }

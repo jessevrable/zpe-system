@@ -4,6 +4,10 @@ import Link from "next/link";
 import { useMemo } from "react";
 import { useActivityRepository } from "../activity";
 import {
+  getActivityDisplayModeDetail,
+  getActivityDisplayModeLabel,
+} from "../activity/activity-display";
+import {
   currentRep,
   currentRepOfficialGoal,
   formatAgencyGoal,
@@ -43,14 +47,14 @@ function formatPercent(progress: GoalProgressResult): string {
   }
 
   if (progress.value.percentToGoal === undefined) {
-    return "Not computable";
+    return "NA";
   }
 
   return `${formatDecimal(progress.value.percentToGoal * 100)}%`;
 }
 
 function formatTarget(value: number | undefined): string {
-  return value === undefined ? "No target" : `${formatWhole(value)} SAI`;
+  return value === undefined ? "Not entered" : `${formatWhole(value)} SAI`;
 }
 
 function ProgressCard({
@@ -63,6 +67,13 @@ function ProgressCard({
   title: string;
 }) {
   if (progress.kind === "protected") {
+    const detail =
+      progress.reason === "NO_DATA"
+        ? "Not entered"
+        : progress.reason === "NO_GOAL_CONFIGURED"
+          ? "Not entered"
+          : "Protected";
+
     return (
       <article className="august-card august-card--blocked">
         <div className="august-card__head">
@@ -72,7 +83,7 @@ function ProgressCard({
           </div>
           <strong>{progress.label}</strong>
         </div>
-        <p>{progress.detail}</p>
+        <p>{detail}</p>
       </article>
     );
   }
@@ -126,6 +137,11 @@ function ProgressCard({
 
 function WhatItTakesCard({ progress }: { progress: GoalProgressResult }) {
   if (progress.kind === "protected") {
+    const detail =
+      progress.reason === "NO_DATA" || progress.reason === "NO_GOAL_CONFIGURED"
+        ? "Not entered"
+        : "Protected";
+
     return (
       <article className="august-card august-card--blocked">
         <div className="august-card__head">
@@ -135,7 +151,7 @@ function WhatItTakesCard({ progress }: { progress: GoalProgressResult }) {
           </div>
           <strong>{progress.label}</strong>
         </div>
-        <p>{progress.detail}</p>
+        <p>{detail}</p>
       </article>
     );
   }
@@ -178,7 +194,7 @@ function WhatItTakesCard({ progress }: { progress: GoalProgressResult }) {
 
 export function GoalsPanel() {
   const now = useMemo(() => new Date(), []);
-  const { boundary, listActivityRowsForRep } = useActivityRepository();
+  const { listActivityRowsForRep } = useActivityRepository();
   const {
     officialBaselineValue,
     periodKey,
@@ -238,15 +254,15 @@ export function GoalsPanel() {
           <p className="section-heading__eyebrow">Goals</p>
           <h2 id="goals-panel-title">Official Goal and Private Plan</h2>
           <p className="section-heading__summary">
-            Official goals remain setup context. Personal progress reads preview
+            Official goals remain setup context. Personal progress reads current-rep
             Activity rows, while private planning stays session-only and separate from
             shared standings.
           </p>
         </div>
 
         <div className="activity-boundary-callout activity-product-note" role="note">
-          <strong>Preview note</strong>
-          <p>{boundary}</p>
+          <strong>{getActivityDisplayModeLabel()}</strong>
+          <p>{getActivityDisplayModeDetail()}</p>
           <p>
             These Goals reads do not change official goals or feed Leaderboard,
             Competition, exports, or integrations.
@@ -263,7 +279,7 @@ export function GoalsPanel() {
             <span>Private target</span>
             <strong>{formatTarget(targetValue)}</strong>
             <p>
-              Session-only adjustment. Missing remains no private target, not zero.
+              Session-only adjustment. Not entered remains distinct from zero.
             </p>
           </article>
           <article>
@@ -284,7 +300,7 @@ export function GoalsPanel() {
               inputMode="numeric"
               min="0"
               onChange={(event) => updatePrivateTarget(event.currentTarget.value)}
-              placeholder="No private target"
+              placeholder="Not entered"
               step="1"
               type="number"
               value={targetInputValue}
@@ -308,7 +324,7 @@ export function GoalsPanel() {
               Reset official baseline
             </button>
             <button className="august-card__disabled" disabled type="button">
-              Production save not connected
+              Not saved
             </button>
           </div>
         </form>
@@ -390,7 +406,11 @@ export function GoalsPanel() {
                 </div>
               </dl>
             ) : (
-              <p>{progressModel.pyramidProgress.detail}</p>
+              <p>
+                {progressModel.pyramidProgress.reason === "NO_DATA"
+                  ? "Not entered"
+                  : "Protected"}
+              </p>
             )}
           </article>
           <article className="august-card august-card--info">

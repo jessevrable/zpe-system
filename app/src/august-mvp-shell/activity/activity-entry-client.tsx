@@ -16,6 +16,12 @@ import {
   type ActivityRepositoryWriteResult,
 } from "./activity-repository";
 import {
+  getActivityDisplayModeDetail,
+  getActivityDisplayModeLabel,
+  getActivityStorageStatusDisplay,
+  getActivityWriteFailureDisplay,
+} from "./activity-display";
+import {
   ACTIVITY_SELF_EDIT_WINDOW_LABEL,
   type ActivityEntryFormValues,
   type ActivityDetailFieldKey,
@@ -789,16 +795,14 @@ function ActivityDurableStorageStatusNote({
 }: {
   status: ActivityRepositoryDurableStorageStatus;
 }) {
-  if (status.kind === "available") {
-    return null;
-  }
+  const display = getActivityStorageStatusDisplay(status);
 
   return (
     <div className="activity-boundary-callout activity-product-note" role="status">
-      <strong>
-        {status.kind === "checking" ? "Checking Activity storage" : "Activity storage protected"}
-      </strong>
-      <p>{status.detail}</p>
+      <strong>{display.modeLabel}</strong>
+      <p>
+        {display.stateLabel} / {display.detail}
+      </p>
     </div>
   );
 }
@@ -1088,7 +1092,6 @@ export function ActivityEntryClient() {
   const [saveMessage, setSaveMessage] = useState<SaveMessage | undefined>();
   const [saveFailedDateKeys, setSaveFailedDateKeys] = useState<readonly string[]>([]);
   const {
-    boundary,
     createActivityRow,
     durableStorageStatus,
     listActivityRowsForRep,
@@ -1162,7 +1165,7 @@ export function ActivityEntryClient() {
     if (!result.ok) {
       setSaveMessage({
         tone: "warning",
-        text: result.message,
+        text: getActivityWriteFailureDisplay(result),
       });
       return false;
     }
@@ -1220,8 +1223,8 @@ export function ActivityEntryClient() {
         tone: failedDateKeys.length > 0 ? "warning" : "safe",
         text:
           failedDateKeys.length > 0
-            ? `Saved ${savedCount} day${savedCount === 1 ? "" : "s"}; ${failedDateKeys.length} still failed.`
-            : `Saved ${savedCount} day${savedCount === 1 ? "" : "s"} through the active Activity boundary.`,
+            ? `Saved ${savedCount} day${savedCount === 1 ? "" : "s"}; ${failedDateKeys.length} not saved.`
+            : `Saved ${savedCount} day${savedCount === 1 ? "" : "s"} to ${getActivityDisplayModeLabel()}.`,
       });
     }
   }
@@ -1252,8 +1255,8 @@ export function ActivityEntryClient() {
           </p>
         </div>
         <div className="activity-boundary-callout activity-product-note" role="note">
-          <strong>Preview note</strong>
-          <p>{boundary}</p>
+          <strong>{getActivityDisplayModeLabel()}</strong>
+          <p>{getActivityDisplayModeDetail()}</p>
         </div>
       </section>
     );
@@ -1288,6 +1291,11 @@ export function ActivityEntryClient() {
           <span>Selected month</span>
           <strong>{formatMonthLabel(selectedMonth)}</strong>
           <p>{ACTIVITY_SELF_EDIT_WINDOW_LABEL}</p>
+        </div>
+        <div className="activity-month-context">
+          <span>Save mode</span>
+          <strong>{getActivityDisplayModeLabel()}</strong>
+          <p>{getActivityStorageStatusDisplay(durableStorageStatus).stateLabel}</p>
         </div>
         <div className="activity-view-toggle" aria-label="Activity view">
           <button

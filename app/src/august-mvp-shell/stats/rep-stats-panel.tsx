@@ -68,7 +68,7 @@ function formatPercent(
   }
 
   if (goalProgress.value.percentToGoal === undefined) {
-    return "Not computable";
+    return "NA";
   }
 
   return `${oneDecimalFormatter.format(goalProgress.value.percentToGoal * 100)}%`;
@@ -84,7 +84,7 @@ function PeriodSummaryCard({ rollup }: { rollup: PeriodMetricRollup }) {
           <span className="august-card__eyebrow">{rollup.period.label}</span>
           <h3>{rollup.period.rangeLabel}</h3>
         </div>
-        <strong>{totals.kind === "computed" ? `${rollup.rows.length} row${rollup.rows.length === 1 ? "" : "s"}` : "No data"}</strong>
+        <strong>{totals.kind === "computed" ? `${rollup.rows.length} row${rollup.rows.length === 1 ? "" : "s"}` : "Not entered"}</strong>
       </div>
       {totals.kind === "computed" ? (
         <dl className="august-detail-list">
@@ -106,7 +106,7 @@ function PeriodSummaryCard({ rollup }: { rollup: PeriodMetricRollup }) {
           </div>
         </dl>
       ) : (
-        <p>No activity entered for this period yet.</p>
+        <p>Not entered</p>
       )}
     </article>
   );
@@ -125,9 +125,9 @@ function MetricCard({
     <article className={`august-card stats-metric-card ${computed ? "august-card--info" : "august-card--safe"}`}>
       <span className="august-card__eyebrow">{metric.shortLabel}</span>
       <strong>
-        {computed ? formatMetricValue(totals.value[metric.field], metric) : "No data"}
+        {computed ? formatMetricValue(totals.value[metric.field], metric) : "NA"}
       </strong>
-      <p>{computed ? "Month to date" : "Enter activity to see this metric."}</p>
+      <p>{computed ? "Month to date" : "Not entered"}</p>
     </article>
   );
 }
@@ -138,6 +138,11 @@ function GoalProgressCard({
   goalProgress: PersonalProgressModel["goalProgress"];
 }) {
   if (goalProgress.kind === "protected") {
+    const detail =
+      goalProgress.reason === "NO_DATA" || goalProgress.reason === "NO_GOAL_CONFIGURED"
+        ? "Not entered"
+        : "Protected";
+
     return (
       <article className="august-card august-card--info">
         <div className="august-card__head">
@@ -147,7 +152,7 @@ function GoalProgressCard({
           </div>
           <strong>{goalProgress.label}</strong>
         </div>
-        <p>{goalProgress.label === "No Activity rows" ? "No activity entered for this period yet." : goalProgress.detail}</p>
+        <p>{detail}</p>
       </article>
     );
   }
@@ -205,6 +210,11 @@ function PaceCard({
   goalProgress: PersonalProgressModel["goalProgress"];
 }) {
   if (goalProgress.kind === "protected") {
+    const detail =
+      goalProgress.reason === "NO_DATA" || goalProgress.reason === "NO_GOAL_CONFIGURED"
+        ? "Not entered"
+        : "Protected";
+
     return (
       <article className="august-card august-card--info">
         <div className="august-card__head">
@@ -214,7 +224,7 @@ function PaceCard({
           </div>
           <strong>{goalProgress.label}</strong>
         </div>
-        <p>{goalProgress.detail}</p>
+        <p>{detail}</p>
       </article>
     );
   }
@@ -269,6 +279,11 @@ function PyramidCard({
   pyramidProgress: PersonalProgressModel["pyramidProgress"];
 }) {
   if (pyramidProgress.kind === "protected") {
+    const detail =
+      pyramidProgress.reason === "NO_DATA" || pyramidProgress.reason === "NO_GOAL_CONFIGURED"
+        ? "Not entered"
+        : "Protected";
+
     return (
       <article className="august-card august-card--info">
         <div className="august-card__head">
@@ -278,7 +293,7 @@ function PyramidCard({
           </div>
           <strong>{pyramidProgress.label}</strong>
         </div>
-        <p>{pyramidProgress.reason === "NO_DATA" ? "No activity entered for this period yet." : pyramidProgress.detail}</p>
+        <p>{detail}</p>
       </article>
     );
   }
@@ -404,8 +419,8 @@ export function RepStatsPanel() {
                 monthRollup?.totals ?? {
                   kind: "protected",
                   reason: "PROTECTED_UNAVAILABLE",
-                  label: "Unavailable",
-                  detail: "Current-month period rollup was unavailable.",
+                  label: "Protected",
+                  detail: "Protected",
                   appLocalOnly: true,
                   productionActivityTruthSlice: false,
                   officialSharedTruth: false,
