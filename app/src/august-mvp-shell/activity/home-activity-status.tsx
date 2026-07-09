@@ -118,22 +118,6 @@ function getMonthRows(progressModel: PersonalProgressModel): readonly ActivityOf
   return progressModel.monthRollup?.rows ?? [];
 }
 
-function getPaceLabel(progress: GoalProgressResult): string {
-  if (progress.kind === "protected") {
-    return progress.label;
-  }
-
-  if (progress.value.gapOrSurplus > 0.4) {
-    return "Ahead of pace";
-  }
-
-  if (progress.value.gapOrSurplus < -0.4) {
-    return "Behind pace";
-  }
-
-  return "On pace";
-}
-
 function getPaceTone(progress: GoalProgressResult): Tone {
   if (progress.kind === "protected") {
     return progress.reason === "NO_DATA" ? "action" : "caution";
@@ -181,22 +165,6 @@ function getExecutionMetricState({
   return plan.currentValue >= plan.targetValue ? "complete" : "in-progress";
 }
 
-function getExecutionMetricStateLabel(state: ExecutionMetricState): string {
-  if (state === "complete") {
-    return "Complete";
-  }
-
-  if (state === "in-progress") {
-    return "In progress";
-  }
-
-  if (state === "protected") {
-    return "Protected";
-  }
-
-  return "Not entered";
-}
-
 function getExecutionMetricValueLabel({
   activityUnavailable,
   plan,
@@ -209,9 +177,11 @@ function getExecutionMetricValueLabel({
   }
 
   if (plan.targetValue === undefined || plan.targetValue <= 0) {
-    return plan.currentValue === undefined
-      ? "Not entered"
-      : formatDailyValue(plan.currentValue, plan.unitLabel);
+    return "NA";
+  }
+
+  if (plan.currentValue === undefined) {
+    return "NA";
   }
 
   return `${formatDailyValue(plan.currentValue, plan.unitLabel)} / ${formatWhole(plan.targetValue)}${
@@ -220,24 +190,16 @@ function getExecutionMetricValueLabel({
 }
 
 function getStorageStateLabel(storageKind: StorageKind): string {
-  if (storageKind === "checking") {
+  if (storageKind === "checking" || storageKind === "protected") {
     return "NA";
-  }
-
-  if (storageKind === "protected") {
-    return "Protected";
   }
 
   return "Available";
 }
 
 function getActivityStateTitle(storageKind: StorageKind): string {
-  if (storageKind === "checking") {
+  if (storageKind === "checking" || storageKind === "protected") {
     return "NA";
-  }
-
-  if (storageKind === "protected") {
-    return "Protected";
   }
 
   return "Activity data available";
@@ -420,18 +382,14 @@ function MonthlySnapshotStrip({
   storageKind: StorageKind;
 }) {
   if (storageKind !== "available" || goalProgress.kind === "protected") {
-    const targetLabel = storageKind === "protected" ? "Protected" : "NA";
-
     return (
       <section className="home-monthly-strip home-monthly-strip--protected" aria-label="Monthly snapshot">
         <div className="home-monthly-strip__intro">
-          <span className="home-section-kicker">This month</span>
           <h2>Monthly Snapshot</h2>
-          <p>Values stay protected until they can be shown.</p>
         </div>
         <dl className="home-monthly-strip__metrics">
           <MetricTile icon="shield" label="Current SAI" tone="action" value="NA" />
-          <MetricTile icon="target" label="Target" tone="neutral" value={targetLabel} />
+          <MetricTile icon="target" label="Target" tone="neutral" value="NA" />
           <MetricTile icon="calendar" label="Needed / Day" tone="action" value="NA" />
           <MetricTile icon="flag" label="Projected Finish" tone="action" value="NA" />
         </dl>
@@ -450,9 +408,7 @@ function MonthlySnapshotStrip({
   return (
     <section className={`home-monthly-strip home-monthly-strip--${paceTone}`} aria-label="Monthly snapshot">
       <div className="home-monthly-strip__intro">
-        <span className="home-section-kicker">This month</span>
         <h2>Monthly Snapshot</h2>
-        <p>{getPaceLabel(goalProgress)}. {progress.workdays.limitation}</p>
       </div>
       <div
         aria-label="Monthly SAI progress"
@@ -559,7 +515,6 @@ function ExecutionMetricsList({
           </dt>
           <dd>
             <strong>{valueLabel}</strong>
-            <span>{getExecutionMetricStateLabel(state)}</span>
           </dd>
         </div>
       ))}
@@ -582,14 +537,6 @@ function ExecutionMetricsSection({
 }) {
   const dailySai = todayRow?.values.soldAllstateItems;
   const activityUnavailable = storageKind !== "available";
-  const layerStates = dailyPlans.map((plan) =>
-    getExecutionMetricState({
-      activityUnavailable,
-      plan,
-    }),
-  );
-  const allLayersComplete =
-    layerStates.length > 0 && layerStates.every((state) => state === "complete");
   const cardTone = activityUnavailable
     ? storageKind === "protected"
       ? "action"
@@ -599,10 +546,7 @@ function ExecutionMetricsSection({
       : pyramidProgress.kind === "protected"
         ? "action"
         : focus.tone;
-  const executionTitle = "Today's Execution";
-  const pyramidIntro = allLayersComplete
-    ? "All four daily inputs have reached their current targets."
-    : "Your daily activity inputs for the current plan.";
+  const executionTitle = "Today's Pyramid";
   const dailySaiLabel = activityUnavailable
     ? "NA"
     : formatDailyValue(dailySai);
@@ -618,9 +562,7 @@ function ExecutionMetricsSection({
     <article className={`home-execution-section home-execution-section--${cardTone}`}>
       <div className="home-execution-heading">
         <div>
-          <span className="home-section-kicker">Today&apos;s Execution</span>
           <h2>{executionTitle}</h2>
-          <p>{pyramidIntro}</p>
         </div>
         <dl className="home-execution-summary" aria-label="Execution supporting context">
           <div>
@@ -662,13 +604,7 @@ function SaiTrendCard({
     <article className="home-command-card home-command-card--feature home-command-card--trend">
       <div className="home-card-heading home-card-heading--row">
         <div>
-          <span className="home-section-kicker">Daily SAI Trend</span>
           <h2>Daily SAI Trend</h2>
-          <p>
-            {hasRows
-              ? "Each plotted point is a saved current-month Activity row for the current rep."
-              : "Chart appears when current-month rows are available."}
-          </p>
         </div>
         <span className="home-preview-pill">{targetValue !== undefined ? `${formatWhole(targetValue)} target` : "NA"}</span>
       </div>
@@ -714,7 +650,6 @@ function StatsSnapshotCard({
   return (
     <article className="home-mini-card home-mini-card--neutral">
       <div>
-        <span className="home-section-kicker">Stats Snapshot</span>
         <h3>Stats Snapshot</h3>
       </div>
       <dl className="home-mini-details">
@@ -854,10 +789,7 @@ export function HomeActivityRepositoryStatus() {
       <section className="august-section" aria-labelledby="home-computed-title">
         <div className="section-heading">
           <p className="section-heading__eyebrow">Home computed display</p>
-          <h2 id="home-computed-title">Protected Current Rep Context</h2>
-          <p className="section-heading__summary">
-            Home needs a current rep before personal progress can be shown.
-          </p>
+          <h2 id="home-computed-title">Current Rep Context</h2>
         </div>
       </section>
     );

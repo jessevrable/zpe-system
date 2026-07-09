@@ -3633,6 +3633,9 @@ h2 {
   border-color: rgb(255 255 255 / 24%);
   background: rgb(255 255 255 / 16%);
   color: #d7f6ff;
+  font-size: 0.9rem;
+  font-weight: 800;
+  padding: 7px 11px;
   text-transform: none;
 }
 
@@ -3643,7 +3646,7 @@ h2 {
 
 .august-shell--home h1 {
   max-width: 11ch;
-  font-size: clamp(2.72rem, 4.1vw, 3.18rem);
+  font-size: clamp(2.58rem, 3.8vw, 2.98rem);
   line-height: 0.92;
 }
 
