@@ -86,6 +86,11 @@ const mountainRoutePoints: readonly MountainPoint[] = [
 ];
 
 const pyramidSvgLayers: readonly {
+  connectorX: number;
+  connectorY: number;
+  icon: "phone" | "chat" | "clock" | "shield";
+  iconX: number;
+  iconY: number;
   metric: DailyTargetMetric;
   points: string;
   valueX: number;
@@ -94,6 +99,11 @@ const pyramidSvgLayers: readonly {
   labelY: number;
 }[] = [
   {
+    connectorX: 344,
+    connectorY: 250,
+    icon: "phone",
+    iconX: 102,
+    iconY: 247,
     labelX: 180,
     labelY: 252,
     metric: "CALLS",
@@ -102,6 +112,11 @@ const pyramidSvgLayers: readonly {
     valueY: 266,
   },
   {
+    connectorX: 325,
+    connectorY: 190,
+    icon: "chat",
+    iconX: 112,
+    iconY: 188,
     labelX: 180,
     labelY: 194,
     metric: "POLICY_QUOTES",
@@ -110,6 +125,11 @@ const pyramidSvgLayers: readonly {
     valueY: 208,
   },
   {
+    connectorX: 288,
+    connectorY: 130,
+    icon: "clock",
+    iconX: 118,
+    iconY: 128,
     labelX: 180,
     labelY: 136,
     metric: "TALK_TIME_MINUTES",
@@ -118,6 +138,11 @@ const pyramidSvgLayers: readonly {
     valueY: 150,
   },
   {
+    connectorX: 246,
+    connectorY: 73,
+    icon: "shield",
+    iconX: 142,
+    iconY: 72,
     labelX: 180,
     labelY: 76,
     metric: "SOLD_POLICIES",
@@ -620,6 +645,50 @@ function HomeHeroGreetingSync({ displayName }: { displayName: string | undefined
   return null;
 }
 
+function PyramidLayerIcon({
+  icon,
+  x,
+  y,
+}: {
+  icon: (typeof pyramidSvgLayers)[number]["icon"];
+  x: number;
+  y: number;
+}) {
+  if (icon === "phone") {
+    return (
+      <g className="home-pyramid-svg__icon" transform={`translate(${x} ${y})`}>
+        <path d="M-6 -8c2 8 6 12 14 14" />
+        <path d="M-7 -9l4 -3 4 6 -3 2c1 3 3 5 6 6l2 -3 6 4 -3 4" />
+      </g>
+    );
+  }
+
+  if (icon === "chat") {
+    return (
+      <g className="home-pyramid-svg__icon" transform={`translate(${x} ${y})`}>
+        <path d="M-10 -8h20v14h-11l-6 5v-5h-3z" />
+        <path d="M-4 -2h8" />
+      </g>
+    );
+  }
+
+  if (icon === "clock") {
+    return (
+      <g className="home-pyramid-svg__icon" transform={`translate(${x} ${y})`}>
+        <circle cx="0" cy="0" r="10" />
+        <path d="M0 -5v6l5 3" />
+      </g>
+    );
+  }
+
+  return (
+    <g className="home-pyramid-svg__icon" transform={`translate(${x} ${y})`}>
+      <path d="M0 -11l10 4v7c0 7 -4 11 -10 14 -6 -3 -10 -7 -10 -14v-7z" />
+      <path d="M-5 0l4 4 7 -8" />
+    </g>
+  );
+}
+
 function PyramidSvgVisual({
   activityUnavailable,
   dailyPlans,
@@ -645,6 +714,7 @@ function PyramidSvgVisual({
       };
     })
     .filter((layer): layer is NonNullable<typeof layer> => layer !== undefined);
+  const annotationLayers = [...layers].reverse();
 
   return (
     <div className="home-pyramid-live">
@@ -666,6 +736,14 @@ function PyramidSvgVisual({
               key={layer.metric}
             >
               <polygon points={layer.points} />
+              <line
+                className="home-pyramid-svg__connector"
+                x1={layer.connectorX}
+                x2="360"
+                y1={layer.connectorY}
+                y2={layer.connectorY}
+              />
+              <PyramidLayerIcon icon={layer.icon} x={layer.iconX} y={layer.iconY} />
               <text className="home-pyramid-svg__label" textAnchor="middle" x={layer.labelX} y={layer.labelY}>
                 {layer.plan.label}
               </text>
@@ -677,7 +755,7 @@ function PyramidSvgVisual({
         </svg>
       </div>
       <dl className="home-pyramid-live-values">
-        {layers.map((layer) => (
+        {annotationLayers.map((layer) => (
           <div
             className={`home-pyramid-live-values__row home-pyramid-live-values__row--${layer.state}`}
             key={layer.metric}
