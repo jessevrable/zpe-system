@@ -70,7 +70,7 @@ export function computedRepStatsValue<T>(
     appLocalOnly: !productionActivityTruthSlice,
     productionActivityTruthSlice,
     officialSharedTruth: false,
-    label: productionActivityTruthSlice ? "Production personal value" : "Preview value",
+    label: productionActivityTruthSlice ? "Firestore slice" : "Local preview",
     detail,
   };
 }
@@ -193,8 +193,8 @@ export function buildPeriodRollups(
         periodRows.length === 0
           ? protectedRepStatsValue(
               "NO_DATA",
-              "No Activity rows",
-              `No current-rep Activity rows are saved for ${period.label.toLowerCase()}. Missing state is not treated as zero.`,
+              "NA",
+              "Not entered",
               true,
             )
           : computedRepStatsValue(
@@ -220,16 +220,16 @@ export function resolvePyramidProgress({
   if (dailyGoals.length === 0) {
     return protectedRepStatsValue(
       "NO_GOAL_CONFIGURED",
-      "No daily activity goals",
-      "No setup-supported daily activity or pyramid goals are available.",
+      "Not entered",
+      "Not entered",
     );
   }
 
   if (!isDefaultWorkdayDateValue(todayKey)) {
     return protectedRepStatsValue(
       "NOT_COMPUTABLE",
-      "Not an eligible default workday",
-      "This preview treats Monday-Friday as eligible and does not include holiday or OOO calendar state.",
+      "NA",
+      "Protected",
       true,
     );
   }
@@ -237,8 +237,8 @@ export function resolvePyramidProgress({
   if (todayRows.length === 0) {
     return protectedRepStatsValue(
       "NO_DATA",
-      "No current-day Activity row",
-      "Pyramid hit state needs an explicit current-day Activity row. Missing state is not a miss or a zero.",
+      "NA",
+      "Not entered",
       true,
     );
   }
@@ -262,8 +262,8 @@ export function resolvePyramidProgress({
   if (evaluatedGoals.length === 0) {
     return protectedRepStatsValue(
       "NOT_ENOUGH_INFORMATION",
-      "No supported pyramid metrics",
-      "Daily goals exist, but none map to the current Activity row metric catalog.",
+      "Protected",
+      "Protected",
       true,
     );
   }

@@ -104,7 +104,7 @@ export const surfaces: Record<SurfaceId, SurfaceContent> = {
       "Small steps. Smart focus. Strong finish. You're building momentum. Stay focused on today's priorities and keep the wins stacking up.",
     status: [
       "Personal preview calculations",
-      "Browser-local Activity and session planning values",
+      "Local preview or Firestore slice Activity values",
       "Private planning stays private",
       "No Leaderboard, report, or export feed",
     ],
@@ -151,7 +151,7 @@ export const surfaces: Record<SurfaceId, SurfaceContent> = {
         cards: [
           {
             title: "Same-day Activity",
-            body: "The quick path opens Activity. Rows saved there stay in browser-local preview storage and do not feed shared output.",
+            body: "The quick path opens Activity. Rows saved there stay personal and do not feed shared output.",
             href: "/activity",
             actionLabel: "Open Activity",
             tone: "info",
@@ -213,7 +213,7 @@ export const surfaces: Record<SurfaceId, SurfaceContent> = {
       },
     ],
     protectedStates: [
-      "Unavailable, stale, unresolved, restricted, not-computable, and no-active-competition states remain visible.",
+      "Unavailable, stale, unresolved, restricted, protected, and no-active-competition states remain visible.",
       "Private planning values stay private by default.",
       "Leaderboard context does not drive the daily focus recommendation.",
     ],
@@ -225,7 +225,7 @@ export const surfaces: Record<SurfaceId, SurfaceContent> = {
     summary:
       "Enter and review your activity for the month with Table and Calendar views, clear edit-window status, and Household Detail prompts.",
     status: [
-      "Month workspace persists in this browser preview",
+      "Rows save to Local preview or Firestore slice",
       "Personal Home and Stats preview only",
       "Leaderboard and shared reports are not connected",
       "Older rows are review only",
@@ -314,7 +314,7 @@ export const surfaces: Record<SurfaceId, SurfaceContent> = {
         cards: [
           {
             title: "Activity table",
-            body: "Table cells and day detail fields save rows in browser-local preview storage after validation.",
+            body: "Table cells and day detail fields save rows through the active Activity mode after validation.",
             tone: "warning",
             disabledAction: "Shared save not connected",
           },
@@ -440,7 +440,7 @@ export const surfaces: Record<SurfaceId, SurfaceContent> = {
     protectedStates: [
       "Private planning does not mutate official goals or activity truth.",
       "What-it-takes, projection, gap, surplus, and needed-per-workday appear only when supported inputs exist.",
-      "Unresolved, unavailable, stale, invalidated, and not-computable states are preserved.",
+      "Unresolved, unavailable, stale, invalidated, and protected states are preserved.",
     ],
   },
   repStats: {
@@ -451,7 +451,7 @@ export const surfaces: Record<SurfaceId, SurfaceContent> = {
       "Trusted personal analytics surface for current-rep Activity totals, goal context, pace/gap values, and clear value states.",
     status: [
       "Personal preview calculations",
-      "Browser-local Activity rows only",
+      "Local preview or Firestore slice Activity rows",
       "Not shared team truth",
       "Not connected to Leaderboard, competitions, reports, or exports",
     ],
@@ -465,7 +465,7 @@ export const surfaces: Record<SurfaceId, SurfaceContent> = {
         title: "Period views",
         eyebrow: "Preview",
         value: "Day / Week / Month",
-        body: "The Rep Stats panel computes current day, current week, and current month personal totals from browser-local Activity rows.",
+        body: "The Rep Stats panel computes current day, current week, and current month personal totals from current-rep Activity rows.",
         tone: "info",
       },
       {
@@ -479,7 +479,7 @@ export const surfaces: Record<SurfaceId, SurfaceContent> = {
         title: "Pace and gap",
         eyebrow: "Derived",
         value: "Protected-aware",
-        body: "Pace, gap, surplus, projection, and needed-per-workday preserve no-data, no-goal, and not-computable states.",
+        body: "Pace, gap, surplus, projection, and needed-per-workday preserve NA, not-entered, and protected states.",
         tone: "blocked",
       },
       {
@@ -554,7 +554,7 @@ export const surfaces: Record<SurfaceId, SurfaceContent> = {
       },
     ],
     protectedStates: [
-      "Unavailable, stale, unresolved, zero-versus-unresolved, restricted, and not-computable values remain explicit.",
+      "Unavailable, stale, unresolved, zero-versus-unresolved, restricted, and protected values remain explicit.",
       "Preview Activity rows may feed personal Rep Stats only and do not feed Leaderboard or competition standings.",
       "Personal analytics do not define peer comparison, manager scorecards, reports, or exports.",
     ],

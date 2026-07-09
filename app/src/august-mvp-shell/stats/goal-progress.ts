@@ -22,16 +22,12 @@ type SaiTargetCopy = {
 };
 
 const officialGoalCopy: SaiTargetCopy = {
-  missingLabel: "No official rep SAI goal",
-  missingDetail:
-    "Setup does not have an official SAI goal for the current rep.",
-  unsupportedLabel: "Unsupported goal metric",
-  unsupportedDetail:
-    "Current Rep Stats progress supports SAI goals only.",
-  noMonthPeriodDetail:
-    "Current month period context was unavailable, so goal progress was suppressed.",
-  noMonthRowsDetail:
-    "Goal progress needs at least one current-month Activity row. Missing state is not zero progress.",
+  missingLabel: "Not entered",
+  missingDetail: "Not entered",
+  unsupportedLabel: "Protected",
+  unsupportedDetail: "Protected",
+  noMonthPeriodDetail: "Protected",
+  noMonthRowsDetail: "Not entered",
   computedSamePeriodDetail:
     "Computed from current-month Activity rows against the same-period official setup goal context.",
   computedDifferentPeriodDetail:
@@ -39,16 +35,12 @@ const officialGoalCopy: SaiTargetCopy = {
 };
 
 const privatePlanningCopy: SaiTargetCopy = {
-  missingLabel: "No private planning target",
-  missingDetail:
-    "No session or setup private planning target is available. Missing planning state is not treated as a zero target.",
-  unsupportedLabel: "Unsupported planning metric",
-  unsupportedDetail:
-    "Private planning progress supports SAI planning targets only.",
-  noMonthPeriodDetail:
-    "Current month period context was unavailable, so private planning progress was suppressed.",
-  noMonthRowsDetail:
-    "Private planning progress needs at least one current-month Activity row. Missing state is not zero progress.",
+  missingLabel: "Not entered",
+  missingDetail: "Not entered",
+  unsupportedLabel: "Protected",
+  unsupportedDetail: "Protected",
+  noMonthPeriodDetail: "Protected",
+  noMonthRowsDetail: "Not entered",
   computedSamePeriodDetail:
     "Computed from current-month Activity rows against the same-period private planning target for personal display only.",
   computedDifferentPeriodDetail:
@@ -87,7 +79,7 @@ function resolveSaiTargetProgress({
   if (!monthPeriod) {
     return protectedRepStatsValue(
       "PROTECTED_UNAVAILABLE",
-      "No current month period",
+      "Protected",
       copy.noMonthPeriodDetail,
     );
   }
@@ -95,7 +87,7 @@ function resolveSaiTargetProgress({
   if (monthRows.length === 0) {
     return protectedRepStatsValue(
       "NO_DATA",
-      "No current-month Activity rows",
+      "NA",
       copy.noMonthRowsDetail,
       true,
     );
@@ -106,8 +98,8 @@ function resolveSaiTargetProgress({
   if (workdays.totalWorkdays <= 0 || workdays.elapsedWorkdays <= 0) {
     return protectedRepStatsValue(
       "NOT_COMPUTABLE",
-      "Workday capacity unavailable",
-      "Pace needs elapsed and total eligible workday capacity for the current month.",
+      "Protected",
+      "Protected",
       true,
     );
   }
@@ -127,8 +119,8 @@ function resolveSaiTargetProgress({
   if (remaining > 0 && workdays.remainingWorkdaysIncludingToday <= 0) {
     return protectedRepStatsValue(
       "NOT_COMPUTABLE",
-      "No remaining workday capacity",
-      "Remaining SAI need cannot be divided across zero remaining eligible workdays.",
+      "Protected",
+      "Protected",
       true,
     );
   }
