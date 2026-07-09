@@ -41,10 +41,12 @@ type DailyTargetMetric = Extract<
   DailyActivityGoal["metric"],
   "CALLS" | "TALK_TIME_MINUTES" | "POLICY_QUOTES" | "SOLD_POLICIES"
 >;
+type SnapshotMetricIconKind = "calendar" | "flag" | "shield" | "target";
 
 type DailyTargetPlan = {
   currentValue: number | undefined;
   field: keyof ActivityRowValues;
+  icon: ExecutionMetricIconKind;
   label: string;
   metric: DailyTargetMetric;
   targetValue: number | undefined;
@@ -52,104 +54,20 @@ type DailyTargetPlan = {
 };
 
 type StorageKind = ActivityRepositoryDurableStorageStatus["kind"];
-type PyramidLayerState = "empty" | "in-progress" | "complete" | "protected";
-
-type MountainPoint = {
-  x: number;
-  y: number;
-};
-
-const mountainRouteViewBox = {
-  height: 724,
-  width: 2172,
-} as const;
+type ExecutionMetricState = "complete" | "in-progress" | "not-entered" | "protected";
+type ExecutionMetricIconKind = "phone" | "chat" | "clock" | "shield";
 
 const dailyTargetConfig: readonly {
   field: keyof ActivityRowValues;
+  icon: ExecutionMetricIconKind;
   label: string;
   metric: DailyTargetMetric;
   unitLabel?: string;
 }[] = [
-  { field: "calls", label: "Calls", metric: "CALLS" },
-  { field: "policyQuotes", label: "Quotes", metric: "POLICY_QUOTES" },
-  { field: "talkTimeMinutes", label: "Talk Time", metric: "TALK_TIME_MINUTES", unitLabel: "min" },
-  { field: "soldPolicies", label: "Policies", metric: "SOLD_POLICIES" },
-];
-
-const mountainRoutePoints: readonly MountainPoint[] = [
-  { x: 1306, y: 591 },
-  { x: 1450, y: 547 },
-  { x: 1539, y: 475 },
-  { x: 1666, y: 402 },
-  { x: 1784, y: 326 },
-  { x: 1872, y: 246 },
-];
-
-const pyramidSvgLayers: readonly {
-  connectorX: number;
-  connectorY: number;
-  icon: "phone" | "chat" | "clock" | "shield";
-  iconX: number;
-  iconY: number;
-  metric: DailyTargetMetric;
-  points: string;
-  valueX: number;
-  valueY: number;
-  labelX: number;
-  labelY: number;
-}[] = [
-  {
-    connectorX: 344,
-    connectorY: 250,
-    icon: "phone",
-    iconX: 102,
-    iconY: 247,
-    labelX: 180,
-    labelY: 252,
-    metric: "CALLS",
-    points: "22,226 338,226 356,274 4,274",
-    valueX: 180,
-    valueY: 266,
-  },
-  {
-    connectorX: 325,
-    connectorY: 190,
-    icon: "chat",
-    iconX: 112,
-    iconY: 188,
-    labelX: 180,
-    labelY: 194,
-    metric: "POLICY_QUOTES",
-    points: "56,166 304,166 334,216 26,216",
-    valueX: 180,
-    valueY: 208,
-  },
-  {
-    connectorX: 288,
-    connectorY: 130,
-    icon: "clock",
-    iconX: 118,
-    iconY: 128,
-    labelX: 180,
-    labelY: 136,
-    metric: "TALK_TIME_MINUTES",
-    points: "94,106 266,106 296,156 64,156",
-    valueX: 180,
-    valueY: 150,
-  },
-  {
-    connectorX: 246,
-    connectorY: 73,
-    icon: "shield",
-    iconX: 142,
-    iconY: 72,
-    labelX: 180,
-    labelY: 76,
-    metric: "SOLD_POLICIES",
-    points: "144,34 216,34 254,96 106,96",
-    valueX: 180,
-    valueY: 90,
-  },
+  { field: "calls", icon: "phone", label: "Calls", metric: "CALLS" },
+  { field: "policyQuotes", icon: "chat", label: "Quotes", metric: "POLICY_QUOTES" },
+  { field: "talkTimeMinutes", icon: "clock", label: "Talk Time", metric: "TALK_TIME_MINUTES", unitLabel: "min" },
+  { field: "soldPolicies", icon: "shield", label: "Policies", metric: "SOLD_POLICIES" },
 ];
 
 function formatWhole(value: number): string {
@@ -200,22 +118,6 @@ function getMonthRows(progressModel: PersonalProgressModel): readonly ActivityOf
   return progressModel.monthRollup?.rows ?? [];
 }
 
-function getPaceLabel(progress: GoalProgressResult): string {
-  if (progress.kind === "protected") {
-    return progress.label;
-  }
-
-  if (progress.value.gapOrSurplus > 0.4) {
-    return "Ahead of pace";
-  }
-
-  if (progress.value.gapOrSurplus < -0.4) {
-    return "Behind pace";
-  }
-
-  return "On pace";
-}
-
 function getPaceTone(progress: GoalProgressResult): Tone {
   if (progress.kind === "protected") {
     return progress.reason === "NO_DATA" ? "action" : "caution";
@@ -245,55 +147,41 @@ function getDailyRemaining(plan: DailyTargetPlan): string {
   return remaining === 0 ? "Met" : `${formatWhole(remaining)} left`;
 }
 
-function getPyramidLayerState({
+function getExecutionMetricState({
   activityUnavailable,
   plan,
 }: {
   activityUnavailable: boolean;
   plan: DailyTargetPlan;
-}): PyramidLayerState {
+}): ExecutionMetricState {
   if (activityUnavailable || plan.targetValue === undefined || plan.targetValue <= 0) {
     return "protected";
   }
 
-  if (plan.currentValue === undefined || plan.currentValue <= 0) {
-    return "empty";
+  if (plan.currentValue === undefined) {
+    return "not-entered";
   }
 
   return plan.currentValue >= plan.targetValue ? "complete" : "in-progress";
 }
 
-function getLayerStatusLabel(state: PyramidLayerState): string {
-  if (state === "complete") {
-    return "Complete";
-  }
-
-  if (state === "in-progress") {
-    return "In progress";
-  }
-
-  if (state === "protected") {
-    return "Protected";
-  }
-
-  return "Not entered";
-}
-
-function getLayerValueLabel({
+function getExecutionMetricValueLabel({
   activityUnavailable,
   plan,
-  state,
 }: {
   activityUnavailable: boolean;
   plan: DailyTargetPlan;
-  state: PyramidLayerState;
 }): string {
   if (activityUnavailable) {
-    return getLayerStatusLabel(state);
+    return "NA";
   }
 
   if (plan.targetValue === undefined || plan.targetValue <= 0) {
-    return "No target";
+    return "NA";
+  }
+
+  if (plan.currentValue === undefined) {
+    return "NA";
   }
 
   return `${formatDailyValue(plan.currentValue, plan.unitLabel)} / ${formatWhole(plan.targetValue)}${
@@ -301,74 +189,17 @@ function getLayerValueLabel({
   }`;
 }
 
-function getPlanByMetric(
-  dailyPlans: readonly DailyTargetPlan[],
-  metric: DailyTargetMetric,
-): DailyTargetPlan | undefined {
-  return dailyPlans.find((plan) => plan.metric === metric);
-}
-
-function getPolylineLength(points: readonly MountainPoint[]): number {
-  return points.reduce((total, point, index) => {
-    const next = points[index + 1];
-
-    if (!next) {
-      return total;
-    }
-
-    return total + Math.hypot(next.x - point.x, next.y - point.y);
-  }, 0);
-}
-
-function getMountainMarkerPosition(progressPercent: number): MountainPoint {
-  const boundedProgress = Math.min(1, Math.max(0, progressPercent));
-  const routeLength = getPolylineLength(mountainRoutePoints);
-  let remainingDistance = routeLength * boundedProgress;
-
-  for (let index = 0; index < mountainRoutePoints.length - 1; index += 1) {
-    const start = mountainRoutePoints[index];
-    const end = mountainRoutePoints[index + 1];
-
-    if (!start || !end) {
-      continue;
-    }
-
-    const segmentLength = Math.hypot(end.x - start.x, end.y - start.y);
-
-    if (remainingDistance <= segmentLength) {
-      const segmentProgress = segmentLength === 0 ? 0 : remainingDistance / segmentLength;
-
-      return {
-        x: start.x + (end.x - start.x) * segmentProgress,
-        y: start.y + (end.y - start.y) * segmentProgress,
-      };
-    }
-
-    remainingDistance -= segmentLength;
-  }
-
-  return mountainRoutePoints[mountainRoutePoints.length - 1] ?? { x: 1872, y: 246 };
-}
-
 function getStorageStateLabel(storageKind: StorageKind): string {
-  if (storageKind === "checking") {
-    return "Checking";
-  }
-
-  if (storageKind === "protected") {
-    return "Unavailable";
+  if (storageKind === "checking" || storageKind === "protected") {
+    return "NA";
   }
 
   return "Available";
 }
 
 function getActivityStateTitle(storageKind: StorageKind): string {
-  if (storageKind === "checking") {
-    return "Checking Activity data";
-  }
-
-  if (storageKind === "protected") {
-    return "Activity data unavailable";
+  if (storageKind === "checking" || storageKind === "protected") {
+    return "NA";
   }
 
   return "Activity data available";
@@ -418,21 +249,19 @@ function getFocus({
   dailyPlans,
   goalProgress,
   pyramidProgress,
-  storageDetail,
   storageKind,
   todayRow,
 }: {
   dailyPlans: readonly DailyTargetPlan[];
   goalProgress: GoalProgressResult;
   pyramidProgress: PyramidProgressResult;
-  storageDetail: string;
   storageKind: StorageKind;
   todayRow: ActivityOfficialRow | undefined;
 }): { title: string; detail: string; tone: Tone } {
   if (storageKind !== "available") {
     return {
       title: getActivityStateTitle(storageKind),
-      detail: storageDetail,
+      detail: "Values are protected right now.",
       tone: storageKind === "protected" ? "action" : "neutral",
     };
   }
@@ -486,12 +315,14 @@ function getFocus({
 
 function MetricTile({
   className,
+  icon,
   label,
   note,
   tone = "neutral",
   value,
 }: {
   className?: string;
+  icon?: SnapshotMetricIconKind;
   label: string;
   note?: string;
   tone?: Tone;
@@ -499,44 +330,68 @@ function MetricTile({
 }) {
   return (
     <div className={`home-metric-tile home-metric-tile--${tone}${className ? ` ${className}` : ""}`}>
-      <dt>{label}</dt>
+      <dt>{icon ? <SnapshotMetricIcon icon={icon} /> : null}{label}</dt>
       <dd>{value}</dd>
       {note ? <span>{note}</span> : null}
     </div>
   );
 }
 
+function SnapshotMetricIcon({ icon }: { icon: SnapshotMetricIconKind }) {
+  if (icon === "target") {
+    return (
+      <svg aria-hidden="true" className="home-snapshot-icon home-snapshot-icon--target" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="8" />
+        <circle cx="12" cy="12" r="3" />
+        <path d="M12 2v3M12 19v3M2 12h3M19 12h3" />
+      </svg>
+    );
+  }
+
+  if (icon === "calendar") {
+    return (
+      <svg aria-hidden="true" className="home-snapshot-icon home-snapshot-icon--calendar" viewBox="0 0 24 24">
+        <path d="M5 5h14v15H5z" />
+        <path d="M8 3v4M16 3v4M5 10h14M9 14h2M13 14h2M9 17h2" />
+      </svg>
+    );
+  }
+
+  if (icon === "flag") {
+    return (
+      <svg aria-hidden="true" className="home-snapshot-icon home-snapshot-icon--flag" viewBox="0 0 24 24">
+        <path d="M6 21V4" />
+        <path d="M6 5h10l-1.5 4L16 13H6" />
+      </svg>
+    );
+  }
+
+  return (
+    <svg aria-hidden="true" className="home-snapshot-icon home-snapshot-icon--shield" viewBox="0 0 24 24">
+      <path d="M12 3l7 3v5c0 5 -3 8 -7 10 -4 -2 -7 -5 -7 -10V6z" />
+      <path d="M9 12l2 2 4 -5" />
+    </svg>
+  );
+}
+
 function MonthlySnapshotStrip({
   goalProgress,
-  storageDetail,
   storageKind,
 }: {
   goalProgress: GoalProgressResult;
-  storageDetail: string;
   storageKind: StorageKind;
 }) {
   if (storageKind !== "available" || goalProgress.kind === "protected") {
-    const title =
-      storageKind === "available" && goalProgress.kind === "protected"
-        ? goalProgress.label
-        : getActivityStateTitle(storageKind);
-    const detail =
-      storageKind === "available" && goalProgress.kind === "protected"
-        ? goalProgress.detail
-        : storageDetail;
-
     return (
       <section className="home-monthly-strip home-monthly-strip--protected" aria-label="Monthly snapshot">
         <div className="home-monthly-strip__intro">
-          <span className="home-section-kicker">Monthly Snapshot</span>
-          <h2>{title}</h2>
-          <p>{detail}</p>
+          <h2>Monthly Snapshot</h2>
         </div>
         <dl className="home-monthly-strip__metrics">
-          <MetricTile label="Current SAI" tone="action" value="Unavailable" />
-          <MetricTile label="Target" tone="neutral" value="Protected" />
-          <MetricTile label="Needed / Day" tone="action" value="Not computable" />
-          <MetricTile label="Projected Finish" tone="action" value="Not computable" />
+          <MetricTile icon="shield" label="Current SAI" tone="action" value="NA" />
+          <MetricTile icon="target" label="Target" tone="neutral" value="NA" />
+          <MetricTile icon="calendar" label="Needed / Day" tone="action" value="NA" />
+          <MetricTile icon="flag" label="Projected Finish" tone="action" value="NA" />
         </dl>
         <Link className="home-button-link" href="/activity">
           Enter Activity
@@ -553,9 +408,7 @@ function MonthlySnapshotStrip({
   return (
     <section className={`home-monthly-strip home-monthly-strip--${paceTone}`} aria-label="Monthly snapshot">
       <div className="home-monthly-strip__intro">
-        <span className="home-section-kicker">Monthly Snapshot</span>
-        <h2>{getPaceLabel(goalProgress)}</h2>
-        <p>{progress.workdays.limitation}</p>
+        <h2>Monthly Snapshot</h2>
       </div>
       <div
         aria-label="Monthly SAI progress"
@@ -571,60 +424,12 @@ function MonthlySnapshotStrip({
         <span>{formatPercent(percentToGoal)}</span>
       </div>
       <dl className="home-monthly-strip__metrics">
-        <MetricTile label="Current SAI" tone="healthy" value={formatWhole(progress.actual)} />
-        <MetricTile label="Target" value={formatWhole(progress.target)} />
-        <MetricTile label="Needed / Day" tone={progress.remaining > 0 ? "action" : "healthy"} value={formatDecimal(progress.neededPerRemainingWorkday)} />
-        <MetricTile label="Projected Finish" value={formatDecimal(progress.projectedFinish)} />
+        <MetricTile icon="shield" label="Current SAI" tone="healthy" value={formatWhole(progress.actual)} />
+        <MetricTile icon="target" label="Target" value={formatWhole(progress.target)} />
+        <MetricTile icon="calendar" label="Needed / Day" tone={progress.remaining > 0 ? "action" : "healthy"} value={formatDecimal(progress.neededPerRemainingWorkday)} />
+        <MetricTile icon="flag" label="Projected Finish" value={formatDecimal(progress.projectedFinish)} />
       </dl>
     </section>
-  );
-}
-
-function HomeHeroProgressOverlay({
-  goalProgress,
-}: {
-  goalProgress: GoalProgressResult;
-}) {
-  const routeProgress =
-    goalProgress.kind === "computed" &&
-    typeof goalProgress.value.percentToGoal === "number" &&
-    Number.isFinite(goalProgress.value.percentToGoal)
-      ? {
-          percentToGoal: goalProgress.value.percentToGoal,
-        }
-      : undefined;
-  const routePoints = mountainRoutePoints.map((point) => `${point.x},${point.y}`).join(" ");
-  const routeLength = getPolylineLength(mountainRoutePoints);
-  const boundedRoutePercent = routeProgress
-    ? Math.min(1, Math.max(0, routeProgress.percentToGoal))
-    : undefined;
-  const markerPosition = routeProgress
-    ? getMountainMarkerPosition(boundedRoutePercent ?? 0)
-    : undefined;
-  const routeProgressLength =
-    routeProgress && boundedRoutePercent !== undefined
-      ? routeLength * boundedRoutePercent
-      : undefined;
-
-  return (
-    <div className="home-hero-progress-overlay" aria-hidden="true">
-      <svg viewBox={`0 0 ${mountainRouteViewBox.width} ${mountainRouteViewBox.height}`}>
-        <polyline className="home-mountain-route home-mountain-route--scaffold" points={routePoints} />
-        {routeProgress && routeProgressLength !== undefined ? (
-          <polyline
-            className="home-mountain-route home-mountain-route--progress"
-            points={routePoints}
-            style={{ strokeDasharray: `${routeProgressLength} ${routeLength}` }}
-          />
-        ) : null}
-        {markerPosition ? (
-          <g className="home-mountain-marker" transform={`translate(${markerPosition.x} ${markerPosition.y})`}>
-            <circle r="24" />
-            <circle r="8" />
-          </g>
-        ) : null}
-      </svg>
-    </div>
   );
 }
 
@@ -645,158 +450,93 @@ function HomeHeroGreetingSync({ displayName }: { displayName: string | undefined
   return null;
 }
 
-function PyramidLayerIcon({
-  icon,
-  x,
-  y,
-}: {
-  icon: (typeof pyramidSvgLayers)[number]["icon"];
-  x: number;
-  y: number;
-}) {
+function ExecutionMetricIcon({ icon }: { icon: ExecutionMetricIconKind }) {
+  const className = `home-execution-metric__icon home-execution-metric__icon--${icon}`;
+
   if (icon === "phone") {
     return (
-      <g className="home-pyramid-svg__icon" transform={`translate(${x} ${y})`}>
-        <path d="M-6 -8c2 8 6 12 14 14" />
-        <path d="M-7 -9l4 -3 4 6 -3 2c1 3 3 5 6 6l2 -3 6 4 -3 4" />
-      </g>
+      <svg aria-hidden="true" className={className} viewBox="0 0 24 24">
+        <path d="M7 4l3 5 -2 2c1.2 2.4 2.9 4.1 5.3 5.2l2 -2 4.7 3 -2 3c-6.8 -0.7 -12.3 -6.2 -13 -13z" />
+        <path d="M8 13c1.4 1.7 3 3 5 3.9" />
+      </svg>
     );
   }
 
   if (icon === "chat") {
     return (
-      <g className="home-pyramid-svg__icon" transform={`translate(${x} ${y})`}>
-        <path d="M-10 -8h20v14h-11l-6 5v-5h-3z" />
-        <path d="M-4 -2h8" />
-      </g>
+      <svg aria-hidden="true" className={className} viewBox="0 0 24 24">
+        <path d="M5 5h14v10H9l-4 4v-14z" />
+        <path d="M8 10h8" />
+      </svg>
     );
   }
 
   if (icon === "clock") {
     return (
-      <g className="home-pyramid-svg__icon" transform={`translate(${x} ${y})`}>
-        <circle cx="0" cy="0" r="10" />
-        <path d="M0 -5v6l5 3" />
-      </g>
+      <svg aria-hidden="true" className={className} viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="8" />
+        <path d="M12 8v5l4 2" />
+      </svg>
     );
   }
 
   return (
-    <g className="home-pyramid-svg__icon" transform={`translate(${x} ${y})`}>
-      <path d="M0 -11l10 4v7c0 7 -4 11 -10 14 -6 -3 -10 -7 -10 -14v-7z" />
-      <path d="M-5 0l4 4 7 -8" />
-    </g>
+    <svg aria-hidden="true" className={className} viewBox="0 0 24 24">
+      <path d="M12 3l7 3v5c0 5 -3 8 -7 10 -4 -2 -7 -5 -7 -10V6z" />
+      <path d="M8.5 12l2.3 2.3 4.8 -5" />
+    </svg>
   );
 }
 
-function PyramidSvgVisual({
+function ExecutionMetricsList({
   activityUnavailable,
   dailyPlans,
 }: {
   activityUnavailable: boolean;
   dailyPlans: readonly DailyTargetPlan[];
 }) {
-  const layers = pyramidSvgLayers
-    .map((layout) => {
-      const plan = getPlanByMetric(dailyPlans, layout.metric);
+  const rows = dailyPlans.map((plan) => {
+    const state = getExecutionMetricState({ activityUnavailable, plan });
 
-      if (!plan) {
-        return undefined;
-      }
-
-      const state = getPyramidLayerState({ activityUnavailable, plan });
-
-      return {
-        ...layout,
-        plan,
-        state,
-        valueLabel: getLayerValueLabel({ activityUnavailable, plan, state }),
-      };
-    })
-    .filter((layer): layer is NonNullable<typeof layer> => layer !== undefined);
-  const annotationLayers = [...layers].reverse();
+    return {
+      plan,
+      state,
+      valueLabel: getExecutionMetricValueLabel({ activityUnavailable, plan }),
+    };
+  });
 
   return (
-    <div className="home-pyramid-live">
-      <div className="home-pyramid-visual" role="img" aria-label="Live daily pyramid progress">
-        <svg className="home-pyramid-svg" viewBox="0 0 360 284">
-          <defs>
-            <linearGradient id="home-pyramid-progress" x1="0" x2="1">
-              <stop offset="0%" stopColor="#1e78d6" />
-              <stop offset="100%" stopColor="#42b6d7" />
-            </linearGradient>
-            <linearGradient id="home-pyramid-complete" x1="0" x2="1">
-              <stop offset="0%" stopColor="#18956c" />
-              <stop offset="100%" stopColor="#61c99a" />
-            </linearGradient>
-          </defs>
-          {layers.map((layer) => (
-            <g
-              className={`home-pyramid-svg__layer home-pyramid-svg__layer--${layer.state}`}
-              key={layer.metric}
-            >
-              <polygon points={layer.points} />
-              <line
-                className="home-pyramid-svg__connector"
-                x1={layer.connectorX}
-                x2="360"
-                y1={layer.connectorY}
-                y2={layer.connectorY}
-              />
-              <PyramidLayerIcon icon={layer.icon} x={layer.iconX} y={layer.iconY} />
-              <text className="home-pyramid-svg__label" textAnchor="middle" x={layer.labelX} y={layer.labelY}>
-                {layer.plan.label}
-              </text>
-              <text className="home-pyramid-svg__value" textAnchor="middle" x={layer.valueX} y={layer.valueY}>
-                {activityUnavailable ? getLayerStatusLabel(layer.state) : formatDailyValue(layer.plan.currentValue, layer.plan.unitLabel)}
-              </text>
-            </g>
-          ))}
-        </svg>
-      </div>
-      <dl className="home-pyramid-live-values">
-        {annotationLayers.map((layer) => (
-          <div
-            className={`home-pyramid-live-values__row home-pyramid-live-values__row--${layer.state}`}
-            key={layer.metric}
-          >
-            <dt>
-              {layer.plan.label}
-              <span>{getLayerStatusLabel(layer.state)}</span>
-            </dt>
-            <dd>{layer.valueLabel}</dd>
-          </div>
-        ))}
-      </dl>
-    </div>
+    <dl className="home-execution-metrics" aria-label="Daily execution metrics">
+      {rows.map(({ plan, state, valueLabel }) => (
+        <div className={`home-execution-metric home-execution-metric--${state}`} key={plan.metric}>
+          <dt>
+            <ExecutionMetricIcon icon={plan.icon} />
+            <span>{plan.label}</span>
+          </dt>
+          <dd>
+            <strong>{valueLabel}</strong>
+          </dd>
+        </div>
+      ))}
+    </dl>
   );
 }
 
-function PyramidVisualCard({
+function ExecutionMetricsSection({
   dailyPlans,
   focus,
   pyramidProgress,
-  storageDetail,
   storageKind,
   todayRow,
 }: {
   dailyPlans: readonly DailyTargetPlan[];
   focus: ReturnType<typeof getFocus>;
   pyramidProgress: PyramidProgressResult;
-  storageDetail: string;
   storageKind: StorageKind;
   todayRow: ActivityOfficialRow | undefined;
 }) {
   const dailySai = todayRow?.values.soldAllstateItems;
   const activityUnavailable = storageKind !== "available";
-  const layerStates = dailyPlans.map((plan) =>
-    getPyramidLayerState({
-      activityUnavailable,
-      plan,
-    }),
-  );
-  const allLayersComplete =
-    layerStates.length > 0 && layerStates.every((state) => state === "complete");
   const cardTone = activityUnavailable
     ? storageKind === "protected"
       ? "action"
@@ -806,28 +546,9 @@ function PyramidVisualCard({
       : pyramidProgress.kind === "protected"
         ? "action"
         : focus.tone;
-  const pyramidTitle = activityUnavailable
-    ? getActivityStateTitle(storageKind)
-    : pyramidProgress.kind === "computed"
-      ? allLayersComplete
-        ? "All pyramid layers complete"
-        : pyramidProgress.value.hit
-          ? "Pyramid lane hit"
-          : "Pyramid lanes open"
-      : pyramidProgress.label;
-  const pyramidNote = activityUnavailable
-    ? storageDetail
-    : pyramidProgress.kind === "computed"
-      ? allLayersComplete
-        ? "All four visual layers are complete. Official pyramid hit status still means at least one supported daily goal was met."
-        : "Daily goal context is personal display only and stays separate from scoring, payout, and task assignment."
-      : pyramidProgress.detail;
-  const pyramidIntro =
-    activityUnavailable || pyramidProgress.kind === "protected"
-      ? "Layer rows preserve the current protected state without treating it as zero."
-      : pyramidNote;
+  const executionTitle = "Today's Pyramid";
   const dailySaiLabel = activityUnavailable
-    ? getStorageStateLabel(storageKind)
+    ? "NA"
     : formatDailyValue(dailySai);
   const pyramidContextLabel = activityUnavailable
     ? getStorageStateLabel(storageKind)
@@ -835,17 +556,15 @@ function PyramidVisualCard({
       ? pyramidProgress.value.hit
         ? "Hit"
         : "Open"
-      : pyramidProgress.label;
+      : "NA";
 
   return (
-    <article className={`home-pyramid-execution home-pyramid-execution--${cardTone}`}>
-      <div className="home-pyramid-heading">
+    <article className={`home-execution-section home-execution-section--${cardTone}`}>
+      <div className="home-execution-heading">
         <div>
-          <span className="home-section-kicker">Today&apos;s Pyramid</span>
-          <h2>{pyramidTitle}</h2>
-          <p>{pyramidIntro}</p>
+          <h2>{executionTitle}</h2>
         </div>
-        <dl className="home-pyramid-summary" aria-label="Pyramid supporting context">
+        <dl className="home-execution-summary" aria-label="Execution supporting context">
           <div>
             <dt>Daily SAI</dt>
             <dd>{dailySaiLabel}</dd>
@@ -856,11 +575,8 @@ function PyramidVisualCard({
           </div>
         </dl>
       </div>
-      {(activityUnavailable || pyramidProgress.kind === "protected") ? (
-        <p className="home-pyramid-note">{pyramidNote}</p>
-      ) : null}
-      <div className="home-pyramid-body">
-        <PyramidSvgVisual activityUnavailable={activityUnavailable} dailyPlans={dailyPlans} />
+      <div className="home-execution-body">
+        <ExecutionMetricsList activityUnavailable={activityUnavailable} dailyPlans={dailyPlans} />
         <div className={`home-focus-callout home-focus-callout--${focus.tone}`}>
           <span>Focus cue</span>
           <strong>{focus.title}</strong>
@@ -873,54 +589,41 @@ function PyramidVisualCard({
 function SaiTrendCard({
   goalProgress,
   monthRows,
-  storageDetail,
   storageKind,
 }: {
   goalProgress: GoalProgressResult;
   monthRows: readonly ActivityOfficialRow[];
-  storageDetail: string;
   storageKind: StorageKind;
 }) {
   const chart = buildTrendPoints(monthRows);
   const polyline = chart.points.map((point) => `${point.x},${point.y}`).join(" ");
   const hasRows = storageKind === "available" && chart.points.length > 0;
   const targetValue = goalProgress.kind === "computed" ? goalProgress.value.target : undefined;
-  const emptyTitle =
-    storageKind === "available" ? "No trend available" : getActivityStateTitle(storageKind);
-  const emptyDetail =
-    storageKind === "available"
-      ? "Trend stays unavailable until current-month Activity rows exist. Missing state is not zero."
-      : storageDetail;
 
   return (
     <article className="home-command-card home-command-card--feature home-command-card--trend">
       <div className="home-card-heading home-card-heading--row">
         <div>
-          <span className="home-section-kicker">Daily SAI Trend</span>
-          <h2>{hasRows ? "Current-month actuals" : emptyTitle}</h2>
-          <p>
-            {hasRows
-              ? "Each plotted point is a saved current-month Activity row for the current rep."
-              : emptyDetail}
-          </p>
+          <h2>Daily SAI Trend</h2>
         </div>
-        {targetValue !== undefined ? <span className="home-preview-pill">{formatWhole(targetValue)} target</span> : null}
+        <span className="home-preview-pill">{targetValue !== undefined ? `${formatWhole(targetValue)} target` : "NA"}</span>
       </div>
       <div className={`home-trend-chart${hasRows ? "" : " home-trend-chart--empty"}`}>
-        {hasRows ? (
-          <svg aria-label="Current month daily SAI trend" role="img" viewBox={`0 0 ${chart.width} ${chart.height}`}>
+        <svg aria-label="Current month daily SAI trend" role="img" viewBox={`0 0 ${chart.width} ${chart.height}`}>
             <line className="home-trend-gridline" x1="24" x2="496" y1="156" y2="156" />
             <line className="home-trend-gridline" x1="24" x2="496" y1="90" y2="90" />
-            {chart.points.length > 1 ? <polyline className="home-trend-line" points={polyline} /> : null}
-            {chart.points.map((point) => (
+            <line className="home-trend-gridline" x1="24" x2="24" y1="24" y2="156" />
+            <line className="home-trend-gridline" x1="496" x2="496" y1="24" y2="156" />
+            {hasRows && chart.points.length > 1 ? <polyline className="home-trend-line" points={polyline} /> : null}
+            {hasRows ? chart.points.map((point) => (
               <g key={point.date}>
                 <circle className="home-trend-point" cx={point.x} cy={point.y} r="6" />
                 <text className="home-trend-value" x={point.x} y={point.y - 12}>
                   {formatWhole(point.value)}
                 </text>
               </g>
-            ))}
-            {chart.points.length > 0 ? (
+            )) : null}
+            {hasRows && chart.points.length > 0 ? (
               <>
                 <text className="home-trend-axis" x="24" y="182">
                   {chart.points[0]?.label}
@@ -931,12 +634,6 @@ function SaiTrendCard({
               </>
             ) : null}
           </svg>
-        ) : (
-          <div>
-            <strong>{storageKind === "available" ? "Activity rows needed" : getStorageStateLabel(storageKind)}</strong>
-            <span>{storageKind === "available" ? "Open Activity to enter current-month rows." : "Home is preserving this as unavailable, not zero."}</span>
-          </div>
-        )}
       </div>
     </article>
   );
@@ -944,25 +641,16 @@ function SaiTrendCard({
 
 function StatsSnapshotCard({
   monthRollup,
-  storageKind,
 }: {
   monthRollup: PeriodMetricRollup | undefined;
-  storageKind: StorageKind;
 }) {
   const totals = monthRollup?.totals.kind === "computed" ? monthRollup.totals.value : undefined;
-  const protectedValue = storageKind === "available" ? "No data" : getStorageStateLabel(storageKind);
+  const protectedValue = "NA";
 
   return (
     <article className="home-mini-card home-mini-card--neutral">
       <div>
-        <span className="home-section-kicker">Stats Snapshot</span>
-        <h3>
-          {totals
-            ? "Month-to-date lanes"
-            : storageKind === "available"
-              ? "No current-month rows"
-              : getActivityStateTitle(storageKind)}
-        </h3>
+        <h3>Stats Snapshot</h3>
       </div>
       <dl className="home-mini-details">
         <MetricTile label="SAI" value={totals ? formatWhole(totals.soldAllstateItems) : protectedValue} />
@@ -1004,7 +692,7 @@ function GoalsSnapshotCard({
           value={
             planningProgress.kind === "computed"
               ? formatSigned(planningProgress.value.gapOrSurplus, " SAI")
-              : planningProgress.label
+              : "NA"
           }
         />
         <MetricTile
@@ -1012,7 +700,7 @@ function GoalsSnapshotCard({
           value={
             planningProgress.kind === "computed"
               ? formatDecimal(planningProgress.value.neededPerRemainingWorkday)
-              : "Not computable"
+              : "NA"
           }
         />
       </dl>
@@ -1045,7 +733,7 @@ function LeaderboardSnapshotCard({ focus }: { focus: ReturnType<typeof getFocus>
         ))}
       </ol>
       <p>
-        Your place: {currentRepStanding?.row.rankLabel ?? "Unavailable"}. Not official and not used for focus.
+        Your place: {currentRepStanding?.row.rankLabel ?? "NA"}. Not official and not used for focus.
       </p>
       <span className={`home-status-pill home-status-pill--${focus.tone}`}>Focus remains personal</span>
       <Link className="home-text-link" href="/leaderboard">
@@ -1093,7 +781,6 @@ export function HomeActivityRepositoryStatus() {
     dailyPlans,
     goalProgress: progressModel.goalProgress,
     pyramidProgress: progressModel.pyramidProgress,
-    storageDetail: durableStorageStatus.detail,
     storageKind: durableStorageStatus.kind,
     todayRow,
   });
@@ -1102,10 +789,7 @@ export function HomeActivityRepositoryStatus() {
       <section className="august-section" aria-labelledby="home-computed-title">
         <div className="section-heading">
           <p className="section-heading__eyebrow">Home computed display</p>
-          <h2 id="home-computed-title">Unavailable Current Rep Context</h2>
-          <p className="section-heading__summary">
-            Home needs a current rep before personal progress can be shown.
-          </p>
+          <h2 id="home-computed-title">Current Rep Context</h2>
         </div>
       </section>
     );
@@ -1117,27 +801,22 @@ export function HomeActivityRepositoryStatus() {
       aria-label={`Home for ${currentRep.displayName}`}
     >
       <HomeHeroGreetingSync displayName={currentRep.displayName} />
-      <HomeHeroProgressOverlay goalProgress={progressModel.goalProgress} />
-
       <MonthlySnapshotStrip
         goalProgress={progressModel.goalProgress}
-        storageDetail={durableStorageStatus.detail}
         storageKind={durableStorageStatus.kind}
       />
 
       <div className="home-feature-grid">
-        <PyramidVisualCard
+        <ExecutionMetricsSection
           dailyPlans={dailyPlans}
           focus={focus}
           pyramidProgress={progressModel.pyramidProgress}
-          storageDetail={durableStorageStatus.detail}
           storageKind={durableStorageStatus.kind}
           todayRow={todayRow}
         />
         <SaiTrendCard
           goalProgress={progressModel.goalProgress}
           monthRows={monthRows}
-          storageDetail={durableStorageStatus.detail}
           storageKind={durableStorageStatus.kind}
         />
       </div>
@@ -1145,7 +824,6 @@ export function HomeActivityRepositoryStatus() {
       <div className="home-secondary-grid">
         <StatsSnapshotCard
           monthRollup={progressModel.monthRollup}
-          storageKind={durableStorageStatus.kind}
         />
         <GoalsSnapshotCard
           planningProgress={privatePlanningProgress}
