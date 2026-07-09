@@ -251,7 +251,7 @@ function getLayerStatusLabel(state: PyramidLayerState): string {
     return "Protected";
   }
 
-  return "Empty";
+  return "Not entered";
 }
 
 function getLayerValueLabel({
@@ -711,7 +711,6 @@ function PyramidVisualCard({
 }) {
   const dailySai = todayRow?.values.soldAllstateItems;
   const activityUnavailable = storageKind !== "available";
-  const unavailableValue = getStorageStateLabel(storageKind);
   const layerStates = dailyPlans.map((plan) =>
     getPyramidLayerState({
       activityUnavailable,
@@ -720,106 +719,74 @@ function PyramidVisualCard({
   );
   const allLayersComplete =
     layerStates.length > 0 && layerStates.every((state) => state === "complete");
-  const cardTone =
-    activityUnavailable
-      ? storageKind === "protected"
-        ? "action"
-        : "neutral"
-      : pyramidProgress.kind === "computed" && pyramidProgress.value.hit
+  const cardTone = activityUnavailable
+    ? storageKind === "protected"
+      ? "action"
+      : "neutral"
+    : pyramidProgress.kind === "computed" && pyramidProgress.value.hit
       ? "healthy"
       : pyramidProgress.kind === "protected"
         ? "action"
         : focus.tone;
+  const pyramidTitle = activityUnavailable
+    ? getActivityStateTitle(storageKind)
+    : pyramidProgress.kind === "computed"
+      ? allLayersComplete
+        ? "All pyramid layers complete"
+        : pyramidProgress.value.hit
+          ? "Pyramid lane hit"
+          : "Pyramid lanes open"
+      : pyramidProgress.label;
+  const pyramidNote = activityUnavailable
+    ? storageDetail
+    : pyramidProgress.kind === "computed"
+      ? allLayersComplete
+        ? "All four visual layers are complete. Official pyramid hit status still means at least one supported daily goal was met."
+        : "Daily goal context is personal display only and stays separate from scoring, payout, and task assignment."
+      : pyramidProgress.detail;
+  const pyramidIntro =
+    activityUnavailable || pyramidProgress.kind === "protected"
+      ? "Layer rows preserve the current protected state without treating it as zero."
+      : pyramidNote;
+  const dailySaiLabel = activityUnavailable
+    ? getStorageStateLabel(storageKind)
+    : formatDailyValue(dailySai);
+  const pyramidContextLabel = activityUnavailable
+    ? getStorageStateLabel(storageKind)
+    : pyramidProgress.kind === "computed"
+      ? pyramidProgress.value.hit
+        ? "Hit"
+        : "Open"
+      : pyramidProgress.label;
 
   return (
-    <article className={`home-command-card home-command-card--feature home-command-card--${cardTone}`}>
-      <div className="home-card-heading">
+    <article className={`home-pyramid-execution home-pyramid-execution--${cardTone}`}>
+      <div className="home-pyramid-heading">
         <div>
           <span className="home-section-kicker">Today&apos;s Pyramid</span>
-          <h2>
-            {activityUnavailable
-              ? getActivityStateTitle(storageKind)
-              : pyramidProgress.kind === "computed"
-              ? allLayersComplete
-                ? "All pyramid layers complete"
-                : pyramidProgress.value.hit
-                  ? "Pyramid lane hit"
-                  : "Pyramid lanes open"
-              : pyramidProgress.label}
-          </h2>
-          <p>
-            {activityUnavailable
-              ? storageDetail
-              : pyramidProgress.kind === "computed"
-              ? allLayersComplete
-                ? "All four visual layers are complete. Official pyramid hit status still means at least one supported daily goal was met."
-                : "Daily goal context is personal display only and stays separate from scoring, payout, and task assignment."
-              : pyramidProgress.detail}
-          </p>
+          <h2>{pyramidTitle}</h2>
+          <p>{pyramidIntro}</p>
         </div>
+        <dl className="home-pyramid-summary" aria-label="Pyramid supporting context">
+          <div>
+            <dt>Daily SAI</dt>
+            <dd>{dailySaiLabel}</dd>
+          </div>
+          <div>
+            <dt>Context</dt>
+            <dd>{pyramidContextLabel}</dd>
+          </div>
+        </dl>
       </div>
-      <PyramidSvgVisual activityUnavailable={activityUnavailable} dailyPlans={dailyPlans} />
-      <dl className="home-metric-grid home-metric-grid--pyramid">
-        {dailyPlans.map((plan) => {
-          const state = getPyramidLayerState({ activityUnavailable, plan });
-
-          return (
-            <MetricTile
-              key={plan.metric}
-              label={plan.label}
-              note={activityUnavailable || state === "protected" ? getLayerStatusLabel(state) : getDailyRemaining(plan)}
-              tone={
-                state === "complete"
-                  ? "healthy"
-                  : state === "in-progress" || todayRow
-                    ? "action"
-                    : state === "protected"
-                      ? "secondary"
-                      : "neutral"
-              }
-              value={activityUnavailable ? unavailableValue : formatDailyValue(plan.currentValue, plan.unitLabel)}
-            />
-          );
-        })}
-        <MetricTile
-          label="Daily SAI"
-          tone={dailySai && dailySai > 0 ? "healthy" : todayRow ? "action" : "neutral"}
-          value={activityUnavailable ? unavailableValue : formatDailyValue(dailySai)}
-        />
-        <MetricTile
-          label="Pyramid Context"
-          note={
-            activityUnavailable
-              ? storageDetail
-              : pyramidProgress.kind === "computed"
-                ? "Personal preview only"
-                : pyramidProgress.detail
-          }
-          tone={
-            activityUnavailable
-              ? storageKind === "protected"
-                ? "action"
-                : "neutral"
-              : pyramidProgress.kind === "computed" && pyramidProgress.value.hit
-              ? "healthy"
-              : pyramidProgress.kind === "protected"
-                ? "action"
-                : "neutral"
-          }
-          value={
-            activityUnavailable
-              ? unavailableValue
-              : pyramidProgress.kind === "computed"
-              ? pyramidProgress.value.hit
-                ? "Hit"
-                : "Open"
-              : pyramidProgress.label
-          }
-        />
-      </dl>
-      <div className={`home-focus-callout home-focus-callout--${focus.tone}`}>
-        <span>Focus cue</span>
-        <strong>{focus.title}</strong>
+      {(activityUnavailable || pyramidProgress.kind === "protected") ? (
+        <p className="home-pyramid-note">{pyramidNote}</p>
+      ) : null}
+      <div className="home-pyramid-body">
+        <PyramidSvgVisual activityUnavailable={activityUnavailable} dailyPlans={dailyPlans} />
+        <div className={`home-focus-callout home-focus-callout--${focus.tone}`}>
+          <span>Focus cue</span>
+          <strong>{focus.title}</strong>
+        </div>
       </div>
     </article>
   );
