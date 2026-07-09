@@ -3796,9 +3796,97 @@ h2 {
 }
 
 .home-feature-grid {
-  grid-template-columns: minmax(0, 1.45fr) minmax(300px, 0.75fr);
+  grid-template-columns: minmax(0, 1.68fr) minmax(270px, 0.62fr);
   align-items: start;
   gap: 26px;
+}
+
+.home-pyramid-execution {
+  position: relative;
+  display: grid;
+  gap: 14px;
+  overflow: hidden;
+  border-top: 5px solid #1e78d6;
+  background:
+    linear-gradient(180deg, rgb(236 248 252 / 82%), rgb(255 255 255 / 42%));
+  padding: 18px 4px 14px 0;
+}
+
+.home-pyramid-execution--healthy {
+  border-top-color: #18956c;
+}
+
+.home-pyramid-execution--caution,
+.home-pyramid-execution--action {
+  border-top-color: #d9891f;
+}
+
+.home-pyramid-heading {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(168px, 0.42fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.home-pyramid-heading h2 {
+  margin: 0;
+  color: #102f4d;
+  font-size: clamp(1.55rem, 2vw, 2.05rem);
+  line-height: 0.96;
+}
+
+.home-pyramid-heading p,
+.home-pyramid-note {
+  margin: 8px 0 0;
+  max-width: 68ch;
+  color: #546879;
+  font-size: 0.94rem;
+  line-height: 1.5;
+}
+
+.home-pyramid-note {
+  margin: 0;
+  border-left: 3px solid rgb(217 137 31 / 58%);
+  background: rgb(255 248 234 / 74%);
+  padding: 9px 12px;
+}
+
+.home-pyramid-summary {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+}
+
+.home-pyramid-summary div {
+  min-width: 0;
+  border-bottom: 1px solid rgb(90 132 154 / 18%);
+  padding-bottom: 8px;
+}
+
+.home-pyramid-summary div:last-child {
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+
+.home-pyramid-summary dt {
+  color: #6d8090;
+  font-size: 0.68rem;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.home-pyramid-summary dd {
+  margin: 2px 0 0;
+  color: #123553;
+  font-size: 1.02rem;
+  font-weight: 900;
+  line-height: 1.15;
+}
+
+.home-pyramid-body {
+  display: grid;
+  gap: 12px;
 }
 
 .home-command-card--feature {
@@ -3858,10 +3946,10 @@ h2 {
 
 .home-pyramid-live {
   display: grid;
-  grid-template-columns: minmax(220px, 1fr) minmax(190px, 0.72fr);
-  gap: 14px;
+  grid-template-columns: minmax(220px, 270px) minmax(0, 1fr);
+  gap: 18px;
   align-items: center;
-  margin: 4px 0 8px;
+  margin: 0;
 }
 
 .home-pyramid-live .home-pyramid-visual {
@@ -3869,15 +3957,19 @@ h2 {
   margin: 0;
   border-radius: 8px;
   background:
-    linear-gradient(180deg, rgb(255 255 255 / 74%), rgb(238 247 252 / 82%));
-  box-shadow: inset 0 0 0 1px rgb(31 102 136 / 12%);
-  padding: 10px;
+    radial-gradient(circle at 50% 8%, rgb(255 255 255 / 96%), transparent 48%),
+    linear-gradient(180deg, rgb(255 255 255 / 48%), rgb(222 239 247 / 52%));
+  box-shadow: none;
+  padding: 8px;
 }
 
 .home-pyramid-svg {
   width: 100%;
+  max-width: 256px;
   height: auto;
   display: block;
+  margin: 0 auto;
+  filter: drop-shadow(0 16px 22px rgb(22 74 110 / 14%));
 }
 
 .home-pyramid-svg__layer polygon {
@@ -3888,19 +3980,21 @@ h2 {
 }
 
 .home-pyramid-svg__layer--empty polygon {
-  fill: #dcecf4;
+  fill: #e7f0f4;
 }
 
 .home-pyramid-svg__layer--in-progress polygon {
   fill: url(#home-pyramid-progress);
+  filter: drop-shadow(0 7px 8px rgb(30 120 214 / 18%));
 }
 
 .home-pyramid-svg__layer--complete polygon {
   fill: url(#home-pyramid-complete);
+  filter: drop-shadow(0 8px 10px rgb(24 149 108 / 22%));
 }
 
 .home-pyramid-svg__layer--protected polygon {
-  fill: #efe0bc;
+  fill: #eadcbc;
 }
 
 .home-pyramid-svg__label,
@@ -3932,7 +4026,7 @@ h2 {
 .home-pyramid-live-values {
   min-width: 0;
   display: grid;
-  gap: 8px;
+  gap: 7px;
   margin: 0;
 }
 
@@ -3940,10 +4034,11 @@ h2 {
   min-width: 0;
   display: grid;
   gap: 4px;
-  border: 1px solid rgb(141 181 195 / 32%);
-  border-radius: 8px;
-  background: rgb(255 255 255 / 72%);
-  padding: 9px 10px;
+  border: 0;
+  border-left: 3px solid rgb(141 181 195 / 48%);
+  border-radius: 0;
+  background: rgb(255 255 255 / 38%);
+  padding: 8px 10px;
 }
 
 .home-pyramid-live-values__row dt {
@@ -3978,8 +4073,8 @@ h2 {
 }
 
 .home-pyramid-live-values__row--complete {
-  border-color: rgb(83 188 139 / 42%);
-  background: #effaf4;
+  border-color: rgb(24 149 108 / 70%);
+  background: rgb(239 250 244 / 64%);
 }
 
 .home-pyramid-live-values__row--complete dt span {
@@ -3988,8 +4083,8 @@ h2 {
 }
 
 .home-pyramid-live-values__row--in-progress {
-  border-color: rgb(30 120 214 / 34%);
-  background: #eef7fd;
+  border-color: rgb(30 120 214 / 64%);
+  background: rgb(238 247 253 / 68%);
 }
 
 .home-pyramid-live-values__row--in-progress dt span {
@@ -3998,8 +4093,8 @@ h2 {
 }
 
 .home-pyramid-live-values__row--protected {
-  border-color: rgb(202 154 65 / 36%);
-  background: #fff7e8;
+  border-color: rgb(202 154 65 / 62%);
+  background: rgb(255 247 232 / 72%);
 }
 
 .home-pyramid-live-values__row--protected dt span {
@@ -4308,6 +4403,7 @@ h2 {
   .home-monthly-strip,
   .home-monthly-strip--protected,
   .home-feature-grid,
+  .home-pyramid-heading,
   .home-monthly-strip__metrics,
   .home-pyramid-live,
   .home-metric-grid--pyramid {
@@ -4347,6 +4443,25 @@ h2 {
   .home-command-card--feature,
   .home-mini-card {
     min-height: 0;
+  }
+
+  .home-pyramid-execution {
+    padding: 14px 0;
+  }
+
+  .home-pyramid-summary {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .home-pyramid-summary div {
+    border-bottom: 0;
+    border-left: 1px solid rgb(90 132 154 / 18%);
+    padding: 0 0 0 10px;
+  }
+
+  .home-pyramid-summary div:first-child {
+    border-left: 0;
+    padding-left: 0;
   }
 
   .home-pyramid-level:nth-child(1),
@@ -4447,6 +4562,7 @@ h2 {
   .activity-change-bar,
   .home-status-strip,
   .home-card-heading--row,
+  .home-pyramid-heading,
   .home-monthly-strip,
   .home-monthly-strip--protected,
   .home-monthly-strip__metrics,
@@ -4480,6 +4596,25 @@ h2 {
 
   .home-command-header {
     padding-inline: 0;
+  }
+
+  .home-pyramid-execution {
+    padding-right: 0;
+  }
+
+  .home-pyramid-summary {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .home-pyramid-summary div {
+    border-bottom: 0;
+    border-left: 1px solid rgb(90 132 154 / 18%);
+    padding: 0 0 0 10px;
+  }
+
+  .home-pyramid-summary div:first-child {
+    border-left: 0;
+    padding-left: 0;
   }
 
   .home-monthly-strip .home-metric-tile {
