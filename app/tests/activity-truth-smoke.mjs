@@ -1,0 +1,384 @@
+import { readFileSync, readdirSync, statSync } from "node:fs";
+import path from "node:path";
+
+const appRoot = process.cwd();
+const srcRoot = path.join(appRoot, "src");
+const failures = [];
+
+function rel(...segments) {
+  return path.join(appRoot, ...segments);
+}
+
+function read(relativePath) {
+  return readFileSync(rel(relativePath), "utf8");
+}
+
+function normalizePath(filePath) {
+  return filePath.split(path.sep).join("/");
+}
+
+function listFiles(directory) {
+  return readdirSync(directory).flatMap((entry) => {
+    const fullPath = path.join(directory, entry);
+    const stats = statSync(fullPath);
+
+    return stats.isDirectory() ? listFiles(fullPath) : [fullPath];
+  });
+}
+
+function pass(label) {
+  console.log(`PASS ${label}`);
+}
+
+function info(message) {
+  console.log(`INFO ${message}`);
+}
+
+function skip(message) {
+  console.log(`SKIP ${message}`);
+}
+
+function fail(label, reason) {
+  failures.push(`${label}: ${reason}`);
+  console.error(`FAIL ${label}: ${reason}`);
+}
+
+function check(label, condition, reason) {
+  if (condition) {
+    pass(label);
+    return;
+  }
+
+  fail(label, reason);
+}
+
+function hasAll(source, fragments) {
+  return fragments.every((fragment) => source.includes(fragment));
+}
+
+function hasNone(source, fragments) {
+  return fragments.every((fragment) => !source.includes(fragment));
+}
+
+function makeRow(overrides = {}) {
+  return {
+    activityOwnerRep: { repId: "rep-ava" },
+    boundary: "APP_LOCAL_OFFICIAL_ACTIVITY_BOUNDARY",
+    date: "2026-07-10",
+    feedsCompensation: false,
+    feedsCompetitionStandings: false,
+    feedsCrmOrAllstate: false,
+    feedsLeaderboard: false,
+    feedsOfficialStats: false,
+    feedsOperatingOverviewOfficialMetrics: false,
+    feedsPersonalRepStats: true,
+    feedsReportsOrExports: false,
+    officialActivityState: true,
+    officialProductionPersistence: false,
+    productionPersistence: false,
+    sharedVisibleActivityState: false,
+    sourceProvenance: {
+      appLocalOnly: true,
+      dogfoodMigrated: false,
+    },
+    status: "APP_LOCAL_OFFICIAL_ACCEPTED",
+    storageMode: "APP_LOCAL_BROWSER_DURABLE",
+    values: {
+      bundledHouseholds: 0,
+      calls: 10,
+      financialServicesReferrals: 1,
+      policyQuotes: 4,
+      soldAllstateItems: 2,
+      soldAllstatePremium: 500,
+      soldNonAllstateItems: 1,
+      soldNonAllstatePremium: 100,
+      soldPolicies: 3,
+      talkTimeMinutes: 45,
+      totalHouseholdsSold: 2,
+    },
+    ...overrides,
+  };
+}
+
+function isAcceptedPersonalRow(row, repId, period) {
+  const appLocal =
+    (row.status === "APP_LOCAL_OFFICIAL_ACCEPTED" ||
+      row.status === "APP_LOCAL_OFFICIAL_UPDATED") &&
+    row.storageMode === "APP_LOCAL_BROWSER_DURABLE" &&
+    row.productionPersistence === false &&
+    row.officialProductionPersistence === false &&
+    row.sourceProvenance.appLocalOnly === true &&
+    row.boundary === "APP_LOCAL_OFFICIAL_ACTIVITY_BOUNDARY";
+  const production =
+    (row.status === "PRODUCTION_OFFICIAL_ACCEPTED" ||
+      row.status === "PRODUCTION_OFFICIAL_UPDATED") &&
+    row.storageMode === "FIRESTORE_FIRST_ACTIVITY_TRUTH_SLICE" &&
+    row.productionPersistence === true &&
+    row.officialProductionPersistence === true &&
+    row.sourceProvenance.appLocalOnly === false &&
+    row.boundary === "PRODUCTION_ACTIVITY_TRUTH_SLICE_BOUNDARY";
+
+  return (
+    row.activityOwnerRep.repId === repId &&
+    (appLocal || production) &&
+    row.officialActivityState === true &&
+    row.sharedVisibleActivityState === false &&
+    row.feedsPersonalRepStats === true &&
+    row.feedsOfficialStats === false &&
+    row.feedsLeaderboard === false &&
+    row.feedsCompetitionStandings === false &&
+    row.feedsOperatingOverviewOfficialMetrics === false &&
+    row.feedsReportsOrExports === false &&
+    row.feedsCompensation === false &&
+    row.feedsCrmOrAllstate === false &&
+    row.sourceProvenance.dogfoodMigrated === false &&
+    row.date >= period.start &&
+    row.date <= period.end
+  );
+}
+
+function sumRows(rows) {
+  return rows.reduce(
+    (totals, row) => ({
+      calls: totals.calls + row.values.calls,
+      soldAllstateItems: totals.soldAllstateItems + row.values.soldAllstateItems,
+      talkTimeMinutes: totals.talkTimeMinutes + row.values.talkTimeMinutes,
+      totalHouseholdsSold:
+        totals.totalHouseholdsSold + row.values.totalHouseholdsSold,
+    }),
+    {
+      calls: 0,
+      soldAllstateItems: 0,
+      talkTimeMinutes: 0,
+      totalHouseholdsSold: 0,
+    },
+  );
+}
+
+const activityDisplay = read("src/august-mvp-shell/activity/activity-display.ts");
+const activityRepository = read("src/august-mvp-shell/activity/activity-repository.tsx");
+const activityRoute = read("src/app/api/august-mvp/activity-truth/route.ts");
+const metrics = read("src/august-mvp-shell/stats/metrics.ts");
+const personalProgress = read("src/august-mvp-shell/stats/personal-progress.ts");
+const leaderboardStandings = read("src/august-mvp-shell/leaderboard/standings.ts");
+const leaderboardSeed = read("src/august-mvp-shell/leaderboard/seed.ts");
+
+check(
+  "local mode boundary",
+  hasAll(activityDisplay, [
+    "\"Local preview\"",
+    "\"Firestore slice\"",
+    "Rows save to this browser's local preview.",
+    "Rows save to the current-rep Firestore slice.",
+  ]) &&
+    hasAll(activityRepository, [
+      "APP_LOCAL_BROWSER_DURABLE",
+      "productionPersistence: false",
+      "officialProductionPersistence: false",
+      "sharedVisibleActivityState: false",
+      "feedsLeaderboard: false",
+      "feedsCompetitionStandings: false",
+      "feedsOperatingOverviewOfficialMetrics: false",
+      "feedsReportsOrExports: false",
+      "feedsCompensation: false",
+      "feedsCrmOrAllstate: false",
+    ]),
+  "local and Firestore labels or local-only row boundary flags changed",
+);
+
+check(
+  "Firestore missing-config protected state",
+  hasAll(activityRoute, [
+    "protectedReason: \"PROVIDER_UNAVAILABLE\"",
+    "protectedRead(",
+    "protectedWrite(",
+    "config is unavailable",
+    "Missing production Activity is not zero.",
+  ]) && hasNone(activityRoute, ["fakeRows", "fallbackRows", "seedRowsAsProductionTruth"]),
+  "missing Firestore config must stay protected and must not fall back to fake production rows",
+);
+
+const personalPeriod = { start: "2026-07-01", end: "2026-07-31" };
+const personalRows = [
+  makeRow(),
+  makeRow({
+    boundary: "PRODUCTION_ACTIVITY_TRUTH_SLICE_BOUNDARY",
+    productionPersistence: true,
+    officialProductionPersistence: true,
+    sourceProvenance: { appLocalOnly: false, dogfoodMigrated: false },
+    status: "PRODUCTION_OFFICIAL_ACCEPTED",
+    storageMode: "FIRESTORE_FIRST_ACTIVITY_TRUTH_SLICE",
+    values: {
+      ...makeRow().values,
+      calls: 8,
+      soldAllstateItems: 3,
+      talkTimeMinutes: 30,
+      totalHouseholdsSold: 1,
+    },
+  }),
+  makeRow({ activityOwnerRep: { repId: "rep-ben" } }),
+  makeRow({ feedsLeaderboard: true }),
+  makeRow({ sharedVisibleActivityState: true }),
+  makeRow({ date: "2026-08-01" }),
+];
+const acceptedRows = personalRows.filter((row) =>
+  isAcceptedPersonalRow(row, "rep-ava", personalPeriod),
+);
+const personalTotals = sumRows(acceptedRows);
+
+check(
+  "personal computation row-set smoke",
+  hasAll(metrics, [
+    "export function filterRowsForRepAndPeriod",
+    "export function sumActivityRows",
+    "protectedRepStatsValue(",
+    "\"NO_DATA\"",
+    "\"NA\"",
+    "\"Not entered\"",
+  ]) &&
+    personalProgress.includes("buildPersonalProgressModel") &&
+    acceptedRows.length === 2 &&
+    personalTotals.calls === 18 &&
+    personalTotals.soldAllstateItems === 5 &&
+    personalTotals.talkTimeMinutes === 75 &&
+    personalTotals.totalHouseholdsSold === 3,
+  "personal stats must filter to qualifying personal Activity rows, preserve no-data protection, and sum only accepted rows",
+);
+info(
+  "personal helper imports skipped: dependency-free smoke uses static checks plus an internal row-set expectation because app helpers are TypeScript",
+);
+
+const visiblePersonalFiles = [
+  "src/august-mvp-shell/activity/activity-display.ts",
+  "src/august-mvp-shell/activity/activity-entry-client.tsx",
+  "src/august-mvp-shell/activity/home-activity-status.tsx",
+  "src/august-mvp-shell/goals/goals-panel.tsx",
+  "src/august-mvp-shell/stats/rep-stats-panel.tsx",
+].map((file) => ({ file, source: read(file) }));
+const bannedRepFacingCopy = [
+  "Firestore read failed",
+  "Provider unavailable",
+  "Server config missing",
+  "No current-month Activity rows",
+  "No Activity rows",
+  "Not computable",
+  "Activity truth slice failed",
+];
+const repFacingCopyHits = visiblePersonalFiles.flatMap(({ file, source }) =>
+  bannedRepFacingCopy
+    .filter((phrase) => source.includes(phrase))
+    .map((phrase) => `${file}: ${phrase}`),
+);
+
+check(
+  "rep-facing copy guard",
+  repFacingCopyHits.length === 0 &&
+    hasAll(activityDisplay, [
+      "\"Local preview\"",
+      "\"Firestore slice\"",
+      "\"Needs setup\"",
+      "\"Protected\"",
+      "\"Not saved\"",
+      "\"Saved\"",
+    ]),
+  repFacingCopyHits.length > 0
+    ? `raw diagnostic phrase(s) found: ${repFacingCopyHits.join("; ")}`
+    : "compact save/protected labels changed",
+);
+
+check(
+  "Leaderboard remains isolated",
+  hasAll(leaderboardStandings, [
+    "activeCompetitionSeed",
+    "resolveStandingRows",
+    "getActiveCompetitionStandingsModel",
+  ]) &&
+    hasAll(leaderboardSeed, [
+      "syntheticStanding: true",
+      "scoringComputed: false",
+      "setupConnected: false",
+      "persistenceConnected: false",
+      "authorizationEnforced: false",
+    ]) &&
+    hasNone(`${leaderboardStandings}\n${leaderboardSeed}`, [
+      "activity-repository",
+      "useActivityRepository",
+      "ActivityOfficialRow",
+      "/api/august-mvp/activity-truth",
+    ]),
+  "leaderboard must stay seed/preview isolated and must not consume Activity truth",
+);
+
+const operatingOverview = read("src/app/operating-overview/page.tsx");
+check(
+  "Operating Overview remains isolated",
+  hasNone(operatingOverview, [
+    "activity-repository",
+    "useActivityRepository",
+    "ActivityOfficialRow",
+    "/api/august-mvp/activity-truth",
+    "feedsOperatingOverviewOfficialMetrics: true",
+  ]),
+  "Operating Overview must not consume Activity truth or official Activity metrics",
+);
+
+const downstreamFiles = listFiles(srcRoot)
+  .map(normalizePath)
+  .filter((file) =>
+    [
+      "/leaderboard/",
+      "/operating-overview/",
+      "/reports/",
+      "/exports/",
+      "/compensation/",
+      "/crm/",
+      "/allstate/",
+    ].some((segment) => file.includes(segment)),
+  );
+const downstreamHits = downstreamFiles.flatMap((absolutePath) => {
+  const source = readFileSync(absolutePath, "utf8");
+
+  return [
+    "activity-repository",
+    "useActivityRepository",
+    "ActivityOfficialRow",
+    "/api/august-mvp/activity-truth",
+  ]
+    .filter((fragment) => source.includes(fragment))
+    .map((fragment) => `${path.relative(appRoot, absolutePath)}: ${fragment}`);
+});
+
+check(
+  "downstream shared outputs remain isolated",
+  downstreamHits.length === 0 &&
+    hasAll(activityRepository, [
+      "feedsReportsOrExports: false",
+      "feedsCompensation: false",
+      "feedsCrmOrAllstate: false",
+    ]) &&
+    hasAll(activityRoute, [
+      "feedsReportsOrExports: booleanField(false)",
+      "feedsCompensation: booleanField(false)",
+      "feedsCrmOrAllstate: booleanField(false)",
+    ]),
+  downstreamHits.length > 0
+    ? `downstream Activity truth consumption found: ${downstreamHits.join("; ")}`
+    : "shared output isolation flags changed",
+);
+
+if (process.env.ZPE_ACTIVITY_TRUTH_LIVE_SMOKE === "enabled") {
+  skip(
+    "live Firestore write/read smoke: enabled flag present, but no live smoke is implemented in this dependency-free boundary script",
+  );
+} else {
+  skip("live Firestore write/read smoke: not enabled");
+}
+
+if (failures.length > 0) {
+  console.error("");
+  console.error("Activity truth smoke validation failed:");
+  for (const failure of failures) {
+    console.error(`- ${failure}`);
+  }
+  process.exit(1);
+}

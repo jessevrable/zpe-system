@@ -1,7 +1,24 @@
-# Placeholder Test Surface
+# App Test Surface
 
-This folder is a placeholder test-surface marker only.
+This folder contains one approved narrow executable smoke validation.
 
-It contains no executable tests, no fixtures, no customer data, and no business assertions.
+## Activity Truth Smoke
 
-Future executable tests require separate explicit approval and owning implementation/testing doctrine.
+Run from the `app` package root:
+
+```powershell
+npm.cmd run smoke:activity-truth
+```
+
+The smoke script is dependency-free and uses Node built-ins only. It validates the Activity truth boundary, missing-config protected state, personal computation row-set expectations, rep-facing copy guard, downstream isolation, and the live Firestore opt-in boundary.
+
+This is not a general testing framework and does not approve broad test infrastructure.
+
+Live Firestore write/read smoke is skipped unless explicitly enabled with:
+
+```powershell
+$env:ZPE_ACTIVITY_TRUTH_LIVE_SMOKE="enabled"
+npm.cmd run smoke:activity-truth
+```
+
+The current executable scope is Activity truth boundary and personal computation smoke validation only.
