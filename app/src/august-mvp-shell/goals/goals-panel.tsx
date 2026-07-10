@@ -194,7 +194,7 @@ function WhatItTakesCard({ progress }: { progress: GoalProgressResult }) {
 
 export function GoalsPanel() {
   const now = useMemo(() => new Date(), []);
-  const { listActivityRowsForRep } = useActivityRepository();
+  const { durableStorageStatus, listActivityRowsForRep } = useActivityRepository();
   const {
     officialBaselineValue,
     periodKey,
@@ -210,15 +210,17 @@ export function GoalsPanel() {
   const progressModel = useMemo(
     () =>
       buildPersonalProgressModel({
+        activityRowsProtected: durableStorageStatus.kind === "protected",
         dailyGoals: setupData.dailyActivityGoals,
         goal: currentRepOfficialGoal,
         now,
         repId: currentRepId,
         rows,
       }),
-    [currentRepId, now, rows],
+    [currentRepId, durableStorageStatus.kind, now, rows],
   );
   const privatePlanningProgress = resolveSaiPlanningTargetProgress({
+    activityRowsProtected: durableStorageStatus.kind === "protected",
     monthPeriod: progressModel.monthRollup?.period,
     monthRows: progressModel.monthRollup?.rows ?? [],
     now,

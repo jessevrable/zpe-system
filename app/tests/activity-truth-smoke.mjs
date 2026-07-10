@@ -158,10 +158,19 @@ function sumRows(rows) {
 const activityDisplay = read("src/august-mvp-shell/activity/activity-display.ts");
 const activityRepository = read("src/august-mvp-shell/activity/activity-repository.tsx");
 const activityRoute = read("src/app/api/august-mvp/activity-truth/route.ts");
+const productionActivityTruthClient = read(
+  "src/august-mvp-shell/activity/production-activity-truth-client.ts",
+);
 const metrics = read("src/august-mvp-shell/stats/metrics.ts");
 const personalProgress = read("src/august-mvp-shell/stats/personal-progress.ts");
+const goalProgress = read("src/august-mvp-shell/stats/goal-progress.ts");
 const leaderboardStandings = read("src/august-mvp-shell/leaderboard/standings.ts");
 const leaderboardSeed = read("src/august-mvp-shell/leaderboard/seed.ts");
+const homeActivityStatus = read(
+  "src/august-mvp-shell/activity/home-activity-status.tsx",
+);
+const goalsPanel = read("src/august-mvp-shell/goals/goals-panel.tsx");
+const repStatsPanel = read("src/august-mvp-shell/stats/rep-stats-panel.tsx");
 
 check(
   "local mode boundary",
@@ -194,8 +203,77 @@ check(
     "protectedWrite(",
     "config is unavailable",
     "Missing production Activity is not zero.",
+    "ActivityTruthProtectedError",
+    "\"SCHEMA_OR_VERSION_MISMATCH\"",
   ]) && hasNone(activityRoute, ["fakeRows", "fallbackRows", "seedRowsAsProductionTruth"]),
   "missing Firestore config must stay protected and must not fall back to fake production rows",
+);
+
+check(
+  "Firestore protected reason distinctions",
+  hasAll(activityRoute, [
+    "\"AUTH_UNAVAILABLE\"",
+    "\"UNRESOLVED_USER_IDENTITY\"",
+    "\"AMBIGUOUS_USER_REP_MAPPING\"",
+    "\"MISSING_ACTIVE_PRIMARY_MAPPING\"",
+    "\"MISSING_ROLE_CAPABILITY_CONTEXT\"",
+    "\"UNAUTHORIZED_ACTOR\"",
+    "\"INVALID_ACTIVITY_ROW\"",
+    "\"FUTURE_DATE\"",
+    "\"OUTSIDE_EDITABLE_WINDOW\"",
+    "\"MISSING_ACTIVITY_ROW\"",
+    "\"READ_FAILURE\"",
+    "\"WRITE_FAILURE\"",
+  ]) &&
+    hasAll(productionActivityTruthClient, [
+      "isReadResult(",
+      "isWriteResult(",
+      "unreadable protected-state response",
+      "protectedReason: \"READ_FAILURE\"",
+      "protectedReason: \"WRITE_FAILURE\"",
+    ]),
+  "provider/auth/mapping/self-entry/validation/edit-window/read/write states must remain distinguishable",
+);
+
+check(
+  "Firestore mode has no local fallback path",
+  hasAll(activityRepository, [
+    "if (PRODUCTION_ACTIVITY_TRUTH_MODE)",
+    "readProductionActivityTruthRows()",
+    "reason: readResult.protectedReason",
+    "rows: []",
+    "writeProductionActivityTruthRow({",
+  ]) &&
+    hasAll(productionActivityTruthClient, [
+      "PRODUCTION_ACTIVITY_TRUTH_MODE",
+      "NEXT_PUBLIC_ZPE_ACTIVITY_TRUTH_SLICE_MODE",
+    ]) &&
+    hasNone(activityRepository, [
+      "fallbackToLocal",
+      "localFallback",
+      "readDurableActivityStateWhenFirestoreFails",
+    ]),
+  "Firestore mode must not silently fall back to app-local rows when the protected read/write path fails",
+);
+
+check(
+  "protected Firestore state is not treated as no-data truth",
+  hasAll(personalProgress, [
+    "activityRowsProtected",
+    "\"PROTECTED_UNAVAILABLE\"",
+    "buildPeriodRollups(rows, repId, periods)",
+  ]) &&
+    hasAll(goalProgress, ["activityRowsProtected", "\"PROTECTED_UNAVAILABLE\""]) &&
+    hasAll(homeActivityStatus, [
+      "activityRowsProtected: durableStorageStatus.kind === \"protected\"",
+    ]) &&
+    hasAll(goalsPanel, [
+      "activityRowsProtected: durableStorageStatus.kind === \"protected\"",
+    ]) &&
+    hasAll(repStatsPanel, [
+      "activityRowsProtected: durableStorageStatus.kind === \"protected\"",
+    ]),
+  "protected/unavailable Firestore reads must not become valid empty-row personal truth",
 );
 
 const personalPeriod = { start: "2026-07-01", end: "2026-07-31" };

@@ -67,8 +67,79 @@ type ProductionActivityTruthWriteRequest = {
   rowId?: string;
 };
 
-async function readJson<ResponseShape>(response: Response): Promise<ResponseShape> {
-  return (await response.json()) as ResponseShape;
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null;
+}
+
+function isProtectedReason(value: unknown): value is ProductionActivityTruthProtectedReason {
+  return (
+    typeof value === "string" &&
+    [
+      "FIRESTORE_UNAVAILABLE",
+      "PROVIDER_UNAVAILABLE",
+      "READ_FAILURE",
+      "WRITE_FAILURE",
+      "AUTH_UNAVAILABLE",
+      "UNAUTHORIZED_ACTOR",
+      "UNRESOLVED_USER_IDENTITY",
+      "AMBIGUOUS_USER_REP_MAPPING",
+      "MISSING_ACTIVE_PRIMARY_MAPPING",
+      "INACTIVE_REP",
+      "TEST_REP",
+      "MISSING_ROLE_CAPABILITY_CONTEXT",
+      "INVALID_ACTIVITY_ROW",
+      "FUTURE_DATE",
+      "OUTSIDE_EDITABLE_WINDOW",
+      "STALE_OR_NOT_YET_LOADED",
+      "MISSING_LIFECYCLE_CONTEXT",
+      "MISSING_OFFICIAL_GOAL_CONTEXT",
+      "MISSING_ACTIVITY_ROW",
+      "CALCULATION_NOT_COMPUTABLE",
+      "SCHEMA_OR_VERSION_MISMATCH",
+      "IMPORT_SEED_OR_MIGRATION_INCOMPLETE",
+      "DOWNSTREAM_CONSUMER_BLOCKED_BY_SOURCE",
+    ].includes(value)
+  );
+}
+
+async function readJson(response: Response): Promise<unknown> {
+  return (await response.json()) as unknown;
+}
+
+function isReadResult(value: unknown): value is ProductionActivityTruthReadResult {
+  if (!isRecord(value) || typeof value.ok !== "boolean") {
+    return false;
+  }
+
+  if (value.ok) {
+    return (
+      Array.isArray(value.rows) &&
+      Array.isArray(value.trace) &&
+      typeof value.detail === "string"
+    );
+  }
+
+  return isProtectedReason(value.protectedReason) && typeof value.detail === "string";
+}
+
+function isWriteResult(value: unknown): value is ProductionActivityTruthWriteResult {
+  if (!isRecord(value) || typeof value.ok !== "boolean") {
+    return false;
+  }
+
+  if (value.ok) {
+    return (
+      isRecord(value.row) &&
+      isRecord(value.trace) &&
+      typeof value.message === "string"
+    );
+  }
+
+  return (
+    Array.isArray(value.issues) &&
+    isProtectedReason(value.protectedReason) &&
+    typeof value.message === "string"
+  );
 }
 
 export async function readProductionActivityTruthRows(): Promise<ProductionActivityTruthReadResult> {
@@ -76,7 +147,16 @@ export async function readProductionActivityTruthRows(): Promise<ProductionActiv
     const response = await fetch("/api/august-mvp/activity-truth", {
       method: "GET",
     });
-    const payload = await readJson<ProductionActivityTruthReadResult>(response);
+    const payload = await readJson(response);
+
+    if (!isReadResult(payload)) {
+      return {
+        ok: false,
+        protectedReason: "READ_FAILURE",
+        detail:
+          "Production Activity truth read returned an unreadable protected-state response.",
+      };
+    }
 
     return payload;
   } catch {
@@ -100,7 +180,23 @@ export async function writeProductionActivityTruthRow(
       },
       method: "POST",
     });
-    const payload = await readJson<ProductionActivityTruthWriteResult>(response);
+    const payload = await readJson(response);
+
+    if (!isWriteResult(payload)) {
+      return {
+        ok: false,
+        issues: [
+          {
+            field: "date",
+            message:
+              "Production Activity truth write returned an unreadable protected-state response.",
+          },
+        ],
+        protectedReason: "WRITE_FAILURE",
+        message:
+          "Production Activity truth write failed, so no official production row was accepted.",
+      };
+    }
 
     return payload;
   } catch {

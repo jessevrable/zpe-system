@@ -51,12 +51,14 @@ function resolveSaiTargetProgress({
   copy,
   monthPeriod,
   monthRows,
+  activityRowsProtected = false,
   now,
   target,
 }: {
   copy: SaiTargetCopy;
   monthPeriod: RepStatsPeriod | undefined;
   monthRows: readonly ActivityOfficialRow[];
+  activityRowsProtected?: boolean;
   now: Date;
   target: SaiTarget | undefined;
 }): GoalProgressResult {
@@ -73,6 +75,14 @@ function resolveSaiTargetProgress({
       "NO_GOAL_CONFIGURED",
       copy.unsupportedLabel,
       copy.unsupportedDetail,
+    );
+  }
+
+  if (activityRowsProtected) {
+    return protectedRepStatsValue(
+      "PROTECTED_UNAVAILABLE",
+      "Protected",
+      "Protected",
     );
   }
 
@@ -154,16 +164,19 @@ function resolveSaiTargetProgress({
 
 export function resolveSaiGoalProgress({
   goal,
+  activityRowsProtected,
   monthPeriod,
   monthRows,
   now,
 }: {
   goal: RepGoal | undefined;
+  activityRowsProtected?: boolean;
   monthPeriod: RepStatsPeriod | undefined;
   monthRows: readonly ActivityOfficialRow[];
   now: Date;
 }): GoalProgressResult {
   return resolveSaiTargetProgress({
+    activityRowsProtected,
     copy: officialGoalCopy,
     monthPeriod,
     monthRows,
@@ -175,17 +188,20 @@ export function resolveSaiGoalProgress({
 export function resolveSaiPlanningTargetProgress({
   monthPeriod,
   monthRows,
+  activityRowsProtected,
   now,
   periodKey,
   targetValue,
 }: {
   monthPeriod: RepStatsPeriod | undefined;
   monthRows: readonly ActivityOfficialRow[];
+  activityRowsProtected?: boolean;
   now: Date;
   periodKey: string | undefined;
   targetValue: number | undefined;
 }): GoalProgressResult {
   return resolveSaiTargetProgress({
+    activityRowsProtected,
     copy: privatePlanningCopy,
     monthPeriod,
     monthRows,
