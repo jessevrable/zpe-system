@@ -14,7 +14,6 @@ import {
   formatDailyGoals,
   setupData,
 } from "../mvp-setup";
-import { resolveSaiPlanningTargetProgress } from "../stats/goal-progress";
 import { buildPersonalProgressModel } from "../stats/personal-progress";
 import type { GoalProgressResult } from "../stats/types";
 import { usePrivatePlanningSession } from "./private-planning-session-state";
@@ -214,21 +213,15 @@ export function GoalsPanel() {
         dailyGoals: setupData.dailyActivityGoals,
         goal: currentRepOfficialGoal,
         now,
+        privatePlanningTarget: { periodKey, targetValue },
         repId: currentRepId,
         rows,
       }),
-    [currentRepId, durableStorageStatus.kind, now, rows],
+    [currentRepId, durableStorageStatus.kind, now, periodKey, rows, targetValue],
   );
-  const privatePlanningProgress = resolveSaiPlanningTargetProgress({
-    activityRowsProtected: durableStorageStatus.kind === "protected",
-    monthPeriod: progressModel.monthRollup?.period,
-    monthRows: progressModel.monthRollup?.rows ?? [],
-    now,
-    periodKey,
-    targetValue,
-  });
+  const privatePlanningProgress = progressModel.privatePlanningProgress;
   const targetInputValue = targetValue === undefined ? "" : String(targetValue);
-  const monthRows = progressModel.monthRollup?.rows.length ?? 0;
+  const monthRows = progressModel.monthRows.length;
 
   function updatePrivateTarget(value: string) {
     setSessionTargetValue(value === "" ? undefined : Number(value));

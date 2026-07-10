@@ -10,11 +10,7 @@ import {
   currentRepOfficialGoal,
   setupData,
 } from "../mvp-setup";
-import { resolveSaiPlanningTargetProgress } from "../stats/goal-progress";
-import {
-  buildPersonalProgressModel,
-  type PersonalProgressModel,
-} from "../stats/personal-progress";
+import { buildPersonalProgressModel } from "../stats/personal-progress";
 import type {
   GoalProgressResult,
   PeriodMetricRollup,
@@ -25,7 +21,6 @@ import {
   type ActivityRepositoryDurableStorageStatus,
   useActivityRepository,
 } from "./activity-repository";
-import { getTodayDateValue } from "./validation";
 
 const wholeFormatter = new Intl.NumberFormat("en-US", {
   maximumFractionDigits: 0,
@@ -112,10 +107,6 @@ function buildDailyTargetPlans({
       targetValue: goal?.targetValue,
     };
   });
-}
-
-function getMonthRows(progressModel: PersonalProgressModel): readonly ActivityOfficialRow[] {
-  return progressModel.monthRollup?.rows ?? [];
 }
 
 function getPaceTone(progress: GoalProgressResult): Tone {
@@ -745,7 +736,6 @@ function LeaderboardSnapshotCard({ focus }: { focus: ReturnType<typeof getFocus>
 
 export function HomeActivityRepositoryStatus() {
   const now = useMemo(() => new Date(), []);
-  const todayDate = getTodayDateValue(now);
   const { durableStorageStatus, listActivityRowsForRep } = useActivityRepository();
   const { periodKey, targetValue } = usePrivatePlanningSession();
   const currentRepId = currentRep?.id;
@@ -760,25 +750,19 @@ export function HomeActivityRepositoryStatus() {
         dailyGoals: setupData.dailyActivityGoals,
         goal: currentRepOfficialGoal,
         now,
+        privatePlanningTarget: { periodKey, targetValue },
         repId: currentRepId,
         rows,
       }),
-    [currentRepId, durableStorageStatus.kind, now, rows],
+    [currentRepId, durableStorageStatus.kind, now, periodKey, rows, targetValue],
   );
-  const todayRow = rows.find((row) => row.date === todayDate);
+  const todayRow = progressModel.todayRow;
   const dailyPlans = buildDailyTargetPlans({
     dailyGoals: setupData.dailyActivityGoals,
     todayRow,
   });
-  const monthRows = getMonthRows(progressModel);
-  const privatePlanningProgress = resolveSaiPlanningTargetProgress({
-    activityRowsProtected: durableStorageStatus.kind === "protected",
-    monthPeriod: progressModel.monthRollup?.period,
-    monthRows,
-    now,
-    periodKey,
-    targetValue,
-  });
+  const monthRows = progressModel.monthRows;
+  const privatePlanningProgress = progressModel.privatePlanningProgress;
   const focus = getFocus({
     dailyPlans,
     goalProgress: progressModel.goalProgress,

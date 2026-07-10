@@ -262,18 +262,50 @@ check(
     "activityRowsProtected",
     "\"PROTECTED_UNAVAILABLE\"",
     "buildPeriodRollups(rows, repId, periods)",
+    "privatePlanningProgress",
   ]) &&
     hasAll(goalProgress, ["activityRowsProtected", "\"PROTECTED_UNAVAILABLE\""]) &&
     hasAll(homeActivityStatus, [
       "activityRowsProtected: durableStorageStatus.kind === \"protected\"",
+      "privatePlanningTarget: { periodKey, targetValue }",
     ]) &&
     hasAll(goalsPanel, [
       "activityRowsProtected: durableStorageStatus.kind === \"protected\"",
+      "privatePlanningTarget: { periodKey, targetValue }",
     ]) &&
     hasAll(repStatsPanel, [
       "activityRowsProtected: durableStorageStatus.kind === \"protected\"",
     ]),
   "protected/unavailable Firestore reads must not become valid empty-row personal truth",
+);
+
+check(
+  "Home Goals Rep Stats share personal progress model",
+  hasAll(personalProgress, [
+    "export function buildPersonalProgressModel",
+    "resolveSaiGoalProgress({",
+    "resolveSaiPlanningTargetProgress({",
+    "todayRow: todayRows[0]",
+    "monthRows",
+    "privatePlanningProgress",
+  ]) &&
+    hasAll(homeActivityStatus, [
+      "buildPersonalProgressModel({",
+      "const todayRow = progressModel.todayRow",
+      "const monthRows = progressModel.monthRows",
+      "const privatePlanningProgress = progressModel.privatePlanningProgress",
+    ]) &&
+    hasAll(goalsPanel, [
+      "buildPersonalProgressModel({",
+      "const privatePlanningProgress = progressModel.privatePlanningProgress",
+      "const monthRows = progressModel.monthRows.length",
+    ]) &&
+    hasAll(repStatsPanel, ["buildPersonalProgressModel({"]) &&
+    hasNone(`${homeActivityStatus}\n${goalsPanel}`, [
+      "resolveSaiPlanningTargetProgress",
+      "rows.find((row) => row.date",
+    ]),
+  "Home, Goals, and Rep Stats must consume the canonical personal progress model without local private-planning or current-day row recalculation",
 );
 
 const personalPeriod = { start: "2026-07-01", end: "2026-07-31" };
