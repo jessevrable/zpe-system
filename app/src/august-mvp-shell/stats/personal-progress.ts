@@ -1,6 +1,9 @@
 import type { ActivityOfficialRow, ActivityRowValues } from "../activity/types";
 import type { DailyActivityGoal, RepGoal, RepId } from "../mvp-setup";
-import { resolveSaiGoalProgress } from "./goal-progress";
+import {
+  resolveSaiGoalProgress,
+  resolveSaiPlanningTargetProgress,
+} from "./goal-progress";
 import {
   buildPeriodRollups,
   protectedRepStatsValue,
@@ -20,9 +23,18 @@ export type PersonalProgressModel = {
   dayRollup: PeriodMetricRollup | undefined;
   goalProgress: GoalProgressResult;
   monthRollup: PeriodMetricRollup | undefined;
+  monthRows: readonly ActivityOfficialRow[];
   periods: readonly RepStatsPeriod[];
+  privatePlanningProgress: GoalProgressResult;
   pyramidProgress: PyramidProgressResult;
   rollups: readonly PeriodMetricRollup[];
+  todayRow: ActivityOfficialRow | undefined;
+  todayRows: readonly ActivityOfficialRow[];
+};
+
+export type PersonalProgressPlanningTarget = {
+  periodKey: string | undefined;
+  targetValue: number | undefined;
 };
 
 function getRollup(
@@ -37,6 +49,7 @@ export function buildPersonalProgressModel({
   goal,
   activityRowsProtected = false,
   now,
+  privatePlanningTarget,
   repId,
   rows,
 }: {
@@ -44,6 +57,7 @@ export function buildPersonalProgressModel({
   goal: RepGoal | undefined;
   activityRowsProtected?: boolean;
   now: Date;
+  privatePlanningTarget?: PersonalProgressPlanningTarget;
   repId: RepId | undefined;
   rows: readonly ActivityOfficialRow[];
 }): PersonalProgressModel {
@@ -61,6 +75,8 @@ export function buildPersonalProgressModel({
     : buildPeriodRollups(rows, repId, periods);
   const dayRollup = getRollup(rollups, "day");
   const monthRollup = getRollup(rollups, "month");
+  const todayRows = dayRollup?.rows ?? [];
+  const monthRows = monthRollup?.rows ?? [];
   const goalProgress = activityRowsProtected
     ? protectedRepStatsValue<GoalProgressComputed>(
         "PROTECTED_UNAVAILABLE",
@@ -73,6 +89,14 @@ export function buildPersonalProgressModel({
         monthRows: monthRollup?.rows ?? [],
         now,
       });
+  const privatePlanningProgress = resolveSaiPlanningTargetProgress({
+    activityRowsProtected,
+    monthPeriod: monthRollup?.period,
+    monthRows,
+    now,
+    periodKey: privatePlanningTarget?.periodKey,
+    targetValue: privatePlanningTarget?.targetValue,
+  });
   const pyramidProgress = activityRowsProtected
     ? protectedRepStatsValue<PyramidGoalProgress>(
         "PROTECTED_UNAVAILABLE",
@@ -82,15 +106,19 @@ export function buildPersonalProgressModel({
     : resolvePyramidProgress({
         dailyGoals,
         todayKey: dayRollup?.period.key ?? "",
-        todayRows: dayRollup?.rows ?? [],
+        todayRows,
       });
 
   return {
     dayRollup,
     goalProgress,
     monthRollup,
+    monthRows,
     periods,
+    privatePlanningProgress,
     pyramidProgress,
     rollups,
+    todayRow: todayRows[0],
+    todayRows,
   };
 }

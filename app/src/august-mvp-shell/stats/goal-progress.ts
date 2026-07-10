@@ -62,6 +62,14 @@ function resolveSaiTargetProgress({
   now: Date;
   target: SaiTarget | undefined;
 }): GoalProgressResult {
+  if (activityRowsProtected) {
+    return protectedRepStatsValue(
+      "PROTECTED_UNAVAILABLE",
+      "Protected",
+      "Protected",
+    );
+  }
+
   if (!target) {
     return protectedRepStatsValue(
       "NO_GOAL_CONFIGURED",
@@ -75,14 +83,6 @@ function resolveSaiTargetProgress({
       "NO_GOAL_CONFIGURED",
       copy.unsupportedLabel,
       copy.unsupportedDetail,
-    );
-  }
-
-  if (activityRowsProtected) {
-    return protectedRepStatsValue(
-      "PROTECTED_UNAVAILABLE",
-      "Protected",
-      "Protected",
     );
   }
 
