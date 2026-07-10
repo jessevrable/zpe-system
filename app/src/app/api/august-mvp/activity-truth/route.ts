@@ -101,6 +101,20 @@ type ActivityTruthWriteBody = {
   rowId?: string;
 } & Record<string, unknown>;
 
+class ActivityTruthProtectedError extends Error {
+  constructor(
+    readonly protectedReason: ProductionActivityTruthProtectedReason,
+    message: string,
+    readonly status = 502,
+  ) {
+    super(message);
+  }
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null;
+}
+
 function protectedRead(
   protectedReason: ProductionActivityTruthProtectedReason,
   detail: string,
@@ -812,14 +826,26 @@ function traceToDocument(trace: ActivityTraceEntry): FirestoreDocument {
   };
 }
 
-function parseStoredRow(document: FirestoreDocument): ActivityOfficialRow | undefined {
+function parseStoredRow(document: FirestoreDocument): ActivityOfficialRow {
   const rowJson = decodeStringField(document, "rowJson");
 
   if (!rowJson) {
-    return undefined;
+    throw new ActivityTruthProtectedError(
+      "SCHEMA_OR_VERSION_MISMATCH",
+      "Firestore Activity row document is missing the stored row payload.",
+    );
   }
 
-  const parsed = JSON.parse(rowJson) as ActivityOfficialRow;
+  let parsed: ActivityOfficialRow;
+
+  try {
+    parsed = JSON.parse(rowJson) as ActivityOfficialRow;
+  } catch {
+    throw new ActivityTruthProtectedError(
+      "SCHEMA_OR_VERSION_MISMATCH",
+      "Firestore Activity row document has an unreadable stored row payload.",
+    );
+  }
 
   if (
     parsed.boundary !== PRODUCTION_ACTIVITY_TRUTH_SLICE_BOUNDARY ||
@@ -831,7 +857,10 @@ function parseStoredRow(document: FirestoreDocument): ActivityOfficialRow | unde
     parsed.feedsCompetitionStandings !== false ||
     parsed.feedsOperatingOverviewOfficialMetrics !== false
   ) {
-    return undefined;
+    throw new ActivityTruthProtectedError(
+      "SCHEMA_OR_VERSION_MISMATCH",
+      "Firestore Activity row document does not match the first Activity truth slice boundary.",
+    );
   }
 
   return parsed;
@@ -853,11 +882,7 @@ async function readStoredRows({
   );
 
   return documents
-    .flatMap((document) => {
-      const row = parseStoredRow(document);
-
-      return row ? [row] : [];
-    })
+    .map((document) => parseStoredRow(document))
     .sort((a, b) => b.date.localeCompare(a.date));
 }
 
@@ -927,7 +952,11 @@ export async function GET(request: NextRequest): Promise<NextResponse<Production
           ? "No accepted production Activity rows exist for the current rep. Missing production Activity is not zero."
           : "Production Activity truth rows loaded for the current mapped rep only.",
     });
-  } catch {
+  } catch (error) {
+    if (error instanceof ActivityTruthProtectedError) {
+      return protectedRead(error.protectedReason, error.message, error.status);
+    }
+
     return protectedRead(
       "READ_FAILURE",
       "Firestore read failed for the first production Activity truth slice.",
@@ -939,7 +968,25 @@ export async function GET(request: NextRequest): Promise<NextResponse<Production
 export async function POST(
   request: NextRequest,
 ): Promise<NextResponse<ProductionActivityTruthWriteResult>> {
-  const body = (await request.json()) as ActivityTruthWriteBody;
+  let body: ActivityTruthWriteBody;
+
+  try {
+    const parsedBody = (await request.json()) as unknown;
+
+    if (!isRecord(parsedBody)) {
+      throw new Error("Activity write payload must be an object.");
+    }
+
+    body = parsedBody as ActivityTruthWriteBody;
+  } catch {
+    return protectedWrite(
+      "INVALID_ACTIVITY_ROW",
+      "Production Activity write requires a valid Activity payload.",
+      [{ field: "date", message: "Activity write payload is missing or malformed." }],
+      400,
+    );
+  }
+
   const actionType = parseActionType(body.actionType);
   const formValues = isActivityEntryFormValues(body.formValues)
     ? body.formValues
@@ -1133,7 +1180,21 @@ export async function POST(
       trace,
       message: "Production Activity row saved for the current rep truth slice.",
     });
-  } catch {
+  } catch (error) {
+    if (error instanceof ActivityTruthProtectedError) {
+      return protectedWrite(
+        error.protectedReason,
+        error.message,
+        [
+          {
+            field: "date",
+            message: error.message,
+          },
+        ],
+        error.status,
+      );
+    }
+
     return protectedWrite(
       "WRITE_FAILURE",
       "Firestore write failed, so no official production Activity row was accepted.",

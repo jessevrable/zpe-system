@@ -327,7 +327,7 @@ function PyramidCard({
 
 export function RepStatsPanel() {
   const now = useMemo(() => new Date(), []);
-  const { listActivityRowsForRep } = useActivityRepository();
+  const { durableStorageStatus, listActivityRowsForRep } = useActivityRepository();
   const currentRepId = currentRep?.id;
   const rows = useMemo(
     () => (currentRepId ? listActivityRowsForRep(currentRepId) : []),
@@ -336,13 +336,14 @@ export function RepStatsPanel() {
   const progressModel = useMemo(
     () =>
       buildPersonalProgressModel({
+        activityRowsProtected: durableStorageStatus.kind === "protected",
         dailyGoals: setupData.dailyActivityGoals,
         goal: currentRepOfficialGoal,
         now,
         repId: currentRepId,
         rows,
       }),
-    [currentRepId, now, rows],
+    [currentRepId, durableStorageStatus.kind, now, rows],
   );
   const { goalProgress, monthRollup, pyramidProgress, rollups } = progressModel;
   const team = currentRep ? getTeamForRep(currentRep) : undefined;

@@ -756,13 +756,14 @@ export function HomeActivityRepositoryStatus() {
   const progressModel = useMemo(
     () =>
       buildPersonalProgressModel({
+        activityRowsProtected: durableStorageStatus.kind === "protected",
         dailyGoals: setupData.dailyActivityGoals,
         goal: currentRepOfficialGoal,
         now,
         repId: currentRepId,
         rows,
       }),
-    [currentRepId, now, rows],
+    [currentRepId, durableStorageStatus.kind, now, rows],
   );
   const todayRow = rows.find((row) => row.date === todayDate);
   const dailyPlans = buildDailyTargetPlans({
@@ -771,6 +772,7 @@ export function HomeActivityRepositoryStatus() {
   });
   const monthRows = getMonthRows(progressModel);
   const privatePlanningProgress = resolveSaiPlanningTargetProgress({
+    activityRowsProtected: durableStorageStatus.kind === "protected",
     monthPeriod: progressModel.monthRollup?.period,
     monthRows,
     now,
