@@ -2,7 +2,7 @@ DOC_ID: ZPE-BUILD-002
 DOC_TITLE: Build Target Routing Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 2.30
+VERSION: 2.31
 CREATED_DATE: 2026-05-20
 LAST_UPDATED: 2026-07-13
 LAST_APPROVED: PENDING
@@ -33,6 +33,7 @@ PRIMARY_SCOPE:
 - AUGUST_MVP_PRODUCTION_ACTIVITY_TRUTH_IMPLEMENTATION_AUTHORIZATION_TARGET_ROUTING
 - FIRESTORE_ACTIVITY_TRUTH_VERIFICATION_EVIDENCE_TARGET_ROUTING
 - ACTIVITY_TRUTH_SMOKE_IDENTITY_BOUNDARY_TARGET_ROUTING
+- ACTIVITY_TRUTH_LIVE_WRITE_READBACK_EVIDENCE_TARGET_ROUTING
 - SOURCE_READ_EVIDENCE_REVIEW_TARGET_ROUTING
 
 OWNS:
@@ -83,6 +84,7 @@ DEPENDS_ON:
 - ZPE-BUILD-073
 - ZPE-BUILD-074
 - ZPE-BUILD-075
+- ZPE-BUILD-076
 
 RELATED_DOCS:
 - README.md
@@ -133,12 +135,13 @@ RELATED_DOCS:
 - 20-build-readiness/ZPE-BUILD-073_PRODUCTION_ACTIVITY_TRUTH_IMPLEMENTATION_AUTHORIZATION_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-074_FIRESTORE_ACTIVITY_TRUTH_VERIFICATION_EVIDENCE.md
 - 20-build-readiness/ZPE-BUILD-075_ACTIVITY_TRUTH_SMOKE_IDENTITY_BOUNDARY_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-076_ACTIVITY_TRUTH_LIVE_WRITE_READBACK_EVIDENCE.md
 - 20-build-readiness/ZPE-BUILD-051_SOURCE_READ_EVIDENCE_INTEGRITY_REPAIR_CONTRACT.md
 - .github/workflows/run-pr-auto-governance.yml
 - 03-system-graph/ZPE-GRAPH-002_APP_DOCTRINE_DEPENDENCY_MAP.md
 
 SUPERSEDES:
-- SAME_DOC_ID_VERSION_2.29
+- SAME_DOC_ID_VERSION_2.30
 
 SUPERSEDED_BY:
 - NONE
@@ -714,6 +717,49 @@ IMPLEMENTATION_EXECUTION_BLOCKERS:
 - B075 is source authorization only and exact human implementation execution approval remains absent
 - Exact server-side smoke identity identifiers and bounded implementation details remain unresolved for a future implementation pass
 - No delete or cleanup boundary is approved
+- Downstream shared-output consumption remains prohibited
+
+SELECTED_TARGET_ROUTE:
+TARGET_ID: ACTIVITY_TRUTH_LIVE_WRITE_READBACK_EVIDENCE
+TARGET_STATE: EVIDENCE_RECORDED_PENDING_HUMAN_REVIEW
+TARGET_SUMMARY: Route the captured successful B075-authorized live Firestore Activity Truth write/readback smoke result through ZPE-BUILD-076. B076 records the exact supplied output, the route-limited smoke identity and live write/readback passes, protected-state and no-fallback passes, personal-computation passes, downstream-isolation passes, secret-handling boundaries, limitations, and evidence-only interpretation. B076 does not authorize runtime, smoke, route, schema, auth/session, security, deployment, package, generated, env, consumer, formula, UI, cleanup, additional live-write, rollout, approval, merge, auto-approval, or auto-merge work.
+REQUIRED_SOURCE_READS:
+- README.md
+- 00-source-control/ZPE-SPEC-1_AI_OPTIMIZED_SOURCE_DOCUMENT_GRAMMAR.md
+- 00-source-control/ZPE-001_SOURCE_REGISTRY_DOCTRINE.md
+- 00-source-control/ZPE-002_SOURCE_STATUS_AND_SUPERSESSION_DOCTRINE.md
+- 00-source-control/ZPE-003_DOMAIN_FOLDER_DOCTRINE.md
+- 00-source-control/ZPE-004_SOURCE_CHANGE_CONTROL_DOCTRINE.md
+- 00-source-control/ZPE-005_RETRIEVAL_FIRST_REPOSITORY_STRUCTURE_DOCTRINE.md
+- 01-registries/ZPE-REGISTRY-1_REPOSITORY_SOURCE_INDEX.md
+- 01-registries/ZPE-REGISTRY-2_WORK_TYPE_ROUTING_INDEX.md
+- 01-registries/ZPE-REGISTRY-5_SOURCE_CREATION_PROTOCOL_INDEX.md
+- 20-build-readiness/ZPE-BUILD-000_BUILD_READINESS_SOURCE_INDEX.md
+- 20-build-readiness/ZPE-BUILD-001_IMPLEMENTATION_READINESS_AND_SEQUENCE_INDEX.md
+- 20-build-readiness/ZPE-BUILD-002_BUILD_TARGET_ROUTING_INDEX.md
+- 20-build-readiness/ZPE-BUILD-074_FIRESTORE_ACTIVITY_TRUTH_VERIFICATION_EVIDENCE.md
+- 20-build-readiness/ZPE-BUILD-075_ACTIVITY_TRUTH_SMOKE_IDENTITY_BOUNDARY_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-076_ACTIVITY_TRUTH_LIVE_WRITE_READBACK_EVIDENCE.md
+- 10-domains/activity/ZPE-ACTIVITY-001_ACTIVITY_ENTRY_WORKFLOW_CONTRACT.md
+- 10-domains/activity/ZPE-ACTIVITY-003_ACTIVITY_STATE_SOURCE_CONTRACT.md
+- 10-domains/activity/ZPE-ACTIVITY-005_ACTIVITY_AUDIT_AND_TRACE_BOUNDARY_CONTRACT.md
+- 10-domains/authorization/ZPE-AUTH-001_OPERATIONAL_VISIBILITY_AUTHORIZATION_CONTRACT.md
+- 10-domains/authorization/ZPE-AUTH-002_OPERATIONAL_ACTION_AUTHORIZATION_CONTRACT.md
+- 10-domains/identity/ZPE-IDENTITY-001_USER_AND_REP_MAPPING_BOUNDARY_CONTRACT.md
+- 10-domains/lifecycle/ZPE-LIFECYCLE-001_ROSTER_AND_REP_STATUS_BOUNDARY_CONTRACT.md
+- 10-domains/truth/ZPE-TRUTH-001_OPERATIONAL_TRUTH_AND_FRESHNESS_SEMANTICS_CONTRACT.md
+- 10-domains/truth/ZPE-TRUTH-002_AUTHORITATIVE_STATE_LIFECYCLE_AND_INVALIDATION_SEMANTICS_CONTRACT.md
+- 10-domains/computation/ZPE-COMP-001_DERIVED_STATE_AND_COMPUTATIONAL_AUTHORITY_TOPOLOGY_CONTRACT.md
+- 10-domains/computation/ZPE-COMP-002_OPERATIONAL_FORMULA_AND_DERIVED_METRIC_CALCULATION_CONTRACT.md
+- 10-domains/outputs/ZPE-OUTPUT-001_ACTIVITY_SHARED_OUTPUT_CONSUMPTION_CONTRACT.md
+- 10-domains/outputs/ZPE-OUTPUT-002_DERIVED_VALUE_SHARED_OUTPUT_CONSUMPTION_CONTRACT.md
+- 10-domains/competition/ZPE-COMPETITION-001_COMPETITION_AND_LEADERBOARD_AUTHORITY_CONTRACT.md
+- 03-system-graph/ZPE-GRAPH-002_APP_DOCTRINE_DEPENDENCY_MAP.md
+OUTPUT_LIMIT: Source-only evidence capture and routing only; no runtime/smoke/route/schema/auth-session/security/deployment/package/generated/env/consumer/formula/UI/cleanup/additional-live-write work, production rollout, approval, merge, auto-approval, or auto-merge.
+IMPLEMENTATION_EXECUTION_BLOCKERS:
+- B076 is evidence only and grants no implementation execution authority
+- Production auth/session, security-rule, deployment, and rollout approval remain outside B076
+- Delete or cleanup remains unapproved
 - Downstream shared-output consumption remains prohibited
 
 SELECTED_TARGET_ROUTE:
@@ -1345,10 +1391,12 @@ ACCEPTANCE_CRITERIA:
 - The document routes AUGUST_MVP_PRODUCTION_ACTIVITY_TRUTH_IMPLEMENTATION_AUTHORIZATION through ZPE-BUILD-073 as the source-resolved implementation authorization.
 - The document routes FIRESTORE_ACTIVITY_TRUTH_VERIFICATION_EVIDENCE through ZPE-BUILD-074 as source-only post-PR #219 local Firestore verification evidence.
 - The document routes ACTIVITY_TRUTH_SMOKE_IDENTITY_BOUNDARY through ZPE-BUILD-075 as future-human-invoked-only source authorization for a dedicated, route-limited write/readback smoke identity.
+- The document routes ACTIVITY_TRUTH_LIVE_WRITE_READBACK_EVIDENCE through ZPE-BUILD-076 as source-only evidence of the captured successful B075-authorized smoke result.
 - The document confirms ZPE-BUILD-072 does not authorize runtime implementation, exact schema, collections, paths, fields, indexes, DTOs, APIs, server actions, auth/security implementation, route guards, security rules, deployment, tests, package/dependency changes, generated inventory, reports, exports, integrations, Leaderboard consumption, Competition consumption, Operating Overview official consumption, approval, merge, auto-approval, or auto-merge.
 - The document confirms ZPE-BUILD-073 authorizes future human-invoked implementation only and does not authorize current-run runtime implementation, exact schema, collections, paths, fields, indexes, DTOs, APIs, server actions, auth/security implementation, route guards, security rules, deployment, tests, package/dependency changes in the source PR, generated inventory, reports, exports, integrations, Leaderboard consumption, Competition consumption, Operating Overview official consumption, approval, merge, auto-approval, or auto-merge.
 - The document confirms ZPE-BUILD-074 captures verification evidence only and does not authorize current-run implementation, default Firestore mode, production rollout, broad auth/session behavior, schema, auth/security, deployment, tests, package/dependency changes, generated inventory, downstream consumption, approval, merge, auto-approval, or auto-merge.
 - The document confirms ZPE-BUILD-075 does not authorize current-run implementation, live Firestore execution, direct mutation, cleanup, default Firestore mode, production rollout, broad auth/session behavior, schema, route/security/deployment changes, package/dependency changes, generated inventory, downstream consumption, approval, merge, auto-approval, or auto-merge.
+- The document confirms ZPE-BUILD-076 records evidence only and does not authorize runtime, smoke, route, schema, auth/session, security, deployment, package, generated, env, consumer, formula, UI, cleanup, additional live-write, rollout, approval, merge, auto-approval, or auto-merge work.
 - The document identifies Home / Rep Home, Activity, Goals, Rep Stats, Leaderboard / Active Competition Standings, Agency Setup Minimum, and Operating Overview Lite as required August MVP surfaces through ZPE-BUILD-066.
 - The document confirms Leaderboard and Rep Stats are required MVP rollout surfaces through ZPE-BUILD-066.
 - The document keeps AUGUST_TEAM_ROLLOUT_MVP implementation execution blocked pending explicit human approval and required source gaps.
