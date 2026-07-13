@@ -81,6 +81,46 @@ function isAllowedLiveBaseUrl(value) {
   }
 }
 
+function parseSmokeDate(value) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+    return undefined;
+  }
+
+  const [year, month, day] = value.split("-").map(Number);
+  const parsed = new Date(year, month - 1, day);
+
+  return parsed.getFullYear() === year &&
+    parsed.getMonth() === month - 1 &&
+    parsed.getDate() === day
+    ? parsed
+    : undefined;
+}
+
+function isAllowedSmokeDate(value, today = new Date()) {
+  const parsed = parseSmokeDate(value);
+
+  if (!parsed || parsed > today) {
+    return false;
+  }
+
+  const start = new Date(today.getFullYear(), today.getMonth() - 2, 1);
+  const end = new Date(today.getFullYear(), today.getMonth() + 1, 0);
+
+  return parsed >= start && parsed <= end;
+}
+
+function isDedicatedSmokeIdentity(userId, repId) {
+  if (!userId.startsWith("user-") || !repId.startsWith("rep-")) {
+    return false;
+  }
+
+  const normalized = `${userId} ${repId}`.toLowerCase();
+
+  return !["ava", "ben", "carmen", "devon"].some((name) =>
+    normalized.includes(name),
+  );
+}
+
 function isProductionActivityRow(value) {
   return (
     isRecord(value) &&
@@ -115,9 +155,7 @@ function isSuccessfulLiveReadPayload(value) {
 async function runLiveFirestoreReadSmoke() {
   if (process.env.ZPE_ACTIVITY_TRUTH_LIVE_SMOKE !== "enabled") {
     skip("live Firestore read smoke: not enabled");
-    skip(
-      "live Firestore write/read smoke: not implemented; schema-safe write marker not approved",
-    );
+    skip("live Firestore write/read smoke: not enabled");
     return;
   }
 
@@ -128,9 +166,7 @@ async function runLiveFirestoreReadSmoke() {
       "live Firestore read smoke",
       "missing required env name: ZPE_ACTIVITY_TRUTH_LIVE_BASE_URL",
     );
-    skip(
-      "live Firestore write/read smoke: not implemented; schema-safe write marker not approved",
-    );
+    skip("live Firestore write/read smoke: read precondition failed");
     return;
   }
 
@@ -139,9 +175,12 @@ async function runLiveFirestoreReadSmoke() {
       "live Firestore read smoke",
       "ZPE_ACTIVITY_TRUTH_LIVE_BASE_URL must be http://localhost:3000 or http://127.0.0.1:3000",
     );
-    skip(
-      "live Firestore write/read smoke: not implemented; schema-safe write marker not approved",
-    );
+    skip("live Firestore write/read smoke: read precondition failed");
+    return;
+  }
+
+  if (process.env.ZPE_ACTIVITY_TRUTH_LIVE_WRITE_CONFIRM === "enabled") {
+    await runLiveFirestoreWriteReadSmoke(baseUrl);
     return;
   }
 
@@ -155,9 +194,7 @@ async function runLiveFirestoreReadSmoke() {
       "live Firestore read smoke",
       "local dev server was unreachable at ZPE_ACTIVITY_TRUTH_LIVE_BASE_URL",
     );
-    skip(
-      "live Firestore write/read smoke: not implemented; schema-safe write marker not approved",
-    );
+    skip("live Firestore write/read smoke: local route unreachable");
     return;
   }
 
@@ -167,9 +204,7 @@ async function runLiveFirestoreReadSmoke() {
     payload = await response.json();
   } catch {
     fail("live Firestore read smoke", "route response was not valid JSON");
-    skip(
-      "live Firestore write/read smoke: not implemented; schema-safe write marker not approved",
-    );
+    skip("live Firestore write/read smoke: read response invalid");
     return;
   }
 
@@ -184,9 +219,7 @@ async function runLiveFirestoreReadSmoke() {
       "live Firestore read smoke",
       `${reason}; live Firestore verification requires a successful read`,
     );
-    skip(
-      "live Firestore write/read smoke: not implemented; schema-safe write marker not approved",
-    );
+    skip("live Firestore write/read smoke: read route protected");
     return;
   }
 
@@ -195,16 +228,133 @@ async function runLiveFirestoreReadSmoke() {
       "live Firestore read smoke",
       "route returned malformed or non-production Activity truth payload",
     );
-    skip(
-      "live Firestore write/read smoke: not implemented; schema-safe write marker not approved",
-    );
+    skip("live Firestore write/read smoke: read payload invalid");
     return;
   }
 
   pass("live Firestore read smoke");
-  skip(
-    "live Firestore write/read smoke: not implemented; schema-safe write marker not approved",
-  );
+
+  skip("live Firestore write/read smoke: not enabled");
+}
+
+async function runLiveFirestoreWriteReadSmoke(baseUrl) {
+  const smokeDate = process.env.ZPE_ACTIVITY_TRUTH_SMOKE_DATE?.trim();
+  const smokeUserId = process.env.ZPE_ACTIVITY_TRUTH_SMOKE_USER_ID?.trim();
+  const smokeRepId = process.env.ZPE_ACTIVITY_TRUTH_SMOKE_REP_ID?.trim();
+  const requiredEnv = [
+    ["ZPE_ACTIVITY_TRUTH_SMOKE_DATE", smokeDate],
+    ["ZPE_ACTIVITY_TRUTH_SMOKE_USER_ID", smokeUserId],
+    ["ZPE_ACTIVITY_TRUTH_SMOKE_REP_ID", smokeRepId],
+  ];
+  const missing = requiredEnv.find(([, value]) => !value);
+
+  if (missing) {
+    fail(
+      "live Firestore write/read smoke",
+      `missing required env name: ${missing[0]}`,
+    );
+    return;
+  }
+
+  if (!isAllowedSmokeDate(smokeDate)) {
+    fail(
+      "live Firestore write/read smoke",
+      "ZPE_ACTIVITY_TRUTH_SMOKE_DATE must be valid, non-future, and inside the Activity editable window",
+    );
+    return;
+  }
+
+  if (!isDedicatedSmokeIdentity(smokeUserId, smokeRepId)) {
+    fail(
+      "live Firestore write/read smoke",
+      "smoke identity env values must be dedicated non-operational user and rep identifiers",
+    );
+    return;
+  }
+
+  const routeUrl = new URL("/api/august-mvp/activity-truth", baseUrl);
+  const headers = {
+    "content-type": "application/json",
+    "x-zpe-activity-truth-smoke": "enabled",
+  };
+  const formValues = {
+    date: smokeDate,
+    calls: "1",
+    talkTimeMinutes: "2",
+    policyQuotes: "1",
+    soldPolicies: "1",
+    soldAllstateItems: "1",
+    soldNonAllstateItems: "0",
+    soldAllstatePremium: "1",
+    soldNonAllstatePremium: "0",
+    totalHouseholdsSold: "1",
+    bundledHouseholds: "0",
+    financialServicesReferrals: "1",
+    householdDetail: "B075 route-only smoke evidence",
+  };
+  let writeResponse;
+  let writePayload;
+
+  try {
+    writeResponse = await fetch(routeUrl, {
+      body: JSON.stringify({ actionType: "CREATE", formValues }),
+      headers,
+      method: "POST",
+    });
+    writePayload = await writeResponse.json();
+  } catch {
+    fail(
+      "live Firestore write/read smoke",
+      "local Activity Truth route write was unreachable or returned invalid JSON",
+    );
+    return;
+  }
+
+  if (
+    !writeResponse.ok ||
+    !isRecord(writePayload) ||
+    writePayload.ok !== true ||
+    !isProductionActivityRow(writePayload.row) ||
+    writePayload.row.date !== smokeDate ||
+    writePayload.row.activityOwnerRep?.repId !== smokeRepId
+  ) {
+    fail(
+      "live Firestore write/read smoke",
+      `route write failed or returned a boundary-invalid result (HTTP ${writeResponse.status})`,
+    );
+    return;
+  }
+
+  let readResponse;
+  let readPayload;
+
+  try {
+    readResponse = await fetch(routeUrl, { headers, method: "GET" });
+    readPayload = await readResponse.json();
+  } catch {
+    fail(
+      "live Firestore write/read smoke",
+      "local Activity Truth route readback was unreachable or returned invalid JSON",
+    );
+    return;
+  }
+
+  const readbackRow = isSuccessfulLiveReadPayload(readPayload)
+    ? readPayload.rows.find(
+        (row) =>
+          row.date === smokeDate && row.activityOwnerRep?.repId === smokeRepId,
+      )
+    : undefined;
+
+  if (!readResponse.ok || !readbackRow || !isProductionActivityRow(readbackRow)) {
+    fail(
+      "live Firestore write/read smoke",
+      `route readback did not confirm the dedicated smoke identity-plus-date row (HTTP ${readResponse.status})`,
+    );
+    return;
+  }
+
+  pass("live Firestore write/read smoke");
 }
 
 function makeRow(overrides = {}) {
@@ -621,6 +771,22 @@ check(
   downstreamHits.length > 0
     ? `downstream Activity truth consumption found: ${downstreamHits.join("; ")}`
     : "shared output isolation flags changed",
+);
+
+check(
+  "B075 route-limited smoke identity boundary",
+  hasAll(activityRoute, [
+    "ZPE_ACTIVITY_TRUTH_LIVE_SMOKE",
+    "ZPE_ACTIVITY_TRUTH_LIVE_WRITE_CONFIRM",
+    "ZPE_ACTIVITY_TRUTH_SMOKE_DATE",
+    "ZPE_ACTIVITY_TRUTH_SMOKE_USER_ID",
+    "ZPE_ACTIVITY_TRUTH_SMOKE_REP_ID",
+    "x-zpe-activity-truth-smoke",
+    "B075 route-limited non-operational smoke identity",
+    "isActivityDateInsideSelfEditWindow(smokeDate)",
+  ]) &&
+    hasNone(activityRoute, ["firestoreDeleteDocument", "method: \"DELETE\""]),
+  "smoke identity must be explicit, route-local, date-limited, and deletion-free",
 );
 
 await runLiveFirestoreReadSmoke();
