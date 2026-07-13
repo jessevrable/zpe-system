@@ -60,6 +60,153 @@ function hasNone(source, fragments) {
   return fragments.every((fragment) => !source.includes(fragment));
 }
 
+function isRecord(value) {
+  return typeof value === "object" && value !== null;
+}
+
+function isAllowedLiveBaseUrl(value) {
+  try {
+    const parsed = new URL(value);
+
+    return (
+      parsed.protocol === "http:" &&
+      (parsed.hostname === "localhost" || parsed.hostname === "127.0.0.1") &&
+      parsed.port === "3000" &&
+      (parsed.pathname === "" || parsed.pathname === "/") &&
+      parsed.search === "" &&
+      parsed.hash === ""
+    );
+  } catch {
+    return false;
+  }
+}
+
+function isProductionActivityRow(value) {
+  return (
+    isRecord(value) &&
+    value.boundary === "PRODUCTION_ACTIVITY_TRUTH_SLICE_BOUNDARY" &&
+    value.storageMode === "FIRESTORE_FIRST_ACTIVITY_TRUTH_SLICE" &&
+    value.productionPersistence === true &&
+    value.officialProductionPersistence === true &&
+    value.officialActivityState === true &&
+    value.sharedVisibleActivityState === false &&
+    value.feedsPersonalRepStats === true &&
+    value.feedsOfficialStats === false &&
+    value.feedsLeaderboard === false &&
+    value.feedsCompetitionStandings === false &&
+    value.feedsOperatingOverviewOfficialMetrics === false &&
+    value.feedsReportsOrExports === false &&
+    value.feedsCompensation === false &&
+    value.feedsCrmOrAllstate === false
+  );
+}
+
+function isSuccessfulLiveReadPayload(value) {
+  return (
+    isRecord(value) &&
+    value.ok === true &&
+    Array.isArray(value.rows) &&
+    Array.isArray(value.trace) &&
+    typeof value.detail === "string" &&
+    value.rows.every(isProductionActivityRow)
+  );
+}
+
+async function runLiveFirestoreReadSmoke() {
+  if (process.env.ZPE_ACTIVITY_TRUTH_LIVE_SMOKE !== "enabled") {
+    skip("live Firestore read smoke: not enabled");
+    skip(
+      "live Firestore write/read smoke: not implemented; schema-safe write marker not approved",
+    );
+    return;
+  }
+
+  const baseUrl = process.env.ZPE_ACTIVITY_TRUTH_LIVE_BASE_URL?.trim();
+
+  if (!baseUrl) {
+    fail(
+      "live Firestore read smoke",
+      "missing required env name: ZPE_ACTIVITY_TRUTH_LIVE_BASE_URL",
+    );
+    skip(
+      "live Firestore write/read smoke: not implemented; schema-safe write marker not approved",
+    );
+    return;
+  }
+
+  if (!isAllowedLiveBaseUrl(baseUrl)) {
+    fail(
+      "live Firestore read smoke",
+      "ZPE_ACTIVITY_TRUTH_LIVE_BASE_URL must be http://localhost:3000 or http://127.0.0.1:3000",
+    );
+    skip(
+      "live Firestore write/read smoke: not implemented; schema-safe write marker not approved",
+    );
+    return;
+  }
+
+  const readUrl = new URL("/api/august-mvp/activity-truth", baseUrl);
+  let response;
+
+  try {
+    response = await fetch(readUrl, { method: "GET" });
+  } catch {
+    fail(
+      "live Firestore read smoke",
+      "local dev server was unreachable at ZPE_ACTIVITY_TRUTH_LIVE_BASE_URL",
+    );
+    skip(
+      "live Firestore write/read smoke: not implemented; schema-safe write marker not approved",
+    );
+    return;
+  }
+
+  let payload;
+
+  try {
+    payload = await response.json();
+  } catch {
+    fail("live Firestore read smoke", "route response was not valid JSON");
+    skip(
+      "live Firestore write/read smoke: not implemented; schema-safe write marker not approved",
+    );
+    return;
+  }
+
+  if (!response.ok) {
+    const protectedReason = isRecord(payload) ? payload.protectedReason : undefined;
+    const reason =
+      typeof protectedReason === "string"
+        ? `route returned protected state ${protectedReason}`
+        : `route returned HTTP ${response.status}`;
+
+    fail(
+      "live Firestore read smoke",
+      `${reason}; live Firestore verification requires a successful read`,
+    );
+    skip(
+      "live Firestore write/read smoke: not implemented; schema-safe write marker not approved",
+    );
+    return;
+  }
+
+  if (!isSuccessfulLiveReadPayload(payload)) {
+    fail(
+      "live Firestore read smoke",
+      "route returned malformed or non-production Activity truth payload",
+    );
+    skip(
+      "live Firestore write/read smoke: not implemented; schema-safe write marker not approved",
+    );
+    return;
+  }
+
+  pass("live Firestore read smoke");
+  skip(
+    "live Firestore write/read smoke: not implemented; schema-safe write marker not approved",
+  );
+}
+
 function makeRow(overrides = {}) {
   return {
     activityOwnerRep: { repId: "rep-ava" },
@@ -476,13 +623,7 @@ check(
     : "shared output isolation flags changed",
 );
 
-if (process.env.ZPE_ACTIVITY_TRUTH_LIVE_SMOKE === "enabled") {
-  skip(
-    "live Firestore write/read smoke: enabled flag present, but no live smoke is implemented in this dependency-free boundary script",
-  );
-} else {
-  skip("live Firestore write/read smoke: not enabled");
-}
+await runLiveFirestoreReadSmoke();
 
 if (failures.length > 0) {
   console.error("");
