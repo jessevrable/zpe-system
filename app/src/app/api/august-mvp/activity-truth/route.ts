@@ -36,6 +36,7 @@ import type {
 export const runtime = "nodejs";
 
 const sourceDocuments = [
+  "20-build-readiness/ZPE-BUILD-075_ACTIVITY_TRUTH_SMOKE_IDENTITY_BOUNDARY_CONTRACT.md",
   "20-build-readiness/ZPE-BUILD-073_PRODUCTION_ACTIVITY_TRUTH_IMPLEMENTATION_AUTHORIZATION_CONTRACT.md",
   "20-build-readiness/ZPE-BUILD-072_PRODUCTION_PROVIDER_AND_SCHEMA_DECISION_CONTRACT.md",
   "20-build-readiness/ZPE-BUILD-071_PRODUCTION_DATA_FOUNDATION_AND_CALCULATION_READINESS_CONTRACT.md",
@@ -51,6 +52,8 @@ const activityRowsCollectionId = "activityRows";
 const activityTraceCollectionId = "activityTrace";
 const firestoreScope = "https://www.googleapis.com/auth/datastore";
 const tokenAudience = "https://oauth2.googleapis.com/token";
+const smokeRequestHeaderName = "x-zpe-activity-truth-smoke";
+const enabledValue = "enabled";
 
 type FirestoreConfig = {
   databaseId: string;
@@ -561,7 +564,140 @@ function clientAuthorityIssue(keys: readonly string[]): ActivityValidationIssue 
   };
 }
 
-function validateContext(): ContextValidation {
+function smokeContextIssue(
+  message: string,
+  protectedReason: ProductionActivityTruthProtectedReason = "UNAUTHORIZED_ACTOR",
+): ContextValidation {
+  return {
+    ok: false,
+    issues: [{ field: "date", message }],
+    protectedReason,
+    detail: message,
+  };
+}
+
+function validateSmokeContext(
+  request: NextRequest,
+  requestedDate?: string,
+): ContextValidation | undefined {
+  if (request.headers.get(smokeRequestHeaderName) !== enabledValue) {
+    return undefined;
+  }
+
+  if (
+    process.env.ZPE_ACTIVITY_TRUTH_LIVE_SMOKE !== enabledValue ||
+    process.env.ZPE_ACTIVITY_TRUTH_LIVE_WRITE_CONFIRM !== enabledValue
+  ) {
+    return smokeContextIssue(
+      "Activity Truth smoke identity requires both explicit live smoke opt-ins.",
+    );
+  }
+
+  if (
+    request.nextUrl.hostname !== "localhost" &&
+    request.nextUrl.hostname !== "127.0.0.1"
+  ) {
+    return smokeContextIssue(
+      "Activity Truth smoke identity is limited to the local smoke route.",
+    );
+  }
+
+  const smokeDate = process.env.ZPE_ACTIVITY_TRUTH_SMOKE_DATE?.trim();
+
+  if (!smokeDate || !parseDateInput(smokeDate)) {
+    return smokeContextIssue(
+      "ZPE_ACTIVITY_TRUTH_SMOKE_DATE is required and must be a valid date.",
+      "INVALID_ACTIVITY_ROW",
+    );
+  }
+
+  if (!isActivityDateInsideSelfEditWindow(smokeDate)) {
+    return smokeContextIssue(
+      "ZPE_ACTIVITY_TRUTH_SMOKE_DATE must be non-future and inside the Activity editable window.",
+      protectedReasonForDate(smokeDate),
+    );
+  }
+
+  if (requestedDate !== undefined && requestedDate !== smokeDate) {
+    return smokeContextIssue(
+      "The Activity write date must match ZPE_ACTIVITY_TRUTH_SMOKE_DATE.",
+      "INVALID_ACTIVITY_ROW",
+    );
+  }
+
+  const userId = process.env.ZPE_ACTIVITY_TRUTH_SMOKE_USER_ID?.trim();
+  const repId = process.env.ZPE_ACTIVITY_TRUTH_SMOKE_REP_ID?.trim();
+
+  if (!userId || !repId) {
+    return smokeContextIssue(
+      "Dedicated smoke identity env values are required for Activity Truth smoke execution.",
+      "UNRESOLVED_USER_IDENTITY",
+    );
+  }
+
+  const normalizedIdentity = `${userId} ${repId}`.toLowerCase();
+  const usesOperationalIdentity =
+    mvpSetupSeedData.users.some((user) => user.id === userId) ||
+    mvpSetupSeedData.reps.some((rep) => rep.id === repId) ||
+    ["ava", "ben", "carmen", "devon"].some((name) =>
+      normalizedIdentity.includes(name),
+    );
+
+  if (
+    !userId.startsWith("user-") ||
+    !repId.startsWith("rep-") ||
+    usesOperationalIdentity
+  ) {
+    return smokeContextIssue(
+      "Dedicated smoke identity must use non-operational user and rep identifiers.",
+      "TEST_REP",
+    );
+  }
+
+  const actor: User = {
+    id: userId as User["id"],
+    displayName: "Activity Truth Smoke User",
+    email: "activity-truth-smoke@example.test",
+    assignedRoleKey: "REP",
+    roleDisplayIsSecurityEnforcement: false,
+    productionAuthImplemented: false,
+    boundary: "B075 route-limited non-operational smoke identity.",
+  };
+  const ownerRep: Rep = {
+    id: repId as Rep["id"],
+    displayName: "Activity Truth Smoke Rep",
+    lifecycleStatus: "TEST",
+    isTest: true,
+    externalAccountLinkStatus: "NOT_APPLICABLE",
+    hasHistory: false,
+    deletionAllowed: false,
+    repIdReuseAllowed: false,
+    requiresUserMappingContext: true,
+    boundary: "B075 route-limited non-operational smoke rep; never operational.",
+  };
+  const mapping: UserRepMapping = {
+    userId: actor.id,
+    repId: ownerRep.id,
+    status: "ACTIVE",
+    isPrimary: true,
+    active: true,
+    productionAuthImplemented: false,
+    boundary: "B075 route-local smoke mapping; unavailable to normal runtime.",
+  };
+
+  return { ok: true, actor, mapping, ownerRep };
+}
+
+function validateContext(
+  request: NextRequest,
+  requestedDate?: string,
+): ContextValidation {
+  const smokeContext = validateSmokeContext(request, requestedDate);
+
+  if (smokeContext) {
+    return smokeContext;
+  }
+
   const issues: ActivityValidationIssue[] = [];
   const authenticatedUserId = process.env.ZPE_ACTIVITY_TRUTH_AUTHENTICATED_USER_ID;
   const selfEntryCapability =
@@ -919,7 +1055,7 @@ export async function GET(request: NextRequest): Promise<NextResponse<Production
     );
   }
 
-  const context = validateContext();
+  const context = validateContext(request);
 
   if (!context.ok) {
     return protectedRead(context.protectedReason, context.detail, 403);
@@ -1024,7 +1160,7 @@ export async function POST(
     );
   }
 
-  const context = validateContext();
+  const context = validateContext(request, formValues.date);
 
   if (!context.ok) {
     const trace = createTrace({

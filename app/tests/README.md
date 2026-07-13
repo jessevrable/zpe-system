@@ -57,7 +57,16 @@ credentials, access tokens, private keys, or service-account JSON.
   not supplied through JSON.
 - `ZPE_ACTIVITY_TRUTH_LIVE_SMOKE`: optional smoke opt-in flag recognized by the
   dependency-free smoke script.
-- `ZPE_ACTIVITY_TRUTH_LIVE_BASE_URL`: optional read-only live smoke base URL.
+- `ZPE_ACTIVITY_TRUTH_LIVE_WRITE_CONFIRM`: second explicit opt-in required for
+  the B075 write/readback smoke.
+- `ZPE_ACTIVITY_TRUTH_SMOKE_DATE`: required explicit route-valid smoke date in
+  `YYYY-MM-DD` form. It has no default and must be non-future and inside the
+  existing editable window.
+- `ZPE_ACTIVITY_TRUTH_SMOKE_USER_ID`: required dedicated non-operational smoke
+  user id for write/readback.
+- `ZPE_ACTIVITY_TRUTH_SMOKE_REP_ID`: required dedicated non-operational smoke
+  rep id for write/readback. It must not identify an operational rep.
+- `ZPE_ACTIVITY_TRUTH_LIVE_BASE_URL`: optional live smoke base URL.
   The first harness allows only `http://localhost:3000` or
   `http://127.0.0.1:3000`.
 
@@ -84,10 +93,9 @@ protected state, personal computation row-set expectations, rep-facing copy
 guard, downstream isolation, live Firestore opt-in boundary, and optional
 read-only live Firestore verification.
 
-Live Firestore read smoke is skipped by default. When explicitly enabled, the
-dependency-free smoke script performs only a `GET` through an already-running
-local dev server at `/api/august-mvp/activity-truth`. It does not perform POST
-requests, write/readback verification, or smoke/test row creation.
+Live Firestore read and write/readback smoke are skipped by default. Read-only
+smoke uses `GET` through an already-running local dev server at
+`/api/august-mvp/activity-truth` when the live smoke flag is enabled.
 
 To run the optional read-only live smoke, start the local dev server separately,
 then run the smoke command with explicit local-only opt-in:
@@ -101,6 +109,31 @@ npm.cmd run smoke:activity-truth
 Only `http://localhost:3000` and `http://127.0.0.1:3000` are accepted as base
 URLs in this first harness. Do not default to production, do not use remote
 URLs, and do not commit secrets or `.env.local`.
+
+To run the optional B075 write/readback smoke, the local dev server and smoke
+process must both receive all explicit values below:
+
+```powershell
+$env:ZPE_ACTIVITY_TRUTH_LIVE_SMOKE="enabled"
+$env:ZPE_ACTIVITY_TRUTH_LIVE_WRITE_CONFIRM="enabled"
+$env:ZPE_ACTIVITY_TRUTH_LIVE_BASE_URL="http://localhost:3000"
+$env:ZPE_ACTIVITY_TRUTH_SMOKE_DATE="<YYYY-MM-DD inside editable window>"
+$env:ZPE_ACTIVITY_TRUTH_SMOKE_USER_ID="<dedicated user-smoke id>"
+$env:ZPE_ACTIVITY_TRUTH_SMOKE_REP_ID="<dedicated rep-smoke id>"
+npm.cmd run smoke:activity-truth
+```
+
+The script posts only through the existing Activity Truth API route and reads
+back through that same route. The route resolves the dedicated smoke identity
+server-side only when both opt-ins, the localhost smoke request marker, the
+explicit date, and dedicated identity env values are valid. Normal runtime
+continues to block test/smoke identity use. Repeated runs may overwrite only the
+dedicated smoke rep's row for the explicit date.
+
+There is no delete, cleanup, or overwrite-back behavior. Smoke rows may remain
+as evidence. Successful write/readback is evidence only; it does not approve
+default Firestore mode, production rollout, auth/session or security-rule
+design, schema expansion, downstream consumers, or official/shared metric use.
 
 Live read PASS is evidence only. It does not approve downstream consumers,
 default Firestore mode, write/readback verification, production rollout, source
@@ -119,9 +152,8 @@ promotion, PR approval, merge, auto-approval, or auto-merge.
 - `FAIL live Firestore read smoke: missing required env name:
   ZPE_ACTIVITY_TRUTH_LIVE_BASE_URL`: live smoke was enabled without the explicit
   local dev server base URL.
-- `SKIP live Firestore write/read smoke: not implemented; schema-safe write
-  marker not approved`: expected write/readback boundary. No live writes or
-  smoke/test rows are implemented.
+- `SKIP live Firestore write/read smoke: not enabled`: expected unless the
+  second write confirmation and all B075 preconditions are explicitly set.
 
 ## Activity Truth Smoke
 
@@ -150,10 +182,12 @@ enabled. Protected provider, auth, mapping, config, malformed, unreachable, or
 non-JSON route responses fail live verification because the explicit live smoke
 is evidence of a successful read-only route outcome.
 
-No live write/readback smoke exists yet. The smoke script does not create,
-mutate, delete, or overwrite Firestore rows, and it does not approve downstream
-consumers such as Leaderboard, Competition, Operating Overview official metrics,
-manager/admin/team/shared surfaces, reports, exports, compensation, CRM, or
-Allstate integrations.
+The optional B075 write/readback smoke may create or overwrite only the
+dedicated smoke identity's row for the explicit smoke date through the existing
+API route. It never calls Firestore directly and never deletes or cleans up.
+Smoke identity and rows remain excluded from Leaderboard, Competition,
+Operating Overview official metrics, manager/admin/team/shared surfaces,
+reports, exports, compensation, CRM, Allstate integrations, and agency or rep
+aggregates. Do not commit secrets or environment files.
 
 The current executable scope is Activity truth boundary and personal computation smoke validation only.
