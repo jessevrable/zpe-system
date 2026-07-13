@@ -13,6 +13,28 @@ function read(relativePath) {
   return readFileSync(rel(relativePath), "utf8");
 }
 
+function readExportedStringConstant(relativePath, constantName) {
+  const source = read(relativePath);
+  const declaration = source.match(
+    new RegExp(
+      `export const ${constantName}\\s*=\\s*("(?:[^"\\\\]|\\\\.)*")\\s*;`,
+    ),
+  );
+
+  if (!declaration) {
+    throw new Error(
+      `Unable to resolve ${constantName} from ${relativePath}`,
+    );
+  }
+
+  return JSON.parse(declaration[1]);
+}
+
+const productionActivityTruthSliceBoundary = readExportedStringConstant(
+  "src/august-mvp-shell/activity/types.ts",
+  "PRODUCTION_ACTIVITY_TRUTH_SLICE_BOUNDARY",
+);
+
 function normalizePath(filePath) {
   return filePath.split(path.sep).join("/");
 }
@@ -124,7 +146,7 @@ function isDedicatedSmokeIdentity(userId, repId) {
 function isProductionActivityRow(value) {
   return (
     isRecord(value) &&
-    value.boundary === "PRODUCTION_ACTIVITY_TRUTH_SLICE_BOUNDARY" &&
+    value.boundary === productionActivityTruthSliceBoundary &&
     value.storageMode === "FIRESTORE_FIRST_ACTIVITY_TRUTH_SLICE" &&
     value.productionPersistence === true &&
     value.officialProductionPersistence === true &&
@@ -413,7 +435,7 @@ function isAcceptedPersonalRow(row, repId, period) {
     row.productionPersistence === true &&
     row.officialProductionPersistence === true &&
     row.sourceProvenance.appLocalOnly === false &&
-    row.boundary === "PRODUCTION_ACTIVITY_TRUTH_SLICE_BOUNDARY";
+    row.boundary === productionActivityTruthSliceBoundary;
 
   return (
     row.activityOwnerRep.repId === repId &&
@@ -609,7 +631,7 @@ const personalPeriod = { start: "2026-07-01", end: "2026-07-31" };
 const personalRows = [
   makeRow(),
   makeRow({
-    boundary: "PRODUCTION_ACTIVITY_TRUTH_SLICE_BOUNDARY",
+    boundary: productionActivityTruthSliceBoundary,
     productionPersistence: true,
     officialProductionPersistence: true,
     sourceProvenance: { appLocalOnly: false, dogfoodMigrated: false },
