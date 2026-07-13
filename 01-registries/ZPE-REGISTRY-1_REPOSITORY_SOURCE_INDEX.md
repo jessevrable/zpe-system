@@ -2,9 +2,9 @@ DOC_ID: ZPE-REGISTRY-1
 DOC_TITLE: Repository Source Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 5.33
+VERSION: 5.34
 CREATED_DATE: 2026-05-18
-LAST_UPDATED: 2026-07-07
+LAST_UPDATED: 2026-07-13
 LAST_APPROVED: PENDING
 OWNER: Zimmerman Performance Engine
 
@@ -22,6 +22,7 @@ PRIMARY_SCOPE:
 - PRODUCTION_PROVIDER_AND_SCHEMA_DECISION_SOURCE_ROUTING
 - PRODUCTION_ACTIVITY_TRUTH_IMPLEMENTATION_AUTHORIZATION_SOURCE_ROUTING
 - FIRESTORE_ACTIVITY_TRUTH_VERIFICATION_EVIDENCE_SOURCE_ROUTING
+- ACTIVITY_TRUTH_SMOKE_IDENTITY_BOUNDARY_SOURCE_ROUTING
 
 OWNS:
 - REPOSITORY_SOURCE_FAMILY_INDEX
@@ -153,10 +154,11 @@ RELATED_DOCS:
 - 20-build-readiness/ZPE-BUILD-072_PRODUCTION_PROVIDER_AND_SCHEMA_DECISION_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-073_PRODUCTION_ACTIVITY_TRUTH_IMPLEMENTATION_AUTHORIZATION_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-074_FIRESTORE_ACTIVITY_TRUTH_VERIFICATION_EVIDENCE.md
+- 20-build-readiness/ZPE-BUILD-075_ACTIVITY_TRUTH_SMOKE_IDENTITY_BOUNDARY_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-051_SOURCE_READ_EVIDENCE_INTEGRITY_REPAIR_CONTRACT.md
 
 SUPERSEDES:
-- SAME_DOC_ID_VERSION_5.32
+- SAME_DOC_ID_VERSION_5.33
 
 SUPERSEDED_BY:
 - NONE
@@ -515,6 +517,7 @@ CURRENT_PATHS:
 - 20-build-readiness/ZPE-BUILD-072_PRODUCTION_PROVIDER_AND_SCHEMA_DECISION_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-073_PRODUCTION_ACTIVITY_TRUTH_IMPLEMENTATION_AUTHORIZATION_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-074_FIRESTORE_ACTIVITY_TRUTH_VERIFICATION_EVIDENCE.md
+- 20-build-readiness/ZPE-BUILD-075_ACTIVITY_TRUTH_SMOKE_IDENTITY_BOUNDARY_CONTRACT.md
 HISTORICAL_CONTEXT_PATHS:
 - 20-build-readiness/ZPE-BUILD-051_SOURCE_READ_EVIDENCE_INTEGRITY_REPAIR_CONTRACT.md
 READ_WHEN:
@@ -1102,6 +1105,7 @@ ACCEPTANCE_CRITERIA:
 - The index identifies build-readiness source including ZPE-BUILD-072 as active production provider and schema decision source.
 - The index identifies build-readiness source including ZPE-BUILD-073 as active production Activity truth implementation authorization source.
 - The index identifies build-readiness source including ZPE-BUILD-074 as active Firestore Activity truth verification evidence source.
+- The index identifies build-readiness source including ZPE-BUILD-075 as active Activity Truth smoke identity boundary source.
 - The index identifies ZPE-BUILD-051 as historical source-read evidence integrity repair context only.
 - The index routes authorization role-template, custom-role, permission-scope, permission-dependency, permission-catalog, and default-role-profile discovery through ZPE-AUTH-004.
 - The index routes Agency Allstate Item Override output authority and display precedence discovery through ZPE-OUTPUT-003.
