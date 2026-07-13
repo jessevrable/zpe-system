@@ -2,7 +2,7 @@ DOC_ID: ZPE-BUILD-000
 DOC_TITLE: Build Readiness Source Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 3.41
+VERSION: 3.42
 CREATED_DATE: 2026-05-20
 LAST_UPDATED: 2026-07-13
 LAST_APPROVED: PENDING
@@ -66,6 +66,7 @@ PRIMARY_SCOPE:
 - PRODUCTION_ACTIVITY_TRUTH_IMPLEMENTATION_AUTHORIZATION_ROUTING
 - FIRESTORE_ACTIVITY_TRUTH_VERIFICATION_EVIDENCE_ROUTING
 - ACTIVITY_TRUTH_SMOKE_IDENTITY_BOUNDARY_ROUTING
+- ACTIVITY_TRUTH_LIVE_WRITE_READBACK_EVIDENCE_ROUTING
 - SOURCE_READ_EVIDENCE_REVIEW_ROUTING
 
 OWNS:
@@ -179,6 +180,7 @@ RELATED_DOCS:
 - 20-build-readiness/ZPE-BUILD-073_PRODUCTION_ACTIVITY_TRUTH_IMPLEMENTATION_AUTHORIZATION_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-074_FIRESTORE_ACTIVITY_TRUTH_VERIFICATION_EVIDENCE.md
 - 20-build-readiness/ZPE-BUILD-075_ACTIVITY_TRUTH_SMOKE_IDENTITY_BOUNDARY_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-076_ACTIVITY_TRUTH_LIVE_WRITE_READBACK_EVIDENCE.md
 - 20-build-readiness/ZPE-BUILD-051_SOURCE_READ_EVIDENCE_INTEGRITY_REPAIR_CONTRACT.md
 - .github/workflows/pr-auto-dispatch.yml
 - .github/workflows/run-pr-auto-governance.yml
@@ -187,7 +189,7 @@ RELATED_DOCS:
 - 03-system-graph/ZPE-GRAPH-002_APP_DOCTRINE_DEPENDENCY_MAP.md
 
 SUPERSEDES:
-- SAME_DOC_ID_VERSION_3.40
+- SAME_DOC_ID_VERSION_3.41
 
 SUPERSEDED_BY:
 - NONE
@@ -957,6 +959,14 @@ OWNERSHIP_SUMMARY: Defines the source-only dedicated Activity Truth smoke identi
 PRIMARY_ROUTING_USE: Read after ZPE-BUILD-074 and PR #235 implementation evidence, with Activity, Identity, Lifecycle, Computation, Output, Competition, production persistence, and source-control doctrine before discussing a dedicated Activity Truth smoke identity, route-limited test-identity behavior, live write/readback smoke, explicit smoke date, safe overwrite scope, cleanup, downstream isolation, or any claim that B075 authorizes current-run runtime/smoke/route/schema/auth-session/security/deployment/package/generated/env/consumer/formula/UI changes, live Firestore execution, production rollout, default Firestore mode, approval, merge, auto-approval, or auto-merge.
 
 INDEX_ENTRY:
+ENTRY_DOC_ID: ZPE-BUILD-076
+ENTRY_DOC_TITLE: Activity Truth Live Write Readback Evidence
+CURRENT_PATH: 20-build-readiness/ZPE-BUILD-076_ACTIVITY_TRUTH_LIVE_WRITE_READBACK_EVIDENCE.md
+ENTRY_STATUS: CURRENT_ACTIVE
+OWNERSHIP_SUMMARY: Records the supplied successful B075-authorized live Firestore Activity Truth write/readback smoke result; preserves the exact smoke output, route-limited smoke identity pass, protected-state and no-fallback passes, personal computation passes, downstream isolation passes, secret-handling boundary, known limitations, and evidence-only classification without rerunning the live write.
+PRIMARY_ROUTING_USE: Read after ZPE-BUILD-075 with B074, directly owning Activity, Authorization, Identity, Lifecycle, Truth, Computation, Output, Competition, production persistence, source-control doctrine, and current implementation evidence before discussing the captured live write/readback result or any claim that B076 authorizes runtime/smoke/route/schema/auth-session/security/deployment/package/generated/env/consumer/formula/UI/cleanup/additional-live-write changes, production rollout, default Firestore mode, approval, merge, auto-approval, or auto-merge.
+
+INDEX_ENTRY:
 ENTRY_DOC_ID: ZPE-BUILD-051
 ENTRY_DOC_TITLE: Source Read Evidence Integrity Repair Contract
 HISTORICAL_CONTEXT_PATH: 20-build-readiness/ZPE-BUILD-051_SOURCE_READ_EVIDENCE_INTEGRITY_REPAIR_CONTRACT.md
@@ -1354,6 +1364,12 @@ NUMBERING_STATE: ASSIGNED_ACTIVE_CURRENT
 PATH: 20-build-readiness/ZPE-BUILD-075_ACTIVITY_TRUTH_SMOKE_IDENTITY_BOUNDARY_CONTRACT.md
 NOTES: Active Activity Truth smoke identity boundary contract. Source-only contract; defines a dedicated non-operational smoke identity, existing-route-only future write/readback verification, explicit smoke opt-ins and date, identity-plus-date overwrite limit, no cleanup, complete downstream isolation, evidence-only results, stop conditions, and future-human-invoked-only authorization; and blocks current runtime/smoke/route/schema/auth-session/security/deployment/package/generated/env/consumer/formula/UI/live-write/approval/merge work in the source PR.
 
+NUMBERING_STATUS:
+NUMBERING_DOC_ID: ZPE-BUILD-076
+NUMBERING_STATE: ASSIGNED_ACTIVE_CURRENT
+PATH: 20-build-readiness/ZPE-BUILD-076_ACTIVITY_TRUTH_LIVE_WRITE_READBACK_EVIDENCE.md
+NOTES: Active Activity Truth live write/readback evidence. Source-only evidence contract; records the supplied successful B075-authorized smoke output without rerunning the live write, preserves boundary and isolation pass results, excludes secrets and unrecorded runtime identifiers, and blocks runtime/smoke/route/schema/auth-session/security/deployment/package/generated/env/consumer/formula/UI/cleanup/additional-live-write/approval/merge work in the evidence PR.
+
 ---
 
 SECTION_ID: BUILD_READINESS_INDEX_MAINTENANCE_RULES
@@ -1479,6 +1495,7 @@ ACCEPTANCE_CRITERIA:
 - The index routes ZPE-BUILD-073 as active production Activity truth implementation authorization source.
 - The index routes ZPE-BUILD-074 as active Firestore Activity truth verification evidence source.
 - The index routes ZPE-BUILD-075 as active Activity Truth smoke identity boundary source.
+- The index routes ZPE-BUILD-076 as active Activity Truth live write/readback evidence source.
 - The index routes ZPE-BUILD-051 as historical source-read evidence integrity repair context only.
 - The index distinguishes first runtime build target selection from implementation planning approval.
 - The index distinguishes first runtime build target selection from implementation execution.
