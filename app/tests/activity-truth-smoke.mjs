@@ -480,6 +480,11 @@ const activityRoute = read("src/app/api/august-mvp/activity-truth/route.ts");
 const productionActivityTruthClient = read(
   "src/august-mvp-shell/activity/production-activity-truth-client.ts",
 );
+const authSessionRoute = read("src/app/api/auth/session/route.ts");
+const serverSession = read("src/server/auth/session.ts");
+const operationalIdentity = read("src/server/auth/operational-identity.ts");
+const firebaseClient = read("src/auth/firebase-client.ts");
+const authSessionClient = read("src/auth/auth-session.tsx");
 const metrics = read("src/august-mvp-shell/stats/metrics.ts");
 const personalProgress = read("src/august-mvp-shell/stats/personal-progress.ts");
 const goalProgress = read("src/august-mvp-shell/stats/goal-progress.ts");
@@ -532,10 +537,10 @@ check(
   "Firestore protected reason distinctions",
   hasAll(activityRoute, [
     "\"AUTH_UNAVAILABLE\"",
-    "\"UNRESOLVED_USER_IDENTITY\"",
-    "\"AMBIGUOUS_USER_REP_MAPPING\"",
-    "\"MISSING_ACTIVE_PRIMARY_MAPPING\"",
-    "\"MISSING_ROLE_CAPABILITY_CONTEXT\"",
+    "\"MISSING_SESSION\"",
+    "\"INVALID_SESSION\"",
+    "\"VIEW_OWN_ACTIVITY\"",
+    "\"EDIT_OWN_RECENT_ACTIVITY\"",
     "\"UNAUTHORIZED_ACTOR\"",
     "\"INVALID_ACTIVITY_ROW\"",
     "\"FUTURE_DATE\"",
@@ -552,6 +557,73 @@ check(
       "protectedReason: \"WRITE_FAILURE\"",
     ]),
   "provider/auth/mapping/self-entry/validation/edit-window/read/write states must remain distinguishable",
+);
+
+check(
+  "Firebase Admin session and operational identity boundary",
+  hasAll(serverSession, [
+    "verifyIdToken(idToken, true)",
+    "createSessionCookie",
+    "verifySessionCookie(sessionCookie, true)",
+    "httpOnly: true",
+    "sameSite: \"lax\"",
+    "secure: production",
+  ]) &&
+    hasAll(authSessionRoute, [
+      "ZPE_SESSION_COOKIE_NAME",
+      "resolveOperationalIdentity",
+      "REP_CAPABILITIES",
+      "maxAge: 0",
+    ]) &&
+    hasAll(operationalIdentity, [
+      "UNKNOWN_PROVIDER_UID",
+      "INACTIVE_USER",
+      "TEST_USER",
+      "NO_ACTIVE_PRIMARY_MAPPING",
+      "MULTIPLE_ACTIVE_PRIMARY_MAPPINGS",
+      "INACTIVE_MAPPING",
+      "AGENCY_MISMATCH",
+      "MISSING_REP",
+      "INACTIVE_REP",
+      "TEST_REP",
+      "MISSING_REP_ROLE",
+      "MISSING_REQUIRED_CAPABILITY",
+      "OWN_REP",
+    ]) &&
+    hasAll(firebaseClient, [
+      "NEXT_PUBLIC_FIREBASE_API_KEY",
+      "NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN",
+      "NEXT_PUBLIC_FIREBASE_PROJECT_ID",
+    ]) &&
+    hasAll(authSessionClient, [
+      "GoogleAuthProvider",
+      "inMemoryPersistence",
+      "getIdToken(true)",
+      "Sign in with Google",
+      "Sign out",
+    ]),
+  "Firebase sign-in, Admin session cookies, fail-closed identity, and minimal auth UI must remain connected",
+);
+
+check(
+  "client authority remains rejected",
+  hasAll(activityRoute, [
+    "providerUid",
+    "userId",
+    "repId",
+    "agencyId",
+    "role",
+    "scope",
+    "lifecycleStatus",
+    "operationalStatus",
+    "capabilities",
+    "formValues.${key}",
+  ]) &&
+    hasNone(activityRoute, [
+      "ZPE_ACTIVITY_TRUTH_AUTHENTICATED_USER_ID",
+      "ZPE_ACTIVITY_TRUTH_CURRENT_REP_SELF_ENTRY_CAPABILITY",
+    ]),
+  "Activity authority must be server-session resolved and reject browser identity or capability fields",
 );
 
 check(

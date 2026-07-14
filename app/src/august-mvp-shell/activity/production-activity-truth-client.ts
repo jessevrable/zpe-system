@@ -14,12 +14,26 @@ export type ProductionActivityTruthProtectedReason =
   | "READ_FAILURE"
   | "WRITE_FAILURE"
   | "AUTH_UNAVAILABLE"
+  | "MISSING_SESSION"
+  | "INVALID_SESSION"
   | "UNAUTHORIZED_ACTOR"
+  | "UNKNOWN_PROVIDER_UID"
+  | "AMBIGUOUS_INTERNAL_USER"
+  | "INACTIVE_USER"
+  | "TEST_USER"
+  | "UNVERIFIED_USER_EMAIL"
   | "UNRESOLVED_USER_IDENTITY"
   | "AMBIGUOUS_USER_REP_MAPPING"
   | "MISSING_ACTIVE_PRIMARY_MAPPING"
+  | "NO_ACTIVE_PRIMARY_MAPPING"
+  | "MULTIPLE_ACTIVE_PRIMARY_MAPPINGS"
+  | "INACTIVE_MAPPING"
+  | "AGENCY_MISMATCH"
+  | "MISSING_REP"
   | "INACTIVE_REP"
   | "TEST_REP"
+  | "MISSING_REP_ROLE"
+  | "MISSING_REQUIRED_CAPABILITY"
   | "MISSING_ROLE_CAPABILITY_CONTEXT"
   | "INVALID_ACTIVITY_ROW"
   | "FUTURE_DATE"
@@ -80,12 +94,26 @@ function isProtectedReason(value: unknown): value is ProductionActivityTruthProt
       "READ_FAILURE",
       "WRITE_FAILURE",
       "AUTH_UNAVAILABLE",
+      "MISSING_SESSION",
+      "INVALID_SESSION",
       "UNAUTHORIZED_ACTOR",
+      "UNKNOWN_PROVIDER_UID",
+      "AMBIGUOUS_INTERNAL_USER",
+      "INACTIVE_USER",
+      "TEST_USER",
+      "UNVERIFIED_USER_EMAIL",
       "UNRESOLVED_USER_IDENTITY",
       "AMBIGUOUS_USER_REP_MAPPING",
       "MISSING_ACTIVE_PRIMARY_MAPPING",
+      "NO_ACTIVE_PRIMARY_MAPPING",
+      "MULTIPLE_ACTIVE_PRIMARY_MAPPINGS",
+      "INACTIVE_MAPPING",
+      "AGENCY_MISMATCH",
+      "MISSING_REP",
       "INACTIVE_REP",
       "TEST_REP",
+      "MISSING_REP_ROLE",
+      "MISSING_REQUIRED_CAPABILITY",
       "MISSING_ROLE_CAPABILITY_CONTEXT",
       "INVALID_ACTIVITY_ROW",
       "FUTURE_DATE",
@@ -145,6 +173,8 @@ function isWriteResult(value: unknown): value is ProductionActivityTruthWriteRes
 export async function readProductionActivityTruthRows(): Promise<ProductionActivityTruthReadResult> {
   try {
     const response = await fetch("/api/august-mvp/activity-truth", {
+      cache: "no-store",
+      credentials: "same-origin",
       method: "GET",
     });
     const payload = await readJson(response);
@@ -178,6 +208,7 @@ export async function writeProductionActivityTruthRow(
       headers: {
         "content-type": "application/json",
       },
+      credentials: "same-origin",
       method: "POST",
     });
     const payload = await readJson(response);

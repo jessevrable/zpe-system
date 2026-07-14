@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { AuthControls, ProtectedActivityAccess } from "../auth";
 import { ActivityEntryClient } from "./activity/activity-entry-client";
 import { HomeActivityRepositoryStatus } from "./activity/home-activity-status";
 import { navItems, surfaces, type CardTone, type SurfaceCard, type SurfaceId } from "./content";
@@ -224,6 +225,7 @@ export function AugustMvpSurfacePage({ surfaceId }: AugustMvpSurfacePageProps) {
             <strong>August MVP</strong>
           </Link>
           <SurfaceNavigation activeId={surfaceId} />
+          <AuthControls />
         </header>
 
         <section className="august-hero" aria-labelledby={`${surface.id}-title`}>
@@ -239,7 +241,9 @@ export function AugustMvpSurfacePage({ surfaceId }: AugustMvpSurfacePageProps) {
         </section>
 
         {surfaceId === "activity" ? (
-          <ActivityEntryClient />
+          <ProtectedActivityAccess>
+            <ActivityEntryClient />
+          </ProtectedActivityAccess>
         ) : surfaceId === "home" ? (
           <HomeActivityRepositoryStatus />
         ) : surfaceId === "goals" ? (

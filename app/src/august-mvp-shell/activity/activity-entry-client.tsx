@@ -2,12 +2,14 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
+import { useAuthSession } from "../../auth";
 import {
   currentRep,
   currentRepMapping,
   currentUser,
   getRoleByKey,
   getTeamForRep,
+  type RepId,
 } from "../mvp-setup";
 import {
   officialActivityRowToFormValues,
@@ -21,6 +23,7 @@ import {
   getActivityStorageStatusDisplay,
   getActivityWriteFailureDisplay,
 } from "./activity-display";
+import { PRODUCTION_ACTIVITY_TRUTH_MODE } from "./production-activity-truth-client";
 import {
   ACTIVITY_SELF_EDIT_WINDOW_LABEL,
   type ActivityEntryFormValues,
@@ -1082,6 +1085,7 @@ function ActivityChangeReview({
 }
 
 export function ActivityEntryClient() {
+  const authSession = useAuthSession();
   const todayDate = useMemo(() => getTodayDateValue(), []);
   const selectedMonth = useMemo(() => parseDateInput(todayDate) ?? new Date(), [todayDate]);
   const [viewMode, setViewMode] = useState<ActivityViewMode>("table");
@@ -1098,7 +1102,19 @@ export function ActivityEntryClient() {
     updateActivityRow,
   } =
     useActivityRepository();
-  const currentRepId = currentRep?.id;
+  const authenticatedContext =
+    authSession.state.kind === "authenticated" ? authSession.state.context : undefined;
+  const currentRepId = (
+    PRODUCTION_ACTIVITY_TRUTH_MODE
+      ? authenticatedContext?.rep.id
+      : currentRep?.id
+  ) as RepId | undefined;
+  const currentRepDisplayName = PRODUCTION_ACTIVITY_TRUTH_MODE
+    ? authenticatedContext?.rep.displayName
+    : currentRep?.displayName;
+  const currentUserDisplayName = PRODUCTION_ACTIVITY_TRUTH_MODE
+    ? authenticatedContext?.user.displayName
+    : currentUser.displayName;
   const currentRepRows = useMemo(
     () => (currentRepId ? listActivityRowsForRep(currentRepId) : []),
     [currentRepId, listActivityRowsForRep],
@@ -1269,7 +1285,7 @@ export function ActivityEntryClient() {
           <p className="section-heading__eyebrow">Activity</p>
           <h2 id="activity-engine-title">Activity</h2>
           <p className="section-heading__summary">
-            {currentRep.displayName} / {team ? team.name : "No team"} /{" "}
+            {currentRepDisplayName} / {PRODUCTION_ACTIVITY_TRUTH_MODE ? "Own rep" : team ? team.name : "No team"} /{" "}
             {formatMonthLabel(selectedMonth)}
           </p>
         </div>
@@ -1282,9 +1298,9 @@ export function ActivityEntryClient() {
       <div className="activity-month-bar">
         <div className="activity-month-context">
           <span>Rep / team</span>
-          <strong>{currentRep.displayName}</strong>
+          <strong>{currentRepDisplayName}</strong>
           <p>
-            {team ? team.name : "No team"} / {currentUser.displayName} / {role.label}
+            {PRODUCTION_ACTIVITY_TRUTH_MODE ? "Own rep" : team ? team.name : "No team"} / {currentUserDisplayName} / {PRODUCTION_ACTIVITY_TRUTH_MODE ? "Rep" : role.label}
           </p>
         </div>
         <div className="activity-month-context">
