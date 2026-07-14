@@ -1,6 +1,7 @@
 # App Test Surface
 
-This folder contains one approved narrow executable smoke validation.
+This folder contains the narrow Activity smoke and focused auth/session/mapping
+validation for the approved first Activity Truth slice.
 
 ## Activity Truth Setup and Preflight Notes
 
@@ -38,11 +39,12 @@ credentials, access tokens, private keys, or service-account JSON.
 
 - `NEXT_PUBLIC_ZPE_ACTIVITY_TRUTH_SLICE_MODE`: public client mode flag. Set to
   `firestore` only when intentionally testing the Firestore slice.
-- `ZPE_ACTIVITY_TRUTH_AUTHENTICATED_USER_ID`: server-side authenticated user id
-  used by the current local slice to resolve the actor.
-- `ZPE_ACTIVITY_TRUTH_CURRENT_REP_SELF_ENTRY_CAPABILITY`: server-side
-  current-rep self-entry capability flag. The current source checks for
-  `enabled`.
+- `NEXT_PUBLIC_FIREBASE_API_KEY`: Firebase web API key used only by the Firebase
+  client Authentication SDK.
+- `NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN`: Firebase Authentication web auth domain.
+- `NEXT_PUBLIC_FIREBASE_PROJECT_ID`: Firebase client project id. It must match
+  the Activity Firestore project id.
+- `NEXT_PUBLIC_FIREBASE_APP_ID`: Firebase web app id.
 - `ZPE_ACTIVITY_TRUTH_FIRESTORE_PROJECT_ID`: Firestore project id for the local
   slice.
 - `ZPE_ACTIVITY_TRUTH_FIRESTORE_DATABASE_ID`: Firestore database id. The route
@@ -74,9 +76,31 @@ Use placeholders in notes and examples only, for example:
 
 ```powershell
 $env:NEXT_PUBLIC_ZPE_ACTIVITY_TRUTH_SLICE_MODE="<local-mode>"
-$env:ZPE_ACTIVITY_TRUTH_AUTHENTICATED_USER_ID="<local-user-id>"
+$env:NEXT_PUBLIC_FIREBASE_PROJECT_ID="<firebase-project-id>"
 $env:ZPE_ACTIVITY_TRUTH_FIRESTORE_PROJECT_ID="<local-project-id>"
 ```
+
+### Operational Identity Records
+
+The server reads three Firestore record classes on each protected request. They
+are not browser-readable authority and this tranche provides no create/update UI
+or seed/import workflow for them.
+
+- `zpeOperationalUsers/{internalUserId}`: required `providerUid`, `displayName`,
+  `agencyId`, `status`, `operationalStatus`, and `role`; optional
+  `verifiedEmail` and `emailVerified` display/diagnostic metadata.
+- `zpeOperationalUserRepMappings/{mappingId}`: `userId`, `repId`, `agencyId`,
+  `status`, `active`, and `primary`.
+- `zpeOperationalReps/{repId}`: `displayName`, `agencyId`, `lifecycleStatus`, and
+  `operationalStatus`.
+
+The accepted first-tranche values are one ACTIVE/OPERATIONAL user with role REP,
+one ACTIVE primary mapping, and one ACTIVE/OPERATIONAL rep in the same agency.
+Email is optional display/diagnostic context only and is never required for,
+or used to derive, identity, rep mapping, or authorization. The fixed
+server-side REP profile contains
+`VIEW_OWN_ACTIVITY`, `EDIT_OWN_RECENT_ACTIVITY`, `VIEW_HOME_REP_MODE`,
+`VIEW_OWN_GOALS`, and `VIEW_OWN_STATS`, all at `OWN_REP`.
 
 ### Smoke and Validation Commands
 
@@ -84,7 +108,9 @@ Run from the `app` package root:
 
 ```powershell
 npm.cmd run smoke:activity-truth
+npm.cmd run test:auth
 npm.cmd run lint
+npm.cmd exec tsc -- --noEmit
 npm.cmd run build
 ```
 

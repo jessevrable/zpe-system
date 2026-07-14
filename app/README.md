@@ -1,13 +1,26 @@
-# Product Scaffold Placeholder
+# ZPE August MVP Application
 
-This directory is a placeholder product scaffold.
+This package contains the bounded August MVP application shell and the first
+production Activity Truth slice. The current production slice is limited to
+Firebase Google authentication, Firebase Admin session cookies, server-resolved
+REP identity, current-rep Activity reads/writes, and personal-only downstream
+consumption boundaries.
 
-It is non-runtime and non-executable. It contains no business logic, no customer data, no frontend implementation, and no backend implementation.
+The browser is not authoritative for user, rep, agency, role, capability,
+lifecycle, test status, or Activity ownership. Protected Activity requests use
+only the HttpOnly server session cookie, and the server re-resolves operational
+identity and the active primary user-to-rep mapping from Firestore on every
+request.
 
-It contains no schema, security rules, authentication implementation, route guards, dashboards, deployment configuration, production configuration, or integrations.
+Local Activity persistence and the local/Firestore mode switch remain temporary
+scaffolding. Firestore mode never falls back to local rows. Removing the local
+path is a separate follow-up tranche after human review of this foundation.
 
-Future implementation work requires separate explicit human approval and owning source review.
+The first slice does not authorize manager/admin/team access, direct browser
+Firestore, Leaderboard or Competition consumption, Operating Overview official
+metrics, reports, exports, compensation, CRM, Allstate integrations, deployment,
+or production rollout.
 
-`app/src/` now exists only as a reserved non-runtime placeholder path. Its presence does not create application runtime behavior, package setup, framework setup, executable tests, schema, payload structures, APIs, authentication, route guards, deployment, integrations, customer-data handling, UI components, business logic, broader `app/src` structure, or implementation authorization.
-
-The only current target-scoped exception is `app/src/roster-rep-status/**`, limited to B016-approved lifecycle-owned roster/rep status boundary representation. That exception remains non-runtime boundary representation and does not authorize package setup, framework setup, tests, schema, payload structures, APIs, auth, route guards, deployment, integrations, customer-data handling, business logic, UI components, broader `app/src` structure, or runtime behavior.
+See `tests/README.md` for non-secret local configuration names, operational
+identity record expectations, and validation commands. Never commit `.env.local`,
+tokens, private keys, service-account JSON, or other credential material.

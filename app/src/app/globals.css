@@ -1437,6 +1437,42 @@ h2 {
   padding-bottom: 16px;
 }
 
+.auth-controls {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.auth-status {
+  color: var(--muted);
+  font-size: 0.78rem;
+  line-height: 1.25;
+  text-align: right;
+}
+
+.auth-button {
+  min-height: 34px;
+  border: 1px solid #b9d7e3;
+  border-radius: 8px;
+  background: #edf7fb;
+  color: #1e5972;
+  padding: 6px 10px;
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.auth-button:disabled {
+  cursor: wait;
+  opacity: 0.65;
+}
+
+.auth-protected {
+  max-width: 720px;
+}
+
 .august-brand {
   min-width: 220px;
   color: var(--foreground);

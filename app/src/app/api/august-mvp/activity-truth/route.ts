@@ -4,8 +4,19 @@ import {
   mvpSetupSeedData,
   type Rep,
   type User,
-  type UserRepMapping,
 } from "../../../../august-mvp-shell/mvp-setup";
+import { createFirestoreOperationalIdentityStore } from "../../../../server/auth/firestore-identity-store";
+import {
+  resolveOperationalIdentity,
+  type OperationalIdentityFailureReason,
+  type RepCapability,
+} from "../../../../server/auth/operational-identity";
+import {
+  getSessionFailureHttpStatus,
+  SessionVerificationError,
+  verifyServerSessionCookie,
+  ZPE_SESSION_COOKIE_NAME,
+} from "../../../../server/auth/session";
 import type {
   ActivityActorContext,
   ActivityEntryFormValues,
@@ -73,15 +84,15 @@ type FirestoreConfig = {
 type ContextValidation =
   | {
       ok: true;
-      actor: User;
-      mapping: UserRepMapping;
-      ownerRep: Rep;
+      actor: Pick<User, "id" | "displayName">;
+      ownerRep: Pick<Rep, "id" | "displayName">;
     }
   | {
       ok: false;
       issues: ActivityValidationIssue[];
       protectedReason: ProductionActivityTruthProtectedReason;
       detail: string;
+      status: 401 | 403 | 503;
     };
 
 type FirestoreDocument = {
@@ -413,14 +424,16 @@ async function firestorePatchDocument({
   }
 }
 
-function actorContext(actor: User): ActivityActorContext {
+function actorContext(actor: Pick<User, "id" | "displayName">): ActivityActorContext {
   return {
     displayName: actor.displayName,
     userId: actor.id,
   };
 }
 
-function ownerRepContext(ownerRep: Rep): ActivityOwnerRepContext {
+function ownerRepContext(
+  ownerRep: Pick<Rep, "id" | "displayName">,
+): ActivityOwnerRepContext {
   return {
     displayName: ownerRep.displayName,
     repId: ownerRep.id,
@@ -457,9 +470,9 @@ function createTrace({
   validationMessages,
 }: {
   actionType: "CREATE" | "UPDATE";
-  actor?: User;
+  actor?: Pick<User, "id" | "displayName">;
   newValueSummary?: string;
-  ownerRep?: Rep;
+  ownerRep?: Pick<Rep, "id" | "displayName">;
   prior?: ActivityOfficialRow;
   result: ActivityTraceValidationResult;
   rowDate?: string;
@@ -503,6 +516,11 @@ function createTrace({
 const clientAuthorityContextKeys = [
   "actor",
   "actorId",
+  "actingUser",
+  "actingUserId",
+  "user",
+  "userId",
+  "providerUid",
   "mapping",
   "mappingUserId",
   "mappingRepId",
@@ -511,9 +529,22 @@ const clientAuthorityContextKeys = [
   "mappingActive",
   "ownerRep",
   "ownerRepId",
+  "activityOwnerRep",
+  "activityOwnerRepId",
   "ownerRepStatus",
   "ownerRepIsTest",
+  "rep",
+  "repId",
+  "agencyId",
+  "role",
+  "scope",
+  "lifecycleStatus",
+  "operationalStatus",
+  "testStatus",
+  "selfEntry",
+  "userRepMappingStatus",
   "capability",
+  "capabilities",
   "roleCapability",
   "selfEntryCapability",
 ] as const;
@@ -573,6 +604,7 @@ function smokeContextIssue(
     issues: [{ field: "date", message }],
     protectedReason,
     detail: message,
+    status: 403,
   };
 }
 
@@ -657,7 +689,7 @@ function validateSmokeContext(
   const actor: User = {
     id: userId as User["id"],
     displayName: "Activity Truth Smoke User",
-    email: "activity-truth-smoke@example.test",
+    email: "not-used-for-authority",
     assignedRoleKey: "REP",
     roleDisplayIsSecurityEnforcement: false,
     productionAuthImplemented: false,
@@ -675,185 +707,98 @@ function validateSmokeContext(
     requiresUserMappingContext: true,
     boundary: "B075 route-limited non-operational smoke rep; never operational.",
   };
-  const mapping: UserRepMapping = {
-    userId: actor.id,
-    repId: ownerRep.id,
-    status: "ACTIVE",
-    isPrimary: true,
-    active: true,
-    productionAuthImplemented: false,
-    boundary: "B075 route-local smoke mapping; unavailable to normal runtime.",
-  };
-
-  return { ok: true, actor, mapping, ownerRep };
+  return { ok: true, actor, ownerRep };
 }
 
-function validateContext(
+function identityFailureReason(
+  reason: OperationalIdentityFailureReason,
+): ProductionActivityTruthProtectedReason {
+  return reason;
+}
+
+async function validateContext(
   request: NextRequest,
+  requiredCapability: RepCapability,
   requestedDate?: string,
-): ContextValidation {
+): Promise<ContextValidation> {
   const smokeContext = validateSmokeContext(request, requestedDate);
 
   if (smokeContext) {
     return smokeContext;
   }
 
-  const issues: ActivityValidationIssue[] = [];
-  const authenticatedUserId = process.env.ZPE_ACTIVITY_TRUTH_AUTHENTICATED_USER_ID;
-  const selfEntryCapability =
-    process.env.ZPE_ACTIVITY_TRUTH_CURRENT_REP_SELF_ENTRY_CAPABILITY === "enabled";
+  let providerUid: string;
 
-  if (!authenticatedUserId) {
+  try {
+    const session = await verifyServerSessionCookie(
+      request.cookies.get(ZPE_SESSION_COOKIE_NAME)?.value,
+    );
+    providerUid = session.providerUid;
+  } catch (error) {
+    const sessionError =
+      error instanceof SessionVerificationError
+        ? error
+        : new SessionVerificationError("AUTH_PROVIDER_UNAVAILABLE");
+
     return {
       ok: false,
-      issues: [{ field: "date", message: "Authenticated actor context is unavailable." }],
+      issues: [{ field: "date", message: "A valid server session is required." }],
+      protectedReason:
+        sessionError.reason === "MISSING_SESSION"
+          ? "MISSING_SESSION"
+          : sessionError.reason === "AUTH_PROVIDER_UNAVAILABLE"
+            ? "AUTH_UNAVAILABLE"
+            : "INVALID_SESSION",
+      detail:
+        "Production Activity truth requires a valid server session.",
+      status: getSessionFailureHttpStatus(sessionError.reason),
+    };
+  }
+
+  let resolution;
+
+  try {
+    resolution = await resolveOperationalIdentity({
+      providerUid,
+      requiredCapabilities: [requiredCapability],
+      store: createFirestoreOperationalIdentityStore(),
+    });
+  } catch {
+    return {
+      ok: false,
+      issues: [{ field: "date", message: "Operational identity context is unavailable." }],
       protectedReason: "AUTH_UNAVAILABLE",
       detail:
-        "Server-side authenticated actor context is unavailable, so production Activity truth fails closed.",
+        "Production Activity truth could not resolve trusted operational identity context.",
+      status: 503,
     };
   }
 
-  const resolvedActor = mvpSetupSeedData.users.find(
-    (user) => user.id === (authenticatedUserId as User["id"]),
-  );
-
-  if (!resolvedActor) {
+  if (!resolution.ok) {
     return {
       ok: false,
-      issues: [{ field: "date", message: "Authenticated user identity is unresolved." }],
-      protectedReason: "UNRESOLVED_USER_IDENTITY",
+      issues: [{ field: "date", message: "Current rep access is protected." }],
+      protectedReason: identityFailureReason(resolution.reason),
       detail:
-        "Production Activity truth requires the authenticated server user to resolve in MVP setup context.",
+        "Production Activity truth requires one eligible server-resolved user, mapping, rep, role, and capability context.",
+      status: 403,
     };
   }
 
-  const actorMappings = mvpSetupSeedData.userRepMappings.filter(
-    (mapping) => mapping.userId === resolvedActor.id,
-  );
-  const activePrimaryMappings = actorMappings.filter(
-    (mapping) => mapping.active && mapping.isPrimary,
-  );
-
-  if (
-    actorMappings.some((mapping) => mapping.status === "AMBIGUOUS") ||
-    activePrimaryMappings.length > 1
-  ) {
-    issues.push({
-      field: "date",
-      message: "Ambiguous user-to-rep mapping cannot select a production owner rep.",
-    });
-  }
-
-  if (activePrimaryMappings.length === 0) {
-    issues.push({
-      field: "date",
-      message: "Missing active primary user-to-rep mapping blocks production Activity truth.",
-    });
-  }
-
-  const resolvedMapping = activePrimaryMappings.length === 1
-    ? activePrimaryMappings[0]
-    : undefined;
-  const resolvedOwnerRep = resolvedMapping?.repId
-    ? mvpSetupSeedData.reps.find((rep) => rep.id === resolvedMapping.repId)
-    : undefined;
-
-  if (!resolvedMapping || !resolvedOwnerRep) {
-    const issueText = issues.map((issue) => issue.message).join(" ");
-    const protectedReason: ProductionActivityTruthProtectedReason =
-      issueText.includes("Ambiguous")
-        ? "AMBIGUOUS_USER_REP_MAPPING"
-        : "MISSING_ACTIVE_PRIMARY_MAPPING";
-
-    return {
-      ok: false,
-      issues:
-        issues.length > 0
-          ? issues
-          : [{ field: "date", message: "User, mapping, or rep context is unresolved." }],
-      protectedReason,
-      detail:
-        "Production Activity truth requires server-resolved user identity, active primary mapping, and owner rep context.",
-    };
-  }
-
-  if (resolvedMapping.repId !== resolvedOwnerRep.id) {
-    issues.push({
-      field: "date",
-      message: "Self-entry may write or read only the mapped rep's own Activity row.",
-    });
-  }
-
-  if (resolvedMapping.status === "AMBIGUOUS") {
-    issues.push({
-      field: "date",
-      message: "Ambiguous user-to-rep mapping cannot select a production owner rep.",
-    });
-  }
-
-  if (
-    !resolvedMapping.active ||
-    resolvedMapping.status !== "ACTIVE" ||
-    !resolvedMapping.isPrimary
-  ) {
-    issues.push({
-      field: "date",
-      message: "Missing active primary user-to-rep mapping blocks production Activity truth.",
-    });
-  }
-
-  if (resolvedOwnerRep.lifecycleStatus !== "ACTIVE") {
-    issues.push({
-      field: "date",
-      message: "Inactive or missing lifecycle context blocks production Activity truth.",
-    });
-  }
-
-  if (resolvedOwnerRep.isTest) {
-    issues.push({
-      field: "date",
-      message: "Test reps cannot write or read operational production Activity truth.",
-    });
-  }
-
-  if (!selfEntryCapability) {
-    issues.push({
-      field: "date",
-      message: "Current-rep self-entry capability context is unavailable.",
-    });
-  }
-
-  if (issues.length > 0) {
-    const issueText = issues.map((issue) => issue.message).join(" ");
-    const protectedReason: ProductionActivityTruthProtectedReason =
-      issueText.includes("Authenticated actor")
-        ? "UNAUTHORIZED_ACTOR"
-        : issueText.includes("Ambiguous")
-          ? "AMBIGUOUS_USER_REP_MAPPING"
-          : issueText.includes("active primary")
-            ? "MISSING_ACTIVE_PRIMARY_MAPPING"
-            : issueText.includes("Inactive")
-              ? "INACTIVE_REP"
-              : issueText.includes("Test")
-                ? "TEST_REP"
-                : issueText.includes("capability")
-                  ? "MISSING_ROLE_CAPABILITY_CONTEXT"
-                  : "UNRESOLVED_USER_IDENTITY";
-
-    return {
-      ok: false,
-      issues,
-      protectedReason,
-      detail:
-        "Production Activity truth context did not satisfy current-rep self-entry requirements.",
-    };
-  }
+  const resolved = resolution.context;
+  const actor: Pick<User, "id" | "displayName"> = {
+    id: resolved.user.id as User["id"],
+    displayName: resolved.user.displayName,
+  };
+  const ownerRep: Pick<Rep, "id" | "displayName"> = {
+    id: resolved.rep.id as Rep["id"],
+    displayName: resolved.rep.displayName,
+  };
 
   return {
     ok: true,
-    actor: resolvedActor,
-    mapping: resolvedMapping,
-    ownerRep: resolvedOwnerRep,
+    actor,
+    ownerRep,
   };
 }
 
@@ -879,9 +824,9 @@ function buildProductionRow({
   parsed,
   timestamp,
 }: {
-  actor: User;
+  actor: Pick<User, "id" | "displayName">;
   existingRow?: ActivityOfficialRow;
-  ownerRep: Rep;
+  ownerRep: Pick<Rep, "id" | "displayName">;
   parsed: ParsedActivityEntry;
   timestamp: string;
 }): ActivityOfficialRow {
@@ -1043,6 +988,12 @@ async function readStoredRow({
 }
 
 export async function GET(request: NextRequest): Promise<NextResponse<ProductionActivityTruthReadResult>> {
+  const context = await validateContext(request, "VIEW_OWN_ACTIVITY");
+
+  if (!context.ok) {
+    return protectedRead(context.protectedReason, context.detail, context.status);
+  }
+
   const clientContextKeys = findClientAuthorityContextKeys(
     request.nextUrl.searchParams.keys(),
   );
@@ -1053,12 +1004,6 @@ export async function GET(request: NextRequest): Promise<NextResponse<Production
       "Production Activity truth resolves actor, mapping, owner rep, and capability only from server-side context.",
       403,
     );
-  }
-
-  const context = validateContext(request);
-
-  if (!context.ok) {
-    return protectedRead(context.protectedReason, context.detail, 403);
   }
 
   const configResult = getFirestoreConfig();
@@ -1138,7 +1083,15 @@ export async function POST(
     );
   }
 
-  const clientContextKeys = findClientAuthorityContextKeys(Object.keys(body));
+  const nestedFormKeys = isRecord(body.formValues)
+    ? findClientAuthorityContextKeys(Object.keys(body.formValues)).map(
+        (key) => `formValues.${key}`,
+      )
+    : [];
+  const clientContextKeys = [
+    ...findClientAuthorityContextKeys(Object.keys(body)),
+    ...nestedFormKeys,
+  ];
 
   if (clientContextKeys.length > 0) {
     const issue = clientAuthorityIssue(clientContextKeys);
@@ -1160,7 +1113,11 @@ export async function POST(
     );
   }
 
-  const context = validateContext(request, formValues.date);
+  const context = await validateContext(
+    request,
+    "EDIT_OWN_RECENT_ACTIVITY",
+    formValues.date,
+  );
 
   if (!context.ok) {
     const trace = createTrace({
@@ -1176,7 +1133,7 @@ export async function POST(
       context.protectedReason,
       context.detail,
       context.issues,
-      403,
+      context.status,
       trace,
     );
   }
