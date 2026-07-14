@@ -6,6 +6,7 @@ import {
 } from "../../../../server/auth/operational-identity";
 import {
   createServerSession,
+  getSessionFailureHttpStatus,
   getSessionCookieOptions,
   SessionVerificationError,
   verifyServerSessionCookie,
@@ -66,10 +67,7 @@ export async function GET(request: NextRequest) {
     );
   } catch (error) {
     if (error instanceof SessionVerificationError) {
-      return authFailure(
-        error.reason === "MISSING_SESSION" ? 401 : 403,
-        error.reason,
-      );
+      return authFailure(getSessionFailureHttpStatus(error.reason), error.reason);
     }
 
     return authFailure(503, "AUTH_PROVIDER_UNAVAILABLE");
@@ -114,7 +112,7 @@ export async function POST(request: NextRequest) {
     return response;
   } catch (error) {
     if (error instanceof SessionVerificationError) {
-      return authFailure(401, error.reason);
+      return authFailure(getSessionFailureHttpStatus(error.reason), error.reason);
     }
 
     return authFailure(503, "AUTH_PROVIDER_UNAVAILABLE");

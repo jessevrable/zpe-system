@@ -86,9 +86,9 @@ The server reads three Firestore record classes on each protected request. They
 are not browser-readable authority and this tranche provides no create/update UI
 or seed/import workflow for them.
 
-- `zpeOperationalUsers/{internalUserId}`: `providerUid`, `displayName`,
-  `verifiedEmail`, `emailVerified`, `agencyId`, `status`, `operationalStatus`,
-  and `role`.
+- `zpeOperationalUsers/{internalUserId}`: required `providerUid`, `displayName`,
+  `agencyId`, `status`, `operationalStatus`, and `role`; optional
+  `verifiedEmail` and `emailVerified` display/diagnostic metadata.
 - `zpeOperationalUserRepMappings/{mappingId}`: `userId`, `repId`, `agencyId`,
   `status`, `active`, and `primary`.
 - `zpeOperationalReps/{repId}`: `displayName`, `agencyId`, `lifecycleStatus`, and
@@ -96,8 +96,9 @@ or seed/import workflow for them.
 
 The accepted first-tranche values are one ACTIVE/OPERATIONAL user with role REP,
 one ACTIVE primary mapping, and one ACTIVE/OPERATIONAL rep in the same agency.
-Email is display/diagnostic context only and is never used to derive rep identity
-or authorization. The fixed server-side REP profile contains
+Email is optional display/diagnostic context only and is never required for,
+or used to derive, identity, rep mapping, or authorization. The fixed
+server-side REP profile contains
 `VIEW_OWN_ACTIVITY`, `EDIT_OWN_RECENT_ACTIVITY`, `VIEW_HOME_REP_MODE`,
 `VIEW_OWN_GOALS`, and `VIEW_OWN_STATS`, all at `OWN_REP`.
 

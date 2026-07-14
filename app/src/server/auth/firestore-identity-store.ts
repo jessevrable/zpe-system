@@ -35,6 +35,18 @@ function requireBoolean(data: DocumentData, field: string): boolean {
   return value;
 }
 
+function optionalString(data: DocumentData, field: string): string | undefined {
+  const value = data[field];
+
+  return typeof value === "string" && value.trim() ? value.trim() : undefined;
+}
+
+function optionalBoolean(data: DocumentData, field: string): boolean | undefined {
+  const value = data[field];
+
+  return typeof value === "boolean" ? value : undefined;
+}
+
 function parseUser(document: QueryDocumentSnapshot): OperationalUser {
   const data = document.data();
 
@@ -42,8 +54,8 @@ function parseUser(document: QueryDocumentSnapshot): OperationalUser {
     id: document.id,
     providerUid: requireString(data, "providerUid"),
     displayName: requireString(data, "displayName"),
-    verifiedEmail: requireString(data, "verifiedEmail"),
-    emailVerified: requireBoolean(data, "emailVerified"),
+    verifiedEmail: optionalString(data, "verifiedEmail"),
+    emailVerified: optionalBoolean(data, "emailVerified"),
     agencyId: requireString(data, "agencyId"),
     status: requireString(data, "status") as OperationalUser["status"],
     operationalStatus: requireString(

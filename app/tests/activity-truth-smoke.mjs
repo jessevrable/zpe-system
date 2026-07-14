@@ -568,6 +568,7 @@ check(
     "httpOnly: true",
     "sameSite: \"lax\"",
     "secure: production",
+    "getSessionFailureHttpStatus",
   ]) &&
     hasAll(authSessionRoute, [
       "ZPE_SESSION_COOKIE_NAME",
@@ -603,6 +604,24 @@ check(
       "Sign out",
     ]),
   "Firebase sign-in, Admin session cookies, fail-closed identity, and minimal auth UI must remain connected",
+);
+
+check(
+  "session HTTP status boundary",
+  hasAll(authSessionRoute, [
+    "getSessionFailureHttpStatus(error.reason)",
+    "authFailure(403, resolution.reason, true)",
+  ]) &&
+    hasAll(authSessionClient, [
+      "response.status === 401",
+      "setState({ kind: \"anonymous\" })",
+    ]) &&
+    hasAll(activityRoute, [
+      "status: getSessionFailureHttpStatus(sessionError.reason)",
+      "status: 403",
+      "context.status",
+    ]),
+  "missing, invalid, expired, and revoked sessions must return 401 while valid-session operational denial remains 403",
 );
 
 check(

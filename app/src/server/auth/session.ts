@@ -3,6 +3,17 @@ import type { Auth, DecodedIdToken } from "firebase-admin/auth";
 export const ZPE_SESSION_COOKIE_NAME = "zpe_session";
 export const ZPE_SESSION_DURATION_MS = 5 * 24 * 60 * 60 * 1000;
 const MAX_ID_TOKEN_AGE_SECONDS = 5 * 60;
+const UNAUTHENTICATED_FIREBASE_AUTH_CODES = new Set([
+  "auth/argument-error",
+  "auth/id-token-expired",
+  "auth/id-token-revoked",
+  "auth/invalid-id-token",
+  "auth/invalid-session-cookie",
+  "auth/session-cookie-expired",
+  "auth/session-cookie-revoked",
+  "auth/user-disabled",
+  "auth/user-not-found",
+]);
 
 export type SessionFailureReason =
   | "MISSING_SESSION"
@@ -14,6 +25,29 @@ export class SessionVerificationError extends Error {
   constructor(readonly reason: SessionFailureReason) {
     super(reason);
   }
+}
+
+export function getSessionFailureHttpStatus(
+  reason: SessionFailureReason,
+): 401 | 503 {
+  return reason === "AUTH_PROVIDER_UNAVAILABLE" ? 503 : 401;
+}
+
+function normalizeSessionFailure(error: unknown): SessionVerificationError {
+  if (error instanceof SessionVerificationError) {
+    return error;
+  }
+
+  const code =
+    typeof error === "object" && error !== null && "code" in error
+      ? (error as { code?: unknown }).code
+      : undefined;
+
+  return new SessionVerificationError(
+    typeof code === "string" && UNAUTHENTICATED_FIREBASE_AUTH_CODES.has(code)
+      ? "INVALID_OR_EXPIRED_SESSION"
+      : "AUTH_PROVIDER_UNAVAILABLE",
+  );
 }
 
 export type FirebaseSessionAuth = Pick<
@@ -74,11 +108,7 @@ export async function createServerSession(
 
     return { providerUid, sessionCookie };
   } catch (error) {
-    if (error instanceof SessionVerificationError) {
-      throw error;
-    }
-
-    throw new SessionVerificationError("INVALID_OR_EXPIRED_SESSION");
+    throw normalizeSessionFailure(error);
   }
 }
 
@@ -96,10 +126,6 @@ export async function verifyServerSessionCookie(
 
     return { providerUid: requireProviderUid(decoded) };
   } catch (error) {
-    if (error instanceof SessionVerificationError) {
-      throw error;
-    }
-
-    throw new SessionVerificationError("INVALID_OR_EXPIRED_SESSION");
+    throw normalizeSessionFailure(error);
   }
 }

@@ -12,6 +12,7 @@ import {
   type RepCapability,
 } from "../../../../server/auth/operational-identity";
 import {
+  getSessionFailureHttpStatus,
   SessionVerificationError,
   verifyServerSessionCookie,
   ZPE_SESSION_COOKIE_NAME,
@@ -91,6 +92,7 @@ type ContextValidation =
       issues: ActivityValidationIssue[];
       protectedReason: ProductionActivityTruthProtectedReason;
       detail: string;
+      status: 401 | 403 | 503;
     };
 
 type FirestoreDocument = {
@@ -602,6 +604,7 @@ function smokeContextIssue(
     issues: [{ field: "date", message }],
     protectedReason,
     detail: message,
+    status: 403,
   };
 }
 
@@ -686,7 +689,7 @@ function validateSmokeContext(
   const actor: User = {
     id: userId as User["id"],
     displayName: "Activity Truth Smoke User",
-    email: "activity-truth-smoke@example.test",
+    email: "not-used-for-authority",
     assignedRoleKey: "REP",
     roleDisplayIsSecurityEnforcement: false,
     productionAuthImplemented: false,
@@ -732,15 +735,23 @@ async function validateContext(
     );
     providerUid = session.providerUid;
   } catch (error) {
-    const missing =
-      error instanceof SessionVerificationError && error.reason === "MISSING_SESSION";
+    const sessionError =
+      error instanceof SessionVerificationError
+        ? error
+        : new SessionVerificationError("AUTH_PROVIDER_UNAVAILABLE");
 
     return {
       ok: false,
       issues: [{ field: "date", message: "A valid server session is required." }],
-      protectedReason: missing ? "MISSING_SESSION" : "INVALID_SESSION",
+      protectedReason:
+        sessionError.reason === "MISSING_SESSION"
+          ? "MISSING_SESSION"
+          : sessionError.reason === "AUTH_PROVIDER_UNAVAILABLE"
+            ? "AUTH_UNAVAILABLE"
+            : "INVALID_SESSION",
       detail:
         "Production Activity truth requires a valid server session.",
+      status: getSessionFailureHttpStatus(sessionError.reason),
     };
   }
 
@@ -759,6 +770,7 @@ async function validateContext(
       protectedReason: "AUTH_UNAVAILABLE",
       detail:
         "Production Activity truth could not resolve trusted operational identity context.",
+      status: 503,
     };
   }
 
@@ -769,6 +781,7 @@ async function validateContext(
       protectedReason: identityFailureReason(resolution.reason),
       detail:
         "Production Activity truth requires one eligible server-resolved user, mapping, rep, role, and capability context.",
+      status: 403,
     };
   }
 
@@ -975,6 +988,12 @@ async function readStoredRow({
 }
 
 export async function GET(request: NextRequest): Promise<NextResponse<ProductionActivityTruthReadResult>> {
+  const context = await validateContext(request, "VIEW_OWN_ACTIVITY");
+
+  if (!context.ok) {
+    return protectedRead(context.protectedReason, context.detail, context.status);
+  }
+
   const clientContextKeys = findClientAuthorityContextKeys(
     request.nextUrl.searchParams.keys(),
   );
@@ -985,12 +1004,6 @@ export async function GET(request: NextRequest): Promise<NextResponse<Production
       "Production Activity truth resolves actor, mapping, owner rep, and capability only from server-side context.",
       403,
     );
-  }
-
-  const context = await validateContext(request, "VIEW_OWN_ACTIVITY");
-
-  if (!context.ok) {
-    return protectedRead(context.protectedReason, context.detail, 403);
   }
 
   const configResult = getFirestoreConfig();
@@ -1120,7 +1133,7 @@ export async function POST(
       context.protectedReason,
       context.detail,
       context.issues,
-      403,
+      context.status,
       trace,
     );
   }

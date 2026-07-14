@@ -3,6 +3,7 @@ import test from "node:test";
 import type { DecodedIdToken } from "firebase-admin/auth";
 import {
   createServerSession,
+  getSessionFailureHttpStatus,
   getSessionCookieOptions,
   SessionVerificationError,
   verifyServerSessionCookie,
@@ -105,7 +106,7 @@ test("blocks missing, invalid, expired, and stale sign-in session material", asy
         "invalid",
         sessionAuth({
           verifySessionCookie: async () => {
-            throw new Error("expired");
+            throw { code: "auth/session-cookie-expired" };
           },
         }),
       ),
@@ -131,12 +132,39 @@ test("blocks missing, invalid, expired, and stale sign-in session material", asy
   );
 });
 
+test("maps missing, invalid, expired, and revoked sessions to HTTP 401", async () => {
+  assert.equal(getSessionFailureHttpStatus("MISSING_SESSION"), 401);
+  assert.equal(getSessionFailureHttpStatus("INVALID_OR_EXPIRED_SESSION"), 401);
+  assert.equal(getSessionFailureHttpStatus("RECENT_SIGN_IN_REQUIRED"), 401);
+  assert.equal(getSessionFailureHttpStatus("AUTH_PROVIDER_UNAVAILABLE"), 503);
+
+  for (const code of [
+    "auth/invalid-session-cookie",
+    "auth/session-cookie-expired",
+    "auth/session-cookie-revoked",
+  ]) {
+    await assert.rejects(
+      () =>
+        verifyServerSessionCookie(
+          "untrusted-cookie",
+          sessionAuth({
+            verifySessionCookie: async () => {
+              throw { code };
+            },
+          }),
+        ),
+      (error) =>
+        error instanceof SessionVerificationError &&
+        error.reason === "INVALID_OR_EXPIRED_SESSION" &&
+        getSessionFailureHttpStatus(error.reason) === 401,
+    );
+  }
+});
+
 const baseUser: OperationalUser = {
   id: "user-internal",
   providerUid: "firebase-provider-uid",
   displayName: "Current User",
-  verifiedEmail: "current.user@example.test",
-  emailVerified: true,
   agencyId: "agency-one",
   status: "ACTIVE",
   operationalStatus: "OPERATIONAL",
@@ -226,12 +254,26 @@ test("fails closed for user identity states", async () => {
     "TEST_USER",
   );
   assert.equal(
-    await reasonFor(identityStore({ users: [{ ...baseUser, emailVerified: false }] })),
-    "UNVERIFIED_USER_EMAIL",
-  );
-  assert.equal(
     await reasonFor(identityStore({ users: [{ ...baseUser, role: "MANAGER" }] })),
     "MISSING_REP_ROLE",
+  );
+});
+
+test("email metadata is optional and never gates provider UID authorization", async () => {
+  assert.equal(await reasonFor(identityStore()), "OK");
+  assert.equal(
+    await reasonFor(
+      identityStore({
+        users: [
+          {
+            ...baseUser,
+            verifiedEmail: "optional-display-metadata",
+            emailVerified: false,
+          },
+        ],
+      }),
+    ),
+    "OK",
   );
 });
 

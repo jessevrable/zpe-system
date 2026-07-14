@@ -14,8 +14,8 @@ export type OperationalUser = {
   id: string;
   providerUid: string;
   displayName: string;
-  verifiedEmail: string;
-  emailVerified: boolean;
+  verifiedEmail?: string;
+  emailVerified?: boolean;
   agencyId: string;
   status: "ACTIVE" | "INACTIVE";
   operationalStatus: "OPERATIONAL" | "TEST";
@@ -51,7 +51,6 @@ export type OperationalIdentityFailureReason =
   | "AMBIGUOUS_INTERNAL_USER"
   | "INACTIVE_USER"
   | "TEST_USER"
-  | "UNVERIFIED_USER_EMAIL"
   | "NO_ACTIVE_PRIMARY_MAPPING"
   | "MULTIPLE_ACTIVE_PRIMARY_MAPPINGS"
   | "INACTIVE_MAPPING"
@@ -107,10 +106,6 @@ export async function resolveOperationalIdentity({
 
   if (user.operationalStatus !== "OPERATIONAL") {
     return fail("TEST_USER");
-  }
-
-  if (!user.emailVerified || !user.verifiedEmail.trim()) {
-    return fail("UNVERIFIED_USER_EMAIL");
   }
 
   if (user.role !== "REP") {
