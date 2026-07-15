@@ -2,9 +2,9 @@ DOC_ID: ZPE-BUILD-000
 DOC_TITLE: Build Readiness Source Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 3.42
+VERSION: 3.43
 CREATED_DATE: 2026-05-20
-LAST_UPDATED: 2026-07-13
+LAST_UPDATED: 2026-07-15
 LAST_APPROVED: PENDING
 OWNER: Zimmerman Performance Engine
 
@@ -67,6 +67,7 @@ PRIMARY_SCOPE:
 - FIRESTORE_ACTIVITY_TRUTH_VERIFICATION_EVIDENCE_ROUTING
 - ACTIVITY_TRUTH_SMOKE_IDENTITY_BOUNDARY_ROUTING
 - ACTIVITY_TRUTH_LIVE_WRITE_READBACK_EVIDENCE_ROUTING
+- AGENCY_SETUP_UNIFIED_USER_AND_FIRST_SIGN_IN_IMPLEMENTATION_AUTHORIZATION_ROUTING
 - SOURCE_READ_EVIDENCE_REVIEW_ROUTING
 
 OWNS:
@@ -181,6 +182,7 @@ RELATED_DOCS:
 - 20-build-readiness/ZPE-BUILD-074_FIRESTORE_ACTIVITY_TRUTH_VERIFICATION_EVIDENCE.md
 - 20-build-readiness/ZPE-BUILD-075_ACTIVITY_TRUTH_SMOKE_IDENTITY_BOUNDARY_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-076_ACTIVITY_TRUTH_LIVE_WRITE_READBACK_EVIDENCE.md
+- 20-build-readiness/ZPE-BUILD-077_AGENCY_SETUP_UNIFIED_USER_SETUP_AND_FIRST_SIGN_IN_IMPLEMENTATION_AUTHORIZATION_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-051_SOURCE_READ_EVIDENCE_INTEGRITY_REPAIR_CONTRACT.md
 - .github/workflows/pr-auto-dispatch.yml
 - .github/workflows/run-pr-auto-governance.yml
@@ -189,7 +191,7 @@ RELATED_DOCS:
 - 03-system-graph/ZPE-GRAPH-002_APP_DOCTRINE_DEPENDENCY_MAP.md
 
 SUPERSEDES:
-- SAME_DOC_ID_VERSION_3.41
+- SAME_DOC_ID_VERSION_3.42
 
 SUPERSEDED_BY:
 - NONE
@@ -967,6 +969,14 @@ OWNERSHIP_SUMMARY: Records the supplied successful B075-authorized live Firestor
 PRIMARY_ROUTING_USE: Read after ZPE-BUILD-075 with B074, directly owning Activity, Authorization, Identity, Lifecycle, Truth, Computation, Output, Competition, production persistence, source-control doctrine, and current implementation evidence before discussing the captured live write/readback result or any claim that B076 authorizes runtime/smoke/route/schema/auth-session/security/deployment/package/generated/env/consumer/formula/UI/cleanup/additional-live-write changes, production rollout, default Firestore mode, approval, merge, auto-approval, or auto-merge.
 
 INDEX_ENTRY:
+ENTRY_DOC_ID: ZPE-BUILD-077
+ENTRY_DOC_TITLE: Agency Setup Unified User Setup and First-Sign-In Implementation Authorization Contract
+CURRENT_PATH: 20-build-readiness/ZPE-BUILD-077_AGENCY_SETUP_UNIFIED_USER_SETUP_AND_FIRST_SIGN_IN_IMPLEMENTATION_AUTHORIZATION_CONTRACT.md
+ENTRY_STATUS: CURRENT_ACTIVE
+OWNERSHIP_SUMMARY: Creates the scoped B065/B066 amendment and bounded future human-invoked implementation authorization for one ADMIN-managed unified user setup, locked initial roles, optional Rep Profile, exact-one verified Google first-sign-in provider binding, server-derived saved states, atomic unified save, user-access deactivation, initial ADMIN bootstrap, and minimal server-written setup audit.
+PRIMARY_ROUTING_USE: Read with B065 and B066, directly owning App Runtime, Identity, Authorization, Lifecycle, Activity, Truth, and current Firebase/Firestore implementation evidence before discussing Agency Setup unified-user behavior, ADMIN setup authority, verified first-sign-in linking, optional Rep Profile, saved state, unified save, deactivation, first-ADMIN bootstrap, setup audit, or implementation execution for `AUGUST_MVP_AGENCY_SETUP_UNIFIED_USER_AND_FIRST_SIGN_IN_TRANCHE`. B077 authorizes future human-invoked implementation only and does not authorize runtime work in its source PR, broad auth/session doctrine, custom roles, Teams/Goals/Competition administration, downstream expansion, deployment, approval, or merge.
+
+INDEX_ENTRY:
 ENTRY_DOC_ID: ZPE-BUILD-051
 ENTRY_DOC_TITLE: Source Read Evidence Integrity Repair Contract
 HISTORICAL_CONTEXT_PATH: 20-build-readiness/ZPE-BUILD-051_SOURCE_READ_EVIDENCE_INTEGRITY_REPAIR_CONTRACT.md
@@ -1370,6 +1380,12 @@ NUMBERING_STATE: ASSIGNED_ACTIVE_CURRENT
 PATH: 20-build-readiness/ZPE-BUILD-076_ACTIVITY_TRUTH_LIVE_WRITE_READBACK_EVIDENCE.md
 NOTES: Active Activity Truth live write/readback evidence. Source-only evidence contract; records the supplied successful B075-authorized smoke output without rerunning the live write, preserves boundary and isolation pass results, excludes secrets and unrecorded runtime identifiers, and blocks runtime/smoke/route/schema/auth-session/security/deployment/package/generated/env/consumer/formula/UI/cleanup/additional-live-write/approval/merge work in the evidence PR.
 
+NUMBERING_STATUS:
+NUMBERING_DOC_ID: ZPE-BUILD-077
+NUMBERING_STATE: ASSIGNED_ACTIVE_CURRENT
+PATH: 20-build-readiness/ZPE-BUILD-077_AGENCY_SETUP_UNIFIED_USER_SETUP_AND_FIRST_SIGN_IN_IMPLEMENTATION_AUTHORIZATION_CONTRACT.md
+NOTES: Active scoped Agency Setup change and implementation-authorization source. Amends B065 and B066; authorizes only future human-invoked implementation of the unified user setup and verified first-sign-in tranche; and keeps the B077 PR source-only.
+
 ---
 
 SECTION_ID: BUILD_READINESS_INDEX_MAINTENANCE_RULES
@@ -1496,6 +1512,7 @@ ACCEPTANCE_CRITERIA:
 - The index routes ZPE-BUILD-074 as active Firestore Activity truth verification evidence source.
 - The index routes ZPE-BUILD-075 as active Activity Truth smoke identity boundary source.
 - The index routes ZPE-BUILD-076 as active Activity Truth live write/readback evidence source.
+- The index routes ZPE-BUILD-077 as active Agency Setup unified user setup and first-sign-in implementation authorization amendment source.
 - The index routes ZPE-BUILD-051 as historical source-read evidence integrity repair context only.
 - The index distinguishes first runtime build target selection from implementation planning approval.
 - The index distinguishes first runtime build target selection from implementation execution.

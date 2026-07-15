@@ -2,9 +2,9 @@
 DOC_TITLE: Application Doctrine Dependency Map
 DOC_TYPE: SYSTEM_GRAPH
 STATUS: ACTIVE
-VERSION: 2.67
+VERSION: 2.68
 CREATED_DATE: 2026-05-18
-LAST_UPDATED: 2026-07-13
+LAST_UPDATED: 2026-07-15
 LAST_APPROVED: PENDING
 OWNER: Zimmerman Performance Engine
 
@@ -43,6 +43,8 @@ PRIMARY_SCOPE:
 - FIRESTORE_ACTIVITY_TRUTH_VERIFICATION_EVIDENCE_ROUTING
 - ACTIVITY_TRUTH_SMOKE_IDENTITY_BOUNDARY_ROUTING
 - ACTIVITY_TRUTH_LIVE_WRITE_READBACK_EVIDENCE_ROUTING
+- AGENCY_SETUP_UNIFIED_USER_AND_FIRST_SIGN_IN_IMPLEMENTATION_AUTHORIZATION_ROUTING
+- AGENCY_SETUP_CRITICAL_WORKFLOW_TOPOLOGY
 - ROLE_TEMPLATE_CUSTOM_ROLE_PERMISSION_SCOPE_DEPENDENCY_ROUTING
 - COMPETITION_LEADERBOARD_AUTHORITY_ROUTING
 - FIRST_BUILD_MODE_REP_DAILY_ACTION_SURFACE_ROUTING
@@ -61,6 +63,7 @@ OWNS:
 - CREATED_CURRENT_DOMAIN_ROUTING_MATRIX
 - PENDING_APP_ROUTING_MATRIX
 - CONCERN_DEPENDENCY_MAP
+- AGENCY_SETUP_CRITICAL_WORKFLOW_TOPOLOGY
 - BUILD_INTENT_ROUTING_RULES
 - BUILD_READINESS_DEPENDENCY_ROUTING
 - APP_UNOWNED_INTENT_RULES
@@ -179,6 +182,7 @@ DEPENDS_ON:
 - ZPE-BUILD-074
 - ZPE-BUILD-075
 - ZPE-BUILD-076
+- ZPE-BUILD-077
 
 RELATED_DOCS:
 - 03-system-graph/ZPE-GRAPH-1_RELATIONSHIP_WORKFLOW_GRAMMAR.md
@@ -273,13 +277,14 @@ RELATED_DOCS:
 - 20-build-readiness/ZPE-BUILD-074_FIRESTORE_ACTIVITY_TRUTH_VERIFICATION_EVIDENCE.md
 - 20-build-readiness/ZPE-BUILD-075_ACTIVITY_TRUTH_SMOKE_IDENTITY_BOUNDARY_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-076_ACTIVITY_TRUTH_LIVE_WRITE_READBACK_EVIDENCE.md
+- 20-build-readiness/ZPE-BUILD-077_AGENCY_SETUP_UNIFIED_USER_SETUP_AND_FIRST_SIGN_IN_IMPLEMENTATION_AUTHORIZATION_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-051_SOURCE_READ_EVIDENCE_INTEGRITY_REPAIR_CONTRACT.md
 - 10-domains/goals/ZPE-GOALS-000_GOALS_DOMAIN_SOURCE_INDEX.md
 - 10-domains/goals/ZPE-GOALS-001_GOALS_AND_TARGETS_BOUNDARY_CONTRACT.md
 - 10-domains/goals/ZPE-GOALS-002_PLANNING_TARGET_AND_PROJECTION_SANDBOX_BOUNDARY_CONTRACT.md
 
 SUPERSEDES:
-- SAME_DOC_ID_VERSION_2.66
+- SAME_DOC_ID_VERSION_2.67
 
 SUPERSEDED_BY:
 - NONE
@@ -1220,6 +1225,11 @@ CURRENT_PATH: 20-build-readiness/ZPE-BUILD-076_ACTIVITY_TRUTH_LIVE_WRITE_READBAC
 OWNS_ROUTING_FOR: Captured successful B075-authorized Activity Truth live Firestore write/readback smoke evidence, exact supplied smoke output, route-limited smoke identity pass, protected-state and no-fallback passes, personal-computation passes, downstream-isolation passes, secret-handling boundary, unrecorded-value limitations, no-additional-write evidence capture, source-only containment, evidence-only classification, and non-authorization boundary.
 
 BUILD_ROUTE:
+ROUTE_DOC_ID: ZPE-BUILD-077
+CURRENT_PATH: 20-build-readiness/ZPE-BUILD-077_AGENCY_SETUP_UNIFIED_USER_SETUP_AND_FIRST_SIGN_IN_IMPLEMENTATION_AUTHORIZATION_CONTRACT.md
+OWNS_ROUTING_FOR: Scoped B065/B066 Agency Setup amendment and future-human-invoked-only implementation authorization for one ADMIN-managed unified user setup, locked initial roles, conditional Rep Profile and current-rep mapping, exact-one verified Google first-sign-in provider binding, saved-state precedence, atomic Firestore Save, user-access deactivation and historical preservation, local initial ADMIN bootstrap, minimal server-written setup audit, explicit exclusions, source-PR containment, and human-review boundary.
+
+BUILD_ROUTE:
 ROUTE_DOC_ID: ZPE-BUILD-051
 HISTORICAL_CONTEXT_PATH: 20-build-readiness/ZPE-BUILD-051_SOURCE_READ_EVIDENCE_INTEGRITY_REPAIR_CONTRACT.md
 OWNS_ROUTING_FOR: Historical B050 / PR #162 PR metadata evidence drift incident record, completed temporary repair sequence context, B056 transition traceability, and historical human-review boundary context. Current source-read evidence review truth routes to ZPE-BUILD-005, ZPE-BUILD-006, and tools/source_read_evidence_review_flow.md.
@@ -1456,6 +1466,254 @@ CONDITIONAL_DOCS:
 - ZPE-SYNC-001 when exception/override affects propagation, synchronization, refresh sequencing, or recalculation topology.
 - ZPE-COMP-001 when exception/override affects derived state or computational authority.
 - ZPE-TRUTH-002 when exception/override affects authoritative-state lifecycle, invalidation, replacement, restoration, survivability, or retirement.
+
+---
+
+SECTION_ID: AGENCY_SETUP_CRITICAL_WORKFLOW_TOPOLOGY
+SECTION_TYPE: SYSTEM_GRAPH
+SECTION_SCOPE:
+- B077_CRITICAL_WORKFLOWS
+- PROTECTED_WRITE_AUTHORITY_TRANSITIONS
+- OFFICIAL_COMPLETION_AND_FAIL_CLOSED_TERMINALS
+
+WORKFLOW_NODE:
+WORKFLOW_ID: B077_AGENCY_SETUP_PROTECTED_WRITE
+NODE_TYPE: WORKFLOW
+GRAPH_STATUS: ACTIVE
+WORKFLOW_CRITICALITY: CRITICAL
+CANONICAL_NAME: Agency Setup Create Draft and Unified Save
+PRIMARY_OWNER: SERVER_SIDE_AGENCY_SETUP_COMMAND
+PARTICIPATING_SYSTEMS:
+- ADMIN_AGENCY_SETUP_UI
+- ZPE_APPLICATION_SERVER_RUNTIME
+- FIRESTORE
+DEPENDENCY_SYSTEMS:
+- ZPE-BUILD-077
+- ZPE-APP-002
+- ZPE-IDENTITY-001
+- ZPE-AUTH-002
+- ZPE-AUTH-003
+- ZPE-AUTH-004
+- ZPE-LIFECYCLE-001
+- ZPE-ACTIVITY-001
+- ZPE-ACTIVITY-003
+- ZPE-TRUTH-001
+- ZPE-TRUTH-002
+TRIGGER:
+- AUTHORIZED_ADMIN_CREATE_DRAFT
+- AUTHORIZED_ADMIN_SAVE_CHANGES
+INPUTS:
+- authenticated operational ADMIN and configured agency context
+- target user or new-user input
+- expected setup version
+- name, approved email, access setting, locked role, and conditional Rep Profile
+OUTPUTS:
+- confirmed canonical prepared-user or saved user setup
+- coordinated role, email reservation, conditional rep/mapping, lifecycle authorization or transition, saved-state, and audit meaning
+AUTHORITY_BOUNDARY:
+Every changed facet requires its mapped current permission and compatible scope; browser identity, agency, role title, and target fields are not authority.
+STATE_TRANSITIONS:
+- REQUESTED -> AUTHORITY_AND_INPUT_VALIDATED -> ATOMIC_TRANSACTION -> CONFIRMED
+- REQUESTED -> DENIED
+- AUTHORITY_AND_INPUT_VALIDATED -> CONFLICT
+- ATOMIC_TRANSACTION -> FAILED_NO_PARTIAL_WRITE
+VALIDATION_POINTS:
+- ADMIN identity and configured agency
+- per-facet permissions and scope dependencies
+- target version and stable identity
+- approved-email uniqueness and linked-email immutability
+- role, Rep Profile, mapping, lifecycle, and saved-state consistency
+- required audit write
+BRANCH_CONDITIONS:
+- Create Draft derives INACTIVE when selected; otherwise DRAFT under the initial marker.
+- Complete REP may create PENDING non-TEST identity/mapping; already-linked eligible REP may transition PENDING to ACTIVE.
+- Unlinked PENDING REP issues a version-bound activation authorization; incompatible changes invalidate it.
+OFFICIAL_COMPLETION:
+The Firestore transaction commits every required record and audit meaning and the server returns canonical state.
+TERMINAL_STATES:
+- CONFIRMED
+- DENIED
+- CONFLICT
+- FAILED_NO_PARTIAL_WRITE
+WORKFLOW_PATH: REQUEST -> AUTHORITY_AND_INPUT_VALIDATION -> ATOMIC_FIRESTORE_TRANSACTION_WITH_AUDIT -> CONFIRMED_CANONICAL_STATE; every validation, conflict, or transaction branch terminates fail closed with the last confirmed state authoritative.
+DESCRIPTION:
+One graph node covers the two protected administrator write entry points while preserving their distinct Create Draft and unified Save branch behavior.
+
+WORKFLOW_NODE:
+WORKFLOW_ID: B077_VERIFIED_FIRST_SIGN_IN_LINKING
+NODE_TYPE: WORKFLOW
+GRAPH_STATUS: ACTIVE
+WORKFLOW_CRITICALITY: CRITICAL
+CANONICAL_NAME: Exact-One Verified Google First-Sign-In Binding and Activation
+PRIMARY_OWNER: ZPE_APPLICATION_SERVER_RUNTIME
+PARTICIPATING_SYSTEMS:
+- FIREBASE_AUTH
+- ZPE_APPLICATION_SERVER_RUNTIME
+- FIRESTORE
+- PROTECTED_APPLICATION_ACCESS
+DEPENDENCY_SYSTEMS:
+- ZPE-BUILD-077
+- ZPE-APP-002
+- ZPE-IDENTITY-001
+- ZPE-AUTH-002
+- ZPE-AUTH-004
+- ZPE-LIFECYCLE-001
+- ZPE-TRUTH-001
+- ZPE-TRUTH-002
+TRIGGER:
+- RECENT_FIREBASE_SIGN_IN_WITH_VERIFIED_GOOGLE_IDENTITY
+INPUTS:
+- verified Firebase token, Google provider context, provider UID, and verified canonical email
+- exactly one eligible prepared user and unique email reservation
+- current setup, role, access, binding, mapping, lifecycle, version, and activation-authorization state
+OUTPUTS:
+- immutable provider-to-user binding
+- eligible REP PENDING to ACTIVE transition and activation-authorization consumption when applicable
+- confirmed ACTIVE setup state and audit meaning
+- eligibility for the existing own-rep Activity authority path only after stable binding, active user access, exact current mapping, eligible active non-TEST REP, and existing permissions all resolve
+AUTHORITY_BOUNDARY:
+The signer supplies identity evidence only and cannot choose the user; system execution is limited to the exact ADMIN-prepared, permission-authorized setup version.
+STATE_TRANSITIONS:
+- SIGNED_IN -> CLAIMS_VERIFIED -> EXACT_ONE_ELIGIBLE_MATCH -> ATOMIC_BIND_AND_ACTIVATE -> ACTIVE_CONFIRMED
+- SIGNED_IN -> DENIED_UNKNOWN_OR_UNVERIFIED
+- CLAIMS_VERIFIED -> DENIED_ZERO_DUPLICATE_OR_CONFLICT
+- EXACT_ONE_ELIGIBLE_MATCH -> DENIED_INACTIVE_INCOMPLETE_OR_STALE
+- ATOMIC_BIND_AND_ACTIVATE -> FAILED_NO_PARTIAL_BINDING
+VALIDATION_POINTS:
+- Firebase token and Google provider
+- verified exact canonical email
+- unique prepared user, email reservation, and provider UID
+- active-ready access, locked role, and complete setup
+- REP mapping, non-TEST lifecycle, and version-bound activation authorization when applicable
+- required audit write
+BRANCH_CONDITIONS:
+- Non-REP binds and activates without Rep Profile or rep lifecycle mutation.
+- Eligible REP consumes one matching authorization and transitions PENDING to ACTIVE, or preserves existing ACTIVE lifecycle.
+- Successful REP activation hands off to the existing own-rep Activity authorization path; it does not grant Activity mutation by itself.
+- Every zero, duplicate, conflict, inactive, incomplete, stale, non-Google, or unverified branch denies access.
+OFFICIAL_COMPLETION:
+Binding, conditional lifecycle transition, authorization consumption, ACTIVE projection, and audit meaning commit in one Firestore transaction.
+TERMINAL_STATES:
+- ACTIVE_CONFIRMED
+- DENIED_UNKNOWN_OR_UNVERIFIED
+- DENIED_ZERO_DUPLICATE_OR_CONFLICT
+- DENIED_INACTIVE_INCOMPLETE_OR_STALE
+- FAILED_NO_PARTIAL_BINDING
+WORKFLOW_PATH: SIGN_IN -> VERIFIED_CLAIMS -> EXACT_ONE_PREPARED_MATCH -> ELIGIBILITY_AND_AUTHORIZATION_VALIDATION -> ATOMIC_BIND_ACTIVATE_AUDIT -> ACTIVE_CONFIRMED; all alternate branches terminate denied without enrollment, binding, or authority.
+DESCRIPTION:
+Verified email is one-time pre-bind eligibility evidence; stable provider UID and current operational checks control after binding.
+
+WORKFLOW_NODE:
+WORKFLOW_ID: B077_USER_ACCESS_DEACTIVATION_REACTIVATION
+NODE_TYPE: WORKFLOW
+GRAPH_STATUS: ACTIVE
+WORKFLOW_CRITICALITY: CRITICAL
+CANONICAL_NAME: User Access Deactivation and Explicit Reactivation
+PRIMARY_OWNER: SERVER_SIDE_AGENCY_SETUP_COMMAND
+PARTICIPATING_SYSTEMS:
+- ADMIN_AGENCY_SETUP_UI
+- ZPE_APPLICATION_SERVER_RUNTIME
+- FIRESTORE
+- PROTECTED_APPLICATION_ACCESS
+DEPENDENCY_SYSTEMS:
+- ZPE-BUILD-077
+- ZPE-IDENTITY-001
+- ZPE-AUTH-002
+- ZPE-AUTH-004
+- ZPE-LIFECYCLE-001
+- ZPE-ACTIVITY-003
+- ZPE-ACTIVITY-005
+- ZPE-TRUTH-002
+TRIGGER:
+- AUTHORIZED_ADMIN_SAVE_ACCESS_INACTIVE
+- AUTHORIZED_ADMIN_SAVE_ACCESS_READY
+INPUTS:
+- current user setup and expected version
+- current ADMIN authority
+- requested access setting
+OUTPUTS:
+- confirmed INACTIVE, ACTIVE, AWAITING_FIRST_SIGN_IN, DRAFT, or SETUP_ISSUE state
+- preserved provider, user, rep, mapping, Activity, and audit history
+AUTHORITY_BOUNDARY:
+MANAGE_USERS controls user access; a required PENDING to ACTIVE REP transition additionally requires MANAGE_REP_STATUS with VIEW_REP_PROFILE and ALL_REPS scope.
+STATE_TRANSITIONS:
+- ANY_NON_INACTIVE_SAVED_STATE -> ATOMIC_DEACTIVATION -> INACTIVE_CONFIRMED -> NEXT_PROTECTED_REQUEST_DENIED
+- INACTIVE -> EXPLICIT_REACTIVATION_VALIDATION -> ATOMIC_REACTIVATION -> CONFIRMED_DERIVED_STATE
+- REQUESTED -> DENIED_LAST_ADMIN_OR_INVALID
+- ATOMIC_TRANSACTION -> FAILED_PRIOR_STATE_REMAINS
+VALIDATION_POINTS:
+- ADMIN authority and expected version
+- last-active-linked-ADMIN protection
+- current setup completeness, conflicts, provider binding, mapping, and lifecycle
+- required audit write
+BRANCH_CONDITIONS:
+- Deactivation never changes rep lifecycle or releases provider/email identity.
+- Deactivation denies future own-rep Activity access on revalidation while preserving historical Activity truth and attribution.
+- Reactivation derives state from current inputs and never occurs from sign-in alone.
+OFFICIAL_COMPLETION:
+Access, derived state, any exact authorized lifecycle transition, and audit meaning commit in one Firestore transaction; protected access revalidates on the next request.
+TERMINAL_STATES:
+- INACTIVE_CONFIRMED
+- CONFIRMED_DERIVED_STATE
+- DENIED_LAST_ADMIN_OR_INVALID
+- FAILED_PRIOR_STATE_REMAINS
+WORKFLOW_PATH: ADMIN_SAVE -> AUTHORITY_AND_STATE_VALIDATION -> ATOMIC_ACCESS_STATE_AUDIT -> CONFIRMED -> NEXT_REQUEST_REVALIDATION; every rejected or failed branch preserves prior authoritative access.
+DESCRIPTION:
+The workflow changes user access while preserving identity and history and keeping rep lifecycle independently governed.
+
+WORKFLOW_NODE:
+WORKFLOW_ID: B077_INITIAL_ADMIN_BOOTSTRAP
+NODE_TYPE: WORKFLOW
+GRAPH_STATUS: ACTIVE
+WORKFLOW_CRITICALITY: CRITICAL
+CANONICAL_NAME: Application-Wide First-ADMIN Bootstrap
+PRIMARY_OWNER: LOCAL_OPERATOR_INVOKED_BOOTSTRAP_COMMAND
+PARTICIPATING_SYSTEMS:
+- TRUSTED_LOCAL_OPERATOR_ENVIRONMENT
+- FIREBASE_ADMIN
+- ZPE_APPLICATION_SERVER_RUNTIME
+- FIRESTORE
+DEPENDENCY_SYSTEMS:
+- ZPE-BUILD-077
+- ZPE-APP-002
+- ZPE-IDENTITY-001
+- ZPE-AUTH-004
+- ZPE-TRUTH-002
+TRIGGER:
+- EXPLICIT_TRUSTED_OPERATOR_INVOCATION
+INPUTS:
+- configured agency ID and candidate display name/email
+- short-lived Firebase token verified through Firebase Admin
+- current application-wide ADMIN and bootstrap-marker state
+OUTPUTS:
+- first active locked ADMIN setup, unique email/provider binding, completion marker, and audit meaning
+AUTHORITY_BOUNDARY:
+This is a local operator exception available only before any ADMIN or bootstrap marker exists; it is never a public route or signer-driven enrollment path.
+STATE_TRANSITIONS:
+- INVOKED -> VERIFIED_IDENTITY_AND_ZERO_ADMIN_VALIDATED -> ATOMIC_BOOTSTRAP -> FIRST_ADMIN_CONFIRMED
+- INVOKED -> DENIED_INVALID_IDENTITY_OR_SCOPE
+- VERIFIED_IDENTITY_AND_ZERO_ADMIN_VALIDATED -> DENIED_EXISTING_ADMIN_MARKER_OR_CONFLICT
+- ATOMIC_BOOTSTRAP -> FAILED_NO_PARTIAL_ADMIN
+VALIDATION_POINTS:
+- ADC-backed Firebase Admin verification
+- Google provider and verified exact email
+- explicit configured agency and display name
+- no ADMIN and no completion marker anywhere in the configured environment
+- unique provider UID and approved email
+- required audit write
+BRANCH_CONDITIONS:
+- Any existing ADMIN or marker permanently disables the command.
+- Deactivation, demotion, or deletion does not reopen bootstrap.
+OFFICIAL_COMPLETION:
+ADMIN setup, role, access, binding, application-wide marker, and audit meaning commit in one Firestore transaction.
+TERMINAL_STATES:
+- FIRST_ADMIN_CONFIRMED
+- DENIED_INVALID_IDENTITY_OR_SCOPE
+- DENIED_EXISTING_ADMIN_MARKER_OR_CONFLICT
+- FAILED_NO_PARTIAL_ADMIN
+WORKFLOW_PATH: OPERATOR_INVOKE -> VERIFIED_GOOGLE_IDENTITY_AND_ZERO_ADMIN_VALIDATION -> ATOMIC_BOOTSTRAP_WITH_AUDIT -> FIRST_ADMIN_CONFIRMED; all alternate branches terminate fail closed and create no access.
+DESCRIPTION:
+Bootstrap is compatible with Application Default Credentials and cannot become a reusable administration utility.
 
 ---
 
@@ -1844,6 +2102,8 @@ ACCEPTANCE_CRITERIA:
 - The map routes ZPE-BUILD-074 as active Firestore Activity truth verification evidence source.
 - The map routes ZPE-BUILD-075 as active Activity Truth smoke identity boundary source.
 - The map routes ZPE-BUILD-076 as active Activity Truth live write/readback evidence source.
+- The map routes ZPE-BUILD-077 as active Agency Setup unified user setup and first-sign-in implementation authorization amendment source.
+- The map represents B077 protected setup writes, verified first-sign-in linking, deactivation/reactivation, and first-ADMIN bootstrap as CRITICAL workflow nodes with explicit owners, authority transitions, branch conditions, validation points, official completion, and fail-closed terminal states.
 - The map routes first product skeleton authorization through build-readiness source.
 - The map routes first runtime build target selection authorization through build-readiness source.
 - The map routes BUILD_ROSTER_REP_STATUS implementation-planning boundary source through build-readiness source.
@@ -1975,4 +2235,5 @@ ENFORCEMENT: Use ZPE-BUILD-073 after ZPE-BUILD-072 and PR #215 merge with direct
 ENFORCEMENT: Use ZPE-BUILD-074 after ZPE-BUILD-073 and PR #219 merge with directly owning Activity, Authorization, Identity, Lifecycle, Truth, Computation, Competition, production persistence source, source-control doctrine, and current implementation evidence before Firestore Activity truth verification evidence claims, keyless local access-token verification claims, `user-ava` to `rep-ava` verification claims, current-rep self-entry Firestore save/read/update evidence claims, personal Home/Goals/Rep Stats compute-on-read verification claims, Leaderboard non-consumption claims, Operating Overview official-metric non-consumption claims, secret-handling evidence claims, or claims about whether B074 authorizes current-run runtime implementation, default Firestore mode, production rollout, broad auth/session behavior, schema, collections, paths, fields, indexes, DTOs, APIs, server actions, auth/security implementation, route guards, security rules, deployment, tests, package/config/dependency changes, generated artifacts, downstream consumption, approval, merge, auto-approval, or auto-merge. B074 captures source-only verification evidence and blocks current-run runtime work.
 ENFORCEMENT: Use ZPE-BUILD-075 after ZPE-BUILD-074 and PR #235 merge with directly owning Activity, Identity, Lifecycle, Computation, Output, Competition, production persistence source, source-control doctrine, and current implementation evidence before dedicated Activity Truth smoke identity claims, route-limited test-identity exception claims, live Firestore write/readback smoke claims, explicit smoke-date claims, identity-plus-date overwrite claims, cleanup claims, downstream isolation claims, or claims about whether B075 authorizes current-run runtime/smoke/route/schema/auth-session/security/deployment/package/generated/env/consumer/formula/UI changes, direct Firestore mutation, live write execution, production rollout, default Firestore mode, approval, merge, auto-approval, or auto-merge. B075 authorizes only a future human-invoked, existing-route-only smoke boundary and blocks current-run implementation and execution.
 ENFORCEMENT: Use ZPE-BUILD-076 after ZPE-BUILD-075 with B074, directly owning Activity, Authorization, Identity, Lifecycle, Truth, Computation, Output, Competition, production persistence source, source-control doctrine, and current implementation evidence before claims about the captured B075-authorized live Firestore write/readback result, its route-limited smoke identity pass, protected-state or no-fallback passes, personal-computation passes, downstream-isolation passes, secret-handling boundary, or any claim that B076 authorizes runtime/smoke/route/schema/auth-session/security/deployment/package/generated/env/consumer/formula/UI/cleanup/additional-live-write changes, production rollout, default Firestore mode, approval, merge, auto-approval, or auto-merge. B076 records source-only evidence and blocks current-run implementation and execution.
+ENFORCEMENT: Use ZPE-BUILD-077 with ZPE-BUILD-065, ZPE-BUILD-066, directly owning App Runtime, Identity, Authorization, Lifecycle, Activity, Truth source, and current Firebase/Firestore implementation evidence before claims about Agency Setup unified user setup, ADMIN runtime authority, locked role behavior, optional Rep Profile, verified Google first-sign-in linking, provider UID binding, saved operational states, unified Save, deactivation/reactivation, initial ADMIN bootstrap, minimal setup audit, or `AUGUST_MVP_AGENCY_SETUP_UNIFIED_USER_AND_FIRST_SIGN_IN_TRANCHE` implementation. B077 authorizes only future human-invoked implementation after human-reviewed merge and blocks runtime work in the B077 source PR, public enrollment, provider reassignment, linked-email replacement, custom permission behavior, Teams/Goals/Competition administration, fabricated MANAGER/VIEWER runtime, downstream expansion, deployment, approval, merge, auto-approval, or auto-merge.
 ENFORCEMENT: Use ZPE-BUILD-000 through ZPE-BUILD-002 before build planning claims, use ZPE-BUILD-010 before first product skeleton authorization or app scaffold permission claims, use ZPE-BUILD-014 before first runtime build target selection or BUILD_ROSTER_REP_STATUS target-selection claims, use ZPE-BUILD-015 before BUILD_ROSTER_REP_STATUS implementation-planning boundary claims, use ZPE-BUILD-016 before BUILD_ROSTER_REP_STATUS execution-scope authorization or future execution approval boundary claims, use ZPE-BUILD-017 before accepting `governance_history_report = WATCH` as review evidence for future B016 execution PR review, use ZPE-BUILD-018 before reporting target-level validation unavailability for non-source-inventory B016 app artifacts or routing future B016 app artifact governance validation through controlling source, use ZPE-BUILD-019 before post-B016 framework/package/runtime foundation authorization or approval-gap claims, use ZPE-BUILD-020 before post-B019 framework/package/runtime-foundation artifact authorization boundary or durable implementation-adjacent artifact approval-language claims, use ZPE-BUILD-021 before post-B020 runtime-foundation artifact route-definition placeholder or missing route-value claims, use ZPE-BUILD-022 before post-B021 exact-value readiness checkpoint or runtime artifact blocked-state claims, use ZPE-BUILD-023 before runtime foundation value authorization or value-filled artifact-blocked state claims, use ZPE-BUILD-024 before runtime foundation artifact scope authorization or artifact-class/path claims, use ZPE-BUILD-027 before lifecycle 002 static TypeScript representation scope, boundary/read-model constants/types/helpers, or static non-production demo data approval boundary claims, use ZPE-BUILD-028 before accepting exact B027 app-artifact warning-gated review evidence or B027 README fallback warning surfaces for `app/src/roster-rep-status/boundary.ts`, use ZPE-BUILD-029 before post-B027 batched static read-model implementation scope, synthetic static roster/rep read-model data, read-only projection mapping, type-only helper refinement, or static assertion claims for `app/src/roster-rep-status/**`, use ZPE-BUILD-030 before post-B029 read-only UI display scope, B029 projection display in the existing app surface, or exact future display path containment claims, use ZPE-BUILD-031 before post-B030 static read-only prototype app surface scope, dedicated roster/rep status route/page authorization, root page route-link updates, module-local prototype presentation components, scoped CSS prototype surface updates, or client-side presentation state decision claims, use ZPE-BUILD-032 before post-B031 static synthetic roster/rep prototype data and projection expansion scope, richer synthetic roster/rep scenario records, static scenario groups, read-only projection helpers, prototype dashboard data helpers, status-count projections, source/boundary projection helpers, prototype surface display helpers, TypeScript-only static assertions, exact B032 path containment, or B032 client-side presentation state decision claims, use ZPE-BUILD-033 before post-B032 static synthetic rep performance snapshot prototype scope, static calls, quotes, talk time, pyramid hits, target/gap examples, attention summaries, dashboard summary helpers, projection helpers, exact B033 path containment, or B033 client-side presentation state decision claims, use ZPE-BUILD-034 before architecture-guided product implementation phase, implementation-as-discovery, product tranche stewardship, implementation learning report, or source-gap feedback capture claims, use ZPE-BUILD-035 before first persisted rep and goal foundation scope, persisted rep record foundation, official goal record foundation, private planning target record foundation, lifecycle context persistence, minimal create/read/update foundation, or B034 learning handoff claims for the first persisted product-foundation tranche, use ZPE-BUILD-036 before post-B035 local persisted foundation learning, PR #147 implementation evidence capture, localStorage evidence classification, next authority routing after local persistence, production persistence, backend/API/schema, auth/security/write-authority, official goal mutation authority, private planning visibility, or activity/dashboard/formula/output expansion source-gap claims, use ZPE-BUILD-037 before post-B036 production authority boundary routing, production authority gap grouping, future production persistence source routing, future write authority/auth-security source routing, future backend/API/schema source routing, future official goal mutation workflow source routing, future private planning visibility and consumption source routing, or future implementation fail-closed routing claims, use ZPE-BUILD-038 before production persistence boundary, production persistence meaning, local-versus-production persistence separation, durable protected non-browser-local system state boundary, B035 local/browser-only evidence preservation, source-question routing before implementation, or production persistence non-authorization containment claims, use ZPE-BUILD-039 before build-mode cadence, doctrine budget, final pre-build-mode source sequence, post-B041 default-next-action flip, source blocker claim, timeline violation, no speculative doctrine, or claims that new doctrine should precede a build PR after B041, use ZPE-BUILD-040 before minimal MVP authority compression, local/prototype MVP authority allowance, B041 first build tranche handoff, or claims that B040 authorizes implementation, use ZPE-BUILD-041 before first build tranche authorization, FIRST_BUILD_MODE_REP_DAILY_ACTION_SURFACE, B042 implementation handoff, exact B042 allowed paths, B039 slot-3 closure, post-B041 SOURCE_BLOCKER_CLAIM, or claims about what the first post-B041 implementation PR may touch, use ZPE-BUILD-052 before product surface build order, page-definition program, candidate page inventory, page lifecycle state, page-definition-before-page-shell, Leaderboard / Comparison caution, GPT/AI advisory behavior, or product-surface non-authorization boundary claims, use ZPE-BUILD-053 after ZPE-BUILD-052 before Rep Home page definition, canonical Rep Home product identity, current-month Sold Allstate Items pace, same-day quick activity entry placement, pyramid hit or streak display, private planning context, compact leaderboard snapshot, protected state, product language, handoff, or Rep Home future computation/data/auth/output claims, use ZPE-BUILD-055 after ZPE-BUILD-053 before Rep Home focus interpretation layer, coaching interpretation boundary, one primary daily focus recommendation, focus pattern catalog, private planning or same-day quick-entry focus consumption, pyramid/streak motivational interpretation, leaderboard non-input boundary, protected-state focus language, motivational non-authority language, blocked coaching language, or focus/coaching handoff claims, use ZPE-BUILD-058 after ZPE-BUILD-052, ZPE-BUILD-053, and ZPE-BUILD-055 before Rep Stats page definition, rep-facing personal performance detail, deeper personal performance detail after Rep Home, Sold Allstate Items detail display, supporting activity metric detail, personal trend context, protected state or freshness display, Rep Stats handoff, private planning display boundary, leaderboard/comparison non-ownership, activity workflow non-ownership, output/report/export non-ownership, authorization visibility/action risk, or Rep Stats future computation/data/auth/output claims, use ZPE-BUILD-059 after ZPE-BUILD-052, ZPE-BUILD-053, ZPE-BUILD-055, ZPE-BUILD-058, ZPE-GOALS-001, and ZPE-GOALS-002 before Goals page definition, rep-facing Goals page, official goal display, private monthly Sold Allstate Items target, saved private planning carry-forward, reset to official goal baseline, what-it-takes projection output, baseline-window selector, one-active-assumption planning, Rep Home private planning consumption, pyramid goal progress display, manager/admin goal setup non-ownership, admin diagnostic/support visibility future-source boundary, or Goals future computation/data/auth/output claims, use ZPE-BUILD-005, ZPE-BUILD-006, and tools/source_read_evidence_review_flow.md before current source-read evidence review claims, and use ZPE-BUILD-051 only for historical B050/B051 repair and B056 transition context.

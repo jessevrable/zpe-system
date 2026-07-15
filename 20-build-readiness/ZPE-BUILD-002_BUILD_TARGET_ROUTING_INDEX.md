@@ -2,9 +2,9 @@ DOC_ID: ZPE-BUILD-002
 DOC_TITLE: Build Target Routing Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 2.31
+VERSION: 2.32
 CREATED_DATE: 2026-05-20
-LAST_UPDATED: 2026-07-13
+LAST_UPDATED: 2026-07-15
 LAST_APPROVED: PENDING
 OWNER: Zimmerman Performance Engine
 
@@ -34,6 +34,7 @@ PRIMARY_SCOPE:
 - FIRESTORE_ACTIVITY_TRUTH_VERIFICATION_EVIDENCE_TARGET_ROUTING
 - ACTIVITY_TRUTH_SMOKE_IDENTITY_BOUNDARY_TARGET_ROUTING
 - ACTIVITY_TRUTH_LIVE_WRITE_READBACK_EVIDENCE_TARGET_ROUTING
+- AUGUST_MVP_AGENCY_SETUP_UNIFIED_USER_AND_FIRST_SIGN_IN_TRANCHE_TARGET_ROUTING
 - SOURCE_READ_EVIDENCE_REVIEW_TARGET_ROUTING
 
 OWNS:
@@ -85,6 +86,7 @@ DEPENDS_ON:
 - ZPE-BUILD-074
 - ZPE-BUILD-075
 - ZPE-BUILD-076
+- ZPE-BUILD-077
 
 RELATED_DOCS:
 - README.md
@@ -136,12 +138,13 @@ RELATED_DOCS:
 - 20-build-readiness/ZPE-BUILD-074_FIRESTORE_ACTIVITY_TRUTH_VERIFICATION_EVIDENCE.md
 - 20-build-readiness/ZPE-BUILD-075_ACTIVITY_TRUTH_SMOKE_IDENTITY_BOUNDARY_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-076_ACTIVITY_TRUTH_LIVE_WRITE_READBACK_EVIDENCE.md
+- 20-build-readiness/ZPE-BUILD-077_AGENCY_SETUP_UNIFIED_USER_SETUP_AND_FIRST_SIGN_IN_IMPLEMENTATION_AUTHORIZATION_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-051_SOURCE_READ_EVIDENCE_INTEGRITY_REPAIR_CONTRACT.md
 - .github/workflows/run-pr-auto-governance.yml
 - 03-system-graph/ZPE-GRAPH-002_APP_DOCTRINE_DEPENDENCY_MAP.md
 
 SUPERSEDES:
-- SAME_DOC_ID_VERSION_2.30
+- SAME_DOC_ID_VERSION_2.31
 
 SUPERSEDED_BY:
 - NONE
@@ -761,6 +764,58 @@ IMPLEMENTATION_EXECUTION_BLOCKERS:
 - Production auth/session, security-rule, deployment, and rollout approval remain outside B076
 - Delete or cleanup remains unapproved
 - Downstream shared-output consumption remains prohibited
+
+SELECTED_TARGET_ROUTE:
+TARGET_ID: AUGUST_MVP_AGENCY_SETUP_UNIFIED_USER_AND_FIRST_SIGN_IN_TRANCHE
+TARGET_STATE: AUTHORIZED_FOR_FUTURE_HUMAN_INVOKED_IMPLEMENTATION_ONLY
+TARGET_SUMMARY: Route the bounded Agency Setup implementation tranche through ZPE-BUILD-077 after B065, B066, and the current Firebase/Firestore auth foundation. The target may implement one ADMIN-only unified user workspace, locked REP/MANAGER/ADMIN/VIEWER templates, optional Rep Profile and current-rep mapping, verified Google exact-one first-sign-in binding, server-derived state, one atomic Firestore Save, access deactivation, one-time local ADMIN bootstrap, and minimal server-written setup audit. It must not expand to custom permissions, Teams/Goals/Competition administration, manager/viewer fabricated runtime, broad audit, direct browser Firestore, downstream Activity changes, deployment, or another page.
+REQUIRED_SOURCE_READS:
+- README.md
+- 00-source-control/ZPE-SPEC-1_AI_OPTIMIZED_SOURCE_DOCUMENT_GRAMMAR.md
+- 00-source-control/ZPE-001_SOURCE_REGISTRY_DOCTRINE.md
+- 00-source-control/ZPE-002_SOURCE_STATUS_AND_SUPERSESSION_DOCTRINE.md
+- 00-source-control/ZPE-003_DOMAIN_FOLDER_DOCTRINE.md
+- 00-source-control/ZPE-004_SOURCE_CHANGE_CONTROL_DOCTRINE.md
+- 00-source-control/ZPE-005_RETRIEVAL_FIRST_REPOSITORY_STRUCTURE_DOCTRINE.md
+- 01-registries/ZPE-REGISTRY-1_REPOSITORY_SOURCE_INDEX.md
+- 01-registries/ZPE-REGISTRY-2_WORK_TYPE_ROUTING_INDEX.md
+- 01-registries/ZPE-REGISTRY-3_BEHAVIOR_TOPIC_ROUTING_INDEX.md
+- 01-registries/ZPE-REGISTRY-4_AUTHORITY_LANE_ROUTING_INDEX.md
+- 20-build-readiness/ZPE-BUILD-000_BUILD_READINESS_SOURCE_INDEX.md
+- 20-build-readiness/ZPE-BUILD-001_IMPLEMENTATION_READINESS_AND_SEQUENCE_INDEX.md
+- 20-build-readiness/ZPE-BUILD-002_BUILD_TARGET_ROUTING_INDEX.md
+- 20-build-readiness/ZPE-BUILD-052_PRODUCT_SURFACE_BUILD_ORDER_AND_PAGE_DEFINITION_PROGRAM_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-063_HOME_SURFACE_IDENTITY_AND_ROLE_CAPABILITY_MODE_BOUNDARY_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-064_HOME_OPERATING_OVERVIEW_MODE_RESPONSIBILITY_BOUNDARY_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-065_AGENCY_SETUP_PAGE_DEFINITION_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-066_AUGUST_MVP_IMPLEMENTATION_SCOPE_AND_ROLLOUT_TARGET_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-072_PRODUCTION_PROVIDER_AND_SCHEMA_DECISION_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-073_PRODUCTION_ACTIVITY_TRUTH_IMPLEMENTATION_AUTHORIZATION_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-074_FIRESTORE_ACTIVITY_TRUTH_VERIFICATION_EVIDENCE.md
+- 20-build-readiness/ZPE-BUILD-075_ACTIVITY_TRUTH_SMOKE_IDENTITY_BOUNDARY_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-076_ACTIVITY_TRUTH_LIVE_WRITE_READBACK_EVIDENCE.md
+- 20-build-readiness/ZPE-BUILD-077_AGENCY_SETUP_UNIFIED_USER_SETUP_AND_FIRST_SIGN_IN_IMPLEMENTATION_AUTHORIZATION_CONTRACT.md
+- 10-domains/app/ZPE-APP-001_APPLICATION_BOUNDARY_CONTRACT.md
+- 10-domains/app/ZPE-APP-002_APPLICATION_RUNTIME_BOUNDARY_CONTRACT.md
+- 10-domains/identity/ZPE-IDENTITY-001_USER_AND_REP_MAPPING_BOUNDARY_CONTRACT.md
+- 10-domains/authorization/ZPE-AUTH-001_OPERATIONAL_VISIBILITY_AUTHORIZATION_CONTRACT.md
+- 10-domains/authorization/ZPE-AUTH-002_OPERATIONAL_ACTION_AUTHORIZATION_CONTRACT.md
+- 10-domains/authorization/ZPE-AUTH-003_OPERATIONAL_ROLE_AND_SCOPE_BOUNDARY_CONTRACT.md
+- 10-domains/authorization/ZPE-AUTH-004_ROLE_TEMPLATE_CUSTOM_ROLE_PERMISSION_SCOPE_AND_DEPENDENCY_BOUNDARY_CONTRACT.md
+- 10-domains/lifecycle/ZPE-LIFECYCLE-001_ROSTER_AND_REP_STATUS_BOUNDARY_CONTRACT.md
+- 10-domains/lifecycle/ZPE-LIFECYCLE-002_ROSTER_REP_RECORD_AND_READ_MODEL_BOUNDARY_CONTRACT.md
+- 10-domains/activity/ZPE-ACTIVITY-001_ACTIVITY_ENTRY_WORKFLOW_CONTRACT.md
+- 10-domains/activity/ZPE-ACTIVITY-003_ACTIVITY_STATE_SOURCE_CONTRACT.md
+- 10-domains/activity/ZPE-ACTIVITY-005_ACTIVITY_AUDIT_AND_TRACE_BOUNDARY_CONTRACT.md
+- 10-domains/truth/ZPE-TRUTH-001_OPERATIONAL_TRUTH_AND_FRESHNESS_SEMANTICS_CONTRACT.md
+- 10-domains/truth/ZPE-TRUTH-002_AUTHORITATIVE_STATE_LIFECYCLE_AND_INVALIDATION_SEMANTICS_CONTRACT.md
+- 03-system-graph/ZPE-GRAPH-002_APP_DOCTRINE_DEPENDENCY_MAP.md
+OUTPUT_LIMIT: Future human-invoked implementation of the exact B077 Agency Setup tranche only after human-reviewed merge and explicit invocation; no scope expansion, linked-account replacement, provider reassignment, rep-lifecycle cascade, public enrollment, direct browser Firestore, broad deployment, approval, merge, auto-approval, or auto-merge.
+IMPLEMENTATION_EXECUTION_BLOCKERS:
+- B077 must be human-reviewed and merged before this target is invoked
+- The implementation request must name this exact target and begin from current source
+- Linked-account email replacement, provider transfer, and general rep lifecycle transitions remain future-source gaps
+- Manager assigned-team, Viewer agency, Teams, Goals administration, Competition, downstream consumption, and broad deployment remain outside this target
 
 SELECTED_TARGET_ROUTE:
 TARGET_ID: GOVERNANCE_INFRASTRUCTURE_HARDENING
@@ -1392,6 +1447,7 @@ ACCEPTANCE_CRITERIA:
 - The document routes FIRESTORE_ACTIVITY_TRUTH_VERIFICATION_EVIDENCE through ZPE-BUILD-074 as source-only post-PR #219 local Firestore verification evidence.
 - The document routes ACTIVITY_TRUTH_SMOKE_IDENTITY_BOUNDARY through ZPE-BUILD-075 as future-human-invoked-only source authorization for a dedicated, route-limited write/readback smoke identity.
 - The document routes ACTIVITY_TRUTH_LIVE_WRITE_READBACK_EVIDENCE through ZPE-BUILD-076 as source-only evidence of the captured successful B075-authorized smoke result.
+- The document routes AUGUST_MVP_AGENCY_SETUP_UNIFIED_USER_AND_FIRST_SIGN_IN_TRANCHE through ZPE-BUILD-077 as future-human-invoked-only implementation authorization for the bounded Agency Setup tranche.
 - The document confirms ZPE-BUILD-072 does not authorize runtime implementation, exact schema, collections, paths, fields, indexes, DTOs, APIs, server actions, auth/security implementation, route guards, security rules, deployment, tests, package/dependency changes, generated inventory, reports, exports, integrations, Leaderboard consumption, Competition consumption, Operating Overview official consumption, approval, merge, auto-approval, or auto-merge.
 - The document confirms ZPE-BUILD-073 authorizes future human-invoked implementation only and does not authorize current-run runtime implementation, exact schema, collections, paths, fields, indexes, DTOs, APIs, server actions, auth/security implementation, route guards, security rules, deployment, tests, package/dependency changes in the source PR, generated inventory, reports, exports, integrations, Leaderboard consumption, Competition consumption, Operating Overview official consumption, approval, merge, auto-approval, or auto-merge.
 - The document confirms ZPE-BUILD-074 captures verification evidence only and does not authorize current-run implementation, default Firestore mode, production rollout, broad auth/session behavior, schema, auth/security, deployment, tests, package/dependency changes, generated inventory, downstream consumption, approval, merge, auto-approval, or auto-merge.

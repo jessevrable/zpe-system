@@ -2,9 +2,9 @@ DOC_ID: ZPE-REGISTRY-3
 DOC_TITLE: Behavior Topic Routing Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 1.6
+VERSION: 1.7
 CREATED_DATE: 2026-05-18
-LAST_UPDATED: 2026-06-30
+LAST_UPDATED: 2026-07-15
 LAST_APPROVED: PENDING
 OWNER: Zimmerman Performance Engine
 
@@ -15,6 +15,7 @@ PRIMARY_SCOPE:
 - CONTROLLING_BEHAVIOR_SOURCE_SELECTION
 - CROSS_DOMAIN_BEHAVIOR_READING_ROUTES
 - COMPETITION_BEHAVIOR_ROUTING
+- AGENCY_SETUP_UNIFIED_USER_AND_FIRST_SIGN_IN_BEHAVIOR_ROUTING
 
 OWNS:
 - BEHAVIOR_TOPIC_ROUTE_INDEX
@@ -87,9 +88,10 @@ RELATED_DOCS:
 - 10-domains/exceptions/ZPE-EXCEPTION-001_OPERATIONAL_EXCEPTION_AND_OVERRIDE_GOVERNANCE_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-064_HOME_OPERATING_OVERVIEW_MODE_RESPONSIBILITY_BOUNDARY_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-065_AGENCY_SETUP_PAGE_DEFINITION_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-077_AGENCY_SETUP_UNIFIED_USER_SETUP_AND_FIRST_SIGN_IN_IMPLEMENTATION_AUTHORIZATION_CONTRACT.md
 
 SUPERSEDES:
-- SAME_DOC_ID_VERSION_1.5
+- SAME_DOC_ID_VERSION_1.6
 
 SUPERSEDED_BY:
 - NONE
@@ -608,6 +610,39 @@ Explain official goals separately from private planning targets and what-if scen
 MIGRATION_NOTE:
 App runtime, activity, output, authorization, truth, synchronization, computation, and exception paths are migrated current. Goals paths are created current.
 
+BEHAVIOR_TOPIC_ROUTE:
+ROUTE_ID: BTR_AGENCY_SETUP_UNIFIED_USER_AND_FIRST_SIGN_IN_LINKING
+QUESTION_PATTERNS:
+- why is Agency Setup one user workflow instead of separate technical records
+- why does REP require a Rep Profile but ADMIN, MANAGER, and VIEWER do not
+- why is this user Draft, Awaiting first sign-in, Active, Inactive, or Setup issue
+- why did matching verified Google sign-in link and activate automatically
+- why did a zero, duplicate, conflicting, inactive, or incomplete match fail
+- why did Save remain dirty after failure
+- why did deactivation preserve the provider, rep, and history
+- how is the first ADMIN created
+WORK_TYPE_ROUTE:
+- WT_BEHAVIOR_QUESTION
+- WT_WORKFLOW_REVIEW
+- WT_AUTHORIZATION_REVIEW
+READ_CONTROLLING_SOURCE:
+- 20-build-readiness/ZPE-BUILD-077_AGENCY_SETUP_UNIFIED_USER_SETUP_AND_FIRST_SIGN_IN_IMPLEMENTATION_AUTHORIZATION_CONTRACT.md
+READ_VERIFY_WITH:
+- 20-build-readiness/ZPE-BUILD-065_AGENCY_SETUP_PAGE_DEFINITION_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-066_AUGUST_MVP_IMPLEMENTATION_SCOPE_AND_ROLLOUT_TARGET_CONTRACT.md
+- 10-domains/app/ZPE-APP-002_APPLICATION_RUNTIME_BOUNDARY_CONTRACT.md
+- 10-domains/identity/ZPE-IDENTITY-001_USER_AND_REP_MAPPING_BOUNDARY_CONTRACT.md
+- 10-domains/authorization/ZPE-AUTH-001_OPERATIONAL_VISIBILITY_AUTHORIZATION_CONTRACT.md
+- 10-domains/authorization/ZPE-AUTH-002_OPERATIONAL_ACTION_AUTHORIZATION_CONTRACT.md
+- 10-domains/authorization/ZPE-AUTH-003_OPERATIONAL_ROLE_AND_SCOPE_BOUNDARY_CONTRACT.md
+- 10-domains/authorization/ZPE-AUTH-004_ROLE_TEMPLATE_CUSTOM_ROLE_PERMISSION_SCOPE_AND_DEPENDENCY_BOUNDARY_CONTRACT.md
+- 10-domains/lifecycle/ZPE-LIFECYCLE-001_ROSTER_AND_REP_STATUS_BOUNDARY_CONTRACT.md
+- 10-domains/lifecycle/ZPE-LIFECYCLE-002_ROSTER_REP_RECORD_AND_READ_MODEL_BOUNDARY_CONTRACT.md
+- 10-domains/truth/ZPE-TRUTH-001_OPERATIONAL_TRUTH_AND_FRESHNESS_SEMANTICS_CONTRACT.md
+- 10-domains/truth/ZPE-TRUTH-002_AUTHORITATIVE_STATE_LIFECYCLE_AND_INVALIDATION_SEMANTICS_CONTRACT.md
+ANSWER_LIMIT:
+Explain the B077 unified-user workflow, exact-one linking transition, saved-state derivation, consistency boundary, and deactivation/bootstrap/audit behavior without collapsing authentication into authority, user into rep, materialized state into access, or B077 into custom-role, Teams, Goals, Competition, downstream, deployment, approval, or merge authority.
+
 ---
 
 SECTION_ID: BEHAVIOR_ROUTE_VERIFICATION_RULES
@@ -727,6 +762,7 @@ ACCEPTANCE_CRITERIA:
 - The index includes a route for activity business metric catalog and metric business meaning questions.
 - The index includes a route for time-domain calendar, period-key, workday-state, OOO marker, close-window, late-entry-window, and reset-boundary behavior.
 - The index includes a route for competition, leaderboard, standings, Home competition podium preview, Hall of Fame, participant eligibility, scoring input, scoring model family, finalization lock, setup, and audit/history behavior.
+- The index includes a route for Agency Setup unified user setup, optional Rep Profile, saved state, atomic Save, verified first-sign-in linking, deactivation, first-ADMIN bootstrap, and minimal setup audit behavior.
 - The index routes migrated app runtime, activity, output, authorization, truth, synchronization, computation, exception, and goals behavior source through retrieval-first paths.
 - The index defines verification rules.
 - The index defines non-controlling behavior context.
