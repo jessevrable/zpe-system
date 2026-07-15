@@ -2,9 +2,9 @@ DOC_ID: ZPE-REGISTRY-4
 DOC_TITLE: Authority Lane Routing Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 1.7
+VERSION: 1.8
 CREATED_DATE: 2026-05-18
-LAST_UPDATED: 2026-06-30
+LAST_UPDATED: 2026-07-15
 LAST_APPROVED: PENDING
 OWNER: Zimmerman Performance Engine
 
@@ -17,6 +17,7 @@ PRIMARY_SCOPE:
 - ROLE_TEMPLATE_CUSTOM_ROLE_PERMISSION_CATALOG_ROUTING
 - AGENCY_ALLSTATE_ITEM_OVERRIDE_OUTPUT_AUTHORITY_ROUTING
 - COMPETITION_LEADERBOARD_AUTHORITY_ROUTING
+- AGENCY_SETUP_ADMIN_USER_PROVISIONING_AND_PROVIDER_BINDING_AUTHORITY_ROUTING
 
 OWNS:
 - AUTHORITY_LANE_ROUTE_INDEX
@@ -85,9 +86,10 @@ RELATED_DOCS:
 - 10-domains/competition/ZPE-COMPETITION-001_COMPETITION_AND_LEADERBOARD_AUTHORITY_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-064_HOME_OPERATING_OVERVIEW_MODE_RESPONSIBILITY_BOUNDARY_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-065_AGENCY_SETUP_PAGE_DEFINITION_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-077_AGENCY_SETUP_UNIFIED_USER_SETUP_AND_FIRST_SIGN_IN_IMPLEMENTATION_AUTHORIZATION_CONTRACT.md
 
 SUPERSEDES:
-- SAME_DOC_ID_VERSION_1.6
+- SAME_DOC_ID_VERSION_1.7
 
 SUPERSEDED_BY:
 - NONE
@@ -471,6 +473,38 @@ READ_VERIFY_WITH:
 - 02-vocabulary/ZPE-VOCAB-2_OPERATIONAL_STATE_AND_AUTHORITY_VOCABULARY.md
 ANSWER_LIMIT:
 Separate mutation authority from workflow execution authority, official completion authority, and roster/rep status interpretation.
+
+AUTHORITY_LANE_ROUTE:
+ROUTE_ID: ALR_AGENCY_SETUP_ADMIN_USER_PROVISIONING_AND_PROVIDER_BINDING
+AUTHORITY_LANE: AGENCY_SETUP_ADMIN_USER_PROVISIONING_AND_PROVIDER_BINDING
+QUESTION_PATTERNS:
+- who can open Agency Setup
+- who can create, edit, deactivate, or reactivate a user
+- who can assign a locked role
+- who can create or edit the conditional Rep Profile
+- who authorizes automatic first-sign-in linking
+- who authorizes and executes the bounded REP PENDING to ACTIVE onboarding transition
+- why can the signing user not choose the linked user
+- who can run the initial ADMIN bootstrap
+WORK_TYPE_ROUTE:
+- WT_AUTHORIZATION_REVIEW
+- WT_WORKFLOW_REVIEW
+- WT_IMPLEMENTATION_EXECUTION
+READ_CONTROLLING_SOURCE:
+- 20-build-readiness/ZPE-BUILD-077_AGENCY_SETUP_UNIFIED_USER_SETUP_AND_FIRST_SIGN_IN_IMPLEMENTATION_AUTHORIZATION_CONTRACT.md
+READ_VERIFY_WITH:
+- 20-build-readiness/ZPE-BUILD-065_AGENCY_SETUP_PAGE_DEFINITION_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-066_AUGUST_MVP_IMPLEMENTATION_SCOPE_AND_ROLLOUT_TARGET_CONTRACT.md
+- 10-domains/identity/ZPE-IDENTITY-001_USER_AND_REP_MAPPING_BOUNDARY_CONTRACT.md
+- 10-domains/authorization/ZPE-AUTH-001_OPERATIONAL_VISIBILITY_AUTHORIZATION_CONTRACT.md
+- 10-domains/authorization/ZPE-AUTH-002_OPERATIONAL_ACTION_AUTHORIZATION_CONTRACT.md
+- 10-domains/authorization/ZPE-AUTH-003_OPERATIONAL_ROLE_AND_SCOPE_BOUNDARY_CONTRACT.md
+- 10-domains/authorization/ZPE-AUTH-004_ROLE_TEMPLATE_CUSTOM_ROLE_PERMISSION_SCOPE_AND_DEPENDENCY_BOUNDARY_CONTRACT.md
+- 10-domains/lifecycle/ZPE-LIFECYCLE-001_ROSTER_AND_REP_STATUS_BOUNDARY_CONTRACT.md
+- 10-domains/truth/ZPE-TRUTH-002_AUTHORITATIVE_STATE_LIFECYCLE_AND_INVALIDATION_SEMANTICS_CONTRACT.md
+- 10-domains/app/ZPE-APP-002_APPLICATION_RUNTIME_BOUNDARY_CONTRACT.md
+ANSWER_LIMIT:
+B077 authorizes only explicit ADMIN permission-mapped Agency Setup actions, the `MANAGE_REP_STATUS` plus `VIEW_REP_PROFILE`-gated REP `PENDING` to `ACTIVE` onboarding transition, a server-system exact-one link transition prepared by an authorized ADMIN, and one local zero-existing-ADMIN bootstrap exception. Do not infer unrestricted ADMIN authority, signer link-management authority, any rep-lifecycle mutation beyond that exact onboarding transition, provider reassignment, public enrollment, custom permission behavior, schema authority outside the target, or implementation before human invocation.
 
 AUTHORITY_LANE_ROUTE:
 ROUTE_ID: ALR_OPERATIONAL_TRUTH_AUTHORITY
@@ -880,6 +914,7 @@ ACCEPTANCE_CRITERIA:
 - The index routes migrated role and scope source through retrieval-first paths.
 - The index routes created role-template, custom-role, permission-scope, permission-dependency, and permission-catalog source through retrieval-first paths.
 - The index routes mutation and workflow execution authority through migrated authorization source.
+- The index routes Agency Setup ADMIN user provisioning, locked-role assignment, conditional Rep Profile mutation, verified first-sign-in provider binding, user-access deactivation/reactivation, and initial ADMIN bootstrap through B077 and owning authority source.
 - The index routes migrated operational truth authority through retrieval-first paths.
 - The index routes migrated computational authority through retrieval-first paths.
 - The index routes shared derived output consumption authority through retrieval-first paths.
