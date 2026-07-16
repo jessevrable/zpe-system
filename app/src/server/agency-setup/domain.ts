@@ -1,0 +1,407 @@
+import { createHash } from "node:crypto";
+
+export const AGENCY_SETUP_COLLECTIONS = {
+  agencies: "zpeAgencies",
+  auditEvents: "zpeAgencySetupAuditEvents",
+  bootstrapMarkers: "zpeAgencySetupBootstrapMarkers",
+  emailReservations: "zpeAgencySetupEmailReservations",
+  mappings: "zpeOperationalUserRepMappings",
+  providerBindings: "zpeAgencySetupProviderBindings",
+  reps: "zpeOperationalReps",
+  roleAssignments: "zpeAgencySetupRoleAssignments",
+  users: "zpeOperationalUsers",
+} as const;
+
+export const GLOBAL_BOOTSTRAP_MARKER_ID = "GLOBAL";
+export const LOCKED_ROLE_TEMPLATE_VERSION = 1;
+export const AGENCY_SETUP_ROLES = ["REP", "MANAGER", "ADMIN", "VIEWER"] as const;
+export type AgencySetupRole = (typeof AGENCY_SETUP_ROLES)[number];
+export const AGENCY_SETUP_ACCESS_SETTINGS = ["READY_FOR_FIRST_SIGN_IN", "INACTIVE"] as const;
+export type AgencySetupAccessSetting = (typeof AGENCY_SETUP_ACCESS_SETTINGS)[number];
+export const AGENCY_SETUP_STATES = ["INACTIVE", "SETUP_ISSUE", "DRAFT", "ACTIVE", "AWAITING_FIRST_SIGN_IN"] as const;
+export type AgencySetupState = (typeof AGENCY_SETUP_STATES)[number];
+
+export type AgencySetupIssue =
+  | "GOOGLE_EMAIL_MISMATCH"
+  | "GOOGLE_ACCOUNT_CONFLICT"
+  | "EMAIL_RESERVATION_CONFLICT"
+  | "REP_SETUP_INCOMPLETE"
+  | "ROLE_ASSIGNMENT_CONFLICT"
+  | "REP_LIFECYCLE_CONFLICT"
+  | "REP_SETUP_CONFLICT";
+
+export type AgencySetupPermission =
+  | "VIEW_ADMIN_TOOLS" | "VIEW_AGENCY_SETUP" | "VIEW_USERS" | "VIEW_ROLES"
+  | "MANAGE_USERS" | "ASSIGN_ROLE_TO_USER"
+  | "VIEW_REP_LIST" | "VIEW_REP_PROFILE" | "VIEW_REP_SETUP" | "CREATE_REP"
+  | "EDIT_REP_DETAILS" | "MANAGE_REP_STATUS"
+  | "VIEW_GOOGLE_ACCOUNT_LINK" | "MANAGE_GOOGLE_ACCOUNT_LINK"
+  | "VIEW_OWN_ACTIVITY" | "EDIT_OWN_RECENT_ACTIVITY" | "VIEW_HOME_REP_MODE"
+  | "VIEW_OWN_GOALS" | "VIEW_OWN_STATS";
+
+export type LockedRoleTemplate = {
+  id: AgencySetupRole;
+  label: string;
+  description: string;
+  permissions: readonly AgencySetupPermission[];
+  permissionScopes: Readonly<Partial<Record<AgencySetupPermission, "SYSTEM" | "ALL_REPS" | "OWN_REP">>>;
+};
+
+const ADMIN_ALL_REPS_PERMISSIONS = [
+  "VIEW_REP_LIST", "VIEW_REP_PROFILE", "VIEW_REP_SETUP", "CREATE_REP",
+  "EDIT_REP_DETAILS", "MANAGE_REP_STATUS",
+] as const satisfies readonly AgencySetupPermission[];
+const ADMIN_SYSTEM_PERMISSIONS = [
+  "VIEW_ADMIN_TOOLS", "VIEW_AGENCY_SETUP", "VIEW_USERS", "VIEW_ROLES",
+  "MANAGE_USERS", "ASSIGN_ROLE_TO_USER", "VIEW_GOOGLE_ACCOUNT_LINK",
+  "MANAGE_GOOGLE_ACCOUNT_LINK",
+] as const satisfies readonly AgencySetupPermission[];
+const REP_OWN_PERMISSIONS = [
+  "VIEW_OWN_ACTIVITY", "EDIT_OWN_RECENT_ACTIVITY", "VIEW_HOME_REP_MODE",
+  "VIEW_OWN_GOALS", "VIEW_OWN_STATS",
+] as const satisfies readonly AgencySetupPermission[];
+
+function mapPermissionScopes(
+  permissions: readonly AgencySetupPermission[],
+  scope: "SYSTEM" | "ALL_REPS" | "OWN_REP",
+) {
+  return Object.fromEntries(permissions.map((permission) => [permission, scope])) as
+    Partial<Record<AgencySetupPermission, typeof scope>>;
+}
+
+export const LOCKED_ROLE_TEMPLATES: Readonly<Record<AgencySetupRole, LockedRoleTemplate>> = {
+  REP: {
+    id: "REP",
+    label: "Rep",
+    description: "Own-rep Activity and personal surfaces after setup is active.",
+    permissions: REP_OWN_PERMISSIONS,
+    permissionScopes: mapPermissionScopes(REP_OWN_PERMISSIONS, "OWN_REP"),
+  },
+  MANAGER: {
+    id: "MANAGER",
+    label: "Manager",
+    description: "Stored for verified identity; no manager surface is enabled yet.",
+    permissions: [],
+    permissionScopes: {},
+  },
+  ADMIN: {
+    id: "ADMIN",
+    label: "Admin",
+    description: "Agency Setup administration through explicit protected actions.",
+    permissions: [...ADMIN_SYSTEM_PERMISSIONS, ...ADMIN_ALL_REPS_PERMISSIONS],
+    permissionScopes: {
+      ...mapPermissionScopes(ADMIN_SYSTEM_PERMISSIONS, "SYSTEM"),
+      ...mapPermissionScopes(ADMIN_ALL_REPS_PERMISSIONS, "ALL_REPS"),
+    },
+  },
+  VIEWER: {
+    id: "VIEWER",
+    label: "Viewer",
+    description: "Stored for verified identity; no viewer surface is enabled yet.",
+    permissions: [],
+    permissionScopes: {},
+  },
+};
+
+export type AgencySetupActivationAuthorization = {
+  authorizationId: string;
+  agencyId: string;
+  approvedEmail: string;
+  mappingId: string;
+  repId: string;
+  role: "REP";
+  setupVersion: number;
+  userId: string;
+  consumedAt?: unknown;
+};
+
+export type AgencySetupUserRecord = {
+  id: string;
+  accessSetting: AgencySetupAccessSetting;
+  activationAuthorization?: AgencySetupActivationAuthorization;
+  agencyId: string;
+  approvedEmail: string;
+  displayName: string;
+  draft: boolean;
+  emailVerified?: boolean;
+  mappingId?: string;
+  operationalStatus: "OPERATIONAL" | "TEST";
+  providerUid?: string;
+  repId?: string;
+  role: AgencySetupRole;
+  setupIssue?: AgencySetupIssue;
+  setupVersion: number;
+  status: "ACTIVE" | "INACTIVE";
+  verifiedEmail?: string;
+};
+
+export type AgencySetupRepProfileRecord = {
+  id: string;
+  agencyId: string;
+  displayName: string;
+  hireDate: string;
+  lifecycleStatus: "PENDING" | "ACTIVE" | "INACTIVE" | "ARCHIVED" | "TEST";
+  operationalStatus: "OPERATIONAL" | "TEST";
+};
+
+export type AgencySetupProviderStatus = "NOT_LINKED" | "LINKED" | "EMAIL_MISMATCH" | "DUPLICATE_CONFLICT";
+export type AgencySetupUserDto = {
+  id: string;
+  accessSetting: AgencySetupAccessSetting;
+  approvedGoogleEmail: string;
+  displayName: string;
+  provider: { linked: boolean; status: AgencySetupProviderStatus; verifiedEmail?: string };
+  repProfile?: { id: string; displayName: string; hireDate: string; lifecycleStatus: AgencySetupRepProfileRecord["lifecycleStatus"] };
+  role: AgencySetupRole;
+  setupVersion: number;
+  state: AgencySetupState;
+  validationIssues: string[];
+};
+
+export type AgencySetupSummary = {
+  activeRepProfiles: number;
+  activeUsers: number;
+  awaitingFirstSignIn: number;
+  inactiveUsers: number;
+  missingRepSetup: number;
+  setupIssues: number;
+};
+
+export type AgencySetupCreateInput = {
+  accessSetting?: AgencySetupAccessSetting;
+  approvedGoogleEmail: string;
+  displayName: string;
+  role: AgencySetupRole;
+};
+
+export type AgencySetupSaveInput = {
+  accessSetting: AgencySetupAccessSetting;
+  approvedGoogleEmail: string;
+  displayName: string;
+  repProfile?: { displayName: string; hireDate: string };
+  role: AgencySetupRole;
+  setupVersion: number;
+  userId: string;
+};
+
+export type AgencySetupFieldErrors = Partial<Record<
+  "displayName" | "approvedGoogleEmail" | "role" | "accessSetting" |
+  "repProfile.displayName" | "repProfile.hireDate",
+  string
+>>;
+
+const GOOGLE_EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const ISO_DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
+
+export function canonicalizeApprovedEmail(value: string): string {
+  return value.trim().toLowerCase();
+}
+
+function stableDocumentId(namespace: string, value: string): string {
+  return createHash("sha256").update(`${namespace}:${value}`).digest("hex");
+}
+
+export function reservationDocumentId(canonicalEmail: string): string {
+  return stableDocumentId("approved-google-email", canonicalEmail);
+}
+
+export function providerBindingDocumentId(providerUid: string): string {
+  return stableDocumentId("google-provider-uid", providerUid);
+}
+
+export function mappingDocumentId(userId: string): string {
+  return stableDocumentId("primary-user-rep-mapping", userId);
+}
+
+type IntegrityRecord = Readonly<Record<string, unknown>>;
+
+export function isEffectiveLinkedAdmin(
+  user: AgencySetupUserRecord,
+  roleAssignment: IntegrityRecord | undefined,
+  providerBinding: IntegrityRecord | undefined,
+): boolean {
+  const providerUid = user.providerUid;
+
+  return Boolean(
+    providerUid &&
+    user.role === "ADMIN" &&
+    user.status === "ACTIVE" &&
+    user.accessSetting === "READY_FOR_FIRST_SIGN_IN" &&
+    user.operationalStatus === "OPERATIONAL" &&
+    user.draft === false &&
+    !user.setupIssue &&
+    user.emailVerified === true &&
+    user.verifiedEmail &&
+    canonicalizeApprovedEmail(user.verifiedEmail) === user.approvedEmail &&
+    roleAssignment?.userId === user.id &&
+    roleAssignment.agencyId === user.agencyId &&
+    roleAssignment.roleId === "ADMIN" &&
+    roleAssignment.status === "ACTIVE" &&
+    roleAssignment.templateVersion === LOCKED_ROLE_TEMPLATE_VERSION &&
+    providerBinding?.userId === user.id &&
+    providerBinding.agencyId === user.agencyId &&
+    providerBinding.providerUid === providerUid &&
+    providerBinding.canonicalEmail === user.approvedEmail
+  );
+}
+
+export function hasConflictingLegacyEmailOwner(
+  candidateUserIds: readonly string[],
+  currentUserId?: string,
+): boolean {
+  return candidateUserIds.some((candidateUserId) => candidateUserId !== currentUserId);
+}
+
+export function activationAuthorizationId(userId: string, setupVersion: number): string {
+  return stableDocumentId("pending-rep-activation", `${userId}:${setupVersion}`);
+}
+
+export function isAgencySetupRole(value: unknown): value is AgencySetupRole {
+  return typeof value === "string" && AGENCY_SETUP_ROLES.includes(value as AgencySetupRole);
+}
+
+export function isAgencySetupAccessSetting(value: unknown): value is AgencySetupAccessSetting {
+  return typeof value === "string" && AGENCY_SETUP_ACCESS_SETTINGS.includes(value as AgencySetupAccessSetting);
+}
+
+export function permissionsForRole(role: AgencySetupRole): readonly AgencySetupPermission[] {
+  return LOCKED_ROLE_TEMPLATES[role].permissions;
+}
+
+export function roleHasPermissions(role: AgencySetupRole, required: readonly AgencySetupPermission[]): boolean {
+  const template = LOCKED_ROLE_TEMPLATES[role];
+  return required.every((permission) => {
+    const expectedScope = role === "REP"
+      ? "OWN_REP"
+      : ADMIN_ALL_REPS_PERMISSIONS.includes(permission as (typeof ADMIN_ALL_REPS_PERMISSIONS)[number])
+        ? "ALL_REPS"
+        : "SYSTEM";
+    return template.permissions.includes(permission) && template.permissionScopes[permission] === expectedScope;
+  });
+}
+
+export function validateCreateInput(input: AgencySetupCreateInput): AgencySetupFieldErrors {
+  const errors: AgencySetupFieldErrors = {};
+  const email = canonicalizeApprovedEmail(input.approvedGoogleEmail);
+  if (!input.displayName.trim()) errors.displayName = "Name is required.";
+  if (!email) errors.approvedGoogleEmail = "Google email is required.";
+  else if (!GOOGLE_EMAIL_PATTERN.test(email)) errors.approvedGoogleEmail = "Enter a valid Google email address.";
+  if (!isAgencySetupRole(input.role)) errors.role = "Role and locked-template context are required.";
+  if (input.accessSetting !== undefined && !isAgencySetupAccessSetting(input.accessSetting)) {
+    errors.accessSetting = "Choose Ready for first sign-in or Inactive.";
+  }
+  return errors;
+}
+
+export function validateSaveInput(input: AgencySetupSaveInput): AgencySetupFieldErrors {
+  const errors = validateCreateInput(input);
+  if (!isAgencySetupAccessSetting(input.accessSetting)) errors.accessSetting = "Choose Ready for first sign-in or Inactive.";
+  if (input.role === "REP") {
+    if (!input.repProfile?.displayName.trim()) errors["repProfile.displayName"] = "Rep display name is required for REP.";
+    if (!input.repProfile?.hireDate.trim() || !ISO_DATE_PATTERN.test(input.repProfile.hireDate.trim())) {
+      errors["repProfile.hireDate"] = "Hire date is required for REP.";
+    }
+  }
+  return errors;
+}
+
+export function deriveAgencySetupState(
+  user: Pick<AgencySetupUserRecord, "accessSetting" | "draft" | "providerUid" | "setupIssue" | "status">,
+): AgencySetupState {
+  if (user.accessSetting === "INACTIVE" || user.status === "INACTIVE") return "INACTIVE";
+  if (user.setupIssue === "REP_SETUP_INCOMPLETE") return "DRAFT";
+  if (user.setupIssue) return "SETUP_ISSUE";
+  if (user.draft) return "DRAFT";
+  if (user.providerUid) return "ACTIVE";
+  return "AWAITING_FIRST_SIGN_IN";
+}
+
+export function deriveProviderStatus(
+  user: Pick<AgencySetupUserRecord, "providerUid" | "setupIssue">,
+): AgencySetupProviderStatus {
+  if (user.setupIssue === "GOOGLE_EMAIL_MISMATCH") return "EMAIL_MISMATCH";
+  if (user.setupIssue === "GOOGLE_ACCOUNT_CONFLICT" || user.setupIssue === "EMAIL_RESERVATION_CONFLICT") return "DUPLICATE_CONFLICT";
+  return user.providerUid ? "LINKED" : "NOT_LINKED";
+}
+
+export function validationIssuesForUser(user: AgencySetupUserRecord, rep?: AgencySetupRepProfileRecord): string[] {
+  const issues: string[] = [];
+  if (!user.displayName.trim()) issues.push("Name is required.");
+  if (!user.approvedEmail.trim()) issues.push("Google email is required.");
+  else if (!GOOGLE_EMAIL_PATTERN.test(user.approvedEmail)) issues.push("Enter a valid Google email address.");
+  if (user.role === "REP" && user.setupIssue !== "REP_SETUP_CONFLICT") {
+    if (!rep?.displayName.trim()) issues.push("Rep display name is required for REP.");
+    if (!rep?.hireDate.trim()) issues.push("Hire date is required for REP.");
+  }
+  if (user.setupIssue === "GOOGLE_EMAIL_MISMATCH") issues.push("The signed-in verified Google account does not match the approved email.");
+  else if (user.setupIssue === "GOOGLE_ACCOUNT_CONFLICT") issues.push("The Google account is already connected to another user.");
+  else if (user.setupIssue === "EMAIL_RESERVATION_CONFLICT") issues.push("The approved Google email must be unique.");
+  else if (user.setupIssue === "ROLE_ASSIGNMENT_CONFLICT") issues.push("Role and locked-template context are required.");
+  else if (user.setupIssue === "REP_LIFECYCLE_CONFLICT" || user.setupIssue === "REP_SETUP_CONFLICT") {
+    issues.push("Rep setup needs attention before access can become active.");
+  }
+  return issues;
+}
+
+export function toAgencySetupUserDto(user: AgencySetupUserRecord, rep?: AgencySetupRepProfileRecord): AgencySetupUserDto {
+  const trustedRep = rep?.agencyId === user.agencyId && rep.id === user.repId ? rep : undefined;
+  const repIncomplete = user.role === "REP" && (
+    !user.repId || !user.mappingId || !trustedRep?.displayName.trim() || !trustedRep.hireDate.trim()
+  );
+  const normalizedUser: AgencySetupUserRecord = {
+    ...user,
+    draft: user.draft || repIncomplete,
+    ...(!user.setupIssue && user.role === "REP" && user.providerUid && trustedRep?.lifecycleStatus !== "ACTIVE"
+      ? { setupIssue: "REP_LIFECYCLE_CONFLICT" }
+      : {}),
+  };
+  return {
+    id: user.id,
+    accessSetting: user.accessSetting,
+    approvedGoogleEmail: user.approvedEmail,
+    displayName: user.displayName,
+    provider: {
+      linked: Boolean(user.providerUid),
+      status: deriveProviderStatus(normalizedUser),
+      ...(user.verifiedEmail ? { verifiedEmail: user.verifiedEmail } : {}),
+    },
+    ...(user.role === "REP" && trustedRep ? {
+      repProfile: {
+        id: trustedRep.id,
+        displayName: trustedRep.displayName,
+        hireDate: trustedRep.hireDate,
+        lifecycleStatus: trustedRep.lifecycleStatus,
+      },
+    } : {}),
+    role: user.role,
+    setupVersion: user.setupVersion,
+    state: deriveAgencySetupState(normalizedUser),
+    validationIssues: validationIssuesForUser(normalizedUser, trustedRep),
+  };
+}
+
+export function summarizeAgencySetupUsers(users: readonly AgencySetupUserDto[]): AgencySetupSummary {
+  return users.reduce<AgencySetupSummary>((summary, user) => {
+    if (user.state === "ACTIVE") summary.activeUsers += 1;
+    if (user.state === "AWAITING_FIRST_SIGN_IN") summary.awaitingFirstSignIn += 1;
+    if (user.state === "INACTIVE") summary.inactiveUsers += 1;
+    if (user.state === "SETUP_ISSUE") summary.setupIssues += 1;
+    if (user.repProfile?.lifecycleStatus === "ACTIVE") summary.activeRepProfiles += 1;
+    if (user.role === "REP" && (!user.repProfile || !user.repProfile.displayName || !user.repProfile.hireDate)) {
+      summary.missingRepSetup += 1;
+    }
+    return summary;
+  }, { activeRepProfiles: 0, activeUsers: 0, awaitingFirstSignIn: 0, inactiveUsers: 0, missingRepSetup: 0, setupIssues: 0 });
+}
+
+export function activationAuthorizationMatches(
+  authorization: AgencySetupActivationAuthorization | undefined,
+  expected: Omit<AgencySetupActivationAuthorization, "consumedAt">,
+): boolean {
+  return Boolean(authorization && !authorization.consumedAt &&
+    authorization.authorizationId === expected.authorizationId &&
+    authorization.agencyId === expected.agencyId && authorization.approvedEmail === expected.approvedEmail &&
+    authorization.mappingId === expected.mappingId && authorization.repId === expected.repId &&
+    authorization.role === expected.role && authorization.setupVersion === expected.setupVersion &&
+    authorization.userId === expected.userId);
+}

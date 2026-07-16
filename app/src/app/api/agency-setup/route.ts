@@ -1,0 +1,167 @@
+import { NextResponse, type NextRequest } from "next/server";
+import {
+  AgencySetupError,
+  createFirestoreAgencySetupService,
+} from "../../../server/agency-setup/firestore-service";
+import {
+  isAgencySetupAccessSetting,
+  isAgencySetupRole,
+  type AgencySetupCreateInput,
+  type AgencySetupSaveInput,
+} from "../../../server/agency-setup/domain";
+import {
+  getSessionFailureHttpStatus,
+  SessionVerificationError,
+  verifyServerSessionCookie,
+  ZPE_SESSION_COOKIE_NAME,
+} from "../../../server/auth/session";
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+
+function response(payload: object, status = 200) {
+  return NextResponse.json(payload, {
+    headers: { "cache-control": "no-store" },
+    status,
+  });
+}
+
+function failure(status: number, reason: string, fieldErrors?: Record<string, string>) {
+  return response({ ok: false, reason, ...(fieldErrors ? { fieldErrors } : {}) }, status);
+}
+
+function isSameOrigin(request: NextRequest): boolean {
+  const origin = request.headers.get("origin");
+  return !origin || origin === request.nextUrl.origin;
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function hasOnlyKeys(value: Record<string, unknown>, allowed: readonly string[]): boolean {
+  return Object.keys(value).every((key) => allowed.includes(key));
+}
+
+async function readBody(request: NextRequest): Promise<Record<string, unknown> | undefined> {
+  try {
+    const value = await request.json();
+    return isRecord(value) ? value : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+async function authenticatedService(request: NextRequest) {
+  const session = await verifyServerSessionCookie(
+    request.cookies.get(ZPE_SESSION_COOKIE_NAME)?.value,
+  );
+  const service = createFirestoreAgencySetupService();
+  const actor = await service.resolveActor(session.providerUid);
+  return { actor, service };
+}
+
+function mappedError(error: unknown) {
+  if (error instanceof SessionVerificationError) {
+    return failure(getSessionFailureHttpStatus(error.reason), "SIGN_IN_REQUIRED");
+  }
+  if (error instanceof AgencySetupError) {
+    if (error.reason === "FORBIDDEN") return failure(403, "ADMIN_ACCESS_REQUIRED");
+    if (error.reason === "NOT_FOUND") return failure(404, "USER_NOT_FOUND");
+    if (error.reason === "VALIDATION_FAILED") {
+      return failure(400, "CHECK_REQUIRED_FIELDS", error.fieldErrors as Record<string, string> | undefined);
+    }
+    if (error.reason === "EMAIL_ALREADY_ASSIGNED") {
+      return failure(409, "EMAIL_ALREADY_ASSIGNED", error.fieldErrors as Record<string, string> | undefined);
+    }
+    if (error.reason === "VERSION_CONFLICT") return failure(409, "SETUP_CHANGED_RELOAD_REQUIRED");
+    if (error.reason === "LAST_ACTIVE_ADMIN") return failure(409, "LAST_ACTIVE_ADMIN_REQUIRED");
+    if (error.reason === "LINKED_EMAIL_CHANGE_NOT_ALLOWED") {
+      return failure(409, "LINKED_EMAIL_LOCKED", error.fieldErrors as Record<string, string> | undefined);
+    }
+    if (error.reason === "PROVIDER_ALREADY_CONNECTED" || error.reason === "FIRST_SIGN_IN_CONFLICT") {
+      return failure(409, "GOOGLE_CONNECTION_CONFLICT");
+    }
+    if (error.reason === "REP_LIFECYCLE_NOT_ELIGIBLE" || error.reason === "REP_SETUP_CONFLICT") {
+      return failure(409, "REP_SETUP_NEEDS_ATTENTION");
+    }
+    if (error.reason === "SETUP_INTEGRITY_CONFLICT") {
+      return failure(409, "SETUP_NEEDS_ATTENTION");
+    }
+  }
+  return failure(503, "AGENCY_SETUP_UNAVAILABLE");
+}
+
+export async function GET(request: NextRequest) {
+  try {
+    const { actor, service } = await authenticatedService(request);
+    const result = await service.list(actor);
+    return response({ ok: true, ...result });
+  } catch (error) {
+    return mappedError(error);
+  }
+}
+
+export async function POST(request: NextRequest) {
+  if (!isSameOrigin(request)) return failure(403, "REQUEST_NOT_ALLOWED");
+  const body = await readBody(request);
+  const allowed = ["displayName", "approvedGoogleEmail", "role", "accessSetting"] as const;
+  if (!body || !hasOnlyKeys(body, allowed) ||
+    typeof body.displayName !== "string" || typeof body.approvedGoogleEmail !== "string" ||
+    !isAgencySetupRole(body.role) ||
+    (body.accessSetting !== undefined && !isAgencySetupAccessSetting(body.accessSetting))) {
+    return failure(400, "INVALID_CREATE_REQUEST");
+  }
+  const input: AgencySetupCreateInput = {
+    displayName: body.displayName,
+    approvedGoogleEmail: body.approvedGoogleEmail,
+    role: body.role,
+    ...(body.accessSetting ? { accessSetting: body.accessSetting } : {}),
+  };
+  try {
+    const { actor, service } = await authenticatedService(request);
+    const user = await service.create(actor, input);
+    return response({ ok: true, user }, 201);
+  } catch (error) {
+    return mappedError(error);
+  }
+}
+
+export async function PATCH(request: NextRequest) {
+  if (!isSameOrigin(request)) return failure(403, "REQUEST_NOT_ALLOWED");
+  const body = await readBody(request);
+  const allowed = [
+    "userId", "setupVersion", "displayName", "approvedGoogleEmail",
+    "role", "accessSetting", "repProfile",
+  ] as const;
+  if (!body || !hasOnlyKeys(body, allowed) || typeof body.userId !== "string" ||
+    !Number.isInteger(body.setupVersion) || typeof body.displayName !== "string" ||
+    typeof body.approvedGoogleEmail !== "string" || !isAgencySetupRole(body.role) ||
+    !isAgencySetupAccessSetting(body.accessSetting)) {
+    return failure(400, "INVALID_SAVE_REQUEST");
+  }
+  let repProfile: AgencySetupSaveInput["repProfile"];
+  if (body.repProfile !== undefined) {
+    if (!isRecord(body.repProfile) || !hasOnlyKeys(body.repProfile, ["displayName", "hireDate"]) ||
+      typeof body.repProfile.displayName !== "string" || typeof body.repProfile.hireDate !== "string") {
+      return failure(400, "INVALID_SAVE_REQUEST");
+    }
+    repProfile = { displayName: body.repProfile.displayName, hireDate: body.repProfile.hireDate };
+  }
+  const input: AgencySetupSaveInput = {
+    accessSetting: body.accessSetting,
+    approvedGoogleEmail: body.approvedGoogleEmail,
+    displayName: body.displayName,
+    ...(repProfile ? { repProfile } : {}),
+    role: body.role,
+    setupVersion: body.setupVersion as number,
+    userId: body.userId,
+  };
+  try {
+    const { actor, service } = await authenticatedService(request);
+    const user = await service.save(actor, input);
+    return response({ ok: true, user });
+  } catch (error) {
+    return mappedError(error);
+  }
+}

@@ -12,14 +12,14 @@ export type RepCapability = (typeof REP_CAPABILITIES)[number];
 
 export type OperationalUser = {
   id: string;
-  providerUid: string;
+  providerUid?: string;
   displayName: string;
   verifiedEmail?: string;
   emailVerified?: boolean;
   agencyId: string;
   status: "ACTIVE" | "INACTIVE";
   operationalStatus: "OPERATIONAL" | "TEST";
-  role: string;
+  role: "REP" | "MANAGER" | "ADMIN" | "VIEWER";
 };
 
 export type OperationalRep = {
@@ -51,6 +51,7 @@ export type OperationalIdentityFailureReason =
   | "AMBIGUOUS_INTERNAL_USER"
   | "INACTIVE_USER"
   | "TEST_USER"
+  | "UNKNOWN_ROLE"
   | "NO_ACTIVE_PRIMARY_MAPPING"
   | "MULTIPLE_ACTIVE_PRIMARY_MAPPINGS"
   | "INACTIVE_MAPPING"
@@ -71,12 +72,51 @@ export type ResolvedOperationalIdentity = {
   capabilities: readonly RepCapability[];
 };
 
+export type ResolvedBaseOperationalIdentity = {
+  providerUid: string;
+  user: OperationalUser;
+  role: OperationalUser["role"];
+};
+
+export type BaseOperationalIdentityResolution =
+  | { ok: true; context: ResolvedBaseOperationalIdentity }
+  | { ok: false; reason: OperationalIdentityFailureReason };
+
 export type OperationalIdentityResolution =
   | { ok: true; context: ResolvedOperationalIdentity }
   | { ok: false; reason: OperationalIdentityFailureReason };
 
 function fail(reason: OperationalIdentityFailureReason): OperationalIdentityResolution {
   return { ok: false, reason };
+}
+
+function baseFail(
+  reason: OperationalIdentityFailureReason,
+): BaseOperationalIdentityResolution {
+  return { ok: false, reason };
+}
+
+export async function resolveBaseOperationalIdentity({
+  providerUid,
+  store,
+}: {
+  providerUid: string;
+  store: OperationalIdentityStore;
+}): Promise<BaseOperationalIdentityResolution> {
+  const users = await store.findUsersByProviderUid(providerUid);
+
+  if (users.length === 0) return baseFail("UNKNOWN_PROVIDER_UID");
+  if (users.length !== 1) return baseFail("AMBIGUOUS_INTERNAL_USER");
+
+  const user = users[0];
+
+  if (user.status !== "ACTIVE") return baseFail("INACTIVE_USER");
+  if (user.operationalStatus !== "OPERATIONAL") return baseFail("TEST_USER");
+  if (!["REP", "MANAGER", "ADMIN", "VIEWER"].includes(user.role)) {
+    return baseFail("UNKNOWN_ROLE");
+  }
+
+  return { ok: true, context: { providerUid, role: user.role, user } };
 }
 
 export async function resolveOperationalIdentity({
@@ -88,25 +128,11 @@ export async function resolveOperationalIdentity({
   requiredCapabilities: readonly RepCapability[];
   store: OperationalIdentityStore;
 }): Promise<OperationalIdentityResolution> {
-  const users = await store.findUsersByProviderUid(providerUid);
+  const base = await resolveBaseOperationalIdentity({ providerUid, store });
 
-  if (users.length === 0) {
-    return fail("UNKNOWN_PROVIDER_UID");
-  }
+  if (!base.ok) return fail(base.reason);
 
-  if (users.length !== 1) {
-    return fail("AMBIGUOUS_INTERNAL_USER");
-  }
-
-  const user = users[0];
-
-  if (user.status !== "ACTIVE") {
-    return fail("INACTIVE_USER");
-  }
-
-  if (user.operationalStatus !== "OPERATIONAL") {
-    return fail("TEST_USER");
-  }
+  const { user } = base.context;
 
   if (user.role !== "REP") {
     return fail("MISSING_REP_ROLE");

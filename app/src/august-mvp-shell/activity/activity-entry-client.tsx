@@ -1103,7 +1103,9 @@ export function ActivityEntryClient() {
   } =
     useActivityRepository();
   const authenticatedContext =
-    authSession.state.kind === "authenticated" ? authSession.state.context : undefined;
+    authSession.state.kind === "authenticated" && authSession.state.context.role === "REP"
+      ? authSession.state.context
+      : undefined;
   const currentRepId = (
     PRODUCTION_ACTIVITY_TRUTH_MODE
       ? authenticatedContext?.rep.id

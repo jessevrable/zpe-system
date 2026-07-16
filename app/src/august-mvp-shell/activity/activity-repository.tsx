@@ -10,6 +10,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { useAuthSession } from "../../auth";
 import {
   type Rep,
   type User,
@@ -665,6 +666,7 @@ function buildOfficialRow({
 }
 
 export function ActivityRepositoryProvider({ children }: { children: ReactNode }) {
+  const { state: authSessionState } = useAuthSession();
   const [repositoryState, setRepositoryState] = useState<ActivityRepositoryState>(
     initialActivityRepositoryState,
   );
@@ -673,6 +675,37 @@ export function ActivityRepositoryProvider({ children }: { children: ReactNode }
   );
 
   useEffect(() => {
+    if (authSessionState.kind === "loading") {
+      return;
+    }
+
+    if (
+      authSessionState.kind !== "authenticated" ||
+      authSessionState.context.role !== "REP"
+    ) {
+      const reason =
+        authSessionState.kind === "anonymous"
+          ? "MISSING_SESSION" as const
+          : authSessionState.kind === "authenticated"
+            ? "UNAUTHORIZED_ACTOR" as const
+            : "UNRESOLVED_USER_IDENTITY" as const;
+      const nextState: ActivityRepositoryState = {
+        durableStorageStatus: {
+          kind: "protected",
+          reason,
+          detail: "Activity data is available only to a resolved REP session. No Activity rows were returned.",
+        },
+        rows: [],
+        trace: [],
+      };
+
+      const timeout = window.setTimeout(() => {
+        repositoryStateRef.current = nextState;
+        setRepositoryState(nextState);
+      }, 0);
+      return () => window.clearTimeout(timeout);
+    }
+
     if (PRODUCTION_ACTIVITY_TRUTH_MODE) {
       let cancelled = false;
 
@@ -744,7 +777,7 @@ export function ActivityRepositoryProvider({ children }: { children: ReactNode }
 
       return nextState;
     });
-  }, []);
+  }, [authSessionState]);
 
   const writeAttempt = useCallback(
     async ({

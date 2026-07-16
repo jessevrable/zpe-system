@@ -1,0 +1,1256 @@
+import "server-only";
+
+import {
+  FieldValue,
+  Timestamp,
+  type DocumentData,
+  type DocumentReference,
+  type DocumentSnapshot,
+  type Firestore,
+  type Transaction,
+} from "firebase-admin/firestore";
+import { createFirestoreOperationalIdentityStore } from "../auth/firestore-identity-store";
+import { resolveBaseOperationalIdentity } from "../auth/operational-identity";
+import { getFirebaseAdminFirestore } from "../firebase/admin";
+import {
+  AGENCY_SETUP_COLLECTIONS,
+  LOCKED_ROLE_TEMPLATES,
+  LOCKED_ROLE_TEMPLATE_VERSION,
+  activationAuthorizationId,
+  activationAuthorizationMatches,
+  canonicalizeApprovedEmail,
+  hasConflictingLegacyEmailOwner,
+  isEffectiveLinkedAdmin,
+  isAgencySetupAccessSetting,
+  isAgencySetupRole,
+  mappingDocumentId,
+  providerBindingDocumentId,
+  reservationDocumentId,
+  roleHasPermissions,
+  summarizeAgencySetupUsers,
+  toAgencySetupUserDto,
+  validateCreateInput,
+  validateSaveInput,
+  type AgencySetupActivationAuthorization,
+  type AgencySetupCreateInput,
+  type AgencySetupFieldErrors,
+  type AgencySetupPermission,
+  type AgencySetupRepProfileRecord,
+  type AgencySetupSaveInput,
+  type AgencySetupUserDto,
+  type AgencySetupUserRecord,
+} from "./domain";
+
+export type AgencySetupActor = {
+  agencyId: string;
+  providerUid: string;
+  userId: string;
+};
+
+export type FirstSignInIdentity = {
+  emailVerified: boolean;
+  providerUid: string;
+  signInProvider?: string;
+  verifiedEmail?: string;
+};
+
+export type FirstSignInLinkResult =
+  | "LINKED"
+  | "ALREADY_BOUND"
+  | "NO_PREPARED_MATCH"
+  | "INACTIVE"
+  | "NOT_READY";
+
+export type AgencySetupErrorReason =
+  | "FORBIDDEN"
+  | "NOT_FOUND"
+  | "VALIDATION_FAILED"
+  | "VERSION_CONFLICT"
+  | "EMAIL_ALREADY_ASSIGNED"
+  | "LINKED_EMAIL_CHANGE_NOT_ALLOWED"
+  | "PROVIDER_ALREADY_CONNECTED"
+  | "LAST_ACTIVE_ADMIN"
+  | "REP_LIFECYCLE_NOT_ELIGIBLE"
+  | "REP_SETUP_CONFLICT"
+  | "SETUP_INTEGRITY_CONFLICT"
+  | "FIRST_SIGN_IN_CONFLICT";
+
+export class AgencySetupError extends Error {
+  constructor(
+    readonly reason: AgencySetupErrorReason,
+    readonly fieldErrors?: AgencySetupFieldErrors,
+  ) {
+    super(reason);
+  }
+}
+
+export interface AgencySetupService {
+  resolveActor(providerUid: string): Promise<AgencySetupActor>;
+  list(actor: AgencySetupActor): Promise<{
+    roles: (typeof LOCKED_ROLE_TEMPLATES)[keyof typeof LOCKED_ROLE_TEMPLATES][];
+    summary: ReturnType<typeof summarizeAgencySetupUsers>;
+    users: AgencySetupUserDto[];
+  }>;
+  create(actor: AgencySetupActor, input: AgencySetupCreateInput): Promise<AgencySetupUserDto>;
+  save(actor: AgencySetupActor, input: AgencySetupSaveInput): Promise<AgencySetupUserDto>;
+  bindFirstSignIn(identity: FirstSignInIdentity): Promise<FirstSignInLinkResult>;
+}
+
+const PAGE_PERMISSIONS = ["VIEW_ADMIN_TOOLS", "VIEW_AGENCY_SETUP", "VIEW_USERS", "VIEW_ROLES"] as const;
+const CREATE_PERMISSIONS = [
+  "MANAGE_USERS",
+  "ASSIGN_ROLE_TO_USER",
+  "MANAGE_GOOGLE_ACCOUNT_LINK",
+] as const;
+const SAVE_PERMISSIONS = [
+  ...CREATE_PERMISSIONS,
+  "VIEW_GOOGLE_ACCOUNT_LINK",
+  "VIEW_REP_LIST",
+  "VIEW_REP_PROFILE",
+  "VIEW_REP_SETUP",
+  "CREATE_REP",
+  "EDIT_REP_DETAILS",
+  "MANAGE_REP_STATUS",
+] as const;
+
+function requiredString(data: DocumentData, field: string): string {
+  const value = data[field];
+  if (typeof value !== "string" || !value.trim()) throw new AgencySetupError("NOT_FOUND");
+  return value.trim();
+}
+
+function optionalString(data: DocumentData, field: string): string | undefined {
+  const value = data[field];
+  return typeof value === "string" && value.trim() ? value.trim() : undefined;
+}
+
+function parseUser(snapshot: DocumentSnapshot): AgencySetupUserRecord {
+  const data = snapshot.data();
+  if (!snapshot.exists || !data) throw new AgencySetupError("NOT_FOUND");
+  const role = data.role;
+  if (!isAgencySetupRole(role)) throw new AgencySetupError("NOT_FOUND");
+  if (!["ACTIVE", "INACTIVE"].includes(data.status)) {
+    throw new AgencySetupError("SETUP_INTEGRITY_CONFLICT");
+  }
+  if (!["OPERATIONAL", "TEST"].includes(data.operationalStatus)) {
+    throw new AgencySetupError("SETUP_INTEGRITY_CONFLICT");
+  }
+  const status = data.status as AgencySetupUserRecord["status"];
+  const operationalStatus = data.operationalStatus as AgencySetupUserRecord["operationalStatus"];
+  const accessSetting = isAgencySetupAccessSetting(data.accessSetting)
+    ? data.accessSetting
+    : status === "INACTIVE" ? "INACTIVE" : "READY_FOR_FIRST_SIGN_IN";
+  const providerUid = optionalString(data, "providerUid");
+  const approvedEmail = canonicalizeApprovedEmail(
+    optionalString(data, "approvedEmail") ?? optionalString(data, "verifiedEmail") ?? "",
+  );
+  const setupIssue = [
+    "GOOGLE_EMAIL_MISMATCH",
+    "GOOGLE_ACCOUNT_CONFLICT",
+    "EMAIL_RESERVATION_CONFLICT",
+    "REP_SETUP_INCOMPLETE",
+    "ROLE_ASSIGNMENT_CONFLICT",
+    "REP_LIFECYCLE_CONFLICT",
+    "REP_SETUP_CONFLICT",
+  ].includes(data.setupIssue) ? data.setupIssue : undefined;
+
+  return {
+    id: snapshot.id,
+    accessSetting,
+    ...(data.activationAuthorization && typeof data.activationAuthorization === "object"
+      ? { activationAuthorization: data.activationAuthorization as AgencySetupActivationAuthorization }
+      : {}),
+    agencyId: requiredString(data, "agencyId"),
+    approvedEmail,
+    displayName: requiredString(data, "displayName"),
+    draft: typeof data.draft === "boolean" ? data.draft : !providerUid && !approvedEmail,
+    ...(typeof data.emailVerified === "boolean" ? { emailVerified: data.emailVerified } : {}),
+    ...(optionalString(data, "mappingId") ? { mappingId: optionalString(data, "mappingId") } : {}),
+    operationalStatus,
+    ...(providerUid ? { providerUid } : {}),
+    ...(optionalString(data, "repId") ? { repId: optionalString(data, "repId") } : {}),
+    role,
+    ...(setupIssue ? { setupIssue } : {}),
+    setupVersion: Number.isInteger(data.setupVersion) && data.setupVersion >= 0 ? data.setupVersion : 0,
+    status,
+    ...(optionalString(data, "verifiedEmail") ? { verifiedEmail: optionalString(data, "verifiedEmail") } : {}),
+  };
+}
+
+function parseRep(snapshot: DocumentSnapshot): AgencySetupRepProfileRecord {
+  const data = snapshot.data();
+  if (!snapshot.exists || !data) throw new AgencySetupError("NOT_FOUND");
+  const lifecycle = data.lifecycleStatus;
+  if (!["PENDING", "ACTIVE", "INACTIVE", "ARCHIVED", "TEST"].includes(lifecycle)) {
+    throw new AgencySetupError("NOT_FOUND");
+  }
+  if (!["OPERATIONAL", "TEST"].includes(data.operationalStatus)) {
+    throw new AgencySetupError("REP_SETUP_CONFLICT");
+  }
+  return {
+    id: snapshot.id,
+    agencyId: requiredString(data, "agencyId"),
+    displayName: requiredString(data, "displayName"),
+    hireDate: optionalString(data, "hireDate") ?? "",
+    lifecycleStatus: lifecycle,
+    operationalStatus: data.operationalStatus,
+  } as AgencySetupRepProfileRecord;
+}
+
+type IntegritySnapshot = Pick<DocumentSnapshot, "data" | "exists" | "id">;
+type MappingQuerySnapshot = { docs: readonly IntegritySnapshot[] };
+
+function activePrimaryMappingDocuments(
+  snapshot: MappingQuerySnapshot | undefined,
+): IntegritySnapshot[] {
+  return snapshot?.docs.filter((document) => {
+    const data = document.data();
+    return data?.status === "ACTIVE" && data.active === true && data.primary === true;
+  }) ?? [];
+}
+
+function hasExactRepMappingContext({
+  mappingSnapshot,
+  mappingsForRep,
+  mappingsForUser,
+  repSnapshot,
+  user,
+}: {
+  mappingSnapshot: IntegritySnapshot | undefined;
+  mappingsForRep: MappingQuerySnapshot | undefined;
+  mappingsForUser: MappingQuerySnapshot | undefined;
+  repSnapshot: IntegritySnapshot | undefined;
+  user: AgencySetupUserRecord;
+}): boolean {
+  const activeForUser = activePrimaryMappingDocuments(mappingsForUser);
+  const activeForRep = activePrimaryMappingDocuments(mappingsForRep);
+  const mapping = mappingSnapshot?.data();
+  const rep = repSnapshot?.data();
+
+  return Boolean(
+    user.repId &&
+    user.mappingId &&
+    repSnapshot?.exists &&
+    repSnapshot.id === user.repId &&
+    rep?.agencyId === user.agencyId &&
+    mappingSnapshot?.exists &&
+    mappingSnapshot.id === user.mappingId &&
+    mapping?.agencyId === user.agencyId &&
+    mapping.userId === user.id &&
+    mapping.repId === user.repId &&
+    mapping.status === "ACTIVE" &&
+    mapping.active === true &&
+    mapping.primary === true &&
+    activeForUser.length === 1 &&
+    activeForUser[0].id === user.mappingId &&
+    activeForRep.length === 1 &&
+    activeForRep[0].id === user.mappingId
+  );
+}
+
+function hasExactInactiveRepMappingContext({
+  mappingSnapshot,
+  mappingsForRep,
+  mappingsForUser,
+  repSnapshot,
+  user,
+}: {
+  mappingSnapshot: IntegritySnapshot | undefined;
+  mappingsForRep: MappingQuerySnapshot | undefined;
+  mappingsForUser: MappingQuerySnapshot | undefined;
+  repSnapshot: IntegritySnapshot | undefined;
+  user: AgencySetupUserRecord;
+}): boolean {
+  const mapping = mappingSnapshot?.data();
+  const rep = repSnapshot?.data();
+
+  return Boolean(
+    user.repId &&
+    user.mappingId &&
+    repSnapshot?.exists &&
+    repSnapshot.id === user.repId &&
+    rep?.agencyId === user.agencyId &&
+    mappingSnapshot?.exists &&
+    mappingSnapshot.id === user.mappingId &&
+    mapping?.agencyId === user.agencyId &&
+    mapping.userId === user.id &&
+    mapping.repId === user.repId &&
+    mapping.status === "INACTIVE" &&
+    mapping.active === false &&
+    mapping.primary === true &&
+    mappingsForUser?.docs.length === 1 &&
+    mappingsForUser.docs[0].id === user.mappingId &&
+    mappingsForRep?.docs.length === 1 &&
+    mappingsForRep.docs[0].id === user.mappingId
+  );
+}
+
+type ValidatedRepMappingContext = {
+  currentMappingExists: boolean;
+  currentRep?: AgencySetupRepProfileRecord;
+  mappingRef: DocumentReference;
+  repRef: DocumentReference;
+};
+
+async function resolveRepMappingContextForSave(
+  transaction: Transaction,
+  firestore: Firestore,
+  user: AgencySetupUserRecord,
+  targetRole: AgencySetupSaveInput["role"],
+): Promise<ValidatedRepMappingContext | undefined> {
+  const hasRepPointer = Boolean(user.repId);
+  const hasMappingPointer = Boolean(user.mappingId);
+  if (hasRepPointer !== hasMappingPointer) throw new AgencySetupError("REP_SETUP_CONFLICT");
+
+  if (!hasRepPointer && !hasMappingPointer && user.role !== "REP" && targetRole !== "REP") {
+    return undefined;
+  }
+
+  const mappings = firestore.collection(AGENCY_SETUP_COLLECTIONS.mappings);
+  const reps = firestore.collection(AGENCY_SETUP_COLLECTIONS.reps);
+
+  if (!hasRepPointer || !hasMappingPointer) {
+    const isInitialRepDraft = user.role === "REP" && targetRole === "REP" && user.draft;
+    if (!isInitialRepDraft) {
+      if (user.role === "REP" || targetRole === "REP") {
+        throw new AgencySetupError("REP_SETUP_CONFLICT");
+      }
+      return undefined;
+    }
+
+    const repRef = reps.doc();
+    const mappingRef = mappings.doc(mappingDocumentId(user.id));
+    const [repSnapshot, mappingSnapshot, mappingsForUser, mappingsForRep] = await Promise.all([
+      transaction.get(repRef),
+      transaction.get(mappingRef),
+      transaction.get(mappings.where("userId", "==", user.id)),
+      transaction.get(mappings.where("repId", "==", repRef.id)),
+    ]);
+    if (
+      repSnapshot.exists ||
+      mappingSnapshot.exists ||
+      mappingsForUser.docs.length !== 0 ||
+      mappingsForRep.docs.length !== 0
+    ) {
+      throw new AgencySetupError("REP_SETUP_CONFLICT");
+    }
+    return { currentMappingExists: false, mappingRef, repRef };
+  }
+
+  const repRef = reps.doc(user.repId!);
+  const mappingRef = mappings.doc(user.mappingId!);
+  const [repSnapshot, mappingSnapshot, mappingsForUser, mappingsForRep] = await Promise.all([
+    transaction.get(repRef),
+    transaction.get(mappingRef),
+    transaction.get(mappings.where("userId", "==", user.id)),
+    transaction.get(mappings.where("repId", "==", user.repId!)),
+  ]);
+  const context = { mappingSnapshot, mappingsForRep, mappingsForUser, repSnapshot, user };
+  const hasRequiredRelationship = user.role === "REP" || targetRole === "REP"
+    ? hasExactRepMappingContext(context)
+    : hasExactInactiveRepMappingContext(context);
+  if (!hasRequiredRelationship) {
+    throw new AgencySetupError("REP_SETUP_CONFLICT");
+  }
+  return {
+    currentMappingExists: true,
+    currentRep: parseRep(repSnapshot),
+    mappingRef,
+    repRef,
+  };
+}
+
+function hasErrors(errors: AgencySetupFieldErrors): boolean {
+  return Object.keys(errors).length > 0;
+}
+
+function assertRoleAssignment(
+  data: DocumentData | undefined,
+  user: AgencySetupUserRecord,
+  required: readonly AgencySetupPermission[],
+): void {
+  if (
+    !data ||
+    data.status !== "ACTIVE" ||
+    data.userId !== user.id ||
+    data.agencyId !== user.agencyId ||
+    data.roleId !== user.role ||
+    data.templateVersion !== LOCKED_ROLE_TEMPLATE_VERSION ||
+    !roleHasPermissions(user.role, required)
+  ) {
+    throw new AgencySetupError("FORBIDDEN");
+  }
+}
+
+function assertActorContext(
+  user: AgencySetupUserRecord,
+  actor: AgencySetupActor,
+  assignment: IntegritySnapshot,
+  binding: IntegritySnapshot,
+  reservation: IntegritySnapshot,
+  providerUsers: MappingQuerySnapshot,
+  required: readonly AgencySetupPermission[],
+): void {
+  const bindingData = binding.data();
+  const reservationData = reservation.data();
+  if (
+    user.id !== actor.userId ||
+    user.providerUid !== actor.providerUid ||
+    user.agencyId !== actor.agencyId ||
+    user.role !== "ADMIN" ||
+    user.status !== "ACTIVE" ||
+    user.accessSetting !== "READY_FOR_FIRST_SIGN_IN" ||
+    user.operationalStatus !== "OPERATIONAL" ||
+    user.draft ||
+    user.setupIssue ||
+    !binding.exists ||
+    bindingData?.providerUid !== actor.providerUid ||
+    bindingData.userId !== user.id ||
+    bindingData.agencyId !== user.agencyId ||
+    bindingData.canonicalEmail !== user.approvedEmail ||
+    !reservation.exists ||
+    reservationData?.userId !== user.id ||
+    reservationData.agencyId !== user.agencyId ||
+    reservationData.canonicalEmail !== user.approvedEmail ||
+    reservationData.status !== "RESERVED" ||
+    providerUsers.docs.length !== 1 ||
+    providerUsers.docs[0].id !== user.id
+  ) {
+    throw new AgencySetupError("FORBIDDEN");
+  }
+  assertRoleAssignment(assignment.data(), user, required);
+}
+
+async function assertActorInTransaction(
+  transaction: Transaction,
+  firestore: Firestore,
+  actor: AgencySetupActor,
+  required: readonly AgencySetupPermission[],
+): Promise<AgencySetupUserRecord> {
+  const userRef = firestore.collection(AGENCY_SETUP_COLLECTIONS.users).doc(actor.userId);
+  const userSnapshot = await transaction.get(userRef);
+  const user = parseUser(userSnapshot);
+  const assignmentRef = firestore.collection(AGENCY_SETUP_COLLECTIONS.roleAssignments).doc(actor.userId);
+  const bindingRef = firestore.collection(AGENCY_SETUP_COLLECTIONS.providerBindings).doc(
+    providerBindingDocumentId(actor.providerUid),
+  );
+  const reservationRef = firestore.collection(AGENCY_SETUP_COLLECTIONS.emailReservations).doc(
+    reservationDocumentId(user.approvedEmail),
+  );
+  const users = firestore.collection(AGENCY_SETUP_COLLECTIONS.users);
+  const [assignmentSnapshot, bindingSnapshot, reservationSnapshot, providerUsers] = await Promise.all([
+    transaction.get(assignmentRef),
+    transaction.get(bindingRef),
+    transaction.get(reservationRef),
+    transaction.get(users.where("providerUid", "==", actor.providerUid).limit(2)),
+  ]);
+  assertActorContext(
+    user,
+    actor,
+    assignmentSnapshot,
+    bindingSnapshot,
+    reservationSnapshot,
+    providerUsers,
+    required,
+  );
+  return user;
+}
+
+function setAudit(
+  transaction: Transaction,
+  firestore: Firestore,
+  actor: AgencySetupActor | { userId: "SYSTEM"; agencyId: string },
+  eventType: string,
+  targetUserId: string,
+  setupVersion: number,
+  occurredAt: Timestamp,
+  context: DocumentData = {},
+): void {
+  const reference = firestore.collection(AGENCY_SETUP_COLLECTIONS.auditEvents).doc();
+  transaction.set(reference, {
+    actorUserId: actor.userId,
+    actorType: actor.userId === "SYSTEM" ? "SYSTEM" : "ADMIN",
+    agencyId: actor.agencyId,
+    eventId: reference.id,
+    eventType,
+    occurredAt,
+    outcome: "SUCCESS",
+    setupVersion,
+    targetUserId,
+    ...context,
+  });
+}
+
+class FirestoreAgencySetupService implements AgencySetupService {
+  constructor(private readonly firestore: Firestore) {}
+
+  async resolveActor(providerUid: string): Promise<AgencySetupActor> {
+    const resolution = await resolveBaseOperationalIdentity({
+      providerUid,
+      store: createFirestoreOperationalIdentityStore(),
+    });
+    if (!resolution.ok || resolution.context.role !== "ADMIN") {
+      throw new AgencySetupError("FORBIDDEN");
+    }
+    const resolvedUser = resolution.context.user;
+    const actor = { agencyId: resolvedUser.agencyId, providerUid, userId: resolvedUser.id };
+    const users = this.firestore.collection(AGENCY_SETUP_COLLECTIONS.users);
+    const [userSnapshot, assignment, binding, providerUsers] = await Promise.all([
+      users.doc(actor.userId).get(),
+      this.firestore.collection(AGENCY_SETUP_COLLECTIONS.roleAssignments).doc(actor.userId).get(),
+      this.firestore.collection(AGENCY_SETUP_COLLECTIONS.providerBindings)
+        .doc(providerBindingDocumentId(providerUid))
+        .get(),
+      users.where("providerUid", "==", providerUid).limit(2).get(),
+    ]);
+    const user = parseUser(userSnapshot);
+    const reservation = await this.firestore.collection(AGENCY_SETUP_COLLECTIONS.emailReservations)
+      .doc(reservationDocumentId(user.approvedEmail))
+      .get();
+    assertActorContext(user, actor, assignment, binding, reservation, providerUsers, PAGE_PERMISSIONS);
+    return actor;
+  }
+
+  async list(actor: AgencySetupActor) {
+    const usersCollection = this.firestore.collection(AGENCY_SETUP_COLLECTIONS.users);
+    const [actorUser, actorAssignment, actorBinding, actorProviderUsers] = await Promise.all([
+      usersCollection.doc(actor.userId).get(),
+      this.firestore.collection(AGENCY_SETUP_COLLECTIONS.roleAssignments).doc(actor.userId).get(),
+      this.firestore.collection(AGENCY_SETUP_COLLECTIONS.providerBindings)
+        .doc(providerBindingDocumentId(actor.providerUid))
+        .get(),
+      usersCollection.where("providerUid", "==", actor.providerUid).limit(2).get(),
+    ]);
+    const parsedActor = parseUser(actorUser);
+    const actorReservation = await this.firestore.collection(AGENCY_SETUP_COLLECTIONS.emailReservations)
+      .doc(reservationDocumentId(parsedActor.approvedEmail))
+      .get();
+    assertActorContext(
+      parsedActor,
+      actor,
+      actorAssignment,
+      actorBinding,
+      actorReservation,
+      actorProviderUsers,
+      PAGE_PERMISSIONS,
+    );
+
+    const snapshot = await usersCollection
+      .where("agencyId", "==", actor.agencyId)
+      .get();
+    const records = snapshot.docs.map(parseUser);
+    const mappings = this.firestore.collection(AGENCY_SETUP_COLLECTIONS.mappings);
+    const reps = this.firestore.collection(AGENCY_SETUP_COLLECTIONS.reps);
+    const integritySnapshots = await Promise.all(records.map(async (user) => {
+      const [
+        assignment,
+        reservation,
+        binding,
+        providerUsers,
+        mapping,
+        rep,
+        mappingsForUser,
+        mappingsForRep,
+      ] = await Promise.all([
+        this.firestore.collection(AGENCY_SETUP_COLLECTIONS.roleAssignments).doc(user.id).get(),
+        user.approvedEmail
+          ? this.firestore.collection(AGENCY_SETUP_COLLECTIONS.emailReservations).doc(reservationDocumentId(user.approvedEmail)).get()
+          : Promise.resolve(undefined),
+        user.providerUid
+          ? this.firestore.collection(AGENCY_SETUP_COLLECTIONS.providerBindings).doc(providerBindingDocumentId(user.providerUid)).get()
+          : Promise.resolve(undefined),
+        user.providerUid
+          ? usersCollection.where("providerUid", "==", user.providerUid).limit(2).get()
+          : Promise.resolve(undefined),
+        user.role === "REP" && user.mappingId
+          ? mappings.doc(user.mappingId).get()
+          : Promise.resolve(undefined),
+        user.role === "REP" && user.repId
+          ? reps.doc(user.repId).get()
+          : Promise.resolve(undefined),
+        user.role === "REP"
+          ? mappings.where("userId", "==", user.id).get()
+          : Promise.resolve(undefined),
+        user.role === "REP" && user.repId
+          ? mappings.where("repId", "==", user.repId).get()
+          : Promise.resolve(undefined),
+      ]);
+      return { assignment, binding, mapping, mappingsForRep, mappingsForUser, providerUsers, rep, reservation, user };
+    }));
+    const validatedRecords = integritySnapshots.map(({
+      assignment,
+      binding,
+      mapping,
+      mappingsForRep,
+      mappingsForUser,
+      providerUsers,
+      rep,
+      reservation,
+      user,
+    }) => {
+      let setupIssue = user.setupIssue;
+      let draft = user.draft;
+      let safeRep: AgencySetupRepProfileRecord | undefined;
+      const assignmentData = assignment.data();
+      if (!assignment.exists || assignmentData?.userId !== user.id || assignmentData?.agencyId !== user.agencyId ||
+        assignmentData?.roleId !== user.role || assignmentData?.status !== "ACTIVE" ||
+        assignmentData?.templateVersion !== LOCKED_ROLE_TEMPLATE_VERSION) {
+        setupIssue = "ROLE_ASSIGNMENT_CONFLICT";
+      }
+      if (!reservation?.exists || reservation.data()?.userId !== user.id ||
+        reservation.data()?.agencyId !== user.agencyId ||
+        reservation.data()?.canonicalEmail !== user.approvedEmail || reservation.data()?.status !== "RESERVED") {
+        setupIssue = "EMAIL_RESERVATION_CONFLICT";
+      }
+      if (user.providerUid && (!binding?.exists || binding.data()?.providerUid !== user.providerUid ||
+        binding.data()?.userId !== user.id || binding.data()?.agencyId !== user.agencyId ||
+        binding.data()?.canonicalEmail !== user.approvedEmail ||
+        providerUsers?.docs.length !== 1 || providerUsers.docs[0].id !== user.id)) {
+        setupIssue = "GOOGLE_ACCOUNT_CONFLICT";
+      }
+      if (user.providerUid && user.verifiedEmail &&
+        canonicalizeApprovedEmail(user.verifiedEmail) !== user.approvedEmail) {
+        setupIssue = "GOOGLE_EMAIL_MISMATCH";
+      }
+      if (user.role === "REP") {
+        const hasPointer = Boolean(user.repId || user.mappingId);
+        const hasUnexpectedActiveMapping = activePrimaryMappingDocuments(mappingsForUser).length > 0;
+        if (!hasPointer && !hasUnexpectedActiveMapping) {
+          draft = true;
+        } else if (!hasExactRepMappingContext({
+          mappingSnapshot: mapping,
+          mappingsForRep,
+          mappingsForUser,
+          repSnapshot: rep,
+          user,
+        })) {
+          setupIssue = "REP_SETUP_CONFLICT";
+        } else {
+          safeRep = parseRep(rep!);
+          if (user.providerUid && safeRep.lifecycleStatus !== "ACTIVE") {
+            setupIssue = "REP_LIFECYCLE_CONFLICT";
+          }
+        }
+      }
+      return { rep: safeRep, user: { ...user, draft, ...(setupIssue ? { setupIssue } : {}) } };
+    });
+    const users = validatedRecords
+      .map(({ rep, user }) => toAgencySetupUserDto(user, rep))
+      .sort((left, right) => left.displayName.localeCompare(right.displayName) || left.id.localeCompare(right.id));
+    return {
+      roles: [LOCKED_ROLE_TEMPLATES.REP, LOCKED_ROLE_TEMPLATES.MANAGER, LOCKED_ROLE_TEMPLATES.ADMIN, LOCKED_ROLE_TEMPLATES.VIEWER],
+      summary: summarizeAgencySetupUsers(users),
+      users,
+    };
+  }
+
+  async create(actor: AgencySetupActor, input: AgencySetupCreateInput): Promise<AgencySetupUserDto> {
+    const errors = validateCreateInput(input);
+    if (hasErrors(errors)) throw new AgencySetupError("VALIDATION_FAILED", errors);
+    const email = canonicalizeApprovedEmail(input.approvedGoogleEmail);
+    const accessSetting = input.accessSetting ?? "READY_FOR_FIRST_SIGN_IN";
+    const userRef = this.firestore.collection(AGENCY_SETUP_COLLECTIONS.users).doc();
+    const assignmentRef = this.firestore.collection(AGENCY_SETUP_COLLECTIONS.roleAssignments).doc(userRef.id);
+    const reservationRef = this.firestore.collection(AGENCY_SETUP_COLLECTIONS.emailReservations).doc(reservationDocumentId(email));
+
+    return this.firestore.runTransaction(async (transaction) => {
+      await assertActorInTransaction(transaction, this.firestore, actor, CREATE_PERMISSIONS);
+      const users = this.firestore.collection(AGENCY_SETUP_COLLECTIONS.users);
+      const [reservation, approvedEmailUsers, verifiedEmailUsers] = await Promise.all([
+        transaction.get(reservationRef),
+        transaction.get(users.where("approvedEmail", "==", email).limit(2)),
+        transaction.get(users.where("verifiedEmail", "==", email).limit(2)),
+      ]);
+      const legacyEmailOwnerIds = [
+        ...approvedEmailUsers.docs.map((document) => document.id),
+        ...verifiedEmailUsers.docs.map((document) => document.id),
+      ];
+      if (reservation.exists || hasConflictingLegacyEmailOwner(legacyEmailOwnerIds)) {
+        throw new AgencySetupError("EMAIL_ALREADY_ASSIGNED", {
+        approvedGoogleEmail: "The approved Google email must be unique.",
+        });
+      }
+      const now = Timestamp.now();
+      const user: AgencySetupUserRecord = {
+        id: userRef.id,
+        accessSetting,
+        agencyId: actor.agencyId,
+        approvedEmail: email,
+        displayName: input.displayName.trim(),
+        draft: true,
+        operationalStatus: "OPERATIONAL",
+        role: input.role,
+        setupVersion: 1,
+        status: accessSetting === "INACTIVE" ? "INACTIVE" : "ACTIVE",
+      };
+      transaction.set(userRef, {
+        accessSetting: user.accessSetting,
+        agencyId: user.agencyId,
+        approvedEmail: user.approvedEmail,
+        createdAt: now,
+        displayName: user.displayName,
+        draft: user.draft,
+        operationalStatus: user.operationalStatus,
+        role: user.role,
+        setupVersion: user.setupVersion,
+        status: user.status,
+        updatedAt: now,
+      });
+      transaction.set(assignmentRef, {
+        agencyId: actor.agencyId,
+        createdAt: now,
+        roleId: input.role,
+        status: "ACTIVE",
+        templateVersion: LOCKED_ROLE_TEMPLATE_VERSION,
+        updatedAt: now,
+        userId: userRef.id,
+      });
+      transaction.set(reservationRef, {
+        agencyId: actor.agencyId,
+        canonicalEmail: email,
+        createdAt: now,
+        status: "RESERVED",
+        updatedAt: now,
+        userId: userRef.id,
+      });
+      setAudit(transaction, this.firestore, actor, "USER_SETUP_CREATED", userRef.id, 1, now, {
+        resultingAccess: accessSetting,
+        resultingApprovedEmail: email,
+        resultingProviderLink: "NOT_LINKED",
+        resultingRole: input.role,
+        resultingSavedState: "DRAFT",
+      });
+      return toAgencySetupUserDto(user);
+    });
+  }
+
+  async save(actor: AgencySetupActor, input: AgencySetupSaveInput): Promise<AgencySetupUserDto> {
+    const errors = validateSaveInput(input);
+    if (hasErrors(errors)) throw new AgencySetupError("VALIDATION_FAILED", errors);
+    if (!Number.isInteger(input.setupVersion) || input.setupVersion < 0 || !input.userId.trim()) {
+      throw new AgencySetupError("VALIDATION_FAILED");
+    }
+    const targetRef = this.firestore.collection(AGENCY_SETUP_COLLECTIONS.users).doc(input.userId);
+
+    return this.firestore.runTransaction(async (transaction) => {
+      await assertActorInTransaction(transaction, this.firestore, actor, SAVE_PERMISSIONS);
+      const targetSnapshot = await transaction.get(targetRef);
+      const current = parseUser(targetSnapshot);
+      if (current.agencyId !== actor.agencyId) throw new AgencySetupError("NOT_FOUND");
+      if (current.setupVersion !== input.setupVersion) throw new AgencySetupError("VERSION_CONFLICT");
+
+      const email = canonicalizeApprovedEmail(input.approvedGoogleEmail);
+      if (current.providerUid && email !== current.approvedEmail) {
+        throw new AgencySetupError("LINKED_EMAIL_CHANGE_NOT_ALLOWED", {
+          approvedGoogleEmail: "A linked Google email cannot be replaced.",
+        });
+      }
+      const assignmentRef = this.firestore.collection(AGENCY_SETUP_COLLECTIONS.roleAssignments).doc(current.id);
+      const newReservationRef = this.firestore.collection(AGENCY_SETUP_COLLECTIONS.emailReservations).doc(reservationDocumentId(email));
+      const oldReservationRef = this.firestore.collection(AGENCY_SETUP_COLLECTIONS.emailReservations).doc(reservationDocumentId(current.approvedEmail));
+      const providerBindingRef = current.providerUid
+        ? this.firestore.collection(AGENCY_SETUP_COLLECTIONS.providerBindings).doc(
+          providerBindingDocumentId(current.providerUid),
+        )
+        : undefined;
+      const users = this.firestore.collection(AGENCY_SETUP_COLLECTIONS.users);
+      const [
+        assignmentSnapshot,
+        newReservationSnapshot,
+        oldReservationSnapshot,
+        approvedEmailUsers,
+        verifiedEmailUsers,
+        providerBindingSnapshot,
+        providerUsersSnapshot,
+      ] = await Promise.all([
+        transaction.get(assignmentRef),
+        transaction.get(newReservationRef),
+        transaction.get(oldReservationRef),
+        transaction.get(users.where("approvedEmail", "==", email).limit(2)),
+        transaction.get(users.where("verifiedEmail", "==", email).limit(2)),
+        providerBindingRef ? transaction.get(providerBindingRef) : Promise.resolve(undefined),
+        current.providerUid
+          ? transaction.get(users.where("providerUid", "==", current.providerUid).limit(2))
+          : Promise.resolve(undefined),
+      ]);
+      assertRoleAssignment(assignmentSnapshot.data(), current, []);
+      const legacyEmailOwnerIds = [
+        ...approvedEmailUsers.docs.map((document) => document.id),
+        ...verifiedEmailUsers.docs.map((document) => document.id),
+      ];
+      if (hasConflictingLegacyEmailOwner(legacyEmailOwnerIds, current.id) ||
+        (newReservationSnapshot.exists && newReservationSnapshot.data()?.userId !== current.id)) {
+        throw new AgencySetupError("EMAIL_ALREADY_ASSIGNED", {
+          approvedGoogleEmail: "The approved Google email must be unique.",
+        });
+      }
+      const oldReservation = oldReservationSnapshot.data();
+      if (!oldReservationSnapshot.exists || oldReservation?.userId !== current.id ||
+        oldReservation.agencyId !== current.agencyId ||
+        oldReservation.canonicalEmail !== current.approvedEmail || oldReservation.status !== "RESERVED") {
+        throw new AgencySetupError("SETUP_INTEGRITY_CONFLICT");
+      }
+      if (email === current.approvedEmail) {
+        const currentReservation = newReservationSnapshot.data();
+        if (!newReservationSnapshot.exists || currentReservation?.userId !== current.id ||
+          currentReservation.agencyId !== current.agencyId ||
+          currentReservation.canonicalEmail !== email || currentReservation.status !== "RESERVED") {
+          throw new AgencySetupError("SETUP_INTEGRITY_CONFLICT");
+        }
+      } else if (newReservationSnapshot.exists) {
+        throw new AgencySetupError("SETUP_INTEGRITY_CONFLICT");
+      }
+      if (current.providerUid) {
+        const providerBinding = providerBindingSnapshot?.data();
+        if (!providerBindingSnapshot?.exists || providerBinding?.providerUid !== current.providerUid ||
+          providerBinding.userId !== current.id || providerBinding.agencyId !== current.agencyId ||
+          providerBinding.canonicalEmail !== current.approvedEmail ||
+          providerUsersSnapshot?.docs.length !== 1 || providerUsersSnapshot.docs[0].id !== current.id) {
+          throw new AgencySetupError("SETUP_INTEGRITY_CONFLICT");
+        }
+      }
+
+      const demotesActiveLinkedAdmin = current.role === "ADMIN" && current.status === "ACTIVE" && Boolean(current.providerUid) &&
+        (input.role !== "ADMIN" || input.accessSetting === "INACTIVE");
+      if (demotesActiveLinkedAdmin) {
+        const agencyUsers = await transaction.get(
+          this.firestore.collection(AGENCY_SETUP_COLLECTIONS.users).where("agencyId", "==", actor.agencyId),
+        );
+        const otherLinkedAdmins = agencyUsers.docs.map(parseUser).filter((user) =>
+          user.id !== current.id && user.role === "ADMIN" && Boolean(user.providerUid),
+        );
+        const integrityChecks = await Promise.all(otherLinkedAdmins.map(async (user) => {
+          const providerUid = user.providerUid;
+          if (!providerUid) return false;
+          const [roleAssignment, providerBinding, reservation, providerUsers] = await Promise.all([
+            transaction.get(this.firestore.collection(AGENCY_SETUP_COLLECTIONS.roleAssignments).doc(user.id)),
+            transaction.get(this.firestore.collection(AGENCY_SETUP_COLLECTIONS.providerBindings).doc(
+              providerBindingDocumentId(providerUid),
+            )),
+            transaction.get(this.firestore.collection(AGENCY_SETUP_COLLECTIONS.emailReservations).doc(
+              reservationDocumentId(user.approvedEmail),
+            )),
+            transaction.get(this.firestore.collection(AGENCY_SETUP_COLLECTIONS.users)
+              .where("providerUid", "==", providerUid)
+              .limit(2)),
+          ]);
+          const reservationData = reservation.data();
+          return isEffectiveLinkedAdmin(user, roleAssignment.data(), providerBinding.data()) &&
+            reservation.exists &&
+            reservationData?.userId === user.id &&
+            reservationData.agencyId === user.agencyId &&
+            reservationData.canonicalEmail === user.approvedEmail &&
+            reservationData.status === "RESERVED" &&
+            providerUsers.docs.length === 1 &&
+            providerUsers.docs[0].id === user.id;
+        }));
+        if (!integrityChecks.some(Boolean)) throw new AgencySetupError("LAST_ACTIVE_ADMIN");
+      }
+
+      const nextVersion = current.setupVersion + 1;
+      const repContext = await resolveRepMappingContextForSave(
+        transaction,
+        this.firestore,
+        current,
+        input.role,
+      );
+      let rep: AgencySetupRepProfileRecord | undefined;
+      const repRef = repContext?.repRef;
+      const mappingRef = repContext?.mappingRef;
+      const currentRep = repContext?.currentRep;
+      const currentMappingExists = repContext?.currentMappingExists ?? false;
+      if (input.role === "REP") {
+        if (!repRef || !mappingRef) throw new AgencySetupError("REP_SETUP_CONFLICT");
+        if (currentRep && (currentRep.operationalStatus !== "OPERATIONAL" ||
+          !["PENDING", "ACTIVE"].includes(currentRep.lifecycleStatus))) {
+          throw new AgencySetupError("REP_LIFECYCLE_NOT_ELIGIBLE");
+        }
+        let lifecycleStatus = currentRep?.lifecycleStatus ?? "PENDING";
+        if (current.providerUid && input.accessSetting === "READY_FOR_FIRST_SIGN_IN" && lifecycleStatus === "PENDING") {
+          lifecycleStatus = "ACTIVE";
+        }
+        rep = {
+          id: repRef.id,
+          agencyId: actor.agencyId,
+          displayName: input.repProfile!.displayName.trim(),
+          hireDate: input.repProfile!.hireDate.trim(),
+          lifecycleStatus,
+          operationalStatus: "OPERATIONAL",
+        };
+      }
+
+      const now = Timestamp.now();
+      const status = input.accessSetting === "INACTIVE" ? "INACTIVE" : "ACTIVE";
+      const userUpdate: DocumentData = {
+        accessSetting: input.accessSetting,
+        approvedEmail: email,
+        displayName: input.displayName.trim(),
+        draft: false,
+        role: input.role,
+        setupIssue: FieldValue.delete(),
+        setupVersion: nextVersion,
+        status,
+        updatedAt: now,
+      };
+      if (input.role === "REP" && rep && repRef && mappingRef) {
+        userUpdate.repId = rep.id;
+        userUpdate.mappingId = mappingRef.id;
+        if (!current.providerUid && status === "ACTIVE" && rep.lifecycleStatus === "PENDING") {
+          userUpdate.activationAuthorization = {
+            authorizationId: activationAuthorizationId(current.id, nextVersion),
+            agencyId: actor.agencyId,
+            approvedEmail: email,
+            mappingId: mappingRef.id,
+            repId: rep.id,
+            role: "REP",
+            setupVersion: nextVersion,
+            userId: current.id,
+          } satisfies AgencySetupActivationAuthorization;
+        } else {
+          userUpdate.activationAuthorization = FieldValue.delete();
+        }
+        transaction.set(repRef, {
+          agencyId: rep.agencyId,
+          ...(!currentRep ? { createdAt: now } : {}),
+          displayName: rep.displayName,
+          hireDate: rep.hireDate,
+          lifecycleStatus: rep.lifecycleStatus,
+          operationalStatus: rep.operationalStatus,
+          updatedAt: now,
+        }, { merge: true });
+        transaction.set(mappingRef, {
+          active: true,
+          agencyId: actor.agencyId,
+          ...(!currentMappingExists ? { createdAt: now } : {}),
+          primary: true,
+          repId: rep.id,
+          status: "ACTIVE",
+          updatedAt: now,
+          userId: current.id,
+        }, { merge: true });
+      } else {
+        userUpdate.activationAuthorization = FieldValue.delete();
+        if (mappingRef && current.role === "REP" && input.role !== "REP") {
+          transaction.set(mappingRef, { active: false, status: "INACTIVE", updatedAt: now }, { merge: true });
+        }
+      }
+
+      transaction.update(targetRef, userUpdate);
+      transaction.set(assignmentRef, {
+        agencyId: actor.agencyId,
+        roleId: input.role,
+        status: "ACTIVE",
+        templateVersion: LOCKED_ROLE_TEMPLATE_VERSION,
+        updatedAt: now,
+        userId: current.id,
+      }, { merge: true });
+      transaction.set(newReservationRef, {
+        agencyId: actor.agencyId,
+        canonicalEmail: email,
+        status: "RESERVED",
+        updatedAt: now,
+        userId: current.id,
+      }, { merge: true });
+      if (email !== current.approvedEmail && oldReservationSnapshot.data()?.userId === current.id) {
+        transaction.delete(oldReservationRef);
+      }
+      setAudit(transaction, this.firestore, actor, "USER_SETUP_UPDATED", current.id, nextVersion, now, {
+        priorAccess: current.accessSetting,
+        priorApprovedEmail: current.approvedEmail,
+        priorProviderLink: current.providerUid ? "LINKED" : "NOT_LINKED",
+        priorRole: current.role,
+        resultingAccess: input.accessSetting,
+        resultingApprovedEmail: email,
+        resultingProviderLink: current.providerUid ? "LINKED" : "NOT_LINKED",
+        resultingRole: input.role,
+        targetRepId: rep?.id ?? repContext?.currentRep?.id ?? null,
+      });
+      if (current.status !== status) {
+        setAudit(transaction, this.firestore, actor, status === "INACTIVE" ? "USER_DEACTIVATED" : "USER_REACTIVATED", current.id, nextVersion, now, {
+          priorAccess: current.accessSetting,
+          priorStatus: current.status,
+          resultingAccess: input.accessSetting,
+          resultingStatus: status,
+        });
+      }
+      if (current.status === "INACTIVE" && status === "ACTIVE" && current.providerUid) {
+        setAudit(transaction, this.firestore, actor, "ACCESS_ACTIVATED", current.id, nextVersion, now, {
+          priorAccess: current.accessSetting,
+          priorStatus: current.status,
+          resultingAccess: input.accessSetting,
+          resultingStatus: status,
+        });
+      }
+      if (current.role !== input.role) {
+        setAudit(transaction, this.firestore, actor, "ROLE_CHANGED", current.id, nextVersion, now, {
+          priorRole: current.role,
+          resultingRole: input.role,
+        });
+      }
+      if (input.role === "REP" && rep) {
+        setAudit(transaction, this.firestore, actor, currentRep ? "REP_PROFILE_CHANGED" : "REP_PROFILE_CREATED", current.id, nextVersion, now, {
+          priorDisplayName: currentRep?.displayName ?? null,
+          priorHireDate: currentRep?.hireDate ?? null,
+          priorLifecycle: currentRep?.lifecycleStatus ?? null,
+          priorOperationalStatus: currentRep?.operationalStatus ?? null,
+          resultingDisplayName: rep.displayName,
+          resultingHireDate: rep.hireDate,
+          resultingLifecycle: rep.lifecycleStatus,
+          resultingOperationalStatus: rep.operationalStatus,
+          targetRepId: rep.id,
+        });
+        if (currentRep?.lifecycleStatus === "PENDING" && rep.lifecycleStatus === "ACTIVE") {
+          setAudit(transaction, this.firestore, actor, "REP_LIFECYCLE_ACTIVATED", current.id, nextVersion, now, {
+            reason: "LINKED_ADMIN_SAVE",
+            targetRepId: rep.id,
+          });
+          setAudit(transaction, this.firestore, actor, "ACCESS_ACTIVATED", current.id, nextVersion, now, {
+            priorAccess: current.accessSetting,
+            priorLifecycle: currentRep.lifecycleStatus,
+            priorProviderLink: "LINKED",
+            resultingAccess: input.accessSetting,
+            resultingLifecycle: rep.lifecycleStatus,
+            resultingProviderLink: "LINKED",
+            targetRepId: rep.id,
+          });
+        }
+      }
+      if (current.activationAuthorization && !current.activationAuthorization.consumedAt) {
+        setAudit(transaction, this.firestore, actor, "ONBOARDING_ACTIVATION_AUTHORIZATION_INVALIDATED", current.id, nextVersion, now, {
+          activationAuthorizationId: current.activationAuthorization.authorizationId,
+          activationAuthorizationVersion: current.activationAuthorization.setupVersion,
+          reason: "SETUP_VERSION_CHANGED",
+          targetRepId: current.activationAuthorization.repId,
+        });
+      }
+      const issuedAuthorization = userUpdate.activationAuthorization;
+      if (issuedAuthorization && typeof issuedAuthorization === "object" &&
+        "authorizationId" in issuedAuthorization) {
+        setAudit(transaction, this.firestore, actor, "ONBOARDING_ACTIVATION_AUTHORIZATION_ISSUED", current.id, nextVersion, now, {
+          activationAuthorizationId: issuedAuthorization.authorizationId,
+          activationAuthorizationVersion: issuedAuthorization.setupVersion,
+          reason: "PENDING_REP_AWAITING_FIRST_SIGN_IN",
+          targetRepId: issuedAuthorization.repId,
+        });
+      }
+
+      const updated: AgencySetupUserRecord = {
+        ...current,
+        accessSetting: input.accessSetting,
+        approvedEmail: email,
+        displayName: input.displayName.trim(),
+        draft: false,
+        ...(input.role === "REP" && rep && mappingRef ? { repId: rep.id, mappingId: mappingRef.id } : {}),
+        role: input.role,
+        setupIssue: undefined,
+        setupVersion: nextVersion,
+        status,
+      };
+      return toAgencySetupUserDto(updated, rep);
+    });
+  }
+
+  async bindFirstSignIn(identity: FirstSignInIdentity): Promise<FirstSignInLinkResult> {
+    const providerUid = identity.providerUid.trim();
+    const email = identity.verifiedEmail ? canonicalizeApprovedEmail(identity.verifiedEmail) : "";
+    if (!providerUid || identity.signInProvider !== "google.com" || !identity.emailVerified || !email) {
+      return "NO_PREPARED_MATCH";
+    }
+    const bindingRef = this.firestore.collection(AGENCY_SETUP_COLLECTIONS.providerBindings).doc(providerBindingDocumentId(providerUid));
+    const reservationRef = this.firestore.collection(AGENCY_SETUP_COLLECTIONS.emailReservations).doc(reservationDocumentId(email));
+
+    return this.firestore.runTransaction(async (transaction) => {
+      const [bindingSnapshot, reservationSnapshot, providerUsers] = await Promise.all([
+        transaction.get(bindingRef),
+        transaction.get(reservationRef),
+        transaction.get(this.firestore.collection(AGENCY_SETUP_COLLECTIONS.users).where("providerUid", "==", providerUid).limit(2)),
+      ]);
+      if (bindingSnapshot.exists) {
+        const binding = bindingSnapshot.data();
+        if (binding?.providerUid !== providerUid || providerUsers.docs.length !== 1 ||
+          providerUsers.docs[0].id !== binding.userId) {
+          throw new AgencySetupError("FIRST_SIGN_IN_CONFLICT");
+        }
+        const boundUser = parseUser(providerUsers.docs[0]);
+        if (boundUser.agencyId !== binding.agencyId || boundUser.providerUid !== providerUid) {
+          throw new AgencySetupError("FIRST_SIGN_IN_CONFLICT");
+        }
+        if (boundUser.status !== "ACTIVE" || boundUser.accessSetting === "INACTIVE") return "INACTIVE";
+        if (boundUser.draft || boundUser.setupIssue) return "NOT_READY";
+        return "ALREADY_BOUND";
+      }
+      if (providerUsers.docs.length > 1) throw new AgencySetupError("FIRST_SIGN_IN_CONFLICT");
+      if (providerUsers.docs.length === 1) {
+        const existing = parseUser(providerUsers.docs[0]);
+        if (existing.status !== "ACTIVE" || existing.accessSetting === "INACTIVE") return "INACTIVE";
+        if (existing.operationalStatus !== "OPERATIONAL" || existing.draft || existing.setupIssue) {
+          return "NOT_READY";
+        }
+        if (existing.role !== "REP" || !existing.repId || !existing.mappingId) return "NOT_READY";
+        const repRef = this.firestore.collection(AGENCY_SETUP_COLLECTIONS.reps).doc(existing.repId);
+        const mappings = this.firestore.collection(AGENCY_SETUP_COLLECTIONS.mappings);
+        const mappingRef = mappings.doc(existing.mappingId);
+        const [repSnapshot, mappingSnapshot, mappingsForUser, mappingsForRep] = await Promise.all([
+          transaction.get(repRef),
+          transaction.get(mappingRef),
+          transaction.get(mappings.where("userId", "==", existing.id)),
+          transaction.get(mappings.where("repId", "==", existing.repId)),
+        ]);
+        if (!hasExactRepMappingContext({
+          mappingSnapshot,
+          mappingsForRep,
+          mappingsForUser,
+          repSnapshot,
+          user: existing,
+        })) {
+          return "NOT_READY";
+        }
+        const existingRep = parseRep(repSnapshot);
+        if (existingRep.operationalStatus !== "OPERATIONAL" || existingRep.lifecycleStatus !== "ACTIVE") {
+          return "NOT_READY";
+        }
+        const now = Timestamp.now();
+        transaction.set(bindingRef, {
+          agencyId: existing.agencyId,
+          canonicalEmail: existing.approvedEmail || existing.verifiedEmail || email,
+          createdAt: now,
+          providerUid,
+          userId: existing.id,
+        });
+        setAudit(transaction, this.firestore, { agencyId: existing.agencyId, userId: "SYSTEM" }, "PROVIDER_LINKED", existing.id, existing.setupVersion, now, {
+          authenticatedPrincipalUid: providerUid,
+          priorBinding: "MISSING",
+          priorProviderLink: "LINKED",
+          providerUid,
+          reason: "PR240_COMPATIBILITY_BINDING_BACKFILL",
+          resultingBinding: "LINKED",
+          resultingProviderLink: "LINKED",
+        });
+        return "ALREADY_BOUND";
+      }
+      if (!reservationSnapshot.exists) return "NO_PREPARED_MATCH";
+      const userId = reservationSnapshot.data()?.userId;
+      if (typeof userId !== "string" || !userId) throw new AgencySetupError("FIRST_SIGN_IN_CONFLICT");
+      const userRef = this.firestore.collection(AGENCY_SETUP_COLLECTIONS.users).doc(userId);
+      const assignmentRef = this.firestore.collection(AGENCY_SETUP_COLLECTIONS.roleAssignments).doc(userId);
+      const [userSnapshot, assignmentSnapshot, preparedUsers] = await Promise.all([
+        transaction.get(userRef),
+        transaction.get(assignmentRef),
+        transaction.get(this.firestore.collection(AGENCY_SETUP_COLLECTIONS.users).where("approvedEmail", "==", email).limit(2)),
+      ]);
+      const user = parseUser(userSnapshot);
+      if (preparedUsers.docs.length !== 1 || preparedUsers.docs[0].id !== user.id ||
+        reservationSnapshot.data()?.canonicalEmail !== email ||
+        reservationSnapshot.data()?.agencyId !== user.agencyId || reservationSnapshot.data()?.status !== "RESERVED") {
+        throw new AgencySetupError("FIRST_SIGN_IN_CONFLICT");
+      }
+      if (user.providerUid) {
+        if (user.providerUid !== providerUid) throw new AgencySetupError("PROVIDER_ALREADY_CONNECTED");
+        return "ALREADY_BOUND";
+      }
+      if (user.status !== "ACTIVE" || user.accessSetting === "INACTIVE") return "INACTIVE";
+      if (user.operationalStatus !== "OPERATIONAL" || user.draft ||
+        user.approvedEmail !== email || user.setupIssue) return "NOT_READY";
+      assertRoleAssignment(assignmentSnapshot.data(), user, []);
+
+      let repRef;
+      let rep: AgencySetupRepProfileRecord | undefined;
+      if (user.role === "REP") {
+        if (!user.repId || !user.mappingId) return "NOT_READY";
+        repRef = this.firestore.collection(AGENCY_SETUP_COLLECTIONS.reps).doc(user.repId);
+        const mappingRef = this.firestore.collection(AGENCY_SETUP_COLLECTIONS.mappings).doc(user.mappingId);
+        const mappings = this.firestore.collection(AGENCY_SETUP_COLLECTIONS.mappings);
+        const [repSnapshot, mappingSnapshot, mappingsForUser, mappingsForRep] = await Promise.all([
+          transaction.get(repRef),
+          transaction.get(mappingRef),
+          transaction.get(mappings.where("userId", "==", user.id)),
+          transaction.get(mappings.where("repId", "==", user.repId)),
+        ]);
+        if (!hasExactRepMappingContext({
+          mappingSnapshot,
+          mappingsForRep,
+          mappingsForUser,
+          repSnapshot,
+          user,
+        })) {
+          return "NOT_READY";
+        }
+        rep = parseRep(repSnapshot);
+        if (rep.operationalStatus !== "OPERATIONAL") return "NOT_READY";
+        if (rep.lifecycleStatus === "PENDING") {
+          const expected = {
+            authorizationId: activationAuthorizationId(user.id, user.setupVersion),
+            agencyId: user.agencyId,
+            approvedEmail: user.approvedEmail,
+            mappingId: user.mappingId,
+            repId: user.repId,
+            role: "REP" as const,
+            setupVersion: user.setupVersion,
+            userId: user.id,
+          };
+          if (!activationAuthorizationMatches(user.activationAuthorization, expected)) return "NOT_READY";
+        } else if (rep.lifecycleStatus !== "ACTIVE") {
+          return "NOT_READY";
+        }
+      }
+
+      const now = Timestamp.now();
+      const pendingRepActivated = Boolean(repRef && rep?.lifecycleStatus === "PENDING");
+      if (pendingRepActivated && repRef) {
+        transaction.update(repRef, { lifecycleStatus: "ACTIVE", updatedAt: now });
+      }
+      transaction.set(bindingRef, {
+        agencyId: user.agencyId,
+        canonicalEmail: email,
+        createdAt: now,
+        providerUid,
+        userId: user.id,
+      });
+      transaction.update(userRef, {
+        ...(user.activationAuthorization
+          ? { activationAuthorization: { ...user.activationAuthorization, consumedAt: now } }
+          : {}),
+        emailVerified: true,
+        providerUid,
+        setupIssue: FieldValue.delete(),
+        updatedAt: now,
+        verifiedEmail: email,
+      });
+      const linkAuditContext = {
+        authenticatedPrincipalUid: providerUid,
+        priorAccess: user.accessSetting,
+        priorApprovedEmail: user.approvedEmail,
+        priorProviderLink: "NOT_LINKED",
+        priorRole: user.role,
+        providerUid,
+        resultingAccess: user.accessSetting,
+        resultingApprovedEmail: email,
+        resultingProviderLink: "LINKED",
+        resultingRole: user.role,
+        targetRepId: user.repId ?? null,
+      };
+      setAudit(transaction, this.firestore, { agencyId: user.agencyId, userId: "SYSTEM" }, "PROVIDER_LINKED", user.id, user.setupVersion, now, linkAuditContext);
+      setAudit(transaction, this.firestore, { agencyId: user.agencyId, userId: "SYSTEM" }, "ACCESS_ACTIVATED", user.id, user.setupVersion, now, linkAuditContext);
+      if (pendingRepActivated && user.activationAuthorization) {
+        setAudit(transaction, this.firestore, { agencyId: user.agencyId, userId: "SYSTEM" }, "REP_LIFECYCLE_ACTIVATED", user.id, user.setupVersion, now, {
+          ...linkAuditContext,
+          priorLifecycle: "PENDING",
+          resultingLifecycle: "ACTIVE",
+        });
+        setAudit(transaction, this.firestore, { agencyId: user.agencyId, userId: "SYSTEM" }, "ONBOARDING_ACTIVATION_AUTHORIZATION_CONSUMED", user.id, user.setupVersion, now, {
+          ...linkAuditContext,
+          activationAuthorizationId: user.activationAuthorization.authorizationId,
+          activationAuthorizationVersion: user.activationAuthorization.setupVersion,
+          reason: "VERIFIED_FIRST_GOOGLE_SIGN_IN",
+        });
+      }
+      return "LINKED";
+    });
+  }
+}
+
+export function createFirestoreAgencySetupService(
+  firestore: Firestore = getFirebaseAdminFirestore(),
+): AgencySetupService {
+  return new FirestoreAgencySetupService(firestore);
+}

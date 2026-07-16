@@ -2,8 +2,14 @@ import { NextResponse, type NextRequest } from "next/server";
 import { createFirestoreOperationalIdentityStore } from "../../../../server/auth/firestore-identity-store";
 import {
   REP_CAPABILITIES,
+  resolveBaseOperationalIdentity,
   resolveOperationalIdentity,
 } from "../../../../server/auth/operational-identity";
+import {
+  AgencySetupError,
+  createFirestoreAgencySetupService,
+} from "../../../../server/agency-setup/firestore-service";
+import { LOCKED_ROLE_TEMPLATES } from "../../../../server/agency-setup/domain";
 import {
   createServerSession,
   getSessionFailureHttpStatus,
@@ -37,10 +43,48 @@ export async function GET(request: NextRequest) {
     const session = await verifyServerSessionCookie(
       request.cookies.get(ZPE_SESSION_COOKIE_NAME)?.value,
     );
+    const store = createFirestoreOperationalIdentityStore();
+    const baseResolution = await resolveBaseOperationalIdentity({
+      providerUid: session.providerUid,
+      store,
+    });
+
+    if (!baseResolution.ok) {
+      return authFailure(403, baseResolution.reason, true);
+    }
+
+    if (baseResolution.context.role === "ADMIN") {
+      const actor = await createFirestoreAgencySetupService().resolveActor(
+        session.providerUid,
+      );
+
+      return NextResponse.json(
+        {
+          authenticated: true,
+          context: {
+            capabilities: LOCKED_ROLE_TEMPLATES.ADMIN.permissions,
+            role: "ADMIN",
+            scope: "AGENCY",
+            user: {
+              agencyId: actor.agencyId,
+              displayName: baseResolution.context.user.displayName,
+              id: actor.userId,
+            },
+          },
+          ok: true,
+        },
+        { headers: { "cache-control": "no-store" } },
+      );
+    }
+
+    if (baseResolution.context.role !== "REP") {
+      return authFailure(403, "ROLE_SURFACE_UNAVAILABLE", true);
+    }
+
     const resolution = await resolveOperationalIdentity({
       providerUid: session.providerUid,
       requiredCapabilities: REP_CAPABILITIES,
-      store: createFirestoreOperationalIdentityStore(),
+      store,
     });
 
     if (!resolution.ok) {
@@ -51,6 +95,7 @@ export async function GET(request: NextRequest) {
       {
         authenticated: true,
         context: {
+          capabilities: resolution.context.capabilities,
           rep: {
             displayName: resolution.context.rep.displayName,
             id: resolution.context.rep.id,
@@ -58,7 +103,9 @@ export async function GET(request: NextRequest) {
           role: resolution.context.role,
           scope: resolution.context.scope,
           user: {
+            agencyId: resolution.context.user.agencyId,
             displayName: resolution.context.user.displayName,
+            id: resolution.context.user.id,
           },
         },
         ok: true,
@@ -68,6 +115,10 @@ export async function GET(request: NextRequest) {
   } catch (error) {
     if (error instanceof SessionVerificationError) {
       return authFailure(getSessionFailureHttpStatus(error.reason), error.reason);
+    }
+
+    if (error instanceof AgencySetupError && error.reason === "FORBIDDEN") {
+      return authFailure(403, "ADMIN_ACCESS_REQUIRED", true);
     }
 
     return authFailure(503, "AUTH_PROVIDER_UNAVAILABLE");
@@ -98,6 +149,25 @@ export async function POST(request: NextRequest) {
 
   try {
     const session = await createServerSession(body.idToken);
+    const linkResult = await createFirestoreAgencySetupService().bindFirstSignIn({
+      emailVerified: session.emailVerified,
+      providerUid: session.providerUid,
+      signInProvider: session.signInProvider,
+      verifiedEmail: session.verifiedEmail,
+    });
+
+    if (linkResult === "INACTIVE") {
+      return authFailure(403, "INACTIVE_USER", true);
+    }
+
+    if (linkResult === "NOT_READY") {
+      return authFailure(403, "AGENCY_SETUP_NOT_READY", true);
+    }
+
+    if (linkResult === "NO_PREPARED_MATCH") {
+      return authFailure(403, "NO_PREPARED_USER_MATCH", true);
+    }
+
     const response = NextResponse.json(
       { authenticated: true, ok: true },
       { headers: { "cache-control": "no-store" } },
@@ -113,6 +183,20 @@ export async function POST(request: NextRequest) {
   } catch (error) {
     if (error instanceof SessionVerificationError) {
       return authFailure(getSessionFailureHttpStatus(error.reason), error.reason);
+    }
+
+
+    if (error instanceof AgencySetupError) {
+      return authFailure(
+        error.reason === "PROVIDER_ALREADY_CONNECTED" ||
+          error.reason === "FIRST_SIGN_IN_CONFLICT"
+          ? 409
+          : 403,
+        error.reason === "PROVIDER_ALREADY_CONNECTED"
+          ? "GOOGLE_ACCOUNT_ALREADY_CONNECTED"
+          : "FIRST_SIGN_IN_NOT_ALLOWED",
+        true,
+      );
     }
 
     return authFailure(503, "AUTH_PROVIDER_UNAVAILABLE");

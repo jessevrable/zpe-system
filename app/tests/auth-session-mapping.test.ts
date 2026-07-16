@@ -161,7 +161,7 @@ test("maps missing, invalid, expired, and revoked sessions to HTTP 401", async (
   }
 });
 
-const baseUser: OperationalUser = {
+const baseUser: OperationalUser & { providerUid: string } = {
   id: "user-internal",
   providerUid: "firebase-provider-uid",
   displayName: "Current User",
