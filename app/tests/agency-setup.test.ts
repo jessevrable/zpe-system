@@ -405,7 +405,7 @@ async function assertSaveFailureWithoutWrites(
   );
 }
 
-function prepareFreshRepTarget(firestore: FakeFirestore) {
+function preparePointerlessRepDraft(firestore: FakeFirestore) {
   const target = firestore.read(AGENCY_SETUP_COLLECTIONS.users, "user-one").data()!;
   delete target.activationAuthorization;
   delete target.mappingId;
@@ -413,9 +413,7 @@ function prepareFreshRepTarget(firestore: FakeFirestore) {
   firestore.put(AGENCY_SETUP_COLLECTIONS.users, "user-one", {
     ...target,
     draft: true,
-    role: "MANAGER",
   });
-  firestore.patch(AGENCY_SETUP_COLLECTIONS.roleAssignments, "user-one", { roleId: "MANAGER" });
   firestore.remove(AGENCY_SETUP_COLLECTIONS.mappings, "mapping-one");
   firestore.remove(AGENCY_SETUP_COLLECTIONS.reps, "rep-one");
 }
@@ -1071,9 +1069,115 @@ test("PR240 provider-binding backfill rejects ineligible REP states without writ
   }
 });
 
-test("new REP mapping creation refuses an orphaned historical mapping", async () => {
+test("newly created pointerless REP draft can complete Rep Profile and Save", async () => {
   const firestore = agencySetupStore();
-  prepareFreshRepTarget(firestore);
+  const service = await agencySetupService(firestore);
+  const approvedEmail = "new-rep@example.com";
+  const created = await service.create(agencySetupActor, {
+    accessSetting: "READY_FOR_FIRST_SIGN_IN",
+    approvedGoogleEmail: approvedEmail,
+    displayName: "New REP Draft",
+    role: "REP",
+  });
+  assert.equal(created.state, "DRAFT");
+
+  const createdUser = firestore.read(AGENCY_SETUP_COLLECTIONS.users, created.id).data()!;
+  assert.equal(createdUser.role, "REP");
+  assert.equal(createdUser.draft, true);
+  assert.equal(createdUser.repId, undefined);
+  assert.equal(createdUser.mappingId, undefined);
+
+  const saved = await service.save(agencySetupActor, {
+    accessSetting: "READY_FOR_FIRST_SIGN_IN",
+    approvedGoogleEmail: approvedEmail,
+    displayName: "New REP Draft",
+    repProfile: { displayName: "New REP Draft", hireDate: "2026-07-15" },
+    role: "REP",
+    setupVersion: created.setupVersion,
+    userId: created.id,
+  });
+  assert.equal(saved.state, "AWAITING_FIRST_SIGN_IN");
+  assert.equal(saved.repProfile?.lifecycleStatus, "PENDING");
+
+  const savedUser = firestore.read(AGENCY_SETUP_COLLECTIONS.users, created.id).data()!;
+  const expectedVersion = created.setupVersion + 1;
+  const expectedMappingId = mappingDocumentId(created.id);
+  assert.equal(savedUser.draft, false);
+  assert.equal(savedUser.setupVersion, expectedVersion);
+  assert.equal(savedUser.mappingId, expectedMappingId);
+  assert.equal(typeof savedUser.repId, "string");
+  assert.deepEqual(savedUser.activationAuthorization, {
+    authorizationId: activationAuthorizationId(created.id, expectedVersion),
+    agencyId: "agency-one",
+    approvedEmail,
+    mappingId: expectedMappingId,
+    repId: savedUser.repId,
+    role: "REP",
+    setupVersion: expectedVersion,
+    userId: created.id,
+  });
+
+  const mappings = firestore.documents(AGENCY_SETUP_COLLECTIONS.mappings).filter(
+    (mapping) => mapping.userId === created.id,
+  );
+  assert.equal(mappings.length, 1);
+  assert.equal(mappings[0].id, expectedMappingId);
+  assert.equal(mappings[0].agencyId, "agency-one");
+  assert.equal(mappings[0].repId, savedUser.repId);
+  assert.equal(mappings[0].active, true);
+  assert.equal(mappings[0].primary, true);
+  assert.equal(mappings[0].status, "ACTIVE");
+
+  const rep = firestore.read(
+    AGENCY_SETUP_COLLECTIONS.reps,
+    savedUser.repId as string,
+  ).data()!;
+  assert.equal(rep.agencyId, "agency-one");
+  assert.equal(rep.lifecycleStatus, "PENDING");
+  assert.equal(rep.operationalStatus, "OPERATIONAL");
+  assert.equal(rep.displayName, "New REP Draft");
+  assert.equal(rep.hireDate, "2026-07-15");
+  assert.equal(
+    firestore.documents(AGENCY_SETUP_COLLECTIONS.auditEvents).filter((event) =>
+      event.eventType === "ONBOARDING_ACTIVATION_AUTHORIZATION_ISSUED" &&
+      event.outcome === "SUCCESS" &&
+      event.targetUserId === created.id &&
+      event.setupVersion === expectedVersion,
+    ).length,
+    1,
+  );
+});
+
+test("pointerless non-draft REP remains blocked without writes or success audit", async () => {
+  const firestore = agencySetupStore();
+  preparePointerlessRepDraft(firestore);
+  firestore.patch(AGENCY_SETUP_COLLECTIONS.users, "user-one", { draft: false });
+  await assertSaveFailureWithoutWrites(firestore, "REP_SETUP_CONFLICT");
+});
+
+test("pointerless non-REP draft cannot create an initial REP mapping", async () => {
+  const firestore = agencySetupStore();
+  preparePointerlessRepDraft(firestore);
+  firestore.patch(AGENCY_SETUP_COLLECTIONS.users, "user-one", { role: "MANAGER" });
+  firestore.patch(AGENCY_SETUP_COLLECTIONS.roleAssignments, "user-one", { roleId: "MANAGER" });
+  await assertSaveFailureWithoutWrites(firestore, "REP_SETUP_CONFLICT");
+});
+
+test("partial REP pointer states remain blocked without writes or success audit", async () => {
+  for (const pointerPatch of [
+    { repId: "orphaned-rep" },
+    { mappingId: mappingDocumentId("user-one") },
+  ]) {
+    const firestore = agencySetupStore();
+    preparePointerlessRepDraft(firestore);
+    firestore.patch(AGENCY_SETUP_COLLECTIONS.users, "user-one", pointerPatch);
+    await assertSaveFailureWithoutWrites(firestore, "REP_SETUP_CONFLICT");
+  }
+});
+
+test("pointerless draft REP with any existing mapping remains blocked", async () => {
+  const firestore = agencySetupStore();
+  preparePointerlessRepDraft(firestore);
   firestore.put(AGENCY_SETUP_COLLECTIONS.mappings, "orphaned-mapping", {
     active: false,
     agencyId: "agency-one",
@@ -1082,19 +1186,26 @@ test("new REP mapping creation refuses an orphaned historical mapping", async ()
     status: "INACTIVE",
     userId: "user-one",
   });
-  const before = firestore.snapshot();
-  const service = await agencySetupService(firestore);
-  await assert.rejects(
-    () => service.save(agencySetupActor, saveRepInput),
-    (error: unknown) => (error as { reason?: unknown })?.reason === "REP_SETUP_CONFLICT",
-  );
-  assert.equal(firestore.attemptedMutations, 0);
-  assert.deepEqual(firestore.snapshot(), before);
+  await assertSaveFailureWithoutWrites(firestore, "REP_SETUP_CONFLICT");
 });
 
-test("serialized unit transactions cannot commit duplicate new primary mappings", async () => {
+test("pointerless draft REP rejects an unexpected deterministic mapping document", async () => {
   const firestore = agencySetupStore();
-  prepareFreshRepTarget(firestore);
+  preparePointerlessRepDraft(firestore);
+  firestore.put(AGENCY_SETUP_COLLECTIONS.mappings, mappingDocumentId("user-one"), {
+    active: false,
+    agencyId: "agency-one",
+    primary: true,
+    repId: "unexpected-rep",
+    status: "INACTIVE",
+    userId: "user-one",
+  });
+  await assertSaveFailureWithoutWrites(firestore, "REP_SETUP_CONFLICT");
+});
+
+test("serialized unit transactions cannot commit duplicate initial primary mappings", async () => {
+  const firestore = agencySetupStore();
+  preparePointerlessRepDraft(firestore);
 
   const service = await agencySetupService(firestore);
   const results = await Promise.allSettled([

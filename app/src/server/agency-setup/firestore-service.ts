@@ -310,8 +310,13 @@ async function resolveRepMappingContextForSave(
   const reps = firestore.collection(AGENCY_SETUP_COLLECTIONS.reps);
 
   if (!hasRepPointer || !hasMappingPointer) {
-    if (user.role === "REP") throw new AgencySetupError("REP_SETUP_CONFLICT");
-    if (targetRole !== "REP") return undefined;
+    const isInitialRepDraft = user.role === "REP" && targetRole === "REP" && user.draft;
+    if (!isInitialRepDraft) {
+      if (user.role === "REP" || targetRole === "REP") {
+        throw new AgencySetupError("REP_SETUP_CONFLICT");
+      }
+      return undefined;
+    }
 
     const repRef = reps.doc();
     const mappingRef = mappings.doc(mappingDocumentId(user.id));
