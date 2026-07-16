@@ -16,14 +16,29 @@ import {
   signInWithPopup,
   signOut as firebaseSignOut,
 } from "firebase/auth";
+import Link from "next/link";
 import { getFirebaseClientAuth } from "./firebase-client";
 
-export type AuthenticatedOperationalContext = {
-  user: { displayName: string };
-  rep: { id: string; displayName: string };
-  role: "REP";
-  scope: "OWN_REP";
+type AuthenticatedUserContext = {
+  id: string;
+  displayName: string;
+  agencyId: string;
 };
+
+export type AuthenticatedOperationalContext =
+  | {
+      capabilities: readonly string[];
+      user: AuthenticatedUserContext;
+      rep: { id: string; displayName: string };
+      role: "REP";
+      scope: "OWN_REP";
+    }
+  | {
+      capabilities: readonly string[];
+      user: AuthenticatedUserContext;
+      role: "ADMIN";
+      scope: "AGENCY";
+    };
 
 type AuthSessionState =
   | { kind: "loading" }
@@ -50,20 +65,36 @@ function isAuthenticatedPayload(
   const candidate = value as {
     ok?: unknown;
     context?: {
-      user?: { displayName?: unknown };
+      user?: { id?: unknown; displayName?: unknown; agencyId?: unknown };
       rep?: { id?: unknown; displayName?: unknown };
+      capabilities?: unknown;
       role?: unknown;
       scope?: unknown;
     };
   };
+  const context = candidate.context;
+
+  const hasBaseContext =
+    candidate.ok === true &&
+    typeof context?.user?.id === "string" &&
+    typeof context.user.displayName === "string" &&
+    typeof context.user.agencyId === "string" &&
+    Array.isArray(context.capabilities) &&
+    context.capabilities.every((capability) => typeof capability === "string");
+
+  if (!hasBaseContext || !context) {
+    return false;
+  }
+
+  if (context.role === "ADMIN") {
+    return context.scope === "AGENCY";
+  }
 
   return (
-    candidate.ok === true &&
-    typeof candidate.context?.user?.displayName === "string" &&
-    typeof candidate.context.rep?.id === "string" &&
-    typeof candidate.context.rep.displayName === "string" &&
-    candidate.context.role === "REP" &&
-    candidate.context.scope === "OWN_REP"
+    context.role === "REP" &&
+    context.scope === "OWN_REP" &&
+    typeof context.rep?.id === "string" &&
+    typeof context.rep.displayName === "string"
   );
 }
 
@@ -175,8 +206,20 @@ export function useAuthSession(): AuthSessionContextValue {
   return context;
 }
 
-export function AuthControls() {
+export function AuthControls({
+  onSignOutRequest,
+}: {
+  onSignOutRequest?: (performSignOut: () => Promise<void>) => void;
+} = {}) {
   const { busy, signInWithGoogle, signOut, state } = useAuthSession();
+
+  function requestSignOut() {
+    if (onSignOutRequest) {
+      onSignOutRequest(signOut);
+      return;
+    }
+    void signOut();
+  }
 
   if (state.kind === "loading") {
     return <span className="auth-status">Checking sign-in…</span>;
@@ -194,20 +237,41 @@ export function AuthControls() {
     <div className="auth-controls">
       <span className="auth-status">
         {state.kind === "authenticated"
-          ? `${state.context.user.displayName} · ${state.context.rep.displayName}`
+          ? `${state.context.user.displayName} · ${
+              state.context.role === "REP" ? state.context.rep.displayName : "Agency admin"
+            }`
           : "Signed in · Access protected"}
       </span>
-      <button className="auth-button" disabled={busy} onClick={signOut} type="button">
+      <button className="auth-button" disabled={busy} onClick={requestSignOut} type="button">
         Sign out
       </button>
     </div>
   );
 }
 
+export function AgencySetupNavigationLink({ active = false }: { active?: boolean }) {
+  const { state } = useAuthSession();
+
+  if (state.kind !== "authenticated" || state.context.role !== "ADMIN") {
+    return null;
+  }
+
+  return (
+    <Link
+      aria-current={active ? "page" : undefined}
+      className="august-nav__link"
+      data-nav-item="agencySetup"
+      href="/agency-setup"
+    >
+      Agency Setup
+    </Link>
+  );
+}
+
 export function ProtectedActivityAccess({ children }: { children: ReactNode }) {
   const { busy, signInWithGoogle, signOut, state } = useAuthSession();
 
-  if (state.kind === "authenticated") {
+  if (state.kind === "authenticated" && state.context.role === "REP") {
     return children;
   }
 

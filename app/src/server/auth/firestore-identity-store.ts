@@ -52,7 +52,7 @@ function parseUser(document: QueryDocumentSnapshot): OperationalUser {
 
   return {
     id: document.id,
-    providerUid: requireString(data, "providerUid"),
+    providerUid: optionalString(data, "providerUid"),
     displayName: requireString(data, "displayName"),
     verifiedEmail: optionalString(data, "verifiedEmail"),
     emailVerified: optionalBoolean(data, "emailVerified"),
@@ -62,7 +62,7 @@ function parseUser(document: QueryDocumentSnapshot): OperationalUser {
       data,
       "operationalStatus",
     ) as OperationalUser["operationalStatus"],
-    role: requireString(data, "role"),
+    role: requireString(data, "role") as OperationalUser["role"],
   };
 }
 

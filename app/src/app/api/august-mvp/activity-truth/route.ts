@@ -713,7 +713,7 @@ function validateSmokeContext(
 function identityFailureReason(
   reason: OperationalIdentityFailureReason,
 ): ProductionActivityTruthProtectedReason {
-  return reason;
+  return reason === "UNKNOWN_ROLE" ? "UNAUTHORIZED_ACTOR" : reason;
 }
 
 async function validateContext(

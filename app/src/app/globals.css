@@ -1532,31 +1532,31 @@ h2 {
   line-height: 1;
 }
 
-.august-nav__link:nth-child(1)::before {
+.august-nav__link[data-nav-item="home"]::before {
   content: "H";
 }
 
-.august-nav__link:nth-child(2)::before {
+.august-nav__link[data-nav-item="activity"]::before {
   content: "+";
 }
 
-.august-nav__link:nth-child(3)::before {
+.august-nav__link[data-nav-item="goals"]::before {
   content: "G";
 }
 
-.august-nav__link:nth-child(4)::before {
+.august-nav__link[data-nav-item="repStats"]::before {
   content: "%";
 }
 
-.august-nav__link:nth-child(5)::before {
+.august-nav__link[data-nav-item="leaderboard"]::before {
   content: "#";
 }
 
-.august-nav__link:nth-child(6)::before {
+.august-nav__link[data-nav-item="agencySetup"]::before {
   content: "S";
 }
 
-.august-nav__link:nth-child(7)::before {
+.august-nav__link[data-nav-item="operatingOverview"]::before {
   content: "O";
 }
 

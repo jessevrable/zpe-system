@@ -10,7 +10,9 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
+    "bootstrap:first-admin": "node --conditions=react-server --import tsx scripts/bootstrap-first-admin.ts",
     "test:auth": "node --conditions=react-server --import tsx --test tests/auth-session-mapping.test.ts",
+    "test:agency-setup": "node --conditions=react-server --import tsx --test tests/agency-setup.test.ts scripts/agency-setup-bootstrap-core.test.ts",
     "smoke:activity-truth": "node tests/activity-truth-smoke.mjs",
     "lint": "eslint ."
   },

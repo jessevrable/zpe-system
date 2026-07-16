@@ -55,6 +55,13 @@ export type FirebaseSessionAuth = Pick<
   "createSessionCookie" | "verifyIdToken" | "verifySessionCookie"
 >;
 
+export type VerifiedFirstSignInIdentity = {
+  emailVerified: boolean;
+  providerUid: string;
+  signInProvider?: string;
+  verifiedEmail?: string;
+};
+
 async function getDefaultSessionAuth(): Promise<FirebaseSessionAuth> {
   const { getFirebaseAdminAuth } = await import("../firebase/admin");
 
@@ -85,7 +92,7 @@ export async function createServerSession(
   idToken: string,
   auth?: FirebaseSessionAuth,
   nowSeconds = Math.floor(Date.now() / 1000),
-): Promise<{ providerUid: string; sessionCookie: string }> {
+): Promise<VerifiedFirstSignInIdentity & { sessionCookie: string }> {
   if (!idToken.trim()) {
     throw new SessionVerificationError("INVALID_OR_EXPIRED_SESSION");
   }
@@ -106,7 +113,22 @@ export async function createServerSession(
       expiresIn: ZPE_SESSION_DURATION_MS,
     });
 
-    return { providerUid, sessionCookie };
+    const verifiedEmail =
+      typeof decoded.email === "string" && decoded.email.trim()
+        ? decoded.email.trim()
+        : undefined;
+    const signInProvider =
+      typeof decoded.firebase?.sign_in_provider === "string"
+        ? decoded.firebase.sign_in_provider
+        : undefined;
+
+    return {
+      emailVerified: decoded.email_verified === true,
+      providerUid,
+      sessionCookie,
+      ...(signInProvider ? { signInProvider } : {}),
+      ...(verifiedEmail ? { verifiedEmail } : {}),
+    };
   } catch (error) {
     throw normalizeSessionFailure(error);
   }

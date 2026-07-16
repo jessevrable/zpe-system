@@ -1,5 +1,9 @@
 import Link from "next/link";
-import { AuthControls, ProtectedActivityAccess } from "../auth";
+import {
+  AgencySetupNavigationLink,
+  AuthControls,
+  ProtectedActivityAccess,
+} from "../auth";
 import { ActivityEntryClient } from "./activity/activity-entry-client";
 import { HomeActivityRepositoryStatus } from "./activity/home-activity-status";
 import { navItems, surfaces, type CardTone, type SurfaceCard, type SurfaceId } from "./content";
@@ -35,16 +39,21 @@ function BoundaryStrip({ status }: { status: string[] }) {
 function SurfaceNavigation({ activeId }: { activeId: SurfaceId }) {
   return (
     <nav className="august-nav" aria-label="August MVP navigation">
-      {navItems.map((item) => (
-        <Link
-          aria-current={item.id === activeId ? "page" : undefined}
-          className="august-nav__link"
-          href={item.href}
-          key={item.id}
-        >
-          {item.label}
-        </Link>
-      ))}
+      {navItems.map((item) =>
+        item.id === "agencySetup" ? (
+          <AgencySetupNavigationLink active={item.id === activeId} key={item.id} />
+        ) : (
+          <Link
+            aria-current={item.id === activeId ? "page" : undefined}
+            className="august-nav__link"
+            data-nav-item={item.id}
+            href={item.href}
+            key={item.id}
+          >
+            {item.label}
+          </Link>
+        ),
+      )}
     </nav>
   );
 }
