@@ -2,9 +2,9 @@ DOC_ID: ZPE-REGISTRY-1
 DOC_TITLE: Repository Source Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 5.36
+VERSION: 5.37
 CREATED_DATE: 2026-05-18
-LAST_UPDATED: 2026-07-15
+LAST_UPDATED: 2026-07-17
 LAST_APPROVED: PENDING
 OWNER: Zimmerman Performance Engine
 
@@ -25,6 +25,7 @@ PRIMARY_SCOPE:
 - FIRESTORE_ACTIVITY_TRUTH_VERIFICATION_EVIDENCE_SOURCE_ROUTING
 - ACTIVITY_TRUTH_SMOKE_IDENTITY_BOUNDARY_SOURCE_ROUTING
 - ACTIVITY_TRUTH_LIVE_WRITE_READBACK_EVIDENCE_SOURCE_ROUTING
+- CURRENT_MAIN_CLOUD_RUN_CONTINUOUS_HOSTING_SOURCE_ROUTING
 
 OWNS:
 - REPOSITORY_SOURCE_FAMILY_INDEX
@@ -159,10 +160,11 @@ RELATED_DOCS:
 - 20-build-readiness/ZPE-BUILD-075_ACTIVITY_TRUTH_SMOKE_IDENTITY_BOUNDARY_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-076_ACTIVITY_TRUTH_LIVE_WRITE_READBACK_EVIDENCE.md
 - 20-build-readiness/ZPE-BUILD-077_AGENCY_SETUP_UNIFIED_USER_SETUP_AND_FIRST_SIGN_IN_IMPLEMENTATION_AUTHORIZATION_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-078_CURRENT_MAIN_CLOUD_RUN_CONTINUOUS_HOSTING_IMPLEMENTATION_AUTHORIZATION_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-051_SOURCE_READ_EVIDENCE_INTEGRITY_REPAIR_CONTRACT.md
 
 SUPERSEDES:
-- SAME_DOC_ID_VERSION_5.35
+- SAME_DOC_ID_VERSION_5.36
 
 SUPERSEDED_BY:
 - NONE
@@ -524,6 +526,7 @@ CURRENT_PATHS:
 - 20-build-readiness/ZPE-BUILD-075_ACTIVITY_TRUTH_SMOKE_IDENTITY_BOUNDARY_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-076_ACTIVITY_TRUTH_LIVE_WRITE_READBACK_EVIDENCE.md
 - 20-build-readiness/ZPE-BUILD-077_AGENCY_SETUP_UNIFIED_USER_SETUP_AND_FIRST_SIGN_IN_IMPLEMENTATION_AUTHORIZATION_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-078_CURRENT_MAIN_CLOUD_RUN_CONTINUOUS_HOSTING_IMPLEMENTATION_AUTHORIZATION_CONTRACT.md
 HISTORICAL_CONTEXT_PATHS:
 - 20-build-readiness/ZPE-BUILD-051_SOURCE_READ_EVIDENCE_INTEGRITY_REPAIR_CONTRACT.md
 READ_WHEN:
@@ -563,6 +566,10 @@ READ_WHEN:
 - ADMIN Agency Setup implementation authorization
 - optional Rep Profile and current-rep mapping
 - AUGUST_MVP_AGENCY_SETUP_UNIFIED_USER_AND_FIRST_SIGN_IN_TRANCHE
+- CURRENT_MAIN_CLOUD_RUN_CONTINUOUS_HOSTING
+- Cloud Run persistent hosting
+- attached runtime service identity and application default credentials
+- merged-main-only continuous deployment
 - source definition orientation
 - rapid architecture source expansion
 - first product skeleton authorization
@@ -1119,6 +1126,7 @@ ACCEPTANCE_CRITERIA:
 - The index identifies build-readiness source including ZPE-BUILD-075 as active Activity Truth smoke identity boundary source.
 - The index identifies build-readiness source including ZPE-BUILD-076 as active Activity Truth live write/readback evidence source.
 - The index identifies ZPE-BUILD-077 as the active Agency Setup unified user setup and first-sign-in implementation authorization amendment source.
+- The index identifies ZPE-BUILD-078 as the active current-main Cloud Run continuous-hosting implementation authorization amendment source.
 - The index identifies ZPE-BUILD-051 as historical source-read evidence integrity repair context only.
 - The index routes authorization role-template, custom-role, permission-scope, permission-dependency, permission-catalog, and default-role-profile discovery through ZPE-AUTH-004.
 - The index routes Agency Allstate Item Override output authority and display precedence discovery through ZPE-OUTPUT-003.
