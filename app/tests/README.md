@@ -34,8 +34,10 @@ reports, exports, compensation, CRM, or Allstate integrations.
 
 ### Non-Secret Environment Names
 
-Use local, uncommitted environment values only. Do not commit `.env.local`, real
-credentials, access tokens, private keys, or service-account JSON.
+Use local, uncommitted public configuration values only. Do not commit environment
+files, credentials, tokens, private keys, or credential JSON. Hosted server access
+uses the dedicated Cloud Run service identity through Application Default
+Credentials; no credential environment variable is supported.
 
 - `NEXT_PUBLIC_ZPE_ACTIVITY_TRUTH_SLICE_MODE`: public client mode flag. Set to
   `firestore` only when intentionally testing the Firestore slice.
@@ -45,18 +47,12 @@ credentials, access tokens, private keys, or service-account JSON.
 - `NEXT_PUBLIC_FIREBASE_PROJECT_ID`: Firebase client project id. It must match
   the Activity Firestore project id.
 - `NEXT_PUBLIC_FIREBASE_APP_ID`: Firebase web app id.
-- `ZPE_ACTIVITY_TRUTH_FIRESTORE_PROJECT_ID`: Firestore project id for the local
-  slice.
+- `ZPE_ACTIVITY_TRUTH_FIRESTORE_PROJECT_ID`: optional non-secret server project
+  id override for local configuration checks. When present, it must equal
+  `NEXT_PUBLIC_FIREBASE_PROJECT_ID`; hosted configuration relies on the existing
+  Firebase project build input and platform identity.
 - `ZPE_ACTIVITY_TRUTH_FIRESTORE_DATABASE_ID`: Firestore database id. The route
   falls back to `(default)` when this is not set.
-- `ZPE_ACTIVITY_TRUTH_FIRESTORE_ACCESS_TOKEN`: local short-lived access token
-  path used for local verification.
-- `ZPE_ACTIVITY_TRUTH_FIRESTORE_SERVICE_ACCOUNT_JSON`: local service-account
-  JSON value for environments that use service-account material.
-- `ZPE_ACTIVITY_TRUTH_FIRESTORE_CLIENT_EMAIL`: service-account client email when
-  not supplied through JSON.
-- `ZPE_ACTIVITY_TRUTH_FIRESTORE_PRIVATE_KEY`: service-account private key when
-  not supplied through JSON.
 - `ZPE_ACTIVITY_TRUTH_LIVE_SMOKE`: optional smoke opt-in flag recognized by the
   dependency-free smoke script.
 - `ZPE_ACTIVITY_TRUTH_LIVE_WRITE_CONFIRM`: second explicit opt-in required for
@@ -77,7 +73,6 @@ Use placeholders in notes and examples only, for example:
 ```powershell
 $env:NEXT_PUBLIC_ZPE_ACTIVITY_TRUTH_SLICE_MODE="<local-mode>"
 $env:NEXT_PUBLIC_FIREBASE_PROJECT_ID="<firebase-project-id>"
-$env:ZPE_ACTIVITY_TRUTH_FIRESTORE_PROJECT_ID="<local-project-id>"
 ```
 
 ### Operational Identity Records
@@ -109,6 +104,8 @@ Run from the `app` package root:
 ```powershell
 npm.cmd run smoke:activity-truth
 npm.cmd run test:auth
+npm.cmd run test:agency-setup
+npm.cmd run test:cloud-run-packaging
 npm.cmd run lint
 npm.cmd exec tsc -- --noEmit
 npm.cmd run build

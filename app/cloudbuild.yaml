@@ -1,0 +1,42 @@
+steps:
+  - id: build-zpe-system
+    name: gcr.io/cloud-builders/docker
+    dir: app
+    args:
+      - build
+      - --file=Dockerfile
+      - --tag=us-central1-docker.pkg.dev/zpe1-21505/cloud-run-source-deploy/zpe-system:$COMMIT_SHA
+      - --build-arg=NEXT_PUBLIC_FIREBASE_API_KEY=${_NEXT_PUBLIC_FIREBASE_API_KEY}
+      - --build-arg=NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN=${_NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN}
+      - --build-arg=NEXT_PUBLIC_FIREBASE_PROJECT_ID=${_NEXT_PUBLIC_FIREBASE_PROJECT_ID}
+      - --build-arg=NEXT_PUBLIC_FIREBASE_APP_ID=${_NEXT_PUBLIC_FIREBASE_APP_ID}
+      - --build-arg=NEXT_PUBLIC_ZPE_ACTIVITY_TRUTH_SLICE_MODE=firestore
+      - .
+
+  - id: push-zpe-system
+    name: gcr.io/cloud-builders/docker
+    args:
+      - push
+      - us-central1-docker.pkg.dev/zpe1-21505/cloud-run-source-deploy/zpe-system:$COMMIT_SHA
+
+  - id: deploy-zpe-system
+    name: gcr.io/google.com/cloudsdktool/cloud-sdk:slim
+    entrypoint: gcloud
+    args:
+      - run
+      - deploy
+      - zpe-system
+      - --project=zpe1-21505
+      - --region=us-central1
+      - --platform=managed
+      - --image=us-central1-docker.pkg.dev/zpe1-21505/cloud-run-source-deploy/zpe-system:$COMMIT_SHA
+      - --service-account=zpe-cloud-run-runtime@zpe1-21505.iam.gserviceaccount.com
+      - --min=0
+      - --max=3
+      - --port=8080
+      - --revision-suffix=$SHORT_SHA
+      - --labels=zpe-source-commit=$COMMIT_SHA
+      - --quiet
+
+options:
+  logging: CLOUD_LOGGING_ONLY
