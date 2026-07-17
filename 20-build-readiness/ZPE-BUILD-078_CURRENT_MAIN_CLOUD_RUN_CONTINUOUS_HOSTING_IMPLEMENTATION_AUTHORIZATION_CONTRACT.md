@@ -150,9 +150,6 @@ RELATED_DOCS:
 - 10-domains/activity/ZPE-ACTIVITY-001_ACTIVITY_ENTRY_WORKFLOW_CONTRACT.md
 - 10-domains/activity/ZPE-ACTIVITY-003_ACTIVITY_STATE_SOURCE_CONTRACT.md
 - 10-domains/activity/ZPE-ACTIVITY-005_ACTIVITY_AUDIT_AND_TRACE_BOUNDARY_CONTRACT.md
-- app/README.md
-- app/src/README.md
-- app/tests/README.md
 - app/package.json
 - app/next.config.mjs
 - app/src/auth/firebase-client.ts
