@@ -2,9 +2,9 @@ DOC_ID: ZPE-BUILD-002
 DOC_TITLE: Build Target Routing Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 2.32
+VERSION: 2.33
 CREATED_DATE: 2026-05-20
-LAST_UPDATED: 2026-07-15
+LAST_UPDATED: 2026-07-17
 LAST_APPROVED: PENDING
 OWNER: Zimmerman Performance Engine
 
@@ -35,6 +35,7 @@ PRIMARY_SCOPE:
 - ACTIVITY_TRUTH_SMOKE_IDENTITY_BOUNDARY_TARGET_ROUTING
 - ACTIVITY_TRUTH_LIVE_WRITE_READBACK_EVIDENCE_TARGET_ROUTING
 - AUGUST_MVP_AGENCY_SETUP_UNIFIED_USER_AND_FIRST_SIGN_IN_TRANCHE_TARGET_ROUTING
+- CURRENT_MAIN_CLOUD_RUN_CONTINUOUS_HOSTING_TARGET_ROUTING
 - SOURCE_READ_EVIDENCE_REVIEW_TARGET_ROUTING
 
 OWNS:
@@ -87,6 +88,7 @@ DEPENDS_ON:
 - ZPE-BUILD-075
 - ZPE-BUILD-076
 - ZPE-BUILD-077
+- ZPE-BUILD-078
 
 RELATED_DOCS:
 - README.md
@@ -139,12 +141,13 @@ RELATED_DOCS:
 - 20-build-readiness/ZPE-BUILD-075_ACTIVITY_TRUTH_SMOKE_IDENTITY_BOUNDARY_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-076_ACTIVITY_TRUTH_LIVE_WRITE_READBACK_EVIDENCE.md
 - 20-build-readiness/ZPE-BUILD-077_AGENCY_SETUP_UNIFIED_USER_SETUP_AND_FIRST_SIGN_IN_IMPLEMENTATION_AUTHORIZATION_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-078_CURRENT_MAIN_CLOUD_RUN_CONTINUOUS_HOSTING_IMPLEMENTATION_AUTHORIZATION_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-051_SOURCE_READ_EVIDENCE_INTEGRITY_REPAIR_CONTRACT.md
 - .github/workflows/run-pr-auto-governance.yml
 - 03-system-graph/ZPE-GRAPH-002_APP_DOCTRINE_DEPENDENCY_MAP.md
 
 SUPERSEDES:
-- SAME_DOC_ID_VERSION_2.31
+- SAME_DOC_ID_VERSION_2.32
 
 SUPERSEDED_BY:
 - NONE
@@ -818,6 +821,45 @@ IMPLEMENTATION_EXECUTION_BLOCKERS:
 - Manager assigned-team, Viewer agency, Teams, Goals administration, Competition, downstream consumption, and broad deployment remain outside this target
 
 SELECTED_TARGET_ROUTE:
+TARGET_ID: CURRENT_MAIN_CLOUD_RUN_CONTINUOUS_HOSTING
+TARGET_STATE: AUTHORIZED_FOR_FUTURE_HUMAN_INVOKED_IMPLEMENTATION_ONLY
+TARGET_SUMMARY: Route the bounded persistent-hosting tranche through ZPE-BUILD-078. After B078 is human-reviewed and merged and the exact target is invoked, the current merged app/ may be packaged for one public-reachable Cloud Run service in us-central1 in the existing project, use attached runtime identity and ADC for server-only Firestore, preserve Firebase and ZPE authorization, verify the hosted revision, and then enable merged-main-only continuous deployment.
+REQUIRED_SOURCE_READS:
+- README.md
+- 00-source-control/ZPE-SPEC-1_AI_OPTIMIZED_SOURCE_DOCUMENT_GRAMMAR.md
+- 00-source-control/ZPE-001_SOURCE_REGISTRY_DOCTRINE.md
+- 00-source-control/ZPE-002_SOURCE_STATUS_AND_SUPERSESSION_DOCTRINE.md
+- 00-source-control/ZPE-003_DOMAIN_FOLDER_DOCTRINE.md
+- 00-source-control/ZPE-004_SOURCE_CHANGE_CONTROL_DOCTRINE.md
+- 00-source-control/ZPE-005_RETRIEVAL_FIRST_REPOSITORY_STRUCTURE_DOCTRINE.md
+- 01-registries/ZPE-REGISTRY-1_REPOSITORY_SOURCE_INDEX.md
+- 01-registries/ZPE-REGISTRY-2_WORK_TYPE_ROUTING_INDEX.md
+- 20-build-readiness/ZPE-BUILD-000_BUILD_READINESS_SOURCE_INDEX.md
+- 20-build-readiness/ZPE-BUILD-001_IMPLEMENTATION_READINESS_AND_SEQUENCE_INDEX.md
+- 20-build-readiness/ZPE-BUILD-002_BUILD_TARGET_ROUTING_INDEX.md
+- 20-build-readiness/ZPE-BUILD-066_AUGUST_MVP_IMPLEMENTATION_SCOPE_AND_ROLLOUT_TARGET_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-078_CURRENT_MAIN_CLOUD_RUN_CONTINUOUS_HOSTING_IMPLEMENTATION_AUTHORIZATION_CONTRACT.md
+- 10-domains/app/ZPE-APP-001_APPLICATION_BOUNDARY_CONTRACT.md
+- 10-domains/app/ZPE-APP-002_APPLICATION_RUNTIME_BOUNDARY_CONTRACT.md
+- 10-domains/identity/ZPE-IDENTITY-001_USER_AND_REP_MAPPING_BOUNDARY_CONTRACT.md
+- 10-domains/authorization/ZPE-AUTH-001_OPERATIONAL_VISIBILITY_AUTHORIZATION_CONTRACT.md
+- 10-domains/authorization/ZPE-AUTH-002_OPERATIONAL_ACTION_AUTHORIZATION_CONTRACT.md
+- 10-domains/authorization/ZPE-AUTH-003_OPERATIONAL_ROLE_AND_SCOPE_BOUNDARY_CONTRACT.md
+- 10-domains/authorization/ZPE-AUTH-004_ROLE_TEMPLATE_CUSTOM_ROLE_PERMISSION_SCOPE_AND_DEPENDENCY_BOUNDARY_CONTRACT.md
+- 10-domains/activity/ZPE-ACTIVITY-001_ACTIVITY_ENTRY_WORKFLOW_CONTRACT.md
+- 10-domains/activity/ZPE-ACTIVITY-003_ACTIVITY_STATE_SOURCE_CONTRACT.md
+- 10-domains/activity/ZPE-ACTIVITY-005_ACTIVITY_AUDIT_AND_TRACE_BOUNDARY_CONTRACT.md
+- 10-domains/truth/ZPE-TRUTH-001_OPERATIONAL_TRUTH_AND_FRESHNESS_SEMANTICS_CONTRACT.md
+- 10-domains/truth/ZPE-TRUTH-002_AUTHORITATIVE_STATE_LIFECYCLE_AND_INVALIDATION_SEMANTICS_CONTRACT.md
+- 03-system-graph/ZPE-GRAPH-002_APP_DOCTRINE_DEPENDENCY_MAP.md
+OUTPUT_LIMIT: Future exact human-invoked implementation of B078 only after its human-reviewed merge; no implementation in the source PR; no custom domain, staging, preview, second service, general infrastructure framework, product expansion, schema/data/rules change, approval, or merge.
+IMPLEMENTATION_EXECUTION_BLOCKERS:
+- B078 must be human-reviewed and merged before the exact target is invoked
+- Execution must begin from current merged main and reverify provider mechanics
+- The existing project, region, app root, runtime identity permissions, and Firebase authorized-domain owner step must be confirmed
+- Any need for excluded infrastructure, schema, data, security-rule, auth-provider, role, or feature change is a stop condition
+
+SELECTED_TARGET_ROUTE:
 TARGET_ID: GOVERNANCE_INFRASTRUCTURE_HARDENING
 TARGET_STATE: SELECTED_FOR_ALIGNMENT
 TARGET_SUMMARY: Align and harden repository governance infrastructure, including governance pipeline orchestration, governance reporting, changed-file-aware targeting, PR summary/dashboard evidence, PR_AUTO comment-command validation, one-input PR_AUTO workflow validation, anti-drift tooling, and governed repository operations.
@@ -1448,6 +1490,7 @@ ACCEPTANCE_CRITERIA:
 - The document routes ACTIVITY_TRUTH_SMOKE_IDENTITY_BOUNDARY through ZPE-BUILD-075 as future-human-invoked-only source authorization for a dedicated, route-limited write/readback smoke identity.
 - The document routes ACTIVITY_TRUTH_LIVE_WRITE_READBACK_EVIDENCE through ZPE-BUILD-076 as source-only evidence of the captured successful B075-authorized smoke result.
 - The document routes AUGUST_MVP_AGENCY_SETUP_UNIFIED_USER_AND_FIRST_SIGN_IN_TRANCHE through ZPE-BUILD-077 as future-human-invoked-only implementation authorization for the bounded Agency Setup tranche.
+- The document routes CURRENT_MAIN_CLOUD_RUN_CONTINUOUS_HOSTING through ZPE-BUILD-078 as future-human-invoked-only implementation authorization after source merge.
 - The document confirms ZPE-BUILD-072 does not authorize runtime implementation, exact schema, collections, paths, fields, indexes, DTOs, APIs, server actions, auth/security implementation, route guards, security rules, deployment, tests, package/dependency changes, generated inventory, reports, exports, integrations, Leaderboard consumption, Competition consumption, Operating Overview official consumption, approval, merge, auto-approval, or auto-merge.
 - The document confirms ZPE-BUILD-073 authorizes future human-invoked implementation only and does not authorize current-run runtime implementation, exact schema, collections, paths, fields, indexes, DTOs, APIs, server actions, auth/security implementation, route guards, security rules, deployment, tests, package/dependency changes in the source PR, generated inventory, reports, exports, integrations, Leaderboard consumption, Competition consumption, Operating Overview official consumption, approval, merge, auto-approval, or auto-merge.
 - The document confirms ZPE-BUILD-074 captures verification evidence only and does not authorize current-run implementation, default Firestore mode, production rollout, broad auth/session behavior, schema, auth/security, deployment, tests, package/dependency changes, generated inventory, downstream consumption, approval, merge, auto-approval, or auto-merge.
