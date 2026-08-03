@@ -106,5 +106,6 @@ test("deployment configuration remains one exact merged-main service", () => {
   assert.match(operations, /branch regex: `\^main\$`/);
   assert.match(operations, /Phase B stop gate/);
   assert.match(operations, /roles\/datastore\.user/);
-  assert.match(operations, /roles\/firebaseauth\.editor/);
+  assert.match(operations, /roles\/firebaseauth\.admin/);
+  assert.doesNotMatch(operations, /roles\/firebaseauth\.editor/);
 });

@@ -71,9 +71,10 @@ service account and attach it to the one service.
 Grant the runtime account only:
 
 - `roles/datastore.user` for current server-side Firestore entity reads/writes.
-- `roles/firebaseauth.editor`, the narrowest current predefined Firebase
-  Authentication role that includes `firebaseauth.users.createSession` plus the
-  user reads used by revoked-token/session verification.
+- `roles/firebaseauth.admin`, the narrowest current product-specific predefined
+  Firebase Authentication role that includes `firebaseauth.users.createSession`
+  plus the user reads used by revoked-token/session verification. This is not
+  the broader `roles/firebase.admin` role.
 
 Do not grant Owner, Editor, Firebase Admin, a service-agent role, Cloud Run
 administration, build, or artifact permissions to the runtime account.
