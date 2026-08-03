@@ -9,9 +9,14 @@ function read(path) {
 test("Cloud Run package uses standalone pnpm output and public build inputs", () => {
   const dockerfile = read("Dockerfile");
   const nextConfig = read("next.config.mjs");
+  const pnpmWorkspace = read("pnpm-workspace.yaml");
 
   assert.match(nextConfig, /output:\s*["']standalone["']/);
   assert.match(dockerfile, /corepack prepare pnpm@11\.6\.0 --activate/);
+  assert.match(
+    dockerfile,
+    /COPY package\.json pnpm-lock\.yaml pnpm-workspace\.yaml \.\//,
+  );
   assert.match(dockerfile, /pnpm install --frozen-lockfile/);
   assert.match(dockerfile, /\.next\/standalone/);
   assert.match(dockerfile, /HOSTNAME=0\.0\.0\.0/);
@@ -32,6 +37,21 @@ test("Cloud Run package uses standalone pnpm output and public build inputs", ()
     dockerfile,
     /NEXT_PUBLIC_ZPE_ACTIVITY_TRUTH_SLICE_MODE !== 'firestore'/,
   );
+
+  for (const dependency of [
+    "@firebase/util@1.15.1",
+    "esbuild@0.28.1",
+    "protobufjs@7.6.5",
+    "sharp@0.34.5",
+    "unrs-resolver@1.12.2",
+  ]) {
+    assert.ok(
+      pnpmWorkspace.includes(`"${dependency}": true`),
+      `unreviewed dependency build policy: ${dependency}`,
+    );
+  }
+
+  assert.doesNotMatch(pnpmWorkspace, /dangerouslyAllowAllBuilds/);
 });
 
 test("server credential path is attached ADC only", () => {
