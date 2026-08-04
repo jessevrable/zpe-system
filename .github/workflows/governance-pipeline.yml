@@ -29,6 +29,39 @@ jobs:
         with:
           python-version: '3.11'
 
+      - name: Capture verified current PR context
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          set -euo pipefail
+          mkdir -p 80-generated-inventory
+          git fetch --no-tags origin \
+            "+refs/heads/main:refs/remotes/origin/main" \
+            "+refs/pull/${PR_NUMBER}/head:refs/remotes/pull/${PR_NUMBER}/head" \
+            "+refs/pull/${PR_NUMBER}/merge:refs/remotes/pull/${PR_NUMBER}/merge"
+          gh pr view "$PR_NUMBER" \
+            --repo "$GITHUB_REPOSITORY" \
+            --json number,title,url,state,isDraft,mergeable,baseRefName,baseRefOid,headRefName,headRefOid,commits \
+            > 80-generated-inventory/command_runner_pr.json
+          gh pr diff "$PR_NUMBER" \
+            --repo "$GITHUB_REPOSITORY" \
+            --name-only \
+            > 80-generated-inventory/command_runner_pr_changed_files.txt
+          python tools/zpe_pr_run_context.py \
+            --tooling-root "$GITHUB_WORKSPACE" \
+            --command governance \
+            --target-input AUTO \
+            --ref-input AUTO \
+            --checkout-ref "refs/remotes/pull/${PR_NUMBER}/merge" \
+            --checkout-mode MERGE_CANDIDATE \
+            --current-base-ref refs/remotes/origin/main \
+            --candidate-ref "refs/remotes/pull/${PR_NUMBER}/merge" \
+            --pr-number "$PR_NUMBER" \
+            --pr-json 80-generated-inventory/command_runner_pr.json \
+            --changed-files-file 80-generated-inventory/command_runner_pr_changed_files.txt
+
       - name: Validate governance reporting fixtures
         run: |
           python tools/zpe_reporting_fixture_check.py
@@ -39,10 +72,40 @@ jobs:
 
       - name: Select governance target
         id: target_selection
+        shell: bash
         run: |
-          TARGET=$(python tools/zpe_changed_file_targets.py --print-primary)
+          TARGET=$(python - <<'PY'
+          import json
+          from pathlib import Path
+
+          context = json.loads(Path("80-generated-inventory/latest_pr_run_context.json").read_text(encoding="utf-8"))
+          print(context["resolved_target"])
+          PY
+          )
           echo "target=$TARGET" >> "$GITHUB_OUTPUT"
           echo "Selected governance target: $TARGET"
+
+      - name: Compare current main with exact PR 244 merge candidate
+        if: github.event.pull_request.number == 244 && github.event.pull_request.head.sha == '1be32c6924d93df4ca59eba477052507acd3b8c7'
+        shell: bash
+        env:
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          BASE_ROOT: ${{ runner.temp }}/zpe-b079-base-${{ github.run_id }}-${{ github.run_attempt }}
+          COMPARISON_CANDIDATE_ROOT: ${{ runner.temp }}/zpe-b079-candidate-${{ github.run_id }}-${{ github.run_attempt }}
+        run: |
+          set -euo pipefail
+          cleanup() {
+            git worktree remove --force "$BASE_ROOT" >/dev/null 2>&1 || true
+            git worktree remove --force "$COMPARISON_CANDIDATE_ROOT" >/dev/null 2>&1 || true
+          }
+          trap cleanup EXIT
+          git worktree add --detach "$BASE_ROOT" refs/remotes/origin/main
+          git worktree add --detach "$COMPARISON_CANDIDATE_ROOT" "refs/remotes/pull/${PR_NUMBER}/merge"
+          python tools/zpe_b079_warning_acceptance.py compare \
+            --tool-root "$GITHUB_WORKSPACE" \
+            --base-root "$BASE_ROOT" \
+            --candidate-root "$COMPARISON_CANDIDATE_ROOT" \
+            --context-root "$GITHUB_WORKSPACE"
 
       - name: Run governance pipeline dry run
         run: |

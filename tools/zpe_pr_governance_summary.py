@@ -192,6 +192,9 @@ def build_command_runner_lines(run_context: Dict[str, object], command_runner_re
         lines.append(f"- Validated PR: `#{pr_number}`")
     lines.append(f"- Checked-out SHA: `{format_optional(source.get('checked_out_sha'))}`")
     lines.append(f"- Head SHA: `{format_optional(source.get('head_sha'))}`")
+    lines.append(f"- Current main SHA: `{format_optional(source.get('current_base_sha'))}`")
+    lines.append(f"- Merge-base SHA: `{format_optional(source.get('merge_base_sha'))}`")
+    lines.append(f"- Merge-candidate SHA: `{format_optional(source.get('candidate_sha'))}`")
     lines.append(f"- Resolved ref: `{format_optional(source.get('resolved_ref'))}`")
     lines.append(f"- Resolved target: `{format_optional(source.get('resolved_target'))}`")
     workflow_run_url = str(source.get("workflow_run_url") or command_runner_result.get("workflow_run_url") or "")
@@ -210,6 +213,7 @@ def build_operator_checklist_lines(run_context: Dict[str, object]) -> List[str]:
     lines.append("")
     lines.append("- Confirm `Mode` is `PR_AUTO` when validating a pull request through AUTO inputs.")
     lines.append("- Confirm `Checked-out SHA` equals `Head SHA` before treating the run as PR-head validation evidence.")
+    lines.append("- For B079 evidence, confirm current-main tooling evaluated the recorded merge candidate and that current base/candidate comparison evidence is present.")
     lines.append("- Confirm Snapshot, Trends, and AI packet statuses are acceptable.")
     lines.append("- Review source expansion preflight status and finding counts when present.")
     lines.append("- Review route verification status and finding counts when present.")
@@ -245,6 +249,7 @@ def build_summary(args: argparse.Namespace) -> str:
     warning_gated_surfaces = pipeline_result.get("warning_gated_surfaces", [])
     accepted_warning_surfaces = pipeline_result.get("accepted_warning_surfaces", [])
     accepted_warning_acceptance = pipeline_result.get("accepted_warning_acceptance", {})
+    b079_acceptance = pipeline_result.get("b079_warning_acceptance", {})
     pipeline_exit_reason = pipeline_result.get("exit_reason", "UNKNOWN")
     mutation_plan_blocking_surfaces = pipeline_result.get("mutation_plan_blocking_surface_count", "UNKNOWN")
 
@@ -294,7 +299,11 @@ def build_summary(args: argparse.Namespace) -> str:
     if warning_gating_caused_failure is True:
         risk_notes.append("Governance pipeline failed because warning surfaces are configured as blocking.")
     if isinstance(accepted_warning_acceptance, dict) and accepted_warning_acceptance.get("applied") is True:
-        if accepted_warning_acceptance.get("rule_id") == "ZPE-BUILD-028":
+        if accepted_warning_acceptance.get("rule_id") == "ZPE-BUILD-079":
+            risk_notes.append(
+                "The exact B078 PR #244 warning tuple is accepted as visible REVIEW_EVIDENCE_ONLY evidence under ZPE-BUILD-079; this does not approve PR readiness, merge, deployment, cloud mutation, or Phase B."
+            )
+        elif accepted_warning_acceptance.get("rule_id") == "ZPE-BUILD-028":
             risk_notes.append(
                 "Accepted warning surfaces are review evidence only under ZPE-BUILD-028; they do not approve merge, PR readiness, scope expansion, warning suppression, or governance bypass."
             )
@@ -341,6 +350,46 @@ def build_summary(args: argparse.Namespace) -> str:
     lines.append(f"- History report: **{history_report_status}**")
     lines.append(f"- AI packet: **{ai_packet_status}**")
     lines.append("")
+    if isinstance(b079_acceptance, dict) and b079_acceptance.get("applicable") is True:
+        historical = b079_acceptance.get("historical_evidence", {})
+        live = b079_acceptance.get("live_evidence", {})
+        non_mutation = b079_acceptance.get("non_mutation_evidence", {})
+        if not isinstance(historical, dict):
+            historical = {}
+        if not isinstance(live, dict):
+            live = {}
+        if not isinstance(non_mutation, dict):
+            non_mutation = {}
+        lines.append("### B079 Exact Review Evidence")
+        lines.append("")
+        lines.append(f"- Acceptance route: `ZPE-BUILD-079`")
+        lines.append(f"- Case: `{b079_acceptance.get('case_id', 'UNKNOWN')}`")
+        lines.append(f"- Applied: `{format_yes_no(b079_acceptance.get('applied'))}`")
+        lines.append(f"- Effect: `{b079_acceptance.get('acceptance_effect', 'UNAVAILABLE')}`")
+        lines.append(f"- Immutable historical base: `{historical.get('base_sha', 'UNKNOWN')}`")
+        historical_run = historical.get("run", {})
+        historical_metrics = historical.get("metrics", {})
+        lines.append(f"- Immutable historical run: `{json.dumps(historical_run, sort_keys=True)}`")
+        lines.append(f"- Immutable historical metrics: `{json.dumps(historical_metrics, sort_keys=True)}`")
+        lines.append(f"- Current live base: `{live.get('current_base_sha', 'UNKNOWN')}`")
+        lines.append(f"- Current merge base: `{live.get('merge_base_sha', 'UNKNOWN')}`")
+        lines.append(f"- Exact head: `{live.get('head_sha', 'UNKNOWN')}`")
+        lines.append(f"- Current merge candidate: `{live.get('candidate_sha', 'UNKNOWN')}`")
+        lines.append(f"- Authorized advancement commits: `{json.dumps(live.get('advancement_commits', []), sort_keys=True)}`")
+        lines.append(f"- Authorized advancement files: `{json.dumps(live.get('advancement_files', []), sort_keys=True)}`")
+        lines.append(f"- Current-base metrics: `{json.dumps(live.get('base_metrics', {}), sort_keys=True)}`")
+        lines.append(f"- Current-candidate metrics: `{json.dumps(live.get('candidate_metrics', {}), sort_keys=True)}`")
+        lines.append(f"- Cloud resource mutations: `{non_mutation.get('cloud_resource_mutation_count', 'UNKNOWN')}`")
+        lines.append(f"- Deployments: `{non_mutation.get('deployment_count', 'UNKNOWN')}`")
+        failures = b079_acceptance.get("failures", [])
+        if isinstance(failures, list) and failures:
+            lines.append("- Fail-closed mismatches:")
+            for failure in failures:
+                lines.append(f"  - {failure}")
+        else:
+            lines.append("- Fail-closed mismatches: `none`")
+        lines.append("- Human review remains required; accepted evidence is not workflow-success fabrication or approval.")
+        lines.append("")
     lines.append("### Target Selection")
     lines.append("")
     lines.append(f"- Primary target: `{primary_target}`")

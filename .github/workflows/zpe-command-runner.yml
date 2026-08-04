@@ -283,14 +283,48 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p 80-generated-inventory
+          git fetch --no-tags origin \
+            "+refs/heads/main:refs/remotes/origin/main" \
+            "+refs/pull/${PR_NUMBER}/head:refs/remotes/pull/${PR_NUMBER}/head" \
+            "+refs/pull/${PR_NUMBER}/merge:refs/remotes/pull/${PR_NUMBER}/merge"
           gh pr view "$PR_NUMBER" \
             --repo "$GITHUB_REPOSITORY" \
-            --json number,title,url,baseRefName,baseRefOid,headRefName,headRefOid \
+            --json number,title,url,state,isDraft,mergeable,baseRefName,baseRefOid,headRefName,headRefOid,commits \
             > 80-generated-inventory/command_runner_pr.json
           gh pr diff "$PR_NUMBER" \
             --repo "$GITHUB_REPOSITORY" \
             --name-only \
             > 80-generated-inventory/command_runner_pr_changed_files.txt
+
+      - name: Prepare current-main tooling and current merge candidate
+        if: steps.context.outputs.validation_status == 'OK'
+        id: execution_roots
+        shell: bash
+        env:
+          PR_NUMBER: ${{ steps.context.outputs.pr_number }}
+        run: |
+          set -euo pipefail
+          if [[ -n "$PR_NUMBER" ]]; then
+            TOOL_ROOT="$RUNNER_TEMP/zpe-current-main-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+            CANDIDATE_ROOT="$RUNNER_TEMP/zpe-pr-candidate-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+            COMPARISON_CANDIDATE_ROOT="$RUNNER_TEMP/zpe-pr-comparison-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+            CURRENT_BASE_REF="refs/remotes/origin/main"
+            CANDIDATE_REF="refs/remotes/pull/${PR_NUMBER}/merge"
+            git worktree add --detach "$TOOL_ROOT" "$CURRENT_BASE_REF"
+            git worktree add --detach "$CANDIDATE_ROOT" "$CANDIDATE_REF"
+            git worktree add --detach "$COMPARISON_CANDIDATE_ROOT" "$CANDIDATE_REF"
+          else
+            TOOL_ROOT="$GITHUB_WORKSPACE"
+            CANDIDATE_ROOT="$GITHUB_WORKSPACE"
+            COMPARISON_CANDIDATE_ROOT="$GITHUB_WORKSPACE"
+            CURRENT_BASE_REF=""
+            CANDIDATE_REF=""
+          fi
+          echo "tool_root=$TOOL_ROOT" >> "$GITHUB_OUTPUT"
+          echo "candidate_root=$CANDIDATE_ROOT" >> "$GITHUB_OUTPUT"
+          echo "comparison_candidate_root=$COMPARISON_CANDIDATE_ROOT" >> "$GITHUB_OUTPUT"
+          echo "current_base_ref=$CURRENT_BASE_REF" >> "$GITHUB_OUTPUT"
+          echo "candidate_ref=$CANDIDATE_REF" >> "$GITHUB_OUTPUT"
 
       - name: Resolve command run context
         if: steps.context.outputs.validation_status == 'OK'
@@ -302,16 +336,31 @@ jobs:
           REF_INPUT: ${{ steps.context.outputs.ref_input }}
           CHECKOUT_REF: ${{ steps.context.outputs.checkout_ref }}
           PR_NUMBER: ${{ steps.context.outputs.pr_number }}
+          TOOL_ROOT: ${{ steps.execution_roots.outputs.tool_root }}
+          CANDIDATE_ROOT: ${{ steps.execution_roots.outputs.candidate_root }}
+          CURRENT_BASE_REF: ${{ steps.execution_roots.outputs.current_base_ref }}
+          CANDIDATE_REF: ${{ steps.execution_roots.outputs.candidate_ref }}
         run: |
           set -euo pipefail
-          python tools/zpe_pr_run_context.py \
+          python "$TOOL_ROOT/tools/zpe_pr_run_context.py" \
+            --repo-root "$GITHUB_WORKSPACE" \
+            --tooling-root "$TOOL_ROOT" \
             --command "$COMMAND" \
             --target-input "$TARGET_INPUT" \
             --ref-input "$REF_INPUT" \
             --checkout-ref "$CHECKOUT_REF" \
+            --checkout-mode HEAD \
+            --current-base-ref "$CURRENT_BASE_REF" \
+            --candidate-ref "$CANDIDATE_REF" \
             --pr-number "$PR_NUMBER" \
             --pr-json 80-generated-inventory/command_runner_pr.json \
             --changed-files-file 80-generated-inventory/command_runner_pr_changed_files.txt
+
+          if [[ "$CANDIDATE_ROOT" != "$GITHUB_WORKSPACE" ]]; then
+            mkdir -p "$CANDIDATE_ROOT/80-generated-inventory"
+            cp 80-generated-inventory/latest_pr_run_context.json "$CANDIDATE_ROOT/80-generated-inventory/latest_pr_run_context.json"
+            cp 80-generated-inventory/latest_changed_file_targets.json "$CANDIDATE_ROOT/80-generated-inventory/latest_changed_file_targets.json"
+          fi
 
           RESOLVED_TARGET=$(python - <<'PY'
           import json
@@ -370,13 +419,34 @@ jobs:
           echo "Resolved governance target: $RESOLVED_TARGET"
           echo "Resolved governance ref: $RESOLVED_REF"
 
+      - name: Compare current main with exact PR 244 merge candidate
+        if: steps.context.outputs.validation_status == 'OK' && steps.context.outputs.pr_number == '244'
+        shell: bash
+        env:
+          TOOL_ROOT: ${{ steps.execution_roots.outputs.tool_root }}
+          CANDIDATE_ROOT: ${{ steps.execution_roots.outputs.candidate_root }}
+          COMPARISON_CANDIDATE_ROOT: ${{ steps.execution_roots.outputs.comparison_candidate_root }}
+        run: |
+          set -euo pipefail
+          python "$TOOL_ROOT/tools/zpe_b079_warning_acceptance.py" compare \
+            --tool-root "$TOOL_ROOT" \
+            --base-root "$TOOL_ROOT" \
+            --candidate-root "$COMPARISON_CANDIDATE_ROOT" \
+            --context-root "$GITHUB_WORKSPACE"
+          cp "$GITHUB_WORKSPACE/80-generated-inventory/latest_b079_base_candidate_comparison.json" \
+            "$CANDIDATE_ROOT/80-generated-inventory/latest_b079_base_candidate_comparison.json"
+
       - name: Run governance pipeline dry run
         if: steps.context.outputs.validation_status == 'OK'
         shell: bash
         env:
           TARGET: ${{ steps.run_context.outputs.target }}
+          TOOL_ROOT: ${{ steps.execution_roots.outputs.tool_root }}
+          CANDIDATE_ROOT: ${{ steps.execution_roots.outputs.candidate_root }}
         run: |
-          python tools/zpe_governance_pipeline.py \
+          cd "$CANDIDATE_ROOT"
+          python "$TOOL_ROOT/tools/zpe_governance_pipeline.py" \
+            --repo-root "$CANDIDATE_ROOT" \
             --target "$TARGET" \
             --change-summary "Manual command-runner governance validation" \
             --change-type MANUAL_COMMAND_RUNNER_GOVERNANCE_VALIDATION \
@@ -389,13 +459,29 @@ jobs:
         shell: bash
         env:
           TARGET: ${{ steps.run_context.outputs.target }}
+          TOOL_ROOT: ${{ steps.execution_roots.outputs.tool_root }}
+          CANDIDATE_ROOT: ${{ steps.execution_roots.outputs.candidate_root }}
         run: |
-          python tools/zpe_governance_pipeline.py \
+          cd "$CANDIDATE_ROOT"
+          python "$TOOL_ROOT/tools/zpe_governance_pipeline.py" \
+            --repo-root "$CANDIDATE_ROOT" \
             --target "$TARGET" \
             --change-summary "Manual command-runner governance validation" \
             --change-type MANUAL_COMMAND_RUNNER_GOVERNANCE_VALIDATION \
             --history \
             --fail-on-warning
+
+      - name: Collect current-main merge-candidate evidence
+        if: always() && steps.context.outputs.validation_status == 'OK'
+        shell: bash
+        env:
+          CANDIDATE_ROOT: ${{ steps.execution_roots.outputs.candidate_root }}
+        run: |
+          set -euo pipefail
+          if [[ "$CANDIDATE_ROOT" != "$GITHUB_WORKSPACE" ]]; then
+            mkdir -p 80-generated-inventory
+            cp -a "$CANDIDATE_ROOT/80-generated-inventory/." 80-generated-inventory/
+          fi
 
       - name: Mark command-runner governance attempted
         if: always() && steps.context.outputs.validation_status == 'OK'
@@ -418,8 +504,9 @@ jobs:
         shell: bash
         env:
           TARGET: ${{ steps.run_context.outputs.target }}
+          TOOL_ROOT: ${{ steps.execution_roots.outputs.tool_root }}
         run: |
-          python tools/zpe_pr_governance_summary.py \
+          python "$TOOL_ROOT/tools/zpe_pr_governance_summary.py" \
             --target "$TARGET"
 
       - name: Post governance summary to PR
@@ -428,9 +515,10 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
           TARGET: ${{ steps.run_context.outputs.target }}
           PR_NUMBER: ${{ steps.context.outputs.pr_number }}
+          TOOL_ROOT: ${{ steps.execution_roots.outputs.tool_root }}
         shell: bash
         run: |
-          python tools/zpe_pr_governance_summary.py \
+          python "$TOOL_ROOT/tools/zpe_pr_governance_summary.py" \
             --target "$TARGET" \
             --pr-number "$PR_NUMBER" \
             --post-comment
