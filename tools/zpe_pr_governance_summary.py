@@ -379,8 +379,37 @@ def build_summary(args: argparse.Namespace) -> str:
         lines.append(f"- Authorized advancement files: `{json.dumps(live.get('advancement_files', []), sort_keys=True)}`")
         lines.append(f"- Current-base metrics: `{json.dumps(live.get('base_metrics', {}), sort_keys=True)}`")
         lines.append(f"- Current-candidate metrics: `{json.dumps(live.get('candidate_metrics', {}), sort_keys=True)}`")
+        consumer = live.get("consumer_provenance", {})
+        attestation = live.get("owner_attestation", {})
+        focused_validation = live.get("focused_validation", {})
+        if not isinstance(consumer, dict):
+            consumer = {}
+        if not isinstance(attestation, dict):
+            attestation = {}
+        if not isinstance(focused_validation, dict):
+            focused_validation = {}
+        validation = consumer.get("validation_evidence", {})
+        if not isinstance(validation, dict):
+            validation = {}
+        lines.append(f"- Consumer PR: `#{consumer.get('pr_number', 'UNKNOWN')}`")
+        lines.append(f"- Consumer provenance: `{consumer.get('status', 'UNKNOWN')}`")
+        lines.append(f"- Consumer final reviewed head: `{consumer.get('final_head_sha', 'UNKNOWN')}`")
+        lines.append(f"- Consumer merge commit/current main: `{consumer.get('merge_commit_sha', 'UNKNOWN')}`")
+        lines.append(f"- Consumer merged by: `{consumer.get('merged_by', 'UNKNOWN')}`")
+        lines.append(f"- Consumer effective diff matches reviewed PR: `{format_yes_no(consumer.get('effective_diff_matches_pr'))}`")
+        lines.append(f"- Consumer branch PR_AUTO proof run: `{validation.get('workflow_run_id', 'UNKNOWN')}`")
+        lines.append(f"- Consumer branch PR_AUTO proof status: `{validation.get('status', 'UNKNOWN')}`")
+        lines.append(f"- Owner attestation: `{attestation.get('status', 'UNKNOWN')}`")
+        lines.append(f"- Owner attestation author: `{attestation.get('author', 'UNKNOWN')}`")
+        lines.append(f"- Owner attestation timestamp: `{attestation.get('created_at', 'UNKNOWN')}`")
+        lines.append(f"- Owner attestation comment: {attestation.get('comment_url', 'UNKNOWN')}")
+        lines.append(f"- Focused validation classification: `{focused_validation.get('evidence_classification', 'UNKNOWN')}`")
+        lines.append(f"- Focused validation run: `{focused_validation.get('workflow_run_id', 'UNKNOWN')}`")
         lines.append(f"- Cloud resource mutations: `{non_mutation.get('cloud_resource_mutation_count', 'UNKNOWN')}`")
         lines.append(f"- Deployments: `{non_mutation.get('deployment_count', 'UNKNOWN')}`")
+        lines.append(f"- Phase B started: `{non_mutation.get('phase_b_started', 'UNKNOWN')}`")
+        lines.append(f"- Independent B078 blockers: `{json.dumps(non_mutation.get('independent_b078_blockers', 'UNKNOWN'), sort_keys=True)}`")
+        lines.append(f"- Current non-mutation evidence source: `{non_mutation.get('evidence_source', 'UNKNOWN')}`")
         failures = b079_acceptance.get("failures", [])
         if isinstance(failures, list) and failures:
             lines.append("- Fail-closed mismatches:")

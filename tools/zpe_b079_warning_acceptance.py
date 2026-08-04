@@ -72,6 +72,13 @@ CONSUMER_FILES = [
     "tools/zpe_pr_run_context.py",
     "tools/zpe_reporting_fixture_check.py",
 ]
+CONSUMER_PR_NUMBER = 246
+CONSUMER_PR_TITLE = "[codex] Add exact B079 PR #244 governance consumer"
+CONSUMER_HEAD_BRANCH = "codex/b079-pr244-exact-governance-consumer"
+CONSUMER_BASE_BRANCH = "main"
+CONSUMER_EXPECTED_MERGED_BY = "jessevrable"
+CONSUMER_WORKFLOW_PATH = ".github/workflows/zpe-command-runner.yml"
+OWNER_ATTESTATION_MARKER = "<!-- ZPE_B079_OWNER_ATTESTATION -->"
 B078_PATH = "20-build-readiness/ZPE-BUILD-078_CURRENT_MAIN_CLOUD_RUN_CONTINUOUS_HOSTING_IMPLEMENTATION_AUTHORIZATION_CONTRACT.md"
 B079_PATH = "20-build-readiness/ZPE-BUILD-079_B078_CLOUD_RUN_PHASE_A_WARNING_ACCEPTANCE_ROUTING_CLARIFICATION_CONTRACT.md"
 EXPECTED_WARNINGS = {
@@ -390,6 +397,102 @@ def advancement_matches(context: Mapping[str, object], failures: List[str]) -> N
         failures.append("Authorized current-main effective file span contains unrelated changes.")
 
 
+def consumer_provenance_matches(context: Mapping[str, object], failures: List[str]) -> None:
+    provenance = context.get("consumer_provenance", {})
+    if not isinstance(provenance, dict) or not provenance:
+        failures.append("Verified merged PR #246 consumer provenance is missing.")
+        return
+    exact = {
+        "status": "VERIFIED",
+        "repo": "jessevrable/zpe-system",
+        "pr_number": CONSUMER_PR_NUMBER,
+        "pr_title": CONSUMER_PR_TITLE,
+        "pr_state": "MERGED",
+        "base_ref": CONSUMER_BASE_BRANCH,
+        "head_ref": CONSUMER_HEAD_BRANCH,
+        "merged_by": CONSUMER_EXPECTED_MERGED_BY,
+        "current_main_equals_merge_commit": True,
+        "no_later_main_advancement": True,
+        "consumer_head_ref_matches": True,
+        "final_head_is_last_pr_commit": True,
+        "reviewed_head_represented": True,
+        "effective_diff_matches_pr": True,
+    }
+    for key, expected in exact.items():
+        if provenance.get(key) != expected:
+            failures.append(f"Merged PR #246 consumer provenance mismatch: {key}.")
+    final_head = str(provenance.get("final_head_sha", ""))
+    merge_commit = str(provenance.get("merge_commit_sha", ""))
+    merged_at = str(provenance.get("merged_at", ""))
+    if len(final_head) != 40:
+        failures.append("Merged PR #246 final reviewed head is missing or invalid.")
+    if len(merge_commit) != 40:
+        failures.append("Merged PR #246 merge commit is missing or invalid.")
+    if not merged_at:
+        failures.append("Merged PR #246 merge timestamp is missing.")
+    if merge_commit != str(context.get("current_base_sha", "")):
+        failures.append("Current main is not the GitHub-recorded PR #246 merge commit.")
+    if normalized_list(provenance.get("changed_files", [])) != sorted(CONSUMER_FILES):
+        failures.append("GitHub-recorded PR #246 changed files are not the exact approved seven files.")
+    if normalized_list(provenance.get("effective_changed_files", [])) != sorted(CONSUMER_FILES):
+        failures.append("Current main effective PR #246 diff is not the exact approved seven files.")
+    validation = provenance.get("validation_evidence", {})
+    if not isinstance(validation, dict) or validation.get("status") != "VERIFIED":
+        failures.append("Real branch PR_AUTO validation evidence for the final PR #246 head is missing or invalid.")
+    else:
+        validation_exact = {
+            "workflow_name": "ZPE Command Runner",
+            "workflow_event": "workflow_dispatch",
+            "workflow_path": CONSUMER_WORKFLOW_PATH,
+            "workflow_head_branch": CONSUMER_HEAD_BRANCH,
+            "workflow_head_sha": final_head,
+            "checkout_step_result": "success",
+            "fetch_step_result": "success",
+            "worktree_step_result": "success",
+            "context_step_result": "success",
+            "evidence_collection_step_result": "success",
+            "summary_step_result": "success",
+            "summary_post_step_result": "success",
+            "artifact_upload_step_result": "success",
+        }
+        for key, expected in validation_exact.items():
+            if validation.get(key) != expected:
+                failures.append(f"Real branch PR_AUTO validation evidence mismatch: {key}.")
+        if as_int(validation.get("workflow_run_id"), 0) <= 0:
+            failures.append("Real branch PR_AUTO validation run ID is missing.")
+        if validation.get("pipeline_step_result") not in {"success", "failure"}:
+            failures.append("Real branch PR_AUTO pipeline step did not execute to a recorded conclusion.")
+
+
+def owner_attestation_matches(context: Mapping[str, object], failures: List[str]) -> None:
+    attestation = context.get("owner_attestation", {})
+    if not isinstance(attestation, dict) or not attestation:
+        failures.append("Current PR #244 owner attestation is missing.")
+        return
+    exact = {
+        "status": "VERIFIED",
+        "marker": OWNER_ATTESTATION_MARKER,
+        "author": "jessevrable",
+        "case_id": CASE_ID,
+        "repository": "jessevrable/zpe-system",
+        "pr_number": 244,
+        "pr_head_sha": HEAD_SHA,
+        "consumer_merge_sha": context.get("current_base_sha"),
+        "no_cloud_resource_mutation": True,
+        "no_deployment": True,
+        "no_phase_b": True,
+        "no_new_independent_b078_blocker": True,
+        "created_after_consumer_merge": True,
+    }
+    for key, expected in exact.items():
+        if attestation.get(key) != expected:
+            failures.append(f"Current PR #244 owner attestation mismatch: {key}.")
+    if not str(attestation.get("created_at", "")):
+        failures.append("Current PR #244 owner attestation timestamp is missing.")
+    if not str(attestation.get("comment_url", "")):
+        failures.append("Current PR #244 owner attestation comment URL is missing.")
+
+
 def context_matches(context: Mapping[str, object], failures: List[str]) -> None:
     exact_values = {
         "repo": "jessevrable/zpe-system",
@@ -432,13 +535,25 @@ def context_matches(context: Mapping[str, object], failures: List[str]) -> None:
     if run_mode == "PR_EVENT" and context.get("tooling_source_sha") != context.get("candidate_sha"):
         failures.append("Normal PR workflow did not execute tooling from the current merge candidate.")
     validation = context.get("focused_validation", {})
-    if not isinstance(validation, dict) or validation.get("status") != "PASSED" or validation.get("head_sha") != HEAD_SHA:
-        failures.append("Focused B078 validation evidence is missing or does not match the head.")
+    expected_historical_validation = {
+        "status": "PASSED",
+        "evidence_classification": "IMMUTABLE_HISTORICAL_PROVENANCE",
+        "head_sha": HEAD_SHA,
+        "run_number": HISTORICAL_RUN["run_number"],
+        "workflow_run_id": HISTORICAL_RUN["workflow_run_id"],
+        "job_id": HISTORICAL_RUN["job_id"],
+    }
+    if not isinstance(validation, dict) or any(validation.get(key) != value for key, value in expected_historical_validation.items()):
+        failures.append("Immutable historical focused B078 validation provenance is missing or drifted.")
     if context.get("cloud_resource_mutation_count") != 0 or context.get("deployment_count") != 0:
         failures.append("Cloud mutation or deployment evidence is nonzero or unknown.")
+    if context.get("phase_b_started") is not False:
+        failures.append("Phase B state is true or unknown.")
     blockers = context.get("independent_b078_blockers", [])
     if blockers != []:
         failures.append("Independent B078 blocker evidence is nonempty or unknown.")
+    consumer_provenance_matches(context, failures)
+    owner_attestation_matches(context, failures)
     advancement_matches(context, failures)
 
 
@@ -584,10 +699,16 @@ def evaluate_b079_acceptance(
             "candidate_metrics": comparison_value.get("candidate_metrics", {}),
             "tooling_digest": comparison_value.get("tooling_digest", ""),
             "history_digest": comparison_value.get("base_history_digest", ""),
+            "consumer_provenance": context_value.get("consumer_provenance", {}),
+            "owner_attestation": context_value.get("owner_attestation", {}),
+            "focused_validation": context_value.get("focused_validation", {}),
         },
         "non_mutation_evidence": {
             "cloud_resource_mutation_count": context_value.get("cloud_resource_mutation_count", "UNKNOWN"),
             "deployment_count": context_value.get("deployment_count", "UNKNOWN"),
+            "phase_b_started": context_value.get("phase_b_started", "UNKNOWN"),
+            "independent_b078_blockers": context_value.get("independent_b078_blockers", "UNKNOWN"),
+            "evidence_source": "LATEST_VERIFIED_PR_244_OWNER_ATTESTATION",
             "generated_artifact_committed": False,
         },
         "human_review_required": True,

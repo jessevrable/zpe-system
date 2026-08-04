@@ -266,7 +266,7 @@ jobs:
         with:
           ref: ${{ steps.context.outputs.checkout_ref }}
           fetch-depth: 0
-          persist-credentials: false
+          persist-credentials: true
 
       - name: Set up Python
         if: steps.context.outputs.validation_status == 'OK'
@@ -274,7 +274,7 @@ jobs:
         with:
           python-version: "3.11"
 
-      - name: Fetch PR metadata
+      - name: Fetch authenticated PR and consumer evidence
         if: steps.context.outputs.validation_status == 'OK' && steps.context.outputs.pr_number != ''
         env:
           GH_TOKEN: ${{ github.token }}
@@ -283,10 +283,19 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p 80-generated-inventory
-          git fetch --no-tags origin \
-            "+refs/heads/main:refs/remotes/origin/main" \
-            "+refs/pull/${PR_NUMBER}/head:refs/remotes/pull/${PR_NUMBER}/head" \
-            "+refs/pull/${PR_NUMBER}/merge:refs/remotes/pull/${PR_NUMBER}/merge"
+          if [[ "$PR_NUMBER" == "244" ]]; then
+            git fetch --no-tags origin \
+              "+refs/heads/main:refs/remotes/origin/main" \
+              "+refs/pull/${PR_NUMBER}/head:refs/remotes/pull/${PR_NUMBER}/head" \
+              "+refs/pull/${PR_NUMBER}/merge:refs/remotes/pull/${PR_NUMBER}/merge" \
+              "+refs/pull/246/head:refs/remotes/pull/246/head"
+          else
+            git fetch --no-tags origin \
+              "+refs/heads/main:refs/remotes/origin/main" \
+              "+refs/pull/${PR_NUMBER}/head:refs/remotes/pull/${PR_NUMBER}/head" \
+              "+refs/pull/${PR_NUMBER}/merge:refs/remotes/pull/${PR_NUMBER}/merge"
+          fi
+          git config --local --unset-all http.https://github.com/.extraheader || true
           gh pr view "$PR_NUMBER" \
             --repo "$GITHUB_REPOSITORY" \
             --json number,title,url,state,isDraft,mergeable,baseRefName,baseRefOid,headRefName,headRefOid,commits \
@@ -295,6 +304,36 @@ jobs:
             --repo "$GITHUB_REPOSITORY" \
             --name-only \
             > 80-generated-inventory/command_runner_pr_changed_files.txt
+          if [[ "$PR_NUMBER" == "244" ]]; then
+            gh pr view 246 \
+              --repo "$GITHUB_REPOSITORY" \
+              --json number,title,url,state,isDraft,baseRefName,headRefName,headRefOid,mergedAt,mergedBy,mergeCommit,commits,files \
+              > 80-generated-inventory/b079_consumer_pr.json
+            gh api --paginate --slurp \
+              "repos/${GITHUB_REPOSITORY}/issues/244/comments?per_page=100" \
+              | jq 'add // []' \
+              > 80-generated-inventory/b079_pr244_owner_comments.json
+            gh api -X GET \
+              "repos/${GITHUB_REPOSITORY}/actions/runs" \
+              -f branch="codex/b079-pr244-exact-governance-consumer" \
+              -f event=workflow_dispatch \
+              -f per_page=100 \
+              > 80-generated-inventory/b079_consumer_workflow_runs.json
+            CONSUMER_HEAD=$(jq -r '.headRefOid // empty' 80-generated-inventory/b079_consumer_pr.json)
+            CONSUMER_RUN_ID=$(jq -r \
+              --arg head "$CONSUMER_HEAD" \
+              --arg branch "codex/b079-pr244-exact-governance-consumer" \
+              --arg path ".github/workflows/zpe-command-runner.yml" \
+              '[.workflow_runs[] | select(.head_sha == $head and .head_branch == $branch and .event == "workflow_dispatch" and .path == $path)] | sort_by(.created_at, .id) | (last // {}) | .id // empty' \
+              80-generated-inventory/b079_consumer_workflow_runs.json)
+            if [[ -n "$CONSUMER_RUN_ID" ]]; then
+              gh api \
+                "repos/${GITHUB_REPOSITORY}/actions/runs/${CONSUMER_RUN_ID}/jobs?per_page=100" \
+                > 80-generated-inventory/b079_consumer_workflow_jobs.json
+            else
+              printf '%s\n' '{"jobs":[]}' > 80-generated-inventory/b079_consumer_workflow_jobs.json
+            fi
+          fi
 
       - name: Prepare current-main tooling and current merge candidate
         if: steps.context.outputs.validation_status == 'OK'
@@ -305,22 +344,33 @@ jobs:
         run: |
           set -euo pipefail
           if [[ -n "$PR_NUMBER" ]]; then
-            TOOL_ROOT="$RUNNER_TEMP/zpe-current-main-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+            CURRENT_MAIN_ROOT="$RUNNER_TEMP/zpe-current-main-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
             CANDIDATE_ROOT="$RUNNER_TEMP/zpe-pr-candidate-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
             COMPARISON_CANDIDATE_ROOT="$RUNNER_TEMP/zpe-pr-comparison-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
             CURRENT_BASE_REF="refs/remotes/origin/main"
             CANDIDATE_REF="refs/remotes/pull/${PR_NUMBER}/merge"
-            git worktree add --detach "$TOOL_ROOT" "$CURRENT_BASE_REF"
+            git worktree add --detach "$CURRENT_MAIN_ROOT" "$CURRENT_BASE_REF"
             git worktree add --detach "$CANDIDATE_ROOT" "$CANDIDATE_REF"
             git worktree add --detach "$COMPARISON_CANDIDATE_ROOT" "$CANDIDATE_REF"
+            if [[ "$PR_NUMBER" == "246" && "$GITHUB_REF" == "refs/heads/codex/b079-pr244-exact-governance-consumer" ]]; then
+              TOOL_ROOT="$GITHUB_WORKSPACE"
+              TOOLING_MODE="EXACT_CONSUMER_BRANCH_INTEGRATION_PROOF"
+            else
+              TOOL_ROOT="$CURRENT_MAIN_ROOT"
+              TOOLING_MODE="CURRENT_MAIN"
+            fi
           else
+            CURRENT_MAIN_ROOT="$GITHUB_WORKSPACE"
             TOOL_ROOT="$GITHUB_WORKSPACE"
             CANDIDATE_ROOT="$GITHUB_WORKSPACE"
             COMPARISON_CANDIDATE_ROOT="$GITHUB_WORKSPACE"
             CURRENT_BASE_REF=""
             CANDIDATE_REF=""
+            TOOLING_MODE="CHECKED_OUT_REF"
           fi
+          echo "current_main_root=$CURRENT_MAIN_ROOT" >> "$GITHUB_OUTPUT"
           echo "tool_root=$TOOL_ROOT" >> "$GITHUB_OUTPUT"
+          echo "tooling_mode=$TOOLING_MODE" >> "$GITHUB_OUTPUT"
           echo "candidate_root=$CANDIDATE_ROOT" >> "$GITHUB_OUTPUT"
           echo "comparison_candidate_root=$COMPARISON_CANDIDATE_ROOT" >> "$GITHUB_OUTPUT"
           echo "current_base_ref=$CURRENT_BASE_REF" >> "$GITHUB_OUTPUT"
@@ -342,6 +392,16 @@ jobs:
           CANDIDATE_REF: ${{ steps.execution_roots.outputs.candidate_ref }}
         run: |
           set -euo pipefail
+          EXTRA_CONTEXT_ARGS=()
+          if [[ "$PR_NUMBER" == "244" ]]; then
+            EXTRA_CONTEXT_ARGS=(
+              --consumer-pr-json 80-generated-inventory/b079_consumer_pr.json
+              --owner-comments-json 80-generated-inventory/b079_pr244_owner_comments.json
+              --consumer-workflow-runs-json 80-generated-inventory/b079_consumer_workflow_runs.json
+              --consumer-workflow-jobs-json 80-generated-inventory/b079_consumer_workflow_jobs.json
+              --consumer-head-ref refs/remotes/pull/246/head
+            )
+          fi
           python "$TOOL_ROOT/tools/zpe_pr_run_context.py" \
             --repo-root "$GITHUB_WORKSPACE" \
             --tooling-root "$TOOL_ROOT" \
@@ -354,7 +414,8 @@ jobs:
             --candidate-ref "$CANDIDATE_REF" \
             --pr-number "$PR_NUMBER" \
             --pr-json 80-generated-inventory/command_runner_pr.json \
-            --changed-files-file 80-generated-inventory/command_runner_pr_changed_files.txt
+            --changed-files-file 80-generated-inventory/command_runner_pr_changed_files.txt \
+            "${EXTRA_CONTEXT_ARGS[@]}"
 
           if [[ "$CANDIDATE_ROOT" != "$GITHUB_WORKSPACE" ]]; then
             mkdir -p "$CANDIDATE_ROOT/80-generated-inventory"
