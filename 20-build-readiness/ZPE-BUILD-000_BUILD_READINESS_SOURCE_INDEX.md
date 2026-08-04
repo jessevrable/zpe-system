@@ -2,9 +2,9 @@ DOC_ID: ZPE-BUILD-000
 DOC_TITLE: Build Readiness Source Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 3.44
+VERSION: 3.45
 CREATED_DATE: 2026-05-20
-LAST_UPDATED: 2026-07-17
+LAST_UPDATED: 2026-08-03
 LAST_APPROVED: PENDING
 OWNER: Zimmerman Performance Engine
 
@@ -69,6 +69,7 @@ PRIMARY_SCOPE:
 - ACTIVITY_TRUTH_LIVE_WRITE_READBACK_EVIDENCE_ROUTING
 - AGENCY_SETUP_UNIFIED_USER_AND_FIRST_SIGN_IN_IMPLEMENTATION_AUTHORIZATION_ROUTING
 - CURRENT_MAIN_CLOUD_RUN_CONTINUOUS_HOSTING_IMPLEMENTATION_AUTHORIZATION_ROUTING
+- B078_CLOUD_RUN_PHASE_A_WARNING_ACCEPTANCE_ROUTING
 - SOURCE_READ_EVIDENCE_REVIEW_ROUTING
 
 OWNS:
@@ -185,6 +186,7 @@ RELATED_DOCS:
 - 20-build-readiness/ZPE-BUILD-076_ACTIVITY_TRUTH_LIVE_WRITE_READBACK_EVIDENCE.md
 - 20-build-readiness/ZPE-BUILD-077_AGENCY_SETUP_UNIFIED_USER_SETUP_AND_FIRST_SIGN_IN_IMPLEMENTATION_AUTHORIZATION_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-078_CURRENT_MAIN_CLOUD_RUN_CONTINUOUS_HOSTING_IMPLEMENTATION_AUTHORIZATION_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-079_B078_CLOUD_RUN_PHASE_A_WARNING_ACCEPTANCE_ROUTING_CLARIFICATION_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-051_SOURCE_READ_EVIDENCE_INTEGRITY_REPAIR_CONTRACT.md
 - .github/workflows/pr-auto-dispatch.yml
 - .github/workflows/run-pr-auto-governance.yml
@@ -193,7 +195,7 @@ RELATED_DOCS:
 - 03-system-graph/ZPE-GRAPH-002_APP_DOCTRINE_DEPENDENCY_MAP.md
 
 SUPERSEDES:
-- SAME_DOC_ID_VERSION_3.43
+- SAME_DOC_ID_VERSION_3.44
 
 SUPERSEDED_BY:
 - NONE
@@ -987,6 +989,14 @@ OWNERSHIP_SUMMARY: Creates the scoped B066 hosting amendment and future-human-in
 PRIMARY_ROUTING_USE: Read with B066, App Runtime, Identity, Authorization, Truth, Activity, current Firebase/Firestore implementation evidence, and current official provider documentation before discussing `CURRENT_MAIN_CLOUD_RUN_CONTINUOUS_HOSTING`, Cloud Run packaging, runtime service identity, ADC conversion, public reachability, Firebase authorized domains, main-only continuous deployment, hosted verification, operations, or rollback. B078 authorizes no runtime, cloud, Firebase, workflow, configuration, secret, environment, schema, data, or security-rule change in its source PR.
 
 INDEX_ENTRY:
+ENTRY_DOC_ID: ZPE-BUILD-079
+ENTRY_DOC_TITLE: B078 Cloud Run Phase A Warning Acceptance Routing Clarification Contract
+CURRENT_PATH: 20-build-readiness/ZPE-BUILD-079_B078_CLOUD_RUN_PHASE_A_WARNING_ACCEPTANCE_ROUTING_CLARIFICATION_CONTRACT.md
+ENTRY_STATUS: CURRENT_ACTIVE
+OWNERSHIP_SUMMARY: Defines the exact source-only review-evidence route for the pre-existing CAUTION/WATCH/WATCH/CAUTION governance tuple at the pinned base and head of B078 PR #244, with fail-closed matching and a separate future B004/B005 tooling handoff.
+PRIMARY_ROUTING_USE: Read after B004, B005, B017, B018, B028, B066, B078, directly owning App Runtime, Identity, Authorization, Truth, and Activity source, and exact PR #244 evidence before accepting the exact B078 Cloud Run Phase A warning-gated tuple as review evidence. B079 changes no tooling, app artifact, cloud resource, deployment state, PR state, approval state, or B078 authority.
+
+INDEX_ENTRY:
 ENTRY_DOC_ID: ZPE-BUILD-051
 ENTRY_DOC_TITLE: Source Read Evidence Integrity Repair Contract
 HISTORICAL_CONTEXT_PATH: 20-build-readiness/ZPE-BUILD-051_SOURCE_READ_EVIDENCE_INTEGRITY_REPAIR_CONTRACT.md
@@ -1401,6 +1411,12 @@ NUMBERING_DOC_ID: ZPE-BUILD-078
 NUMBERING_STATE: ASSIGNED_ACTIVE_CURRENT
 PATH: 20-build-readiness/ZPE-BUILD-078_CURRENT_MAIN_CLOUD_RUN_CONTINUOUS_HOSTING_IMPLEMENTATION_AUTHORIZATION_CONTRACT.md
 NOTES: Active scoped Cloud Run persistent-hosting change and implementation-authorization source. Amends B066; authorizes only future human-invoked implementation of CURRENT_MAIN_CLOUD_RUN_CONTINUOUS_HOSTING after merge; and keeps the B078 PR source-only.
+NUMBERING_STATUS:
+
+NUMBERING_DOC_ID: ZPE-BUILD-079
+NUMBERING_STATE: ASSIGNED_ACTIVE_CURRENT
+PATH: 20-build-readiness/ZPE-BUILD-079_B078_CLOUD_RUN_PHASE_A_WARNING_ACCEPTANCE_ROUTING_CLARIFICATION_CONTRACT.md
+NOTES: Active exact warning-evidence routing clarification for B078 PR #244. Accepts only the pinned base/head-equivalent four-surface tuple as source-only review evidence, preserves fail-on-warning globally, and reserves any future automated consumer for separate B004/B005 source routing and human review.
 
 ---
 
@@ -1530,6 +1546,7 @@ ACCEPTANCE_CRITERIA:
 - The index routes ZPE-BUILD-076 as active Activity Truth live write/readback evidence source.
 - The index routes ZPE-BUILD-077 as active Agency Setup unified user setup and first-sign-in implementation authorization amendment source.
 - The index routes ZPE-BUILD-078 as active current-main Cloud Run continuous-hosting implementation authorization amendment source.
+- The index routes ZPE-BUILD-079 as the exact source-only B078 PR #244 Cloud Run Phase A warning-evidence acceptance route without changing B078 authority, governance tooling, PR state, deployment state, or human approval boundaries.
 - The index routes ZPE-BUILD-051 as historical source-read evidence integrity repair context only.
 - The index distinguishes first runtime build target selection from implementation planning approval.
 - The index distinguishes first runtime build target selection from implementation execution.
