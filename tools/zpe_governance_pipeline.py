@@ -21,6 +21,10 @@ from typing import Dict, Iterable, List, Sequence
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from zpe_changed_file_targets import changed_files_from_git, select_targets  # noqa: E402
+from zpe_b079_warning_acceptance import (  # noqa: E402
+    accepted_warning_records as b079_accepted_warning_records,
+    evaluate_b079_acceptance,
+)
 
 BASE_DIR = Path("80-generated-inventory")
 
@@ -332,6 +336,7 @@ def governance_status(repo_root: Path) -> Dict[str, object]:
         "history_report_status": history_report.get("status", "UNKNOWN"),
         "ai_packet_status": packet_status,
         "inventory_entries": snapshot.get("inventory_entries", "UNKNOWN"),
+        "total_overlap_collisions": snapshot.get("total_overlap_collisions", "UNKNOWN"),
         "actionable_overlap_collisions": snapshot.get("actionable_overlap_collisions", "UNKNOWN"),
         "actionable_vocab_findings": snapshot.get("actionable_vocab_findings", "UNKNOWN"),
         "source_expansion_preflight_status": source_expansion_preflight.get("status", "UNKNOWN"),
@@ -730,7 +735,11 @@ def is_b028_app_artifact_warning_acceptance(status: Dict[str, object], args: arg
     )
 
 
-def accepted_warning_surfaces(status: Dict[str, object], args: argparse.Namespace) -> List[Dict[str, str]]:
+def accepted_warning_surfaces(
+    status: Dict[str, object],
+    args: argparse.Namespace,
+    repo_root: Path | None = None,
+) -> List[Dict[str, str]]:
     surfaces: List[Dict[str, str]] = []
     if is_placeholder_targeting_warning_acceptance(status, args):
         surfaces.extend(
@@ -797,12 +806,25 @@ def accepted_warning_surfaces(status: Dict[str, object], args: argparse.Namespac
                     "approval_limit": "NOT_MERGE_APPROVAL_NOT_PR_READINESS_NOT_SCOPE_EXPANSION_NOT_WARNING_SUPPRESSION",
                 }
             )
+    if not bool(getattr(args, "disable_b079_acceptance", False)):
+        b079_status = dict(status)
+        b079_status["preexisting_accepted_warning_surfaces"] = list(surfaces)
+        decision = evaluate_b079_acceptance(b079_status, args, (repo_root or Path.cwd()).resolve())
+        surfaces.extend(b079_accepted_warning_records(decision))
     return surfaces
 
 
-def warning_surfaces(status: Dict[str, object], results: Sequence[StepResult], args: argparse.Namespace) -> List[Dict[str, str]]:
+def warning_surfaces(
+    status: Dict[str, object],
+    results: Sequence[StepResult],
+    args: argparse.Namespace,
+    repo_root: Path | None = None,
+) -> List[Dict[str, str]]:
     surfaces: List[Dict[str, str]] = []
-    accepted_surface_keys = {str(surface.get("surface", "")) for surface in accepted_warning_surfaces(status, args)}
+    accepted_surface_keys = {
+        str(surface.get("surface", ""))
+        for surface in accepted_warning_surfaces(status, args, repo_root)
+    }
     for result in results:
         if result.skipped:
             surfaces.append({"surface": result.name, "status": "SKIPPED", "reason": "Pipeline stage was skipped."})
@@ -863,7 +885,7 @@ def aggregate_pipeline_status(results: Sequence[StepResult], repo_root: Path, ar
     blockers = blocking_surfaces(status, results)
     if blockers:
         return "BLOCKED"
-    warnings = warning_surfaces(status, results, args)
+    warnings = warning_surfaces(status, results, args, repo_root)
     if warnings and args.fail_on_warning:
         return "BLOCKED"
     return "WARNING" if warnings else "SAFE"
@@ -886,9 +908,14 @@ def accepted_warning_rule_id(accepted_warnings: Sequence[Dict[str, str]]) -> str
 
 def write_pipeline_result(repo_root: Path, args: argparse.Namespace, results: Sequence[StepResult], aggregate_status: str, exit_code: int, exit_reason: str) -> None:
     status = governance_status(repo_root)
-    warnings = warning_surfaces(status, results, args)
-    accepted_warnings = accepted_warning_surfaces(status, args)
+    warnings = warning_surfaces(status, results, args, repo_root)
+    accepted_warnings = accepted_warning_surfaces(status, args, repo_root)
     blockers = blocking_surfaces(status, results)
+    b079_status = dict(status)
+    b079_status["preexisting_accepted_warning_surfaces"] = [
+        surface for surface in accepted_warnings if surface.get("acceptance_rule") != "ZPE-BUILD-079"
+    ]
+    b079_decision = evaluate_b079_acceptance(b079_status, args, repo_root)
     payload = {
         "generated_at": datetime.now(timezone.utc).isoformat(),
         "target": args.target,
@@ -904,6 +931,7 @@ def write_pipeline_result(repo_root: Path, args: argparse.Namespace, results: Se
             "rule_id": accepted_warning_rule_id(accepted_warnings),
             "authority_limit": "ACCEPTED_WARNINGS_ARE_REVIEW_EVIDENCE_NOT_APPROVAL",
         },
+        "b079_warning_acceptance": b079_decision,
         "blocking_surfaces": blockers,
         "mutation_plan_blocking_surface_count": mutation_plan_blocking_surface_count(repo_root),
         "placeholder_targeting_regression": status.get("placeholder_targeting_regression", {}),
@@ -938,7 +966,7 @@ def print_plan_report(steps: Sequence[PipelineStep], repo_root: Path, args: argp
 
 def print_final_summary(results: Sequence[StepResult], repo_root: Path, aggregate_status: str, args: argparse.Namespace) -> None:
     status = governance_status(repo_root)
-    accepted_warnings = accepted_warning_surfaces(status, args)
+    accepted_warnings = accepted_warning_surfaces(status, args, repo_root)
     print("\nZPE GOVERNANCE PIPELINE SUMMARY")
     print("================================")
     print(f"Repo root: {repo_root}")
@@ -1011,6 +1039,11 @@ def main(argv: Iterable[str] = sys.argv[1:]) -> int:
     parser.add_argument("--skip-ai-packet", action="store_true", help="Skip AI packet generation and downgrade aggregate status to WARNING.")
     parser.add_argument("--dry-run", action="store_true", help="Print the ordered pipeline plan without running commands.")
     parser.add_argument("--report-first", action="store_true", help="Alias for --dry-run; prints the ordered pipeline plan without running commands.")
+    parser.add_argument(
+        "--disable-b079-acceptance",
+        action="store_true",
+        help="Generate raw warning-gated evidence for B079 base/candidate comparison without applying acceptance.",
+    )
     parser.add_argument("--repo-root", default=".", help="Repository root. Defaults to current directory.")
     parser.add_argument("--python", default=sys.executable, help="Python executable used to run governance tools.")
     args = parser.parse_args(list(argv))
@@ -1033,13 +1066,13 @@ def main(argv: Iterable[str] = sys.argv[1:]) -> int:
             print_failure_summary(result)
             status = governance_status(repo_root)
             blockers = blocking_surfaces(status, results)
-            warnings = warning_surfaces(status, results, args)
+            warnings = warning_surfaces(status, results, args, repo_root)
             exit_code = result.returncode or 1
             write_pipeline_result(repo_root, args, results, "BLOCKED", exit_code, exit_reason_for_status("BLOCKED", args.fail_on_warning, warnings, blockers))
             return result.returncode or 1
     aggregate_status = aggregate_pipeline_status(results, repo_root, args)
     status = governance_status(repo_root)
-    warnings = warning_surfaces(status, results, args)
+    warnings = warning_surfaces(status, results, args, repo_root)
     blockers = blocking_surfaces(status, results)
     exit_code = 0 if aggregate_status in {"SAFE", "WARNING"} else 2
     write_pipeline_result(repo_root, args, results, aggregate_status, exit_code, exit_reason_for_status(aggregate_status, args.fail_on_warning, warnings, blockers))
