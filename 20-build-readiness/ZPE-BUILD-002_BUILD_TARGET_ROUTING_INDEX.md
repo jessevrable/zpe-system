@@ -2,9 +2,9 @@ DOC_ID: ZPE-BUILD-002
 DOC_TITLE: Build Target Routing Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 2.34
+VERSION: 2.35
 CREATED_DATE: 2026-05-20
-LAST_UPDATED: 2026-08-03
+LAST_UPDATED: 2026-08-06
 LAST_APPROVED: PENDING
 OWNER: Zimmerman Performance Engine
 
@@ -37,6 +37,7 @@ PRIMARY_SCOPE:
 - AUGUST_MVP_AGENCY_SETUP_UNIFIED_USER_AND_FIRST_SIGN_IN_TRANCHE_TARGET_ROUTING
 - CURRENT_MAIN_CLOUD_RUN_CONTINUOUS_HOSTING_TARGET_ROUTING
 - B078_CLOUD_RUN_PHASE_A_WARNING_ACCEPTANCE_TARGET_ROUTING
+- B079_ACTIVATION_REPAIR_TARGET_ROUTING
 - SOURCE_READ_EVIDENCE_REVIEW_TARGET_ROUTING
 
 OWNS:
@@ -91,6 +92,7 @@ DEPENDS_ON:
 - ZPE-BUILD-077
 - ZPE-BUILD-078
 - ZPE-BUILD-079
+- ZPE-BUILD-080
 
 RELATED_DOCS:
 - README.md
@@ -145,12 +147,13 @@ RELATED_DOCS:
 - 20-build-readiness/ZPE-BUILD-077_AGENCY_SETUP_UNIFIED_USER_SETUP_AND_FIRST_SIGN_IN_IMPLEMENTATION_AUTHORIZATION_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-078_CURRENT_MAIN_CLOUD_RUN_CONTINUOUS_HOSTING_IMPLEMENTATION_AUTHORIZATION_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-079_B078_CLOUD_RUN_PHASE_A_WARNING_ACCEPTANCE_ROUTING_CLARIFICATION_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-080_B079_ACTIVATION_REPAIR_AUTHORIZATION_AMENDMENT.md
 - 20-build-readiness/ZPE-BUILD-051_SOURCE_READ_EVIDENCE_INTEGRITY_REPAIR_CONTRACT.md
 - .github/workflows/run-pr-auto-governance.yml
 - 03-system-graph/ZPE-GRAPH-002_APP_DOCTRINE_DEPENDENCY_MAP.md
 
 SUPERSEDES:
-- SAME_DOC_ID_VERSION_2.33
+- SAME_DOC_ID_VERSION_2.34
 
 SUPERSEDED_BY:
 - NONE
@@ -843,6 +846,7 @@ REQUIRED_SOURCE_READS:
 - 20-build-readiness/ZPE-BUILD-066_AUGUST_MVP_IMPLEMENTATION_SCOPE_AND_ROLLOUT_TARGET_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-078_CURRENT_MAIN_CLOUD_RUN_CONTINUOUS_HOSTING_IMPLEMENTATION_AUTHORIZATION_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-079_B078_CLOUD_RUN_PHASE_A_WARNING_ACCEPTANCE_ROUTING_CLARIFICATION_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-080_B079_ACTIVATION_REPAIR_AUTHORIZATION_AMENDMENT.md
 - 10-domains/app/ZPE-APP-001_APPLICATION_BOUNDARY_CONTRACT.md
 - 10-domains/app/ZPE-APP-002_APPLICATION_RUNTIME_BOUNDARY_CONTRACT.md
 - 10-domains/identity/ZPE-IDENTITY-001_USER_AND_REP_MAPPING_BOUNDARY_CONTRACT.md
@@ -856,7 +860,7 @@ REQUIRED_SOURCE_READS:
 - 10-domains/truth/ZPE-TRUTH-001_OPERATIONAL_TRUTH_AND_FRESHNESS_SEMANTICS_CONTRACT.md
 - 10-domains/truth/ZPE-TRUTH-002_AUTHORITATIVE_STATE_LIFECYCLE_AND_INVALIDATION_SEMANTICS_CONTRACT.md
 - 03-system-graph/ZPE-GRAPH-002_APP_DOCTRINE_DEPENDENCY_MAP.md
-OUTPUT_LIMIT: Future exact human-invoked implementation of B078 only after its human-reviewed merge; exact PR #244 warning-evidence review must also read B079 and remains source-only; no implementation in the source PR; no custom domain, staging, preview, second service, general infrastructure framework, product expansion, schema/data/rules change, warning suppression, tooling mutation, PR-state change, approval, or merge.
+OUTPUT_LIMIT: Future exact human-invoked implementation of B078 only after its human-reviewed merge; exact PR #244 warning-evidence review must read B079 and, during the one-use activation-repair window, B080; no implementation in the B080 source PR; no custom domain, staging, preview, second service, general infrastructure framework, product expansion, schema/data/rules change, warning suppression, tooling mutation outside the separately invoked B079_ACTIVATION_REPAIR route, PR-state change, approval, or merge.
 IMPLEMENTATION_EXECUTION_BLOCKERS:
 - B078 must be human-reviewed and merged before the exact target is invoked
 - Execution must begin from current merged main and reverify provider mechanics
@@ -880,6 +884,35 @@ REQUIRED_SOURCE_READS:
 - 20-build-readiness/ZPE-BUILD-005_GOVERNANCE_REPORTING_AND_PR_AUTOMATION_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-006_PR_AUTO_COMMENT_COMMAND_OPERATOR_GUIDE.md
 OUTPUT_LIMIT: Source alignment, governance-tooling review, validation evidence, and PR routing hardening only; no app/runtime/frontend/backend/schema/deployment implementation execution.
+
+SELECTED_TARGET_ROUTE:
+TARGET_ID: B079_ACTIVATION_REPAIR
+TARGET_STATE: AUTHORIZED_FOR_FUTURE_HUMAN_INVOKED_IMPLEMENTATION_ONLY
+TARGET_SUMMARY: Route one later, separately invoked, human-reviewed activation repair for the exact unchanged B079 PR #244 case through ZPE-BUILD-080 after its source merge. The repair is limited to least-privilege Actions read access, exact four-merge provenance, final repair-SHA attestation, focused fixtures, and real GitHub-hosted evidence under B004 and B005.
+REQUIRED_SOURCE_READS:
+- README.md
+- 00-source-control/ZPE-SPEC-1_AI_OPTIMIZED_SOURCE_DOCUMENT_GRAMMAR.md
+- 00-source-control/ZPE-004_SOURCE_CHANGE_CONTROL_DOCTRINE.md
+- 00-source-control/ZPE-006_GOVERNANCE_ADJUDICATION_POLICY_DOCTRINE.md
+- 00-source-control/ZPE-GIT-001_REPOSITORY_OPERATING_WORKFLOW.md
+- 01-registries/ZPE-REGISTRY-1_REPOSITORY_SOURCE_INDEX.md
+- 01-registries/ZPE-REGISTRY-2_WORK_TYPE_ROUTING_INDEX.md
+- 20-build-readiness/ZPE-BUILD-000_BUILD_READINESS_SOURCE_INDEX.md
+- 20-build-readiness/ZPE-BUILD-001_IMPLEMENTATION_READINESS_AND_SEQUENCE_INDEX.md
+- 20-build-readiness/ZPE-BUILD-002_BUILD_TARGET_ROUTING_INDEX.md
+- 20-build-readiness/ZPE-BUILD-004_GOVERNANCE_PIPELINE_ORCHESTRATION_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-005_GOVERNANCE_REPORTING_AND_PR_AUTOMATION_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-006_PR_AUTO_COMMENT_COMMAND_OPERATOR_GUIDE.md
+- 20-build-readiness/ZPE-BUILD-078_CURRENT_MAIN_CLOUD_RUN_CONTINUOUS_HOSTING_IMPLEMENTATION_AUTHORIZATION_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-079_B078_CLOUD_RUN_PHASE_A_WARNING_ACCEPTANCE_ROUTING_CLARIFICATION_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-080_B079_ACTIVATION_REPAIR_AUTHORIZATION_AMENDMENT.md
+- 03-system-graph/ZPE-GRAPH-002_APP_DOCTRINE_DEPENDENCY_MAP.md
+OUTPUT_LIMIT: One exact later B004/B005 repair after human-reviewed B080 merge; no B080-source-PR tooling, PR #244 mutation, application, package, lockfile, Firebase, Cloud Run, schema, security-rule, deployment, generated, cloud, global-warning, threshold, allowlist, approval, ready, merge, or Phase B action.
+IMPLEMENTATION_EXECUTION_BLOCKERS:
+- B080 must be human-reviewed and merged before the repair target is separately invoked
+- The exact B080 current-main progression and unchanged PR #244 case must be verified from Git history and GitHub metadata
+- Any unrelated main advancement, scope expansion, blocker drift, or unknown evidence is a stop condition
+- Repair merge, final attestation, PR_AUTO, normal validation, readiness, approval, and merge remain separate human-controlled steps
 
 HISTORICAL_TARGET_CONTEXT:
 TARGET_ID: SOURCE_READ_EVIDENCE_INTEGRITY_REPAIR
@@ -1496,6 +1529,7 @@ ACCEPTANCE_CRITERIA:
 - The document routes AUGUST_MVP_AGENCY_SETUP_UNIFIED_USER_AND_FIRST_SIGN_IN_TRANCHE through ZPE-BUILD-077 as future-human-invoked-only implementation authorization for the bounded Agency Setup tranche.
 - The document routes CURRENT_MAIN_CLOUD_RUN_CONTINUOUS_HOSTING through ZPE-BUILD-078 as future-human-invoked-only implementation authorization after source merge.
 - The document routes exact B078 PR #244 Cloud Run Phase A warning-gated review evidence through ZPE-BUILD-079 as source-only evidence acceptance and does not change CURRENT_MAIN_CLOUD_RUN_CONTINUOUS_HOSTING implementation authority.
+- The document routes B079_ACTIVATION_REPAIR through ZPE-BUILD-080 as a one-use future-human-invoked-only B004/B005 repair after B080 merge and does not authorize tooling changes in the B080 source PR.
 - The document confirms ZPE-BUILD-072 does not authorize runtime implementation, exact schema, collections, paths, fields, indexes, DTOs, APIs, server actions, auth/security implementation, route guards, security rules, deployment, tests, package/dependency changes, generated inventory, reports, exports, integrations, Leaderboard consumption, Competition consumption, Operating Overview official consumption, approval, merge, auto-approval, or auto-merge.
 - The document confirms ZPE-BUILD-073 authorizes future human-invoked implementation only and does not authorize current-run runtime implementation, exact schema, collections, paths, fields, indexes, DTOs, APIs, server actions, auth/security implementation, route guards, security rules, deployment, tests, package/dependency changes in the source PR, generated inventory, reports, exports, integrations, Leaderboard consumption, Competition consumption, Operating Overview official consumption, approval, merge, auto-approval, or auto-merge.
 - The document confirms ZPE-BUILD-074 captures verification evidence only and does not authorize current-run implementation, default Firestore mode, production rollout, broad auth/session behavior, schema, auth/security, deployment, tests, package/dependency changes, generated inventory, downstream consumption, approval, merge, auto-approval, or auto-merge.
