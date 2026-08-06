@@ -399,6 +399,25 @@ def build_summary(args: argparse.Namespace) -> str:
         lines.append(f"- Consumer effective diff matches reviewed PR: `{format_yes_no(consumer.get('effective_diff_matches_pr'))}`")
         lines.append(f"- Consumer branch PR_AUTO proof run: `{validation.get('workflow_run_id', 'UNKNOWN')}`")
         lines.append(f"- Consumer branch PR_AUTO proof status: `{validation.get('status', 'UNKNOWN')}`")
+        lineage_steps = consumer.get("steps", {})
+        if not isinstance(lineage_steps, dict):
+            lineage_steps = {}
+        for label, title in [
+            ("b079_source", "B079 source PR #245"),
+            ("original_consumer", "Original B079 consumer PR #246"),
+            ("b080_source", "B080 source PR #247"),
+            ("final_repair", "Final B080 activation-repair consumer"),
+        ]:
+            step = lineage_steps.get(label, {})
+            if not isinstance(step, dict):
+                step = {}
+            lines.append(
+                f"- {title}: `{step.get('status', 'UNKNOWN')}`; "
+                f"PR `#{step.get('pr_number', 'UNKNOWN')}`; "
+                f"head `{step.get('final_head_sha', 'UNKNOWN')}`; "
+                f"merge `{step.get('merge_commit_sha', 'UNKNOWN')}`"
+            )
+        lines.append(f"- Final repair associated-PR count: `{consumer.get('repair_candidate_count', 'UNKNOWN')}`")
         lines.append(f"- Owner attestation: `{attestation.get('status', 'UNKNOWN')}`")
         lines.append(f"- Owner attestation author: `{attestation.get('author', 'UNKNOWN')}`")
         lines.append(f"- Owner attestation timestamp: `{attestation.get('created_at', 'UNKNOWN')}`")

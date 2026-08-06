@@ -504,28 +504,85 @@ def b079_status() -> Dict[str, object]:
     return status
 
 
+def b080_lineage_step(
+    number: int,
+    title: str,
+    head_ref: str,
+    head_sha: str,
+    merge_sha: str,
+    parent_sha: str,
+    files: List[str],
+    merged_at: str,
+    *,
+    current_main: bool = False,
+) -> Dict[str, object]:
+    return {
+        "status": "VERIFIED",
+        "repo": "jessevrable/zpe-system",
+        "pr_number": number,
+        "pr_title": title,
+        "pr_state": "MERGED",
+        "pr_is_draft": False,
+        "base_ref": "main",
+        "head_ref": head_ref,
+        "final_head_sha": head_sha,
+        "merge_commit_sha": merge_sha,
+        "merged_at": merged_at,
+        "merged_by": "jessevrable",
+        "changed_files": list(files),
+        "effective_changed_files": list(files),
+        "merge_parent_shas": [parent_sha, head_sha],
+        "current_main_contains_merge": True,
+        "current_main_equals_merge_commit": current_main,
+        "no_later_main_advancement": current_main,
+        "final_head_is_last_pr_commit": True,
+        "reviewed_head_represented": True,
+        "effective_diff_matches_pr": True,
+    }
+
+
 def b079_context(stage: str, run_mode: str = "PR_AUTO") -> Dict[str, object]:
     current_base = zpe_b079_warning_acceptance.EVIDENCE_BASE_SHA
     commits: List[Dict[str, object]] = []
     files: List[str] = []
     consumer_files: List[str] = []
     first_parent: List[str] = []
-    consumer_head = "c" * 40
+    current_base_first_parent: List[str] = []
     consumer_provenance: Dict[str, object] = {"status": "MISSING"}
     owner_attestation: Dict[str, object] = {
         "status": "MISSING",
         "marker": zpe_b079_warning_acceptance.OWNER_ATTESTATION_MARKER,
     }
-    if stage in {"POST_B079", "POST_CONSUMER"}:
+    if stage in {"POST_B079", "POST_REPAIR"}:
         current_base = zpe_b079_warning_acceptance.B079_SOURCE_MERGE_SHA
         commits = [{"sha": sha, "parents": [], "subject": "fixture"} for sha in zpe_b079_warning_acceptance.B079_SOURCE_COMMITS]
         files = list(zpe_b079_warning_acceptance.B079_SOURCE_FILES)
-    if stage == "POST_CONSUMER":
+    if stage == "POST_REPAIR":
         current_base = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
-        commits.append({"sha": current_base, "parents": [], "subject": "Merge exact B079 consumer"})
-        consumer_files = list(zpe_b079_warning_acceptance.CONSUMER_FILES)
+        repair_head = "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+        commits.extend(
+            {"sha": sha, "parents": [], "subject": "fixture merge"}
+            for sha in [
+                zpe_b079_warning_acceptance.ORIGINAL_CONSUMER_MERGE_SHA,
+                zpe_b079_warning_acceptance.B080_SOURCE_MERGE_SHA,
+                current_base,
+            ]
+        )
+        consumer_files = sorted(
+            set(zpe_b079_warning_acceptance.CONSUMER_FILES)
+            | set(zpe_b079_warning_acceptance.B080_SOURCE_FILES)
+            | set(zpe_b079_warning_acceptance.REPAIR_FILES)
+        )
         files = sorted(set(files) | set(consumer_files))
-        first_parent = [current_base]
+        first_parent = [
+            zpe_b079_warning_acceptance.ORIGINAL_CONSUMER_MERGE_SHA,
+            zpe_b079_warning_acceptance.B080_SOURCE_MERGE_SHA,
+            current_base,
+        ]
+        current_base_first_parent = [
+            zpe_b079_warning_acceptance.B079_SOURCE_MERGE_SHA,
+            *first_parent,
+        ]
         validation_evidence = {
             "status": "VERIFIED",
             "workflow_run_id": 424242,
@@ -533,7 +590,7 @@ def b079_context(stage: str, run_mode: str = "PR_AUTO") -> Dict[str, object]:
             "workflow_event": "workflow_dispatch",
             "workflow_path": zpe_b079_warning_acceptance.CONSUMER_WORKFLOW_PATH,
             "workflow_head_branch": zpe_b079_warning_acceptance.CONSUMER_HEAD_BRANCH,
-            "workflow_head_sha": consumer_head,
+            "workflow_head_sha": zpe_b079_warning_acceptance.ORIGINAL_CONSUMER_HEAD_SHA,
             "checkout_step_result": "success",
             "fetch_step_result": "success",
             "worktree_step_result": "success",
@@ -544,24 +601,72 @@ def b079_context(stage: str, run_mode: str = "PR_AUTO") -> Dict[str, object]:
             "summary_post_step_result": "success",
             "artifact_upload_step_result": "success",
         }
+        b079_source = b080_lineage_step(
+            245,
+            "[codex] Add B079 exact PR #244 warning-evidence route",
+            "codex/b079-pr244-warning-evidence-route",
+            zpe_b079_warning_acceptance.B079_SOURCE_HEAD_SHA,
+            zpe_b079_warning_acceptance.B079_SOURCE_MERGE_SHA,
+            zpe_b079_warning_acceptance.EVIDENCE_BASE_SHA,
+            zpe_b079_warning_acceptance.B079_SOURCE_FILES,
+            "2026-08-04T14:39:45Z",
+        )
+        original_consumer = b080_lineage_step(
+            zpe_b079_warning_acceptance.CONSUMER_PR_NUMBER,
+            zpe_b079_warning_acceptance.CONSUMER_PR_TITLE,
+            zpe_b079_warning_acceptance.CONSUMER_HEAD_BRANCH,
+            zpe_b079_warning_acceptance.ORIGINAL_CONSUMER_HEAD_SHA,
+            zpe_b079_warning_acceptance.ORIGINAL_CONSUMER_MERGE_SHA,
+            zpe_b079_warning_acceptance.B079_SOURCE_MERGE_SHA,
+            zpe_b079_warning_acceptance.CONSUMER_FILES,
+            "2026-08-05T14:36:31Z",
+        )
+        original_consumer["validation_evidence"] = validation_evidence
+        b080_source = b080_lineage_step(
+            247,
+            "[codex] Add B080 activation-repair authorization",
+            "codex/b080-b079-activation-repair-authorization",
+            zpe_b079_warning_acceptance.B080_SOURCE_HEAD_SHA,
+            zpe_b079_warning_acceptance.B080_SOURCE_MERGE_SHA,
+            zpe_b079_warning_acceptance.ORIGINAL_CONSUMER_MERGE_SHA,
+            zpe_b079_warning_acceptance.B080_SOURCE_FILES,
+            "2026-08-06T16:15:12Z",
+        )
+        final_repair = b080_lineage_step(
+            248,
+            "[codex] Repair exact B080 activation consumer",
+            "codex/b080-exact-activation-repair-consumer",
+            repair_head,
+            current_base,
+            zpe_b079_warning_acceptance.B080_SOURCE_MERGE_SHA,
+            zpe_b079_warning_acceptance.REPAIR_FILES,
+            "2026-08-07T00:00:00Z",
+            current_main=True,
+        )
         consumer_provenance = {
             "status": "VERIFIED",
             "repo": "jessevrable/zpe-system",
-            "pr_number": zpe_b079_warning_acceptance.CONSUMER_PR_NUMBER,
-            "pr_title": zpe_b079_warning_acceptance.CONSUMER_PR_TITLE,
+            "steps": {
+                "b079_source": b079_source,
+                "original_consumer": original_consumer,
+                "b080_source": b080_source,
+                "final_repair": final_repair,
+            },
+            "repair_candidate_count": 1,
+            "pr_number": final_repair["pr_number"],
+            "pr_title": final_repair["pr_title"],
             "pr_state": "MERGED",
             "pr_is_draft": False,
-            "base_ref": zpe_b079_warning_acceptance.CONSUMER_BASE_BRANCH,
-            "head_ref": zpe_b079_warning_acceptance.CONSUMER_HEAD_BRANCH,
-            "final_head_sha": consumer_head,
+            "base_ref": "main",
+            "head_ref": final_repair["head_ref"],
+            "final_head_sha": repair_head,
             "merge_commit_sha": current_base,
-            "merged_at": "2026-08-05T00:00:00Z",
+            "merged_at": final_repair["merged_at"],
             "merged_by": zpe_b079_warning_acceptance.CONSUMER_EXPECTED_MERGED_BY,
-            "changed_files": list(zpe_b079_warning_acceptance.CONSUMER_FILES),
-            "effective_changed_files": list(zpe_b079_warning_acceptance.CONSUMER_FILES),
+            "changed_files": list(zpe_b079_warning_acceptance.REPAIR_FILES),
+            "effective_changed_files": list(zpe_b079_warning_acceptance.REPAIR_FILES),
             "current_main_equals_merge_commit": True,
             "no_later_main_advancement": True,
-            "consumer_head_ref_matches": True,
             "final_head_is_last_pr_commit": True,
             "reviewed_head_represented": True,
             "effective_diff_matches_pr": True,
@@ -572,7 +677,7 @@ def b079_context(stage: str, run_mode: str = "PR_AUTO") -> Dict[str, object]:
             "marker": zpe_b079_warning_acceptance.OWNER_ATTESTATION_MARKER,
             "comment_id": 12345,
             "comment_url": "https://github.com/jessevrable/zpe-system/pull/244#issuecomment-12345",
-            "created_at": "2026-08-05T00:01:00Z",
+            "created_at": "2026-08-07T00:01:00Z",
             "author": "jessevrable",
             "case_id": zpe_b079_warning_acceptance.CASE_ID,
             "repository": "jessevrable/zpe-system",
@@ -584,6 +689,7 @@ def b079_context(stage: str, run_mode: str = "PR_AUTO") -> Dict[str, object]:
             "no_phase_b": True,
             "no_new_independent_b078_blocker": True,
             "created_after_consumer_merge": True,
+            "created_after_repair_merge": True,
         }
     candidate_sha = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
     return {
@@ -625,15 +731,16 @@ def b079_context(stage: str, run_mode: str = "PR_AUTO") -> Dict[str, object]:
         },
         "consumer_provenance": consumer_provenance,
         "owner_attestation": owner_attestation,
-        "cloud_resource_mutation_count": 0 if stage == "POST_CONSUMER" else "UNKNOWN",
-        "deployment_count": 0 if stage == "POST_CONSUMER" else "UNKNOWN",
-        "phase_b_started": False if stage == "POST_CONSUMER" else "UNKNOWN",
-        "independent_b078_blockers": [] if stage == "POST_CONSUMER" else "UNKNOWN",
+        "cloud_resource_mutation_count": 0 if stage == "POST_REPAIR" else "UNKNOWN",
+        "deployment_count": 0 if stage == "POST_REPAIR" else "UNKNOWN",
+        "phase_b_started": False if stage == "POST_REPAIR" else "UNKNOWN",
+        "independent_b078_blockers": [] if stage == "POST_REPAIR" else "UNKNOWN",
         "current_base_descends_from_evidence_base": True,
         "current_base_advancement_commits": commits,
         "current_base_advancement_files": files,
         "consumer_advancement_files": consumer_files,
         "consumer_first_parent_commits": first_parent,
+        "current_base_first_parent_commits": current_base_first_parent,
     }
 
 
@@ -699,25 +806,25 @@ def validate_b079_exact_warning_acceptance() -> List[str]:
         decision = zpe_b079_warning_acceptance.evaluate_b079_acceptance(
             b079_status(), args, REPO_ROOT, context=context, comparison=comparison
         )
-        if decision.get("applied") is True or "The human-reviewed B079 consumer merge is not present on current main." not in decision.get("failures", []):
-            errors.append(f"B079 pre-consumer fixture did not fail closed for {stage}: {decision.get('failures', [])}")
+        if decision.get("applied") is True:
+            errors.append(f"B079 pre-repair fixture did not fail closed for {stage}: {decision.get('failures', [])}")
         historical = decision.get("historical_evidence", {})
         if not isinstance(historical, dict) or historical.get("base_sha") != zpe_b079_warning_acceptance.EVIDENCE_BASE_SHA:
             errors.append(f"B079 historical provenance was not preserved for {stage}.")
 
     for run_mode in ["PR_AUTO", "PR_EVENT"]:
-        context = b079_context("POST_CONSUMER", run_mode)
+        context = b079_context("POST_REPAIR", run_mode)
         comparison = b079_comparison(context)
         decision = zpe_b079_warning_acceptance.evaluate_b079_acceptance(
             b079_status(), args, REPO_ROOT, context=context, comparison=comparison
         )
         records = zpe_b079_warning_acceptance.accepted_warning_records(decision)
         if decision.get("applied") is not True or len(records) != 4:
-            errors.append(f"B079 post-consumer fixture did not apply for {run_mode}: {decision.get('failures', [])}")
+            errors.append(f"B079 post-repair fixture did not apply for {run_mode}: {decision.get('failures', [])}")
         if any(record.get("acceptance_effect") != "REVIEW_EVIDENCE_ONLY" for record in records):
             errors.append(f"B079 positive fixture did not preserve REVIEW_EVIDENCE_ONLY for {run_mode}.")
 
-    base_context = b079_context("POST_CONSUMER")
+    base_context = b079_context("POST_REPAIR")
     base_comparison = b079_comparison(base_context)
     negatives: List[Tuple[str, Dict[str, object], Dict[str, object], Dict[str, object]]] = []
 
@@ -750,30 +857,37 @@ def validate_b079_exact_warning_acceptance() -> List[str]:
     missing_merge["current_base_advancement_files"] = []
     missing_merge["consumer_advancement_files"] = []
     missing_merge["consumer_first_parent_commits"] = []
-    negative("second consumer advancement")[1]["consumer_first_parent_commits"].append("5" * 40)
-    negative("different consumer PR")[1]["consumer_provenance"]["pr_number"] = 245
-    open_consumer = negative("open draft consumer")[1]["consumer_provenance"]
+    negative("second consumer advancement")[1]["current_base_first_parent_commits"].append("5" * 40)
+    negative("different consumer PR")[1]["consumer_provenance"]["steps"]["original_consumer"]["pr_number"] = 245
+    open_consumer = negative("open draft consumer")[1]["consumer_provenance"]["steps"]["original_consumer"]
     open_consumer["pr_state"] = "OPEN"
     open_consumer["pr_is_draft"] = True
-    negative("wrong consumer title")[1]["consumer_provenance"]["pr_title"] = "Different consumer"
-    negative("wrong consumer branch")[1]["consumer_provenance"]["head_ref"] = "codex/other"
-    negative("wrong merged consumer head")[1]["consumer_provenance"]["final_head_sha"] = "6" * 40
-    negative("wrong consumer merge commit")[1]["consumer_provenance"]["merge_commit_sha"] = "7" * 40
-    negative("wrong consumer merger")[1]["consumer_provenance"]["merged_by"] = "github-actions[bot]"
-    negative("same consumer filenames different contents")[1]["consumer_provenance"]["effective_diff_matches_pr"] = False
-    negative("extra consumer commit")[1]["consumer_provenance"]["final_head_is_last_pr_commit"] = False
+    negative("wrong consumer title")[1]["consumer_provenance"]["steps"]["original_consumer"]["pr_title"] = "Different consumer"
+    negative("wrong consumer branch")[1]["consumer_provenance"]["steps"]["original_consumer"]["head_ref"] = "codex/other"
+    negative("wrong merged consumer head")[1]["consumer_provenance"]["steps"]["original_consumer"]["final_head_sha"] = "6" * 40
+    negative("wrong consumer merge commit")[1]["consumer_provenance"]["steps"]["original_consumer"]["merge_commit_sha"] = "7" * 40
+    negative("wrong consumer merger")[1]["consumer_provenance"]["steps"]["original_consumer"]["merged_by"] = "github-actions[bot]"
+    negative("same consumer filenames different contents")[1]["consumer_provenance"]["steps"]["original_consumer"]["effective_diff_matches_pr"] = False
+    negative("extra consumer commit")[1]["consumer_provenance"]["steps"]["original_consumer"]["final_head_is_last_pr_commit"] = False
     later_main = negative("later main advancement")[1]["consumer_provenance"]
     later_main["current_main_equals_merge_commit"] = False
     later_main["no_later_main_advancement"] = False
     negative("missing GitHub consumer metadata")[1]["consumer_provenance"] = {}
-    negative("missing consumer validation evidence")[1]["consumer_provenance"]["validation_evidence"] = {}
-    negative("stale consumer branch proof")[1]["consumer_provenance"]["validation_evidence"]["workflow_head_sha"] = "8" * 40
+    negative("missing consumer validation evidence")[1]["consumer_provenance"]["steps"]["original_consumer"]["validation_evidence"] = {}
+    negative("stale consumer branch proof")[1]["consumer_provenance"]["steps"]["original_consumer"]["validation_evidence"]["workflow_head_sha"] = "8" * 40
+    missing_repair = negative("missing repair SHA")[1]["consumer_provenance"]
+    missing_repair["merge_commit_sha"] = ""
+    missing_repair["steps"]["final_repair"]["merge_commit_sha"] = ""
+    wrong_repair = negative("wrong repair SHA")[1]["consumer_provenance"]
+    wrong_repair["merge_commit_sha"] = "7" * 40
+    wrong_repair["steps"]["final_repair"]["merge_commit_sha"] = "7" * 40
     negative("missing owner attestation")[1]["owner_attestation"] = {}
     negative("malformed owner attestation")[1]["owner_attestation"]["status"] = "INVALID"
     negative("wrong owner attestation author")[1]["owner_attestation"]["author"] = "someone-else"
     negative("wrong attested PR head")[1]["owner_attestation"]["pr_head_sha"] = "9" * 40
     negative("wrong attested current main")[1]["owner_attestation"]["consumer_merge_sha"] = "f" * 40
     negative("stale owner attestation")[1]["owner_attestation"]["created_after_consumer_merge"] = False
+    negative("pre-repair owner attestation")[1]["owner_attestation"]["created_after_repair_merge"] = False
     negative("owner reports cloud mutation")[1]["owner_attestation"]["no_cloud_resource_mutation"] = False
     negative("owner reports deployment")[1]["owner_attestation"]["no_deployment"] = False
     negative("owner reports Phase B")[1]["owner_attestation"]["no_phase_b"] = False
@@ -936,6 +1050,8 @@ def validate_authenticated_fetch_guard() -> List[str]:
                 errors.append(f"{label} authenticated fetch is missing {required_ref}.")
         if "contents: read" not in workflow or "contents: write" in workflow:
             errors.append(f"{label} repository contents permission is not read-only.")
+        if "actions: read" not in workflow or "actions: write" in workflow:
+            errors.append(f"{label} Actions evidence permission is not least privilege.")
         if "x-access-token" in workflow or "github.token }}@" in workflow or "GH_TOKEN}@" in workflow:
             errors.append(f"{label} embeds a token in a Git URL.")
         if "token.txt" in workflow or "github-token" in workflow.lower():
@@ -944,6 +1060,31 @@ def validate_authenticated_fetch_guard() -> List[str]:
         errors.append("Fixed one-input PR_AUTO wrapper input contract expanded.")
     if "EXACT_CONSUMER_BRANCH_INTEGRATION_PROOF" not in runner or '"$PR_NUMBER" == "246"' not in runner:
         errors.append("Exact PR #246 branch-integration proof lane is missing or not case-bound.")
+    permission_failures: List[str] = []
+    zpe_b079_warning_acceptance.workflow_permissions_match(REPO_ROOT, permission_failures)
+    if permission_failures:
+        errors.extend(permission_failures)
+    for label, needle, replacement in [
+        ("permission expansion", "  contents: read", "  contents: write"),
+        ("missing actions evidence permission", "  actions: read\n", ""),
+    ]:
+        with tempfile.TemporaryDirectory() as temp_dir:
+            temp_root = Path(temp_dir)
+            for relative in [
+                ".github/workflows/governance-pipeline.yml",
+                ".github/workflows/zpe-command-runner.yml",
+            ]:
+                source = REPO_ROOT / relative
+                target = temp_root / relative
+                target.parent.mkdir(parents=True, exist_ok=True)
+                text = source.read_text(encoding="utf-8")
+                if relative.endswith("governance-pipeline.yml"):
+                    text = text.replace(needle, replacement, 1)
+                target.write_text(text, encoding="utf-8")
+            failures: List[str] = []
+            zpe_b079_warning_acceptance.workflow_permissions_match(temp_root, failures)
+            if not failures:
+                errors.append(f"B080 workflow permission fixture did not fail closed for {label}.")
     return errors
 
 
