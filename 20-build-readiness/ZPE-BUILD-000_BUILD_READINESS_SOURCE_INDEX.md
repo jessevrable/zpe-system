@@ -2,9 +2,9 @@ DOC_ID: ZPE-BUILD-000
 DOC_TITLE: Build Readiness Source Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 3.45
+VERSION: 3.46
 CREATED_DATE: 2026-05-20
-LAST_UPDATED: 2026-08-03
+LAST_UPDATED: 2026-08-06
 LAST_APPROVED: PENDING
 OWNER: Zimmerman Performance Engine
 
@@ -187,6 +187,7 @@ RELATED_DOCS:
 - 20-build-readiness/ZPE-BUILD-077_AGENCY_SETUP_UNIFIED_USER_SETUP_AND_FIRST_SIGN_IN_IMPLEMENTATION_AUTHORIZATION_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-078_CURRENT_MAIN_CLOUD_RUN_CONTINUOUS_HOSTING_IMPLEMENTATION_AUTHORIZATION_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-079_B078_CLOUD_RUN_PHASE_A_WARNING_ACCEPTANCE_ROUTING_CLARIFICATION_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-080_B079_ACTIVATION_REPAIR_AUTHORIZATION_AMENDMENT.md
 - 20-build-readiness/ZPE-BUILD-051_SOURCE_READ_EVIDENCE_INTEGRITY_REPAIR_CONTRACT.md
 - .github/workflows/pr-auto-dispatch.yml
 - .github/workflows/run-pr-auto-governance.yml
@@ -195,7 +196,7 @@ RELATED_DOCS:
 - 03-system-graph/ZPE-GRAPH-002_APP_DOCTRINE_DEPENDENCY_MAP.md
 
 SUPERSEDES:
-- SAME_DOC_ID_VERSION_3.44
+- SAME_DOC_ID_VERSION_3.45
 
 SUPERSEDED_BY:
 - NONE
@@ -997,6 +998,14 @@ OWNERSHIP_SUMMARY: Defines the exact source-only review-evidence route for the p
 PRIMARY_ROUTING_USE: Read after B004, B005, B017, B018, B028, B066, B078, directly owning App Runtime, Identity, Authorization, Truth, and Activity source, and exact PR #244 evidence before accepting the exact B078 Cloud Run Phase A warning-gated tuple as review evidence. B079 changes no tooling, app artifact, cloud resource, deployment state, PR state, approval state, or B078 authority.
 
 INDEX_ENTRY:
+ENTRY_DOC_ID: ZPE-BUILD-080
+ENTRY_DOC_TITLE: B079 Activation Repair Authorization Amendment
+CURRENT_PATH: 20-build-readiness/ZPE-BUILD-080_B079_ACTIVATION_REPAIR_AUTHORIZATION_AMENDMENT.md
+ENTRY_STATUS: CURRENT_ACTIVE
+OWNERSHIP_SUMMARY: Temporarily supplements only the exact B079 PR #244 activation path after run #423 failed before the Governance Pipeline ran; authorizes one human-reviewed B080 source merge and one later separately reviewed least-privilege B004/B005 repair merge.
+PRIMARY_ROUTING_USE: Read after B004, B005, B006, B078, and B079 before the exact B079 activation repair, post-repair owner attestation, PR_AUTO-first validation, or later normal-workflow validation. B080 grants no PR #244 mutation, application, cloud, deployment, approval, merge, or Phase B authority.
+
+INDEX_ENTRY:
 ENTRY_DOC_ID: ZPE-BUILD-051
 ENTRY_DOC_TITLE: Source Read Evidence Integrity Repair Contract
 HISTORICAL_CONTEXT_PATH: 20-build-readiness/ZPE-BUILD-051_SOURCE_READ_EVIDENCE_INTEGRITY_REPAIR_CONTRACT.md
@@ -1418,6 +1427,12 @@ NUMBERING_STATE: ASSIGNED_ACTIVE_CURRENT
 PATH: 20-build-readiness/ZPE-BUILD-079_B078_CLOUD_RUN_PHASE_A_WARNING_ACCEPTANCE_ROUTING_CLARIFICATION_CONTRACT.md
 NOTES: Active exact warning-evidence routing clarification for B078 PR #244. Accepts only the pinned base/head-equivalent four-surface tuple as source-only review evidence, preserves fail-on-warning globally, and reserves any future automated consumer for separate B004/B005 source routing and human review.
 
+NUMBERING_STATUS:
+NUMBERING_DOC_ID: ZPE-BUILD-080
+NUMBERING_STATE: ASSIGNED_ACTIVE_CURRENT
+PATH: 20-build-readiness/ZPE-BUILD-080_B079_ACTIVATION_REPAIR_AUTHORIZATION_AMENDMENT.md
+NOTES: Active narrow B079 activation-repair CHANGE. Preserves B079 unchanged, records run #423 failure provenance, authorizes only the exact B080 source merge plus one later repair merge, and expires after the exact repair and both ordered validations complete.
+
 ---
 
 SECTION_ID: BUILD_READINESS_INDEX_MAINTENANCE_RULES
@@ -1547,6 +1562,7 @@ ACCEPTANCE_CRITERIA:
 - The index routes ZPE-BUILD-077 as active Agency Setup unified user setup and first-sign-in implementation authorization amendment source.
 - The index routes ZPE-BUILD-078 as active current-main Cloud Run continuous-hosting implementation authorization amendment source.
 - The index routes ZPE-BUILD-079 as the exact source-only B078 PR #244 Cloud Run Phase A warning-evidence acceptance route without changing B078 authority, governance tooling, PR state, deployment state, or human approval boundaries.
+- The index routes ZPE-BUILD-080 as the narrow one-use activation-repair amendment for the exact unchanged B079 PR #244 case without modifying B079 or authorizing tooling in the B080 source PR.
 - The index routes ZPE-BUILD-051 as historical source-read evidence integrity repair context only.
 - The index distinguishes first runtime build target selection from implementation planning approval.
 - The index distinguishes first runtime build target selection from implementation execution.
