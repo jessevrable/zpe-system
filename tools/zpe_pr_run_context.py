@@ -23,7 +23,12 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from zpe_changed_file_targets import select_targets  # noqa: E402
 from zpe_b079_warning_acceptance import (  # noqa: E402
     B078_PATH as B079_B078_PATH,
+    B079_SOURCE_FILES,
+    B079_SOURCE_HEAD_SHA,
     B079_SOURCE_MERGE_SHA,
+    B080_SOURCE_FILES,
+    B080_SOURCE_HEAD_SHA,
+    B080_SOURCE_MERGE_SHA,
     CASE_ID as B079_CASE_ID,
     CONSUMER_BASE_BRANCH,
     CONSUMER_EXPECTED_MERGED_BY,
@@ -35,7 +40,10 @@ from zpe_b079_warning_acceptance import (  # noqa: E402
     EVIDENCE_BASE_SHA,
     HISTORICAL_RUN as B079_HISTORICAL_RUN,
     HEAD_SHA as B079_HEAD_SHA,
+    ORIGINAL_CONSUMER_HEAD_SHA,
+    ORIGINAL_CONSUMER_MERGE_SHA,
     OWNER_ATTESTATION_MARKER,
+    REPAIR_FILES,
 )
 
 BASE_DIR = Path("80-generated-inventory")
@@ -182,8 +190,8 @@ def flatten_comment_pages(value: object) -> List[Dict[str, object]]:
 def parse_owner_attestation(
     comments_value: object,
     current_base_sha: str,
-    consumer_merge_sha: str,
-    consumer_merged_at: str,
+    repair_merge_sha: str,
+    repair_merged_at: str,
 ) -> Dict[str, object]:
     matching = [
         comment
@@ -232,7 +240,7 @@ def parse_owner_attestation(
     author = str(user.get("login", "")) if isinstance(user, dict) else ""
     created_at = str(latest.get("created_at", ""))
     created_time = parse_timestamp(created_at)
-    merge_time = parse_timestamp(consumer_merged_at)
+    merge_time = parse_timestamp(repair_merged_at)
     created_after_merge = bool(created_time and merge_time and created_time > merge_time)
     exact_strings = {
         "case_id": B079_CASE_ID,
@@ -247,13 +255,13 @@ def parse_owner_attestation(
     }
     if author != "jessevrable":
         failures.append("Latest marked owner attestation author is not jessevrable.")
-    if not consumer_merge_sha or consumer_merge_sha != current_base_sha:
-        failures.append("Consumer merge provenance is unavailable or does not equal current main.")
+    if not repair_merge_sha or repair_merge_sha != current_base_sha:
+        failures.append("Final activation-repair merge provenance is unavailable or does not equal current main.")
     for key, expected in exact_strings.items():
         if fields.get(key) != expected:
             failures.append(f"Latest marked owner attestation mismatch: {key}.")
     if not created_after_merge:
-        failures.append("Latest marked owner attestation was not created after the PR #246 merge.")
+        failures.append("Latest marked owner attestation was not created after the final activation-repair merge.")
     try:
         pr_number = int(fields.get("pr_number", ""))
     except ValueError:
@@ -275,6 +283,7 @@ def parse_owner_attestation(
         "no_phase_b": fields.get("no_phase_b") == "true",
         "no_new_independent_b078_blocker": fields.get("no_new_independent_b078_blocker") == "true",
         "created_after_consumer_merge": created_after_merge,
+        "created_after_repair_merge": created_after_merge,
         "failures": failures,
     }
 
@@ -283,10 +292,6 @@ def object_oid(value: object) -> str:
     if isinstance(value, dict):
         return str(value.get("oid") or value.get("sha") or "")
     return str(value or "")
-
-
-def git_blob_sha(commit_sha: str, path: str, repo_root: Path) -> str:
-    return run_git(["rev-parse", f"{commit_sha}:{path}"], repo_root) if commit_sha and path else ""
 
 
 def consumer_validation_evidence(runs_value: object, jobs_value: object, final_head_sha: str) -> Dict[str, object]:
@@ -359,94 +364,226 @@ def consumer_validation_evidence(runs_value: object, jobs_value: object, final_h
     return payload
 
 
-def build_consumer_provenance(
+def build_lineage_step(
     repo: str,
     current_base_sha: str,
-    consumer_pr: Dict[str, object],
-    runs_value: object,
-    jobs_value: object,
+    pr: Dict[str, object],
     repo_root: Path,
-    consumer_head_ref: str,
+    *,
+    label: str,
+    expected_pr_number: int | None,
+    expected_title: str | None,
+    expected_head_ref: str | None,
+    expected_head_sha: str | None,
+    expected_merge_sha: str,
+    expected_base_sha: str,
+    expected_files: Sequence[str],
+    expected_commit_shas: Sequence[str] | None = None,
+    final_step: bool = False,
 ) -> Dict[str, object]:
-    if not consumer_pr:
-        return {"status": "MISSING", "failures": ["GitHub metadata for consumer PR #246 is missing."]}
-    final_head_sha = str(consumer_pr.get("headRefOid") or "")
-    merge_commit_sha = object_oid(consumer_pr.get("mergeCommit"))
-    merged_by_value = consumer_pr.get("mergedBy", {})
+    if not pr:
+        return {"status": "MISSING", "label": label, "failures": [f"GitHub metadata is missing for {label}."]}
+    final_head_sha = str(pr.get("headRefOid") or "")
+    merge_commit_sha = object_oid(pr.get("mergeCommit"))
+    merged_by_value = pr.get("mergedBy", {})
     merged_by = str(merged_by_value.get("login", "")) if isinstance(merged_by_value, dict) else ""
-    files_value = consumer_pr.get("files", [])
+    files_value = pr.get("files", [])
     changed_files = sorted(
         str(item.get("path") or item.get("filename") or "").replace("\\", "/")
         for item in files_value
         if isinstance(item, dict) and (item.get("path") or item.get("filename"))
     ) if isinstance(files_value, list) else []
-    commits_value = consumer_pr.get("commits", [])
+    commits_value = pr.get("commits", [])
     commit_shas = [object_oid(item) for item in commits_value if object_oid(item)] if isinstance(commits_value, list) else []
-    merge_parents = git_lines(["show", "-s", "--format=%P", merge_commit_sha], repo_root)
-    parent_shas = merge_parents[0].split() if merge_parents else []
-    effective_base_sha = parent_shas[0] if parent_shas else ""
-    effective_changed_files = git_changed_files(effective_base_sha, merge_commit_sha, repo_root)
-    local_consumer_head_sha = run_git(["rev-parse", consumer_head_ref], repo_root) if consumer_head_ref else ""
-    reviewed_head_in_ancestry = git_is_ancestor(final_head_sha, merge_commit_sha, repo_root)
-    blobs_match = bool(final_head_sha and merge_commit_sha) and all(
-        git_blob_sha(final_head_sha, path, repo_root)
-        and git_blob_sha(final_head_sha, path, repo_root) == git_blob_sha(merge_commit_sha, path, repo_root)
-        for path in CONSUMER_FILES
-    )
-    validation = consumer_validation_evidence(runs_value, jobs_value, final_head_sha)
+    merge_parents_value = git_lines(["show", "-s", "--format=%P", merge_commit_sha], repo_root)
+    merge_parent_shas = merge_parents_value[0].split() if merge_parents_value else []
+    effective_changed_files = git_changed_files(expected_base_sha, merge_commit_sha, repo_root)
+    reviewed_head_represented = len(merge_parent_shas) == 2 and merge_parent_shas[1] == final_head_sha
     payload: Dict[str, object] = {
+        "label": label,
         "repo": repo,
-        "pr_number": consumer_pr.get("number"),
-        "pr_title": consumer_pr.get("title", ""),
-        "pr_state": consumer_pr.get("state", ""),
-        "pr_is_draft": consumer_pr.get("isDraft"),
-        "base_ref": consumer_pr.get("baseRefName", ""),
-        "head_ref": consumer_pr.get("headRefName", ""),
+        "pr_number": pr.get("number"),
+        "pr_title": pr.get("title", ""),
+        "pr_state": pr.get("state", ""),
+        "pr_is_draft": pr.get("isDraft"),
+        "base_ref": pr.get("baseRefName", ""),
+        "head_ref": pr.get("headRefName", ""),
         "final_head_sha": final_head_sha,
         "merge_commit_sha": merge_commit_sha,
-        "merged_at": consumer_pr.get("mergedAt", ""),
+        "merged_at": pr.get("mergedAt", ""),
         "merged_by": merged_by,
         "changed_files": changed_files,
-        "consumer_commit_shas": commit_shas,
-        "merge_parent_shas": parent_shas,
-        "effective_base_sha": effective_base_sha,
+        "commit_shas": commit_shas,
+        "merge_parent_shas": merge_parent_shas,
+        "expected_parent_shas": [expected_base_sha, final_head_sha],
         "effective_changed_files": effective_changed_files,
+        "current_main_contains_merge": git_is_ancestor(merge_commit_sha, current_base_sha, repo_root),
         "current_main_equals_merge_commit": current_base_sha == merge_commit_sha and bool(merge_commit_sha),
         "no_later_main_advancement": current_base_sha == merge_commit_sha and bool(merge_commit_sha),
-        "consumer_head_ref": consumer_head_ref,
-        "consumer_head_ref_sha": local_consumer_head_sha,
-        "consumer_head_ref_matches": local_consumer_head_sha == final_head_sha and bool(final_head_sha),
         "final_head_is_last_pr_commit": bool(commit_shas) and commit_shas[-1] == final_head_sha,
-        "reviewed_head_in_merge_ancestry": reviewed_head_in_ancestry,
-        "reviewed_head_blobs_equal_merge": blobs_match,
-        "reviewed_head_represented": reviewed_head_in_ancestry or blobs_match,
-        "effective_diff_matches_pr": effective_changed_files == changed_files == sorted(CONSUMER_FILES) and blobs_match,
-        "validation_evidence": validation,
+        "reviewed_head_represented": reviewed_head_represented,
+        "effective_diff_matches_pr": effective_changed_files == changed_files == sorted(expected_files),
     }
-    required = {
+    required: Dict[str, object] = {
         "repo": "jessevrable/zpe-system",
-        "pr_number": CONSUMER_PR_NUMBER,
-        "pr_title": CONSUMER_PR_TITLE,
         "pr_state": "MERGED",
-        "base_ref": CONSUMER_BASE_BRANCH,
-        "head_ref": CONSUMER_HEAD_BRANCH,
-        "merged_by": CONSUMER_EXPECTED_MERGED_BY,
-        "current_main_equals_merge_commit": True,
-        "no_later_main_advancement": True,
-        "consumer_head_ref_matches": True,
+        "base_ref": "main",
+        "merged_by": "jessevrable",
+        "merge_commit_sha": expected_merge_sha,
+        "merge_parent_shas": [expected_base_sha, final_head_sha],
+        "current_main_contains_merge": True,
         "final_head_is_last_pr_commit": True,
         "reviewed_head_represented": True,
         "effective_diff_matches_pr": True,
     }
-    failures = [f"Consumer provenance mismatch: {key}." for key, expected in required.items() if payload.get(key) != expected]
+    if expected_pr_number is not None:
+        required["pr_number"] = expected_pr_number
+    if expected_title is not None:
+        required["pr_title"] = expected_title
+    if expected_head_ref is not None:
+        required["head_ref"] = expected_head_ref
+    if expected_head_sha is not None:
+        required["final_head_sha"] = expected_head_sha
+    if final_step:
+        required["current_main_equals_merge_commit"] = True
+        required["no_later_main_advancement"] = True
+    failures = [f"{label} provenance mismatch: {key}." for key, expected in required.items() if payload.get(key) != expected]
     if not payload["merged_at"] or len(final_head_sha) != 40 or len(merge_commit_sha) != 40:
-        failures.append("Consumer merge timestamp, final head, or merge commit is missing.")
-    if changed_files != sorted(CONSUMER_FILES) or effective_changed_files != sorted(CONSUMER_FILES):
-        failures.append("Consumer GitHub or effective changed-file set is not the exact seven files.")
-    if validation.get("status") != "VERIFIED":
-        failures.append("Consumer real branch validation evidence is not verified.")
+        failures.append(f"{label} merge timestamp, final head, or merge commit is missing.")
+    if changed_files != sorted(expected_files) or effective_changed_files != sorted(expected_files):
+        failures.append(f"{label} GitHub or effective changed-file set is not exact.")
+    if expected_commit_shas is not None and commit_shas != list(expected_commit_shas):
+        failures.append(f"{label} GitHub commit set is not exact.")
+    if final_step and (int(pr.get("number") or 0) <= 0 or not str(pr.get("title", "")) or not str(pr.get("headRefName", ""))):
+        failures.append("Final activation-repair PR identity is incomplete.")
     payload["status"] = "VERIFIED" if not failures else "INVALID"
     payload["failures"] = failures
+    return payload
+
+
+def build_activation_repair_provenance(
+    repo: str,
+    current_base_sha: str,
+    lineage_prs: Dict[str, object],
+    runs_value: object,
+    jobs_value: object,
+    repo_root: Path,
+) -> Dict[str, object]:
+    if not lineage_prs:
+        return {"status": "MISSING", "failures": ["GitHub metadata for the B080 activation-repair lineage is missing."]}
+    final_repair_value = lineage_prs.get("final_repair", {})
+    final_repair = final_repair_value if isinstance(final_repair_value, dict) else {}
+    steps = {
+        "b079_source": build_lineage_step(
+            repo,
+            current_base_sha,
+            lineage_prs.get("b079_source", {}) if isinstance(lineage_prs.get("b079_source", {}), dict) else {},
+            repo_root,
+            label="B079 source PR #245",
+            expected_pr_number=245,
+            expected_title="[codex] Add B079 exact PR #244 warning-evidence route",
+            expected_head_ref="codex/b079-pr244-warning-evidence-route",
+            expected_head_sha=B079_SOURCE_HEAD_SHA,
+            expected_merge_sha=B079_SOURCE_MERGE_SHA,
+            expected_base_sha=EVIDENCE_BASE_SHA,
+            expected_files=B079_SOURCE_FILES,
+            expected_commit_shas=["b5042c1c6530885e395fc9193de09121a14fbc81", B079_SOURCE_HEAD_SHA],
+        ),
+        "original_consumer": build_lineage_step(
+            repo,
+            current_base_sha,
+            lineage_prs.get("original_consumer", {}) if isinstance(lineage_prs.get("original_consumer", {}), dict) else {},
+            repo_root,
+            label="Original B079 consumer PR #246",
+            expected_pr_number=CONSUMER_PR_NUMBER,
+            expected_title=CONSUMER_PR_TITLE,
+            expected_head_ref=CONSUMER_HEAD_BRANCH,
+            expected_head_sha=ORIGINAL_CONSUMER_HEAD_SHA,
+            expected_merge_sha=ORIGINAL_CONSUMER_MERGE_SHA,
+            expected_base_sha=B079_SOURCE_MERGE_SHA,
+            expected_files=CONSUMER_FILES,
+            expected_commit_shas=["664f6eeaea8576a50e79701131ed452388b14681", ORIGINAL_CONSUMER_HEAD_SHA],
+        ),
+        "b080_source": build_lineage_step(
+            repo,
+            current_base_sha,
+            lineage_prs.get("b080_source", {}) if isinstance(lineage_prs.get("b080_source", {}), dict) else {},
+            repo_root,
+            label="B080 source PR #247",
+            expected_pr_number=247,
+            expected_title="[codex] Add B080 activation-repair authorization",
+            expected_head_ref="codex/b080-b079-activation-repair-authorization",
+            expected_head_sha=B080_SOURCE_HEAD_SHA,
+            expected_merge_sha=B080_SOURCE_MERGE_SHA,
+            expected_base_sha=ORIGINAL_CONSUMER_MERGE_SHA,
+            expected_files=B080_SOURCE_FILES,
+            expected_commit_shas=[B080_SOURCE_HEAD_SHA],
+        ),
+        "final_repair": build_lineage_step(
+            repo,
+            current_base_sha,
+            final_repair,
+            repo_root,
+            label="Final B080 activation-repair consumer",
+            expected_pr_number=None,
+            expected_title=None,
+            expected_head_ref=None,
+            expected_head_sha=None,
+            expected_merge_sha=current_base_sha,
+            expected_base_sha=B080_SOURCE_MERGE_SHA,
+            expected_files=REPAIR_FILES,
+            final_step=True,
+        ),
+    }
+    original = steps["original_consumer"]
+    original_validation = consumer_validation_evidence(runs_value, jobs_value, str(original.get("final_head_sha", "")))
+    original["validation_evidence"] = original_validation
+    candidates_value = lineage_prs.get("repair_candidates", [])
+    candidates = candidates_value if isinstance(candidates_value, list) else []
+    matching_candidates = [
+        item
+        for item in candidates
+        if isinstance(item, dict)
+        and str(item.get("state", "")) == "closed"
+        and isinstance(item.get("base"), dict)
+        and str(item.get("base", {}).get("ref", "")) == "main"
+        and str(item.get("merge_commit_sha", "")) == current_base_sha
+    ]
+    failures: List[str] = []
+    for step in steps.values():
+        if step.get("status") != "VERIFIED":
+            failures.extend(str(value) for value in step.get("failures", []) if str(value))
+    if original_validation.get("status") != "VERIFIED":
+        failures.append("Original PR #246 real branch PR_AUTO validation evidence is missing or invalid.")
+    if len(matching_candidates) != 1:
+        failures.append("Current main does not map to exactly one merged final activation-repair PR.")
+    elif int(matching_candidates[0].get("number") or 0) != int(final_repair.get("number") or 0):
+        failures.append("Final activation-repair PR metadata does not match the current-main associated PR.")
+    repair = steps["final_repair"]
+    payload: Dict[str, object] = {
+        "status": "VERIFIED" if not failures else "INVALID",
+        "repo": repo,
+        "steps": steps,
+        "repair_candidate_count": len(matching_candidates),
+        "pr_number": repair.get("pr_number"),
+        "pr_title": repair.get("pr_title", ""),
+        "pr_state": repair.get("pr_state", ""),
+        "base_ref": repair.get("base_ref", ""),
+        "head_ref": repair.get("head_ref", ""),
+        "final_head_sha": repair.get("final_head_sha", ""),
+        "merge_commit_sha": repair.get("merge_commit_sha", ""),
+        "merged_at": repair.get("merged_at", ""),
+        "merged_by": repair.get("merged_by", ""),
+        "changed_files": repair.get("changed_files", []),
+        "effective_changed_files": repair.get("effective_changed_files", []),
+        "current_main_equals_merge_commit": repair.get("current_main_equals_merge_commit"),
+        "no_later_main_advancement": repair.get("no_later_main_advancement"),
+        "final_head_is_last_pr_commit": repair.get("final_head_is_last_pr_commit"),
+        "reviewed_head_represented": repair.get("reviewed_head_represented"),
+        "effective_diff_matches_pr": repair.get("effective_diff_matches_pr"),
+        "validation_evidence": original_validation,
+        "failures": failures,
+    }
     return payload
 
 
@@ -472,7 +609,7 @@ def build_context(args: argparse.Namespace) -> Dict[str, object]:
     current_sha = run_git(["rev-parse", "HEAD"], repo_root) or "UNKNOWN"
     tooling_source_sha = run_git(["rev-parse", "HEAD"], tooling_root) or "UNKNOWN"
     pr = read_json_file(args.pr_json)
-    consumer_pr = read_json_file(args.consumer_pr_json)
+    lineage_prs = read_json_file(args.lineage_prs_json)
     owner_comments = read_json_value(args.owner_comments_json)
     consumer_workflow_runs = read_json_value(args.consumer_workflow_runs_json)
     consumer_workflow_jobs = read_json_value(args.consumer_workflow_jobs_json)
@@ -526,18 +663,21 @@ def build_context(args: argparse.Namespace) -> Dict[str, object]:
         ["rev-list", "--first-parent", "--reverse", f"{B079_SOURCE_MERGE_SHA}..{current_base_sha}"],
         repo_root,
     ) if git_is_ancestor(B079_SOURCE_MERGE_SHA, current_base_sha, repo_root) else []
+    current_base_first_parent = git_lines(
+        ["rev-list", "--first-parent", "--reverse", f"{EVIDENCE_BASE_SHA}..{current_base_sha}"],
+        repo_root,
+    ) if git_is_ancestor(EVIDENCE_BASE_SHA, current_base_sha, repo_root) else []
     pr_commits = pr.get("commits", [])
     commit_shas = [str(item.get("oid") or item.get("sha") or "") for item in pr_commits if isinstance(item, dict)] if isinstance(pr_commits, list) else []
     is_b079_case = pr_number == 244 and pr_head_sha == B079_HEAD_SHA
     consumer_provenance = (
-        build_consumer_provenance(
+        build_activation_repair_provenance(
             args.repo,
             current_base_sha,
-            consumer_pr,
+            lineage_prs,
             consumer_workflow_runs,
             consumer_workflow_jobs,
             repo_root,
-            args.consumer_head_ref,
         )
         if is_b079_case
         else {"status": "NOT_APPLICABLE"}
@@ -590,6 +730,7 @@ def build_context(args: argparse.Namespace) -> Dict[str, object]:
         "consumer_advancement_commits": consumer_commits,
         "consumer_advancement_files": consumer_files,
         "consumer_first_parent_commits": consumer_first_parent,
+        "current_base_first_parent_commits": current_base_first_parent,
         "commit_shas": commit_shas,
         "checkout_ref": checkout_ref,
         "target_input": target_input,
@@ -642,11 +783,10 @@ def main(argv: Iterable[str] = sys.argv[1:]) -> int:
     parser.add_argument("--pr-number", default="")
     parser.add_argument("--pr-json", default="")
     parser.add_argument("--changed-files-file", default="")
-    parser.add_argument("--consumer-pr-json", default="")
+    parser.add_argument("--lineage-prs-json", default="")
     parser.add_argument("--owner-comments-json", default="")
     parser.add_argument("--consumer-workflow-runs-json", default="")
     parser.add_argument("--consumer-workflow-jobs-json", default="")
-    parser.add_argument("--consumer-head-ref", default="refs/remotes/pull/246/head")
     parser.add_argument("--checkout-mode", choices=["HEAD", "MERGE_CANDIDATE"], default="HEAD")
     parser.add_argument("--current-base-ref", default="")
     parser.add_argument("--candidate-ref", default="")

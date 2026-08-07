@@ -31,6 +31,10 @@ EVIDENCE_BASE_SHA = "552be9b6231b0cdd52a25cfcd51b83c60ed703a1"
 HEAD_SHA = "1be32c6924d93df4ca59eba477052507acd3b8c7"
 B079_SOURCE_HEAD_SHA = "311929ae166a368d078a25ab748fce7a4ef4d5da"
 B079_SOURCE_MERGE_SHA = "2c8fa3d59ef88b5f6c8dc43074053b96862431d5"
+ORIGINAL_CONSUMER_HEAD_SHA = "d0c1503becf26aec7a34924c48086ddcc1194951"
+ORIGINAL_CONSUMER_MERGE_SHA = "b47c6c9e518cbb01d71e2116edea3a64cab9e8ef"
+B080_SOURCE_HEAD_SHA = "c80fa7745e4bf514b9c9695ca9e6e0dfecbd5e74"
+B080_SOURCE_MERGE_SHA = "72925fdb657329cf48e3eff2e8c8f819adb1b0f0"
 B079_SOURCE_COMMITS = [
     "b5042c1c6530885e395fc9193de09121a14fbc81",
     B079_SOURCE_HEAD_SHA,
@@ -72,6 +76,21 @@ CONSUMER_FILES = [
     "tools/zpe_pr_run_context.py",
     "tools/zpe_reporting_fixture_check.py",
 ]
+REPAIR_FILES = [
+    ".github/workflows/governance-pipeline.yml",
+    ".github/workflows/zpe-command-runner.yml",
+    "tools/zpe_b079_warning_acceptance.py",
+    "tools/zpe_pr_governance_summary.py",
+    "tools/zpe_pr_run_context.py",
+    "tools/zpe_reporting_fixture_check.py",
+]
+B080_SOURCE_FILES = [
+    "01-registries/ZPE-REGISTRY-1_REPOSITORY_SOURCE_INDEX.md",
+    "03-system-graph/ZPE-GRAPH-002_APP_DOCTRINE_DEPENDENCY_MAP.md",
+    "20-build-readiness/ZPE-BUILD-000_BUILD_READINESS_SOURCE_INDEX.md",
+    "20-build-readiness/ZPE-BUILD-002_BUILD_TARGET_ROUTING_INDEX.md",
+    "20-build-readiness/ZPE-BUILD-080_B079_ACTIVATION_REPAIR_AUTHORIZATION_AMENDMENT.md",
+]
 CONSUMER_PR_NUMBER = 246
 CONSUMER_PR_TITLE = "[codex] Add exact B079 PR #244 governance consumer"
 CONSUMER_HEAD_BRANCH = "codex/b079-pr244-exact-governance-consumer"
@@ -81,6 +100,13 @@ CONSUMER_WORKFLOW_PATH = ".github/workflows/zpe-command-runner.yml"
 OWNER_ATTESTATION_MARKER = "<!-- ZPE_B079_OWNER_ATTESTATION -->"
 B078_PATH = "20-build-readiness/ZPE-BUILD-078_CURRENT_MAIN_CLOUD_RUN_CONTINUOUS_HOSTING_IMPLEMENTATION_AUTHORIZATION_CONTRACT.md"
 B079_PATH = "20-build-readiness/ZPE-BUILD-079_B078_CLOUD_RUN_PHASE_A_WARNING_ACCEPTANCE_ROUTING_CLARIFICATION_CONTRACT.md"
+B080_PATH = "20-build-readiness/ZPE-BUILD-080_B079_ACTIVATION_REPAIR_AUTHORIZATION_AMENDMENT.md"
+EXPECTED_WORKFLOW_PERMISSIONS = {
+    "actions": "read",
+    "contents": "read",
+    "issues": "write",
+    "pull-requests": "write",
+}
 EXPECTED_WARNINGS = {
     "governance_snapshot": "CAUTION",
     "governance_trends": "WATCH",
@@ -339,6 +365,37 @@ def build_comparison(tool_root: Path, base_root: Path, candidate_root: Path, con
     return payload
 
 
+def workflow_permissions(path: Path) -> Dict[str, str]:
+    if not path.exists():
+        return {}
+    permissions: Dict[str, str] = {}
+    in_permissions = False
+    for line in path.read_text(encoding="utf-8-sig").splitlines():
+        if line == "permissions:":
+            in_permissions = True
+            continue
+        if not in_permissions:
+            continue
+        if line and not line.startswith(" "):
+            break
+        stripped = line.strip()
+        if not stripped or ":" not in stripped:
+            continue
+        key, value = stripped.split(":", 1)
+        permissions[key.strip()] = value.strip()
+    return permissions
+
+
+def workflow_permissions_match(repo_root: Path, failures: List[str]) -> None:
+    for relative in [
+        ".github/workflows/governance-pipeline.yml",
+        ".github/workflows/zpe-command-runner.yml",
+    ]:
+        actual = workflow_permissions(repo_root / relative)
+        if actual != EXPECTED_WORKFLOW_PERMISSIONS:
+            failures.append(f"B080 least-privilege workflow permissions mismatch: {relative}.")
+
+
 def source_contracts_match(repo_root: Path, failures: List[str]) -> None:
     b078 = repo_root / B078_PATH
     b079 = repo_root / B079_PATH
@@ -363,36 +420,45 @@ def source_contracts_match(repo_root: Path, failures: List[str]) -> None:
     ]
     if any(value not in text for value in required):
         failures.append("B079 immutable source evidence is missing or drifted.")
+    b080 = repo_root / B080_PATH
+    if not b080.exists():
+        failures.append("B080 activation-repair authorization is missing.")
+    else:
+        b080_text = b080.read_text(encoding="utf-8-sig")
+        b080_required = [
+            "STATUS: ACTIVE",
+            "VERSION: 0.1",
+            ORIGINAL_CONSUMER_MERGE_SHA,
+            "Add only `actions: read`",
+            "consumer_merge_sha=<EXACT_FINAL_ACTIVATION_REPAIR_MERGE_SHA>",
+        ]
+        if any(value not in b080_text for value in b080_required):
+            failures.append("B080 activation-repair source evidence is missing or drifted.")
+    workflow_permissions_match(repo_root, failures)
 
 
 def advancement_matches(context: Mapping[str, object], failures: List[str]) -> None:
     current_base = str(context.get("current_base_sha", ""))
     if context.get("current_base_descends_from_evidence_base") is not True:
         failures.append("Current main does not descend from the evidence base.")
-    commits = context.get("current_base_advancement_commits", [])
-    commit_shas = [str(item.get("sha", "")) for item in commits if isinstance(item, dict)] if isinstance(commits, list) else []
     effective_files = normalized_list(context.get("current_base_advancement_files", []))
-    if current_base == EVIDENCE_BASE_SHA:
-        if commit_shas or effective_files:
-            failures.append("Historical-base fixture contains unexpected advancement evidence.")
-        failures.append("The human-reviewed B079 consumer merge is not present on current main.")
-        return
-    if commit_shas[: len(B079_SOURCE_COMMITS)] != B079_SOURCE_COMMITS:
-        failures.append("Current-main advancement does not begin with the exact B079 source commits.")
-    if current_base == B079_SOURCE_MERGE_SHA:
-        if commit_shas != B079_SOURCE_COMMITS or effective_files != sorted(B079_SOURCE_FILES):
-            failures.append("Post-B079 current-main advancement files or commits drifted.")
-        failures.append("The human-reviewed B079 consumer merge is not present on current main.")
-        return
-    if B079_SOURCE_MERGE_SHA not in commit_shas:
-        failures.append("Current-main advancement is missing the B079 merge.")
-        return
-    if normalized_list(context.get("consumer_advancement_files", [])) != sorted(CONSUMER_FILES):
-        failures.append("Post-B079 consumer advancement files are not the exact approved consumer set.")
-    first_parent = context.get("consumer_first_parent_commits", [])
-    if not isinstance(first_parent, list) or len(first_parent) != 1:
-        failures.append("Post-B079 advancement is not exactly one later first-parent consumer merge.")
-    expected_effective = sorted(set(B079_SOURCE_FILES) | set(CONSUMER_FILES))
+    provenance = context.get("consumer_provenance", {})
+    repair_merge = str(provenance.get("merge_commit_sha", "")) if isinstance(provenance, dict) else ""
+    first_parent = context.get("current_base_first_parent_commits", [])
+    expected_first_parent = [
+        B079_SOURCE_MERGE_SHA,
+        ORIGINAL_CONSUMER_MERGE_SHA,
+        B080_SOURCE_MERGE_SHA,
+        repair_merge,
+    ]
+    if not repair_merge or current_base != repair_merge:
+        failures.append("Current main is not the exact final activation-repair merge.")
+    if not isinstance(first_parent, list) or first_parent != expected_first_parent:
+        failures.append("Current main does not have the exact B080 four-merge first-parent progression.")
+    post_b079_expected = sorted(set(CONSUMER_FILES) | set(B080_SOURCE_FILES) | set(REPAIR_FILES))
+    if normalized_list(context.get("consumer_advancement_files", [])) != post_b079_expected:
+        failures.append("Post-B079 advancement files are not the exact consumer, B080, and repair set.")
+    expected_effective = sorted(set(B079_SOURCE_FILES) | set(CONSUMER_FILES) | set(B080_SOURCE_FILES) | set(REPAIR_FILES))
     if effective_files != expected_effective:
         failures.append("Authorized current-main effective file span contains unrelated changes.")
 
@@ -400,43 +466,89 @@ def advancement_matches(context: Mapping[str, object], failures: List[str]) -> N
 def consumer_provenance_matches(context: Mapping[str, object], failures: List[str]) -> None:
     provenance = context.get("consumer_provenance", {})
     if not isinstance(provenance, dict) or not provenance:
-        failures.append("Verified merged PR #246 consumer provenance is missing.")
+        failures.append("Verified B080 activation-repair lineage provenance is missing.")
         return
-    exact = {
+    top_level_exact = {
         "status": "VERIFIED",
         "repo": "jessevrable/zpe-system",
-        "pr_number": CONSUMER_PR_NUMBER,
-        "pr_title": CONSUMER_PR_TITLE,
         "pr_state": "MERGED",
         "base_ref": CONSUMER_BASE_BRANCH,
-        "head_ref": CONSUMER_HEAD_BRANCH,
         "merged_by": CONSUMER_EXPECTED_MERGED_BY,
         "current_main_equals_merge_commit": True,
         "no_later_main_advancement": True,
-        "consumer_head_ref_matches": True,
+        "final_head_is_last_pr_commit": True,
+        "reviewed_head_represented": True,
+        "effective_diff_matches_pr": True,
+        "repair_candidate_count": 1,
+    }
+    for key, expected in top_level_exact.items():
+        if provenance.get(key) != expected:
+            failures.append(f"Activation-repair lineage provenance mismatch: {key}.")
+    steps = provenance.get("steps", {})
+    if not isinstance(steps, dict):
+        failures.append("Activation-repair lineage steps are missing.")
+        return
+    expected_steps = {
+        "b079_source": (245, "[codex] Add B079 exact PR #244 warning-evidence route", "codex/b079-pr244-warning-evidence-route", B079_SOURCE_HEAD_SHA, B079_SOURCE_MERGE_SHA, B079_SOURCE_FILES),
+        "original_consumer": (CONSUMER_PR_NUMBER, CONSUMER_PR_TITLE, CONSUMER_HEAD_BRANCH, ORIGINAL_CONSUMER_HEAD_SHA, ORIGINAL_CONSUMER_MERGE_SHA, CONSUMER_FILES),
+        "b080_source": (247, "[codex] Add B080 activation-repair authorization", "codex/b080-b079-activation-repair-authorization", B080_SOURCE_HEAD_SHA, B080_SOURCE_MERGE_SHA, B080_SOURCE_FILES),
+    }
+    for label, (number, title, branch, head, merge, files) in expected_steps.items():
+        step = steps.get(label, {})
+        exact = {
+            "status": "VERIFIED",
+            "repo": "jessevrable/zpe-system",
+            "pr_number": number,
+            "pr_title": title,
+            "pr_state": "MERGED",
+            "base_ref": "main",
+            "head_ref": branch,
+            "final_head_sha": head,
+            "merge_commit_sha": merge,
+            "merged_by": "jessevrable",
+            "final_head_is_last_pr_commit": True,
+            "reviewed_head_represented": True,
+            "effective_diff_matches_pr": True,
+        }
+        if not isinstance(step, dict):
+            failures.append(f"Activation-repair lineage step is missing: {label}.")
+            continue
+        for key, expected in exact.items():
+            if step.get(key) != expected:
+                failures.append(f"Activation-repair lineage mismatch for {label}: {key}.")
+        if normalized_list(step.get("changed_files", [])) != sorted(files):
+            failures.append(f"Activation-repair lineage GitHub files mismatch for {label}.")
+        if normalized_list(step.get("effective_changed_files", [])) != sorted(files):
+            failures.append(f"Activation-repair lineage effective files mismatch for {label}.")
+    repair = steps.get("final_repair", {})
+    repair_exact = {
+        "status": "VERIFIED",
+        "repo": "jessevrable/zpe-system",
+        "pr_state": "MERGED",
+        "base_ref": "main",
+        "merged_by": "jessevrable",
+        "merge_commit_sha": context.get("current_base_sha"),
+        "current_main_equals_merge_commit": True,
+        "no_later_main_advancement": True,
         "final_head_is_last_pr_commit": True,
         "reviewed_head_represented": True,
         "effective_diff_matches_pr": True,
     }
-    for key, expected in exact.items():
-        if provenance.get(key) != expected:
-            failures.append(f"Merged PR #246 consumer provenance mismatch: {key}.")
-    final_head = str(provenance.get("final_head_sha", ""))
-    merge_commit = str(provenance.get("merge_commit_sha", ""))
-    merged_at = str(provenance.get("merged_at", ""))
-    if len(final_head) != 40:
-        failures.append("Merged PR #246 final reviewed head is missing or invalid.")
-    if len(merge_commit) != 40:
-        failures.append("Merged PR #246 merge commit is missing or invalid.")
-    if not merged_at:
-        failures.append("Merged PR #246 merge timestamp is missing.")
-    if merge_commit != str(context.get("current_base_sha", "")):
-        failures.append("Current main is not the GitHub-recorded PR #246 merge commit.")
-    if normalized_list(provenance.get("changed_files", [])) != sorted(CONSUMER_FILES):
-        failures.append("GitHub-recorded PR #246 changed files are not the exact approved seven files.")
-    if normalized_list(provenance.get("effective_changed_files", [])) != sorted(CONSUMER_FILES):
-        failures.append("Current main effective PR #246 diff is not the exact approved seven files.")
-    validation = provenance.get("validation_evidence", {})
+    if not isinstance(repair, dict):
+        failures.append("Final activation-repair PR provenance is missing.")
+    else:
+        for key, expected in repair_exact.items():
+            if repair.get(key) != expected:
+                failures.append(f"Final activation-repair provenance mismatch: {key}.")
+        if as_int(repair.get("pr_number"), 0) <= 0 or not str(repair.get("pr_title", "")) or not str(repair.get("head_ref", "")):
+            failures.append("Final activation-repair PR identity is missing.")
+        if len(str(repair.get("final_head_sha", ""))) != 40 or not str(repair.get("merged_at", "")):
+            failures.append("Final activation-repair head or merge timestamp is missing.")
+        if normalized_list(repair.get("changed_files", [])) != sorted(REPAIR_FILES):
+            failures.append("Final activation-repair GitHub changed files are not the exact repair set.")
+        if normalized_list(repair.get("effective_changed_files", [])) != sorted(REPAIR_FILES):
+            failures.append("Final activation-repair effective diff is not the exact repair set.")
+    validation = steps.get("original_consumer", {}).get("validation_evidence", {}) if isinstance(steps.get("original_consumer", {}), dict) else {}
     if not isinstance(validation, dict) or validation.get("status") != "VERIFIED":
         failures.append("Real branch PR_AUTO validation evidence for the final PR #246 head is missing or invalid.")
     else:
@@ -445,7 +557,7 @@ def consumer_provenance_matches(context: Mapping[str, object], failures: List[st
             "workflow_event": "workflow_dispatch",
             "workflow_path": CONSUMER_WORKFLOW_PATH,
             "workflow_head_branch": CONSUMER_HEAD_BRANCH,
-            "workflow_head_sha": final_head,
+            "workflow_head_sha": ORIGINAL_CONSUMER_HEAD_SHA,
             "checkout_step_result": "success",
             "fetch_step_result": "success",
             "worktree_step_result": "success",
@@ -483,6 +595,7 @@ def owner_attestation_matches(context: Mapping[str, object], failures: List[str]
         "no_phase_b": True,
         "no_new_independent_b078_blocker": True,
         "created_after_consumer_merge": True,
+        "created_after_repair_merge": True,
     }
     for key, expected in exact.items():
         if attestation.get(key) != expected:
@@ -695,6 +808,7 @@ def evaluate_b079_acceptance(
             "advancement_commits": context_value.get("current_base_advancement_commits", []),
             "advancement_files": context_value.get("current_base_advancement_files", []),
             "consumer_advancement_files": context_value.get("consumer_advancement_files", []),
+            "first_parent_merges": context_value.get("current_base_first_parent_commits", []),
             "base_metrics": comparison_value.get("base_metrics", {}),
             "candidate_metrics": comparison_value.get("candidate_metrics", {}),
             "tooling_digest": comparison_value.get("tooling_digest", ""),

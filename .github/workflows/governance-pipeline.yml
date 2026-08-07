@@ -9,6 +9,7 @@ on:
       - ready_for_review
 
 permissions:
+  actions: read
   contents: read
   pull-requests: write
   issues: write
@@ -42,8 +43,7 @@ jobs:
             git fetch --no-tags origin \
               "+refs/heads/main:refs/remotes/origin/main" \
               "+refs/pull/${PR_NUMBER}/head:refs/remotes/pull/${PR_NUMBER}/head" \
-              "+refs/pull/${PR_NUMBER}/merge:refs/remotes/pull/${PR_NUMBER}/merge" \
-              "+refs/pull/246/head:refs/remotes/pull/246/head"
+              "+refs/pull/${PR_NUMBER}/merge:refs/remotes/pull/${PR_NUMBER}/merge"
           else
             git fetch --no-tags origin \
               "+refs/heads/main:refs/remotes/origin/main" \
@@ -61,10 +61,37 @@ jobs:
             > 80-generated-inventory/command_runner_pr_changed_files.txt
           EXTRA_CONTEXT_ARGS=()
           if [[ "$PR_NUMBER" == "244" ]]; then
-            gh pr view 246 \
-              --repo "$GITHUB_REPOSITORY" \
-              --json number,title,url,state,isDraft,baseRefName,headRefName,headRefOid,mergedAt,mergedBy,mergeCommit,commits,files \
-              > 80-generated-inventory/b079_consumer_pr.json
+            for LINEAGE_PR in 245 246 247; do
+              gh pr view "$LINEAGE_PR" \
+                --repo "$GITHUB_REPOSITORY" \
+                --json number,title,url,state,isDraft,baseRefName,headRefName,headRefOid,mergedAt,mergedBy,mergeCommit,commits,files \
+                > "80-generated-inventory/b080_lineage_pr_${LINEAGE_PR}.json"
+            done
+            CURRENT_MAIN=$(git rev-parse refs/remotes/origin/main)
+            gh api \
+              -H "Accept: application/vnd.github+json" \
+              "repos/${GITHUB_REPOSITORY}/commits/${CURRENT_MAIN}/pulls" \
+              > 80-generated-inventory/b080_repair_pr_candidates.json
+            REPAIR_PR_NUMBER=$(jq -r \
+              --arg main "$CURRENT_MAIN" \
+              '[.[] | select(.state == "closed" and .base.ref == "main" and .merge_commit_sha == $main)] | if length == 1 then .[0].number else empty end' \
+              80-generated-inventory/b080_repair_pr_candidates.json)
+            if [[ -n "$REPAIR_PR_NUMBER" ]]; then
+              gh pr view "$REPAIR_PR_NUMBER" \
+                --repo "$GITHUB_REPOSITORY" \
+                --json number,title,url,state,isDraft,baseRefName,headRefName,headRefOid,mergedAt,mergedBy,mergeCommit,commits,files \
+                > 80-generated-inventory/b080_repair_pr.json
+            else
+              printf '%s\n' '{}' > 80-generated-inventory/b080_repair_pr.json
+            fi
+            jq -n \
+              --slurpfile b079_source 80-generated-inventory/b080_lineage_pr_245.json \
+              --slurpfile original_consumer 80-generated-inventory/b080_lineage_pr_246.json \
+              --slurpfile b080_source 80-generated-inventory/b080_lineage_pr_247.json \
+              --slurpfile repair_candidates 80-generated-inventory/b080_repair_pr_candidates.json \
+              --slurpfile final_repair 80-generated-inventory/b080_repair_pr.json \
+              '{b079_source: $b079_source[0], original_consumer: $original_consumer[0], b080_source: $b080_source[0], repair_candidates: $repair_candidates[0], final_repair: $final_repair[0]}' \
+              > 80-generated-inventory/b080_lineage_prs.json
             gh api --paginate --slurp \
               "repos/${GITHUB_REPOSITORY}/issues/244/comments?per_page=100" \
               | jq 'add // []' \
@@ -75,7 +102,7 @@ jobs:
               -f event=workflow_dispatch \
               -f per_page=100 \
               > 80-generated-inventory/b079_consumer_workflow_runs.json
-            CONSUMER_HEAD=$(jq -r '.headRefOid // empty' 80-generated-inventory/b079_consumer_pr.json)
+            CONSUMER_HEAD=$(jq -r '.headRefOid // empty' 80-generated-inventory/b080_lineage_pr_246.json)
             CONSUMER_RUN_ID=$(jq -r \
               --arg head "$CONSUMER_HEAD" \
               --arg branch "codex/b079-pr244-exact-governance-consumer" \
@@ -90,11 +117,10 @@ jobs:
               printf '%s\n' '{"jobs":[]}' > 80-generated-inventory/b079_consumer_workflow_jobs.json
             fi
             EXTRA_CONTEXT_ARGS=(
-              --consumer-pr-json 80-generated-inventory/b079_consumer_pr.json
+              --lineage-prs-json 80-generated-inventory/b080_lineage_prs.json
               --owner-comments-json 80-generated-inventory/b079_pr244_owner_comments.json
               --consumer-workflow-runs-json 80-generated-inventory/b079_consumer_workflow_runs.json
               --consumer-workflow-jobs-json 80-generated-inventory/b079_consumer_workflow_jobs.json
-              --consumer-head-ref refs/remotes/pull/246/head
             )
           fi
           python tools/zpe_pr_run_context.py \
