@@ -1,4 +1,3 @@
-import { createSign } from "node:crypto";
 import { NextResponse, type NextRequest } from "next/server";
 import {
   mvpSetupSeedData,
@@ -17,6 +16,10 @@ import {
   verifyServerSessionCookie,
   ZPE_SESSION_COOKIE_NAME,
 } from "../../../../server/auth/session";
+import {
+  getFirebaseAdminAccessToken,
+  getFirebaseAdminProjectId,
+} from "../../../../server/firebase/admin";
 import type {
   ActivityActorContext,
   ActivityEntryFormValues,
@@ -61,24 +64,12 @@ const sourceDocuments = [
 const rowsCollectionId = "zpeFirstActivityTruthSliceReps";
 const activityRowsCollectionId = "activityRows";
 const activityTraceCollectionId = "activityTrace";
-const firestoreScope = "https://www.googleapis.com/auth/datastore";
-const tokenAudience = "https://oauth2.googleapis.com/token";
 const smokeRequestHeaderName = "x-zpe-activity-truth-smoke";
 const enabledValue = "enabled";
 
 type FirestoreConfig = {
   databaseId: string;
   projectId: string;
-  credential:
-    | {
-        mode: "ACCESS_TOKEN";
-        accessToken: string;
-      }
-    | {
-        mode: "SERVICE_ACCOUNT";
-        clientEmail: string;
-        privateKey: string;
-      };
 };
 
 type ContextValidation =
@@ -166,148 +157,24 @@ function protectedWrite(
 function getFirestoreConfig():
   | { ok: true; config: FirestoreConfig }
   | { ok: false; protectedReason: ProductionActivityTruthProtectedReason; detail: string } {
-  const accessToken = process.env.ZPE_ACTIVITY_TRUTH_FIRESTORE_ACCESS_TOKEN?.trim();
-  const databaseId = process.env.ZPE_ACTIVITY_TRUTH_FIRESTORE_DATABASE_ID ?? "(default)";
-
-  if (accessToken) {
-    const projectId = process.env.ZPE_ACTIVITY_TRUTH_FIRESTORE_PROJECT_ID?.trim();
-
-    if (!projectId) {
-      return {
-        ok: false,
-        protectedReason: "PROVIDER_UNAVAILABLE",
-        detail:
-          "Firestore first Activity truth slice access-token config is unavailable. Set the slice-specific Firestore project env before production reads or writes can run.",
-      };
-    }
-
+  try {
     return {
       ok: true,
       config: {
-        credential: {
-          mode: "ACCESS_TOKEN",
-          accessToken,
-        },
-        databaseId,
-        projectId,
+        databaseId:
+          process.env.ZPE_ACTIVITY_TRUTH_FIRESTORE_DATABASE_ID?.trim() ||
+          "(default)",
+        projectId: getFirebaseAdminProjectId(),
       },
     };
-  }
-
-  const serviceAccountJson = process.env.ZPE_ACTIVITY_TRUTH_FIRESTORE_SERVICE_ACCOUNT_JSON;
-  let serviceAccount:
-    | Partial<{
-        client_email: string;
-        private_key: string;
-        project_id: string;
-      }>
-    | undefined;
-
-  if (serviceAccountJson) {
-    try {
-      serviceAccount = JSON.parse(serviceAccountJson) as Partial<{
-        client_email: string;
-        private_key: string;
-        project_id: string;
-      }>;
-    } catch {
-      return {
-        ok: false,
-        protectedReason: "PROVIDER_UNAVAILABLE",
-        detail:
-          "Firestore first Activity truth slice service account env is malformed, so production reads and writes are protected.",
-      };
-    }
-  }
-
-  const projectId =
-    process.env.ZPE_ACTIVITY_TRUTH_FIRESTORE_PROJECT_ID ?? serviceAccount?.project_id;
-  const clientEmail =
-    process.env.ZPE_ACTIVITY_TRUTH_FIRESTORE_CLIENT_EMAIL ??
-    serviceAccount?.client_email;
-  const privateKey = (
-    process.env.ZPE_ACTIVITY_TRUTH_FIRESTORE_PRIVATE_KEY ??
-    serviceAccount?.private_key ??
-    ""
-  ).replace(/\\n/g, "\n");
-
-  if (!projectId || !clientEmail || !privateKey) {
+  } catch {
     return {
       ok: false,
       protectedReason: "PROVIDER_UNAVAILABLE",
       detail:
-        "Firestore first Activity truth slice config is unavailable. Set the slice-specific service account env before production reads or writes can run.",
+        "Firestore first Activity truth slice config is unavailable. Attached Application Default Credentials and the existing Firebase project must be available before production reads or writes can run.",
     };
   }
-
-  return {
-    ok: true,
-    config: {
-      credential: {
-        mode: "SERVICE_ACCOUNT",
-        clientEmail,
-        privateKey,
-      },
-      databaseId,
-      projectId,
-    },
-  };
-}
-
-function base64Url(input: string): string {
-  return Buffer.from(input)
-    .toString("base64")
-    .replace(/=/g, "")
-    .replace(/\+/g, "-")
-    .replace(/\//g, "_");
-}
-
-async function getAccessToken(config: FirestoreConfig): Promise<string> {
-  if (config.credential.mode === "ACCESS_TOKEN") {
-    return config.credential.accessToken;
-  }
-
-  const now = Math.floor(Date.now() / 1000);
-  const header = base64Url(JSON.stringify({ alg: "RS256", typ: "JWT" }));
-  const payload = base64Url(
-    JSON.stringify({
-      aud: tokenAudience,
-      exp: now + 3600,
-      iat: now,
-      iss: config.credential.clientEmail,
-      scope: firestoreScope,
-    }),
-  );
-  const unsignedJwt = `${header}.${payload}`;
-  const signature = createSign("RSA-SHA256")
-    .update(unsignedJwt)
-    .sign(config.credential.privateKey, "base64")
-    .replace(/=/g, "")
-    .replace(/\+/g, "-")
-    .replace(/\//g, "_");
-  const jwt = `${unsignedJwt}.${signature}`;
-  const response = await fetch(tokenAudience, {
-    body: new URLSearchParams({
-      assertion: jwt,
-      grant_type: "urn:ietf:params:oauth:grant-type:jwt-bearer",
-    }),
-    headers: {
-      "content-type": "application/x-www-form-urlencoded",
-    },
-    method: "POST",
-  });
-
-  if (!response.ok) {
-    throw new Error("Firestore access token request failed.");
-  }
-
-  const payloadBody = (await response.json()) as { access_token?: string };
-
-  if (!payloadBody.access_token) {
-    throw new Error("Firestore access token response did not include a token.");
-  }
-
-  return payloadBody.access_token;
 }
 
 function firestoreBaseUrl(config: FirestoreConfig): string {
@@ -1017,7 +884,7 @@ export async function GET(request: NextRequest): Promise<NextResponse<Production
   }
 
   try {
-    const token = await getAccessToken(configResult.config);
+    const token = await getFirebaseAdminAccessToken();
     const rows = await readStoredRows({
       config: configResult.config,
       ownerRepId: context.ownerRep.id,
@@ -1193,7 +1060,7 @@ export async function POST(
   }
 
   try {
-    const token = await getAccessToken(configResult.config);
+    const token = await getFirebaseAdminAccessToken();
     const existingRow = await readStoredRow({
       config: configResult.config,
       date: formValidation.parsed.date,

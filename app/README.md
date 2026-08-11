@@ -18,9 +18,16 @@ path is a separate follow-up tranche after human review of this foundation.
 
 The first slice does not authorize manager/admin/team access, direct browser
 Firestore, Leaderboard or Competition consumption, Operating Overview official
-metrics, reports, exports, compensation, CRM, Allstate integrations, deployment,
-or production rollout.
+metrics, reports, exports, compensation, CRM, Allstate integrations, or feature
+expansion.
+
+ACTIVE B078 authorizes only the reviewed implementation path for one current-main
+Cloud Run service. The packaging in this directory does not authorize deployment
+by itself. See `docs/cloud-run-operations.md` for the Phase B owner gate and the
+exact one-service operating boundary.
 
 See `tests/README.md` for non-secret local configuration names, operational
-identity record expectations, and validation commands. Never commit `.env.local`,
-tokens, private keys, service-account JSON, or other credential material.
+identity record expectations, and validation commands. Hosted server access uses
+the attached Cloud Run service identity through Application Default Credentials.
+Never commit environment files, tokens, private keys, credential JSON, or other
+credential material.

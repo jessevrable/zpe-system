@@ -2,39 +2,18 @@ import "server-only";
 
 import {
   applicationDefault,
-  cert,
   getApps,
   initializeApp,
   type App,
-  type ServiceAccount,
 } from "firebase-admin/app";
 import { getAuth } from "firebase-admin/auth";
 import { getFirestore } from "firebase-admin/firestore";
 
-type ServiceAccountEnvironment = {
-  client_email?: string;
-  private_key?: string;
-  project_id?: string;
-};
+const firebaseAdminCredential = applicationDefault();
 
-function readServiceAccountEnvironment(): ServiceAccountEnvironment | undefined {
-  const encoded = process.env.ZPE_ACTIVITY_TRUTH_FIRESTORE_SERVICE_ACCOUNT_JSON;
-
-  if (!encoded) {
-    return undefined;
-  }
-
-  try {
-    return JSON.parse(encoded) as ServiceAccountEnvironment;
-  } catch {
-    throw new Error("FIREBASE_ADMIN_CONFIG_INVALID");
-  }
-}
-
-function getFirebaseProjectId(serviceAccount?: ServiceAccountEnvironment): string {
+export function getFirebaseAdminProjectId(): string {
   const activityProjectId =
-    process.env.ZPE_ACTIVITY_TRUTH_FIRESTORE_PROJECT_ID?.trim() ||
-    serviceAccount?.project_id?.trim();
+    process.env.ZPE_ACTIVITY_TRUTH_FIRESTORE_PROJECT_ID?.trim();
   const clientProjectId = process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID?.trim();
 
   if (activityProjectId && clientProjectId && activityProjectId !== clientProjectId) {
@@ -57,22 +36,20 @@ function getFirebaseAdminApp(): App {
     return existing;
   }
 
-  const serviceAccount = readServiceAccountEnvironment();
-  const projectId = getFirebaseProjectId(serviceAccount);
-  const clientEmail =
-    process.env.ZPE_ACTIVITY_TRUTH_FIRESTORE_CLIENT_EMAIL?.trim() ||
-    serviceAccount?.client_email?.trim();
-  const privateKey = (
-    process.env.ZPE_ACTIVITY_TRUTH_FIRESTORE_PRIVATE_KEY ||
-    serviceAccount?.private_key ||
-    ""
-  ).replace(/\\n/g, "\n");
-  const credential =
-    clientEmail && privateKey
-      ? cert({ clientEmail, privateKey, projectId } satisfies ServiceAccount)
-      : applicationDefault();
+  return initializeApp({
+    credential: firebaseAdminCredential,
+    projectId: getFirebaseAdminProjectId(),
+  });
+}
 
-  return initializeApp({ credential, projectId });
+export async function getFirebaseAdminAccessToken(): Promise<string> {
+  const token = await firebaseAdminCredential.getAccessToken();
+
+  if (!token.access_token?.trim()) {
+    throw new Error("FIREBASE_ADMIN_CREDENTIAL_UNAVAILABLE");
+  }
+
+  return token.access_token;
 }
 
 export function getFirebaseAdminAuth() {
