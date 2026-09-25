@@ -2,9 +2,9 @@ DOC_ID: ZPE-BUILD-078
 DOC_TITLE: Current Main Cloud Run Continuous Hosting Implementation Authorization Contract
 DOC_TYPE: CHANGE
 STATUS: ACTIVE
-VERSION: 0.1
+VERSION: 0.2
 CREATED_DATE: 2026-07-17
-LAST_UPDATED: 2026-07-17
+LAST_UPDATED: 2026-09-25
 LAST_APPROVED: PENDING
 OWNER: Zimmerman Performance Engine
 
@@ -15,6 +15,9 @@ PRIMARY_SCOPE:
 - SINGLE_SERVICE_CLOUD_RUN_HOSTING_BOUNDARY
 - MAIN_ONLY_CONTINUOUS_DEPLOYMENT_BOUNDARY
 - KEYLESS_RUNTIME_SERVICE_IDENTITY_BOUNDARY
+- EXPLICIT_KEYLESS_BUILD_EXECUTION_IDENTITY_BOUNDARY
+- REGIONAL_MANUAL_SOURCE_TRANSPORT_BOUNDARY
+- SEPARATE_BUILD_AND_RUNTIME_AUTHORITY
 - SERVER_ONLY_FIRESTORE_HOSTING_BOUNDARY
 - FIREBASE_AUTHORIZED_DOMAIN_OWNER_HANDOFF
 - HOSTED_VERIFICATION_ROLLBACK_AND_DISABLEMENT_BOUNDARY
@@ -31,6 +34,12 @@ OWNS:
 - APPLICATION_PACKAGING_BOUNDARY
 - CLOUD_RUN_SERVICE_BOUNDARY
 - RUNTIME_IDENTITY_AND_FIRESTORE_CREDENTIAL_BOUNDARY
+- BUILD_EXECUTION_IDENTITY_DECISION_BOUNDARY
+- BUILD_EXECUTION_PERMISSION_BOUNDARY
+- MANUAL_SOURCE_TRANSPORT_BOUNDARY
+- TRIGGER_BUILD_IDENTITY_BOUNDARY
+- INITIAL_CREATE_IAM_SCOPE_BOUNDARY
+- LEGACY_ACCOUNT_DISPOSITION
 - ENVIRONMENT_AND_SECRET_BOUNDARY
 - MAIN_ONLY_CONTINUOUS_DEPLOYMENT_BOUNDARY
 - FIREBASE_AUTHENTICATION_HOSTING_COMPATIBILITY_BOUNDARY
@@ -151,6 +160,9 @@ RELATED_DOCS:
 - 10-domains/activity/ZPE-ACTIVITY-003_ACTIVITY_STATE_SOURCE_CONTRACT.md
 - 10-domains/activity/ZPE-ACTIVITY-005_ACTIVITY_AUDIT_AND_TRACE_BOUNDARY_CONTRACT.md
 - app/package.json
+- app/docs/cloud-run-operations.md
+- app/cloudbuild.yaml
+- app/tests/cloud-run-packaging.test.mjs
 - app/next.config.mjs
 - app/src/auth/firebase-client.ts
 - app/src/server/firebase/admin.ts
@@ -175,6 +187,8 @@ TAGS:
 - CLOUD_RUN
 - CONTINUOUS_DEPLOYMENT
 - SERVICE_IDENTITY
+- BUILD_EXECUTION_IDENTITY
+- REGIONAL_SOURCE_TRANSPORT
 - APPLICATION_DEFAULT_CREDENTIALS
 - SERVER_ONLY_FIRESTORE
 - FIREBASE_AUTHENTICATION
@@ -215,6 +229,12 @@ ROUTING_IMPACT:
 - ZPE-REGISTRY-1
 - ZPE-REGISTRY-2
 - ZPE-GRAPH-002
+
+CURRENT_AMENDMENT_WORK_TYPE:
+SOURCE_DOCUMENT_MODIFICATION
+
+CURRENT_AMENDMENT_SCOPE:
+The 2026-09-25 in-place B078 amendment selects one explicit keyless build identity and one exact regional source-transport boundary, separates build, runtime, provider service-agent, and human-caller authority, and updates only B000, B002, REGISTRY-1, REGISTRY-2, and GRAPH-002 routing. B066 is not edited and remains controlling outside the bounded hosting target.
 
 NON_GOALS:
 - IMPLEMENT_CURRENT_RUNTIME_CODE_IN_THIS_SOURCE_PR
@@ -396,7 +416,7 @@ FUTURE_ALLOWED_ARTIFACT_CLASSES:
 - Minimal non-secret configuration wiring required for the existing Firebase project and Firestore mode.
 - Focused packaging, credential-boundary, auth/session, protected-route, and hosted smoke validation.
 - Minimal operator documentation required by B078.
-- One Cloud Run service, one dedicated runtime service account, required IAM bindings, one build repository/trigger connection, and related provider-managed build/image resources required by the official Cloud Run continuous-deployment path.
+- One Cloud Run service, one dedicated runtime service account, one separate dedicated keyless build/deploy service account, required narrowly scoped IAM bindings, one exact regional source-staging bucket, one build repository/trigger connection, and related provider-managed build/image resources required by the official Cloud Run continuous-deployment path; each cloud mutation requires separate future approval and invocation.
 
 ARTIFACT_LIMIT:
 Every changed artifact must be necessary for the B078 target and traceable to an acceptance check. Existing application feature behavior must remain unchanged.
@@ -482,7 +502,7 @@ RUNTIME_IDENTITY_REQUIREMENTS:
 - Create or select exactly one dedicated user-managed Cloud Run runtime service account for this service.
 - Attach that service account as the Cloud Run service identity.
 - Grant only permissions proven necessary for current server-side Firestore reads/writes and current Firebase session-cookie operations.
-- Prefer the narrow Firestore role `roles/datastore.user` and the narrowest current official predefined Firebase Authentication role containing the session-cookie permission; do not grant Owner, Editor, or broad Firebase Admin by convenience.
+- For the separate runtime account, retain only the bounded current role plan of `roles/datastore.user` and `roles/firebaseauth.admin`; do not grant Owner, Editor, build, or deploy authority.
 - Keep deploy/build authority separate from runtime data authority.
 - Grant the deployer or build identity `iam.serviceAccounts.actAs` only on the runtime identity when required by the official deploy path.
 - Validate effective runtime permissions by successful hosted auth/session, Agency Setup, and Activity checks and by expected fail-closed outcomes.
@@ -503,6 +523,202 @@ APPLIES_TO:
 STATEMENT: Every hosted server-side Firestore operation must authenticate through the attached runtime identity and ADC, with no downloadable key or user credential dependency.
 RATIONALE: Keyless workload identity is the owner-approved credential posture and the official Google-managed runtime pattern.
 ENFORCEMENT: Stop deployment if any hosted Firestore or Firebase Admin path still requires access-token, client-email/private-key, JSON-key, ADC-file, or owner-user credential configuration.
+
+---
+
+SECTION_ID: BUILD_EXECUTION_IDENTITY_DECISION_BOUNDARY
+SECTION_TYPE: CONTRACT
+SECTION_SCOPE:
+- CURRENT_MAIN_CLOUD_RUN_CONTINUOUS_HOSTING
+- EXPLICIT_KEYLESS_BUILD_EXECUTION_IDENTITY
+
+APPROVED_BUILD_IDENTITY:
+zpe-cloud-build-deployer@zpe1-21505.iam.gserviceaccount.com
+
+BUILD_IDENTITY_DECISION:
+- Exactly one dedicated user-managed, keyless build/deploy service account is selected for ZPE build execution.
+- The initial manual Cloud Build and any later approved main trigger must each explicitly select this account.
+- An implicit default, `639744871483-compute@developer.gserviceaccount.com`, and `639744871483@cloudbuild.gserviceaccount.com` are not ZPE build execution identities.
+- The build account has no Firestore, Firebase Authentication, runtime-data, or service-account-key authority; it remains separate from `zpe-cloud-run-runtime@zpe1-21505.iam.gserviceaccount.com`.
+- Account creation is a future, separately approved cloud mutation, not an action performed by this source amendment.
+
+READ_ONLY_DECISION_EVIDENCE_2026_09_25:
+- Authoritative current Cloud Build default-account checks selected the Compute default account; that account is not selected for ZPE by owner decision, rather than because it is technically unusable.
+- The legacy Cloud Build account was absent from inspected build and trigger selectors. Its provisioning under the effective organization policy remains an unresolved provider contradiction.
+- Current Google Cloud guidance recommends a user-specified, least-privilege build account. Provider mechanics must be reverified before implementation.
+- This evidence does not claim that either default account is disabled or that cloud configuration has changed.
+
+OFFICIAL_PROVIDER_REFERENCES:
+- https://docs.cloud.google.com/build/docs/cloud-build-service-account
+- https://docs.cloud.google.com/build/docs/securing-builds/configure-user-specified-service-accounts
+
+RULE_TYPE: CONTRACT
+RULE_ID: B078_EXPLICIT_BUILD_IDENTITY_REQUIRED
+APPLIES_TO:
+- CURRENT_MAIN_CLOUD_RUN_CONTINUOUS_HOSTING
+STATEMENT: ZPE manual and later approved trigger builds must explicitly run as the exact dedicated keyless build account, never an implicit, Compute-default, or legacy Cloud Build account.
+RATIONALE: Build authority must be deliberate, reviewable, and separated from runtime data authority.
+ENFORCEMENT: Stop before any build or trigger creation if the selected account, keyless posture, or effective selection cannot be proven.
+
+---
+
+SECTION_ID: BUILD_EXECUTION_PERMISSION_BOUNDARY
+SECTION_TYPE: CONTRACT
+SECTION_SCOPE:
+- DEDICATED_BUILD_PERMISSION_LANE
+- CLOUD_BUILD_SERVICE_AGENT_LANE
+- RUNTIME_PERMISSION_LANE
+- HUMAN_CALLER_PERMISSION_LANE
+
+DEDICATED_BUILD_ACCOUNT_FUTURE_GRANT_BOUNDARY:
+- `roles/logging.logWriter` on project `zpe1-21505` for `CLOUD_LOGGING_ONLY`.
+- `roles/artifactregistry.writer` only on `projects/zpe1-21505/locations/us-central1/repositories/cloud-run-source-deploy`.
+- `roles/iam.serviceAccountUser` only on `zpe-cloud-run-runtime@zpe1-21505.iam.gserviceaccount.com`.
+- Conditional `roles/storage.objectViewer` only on `gs://zpe1-21505_us-central1_cloudbuild` if provider verification proves the selected build account is the effective source-fetch principal.
+- The narrowest provider-verified Cloud Run create/update/read authority under INITIAL_CREATE_IAM_SCOPE_BOUNDARY.
+- Every grant requires separate future approval and effective-permission verification before use.
+
+DEDICATED_BUILD_ACCOUNT_PROHIBITIONS:
+- No Owner, Editor, Cloud Run Admin, Firebase Admin, Firestore role, Service Account Token Creator, project-wide Storage Admin, project-wide Artifact Registry Admin, `roles/cloudbuild.builds.builder`, provider service-agent role, runtime-data role, or service-account key.
+- No broad fallback role may compensate for an unverified permission gap.
+
+CLOUD_BUILD_SERVICE_AGENT_LANE:
+- Retain only the provider-managed Cloud Build service-agent role on the provider service agent.
+- Add no application deployment, runtime, Firestore, or Firebase role to the service agent.
+
+RUNTIME_ACCOUNT_LANE:
+- `zpe-cloud-run-runtime@zpe1-21505.iam.gserviceaccount.com` remains separate with the bounded `roles/datastore.user` and `roles/firebaseauth.admin` runtime-only plan.
+- Grant no build or deploy authority to the runtime account.
+
+HUMAN_CALLER_AND_TRIGGER_ADMINISTRATOR_LANE:
+- Verify the human submitter's effective Cloud Build invocation permission, `serviceusage.services.use`, and `iam.serviceAccounts.actAs` on the selected build account.
+- Verify caller source-bucket creation and upload authority separately before the first local-source build.
+- Verify later trigger administration permissions separately before any trigger action.
+- Do not assign a redundant role when existing effective authority already supplies the required permission; document the effective permission and scope instead.
+- Caller authority does not become build-account authority.
+
+RULE_TYPE: CONTRACT
+RULE_ID: B078_BUILD_RUNTIME_AUTHORITY_SEPARATED
+APPLIES_TO:
+- CURRENT_MAIN_CLOUD_RUN_CONTINUOUS_HOSTING
+STATEMENT: The dedicated build account, provider service agent, runtime account, and human caller must have separate, narrowly scoped authority, with no build-account Firebase or Firestore access and no runtime-account deployment authority.
+RATIONALE: A successful build or deployment must not silently expand application data or provider-agent privileges.
+ENFORCEMENT: Reject broad-role fallbacks, principal conflation, unverified effective permissions, and any grant outside a separately approved future mutation.
+
+---
+
+SECTION_ID: MANUAL_SOURCE_TRANSPORT_BOUNDARY
+SECTION_TYPE: CONTRACT
+SECTION_SCOPE:
+- REGIONAL_LOCAL_SOURCE_SUBMISSION
+- EXACT_SOURCE_STAGING_BUCKET
+
+APPROVED_FUTURE_SOURCE_TRANSPORT:
+- Initial local-source submission uses `us-central1`.
+- The only approved source-staging bucket is `gs://zpe1-21505_us-central1_cloudbuild`; the exact source prefix is `gs://zpe1-21505_us-central1_cloudbuild/source`.
+- The bucket must be separately created and verified before the first build in location `us-central1`, with uniform bucket-level access, public access prevention, no public access, and an object lifecycle deleting source objects after 7 days.
+- The bucket holds source objects only: no build logs, application data, credentials, or unrelated artifacts.
+- Build logs remain in Cloud Logging through `options.logging: CLOUD_LOGGING_ONLY`; no build logs are stored in the source bucket.
+- The human caller uploads source after separate verification of bucket-creation and upload authority.
+- Grant the selected build account exact-bucket `roles/storage.objectViewer` only if current provider verification proves it is the effective source-fetch principal; grant no broad Storage role and stop on a different material principal boundary.
+- Bucket creation, IAM, lifecycle configuration, and first upload are separate future implementation mutations.
+- The first build must use an explicit regional staging path and must not allow Cloud Build to silently create an unreviewed default bucket.
+
+APPROVED_FUTURE_COMMAND_SHAPE:
+`gcloud builds submit --region=us-central1 --gcs-source-staging-dir=gs://zpe1-21505_us-central1_cloudbuild/source --service-account=zpe-cloud-build-deployer@zpe1-21505.iam.gserviceaccount.com`
+
+COMMAND_LIMIT:
+This is a future command shape only; it contains no live substitutions or credentials and does not authorize execution in this source PR.
+
+OFFICIAL_PROVIDER_REFERENCE:
+https://docs.cloud.google.com/sdk/gcloud/reference/builds/submit
+
+RULE_TYPE: CONTRACT
+RULE_ID: B078_LOCAL_SOURCE_BUCKET_EXPLICIT
+APPLIES_TO:
+- CURRENT_MAIN_CLOUD_RUN_CONTINUOUS_HOSTING
+STATEMENT: The first local-source build requires the exact separately approved regional source bucket, controls, prefix, and explicit build account before submission.
+RATIONALE: An implicit staging bucket or principal would bypass the reviewed source-transport and IAM boundary.
+ENFORCEMENT: Stop if the bucket is absent, controls or principal differ, caller authority is unverified, or current provider behavior requires materially different transport.
+
+---
+
+SECTION_ID: TRIGGER_BUILD_IDENTITY_BOUNDARY
+SECTION_TYPE: CONTRACT
+SECTION_SCOPE:
+- MAIN_ONLY_CONTINUOUS_DEPLOYMENT
+- EXPLICIT_TRIGGER_BUILD_IDENTITY
+
+TRIGGER_REQUIREMENTS:
+- A future GitHub main trigger must explicitly select `zpe-cloud-build-deployer@zpe1-21505.iam.gserviceaccount.com` in trigger configuration.
+- The trigger's selected account controls trigger-build execution. A YAML `serviceAccount` field is not proof of trigger configuration and does not override the account selected on the trigger.
+- No trigger may be created until the initial merged-main deployment and hosted verification pass.
+- Any GitHub/Developer Connect connection and possible Secret Manager implications require a separate later trigger decision and approval.
+- No PR, feature-branch, tag, or preview trigger is authorized.
+- No trigger creation occurs in this source amendment.
+
+OFFICIAL_PROVIDER_REFERENCE:
+https://docs.cloud.google.com/build/docs/automating-builds/create-manage-triggers
+
+RULE_TYPE: CONTRACT
+RULE_ID: B078_TRIGGER_ACCOUNT_MUST_MATCH_APPROVED_BUILD_IDENTITY
+APPLIES_TO:
+- CURRENT_MAIN_CLOUD_RUN_CONTINUOUS_HOSTING
+STATEMENT: Any later approved main trigger must explicitly select the same dedicated build account used by the initial manual build.
+RATIONALE: Build YAML alone does not establish the effective identity of trigger-invoked builds.
+ENFORCEMENT: Stop trigger creation or execution if the configured account is missing, implicit, Compute-default, legacy, or different from the approved account.
+
+---
+
+SECTION_ID: INITIAL_CREATE_IAM_SCOPE_BOUNDARY
+SECTION_TYPE: CONTRACT
+SECTION_SCOPE:
+- FIRST_CLOUD_RUN_SERVICE_CREATION
+- POST_CREATE_IAM_REVIEW
+
+INITIAL_CREATE_SCOPE:
+- Before `zpe-system` exists, `run.services.create` is checked on its parent project/location; a service-resource binding cannot authorize creation of a nonexistent service.
+- A temporary project-scoped `roles/run.developer` grant to the dedicated build account may be reviewed solely for initial creation, subject to separate human approval and provider verification.
+- This source PR grants nothing and does not authorize Cloud Run Admin.
+- After successful creation and initial verification, require a separate review of whether the project grant can be removed and replaced with the narrowest supported service-level update/read grant.
+- Do not promise post-create narrowing until current provider mechanics and effective permissions prove it feasible; stop instead of silently retaining broader scope.
+
+OFFICIAL_PROVIDER_REFERENCE:
+https://docs.cloud.google.com/run/docs/reference/rest/v2/projects.locations.services/create
+
+RULE_TYPE: CONTRACT
+RULE_ID: B078_INITIAL_SERVICE_CREATE_REQUIRES_PARENT_SCOPE
+APPLIES_TO:
+- CURRENT_MAIN_CLOUD_RUN_CONTINUOUS_HOSTING
+STATEMENT: Initial service creation requires separately approved and provider-verified parent-scope authority, followed by a distinct post-create scope review.
+RATIONALE: A future service-level binding cannot satisfy the parent-checked create permission.
+ENFORCEMENT: Stop if initial scope is unapproved or post-create narrowing is assumed without evidence; Cloud Run Admin and silent indefinite project scope are prohibited.
+
+---
+
+SECTION_ID: LEGACY_ACCOUNT_DISPOSITION
+SECTION_TYPE: CONTRACT
+SECTION_SCOPE:
+- LEGACY_CLOUD_BUILD_ACCOUNT
+- READ_ONLY_PROVIDER_CONTRADICTION
+
+DISPOSITION:
+RETAIN UNSELECTED — NO ZPE USE — PROVIDER CONTRADICTION DOCUMENTED
+
+LEGACY_EVIDENCE_AND_BOUNDARY:
+- `639744871483@cloudbuild.gserviceaccount.com` is Google-owned, currently unselected and unused by ZPE, and absent from the inspected build and trigger selectors.
+- Its existing provider-created role remains untouched; no ZPE grant is added and no ZPE build or trigger may select it.
+- Legacy provisioning under the effective policy remains an unresolved provider contradiction. Optional Google Support or provider escalation is separate.
+- Do not claim the account is universally disabled and do not automatically revoke it.
+- This disposition authorizes no IAM cleanup.
+
+RULE_TYPE: CONTRACT
+RULE_ID: B078_LEGACY_ACCOUNT_NOT_ZPE_SELECTED
+APPLIES_TO:
+- CURRENT_MAIN_CLOUD_RUN_CONTINUOUS_HOSTING
+STATEMENT: Retain the Google-owned legacy account unselected and unchanged, and never select it for a ZPE build or trigger.
+RATIONALE: The owner selected a separate keyless account while the observed legacy provisioning contradiction remains unresolved.
+ENFORCEMENT: Stop on any proposed legacy selection, new ZPE grant, or automatic revocation; route provider escalation separately.
 
 ---
 
@@ -534,7 +750,7 @@ SERVER_CONFIGURATION_RULES:
 
 SECRET_RULES:
 - Use Secret Manager only for a value that is genuinely secret and proven necessary after ADC and public Firebase configuration are accounted for.
-- No secret is assumed necessary by B078.
+- No application secret is assumed necessary for the initial manual build or hosted runtime. Any later GitHub/Developer Connect or Secret Manager implication for a trigger requires its own decision and approval.
 - Never commit `.env.local`, raw tokens, cookies, Firebase ID tokens, ADC files, private keys, or service-account keys.
 - Documentation may list environment names and public/non-secret classification but must not include live values.
 
@@ -689,6 +905,11 @@ REQUIRED_DOCUMENTATION:
 - Firebase Authorized domains owner step.
 - Runtime service-account purpose and exact granted roles with least-privilege rationale.
 - Build/deploy identity purpose and separation from runtime data authority.
+- Exact dedicated build account, keyless posture, and explicit manual-build and later trigger selection.
+- Separate build-account, provider service-agent, runtime-account, human caller, and trigger-administrator authority lanes with effective permission and scope evidence.
+- Exact regional source-staging bucket/prefix, seven-day lifecycle, uniform bucket-level access, public access prevention, source-fetch principal verification, and caller upload authority.
+- Initial Cloud Run parent-scope create grant approval and separate post-create narrowing review; no silent broad-role fallback.
+- Legacy and Compute-default non-selection, with the unresolved legacy provider contradiction preserved.
 - Public and non-secret environment names, build-time versus runtime classification, and same-project invariant.
 - Any Secret Manager reference by name only when a genuine secret is proven necessary.
 - Initial deployment and main-only continuous-deployment verification.
@@ -760,6 +981,13 @@ STOP_CONDITIONS:
 - Organization policy, billing, API enablement, repository connection, or IAM authority blocks the bounded path.
 - Hosted Firebase Admin, session-cookie, Agency Setup, or Activity operations require a downloadable key, user ADC, raw token, or private-key environment value.
 - The runtime service account would require Owner, Editor, or another unjustified broad role.
+- The dedicated keyless build account is absent, has a user-managed key, or is not explicitly selected for the manual build or later approved trigger.
+- The effective build account, source-fetch principal, caller permissions, or required narrow grant scope cannot be verified.
+- The Compute default or legacy Cloud Build account is selected for ZPE execution.
+- The exact regional source bucket, prefix, seven-day lifecycle, uniform bucket-level access, or public access prevention cannot be implemented and verified before the first build.
+- A broad build-account role or project-wide Storage or Artifact Registry fallback is proposed.
+- Temporary parent-scope initial-create authority lacks separate approval, or post-create narrowing is silently assumed or skipped.
+- A provider contradiction requires a materially different build identity, source transport, or Cloud Run IAM boundary.
 - Continuous deployment cannot be limited to merged `main`.
 - A failed deployment would replace the last healthy revision without a recoverable rollback path.
 - A browser Firestore call or authority path would be introduced.
@@ -780,7 +1008,6 @@ SECTION_SCOPE:
 
 ALLOWED_SOURCE_PR_FILES:
 - 20-build-readiness/ZPE-BUILD-078_CURRENT_MAIN_CLOUD_RUN_CONTINUOUS_HOSTING_IMPLEMENTATION_AUTHORIZATION_CONTRACT.md
-- 20-build-readiness/ZPE-BUILD-066_AUGUST_MVP_IMPLEMENTATION_SCOPE_AND_ROLLOUT_TARGET_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-000_BUILD_READINESS_SOURCE_INDEX.md
 - 20-build-readiness/ZPE-BUILD-002_BUILD_TARGET_ROUTING_INDEX.md
 - 01-registries/ZPE-REGISTRY-1_REPOSITORY_SOURCE_INDEX.md
@@ -804,8 +1031,8 @@ RULE_TYPE: CONSTRAINT
 RULE_ID: B078_SOURCE_PR_FILE_SET_IS_EXACT
 APPLIES_TO:
 - B078_SOURCE_PR
-STATEMENT: The B078 source PR may change only the seven declared source and routing files.
-RATIONALE: Current work is source alignment and implementation authorization only.
+STATEMENT: This B078 build-identity and source-transport amendment PR may change only the six declared source and routing files; B066 remains unchanged and controlling outside the bounded hosting amendment.
+RATIONALE: Current work is an in-place source amendment and routing alignment only.
 ENFORCEMENT: Any other changed file is out of scope and must be removed or separately approved before review.
 
 ---
@@ -821,14 +1048,23 @@ SOURCE_VALIDATION_REQUIREMENTS:
 - DOC_ID and path uniqueness validation.
 - Registry, build-index, target-route, and dependency-map consistency validation.
 - Active amendment routing validation for B066.
+- Unique B078 SECTION_ID and RULE_ID validation, including the new build-identity and source-transport rules.
+- No broad build role, credential, live value, cloud mutation, or application artifact change in this source PR.
 - Exact source-only changed-file containment validation.
 - Secret and credential scanning.
 - Complete diff review.
 - Read-back verification of every changed file.
 
+FUTURE_IMPLEMENTATION_VALIDATION_REQUIREMENTS:
+- Evidence that the exact dedicated account is keyless and explicitly selected for manual and later trigger builds, with no Compute-default or legacy selection.
+- Effective permission and scope evidence for Cloud Logging, exact Artifact Registry repository, exact runtime-account actAs, conditional exact-bucket source read, and separately approved initial-create parent scope.
+- Evidence of exact source-bucket controls and source-fetch principal, caller permission separation, and post-create narrowing review.
+- No broad-role fallback, implicit account, or provider contradiction treated as resolved by source merge.
+
 HUMAN_REVIEW_REQUIREMENTS:
 - Human review of the Cloud Run provider selection and same-project/region boundary.
 - Human review of runtime and build/deploy IAM separation.
+- Human review of exact dedicated build identity, regional source transport, legacy disposition, initial-create scope, and separate post-create IAM review.
 - Human review of main-only continuous deployment and public request reachability.
 - Human review of Firebase Authorized domains owner action.
 - Human review of the no-key, server-only Firestore, and fail-closed preservation rules.
@@ -837,6 +1073,14 @@ HUMAN_REVIEW_REQUIREMENTS:
 
 NON_AUTHORIZATION:
 Validator success, draft PR creation, source status, or routing completeness does not approve source promotion, merge, implementation execution, deployment, or cloud-resource mutation.
+
+RULE_TYPE: REQUIREMENT
+RULE_ID: B078_BUILD_PERMISSION_EVIDENCE_REQUIRED
+APPLIES_TO:
+- CURRENT_MAIN_CLOUD_RUN_CONTINUOUS_HOSTING
+STATEMENT: Before the separately invoked first build, record effective principal, keyless state, explicit manual account selection, exact grant scopes, caller permissions, source-bucket controls, source-fetch identity, and initial-create approval; before later trigger builds or updates, also record explicit trigger selection and the post-create IAM review outcome.
+RATIONALE: Source authorization cannot substitute for provider-verified least-privilege evidence or mutation approval.
+ENFORCEMENT: Stop on missing or contradictory evidence; do not fall back to an implicit account or broader role.
 
 ---
 
@@ -854,17 +1098,23 @@ ACCEPTANCE_CRITERIA:
 - B078 preserves server-only Firestore and blocks browser Firestore authority.
 - B078 preserves Google/Firebase authentication, secure server sessions, same-origin protection, role/scope/capability enforcement, Agency Setup, REP Activity, and fail-closed states.
 - B078 defines one dedicated runtime service account, least privilege, attached service identity, ADC, and no downloadable key.
+- B078 selects exactly one separate dedicated keyless build account for explicit manual and later main-trigger selection, while excluding implicit, Compute-default, and legacy execution.
+- B078 separates build, provider-agent, runtime, caller, and trigger-administrator authority and requires effective least-privilege evidence without broad-role fallback.
+- B078 selects the exact regional source-staging bucket and prefix, seven-day source-object lifecycle, uniform bucket-level access, public access prevention, Cloud Logging-only logs, and separately approved creation/upload/grants.
+- B078 requires separately approved initial Cloud Run parent-scope create authority and a distinct evidence-based post-create narrowing review.
+- B078 records the legacy account as retained unselected, with the provider contradiction unresolved and no IAM cleanup.
 - B078 requires the Activity Truth credential path to become ADC-compatible without changing Activity semantics or schema.
 - B078 defines public Firebase build configuration, hosted Firestore mode, non-secret server configuration, and Secret Manager only for proven genuine secrets.
 - B078 defines one initial verified deployment and continuous deployment of merged `main` only.
 - B078 defines Firebase Authorized domains as an explicit owner action.
 - B078 defines hosted unauthenticated, ADMIN, Agency Setup, awaiting-REP, Activity, logging, commit/revision, responsive, and rollback verification.
 - B078 defines operator documentation for prerequisites, owner actions, IAM, environment names, verification, logs, rollback, disablement, cost, and limitations.
+- Later separately invoked implementation must update `app/docs/cloud-run-operations.md`, `app/cloudbuild.yaml`, and `app/tests/cloud-run-packaging.test.mjs`: replace the runbook incomplete "needs only" permission statement with separate lanes; explicitly select the build account in manual-build configuration; preserve `options.logging: CLOUD_LOGGING_ONLY`, exact `zpe-system` service, source-commit tag/label, and runtime-account attachment; add no key or secret; reject implicit/Compute-default/legacy build identity in packaging tests; require separate matching trigger selection; and run Docker validation when build configuration changes. None of those files changes in this PR.
 - B078 separates hosted availability from product release or general availability.
 - B078 enumerates hard exclusions and stop conditions.
 - B078 routes through B000, B002, B066, REGISTRY-1, REGISTRY-2, and GRAPH-002.
 - B078 authorizes only future separately invoked implementation after human-reviewed merge.
-- The B078 source PR changes no runtime code, deployment artifacts, environment, Firebase configuration, credentials, workflows, generated inventory, or Google Cloud resources.
+- This six-file B078 amendment PR changes no runtime code, deployment artifacts, environment, Firebase configuration, credentials, workflows, generated inventory, or Google Cloud resources. Source merge does not automatically authorize any cloud mutation or implementation execution.
 
 VALIDATION_STATEMENT:
 B078 is valid when a future implementation session can identify exactly what may be packaged, configured, deployed, verified, operated, and continuously delivered for the current merged app, while preserving ZPE source authority, application authorization, server-only Firestore, keyless runtime identity, main-only delivery, and every explicit exclusion without treating source approval as execution or release approval.
