@@ -2,9 +2,9 @@ DOC_ID: ZPE-REGISTRY-1
 DOC_TITLE: Repository Source Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 5.39
+VERSION: 5.40
 CREATED_DATE: 2026-05-18
-LAST_UPDATED: 2026-08-06
+LAST_UPDATED: 2026-09-25
 LAST_APPROVED: PENDING
 OWNER: Zimmerman Performance Engine
 
@@ -28,6 +28,7 @@ PRIMARY_SCOPE:
 - CURRENT_MAIN_CLOUD_RUN_CONTINUOUS_HOSTING_SOURCE_ROUTING
 - B078_CLOUD_RUN_PHASE_A_WARNING_ACCEPTANCE_SOURCE_ROUTING
 - B079_ACTIVATION_REPAIR_SOURCE_ROUTING
+- B078_BUILD_IDENTITY_SOURCE_AMENDMENT_WARNING_ACCEPTANCE_ROUTING
 
 OWNS:
 - REPOSITORY_SOURCE_FAMILY_INDEX
@@ -165,10 +166,11 @@ RELATED_DOCS:
 - 20-build-readiness/ZPE-BUILD-078_CURRENT_MAIN_CLOUD_RUN_CONTINUOUS_HOSTING_IMPLEMENTATION_AUTHORIZATION_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-079_B078_CLOUD_RUN_PHASE_A_WARNING_ACCEPTANCE_ROUTING_CLARIFICATION_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-080_B079_ACTIVATION_REPAIR_AUTHORIZATION_AMENDMENT.md
+- 20-build-readiness/ZPE-BUILD-081_B078_BUILD_IDENTITY_SOURCE_AMENDMENT_WARNING_ACCEPTANCE_ROUTING_CLARIFICATION_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-051_SOURCE_READ_EVIDENCE_INTEGRITY_REPAIR_CONTRACT.md
 
 SUPERSEDES:
-- SAME_DOC_ID_VERSION_5.38
+- SAME_DOC_ID_VERSION_5.39
 
 SUPERSEDED_BY:
 - NONE
@@ -533,6 +535,7 @@ CURRENT_PATHS:
 - 20-build-readiness/ZPE-BUILD-078_CURRENT_MAIN_CLOUD_RUN_CONTINUOUS_HOSTING_IMPLEMENTATION_AUTHORIZATION_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-079_B078_CLOUD_RUN_PHASE_A_WARNING_ACCEPTANCE_ROUTING_CLARIFICATION_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-080_B079_ACTIVATION_REPAIR_AUTHORIZATION_AMENDMENT.md
+- 20-build-readiness/ZPE-BUILD-081_B078_BUILD_IDENTITY_SOURCE_AMENDMENT_WARNING_ACCEPTANCE_ROUTING_CLARIFICATION_CONTRACT.md
 HISTORICAL_CONTEXT_PATHS:
 - 20-build-readiness/ZPE-BUILD-051_SOURCE_READ_EVIDENCE_INTEGRITY_REPAIR_CONTRACT.md
 READ_WHEN:
@@ -1138,6 +1141,7 @@ ACCEPTANCE_CRITERIA:
 - The index identifies ZPE-BUILD-078 as the active current-main Cloud Run continuous-hosting implementation authorization amendment source.
 - The index identifies ZPE-BUILD-079 as the exact active source-only B078 PR #244 Cloud Run Phase A warning-evidence acceptance and future fail-closed tooling-handoff route.
 - The index identifies ZPE-BUILD-080 as the active narrow one-use B079 activation-repair authorization and ordered post-repair validation route.
+- The index identifies ZPE-BUILD-081 as the active exact source-only PR #249 B078 build-identity warning-evidence route, with later separate B004/B005 consumption and no PR or implementation approval.
 - The index identifies ZPE-BUILD-051 as historical source-read evidence integrity repair context only.
 - The index routes authorization role-template, custom-role, permission-scope, permission-dependency, permission-catalog, and default-role-profile discovery through ZPE-AUTH-004.
 - The index routes Agency Allstate Item Override output authority and display precedence discovery through ZPE-OUTPUT-003.
