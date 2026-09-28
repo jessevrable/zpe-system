@@ -53,13 +53,34 @@ jobs:
           git config --local --unset-all http.https://github.com/.extraheader || true
           gh pr view "$PR_NUMBER" \
             --repo "$GITHUB_REPOSITORY" \
-            --json number,title,url,state,isDraft,mergeable,baseRefName,baseRefOid,headRefName,headRefOid,commits \
+            --json number,title,url,state,isDraft,mergeable,mergedAt,autoMergeRequest,baseRefName,baseRefOid,headRefName,headRefOid,commits \
             > 80-generated-inventory/command_runner_pr.json
           gh pr diff "$PR_NUMBER" \
             --repo "$GITHUB_REPOSITORY" \
             --name-only \
             > 80-generated-inventory/command_runner_pr_changed_files.txt
           EXTRA_CONTEXT_ARGS=()
+          B081_MAIN_ROOT=""
+          if [[ "$PR_NUMBER" == "249" ]]; then
+            CURRENT_MAIN=$(git rev-parse refs/remotes/origin/main)
+            B081_MAIN_ROOT="$RUNNER_TEMP/zpe-b081-current-main-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+            git worktree add --detach "$B081_MAIN_ROOT" "$CURRENT_MAIN"
+            echo "B081_MAIN_ROOT=$B081_MAIN_ROOT" >> "$GITHUB_ENV"
+            MERGE_PARENTS=$(git show -s --format=%P "refs/remotes/pull/${PR_NUMBER}/merge")
+            PR_HEAD=$(jq -r '.headRefOid' 80-generated-inventory/command_runner_pr.json)
+            printf '%s\n' "$MERGE_PARENTS" > 80-generated-inventory/b081_github_merge_ref_parents.txt
+            if [[ "$MERGE_PARENTS" != "$CURRENT_MAIN $PR_HEAD" ]]; then
+              echo "Rejecting stale GitHub PR #249 merge ref as live evidence; constructing fresh local candidate."
+            fi
+            python "$B081_MAIN_ROOT/tools/zpe_b081_warning_acceptance.py" candidate \
+              --repo-root "$GITHUB_WORKSPACE" --current-main "$CURRENT_MAIN" \
+              --head-sha "$PR_HEAD" --output-ref refs/b081/current-candidate
+            git checkout --detach refs/b081/current-candidate
+            python "$B081_MAIN_ROOT/tools/zpe_b081_warning_acceptance.py" capture \
+              --repo "$GITHUB_REPOSITORY" --current-main "$CURRENT_MAIN" \
+              --output 80-generated-inventory/b081_github_evidence.json
+            EXTRA_CONTEXT_ARGS=(--b081-evidence-json 80-generated-inventory/b081_github_evidence.json --authenticated-fetch)
+          fi
           if [[ "$PR_NUMBER" == "244" ]]; then
             for LINEAGE_PR in 245 246 247; do
               gh pr view "$LINEAGE_PR" \
@@ -123,15 +144,18 @@ jobs:
               --consumer-workflow-jobs-json 80-generated-inventory/b079_consumer_workflow_jobs.json
             )
           fi
-          python tools/zpe_pr_run_context.py \
-            --tooling-root "$GITHUB_WORKSPACE" \
+          CONTEXT_TOOL_ROOT="${B081_MAIN_ROOT:-$GITHUB_WORKSPACE}"
+          CONTEXT_CANDIDATE_REF="refs/remotes/pull/${PR_NUMBER}/merge"
+          if [[ "$PR_NUMBER" == "249" ]]; then CONTEXT_CANDIDATE_REF=refs/b081/current-candidate; fi
+          python "$CONTEXT_TOOL_ROOT/tools/zpe_pr_run_context.py" \
+            --tooling-root "$CONTEXT_TOOL_ROOT" \
             --command governance \
             --target-input AUTO \
             --ref-input AUTO \
-            --checkout-ref "refs/remotes/pull/${PR_NUMBER}/merge" \
+            --checkout-ref "$CONTEXT_CANDIDATE_REF" \
             --checkout-mode MERGE_CANDIDATE \
             --current-base-ref refs/remotes/origin/main \
-            --candidate-ref "refs/remotes/pull/${PR_NUMBER}/merge" \
+            --candidate-ref "$CONTEXT_CANDIDATE_REF" \
             --pr-number "$PR_NUMBER" \
             --pr-json 80-generated-inventory/command_runner_pr.json \
             --changed-files-file 80-generated-inventory/command_runner_pr_changed_files.txt \
@@ -182,6 +206,24 @@ jobs:
             --candidate-root "$COMPARISON_CANDIDATE_ROOT" \
             --context-root "$GITHUB_WORKSPACE"
 
+      - name: Compare current main with exact PR 249 merge candidate
+        if: github.event.pull_request.number == 249 && github.event.pull_request.head.sha == '34928b83fecf06808d26163429388dbd9febfc87'
+        continue-on-error: true
+        shell: bash
+        env:
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          COMPARISON_CANDIDATE_ROOT: ${{ runner.temp }}/zpe-b081-candidate-${{ github.run_id }}-${{ github.run_attempt }}
+        run: |
+          set -euo pipefail
+          cleanup() { git worktree remove --force "$COMPARISON_CANDIDATE_ROOT" >/dev/null 2>&1 || true; }
+          trap cleanup EXIT
+          git worktree add --detach "$COMPARISON_CANDIDATE_ROOT" refs/b081/current-candidate
+          python "$B081_MAIN_ROOT/tools/zpe_b081_warning_acceptance.py" compare \
+            --tool-root "$B081_MAIN_ROOT" \
+            --base-root "$B081_MAIN_ROOT" \
+            --candidate-root "$COMPARISON_CANDIDATE_ROOT" \
+            --context-root "$GITHUB_WORKSPACE"
+
       - name: Run governance pipeline dry run
         run: |
           python tools/zpe_governance_pipeline.py \
@@ -192,7 +234,10 @@ jobs:
 
       - name: Run governance pipeline
         run: |
-          python tools/zpe_governance_pipeline.py \
+          TOOL_ROOT="${B081_MAIN_ROOT:-$GITHUB_WORKSPACE}"
+          python "$TOOL_ROOT/tools/zpe_governance_pipeline.py" \
+            --repo-root "$GITHUB_WORKSPACE" \
+            --tooling-root "$TOOL_ROOT" \
             --target "${{ steps.target_selection.outputs.target }}" \
             --change-summary "PR governance validation for ${{ github.event.pull_request.title }}" \
             --change-type PR_GOVERNANCE_VALIDATION \
@@ -202,7 +247,8 @@ jobs:
       - name: Generate PR governance summary
         if: always()
         run: |
-          python tools/zpe_pr_governance_summary.py \
+          TOOL_ROOT="${B081_MAIN_ROOT:-$GITHUB_WORKSPACE}"
+          python "$TOOL_ROOT/tools/zpe_pr_governance_summary.py" \
             --target "${{ steps.target_selection.outputs.target }}"
 
       - name: Post PR governance summary comment
@@ -210,7 +256,8 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          python tools/zpe_pr_governance_summary.py \
+          TOOL_ROOT="${B081_MAIN_ROOT:-$GITHUB_WORKSPACE}"
+          python "$TOOL_ROOT/tools/zpe_pr_governance_summary.py" \
             --target "${{ steps.target_selection.outputs.target }}" \
             --post-comment
 

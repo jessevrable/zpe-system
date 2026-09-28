@@ -298,7 +298,7 @@ jobs:
           git config --local --unset-all http.https://github.com/.extraheader || true
           gh pr view "$PR_NUMBER" \
             --repo "$GITHUB_REPOSITORY" \
-            --json number,title,url,state,isDraft,mergeable,baseRefName,baseRefOid,headRefName,headRefOid,commits \
+            --json number,title,url,state,isDraft,mergeable,mergedAt,autoMergeRequest,baseRefName,baseRefOid,headRefName,headRefOid,commits \
             > 80-generated-inventory/command_runner_pr.json
           gh pr diff "$PR_NUMBER" \
             --repo "$GITHUB_REPOSITORY" \
@@ -377,9 +377,23 @@ jobs:
             CURRENT_BASE_REF="refs/remotes/origin/main"
             CANDIDATE_REF="refs/remotes/pull/${PR_NUMBER}/merge"
             git worktree add --detach "$CURRENT_MAIN_ROOT" "$CURRENT_BASE_REF"
+            if [[ "$PR_NUMBER" == "249" ]]; then
+              CURRENT_MAIN=$(git rev-parse "$CURRENT_BASE_REF")
+              PR_HEAD=$(jq -r '.headRefOid' 80-generated-inventory/command_runner_pr.json)
+              MERGE_PARENTS=$(git show -s --format=%P "$CANDIDATE_REF")
+              printf '%s\n' "$MERGE_PARENTS" > 80-generated-inventory/b081_github_merge_ref_parents.txt
+              if [[ "$MERGE_PARENTS" != "$CURRENT_MAIN $PR_HEAD" ]]; then
+                echo "Rejecting stale GitHub PR #249 merge ref as live evidence; constructing fresh local candidate."
+              fi
+              python "$CURRENT_MAIN_ROOT/tools/zpe_b081_warning_acceptance.py" candidate \
+                --repo-root "$GITHUB_WORKSPACE" --current-main "$CURRENT_MAIN" \
+                --head-sha "$PR_HEAD" --output-ref refs/b081/current-candidate
+              CANDIDATE_REF=refs/b081/current-candidate
+            fi
             git worktree add --detach "$CANDIDATE_ROOT" "$CANDIDATE_REF"
             git worktree add --detach "$COMPARISON_CANDIDATE_ROOT" "$CANDIDATE_REF"
-            if [[ "$PR_NUMBER" == "246" && "$GITHUB_REF" == "refs/heads/codex/b079-pr244-exact-governance-consumer" ]]; then
+            if [[ "$PR_NUMBER" == "246" && "$GITHUB_REF" == "refs/heads/codex/b079-pr244-exact-governance-consumer" ]] || \
+               [[ "$GITHUB_REF" == "refs/heads/codex/b081-pr249-exact-governance-consumer" && "$PR_NUMBER" != "249" ]]; then
               TOOL_ROOT="$GITHUB_WORKSPACE"
               TOOLING_MODE="EXACT_CONSUMER_BRANCH_INTEGRATION_PROOF"
             else
@@ -417,9 +431,20 @@ jobs:
           CANDIDATE_ROOT: ${{ steps.execution_roots.outputs.candidate_root }}
           CURRENT_BASE_REF: ${{ steps.execution_roots.outputs.current_base_ref }}
           CANDIDATE_REF: ${{ steps.execution_roots.outputs.candidate_ref }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           EXTRA_CONTEXT_ARGS=()
+          if [[ "$PR_NUMBER" == "249" ]]; then
+            CURRENT_MAIN=$(git rev-parse "$CURRENT_BASE_REF")
+            MERGE_PARENTS=$(git show -s --format=%P "$CANDIDATE_REF")
+            PR_HEAD=$(jq -r '.headRefOid' 80-generated-inventory/command_runner_pr.json)
+            [[ "$MERGE_PARENTS" == "$CURRENT_MAIN $PR_HEAD" ]] || { echo "Stale PR #249 synthetic merge" >&2; exit 1; }
+            python "$TOOL_ROOT/tools/zpe_b081_warning_acceptance.py" capture \
+              --repo "$GITHUB_REPOSITORY" --current-main "$CURRENT_MAIN" \
+              --output 80-generated-inventory/b081_github_evidence.json
+            EXTRA_CONTEXT_ARGS=(--b081-evidence-json 80-generated-inventory/b081_github_evidence.json --authenticated-fetch)
+          fi
           if [[ "$PR_NUMBER" == "244" ]]; then
             EXTRA_CONTEXT_ARGS=(
               --lineage-prs-json 80-generated-inventory/b080_lineage_prs.json
@@ -523,6 +548,24 @@ jobs:
           cp "$GITHUB_WORKSPACE/80-generated-inventory/latest_b079_base_candidate_comparison.json" \
             "$CANDIDATE_ROOT/80-generated-inventory/latest_b079_base_candidate_comparison.json"
 
+      - name: Compare current main with exact PR 249 merge candidate
+        if: steps.context.outputs.validation_status == 'OK' && steps.context.outputs.pr_number == '249'
+        continue-on-error: true
+        shell: bash
+        env:
+          TOOL_ROOT: ${{ steps.execution_roots.outputs.tool_root }}
+          CANDIDATE_ROOT: ${{ steps.execution_roots.outputs.candidate_root }}
+          COMPARISON_CANDIDATE_ROOT: ${{ steps.execution_roots.outputs.comparison_candidate_root }}
+        run: |
+          set -euo pipefail
+          python "$TOOL_ROOT/tools/zpe_b081_warning_acceptance.py" compare \
+            --tool-root "$TOOL_ROOT" \
+            --base-root "$TOOL_ROOT" \
+            --candidate-root "$COMPARISON_CANDIDATE_ROOT" \
+            --context-root "$GITHUB_WORKSPACE"
+          cp "$GITHUB_WORKSPACE/80-generated-inventory/latest_b081_base_candidate_comparison.json" \
+            "$CANDIDATE_ROOT/80-generated-inventory/latest_b081_base_candidate_comparison.json"
+
       - name: Run governance pipeline dry run
         if: steps.context.outputs.validation_status == 'OK'
         shell: bash
@@ -548,10 +591,14 @@ jobs:
           TARGET: ${{ steps.run_context.outputs.target }}
           TOOL_ROOT: ${{ steps.execution_roots.outputs.tool_root }}
           CANDIDATE_ROOT: ${{ steps.execution_roots.outputs.candidate_root }}
+          PR_NUMBER: ${{ steps.context.outputs.pr_number }}
         run: |
           cd "$CANDIDATE_ROOT"
+          TOOLING_ARGS=()
+          if [[ "$PR_NUMBER" == "249" ]]; then TOOLING_ARGS=(--tooling-root "$TOOL_ROOT"); fi
           python "$TOOL_ROOT/tools/zpe_governance_pipeline.py" \
             --repo-root "$CANDIDATE_ROOT" \
+            "${TOOLING_ARGS[@]}" \
             --target "$TARGET" \
             --change-summary "Manual command-runner governance validation" \
             --change-type MANUAL_COMMAND_RUNNER_GOVERNANCE_VALIDATION \

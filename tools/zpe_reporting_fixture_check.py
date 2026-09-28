@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+import copy
 import json
 import os
 import shutil
@@ -23,6 +24,7 @@ if str(REPO_ROOT) not in sys.path:
 
 from tools import zpe_changed_file_targets  # noqa: E402
 from tools import zpe_b079_warning_acceptance  # noqa: E402
+from tools import zpe_b081_warning_acceptance  # noqa: E402
 from tools import zpe_governance_dashboard  # noqa: E402
 from tools import zpe_governance_pipeline  # noqa: E402
 from tools import zpe_pr_governance_summary  # noqa: E402
@@ -1088,6 +1090,233 @@ def validate_authenticated_fetch_guard() -> List[str]:
     return errors
 
 
+def b081_fixture(stage: str, run_mode: str) -> tuple[Dict[str, object], Dict[str, object], Dict[str, object], SimpleNamespace]:
+    b = zpe_b081_warning_acceptance
+    current = b.SOURCE_MERGE_SHA if stage == "PRE" else "c" * 40
+    head = "e" * 40
+    warning_list = [{"surface": surface, "status": raw} for surface, raw in b.WARNINGS.items()]
+    historical = {
+        "run": {"id": b.HISTORICAL_RUN["run_id"], "run_number": 429, "event": "pull_request",
+                "head_sha": b.PR_HEAD_SHA, "path": ".github/workflows/governance-pipeline.yml", "conclusion": "failure"},
+        "job": {"id": b.HISTORICAL_RUN["job_id"], "conclusion": "failure"},
+        "pipeline": {"aggregate_governance_status": "BLOCKED", "exit_reason": "warning_gating_blocked",
+                     "fail_on_warning_enabled": True, "blocking_surfaces": [],
+                     "mutation_plan_blocking_surface_count": 0, "accepted_warning_surfaces": [],
+                     "warning_gated_surfaces": warning_list},
+        "context": {"pr_number": 249, "head_sha": b.PR_HEAD_SHA,
+                    "current_base_sha": b.HISTORICAL_BASE_SHA,
+                    "candidate_sha": b.HISTORICAL_RUN["candidate_sha"],
+                    "merge_base_sha": b.HISTORICAL_BASE_SHA},
+    }
+    source = {"pr_number": 250, "title": "[codex] Add exact PR #249 warning-evidence route",
+              "state": "MERGED", "head_sha": b.SOURCE_HEAD_SHA,
+              "merge_sha": b.SOURCE_MERGE_SHA, "merged_by": "jessevrable",
+              "auto_merge_enabled": False, "parents": [b.HISTORICAL_BASE_SHA, b.SOURCE_HEAD_SHA],
+              "effective_files": b.SOURCE_FILES, "pr_files": b.SOURCE_FILES,
+              "active_source": True, "merged_at": "2026-09-25T19:56:43Z"}
+    consumer = {"repo": b.REPOSITORY, "candidate_count": 1, "pr_number": 251,
+                "title": b.CONSUMER_TITLE, "base_ref": "main", "head_ref": b.CONSUMER_BRANCH,
+                "head_sha": head, "state": "MERGED", "merged_by": "jessevrable",
+                "auto_merge_enabled": False, "merge_sha": current,
+                "parents": [b.SOURCE_MERGE_SHA, head], "pr_files": b.CONSUMER_FILES,
+                "effective_files": b.CONSUMER_FILES, "effective_blobs_match": True,
+                "hosted_workflow_proof": True, "manual_merge_timeline_verified": True,
+                "merged_at": "2026-09-28T20:00:00Z", "reviews": []}
+    context: Dict[str, object] = {
+        "repo": b.REPOSITORY, "pr_number": 249, "pr_title": b.PR_TITLE,
+        "base_ref": "main", "head_ref": b.PR_HEAD_BRANCH, "head_sha": b.PR_HEAD_SHA,
+        "pr_state": "OPEN", "pr_is_draft": False, "pr_mergeable": "MERGEABLE",
+        "pr_merged": False, "pr_auto_merge_enabled": False,
+        "merge_base_sha": b.HISTORICAL_BASE_SHA,
+        "identity_evidence_source": "VERIFIED_GITHUB_PR_CONTEXT",
+        "resolved_target": b.TARGET_SOURCE, "target_selection_reason": "CHANGED_ACTIVE_SOURCE_DOCUMENT",
+        "active_source_document_count": 6, "changed_file_count": 6,
+        "b078_status": "ACTIVE", "b081_status": "ACTIVE", "b081_pr_source_only": True,
+        "commit_shas": [b.PR_HEAD_SHA], "commit_subjects": [b.PR_TITLE],
+        "changed_files": b.PR_FILES, "triple_dot_changed_files": b.PR_FILES,
+        "github_changed_files": b.PR_FILES, "run_mode": run_mode,
+        "current_base_sha": current, "observed_main_sha": current,
+        "tooling_source_sha": current, "candidate_checkout_matches": True,
+        "head_checkout_matches": True, "authenticated_fetch": True,
+        "candidate_parent_shas": [current, b.PR_HEAD_SHA],
+        "candidate_effective_files": b.PR_FILES, "candidate_tree_verified": True,
+        "candidate_sha": "d" * 40, "workflow_run_url": "https://github.com/jessevrable/zpe-system/actions/runs/123",
+        "github_run_id": "123", "github_run_attempt": "1", "github_actor": "jessevrable",
+        "b081_source_provenance": source,
+        "b081_consumer_provenance": {} if stage == "PRE" else consumer,
+        "b081_first_parent_advancements": [b.SOURCE_MERGE_SHA] if stage == "PRE" else [b.SOURCE_MERGE_SHA, current],
+        "b081_historical_evidence": historical,
+    }
+    status: Dict[str, object] = {
+        "snapshot_status": "CAUTION", "trend_status": "WATCH", "history_report_status": "WATCH",
+        "ai_packet_status": "CAUTION", "route_verification_status": "VERIFIED",
+        "route_verification_finding_count": 0, "source_expansion_preflight_status": "READY",
+        "source_expansion_preflight_finding_count": 0, "mutation_plan_blocking_surface_count": 0,
+        "actionable_vocab_findings": 0, "stale_route_review_finding_count": 0,
+        "authority_boundary_status": "READY", "authority_boundary_finding_count": 0,
+        "changed_files": b.PR_FILES, "preexisting_accepted_warning_surfaces": [],
+        "changed_file_primary_target": b.TARGET_SOURCE,
+        "changed_file_target_selection_reason": "CHANGED_ACTIVE_SOURCE_DOCUMENT",
+        "changed_file_active_source_document_count": 6,
+        "review_lifecycle_status": "READY", "retrieval_determinism_status": "READY",
+    }
+    raw = {"warning_tuple": b.WARNINGS, "aggregate": "BLOCKED", "exit_reason": "warning_gating_blocked",
+           "fail_on_warning": True, "blockers": [], "stage_failures": [], "accepted": [], "mutation_blockers": 0,
+           "route_status": "VERIFIED", "route_findings": 0, "preflight_status": "READY",
+           "preflight_findings": 0, "vocabulary_actionable": 0, "stale_route_findings": 0,
+           "blast_blockers": 0, "authority_status": "READY", "authority": []}
+    comparison: Dict[str, object] = {
+        "case_id": b.CASE_ID, "acceptance_rule": b.RULE,
+        "current_base_sha": current, "head_sha": b.PR_HEAD_SHA,
+        "candidate_sha": context["candidate_sha"], "merge_base_sha": b.HISTORICAL_BASE_SHA,
+        "tooling_source_sha": current, "options": copy.deepcopy(b.COMPARISON_OPTIONS),
+        "metrics_equivalent": True, "normalized_differences": [],
+        "tooling_digest": "t", "base_history_digest": "h", "candidate_history_digest": "h",
+        "base_source_digest": "s", "candidate_source_digest": "s",
+        "validations": {key: "PASSED" for key in (
+            "source_base", "source_candidate", "repository", "application", "app_tree_equal")},
+        "base_run": {"returncode": 2, "metrics": copy.deepcopy(raw)},
+        "candidate_run": {"returncode": 2, "metrics": copy.deepcopy(raw)},
+    }
+    args = SimpleNamespace(target=b.TARGET_SOURCE, change_summary="B081 exact case fixture",
+                           change_type="PR_GOVERNANCE_VALIDATION" if run_mode == "PR_EVENT" else "MANUAL_COMMAND_RUNNER_GOVERNANCE_VALIDATION", fail_on_warning=True,
+                           disable_b079_acceptance=False, disable_b081_acceptance=False,
+                           b081_stage_failures=[])
+    return status, context, comparison, args
+
+
+def validate_b081_exact_warning_acceptance() -> List[str]:
+    b = zpe_b081_warning_acceptance
+    errors: List[str] = []
+    post_records: List[List[Dict[str, object]]] = []
+    for stage, expected in (("PRE", "PENDING"), ("POST", "APPLIED")):
+        for mode in ("PR_EVENT", "PR_AUTO"):
+            status, context, comparison, args = b081_fixture(stage, mode)
+            decision = b.evaluate_b081_acceptance(status, args, REPO_ROOT, context=context, comparison=comparison)
+            records = b.accepted_warning_records(decision)
+            if stage == "POST":
+                post_records.append(records)
+            if decision.get("status") != expected or len(records) != (0 if stage == "PRE" else 4):
+                errors.append(f"B081 {stage} {mode} fixture failed: {decision.get('failures', [])}")
+            if stage == "POST" and any(item.get("acceptance_effect") != "REVIEW_EVIDENCE_ONLY" for item in records):
+                errors.append(f"B081 {mode} accepted record lost review-only effect.")
+            with tempfile.TemporaryDirectory(prefix="zpe-b081-fixture-") as temp:
+                root = Path(temp)
+                b.write_json(root / b.CONTEXT_PATH, context)
+                b.write_json(root / b.COMPARISON_PATH, comparison)
+                accepted = zpe_governance_pipeline.accepted_warning_surfaces(status, args, root)
+                remaining = zpe_governance_pipeline.warning_surfaces(status, [], args, root)
+                b081_accepted = [item for item in accepted if item.get("acceptance_rule") == b.RULE]
+                if len(b081_accepted) != (0 if stage == "PRE" else 4) or len(remaining) != (4 if stage == "PRE" else 0):
+                    errors.append(f"B081 {stage} {mode} pipeline warning-gate integration failed: {accepted} {remaining}")
+    if len(post_records) != 2 or post_records[0] != post_records[1]:
+        errors.append("B081 PR_EVENT and PR_AUTO accepted records differ.")
+    negative_paths = [
+        ("wrong repository", "context.repo", "elsewhere/repo"),
+        ("wrong PR", "context.pr_number", 250),
+        ("wrong title", "context.pr_title", "wrong"),
+        ("wrong base", "context.base_ref", "develop"),
+        ("wrong head branch", "context.head_ref", "other"),
+        ("wrong head SHA", "context.head_sha", "a" * 40),
+        ("wrong commit subject", "context.commit_subjects", ["wrong"]),
+        ("second commit", "context.commit_shas", [b.PR_HEAD_SHA, "a" * 40]),
+        ("closed PR", "context.pr_state", "CLOSED"),
+        ("merged PR", "context.pr_merged", True),
+        ("draft PR", "context.pr_is_draft", True),
+        ("auto-merge enabled", "context.pr_auto_merge_enabled", True),
+        ("wrong six-file set", "context.triple_dot_changed_files", b.PR_FILES[:-1]),
+        ("added app", "context.github_changed_files", b.PR_FILES + ["app/src/bad.ts"]),
+        ("added tooling", "context.changed_files", b.PR_FILES + ["tools/bad.py"]),
+        ("expanded B078 authority", "context.b081_pr_source_only", False),
+        ("source merge absent", "context.b081_source_provenance", {}),
+        ("wrong B081 merge", "context.b081_source_provenance.merge_sha", "a" * 40),
+        ("wrong B081 files", "context.b081_source_provenance.pr_files", []),
+        ("consumer unmerged", "context.b081_consumer_provenance.state", "OPEN"),
+        ("wrong consumer PR", "context.b081_consumer_provenance.pr_number", 249),
+        ("wrong consumer title", "context.b081_consumer_provenance.title", "wrong"),
+        ("wrong consumer branch", "context.b081_consumer_provenance.head_ref", "wrong"),
+        ("wrong consumer head", "context.b081_consumer_provenance.head_sha", "a" * 40),
+        ("wrong consumer merger", "context.b081_consumer_provenance.merged_by", "bot"),
+        ("missing merge timestamp", "context.b081_consumer_provenance.merged_at", ""),
+        ("auto-merge used", "context.b081_consumer_provenance.auto_merge_enabled", True),
+        ("wrong consumer files", "context.b081_consumer_provenance.pr_files", []),
+        ("different blobs", "context.b081_consumer_provenance.effective_blobs_match", False),
+        ("extra consumer commit", "context.b081_first_parent_advancements", [b.SOURCE_MERGE_SHA, "a" * 40, "c" * 40]),
+        ("later main commit", "context.observed_main_sha", "a" * 40),
+        ("first parent mismatch", "context.b081_consumer_provenance.parents", ["a" * 40, "e" * 40]),
+        ("merge-base drift", "context.merge_base_sha", "a" * 40),
+        ("ambiguous consumer", "context.b081_consumer_provenance.candidate_count", 2),
+        ("missing hosted proof", "context.b081_consumer_provenance.hosted_workflow_proof", False),
+        ("missing manual merge event", "context.b081_consumer_provenance.manual_merge_timeline_verified", False),
+        ("warning drift", "status.snapshot_status", "SAFE"),
+        ("fifth warning", "comparison.candidate_run.metrics.warning_tuple.extra", "WATCH"),
+        ("another accepted route", "status.preexisting_accepted_warning_surfaces", [{"surface": "ai_packet"}]),
+        ("non-warning blocker", "comparison.base_run.metrics.blockers", [{"surface": "authority"}]),
+        ("hidden stage failure", "args.b081_stage_failures", ["route_verification"]),
+        ("raw comparison stage failure", "comparison.candidate_run.metrics.stage_failures", ["route_verification"]),
+        ("mutation blocker", "status.mutation_plan_blocking_surface_count", 1),
+        ("route finding", "status.route_verification_finding_count", 1),
+        ("preflight finding", "status.source_expansion_preflight_finding_count", 1),
+        ("stale route finding", "status.stale_route_review_finding_count", 1),
+        ("vocabulary finding", "status.actionable_vocab_findings", 1),
+        ("authority regression", "status.authority_boundary_status", "REVIEW"),
+        ("overlap regression", "comparison.metrics_equivalent", False),
+        ("complexity regression", "comparison.normalized_differences", ["complexity"]),
+        ("retrieval regression", "comparison.base_run.metrics.route_status", "REVIEW"),
+        ("blast-radius regression", "comparison.candidate_run.metrics.blast_blockers", 1),
+        ("source validation missing", "comparison.validations.source_base", "MISSING"),
+        ("repository validation failed", "comparison.validations.repository", "FAILED"),
+        ("application validation failed", "comparison.validations.application", "FAILED"),
+        ("historical run changed", "context.b081_historical_evidence.run.id", 1),
+        ("tooling mismatch", "context.tooling_source_sha", "a" * 40),
+        ("history mismatch", "comparison.candidate_history_digest", "other"),
+        ("threshold mismatch", "comparison.options.fail_on_warning", False),
+        ("unauthenticated PR_AUTO", "context.authenticated_fetch", False),
+        ("head checkout false", "context.head_checkout_matches", False),
+        ("stale synthetic candidate", "context.candidate_tree_verified", False),
+        ("candidate parent mismatch", "context.candidate_parent_shas", ["a" * 40, b.PR_HEAD_SHA]),
+        ("missing workflow URL", "context.workflow_run_url", ""),
+        ("wrong workflow run ID", "context.github_run_id", "999"),
+        ("fail-on-warning disabled", "args.fail_on_warning", False),
+    ]
+    for label, path, value in negative_paths:
+        status, context, comparison, args = b081_fixture("POST", "PR_AUTO")
+        obj: object = {"status": status, "context": context, "comparison": comparison, "args": args}
+        bits = path.split(".")
+        for bit in bits[:-1]:
+            obj = obj[bit] if isinstance(obj, dict) else getattr(obj, bit)
+        if isinstance(obj, dict):
+            obj[bits[-1]] = value
+        else:
+            setattr(obj, bits[-1], value)
+        decision = b.evaluate_b081_acceptance(status, args, REPO_ROOT, context=context, comparison=comparison)
+        if decision.get("status") == "APPLIED" or b.accepted_warning_records(decision):
+            errors.append(f"B081 negative fixture accepted {label}.")
+    other_status, other_context, other_comparison, other_args = b081_fixture("POST", "PR_EVENT")
+    other_context["pr_number"] = 244
+    if b.evaluate_b081_acceptance(other_status, other_args, REPO_ROOT,
+                                  context=other_context, comparison=other_comparison).get("status") != "NOT_APPLICABLE":
+        errors.append("B081 accepted another PR.")
+    workflow_event = (REPO_ROOT / ".github/workflows/governance-pipeline.yml").read_text(encoding="utf-8")
+    workflow_auto = (REPO_ROOT / ".github/workflows/zpe-command-runner.yml").read_text(encoding="utf-8")
+    for label, text, needles in [
+        ("PR_EVENT", workflow_event, ["B081_MAIN_ROOT", "refs/pull/${PR_NUMBER}/merge", "git config --local --unset-all", "zpe_b081_warning_acceptance.py\" candidate", "git checkout --detach refs/b081/current-candidate", "zpe_b081_warning_acceptance.py\" compare", "--tooling-root", "git worktree add --detach", "Upload governance artifacts", "Post PR governance summary comment"]),
+        ("PR_AUTO", workflow_auto, ["zpe_b081_warning_acceptance.py\" candidate", "zpe_b081_warning_acceptance.py\" capture", "--authenticated-fetch", "--checkout-mode HEAD", "zpe_b081_warning_acceptance.py\" compare", "COMPARISON_CANDIDATE_ROOT", "git config --local --unset-all", "Upload governance artifacts", "Preserve governance failure status"]),
+    ]:
+        for needle in needles:
+            if needle not in text:
+                errors.append(f"B081 {label} workflow guard missing: {needle}")
+    pipeline_text = (REPO_ROOT / "tools/zpe_governance_pipeline.py").read_text(encoding="utf-8")
+    summary_text = (REPO_ROOT / "tools/zpe_pr_governance_summary.py").read_text(encoding="utf-8")
+    for needle in ("raw_warning_surfaces", "b081_warning_acceptance", "b081_accepted_warning_records"):
+        if needle not in pipeline_text:
+            errors.append(f"B081 pipeline handoff/retention guard missing: {needle}")
+    for needle in ("B081 Exact PR #249 Review Evidence", "Raw warning surfaces", "Remaining warning gate"):
+        if needle not in summary_text:
+            errors.append(f"B081 summary guard missing: {needle}")
+    return errors
+
+
 def main(argv: Iterable[str] = sys.argv[1:]) -> int:
     parser = argparse.ArgumentParser(description="Validate governance reporting fixture output.")
     parser.add_argument(
@@ -1111,6 +1340,7 @@ def main(argv: Iterable[str] = sys.argv[1:]) -> int:
     errors.extend(validate_pipeline_hardening_warning_acceptance())
     errors.extend(validate_b028_app_artifact_warning_acceptance())
     errors.extend(validate_b079_exact_warning_acceptance())
+    errors.extend(validate_b081_exact_warning_acceptance())
     errors.extend(validate_b079_owner_attestation_parser())
     errors.extend(validate_authenticated_fetch_guard())
     if errors:
@@ -1130,6 +1360,7 @@ def main(argv: Iterable[str] = sys.argv[1:]) -> int:
     print("- Pipeline hardening warning acceptance checks: 12")
     print("- B028 app artifact warning acceptance checks: 22")
     print("- B079 exact PR #244 provenance/attestation acceptance matrix: passed")
+    print("- B081 exact PR #249 pre/post merge acceptance and regression matrix: passed")
     print("- B079 owner-attestation parser cases: 9")
     print("- Authenticated-fetch workflow guard: passed")
     return 0
