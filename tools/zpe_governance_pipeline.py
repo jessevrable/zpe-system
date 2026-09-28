@@ -9,6 +9,7 @@ replace human review.
 from __future__ import annotations
 
 import argparse
+import copy
 import json
 import shlex
 import subprocess
@@ -24,6 +25,10 @@ from zpe_changed_file_targets import changed_files_from_git, select_targets  # n
 from zpe_b079_warning_acceptance import (  # noqa: E402
     accepted_warning_records as b079_accepted_warning_records,
     evaluate_b079_acceptance,
+)
+from zpe_b081_warning_acceptance import (  # noqa: E402
+    accepted_warning_records as b081_accepted_warning_records,
+    evaluate_b081_acceptance,
 )
 
 BASE_DIR = Path("80-generated-inventory")
@@ -394,37 +399,40 @@ def governance_status(repo_root: Path) -> Dict[str, object]:
 
 def build_steps(args: argparse.Namespace) -> List[PipelineStep]:
     python = args.python
-    snapshot_command: List[str] = [python, "tools/zpe_governance_snapshot.py"]
+    tool_root = Path(getattr(args, "tooling_root", "") or args.repo_root).resolve()
+    def tool(name: str) -> str:
+        return str(tool_root / "tools" / name)
+    snapshot_command: List[str] = [python, tool("zpe_governance_snapshot.py")]
     if args.history:
         snapshot_command.append("--history")
-    source_expansion_preflight_command = [python, "tools/zpe_source_expansion_preflight.py", "--target", args.target, "--change-summary", args.change_summary, "--change-type", args.change_type]
-    authority_boundary_command = [python, "tools/zpe_authority_boundary_scanner.py", "--target", args.target]
-    retrieval_determinism_command = [python, "tools/zpe_retrieval_determinism_validator.py", "--target", args.target]
-    mutation_command = [python, "tools/zpe_mutation_plan.py", "--target", args.target, "--change-summary", args.change_summary, "--change-type", args.change_type]
-    dashboard_command = [python, "tools/zpe_governance_dashboard.py", "--target", args.target, "--change-summary", args.change_summary, "--change-type", args.change_type]
+    source_expansion_preflight_command = [python, tool("zpe_source_expansion_preflight.py"), "--target", args.target, "--change-summary", args.change_summary, "--change-type", args.change_type]
+    authority_boundary_command = [python, tool("zpe_authority_boundary_scanner.py"), "--target", args.target]
+    retrieval_determinism_command = [python, tool("zpe_retrieval_determinism_validator.py"), "--target", args.target]
+    mutation_command = [python, tool("zpe_mutation_plan.py"), "--target", args.target, "--change-summary", args.change_summary, "--change-type", args.change_type]
+    dashboard_command = [python, tool("zpe_governance_dashboard.py"), "--target", args.target, "--change-summary", args.change_summary, "--change-type", args.change_type]
     steps = [
-        PipelineStep("inventory", [python, "tools/zpe_inventory.py"], ["inventory"]),
+        PipelineStep("inventory", [python, tool("zpe_inventory.py")], ["inventory"]),
         PipelineStep("source_expansion_preflight", source_expansion_preflight_command, ["source_expansion_preflight"]),
         PipelineStep("authority_boundary_scan", authority_boundary_command, ["authority_boundary"]),
-        PipelineStep("overlap_check", [python, "tools/zpe_overlap_check.py"], ["overlap"]),
-        PipelineStep("source_complexity_review", [python, "tools/zpe_source_complexity_review.py"], ["source_complexity"]),
-        PipelineStep("complexity_action_packet", [python, "tools/zpe_complexity_action_packet.py"], ["complexity_action_packet"]),
-        PipelineStep("vocab_check", [python, "tools/zpe_vocab_check.py"], ["vocab"]),
-        PipelineStep("review_lifecycle_scan", [python, "tools/zpe_review_lifecycle_scanner.py"], ["review_lifecycle"]),
-        PipelineStep("stale_route_scan", [python, "tools/zpe_stale_route_scan.py"], ["stale_route"]),
-        PipelineStep("route_impact", [python, "tools/zpe_route_impact.py", args.target], ["route_impact"]),
-        PipelineStep("route_verification", [python, "tools/zpe_route_verification.py"], ["route_verification"]),
-        PipelineStep("retrieval_neighborhood", [python, "tools/zpe_neighborhood.py", args.target], ["retrieval_neighborhood"]),
+        PipelineStep("overlap_check", [python, tool("zpe_overlap_check.py")], ["overlap"]),
+        PipelineStep("source_complexity_review", [python, tool("zpe_source_complexity_review.py")], ["source_complexity"]),
+        PipelineStep("complexity_action_packet", [python, tool("zpe_complexity_action_packet.py")], ["complexity_action_packet"]),
+        PipelineStep("vocab_check", [python, tool("zpe_vocab_check.py")], ["vocab"]),
+        PipelineStep("review_lifecycle_scan", [python, tool("zpe_review_lifecycle_scanner.py")], ["review_lifecycle"]),
+        PipelineStep("stale_route_scan", [python, tool("zpe_stale_route_scan.py")], ["stale_route"]),
+        PipelineStep("route_impact", [python, tool("zpe_route_impact.py"), args.target], ["route_impact"]),
+        PipelineStep("route_verification", [python, tool("zpe_route_verification.py")], ["route_verification"]),
+        PipelineStep("retrieval_neighborhood", [python, tool("zpe_neighborhood.py"), args.target], ["retrieval_neighborhood"]),
         PipelineStep("retrieval_determinism", retrieval_determinism_command, ["retrieval_determinism"]),
         PipelineStep("governance_snapshot", snapshot_command, ["governance_snapshot"]),
-        PipelineStep("governance_trends", [python, "tools/zpe_governance_trends.py"], ["governance_trends"]),
-        PipelineStep("governance_history_report", [python, "tools/zpe_governance_history_report.py"], ["governance_history_report_json", "governance_history_report_md"]),
+        PipelineStep("governance_trends", [python, tool("zpe_governance_trends.py")], ["governance_trends"]),
+        PipelineStep("governance_history_report", [python, tool("zpe_governance_history_report.py")], ["governance_history_report_json", "governance_history_report_md"]),
         PipelineStep("mutation_plan", mutation_command, ["mutation_plan"]),
     ]
     if args.skip_ai_packet:
         steps.append(PipelineStep("ai_packet", [], ["ai_packet"], required=False))
     else:
-        steps.append(PipelineStep("ai_packet", [python, "tools/zpe_ai_packet.py"], ["ai_packet"]))
+        steps.append(PipelineStep("ai_packet", [python, tool("zpe_ai_packet.py")], ["ai_packet"]))
     steps.append(PipelineStep("governance_dashboard", dashboard_command, ["governance_dashboard"]))
     return steps
 
@@ -811,6 +819,11 @@ def accepted_warning_surfaces(
         b079_status["preexisting_accepted_warning_surfaces"] = list(surfaces)
         decision = evaluate_b079_acceptance(b079_status, args, (repo_root or Path.cwd()).resolve())
         surfaces.extend(b079_accepted_warning_records(decision))
+    if not bool(getattr(args, "disable_b081_acceptance", False)):
+        b081_status = dict(status)
+        b081_status["preexisting_accepted_warning_surfaces"] = list(surfaces)
+        decision = evaluate_b081_acceptance(b081_status, args, (repo_root or Path.cwd()).resolve())
+        surfaces.extend(b081_accepted_warning_records(decision))
     return surfaces
 
 
@@ -908,14 +921,27 @@ def accepted_warning_rule_id(accepted_warnings: Sequence[Dict[str, str]]) -> str
 
 def write_pipeline_result(repo_root: Path, args: argparse.Namespace, results: Sequence[StepResult], aggregate_status: str, exit_code: int, exit_reason: str) -> None:
     status = governance_status(repo_root)
+    args.b081_stage_failures = [result.name for result in results if result.returncode != 0 and not result.skipped]
     warnings = warning_surfaces(status, results, args, repo_root)
     accepted_warnings = accepted_warning_surfaces(status, args, repo_root)
+    raw_args = copy.copy(args)
+    raw_args.disable_b079_acceptance = True
+    raw_args.disable_b081_acceptance = True
+    raw_warnings = warning_surfaces(status, results, raw_args, repo_root)
     blockers = blocking_surfaces(status, results)
     b079_status = dict(status)
     b079_status["preexisting_accepted_warning_surfaces"] = [
         surface for surface in accepted_warnings if surface.get("acceptance_rule") != "ZPE-BUILD-079"
     ]
     b079_decision = evaluate_b079_acceptance(b079_status, args, repo_root)
+    b081_status = dict(status)
+    b081_status["preexisting_accepted_warning_surfaces"] = [
+        surface for surface in accepted_warnings if surface.get("acceptance_rule") != "ZPE-BUILD-081"
+    ]
+    b081_decision = evaluate_b081_acceptance(b081_status, args, repo_root) if not bool(getattr(args, "disable_b081_acceptance", False)) else {
+        "status": "NOT_APPLICABLE", "reason_code": "PR_NOT_APPLICABLE", "applied": False,
+        "failures": [], "case_id": "PR_249_B078_SOURCE_AMENDMENT_WARNING_GATED_REVIEW_EVIDENCE",
+    }
     payload = {
         "generated_at": datetime.now(timezone.utc).isoformat(),
         "target": args.target,
@@ -925,6 +951,7 @@ def write_pipeline_result(repo_root: Path, args: argparse.Namespace, results: Se
         "fail_on_warning_enabled": bool(args.fail_on_warning),
         "warning_gating_caused_failure": aggregate_status == "BLOCKED" and bool(args.fail_on_warning) and bool(warnings) and not bool(blockers),
         "warning_gated_surfaces": warnings,
+        "raw_warning_surfaces": raw_warnings,
         "accepted_warning_surfaces": accepted_warnings,
         "accepted_warning_acceptance": {
             "applied": bool(accepted_warnings),
@@ -932,6 +959,8 @@ def write_pipeline_result(repo_root: Path, args: argparse.Namespace, results: Se
             "authority_limit": "ACCEPTED_WARNINGS_ARE_REVIEW_EVIDENCE_NOT_APPROVAL",
         },
         "b079_warning_acceptance": b079_decision,
+        "b081_warning_acceptance": b081_decision,
+        "stage_failures": args.b081_stage_failures,
         "blocking_surfaces": blockers,
         "mutation_plan_blocking_surface_count": mutation_plan_blocking_surface_count(repo_root),
         "placeholder_targeting_regression": status.get("placeholder_targeting_regression", {}),
@@ -1044,7 +1073,10 @@ def main(argv: Iterable[str] = sys.argv[1:]) -> int:
         action="store_true",
         help="Generate raw warning-gated evidence for B079 base/candidate comparison without applying acceptance.",
     )
+    parser.add_argument("--disable-b081-acceptance", action="store_true",
+                        help="Generate raw B081 comparison evidence without applying acceptance.")
     parser.add_argument("--repo-root", default=".", help="Repository root. Defaults to current directory.")
+    parser.add_argument("--tooling-root", default="", help="Optional verified current-main tooling root for isolated evidence runs.")
     parser.add_argument("--python", default=sys.executable, help="Python executable used to run governance tools.")
     args = parser.parse_args(list(argv))
     repo_root = Path(args.repo_root).resolve()

@@ -250,6 +250,8 @@ def build_summary(args: argparse.Namespace) -> str:
     accepted_warning_surfaces = pipeline_result.get("accepted_warning_surfaces", [])
     accepted_warning_acceptance = pipeline_result.get("accepted_warning_acceptance", {})
     b079_acceptance = pipeline_result.get("b079_warning_acceptance", {})
+    b081_acceptance = pipeline_result.get("b081_warning_acceptance", {})
+    raw_warning_surfaces = pipeline_result.get("raw_warning_surfaces", [])
     pipeline_exit_reason = pipeline_result.get("exit_reason", "UNKNOWN")
     mutation_plan_blocking_surfaces = pipeline_result.get("mutation_plan_blocking_surface_count", "UNKNOWN")
 
@@ -438,6 +440,39 @@ def build_summary(args: argparse.Namespace) -> str:
             lines.append("- Fail-closed mismatches: `none`")
         lines.append("- Human review remains required; accepted evidence is not workflow-success fabrication or approval.")
         lines.append("")
+    if isinstance(b081_acceptance, dict) and b081_acceptance:
+        live = b081_acceptance.get("live_evidence", {})
+        live = live if isinstance(live, dict) else {}
+        comparison = live.get("comparison", {})
+        comparison = comparison if isinstance(comparison, dict) else {}
+        source = live.get("source_merge", {})
+        source = source if isinstance(source, dict) else {}
+        consumer = live.get("consumer_merge", {})
+        consumer = consumer if isinstance(consumer, dict) else {}
+        accepted_b081 = [item for item in accepted_warning_surfaces if isinstance(item, dict)
+                         and item.get("acceptance_rule") == "ZPE-BUILD-081"]
+        lines.extend([
+            "### B081 Exact PR #249 Review Evidence", "",
+            f"- Route: `ZPE-BUILD-081`; case: `{b081_acceptance.get('case_id', 'UNKNOWN')}`.",
+            f"- Decision: `{b081_acceptance.get('status', 'UNKNOWN')}`; reason: `{b081_acceptance.get('reason_code', 'UNKNOWN')}`.",
+            f"- Raw warning surfaces: `{format_warning_surfaces(raw_warning_surfaces)}`.",
+            f"- Remaining warning gate: `{format_warning_surfaces(warning_gated_surfaces)}`.",
+            f"- B081 accepted records: `{json.dumps(accepted_b081, sort_keys=True)}`.",
+            "- Immutable provenance: Governance Pipeline run #429, run ID `36169374328`, job ID `108184886796`; raw tuple `CAUTION/WATCH/WATCH/CAUTION`.",
+            f"- B081 source merge: `{source.get('merge_sha', 'UNKNOWN')}`; source head: `{source.get('head_sha', 'UNKNOWN')}`.",
+            f"- Consumer PR: `#{consumer.get('pr_number', 'UNKNOWN')}`; merge: `{consumer.get('merge_sha', 'UNKNOWN')}`; reviewed head: `{consumer.get('head_sha', 'UNKNOWN')}`; merger: `{consumer.get('merged_by', 'UNKNOWN')}`; reviews: `{json.dumps(consumer.get('reviews', []), sort_keys=True)}`.",
+            f"- Live base/head/candidate/merge base: `{live.get('current_base_sha', 'UNKNOWN')}` / `{live.get('head_sha', 'UNKNOWN')}` / `{live.get('candidate_sha', 'UNKNOWN')}` / `{live.get('merge_base_sha', 'UNKNOWN')}`.",
+            f"- Triple-dot exact six-file match: `{format_yes_no(sorted(live.get('triple_dot_files', [])) == sorted(run_context.get('triple_dot_changed_files', [])) and len(live.get('triple_dot_files', [])) == 6)}`.",
+            f"- Normalized base/candidate equivalent: `{format_yes_no(comparison.get('equivalent'))}`; differences: `{json.dumps(comparison.get('differences', []), sort_keys=True)}`.",
+            f"- Source, repository, and application validation: `{json.dumps(comparison.get('validations', {}), sort_keys=True)}`.",
+            f"- Non-warning blockers: `{json.dumps(pipeline_result.get('blocking_surfaces', []), sort_keys=True)}`; mutation blockers: `{mutation_plan_blocking_surfaces}`.",
+            f"- Route verification: `{route_verification_status}` with `{route_verification_count}` findings; source expansion preflight: `{preflight_status}` with `{preflight_count}` findings.",
+            f"- Fail-closed mismatches: `{json.dumps(b081_acceptance.get('failures', []), sort_keys=True)}`.",
+            "- Owner attestation: `NO_OWNER_ATTESTATION_REQUIRED_FOR_SOURCE_ONLY_CASE`.",
+            "- Workflow success is governance evidence, not PR approval. PR #249 still requires human review.",
+            "- No B078 implementation, IAM, build, deployment, or cloud authority follows from this route.",
+            "",
+        ])
     lines.append("### Target Selection")
     lines.append("")
     lines.append(f"- Primary target: `{primary_target}`")

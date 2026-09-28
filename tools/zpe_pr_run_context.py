@@ -45,6 +45,14 @@ from zpe_b079_warning_acceptance import (  # noqa: E402
     OWNER_ATTESTATION_MARKER,
     REPAIR_FILES,
 )
+from zpe_b081_warning_acceptance import (  # noqa: E402
+    CONSUMER_FILES as B081_CONSUMER_FILES,
+    PR_FILES as B081_PR_FILES,
+    PR_HEAD_SHA as B081_PR_HEAD_SHA,
+    SOURCE_FILES as B081_SOURCE_FILES,
+    SOURCE_MERGE_SHA as B081_SOURCE_MERGE_SHA,
+    SOURCE_PATH as B081_SOURCE_PATH,
+)
 
 BASE_DIR = Path("80-generated-inventory")
 LATEST_CONTEXT = BASE_DIR / "latest_pr_run_context.json"
@@ -83,6 +91,68 @@ def git_changed_files(base_sha: str, head_sha: str, repo_root: Path) -> List[str
     if not base_sha or not head_sha:
         return []
     return sorted(git_lines(["diff", "--name-only", f"{base_sha}..{head_sha}"], repo_root))
+
+
+def b081_merge_tree_matches(base_sha: str, head_sha: str, candidate_sha: str, repo_root: Path) -> bool:
+    if not all((base_sha, head_sha, candidate_sha)):
+        return False
+    result = subprocess.run(["git", "merge-tree", "--write-tree", base_sha, head_sha],
+                            cwd=repo_root, text=True, capture_output=True, check=False)
+    tree = result.stdout.splitlines()[0] if result.stdout else ""
+    return result.returncode == 0 and tree == run_git(["rev-parse", f"{candidate_sha}^{{tree}}"], repo_root)
+
+
+def b081_provenance(repo_root: Path, source_root: Path, current_base: str, evidence: Dict[str, object]) -> Dict[str, object]:
+    source = evidence.get("source_pr", {})
+    source = source if isinstance(source, dict) else {}
+    source_merge = object_oid(source.get("mergeCommit"))
+    source_files = sorted(str(item.get("path", "")) for item in source.get("files", []) if isinstance(item, dict))
+    source_parents = git_lines(["show", "-s", "--format=%P", source_merge], repo_root)
+    source_payload = {
+        "pr_number": source.get("number"), "title": source.get("title"), "state": source.get("state"),
+        "head_sha": source.get("headRefOid"), "merge_sha": source_merge,
+        "merged_at": source.get("mergedAt"),
+        "merged_by": (source.get("mergedBy") or {}).get("login") if isinstance(source.get("mergedBy"), dict) else "",
+        "auto_merge_enabled": source.get("autoMergeRequest") is not None,
+        "parents": source_parents[0].split() if source_parents else [],
+        "pr_files": source_files,
+        "effective_files": git_changed_files(B081_SOURCE_MERGE_SHA + "^1", source_merge, repo_root),
+        "active_source": read_markdown_status(source_root / B081_SOURCE_PATH) == "ACTIVE",
+    }
+    candidates = evidence.get("consumer_candidates", [])
+    candidates = candidates if isinstance(candidates, list) else []
+    consumer = evidence.get("consumer_pr", {})
+    consumer = consumer if isinstance(consumer, dict) else {}
+    merge_sha = object_oid(consumer.get("mergeCommit"))
+    head_sha = str(consumer.get("headRefOid") or "")
+    parents = git_lines(["show", "-s", "--format=%P", merge_sha], repo_root)
+    parent_shas = parents[0].split() if parents else []
+    pr_files = sorted(str(item.get("path", "")) for item in consumer.get("files", []) if isinstance(item, dict))
+    effective_files = git_changed_files(B081_SOURCE_MERGE_SHA, merge_sha, repo_root)
+    blobs_equal = bool(merge_sha and head_sha and parent_shas == [B081_SOURCE_MERGE_SHA, head_sha]
+                       and effective_files == pr_files == B081_CONSUMER_FILES)
+    if blobs_equal:
+        blobs_equal = all(run_git(["rev-parse", f"{merge_sha}:{path}"], repo_root) ==
+                          run_git(["rev-parse", f"{head_sha}:{path}"], repo_root)
+                          for path in B081_CONSUMER_FILES)
+    consumer_payload = {
+        "repo": evidence.get("repository", ""), "candidate_count": len(candidates),
+        "pr_number": consumer.get("number"), "title": consumer.get("title"),
+        "base_ref": consumer.get("baseRefName"), "head_ref": consumer.get("headRefName"),
+        "head_sha": head_sha, "state": consumer.get("state"),
+        "merged_at": consumer.get("mergedAt"),
+        "merged_by": (consumer.get("mergedBy") or {}).get("login") if isinstance(consumer.get("mergedBy"), dict) else "",
+        "auto_merge_enabled": consumer.get("autoMergeRequest") is not None,
+        "merge_sha": merge_sha, "parents": parent_shas,
+        "pr_files": pr_files, "effective_files": effective_files,
+        "effective_blobs_match": blobs_equal,
+        "hosted_workflow_proof": evidence.get("hosted_workflow_proof") is True,
+        "manual_merge_timeline_verified": evidence.get("manual_merge_timeline_verified") is True,
+        "reviews": evidence.get("consumer_reviews", []),
+    }
+    advancements = git_lines(["rev-list", "--first-parent", "--reverse",
+                              f"{B081_SOURCE_MERGE_SHA}^1..{current_base}"], repo_root) if git_is_ancestor(B081_SOURCE_MERGE_SHA, current_base, repo_root) else []
+    return {"source": source_payload, "consumer": consumer_payload, "advancements": advancements}
 
 
 def git_is_ancestor(ancestor: str, descendant: str, repo_root: Path) -> bool:
@@ -609,6 +679,7 @@ def build_context(args: argparse.Namespace) -> Dict[str, object]:
     current_sha = run_git(["rev-parse", "HEAD"], repo_root) or "UNKNOWN"
     tooling_source_sha = run_git(["rev-parse", "HEAD"], tooling_root) or "UNKNOWN"
     pr = read_json_file(args.pr_json)
+    b081_evidence = read_json_file(args.b081_evidence_json)
     lineage_prs = read_json_file(args.lineage_prs_json)
     owner_comments = read_json_value(args.owner_comments_json)
     consumer_workflow_runs = read_json_value(args.consumer_workflow_runs_json)
@@ -669,6 +740,13 @@ def build_context(args: argparse.Namespace) -> Dict[str, object]:
     ) if git_is_ancestor(EVIDENCE_BASE_SHA, current_base_sha, repo_root) else []
     pr_commits = pr.get("commits", [])
     commit_shas = [str(item.get("oid") or item.get("sha") or "") for item in pr_commits if isinstance(item, dict)] if isinstance(pr_commits, list) else []
+    commit_subjects = [str(item.get("messageHeadline") or "") for item in pr_commits if isinstance(item, dict)] if isinstance(pr_commits, list) else []
+    b081_case = pr_number == 249
+    triple_dot_files = sorted(git_lines(["diff", "--name-only", f"{current_base_sha}...{pr_head_sha}"], repo_root)) if current_base_sha and pr_head_sha else []
+    candidate_parents = git_lines(["show", "-s", "--format=%P", candidate_sha], repo_root) if candidate_sha else []
+    candidate_parent_shas = candidate_parents[0].split() if candidate_parents else []
+    candidate_effective_files = git_changed_files(current_base_sha, candidate_sha, repo_root)
+    b081_lineage = b081_provenance(repo_root, tooling_root, current_base_sha, b081_evidence) if b081_case else {}
     is_b079_case = pr_number == 244 and pr_head_sha == B079_HEAD_SHA
     consumer_provenance = (
         build_activation_repair_provenance(
@@ -709,12 +787,14 @@ def build_context(args: argparse.Namespace) -> Dict[str, object]:
         "pr_url": pr.get("url", ""),
         "pr_state": pr.get("state", ""),
         "pr_is_draft": pr.get("isDraft"),
+        "pr_merged": bool(pr.get("mergedAt")) or pr.get("state") == "MERGED",
+        "pr_auto_merge_enabled": pr.get("autoMergeRequest") is not None,
         "pr_mergeable": pr.get("mergeable", ""),
         "base_ref": pr.get("baseRefName", ""),
         "base_sha": current_base_sha,
         "reported_base_sha": pr.get("baseRefOid", ""),
         "current_base_sha": current_base_sha,
-        "observed_main_sha": current_base_sha,
+        "observed_main_sha": b081_evidence.get("observed_main_sha", "") if b081_case else current_base_sha,
         "head_ref": pr.get("headRefName", ""),
         "head_sha": pr_head_sha or current_sha,
         "checked_out_sha": current_sha,
@@ -722,6 +802,10 @@ def build_context(args: argparse.Namespace) -> Dict[str, object]:
         "head_checkout_matches": current_sha == pr_head_sha if pr_head_sha else False,
         "candidate_checkout_matches": current_sha == candidate_sha if candidate_sha else False,
         "candidate_sha": candidate_sha,
+        "candidate_parent_shas": candidate_parent_shas,
+        "candidate_effective_files": candidate_effective_files,
+        "candidate_tree_verified": b081_merge_tree_matches(current_base_sha, pr_head_sha, candidate_sha, repo_root) if b081_case else False,
+        "authenticated_fetch": bool(args.authenticated_fetch),
         "tooling_source_sha": tooling_source_sha,
         "merge_base_sha": merge_base_sha,
         "current_base_descends_from_evidence_base": git_is_ancestor(EVIDENCE_BASE_SHA, current_base_sha, repo_root),
@@ -732,6 +816,9 @@ def build_context(args: argparse.Namespace) -> Dict[str, object]:
         "consumer_first_parent_commits": consumer_first_parent,
         "current_base_first_parent_commits": current_base_first_parent,
         "commit_shas": commit_shas,
+        "commit_subjects": commit_subjects,
+        "triple_dot_changed_files": triple_dot_files,
+        "github_changed_files": changed_files,
         "checkout_ref": checkout_ref,
         "target_input": target_input,
         "ref_input": ref_input,
@@ -744,6 +831,12 @@ def build_context(args: argparse.Namespace) -> Dict[str, object]:
         "related_active_source_document_count": target_report.get("related_active_source_document_count", "UNKNOWN"),
         "implementation_scope": "B078_CLOUD_RUN_PHASE_A" if pr_head_sha == B079_HEAD_SHA and pr_number == 244 else "NOT_APPLICABLE",
         "b078_status": read_markdown_status(repo_root / B079_B078_PATH),
+        "b081_status": read_markdown_status(tooling_root / B081_SOURCE_PATH),
+        "b081_pr_source_only": b081_case and commit_shas == [B081_PR_HEAD_SHA] and triple_dot_files == B081_PR_FILES,
+        "b081_historical_evidence": b081_evidence.get("historical", {}) if b081_case else {},
+        "b081_source_provenance": b081_lineage.get("source", {}),
+        "b081_consumer_provenance": b081_lineage.get("consumer", {}),
+        "b081_first_parent_advancements": b081_lineage.get("advancements", []),
         "additional_active_source_paths": target_report.get("additional_active_source_paths", []),
         "focused_validation": {
             "status": "PASSED" if is_b079_case else "NOT_APPLICABLE",
@@ -783,6 +876,8 @@ def main(argv: Iterable[str] = sys.argv[1:]) -> int:
     parser.add_argument("--pr-number", default="")
     parser.add_argument("--pr-json", default="")
     parser.add_argument("--changed-files-file", default="")
+    parser.add_argument("--b081-evidence-json", default="")
+    parser.add_argument("--authenticated-fetch", action="store_true")
     parser.add_argument("--lineage-prs-json", default="")
     parser.add_argument("--owner-comments-json", default="")
     parser.add_argument("--consumer-workflow-runs-json", default="")
