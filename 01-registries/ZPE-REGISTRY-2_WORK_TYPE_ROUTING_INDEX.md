@@ -2,9 +2,9 @@ DOC_ID: ZPE-REGISTRY-2
 DOC_TITLE: Work Type Routing Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 0.7
+VERSION: 0.8
 CREATED_DATE: 2026-05-18
-LAST_UPDATED: 2026-07-17
+LAST_UPDATED: 2026-09-25
 LAST_APPROVED: PENDING
 OWNER: Zimmerman Performance Engine
 
@@ -261,7 +261,7 @@ MINIMUM_REQUIRED_READING:
 - applicable domain or build-readiness source index
 - applicable source family route in ZPE-REGISTRY-1
 CONDITIONAL_REQUIRED_READING:
-- 20-build-readiness/ZPE-BUILD-078_CURRENT_MAIN_CLOUD_RUN_CONTINUOUS_HOSTING_IMPLEMENTATION_AUTHORIZATION_CONTRACT.md when creating or changing source for Cloud Run hosting, runtime service identity, hosted verification, or main-only deployment.
+- 20-build-readiness/ZPE-BUILD-078_CURRENT_MAIN_CLOUD_RUN_CONTINUOUS_HOSTING_IMPLEMENTATION_AUTHORIZATION_CONTRACT.md when creating or changing source for Cloud Run hosting, build or runtime service identity, regional source transport, hosted verification, or main-only deployment.
 OPTIONAL_ORIENTATION_READ:
 - 20-build-readiness/ZPE-BUILD-003_SOURCE_DEFINITION_ROADMAP_HELPER_INDEX.md when the user asks what source area, source gap, source document, or repository source target should be considered next.
 REQUIRED_ACTIONS:
@@ -500,7 +500,7 @@ MINIMUM_REQUIRED_READING:
 - 20-build-readiness/ZPE-BUILD-002_BUILD_TARGET_ROUTING_INDEX.md
 CONDITIONAL_REQUIRED_READING:
 - 20-build-readiness/ZPE-BUILD-077_AGENCY_SETUP_UNIFIED_USER_SETUP_AND_FIRST_SIGN_IN_IMPLEMENTATION_AUTHORIZATION_CONTRACT.md when Agency Setup unified user setup, ADMIN authority, verified first-sign-in linking, optional Rep Profile, unified save, deactivation, bootstrap, setup audit, or the B077 implementation target is affected.
-- 20-build-readiness/ZPE-BUILD-078_CURRENT_MAIN_CLOUD_RUN_CONTINUOUS_HOSTING_IMPLEMENTATION_AUTHORIZATION_CONTRACT.md when Cloud Run hosting, service identity, ADC, Firebase authorized domains, hosted verification, continuous deployment, or CURRENT_MAIN_CLOUD_RUN_CONTINUOUS_HOSTING is affected.
+- 20-build-readiness/ZPE-BUILD-078_CURRENT_MAIN_CLOUD_RUN_CONTINUOUS_HOSTING_IMPLEMENTATION_AUTHORIZATION_CONTRACT.md when Cloud Run hosting, build identity and IAM, regional source transport, runtime service identity, ADC, Firebase authorized domains, hosted verification, continuous deployment, or CURRENT_MAIN_CLOUD_RUN_CONTINUOUS_HOSTING is affected.
 OPTIONAL_ORIENTATION_READ:
 - 20-build-readiness/ZPE-BUILD-003_SOURCE_DEFINITION_ROADMAP_HELPER_INDEX.md when the user asks about source-definition order, source gaps, or next-source-area orientation rather than runtime implementation planning.
 RESPONSE_RULE:
@@ -523,7 +523,7 @@ MINIMUM_REQUIRED_READING:
 - directly owning source documents for target
 CONDITIONAL_REQUIRED_READING:
 - 20-build-readiness/ZPE-BUILD-077_AGENCY_SETUP_UNIFIED_USER_SETUP_AND_FIRST_SIGN_IN_IMPLEMENTATION_AUTHORIZATION_CONTRACT.md for `AUGUST_MVP_AGENCY_SETUP_UNIFIED_USER_AND_FIRST_SIGN_IN_TRANCHE`.
-- 20-build-readiness/ZPE-BUILD-078_CURRENT_MAIN_CLOUD_RUN_CONTINUOUS_HOSTING_IMPLEMENTATION_AUTHORIZATION_CONTRACT.md for `CURRENT_MAIN_CLOUD_RUN_CONTINUOUS_HOSTING`.
+- 20-build-readiness/ZPE-BUILD-078_CURRENT_MAIN_CLOUD_RUN_CONTINUOUS_HOSTING_IMPLEMENTATION_AUTHORIZATION_CONTRACT.md for `CURRENT_MAIN_CLOUD_RUN_CONTINUOUS_HOSTING`, including explicit manual and trigger build identity and exact regional source transport.
 RESPONSE_RULE:
 Implementation execution requires explicit approval. Source approval and target routing alone are not implementation approval.
 
@@ -664,7 +664,7 @@ ACCEPTANCE_CRITERIA:
 - The index defines routes for bug/drift investigation.
 - The index defines routes for build planning and implementation execution using current build-readiness source.
 - The index requires B077 for Agency Setup unified-user and first-sign-in build or implementation work.
-- The index requires B078 for current-main Cloud Run continuous-hosting build or implementation work.
+- The index requires B078 for current-main Cloud Run continuous-hosting, explicit build identity, and regional source-transport build or implementation work.
 - The index defines routes for README/bootstrap updates, dependency map review, and vocabulary review.
 - The index defines escalation rules.
 - The index defines non-controlling context rules.

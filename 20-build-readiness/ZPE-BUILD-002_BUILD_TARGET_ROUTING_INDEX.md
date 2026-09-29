@@ -832,7 +832,7 @@ IMPLEMENTATION_EXECUTION_BLOCKERS:
 SELECTED_TARGET_ROUTE:
 TARGET_ID: CURRENT_MAIN_CLOUD_RUN_CONTINUOUS_HOSTING
 TARGET_STATE: AUTHORIZED_FOR_FUTURE_HUMAN_INVOKED_IMPLEMENTATION_ONLY
-TARGET_SUMMARY: Route the bounded persistent-hosting tranche through ZPE-BUILD-078. After B078 is human-reviewed and merged and the exact target is invoked, the current merged app/ may be packaged for one public-reachable Cloud Run service in us-central1 in the existing project, use attached runtime identity and ADC for server-only Firestore, preserve Firebase and ZPE authorization, verify the hosted revision, and then enable merged-main-only continuous deployment.
+TARGET_SUMMARY: Route the bounded persistent-hosting tranche through ZPE-BUILD-078. After B078 is human-reviewed and merged and the exact target is invoked, the current merged app/ may be packaged for one public-reachable Cloud Run service in us-central1 in the existing project; the future manual build must explicitly use the dedicated keyless build account and exact regional source-staging bucket, separate from the attached runtime identity and ADC for server-only Firestore. Preserve Firebase and ZPE authorization, verify the hosted revision, and only then enable a merged-main-only trigger that explicitly selects the same build account.
 REQUIRED_SOURCE_READS:
 - README.md
 - 00-source-control/ZPE-SPEC-1_AI_OPTIMIZED_SOURCE_DOCUMENT_GRAMMAR.md
@@ -868,6 +868,7 @@ IMPLEMENTATION_EXECUTION_BLOCKERS:
 - B078 must be human-reviewed and merged before the exact target is invoked
 - Execution must begin from current merged main and reverify provider mechanics
 - The existing project, region, app root, runtime identity permissions, and Firebase authorized-domain owner step must be confirmed
+- The dedicated build account, exact regional source bucket, separated authority lanes, initial-create parent scope, and later trigger identity must be verified under B078; cloud mutations still require separate approval
 - Any need for excluded infrastructure, schema, data, security-rule, auth-provider, role, or feature change is a stop condition
 
 SELECTED_TARGET_ROUTE:

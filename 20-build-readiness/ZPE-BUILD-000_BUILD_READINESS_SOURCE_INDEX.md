@@ -988,8 +988,8 @@ ENTRY_DOC_ID: ZPE-BUILD-078
 ENTRY_DOC_TITLE: Current Main Cloud Run Continuous Hosting Implementation Authorization Contract
 CURRENT_PATH: 20-build-readiness/ZPE-BUILD-078_CURRENT_MAIN_CLOUD_RUN_CONTINUOUS_HOSTING_IMPLEMENTATION_AUTHORIZATION_CONTRACT.md
 ENTRY_STATUS: CURRENT_ACTIVE
-OWNERSHIP_SUMMARY: Creates the scoped B066 hosting amendment and future-human-invoked-only authorization for one keyless Cloud Run service in us-central1, built from current merged main, using attached runtime identity and server-only Firestore, followed by main-only continuous deployment after first hosted verification.
-PRIMARY_ROUTING_USE: Read with B066, App Runtime, Identity, Authorization, Truth, Activity, current Firebase/Firestore implementation evidence, and current official provider documentation before discussing `CURRENT_MAIN_CLOUD_RUN_CONTINUOUS_HOSTING`, Cloud Run packaging, runtime service identity, ADC conversion, public reachability, Firebase authorized domains, main-only continuous deployment, hosted verification, operations, or rollback. B078 authorizes no runtime, cloud, Firebase, workflow, configuration, secret, environment, schema, data, or security-rule change in its source PR.
+OWNERSHIP_SUMMARY: Owns the scoped B066 hosting amendment and future-human-invoked-only authorization for one Cloud Run service in us-central1, with separate dedicated keyless build and runtime identities, exact regional manual-source transport, merged-main deployment, server-only Firestore, and later main-only continuous deployment after hosted verification.
+PRIMARY_ROUTING_USE: Read with B066, App Runtime, Identity, Authorization, Truth, Activity, current Firebase/Firestore implementation evidence, and current official provider documentation before discussing `CURRENT_MAIN_CLOUD_RUN_CONTINUOUS_HOSTING`, Cloud Run packaging, explicit build identity and IAM lanes, regional source-staging bucket, runtime service identity, ADC conversion, public reachability, Firebase authorized domains, main-only trigger selection, hosted verification, operations, or rollback. B078 authorizes no runtime, cloud, Firebase, workflow, configuration, secret, environment, schema, data, or security-rule change in this source PR.
 
 INDEX_ENTRY:
 ENTRY_DOC_ID: ZPE-BUILD-079
@@ -1429,7 +1429,7 @@ NUMBERING_STATUS:
 NUMBERING_DOC_ID: ZPE-BUILD-078
 NUMBERING_STATE: ASSIGNED_ACTIVE_CURRENT
 PATH: 20-build-readiness/ZPE-BUILD-078_CURRENT_MAIN_CLOUD_RUN_CONTINUOUS_HOSTING_IMPLEMENTATION_AUTHORIZATION_CONTRACT.md
-NOTES: Active scoped Cloud Run persistent-hosting change and implementation-authorization source. Amends B066; authorizes only future human-invoked implementation of CURRENT_MAIN_CLOUD_RUN_CONTINUOUS_HOSTING after merge; and keeps the B078 PR source-only.
+NOTES: Active scoped Cloud Run persistent-hosting change and implementation-authorization source, including dedicated build identity and exact regional source transport. Amends B066; authorizes only future human-invoked implementation of CURRENT_MAIN_CLOUD_RUN_CONTINUOUS_HOSTING after merge; and keeps this B078 amendment PR source-only.
 NUMBERING_STATUS:
 
 NUMBERING_DOC_ID: ZPE-BUILD-079
@@ -1576,7 +1576,7 @@ ACCEPTANCE_CRITERIA:
 - The index routes ZPE-BUILD-075 as active Activity Truth smoke identity boundary source.
 - The index routes ZPE-BUILD-076 as active Activity Truth live write/readback evidence source.
 - The index routes ZPE-BUILD-077 as active Agency Setup unified user setup and first-sign-in implementation authorization amendment source.
-- The index routes ZPE-BUILD-078 as active current-main Cloud Run continuous-hosting implementation authorization amendment source.
+- The index routes ZPE-BUILD-078 as active current-main Cloud Run continuous-hosting implementation authorization source, including dedicated build identity and regional source transport without changing B066 outside the bounded amendment.
 - The index routes ZPE-BUILD-079 as the exact source-only B078 PR #244 Cloud Run Phase A warning-evidence acceptance route without changing B078 authority, governance tooling, PR state, deployment state, or human approval boundaries.
 - The index routes ZPE-BUILD-080 as the narrow one-use activation-repair amendment for the exact unchanged B079 PR #244 case without modifying B079 or authorizing tooling in the B080 source PR.
 - The index routes ZPE-BUILD-081 as exact source-only PR #249 warning-evidence acceptance with a later separate B004/B005 consumer and no PR, implementation, or cloud approval.

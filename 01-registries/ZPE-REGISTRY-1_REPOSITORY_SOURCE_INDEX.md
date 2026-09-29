@@ -1138,7 +1138,7 @@ ACCEPTANCE_CRITERIA:
 - The index identifies build-readiness source including ZPE-BUILD-075 as active Activity Truth smoke identity boundary source.
 - The index identifies build-readiness source including ZPE-BUILD-076 as active Activity Truth live write/readback evidence source.
 - The index identifies ZPE-BUILD-077 as the active Agency Setup unified user setup and first-sign-in implementation authorization amendment source.
-- The index identifies ZPE-BUILD-078 as the active current-main Cloud Run continuous-hosting implementation authorization amendment source.
+- The index identifies ZPE-BUILD-078 as the active current-main Cloud Run continuous-hosting implementation authorization amendment source, including the dedicated build identity and exact regional manual-source transport boundary.
 - The index identifies ZPE-BUILD-079 as the exact active source-only B078 PR #244 Cloud Run Phase A warning-evidence acceptance and future fail-closed tooling-handoff route.
 - The index identifies ZPE-BUILD-080 as the active narrow one-use B079 activation-repair authorization and ordered post-repair validation route.
 - The index identifies ZPE-BUILD-081 as the active exact source-only PR #249 B078 build-identity warning-evidence route, with later separate B004/B005 consumption and no PR or implementation approval.
