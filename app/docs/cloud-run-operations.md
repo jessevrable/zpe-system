@@ -1,8 +1,10 @@
 # Current-main Cloud Run operations
 
 This is the Phase A implementation record for
-`CURRENT_MAIN_CLOUD_RUN_CONTINUOUS_HOSTING`. It is operating guidance, not ZPE
-source doctrine and not permission to mutate Google Cloud.
+`CURRENT_MAIN_CLOUD_RUN_CONTINUOUS_HOSTING`, aligned with merged ACTIVE B078
+v0.2. It is operating guidance, not ZPE source doctrine or permission to mutate
+Google Cloud. Named resources and grants below are future prerequisites, not
+claims that they exist.
 
 ## Phase B stop gate
 
@@ -27,6 +29,10 @@ weaker authentication or authorization, or any behavior outside ACTIVE B078.
 - Dockerfile: `app/Dockerfile`.
 - Build/deploy configuration: `app/cloudbuild.yaml`.
 - Artifact repository: `cloud-run-source-deploy` in `us-central1`.
+- Dedicated keyless build/deploy account:
+  `zpe-cloud-build-deployer@zpe1-21505.iam.gserviceaccount.com`.
+- Manual source bucket: `gs://zpe1-21505_us-central1_cloudbuild`.
+- Manual source prefix: `gs://zpe1-21505_us-central1_cloudbuild/source`.
 - Runtime service account:
   `zpe-cloud-run-runtime@zpe1-21505.iam.gserviceaccount.com`.
 - Minimum instances: `0`.
@@ -34,6 +40,12 @@ weaker authentication or authorization, or any behavior outside ACTIVE B078.
 - Request reachability: public Cloud Run edge; ZPE application session,
   identity, role, scope, capability, and protected-state checks remain the data
   and action authority.
+
+Before a separately approved first build, create and verify the source bucket
+in `us-central1` with uniform bucket-level access, public access prevention,
+and no public access. Its lifecycle must delete source objects after 7 days.
+It holds only source objects: no build logs, credentials, application data, or
+unrelated artifacts. Build logs go to Cloud Logging only.
 
 No Secret Manager secret is required. The five browser values are public build
 inputs, and server access uses the attached runtime identity through ADC.
@@ -61,14 +73,60 @@ particular, do not set `GOOGLE_APPLICATION_CREDENTIALS`; Cloud Run service
 identity is the hosted ADC source. Do not use owner-user ADC for the hosted
 runtime or build.
 
-## Phase B prerequisites and IAM
+## Phase B prerequisites and authority lanes
 
-The owner must confirm billing and the existing project before enabling only the
-provider services required by Cloud Run, Cloud Build, Artifact Registry,
-Firestore, and Firebase Authentication. Create or select only the named runtime
-service account and attach it to the one service.
+The owner must confirm billing and the existing project before separately
+approving only the provider services required by Cloud Run, Cloud Build,
+Artifact Registry, Firestore, and Firebase Authentication. Every account,
+bucket, IAM grant, repository, build, and deployment action remains separately
+gated.
 
-Grant the runtime account only:
+### Human caller and trigger administrator
+
+Before the first manual build, verify the human caller's effective Cloud Build
+submission and read permissions, `serviceusage.services.use`, and
+`iam.serviceAccounts.actAs` on the dedicated build account. Verify source-bucket
+creation and upload authority before the separately approved first build.
+Record effective permissions and scope; do not prescribe a redundant broad role
+when existing effective permissions suffice. Later trigger administration
+requires its own permission review. Caller authority does not become build
+account authority.
+
+### Cloud Build service agent
+
+The Google-managed Cloud Build service agent retains its provider-managed
+service-agent role only. It is not the ZPE build execution identity. This
+artifact PR grants it no Firestore, Firebase, runtime-data, or application
+deployment role.
+
+### Dedicated build/deploy account
+
+The keyless `zpe-cloud-build-deployer@zpe1-21505.iam.gserviceaccount.com` is the
+one explicitly selected Cloud Build execution identity. Its future grant
+boundary, each grant subject to separate approval and effective verification, is:
+
+- `roles/logging.logWriter` on project `zpe1-21505` for Cloud Logging-only logs.
+- `roles/artifactregistry.writer` only on
+  `projects/zpe1-21505/locations/us-central1/repositories/cloud-run-source-deploy`.
+- `roles/iam.serviceAccountUser` only on the runtime account
+  `zpe-cloud-run-runtime@zpe1-21505.iam.gserviceaccount.com`.
+- Conditional `roles/storage.objectViewer` only on
+  `gs://zpe1-21505_us-central1_cloudbuild`, and only if provider verification
+  proves this account is the effective source-fetch principal.
+- Separately approved, provider-verified narrow Cloud Run create/update/read
+  authority under the first-create boundary below.
+
+Do not grant this account Owner, Editor, Cloud Run Admin, Firebase Admin,
+Firestore roles, Service Account Token Creator, Storage Admin, Artifact
+Registry Admin, `roles/cloudbuild.builds.builder`, provider service-agent roles,
+runtime-data roles, or service-account keys. Do not use a broad fallback role
+for an unverified permission gap. It receives no Firebase Authentication or
+Firestore access.
+
+### Runtime account
+
+Create or select only `zpe-cloud-run-runtime@zpe1-21505.iam.gserviceaccount.com`
+for attachment to the one Cloud Run service. Grant the runtime account only:
 
 - `roles/datastore.user` for current server-side Firestore entity reads/writes.
 - `roles/firebaseauth.admin`, the narrowest current product-specific predefined
@@ -77,14 +135,26 @@ Grant the runtime account only:
   the broader `roles/firebase.admin` role.
 
 Do not grant Owner, Editor, Firebase Admin, a service-agent role, Cloud Run
-administration, build, or artifact permissions to the runtime account.
+administration, build, deploy, or artifact permissions to the runtime account.
 
-The provider-managed Cloud Build identity is a separate build/deploy principal.
-It needs only Artifact Registry write access to the named repository, Cloud Run
-Developer for the named service, and Service Account User on the named runtime
-account. It receives no Firestore or Firebase Authentication role. The owner
-performs the one-time public-reachability action; the build identity does not
-receive Cloud Run Admin merely to change public IAM.
+### First Cloud Run service creation
+
+Before `zpe-system` exists, `run.services.create` is evaluated on the parent
+project/location. A service-level grant cannot create a nonexistent service.
+Any temporary project-level `roles/run.developer` grant for first creation
+requires a separate owner-approved IAM mutation and provider verification.
+Cloud Run Admin remains prohibited. After creation and initial verification,
+a separate review must determine whether the project grant can be removed and
+replaced with narrower service-level update/read authority. Do not promise
+that narrowing until current provider mechanics and effective permissions
+prove it feasible; stop if the post-create IAM review is skipped.
+
+### Default-account disposition
+
+The Compute default account and legacy Cloud Build account are not selected
+for ZPE. The observed legacy provisioning contradiction remains unresolved.
+Neither account is altered by this PR, and no cleanup or revocation is
+authorized.
 
 ## First merged-main deployment
 
@@ -94,6 +164,25 @@ with that full commit as `COMMIT_SHA`, its seven-character prefix as
 `SHORT_SHA`, and the four reviewed public Firebase substitutions. The config
 fixes service, project, region, runtime identity, port, min/max instances, image
 tag, revision suffix, and source-commit label.
+
+The following is a **future command shape**, not an instruction to submit a
+build from this PR. Run it only from a clean repository-root checkout of the
+verified full merged-main SHA, after separate approval and verification of the
+source bucket, its controls and IAM, caller upload permission, and dedicated
+keyless build account. The YAML `serviceAccount` and CLI `--service-account`
+selections must match exactly. Stop on any account, bucket, region, or
+substitution mismatch. Replace placeholders with reviewed public values only;
+do not record live Firebase values in this document.
+
+```powershell
+gcloud builds submit . `
+  --project=zpe1-21505 `
+  --region=us-central1 `
+  --config=app/cloudbuild.yaml `
+  --gcs-source-staging-dir=gs://zpe1-21505_us-central1_cloudbuild/source `
+  --service-account=zpe-cloud-build-deployer@zpe1-21505.iam.gserviceaccount.com `
+  --substitutions=COMMIT_SHA=<FULL_MERGED_MAIN_SHA>,SHORT_SHA=<SEVEN_CHARACTER_SHA>,_NEXT_PUBLIC_FIREBASE_API_KEY=<REVIEWED_PUBLIC_VALUE>,_NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN=<REVIEWED_PUBLIC_VALUE>,_NEXT_PUBLIC_FIREBASE_PROJECT_ID=zpe1-21505,_NEXT_PUBLIC_FIREBASE_APP_ID=<REVIEWED_PUBLIC_VALUE>
+```
 
 The first deployment is private until the owner makes the exact `zpe-system`
 service publicly reachable. Current Cloud Run guidance prefers disabling the
@@ -159,8 +248,18 @@ create one Cloud Build GitHub trigger named `zpe-system-main`:
 - push events only;
 - branch regex `^main$` exactly;
 - config file `app/cloudbuild.yaml`;
+- explicit trigger service account
+  `zpe-cloud-build-deployer@zpe1-21505.iam.gserviceaccount.com`;
 - the same four reviewed public Firebase substitutions;
 - no pull-request event, feature branch, tag, preview, or second service.
+
+The account selected in trigger configuration controls trigger-invoked build
+execution. Cloud Build ignores the YAML `serviceAccount` field for a triggered
+build; the YAML field does not prove trigger identity. Never leave the trigger
+account implicit or defaulted. Do not create a trigger until the initial
+merged-main deployment and hosted verification pass. GitHub/Developer Connect
+and any Secret Manager implications require a separate later decision and
+approval.
 
 Confirm a later reviewed `main` commit produces one new `zpe-system` revision
 whose image tag, label, and revision suffix match the commit. Preserve the last
@@ -168,3 +267,14 @@ healthy revision for rollback.
 
 Configure a conservative Google Cloud billing budget/alert for `zpe1-21505`.
 An alert is notification evidence, not a hard spending cap.
+
+## Stop conditions for build identity and source transport
+
+Stop before a build, deployment, or trigger if the dedicated build account is
+absent or has a user-managed key; YAML, CLI, or trigger account selections
+differ; the source bucket, region, prefix, lifecycle, uniform bucket-level
+access, or public access prevention differs; the source-fetch principal cannot
+be verified; or a broad role is proposed. Stop if first-create parent-scope
+authority lacks separate approval, post-create IAM review is skipped, provider
+behavior materially differs from B078, or any build or deployment would use
+unmerged code. Do not fall back to a Compute-default or legacy account.

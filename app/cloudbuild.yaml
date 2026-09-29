@@ -1,3 +1,5 @@
+serviceAccount: projects/zpe1-21505/serviceAccounts/zpe-cloud-build-deployer@zpe1-21505.iam.gserviceaccount.com
+
 steps:
   - id: build-zpe-system
     name: gcr.io/cloud-builders/docker
