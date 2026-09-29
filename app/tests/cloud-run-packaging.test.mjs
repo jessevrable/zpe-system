@@ -3,7 +3,14 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 
 function read(path) {
-  return readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
+  return readFileSync(new URL(`../${path}`, import.meta.url), "utf8").replace(
+    /\r\n?/g,
+    "\n",
+  );
+}
+
+function countMatches(value, pattern) {
+  return [...value.matchAll(pattern)].length;
 }
 
 test("Cloud Run package uses standalone pnpm output and public build inputs", () => {
@@ -96,16 +103,90 @@ test("container and source ignore files exclude environment credentials", () => 
 test("deployment configuration remains one exact merged-main service", () => {
   const cloudbuild = read("cloudbuild.yaml");
   const operations = read("docs/cloud-run-operations.md");
+  const buildAccount =
+    "zpe-cloud-build-deployer@zpe1-21505.iam.gserviceaccount.com";
+  const runtimeAccount =
+    "zpe-cloud-run-runtime@zpe1-21505.iam.gserviceaccount.com";
 
+  assert.notEqual(buildAccount, runtimeAccount);
+  assert.equal(
+    countMatches(
+      cloudbuild,
+      /^serviceAccount: projects\/zpe1-21505\/serviceAccounts\/zpe-cloud-build-deployer@zpe1-21505\.iam\.gserviceaccount\.com$/gm,
+    ),
+    1,
+  );
+  assert.equal(countMatches(cloudbuild, /^\s*serviceAccount:/gm), 1);
+  assert.doesNotMatch(cloudbuild, /639744871483-compute@developer\.gserviceaccount\.com/);
+  assert.doesNotMatch(cloudbuild, /639744871483@cloudbuild\.gserviceaccount\.com/);
+  assert.equal(countMatches(cloudbuild, new RegExp(runtimeAccount.replaceAll(".", "\\."), "g")), 1);
+  assert.match(cloudbuild, /--service-account=zpe-cloud-run-runtime@zpe1-21505\.iam\.gserviceaccount\.com/);
+
+  assert.deepEqual(
+    [...cloudbuild.matchAll(/^  - id: (.+)$/gm)].map((match) => match[1]),
+    ["build-zpe-system", "push-zpe-system", "deploy-zpe-system"],
+  );
+  assert.match(cloudbuild, /^    dir: app$/m);
+  assert.match(cloudbuild, /^      - --file=Dockerfile$/m);
+  for (const substitution of [
+    "_NEXT_PUBLIC_FIREBASE_API_KEY",
+    "_NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN",
+    "_NEXT_PUBLIC_FIREBASE_PROJECT_ID",
+    "_NEXT_PUBLIC_FIREBASE_APP_ID",
+  ]) {
+    assert.match(cloudbuild, new RegExp(`\\$\\{${substitution}\\}`));
+  }
+  assert.match(cloudbuild, /NEXT_PUBLIC_ZPE_ACTIVITY_TRUTH_SLICE_MODE=firestore/);
+
+  assert.equal(countMatches(cloudbuild, /^      - deploy$/gm), 1);
+  assert.equal(countMatches(cloudbuild, /^      - zpe-system$/gm), 1);
   assert.match(cloudbuild, /deploy\n\s+- zpe-system/);
+  assert.equal(
+    countMatches(
+      cloudbuild,
+      /us-central1-docker\.pkg\.dev\/zpe1-21505\/cloud-run-source-deploy\/zpe-system:\$COMMIT_SHA/g,
+    ),
+    3,
+  );
+
   assert.match(cloudbuild, /--project=zpe1-21505/);
   assert.match(cloudbuild, /--region=us-central1/);
-  assert.match(cloudbuild, /--service-account=zpe-cloud-run-runtime@zpe1-21505\.iam\.gserviceaccount\.com/);
   assert.match(cloudbuild, /--min=0/);
   assert.match(cloudbuild, /--max=3/);
+  assert.match(cloudbuild, /--port=8080/);
+  assert.match(cloudbuild, /--revision-suffix=\$SHORT_SHA/);
+  assert.match(cloudbuild, /--labels=zpe-source-commit=\$COMMIT_SHA/);
+  assert.match(cloudbuild, /^options:\n  logging: CLOUD_LOGGING_ONLY$/m);
+  assert.doesNotMatch(
+    cloudbuild,
+    /logsBucket|availableSecrets|secretEnv|secretmanager|credentials|\.json|\.pem|\.key|roles\//i,
+  );
+
+  assert.match(operations, new RegExp(buildAccount.replaceAll(".", "\\.")));
+  assert.match(operations, /gs:\/\/zpe1-21505_us-central1_cloudbuild\b/);
+  assert.match(operations, /gs:\/\/zpe1-21505_us-central1_cloudbuild\/source\b/);
+  assert.match(operations, /delete source objects after 7 days/i);
+  assert.match(operations, /uniform bucket-level access/i);
+  assert.match(operations, /public access prevention/i);
+  for (const role of [
+    "roles/logging.logWriter",
+    "roles/artifactregistry.writer",
+    "roles/iam.serviceAccountUser",
+    "roles/storage.objectViewer",
+    "roles/run.developer",
+    "roles/datastore.user",
+    "roles/firebaseauth.admin",
+  ]) {
+    assert.ok(operations.includes(role), `operations record missing ${role}`);
+  }
+  assert.match(operations, /Conditional `roles\/storage\.objectViewer`/);
+  assert.match(operations, /separate owner-approved IAM mutation/);
+  assert.match(operations, /post-create IAM review/i);
+  assert.match(operations, /explicit trigger service account/i);
+  assert.match(operations, /account selected in trigger configuration controls trigger-invoked build/);
+  assert.match(operations, /ignores the YAML `serviceAccount` field/);
+  assert.match(operations, /Compute default account and legacy Cloud Build account are not selected/);
   assert.match(operations, /branch regex: `\^main\$`/);
   assert.match(operations, /Phase B stop gate/);
-  assert.match(operations, /roles\/datastore\.user/);
-  assert.match(operations, /roles\/firebaseauth\.admin/);
   assert.doesNotMatch(operations, /roles\/firebaseauth\.editor/);
 });
