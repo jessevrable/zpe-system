@@ -687,9 +687,11 @@ jobs:
             80-generated-inventory/mission-eligibility/**/*.txt
           if-no-files-found: warn
 
-      - name: Preserve raw governance and require pinned technical evidence for a PR
+      - name: Preserve governance failure status
         if: always() && steps.context.outputs.validation_status == 'OK'
         shell: bash
+        env:
+          RAW_GOVERNANCE_OUTCOME: ${{ steps.governance.outcome }}
         run: |
           echo "Raw governance outcome: ${{ steps.governance.outcome }}"
           echo "Pinned technical comparison outcome: ${{ steps.technical_comparison.outcome }}"
@@ -697,13 +699,28 @@ jobs:
             [[ "${{ steps.technical_comparison.outcome }}" == 'success' ]] || exit 1
             python - <<'PY'
           import json
+          import os
           from pathlib import Path
           path = Path('80-generated-inventory/latest_governance_pipeline_result.json')
-          report = json.loads(path.read_text(encoding='utf-8')) if path.exists() else {}
+          if not path.is_file():
+              raise SystemExit('Raw merge-candidate governance result is missing.')
+          report = json.loads(path.read_text(encoding='utf-8'))
+          if report.get('fail_on_warning_enabled') is not True:
+              raise SystemExit('Raw merge-candidate governance did not use warning gating.')
           if report.get('stage_failures') or report.get('blocking_surfaces'):
               raise SystemExit('Raw merge-candidate governance has stage failures or blockers.')
-          if report.get('aggregate_governance_status') == 'BLOCKED' and report.get('exit_reason') != 'warning_gating_blocked':
-              raise SystemExit('Raw merge-candidate failure is not warning-only.')
+          status = report.get('aggregate_governance_status')
+          outcome = os.environ['RAW_GOVERNANCE_OUTCOME']
+          if status == 'BLOCKED':
+              if (outcome != 'failure' or report.get('exit_code') != 2
+                      or report.get('exit_reason') != 'warning_gating_blocked'
+                      or report.get('warning_gating_caused_failure') is not True):
+                  raise SystemExit('Raw merge-candidate failure is not warning-only.')
+          elif status in {'SAFE', 'WARNING'}:
+              if outcome != 'success' or report.get('exit_code') != 0:
+                  raise SystemExit('Raw merge-candidate outcome disagrees with the result.')
+          else:
+              raise SystemExit('Raw merge-candidate governance status is missing or unknown.')
           PY
             exit 0
           fi
