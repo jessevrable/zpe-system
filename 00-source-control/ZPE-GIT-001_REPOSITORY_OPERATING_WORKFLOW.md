@@ -2,9 +2,9 @@ DOC_ID: ZPE-GIT-001
 DOC_TITLE: Repository Operating Workflow
 DOC_TYPE: DOCTRINE
 STATUS: ACTIVE
-VERSION: 1.1
+VERSION: 1.2
 CREATED_DATE: 2026-05-22
-LAST_UPDATED: 2026-06-04
+LAST_UPDATED: 2026-10-12
 LAST_APPROVED: PENDING
 OWNER: Zimmerman Performance Engine
 
@@ -59,6 +59,7 @@ DEPENDS_ON:
 - ZPE-REGISTRY-2
 
 RELATED_DOCS:
+- 00-source-control/ZPE-GIT-003_STANDING_BOUNDED_AGENT_TEAM_MISSION_AUTHORIZATION_AMENDMENT.md
 - README.md
 - 00-source-control/ZPE-SPEC-1_AI_OPTIMIZED_SOURCE_DOCUMENT_GRAMMAR.md
 - 00-source-control/ZPE-001_SOURCE_REGISTRY_DOCTRINE.md
@@ -71,7 +72,7 @@ RELATED_DOCS:
 - 20-build-readiness/ZPE-BUILD-004_GOVERNANCE_PIPELINE_ORCHESTRATION_CONTRACT.md
 
 SUPERSEDES:
-- SAME_DOC_ID_VERSION_1.0
+- SAME_DOC_ID_VERSION_1.1
 
 SUPERSEDED_BY:
 - NONE
@@ -278,7 +279,7 @@ CODEX_BRANCH_WORK_SEQUENCE:
 5. Compare `origin/main` to the latest known main SHA when supplied.
 6. If local git cannot resolve the latest known main SHA, fetch before branch creation or mutation.
 7. Branch from verified current `origin/main` unless the operator explicitly instructs a different base.
-8. Keep edits bounded to the human-approved source route and target files.
+8. Keep edits bounded to the human-approved source route and target files, or the verified owner-granted mission boundaries defined below.
 9. Read changed source back after editing.
 10. Run required validation and treat results as review evidence only.
 11. Open a pull request for human review.
@@ -347,6 +348,77 @@ STATEMENT: Codex must not auto-approve, auto-merge, self-approve, weaken governa
 RATIONALE: AI-assisted repository operation must preserve governance authority and human promotion control.
 ENFORCEMENT: Stop at bounded source work, validation evidence, PR creation, or post-merge verification unless a human explicitly approves a different source-controlled scope.
 
+OWNER_GRANTED_TEAM_MISSION:
+After human-reviewed adoption of this operating rule, an owner may authorize a bounded mission for a persistent lead and local builders/reviewer. That grant may cover the complete candidate outcome, necessary prerequisites, validation, bounded repair, branch commits, push, and a draft review pull request without a separate approval for each routine step. It confers only the actions, work types, path areas, artifact classes, and limits actually granted; implementation still requires current ACTIVE target authority and an explicit owner invocation for that defined target. A new source contract is not required for each mission.
+
+IMMUTABLE_GRANT_FIELDS:
+- mission identifier and revision
+- preserved actual owner decision, decision reference, scope digest, and verified trusted approval channel or parent-grant chain
+- repository, verified starting base, applicable ACTIVE owners, defined outcome, and work types
+- narrow allowed path areas or exact paths, allowed artifact classes, permitted actions, and prerequisite boundary
+- required validation, independent review, completion evidence, and review outputs
+- retry, time, resource, and concurrency limits
+- expiry, revocation, completion, relevant source/authority drift stops, and explicit refresh/rebase permission if any
+- protected exclusions, any frozen inherited-warning baseline and allowed deltas, and progress/evidence location separate from the grant
+
+GRANT_PROVENANCE:
+A trusted owner decision must be verified through the approved authenticated decision channel or an already verified parent grant that permits delegation. Agent names, credentials, GitHub author login, copied text alone, and a lead-written approval flag do not establish approval. The lead may record evidence of the decision but cannot create or expand it. The immutable grant and its digest are separate from editable progress; changing progress does not amend authority. A changed grant needs a new verified owner decision.
+
+PARENT_AND_CHILD_SCOPE:
+A parent grant may approve narrow path areas and artifact classes, allowing necessary related files within those areas and classes without another request. The lead must identify exact child file/action slices, related owning source, and dependency boundaries before execution; children cannot enlarge the parent scope or alter the grant. Use isolated branches/worktrees and one writer per overlapping file slice. Independent review supplies evidence, never owner approval.
+
+REPAIR_AND_RESUME:
+Prerequisite fixes and failed validation or patch repairs may continue within the unchanged grant, current owning source, supported operations, and remaining limits. Read back and revalidate changed files before checkpointing. Preserve existing user work and evidence. Resume by verifying the grant, current repository state, remaining limits, and approval provenance. Relevant source or authority drift stops the affected slice. Unrelated main advancement may be refreshed or rebased only when the grant already permits it, with renewed containment, source, and validation checks. Existing exact-SHA, single-attempt, or narrower invocation limits remain binding and are never enlarged retroactively.
+
+RESERVED_OWNER_DECISIONS:
+Merge and source promotion require separate human decisions. Security/authentication/authorization behavior, schema, credentials, IAM/Firebase/cloud mutation, production data, deployment, or spending require their separately defined explicit owner invocation and current target source; this operating mode alone grants none of them. Standing authority, grant/provenance controls, governance thresholds, validator behavior, and this source-control policy require explicit owner invocation rather than team self-repair. An owner-approved normal merge may be assisted through the enforced repository route; automatic merge, force/admin bypass, and inferred approval remain prohibited.
+
+ADOPTION_BOUNDARY:
+These definitions operate only after owner-reviewed acceptance into the ACTIVE operating owner. ZPE-GIT-003 remains DRAFT adoption context and is not a mission grant or required operational authority. DOT installation, bridge capabilities, and mission grants require their own approved scope. No prior Auth, IAM, exact-base, or one-attempt permission is renewed by this adoption.
+
+WORKFLOW_NODE:
+WORKFLOW_ID: OWNER_GRANTED_BOUNDED_TEAM_MISSION
+NODE_TYPE: WORKFLOW_NODE
+GRAPH_STATUS: PLANNED
+WORKFLOW_CRITICALITY: CRITICAL
+CANONICAL_NAME: Owner-granted bounded team mission
+PRIMARY_OWNER: HUMAN_REPOSITORY_OWNER
+PARTICIPATING_SYSTEMS:
+- PERSISTENT_MISSION_LEAD
+- LOCAL_CODEX_BUILDERS
+- INDEPENDENT_REVIEWER
+DEPENDENCY_SYSTEMS:
+- ACTIVE_REPOSITORY_OPERATING_SOURCE
+- VERIFIED_OWNER_APPROVAL_CHANNEL
+TRIGGER: Verified explicit owner grant after operating-policy adoption.
+INPUTS:
+- Immutable grant and current owning source
+- Verified repository state and required baseline evidence
+OUTPUTS:
+- Reviewable candidate and validation/repair history
+- Completion report or exact owner decision needed
+AUTHORITY_BOUNDARY: Agents act only inside the verified grant; review evidence does not approve promotion, protected actions, or standing policy changes.
+STATE_TRANSITIONS:
+- PROPOSED -> OWNER_GRANTED -> RUNNING -> VALIDATING -> REVIEW_READY
+- VALIDATING -> RUNNING only for in-scope repair within remaining limits
+- RUNNING or VALIDATING -> NEEDS_OWNER when required authority or limits are missing
+- Any live state -> REVOKED or EXPIRED when the grant requires stopping
+VALIDATION_POINTS:
+- Approval provenance and grant scope
+- Current owning source, file containment, and remaining limits
+- Exact dry-run/write/readback evidence where applicable
+- Required fresh validation and independent review
+DESCRIPTION: A persistent lead coordinates bounded local work to a candidate outcome; owner approval remains separate from progress and evidence.
+
+RULE_TYPE: REQUIREMENT
+RULE_ID: GIT_BOUNDED_MISSIONS_REQUIRE_VERIFIED_OWNER_SCOPE
+APPLIES_TO:
+- CODEX_AI_AGENT_WORK
+- AI_ASSISTED_REPOSITORY_OPERATION
+STATEMENT: A team mission must have verified owner provenance, an immutable bounded grant, current target source, exact child slices, and enforceable remaining limits before delegated action.
+RATIONALE: One approved outcome can include routine prerequisite repairs without transferring ownership of scope or approval to the team.
+ENFORCEMENT: Stop affected work on missing provenance, relevant authority drift, scope expansion, exhausted limits, expiry, or revocation; report the concrete decision needed and continue only independent authorized slices.
+
 ---
 
 SECTION_ID: CODEX_PRE_PR_HARD_STOP_RULES
@@ -361,7 +433,7 @@ DOCTRINE:
 Codex pre-PR checks are hard stops, not cleanup preferences.
 
 DOCTRINE:
-Generated governance artifacts, changed-file containment, source complexity review, governance status, and final operator reporting must be resolved before Codex opens a pull request for source creation or major source modification.
+Generated governance artifacts, changed-file containment, source complexity review, governance status, and final operator reporting must be resolved before Codex opens a pull request for source creation or major source modification. The owner-granted review-only inherited-finding path below is a narrow source-defined exception for draft visibility; it does not mark raw findings resolved or authorize merge.
 
 DOCTRINE:
 Workflow success, governance success, source complexity success, and clean changed-file containment are review evidence only and do not approve source changes, implementation planning, implementation execution, pull request merge, or source promotion.
@@ -396,7 +468,7 @@ APPLIES_TO:
 - PULL_REQUEST_CREATION
 STATEMENT: Before opening a source-creation or major source-modification pull request, Codex must run source complexity review.
 RATIONALE: Source complexity review catches broad dependency surfaces, excessive relationship declarations, unclear boundaries, and expansion risk before review begins.
-ENFORCEMENT: If the primary new or modified source appears as an actionable source-complexity surface, Codex may perform exactly one narrow self-correction pass limited to reducing top-level `DEPENDS_ON` and `RELATED_DOCS` to immediate required source, moving broad consumer relationships into body-level handoff notes, preserving non-goal boundaries, not splitting the document unless explicitly approved, not changing governance tooling, and not broadening scope. If actionable complexity remains after one narrow pass, Codex must stop and report instead of opening the pull request.
+ENFORCEMENT: If the primary new or modified source appears as an actionable source-complexity surface, Codex may perform exactly one narrow self-correction pass limited to reducing top-level `DEPENDS_ON` and `RELATED_DOCS` to immediate required source, moving broad consumer relationships into body-level handoff notes, preserving non-goal boundaries, not splitting the document unless explicitly approved, not changing governance tooling, and not broadening scope. If actionable complexity remains after one narrow pass, Codex must stop and report instead of opening the pull request, except for the owner-granted review-only inherited-finding path below. A verified mission may authorize additional in-scope correction attempts within its stated retry limits; it does not permit stripping unrelated metadata, changing thresholds, or broadening source scope.
 
 RULE_TYPE: REQUIREMENT
 RULE_ID: CODEX_METADATA_DEPENDENCIES_STAY_NARROW
@@ -417,7 +489,7 @@ APPLIES_TO:
 - PULL_REQUEST_CREATION
 STATEMENT: Codex should run PR-style governance validation before opening a pull request when practical.
 RATIONALE: PR-style governance validation gives reviewers repeatable evidence before source promotion review begins.
-ENFORCEMENT: If governance is `BLOCKED` or warning-gated, Codex must stop and report unless current source doctrine explicitly treats the warning as acceptable for the approved scope. Workflow success and governance success remain evidence only, not approval.
+ENFORCEMENT: If governance is `BLOCKED` or warning-gated, Codex must stop and report unless current source doctrine explicitly treats the warning as acceptable for the approved scope or the verified owner-granted review-only inherited-finding path below is satisfied. Raw status remains unchanged. Workflow success and governance success remain evidence only, not approval.
 
 RULE_TYPE: REQUIREMENT
 RULE_ID: CODEX_FINAL_PRE_PR_REPORT_REQUIRED
@@ -427,6 +499,18 @@ APPLIES_TO:
 STATEMENT: Before opening a pull request, Codex must report final changed files, generated artifact cleanup status, source complexity actionable surface count, governance aggregate status, warning-gated surfaces, and whether it is about to open the pull request.
 RATIONALE: The operator needs a final containment and validation checkpoint before Codex crosses the PR boundary.
 ENFORCEMENT: If Codex cannot produce the final pre-PR report, Codex must stop and report the missing evidence before opening the pull request.
+
+OWNER_GRANTED_REVIEW_ONLY_INHERITED_FINDINGS:
+A verified mission may permit commit, push, and opening/updating a DRAFT review pull request with inherited warning gates or actionable complexity only when all of these conditions hold:
+- The actual owner grant freezes the approved-main source/tool/options/history baseline, inherited finding identities and statuses, affected owner sets, complexity signatures/metrics, and any narrowly allowed deltas before execution.
+- Fresh main and candidate validation use the same approved validators, options, and relevant history window; evidence records actual base/head/file/tool hashes. Relevant baseline drift stops for owner review.
+- Compare stable finding identity, affected owners, classification, status, and metrics rather than counts alone. Differences are only the explicitly owner-approved deltas; there is no new actionable finding, attributable regression, non-warning failure, failed stage, or mutation-test failure.
+- Required source/route/authority checks, supported patch dry runs, file containment, generated-artifact cleanup, current work-type checks, and independent review pass.
+- Preserve the raw aggregate BLOCKED state, unaccepted warnings, exit codes, complexity metrics, and missing-history/report limitations in the final pre-PR report and draft PR. Do not invent SAFE, accepted warnings, successful stages, or altered validator results.
+- The permission covers draft review visibility only. Human acceptance, source promotion, normal merge, and enforced GitHub requirements remain separate.
+
+VALIDATION_RECEIPT_BOUNDARY:
+A validation receipt records grant revision/digest and decision reference, base/head and exact changed-file hashes, approved tool hashes, commands/options/history inputs, full finding identities/statuses/owner sets/metrics and deltas, exit codes/stage failures, containment/cleanup, and independent review. It is evidence, not an approval token. This source amendment does not implement or activate a BUILD-004/BUILD-005 consumer or change validator output/schema. Until a separately approved consumer exists, use existing reports and verified manual comparisons; do not claim automatic equivalence or gate success.
 
 ---
 
@@ -517,6 +601,9 @@ APPLIES_TO:
 STATEMENT: Repository history is intentionally recoverable through commits, branches, pull requests, and rollback workflows.
 RATIONALE: Recoverability enables safe iterative refinement.
 ENFORCEMENT: Prefer controlled recovery workflows over panic-driven manual correction.
+
+MISSION_RECOVERY_RULE:
+Within a verified grant, the lead may resolve ordinary prerequisites and validation failures in the same mission, preserving user work, immutable approval, remaining limits, and repair evidence. Coordinate exclusive writers and recover through authorized branch checkpoints; do not destroy user work or rewrite shared history. If an affected slice needs new authority, report the exact proposed change and decision while continuing independent authorized slices rather than creating speculative permission documents.
 
 ---
 

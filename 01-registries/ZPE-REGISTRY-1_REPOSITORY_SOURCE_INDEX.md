@@ -2,9 +2,9 @@ DOC_ID: ZPE-REGISTRY-1
 DOC_TITLE: Repository Source Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 5.41
+VERSION: 5.42
 CREATED_DATE: 2026-05-18
-LAST_UPDATED: 2026-10-09
+LAST_UPDATED: 2026-10-12
 LAST_APPROVED: PENDING
 OWNER: Zimmerman Performance Engine
 
@@ -65,6 +65,7 @@ DEPENDS_ON:
 - ZPE-005
 
 RELATED_DOCS:
+- 00-source-control/ZPE-GIT-003_STANDING_BOUNDED_AGENT_TEAM_MISSION_AUTHORIZATION_AMENDMENT.md
 - README.md
 - 00-source-control/ZPE-SPEC-1_AI_OPTIMIZED_SOURCE_DOCUMENT_GRAMMAR.md
 - 00-source-control/ZPE-001_SOURCE_REGISTRY_DOCTRINE.md
@@ -171,7 +172,7 @@ RELATED_DOCS:
 - 20-build-readiness/ZPE-BUILD-051_SOURCE_READ_EVIDENCE_INTEGRITY_REPAIR_CONTRACT.md
 
 SUPERSEDES:
-- SAME_DOC_ID_VERSION_5.40
+- SAME_DOC_ID_VERSION_5.41
 
 SUPERSEDED_BY:
 - NONE
@@ -446,6 +447,11 @@ READ_NEXT:
 - 00-source-control/ZPE-PATCH-001_PATCH_REQUEST_GRAMMAR_AND_LIFECYCLE.md
 CONTROLS_SUMMARY:
 Source grammar, registry behavior, status/supersession behavior, folder behavior, change control, retrieval-first structure, repository operating workflow, Codex resource stewardship, and governed patch request grammar/lifecycle.
+
+RELATED_CONTEXT_PATHS:
+- 00-source-control/ZPE-GIT-003_STANDING_BOUNDED_AGENT_TEAM_MISSION_AUTHORIZATION_AMENDMENT.md
+RELATED_CONTEXT_STATUS_RULE:
+ZPE-GIT-003 is DRAFT one-time adoption context, not current mission authority. For bounded team missions read ACTIVE ZPE-GIT-001 operating/pre-PR sections and ACTIVE ZPE-PATCH-001 write boundaries; retain the normal work-type and target source routes.
 
 SOURCE_FAMILY_ROUTE:
 ROUTE_ID: REGISTRY_LAYER

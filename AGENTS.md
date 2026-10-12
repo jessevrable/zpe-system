@@ -51,14 +51,7 @@ Do not auto-approve, auto-merge, self-approve, or treat workflow success as appr
 
 Workflow success is evidence only. It does not approve doctrine, source promotion, implementation planning, implementation execution, or merge.
 
-Human review remains required for:
-
-- source changes
-- branch/PR approval
-- source promotion
-- merge decisions
-- implementation planning approval
-- implementation execution approval
+Human approval remains required for the defined scope. A verified bounded mission under ACTIVE ZPE-GIT-001 may cover candidate writes, prerequisite repairs, validation, commits, push, and a draft review PR without repeated approval for each routine step. Source promotion, merge decisions, protected actions, and implementation planning/execution for a defined target retain their separately required human decisions. Workflow success does not supply any approval.
 
 ## Allowed Codex Work Right Now
 
@@ -73,8 +66,8 @@ Codex may assist with:
 - source inventory and routing consistency checks
 - PR diff review
 - PR summary drafting
-- small branch-scoped source documentation edits after required source routing
-- small branch-scoped tooling edits after required source routing
+- branch-scoped source documentation edits within a verified owner grant after required source routing
+- branch-scoped tooling edits within a verified owner grant after required source routing
 - test or validation improvements for governance tooling
 - documentation hygiene that does not alter doctrine authority
 
@@ -93,15 +86,14 @@ Do not create or modify:
 - product feature code
 - implementation plans
 - build execution plans
-- autonomous repair workflows
-- auto-fix behavior
+- repair workflows or auto-fix behavior outside a verified owner-granted scope
 - auto-merge behavior
 
 Do not convert readiness evidence, source maturity, governance success, or candidate backlog entries into implementation tasks.
 
 ## Source Work Rules
 
-Do not create, edit, move, rename, supersede, or reclassify source unless explicitly requested.
+Do not create, edit, move, rename, supersede, or reclassify source unless covered by the actual owner request or a verified owner mission with the correct path area, artifact class, current owner, supported action, and remaining limits.
 
 Before source changes:
 
@@ -168,17 +160,27 @@ After editing, summarize:
 
 ## Response Discipline
 
-When uncertain, return findings instead of editing.
+Investigate routine uncertainty and prove necessary corrections within the verified grant. Escalate unresolved authority, scope expansion, exhausted limits, or a material owner decision with concrete findings; do not infer permission.
 
-When a requested task is too broad, propose a smaller branch-scoped task.
+For a larger task without a valid grant, prepare one concrete bounded mission approval candidate. Within a valid mission, work toward its outcome and resolve authorized prerequisites rather than requesting a new task for each repair.
 
 When implementation temptation appears, stop and name the approval gap.
 
-When source routing is missing, stale, contradictory, or incomplete, name the blocker instead of guessing.
+When source routing is missing, stale, contradictory, or incomplete, name the exact gap and owning gate. Correct it only when the unchanged mission authorizes that source class/path; otherwise prepare the concrete owner decision and continue independent authorized slices.
 
 Name routing confidence or routing gaps for source, build, and implementation claims.
 
 Treat prior chat memory and implementation observations as non-controlling context.
+
+## Persistent Team Missions
+
+Read ACTIVE ZPE-GIT-001 CODEX_AI_AGENT_OPERATING_PROTOCOL and CODEX_PRE_PR_HARD_STOP_RULES; read ACTIVE ZPE-PATCH-001 WRITE_APPROVAL_BOUNDARIES before patch writes. ZPE-GIT-003 is DRAFT adoption context and grants no authority. Normal work-type and target source routes still apply.
+
+Verify the actual trusted owner decision or trusted parent-grant chain. Keep the immutable grant separate from progress. Parent approval may cover narrow path areas/artifact classes and necessary related files; child work receives exact slices and cannot expand the parent. Agent names, credentials, GitHub identity, copied messages alone, or agent-written approval flags do not establish approval.
+
+On resume, refresh repository evidence, verify authority and remaining limits, preserve user work, and coordinate one writer for overlapping files. Relevant source/authority drift stops the affected slice. Unrelated main advancement permits refresh/rebase only if the grant already allows it. Exact-SHA and single-attempt restrictions remain binding.
+
+Any draft publication with inherited findings must satisfy the frozen comparison and reporting rules in GIT-001; raw BLOCKED findings remain visible. Standing-policy/provenance changes require explicit owner invocation. This operating guidance does not activate DOT, implement a bridge/consumer, grant an actual mission, renew Auth/IAM permissions, or authorize current Auth artifact writes.
 
 ## Final Operating Rule
 
