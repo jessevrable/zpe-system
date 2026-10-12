@@ -2,9 +2,9 @@ DOC_ID: ZPE-BUILD-000
 DOC_TITLE: Build Readiness Source Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 3.47
+VERSION: 3.48
 CREATED_DATE: 2026-05-20
-LAST_UPDATED: 2026-09-25
+LAST_UPDATED: 2026-10-09
 LAST_APPROVED: PENDING
 OWNER: Zimmerman Performance Engine
 
@@ -190,6 +190,7 @@ RELATED_DOCS:
 - 20-build-readiness/ZPE-BUILD-079_B078_CLOUD_RUN_PHASE_A_WARNING_ACCEPTANCE_ROUTING_CLARIFICATION_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-080_B079_ACTIVATION_REPAIR_AUTHORIZATION_AMENDMENT.md
 - 20-build-readiness/ZPE-BUILD-081_B078_BUILD_IDENTITY_SOURCE_AMENDMENT_WARNING_ACCEPTANCE_ROUTING_CLARIFICATION_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-082_B078_RUNTIME_FIREBASE_AUTHENTICATION_IAM_SCOPE_AMENDMENT.md
 - 20-build-readiness/ZPE-BUILD-051_SOURCE_READ_EVIDENCE_INTEGRITY_REPAIR_CONTRACT.md
 - .github/workflows/pr-auto-dispatch.yml
 - .github/workflows/run-pr-auto-governance.yml
@@ -198,7 +199,7 @@ RELATED_DOCS:
 - 03-system-graph/ZPE-GRAPH-002_APP_DOCTRINE_DEPENDENCY_MAP.md
 
 SUPERSEDES:
-- SAME_DOC_ID_VERSION_3.46
+- SAME_DOC_ID_VERSION_3.47
 
 SUPERSEDED_BY:
 - NONE
@@ -1016,6 +1017,14 @@ OWNERSHIP_SUMMARY: Defines the exact source-only PR #249 B078 build-identity ame
 PRIMARY_ROUTING_USE: Read with B004, B005, B078, and exact PR #249 evidence before considering the four warning surfaces as review evidence. B081 neither makes PR #249 green nor grants implementation, cloud, PR approval, or merge authority.
 
 INDEX_ENTRY:
+ENTRY_DOC_ID: ZPE-BUILD-082
+ENTRY_DOC_TITLE: B078 Runtime Firebase Authentication IAM Scope Amendment
+CURRENT_PATH: 20-build-readiness/ZPE-BUILD-082_B078_RUNTIME_FIREBASE_AUTHENTICATION_IAM_SCOPE_AMENDMENT.md
+ENTRY_STATUS: DRAFT
+OWNERSHIP_SUMMARY: Proposed scoped B078 runtime Auth IAM plan replacement with a two-permission project custom role; separates source alignment, role creation, role binding, and hosted verification.
+PRIMARY_ROUTING_USE: Read with B078 for review of the proposed runtime Firebase session IAM change. B082 remains non-controlling while DRAFT and authorizes no cloud mutation, app artifact edit, source promotion, or merge.
+
+INDEX_ENTRY:
 ENTRY_DOC_ID: ZPE-BUILD-051
 ENTRY_DOC_TITLE: Source Read Evidence Integrity Repair Contract
 HISTORICAL_CONTEXT_PATH: 20-build-readiness/ZPE-BUILD-051_SOURCE_READ_EVIDENCE_INTEGRITY_REPAIR_CONTRACT.md
@@ -1449,6 +1458,12 @@ NUMBERING_STATE: ASSIGNED_ACTIVE_CURRENT
 PATH: 20-build-readiness/ZPE-BUILD-081_B078_BUILD_IDENTITY_SOURCE_AMENDMENT_WARNING_ACCEPTANCE_ROUTING_CLARIFICATION_CONTRACT.md
 NOTES: Active exact PR #249 source-only warning-evidence route. Future B004/B005 tooling consumption requires a separate human-reviewed merge and fresh live checks.
 
+NUMBERING_STATUS:
+NUMBERING_DOC_ID: ZPE-BUILD-082
+NUMBERING_STATE: ASSIGNED_DRAFT
+PATH: 20-build-readiness/ZPE-BUILD-082_B078_RUNTIME_FIREBASE_AUTHENTICATION_IAM_SCOPE_AMENDMENT.md
+NOTES: Draft scoped B078 runtime Firebase Auth IAM amendment for a two-permission project role; no source promotion, app artifact, IAM, Firebase Auth, build, deployment, or merge authority.
+
 ---
 
 SECTION_ID: BUILD_READINESS_INDEX_MAINTENANCE_RULES
@@ -1580,6 +1595,7 @@ ACCEPTANCE_CRITERIA:
 - The index routes ZPE-BUILD-079 as the exact source-only B078 PR #244 Cloud Run Phase A warning-evidence acceptance route without changing B078 authority, governance tooling, PR state, deployment state, or human approval boundaries.
 - The index routes ZPE-BUILD-080 as the narrow one-use activation-repair amendment for the exact unchanged B079 PR #244 case without modifying B079 or authorizing tooling in the B080 source PR.
 - The index routes ZPE-BUILD-081 as exact source-only PR #249 warning-evidence acceptance with a later separate B004/B005 consumer and no PR, implementation, or cloud approval.
+- The index identifies proposed ZPE-BUILD-082 as DRAFT and non-controlling until a separate source decision; it describes only the bounded runtime Firebase Auth IAM role plan and grants no IAM mutation.
 - The index routes ZPE-BUILD-051 as historical source-read evidence integrity repair context only.
 - The index distinguishes first runtime build target selection from implementation planning approval.
 - The index distinguishes first runtime build target selection from implementation execution.

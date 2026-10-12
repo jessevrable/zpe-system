@@ -2,9 +2,9 @@ DOC_ID: ZPE-REGISTRY-2
 DOC_TITLE: Work Type Routing Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 0.8
+VERSION: 0.9
 CREATED_DATE: 2026-05-18
-LAST_UPDATED: 2026-09-25
+LAST_UPDATED: 2026-10-09
 LAST_APPROVED: PENDING
 OWNER: Zimmerman Performance Engine
 
@@ -69,9 +69,10 @@ RELATED_DOCS:
 - 20-build-readiness/ZPE-BUILD-003_SOURCE_DEFINITION_ROADMAP_HELPER_INDEX.md
 - 20-build-readiness/ZPE-BUILD-077_AGENCY_SETUP_UNIFIED_USER_SETUP_AND_FIRST_SIGN_IN_IMPLEMENTATION_AUTHORIZATION_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-078_CURRENT_MAIN_CLOUD_RUN_CONTINUOUS_HOSTING_IMPLEMENTATION_AUTHORIZATION_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-082_B078_RUNTIME_FIREBASE_AUTHENTICATION_IAM_SCOPE_AMENDMENT.md
 
 SUPERSEDES:
-- SAME_DOC_ID_VERSION_0.6
+- SAME_DOC_ID_VERSION_0.8
 
 SUPERSEDED_BY:
 - NONE
@@ -262,6 +263,7 @@ MINIMUM_REQUIRED_READING:
 - applicable source family route in ZPE-REGISTRY-1
 CONDITIONAL_REQUIRED_READING:
 - 20-build-readiness/ZPE-BUILD-078_CURRENT_MAIN_CLOUD_RUN_CONTINUOUS_HOSTING_IMPLEMENTATION_AUTHORIZATION_CONTRACT.md when creating or changing source for Cloud Run hosting, build or runtime service identity, regional source transport, hosted verification, or main-only deployment.
+- 20-build-readiness/ZPE-BUILD-082_B078_RUNTIME_FIREBASE_AUTHENTICATION_IAM_SCOPE_AMENDMENT.md when reviewing the proposed B078 runtime Firebase Auth IAM amendment; DRAFT and non-controlling until separately promoted.
 OPTIONAL_ORIENTATION_READ:
 - 20-build-readiness/ZPE-BUILD-003_SOURCE_DEFINITION_ROADMAP_HELPER_INDEX.md when the user asks what source area, source gap, source document, or repository source target should be considered next.
 REQUIRED_ACTIONS:
@@ -501,6 +503,7 @@ MINIMUM_REQUIRED_READING:
 CONDITIONAL_REQUIRED_READING:
 - 20-build-readiness/ZPE-BUILD-077_AGENCY_SETUP_UNIFIED_USER_SETUP_AND_FIRST_SIGN_IN_IMPLEMENTATION_AUTHORIZATION_CONTRACT.md when Agency Setup unified user setup, ADMIN authority, verified first-sign-in linking, optional Rep Profile, unified save, deactivation, bootstrap, setup audit, or the B077 implementation target is affected.
 - 20-build-readiness/ZPE-BUILD-078_CURRENT_MAIN_CLOUD_RUN_CONTINUOUS_HOSTING_IMPLEMENTATION_AUTHORIZATION_CONTRACT.md when Cloud Run hosting, build identity and IAM, regional source transport, runtime service identity, ADC, Firebase authorized domains, hosted verification, continuous deployment, or CURRENT_MAIN_CLOUD_RUN_CONTINUOUS_HOSTING is affected.
+- 20-build-readiness/ZPE-BUILD-082_B078_RUNTIME_FIREBASE_AUTHENTICATION_IAM_SCOPE_AMENDMENT.md when planning the proposed runtime Firebase session IAM role; DRAFT review context only until a separate source decision.
 OPTIONAL_ORIENTATION_READ:
 - 20-build-readiness/ZPE-BUILD-003_SOURCE_DEFINITION_ROADMAP_HELPER_INDEX.md when the user asks about source-definition order, source gaps, or next-source-area orientation rather than runtime implementation planning.
 RESPONSE_RULE:
@@ -524,6 +527,7 @@ MINIMUM_REQUIRED_READING:
 CONDITIONAL_REQUIRED_READING:
 - 20-build-readiness/ZPE-BUILD-077_AGENCY_SETUP_UNIFIED_USER_SETUP_AND_FIRST_SIGN_IN_IMPLEMENTATION_AUTHORIZATION_CONTRACT.md for `AUGUST_MVP_AGENCY_SETUP_UNIFIED_USER_AND_FIRST_SIGN_IN_TRANCHE`.
 - 20-build-readiness/ZPE-BUILD-078_CURRENT_MAIN_CLOUD_RUN_CONTINUOUS_HOSTING_IMPLEMENTATION_AUTHORIZATION_CONTRACT.md for `CURRENT_MAIN_CLOUD_RUN_CONTINUOUS_HOSTING`, including explicit manual and trigger build identity and exact regional source transport.
+- 20-build-readiness/ZPE-BUILD-082_B078_RUNTIME_FIREBASE_AUTHENTICATION_IAM_SCOPE_AMENDMENT.md for any runtime Firebase Auth IAM execution proposal under that target, as DRAFT non-controlling review context until separately promoted; no IAM action is authorized by this route.
 RESPONSE_RULE:
 Implementation execution requires explicit approval. Source approval and target routing alone are not implementation approval.
 
