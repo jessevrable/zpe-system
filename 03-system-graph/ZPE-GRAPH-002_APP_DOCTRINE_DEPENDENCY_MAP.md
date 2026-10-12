@@ -2,9 +2,9 @@
 DOC_TITLE: Application Doctrine Dependency Map
 DOC_TYPE: SYSTEM_GRAPH
 STATUS: ACTIVE
-VERSION: 2.72
+VERSION: 2.73
 CREATED_DATE: 2026-05-18
-LAST_UPDATED: 2026-09-25
+LAST_UPDATED: 2026-10-09
 LAST_APPROVED: PENDING
 OWNER: Zimmerman Performance Engine
 
@@ -290,13 +290,14 @@ RELATED_DOCS:
 - 20-build-readiness/ZPE-BUILD-079_B078_CLOUD_RUN_PHASE_A_WARNING_ACCEPTANCE_ROUTING_CLARIFICATION_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-080_B079_ACTIVATION_REPAIR_AUTHORIZATION_AMENDMENT.md
 - 20-build-readiness/ZPE-BUILD-081_B078_BUILD_IDENTITY_SOURCE_AMENDMENT_WARNING_ACCEPTANCE_ROUTING_CLARIFICATION_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-082_B078_RUNTIME_FIREBASE_AUTHENTICATION_IAM_SCOPE_AMENDMENT.md
 - 20-build-readiness/ZPE-BUILD-051_SOURCE_READ_EVIDENCE_INTEGRITY_REPAIR_CONTRACT.md
 - 10-domains/goals/ZPE-GOALS-000_GOALS_DOMAIN_SOURCE_INDEX.md
 - 10-domains/goals/ZPE-GOALS-001_GOALS_AND_TARGETS_BOUNDARY_CONTRACT.md
 - 10-domains/goals/ZPE-GOALS-002_PLANNING_TARGET_AND_PROJECTION_SANDBOX_BOUNDARY_CONTRACT.md
 
 SUPERSEDES:
-- SAME_DOC_ID_VERSION_2.71
+- SAME_DOC_ID_VERSION_2.72
 
 SUPERSEDED_BY:
 - NONE
@@ -1271,6 +1272,11 @@ CURRENT_PATH: 20-build-readiness/ZPE-BUILD-081_B078_BUILD_IDENTITY_SOURCE_AMENDM
 OWNS_ROUTING_FOR: Exact source-only PR #249 B078 build-identity amendment warning-evidence route, run #429 historical provenance, two reviewed main advancements, fresh current-main/candidate equivalence, four visible review-only surfaces, later B004/B005 consumer, and no implementation or cloud authority.
 
 BUILD_ROUTE:
+ROUTE_DOC_ID: ZPE-BUILD-082
+CURRENT_PATH: 20-build-readiness/ZPE-BUILD-082_B078_RUNTIME_FIREBASE_AUTHENTICATION_IAM_SCOPE_AMENDMENT.md
+OWNS_ROUTING_FOR: DRAFT, non-controlling proposed B078 runtime Firebase Auth IAM scope amendment; exact two-permission project role candidate, preserved conditioned Firestore grant, separate role-resource and runtime-binding approvals, later operational alignment and hosted verification, and no cloud or app-artifact authority.
+
+BUILD_ROUTE:
 ROUTE_DOC_ID: ZPE-BUILD-051
 HISTORICAL_CONTEXT_PATH: 20-build-readiness/ZPE-BUILD-051_SOURCE_READ_EVIDENCE_INTEGRITY_REPAIR_CONTRACT.md
 OWNS_ROUTING_FOR: Historical B050 / PR #162 PR metadata evidence drift incident record, completed temporary repair sequence context, B056 transition traceability, and historical human-review boundary context. Current source-read evidence review truth routes to ZPE-BUILD-005, ZPE-BUILD-006, and tools/source_read_evidence_review_flow.md.
@@ -2148,6 +2154,7 @@ ACCEPTANCE_CRITERIA:
 - The map routes ZPE-BUILD-079 as the exact B078 PR #244 Cloud Run Phase A warning-evidence acceptance route and preserves B078 authority, fail-on-warning behavior, future tooling separation, and all human-review boundaries.
 - The map routes ZPE-BUILD-080 as the narrow one-use activation-repair dependency and ordered validation route for the exact unchanged B079 case.
 - The map routes ZPE-BUILD-081 as the exact source-only PR #249 warning-evidence route and later separate B004/B005 handoff without altering B078 or authorizing implementation.
+- The map routes proposed ZPE-BUILD-082 as DRAFT non-controlling context for B078 runtime Firebase Auth IAM review; B078's current authority and separate future IAM approvals remain intact pending a source decision.
 - The map represents B077 protected setup writes, verified first-sign-in linking, deactivation/reactivation, and first-ADMIN bootstrap as CRITICAL workflow nodes with explicit owners, authority transitions, branch conditions, validation points, official completion, and fail-closed terminal states.
 - The map routes first product skeleton authorization through build-readiness source.
 - The map routes first runtime build target selection authorization through build-readiness source.

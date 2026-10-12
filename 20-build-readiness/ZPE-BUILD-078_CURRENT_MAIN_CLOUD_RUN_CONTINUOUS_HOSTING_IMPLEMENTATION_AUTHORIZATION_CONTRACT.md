@@ -2,9 +2,9 @@ DOC_ID: ZPE-BUILD-078
 DOC_TITLE: Current Main Cloud Run Continuous Hosting Implementation Authorization Contract
 DOC_TYPE: CHANGE
 STATUS: ACTIVE
-VERSION: 0.2
+VERSION: 0.3
 CREATED_DATE: 2026-07-17
-LAST_UPDATED: 2026-09-25
+LAST_UPDATED: 2026-10-09
 LAST_APPROVED: PENDING
 OWNER: Zimmerman Performance Engine
 
@@ -74,7 +74,7 @@ DOES_NOT_OWN:
 - DIRECT_BROWSER_FIRESTORE_ACCESS
 - NEW_AUTHENTICATION_PROVIDERS
 - ZPE_ROLE_SCOPE_PERMISSION_OR_CAPABILITY_EXPANSION
-- CUSTOM_ROLES
+- ZPE_APPLICATION_CUSTOM_ROLES
 - USER_ONBOARDING_BEYOND_B077
 - MANAGER_OR_VIEWER_RUNTIME_EXPANSION
 - LOCAL_ACTIVITY_PERSISTENCE_REMOVAL
@@ -147,6 +147,7 @@ RELATED_DOCS:
 - 20-build-readiness/ZPE-BUILD-002_BUILD_TARGET_ROUTING_INDEX.md
 - 20-build-readiness/ZPE-BUILD-066_AUGUST_MVP_IMPLEMENTATION_SCOPE_AND_ROLLOUT_TARGET_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-077_AGENCY_SETUP_UNIFIED_USER_SETUP_AND_FIRST_SIGN_IN_IMPLEMENTATION_AUTHORIZATION_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-082_B078_RUNTIME_FIREBASE_AUTHENTICATION_IAM_SCOPE_AMENDMENT.md
 - 10-domains/app/ZPE-APP-001_APPLICATION_BOUNDARY_CONTRACT.md
 - 10-domains/app/ZPE-APP-002_APPLICATION_RUNTIME_BOUNDARY_CONTRACT.md
 - 10-domains/identity/ZPE-IDENTITY-001_USER_AND_REP_MAPPING_BOUNDARY_CONTRACT.md
@@ -502,7 +503,8 @@ RUNTIME_IDENTITY_REQUIREMENTS:
 - Create or select exactly one dedicated user-managed Cloud Run runtime service account for this service.
 - Attach that service account as the Cloud Run service identity.
 - Grant only permissions proven necessary for current server-side Firestore reads/writes and current Firebase session-cookie operations.
-- For the separate runtime account, retain only the bounded current role plan of `roles/datastore.user` and `roles/firebaseauth.admin`; do not grant Owner, Editor, build, or deploy authority.
+- For the separate runtime account, retain the existing `(default)`-database-conditioned `roles/datastore.user` Firestore binding and plan only the separately approved project IAM role `projects/zpe1-21505/roles/zpeRuntimeAuthSession`, containing exactly `firebaseauth.users.createSession` and `firebaseauth.users.get` for current Firebase session operations; do not grant `roles/firebaseauth.admin`, Owner, Editor, build, or deploy authority.
+- Create the project IAM role resource and bind it to the exact runtime account only after two separate owner approvals, fresh provider/SDK and IAM checks, and operational guidance/test alignment; verify the role definition, binding, audit evidence, and later effective hosted session behavior under separately authorized workload execution. Stop on any added runtime method or permission need.
 - Keep deploy/build authority separate from runtime data authority.
 - Grant the deployer or build identity `iam.serviceAccounts.actAs` only on the runtime identity when required by the official deploy path.
 - Validate effective runtime permissions by successful hosted auth/session, Agency Setup, and Activity checks and by expected fail-closed outcomes.
@@ -587,7 +589,8 @@ CLOUD_BUILD_SERVICE_AGENT_LANE:
 - Add no application deployment, runtime, Firestore, or Firebase role to the service agent.
 
 RUNTIME_ACCOUNT_LANE:
-- `zpe-cloud-run-runtime@zpe1-21505.iam.gserviceaccount.com` remains separate with the bounded `roles/datastore.user` and `roles/firebaseauth.admin` runtime-only plan.
+- `zpe-cloud-run-runtime@zpe1-21505.iam.gserviceaccount.com` remains separate with the existing `(default)`-database-conditioned `roles/datastore.user` binding and the proposed project IAM role `projects/zpe1-21505/roles/zpeRuntimeAuthSession`, containing exactly `firebaseauth.users.createSession` and `firebaseauth.users.get`, for current runtime-only Firebase session methods; the custom role resource and its binding each require a separate later owner approval.
+- Do not use `roles/firebaseauth.admin` or `roles/firebaseauth.editor` as a fallback; stop if provider or installed Admin SDK behavior requires additional permissions. Maintain role definition only through renewed source review and separately approved cloud mutation.
 - Grant no build or deploy authority to the runtime account.
 
 HUMAN_CALLER_AND_TRIGGER_ADMINISTRATOR_LANE:
@@ -1098,6 +1101,8 @@ ACCEPTANCE_CRITERIA:
 - B078 preserves server-only Firestore and blocks browser Firestore authority.
 - B078 preserves Google/Firebase authentication, secure server sessions, same-origin protection, role/scope/capability enforcement, Agency Setup, REP Activity, and fail-closed states.
 - B078 defines one dedicated runtime service account, least privilege, attached service identity, ADC, and no downloadable key.
+- The runtime Auth IAM plan uses only the proposed two-permission project IAM custom role after a separate role-resource approval and a separate runtime-binding approval; the already verified conditioned Firestore grant is preserved. Source approval does not create or bind the role.
+- Any stale `roles/firebaseauth.admin` operational prescription or packaging assertion must be aligned under separate human approval for the exact app-artifact writes before an Auth IAM grant; those aligned artifacts do not authorize IAM role creation or binding, and hosted session effectiveness remains a later separately approved verification.
 - B078 selects exactly one separate dedicated keyless build account for explicit manual and later main-trigger selection, while excluding implicit, Compute-default, and legacy execution.
 - B078 separates build, provider-agent, runtime, caller, and trigger-administrator authority and requires effective least-privilege evidence without broad-role fallback.
 - B078 selects the exact regional source-staging bucket and prefix, seven-day source-object lifecycle, uniform bucket-level access, public access prevention, Cloud Logging-only logs, and separately approved creation/upload/grants.

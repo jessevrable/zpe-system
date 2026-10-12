@@ -2,9 +2,9 @@ DOC_ID: ZPE-BUILD-002
 DOC_TITLE: Build Target Routing Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 2.36
+VERSION: 2.37
 CREATED_DATE: 2026-05-20
-LAST_UPDATED: 2026-09-25
+LAST_UPDATED: 2026-10-09
 LAST_APPROVED: PENDING
 OWNER: Zimmerman Performance Engine
 
@@ -151,12 +151,13 @@ RELATED_DOCS:
 - 20-build-readiness/ZPE-BUILD-079_B078_CLOUD_RUN_PHASE_A_WARNING_ACCEPTANCE_ROUTING_CLARIFICATION_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-080_B079_ACTIVATION_REPAIR_AUTHORIZATION_AMENDMENT.md
 - 20-build-readiness/ZPE-BUILD-081_B078_BUILD_IDENTITY_SOURCE_AMENDMENT_WARNING_ACCEPTANCE_ROUTING_CLARIFICATION_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-082_B078_RUNTIME_FIREBASE_AUTHENTICATION_IAM_SCOPE_AMENDMENT.md
 - 20-build-readiness/ZPE-BUILD-051_SOURCE_READ_EVIDENCE_INTEGRITY_REPAIR_CONTRACT.md
 - .github/workflows/run-pr-auto-governance.yml
 - 03-system-graph/ZPE-GRAPH-002_APP_DOCTRINE_DEPENDENCY_MAP.md
 
 SUPERSEDES:
-- SAME_DOC_ID_VERSION_2.35
+- SAME_DOC_ID_VERSION_2.36
 
 SUPERSEDED_BY:
 - NONE
@@ -848,6 +849,7 @@ REQUIRED_SOURCE_READS:
 - 20-build-readiness/ZPE-BUILD-002_BUILD_TARGET_ROUTING_INDEX.md
 - 20-build-readiness/ZPE-BUILD-066_AUGUST_MVP_IMPLEMENTATION_SCOPE_AND_ROLLOUT_TARGET_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-078_CURRENT_MAIN_CLOUD_RUN_CONTINUOUS_HOSTING_IMPLEMENTATION_AUTHORIZATION_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-082_B078_RUNTIME_FIREBASE_AUTHENTICATION_IAM_SCOPE_AMENDMENT.md (DRAFT, non-controlling; review only until separately promoted)
 - 20-build-readiness/ZPE-BUILD-079_B078_CLOUD_RUN_PHASE_A_WARNING_ACCEPTANCE_ROUTING_CLARIFICATION_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-080_B079_ACTIVATION_REPAIR_AUTHORIZATION_AMENDMENT.md
 - 10-domains/app/ZPE-APP-001_APPLICATION_BOUNDARY_CONTRACT.md
@@ -1556,6 +1558,7 @@ ACCEPTANCE_CRITERIA:
 - The document routes exact B078 PR #244 Cloud Run Phase A warning-gated review evidence through ZPE-BUILD-079 as source-only evidence acceptance and does not change CURRENT_MAIN_CLOUD_RUN_CONTINUOUS_HOSTING implementation authority.
 - The document routes B079_ACTIVATION_REPAIR through ZPE-BUILD-080 as a one-use future-human-invoked-only B004/B005 repair after B080 merge and does not authorize tooling changes in the B080 source PR.
 - The document routes exact B078 source-amendment PR #249 warning-evidence review through ZPE-BUILD-081 without creating an implementation target; later exact B004/B005 consumption requires a separate reviewed merge and fresh live evaluation.
+- The document includes proposed ZPE-BUILD-082 in the CURRENT_MAIN_CLOUD_RUN_CONTINUOUS_HOSTING read set as DRAFT review context only; its runtime Firebase Auth IAM role plan is not controlling before separate source promotion and grants no cloud or app-artifact authority.
 - The document confirms ZPE-BUILD-072 does not authorize runtime implementation, exact schema, collections, paths, fields, indexes, DTOs, APIs, server actions, auth/security implementation, route guards, security rules, deployment, tests, package/dependency changes, generated inventory, reports, exports, integrations, Leaderboard consumption, Competition consumption, Operating Overview official consumption, approval, merge, auto-approval, or auto-merge.
 - The document confirms ZPE-BUILD-073 authorizes future human-invoked implementation only and does not authorize current-run runtime implementation, exact schema, collections, paths, fields, indexes, DTOs, APIs, server actions, auth/security implementation, route guards, security rules, deployment, tests, package/dependency changes in the source PR, generated inventory, reports, exports, integrations, Leaderboard consumption, Competition consumption, Operating Overview official consumption, approval, merge, auto-approval, or auto-merge.
 - The document confirms ZPE-BUILD-074 captures verification evidence only and does not authorize current-run implementation, default Firestore mode, production rollout, broad auth/session behavior, schema, auth/security, deployment, tests, package/dependency changes, generated inventory, downstream consumption, approval, merge, auto-approval, or auto-merge.
