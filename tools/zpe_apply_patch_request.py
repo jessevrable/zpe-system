@@ -49,7 +49,17 @@ def validate_repo_relative(path_text: str, field: str) -> Path:
     return path
 
 
-def run_section_patch(repo_root: Path, target_file: Path, section_id: str, replacement_file: Path, write: bool) -> int:
+def run_section_patch(
+    repo_root: Path,
+    target_file: Path,
+    section_id: str,
+    replacement_file: Path,
+    write: bool,
+    approved_for_write: bool = False,
+    approval_record: str = "",
+) -> int:
+    if write and (not approved_for_write or not approval_record.strip()):
+        raise ValueError("write requires an asserted approval and nonempty approval record")
     command = [
         sys.executable,
         "tools/zpe_section_patch.py",
@@ -61,7 +71,7 @@ def run_section_patch(repo_root: Path, target_file: Path, section_id: str, repla
         str(replacement_file),
     ]
     if write:
-        command.append("--write")
+        command.extend(["--write", "--approved-for-write", "--approval-record", approval_record])
 
     completed = subprocess.run(command, cwd=repo_root, check=False)
     return completed.returncode
@@ -72,7 +82,14 @@ def main(argv: Iterable[str] = sys.argv[1:]) -> int:
     parser.add_argument("--manifest", required=True, help="Repo-relative patch request manifest JSON path.")
     parser.add_argument("--repo-root", default=".")
     parser.add_argument("--write", action="store_true", help="Apply the patch. Without this flag, only dry-run diff preview is produced.")
+    parser.add_argument("--approved-for-write", action="store_true", help="Explicit write opt-in; this flag does not verify owner approval.")
+    parser.add_argument("--approval-record", default="", help="Owner task or approval reference; scope and provenance must be checked independently.")
     args = parser.parse_args(list(argv))
+
+    args.approval_record = args.approval_record.strip()
+    if args.write and (not args.approved_for_write or not args.approval_record):
+        print("ERROR: --write requires --approved-for-write and a nonempty --approval-record", file=sys.stderr)
+        return 2
 
     repo_root = Path(args.repo_root).resolve()
     manifest_path = repo_root / validate_repo_relative(args.manifest, "manifest")
@@ -111,9 +128,14 @@ def main(argv: Iterable[str] = sys.argv[1:]) -> int:
     print(f"Section ID: {section_id}")
     print(f"Replacement file: {replacement_file}")
     print(f"Mode: {'WRITE' if args.write else 'DRY_RUN'}")
+    if args.write:
+        print(f"Approval reference (not verified by tool): {args.approval_record}")
     print("")
 
-    return run_section_patch(repo_root, target_file, section_id, replacement_file, args.write)
+    return run_section_patch(
+        repo_root, target_file, section_id, replacement_file, args.write,
+        args.approved_for_write, args.approval_record,
+    )
 
 
 if __name__ == "__main__":

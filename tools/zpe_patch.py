@@ -7,7 +7,8 @@ MVP scope:
 - Locates exactly one SECTION_ID.
 - Locates exact anchors inside the target section.
 - Prints a unified diff before writing.
-- Defaults to dry-run; requires --write to modify files.
+- Defaults to dry-run; requires --write, --approved-for-write, and a
+  nonempty --approval-record to modify files.
 
 YAML dependency note:
 - Full YAML support uses PyYAML when installed.
@@ -289,11 +290,17 @@ def parse_args(argv: Iterable[str]) -> argparse.Namespace:
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--dry-run", action="store_true", help="Preview diff only. This is the default.")
     mode.add_argument("--write", action="store_true", help="Write patch after printing diff.")
+    parser.add_argument("--approved-for-write", action="store_true", help="Explicit write opt-in; this flag does not verify owner approval.")
+    parser.add_argument("--approval-record", default="", help="Owner task or approval reference; scope and provenance must be checked independently.")
     return parser.parse_args(list(argv))
 
 
 def main(argv: Iterable[str] = sys.argv[1:]) -> int:
     args = parse_args(argv)
+    args.approval_record = args.approval_record.strip()
+    if args.write and (not args.approved_for_write or not args.approval_record):
+        print("ERROR: --write requires --approved-for-write and a nonempty --approval-record", file=sys.stderr)
+        return 2
     repo_root = Path(args.repo_root)
     patch_path = Path(args.patch_file)
 
@@ -311,9 +318,13 @@ def main(argv: Iterable[str] = sys.argv[1:]) -> int:
 
     if args.write:
         target_path.write_text(updated, encoding="utf-8")
+        if target_path.read_text(encoding="utf-8-sig") != updated:
+            print("ERROR: post-write verification failed", file=sys.stderr)
+            return 2
+        print(f"Approval reference (not verified by tool): {args.approval_record}")
         print(f"Wrote patch to {target_path}")
     else:
-        print("Dry run only. Re-run with --write to modify files.")
+        print("Dry run only. Re-run with --write --approved-for-write --approval-record <reference> to modify files.")
     return 0
 
 

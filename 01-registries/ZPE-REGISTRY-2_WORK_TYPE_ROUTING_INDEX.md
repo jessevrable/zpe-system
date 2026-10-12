@@ -2,9 +2,9 @@ DOC_ID: ZPE-REGISTRY-2
 DOC_TITLE: Work Type Routing Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 0.9
+VERSION: 1.0
 CREATED_DATE: 2026-05-18
-LAST_UPDATED: 2026-10-09
+LAST_UPDATED: 2026-10-12
 LAST_APPROVED: PENDING
 OWNER: Zimmerman Performance Engine
 
@@ -49,6 +49,7 @@ DEPENDS_ON:
 - ZPE-REGISTRY-1
 
 RELATED_DOCS:
+- 00-source-control/ZPE-GIT-003_STANDING_BOUNDED_AGENT_TEAM_MISSION_AUTHORIZATION_AMENDMENT.md
 - README.md
 - 00-source-control/ZPE-SPEC-1_AI_OPTIMIZED_SOURCE_DOCUMENT_GRAMMAR.md
 - 00-source-control/ZPE-001_SOURCE_REGISTRY_DOCTRINE.md
@@ -72,7 +73,7 @@ RELATED_DOCS:
 - 20-build-readiness/ZPE-BUILD-082_B078_RUNTIME_FIREBASE_AUTHENTICATION_IAM_SCOPE_AMENDMENT.md
 
 SUPERSEDES:
-- SAME_DOC_ID_VERSION_0.8
+- SAME_DOC_ID_VERSION_0.9
 
 SUPERSEDED_BY:
 - NONE
@@ -224,6 +225,12 @@ If the user provides a direct repository path, read that path, but still apply s
 
 GLOBAL_RULE:
 If a required route document has not yet been created, name the missing route and proceed only within the limits allowed by source-control doctrine.
+
+MISSION_OPERATING_MODE_READING:
+For a scoped owner task, additionally read ACTIVE ZPE-GIT-001 CODEX_AI_AGENT_OPERATING_PROTOCOL and CODEX_PRE_PR_HARD_STOP_RULES, ACTIVE ZPE-GIT-002 resource guidance, and ACTIVE ZPE-PATCH-001 WRITE_APPROVAL_BOUNDARIES before patch writes. Classify each work type and read its normal directly owning target source. This operating mode is not a new product authorization route. Owner task records are approval evidence, not new source documents, and CI cannot authenticate a caller-supplied reference.
+
+MISSION_ADOPTION_CONTEXT:
+ZPE-GIT-003 is optional DRAFT context for reviewing the one-time operating-policy amendment. It is not required current authority for mission execution and cannot supply owner approval.
 
 ---
 

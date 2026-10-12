@@ -2,9 +2,9 @@ DOC_ID: ZPE-GIT-002
 DOC_TITLE: Codex Resource Stewardship Doctrine
 DOC_TYPE: DOCTRINE
 STATUS: ACTIVE
-VERSION: 0.1
+VERSION: 0.2
 CREATED_DATE: 2026-06-14
-LAST_UPDATED: 2026-06-14
+LAST_UPDATED: 2026-10-12
 LAST_APPROVED: PENDING
 OWNER: Zimmerman Performance Engine
 
@@ -64,7 +64,7 @@ RELATED_DOCS:
 - 00-source-control/ZPE-GIT-001_REPOSITORY_OPERATING_WORKFLOW.md
 
 SUPERSEDES:
-- NONE
+- SAME_DOC_ID_VERSION_0.1
 
 SUPERSEDED_BY:
 - NONE
@@ -137,6 +137,9 @@ Codex runs should be scoped around an expected repository outcome rather than op
 DOCTRINE:
 Codex resource stewardship protects source quality by reducing unbounded repository exploration, unnecessary context consumption, and drift-prone task expansion.
 
+DOCTRINE:
+An explicit scoped owner task with a defined repository outcome may cover necessary route discovery, implementation, bounded repair, validation, independent review coordination, and PR preparation as one run. Do not split that outcome into repeated approval requests merely to conserve Codex use. Apply ACTIVE ZPE-GIT-001 for task authority and keep this stewardship advice from becoming an additional publication gate.
+
 RULE_TYPE: RECOMMENDATION
 RULE_ID: CODEX_PRIMARY_USE_IS_BOUNDED_EXECUTION
 APPLIES_TO:
@@ -145,7 +148,7 @@ APPLIES_TO:
 - SOURCE_WORK
 STATEMENT: Codex should be reserved primarily for bounded repository execution where the expected change, validation, review output, commit, or PR result is identifiable before execution.
 RATIONALE: Codex is most valuable when applied to constrained repository work with concrete outputs.
-ENFORCEMENT: If the work request is mostly open-ended discovery, narrow the route or perform non-Codex analysis before starting a Codex execution run whenever reasonably practical.
+ENFORCEMENT: If the work request is mostly open-ended discovery, narrow the route or perform non-Codex analysis when practical. Do not halt a bounded, owner-approved task to move routine prerequisite discovery to another venue.
 
 ---
 
@@ -173,7 +176,7 @@ APPLIES_TO:
 - AI_ASSISTED_REPOSITORY_OPERATION
 STATEMENT: Repository discovery, doctrine interpretation, authority tracing, routing analysis, and next-step determination should occur outside Codex whenever reasonably practical.
 RATIONALE: Separating discovery from execution preserves Codex for bounded repository mutation and validation work.
-ENFORCEMENT: If the controlling source route cannot be identified concisely, narrow the question or perform additional non-Codex analysis before starting Codex.
+ENFORCEMENT: If the controlling source route cannot be identified concisely, investigate it within an existing scoped task when allowed. Stop affected work for a genuine unresolved authority gap, not merely because discovery consumes Codex time.
 
 ---
 
@@ -201,7 +204,7 @@ APPLIES_TO:
 - SOURCE_WORK
 STATEMENT: Exploratory Codex usage should be avoided unless the scope is narrow, the repository locations or route targets are explicitly identified, and the expected output is bounded.
 RATIONALE: Narrow exploration can support repository work, but broad exploration consumes execution capacity and increases source-routing drift risk.
-ENFORCEMENT: Stop and narrow the Codex request when repository locations, route targets, or expected output are open-ended.
+ENFORCEMENT: Narrow a genuinely open-ended request. Within a defined owner task, investigate and correct routine route or validation gaps inside its path/action limits.
 
 ---
 
@@ -230,7 +233,7 @@ APPLIES_TO:
 - PR_WORK
 STATEMENT: Before a Codex run is initiated, the expected repository outcome should be clearly identifiable.
 RATIONALE: Clear expected outcomes make Codex work bounded, reviewable, and less likely to drift into unauthorized scope.
-ENFORCEMENT: If the expected repository change cannot be described concisely, additional non-Codex analysis should occur before invoking Codex.
+ENFORCEMENT: If no bounded outcome can be stated, clarify it. Once the owner task states the outcome and limits, ordinary prerequisites and fixes are part of that task unless separately reserved by owning source.
 
 ---
 
@@ -288,7 +291,7 @@ APPLIES_TO:
 - PR_WORK
 STATEMENT: A Codex run satisfies this stewardship doctrine only when its expected repository outcome, scope boundary, route or target files, and authorization limits are identifiable before execution.
 RATIONALE: Acceptance criteria make resource stewardship inspectable without granting new implementation authority.
-ENFORCEMENT: If the acceptance check cannot be satisfied, narrow the request or perform non-Codex analysis before using Codex.
+ENFORCEMENT: If the acceptance check cannot be satisfied, obtain the missing task scope or owning source. Do not treat this resource guideline as a second approval or independent CI hard stop for an otherwise authorized task.
 
 ---
 
@@ -303,7 +306,7 @@ FINAL_RULE:
 Codex should be invoked when the repository work is bounded enough to execute, validate, review, commit, or prepare for PR.
 
 FINAL_RULE:
-When the next repository action is still broad, ambiguous, exploratory, or difficult to describe concisely, additional non-Codex analysis should happen before Codex execution.
+When the next repository action has no bounded owner-approved outcome, narrow it before execution. Once scoped, Codex may complete authorized prerequisites and review preparation inside the same task.
 
 RULE_TYPE: INVARIANT
 RULE_ID: CODEX_EXECUTION_REQUIRES_STEWARDSHIP_BOUNDARY

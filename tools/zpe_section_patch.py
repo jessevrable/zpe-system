@@ -12,7 +12,7 @@ Safety rules:
 - Refuses duplicate SECTION_ID matches.
 - Refuses replacement text that does not start with the same SECTION_ID line.
 - Defaults to dry-run diff preview.
-- Writes only when --write is explicitly passed.
+- Writes only with --write, --approved-for-write, and a nonempty --approval-record.
 """
 
 from __future__ import annotations
@@ -92,8 +92,15 @@ def main(argv: Iterable[str] = sys.argv[1:]) -> int:
     parser.add_argument("--section-id", required=True, help="SECTION_ID to replace.")
     parser.add_argument("--replacement-file", required=True, help="File containing the full replacement section block.")
     parser.add_argument("--write", action="store_true", help="Write the patch. Without this flag, only prints a diff preview.")
+    parser.add_argument("--approved-for-write", action="store_true", help="Explicit write opt-in; this flag does not verify owner approval.")
+    parser.add_argument("--approval-record", default="", help="Owner task or approval reference; scope and provenance must be checked independently.")
     parser.add_argument("--allow-empty-diff", action="store_true", help="Exit 0 when replacement produces no diff.")
     args = parser.parse_args(list(argv))
+
+    args.approval_record = args.approval_record.strip()
+    if args.write and (not args.approved_for_write or not args.approval_record):
+        print("ERROR: --write requires --approved-for-write and a nonempty --approval-record", file=sys.stderr)
+        return 2
 
     target_path = Path(args.file)
     replacement_path = Path(args.replacement_file)
@@ -122,10 +129,14 @@ def main(argv: Iterable[str] = sys.argv[1:]) -> int:
     print(diff)
 
     if not args.write:
-        print("DRY RUN ONLY: pass --write to apply this section-bounded patch.")
+        print("DRY RUN ONLY: pass --write --approved-for-write --approval-record <reference> to apply.")
         return 0
 
     target_path.write_text(patched, encoding="utf-8")
+    if read_text(target_path) != patched:
+        print("ERROR: post-write verification failed", file=sys.stderr)
+        return 2
+    print(f"Approval reference (not verified by tool): {args.approval_record}")
     print(f"Wrote section-bounded patch: {target_path} :: {args.section_id}")
     return 0
 

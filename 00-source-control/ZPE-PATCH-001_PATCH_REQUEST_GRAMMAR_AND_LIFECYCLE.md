@@ -2,10 +2,10 @@ DOC_ID: ZPE-PATCH-001
 DOC_TITLE: Patch Request Grammar and Lifecycle Doctrine
 DOC_TYPE: DOCTRINE
 STATUS: ACTIVE
-VERSION: 1.0
+VERSION: 1.1
 CREATED_DATE: 2026-05-25
-LAST_UPDATED: 2026-05-25
-LAST_APPROVED: 2026-05-25
+LAST_UPDATED: 2026-10-12
+LAST_APPROVED: PENDING
 OWNER: Zimmerman Performance Engine
 
 PRIMARY_SCOPE:
@@ -45,7 +45,7 @@ DOES_NOT_OWN:
 - FRONTEND_IMPLEMENTATION
 - BACKEND_IMPLEMENTATION
 - AUTONOMOUS_SOURCE_REWRITING
-- AUTO_FIXING
+- UNAPPROVED_AUTO_FIXING
 - AUTO_MERGING
 - APPLICATION_RUNTIME_MUTATION
 
@@ -63,6 +63,7 @@ DEPENDS_ON:
 - ZPE-REGISTRY-5
 
 RELATED_DOCS:
+- 00-source-control/ZPE-GIT-003_STANDING_BOUNDED_AGENT_TEAM_MISSION_AUTHORIZATION_AMENDMENT.md
 - README.md
 - 00-source-control/ZPE-SPEC-1_AI_OPTIMIZED_SOURCE_DOCUMENT_GRAMMAR.md
 - 00-source-control/ZPE-001_SOURCE_REGISTRY_DOCTRINE.md
@@ -79,7 +80,7 @@ RELATED_DOCS:
 - tools/zpe_apply_patch_request_multi.py
 
 SUPERSEDES:
-- NONE
+- SAME_DOC_ID_VERSION_1.0
 
 SUPERSEDED_BY:
 - NONE
@@ -121,7 +122,7 @@ GOALS:
 - DEFINE_PATCH_AUDIT_TRAIL_REQUIREMENTS
 - REQUIRE_FIXTURE_FIRST_MUTATION_VALIDATION
 - PREVENT_FULL_DOCUMENT_AI_REWRITE_DRIFT
-- PREVENT_AUTONOMOUS_SOURCE_MUTATION
+- PREVENT_UNAPPROVED_AUTONOMOUS_SOURCE_MUTATION
 
 NON_GOALS:
 - DEFINE_GENERAL_DOCUMENT_GRAMMAR
@@ -133,7 +134,7 @@ NON_GOALS:
 - DEFINE_FIRESTORE_SCHEMA
 - DEFINE_FRONTEND_OR_BACKEND_CODE
 - AUTHORIZE_AUTO_MERGE
-- AUTHORIZE_AUTO_FIXING
+- AUTHORIZE_UNAPPROVED_AUTO_FIXING
 
 ---
 
@@ -160,7 +161,7 @@ DOCTRINE:
 Patch execution must prefer dry-run verification before write execution.
 
 DOCTRINE:
-Governance automation may validate patch requests, produce reports, and prepare reviewable outputs, but must not autonomously approve source mutation, auto-fix rejected patch requests, or merge patch outputs.
+Governance automation may validate patch requests, produce reports, and prepare reviewable outputs. It must not autonomously approve source mutation or merge patch outputs. In-scope repair and validated branch writes may use the verified owner-granted mission path in WRITE_APPROVAL_BOUNDARIES; automation cannot create that authority.
 
 DOCTRINE:
 Successful patch application does not prove the architecture change is correct; it proves only that the bounded mutation request satisfied patch execution rules.
@@ -466,7 +467,7 @@ RULE_ID: DRY_RUN_REQUIRED_BEFORE_PATCH_WRITE
 APPLIES_TO:
 - PATCH_REQUESTS
 - PATCH_EXECUTION
-STATEMENT: Patch requests must pass dry-run validation before write execution is approved.
+STATEMENT: Patch requests must pass fresh exact dry-run validation before write execution; ordinary per-request approval follows validation, while a previously verified owner mission may cover the validated write subject to WRITE_APPROVAL_BOUNDARIES.
 RATIONALE: Dry-run-first workflow catches malformed manifests, wrong target boundaries, and replacement mismatches before source files are changed.
 ENFORCEMENT: Do not execute write mode for unvalidated patch requests.
 
@@ -483,8 +484,11 @@ APPROVED_LIFECYCLE_STATES:
 - DRY_RUN_VALIDATED
 - DRY_RUN_FAILED
 - APPROVED_FOR_WRITE
+- WRITE_PENDING
 - WRITE_APPLIED
 - POST_WRITE_VERIFIED
+- POST_WRITE_VERIFICATION_FAILED
+- WRITE_RESULT_UNKNOWN
 - REJECTED
 - SUPERSEDED
 
@@ -498,13 +502,25 @@ LIFECYCLE_STATE_DEF:
 DRY_RUN_FAILED = Patch request failed validation, target discovery, replacement validation, verification, or diff generation.
 
 LIFECYCLE_STATE_DEF:
-APPROVED_FOR_WRITE = A human operator has explicitly approved write execution for a dry-run-validated patch request.
+APPROVED_FOR_WRITE = A human operator has explicitly approved the exact dry-run-validated write, or the verified original scoped owner task covers that validated request and a recorded scope/limit check confirms coverage. Applying an existing task is not new approval by an agent.
+
+LIFECYCLE_EVIDENCE_BOUNDARY:
+`APPROVED_FOR_WRITE` is an authority state established by the responsible operator's verification of the original owner decision and exact scope. A CLI report of `APPROVAL_REFERENCE_ASSERTED` means only that a caller supplied a nonempty reference. It does not transition a request to `APPROVED_FOR_WRITE`, authenticate approval, or prove the task's full scope. Preserve `approval_provenance_verified_by_tool: false` when the tool did not verify provenance.
 
 LIFECYCLE_STATE_DEF:
 WRITE_APPLIED = The patch request was executed in write mode against the target file.
 
 LIFECYCLE_STATE_DEF:
+WRITE_PENDING = The validated write was recorded immediately before an attempted mutation; no file write or post-write verification is claimed yet.
+
+LIFECYCLE_STATE_DEF:
 POST_WRITE_VERIFIED = Written target file was read or verified after write execution and the applied replacement matched expectations.
+
+LIFECYCLE_STATE_DEF:
+POST_WRITE_VERIFICATION_FAILED = A write occurred but read-back or bounded verification did not pass; the changed target requires inspection and repair within actual owner scope.
+
+LIFECYCLE_STATE_DEF:
+WRITE_RESULT_UNKNOWN = The write or read-back raised an error, so the audit cannot determine whether the target was partly or fully changed; inspect the target before any retry.
 
 LIFECYCLE_STATE_DEF:
 REJECTED = Patch request was intentionally not applied or not promoted.
@@ -528,13 +544,13 @@ SECTION_SCOPE:
 - GOVERNED_MUTATION_REQUESTS
 
 WRITE_APPROVAL_RULE:
-Write execution requires explicit operator approval after dry-run validation.
+Write execution requires explicit operator approval after exact dry-run validation, or an actual scoped owner task verified under ACTIVE ZPE-GIT-001 that covers the validated write. Dry-run success alone never supplies approval.
 
 WRITE_APPROVAL_RULE:
 Governance automation must not treat dry-run success as approval to pass `--write`.
 
 WRITE_APPROVAL_RULE:
-Governance automation must not auto-fix a failed patch request and then execute it without renewed approval.
+A failed patch request must not be written. A verified owner task may cover corrections and repeated dry runs inside its unchanged path areas, artifact classes, supported operations, prerequisite boundary, and any stated retry/time/resource limits. Otherwise renewed explicit owner approval is required before the corrected write.
 
 WRITE_APPROVAL_RULE:
 Write execution does not approve merge into `main`.
@@ -552,7 +568,13 @@ APPLIES_TO:
 - GOVERNANCE_AUTOMATION
 STATEMENT: Patch write execution requires explicit operator approval and must not be triggered solely by automated dry-run success.
 RATIONALE: Write mode changes repository files and must remain inside human-approved mutation boundaries.
-ENFORCEMENT: Automation may recommend or prepare write execution but must not autonomously authorize it.
+ENFORCEMENT: The responsible lead verifies actual owner approval and exact validated scope before write. A patch CLI's task reference and `--write` flag are required audit inputs, not proof of authenticated approval; automation cannot create, expand, or renew the owner task.
+
+MISSION_WRITE_EVIDENCE:
+Before each task-covered write, record the stable owner-task reference and original decision location, current base and owning source, exact target paths/operations, manifest and replacement hashes, successful fresh dry-run result/diff, and applicable remaining limits. Read back after write. Changed progress, agent identity, credentials, a GitHub login, or a CLI approval flag do not establish permission. Do not claim that a CLI can authenticate a caller-supplied reference.
+
+MISSION_WRITE_LIMITS:
+Task authority does not add unsupported patch operations, remove same-SECTION_ID replacement requirements, permit unbounded full-document rewriting, or authorize merge. Source-control self-policy, approval/provenance rules, task expansion, and validator/threshold changes require explicit owner invocation. Source creation and nonformal guidance use their existing routed mechanisms; they are not falsely represented as supported PATCH operations.
 
 ---
 
@@ -673,7 +695,7 @@ ANTI_PATTERN:
 Treating write success as merge approval.
 
 ANTI_PATTERN:
-Auto-fixing a failed patch request and applying it without renewed review.
+Correcting and applying a failed patch request without successful fresh dry-run validation and actual approval covering the corrected write, whether exact per-request approval or a verified unchanged owner mission.
 
 ANTI_PATTERN:
 Allowing AI to infer missing target files, section ids, operation types, or replacement files from conversation.
@@ -717,7 +739,7 @@ ACCEPTANCE_CRITERIA:
 - The document defines report and audit requirements.
 - The document requires fixture-backed patch capability expansion.
 - The document names patch request anti-patterns.
-- The document does not authorize autonomous source rewriting, auto-fixing, or auto-merging.
+- The document does not authorize unbounded source rewriting, unapproved repair/auto-fixing, or auto-merging; approved scoped-task repairs remain bounded by WRITE_APPROVAL_BOUNDARIES.
 
 VALIDATION_STATEMENT:
 This document is valid when future AI sessions can distinguish patch proposal, dry-run validation, write approval, write execution, verification, audit, and repository promotion without relying on conversational assumptions.

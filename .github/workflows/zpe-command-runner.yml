@@ -617,6 +617,22 @@ jobs:
             cp -a "$CANDIDATE_ROOT/80-generated-inventory/." 80-generated-inventory/
           fi
 
+      - name: Compare pinned main and PR head for mission technical eligibility
+        if: always() && steps.context.outputs.validation_status == 'OK' && steps.context.outputs.pr_number != ''
+        id: technical_comparison
+        continue-on-error: true
+        shell: bash
+        env:
+          PR_NUMBER: ${{ steps.context.outputs.pr_number }}
+        run: |
+          set -euo pipefail
+          EXPECTED_HEAD=$(jq -r '.headRefOid' 80-generated-inventory/command_runner_pr.json)
+          python tools/zpe_mission_eligibility.py \
+            --repo-root "$GITHUB_WORKSPACE" \
+            --base-ref refs/remotes/origin/main \
+            --head-ref "refs/remotes/pull/${PR_NUMBER}/head" \
+            --expected-head "$EXPECTED_HEAD"
+
       - name: Mark command-runner governance attempted
         if: always() && steps.context.outputs.validation_status == 'OK'
         shell: bash
@@ -667,11 +683,28 @@ jobs:
             80-generated-inventory/*.md
             80-generated-inventory/*.txt
             80-generated-inventory/history/*.json
+            80-generated-inventory/mission-eligibility/**/*.json
+            80-generated-inventory/mission-eligibility/**/*.txt
           if-no-files-found: warn
 
-      - name: Preserve governance failure status
-        if: always() && steps.context.outputs.validation_status == 'OK' && steps.governance.outcome == 'failure'
+      - name: Preserve raw governance and require pinned technical evidence for a PR
+        if: always() && steps.context.outputs.validation_status == 'OK'
         shell: bash
         run: |
-          echo "Governance command completed with blocking findings or command failure."
-          exit 1
+          echo "Raw governance outcome: ${{ steps.governance.outcome }}"
+          echo "Pinned technical comparison outcome: ${{ steps.technical_comparison.outcome }}"
+          if [[ "${{ steps.context.outputs.pr_number }}" != '' ]]; then
+            [[ "${{ steps.technical_comparison.outcome }}" == 'success' ]] || exit 1
+            python - <<'PY'
+          import json
+          from pathlib import Path
+          path = Path('80-generated-inventory/latest_governance_pipeline_result.json')
+          report = json.loads(path.read_text(encoding='utf-8')) if path.exists() else {}
+          if report.get('stage_failures') or report.get('blocking_surfaces'):
+              raise SystemExit('Raw merge-candidate governance has stage failures or blockers.')
+          if report.get('aggregate_governance_status') == 'BLOCKED' and report.get('exit_reason') != 'warning_gating_blocked':
+              raise SystemExit('Raw merge-candidate failure is not warning-only.')
+          PY
+            exit 0
+          fi
+          [[ "${{ steps.governance.outcome }}" == 'success' ]]

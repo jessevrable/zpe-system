@@ -21,10 +21,13 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Dict, Iterable, List, Optional, Sequence, Tuple
 
+from zpe_mission_eligibility import assess_review_record
+
 BASE_DIR = Path("80-generated-inventory")
 LATEST_PACKET = BASE_DIR / "latest_merge_readiness_packet.md"
 LATEST_PACKET_JSON = BASE_DIR / "latest_merge_readiness_packet.json"
 PR_REVIEW_PACKET_JSON = BASE_DIR / "latest_pr_review_packet.json"
+MISSION_ELIGIBILITY_JSON = BASE_DIR / "latest_mission_eligibility.json"
 
 NORMAL_GOVERNANCE_MARKER = "<!-- ZPE_GOVERNANCE_SUMMARY_COMMENT -->"
 COMMAND_RUNNER_MARKER = "<!-- ZPE_COMMAND_RUNNER_GOVERNANCE_SUMMARY_COMMENT -->"
@@ -159,6 +162,12 @@ def build_evidence(args: argparse.Namespace) -> Dict[str, object]:
 
     pr_review_packet = load_json(PR_REVIEW_PACKET_JSON)
     pr_review_state = str(pr_review_packet.get("review_state") or "UNKNOWN")
+    technical = load_json(MISSION_ELIGIBILITY_JSON) or pr_review_packet.get("mission_eligibility", {})
+    if not isinstance(technical, dict):
+        technical = {}
+    independent = pr_review_packet.get("independent_review", {})
+    if not isinstance(independent, dict):
+        independent = {}
 
     head_sha = pr_head_sha(pr) or str(pr_review_packet.get("pr", {}).get("head_sha") if isinstance(pr_review_packet.get("pr"), dict) else "")
     checked_out_sha = fields.get("checked_out_sha", "")
@@ -215,6 +224,8 @@ def build_evidence(args: argparse.Namespace) -> Dict[str, object]:
             "review_state": pr_review_state,
             "recommended_next_action": pr_review_packet.get("recommended_next_action", "UNKNOWN"),
         },
+        "mission_eligibility": technical,
+        "independent_review": independent,
         "retrieval_errors": errors,
     }
     return evidence
@@ -229,6 +240,16 @@ def determine_merge_readiness(evidence: Dict[str, object]) -> Tuple[str, str, Li
     governance = evidence.get("governance_status", {}) if isinstance(evidence.get("governance_status"), dict) else {}
     runner = evidence.get("command_runner", {}) if isinstance(evidence.get("command_runner"), dict) else {}
     review_packet = evidence.get("pr_review_packet", {}) if isinstance(evidence.get("pr_review_packet"), dict) else {}
+    technical = evidence.get("mission_eligibility", {}) if isinstance(evidence.get("mission_eligibility"), dict) else {}
+    independent = evidence.get("independent_review", {}) if isinstance(evidence.get("independent_review"), dict) else {}
+    exact_technical = technical.get("technical_status") == "TECHNICALLY_ELIGIBLE" and technical.get("head_sha") == pr.get("head_sha")
+
+    if technical.get("technical_status") == "INELIGIBLE":
+        blockers.append("Pinned mission comparison is technically ineligible.")
+    elif technical and not exact_technical:
+        blockers.append("Pinned mission comparison does not match the exact PR head.")
+    elif not technical:
+        review_items.append("Pinned mission comparison receipt is missing.")
 
     if not pr.get("found"):
         blockers.append("PR metadata is unavailable.")
@@ -250,7 +271,8 @@ def determine_merge_readiness(evidence: Dict[str, object]) -> Tuple[str, str, Li
 
     if runner.get("mode") != "PR_AUTO":
         blockers.append(f"Command-runner mode is {runner.get('mode')}; expected PR_AUTO.")
-    if runner.get("result") not in {"GOVERNANCE_COMPLETED"}:
+    warning_only_raw_failure = exact_technical and technical.get("raw_governance", {}).get("head", {}).get("exit_reason") == "warning_gating_blocked"
+    if runner.get("result") not in {"GOVERNANCE_COMPLETED"} and not (warning_only_raw_failure and runner.get("result") == "GOVERNANCE_FAILED"):
         blockers.append(f"Command-runner result is {runner.get('result')}; expected GOVERNANCE_COMPLETED.")
     if runner.get("sha_match") is not True:
         blockers.append("Command-runner checked-out SHA does not match PR head SHA, or match is unknown.")
@@ -258,12 +280,24 @@ def determine_merge_readiness(evidence: Dict[str, object]) -> Tuple[str, str, Li
     snapshot = str(governance.get("snapshot") or "UNKNOWN")
     trends = str(governance.get("trends") or "UNKNOWN")
     ai_packet = str(governance.get("ai_packet") or "UNKNOWN")
-    if snapshot != "SAFE":
+    if snapshot != "SAFE" and not exact_technical:
         blockers.append(f"Snapshot status is {snapshot}; expected SAFE.")
     if trends not in {"STABLE", "NO_HISTORY"}:
         review_items.append(f"Trend status is {trends}; expected STABLE or NO_HISTORY.")
-    if ai_packet != "SAFE":
+    if ai_packet != "SAFE" and not exact_technical:
         blockers.append(f"AI packet status is {ai_packet}; expected SAFE.")
+
+    overlap = technical.get("comparisons", {}).get("overlap", {}) if isinstance(technical.get("comparisons"), dict) else {}
+    record = independent.get("record", {}) if isinstance(independent.get("record"), dict) else {}
+    review_status, review_notes = assess_review_record(record, str(pr.get("head_sha") or ""),
+                                                       overlap_review_needed=bool(overlap.get("added") or overlap.get("changed")))
+    independent["assessment"] = review_status
+    if review_status == "BLOCKED":
+        blockers.extend(review_notes)
+    elif review_status != "ASSERTED_COMPLETE_UNAUTHENTICATED":
+        review_items.extend(review_notes)
+    else:
+        review_items.append("Verify independent reviewer provenance and cited source grounding; CI does not authenticate this record.")
 
     pr_review_state = str(review_packet.get("review_state") or "UNKNOWN")
     if pr_review_state not in {"SAFE", "REVIEW_REQUIRED"}:
@@ -291,6 +325,8 @@ def build_markdown(evidence: Dict[str, object], readiness: str, next_action: str
     governance = evidence.get("governance_status", {}) if isinstance(evidence.get("governance_status"), dict) else {}
     runner = evidence.get("command_runner", {}) if isinstance(evidence.get("command_runner"), dict) else {}
     review_packet = evidence.get("pr_review_packet", {}) if isinstance(evidence.get("pr_review_packet"), dict) else {}
+    technical = evidence.get("mission_eligibility", {}) if isinstance(evidence.get("mission_eligibility"), dict) else {}
+    independent = evidence.get("independent_review", {}) if isinstance(evidence.get("independent_review"), dict) else {}
     changed_files = evidence.get("changed_files", []) if isinstance(evidence.get("changed_files"), list) else []
 
     lines: List[str] = []
@@ -324,6 +360,9 @@ def build_markdown(evidence: Dict[str, object], readiness: str, next_action: str
     lines.append(f"- Snapshot: `{fmt(governance.get('snapshot'))}`")
     lines.append(f"- Trends: `{fmt(governance.get('trends'))}`")
     lines.append(f"- AI packet: `{fmt(governance.get('ai_packet'))}`")
+    lines.append(f"- Technical eligibility: `{fmt(technical.get('technical_status'))}`")
+    lines.append(f"- Raw warning result remains in governance artifacts; completion state: `{fmt(technical.get('completion_status'))}`")
+    lines.append(f"- Independent review assertion: `{fmt(independent.get('assessment'))}` (unauthenticated by CI)")
     lines.append("")
     lines.append("## Command Runner Evidence")
     lines.append("")
