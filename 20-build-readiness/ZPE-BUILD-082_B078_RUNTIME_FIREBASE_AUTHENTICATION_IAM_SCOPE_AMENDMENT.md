@@ -171,7 +171,7 @@ SECTION_SCOPE:
 
 FUTURE_SEQUENCE:
 1. Human review and merge of the scoped source amendment, without cloud mutation. If the operations record and packaging test remain on the old Admin-role plan, mark that as a temporary, explicit alignment handoff; do not use the stale procedure or seek an Auth grant in that interval.
-2. Align and validate the operations record and packaging assertion under exact artifact-write authority and a separate reviewed merge; no Auth grant until both reflect current source.
+2. After separate human approval for the exact artifact writes and a human-reviewed merge, align and validate the operations record and packaging assertion; those artifacts are review evidence only and do not authorize an Auth IAM grant.
 3. Recheck official method/permission support, installed Admin SDK behavior, project, runtime account, current role inventory and IAM policy.
 4. Seek a distinct owner approval to create the exact project custom role; verify included permissions and audit result.
 5. Seek a distinct owner approval to bind that exact role to the exact runtime service account; verify IAM and audit result.
@@ -217,7 +217,7 @@ ENFORCEMENT: Reconcile and validate the exact current files before seeking any A
 
 ---
 
-SECTION_ID: B082_ACCEPTANCE_CHECK
+SECTION_ID: ACCEPTANCE_CHECK
 SECTION_TYPE: VALIDATION
 SECTION_SCOPE:
 - SOURCE_ACCEPTANCE
@@ -236,7 +236,7 @@ B082 is ready only when a reviewer can identify the exact two-permission project
 
 ---
 
-SECTION_ID: B082_FINAL_RULE
+SECTION_ID: FINAL_RULE
 SECTION_TYPE: INVARIANT
 SECTION_SCOPE:
 - SOURCE_ONLY_AMENDMENT_BOUNDARY
