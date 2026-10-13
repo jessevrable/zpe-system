@@ -2,14 +2,13 @@
 
 import Link from "next/link";
 import { useEffect, useMemo } from "react";
+import {
+  resolveAuthenticatedPersonalRepContext,
+  useAuthSession,
+} from "../../auth";
 import { usePrivatePlanningSession } from "../goals";
 import { getActiveCompetitionStandingsModel } from "../leaderboard";
-import {
-  type DailyActivityGoal,
-  currentRep,
-  currentRepOfficialGoal,
-  setupData,
-} from "../mvp-setup";
+import type { DailyActivityGoal } from "../mvp-setup/types";
 import { buildPersonalProgressModel } from "../stats/personal-progress";
 import type {
   GoalProgressResult,
@@ -51,6 +50,8 @@ type DailyTargetPlan = {
 type StorageKind = ActivityRepositoryDurableStorageStatus["kind"];
 type ExecutionMetricState = "complete" | "in-progress" | "not-entered" | "protected";
 type ExecutionMetricIconKind = "phone" | "chat" | "clock" | "shield";
+
+const noConfiguredDailyGoals: readonly DailyActivityGoal[] = [];
 
 const dailyTargetConfig: readonly {
   field: keyof ActivityRowValues;
@@ -265,6 +266,14 @@ function getFocus({
     };
   }
 
+  if (dailyPlans.every((plan) => plan.targetValue === undefined)) {
+    return {
+      title: "Daily goals not configured",
+      detail: "Activity is available, but no supported daily goal context is configured for this rep.",
+      tone: "neutral",
+    };
+  }
+
   const firstOpenPlan = dailyPlans.find((plan) => {
     if (plan.targetValue === undefined) {
       return false;
@@ -367,12 +376,14 @@ function SnapshotMetricIcon({ icon }: { icon: SnapshotMetricIconKind }) {
 
 function MonthlySnapshotStrip({
   goalProgress,
+  monthRollup,
   storageKind,
 }: {
   goalProgress: GoalProgressResult;
+  monthRollup: PeriodMetricRollup | undefined;
   storageKind: StorageKind;
 }) {
-  if (storageKind !== "available" || goalProgress.kind === "protected") {
+  if (storageKind !== "available") {
     return (
       <section className="home-monthly-strip home-monthly-strip--protected" aria-label="Monthly snapshot">
         <div className="home-monthly-strip__intro">
@@ -386,6 +397,38 @@ function MonthlySnapshotStrip({
         </dl>
         <Link className="home-button-link" href="/activity">
           Enter Activity
+        </Link>
+      </section>
+    );
+  }
+
+  if (goalProgress.kind === "protected") {
+    const monthTotals =
+      monthRollup?.totals.kind === "computed" ? monthRollup.totals.value : undefined;
+
+    return (
+      <section className="home-monthly-strip home-monthly-strip--protected" aria-label="Monthly snapshot">
+        <div className="home-monthly-strip__intro">
+          <h2>Monthly Snapshot</h2>
+          <p>
+            {goalProgress.reason === "NO_GOAL_CONFIGURED"
+              ? "Official goal not configured."
+              : goalProgress.detail}
+          </p>
+        </div>
+        <dl className="home-monthly-strip__metrics">
+          <MetricTile
+            icon="shield"
+            label="Current SAI"
+            tone="healthy"
+            value={monthTotals ? formatWhole(monthTotals.soldAllstateItems) : "Not entered"}
+          />
+          <MetricTile icon="target" label="Target" tone="neutral" value="Not configured" />
+          <MetricTile icon="calendar" label="Needed / Day" tone="neutral" value="NA" />
+          <MetricTile icon="flag" label="Projected Finish" tone="neutral" value="NA" />
+        </dl>
+        <Link className="home-button-link" href="/goals">
+          Review Goals
         </Link>
       </section>
     );
@@ -703,7 +746,7 @@ function GoalsSnapshotCard({
 }
 
 function LeaderboardSnapshotCard({ focus }: { focus: ReturnType<typeof getFocus> }) {
-  const { competition, currentRepStanding, podiumRows } = getActiveCompetitionStandingsModel();
+  const { competition, podiumRows } = getActiveCompetitionStandingsModel();
 
   return (
     <article className="home-mini-card home-mini-card--secondary">
@@ -724,7 +767,7 @@ function LeaderboardSnapshotCard({ focus }: { focus: ReturnType<typeof getFocus>
         ))}
       </ol>
       <p>
-        Your place: {currentRepStanding?.row.rankLabel ?? "NA"}. Not official and not used for focus.
+        Sample standings only. This preview is not tied to your signed-in rep and is not used for focus.
       </p>
       <span className={`home-status-pill home-status-pill--${focus.tone}`}>Focus remains personal</span>
       <Link className="home-text-link" href="/leaderboard">
@@ -736,8 +779,11 @@ function LeaderboardSnapshotCard({ focus }: { focus: ReturnType<typeof getFocus>
 
 export function HomeActivityRepositoryStatus() {
   const now = useMemo(() => new Date(), []);
+  const { state } = useAuthSession();
+  const personalRep = resolveAuthenticatedPersonalRepContext(state);
   const { durableStorageStatus, listActivityRowsForRep } = useActivityRepository();
   const { periodKey, targetValue } = usePrivatePlanningSession();
+  const currentRep = personalRep.kind === "resolved" ? personalRep.context.rep : undefined;
   const currentRepId = currentRep?.id;
   const rows = useMemo(
     () => (currentRepId ? listActivityRowsForRep(currentRepId) : []),
@@ -747,8 +793,8 @@ export function HomeActivityRepositoryStatus() {
     () =>
       buildPersonalProgressModel({
         activityRowsProtected: durableStorageStatus.kind === "protected",
-        dailyGoals: setupData.dailyActivityGoals,
-        goal: currentRepOfficialGoal,
+        dailyGoals: noConfiguredDailyGoals,
+        goal: undefined,
         now,
         privatePlanningTarget: { periodKey, targetValue },
         repId: currentRepId,
@@ -758,7 +804,7 @@ export function HomeActivityRepositoryStatus() {
   );
   const todayRow = progressModel.todayRow;
   const dailyPlans = buildDailyTargetPlans({
-    dailyGoals: setupData.dailyActivityGoals,
+    dailyGoals: noConfiguredDailyGoals,
     todayRow,
   });
   const monthRows = progressModel.monthRows;
@@ -789,6 +835,7 @@ export function HomeActivityRepositoryStatus() {
       <HomeHeroGreetingSync displayName={currentRep.displayName} />
       <MonthlySnapshotStrip
         goalProgress={progressModel.goalProgress}
+        monthRollup={progressModel.monthRollup}
         storageKind={durableStorageStatus.kind}
       />
 

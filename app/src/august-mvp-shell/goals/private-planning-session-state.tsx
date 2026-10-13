@@ -9,10 +9,11 @@ import {
   type ReactNode,
 } from "react";
 import {
-  currentPrivatePlanningTarget,
-  currentRepOfficialGoal,
-  setupData,
-} from "../mvp-setup";
+  resolveAuthenticatedPersonalRepContext,
+  useAuthSession,
+} from "../../auth";
+import type { RepId } from "../mvp-setup/types";
+import { getCurrentRepStatsPeriods } from "../stats/periods";
 
 type PrivatePlanningSessionContextValue = {
   officialBaselineValue: number | undefined;
@@ -40,26 +41,52 @@ export function PrivatePlanningSessionProvider({
 }: {
   children: ReactNode;
 }) {
-  const [targetValue, setTargetValue] = useState<number | undefined>(
-    currentPrivatePlanningTarget?.targetValue,
+  const { state } = useAuthSession();
+  const personalRep = resolveAuthenticatedPersonalRepContext(state);
+  const currentRepId = personalRep.kind === "resolved" ? personalRep.context.rep.id : undefined;
+
+  return (
+    <PrivatePlanningSessionScope
+      currentRepId={currentRepId}
+      key={currentRepId ?? state.kind}
+    >
+      {children}
+    </PrivatePlanningSessionScope>
   );
+}
+
+function PrivatePlanningSessionScope({
+  children,
+  currentRepId,
+}: {
+  children: ReactNode;
+  currentRepId: RepId | undefined;
+}) {
+  const currentPeriodKey = useMemo(
+    () => getCurrentRepStatsPeriods(new Date()).find((period) => period.kind === "month")?.key,
+    [],
+  );
+  const [targetValue, setTargetValue] = useState<number | undefined>();
+
   const setSessionTargetValue = useCallback((value: number | undefined) => {
+    if (!currentRepId) {
+      setTargetValue(undefined);
+      return;
+    }
+
     setTargetValue(normalizePlanningValue(value));
-  }, []);
+  }, [currentRepId]);
   const value = useMemo(
     () => ({
-      officialBaselineValue: currentRepOfficialGoal?.targetValue,
-      periodKey:
-        currentPrivatePlanningTarget?.periodKey ??
-        currentRepOfficialGoal?.periodKey ??
-        setupData.periodKey,
-      seedTargetValue: currentPrivatePlanningTarget?.targetValue,
+      officialBaselineValue: undefined,
+      periodKey: currentRepId ? currentPeriodKey : undefined,
+      seedTargetValue: undefined,
       setSessionTargetValue,
       sessionOnly: true as const,
       targetValue,
       visibility: "PRIVATE_PERSONAL_DISPLAY_ONLY" as const,
     }),
-    [setSessionTargetValue, targetValue],
+    [currentPeriodKey, currentRepId, setSessionTargetValue, targetValue],
   );
 
   return (

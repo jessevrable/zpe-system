@@ -381,7 +381,7 @@ async function runLiveFirestoreWriteReadSmoke(baseUrl) {
 
 function makeRow(overrides = {}) {
   return {
-    activityOwnerRep: { repId: "rep-ava" },
+    activityOwnerRep: { repId: "rep-jordan" },
     boundary: "APP_LOCAL_OFFICIAL_ACTIVITY_BOUNDARY",
     date: "2026-07-10",
     feedsCompensation: false,
@@ -485,6 +485,8 @@ const serverSession = read("src/server/auth/session.ts");
 const operationalIdentity = read("src/server/auth/operational-identity.ts");
 const firebaseClient = read("src/auth/firebase-client.ts");
 const authSessionClient = read("src/auth/auth-session.tsx");
+const personalRepContext = read("src/auth/personal-rep-context.ts");
+const appFrame = read("src/august-mvp-shell/app-frame.tsx");
 const metrics = read("src/august-mvp-shell/stats/metrics.ts");
 const personalProgress = read("src/august-mvp-shell/stats/personal-progress.ts");
 const goalProgress = read("src/august-mvp-shell/stats/goal-progress.ts");
@@ -494,6 +496,9 @@ const homeActivityStatus = read(
   "src/august-mvp-shell/activity/home-activity-status.tsx",
 );
 const goalsPanel = read("src/august-mvp-shell/goals/goals-panel.tsx");
+const privatePlanningSession = read(
+  "src/august-mvp-shell/goals/private-planning-session-state.tsx",
+);
 const repStatsPanel = read("src/august-mvp-shell/stats/rep-stats-panel.tsx");
 
 check(
@@ -645,6 +650,83 @@ check(
   "Activity authority must be server-session resolved and reject browser identity or capability fields",
 );
 
+const goalsPersonalBranch = appFrame.slice(
+  appFrame.indexOf('surfaceId === "goals"'),
+  appFrame.indexOf('surfaceId === "repStats"'),
+);
+const authenticatedPersonalConsumers = `${homeActivityStatus}\n${goalsPanel}\n${repStatsPanel}`;
+
+check(
+  "authenticated personal surface identity",
+  hasAll(personalRepContext, [
+    "resolveAuthenticatedPersonalRepContext",
+    'state.context.role !== "REP"',
+    'repId.startsWith("rep-")',
+    'kind: "protected"',
+  ]) &&
+    hasAll(appFrame, [
+      '<ProtectedPersonalAccess surfaceName="Home">',
+      '<ProtectedPersonalAccess surfaceName="Goals">',
+      '<ProtectedPersonalAccess surfaceName="Rep Stats">',
+    ]) &&
+    !goalsPersonalBranch.includes("MvpSetupFoundationSections") &&
+    [homeActivityStatus, goalsPanel, repStatsPanel].every((source) =>
+      hasAll(source, [
+        "resolveAuthenticatedPersonalRepContext(state)",
+        "listActivityRowsForRep(currentRepId)",
+        "goal: undefined",
+      ]),
+    ) &&
+    hasNone(authenticatedPersonalConsumers, [
+      "currentRepOfficialGoal",
+      "currentRepMapping",
+      "setupData.dailyActivityGoals",
+      "rep-ava",
+      "user-ava",
+    ]),
+  "Home, Goals, and Rep Stats must use only the server-validated personal REP context and must not import synthetic current-rep or goal defaults",
+);
+
+check(
+  "private planning account isolation",
+  hasAll(privatePlanningSession, [
+    "resolveAuthenticatedPersonalRepContext(state)",
+    "currentRepId={currentRepId}",
+    "key={currentRepId ?? state.kind}",
+    "setTargetValue(undefined)",
+    "officialBaselineValue: undefined",
+    "seedTargetValue: undefined",
+  ]) &&
+    hasNone(privatePlanningSession, [
+      "currentPrivatePlanningTarget",
+      "currentRepOfficialGoal",
+      "setupData.periodKey",
+      "rep-ava",
+      "user-ava",
+    ]),
+  "private planning must be scoped to the active authenticated rep and cleared when that identity changes",
+);
+
+check(
+  "unconfigured goal context stays explicit",
+  hasAll(goalsPanel, [
+    "No source-backed official goal is available for this authenticated rep.",
+    "Official baseline unavailable",
+    "Private target not entered",
+    "Daily goals not configured",
+    "No source-backed daily goal profile is available for this authenticated rep.",
+  ]) &&
+    hasAll(homeActivityStatus, [
+      "Official goal not configured.",
+      "Daily goals not configured",
+    ]) &&
+    hasAll(repStatsPanel, [
+      "Official goal not configured",
+      "Daily goals not configured",
+    ]),
+  "missing authenticated goal data must display as not configured instead of using synthetic or zero values",
+);
+
 check(
   "Firestore mode has no local fallback path",
   hasAll(activityRepository, [
@@ -736,15 +818,19 @@ const personalRows = [
       totalHouseholdsSold: 1,
     },
   }),
-  makeRow({ activityOwnerRep: { repId: "rep-ben" } }),
+  makeRow({ activityOwnerRep: { repId: "rep-taylor" } }),
   makeRow({ feedsLeaderboard: true }),
   makeRow({ sharedVisibleActivityState: true }),
   makeRow({ date: "2026-08-01" }),
 ];
 const acceptedRows = personalRows.filter((row) =>
-  isAcceptedPersonalRow(row, "rep-ava", personalPeriod),
+  isAcceptedPersonalRow(row, "rep-jordan", personalPeriod),
 );
 const personalTotals = sumRows(acceptedRows);
+const taylorRows = personalRows.filter((row) =>
+  isAcceptedPersonalRow(row, "rep-taylor", personalPeriod),
+);
+const taylorTotals = sumRows(taylorRows);
 
 check(
   "personal computation row-set smoke",
@@ -758,11 +844,16 @@ check(
   ]) &&
     personalProgress.includes("buildPersonalProgressModel") &&
     acceptedRows.length === 2 &&
+    taylorRows.length === 1 &&
     personalTotals.calls === 18 &&
     personalTotals.soldAllstateItems === 5 &&
     personalTotals.talkTimeMinutes === 75 &&
-    personalTotals.totalHouseholdsSold === 3,
-  "personal stats must filter to qualifying personal Activity rows, preserve no-data protection, and sum only accepted rows",
+    personalTotals.totalHouseholdsSold === 3 &&
+    taylorTotals.calls === 10 &&
+    taylorTotals.soldAllstateItems === 2 &&
+    acceptedRows.every((row) => row.activityOwnerRep.repId === "rep-jordan") &&
+    taylorRows.every((row) => row.activityOwnerRep.repId === "rep-taylor"),
+  "personal stats must keep two non-Ava reps isolated, preserve no-data protection, and sum only each rep's accepted rows",
 );
 info(
   "personal helper imports skipped: dependency-free smoke uses static checks plus an internal row-set expectation because app helpers are TypeScript",
