@@ -175,7 +175,6 @@ test("deployment configuration remains one exact merged-main service", () => {
     "roles/storage.objectViewer",
     "roles/run.developer",
     "roles/datastore.user",
-    "roles/firebaseauth.admin",
   ]) {
     assert.ok(operations.includes(role), `operations record missing ${role}`);
   }
@@ -188,5 +187,26 @@ test("deployment configuration remains one exact merged-main service", () => {
   assert.match(operations, /Compute default account and legacy Cloud Build account are not selected/);
   assert.match(operations, /branch regex: `\^main\$`/);
   assert.match(operations, /Phase B stop gate/);
-  assert.doesNotMatch(operations, /roles\/firebaseauth\.editor/);
+  const runtimeSection = operations.match(
+    /### Runtime account\n([\s\S]*?)\n### First Cloud Run service creation/,
+  )?.[1];
+  assert.ok(runtimeSection, "operations record missing runtime account section");
+  assert.ok(
+    runtimeSection.includes("`projects/zpe1-21505/roles/zpeRuntimeAuthSession`"),
+    "runtime Auth plan must use the exact project IAM custom role",
+  );
+  assert.deepEqual(
+    [...runtimeSection.matchAll(/\b(firebaseauth\.[A-Za-z0-9_.]+)\b/g)]
+      .map((match) => match[1])
+      .sort(),
+    ["firebaseauth.users.createSession", "firebaseauth.users.get"],
+    "runtime Auth plan must contain exactly the two reviewed permissions",
+  );
+  assert.deepEqual(
+    [...runtimeSection.matchAll(/`(resource\.name[^`]*)`/g)]
+      .map((match) => match[1]),
+    ['resource.name=="projects/zpe1-21505/databases/(default)"'],
+    "runtime Firestore plan must retain exactly the default-database condition",
+  );
+  assert.doesNotMatch(operations, /roles\/firebaseauth\.(?:admin|editor)/);
 });
