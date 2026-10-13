@@ -15,6 +15,7 @@ import {
   verifyServerSessionCookie,
   ZPE_SESSION_COOKIE_NAME,
 } from "../../../server/auth/session";
+import { hasTrustedMutationOrigin } from "../../../server/security/mutation-origin";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -28,11 +29,6 @@ function response(payload: object, status = 200) {
 
 function failure(status: number, reason: string, fieldErrors?: Record<string, string>) {
   return response({ ok: false, reason, ...(fieldErrors ? { fieldErrors } : {}) }, status);
-}
-
-function isSameOrigin(request: NextRequest): boolean {
-  const origin = request.headers.get("origin");
-  return !origin || origin === request.nextUrl.origin;
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -103,7 +99,7 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
-  if (!isSameOrigin(request)) return failure(403, "REQUEST_NOT_ALLOWED");
+  if (!hasTrustedMutationOrigin(request)) return failure(403, "REQUEST_NOT_ALLOWED");
   const body = await readBody(request);
   const allowed = ["displayName", "approvedGoogleEmail", "role", "accessSetting"] as const;
   if (!body || !hasOnlyKeys(body, allowed) ||
@@ -128,7 +124,7 @@ export async function POST(request: NextRequest) {
 }
 
 export async function PATCH(request: NextRequest) {
-  if (!isSameOrigin(request)) return failure(403, "REQUEST_NOT_ALLOWED");
+  if (!hasTrustedMutationOrigin(request)) return failure(403, "REQUEST_NOT_ALLOWED");
   const body = await readBody(request);
   const allowed = [
     "userId", "setupVersion", "displayName", "approvedGoogleEmail",
