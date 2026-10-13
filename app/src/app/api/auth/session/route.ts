@@ -18,18 +18,13 @@ import {
   verifyServerSessionCookie,
   ZPE_SESSION_COOKIE_NAME,
 } from "../../../../server/auth/session";
+import { hasTrustedMutationOrigin } from "../../../../server/security/mutation-origin";
 
 export const runtime = "nodejs";
 
 type SessionCreateBody = {
   idToken?: unknown;
 } & Record<string, unknown>;
-
-function isSameOrigin(request: NextRequest): boolean {
-  const origin = request.headers.get("origin");
-
-  return !origin || origin === request.nextUrl.origin;
-}
 
 function authFailure(status: number, reason: string, authenticated = false) {
   return NextResponse.json(
@@ -126,7 +121,7 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
-  if (!isSameOrigin(request)) {
+  if (!hasTrustedMutationOrigin(request)) {
     return authFailure(403, "CROSS_ORIGIN_SESSION_REQUEST_BLOCKED");
   }
 
@@ -204,7 +199,7 @@ export async function POST(request: NextRequest) {
 }
 
 export async function DELETE(request: NextRequest) {
-  if (!isSameOrigin(request)) {
+  if (!hasTrustedMutationOrigin(request)) {
     return authFailure(403, "CROSS_ORIGIN_SESSION_REQUEST_BLOCKED");
   }
 
