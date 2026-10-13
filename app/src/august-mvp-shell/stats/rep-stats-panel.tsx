@@ -2,14 +2,12 @@
 
 import Link from "next/link";
 import { useMemo } from "react";
-import { useActivityRepository } from "../activity";
 import {
-  currentRep,
-  currentRepMapping,
-  currentRepOfficialGoal,
-  getTeamForRep,
-  setupData,
-} from "../mvp-setup";
+  resolveAuthenticatedPersonalRepContext,
+  useAuthSession,
+} from "../../auth";
+import { useActivityRepository } from "../activity";
+import type { DailyActivityGoal } from "../mvp-setup/types";
 import { repStatsMetricCatalog } from "./metrics";
 import {
   buildPersonalProgressModel,
@@ -33,6 +31,8 @@ const currencyFormatter = new Intl.NumberFormat("en-US", {
   maximumFractionDigits: 0,
   style: "currency",
 });
+
+const noConfiguredDailyGoals: readonly DailyActivityGoal[] = [];
 
 function formatWhole(value: number): string {
   return wholeFormatter.format(value);
@@ -139,9 +139,11 @@ function GoalProgressCard({
 }) {
   if (goalProgress.kind === "protected") {
     const detail =
-      goalProgress.reason === "NO_DATA" || goalProgress.reason === "NO_GOAL_CONFIGURED"
+      goalProgress.reason === "NO_DATA"
         ? "Not entered"
-        : "Protected";
+        : goalProgress.reason === "NO_GOAL_CONFIGURED"
+          ? "Official goal not configured"
+          : "Protected";
 
     return (
       <article className="august-card august-card--info">
@@ -211,9 +213,11 @@ function PaceCard({
 }) {
   if (goalProgress.kind === "protected") {
     const detail =
-      goalProgress.reason === "NO_DATA" || goalProgress.reason === "NO_GOAL_CONFIGURED"
+      goalProgress.reason === "NO_DATA"
         ? "Not entered"
-        : "Protected";
+        : goalProgress.reason === "NO_GOAL_CONFIGURED"
+          ? "Official goal not configured"
+          : "Protected";
 
     return (
       <article className="august-card august-card--info">
@@ -280,9 +284,11 @@ function PyramidCard({
 }) {
   if (pyramidProgress.kind === "protected") {
     const detail =
-      pyramidProgress.reason === "NO_DATA" || pyramidProgress.reason === "NO_GOAL_CONFIGURED"
+      pyramidProgress.reason === "NO_DATA"
         ? "Not entered"
-        : "Protected";
+        : pyramidProgress.reason === "NO_GOAL_CONFIGURED"
+          ? "Daily goals not configured"
+          : "Protected";
 
     return (
       <article className="august-card august-card--info">
@@ -327,7 +333,10 @@ function PyramidCard({
 
 export function RepStatsPanel() {
   const now = useMemo(() => new Date(), []);
+  const { state } = useAuthSession();
+  const personalRep = resolveAuthenticatedPersonalRepContext(state);
   const { durableStorageStatus, listActivityRowsForRep } = useActivityRepository();
+  const currentRep = personalRep.kind === "resolved" ? personalRep.context.rep : undefined;
   const currentRepId = currentRep?.id;
   const rows = useMemo(
     () => (currentRepId ? listActivityRowsForRep(currentRepId) : []),
@@ -337,8 +346,8 @@ export function RepStatsPanel() {
     () =>
       buildPersonalProgressModel({
         activityRowsProtected: durableStorageStatus.kind === "protected",
-        dailyGoals: setupData.dailyActivityGoals,
-        goal: currentRepOfficialGoal,
+        dailyGoals: noConfiguredDailyGoals,
+        goal: undefined,
         now,
         repId: currentRepId,
         rows,
@@ -346,10 +355,9 @@ export function RepStatsPanel() {
     [currentRepId, durableStorageStatus.kind, now, rows],
   );
   const { goalProgress, monthRollup, pyramidProgress, rollups } = progressModel;
-  const team = currentRep ? getTeamForRep(currentRep) : undefined;
   const monthContext = monthRollup?.period.rangeLabel ?? "Current month";
 
-  if (!currentRep || !currentRepMapping) {
+  if (!currentRep) {
     return (
       <section className="august-section" aria-labelledby="rep-stats-engine-title">
         <div className="section-heading">
@@ -381,7 +389,7 @@ export function RepStatsPanel() {
             </div>
             <div>
               <dt>Team</dt>
-              <dd>{team ? team.name : "No team"}</dd>
+              <dd>Not configured</dd>
             </div>
             <div>
               <dt>Period</dt>

@@ -40,7 +40,7 @@ export type AuthenticatedOperationalContext =
       scope: "AGENCY";
     };
 
-type AuthSessionState =
+export type AuthSessionState =
   | { kind: "loading" }
   | { kind: "anonymous" }
   | { kind: "authenticated"; context: AuthenticatedOperationalContext }
@@ -269,23 +269,40 @@ export function AgencySetupNavigationLink({ active = false }: { active?: boolean
 }
 
 export function ProtectedActivityAccess({ children }: { children: ReactNode }) {
+  return (
+    <ProtectedPersonalAccess surfaceName="Activity">
+      {children}
+    </ProtectedPersonalAccess>
+  );
+}
+
+export function ProtectedPersonalAccess({
+  children,
+  surfaceName,
+}: {
+  children: ReactNode;
+  surfaceName: "Activity" | "Goals" | "Home" | "Rep Stats";
+}) {
   const { busy, signInWithGoogle, signOut, state } = useAuthSession();
+  const titleId = `${surfaceName.toLowerCase().replaceAll(" ", "-")}-access-title`;
 
   if (state.kind === "authenticated" && state.context.role === "REP") {
     return children;
   }
 
   return (
-    <section className="august-section auth-protected" aria-labelledby="activity-access-title">
+    <section className="august-section auth-protected" aria-labelledby={titleId}>
       <div className="section-heading">
-        <p className="section-heading__eyebrow">Protected Activity</p>
-        <h2 id="activity-access-title">
-          {state.kind === "anonymous" ? "Sign in to continue" : "Activity access unavailable"}
+        <p className="section-heading__eyebrow">Protected {surfaceName}</p>
+        <h2 id={titleId}>
+          {state.kind === "anonymous"
+            ? "Sign in to continue"
+            : `${surfaceName} access unavailable`}
         </h2>
         <p className="section-heading__summary">
           {state.kind === "anonymous"
-            ? "Use your authorized Google account to open your own Activity workspace."
-            : "Your session or operational rep context could not be verified. No Activity data was returned."}
+            ? `Use your authorized Google account to open your own ${surfaceName} workspace.`
+            : `Your session or operational rep context could not be verified. No ${surfaceName} data was returned.`}
         </p>
       </div>
       {state.kind === "anonymous" ? (

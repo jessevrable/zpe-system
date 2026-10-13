@@ -3,6 +3,7 @@ import {
   AgencySetupNavigationLink,
   AuthControls,
   ProtectedActivityAccess,
+  ProtectedPersonalAccess,
 } from "../auth";
 import { ActivityEntryClient } from "./activity/activity-entry-client";
 import { HomeActivityRepositoryStatus } from "./activity/home-activity-status";
@@ -254,14 +255,17 @@ export function AugustMvpSurfacePage({ surfaceId }: AugustMvpSurfacePageProps) {
             <ActivityEntryClient />
           </ProtectedActivityAccess>
         ) : surfaceId === "home" ? (
-          <HomeActivityRepositoryStatus />
+          <ProtectedPersonalAccess surfaceName="Home">
+            <HomeActivityRepositoryStatus />
+          </ProtectedPersonalAccess>
         ) : surfaceId === "goals" ? (
-          <>
+          <ProtectedPersonalAccess surfaceName="Goals">
             <GoalsPanel />
-            <MvpSetupFoundationSections surfaceId={surfaceId} />
-          </>
+          </ProtectedPersonalAccess>
         ) : surfaceId === "repStats" ? (
-          <RepStatsPanel />
+          <ProtectedPersonalAccess surfaceName="Rep Stats">
+            <RepStatsPanel />
+          </ProtectedPersonalAccess>
         ) : surfaceId === "leaderboard" ? (
           <>
             <LeaderboardPanel />

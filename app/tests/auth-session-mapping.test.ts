@@ -22,6 +22,8 @@ import {
   createInitialActivityFormValues,
   validateActivityEntryForm,
 } from "../src/august-mvp-shell/activity/validation";
+import type { AuthSessionState } from "../src/auth/auth-session";
+import { resolveAuthenticatedPersonalRepContext } from "../src/auth/personal-rep-context";
 
 const nowSeconds = 2_000_000_000;
 
@@ -356,6 +358,70 @@ test("mapping changes take effect on the next resolution request", async () => {
 
   assert.equal(first.ok && first.context.rep.id, "rep-one");
   assert.equal(second.ok && second.context.rep.id, "rep-two");
+});
+
+function personalRepSession(repId: string, displayName: string): AuthSessionState {
+  return {
+    kind: "authenticated",
+    context: {
+      capabilities: REP_CAPABILITIES,
+      rep: { id: repId, displayName },
+      role: "REP",
+      scope: "OWN_REP",
+      user: {
+        agencyId: "agency-one",
+        displayName,
+        id: `user-for-${repId}`,
+      },
+    },
+  };
+}
+
+test("personal surfaces resolve two non-Ava REP sessions without a synthetic fallback", () => {
+  const jordan = resolveAuthenticatedPersonalRepContext(
+    personalRepSession("rep-jordan", "Jordan Reed"),
+  );
+  const taylor = resolveAuthenticatedPersonalRepContext(
+    personalRepSession("rep-taylor", "Taylor Morgan"),
+  );
+
+  assert.equal(jordan.kind, "resolved");
+  assert.equal(taylor.kind, "resolved");
+
+  if (jordan.kind === "resolved" && taylor.kind === "resolved") {
+    assert.equal(jordan.context.rep.id, "rep-jordan");
+    assert.equal(jordan.context.rep.displayName, "Jordan Reed");
+    assert.equal(taylor.context.rep.id, "rep-taylor");
+    assert.equal(taylor.context.rep.displayName, "Taylor Morgan");
+    assert.notEqual(jordan.context.rep.id, taylor.context.rep.id);
+    assert.equal(JSON.stringify(taylor).includes("Jordan"), false);
+    assert.equal(JSON.stringify(taylor).includes("rep-ava"), false);
+  }
+});
+
+test("personal surfaces fail closed for missing, invalid, and non-REP session context", () => {
+  for (const state of [
+    { kind: "loading" } as const,
+    { kind: "anonymous" } as const,
+    { kind: "protected" } as const,
+    {
+      kind: "authenticated",
+      context: {
+        capabilities: [],
+        role: "ADMIN",
+        scope: "AGENCY",
+        user: {
+          agencyId: "agency-one",
+          displayName: "Admin User",
+          id: "user-admin",
+        },
+      },
+    } as const,
+    personalRepSession("", "Missing Rep"),
+    personalRepSession("rep-valid", ""),
+  ] satisfies readonly AuthSessionState[]) {
+    assert.equal(resolveAuthenticatedPersonalRepContext(state).kind, "protected");
+  }
 });
 
 test("Activity create and update values retain the current plus prior-two-month window", () => {

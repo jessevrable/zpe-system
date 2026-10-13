@@ -2,18 +2,16 @@
 
 import Link from "next/link";
 import { useMemo } from "react";
+import {
+  resolveAuthenticatedPersonalRepContext,
+  useAuthSession,
+} from "../../auth";
 import { useActivityRepository } from "../activity";
 import {
   getActivityDisplayModeDetail,
   getActivityDisplayModeLabel,
 } from "../activity/activity-display";
-import {
-  currentRep,
-  currentRepOfficialGoal,
-  formatAgencyGoal,
-  formatDailyGoals,
-  setupData,
-} from "../mvp-setup";
+import type { DailyActivityGoal } from "../mvp-setup/types";
 import { buildPersonalProgressModel } from "../stats/personal-progress";
 import type { GoalProgressResult } from "../stats/types";
 import { usePrivatePlanningSession } from "./private-planning-session-state";
@@ -25,6 +23,8 @@ const oneDecimalFormatter = new Intl.NumberFormat("en-US", {
   maximumFractionDigits: 1,
   minimumFractionDigits: 0,
 });
+
+const noConfiguredDailyGoals: readonly DailyActivityGoal[] = [];
 
 function formatWhole(value: number): string {
   return wholeFormatter.format(value);
@@ -70,7 +70,7 @@ function ProgressCard({
       progress.reason === "NO_DATA"
         ? "Not entered"
         : progress.reason === "NO_GOAL_CONFIGURED"
-          ? "Not entered"
+          ? "Official goal not configured"
           : "Protected";
 
     return (
@@ -137,9 +137,11 @@ function ProgressCard({
 function WhatItTakesCard({ progress }: { progress: GoalProgressResult }) {
   if (progress.kind === "protected") {
     const detail =
-      progress.reason === "NO_DATA" || progress.reason === "NO_GOAL_CONFIGURED"
+      progress.reason === "NO_DATA"
         ? "Not entered"
-        : "Protected";
+        : progress.reason === "NO_GOAL_CONFIGURED"
+          ? "Target not configured"
+          : "Protected";
 
     return (
       <article className="august-card august-card--blocked">
@@ -193,14 +195,16 @@ function WhatItTakesCard({ progress }: { progress: GoalProgressResult }) {
 
 export function GoalsPanel() {
   const now = useMemo(() => new Date(), []);
+  const { state } = useAuthSession();
+  const personalRep = resolveAuthenticatedPersonalRepContext(state);
   const { durableStorageStatus, listActivityRowsForRep } = useActivityRepository();
   const {
     officialBaselineValue,
     periodKey,
-    seedTargetValue,
     setSessionTargetValue,
     targetValue,
   } = usePrivatePlanningSession();
+  const currentRep = personalRep.kind === "resolved" ? personalRep.context.rep : undefined;
   const currentRepId = currentRep?.id;
   const rows = useMemo(
     () => (currentRepId ? listActivityRowsForRep(currentRepId) : []),
@@ -210,8 +214,8 @@ export function GoalsPanel() {
     () =>
       buildPersonalProgressModel({
         activityRowsProtected: durableStorageStatus.kind === "protected",
-        dailyGoals: setupData.dailyActivityGoals,
-        goal: currentRepOfficialGoal,
+        dailyGoals: noConfiguredDailyGoals,
+        goal: undefined,
         now,
         privatePlanningTarget: { periodKey, targetValue },
         repId: currentRepId,
@@ -234,8 +238,7 @@ export function GoalsPanel() {
           <p className="section-heading__eyebrow">Goals computed display</p>
           <h2 id="goals-panel-title">Unavailable Current Rep Context</h2>
           <p className="section-heading__summary">
-            Goals is protected because the shared MVP setup foundation did not resolve a
-            current rep mapping.
+            Goals is protected because the authenticated personal rep context did not resolve.
           </p>
         </div>
       </section>
@@ -249,9 +252,9 @@ export function GoalsPanel() {
           <p className="section-heading__eyebrow">Goals</p>
           <h2 id="goals-panel-title">Official Goal and Private Plan</h2>
           <p className="section-heading__summary">
-            Official goals remain setup context. Personal progress reads current-rep
-            Activity rows, while private planning stays session-only and separate from
-            shared standings.
+            Personal progress reads Activity rows for the signed-in rep. Official goals
+            remain unavailable until an authoritative goal source is connected, while
+            private planning stays session-only and separate from shared standings.
           </p>
         </div>
 
@@ -267,8 +270,8 @@ export function GoalsPanel() {
         <div className="activity-context-grid">
           <article>
             <span>Official rep goal</span>
-            <strong>{formatTarget(currentRepOfficialGoal?.targetValue)}</strong>
-            <p>Not editable from this page.</p>
+            <strong>Not configured</strong>
+            <p>No source-backed official goal is available for this authenticated rep.</p>
           </article>
           <article>
             <span>Private target</span>
@@ -304,19 +307,11 @@ export function GoalsPanel() {
           <div className="private-planning-control__actions">
             <button
               className="activity-secondary-button"
-              disabled={seedTargetValue === undefined}
-              onClick={() => setSessionTargetValue(seedTargetValue)}
-              type="button"
-            >
-              Reset seed target
-            </button>
-            <button
-              className="activity-secondary-button"
               disabled={officialBaselineValue === undefined}
               onClick={() => setSessionTargetValue(officialBaselineValue)}
               type="button"
             >
-              Reset official baseline
+              Official baseline unavailable
             </button>
             <button className="august-card__disabled" disabled type="button">
               Not saved
@@ -336,7 +331,7 @@ export function GoalsPanel() {
         </div>
         <div className="august-grid">
           <ProgressCard
-            eyebrow="Official setup goal"
+            eyebrow="Official goal"
             progress={progressModel.goalProgress}
             title="Official SAI Progress"
           />
@@ -404,6 +399,8 @@ export function GoalsPanel() {
               <p>
                 {progressModel.pyramidProgress.reason === "NO_DATA"
                   ? "Not entered"
+                  : progressModel.pyramidProgress.reason === "NO_GOAL_CONFIGURED"
+                    ? "Daily goals not configured"
                   : "Protected"}
               </p>
             )}
@@ -411,25 +408,12 @@ export function GoalsPanel() {
           <article className="august-card august-card--info">
             <div className="august-card__head">
               <div>
-                <span className="august-card__eyebrow">Setup context</span>
+                <span className="august-card__eyebrow">Authenticated context</span>
                 <h3>Daily Goals</h3>
               </div>
-              <strong>{setupData.dailyActivityGoals.length}</strong>
+              <strong>Not configured</strong>
             </div>
-            <p>{formatDailyGoals()}</p>
-          </article>
-          <article className="august-card august-card--warning">
-            <div className="august-card__head">
-              <div>
-                <span className="august-card__eyebrow">Agency context</span>
-                <h3>Agency Goal</h3>
-              </div>
-              <strong>{formatAgencyGoal()}</strong>
-            </div>
-            <p>
-              Agency goal display does not default to the sum of rep goals and is not
-              affected by private planning.
-            </p>
+            <p>No source-backed daily goal profile is available for this authenticated rep.</p>
           </article>
         </div>
       </section>
@@ -442,7 +426,7 @@ export function GoalsPanel() {
         <div className="august-protected-list">
           <article>
             <span>Official</span>
-            <p>Official rep goal is displayed but never modified by this page.</p>
+            <p>Official goal context is not configured and is never synthesized by this page.</p>
           </article>
           <article>
             <span>Private</span>
