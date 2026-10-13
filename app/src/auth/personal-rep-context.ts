@@ -20,6 +20,7 @@ export type PersonalRepContextResult =
       reason:
         | "SESSION_LOADING"
         | "ANONYMOUS"
+        | "CLIENT_SIGN_IN_FAILED"
         | "SESSION_PROTECTED"
         | "NON_REP_ROLE"
         | "INVALID_REP_CONTEXT";
@@ -34,6 +35,10 @@ export function resolveAuthenticatedPersonalRepContext(
 
   if (state.kind === "anonymous") {
     return { kind: "protected", reason: "ANONYMOUS" };
+  }
+
+  if (state.kind === "sign-in-failed") {
+    return { kind: "protected", reason: "CLIENT_SIGN_IN_FAILED" };
   }
 
   if (state.kind === "protected") {
