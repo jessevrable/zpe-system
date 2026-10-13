@@ -2,7 +2,7 @@
 
 This is the Phase A implementation record for
 `CURRENT_MAIN_CLOUD_RUN_CONTINUOUS_HOSTING`, aligned with merged ACTIVE B078
-v0.2. It is operating guidance, not ZPE source doctrine or permission to mutate
+v0.3. It is operating guidance, not ZPE source doctrine or permission to mutate
 Google Cloud. Named resources and grants below are future prerequisites, not
 claims that they exist.
 
@@ -126,13 +126,35 @@ Firestore access.
 ### Runtime account
 
 Create or select only `zpe-cloud-run-runtime@zpe1-21505.iam.gserviceaccount.com`
-for attachment to the one Cloud Run service. Grant the runtime account only:
+for attachment to the one Cloud Run service. Preserve its `roles/datastore.user`
+Firestore binding for current server-side entity reads/writes, restricted by
+`resource.name=="projects/zpe1-21505/databases/(default)"`. Do not broaden that
+binding to other databases or an unconditioned project-wide grant.
 
-- `roles/datastore.user` for current server-side Firestore entity reads/writes.
-- `roles/firebaseauth.admin`, the narrowest current product-specific predefined
-  Firebase Authentication role that includes `firebaseauth.users.createSession`
-  plus the user reads used by revoked-token/session verification. This is not
-  the broader `roles/firebase.admin` role.
+The future project IAM role for current Firebase session operations is
+`projects/zpe1-21505/roles/zpeRuntimeAuthSession`. Its included permissions are
+exactly:
+
+- `firebaseauth.users.createSession`
+- `firebaseauth.users.get`
+
+Before seeking any Auth IAM grant, align this operations record and the
+packaging test through separately approved exact artifact writes, validation,
+and a human-reviewed merge. Those aligned artifacts and source approval do
+not authorize role creation or binding.
+
+Before each future IAM action, recheck current official method/permission
+support, installed Admin SDK behavior, project, runtime account, role inventory,
+and IAM policy. The owner must separately approve creation of the exact role,
+then separately approve its binding to the exact runtime account. Verify the
+role definition, exact two-permission set, binding, and audit evidence. Verify
+effective hosted Auth session behavior only under later separately approved
+workload/deployment authority.
+
+Stop if provider or installed Admin SDK behavior requires another permission,
+or the runtime adds another Auth method. Role-definition updates require renewed
+source review and separately approved cloud mutation. Do not fall back to broader
+predefined Firebase Authentication roles or silently widen the permission set.
 
 Do not grant Owner, Editor, Firebase Admin, a service-agent role, Cloud Run
 administration, build, deploy, or artifact permissions to the runtime account.
