@@ -58,10 +58,12 @@ function formatTarget(value: number | undefined): string {
 
 function ProgressCard({
   eyebrow,
+  missingGoalDetail = "Official goal not configured",
   progress,
   title,
 }: {
   eyebrow: string;
+  missingGoalDetail?: string;
   progress: GoalProgressResult;
   title: string;
 }) {
@@ -70,7 +72,7 @@ function ProgressCard({
       progress.reason === "NO_DATA"
         ? "Not entered"
         : progress.reason === "NO_GOAL_CONFIGURED"
-          ? "Official goal not configured"
+          ? missingGoalDetail
           : "Protected";
 
     return (
@@ -337,6 +339,7 @@ export function GoalsPanel() {
           />
           <ProgressCard
             eyebrow="Private planning"
+            missingGoalDetail="Private target not entered"
             progress={privatePlanningProgress}
             title="Private Target Progress"
           />

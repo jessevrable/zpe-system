@@ -712,6 +712,7 @@ check(
   hasAll(goalsPanel, [
     "No source-backed official goal is available for this authenticated rep.",
     "Official baseline unavailable",
+    "Private target not entered",
     "Daily goals not configured",
     "No source-backed daily goal profile is available for this authenticated rep.",
   ]) &&
