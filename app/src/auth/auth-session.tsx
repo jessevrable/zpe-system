@@ -11,13 +11,15 @@ import {
 } from "react";
 import {
   GoogleAuthProvider,
-  inMemoryPersistence,
-  setPersistence,
   signInWithPopup,
   signOut as firebaseSignOut,
 } from "firebase/auth";
 import Link from "next/link";
 import { getFirebaseClientAuth } from "./firebase-client";
+import {
+  runGooglePopupSignIn,
+  type AuthSignInFailure,
+} from "./google-sign-in";
 
 type AuthenticatedUserContext = {
   id: string;
@@ -43,6 +45,7 @@ export type AuthenticatedOperationalContext =
 export type AuthSessionState =
   | { kind: "loading" }
   | { kind: "anonymous" }
+  | { failure: AuthSignInFailure; kind: "sign-in-failed" }
   | { kind: "authenticated"; context: AuthenticatedOperationalContext }
   | { kind: "protected" };
 
@@ -105,6 +108,14 @@ export function AuthSessionProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     let cancelled = false;
 
+    // Initialize the browser popup resolver before a user tap. The global slot in
+    // firebase-client keeps the same explicit Auth instance across Fast Refresh.
+    try {
+      getFirebaseClientAuth();
+    } catch {
+      // A tap retries initialization and surfaces only an allowlisted diagnostic.
+    }
+
     async function loadSession() {
       try {
         const response = await fetch("/api/auth/session", {
@@ -139,35 +150,68 @@ export function AuthSessionProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const signInWithGoogle = useCallback(async () => {
-    const auth = getFirebaseClientAuth();
+    let auth;
+
+    try {
+      auth = getFirebaseClientAuth();
+    } catch {
+      setState({
+        failure: { code: "CLIENT_INITIALIZATION_FAILED", stage: "INITIALIZE" },
+        kind: "sign-in-failed",
+      });
+      return;
+    }
 
     if (!auth) {
-      setState({ kind: "protected" });
+      setState({
+        failure: { code: "CLIENT_CONFIG_UNAVAILABLE", stage: "INITIALIZE" },
+        kind: "sign-in-failed",
+      });
       return;
     }
 
     setBusy(true);
 
-    try {
-      await setPersistence(auth, inMemoryPersistence);
-      const credential = await signInWithPopup(auth, new GoogleAuthProvider());
-      const idToken = await credential.user.getIdToken(true);
-      const response = await fetch("/api/auth/session", {
-        body: JSON.stringify({ idToken }),
-        credentials: "same-origin",
-        headers: { "content-type": "application/json" },
-        method: "POST",
-      });
+    const result = await runGooglePopupSignIn({
+      createSession: async (idToken) => {
+        const response = await fetch("/api/auth/session", {
+          body: JSON.stringify({ idToken }),
+          credentials: "same-origin",
+          headers: { "content-type": "application/json" },
+          method: "POST",
+        });
 
-      if (!response.ok) {
-        throw new Error("SESSION_CREATION_FAILED");
-      }
+        let authenticated = false;
 
+        try {
+          const payload = (await response.json()) as unknown;
+          authenticated =
+            !!payload &&
+            typeof payload === "object" &&
+            (payload as { authenticated?: unknown }).authenticated === true;
+        } catch {
+          // Invalid or absent response bodies cannot establish an authenticated denial.
+        }
+
+        return { authenticated, ok: response.ok, status: response.status };
+      },
+      getIdToken: (credential) => credential.user.getIdToken(true),
+      openPopup: () => signInWithPopup(auth, new GoogleAuthProvider()),
+    });
+
+    if (result.kind === "success") {
       window.location.reload();
-    } catch {
-      setBusy(false);
-      setState({ kind: "protected" });
+      return;
     }
+
+    setBusy(false);
+
+    if (result.kind === "operational-denied") {
+      setState({ kind: "protected" });
+      return;
+    }
+
+    setState({ failure: result.failure, kind: "sign-in-failed" });
   }, []);
 
   const signOut = useCallback(async () => {
@@ -225,11 +269,18 @@ export function AuthControls({
     return <span className="auth-status">Checking sign-in…</span>;
   }
 
-  if (state.kind === "anonymous") {
+  if (state.kind === "anonymous" || state.kind === "sign-in-failed") {
     return (
-      <button className="auth-button" disabled={busy} onClick={signInWithGoogle} type="button">
-        Sign in with Google
-      </button>
+      <div className="auth-controls">
+        {state.kind === "sign-in-failed" ? (
+          <span className="auth-status">
+            Google sign-in did not complete ({state.failure.stage}/{state.failure.code}).
+          </span>
+        ) : null}
+        <button className="auth-button" disabled={busy} onClick={signInWithGoogle} type="button">
+          {state.kind === "sign-in-failed" ? "Try Google sign-in again" : "Sign in with Google"}
+        </button>
+      </div>
     );
   }
 
@@ -297,17 +348,21 @@ export function ProtectedPersonalAccess({
         <h2 id={titleId}>
           {state.kind === "anonymous"
             ? "Sign in to continue"
-            : `${surfaceName} access unavailable`}
+            : state.kind === "sign-in-failed"
+              ? "Google sign-in did not complete"
+              : `${surfaceName} access unavailable`}
         </h2>
         <p className="section-heading__summary">
           {state.kind === "anonymous"
             ? `Use your authorized Google account to open your own ${surfaceName} workspace.`
-            : `Your session or operational rep context could not be verified. No ${surfaceName} data was returned.`}
+            : state.kind === "sign-in-failed"
+              ? `Diagnostic ${state.failure.stage}/${state.failure.code}. No ZPE session was created.`
+              : `Your session or operational rep context could not be verified. No ${surfaceName} data was returned.`}
         </p>
       </div>
-      {state.kind === "anonymous" ? (
+      {state.kind === "anonymous" || state.kind === "sign-in-failed" ? (
         <button className="august-button august-button--primary" disabled={busy} onClick={signInWithGoogle} type="button">
-          Sign in with Google
+          {state.kind === "sign-in-failed" ? "Try Google sign-in again" : "Sign in with Google"}
         </button>
       ) : state.kind === "protected" ? (
         <button className="august-button" disabled={busy} onClick={signOut} type="button">

@@ -600,14 +600,20 @@ check(
       "NEXT_PUBLIC_FIREBASE_API_KEY",
       "NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN",
       "NEXT_PUBLIC_FIREBASE_PROJECT_ID",
+      "initializeAuth",
+      "inMemoryPersistence",
+      "browserPopupRedirectResolver",
+      "getOrInitializeAuthSingleton",
     ]) &&
+    hasNone(firebaseClient, ["getAuth("]) &&
     hasAll(authSessionClient, [
       "GoogleAuthProvider",
-      "inMemoryPersistence",
+      "runGooglePopupSignIn",
       "getIdToken(true)",
       "Sign in with Google",
       "Sign out",
-    ]),
+    ]) &&
+    hasNone(authSessionClient, ["setPersistence(", "signInWithRedirect"]),
   "Firebase sign-in, Admin session cookies, fail-closed identity, and minimal auth UI must remain connected",
 );
 

@@ -403,6 +403,10 @@ test("personal surfaces fail closed for missing, invalid, and non-REP session co
   for (const state of [
     { kind: "loading" } as const,
     { kind: "anonymous" } as const,
+    {
+      failure: { code: "WEB_STORAGE_UNSUPPORTED", stage: "POPUP" },
+      kind: "sign-in-failed",
+    } as const,
     { kind: "protected" } as const,
     {
       kind: "authenticated",

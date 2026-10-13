@@ -1,7 +1,34 @@
 "use client";
 
 import { getApp, getApps, initializeApp } from "firebase/app";
-import { getAuth } from "firebase/auth";
+import {
+  browserPopupRedirectResolver,
+  initializeAuth,
+  inMemoryPersistence,
+  type Auth,
+} from "firebase/auth";
+
+const firebaseClientAuthSlot = "__zpeFirebaseClientAuth__";
+
+type FirebaseClientGlobal = typeof globalThis & {
+  [firebaseClientAuthSlot]?: Auth;
+};
+
+export function getOrInitializeAuthSingleton<T>(
+  current: () => T | undefined,
+  initialize: () => T,
+  store: (value: T) => void,
+): T {
+  const existing = current();
+
+  if (existing) {
+    return existing;
+  }
+
+  const value = initialize();
+  store(value);
+  return value;
+}
 
 function getFirebaseClientConfig() {
   const apiKey = process.env.NEXT_PUBLIC_FIREBASE_API_KEY;
@@ -24,6 +51,17 @@ export function getFirebaseClientAuth() {
   }
 
   const app = getApps().length > 0 ? getApp() : initializeApp(config);
+  const clientGlobal = globalThis as FirebaseClientGlobal;
 
-  return getAuth(app);
+  return getOrInitializeAuthSingleton(
+    () => clientGlobal[firebaseClientAuthSlot],
+    () =>
+      initializeAuth(app, {
+        persistence: inMemoryPersistence,
+        popupRedirectResolver: browserPopupRedirectResolver,
+      }),
+    (auth) => {
+      clientGlobal[firebaseClientAuthSlot] = auth;
+    },
+  );
 }
