@@ -33,6 +33,11 @@ steps:
       - --platform=managed
       - --image=us-central1-docker.pkg.dev/zpe1-21505/cloud-run-source-deploy/zpe-system:$COMMIT_SHA
       - --service-account=zpe-cloud-run-runtime@zpe1-21505.iam.gserviceaccount.com
+      - --cpu=1
+      - --memory=512Mi
+      - --cpu-throttling
+      - --concurrency=80
+      - --timeout=300
       - --min=0
       - --max=3
       - --port=8080

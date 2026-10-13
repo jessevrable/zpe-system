@@ -151,6 +151,11 @@ test("deployment configuration remains one exact merged-main service", () => {
 
   assert.match(cloudbuild, /--project=zpe1-21505/);
   assert.match(cloudbuild, /--region=us-central1/);
+  assert.equal(countMatches(cloudbuild, /^      - --cpu=1$/gm), 1);
+  assert.equal(countMatches(cloudbuild, /^      - --memory=512Mi$/gm), 1);
+  assert.equal(countMatches(cloudbuild, /^      - --cpu-throttling$/gm), 1);
+  assert.equal(countMatches(cloudbuild, /^      - --concurrency=80$/gm), 1);
+  assert.equal(countMatches(cloudbuild, /^      - --timeout=300$/gm), 1);
   assert.match(cloudbuild, /--min=0/);
   assert.match(cloudbuild, /--max=3/);
   assert.match(cloudbuild, /--port=8080/);
