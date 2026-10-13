@@ -28,6 +28,8 @@ try:
 except Exception:  # pragma: no cover - keeps packet generation usable in partial checkouts.
     select_targets = None  # type: ignore
 
+from zpe_mission_eligibility import assess_review_record
+
 BASE_DIR = Path("80-generated-inventory")
 LATEST_PACKET = BASE_DIR / "latest_pr_review_packet.md"
 LATEST_PACKET_JSON = BASE_DIR / "latest_pr_review_packet.json"
@@ -46,7 +48,11 @@ LOCAL_ARTIFACTS = {
     "ai_packet": BASE_DIR / "latest_ai_packet.md",
     "governance_dashboard": BASE_DIR / "latest_governance_dashboard.md",
     "pr_governance_summary": BASE_DIR / "latest_pr_governance_summary.md",
+    "mission_eligibility": BASE_DIR / "latest_mission_eligibility.json",
+    "independent_review_record": BASE_DIR / "latest_independent_review_record.json",
 }
+
+INDEPENDENT_REVIEW_MARKER = "<!-- ZPE_INDEPENDENT_REVIEW_RECORD -->"
 
 STATUS_RE = re.compile(r"^-\s*(Snapshot|Trends|AI packet):\s*\*\*([^*]+)\*\*", re.MULTILINE)
 FIELD_RE = re.compile(r"^-\s*([^:]+):\s*`?([^`\n]+)`?", re.MULTILINE)
@@ -170,6 +176,18 @@ def marker_comment(comments: Sequence[Dict[str, object]], marker: str) -> Dict[s
     return matches[-1]
 
 
+def review_record_from_comment(comment: Dict[str, object]) -> Dict[str, object]:
+    body = str(comment.get("body") or "")
+    match = re.search(r"```json\s*(\{.*?\})\s*```", body, re.DOTALL)
+    if not match:
+        return {}
+    try:
+        data = json.loads(match.group(1))
+    except ValueError:
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
 def parse_summary_statuses(text: str) -> Dict[str, str]:
     statuses: Dict[str, str] = {}
     for label, value in STATUS_RE.findall(text):
@@ -233,6 +251,7 @@ def build_evidence(args: argparse.Namespace) -> Dict[str, object]:
     normal_comment = marker_comment(comments, NORMAL_GOVERNANCE_MARKER)
     command_comment = marker_comment(comments, COMMAND_RUNNER_MARKER)
     input_failure_comment = marker_comment(comments, INPUT_FAILURE_MARKER)
+    independent_comment = marker_comment(comments, INDEPENDENT_REVIEW_MARKER)
 
     normal_body = str(normal_comment.get("body") or "") or read_text(LOCAL_ARTIFACTS["pr_governance_summary"])
     command_body = str(command_comment.get("body") or "")
@@ -242,6 +261,8 @@ def build_evidence(args: argparse.Namespace) -> Dict[str, object]:
     run_context = load_json(LOCAL_ARTIFACTS["pr_run_context"])
     snapshot = load_json(LOCAL_ARTIFACTS["governance_snapshot"])
     trends = load_json(LOCAL_ARTIFACTS["governance_trends"])
+    technical = load_json(LOCAL_ARTIFACTS["mission_eligibility"])
+    review_record = load_json(LOCAL_ARTIFACTS["independent_review_record"]) or review_record_from_comment(independent_comment)
 
     status_source_text = command_body or normal_body
     parsed_statuses = parse_summary_statuses(status_source_text)
@@ -308,6 +329,12 @@ def build_evidence(args: argparse.Namespace) -> Dict[str, object]:
             "trends": trends.get("status") or parsed_statuses.get("trends", "UNKNOWN"),
             "ai_packet": parsed_statuses.get("ai_packet") or read_packet_status(LOCAL_ARTIFACTS["ai_packet"]),
         },
+        "mission_eligibility": technical,
+        "independent_review": {
+            "record": review_record,
+            "source": "local_artifact_or_pr_comment_unverified_claim",
+            "authenticated_by_ci": False,
+        },
         "command_runner": {
             "run_mode": run_mode or "UNKNOWN",
             "result_status": command_runner_result.get("status", "UNKNOWN"),
@@ -332,6 +359,16 @@ def determine_review_state(evidence: Dict[str, object]) -> Tuple[str, str, List[
     comments = evidence.get("comments", {}) if isinstance(evidence.get("comments"), dict) else {}
     governance = evidence.get("governance_status", {}) if isinstance(evidence.get("governance_status"), dict) else {}
     runner = evidence.get("command_runner", {}) if isinstance(evidence.get("command_runner"), dict) else {}
+    technical = evidence.get("mission_eligibility", {}) if isinstance(evidence.get("mission_eligibility"), dict) else {}
+    review = evidence.get("independent_review", {}) if isinstance(evidence.get("independent_review"), dict) else {}
+    exact_technical = technical.get("technical_status") == "TECHNICALLY_ELIGIBLE" and technical.get("head_sha") == pr.get("head_sha")
+
+    if technical.get("technical_status") == "INELIGIBLE":
+        blockers.append("Mission technical eligibility is INELIGIBLE: " + "; ".join(map(str, technical.get("reasons", []))))
+    elif technical and not exact_technical:
+        blockers.append("Mission technical receipt is stale, malformed, or does not match the PR head.")
+    elif not technical:
+        review_items.append("Pinned base/head mission technical receipt is missing.")
 
     if not pr.get("found"):
         unknowns.append("PR metadata was not available; provide GITHUB_TOKEN/repo/pr-number or run inside GitHub Actions.")
@@ -345,7 +382,8 @@ def determine_review_state(evidence: Dict[str, object]) -> Tuple[str, str, List[
         blockers.append("Command-runner input-failure evidence is present.")
 
     result_status = str(runner.get("result_status") or "UNKNOWN")
-    if result_status.endswith("FAILED") or result_status == "INPUT_VALIDATION_FAILED":
+    warning_only_raw_failure = exact_technical and technical.get("raw_governance", {}).get("head", {}).get("exit_reason") == "warning_gating_blocked"
+    if (result_status.endswith("FAILED") or result_status == "INPUT_VALIDATION_FAILED") and not (warning_only_raw_failure and result_status == "GOVERNANCE_FAILED"):
         blockers.append(f"Command-runner result status is {result_status}.")
 
     if runner.get("sha_match") is False:
@@ -372,6 +410,20 @@ def determine_review_state(evidence: Dict[str, object]) -> Tuple[str, str, List[
     if ai_packet not in {"SAFE", "UNKNOWN"}:
         review_items.append(f"AI packet status requires review: {ai_packet}.")
 
+    overlap = technical.get("comparisons", {}).get("overlap", {}) if isinstance(technical.get("comparisons"), dict) else {}
+    review_state, review_notes = assess_review_record(
+        review.get("record", {}) if isinstance(review.get("record"), dict) else {},
+        str(pr.get("head_sha") or ""),
+        overlap_review_needed=bool(overlap.get("added") or overlap.get("changed")),
+    )
+    review["assessment"] = review_state
+    if review_state == "BLOCKED":
+        blockers.extend(review_notes)
+    elif review_state != "ASSERTED_COMPLETE_UNAUTHENTICATED":
+        review_items.extend(review_notes)
+    else:
+        review_items.append("Independent review record is an unauthenticated assertion; verify reviewer provenance and grounded citations before completion.")
+
     if blockers:
         return "BLOCKED", "Stop and resolve blocking PR/governance evidence before merge.", blockers + review_items + unknowns
 
@@ -397,6 +449,8 @@ def build_markdown(evidence: Dict[str, object], review_state: str, next_action: 
     runner = evidence.get("command_runner", {}) if isinstance(evidence.get("command_runner"), dict) else {}
     comments = evidence.get("comments", {}) if isinstance(evidence.get("comments"), dict) else {}
     artifacts = evidence.get("artifact_presence", {}) if isinstance(evidence.get("artifact_presence"), dict) else {}
+    technical = evidence.get("mission_eligibility", {}) if isinstance(evidence.get("mission_eligibility"), dict) else {}
+    review = evidence.get("independent_review", {}) if isinstance(evidence.get("independent_review"), dict) else {}
 
     changed_files = evidence.get("changed_files", [])
     if not isinstance(changed_files, list):
@@ -444,6 +498,9 @@ def build_markdown(evidence: Dict[str, object], review_state: str, next_action: 
     lines.append(f"- Snapshot: `{format_optional(governance.get('snapshot'))}`")
     lines.append(f"- Trends: `{format_optional(governance.get('trends'))}`")
     lines.append(f"- AI packet: `{format_optional(governance.get('ai_packet'))}`")
+    lines.append(f"- Raw warning status retained; technical eligibility: `{format_optional(technical.get('technical_status'))}`")
+    lines.append(f"- Technical base/head: `{format_optional(technical.get('base_sha'))}` / `{format_optional(technical.get('head_sha'))}`")
+    lines.append(f"- Independent review assertion: `{format_optional(review.get('assessment'))}` (CI does not authenticate its author)")
     lines.append("")
     lines.append("## Command Runner Evidence")
     lines.append("")

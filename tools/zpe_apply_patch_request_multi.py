@@ -257,17 +257,22 @@ def build_report(
     manifest_path: Path,
     target: Path,
     ops: list[Operation],
-    write_applied: bool,
+    write_applied: bool | None,
     write_approved: bool,
     approval_record: str,
     verification_failures: list[str],
+    write_attempted: bool = False,
 ) -> dict:
     validation_status = "FAILED" if verification_failures else "PASSED"
     lifecycle_state = "DRY_RUN_FAILED" if verification_failures else "DRY_RUN_VALIDATED"
-    if write_applied and not verification_failures:
+    if write_attempted and write_applied is None:
+        lifecycle_state = "WRITE_RESULT_UNKNOWN"
+    elif write_attempted and write_applied is False:
+        lifecycle_state = "WRITE_PENDING"
+    elif write_applied is True and not verification_failures:
         lifecycle_state = "POST_WRITE_VERIFIED"
-    elif write_applied and verification_failures:
-        lifecycle_state = "DRY_RUN_FAILED"
+    elif write_applied is True and verification_failures:
+        lifecycle_state = "POST_WRITE_VERIFICATION_FAILED"
 
     exec_meta = execution_metadata()
 
@@ -278,15 +283,17 @@ def build_report(
         "git_sha": exec_meta["git_sha"],
         "git_branch": exec_meta["git_branch"],
         "manifest_file": str(manifest_path),
-        "status": "SUCCESS" if not verification_failures else "FAILED",
+        "status": "FAILED" if verification_failures else "PENDING" if lifecycle_state == "WRITE_PENDING" else "SUCCESS",
         "lifecycle_state": lifecycle_state,
         "validation_status": validation_status,
-        "approval_status": "APPROVED_FOR_WRITE" if write_approved else "NOT_APPROVED_FOR_WRITE",
+        "approval_status": "APPROVAL_REFERENCE_ASSERTED" if write_approved else "NOT_APPROVED_FOR_WRITE",
         "approval_record": approval_record or "NONE",
+        "approval_provenance_verified_by_tool": False,
         "promotion_status": "NOT_PROMOTED_BY_TOOL",
         "target_file": str(target),
         "operation_count": len(ops),
         "write_applied": write_applied,
+        "write_attempted": write_attempted,
         "verification_failures": verification_failures,
         "operations": [
             {
@@ -305,8 +312,8 @@ def main(argv: Iterable[str] = sys.argv[1:]) -> int:
     parser.add_argument("--manifest", required=True)
     parser.add_argument("--repo-root", default=".")
     parser.add_argument("--write", action="store_true")
-    parser.add_argument("--approved-for-write", action="store_true", help="Explicit operator approval boundary required with --write.")
-    parser.add_argument("--approval-record", default=os.environ.get("ZPE_PATCH_APPROVAL_RECORD", ""), help="Human/operator approval reference recorded in report and audit log.")
+    parser.add_argument("--approved-for-write", action="store_true", help="Explicit write opt-in; this flag does not verify owner approval.")
+    parser.add_argument("--approval-record", default="", help="Nonempty owner task or approval reference recorded in report and audit log; scope and provenance must be checked independently.")
     parser.add_argument("--report", default="80-generated-inventory/latest_patch_request_report.json")
     parser.add_argument("--audit-log", default=str(DEFAULT_AUDIT_LOG))
     args = parser.parse_args(list(argv))
@@ -317,6 +324,10 @@ def main(argv: Iterable[str] = sys.argv[1:]) -> int:
 
     if args.write and not args.approved_for_write:
         print("ERROR: --write requires explicit --approved-for-write", file=sys.stderr)
+        return 2
+    args.approval_record = args.approval_record.strip()
+    if args.write and not args.approval_record:
+        print("ERROR: --write requires a nonempty --approval-record", file=sys.stderr)
         return 2
 
     if not absolute_manifest.exists():
@@ -355,13 +366,13 @@ def main(argv: Iterable[str] = sys.argv[1:]) -> int:
 
     report_path = repo_root / args.report
     audit_log_path = repo_root / repo_path(args.audit_log, "audit-log")
-    write_approved = bool(args.approved_for_write)
+    write_approved = bool(args.approved_for_write and args.approval_record)
     report = build_report(
         request_id,
         manifest_path,
         target,
         ops,
-        bool(args.write),
+        False,
         write_approved,
         args.approval_record,
         failures,
@@ -376,16 +387,30 @@ def main(argv: Iterable[str] = sys.argv[1:]) -> int:
         return 2
 
     if not args.write:
-        print("DRY RUN ONLY: pass --write --approved-for-write to apply.")
+        print("DRY RUN ONLY: pass --write --approved-for-write --approval-record <reference> to apply.")
         print(f"Wrote patch request report: {report_path}")
         print(f"Appended patch audit log: {audit_log_path}")
         return 0
 
-    target_path.write_text(patched, encoding="utf-8")
-
-    written = target_path.read_text(encoding="utf-8-sig")
+    pending = build_report(request_id, manifest_path, target, ops, False, write_approved,
+                           args.approval_record, [], write_attempted=True)
+    write_report(report_path, pending)
+    append_audit_log(audit_log_path, pending)
+    try:
+        target_path.write_text(patched, encoding="utf-8")
+        written = target_path.read_text(encoding="utf-8-sig")
+    except OSError as error:
+        uncertain = build_report(request_id, manifest_path, target, ops, None, write_approved,
+                                 args.approval_record, [f"write/readback failed: {error}"],
+                                 write_attempted=True)
+        write_report(report_path, uncertain)
+        append_audit_log(audit_log_path, uncertain)
+        print(f"ERROR: write/readback failed: {error}", file=sys.stderr)
+        return 2
     written_failures = verify(written, ops)
     written_failures.extend(untouched_sections_preserved(original, written, ops))
+    if written != patched:
+        written_failures.append("exact post-write readback mismatch")
 
     if written_failures:
         report = build_report(
@@ -397,6 +422,7 @@ def main(argv: Iterable[str] = sys.argv[1:]) -> int:
             write_approved,
             args.approval_record,
             written_failures,
+            write_attempted=True,
         )
         write_report(report_path, report)
         append_audit_log(audit_log_path, report)
@@ -414,6 +440,7 @@ def main(argv: Iterable[str] = sys.argv[1:]) -> int:
         write_approved,
         args.approval_record,
         [],
+        write_attempted=True,
     )
     write_report(report_path, report)
     append_audit_log(audit_log_path, report)
