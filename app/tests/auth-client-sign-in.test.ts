@@ -187,3 +187,22 @@ test("treats an unauthenticated 403 as a rejected session, not operational denia
     kind: "client-failure",
   });
 });
+
+test("verified first-sign-in conflict is an operational denial, while unverifiable conflict remains failure", async () => {
+  for (const authenticated of [true, false]) {
+    const result = await runGooglePopupSignIn({
+      createSession: async () => ({ authenticated, ok: false, status: 409, reason: "FIRST_SIGN_IN_NOT_ALLOWED" }),
+      getIdToken: async () => "synthetic-token", openPopup: async () => ({}),
+    });
+    assert.equal(result.kind, authenticated ? "operational-denied" : "client-failure");
+    if (result.kind === "operational-denied") assert.equal(result.reason, "FIRST_SIGN_IN_NOT_ALLOWED");
+  }
+});
+
+test("untrusted denial details cannot enter a Login reason", async () => {
+  const result = await runGooglePopupSignIn({
+    createSession: async () => ({ authenticated: true, ok: false, status: 409, reason: "private raw detail" }),
+    getIdToken: async () => "synthetic-token", openPopup: async () => ({}),
+  });
+  assert.deepEqual(result, { kind: "operational-denied", reason: "ACCOUNT_NOT_ALLOWED" });
+});

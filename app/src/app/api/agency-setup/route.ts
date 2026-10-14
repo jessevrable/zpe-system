@@ -12,10 +12,11 @@ import {
 import {
   getSessionFailureHttpStatus,
   SessionVerificationError,
-  verifyServerSessionCookie,
   ZPE_SESSION_COOKIE_NAME,
 } from "../../../server/auth/session";
 import { hasTrustedMutationOrigin } from "../../../server/security/mutation-origin";
+import { verifyAdmittedServerSession } from "../../../server/auth/admitted-session";
+import { AppAdmissionError } from "../../../server/auth/app-admission";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -49,7 +50,7 @@ async function readBody(request: NextRequest): Promise<Record<string, unknown> |
 }
 
 async function authenticatedService(request: NextRequest) {
-  const session = await verifyServerSessionCookie(
+  const session = await verifyAdmittedServerSession(
     request.cookies.get(ZPE_SESSION_COOKIE_NAME)?.value,
   );
   const service = createFirestoreAgencySetupService();
@@ -58,6 +59,7 @@ async function authenticatedService(request: NextRequest) {
 }
 
 function mappedError(error: unknown) {
+  if (error instanceof AppAdmissionError) return failure(403, error.reason);
   if (error instanceof SessionVerificationError) {
     return failure(getSessionFailureHttpStatus(error.reason), "SIGN_IN_REQUIRED");
   }

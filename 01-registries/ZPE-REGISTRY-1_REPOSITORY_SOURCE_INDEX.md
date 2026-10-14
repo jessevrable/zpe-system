@@ -2,7 +2,7 @@ DOC_ID: ZPE-REGISTRY-1
 DOC_TITLE: Repository Source Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 5.43
+VERSION: 5.44
 CREATED_DATE: 2026-05-18
 LAST_UPDATED: 2026-10-14
 LAST_APPROVED: PENDING
@@ -1148,7 +1148,7 @@ ACCEPTANCE_CRITERIA:
 - The index identifies build-readiness source including ZPE-BUILD-074 as active Firestore Activity truth verification evidence source.
 - The index identifies build-readiness source including ZPE-BUILD-075 as active Activity Truth smoke identity boundary source.
 - The index identifies build-readiness source including ZPE-BUILD-076 as active Activity Truth live write/readback evidence source.
-- The index identifies ZPE-BUILD-077 as the active Agency Setup unified user setup and first-sign-in implementation authorization amendment source.
+- The index identifies ZPE-BUILD-077 as the active Agency Setup unified user setup and first-sign-in implementation authorization amendment source. B077 also bounds current allowed-user and matching-approved-email app admission, dedicated Login and safe entry recovery, read-only account presentation, and presentation-only Home/tab-icon cleanup without role or data-authority expansion.
 - The index identifies ZPE-BUILD-078 as the active current-main Cloud Run continuous-hosting implementation authorization amendment source, including the dedicated build identity and exact regional manual-source transport boundary.
 - The index identifies ZPE-BUILD-079 as the exact active source-only B078 PR #244 Cloud Run Phase A warning-evidence acceptance and future fail-closed tooling-handoff route.
 - The index identifies ZPE-BUILD-080 as the active narrow one-use B079 activation-repair authorization and ordered post-repair validation route.

@@ -2,9 +2,9 @@ DOC_ID: ZPE-BUILD-000
 DOC_TITLE: Build Readiness Source Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 3.48
+VERSION: 3.49
 CREATED_DATE: 2026-05-20
-LAST_UPDATED: 2026-10-09
+LAST_UPDATED: 2026-10-14
 LAST_APPROVED: PENDING
 OWNER: Zimmerman Performance Engine
 
@@ -483,7 +483,7 @@ ENFORCEMENT: Use ZPE-BUILD-001 and ZPE-BUILD-002 to determine readiness state be
 ---
 
 SECTION_ID: BUILD_READINESS_CONTRACT_INDEX_ENTRIES
-SECTION_TYPE: REGISTRY
+SECTION_TYPE: REFERENCE
 SECTION_SCOPE:
 - BUILD_READINESS_CONTRACT_INDEX
 - BUILD_DOC_ROUTING
@@ -981,7 +981,7 @@ ENTRY_DOC_ID: ZPE-BUILD-077
 ENTRY_DOC_TITLE: Agency Setup Unified User Setup and First-Sign-In Implementation Authorization Contract
 CURRENT_PATH: 20-build-readiness/ZPE-BUILD-077_AGENCY_SETUP_UNIFIED_USER_SETUP_AND_FIRST_SIGN_IN_IMPLEMENTATION_AUTHORIZATION_CONTRACT.md
 ENTRY_STATUS: CURRENT_ACTIVE
-OWNERSHIP_SUMMARY: Creates the scoped B065/B066 amendment and bounded future human-invoked implementation authorization for one ADMIN-managed unified user setup, locked initial roles, optional Rep Profile, exact-one verified Google first-sign-in provider binding, server-derived saved states, atomic unified save, user-access deactivation, initial ADMIN bootstrap, and minimal server-written setup audit.
+OWNERSHIP_SUMMARY: Creates the scoped B065/B066 amendment and bounded future human-invoked implementation authorization for one ADMIN-managed unified user setup, locked initial roles, optional Rep Profile, exact-one verified Google first-sign-in provider binding, server-derived saved states, atomic unified save, user-access deactivation, initial ADMIN bootstrap, and minimal server-written setup audit. B077 also bounds current allowed-user and matching-approved-email app admission, dedicated Login and safe entry recovery, read-only account presentation, and presentation-only Home/tab-icon cleanup without role or data-authority expansion.
 PRIMARY_ROUTING_USE: Read with B065 and B066, directly owning App Runtime, Identity, Authorization, Lifecycle, Activity, Truth, and current Firebase/Firestore implementation evidence before discussing Agency Setup unified-user behavior, ADMIN setup authority, verified first-sign-in linking, optional Rep Profile, saved state, unified save, deactivation, first-ADMIN bootstrap, setup audit, or implementation execution for `AUGUST_MVP_AGENCY_SETUP_UNIFIED_USER_AND_FIRST_SIGN_IN_TRANCHE`. B077 authorizes future human-invoked implementation only and does not authorize runtime work in its source PR, broad auth/session doctrine, custom roles, Teams/Goals/Competition administration, downstream expansion, deployment, approval, or merge.
 
 INDEX_ENTRY:
@@ -1035,7 +1035,7 @@ PRIMARY_ROUTING_USE: Read only for historical B050/B051 repair context, B051 pha
 ---
 
 SECTION_ID: BUILD_READINESS_NUMBERING_STATUS_ENTRIES
-SECTION_TYPE: REGISTRY
+SECTION_TYPE: REFERENCE
 SECTION_SCOPE:
 - BUILD_DOC_ID_FAMILY_CONTROL
 - NUMBERING_STATUS

@@ -13,9 +13,10 @@ import {
 import {
   getSessionFailureHttpStatus,
   SessionVerificationError,
-  verifyServerSessionCookie,
   ZPE_SESSION_COOKIE_NAME,
 } from "../../../../server/auth/session";
+import { verifyAdmittedServerSession } from "../../../../server/auth/admitted-session";
+import { AppAdmissionError } from "../../../../server/auth/app-admission";
 import {
   getFirebaseAdminAccessToken,
   getFirebaseAdminProjectId,
@@ -427,11 +428,14 @@ async function validateContext(
   let providerUid: string;
 
   try {
-    const session = await verifyServerSessionCookie(
+    const session = await verifyAdmittedServerSession(
       request.cookies.get(ZPE_SESSION_COOKIE_NAME)?.value,
     );
     providerUid = session.providerUid;
   } catch (error) {
+    if (error instanceof AppAdmissionError) {
+      return { ok: false, issues: [{ field: "date", message: "Current allowed-user access is required." }], protectedReason: "UNAUTHORIZED_ACTOR", detail: "Current allowed-user access is required before Activity can be opened.", status: 403 };
+    }
     const sessionError =
       error instanceof SessionVerificationError
         ? error

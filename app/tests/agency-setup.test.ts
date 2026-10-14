@@ -4,6 +4,7 @@ import { delimiter, resolve } from "node:path";
 import test from "node:test";
 import type { DecodedIdToken } from "firebase-admin/auth";
 import type { Firestore } from "firebase-admin/firestore";
+import { FieldValue } from "firebase-admin/firestore";
 import {
   AGENCY_SETUP_COLLECTIONS,
   LOCKED_ROLE_TEMPLATES,
@@ -31,7 +32,10 @@ import {
   resolveOperationalIdentity,
   type OperationalIdentityStore,
   type OperationalUser,
+  type OperationalRep,
+  type OperationalUserRepMapping,
 } from "../src/server/auth/operational-identity";
+import { resolveAuthenticatedPersonalRepContext } from "../src/auth/personal-rep-context";
 import {
   createServerSession,
   type FirebaseSessionAuth,
@@ -243,12 +247,16 @@ class FakeFirestore {
       return;
     }
     const prior = this.collections.get(collectionName)?.get(id);
+    const merged = { ...prior, ...write.data };
+    for (const [field, value] of Object.entries(write.data)) {
+      if (value instanceof FieldValue && value.isEqual(FieldValue.delete())) delete merged[field];
+    }
     if (write.kind === "update") {
       assert.ok(prior, `Cannot update missing fake document ${collectionName}/${id}`);
-      this.put(collectionName, id, { ...prior, ...write.data });
+      this.put(collectionName, id, merged);
       return;
     }
-    this.put(collectionName, id, write.merge ? { ...prior, ...write.data } : write.data);
+    this.put(collectionName, id, write.merge ? merged : write.data);
   }
 }
 
@@ -995,6 +1003,53 @@ test("valid PR240 provider-binding backfill preserves one exact REP mapping", as
   assert.ok(firestore.committedMutations > 0);
 });
 
+test("bound account requires its current approved email and complete allowed-user setup without writes", async () => {
+  for (const change of [
+    { approvedEmail: "other@example.com" },
+    { approvedEmail: undefined },
+    { accessSetting: undefined },
+    { draft: undefined },
+    { operationalStatus: "TEST" },
+  ]) {
+    const firestore = agencySetupStore();
+    prepareLinkedPendingRep(firestore);
+    firestore.patch(AGENCY_SETUP_COLLECTIONS.users, "user-one", change);
+    const before = firestore.snapshot();
+    const result = await (await agencySetupService(firestore)).bindFirstSignIn({
+      emailVerified: true,
+      providerUid: "linked-provider-uid",
+      signInProvider: "google.com",
+      verifiedEmail: "person@example.com",
+    });
+    assert.ok(["NO_PREPARED_MATCH", "NOT_READY"].includes(result));
+    assert.equal(firestore.attemptedMutations, 0);
+    assert.deepEqual(firestore.snapshot(), before);
+  }
+});
+
+test("legacy binding backfill does not enroll an unapproved email or repair missing admission metadata", async () => {
+  for (const change of [
+    { approvedEmail: "other@example.com" },
+    { approvedEmail: undefined },
+    { accessSetting: undefined },
+    { draft: undefined },
+  ]) {
+    const firestore = agencySetupStore();
+    prepareLegacyProviderBoundRep(firestore);
+    firestore.patch(AGENCY_SETUP_COLLECTIONS.users, "user-one", change);
+    const before = firestore.snapshot();
+    const result = await (await agencySetupService(firestore)).bindFirstSignIn({
+      emailVerified: true,
+      providerUid: "legacy-provider-uid",
+      signInProvider: "google.com",
+      verifiedEmail: "person@example.com",
+    });
+    assert.ok(["NO_PREPARED_MATCH", "NOT_READY"].includes(result));
+    assert.equal(firestore.attemptedMutations, 0);
+    assert.deepEqual(firestore.snapshot(), before);
+  }
+});
+
 test("ambiguous PR240 provider-binding backfill fails before writes", async () => {
   const firestore = agencySetupStore();
   prepareLegacyProviderBoundRep(firestore);
@@ -1146,6 +1201,55 @@ test("newly created pointerless REP draft can complete Rep Profile and Save", as
     ).length,
     1,
   );
+});
+
+test("new prepared Rep with generated opaque IDs survives Save, first sign-in and personal admission", async () => {
+  const firestore = agencySetupStore();
+  const originalNextId = firestore.nextId.bind(firestore);
+  const userId = "U4r8Jq2Hs6Wt9Fn3Ld5A";
+  const repId = "Q7m3Xb9Kp2Nc5Vz8Ra1D";
+  firestore.nextId = (collection) => collection === AGENCY_SETUP_COLLECTIONS.users ? userId
+    : collection === AGENCY_SETUP_COLLECTIONS.reps ? repId : originalNextId(collection);
+  const service = await agencySetupService(firestore);
+  const email = "opaque-prepared@example.invalid";
+  const created = await service.create(agencySetupActor, { accessSetting: "READY_FOR_FIRST_SIGN_IN", approvedGoogleEmail: email, displayName: "Opaque Prepared Rep", role: "REP" });
+  assert.equal(created.id, userId);
+  const saved = await service.save(agencySetupActor, {
+    accessSetting: "READY_FOR_FIRST_SIGN_IN", approvedGoogleEmail: email, displayName: "Opaque Prepared Rep",
+    role: "REP", setupVersion: created.setupVersion, userId,
+    repProfile: { displayName: "Opaque Prepared Rep", hireDate: "2026-07-15" },
+  });
+  assert.equal(saved.state, "AWAITING_FIRST_SIGN_IN");
+  assert.equal(firestore.read(AGENCY_SETUP_COLLECTIONS.users, userId).data()?.repId, repId);
+  const facts = { emailVerified: true, providerUid: "synthetic-new-provider", signInProvider: "google.com", verifiedEmail: email };
+  assert.equal(await service.bindFirstSignIn(facts), "LINKED");
+  assert.equal(firestore.read(AGENCY_SETUP_COLLECTIONS.reps, repId).data()?.lifecycleStatus, "ACTIVE");
+  const store: OperationalIdentityStore = {
+    async findUsersByProviderUid(uid) { return firestore.query(AGENCY_SETUP_COLLECTIONS.users, [{ field: "providerUid", value: uid }]).docs.map((doc) => ({ ...doc.data(), id: doc.id }) as OperationalUser); },
+    async findMappingsByUserId(id) { return firestore.query(AGENCY_SETUP_COLLECTIONS.mappings, [{ field: "userId", value: id }]).docs.map((doc) => ({ ...doc.data(), id: doc.id }) as OperationalUserRepMapping); },
+    async findRepById(id) { const doc = firestore.read(AGENCY_SETUP_COLLECTIONS.reps, id); return doc.exists ? { ...doc.data(), id: doc.id } as OperationalRep : undefined; },
+  };
+  const { verifyAdmittedServerSession } = await import("../src/server/auth/admitted-session");
+  const { readAppWorkspaceSession } = await import("../src/server/auth/app-workspace");
+  const auth = {
+    async verifySessionCookie(_cookie: string, revoked?: boolean) {
+      assert.equal(revoked, true);
+      return { uid: facts.providerUid, email, email_verified: true, firebase: { sign_in_provider: "google.com", identities: {} } } as DecodedIdToken;
+    },
+  } as FirebaseSessionAuth;
+  const workspace = await readAppWorkspaceSession("synthetic-cookie", {
+    verifySession: (cookie) => verifyAdmittedServerSession(cookie, { auth, store }),
+    identityStore: () => store, setupService: () => service,
+  });
+  assert.equal(workspace.ok, true);
+  if (!workspace.ok) throw new Error("Prepared fixture workspace did not resolve");
+  const personal = resolveAuthenticatedPersonalRepContext({ kind: "authenticated", context: workspace.context });
+  assert.equal(personal.kind, "resolved");
+  if (personal.kind !== "resolved") throw new Error("Prepared fixture personal context did not resolve");
+  assert.equal(personal.context.rep.id, repId);
+  assert.equal(personal.context.userId, userId);
+  assert.equal(personal.context.agencyId, agencySetupActor.agencyId);
+  assert.equal(firestore.read(AGENCY_SETUP_COLLECTIONS.users, userId).data()?.repId, repId);
 });
 
 test("pointerless non-draft REP remains blocked without writes or success audit", async () => {

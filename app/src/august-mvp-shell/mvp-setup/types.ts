@@ -1,5 +1,6 @@
 export type UserId = `user-${string}`;
-export type RepId = `rep-${string}`;
+// Rep identities are stable opaque IDs; persisted Firestore IDs need no seed prefix.
+export type RepId = string;
 export type TeamId = `team-${string}`;
 export type RoleKey = "REP" | "MANAGER" | "ADMIN" | "VIEWER";
 export type RepLifecycleStatus = "PENDING" | "ACTIVE" | "INACTIVE" | "ARCHIVED" | "TEST";

@@ -1,3 +1,4 @@
+import { requirePageAdmission } from "../../server/auth/page-admission";
 import { cookies } from "next/headers";
 import { AgencySetupClient } from "../../agency-setup";
 import styles from "../../agency-setup/agency-setup.module.css";
@@ -33,6 +34,7 @@ function ProtectedState({ unavailable = false }: { unavailable?: boolean }) {
 }
 
 export default async function AgencySetupPage() {
+  await requirePageAdmission("/agency-setup");
   const visualQaBypass =
     process.env.NODE_ENV !== "production" &&
     process.env.ZPE_AGENCY_SETUP_VISUAL_QA === "enabled";

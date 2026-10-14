@@ -389,7 +389,7 @@ const activityRoute =
 const productionActivityTruthClient = read(
   "src/august-mvp-shell/activity/production-activity-truth-client.ts",
 );
-const authSessionRoute = read("src/app/api/auth/session/route.ts");
+const authSessionRoute = read("src/app/api/auth/session/route.ts") + read("src/server/auth/session-endpoint.ts") + read("src/server/auth/app-workspace.ts");
 const serverSession = read("src/server/auth/session.ts");
 const operationalIdentity = read("src/server/auth/operational-identity.ts");
 const firebaseClient = read("src/auth/firebase-client.ts");
@@ -520,7 +520,7 @@ check(
       "runGooglePopupSignIn",
       "getIdToken(true)",
       "Sign in with Google",
-      "Sign out",
+        "AccountMenu",
     ]) &&
     hasNone(authSessionClient, ["setPersistence(", "signInWithRedirect"]),
   "Firebase sign-in, Admin session cookies, fail-closed identity, and minimal auth UI must remain connected",
@@ -530,7 +530,8 @@ check(
   "session HTTP status boundary",
   hasAll(authSessionRoute, [
     "getSessionFailureHttpStatus(error.reason)",
-    "authFailure(403, resolution.reason, true)",
+    "throw new AppWorkspaceError(resolution.reason)",
+    "authFailure(session.status, session.reason, session.authenticated)",
   ]) &&
     hasAll(authSessionClient, [
       "response.status === 401",
@@ -575,8 +576,10 @@ check(
   "authenticated personal surface identity",
   hasAll(personalRepContext, [
     "resolveAuthenticatedPersonalRepContext",
-    'state.context.role !== "REP"',
-    'repId.startsWith("rep-")',
+    'state.context?.role !== "REP"',
+    'state.context.scope !== "OWN_REP"',
+    'typeof repId !== "string"',
+    'repId.trim().length === 0',
     'kind: "protected"',
   ]) &&
     hasAll(appFrame, [

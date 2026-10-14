@@ -62,7 +62,7 @@ function repSession(rep: string, user = "user-" + rep): AuthSessionState {
   return { kind: "authenticated", context: {
     role: "REP", scope: "OWN_REP", capabilities: [],
     rep: { id: "rep-" + rep, displayName: rep },
-    user: { id: user, agencyId: "agency-fixture", displayName: user },
+    user: { id: user, agencyId: "agency-fixture", displayName: user, email: "fixture@example.com" },
   } };
 }
 
