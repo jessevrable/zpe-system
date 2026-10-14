@@ -1,14 +1,9 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createFirestoreOperationalIdentityStore } from "./firestore-identity-store";
 import {
-  REP_CAPABILITIES,
-  resolveOperationalIdentity,
-} from "./operational-identity";
-import {
   AgencySetupError,
   createFirestoreAgencySetupService,
 } from "../agency-setup/firestore-service";
-import { LOCKED_ROLE_TEMPLATES } from "../agency-setup/domain";
 import {
   createServerSession,
   getSessionFailureHttpStatus,
@@ -19,6 +14,7 @@ import {
 import { hasTrustedMutationOrigin } from "../security/mutation-origin";
 import { requireAllowedAppIdentity, verifyAdmittedServerSession } from "./admitted-session";
 import { AppAdmissionError } from "./app-admission";
+import { readAppWorkspaceSession } from "./app-workspace";
 
 type SessionEndpointDependencies = {
   verifySession: typeof verifyAdmittedServerSession;
@@ -56,84 +52,12 @@ function authFailure(status: number, reason: string, authenticated = false, clea
 export function createSessionEndpoint(overrides: Partial<SessionEndpointDependencies> = {}) {
   const dependencies = { ...defaultDependencies, ...overrides };
 async function GET(request: NextRequest) {
-  try {
-    const session = await dependencies.verifySession(
-      request.cookies.get(ZPE_SESSION_COOKIE_NAME)?.value,
-    );
-    const store = dependencies.identityStore();
-    if (session.user.role === "ADMIN") {
-      const actor = await dependencies.setupService().resolveActor(
-        session.providerUid,
-      );
-
-      return NextResponse.json(
-        {
-          authenticated: true,
-          context: {
-            capabilities: LOCKED_ROLE_TEMPLATES.ADMIN.permissions,
-            role: "ADMIN",
-            scope: "AGENCY",
-            user: {
-              agencyId: actor.agencyId,
-              displayName: session.user.displayName,
-              email: session.email,
-              id: actor.userId,
-            },
-          },
-          ok: true,
-        },
-        { headers: { "cache-control": "no-store" } },
-      );
-    }
-
-    if (session.user.role !== "REP") {
-      return authFailure(403, "ROLE_SURFACE_UNAVAILABLE", true);
-    }
-
-    const resolution = await resolveOperationalIdentity({
-      providerUid: session.providerUid,
-      requiredCapabilities: REP_CAPABILITIES,
-      store,
-    });
-
-    if (!resolution.ok) {
-      return authFailure(403, resolution.reason, true);
-    }
-
-    return NextResponse.json(
-      {
-        authenticated: true,
-        context: {
-          capabilities: resolution.context.capabilities,
-          rep: {
-            displayName: resolution.context.rep.displayName,
-            id: resolution.context.rep.id,
-          },
-          role: resolution.context.role,
-          scope: resolution.context.scope,
-          user: {
-            agencyId: resolution.context.user.agencyId,
-            displayName: resolution.context.user.displayName,
-            email: session.email,
-            id: resolution.context.user.id,
-          },
-        },
-        ok: true,
-      },
-      { headers: { "cache-control": "no-store" } },
-    );
-  } catch (error) {
-    if (error instanceof AppAdmissionError) return authFailure(403, error.reason, true);
-    if (error instanceof SessionVerificationError) {
-      return authFailure(getSessionFailureHttpStatus(error.reason), error.reason);
-    }
-
-    if (error instanceof AgencySetupError && error.reason === "FORBIDDEN") {
-      return authFailure(403, "ADMIN_ACCESS_REQUIRED", true);
-    }
-
-    return authFailure(503, "AUTH_PROVIDER_UNAVAILABLE");
-  }
+  const session = await readAppWorkspaceSession(request.cookies.get(ZPE_SESSION_COOKIE_NAME)?.value, dependencies);
+  if (!session.ok) return authFailure(session.status, session.reason, session.authenticated);
+  return NextResponse.json(
+    { authenticated: true, context: session.context, ok: true },
+    { headers: { "cache-control": "no-store" } },
+  );
 }
 
 async function POST(request: NextRequest) {

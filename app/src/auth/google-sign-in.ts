@@ -121,8 +121,8 @@ export async function runGooglePopupSignIn<Credential>(
     return { kind: "success" };
   }
 
-  if (response.status === 403 && response.authenticated) {
-    return { kind: "operational-denied", ...(response.reason ? { reason: response.reason } : {}) };
+  if ((response.status === 403 || response.status === 409) && response.authenticated) {
+    return { kind: "operational-denied", ...(response.reason ? { reason: safeSessionDenialReason(response.reason) } : {}) };
   }
 
   return {
@@ -135,4 +135,12 @@ export async function runGooglePopupSignIn<Credential>(
     },
     kind: "client-failure",
   };
+}
+
+export function safeSessionDenialReason(value: unknown): string {
+  return typeof value === "string" && [
+    "ACCOUNT_NOT_ALLOWED", "APPROVED_EMAIL_MISMATCH", "USER_SETUP_NOT_READY",
+    "INACTIVE_USER", "AGENCY_SETUP_NOT_READY", "NO_PREPARED_USER_MATCH",
+    "GOOGLE_ACCOUNT_ALREADY_CONNECTED", "FIRST_SIGN_IN_NOT_ALLOWED",
+  ].includes(value) ? value : "ACCOUNT_NOT_ALLOWED";
 }

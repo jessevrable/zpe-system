@@ -15,6 +15,8 @@ process.env.NODE_PATH = process.env.NODE_PATH ? `${compiledModules}${delimiter}$
 (testRequire("node:module") as { Module: { _initPaths(): void } }).Module._initPaths();
 const { verifyAdmittedServerSession } = testRequire("../src/server/auth/admitted-session") as typeof import("../src/server/auth/admitted-session");
 const { createSessionEndpoint } = testRequire("../src/server/auth/session-endpoint") as typeof import("../src/server/auth/session-endpoint");
+const { readAppWorkspaceSession } = testRequire("../src/server/auth/app-workspace") as typeof import("../src/server/auth/app-workspace");
+const { AgencySetupError } = testRequire("../src/server/agency-setup/firestore-service") as typeof import("../src/server/agency-setup/firestore-service");
 
 const facts = { providerUid: "fixture-uid", emailVerified: true, signInProvider: "google.com", verifiedEmail: "fixture@example.com" };
 const user: OperationalUser = { id: "fixture-user", providerUid: facts.providerUid, displayName: "Stored Admin", approvedEmail: facts.verifiedEmail, agencyId: "fixture-agency", status: "ACTIVE", operationalStatus: "OPERATIONAL", role: "ADMIN", accessSetting: "READY_FOR_FIRST_SIGN_IN", draft: false };
@@ -119,4 +121,42 @@ test("current admission denial and provider outage stay distinct session respons
     assert.equal(response.status, status);
     assert.equal((await response.json()).reason, reason);
   }
+});
+
+test("signed allowed REP with missing or inactive mapping remains on the same denied Login/API decision", async () => {
+  const repUser = { ...user, role: "REP" as const };
+  for (const mappings of [[], [{ id: "fixture-mapping", userId: user.id, repId: "rep-fixture", agencyId: user.agencyId, active: false, primary: true, status: "INACTIVE" as const }]]) {
+    const repStore = { ...store(repUser), async findMappingsByUserId() { return mappings; } };
+    const dependencies = {
+      verifySession: (cookie: string | undefined) => verifyAdmittedServerSession(cookie, { auth: auth(), store: repStore }),
+      identityStore: () => repStore,
+      setupService: () => ({ async bindFirstSignIn() { return "ALREADY_BOUND" as const; }, async resolveActor() { throw new Error("REP must not become Admin"); } }),
+    };
+    const page = await readAppWorkspaceSession("signed-fixture-cookie", dependencies);
+    assert.equal(page.ok, false);
+    if (!page.ok) assert.equal(page.reason, mappings.length === 0 ? "NO_ACTIVE_PRIMARY_MAPPING" : "INACTIVE_MAPPING");
+    const response = await endpoint(dependencies).GET(request("GET"));
+    assert.equal(response.status, 403);
+    assert.equal((await response.json()).reason, page.ok ? "unexpected workspace" : page.reason);
+  }
+});
+
+test("signed allowed Admin with denied actor stays on Login rather than looping back to app", async () => {
+  const dependencies = {
+    verifySession: (cookie: string | undefined) => verifyAdmittedServerSession(cookie, { auth: auth(), store: store() }),
+    identityStore: () => store(),
+    setupService: () => ({ async bindFirstSignIn() { return "ALREADY_BOUND" as const; }, async resolveActor() { throw new AgencySetupError("FORBIDDEN"); } }),
+  };
+  const page = await readAppWorkspaceSession("signed-fixture-cookie", dependencies);
+  assert.deepEqual(page, { ok: false, reason: "ADMIN_ACCESS_REQUIRED", status: 403, authenticated: true });
+  const response = await endpoint(dependencies).GET(request("GET"));
+  assert.equal(response.status, 403);
+  assert.equal((await response.json()).reason, "ADMIN_ACCESS_REQUIRED");
+});
+
+test("first-sign-in identity conflict clears prior cookie and returns a verified 409 denial", async () => {
+  const response = await endpoint({ setupService: () => ({ async bindFirstSignIn() { throw new AgencySetupError("FIRST_SIGN_IN_CONFLICT"); }, async resolveActor() { throw new Error("unused"); } }) }).POST(request("POST", { idToken: "synthetic-token" }));
+  assert.equal(response.status, 409);
+  assert.deepEqual(await response.json(), { authenticated: true, ok: false, reason: "FIRST_SIGN_IN_NOT_ALLOWED" });
+  assert.match(response.headers.get("set-cookie") ?? "", /Max-Age=0/);
 });

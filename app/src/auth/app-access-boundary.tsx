@@ -13,13 +13,14 @@ export function AppAccessBoundary({ children }: { children: ReactNode }) {
   const { state, busy, signInWithGoogle, signOut, refreshSession } = useAuthSession();
   const pathname = usePathname();
   useEffect(() => {
-    if (pathname !== "/login" && state.kind !== "loading" && state.kind !== "authenticated") {
+    if (pathname !== "/login" && state.kind !== "loading" && state.kind !== "authenticated" &&
+      !(state.kind === "protected" && state.reason === "SIGN_OUT_UNCONFIRMED")) {
       window.location.replace(loginPath(window.location.pathname + window.location.search, state.kind === "protected" ? state.reason : undefined));
     }
   }, [pathname, state]);
   if (pathname === "/login") return children;
   if (state.kind === "authenticated") return (
-    <PrivatePlanningSessionProvider>
+    <PrivatePlanningSessionProvider key={JSON.stringify([state.context.user.agencyId, state.context.user.id, state.context.role, state.context.role === "REP" ? state.context.rep.id : null])}>
       <ActivityDogfoodProvider>
         <ActivityRepositoryProvider>{children}</ActivityRepositoryProvider>
       </ActivityDogfoodProvider>

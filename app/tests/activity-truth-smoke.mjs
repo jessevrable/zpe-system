@@ -389,7 +389,7 @@ const activityRoute =
 const productionActivityTruthClient = read(
   "src/august-mvp-shell/activity/production-activity-truth-client.ts",
 );
-const authSessionRoute = read("src/app/api/auth/session/route.ts") + read("src/server/auth/session-endpoint.ts");
+const authSessionRoute = read("src/app/api/auth/session/route.ts") + read("src/server/auth/session-endpoint.ts") + read("src/server/auth/app-workspace.ts");
 const serverSession = read("src/server/auth/session.ts");
 const operationalIdentity = read("src/server/auth/operational-identity.ts");
 const firebaseClient = read("src/auth/firebase-client.ts");
@@ -530,7 +530,8 @@ check(
   "session HTTP status boundary",
   hasAll(authSessionRoute, [
     "getSessionFailureHttpStatus(error.reason)",
-    "authFailure(403, resolution.reason, true)",
+    "throw new AppWorkspaceError(resolution.reason)",
+    "authFailure(session.status, session.reason, session.authenticated)",
   ]) &&
     hasAll(authSessionClient, [
       "response.status === 401",

@@ -20,6 +20,7 @@ import { AccountMenu } from "./account-menu";
 import { getFirebaseClientAuth } from "./firebase-client";
 import {
   runGooglePopupSignIn,
+  safeSessionDenialReason,
   type AuthSignInFailure,
 } from "./google-sign-in";
 
@@ -56,7 +57,7 @@ type AuthSessionContextValue = {
   busy: boolean;
   signInWithGoogle: () => Promise<void>;
   signOut: () => Promise<void>;
-  refreshSession: () => Promise<void>;
+  refreshSession: (options?: { background?: boolean }) => Promise<void>;
   state: AuthSessionState;
 };
 
@@ -116,9 +117,11 @@ export function AuthSessionProvider({ children }: { children: ReactNode }) {
   const [busy, setBusy] = useState(false);
   const sessionGeneration = useRef(0);
 
-  const refreshSession = useCallback(async () => {
+  const refreshSession = useCallback(async (options?: { background?: boolean }) => {
     const generation = ++sessionGeneration.current;
-    setState({ kind: "loading" });
+    // A same-session background check must not discard unsaved workspace state.
+    // Protected/changed results below still replace the confirmed context.
+    if (!options?.background) setState({ kind: "loading" });
     try {
       const response = await fetch("/api/auth/session", { cache: "no-store", credentials: "same-origin" });
       const payload = (await response.json()) as unknown;
@@ -175,11 +178,14 @@ export function AuthSessionProvider({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
-    function checkOnReturn() { if (!busy && document.visibilityState === "visible") void refreshSession(); }
+    function checkOnReturn() {
+      if (state.kind === "protected" && state.reason === "SIGN_OUT_UNCONFIRMED") return;
+      if (!busy && document.visibilityState === "visible") void refreshSession({ background: true });
+    }
     window.addEventListener("focus", checkOnReturn);
     document.addEventListener("visibilitychange", checkOnReturn);
     return () => { window.removeEventListener("focus", checkOnReturn); document.removeEventListener("visibilitychange", checkOnReturn); };
-  }, [busy, refreshSession]);
+  }, [busy, refreshSession, state]);
 
   const signInWithGoogle = useCallback(async () => {
     const generation = ++sessionGeneration.current;
@@ -215,6 +221,7 @@ export function AuthSessionProvider({ children }: { children: ReactNode }) {
         });
 
         let authenticated = false;
+        let reason: string | undefined;
 
         try {
           const payload = (await response.json()) as unknown;
@@ -222,15 +229,13 @@ export function AuthSessionProvider({ children }: { children: ReactNode }) {
             !!payload &&
             typeof payload === "object" &&
             (payload as { authenticated?: unknown }).authenticated === true;
+          if (payload && typeof payload === "object") {
+            reason = safeSessionDenialReason((payload as { reason?: unknown }).reason);
+          }
         } catch {
           // Invalid or absent response bodies cannot establish an authenticated denial.
         }
 
-        let reason: string | undefined;
-        if (!response.ok) {
-          // The response body was consumed above; diagnostic reason is optional.
-          reason = response.status === 403 ? "ACCOUNT_NOT_ALLOWED" : undefined;
-        }
         return { authenticated, ok: response.ok, status: response.status, ...(reason ? { reason } : {}) };
       },
       getIdToken: (credential) => credential.user.getIdToken(true),
