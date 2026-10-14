@@ -120,15 +120,17 @@ function parseSmokeDate(value) {
 
 function isAllowedSmokeDate(value, today = new Date()) {
   const parsed = parseSmokeDate(value);
-
-  if (!parsed || parsed > today) {
+  if (!parsed || !Number.isFinite(today.getTime())) {
     return false;
   }
-
-  const start = new Date(today.getFullYear(), today.getMonth() - 2, 1);
-  const end = new Date(today.getFullYear(), today.getMonth() + 1, 0);
-
-  return parsed >= start && parsed <= end;
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "America/Chicago", year: "numeric", month: "2-digit", day: "2-digit",
+  }).formatToParts(today);
+  const part = (type) => parts.find((item) => item.type === type)?.value;
+  const todayKey = `${part("year")}-${part("month")}-${part("day")}`;
+  const firstEditable = new Date(Date.UTC(Number(part("year")), Number(part("month")) - 3, 1))
+    .toISOString().slice(0, 10);
+  return value >= firstEditable && value <= todayKey;
 }
 
 function isDedicatedSmokeIdentity(userId, repId) {

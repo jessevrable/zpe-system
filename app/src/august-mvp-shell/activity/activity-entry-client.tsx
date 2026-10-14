@@ -1,9 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useAuthSession } from "../../auth";
 import { clearConfirmedActivityDrafts, createActivitySaveGate, getActivityBatchSaveMessage } from "./activity-request-lifetime";
+import { observeAgencyCalendarDate } from "./agency-calendar";
 import {
   currentRep,
   currentRepMapping,
@@ -446,8 +447,8 @@ function buildActivityDays({
   const rowsByDate = new Map(rows.map((row) => [row.date, row]));
   const saveFailedDateKeySet = new Set(saveFailedDateKeys);
   const unconfirmedDateKeySet = new Set(unconfirmedDateKeys);
-  const today = parseDateInput(todayDate) ?? new Date();
-  const todayKey = toDateKey(today);
+  const today = todayDate;
+  const todayKey = todayDate;
 
   return getMonthDays(monthDate).map((date) => {
     const dateKey = toDateKey(date);
@@ -1100,7 +1101,24 @@ function ActivityChangeReview({
 
 export function ActivityEntryClient() {
   const authSession = useAuthSession();
-  const todayDate = useMemo(() => getTodayDateValue(), []);
+  const [todayDate, setTodayDate] = useState(getTodayDateValue);
+  useEffect(() => {
+    const observer = observeAgencyCalendarDate(setTodayDate, {
+      now: () => new Date(),
+      schedule: (callback, delay) => window.setTimeout(callback, delay),
+      cancel: (timer) => window.clearTimeout(timer),
+    });
+    const refreshVisible = () => {
+      if (document.visibilityState === "visible") observer.refresh();
+    };
+    window.addEventListener("focus", observer.refresh);
+    document.addEventListener("visibilitychange", refreshVisible);
+    return () => {
+      observer.stop();
+      window.removeEventListener("focus", observer.refresh);
+      document.removeEventListener("visibilitychange", refreshVisible);
+    };
+  }, []);
   const selectedMonth = useMemo(() => parseDateInput(todayDate) ?? new Date(), [todayDate]);
   const [viewMode, setViewMode] = useState<ActivityViewMode>("table");
   const [drafts, setDrafts] = useState<Record<string, ActivityEntryFormValues>>({});

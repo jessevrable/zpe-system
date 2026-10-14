@@ -2,9 +2,9 @@
 DOC_TITLE: Application Doctrine Dependency Map
 DOC_TYPE: SYSTEM_GRAPH
 STATUS: ACTIVE
-VERSION: 2.73
+VERSION: 2.74
 CREATED_DATE: 2026-05-18
-LAST_UPDATED: 2026-10-09
+LAST_UPDATED: 2026-10-14
 LAST_APPROVED: PENDING
 OWNER: Zimmerman Performance Engine
 
@@ -977,6 +977,11 @@ ROUTE:
 ROUTE_DOC_ID: ZPE-TIME-001
 CURRENT_PATH: 10-domains/time/ZPE-TIME-001_OPERATIONAL_CALENDAR_PERIOD_AND_WORKDAY_BOUNDARY_CONTRACT.md
 OWNS_ROUTING_FOR: Operational calendar primitives, agency workday calendar semantics, holiday and non-working-day classification, daily/weekly/monthly period-key semantics, close-window boundaries, late-entry-window boundaries, reset boundary semantics, OOO marker and workday-state semantics, temporal handoff boundaries.
+
+ROUTE:
+ROUTE_DOC_ID: ZPE-TIME-002
+CURRENT_PATH: 10-domains/time/ZPE-TIME-002_CENTRAL_AGENCY_CALENDAR_AMENDMENT.md
+OWNS_ROUTING_FOR: Non-controlling integrated Central agency calendar amendment trace only. ZPE-TIME-001 owns current calendar interpretation.
 
 ROUTE:
 ROUTE_DOC_ID: ZPE-COMPETITION-001

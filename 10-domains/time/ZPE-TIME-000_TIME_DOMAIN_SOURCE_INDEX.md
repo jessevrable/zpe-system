@@ -2,9 +2,9 @@ DOC_ID: ZPE-TIME-000
 DOC_TITLE: Time Domain Source Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 1.0
+VERSION: 1.1
 CREATED_DATE: 2026-06-03
-LAST_UPDATED: 2026-06-03
+LAST_UPDATED: 2026-10-14
 LAST_APPROVED: PENDING
 OWNER: Zimmerman Performance Engine
 
@@ -51,6 +51,7 @@ DEPENDS_ON:
 RELATED_DOCS:
 - 10-domains/ZPE-DOMAINS-000_DOMAIN_SOURCE_INDEX.md
 - 10-domains/time/ZPE-TIME-001_OPERATIONAL_CALENDAR_PERIOD_AND_WORKDAY_BOUNDARY_CONTRACT.md
+- 10-domains/time/ZPE-TIME-002_CENTRAL_AGENCY_CALENDAR_AMENDMENT.md
 - 01-registries/ZPE-REGISTRY-1_REPOSITORY_SOURCE_INDEX.md
 - 01-registries/ZPE-REGISTRY-3_BEHAVIOR_TOPIC_ROUTING_INDEX.md
 - 01-registries/ZPE-REGISTRY-4_AUTHORITY_LANE_ROUTING_INDEX.md
@@ -155,10 +156,13 @@ NUMBERING_RULE:
 ZPE-TIME-001 is reserved for the operational calendar, period, and workday boundary contract.
 
 NUMBERING_RULE:
+ZPE-TIME-002 records the integrated Central agency calendar amendment. It is non-controlling trace; ZPE-TIME-001 carries the calendar rule.
+
+NUMBERING_RULE:
 Future time-domain contracts must use the next unassigned ZPE-TIME numeric identifier and must be added to this index before being treated as discoverable current source.
 
 NEXT_AVAILABLE_DOC_ID:
-- ZPE-TIME-002
+- ZPE-TIME-003
 
 ---
 

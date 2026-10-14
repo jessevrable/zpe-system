@@ -29,6 +29,7 @@ import type {
   ActivityValidationIssue,
 } from "../../../../august-mvp-shell/activity/types";
 import {
+  getTodayDateValue,
   isActivityDateInsideSelfEditWindow,
   parseDateInput,
   validateActivityEntryForm,
@@ -502,11 +503,10 @@ function issueMessages(issues: readonly ActivityValidationIssue[]): readonly str
   return issues.map((issue) => issue.message);
 }
 
-function protectedReasonForDate(dateValue: string): ProductionActivityTruthProtectedReason {
+function protectedReasonForDate(dateValue: string, today = new Date()): ProductionActivityTruthProtectedReason {
   const parsed = parseDateInput(dateValue);
-  const today = new Date();
 
-  if (parsed && parsed > today) {
+  if (parsed && dateValue > getTodayDateValue(today)) {
     return "FUTURE_DATE";
   }
 
@@ -618,7 +618,8 @@ export async function POST(
   const formValues = isActivityEntryFormValues(body.formValues)
     ? body.formValues
     : undefined;
-  const timestamp = new Date().toISOString();
+  const writeInstant = new Date();
+  const timestamp = writeInstant.toISOString();
 
   if (!actionType || !formValues) {
     return protectedWrite(
@@ -684,13 +685,13 @@ export async function POST(
     );
   }
 
-  const formValidation = validateActivityEntryForm(formValues, new Date(timestamp));
+  const formValidation = validateActivityEntryForm(formValues, writeInstant);
 
   if (!formValidation.valid) {
     const protectedReason = formValidation.issues.some((issue) =>
       issue.message.includes("outside"),
     )
-      ? protectedReasonForDate(formValues.date)
+      ? protectedReasonForDate(formValues.date, writeInstant)
       : "INVALID_ACTIVITY_ROW";
     const rejectedTrace = createTrace({
       actionType,
@@ -713,14 +714,14 @@ export async function POST(
     );
   }
 
-  if (!isActivityDateInsideSelfEditWindow(formValidation.parsed.date, new Date(timestamp))) {
+  if (!isActivityDateInsideSelfEditWindow(formValidation.parsed.date, writeInstant)) {
     const issue = {
       field: "date" as const,
       message: "Rows outside the self-entry edit window cannot be written.",
     };
 
     return protectedWrite(
-      protectedReasonForDate(formValidation.parsed.date),
+      protectedReasonForDate(formValidation.parsed.date, writeInstant),
       "This Activity row is outside the production self-entry edit window.",
       [issue],
       400,

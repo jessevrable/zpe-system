@@ -2,9 +2,9 @@ DOC_ID: ZPE-TIME-001
 DOC_TITLE: Operational Calendar, Period, and Workday Boundary Contract
 DOC_TYPE: CONTRACT
 STATUS: ACTIVE
-VERSION: 1.0
+VERSION: 1.1
 CREATED_DATE: 2026-06-03
-LAST_UPDATED: 2026-06-03
+LAST_UPDATED: 2026-10-14
 LAST_APPROVED: PENDING
 OWNER: Zimmerman Performance Engine
 
@@ -63,6 +63,7 @@ DEPENDS_ON:
 
 RELATED_DOCS:
 - 10-domains/time/ZPE-TIME-000_TIME_DOMAIN_SOURCE_INDEX.md
+- 10-domains/time/ZPE-TIME-002_CENTRAL_AGENCY_CALENDAR_AMENDMENT.md
 - 10-domains/activity/ZPE-ACTIVITY-001_ACTIVITY_ENTRY_WORKFLOW_CONTRACT.md
 - 10-domains/goals/ZPE-GOALS-001_GOALS_AND_TARGETS_BOUNDARY_CONTRACT.md
 - 01-registries/ZPE-REGISTRY-3_BEHAVIOR_TOPIC_ROUTING_INDEX.md
@@ -165,6 +166,25 @@ BOUNDARY: Temporal handoff does not transfer ownership of the primitive; it iden
 
 FINAL_RULE:
 All ZPE source interpretation that depends on dates, periods, workdays, holidays, OOO markers, close windows, late-entry windows, reset boundaries, or temporal handoffs must read this source before applying consumer-domain behavior.
+
+RULE_TYPE: CONTRACT
+RULE_ID: AGENCY_CALENDAR_USES_CENTRAL_TIME
+APPLIES_TO:
+- OPERATIONAL_DATE_AND_DAY_BOUNDARY
+- DAILY_WEEKLY_MONTHLY_PERIOD_KEY_BOUNDARY
+- TEMPORAL_HANDOFF_BOUNDARIES
+STATEMENT: The agency calendar uses America/Chicago Central Time, including its daylight-saving transitions. An operational date and the current day, week, and month are interpreted in this agency calendar, not in the server host timezone, browser device timezone, or a fixed UTC offset.
+RATIONALE: One agency calendar must determine temporal eligibility and period grouping across consumer surfaces.
+ENFORCEMENT: Consumers resolve the same instant to the same agency operational date before applying their own date, period, or window rules. Calendar interpretation does not reinterpret existing effective-date keys or history, change UTC audit instants, alter edit-window length, or grant action authority.
+
+INTEGRATION_TRACE:
+INTEGRATED_SOURCE_DOC_ID: ZPE-TIME-002
+INTEGRATED_SOURCE_PATH: 10-domains/time/ZPE-TIME-002_CENTRAL_AGENCY_CALENDAR_AMENDMENT.md
+ACCEPTING_DOC_ID: ZPE-TIME-001
+ACCEPTING_SOURCE_PATH: 10-domains/time/ZPE-TIME-001_OPERATIONAL_CALENDAR_PERIOD_AND_WORKDAY_BOUNDARY_CONTRACT.md
+INTEGRATED_SCOPE: OPERATIONAL_CALENDAR_PRIMITIVES / AGENCY_CALENDAR_USES_CENTRAL_TIME
+INTEGRATED_DATE: 2026-10-14
+CURRENT_TRUTH_LOCATION: ZPE-TIME-001 / OPERATIONAL_CALENDAR_PRIMITIVES / AGENCY_CALENDAR_USES_CENTRAL_TIME
 
 ---
 

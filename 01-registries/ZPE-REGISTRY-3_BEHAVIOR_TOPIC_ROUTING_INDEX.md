@@ -2,9 +2,9 @@ DOC_ID: ZPE-REGISTRY-3
 DOC_TITLE: Behavior Topic Routing Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 1.7
+VERSION: 1.8
 CREATED_DATE: 2026-05-18
-LAST_UPDATED: 2026-07-15
+LAST_UPDATED: 2026-10-14
 LAST_APPROVED: PENDING
 OWNER: Zimmerman Performance Engine
 
@@ -511,6 +511,8 @@ Explain exception/override as bounded, traceable, and non-baseline unless owning
 BEHAVIOR_TOPIC_ROUTE:
 ROUTE_ID: BTR_CALENDAR_PERIOD_WORKDAY_AND_TEMPORAL_WINDOWS
 QUESTION_PATTERNS:
+- which timezone defines the agency date
+- why does Central midnight define this period boundary
 - why is this a workday
 - why is this not a workday
 - why did this holiday count as non-working
@@ -529,6 +531,7 @@ READ_CONTROLLING_SOURCE:
 - 10-domains/time/ZPE-TIME-001_OPERATIONAL_CALENDAR_PERIOD_AND_WORKDAY_BOUNDARY_CONTRACT.md
 READ_VERIFY_WITH:
 - 10-domains/time/ZPE-TIME-000_TIME_DOMAIN_SOURCE_INDEX.md
+- 10-domains/time/ZPE-TIME-002_CENTRAL_AGENCY_CALENDAR_AMENDMENT.md for non-controlling integration trace only.
 - 10-domains/activity/ZPE-ACTIVITY-001_ACTIVITY_ENTRY_WORKFLOW_CONTRACT.md when activity entry, effective-date, late-entry, or close-window workflow consequences are affected.
 - 10-domains/goals/ZPE-GOALS-001_GOALS_AND_TARGETS_BOUNDARY_CONTRACT.md when goal-specific weighted workday use, eligible pyramid day logic, or period-goal behavior is affected.
 - 10-domains/goals/ZPE-GOALS-002_PLANNING_TARGET_AND_PROJECTION_SANDBOX_BOUNDARY_CONTRACT.md when projection reset or planning configuration behavior is affected.

@@ -60,7 +60,7 @@ class MemoryStore {
   }
 }
 
-const now = new Date(2026, 9, 13, 12);
+const now = new Date("2026-10-13T17:00:00.000Z");
 function parsed(calls = "12", sai = "2") {
   const result = validateActivityEntryForm({
     ...createInitialActivityFormValues("2026-10-13"), calls, soldAllstateItems: sai,
@@ -92,9 +92,9 @@ test("date eligibility rejects tomorrow in the same month and preserves previous
   ] as const) {
     assert.equal(validateActivityEntryForm(createInitialActivityFormValues(date), now).valid, valid, date);
   }
-  const endOfDay = new Date(2026, 9, 31, 23, 59);
+  const endOfDay = new Date("2026-11-01T04:59:00.000Z");
   assert.equal(validateActivityEntryForm(createInitialActivityFormValues("2026-10-31"), endOfDay).valid, true);
-  const nextDay = new Date(2026, 10, 1, 0, 0);
+  const nextDay = new Date("2026-11-01T05:00:00.000Z");
   assert.equal(validateActivityEntryForm(createInitialActivityFormValues("2026-11-02"), nextDay).valid, false);
   assert.equal(validateActivityEntryForm(createInitialActivityFormValues("2026-09-01"), nextDay).valid, true);
   assert.equal(validateActivityEntryForm(createInitialActivityFormValues("2026-08-31"), nextDay).valid, false);
@@ -288,13 +288,29 @@ test("actual POST resolves two REP identities and rejects future dates and clien
     const asserted = await send("jordan", "2026-10-13", { repId: "rep-taylor" });
     assert.equal(asserted.status, 403);
     assert.equal(store.snapshot(), before);
+    mock.timers.setTime(new Date("2026-10-14T01:00:00.000Z").getTime());
+    const centralTomorrow = await send("jordan", "2026-10-14");
+    assert.equal(centralTomorrow.status, 400);
+    assert.equal((await centralTomorrow.json()).protectedReason, "FUTURE_DATE");
+    mock.timers.setTime(new Date("2026-11-01T01:00:00.000Z").getTime());
+    const historical = await send("jordan", "2026-08-01");
+    assert.equal(historical.status, 200);
+    const historicalPayload = await historical.json();
+    assert.equal(historicalPayload.row.date, "2026-08-01");
+    assert.equal(historicalPayload.row.updatedAt, "2026-11-01T01:00:00.000Z");
+    mock.timers.setTime(new Date("2026-11-01T05:00:00.000Z").getTime());
+    const justExpired = await send("jordan", "2026-08-31");
+    assert.equal(justExpired.status, 400);
+    assert.equal((await justExpired.json()).protectedReason, "OUTSIDE_EDITABLE_WINDOW");
+    mock.timers.setTime(now.getTime());
+    const beforeFailure = store.snapshot();
     store.fail = "before-commit";
     const failed = await send("jordan", "2026-10-12");
     assert.equal(failed.status, 502);
     const failure = await failed.json();
     assert.equal(failure.protectedReason, "WRITE_OUTCOME_UNCONFIRMED");
     assert.match(failure.message, /Reload Activity/);
-    assert.equal(store.snapshot(), before);
+    assert.equal(store.snapshot(), beforeFailure);
     assert.equal(network.mock.callCount(), 0);
   } finally {
     mock.timers.reset();
