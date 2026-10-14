@@ -9,6 +9,7 @@ import {
   isActivityDateInsideSelfEditWindow, validateActivityEntryForm,
 } from "../src/august-mvp-shell/activity/validation";
 import { getCurrentRepStatsPeriods, getWorkdayContext } from "../src/august-mvp-shell/stats/periods";
+import { clearConfirmedActivityDrafts, getActivityVisibleMonthDate } from "../src/august-mvp-shell/activity/activity-request-lifetime";
 
 const hostZones = ["Etc/UTC", "America/Chicago", "America/Los_Angeles", "Asia/Tokyo"];
 const cases = [
@@ -89,6 +90,26 @@ test("Central midnight timer respects 23-hour spring and 25-hour fall days", () 
   assert.equal(millisecondsUntilNextAgencyDay(new Date("2026-11-01T05:00Z")), 25 * 60 * 60 * 1000);
   assert.equal(millisecondsUntilNextAgencyDay(new Date("2026-10-14T04:59:59.999Z")), 1);
   assert.equal(millisecondsUntilNextAgencyDay(new Date("2027-01-01T05:59:59.999Z")), 1);
+});
+
+test("Central month rollover keeps unsaved drafts reviewable until saved or explicitly discarded", () => {
+  const draft = { ...createInitialActivityFormValues("2026-10-31"), calls: "12" };
+  const drafts = { "2026-10-31": draft };
+  const today = getAgencyCalendarDate(new Date("2026-11-01T05:00:00.001Z"));
+  assert.equal(getActivityVisibleMonthDate(today, Object.keys(drafts)), "2026-10-01");
+  assert.equal(isActivityDateInsideSelfEditWindow(draft.date, today), true);
+  assert.equal(validateActivityEntryForm(draft, today).valid, true);
+  assert.equal(Object.values(drafts).filter((value) => value.date.startsWith("2026-10")).length, 1);
+  const saved = clearConfirmedActivityDrafts(drafts, drafts);
+  assert.equal(getActivityVisibleMonthDate(today, Object.keys(saved)), "2026-11-01");
+  assert.equal(getActivityVisibleMonthDate(today, []), "2026-11-01", "explicit discard may advance the month");
+  const newerDraft = { "2026-10-31": { ...draft, calls: "15" } };
+  const retained = clearConfirmedActivityDrafts(newerDraft, drafts);
+  assert.equal(getActivityVisibleMonthDate(today, Object.keys(retained)), "2026-10-01");
+  assert.equal(retained["2026-10-31"].calls, "15");
+  assert.equal(getActivityVisibleMonthDate("2027-02-01", Object.keys(drafts)), "2026-10-01");
+  assert.equal(isActivityDateInsideSelfEditWindow(draft.date, "2027-02-01"), false,
+    "an expired draft must stay visible but protected, never become silently writable");
 });
 
 test("interrupted tab clock refreshes after Central midnight/resume and rejects callbacks after cleanup", () => {

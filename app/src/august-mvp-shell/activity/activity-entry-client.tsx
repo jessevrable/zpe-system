@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { useAuthSession } from "../../auth";
-import { clearConfirmedActivityDrafts, createActivitySaveGate, getActivityBatchSaveMessage } from "./activity-request-lifetime";
+import { clearConfirmedActivityDrafts, createActivitySaveGate, getActivityBatchSaveMessage, getActivityVisibleMonthDate } from "./activity-request-lifetime";
 import { observeAgencyCalendarDate } from "./agency-calendar";
 import {
   currentRep,
@@ -1119,9 +1119,12 @@ export function ActivityEntryClient() {
       document.removeEventListener("visibilitychange", refreshVisible);
     };
   }, []);
-  const selectedMonth = useMemo(() => parseDateInput(todayDate) ?? new Date(), [todayDate]);
   const [viewMode, setViewMode] = useState<ActivityViewMode>("table");
   const [drafts, setDrafts] = useState<Record<string, ActivityEntryFormValues>>({});
+  const selectedMonth = useMemo(
+    () => parseDateInput(getActivityVisibleMonthDate(todayDate, Object.keys(drafts))) ?? new Date(),
+    [todayDate, drafts],
+  );
   const [selectedDayKey, setSelectedDayKey] = useState(todayDate);
   const [householdDetailDayKey, setHouseholdDetailDayKey] = useState<string | undefined>();
   const [reviewed, setReviewed] = useState(false);
