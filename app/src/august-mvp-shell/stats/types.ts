@@ -21,6 +21,7 @@ export type RepStatsMetricDefinition = {
 
 export type RepStatsProtectedReason =
   | "NO_DATA"
+  | "NOT_YET_LOADED"
   | "NO_GOAL_CONFIGURED"
   | "NOT_ENOUGH_INFORMATION"
   | "NOT_COMPUTABLE"

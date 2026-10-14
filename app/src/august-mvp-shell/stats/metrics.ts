@@ -220,8 +220,8 @@ export function resolvePyramidProgress({
   if (dailyGoals.length === 0) {
     return protectedRepStatsValue(
       "NO_GOAL_CONFIGURED",
-      "Not entered",
-      "Not entered",
+      "Not configured",
+      "Daily goals not configured",
     );
   }
 

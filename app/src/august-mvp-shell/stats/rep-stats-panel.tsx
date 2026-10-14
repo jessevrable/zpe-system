@@ -9,6 +9,7 @@ import {
 import { useActivityRepository } from "../activity";
 import type { DailyActivityGoal } from "../mvp-setup/types";
 import { repStatsMetricCatalog } from "./metrics";
+import { getPersonalValueLabel } from "./activity-read-state";
 import {
   buildPersonalProgressModel,
   type PersonalProgressModel,
@@ -74,7 +75,7 @@ function formatPercent(
   return `${oneDecimalFormatter.format(goalProgress.value.percentToGoal * 100)}%`;
 }
 
-function PeriodSummaryCard({ rollup }: { rollup: PeriodMetricRollup }) {
+export function PeriodSummaryCard({ rollup }: { rollup: PeriodMetricRollup }) {
   const totals = rollup.totals;
 
   return (
@@ -84,7 +85,7 @@ function PeriodSummaryCard({ rollup }: { rollup: PeriodMetricRollup }) {
           <span className="august-card__eyebrow">{rollup.period.label}</span>
           <h3>{rollup.period.rangeLabel}</h3>
         </div>
-        <strong>{totals.kind === "computed" ? `${rollup.rows.length} row${rollup.rows.length === 1 ? "" : "s"}` : "Not entered"}</strong>
+        <strong>{totals.kind === "computed" ? `${rollup.rows.length} row${rollup.rows.length === 1 ? "" : "s"}` : getPersonalValueLabel(totals)}</strong>
       </div>
       {totals.kind === "computed" ? (
         <dl className="august-detail-list">
@@ -106,13 +107,13 @@ function PeriodSummaryCard({ rollup }: { rollup: PeriodMetricRollup }) {
           </div>
         </dl>
       ) : (
-        <p>Not entered</p>
+        <p>{totals.detail}</p>
       )}
     </article>
   );
 }
 
-function MetricCard({
+export function MetricCard({
   metric,
   totals,
 }: {
@@ -122,12 +123,12 @@ function MetricCard({
   const computed = totals.kind === "computed";
 
   return (
-    <article className={`august-card stats-metric-card ${computed ? "august-card--info" : "august-card--safe"}`}>
+    <article className="august-card stats-metric-card august-card--info">
       <span className="august-card__eyebrow">{metric.shortLabel}</span>
       <strong>
-        {computed ? formatMetricValue(totals.value[metric.field], metric) : "NA"}
+        {computed ? formatMetricValue(totals.value[metric.field], metric) : getPersonalValueLabel(totals)}
       </strong>
-      <p>{computed ? "Month to date" : "Not entered"}</p>
+      <p>{computed ? "Month to date" : totals.detail}</p>
     </article>
   );
 }
@@ -143,7 +144,7 @@ function GoalProgressCard({
         ? "Not entered"
         : goalProgress.reason === "NO_GOAL_CONFIGURED"
           ? "Official goal not configured"
-          : "Protected";
+          : goalProgress.detail;
 
     return (
       <article className="august-card august-card--info">
@@ -217,7 +218,7 @@ function PaceCard({
         ? "Not entered"
         : goalProgress.reason === "NO_GOAL_CONFIGURED"
           ? "Official goal not configured"
-          : "Protected";
+          : goalProgress.detail;
 
     return (
       <article className="august-card august-card--info">
@@ -288,7 +289,7 @@ function PyramidCard({
         ? "Not entered"
         : pyramidProgress.reason === "NO_GOAL_CONFIGURED"
           ? "Daily goals not configured"
-          : "Protected";
+          : pyramidProgress.detail;
 
     return (
       <article className="august-card august-card--info">
@@ -345,7 +346,7 @@ export function RepStatsPanel() {
   const progressModel = useMemo(
     () =>
       buildPersonalProgressModel({
-        activityRowsProtected: durableStorageStatus.kind === "protected",
+        activityReadState: { kind: durableStorageStatus.kind },
         dailyGoals: noConfiguredDailyGoals,
         goal: undefined,
         now,
