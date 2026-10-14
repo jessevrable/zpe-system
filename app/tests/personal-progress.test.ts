@@ -26,10 +26,10 @@ import {
 import { buildPersonalProgressModel } from "../src/august-mvp-shell/stats/personal-progress";
 import { getCurrentRepStatsPeriods } from "../src/august-mvp-shell/stats/periods";
 
-// Synthetic non-Ava identities. Noon avoids calendar-boundary overlap with #262.
+// Synthetic non-Ava identities at one fixed instant on agency October 14 in every host timezone.
 const repId = "rep-cohesion-synthetic-a" as RepId;
 const otherRepId = "rep-cohesion-synthetic-b" as RepId;
-const now = new Date(2026, 9, 14, 12);
+const now = new Date("2026-10-14T17:00:00Z");
 const periods = getCurrentRepStatsPeriods(now);
 const month = periods.find((period) => period.kind === "month")!;
 const zeroValues: ActivityRowValues = {
