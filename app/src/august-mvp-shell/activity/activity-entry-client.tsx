@@ -1,10 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useAuthSession } from "../../auth";
 import { getPersonalValueLabel } from "../stats/activity-read-state";
-import { clearConfirmedActivityDrafts, createActivitySaveGate, getActivityBatchSaveMessage, getActivityDirtyFields as getDirtyFields, getActivityVisibleMonthDate } from "./activity-request-lifetime";
+import type { PersonalActivityReadState } from "../stats/activity-read-state";
+import { clearConfirmedActivityDrafts, createActivitySaveGate, getActivityBatchSaveMessage, getActivityDirtyFields as getDirtyFields, getActivityRepositorySessionKey, getActivityVisibleMonthDate } from "./activity-request-lifetime";
 import { observeAgencyCalendarDate } from "./agency-calendar";
 import {
   currentRep,
@@ -28,6 +29,16 @@ import {
 } from "./activity-display";
 import { PRODUCTION_ACTIVITY_TRUTH_MODE } from "./production-activity-truth-client";
 import { buildSavedActivityMonthSummary } from "./saved-activity-summary";
+import {
+  focusActivityField,
+  getActivityFieldIssueId,
+  getActivityFieldLabel,
+  getActivityFieldFocusState,
+  getActivityFieldNavigationTarget,
+  getActivityFieldTargetId,
+  getActivityReviewChanges,
+  type ActivityFieldNavigationTarget,
+} from "./activity-editing";
 import {
   ACTIVITY_SELF_EDIT_WINDOW_LABEL,
   type ActivityEntryFormValues,
@@ -64,7 +75,7 @@ type DirtyState = {
 
 type ActivityRowStatus = "" | "Today" | "Changed" | "Needs detail" | "Invalid" | "Failed" | "Unconfirmed";
 
-type ActivityDay = {
+export type ActivityDay = {
   repDateKey: string;
   repId: string;
   dateKey: string;
@@ -76,6 +87,7 @@ type ActivityDay = {
   isEditable: boolean;
   editState: "not-entered" | "saved" | "changed" | "review-only";
   metrics: ActivityEntryFormValues;
+  baseline: ActivityEntryFormValues;
   householdDetail: string;
   detailStatus: "not-needed" | "needs-detail" | "complete";
   missingDetails: readonly ActivityDetailRequirement[];
@@ -420,7 +432,7 @@ function getRowStatus({
   return "";
 }
 
-function buildActivityDays({
+export function buildActivityDays({
   drafts,
   monthDate,
   rows,
@@ -489,6 +501,7 @@ function buildActivityDays({
             ? "saved"
             : "not-entered",
       metrics: values,
+      baseline,
       householdDetail: values.householdDetail,
       detailStatus,
       missingDetails,
@@ -537,26 +550,6 @@ function readOnlyMessage(day: ActivityDay): string | undefined {
   return "Older rows are read-only here.";
 }
 
-function changedFieldLabels(day: ActivityDay): string {
-  if (!day.dirtyState.dirty) {
-    return "No changed fields";
-  }
-
-  return day.dirtyState.dirtyFields
-    .map((fieldKey) => {
-      if (fieldKey === "date") {
-        return "Date";
-      }
-
-      if (fieldKey === "householdDetail") {
-        return "Household Detail";
-      }
-
-      return activityMetricFields.find((field) => field.key === fieldKey)?.label ?? fieldKey;
-    })
-    .join(", ");
-}
-
 export function ActivityMonthSummary({
   monthDate,
   repId,
@@ -600,7 +593,7 @@ export function ActivityMonthSummary({
   );
 }
 
-function ActivityTableView({
+export function ActivityTableView({
   days,
   onChange,
   onNormalizePremium,
@@ -657,6 +650,8 @@ function ActivityTableView({
               >
                 <td>
                   <button
+                    id={getActivityFieldTargetId(day.repDateKey, "date")}
+                    aria-describedby={issueMap.date ? getActivityFieldIssueId(day.repDateKey, "date") : undefined}
                     className="activity-date-button"
                     onClick={() => onSelectDay(day.dateKey)}
                     type="button"
@@ -667,6 +662,11 @@ function ActivityTableView({
                       <span className={statusClassName(day)}>{day.rowStatus}</span>
                     ) : null}
                   </button>
+                  {issueMap.date ? (
+                    <small className="activity-field-error" id={getActivityFieldIssueId(day.repDateKey, "date")}>
+                      {issueMap.date}
+                    </small>
+                  ) : null}
                 </td>
                 {tableFields.map((field) => {
                   const issue = issueMap[field.key];
@@ -677,8 +677,10 @@ function ActivityTableView({
                       key={`${day.dateKey}-${field.key}`}
                     >
                       <input
+                        id={getActivityFieldTargetId(day.repDateKey, field.key)}
                         aria-label={`${field.label} for ${day.dateLabel}`}
                         aria-invalid={issue ? "true" : undefined}
+                        aria-describedby={issue ? getActivityFieldIssueId(day.repDateKey, field.key) : undefined}
                         className={metricInputClassName(field.key, Boolean(issue))}
                         disabled={!day.isEditable}
                         inputMode={field.inputMode}
@@ -690,6 +692,11 @@ function ActivityTableView({
                         type="number"
                         value={day.metrics[field.key]}
                       />
+                      {issue ? (
+                        <small className="activity-field-error" id={getActivityFieldIssueId(day.repDateKey, field.key)}>
+                          {issue}
+                        </small>
+                      ) : null}
                     </td>
                   );
                 })}
@@ -710,20 +717,24 @@ function ActivityTableView({
   );
 }
 
-function ActivityCalendarView({
+export function ActivityCalendarView({
   days,
+  onEditField,
   onOpenHouseholdDetail,
   onSelectDay,
   selectedDayKey,
 }: {
   days: readonly ActivityDay[];
+  onEditField: (dateKey: string, field: ActivityFieldKey) => void;
   onOpenHouseholdDetail: (dateKey: string) => void;
   onSelectDay: (dateKey: string) => void;
   selectedDayKey: string;
 }) {
   const cells = buildCalendarCells(days);
+  const selectedDay = days.find((day) => day.dateKey === selectedDayKey);
 
   return (
+    <>
     <div className="activity-calendar-grid" aria-label="Calendar activity cards" role="grid">
       {weekdayHeaders.map((weekday) => (
         <div className="activity-calendar-weekday" key={weekday} role="columnheader">
@@ -746,6 +757,7 @@ function ActivityCalendarView({
 
         return (
           <button
+            aria-selected={selectedDayKey === day.dateKey}
             className={[
               "activity-day-card",
               day.isToday ? "activity-day-card--today" : "",
@@ -757,12 +769,7 @@ function ActivityCalendarView({
               .filter(Boolean)
               .join(" ")}
             key={day.repDateKey}
-            onClick={() => {
-              onSelectDay(day.dateKey);
-              if (shouldShowHouseholdDetailAction(day)) {
-                onOpenHouseholdDetail(day.dateKey);
-              }
-            }}
+            onClick={() => onSelectDay(day.dateKey)}
             role="gridcell"
             type="button"
           >
@@ -787,6 +794,27 @@ function ActivityCalendarView({
         );
       })}
     </div>
+    {selectedDay ? (
+      <section className="activity-calendar-selection" aria-label={`Selected day ${selectedDay.dateLabel}`}>
+        <strong>Selected day: {selectedDay.dateLabel}</strong>
+        {readOnlyMessage(selectedDay) ? <p>{readOnlyMessage(selectedDay)}</p> : null}
+        <div className="activity-calendar-selection__actions">
+          <button
+            className="activity-secondary-button"
+            onClick={() => onEditField(selectedDay.dateKey, selectedDay.isEditable ? "calls" : "date")}
+            type="button"
+          >
+            {selectedDay.isEditable ? "Edit values" : "View values"}
+          </button>
+          {shouldShowHouseholdDetailAction(selectedDay) ? (
+            <button className="activity-secondary-button" onClick={() => onOpenHouseholdDetail(selectedDay.dateKey)} type="button">
+              Household Detail
+            </button>
+          ) : null}
+        </div>
+      </section>
+    ) : null}
+    </>
   );
 }
 
@@ -844,8 +872,10 @@ function ActivityDetailsCell({
               >
                 <span>{field.label}</span>
                 <input
+                  id={getActivityFieldTargetId(day.repDateKey, field.key)}
                   aria-label={`${field.label} for ${day.dateLabel}`}
                   aria-invalid={issue ? "true" : undefined}
+                  aria-describedby={issue ? getActivityFieldIssueId(day.repDateKey, field.key) : undefined}
                   className={[
                     "activity-premium-detail-input",
                     issue ? "activity-premium-detail-input--invalid" : "",
@@ -862,6 +892,11 @@ function ActivityDetailsCell({
                   type="text"
                   value={day.metrics[field.key]}
                 />
+                {issue ? (
+                  <small className="activity-field-error" id={getActivityFieldIssueId(day.repDateKey, field.key)}>
+                    {issue}
+                  </small>
+                ) : null}
               </label>
             );
           })}
@@ -931,12 +966,12 @@ function HouseholdDetailDialog({
 
         <label
           className="activity-form-field activity-form-field--wide"
-          htmlFor={`household-detail-dialog-${day.dateKey}`}
+          htmlFor={getActivityFieldTargetId(day.repDateKey, "householdDetail")}
         >
           <span>Household Detail</span>
           <textarea
             disabled={!day.isEditable}
-            id={`household-detail-dialog-${day.dateKey}`}
+            id={getActivityFieldTargetId(day.repDateKey, "householdDetail")}
             onChange={(event) => setValue(event.target.value)}
             placeholder="Household names or equivalent detail"
             value={value}
@@ -961,11 +996,13 @@ function HouseholdDetailDialog({
   );
 }
 
-function ActivityChangeReview({
+export function ActivityChangeReview({
+  activityReadState,
   changedDays,
   detailNeededCount,
   invalidCount,
   onDiscard,
+  onEditField,
   onSave,
   reviewed,
   saveMessage,
@@ -973,10 +1010,12 @@ function ActivityChangeReview({
   saveBlocked,
   setReviewed,
 }: {
+  activityReadState: PersonalActivityReadState;
   changedDays: readonly ActivityDay[];
   detailNeededCount: number;
   invalidCount: number;
   onDiscard: () => void;
+  onEditField: (dateKey: string, field: ActivityFieldKey) => void;
   onSave: () => void | Promise<void>;
   reviewed: boolean;
   saveMessage?: SaveMessage;
@@ -985,6 +1024,8 @@ function ActivityChangeReview({
   setReviewed: (reviewed: boolean) => void;
 }) {
   const hasChanges = changedDays.length > 0;
+  const firstInvalidDay = changedDays.find((day) => !day.validation.valid);
+  const firstIssue = firstInvalidDay?.validation.issues[0];
 
   return (
     <section
@@ -1022,6 +1063,11 @@ function ActivityChangeReview({
         </div>
         {hasChanges ? (
           <div className="activity-review-actions">
+            {firstInvalidDay && firstIssue ? (
+              <button className="activity-secondary-button" disabled={saveBlocked} onClick={() => onEditField(firstInvalidDay.dateKey, firstIssue.field)} type="button">
+                Fix first error
+              </button>
+            ) : null}
             <button
               className="august-button august-button--primary"
               disabled={saveBlocked}
@@ -1054,9 +1100,31 @@ function ActivityChangeReview({
                 <span className={statusClassName(day)}>{day.rowStatus}</span>
               ) : null}
               <strong>{day.dateLabel}</strong>
-              <p>{changedFieldLabels(day)}</p>
+              <dl className="activity-review-diff">
+                {getActivityReviewChanges({ baseline: day.baseline, values: day.metrics, validation: day.validation, baselineReadState: activityReadState }).map((change) => (
+                  <div key={change.field}>
+                    <dt>
+                      <button className="activity-review-field-link" disabled={saveBlocked} onClick={() => onEditField(day.dateKey, change.field)} type="button">
+                        {change.label}
+                      </button>
+                    </dt>
+                    <dd>
+                      <span>Before: {change.before}</span><span>After: {change.after}</span>
+                      {activityReadState.kind === "available" && change.before === change.after ? <span>Same value after formatting.</span> : null}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
               {!day.validation.valid ? (
-                <small>{day.validation.issues.length} issue(s) to fix</small>
+                <ul className="activity-review-errors" aria-label={`Errors for ${day.dateLabel}`}>
+                  {day.validation.issues.map((issue) => (
+                    <li key={issue.field}>
+                      <button className="activity-review-field-link" disabled={saveBlocked} onClick={() => onEditField(day.dateKey, issue.field)} type="button">
+                        {getActivityFieldLabel(issue.field)}: {issue.message}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
               ) : day.missingDetails.length > 0 ? (
                 <small>{detailStatusLabel(day)} after save</small>
               ) : null}
@@ -1107,6 +1175,8 @@ export function ActivityEntryClient() {
     };
   }, []);
   const [viewMode, setViewMode] = useState<ActivityViewMode>("table");
+  const [pendingFocus, setPendingFocus] = useState<(ActivityFieldNavigationTarget & { scopeKey: string }) | undefined>();
+  const consumedFocus = useRef<typeof pendingFocus>(undefined);
   const [drafts, setDrafts] = useState<Record<string, ActivityEntryFormValues>>({});
   const [selectedDayKey, setSelectedDayKey] = useState(todayDate);
   const [householdDetailDayKey, setHouseholdDetailDayKey] = useState<string | undefined>();
@@ -1175,6 +1245,36 @@ export function ActivityEntryClient() {
   const changedDaysMissingDetails = changedDays.filter(
     (day) => day.missingDetails.length > 0,
   );
+
+  const focusScopeKey = PRODUCTION_ACTIVITY_TRUTH_MODE
+    ? getActivityRepositorySessionKey(authSession.state)
+    : JSON.stringify(["preview", currentRepId]);
+  useEffect(() => {
+    if (!pendingFocus || consumedFocus.current === pendingFocus) return;
+    const focusState = getActivityFieldFocusState(pendingFocus, {
+      scopeKey: focusScopeKey, viewMode, detailDayKey: householdDetailDayKey,
+    });
+    if (focusState === "discard") {
+      consumedFocus.current = pendingFocus;
+      return;
+    }
+    if (focusState === "wait") return;
+    focusActivityField(document, pendingFocus);
+    consumedFocus.current = pendingFocus;
+  }, [pendingFocus, viewMode, householdDetailDayKey, focusScopeKey]);
+
+  function editDayField(dateKey: string, field: ActivityFieldKey) {
+    const day = days.find((candidate) => candidate.dateKey === dateKey);
+    if (!day) return;
+    const target = getActivityFieldNavigationTarget({
+      repDateKey: day.repDateKey, dateKey, field, editable: day.isEditable,
+    });
+    setSelectedDayKey(dateKey);
+    setViewMode(target.viewMode);
+    setHouseholdDetailDayKey(target.detailDayKey);
+    setReviewed(false);
+    setPendingFocus({ ...target, scopeKey: focusScopeKey });
+  }
 
   function openHouseholdDetail(dateKey: string) {
     setSelectedDayKey(dateKey);
@@ -1372,10 +1472,12 @@ export function ActivityEntryClient() {
       />
 
       <ActivityChangeReview
+        activityReadState={durableStorageStatus}
         changedDays={changedDays}
         detailNeededCount={changedDaysMissingDetails.length}
         invalidCount={invalidChangedDays.length}
         onDiscard={discardChangedDays}
+        onEditField={editDayField}
         onSave={saveChangedDays}
         reviewed={reviewed}
         saveMessage={saveMessage}
@@ -1396,6 +1498,7 @@ export function ActivityEntryClient() {
       ) : (
         <ActivityCalendarView
           days={days}
+          onEditField={editDayField}
           onOpenHouseholdDetail={openHouseholdDetail}
           onSelectDay={setSelectedDayKey}
           selectedDayKey={selectedDay.dateKey}
