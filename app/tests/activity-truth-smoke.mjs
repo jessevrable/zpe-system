@@ -576,8 +576,10 @@ check(
   "authenticated personal surface identity",
   hasAll(personalRepContext, [
     "resolveAuthenticatedPersonalRepContext",
-    'state.context.role !== "REP"',
-    'repId.startsWith("rep-")',
+    'state.context?.role !== "REP"',
+    'state.context.scope !== "OWN_REP"',
+    'typeof repId !== "string"',
+    'repId.trim().length === 0',
     'kind: "protected"',
   ]) &&
     hasAll(appFrame, [
