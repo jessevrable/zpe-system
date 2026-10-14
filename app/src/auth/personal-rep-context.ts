@@ -45,21 +45,21 @@ export function resolveAuthenticatedPersonalRepContext(
     return { kind: "protected", reason: "SESSION_PROTECTED" };
   }
 
-  if (state.context.role !== "REP") {
+  if (state.context?.role !== "REP") {
     return { kind: "protected", reason: "NON_REP_ROLE" };
   }
 
-  const agencyId = state.context.user.agencyId.trim();
-  const repId = state.context.rep.id.trim();
-  const repDisplayName = state.context.rep.displayName.trim();
-  const userId = state.context.user.id.trim();
+  const agencyId = state.context.user?.agencyId;
+  const repId = state.context.rep?.id;
+  const repDisplayName = state.context.rep?.displayName;
+  const userId = state.context.user?.id;
 
   if (
-    agencyId.length === 0 ||
-    !repId.startsWith("rep-") ||
-    repId.length <= "rep-".length ||
-    repDisplayName.length === 0 ||
-    userId.length === 0
+    state.context.scope !== "OWN_REP" ||
+    typeof agencyId !== "string" || agencyId.trim().length === 0 ||
+    typeof repId !== "string" || repId.trim().length === 0 ||
+    typeof repDisplayName !== "string" || repDisplayName.trim().length === 0 ||
+    typeof userId !== "string" || userId.trim().length === 0
   ) {
     return { kind: "protected", reason: "INVALID_REP_CONTEXT" };
   }
@@ -69,8 +69,9 @@ export function resolveAuthenticatedPersonalRepContext(
     context: {
       agencyId,
       rep: {
-        id: repId as RepId,
-        displayName: repDisplayName,
+        // Preserve the server-resolved identity exactly; this projection grants no authority.
+        id: repId,
+        displayName: repDisplayName.trim(),
       },
       userId,
     },

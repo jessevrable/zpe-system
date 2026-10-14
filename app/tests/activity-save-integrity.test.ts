@@ -229,23 +229,24 @@ test("corrupt or cross-rep replay receipt fails closed without another write", a
   assert.equal(store.snapshot(), before);
 });
 
-test("actual POST resolves two REP identities and rejects future dates and client rep assertions", async () => {
+test("actual Activity routes preserve opaque and legacy REP identities and reject client rep assertions", async () => {
   process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID = "zpe-synthetic-activity-tests";
   const { getFirebaseAdminAuth, getFirebaseAdminFirestore } = await import("../src/server/firebase/admin");
-  const { POST } = await import("../src/app/api/august-mvp/activity-truth/route");
+  const { GET, POST } = await import("../src/app/api/august-mvp/activity-truth/route");
+  const { getApps } = await import("firebase-admin/app");
   const auth = getFirebaseAdminAuth();
   const firestore = getFirebaseAdminFirestore();
   const store = new MemoryStore();
   const fixture = (suffix: string) => ({
-    user: { id: "user-" + suffix, providerUid: "provider-" + suffix, displayName: suffix,
+    user: { id: suffix === "opaque" ? "U4r8Jq2Hs6Wt9Fn3Ld5A" : "user-" + suffix, providerUid: "provider-" + suffix, displayName: suffix,
       agencyId: "agency-fixture", status: "ACTIVE", operationalStatus: "OPERATIONAL", role: "REP",
       approvedEmail: suffix + "@example.com", accessSetting: "READY_FOR_FIRST_SIGN_IN", draft: false },
-    mapping: { id: "mapping-" + suffix, userId: "user-" + suffix, repId: "rep-" + suffix,
+    mapping: { id: "mapping-" + suffix, userId: suffix === "opaque" ? "U4r8Jq2Hs6Wt9Fn3Ld5A" : "user-" + suffix, repId: suffix === "opaque" ? "Q7m3Xb9Kp2Nc5Vz8Ra1D" : "rep-" + suffix,
       agencyId: "agency-fixture", active: true, primary: true, status: "ACTIVE" },
-    rep: { id: "rep-" + suffix, displayName: suffix, agencyId: "agency-fixture",
+    rep: { id: suffix === "opaque" ? "Q7m3Xb9Kp2Nc5Vz8Ra1D" : "rep-" + suffix, displayName: suffix, agencyId: "agency-fixture",
       lifecycleStatus: "ACTIVE", operationalStatus: "OPERATIONAL" },
   });
-  const fixtures = [fixture("jordan"), fixture("taylor")];
+  const fixtures = [fixture("jordan"), fixture("taylor"), fixture("opaque")];
   const document = (data: Data & { id: string }) => ({ id: data.id, exists: true, data: () => data });
   const collection = mock.method(firestore, "collection", (name: string) => {
     let filter: [string, unknown] | undefined;
@@ -269,7 +270,21 @@ test("actual POST resolves two REP identities and rejects future dates and clien
     uid: cookie, email: cookie.replace("provider-", "") + "@example.com", email_verified: true,
     firebase: { identities: {}, sign_in_provider: "google.com" },
   }));
-  const network = mock.method(globalThis, "fetch", async () => { throw new Error("Network forbidden in fixture tests"); });
+  // Intercept the credential method before any access-token request; no credentials are read.
+  const credential = getApps()[0].options.credential!;
+  const accessToken = mock.method(credential, "getAccessToken", async () => ({ access_token: "synthetic-no-network-token", expires_in: 3600 }));
+  let allowSyntheticRead = false;
+  const network = mock.method(globalThis, "fetch", async (input: string | URL | Request) => {
+    assert.equal(allowSyntheticRead, true, "No unplanned fixture network call");
+    const url = new URL(String(input));
+    assert.equal(url.hostname, "firestore.googleapis.com");
+    assert.ok(url.pathname.includes("/projects/zpe-synthetic-activity-tests/"));
+    const ownerId = decodeURIComponent(url.pathname.split("/zpeFirstActivityTruthSliceReps/")[1]?.split("/")[0] ?? "");
+    assert.ok(fixtures.some((item) => item.rep.id === ownerId));
+    return new Response(JSON.stringify({ documents: [...store.data.entries()]
+      .filter(([key, data]) => key.startsWith(`zpeFirstActivityTruthSliceReps/${ownerId}/activityRows/`) && typeof data.rowJson === "string")
+      .map(([, data]) => ({ fields: { rowJson: { stringValue: data.rowJson } } })) }), { status: 200 });
+  });
   mock.timers.enable({ apis: ["Date"], now });
   try {
     const send = (suffix: string, formDate = "2026-10-13", extra: Data = {}) => POST(new NextRequest(
@@ -278,13 +293,28 @@ test("actual POST resolves two REP identities and rejects future dates and clien
         body: JSON.stringify({ actionType: "CREATE",
           formValues: { ...createInitialActivityFormValues(formDate), calls: suffix === "jordan" ? "12" : "30" }, ...extra }),
       }));
-    for (const suffix of ["jordan", "taylor"]) {
+    for (const suffix of ["jordan", "taylor", "opaque"]) {
       const response = await send(suffix);
       assert.equal(response.status, 200);
       const payload = await response.json();
-      assert.equal(payload.row.activityOwnerRep.repId, "rep-" + suffix);
-      assert.equal(payload.row.actingUser.userId, "user-" + suffix);
+      assert.equal(payload.row.activityOwnerRep.repId, fixture(suffix).rep.id);
+      assert.equal(payload.row.actingUser.userId, fixture(suffix).user.id);
     }
+    assert.equal(network.mock.callCount(), 0);
+    allowSyntheticRead = true;
+    for (const suffix of ["jordan", "opaque"]) {
+      const response = await GET(new NextRequest("http://localhost/api/august-mvp/activity-truth", { headers: { cookie: "zpe_session=provider-" + suffix } }));
+      assert.equal(response.status, 200);
+      const payload = await response.json();
+      assert.equal(payload.rows.length, 1);
+      assert.equal(payload.rows[0].activityOwnerRep.repId, fixture(suffix).rep.id);
+      assert.equal(payload.rows[0].actingUser.userId, fixture(suffix).user.id);
+    }
+    const readCalls = network.mock.callCount();
+    const assertedRead = await GET(new NextRequest("http://localhost/api/august-mvp/activity-truth?repId=rep-taylor", { headers: { cookie: "zpe_session=provider-opaque" } }));
+    assert.equal(assertedRead.status, 403);
+    assert.equal(network.mock.callCount(), readCalls);
+    allowSyntheticRead = false;
     const before = store.snapshot();
     const future = await send("jordan", "2026-10-14");
     assert.equal(future.status, 400);
@@ -315,10 +345,10 @@ test("actual POST resolves two REP identities and rejects future dates and clien
     assert.equal(failure.protectedReason, "WRITE_OUTCOME_UNCONFIRMED");
     assert.match(failure.message, /Reload Activity/);
     assert.equal(store.snapshot(), beforeFailure);
-    assert.equal(network.mock.callCount(), 0);
+    assert.equal(network.mock.callCount(), readCalls);
   } finally {
     mock.timers.reset();
-    collection.mock.restore(); transaction.mock.restore(); verify.mock.restore(); network.mock.restore();
+    collection.mock.restore(); transaction.mock.restore(); verify.mock.restore(); accessToken.mock.restore(); network.mock.restore();
   }
 });
 
