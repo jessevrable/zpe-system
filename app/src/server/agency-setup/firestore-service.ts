@@ -1072,18 +1072,23 @@ class FirestoreAgencySetupService implements AgencySetupService {
           throw new AgencySetupError("FIRST_SIGN_IN_CONFLICT");
         }
         const boundUser = parseUser(providerUsers.docs[0]);
+        const boundData = providerUsers.docs[0].data();
         if (boundUser.agencyId !== binding.agencyId || boundUser.providerUid !== providerUid) {
           throw new AgencySetupError("FIRST_SIGN_IN_CONFLICT");
         }
+        if (!optionalString(boundData, "approvedEmail") || canonicalizeApprovedEmail(boundData.approvedEmail) !== email) return "NO_PREPARED_MATCH";
+        if (boundUser.operationalStatus !== "OPERATIONAL") return "NOT_READY";
         if (boundUser.status !== "ACTIVE" || boundUser.accessSetting === "INACTIVE") return "INACTIVE";
-        if (boundUser.draft || boundUser.setupIssue) return "NOT_READY";
+        if (boundData.accessSetting !== "READY_FOR_FIRST_SIGN_IN" || boundData.draft !== false || boundData.setupIssue) return "NOT_READY";
         return "ALREADY_BOUND";
       }
       if (providerUsers.docs.length > 1) throw new AgencySetupError("FIRST_SIGN_IN_CONFLICT");
       if (providerUsers.docs.length === 1) {
         const existing = parseUser(providerUsers.docs[0]);
+        const existingData = providerUsers.docs[0].data();
+        if (!optionalString(existingData, "approvedEmail") || canonicalizeApprovedEmail(existingData.approvedEmail) !== email) return "NO_PREPARED_MATCH";
         if (existing.status !== "ACTIVE" || existing.accessSetting === "INACTIVE") return "INACTIVE";
-        if (existing.operationalStatus !== "OPERATIONAL" || existing.draft || existing.setupIssue) {
+        if (existing.operationalStatus !== "OPERATIONAL" || existingData.accessSetting !== "READY_FOR_FIRST_SIGN_IN" || existingData.draft !== false || existingData.setupIssue) {
           return "NOT_READY";
         }
         if (existing.role !== "REP" || !existing.repId || !existing.mappingId) return "NOT_READY";
@@ -1139,6 +1144,7 @@ class FirestoreAgencySetupService implements AgencySetupService {
         transaction.get(this.firestore.collection(AGENCY_SETUP_COLLECTIONS.users).where("approvedEmail", "==", email).limit(2)),
       ]);
       const user = parseUser(userSnapshot);
+      const preparedData = userSnapshot.data()!;
       if (preparedUsers.docs.length !== 1 || preparedUsers.docs[0].id !== user.id ||
         reservationSnapshot.data()?.canonicalEmail !== email ||
         reservationSnapshot.data()?.agencyId !== user.agencyId || reservationSnapshot.data()?.status !== "RESERVED") {
@@ -1149,8 +1155,9 @@ class FirestoreAgencySetupService implements AgencySetupService {
         return "ALREADY_BOUND";
       }
       if (user.status !== "ACTIVE" || user.accessSetting === "INACTIVE") return "INACTIVE";
-      if (user.operationalStatus !== "OPERATIONAL" || user.draft ||
-        user.approvedEmail !== email || user.setupIssue) return "NOT_READY";
+      if (user.operationalStatus !== "OPERATIONAL" || preparedData.draft !== false ||
+        preparedData.accessSetting !== "READY_FOR_FIRST_SIGN_IN" ||
+        preparedData.approvedEmail !== email || preparedData.setupIssue) return "NOT_READY";
       assertRoleAssignment(assignmentSnapshot.data(), user, []);
 
       let repRef;

@@ -389,7 +389,7 @@ const activityRoute =
 const productionActivityTruthClient = read(
   "src/august-mvp-shell/activity/production-activity-truth-client.ts",
 );
-const authSessionRoute = read("src/app/api/auth/session/route.ts");
+const authSessionRoute = read("src/app/api/auth/session/route.ts") + read("src/server/auth/session-endpoint.ts");
 const serverSession = read("src/server/auth/session.ts");
 const operationalIdentity = read("src/server/auth/operational-identity.ts");
 const firebaseClient = read("src/auth/firebase-client.ts");
@@ -520,7 +520,7 @@ check(
       "runGooglePopupSignIn",
       "getIdToken(true)",
       "Sign in with Google",
-      "Sign out",
+        "AccountMenu",
     ]) &&
     hasNone(authSessionClient, ["setPersistence(", "signInWithRedirect"]),
   "Firebase sign-in, Admin session cookies, fail-closed identity, and minimal auth UI must remain connected",

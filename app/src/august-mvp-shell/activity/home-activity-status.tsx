@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo } from "react";
+import { useMemo } from "react";
 import {
   resolveAuthenticatedPersonalRepContext,
   useAuthSession,
@@ -419,22 +419,6 @@ function MonthlySnapshotStrip({
   );
 }
 
-function HomeHeroGreetingSync({ displayName }: { displayName: string | undefined }) {
-  const greeting = getRepFirstName(displayName);
-
-  useEffect(() => {
-    const eyebrow = document.querySelector<HTMLElement>(".august-shell--home .shell__eyebrow");
-
-    if (!eyebrow) {
-      return;
-    }
-
-    eyebrow.textContent = greeting;
-    eyebrow.setAttribute("aria-label", greeting);
-  }, [greeting]);
-
-  return null;
-}
 
 function ExecutionMetricIcon({ icon }: { icon: ExecutionMetricIconKind }) {
   const className = `home-execution-metric__icon home-execution-metric__icon--${icon}`;
@@ -759,20 +743,6 @@ export function HomeActivityRepositoryStatus() {
       }),
     [currentRepId, durableStorageStatus.kind, now, periodKey, rows, targetValue],
   );
-  const todayRow = progressModel.todayRow;
-  const dailyPlans = buildDailyTargetPlans({
-    dailyGoals: noConfiguredDailyGoals,
-    todayRow,
-  });
-  const monthRows = progressModel.monthRows;
-  const privatePlanningProgress = progressModel.privatePlanningProgress;
-  const focus = getFocus({
-    dailyPlans,
-    goalProgress: progressModel.goalProgress,
-    pyramidProgress: progressModel.pyramidProgress,
-    storageKind: durableStorageStatus.kind,
-    todayRow,
-  });
   if (!currentRep) {
     return (
       <section className="august-section" aria-labelledby="home-computed-title">
@@ -784,16 +754,30 @@ export function HomeActivityRepositoryStatus() {
     );
   }
 
+  return <HomeProgressOverview displayName={currentRep.displayName} progressModel={progressModel} storageKind={durableStorageStatus.kind} targetValue={targetValue} />;
+}
+
+export function HomeProgressOverview({ displayName, progressModel, storageKind, targetValue }: {
+  displayName: string;
+  progressModel: ReturnType<typeof buildPersonalProgressModel>;
+  storageKind: Parameters<typeof getFocus>[0]["storageKind"];
+  targetValue: number | undefined;
+}) {
+  const todayRow = progressModel.todayRow;
+  const monthRows = progressModel.monthRows;
+  const privatePlanningProgress = progressModel.privatePlanningProgress;
+  const dailyPlans = buildDailyTargetPlans({ dailyGoals: noConfiguredDailyGoals, todayRow });
+  const focus = getFocus({ dailyPlans, goalProgress: progressModel.goalProgress, pyramidProgress: progressModel.pyramidProgress, storageKind, todayRow });
   return (
     <section
       className="august-section home-rep-panel home-command-center"
-      aria-label={`Home for ${currentRep.displayName}`}
+      aria-label={`Home for ${displayName}`}
     >
-      <HomeHeroGreetingSync displayName={currentRep.displayName} />
+      <div className="home-overview-heading"><p className="home-section-kicker">{getRepFirstName(displayName)}</p><h2>Your day at a glance</h2></div>
       <MonthlySnapshotStrip
         goalProgress={progressModel.goalProgress}
         monthRollup={progressModel.monthRollup}
-        storageKind={durableStorageStatus.kind}
+        storageKind={storageKind}
       />
 
       <div className="home-feature-grid">
@@ -801,13 +785,13 @@ export function HomeActivityRepositoryStatus() {
           dailyPlans={dailyPlans}
           focus={focus}
           pyramidProgress={progressModel.pyramidProgress}
-          storageKind={durableStorageStatus.kind}
+          storageKind={storageKind}
           todayRow={todayRow}
         />
         <SaiTrendCard
           goalProgress={progressModel.goalProgress}
           monthRows={monthRows}
-          storageKind={durableStorageStatus.kind}
+          storageKind={storageKind}
         />
       </div>
 

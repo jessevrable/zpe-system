@@ -238,7 +238,8 @@ test("actual POST resolves two REP identities and rejects future dates and clien
   const store = new MemoryStore();
   const fixture = (suffix: string) => ({
     user: { id: "user-" + suffix, providerUid: "provider-" + suffix, displayName: suffix,
-      agencyId: "agency-fixture", status: "ACTIVE", operationalStatus: "OPERATIONAL", role: "REP" },
+      agencyId: "agency-fixture", status: "ACTIVE", operationalStatus: "OPERATIONAL", role: "REP",
+      approvedEmail: suffix + "@example.com", accessSetting: "READY_FOR_FIRST_SIGN_IN", draft: false },
     mapping: { id: "mapping-" + suffix, userId: "user-" + suffix, repId: "rep-" + suffix,
       agencyId: "agency-fixture", active: true, primary: true, status: "ACTIVE" },
     rep: { id: "rep-" + suffix, displayName: suffix, agencyId: "agency-fixture",
@@ -264,7 +265,10 @@ test("actual POST resolves two REP identities and rejects future dates and clien
   });
   const transaction = mock.method(firestore, "runTransaction", (callback: Parameters<MemoryStore["runTransaction"]>[0]) =>
     store.runTransaction(callback));
-  const verify = mock.method(auth, "verifySessionCookie", async (cookie: string) => ({ uid: cookie }));
+  const verify = mock.method(auth, "verifySessionCookie", async (cookie: string) => ({
+    uid: cookie, email: cookie.replace("provider-", "") + "@example.com", email_verified: true,
+    firebase: { identities: {}, sign_in_provider: "google.com" },
+  }));
   const network = mock.method(globalThis, "fetch", async () => { throw new Error("Network forbidden in fixture tests"); });
   mock.timers.enable({ apis: ["Date"], now });
   try {

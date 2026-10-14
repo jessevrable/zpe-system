@@ -995,6 +995,53 @@ test("valid PR240 provider-binding backfill preserves one exact REP mapping", as
   assert.ok(firestore.committedMutations > 0);
 });
 
+test("bound account requires its current approved email and complete allowed-user setup without writes", async () => {
+  for (const change of [
+    { approvedEmail: "other@example.com" },
+    { approvedEmail: undefined },
+    { accessSetting: undefined },
+    { draft: undefined },
+    { operationalStatus: "TEST" },
+  ]) {
+    const firestore = agencySetupStore();
+    prepareLinkedPendingRep(firestore);
+    firestore.patch(AGENCY_SETUP_COLLECTIONS.users, "user-one", change);
+    const before = firestore.snapshot();
+    const result = await (await agencySetupService(firestore)).bindFirstSignIn({
+      emailVerified: true,
+      providerUid: "linked-provider-uid",
+      signInProvider: "google.com",
+      verifiedEmail: "person@example.com",
+    });
+    assert.ok(["NO_PREPARED_MATCH", "NOT_READY"].includes(result));
+    assert.equal(firestore.attemptedMutations, 0);
+    assert.deepEqual(firestore.snapshot(), before);
+  }
+});
+
+test("legacy binding backfill does not enroll an unapproved email or repair missing admission metadata", async () => {
+  for (const change of [
+    { approvedEmail: "other@example.com" },
+    { approvedEmail: undefined },
+    { accessSetting: undefined },
+    { draft: undefined },
+  ]) {
+    const firestore = agencySetupStore();
+    prepareLegacyProviderBoundRep(firestore);
+    firestore.patch(AGENCY_SETUP_COLLECTIONS.users, "user-one", change);
+    const before = firestore.snapshot();
+    const result = await (await agencySetupService(firestore)).bindFirstSignIn({
+      emailVerified: true,
+      providerUid: "legacy-provider-uid",
+      signInProvider: "google.com",
+      verifiedEmail: "person@example.com",
+    });
+    assert.ok(["NO_PREPARED_MATCH", "NOT_READY"].includes(result));
+    assert.equal(firestore.attemptedMutations, 0);
+    assert.deepEqual(firestore.snapshot(), before);
+  }
+});
+
 test("ambiguous PR240 provider-binding backfill fails before writes", async () => {
   const firestore = agencySetupStore();
   prepareLegacyProviderBoundRep(firestore);

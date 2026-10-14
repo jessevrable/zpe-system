@@ -138,6 +138,14 @@ export async function verifyServerSessionCookie(
   sessionCookie: string | undefined,
   auth?: FirebaseSessionAuth,
 ): Promise<{ providerUid: string }> {
+  const identity = await verifyServerSessionIdentity(sessionCookie, auth);
+  return { providerUid: identity.providerUid };
+}
+
+export async function verifyServerSessionIdentity(
+  sessionCookie: string | undefined,
+  auth?: FirebaseSessionAuth,
+): Promise<VerifiedFirstSignInIdentity> {
   if (!sessionCookie?.trim()) {
     throw new SessionVerificationError("MISSING_SESSION");
   }
@@ -146,7 +154,14 @@ export async function verifyServerSessionCookie(
     const sessionAuth = auth ?? (await getDefaultSessionAuth());
     const decoded = await sessionAuth.verifySessionCookie(sessionCookie, true);
 
-    return { providerUid: requireProviderUid(decoded) };
+    return {
+      providerUid: requireProviderUid(decoded),
+      emailVerified: decoded.email_verified === true,
+      ...(typeof decoded.email === "string" ? { verifiedEmail: decoded.email } : {}),
+      ...(typeof decoded.firebase?.sign_in_provider === "string"
+        ? { signInProvider: decoded.firebase.sign_in_provider }
+        : {}),
+    };
   } catch (error) {
     throw normalizeSessionFailure(error);
   }

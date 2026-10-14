@@ -21,13 +21,14 @@ export type AuthSignInFailure = {
 
 export type GoogleSignInResult =
   | { kind: "success" }
-  | { kind: "operational-denied" }
+  | { kind: "operational-denied"; reason?: string }
   | { failure: AuthSignInFailure; kind: "client-failure" };
 
 type SessionExchangeResult = {
   authenticated: boolean;
   ok: boolean;
   status: number;
+  reason?: string;
 };
 
 type GoogleSignInDependencies<Credential> = {
@@ -121,7 +122,7 @@ export async function runGooglePopupSignIn<Credential>(
   }
 
   if (response.status === 403 && response.authenticated) {
-    return { kind: "operational-denied" };
+    return { kind: "operational-denied", ...(response.reason ? { reason: response.reason } : {}) };
   }
 
   return {

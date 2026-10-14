@@ -371,6 +371,7 @@ function personalRepSession(repId: string, displayName: string): AuthSessionStat
       user: {
         agencyId: "agency-one",
         displayName,
+        email: "fixture@example.com",
         id: `user-for-${repId}`,
       },
     },
@@ -417,6 +418,7 @@ test("personal surfaces fail closed for missing, invalid, and non-REP session co
         user: {
           agencyId: "agency-one",
           displayName: "Admin User",
+          email: "admin-fixture@example.com",
           id: "user-admin",
         },
       },

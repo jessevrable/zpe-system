@@ -2,9 +2,9 @@ DOC_ID: ZPE-BUILD-002
 DOC_TITLE: Build Target Routing Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 2.37
+VERSION: 2.38
 CREATED_DATE: 2026-05-20
-LAST_UPDATED: 2026-10-09
+LAST_UPDATED: 2026-10-14
 LAST_APPROVED: PENDING
 OWNER: Zimmerman Performance Engine
 
@@ -270,7 +270,7 @@ ENFORCEMENT: If selection scope is unclear, stop at alignment.
 ---
 
 SECTION_ID: CURRENT_BUILD_TARGET_ROUTE_INDEX
-SECTION_TYPE: REGISTRY
+SECTION_TYPE: REFERENCE
 SECTION_SCOPE:
 - BUILD_TARGET_ROUTING_INDEX
 - BUILD_TARGET_APPROVAL_STATE
@@ -781,7 +781,7 @@ IMPLEMENTATION_EXECUTION_BLOCKERS:
 SELECTED_TARGET_ROUTE:
 TARGET_ID: AUGUST_MVP_AGENCY_SETUP_UNIFIED_USER_AND_FIRST_SIGN_IN_TRANCHE
 TARGET_STATE: AUTHORIZED_FOR_FUTURE_HUMAN_INVOKED_IMPLEMENTATION_ONLY
-TARGET_SUMMARY: Route the bounded Agency Setup implementation tranche through ZPE-BUILD-077 after B065, B066, and the current Firebase/Firestore auth foundation. The target may implement one ADMIN-only unified user workspace, locked REP/MANAGER/ADMIN/VIEWER templates, optional Rep Profile and current-rep mapping, verified Google exact-one first-sign-in binding, server-derived state, one atomic Firestore Save, access deactivation, one-time local ADMIN bootstrap, and minimal server-written setup audit. It must not expand to custom permissions, Teams/Goals/Competition administration, manager/viewer fabricated runtime, broad audit, direct browser Firestore, downstream Activity changes, deployment, or another page.
+TARGET_SUMMARY: Route the bounded Agency Setup implementation tranche through ZPE-BUILD-077 after B065, B066, and the current Firebase/Firestore auth foundation. The target may implement one ADMIN-only unified user workspace, locked REP/MANAGER/ADMIN/VIEWER templates, optional Rep Profile and current-rep mapping, verified Google exact-one first-sign-in binding, server-derived state, one atomic Firestore Save, access deactivation, one-time local ADMIN bootstrap, and minimal server-written setup audit. It must not expand to custom permissions, Teams/Goals/Competition administration, manager/viewer fabricated runtime, broad audit, direct browser Firestore, downstream Activity changes, deployment, or another unrelated page outside the bounded entry/presentation lane. B077 also bounds current allowed-user and matching-approved-email app admission, dedicated Login and safe entry recovery, read-only account presentation, and presentation-only Home/tab-icon cleanup without role or data-authority expansion.
 REQUIRED_SOURCE_READS:
 - README.md
 - 00-source-control/ZPE-SPEC-1_AI_OPTIMIZED_SOURCE_DOCUMENT_GRAMMAR.md

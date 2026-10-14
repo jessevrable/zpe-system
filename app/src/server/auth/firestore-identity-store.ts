@@ -56,6 +56,10 @@ function parseUser(document: QueryDocumentSnapshot): OperationalUser {
     displayName: requireString(data, "displayName"),
     verifiedEmail: optionalString(data, "verifiedEmail"),
     emailVerified: optionalBoolean(data, "emailVerified"),
+    approvedEmail: optionalString(data, "approvedEmail"),
+    accessSetting: optionalString(data, "accessSetting") as OperationalUser["accessSetting"],
+    draft: optionalBoolean(data, "draft"),
+    setupIssue: optionalString(data, "setupIssue"),
     agencyId: requireString(data, "agencyId"),
     status: requireString(data, "status") as OperationalUser["status"],
     operationalStatus: requireString(

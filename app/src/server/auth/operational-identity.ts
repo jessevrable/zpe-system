@@ -16,6 +16,10 @@ export type OperationalUser = {
   displayName: string;
   verifiedEmail?: string;
   emailVerified?: boolean;
+  approvedEmail?: string;
+  accessSetting?: "READY_FOR_FIRST_SIGN_IN" | "INACTIVE";
+  draft?: boolean;
+  setupIssue?: string;
   agencyId: string;
   status: "ACTIVE" | "INACTIVE";
   operationalStatus: "OPERATIONAL" | "TEST";

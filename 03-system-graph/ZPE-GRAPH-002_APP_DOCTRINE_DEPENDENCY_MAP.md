@@ -2,7 +2,7 @@ DOC_ID: ZPE-GRAPH-002
 DOC_TITLE: Application Doctrine Dependency Map
 DOC_TYPE: SYSTEM_GRAPH
 STATUS: ACTIVE
-VERSION: 2.74
+VERSION: 2.75
 CREATED_DATE: 2026-05-18
 LAST_UPDATED: 2026-10-14
 LAST_APPROVED: PENDING
@@ -1254,7 +1254,7 @@ OWNS_ROUTING_FOR: Captured successful B075-authorized Activity Truth live Firest
 BUILD_ROUTE:
 ROUTE_DOC_ID: ZPE-BUILD-077
 CURRENT_PATH: 20-build-readiness/ZPE-BUILD-077_AGENCY_SETUP_UNIFIED_USER_SETUP_AND_FIRST_SIGN_IN_IMPLEMENTATION_AUTHORIZATION_CONTRACT.md
-OWNS_ROUTING_FOR: Scoped B065/B066 Agency Setup amendment and future-human-invoked-only implementation authorization for one ADMIN-managed unified user setup, locked initial roles, conditional Rep Profile and current-rep mapping, exact-one verified Google first-sign-in provider binding, saved-state precedence, atomic Firestore Save, user-access deactivation and historical preservation, local initial ADMIN bootstrap, minimal server-written setup audit, explicit exclusions, source-PR containment, and human-review boundary.
+OWNS_ROUTING_FOR: Scoped B065/B066 Agency Setup amendment and future-human-invoked-only implementation authorization for one ADMIN-managed unified user setup, locked initial roles, conditional Rep Profile and current-rep mapping, exact-one verified Google first-sign-in provider binding, saved-state precedence, atomic Firestore Save, user-access deactivation and historical preservation, local initial ADMIN bootstrap, minimal server-written setup audit, explicit exclusions, source-PR containment, and human-review boundary. B077 also bounds current allowed-user and matching-approved-email app admission, dedicated Login and safe entry recovery, read-only account presentation, and presentation-only Home/tab-icon cleanup without role or data-authority expansion.
 
 BUILD_ROUTE:
 ROUTE_DOC_ID: ZPE-BUILD-078

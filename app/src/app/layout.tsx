@@ -1,9 +1,7 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { AuthSessionProvider } from "../auth";
-import { ActivityRepositoryProvider } from "../august-mvp-shell/activity/activity-repository";
-import { ActivityDogfoodProvider } from "../august-mvp-shell/activity/activity-session-state";
-import { PrivatePlanningSessionProvider } from "../august-mvp-shell/goals";
+import { AppAccessBoundary } from "../auth/app-access-boundary";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -20,11 +18,9 @@ export default function RootLayout({
     <html lang="en">
       <body>
         <AuthSessionProvider>
-          <PrivatePlanningSessionProvider>
-            <ActivityDogfoodProvider>
-              <ActivityRepositoryProvider>{children}</ActivityRepositoryProvider>
-            </ActivityDogfoodProvider>
-          </PrivatePlanningSessionProvider>
+          <AppAccessBoundary>
+            {children}
+          </AppAccessBoundary>
         </AuthSessionProvider>
       </body>
     </html>

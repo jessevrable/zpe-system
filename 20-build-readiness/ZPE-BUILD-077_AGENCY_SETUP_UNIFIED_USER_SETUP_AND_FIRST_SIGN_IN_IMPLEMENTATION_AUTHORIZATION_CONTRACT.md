@@ -2,9 +2,9 @@ DOC_ID: ZPE-BUILD-077
 DOC_TITLE: Agency Setup Unified User Setup and First-Sign-In Implementation Authorization Contract
 DOC_TYPE: CHANGE
 STATUS: ACTIVE
-VERSION: 0.1
+VERSION: 0.2
 CREATED_DATE: 2026-07-14
-LAST_UPDATED: 2026-07-15
+LAST_UPDATED: 2026-10-14
 LAST_APPROVED: PENDING
 OWNER: Zimmerman Performance Engine
 
@@ -472,6 +472,18 @@ AUTHORIZATION_PRECONDITIONS:
 AUTHORIZED_FUTURE_IMPLEMENTATION_OUTCOME:
 An ADMIN creates and manages one user setup, enters one approved Google email, assigns one locked role template, completes a Rep Profile only for REP, and saves the setup through one protected operation. A first sign-in with exactly one matching verified Google identity binds the stable provider UID and activates valid enabled access automatically without a second ADMIN linking action.
 
+APP_ADMISSION_PRESENTATION_BOUNDARY:
+The owner-invoked allowed-user entry tranche may place the existing verified Google flow on one dedicated Login page and enforce the current allowed-user admission check on every app page render, direct route, deep link, session exchange, existing-session read, and protected API request. Unauthenticated or unadmitted visitors receive Login and no app shell or operational page. Protected APIs retain their JSON denial and independent role/scope checks; navigation hiding and a shared layout alone are insufficient.
+
+ENTRY_RECOVERY_RULE:
+Missing or expired sessions, loading, access denial, provider failure, and unavailable role workspaces remain distinguishable on Login. Return paths are limited to supported same-site app routes and cannot redirect externally or loop through Login or APIs. A rejected verified account-switch attempt must not retain a prior account's browser session. Sign-out reports failure honestly and confirms application-cookie removal before completion; no raw token or cookie reaches a display projection.
+
+ACCOUNT_PRESENTATION_RULE:
+Only after successful admission may the header project the Agency Setup user name and associated approved email through a minimal server-read display DTO. The name opens an accessible dropdown containing read-only email and Sign Out. It grants no profile editing, email replacement, role changes, Rep authority, or permission controls. Missing identity is not fabricated from Google display names or client claims. Existing authorized Agency Setup email boundaries remain in force.
+
+PRESENTATION_CONTAINMENT_RULE:
+The same explicitly owner-invoked foundation tranche may simplify existing Home styling, remove its decorative hero image, and use a repo-native Z tab icon. Home continues to consume B053/B063 and the current personal computation/read-state contracts: no formula, official-goal, private-planning, Central-Time, shared-preview, role-mode, persistence, or downstream meaning changes. This does not authorize the deferred Agency Setup redesign, dual use, custom roles, or deployment.
+
 ALLOWED_FUTURE_IMPLEMENTATION_ARTIFACT_CLASSES:
 - existing Agency Setup route, page, scoped presentation components, styles, and responsive behavior
 - ADMIN-only route and server-mutation protection
@@ -479,6 +491,8 @@ ALLOWED_FUTURE_IMPLEMENTATION_ARTIFACT_CLASSES:
 - minimal Firestore record representation for user setup, role assignment, approved-email uniqueness, provider binding, conditional Rep Profile, user-to-rep mapping, version-bound onboarding activation authorization, saved-state projection, setup audit, and one-shot bootstrap completion
 - server-only Firestore repositories and transaction boundaries for the authorized record families
 - Firebase verified-claim inspection, session-boundary operational identity resolution, first-sign-in linking, and protected-access denial
+- dedicated Login, server-checked app-page admission, safe entry recovery and return paths, and minimal read-only account-menu presentation
+- presentation-only cleanup of existing Home and repo-native tab icon within the stated containment rule
 - one local operator-invoked initial ADMIN bootstrap command using Firebase Admin Application Default Credentials
 - bounded compatibility handling for existing PR #240 provider-bound REP records when required, preserving stable user, provider, rep, mapping, agency, Activity, and audit identity
 - focused unit, integration, route, authorization, transaction-failure, and smoke validation for this tranche
@@ -965,19 +979,19 @@ SECTION_SCOPE:
 - ADDITIVE_ADMIN_AND_PREPARED_USER_BOUNDARY
 
 FOUNDATION_RULE:
-The merged PR #240 provider-UID resolver, authenticated session-cookie boundary, current operational user, current primary user-to-rep mapping, eligible REP context, and own-rep Activity protection remain the starting implementation evidence. B077 adds ADMIN and prepared-user behavior without widening the existing REP resolver or treating email as ongoing authority.
+The merged PR #240 provider-UID resolver, authenticated session-cookie boundary, current operational user, current primary user-to-rep mapping, eligible REP context, and own-rep Activity protection remain the starting implementation evidence. B077 adds ADMIN and prepared-user behavior without widening the existing REP resolver. The allowed-user entry amendment adds an approved-email match as an admission condition alongside stable UID; it does not make email independent role, scope, or Rep authority.
 
 PRESERVATION_RULE:
 Future implementation must preserve every existing stable user ID, provider UID, rep ID, agency ID, mapping identity and lineage, Activity history, and current eligible own-rep authority. It must not delete, rekey, merge, split, rebind, reassign, or silently duplicate an existing identity or rewrite historical actor meaning.
 
 BOUND_PROVIDER_RULE:
-An existing valid provider-bound REP is not sent through email-first linking again. Provider UID remains the operational identity key after binding; stored verified-email metadata remains diagnostic rather than ongoing access authority.
+An existing provider-bound identity is not relinked or reassigned by email. Provider UID remains the stable operational identity key. App admission additionally requires the server-verified Google email to canonically match the approved email of that same currently active operational user listed in Agency Setup, with enabled current access. A missing listing, missing approved email, mismatch, unverified or non-Google identity, inactive access, ambiguity, or conflict denies admission, including for an existing session. Email suffixes, domains, browser identity claims, and a cached role never supply admission or role authority.
 
 ADDITIVE_REPRESENTATION_RULE:
 If a current provider-bound REP lacks B077 setup, locked-role, approved-email, Rep Profile, saved-state, or audit representation, the implementation may add only the smallest compatible representation required by this contract. It must use the existing stable identities and mapping, verified provider evidence for provider-owned facts, and explicit authorized ADMIN input for missing product facts such as hire date; it must not guess or best-match.
 
 ROLLOUT_RULE:
-Missing new B077 display or setup metadata alone must not revoke a currently eligible provider-bound REP's own-rep Activity access during a controlled compatibility rollout. Agency Setup mutation for an ambiguous, conflicting, inactive, mismatched, or incomplete existing record fails closed until explicitly resolved, without expanding access or destroying the existing record.
+Prior provider binding, a previously issued cookie, or prior eligibility does not grandfather app admission past the current allowed-user and approved-email checks. Missing admission inputs fail closed until resolved through the existing authorized Agency Setup workflow; this change performs no automatic enrollment, repair, migration, identity reassignment, or data deletion. Existing own-rep Activity authority still requires its current role, mapping, lifecycle, scope, and capability checks after admission. Valid ADMIN admission does not require a Rep Profile or mapping. MANAGER and VIEWER workspace availability remains bounded by their existing implemented behavior, without new capabilities.
 
 PREVIEW_DATA_RULE:
 Static Agency Setup preview users, roles, reps, mappings, teams, goals, counts, and statuses are presentation evidence only. They are not production records, migration inputs, seed authority, or schema truth.

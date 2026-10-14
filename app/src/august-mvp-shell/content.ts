@@ -98,10 +98,10 @@ const activityMetricDisplay = (metric: string) =>
 export const surfaces: Record<SurfaceId, SurfaceContent> = {
   home: {
     id: "home",
-    eyebrow: "Momentum Command Center",
-    title: "Today's game plan",
+    eyebrow: "Your daily workspace",
+    title: "Home",
     summary:
-      "Small steps. Smart focus. Strong finish. You're building momentum. Stay focused on today's priorities and keep the wins stacking up.",
+      "Review today's Activity and your personal progress, then choose your next step.",
     status: [
       "Personal preview calculations",
       "Local preview or Firestore slice Activity values",
