@@ -49,6 +49,14 @@ export function getActivityStorageStatusDisplay(
     };
   }
 
+  if (status.reason === "WRITE_OUTCOME_UNCONFIRMED") {
+    return {
+      modeLabel,
+      stateLabel: "Save unconfirmed",
+      detail: "Reload Activity before trying again.",
+    };
+  }
+
   const stateLabel = protectedReasonNeedsSetup(status.reason) ? "Needs setup" : "Protected";
 
   return {
@@ -61,5 +69,8 @@ export function getActivityStorageStatusDisplay(
 export function getActivityWriteFailureDisplay(
   result: Extract<ActivityRepositoryWriteResult, { ok: false }>,
 ): string {
+  if (result.protectedReason === "WRITE_OUTCOME_UNCONFIRMED") {
+    return "Save could not be confirmed. Reload Activity before trying again.";
+  }
   return protectedReasonNeedsSetup(result.protectedReason) ? "Needs setup" : "Not saved";
 }

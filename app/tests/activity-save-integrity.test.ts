@@ -1,0 +1,323 @@
+import assert from "node:assert/strict";
+import { createRequire } from "node:module";
+import { delimiter, resolve } from "node:path";
+import test, { mock } from "node:test";
+import type { Firestore } from "firebase-admin/firestore";
+import { NextRequest } from "next/server";
+import {
+  createInitialActivityFormValues, validateActivityEntryForm, activityRowToFormValues,
+} from "../src/august-mvp-shell/activity/validation";
+import { buildPersonalProgressModel } from "../src/august-mvp-shell/stats/personal-progress";
+import type { ActivityOfficialRow } from "../src/august-mvp-shell/activity/types";
+import type { RepId } from "../src/august-mvp-shell/mvp-setup/types";
+import { getActiveCompetitionStandingsModel } from "../src/august-mvp-shell/leaderboard/standings";
+
+const testRequire = createRequire(import.meta.url);
+const compiledModules = resolve(process.cwd(), "node_modules/next/dist/compiled");
+process.env.NODE_PATH = process.env.NODE_PATH
+  ? `${compiledModules}${delimiter}${process.env.NODE_PATH}` : compiledModules;
+(testRequire("node:module") as { Module: { _initPaths(): void } }).Module._initPaths();
+const writer = import("../src/server/activity/activity-truth-write");
+
+type Data = Record<string, unknown>;
+type Ref = { path: string };
+class MemoryStore {
+  data = new Map<string, Data>();
+  queue = Promise.resolve();
+  fail: "second-set" | "before-commit" | "lost-response" | undefined;
+  retryCallback = false;
+  committed = 0;
+  doc(path: string): Ref { return { path }; }
+  snapshot() { return JSON.stringify([...this.data]); }
+  async runTransaction<T>(callback: (transaction: {
+    get: (ref: Ref) => Promise<{ exists: boolean; data: () => Data | undefined }>;
+    set: (ref: Ref, data: Data) => void;
+  }) => Promise<T>): Promise<T> {
+    let release!: () => void;
+    const prior = this.queue;
+    this.queue = new Promise<void>((resolve) => { release = resolve; });
+    await prior;
+    try {
+      const attempt = async () => {
+        const pending: [string, Data][] = [];
+        const result = await callback({
+          get: async (ref) => ({ exists: this.data.has(ref.path), data: () => this.data.get(ref.path) }),
+          set: (ref, data) => {
+            if (this.fail === "second-set" && pending.length === 1) throw new Error("synthetic trace failure");
+            pending.push([ref.path, structuredClone(data)]);
+          },
+        });
+        return { pending, result };
+      };
+      if (this.retryCallback) { await attempt(); this.retryCallback = false; }
+      const { pending, result } = await attempt();
+      if (this.fail === "before-commit") throw new Error("synthetic transaction failure");
+      for (const [path, data] of pending) this.data.set(path, data);
+      this.committed += pending.length;
+      if (this.fail === "lost-response") throw new Error("synthetic response lost after commit");
+      return result;
+    } finally { release(); }
+  }
+}
+
+const now = new Date(2026, 9, 13, 12);
+function parsed(calls = "12", sai = "2") {
+  const result = validateActivityEntryForm({
+    ...createInitialActivityFormValues("2026-10-13"), calls, soldAllstateItems: sai,
+    talkTimeMinutes: "20", soldAllstatePremium: "200",
+  }, now);
+  assert.equal(result.valid, true);
+  if (!result.valid) throw new Error("Invalid synthetic fixture");
+  return result.parsed;
+}
+async function save(store: MemoryStore, repId: RepId = "rep-jordan", options: {
+  calls?: string; sai?: string; actionType?: "CREATE" | "UPDATE"; timestamp?: string;
+} = {}) {
+  return (await writer).persistActivityTruthWrite({
+    store: store as unknown as Firestore,
+    rowPath: `zpeFirstActivityTruthSliceReps/${repId}/activityRows/2026-10-13`,
+    tracePath: (id) => `zpeFirstActivityTruthSliceReps/${repId}/activityRows/2026-10-13/activityTrace/${id}`,
+    actor: { id: repId === "rep-jordan" ? "user-jordan" : "user-taylor", displayName: repId },
+    ownerRep: { id: repId, displayName: repId },
+    parsed: parsed(options.calls, options.sai),
+    actionType: options.actionType ?? "CREATE",
+    timestamp: options.timestamp ?? "2026-10-13T12:00:00.000Z",
+  });
+}
+
+test("date eligibility rejects tomorrow in the same month and preserves previous-two-month boundary", () => {
+  for (const [date, valid] of [
+    ["2026-10-13", true], ["2026-10-14", false], ["2026-08-01", true],
+    ["2026-07-31", false], ["2026-11-01", false], ["2026-02-30", false],
+  ] as const) {
+    assert.equal(validateActivityEntryForm(createInitialActivityFormValues(date), now).valid, valid, date);
+  }
+  const endOfDay = new Date(2026, 9, 31, 23, 59);
+  assert.equal(validateActivityEntryForm(createInitialActivityFormValues("2026-10-31"), endOfDay).valid, true);
+  const nextDay = new Date(2026, 10, 1, 0, 0);
+  assert.equal(validateActivityEntryForm(createInitialActivityFormValues("2026-11-02"), nextDay).valid, false);
+  assert.equal(validateActivityEntryForm(createInitialActivityFormValues("2026-09-01"), nextDay).valid, true);
+  assert.equal(validateActivityEntryForm(createInitialActivityFormValues("2026-08-31"), nextDay).valid, false);
+});
+
+test("row and accepted trace commit together with unchanged downstream exclusions", async () => {
+  const store = new MemoryStore();
+  const standings = JSON.stringify(getActiveCompetitionStandingsModel());
+  const { row, trace } = await save(store);
+  assert.equal(store.data.size, 2);
+  assert.equal(trace.rowId, row.id);
+  assert.equal(trace.productionAuditStorage, true);
+  for (const key of ["feedsLeaderboard", "feedsCompetitionStandings", "feedsOperatingOverviewOfficialMetrics",
+    "feedsReportsOrExports", "feedsCompensation", "feedsCrmOrAllstate", "sharedVisibleActivityState"] as const) {
+    assert.equal(row[key], false, key);
+  }
+  assert.equal(JSON.stringify(getActiveCompetitionStandingsModel()), standings);
+});
+
+for (const fail of ["second-set", "before-commit"] as const) {
+  test(`transaction ${fail} preserves both prior row and audit history`, async () => {
+    const store = new MemoryStore();
+    await save(store);
+    const before = store.snapshot();
+    store.fail = fail;
+    await assert.rejects(() => save(store, "rep-jordan", { calls: "14", actionType: "UPDATE" }));
+    assert.equal(store.snapshot(), before);
+  });
+}
+
+test("lost response after commit then identical retry returns the original row and trace", async () => {
+  const store = new MemoryStore();
+  store.fail = "lost-response";
+  await assert.rejects(() => save(store));
+  assert.equal(store.data.size, 2);
+  const committed = store.committed;
+  store.fail = undefined;
+  const retry = await save(store, "rep-jordan", { timestamp: "2026-10-13T12:01:00.000Z" });
+  assert.equal(retry.row.editCount, 0);
+  assert.equal(retry.row.updatedAt, "2026-10-13T12:00:00.000Z");
+  assert.equal(store.committed, committed);
+  assert.equal(store.data.size, 2);
+});
+
+test("repeated and concurrent identical saves create one rep/date row and one trace", async () => {
+  const store = new MemoryStore();
+  const results = await Promise.all([save(store), save(store), save(store)]);
+  assert.equal(store.data.size, 2);
+  assert.equal(new Set(results.map((result) => result.trace.id)).size, 1);
+  assert.equal(results.every((result) => result.row.editCount === 0), true);
+});
+
+test("transaction callback retry commits only one row and accepted trace", async () => {
+  const store = new MemoryStore();
+  store.retryCallback = true;
+  await save(store);
+  assert.equal(store.committed, 2);
+  assert.equal(store.data.size, 2);
+});
+
+test("valid edit preserves created time and reconstructable prior/new summaries", async () => {
+  const store = new MemoryStore();
+  const first = await save(store);
+  const edited = await save(store, "rep-jordan", {
+    calls: "18", sai: "3", actionType: "UPDATE", timestamp: "2026-10-13T12:02:00.000Z",
+  });
+  assert.equal(edited.row.id, first.row.id);
+  assert.equal(edited.row.createdAt, first.row.createdAt);
+  assert.equal(edited.row.editCount, 1);
+  assert.match(edited.trace.priorValueSummary ?? "", /calls 12/);
+  assert.match(edited.trace.newValueSummary ?? "", /calls 18/);
+  assert.equal(edited.trace.actionType, "UPDATE");
+  assert.equal(store.data.size, 3);
+  const retry = await save(store, "rep-jordan", { calls: "18", sai: "3", actionType: "UPDATE" });
+  assert.equal(retry.row.editCount, 1);
+  assert.equal(store.data.size, 3);
+});
+
+test("missing row update stays missing rather than producing an accepted zero row", async () => {
+  const store = new MemoryStore();
+  await assert.rejects(() => save(store, "rep-jordan", { actionType: "UPDATE" }),
+    (error: unknown) => (error as { protectedReason?: string }).protectedReason === "MISSING_ACTIVITY_ROW");
+  assert.equal(store.data.size, 0);
+});
+
+test("two non-Ava reps reconcile independent totals after synthetic save/edit/reload", async () => {
+  const store = new MemoryStore();
+  await save(store);
+  await save(store, "rep-taylor", { calls: "30", sai: "5" });
+  await save(store, "rep-jordan", { calls: "18", sai: "3", actionType: "UPDATE" });
+  const reloaded = [...store.data.values()].flatMap((data) =>
+    typeof data.rowJson === "string" ? [JSON.parse(data.rowJson) as ActivityOfficialRow] : []);
+  for (const [repId, calls, sai] of [["rep-jordan", 18, 3], ["rep-taylor", 30, 5]] as const) {
+    const model = buildPersonalProgressModel({ dailyGoals: [], goal: undefined, now, repId, rows: reloaded });
+    assert.equal(model.dayRollup?.totals.kind, "computed");
+    if (model.dayRollup?.totals.kind === "computed") assert.equal(model.dayRollup.totals.value.calls, calls);
+    if (model.monthRollup?.totals.kind === "computed") assert.equal(model.monthRollup.totals.value.soldAllstateItems, sai);
+    assert.equal(model.goalProgress.kind, "protected");
+    assert.equal(model.todayRows.every((row) => row.activityOwnerRep.repId === repId), true);
+  }
+  const missing = buildPersonalProgressModel({ dailyGoals: [], goal: undefined, now, repId: "rep-missing", rows: reloaded });
+  assert.equal(missing.dayRollup?.totals.kind, "protected");
+  const zero = await save(new MemoryStore(), "rep-jordan", { calls: "0", sai: "0" });
+  const model = buildPersonalProgressModel({ dailyGoals: [], goal: undefined, now, repId: "rep-jordan", rows: [zero.row] });
+  assert.equal(model.dayRollup?.totals.kind, "computed");
+});
+
+test("legacy row receives one normal audited update before retry deduplication", async () => {
+  const store = new MemoryStore();
+  const first = await save(store);
+  const originalTracePath = [...store.data.keys()].find((path) => path.includes("/activityTrace/"))!;
+  const originalTraceData = store.data.get(originalTracePath)!;
+  store.data.delete(originalTracePath);
+  store.data.set(originalTracePath.replace(first.trace.id, "legacy-random-trace"), originalTraceData);
+  const updated = await save(store, "rep-jordan", { timestamp: "2026-10-13T12:03:00.000Z" });
+  assert.equal(updated.row.editCount, 1);
+  assert.equal(store.data.size, 3);
+  await save(store);
+  assert.equal(store.data.size, 3);
+});
+
+test("corrupt or cross-rep replay receipt fails closed without another write", async () => {
+  const store = new MemoryStore();
+  await save(store);
+  const traceData = [...store.data.values()].find((data) => typeof data.traceJson === "string")!;
+  const trace = JSON.parse(String(traceData.traceJson));
+  trace.ownerRep.repId = "rep-other";
+  traceData.traceJson = JSON.stringify(trace);
+  const before = store.snapshot();
+  await assert.rejects(() => save(store),
+    (error: unknown) => (error as { protectedReason?: string }).protectedReason === "SCHEMA_OR_VERSION_MISMATCH");
+  assert.equal(store.snapshot(), before);
+});
+
+test("actual POST resolves two REP identities and rejects future dates and client rep assertions", async () => {
+  process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID = "zpe-synthetic-activity-tests";
+  const { getFirebaseAdminAuth, getFirebaseAdminFirestore } = await import("../src/server/firebase/admin");
+  const { POST } = await import("../src/app/api/august-mvp/activity-truth/route");
+  const auth = getFirebaseAdminAuth();
+  const firestore = getFirebaseAdminFirestore();
+  const store = new MemoryStore();
+  const fixture = (suffix: string) => ({
+    user: { id: "user-" + suffix, providerUid: "provider-" + suffix, displayName: suffix,
+      agencyId: "agency-fixture", status: "ACTIVE", operationalStatus: "OPERATIONAL", role: "REP" },
+    mapping: { id: "mapping-" + suffix, userId: "user-" + suffix, repId: "rep-" + suffix,
+      agencyId: "agency-fixture", active: true, primary: true, status: "ACTIVE" },
+    rep: { id: "rep-" + suffix, displayName: suffix, agencyId: "agency-fixture",
+      lifecycleStatus: "ACTIVE", operationalStatus: "OPERATIONAL" },
+  });
+  const fixtures = [fixture("jordan"), fixture("taylor")];
+  const document = (data: Data & { id: string }) => ({ id: data.id, exists: true, data: () => data });
+  const collection = mock.method(firestore, "collection", (name: string) => {
+    let filter: [string, unknown] | undefined;
+    const candidates = name === "zpeOperationalUsers" ? fixtures.map((x) => x.user)
+      : name === "zpeOperationalUserRepMappings" ? fixtures.map((x) => x.mapping) : fixtures.map((x) => x.rep);
+    const query = {
+      where: (field: string, _operator: unknown, value: unknown) => { filter = [field, value]; return query; },
+      limit: () => query,
+      get: async () => ({ docs: candidates.filter((data) =>
+        !filter || (data as Data)[filter[0]] === filter[1]).map(document) }),
+      doc: (id: string) => ({ get: async () => {
+        const data = candidates.find((item) => item.id === id);
+        return data ? document(data) : { exists: false };
+      } }),
+    };
+    return query;
+  });
+  const transaction = mock.method(firestore, "runTransaction", (callback: Parameters<MemoryStore["runTransaction"]>[0]) =>
+    store.runTransaction(callback));
+  const verify = mock.method(auth, "verifySessionCookie", async (cookie: string) => ({ uid: cookie }));
+  const network = mock.method(globalThis, "fetch", async () => { throw new Error("Network forbidden in fixture tests"); });
+  mock.timers.enable({ apis: ["Date"], now });
+  try {
+    const send = (suffix: string, formDate = "2026-10-13", extra: Data = {}) => POST(new NextRequest(
+      "http://localhost/api/august-mvp/activity-truth", {
+        method: "POST", headers: { "content-type": "application/json", cookie: "zpe_session=provider-" + suffix },
+        body: JSON.stringify({ actionType: "CREATE",
+          formValues: { ...createInitialActivityFormValues(formDate), calls: suffix === "jordan" ? "12" : "30" }, ...extra }),
+      }));
+    for (const suffix of ["jordan", "taylor"]) {
+      const response = await send(suffix);
+      assert.equal(response.status, 200);
+      const payload = await response.json();
+      assert.equal(payload.row.activityOwnerRep.repId, "rep-" + suffix);
+      assert.equal(payload.row.actingUser.userId, "user-" + suffix);
+    }
+    const before = store.snapshot();
+    const future = await send("jordan", "2026-10-14");
+    assert.equal(future.status, 400);
+    assert.equal((await future.json()).protectedReason, "FUTURE_DATE");
+    const asserted = await send("jordan", "2026-10-13", { repId: "rep-taylor" });
+    assert.equal(asserted.status, 403);
+    assert.equal(store.snapshot(), before);
+    store.fail = "before-commit";
+    const failed = await send("jordan", "2026-10-12");
+    assert.equal(failed.status, 502);
+    const failure = await failed.json();
+    assert.equal(failure.protectedReason, "WRITE_OUTCOME_UNCONFIRMED");
+    assert.match(failure.message, /Reload Activity/);
+    assert.equal(store.snapshot(), before);
+    assert.equal(network.mock.callCount(), 0);
+  } finally {
+    mock.timers.reset();
+    collection.mock.restore(); transaction.mock.restore(); verify.mock.restore(); network.mock.restore();
+  }
+});
+
+test("actual Activity POST fails closed without a session or with an expired session", async () => {
+  process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID = "zpe-synthetic-activity-tests";
+  const { getFirebaseAdminAuth } = await import("../src/server/firebase/admin");
+  const auth = getFirebaseAdminAuth();
+  const { POST } = await import("../src/app/api/august-mvp/activity-truth/route");
+  const network = mock.method(globalThis, "fetch", async () => { throw new Error("Network forbidden in fixture tests"); });
+  const verify = mock.method(auth, "verifySessionCookie", async () => { throw { code: "auth/session-cookie-expired" }; });
+  try {
+    for (const cookie of [undefined, "zpe_session=synthetic-expired"]) {
+      const request = new NextRequest("http://localhost/api/august-mvp/activity-truth", {
+        method: "POST", headers: { "content-type": "application/json", ...(cookie ? { cookie } : {}) },
+        body: JSON.stringify({ actionType: "CREATE", formValues: activityRowToFormValues({ ...parsed(), householdDetail: "" }) }),
+      });
+      const response = await POST(request);
+      assert.equal(response.status, 401);
+    }
+    assert.equal(network.mock.callCount(), 0);
+  } finally { verify.mock.restore(); network.mock.restore(); }
+});

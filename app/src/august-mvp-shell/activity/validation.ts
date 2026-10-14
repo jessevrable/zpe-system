@@ -205,7 +205,9 @@ export function isActivityDateInsideSelfEditWindow(
   }
 
   const start = new Date(today.getFullYear(), today.getMonth() - 2, 1);
-  const end = new Date(today.getFullYear(), today.getMonth() + 1, 0);
+  // Use the caller's existing calendar clock, including the trusted server clock
+  // on production writes. Being in the current month does not make a future day editable.
+  const end = new Date(today.getFullYear(), today.getMonth(), today.getDate());
 
   return parsed >= start && parsed <= end;
 }

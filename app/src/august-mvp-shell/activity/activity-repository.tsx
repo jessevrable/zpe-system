@@ -11,6 +11,7 @@ import {
   type ReactNode,
 } from "react";
 import { useAuthSession } from "../../auth";
+import { createActivityRequestLifetime, getActivityRepositorySessionKey, upsertActivityRow } from "./activity-request-lifetime";
 import {
   type Rep,
   type User,
@@ -82,7 +83,7 @@ export type ActivityRepositoryWriteResult =
       ok: false;
       issues: readonly ActivityValidationIssue[];
       protectedReason: ActivityRepositoryProtectedReason;
-      trace: ActivityTraceEntry;
+      trace?: ActivityTraceEntry;
       message: string;
     };
 
@@ -450,24 +451,6 @@ function writeDurableActivityState({
   }
 }
 
-function upsertActivityRow(
-  rows: readonly ActivityOfficialRow[],
-  row: ActivityOfficialRow,
-): ActivityOfficialRow[] {
-  const replacementIndex = rows.findIndex(
-    (candidate) =>
-      candidate.id === row.id ||
-      (candidate.activityOwnerRep.repId === row.activityOwnerRep.repId &&
-        candidate.date === row.date),
-  );
-
-  if (replacementIndex === -1) {
-    return [row, ...rows];
-  }
-
-  return rows.map((candidate, index) => (index === replacementIndex ? row : candidate));
-}
-
 function mergeActivityRows(
   storedRows: readonly ActivityOfficialRow[],
   currentRows: readonly ActivityOfficialRow[],
@@ -666,7 +649,21 @@ function buildOfficialRow({
 }
 
 export function ActivityRepositoryProvider({ children }: { children: ReactNode }) {
+  const { state } = useAuthSession();
+  return (
+    <ActivityRepositorySessionScope key={getActivityRepositorySessionKey(state)}>
+      {children}
+    </ActivityRepositorySessionScope>
+  );
+}
+
+function ActivityRepositorySessionScope({ children }: { children: ReactNode }) {
   const { state: authSessionState } = useAuthSession();
+  const [requestLifetime] = useState(createActivityRequestLifetime);
+  useEffect(() => {
+    requestLifetime.renew();
+    return () => requestLifetime.end();
+  }, [requestLifetime]);
   const [repositoryState, setRepositoryState] = useState<ActivityRepositoryState>(
     initialActivityRepositoryState,
   );
@@ -709,12 +706,16 @@ export function ActivityRepositoryProvider({ children }: { children: ReactNode }
     if (PRODUCTION_ACTIVITY_TRUTH_MODE) {
       let cancelled = false;
 
+      const requestGeneration = requestLifetime.capture();
       async function loadProductionActivityTruth() {
         const readResult = await readProductionActivityTruthRows();
 
-        if (cancelled) {
+        if (cancelled || !requestLifetime.isCurrent(requestGeneration)) {
           return;
         }
+
+        if (repositoryStateRef.current.durableStorageStatus.kind === "protected" &&
+            repositoryStateRef.current.durableStorageStatus.reason === "WRITE_OUTCOME_UNCONFIRMED") return;
 
         if (!readResult.ok) {
           const nextState = {
@@ -738,8 +739,8 @@ export function ActivityRepositoryProvider({ children }: { children: ReactNode }
             kind: "available" as const,
             detail: readResult.detail,
           },
-          rows: [...readResult.rows],
-          trace: [...readResult.trace],
+          rows: mergeActivityRows(readResult.rows, repositoryStateRef.current.rows),
+          trace: mergeActivityTrace(readResult.trace, repositoryStateRef.current.trace),
         };
 
         repositoryStateRef.current = nextState;
@@ -777,7 +778,7 @@ export function ActivityRepositoryProvider({ children }: { children: ReactNode }
 
       return nextState;
     });
-  }, [authSessionState]);
+  }, [authSessionState, requestLifetime]);
 
   const writeAttempt = useCallback(
     async ({
@@ -797,19 +798,39 @@ export function ActivityRepositoryProvider({ children }: { children: ReactNode }
           : currentRepositoryState.rows.find((candidate) => candidate.id === rowId);
 
       if (PRODUCTION_ACTIVITY_TRUTH_MODE) {
+        if (currentRepositoryState.durableStorageStatus.kind === "protected" &&
+            currentRepositoryState.durableStorageStatus.reason === "WRITE_OUTCOME_UNCONFIRMED") {
+          return {
+            ok: false,
+            issues: [{ field: "date", message: "Reload Activity before trying again." }],
+            protectedReason: "WRITE_OUTCOME_UNCONFIRMED",
+            message: "Save could not be confirmed. Reload Activity before trying again.",
+          };
+        }
+        const requestGeneration = requestLifetime.capture();
+        const staleResult = {
+          ok: false as const,
+          issues: [{ field: "date" as const, message: "Activity session changed. Reload before saving." }],
+          protectedReason: "STALE_OR_NOT_YET_LOADED" as const,
+          message: "Activity session changed. Reload before saving.",
+        };
+        if (!requestLifetime.isCurrent(requestGeneration)) return staleResult;
         const productionResult = await writeProductionActivityTruthRow({
           actionType,
           formValues: input.formValues,
           rowId,
         });
 
+        if (!requestLifetime.isCurrent(requestGeneration)) return staleResult;
         if (!productionResult.ok) {
           const nextState = {
             ...repositoryStateRef.current,
             durableStorageStatus: {
-              kind: "protected" as const,
-              reason: productionResult.protectedReason,
-              detail: productionResult.message,
+              ...(repositoryStateRef.current.durableStorageStatus.kind === "protected" &&
+                  repositoryStateRef.current.durableStorageStatus.reason === "WRITE_OUTCOME_UNCONFIRMED"
+                ? repositoryStateRef.current.durableStorageStatus
+                : { kind: "protected" as const, reason: productionResult.protectedReason,
+                    detail: productionResult.message }),
             },
             trace: productionResult.trace
               ? [productionResult.trace, ...repositoryStateRef.current.trace]
@@ -825,7 +846,7 @@ export function ActivityRepositoryProvider({ children }: { children: ReactNode }
             protectedReason: productionResult.protectedReason,
             trace:
               productionResult.trace ??
-              createTrace({
+              (productionResult.protectedReason === "WRITE_OUTCOME_UNCONFIRMED" ? undefined : createTrace({
                 actionType,
                 actor: input.actor,
                 ownerRep: input.ownerRep,
@@ -834,7 +855,7 @@ export function ActivityRepositoryProvider({ children }: { children: ReactNode }
                 rowId,
                 timestamp,
                 validationMessages: [productionResult.message],
-              }),
+              })),
             message: productionResult.message,
           };
         }
@@ -845,8 +866,10 @@ export function ActivityRepositoryProvider({ children }: { children: ReactNode }
         );
         const nextState = {
           durableStorageStatus: {
-            kind: "available" as const,
-            detail: productionResult.message,
+            ...(repositoryStateRef.current.durableStorageStatus.kind === "protected" &&
+                repositoryStateRef.current.durableStorageStatus.reason === "WRITE_OUTCOME_UNCONFIRMED"
+              ? repositoryStateRef.current.durableStorageStatus
+              : { kind: "available" as const, detail: productionResult.message }),
           },
           rows: nextRows,
           trace: [productionResult.trace, ...repositoryStateRef.current.trace],
@@ -1010,7 +1033,7 @@ export function ActivityRepositoryProvider({ children }: { children: ReactNode }
         message: "Activity row saved in this browser preview.",
       };
     },
-    [],
+    [requestLifetime],
   );
 
   const createActivityRow = useCallback(

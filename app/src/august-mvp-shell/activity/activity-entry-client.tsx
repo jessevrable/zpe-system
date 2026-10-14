@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { useAuthSession } from "../../auth";
+import { clearConfirmedActivityDrafts, createActivitySaveGate, getActivityBatchSaveMessage } from "./activity-request-lifetime";
 import {
   currentRep,
   currentRepMapping,
@@ -58,7 +59,7 @@ type DirtyState = {
   dirty: boolean;
 };
 
-type ActivityRowStatus = "" | "Today" | "Changed" | "Needs detail" | "Invalid" | "Failed";
+type ActivityRowStatus = "" | "Today" | "Changed" | "Needs detail" | "Invalid" | "Failed" | "Unconfirmed";
 
 type ActivityDay = {
   repDateKey: string;
@@ -383,6 +384,7 @@ function getRowStatus({
   isEditable,
   isToday,
   saveFailed,
+  saveUnconfirmed,
   validation,
   values,
 }: {
@@ -391,12 +393,15 @@ function getRowStatus({
   isEditable: boolean;
   isToday: boolean;
   saveFailed: boolean;
+  saveUnconfirmed: boolean;
   validation: ReturnType<typeof validateActivityEntryForm>;
   values: ActivityEntryFormValues;
 }): ActivityRowStatus {
   if (!isEditable) {
     return "";
   }
+
+  if (saveUnconfirmed) return "Unconfirmed";
 
   if (saveFailed) {
     return "Failed";
@@ -426,6 +431,7 @@ function buildActivityDays({
   monthDate,
   rows,
   saveFailedDateKeys,
+  unconfirmedDateKeys,
   selectedRepId,
   todayDate,
 }: {
@@ -433,11 +439,13 @@ function buildActivityDays({
   monthDate: Date;
   rows: readonly ActivityOfficialRow[];
   saveFailedDateKeys: readonly string[];
+  unconfirmedDateKeys: readonly string[];
   selectedRepId: string;
   todayDate: string;
 }): readonly ActivityDay[] {
   const rowsByDate = new Map(rows.map((row) => [row.date, row]));
   const saveFailedDateKeySet = new Set(saveFailedDateKeys);
+  const unconfirmedDateKeySet = new Set(unconfirmedDateKeys);
   const today = parseDateInput(todayDate) ?? new Date();
   const todayKey = toDateKey(today);
 
@@ -464,6 +472,7 @@ function buildActivityDays({
       isEditable,
       isToday: dateKey === todayDate,
       saveFailed: saveFailedDateKeySet.has(dateKey),
+      saveUnconfirmed: unconfirmedDateKeySet.has(dateKey),
       validation,
       values,
     });
@@ -505,7 +514,7 @@ function getStatusTone(day: ActivityDay): "safe" | "warning" | "blocked" | undef
     return "blocked";
   }
 
-  if (day.rowStatus === "Changed" || day.rowStatus === "Needs detail") {
+  if (day.rowStatus === "Changed" || day.rowStatus === "Needs detail" || day.rowStatus === "Unconfirmed") {
     return "warning";
   }
 
@@ -972,6 +981,8 @@ function ActivityChangeReview({
   onSave,
   reviewed,
   saveMessage,
+  saving,
+  saveBlocked,
   setReviewed,
 }: {
   changedDays: readonly ActivityDay[];
@@ -981,6 +992,8 @@ function ActivityChangeReview({
   onSave: () => void | Promise<void>;
   reviewed: boolean;
   saveMessage?: SaveMessage;
+  saving: boolean;
+  saveBlocked: boolean;
   setReviewed: (reviewed: boolean) => void;
 }) {
   const hasChanges = changedDays.length > 0;
@@ -1023,12 +1036,13 @@ function ActivityChangeReview({
           <div className="activity-review-actions">
             <button
               className="august-button august-button--primary"
+              disabled={saveBlocked}
               onClick={() => setReviewed(true)}
               type="button"
             >
               Review and save changes
             </button>
-            <button className="activity-secondary-button" onClick={onDiscard} type="button">
+            <button className="activity-secondary-button" disabled={saveBlocked} onClick={onDiscard} type="button">
               Discard changes
             </button>
           </div>
@@ -1067,11 +1081,11 @@ function ActivityChangeReview({
         <div className="activity-form-actions">
           <button
             className="august-button august-button--primary"
-            disabled={invalidCount > 0}
+            disabled={invalidCount > 0 || saveBlocked}
             onClick={onSave}
             type="button"
           >
-            Save changes
+            {saving ? "Saving..." : "Save changes"}
           </button>
           {invalidCount > 0 ? (
             <span className="activity-row-protected">
@@ -1095,6 +1109,9 @@ export function ActivityEntryClient() {
   const [reviewed, setReviewed] = useState(false);
   const [saveMessage, setSaveMessage] = useState<SaveMessage | undefined>();
   const [saveFailedDateKeys, setSaveFailedDateKeys] = useState<readonly string[]>([]);
+  const [unconfirmedDateKeys, setUnconfirmedDateKeys] = useState<readonly string[]>([]);
+  const [saving, setSaving] = useState(false);
+  const [saveGate] = useState(createActivitySaveGate);
   const {
     createActivityRow,
     durableStorageStatus,
@@ -1131,11 +1148,12 @@ export function ActivityEntryClient() {
             monthDate: selectedMonth,
             rows: currentRepRows,
             saveFailedDateKeys,
+            unconfirmedDateKeys,
             selectedRepId: currentRepId,
             todayDate,
           })
         : [],
-    [currentRepId, currentRepRows, drafts, saveFailedDateKeys, selectedMonth, todayDate],
+    [currentRepId, currentRepRows, drafts, saveFailedDateKeys, unconfirmedDateKeys, selectedMonth, todayDate],
   );
   const selectedDay = days.find((day) => day.dateKey === selectedDayKey) ?? days[0];
   const householdDetailDay = householdDetailDayKey
@@ -1152,6 +1170,9 @@ export function ActivityEntryClient() {
     setHouseholdDetailDayKey(dateKey);
   }
 
+  const saveOutcomeUnconfirmed = unconfirmedDateKeys.length > 0 ||
+    (durableStorageStatus.kind === "protected" && durableStorageStatus.reason === "WRITE_OUTCOME_UNCONFIRMED");
+
   function updateDayField(dateKey: string, field: ActivityFieldKey, value: string) {
     const row = currentRepRows.find((candidate) => candidate.date === dateKey);
     const baseline = getInitialFormValues(row, dateKey);
@@ -1165,7 +1186,7 @@ export function ActivityEntryClient() {
     }));
     setSelectedDayKey(dateKey);
     setReviewed(false);
-    setSaveMessage(undefined);
+    if (!saveOutcomeUnconfirmed) setSaveMessage(undefined);
     setSaveFailedDateKeys((currentFailedDateKeys) =>
       currentFailedDateKeys.filter((failedDateKey) => failedDateKey !== dateKey),
     );
@@ -1192,6 +1213,7 @@ export function ActivityEntryClient() {
   }
 
   async function saveChangedDays() {
+    if (saveOutcomeUnconfirmed || saving) return;
     if (invalidChangedDays.length > 0) {
       setReviewed(true);
       setSaveMessage({
@@ -1201,54 +1223,50 @@ export function ActivityEntryClient() {
       return;
     }
 
-    let savedCount = 0;
-    const savedDateKeys: string[] = [];
-    const failedDateKeys: string[] = [];
-
-    for (const day of changedDays) {
-      const input = {
-        actor: currentUser,
-        formValues: day.metrics,
-        mapping: currentRepMapping,
-        ownerRep: currentRep,
-      };
-      const result = day.existingRepositoryRow
-        ? await updateActivityRow(day.existingRepositoryRow.id, input)
-        : await createActivityRow(input);
-
-      if (applyRepositoryResult(result)) {
-        savedCount += 1;
-        savedDateKeys.push(day.dateKey);
-      } else {
-        failedDateKeys.push(day.dateKey);
-      }
-    }
-
-    setSaveFailedDateKeys(failedDateKeys);
-
-    if (savedCount > 0) {
-      setDrafts((currentDrafts) => {
-        const nextDrafts = { ...currentDrafts };
-
-        for (const dateKey of savedDateKeys) {
-          delete nextDrafts[dateKey];
+    if (saveOutcomeUnconfirmed || !saveGate.tryBegin()) return;
+    setSaving(true);
+    try {
+      let savedCount = 0;
+      const confirmedDrafts: Record<string, ActivityEntryFormValues> = {};
+      const failedDateKeys: string[] = [];
+      const uncertainDates: string[] = [];
+      for (const day of changedDays) {
+        const input = {
+          actor: currentUser, formValues: day.metrics,
+          mapping: currentRepMapping, ownerRep: currentRep,
+        };
+        const result = day.existingRepositoryRow
+          ? await updateActivityRow(day.existingRepositoryRow.id, input)
+          : await createActivityRow(input);
+        if (applyRepositoryResult(result)) {
+          savedCount += 1;
+          confirmedDrafts[day.dateKey] = day.metrics;
+        } else if (!result.ok && result.protectedReason === "WRITE_OUTCOME_UNCONFIRMED") {
+          uncertainDates.push(day.dateKey);
+          break;
+        } else {
+          failedDateKeys.push(day.dateKey);
         }
-
-        return nextDrafts;
-      });
-      setReviewed(false);
+      }
+      setSaveFailedDateKeys(failedDateKeys);
+      setUnconfirmedDateKeys(uncertainDates);
+      if (savedCount > 0) {
+        setDrafts((currentDrafts) => clearConfirmedActivityDrafts(currentDrafts, confirmedDrafts));
+        setReviewed(false);
+      }
       setSaveMessage({
-        tone: failedDateKeys.length > 0 ? "warning" : "safe",
-        text:
-          failedDateKeys.length > 0
-            ? `Saved ${savedCount} day${savedCount === 1 ? "" : "s"}; ${failedDateKeys.length} not saved.`
-            : `Saved ${savedCount} day${savedCount === 1 ? "" : "s"} to ${getActivityDisplayModeLabel()}.`,
+        tone: failedDateKeys.length > 0 || uncertainDates.length > 0 ? "warning" : "safe",
+        text: getActivityBatchSaveMessage(savedCount, failedDateKeys.length,
+          uncertainDates.length, getActivityDisplayModeLabel()),
       });
+    } finally {
+      saveGate.end();
+      setSaving(false);
     }
   }
 
   function discardChangedDays() {
-    if (changedDays.length === 0) {
+    if (changedDays.length === 0 || saving || saveOutcomeUnconfirmed) {
       return;
     }
 
@@ -1345,6 +1363,8 @@ export function ActivityEntryClient() {
         onSave={saveChangedDays}
         reviewed={reviewed}
         saveMessage={saveMessage}
+        saving={saving}
+        saveBlocked={saving || saveOutcomeUnconfirmed}
         setReviewed={setReviewed}
       />
 

@@ -13,6 +13,7 @@ export type ProductionActivityTruthProtectedReason =
   | "PROVIDER_UNAVAILABLE"
   | "READ_FAILURE"
   | "WRITE_FAILURE"
+  | "WRITE_OUTCOME_UNCONFIRMED"
   | "AUTH_UNAVAILABLE"
   | "MISSING_SESSION"
   | "INVALID_SESSION"
@@ -93,6 +94,7 @@ function isProtectedReason(value: unknown): value is ProductionActivityTruthProt
       "PROVIDER_UNAVAILABLE",
       "READ_FAILURE",
       "WRITE_FAILURE",
+      "WRITE_OUTCOME_UNCONFIRMED",
       "AUTH_UNAVAILABLE",
       "MISSING_SESSION",
       "INVALID_SESSION",
@@ -223,9 +225,8 @@ export async function writeProductionActivityTruthRow(
               "Production Activity truth write returned an unreadable protected-state response.",
           },
         ],
-        protectedReason: "WRITE_FAILURE",
-        message:
-          "Production Activity truth write failed, so no official production row was accepted.",
+        protectedReason: "WRITE_OUTCOME_UNCONFIRMED",
+        message: "Save could not be confirmed. Reload Activity before trying again.",
       };
     }
 
@@ -240,9 +241,8 @@ export async function writeProductionActivityTruthRow(
             "Production Activity truth write failed before Firestore returned a protected result.",
         },
       ],
-      protectedReason: "WRITE_FAILURE",
-      message:
-        "Production Activity truth write failed, so no official production row was accepted.",
+      protectedReason: "WRITE_OUTCOME_UNCONFIRMED",
+      message: "Save could not be confirmed. Reload Activity before trying again.",
     };
   }
 }

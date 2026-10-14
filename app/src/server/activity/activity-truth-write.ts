@@ -1,0 +1,345 @@
+import "server-only";
+import { createHash } from "node:crypto";
+import type { Firestore, Transaction } from "firebase-admin/firestore";
+import type { Rep, User } from "../../august-mvp-shell/mvp-setup";
+import type {
+  ActivityActorContext, ActivityOfficialRow, ActivityOfficialRowStatus,
+  ActivityOwnerRepContext, ActivityTraceEntry, ActivityTraceValidationResult,
+  ParsedActivityEntry,
+} from "../../august-mvp-shell/activity/types";
+import { PRODUCTION_ACTIVITY_TRUTH_SLICE_BOUNDARY } from "../../august-mvp-shell/activity/types";
+
+type FirestoreValue = { stringValue: string } | { integerValue: string } | { booleanValue: boolean };
+type FirestoreDocument = { fields?: Record<string, FirestoreValue> };
+
+export class ActivityTruthWriteError extends Error {
+  constructor(
+    readonly protectedReason: "MISSING_ACTIVITY_ROW" | "SCHEMA_OR_VERSION_MISMATCH",
+    detail: string,
+    readonly status = 502,
+  ) { super(detail); }
+}
+
+const sourceDocuments = [
+  "20-build-readiness/ZPE-BUILD-075_ACTIVITY_TRUTH_SMOKE_IDENTITY_BOUNDARY_CONTRACT.md",
+  "20-build-readiness/ZPE-BUILD-073_PRODUCTION_ACTIVITY_TRUTH_IMPLEMENTATION_AUTHORIZATION_CONTRACT.md",
+  "20-build-readiness/ZPE-BUILD-072_PRODUCTION_PROVIDER_AND_SCHEMA_DECISION_CONTRACT.md",
+  "20-build-readiness/ZPE-BUILD-071_PRODUCTION_DATA_FOUNDATION_AND_CALCULATION_READINESS_CONTRACT.md",
+  "10-domains/activity/ZPE-ACTIVITY-001_ACTIVITY_ENTRY_WORKFLOW_CONTRACT.md",
+  "10-domains/activity/ZPE-ACTIVITY-005_ACTIVITY_AUDIT_AND_TRACE_BOUNDARY_CONTRACT.md",
+  "10-domains/authorization/ZPE-AUTH-002_OPERATIONAL_ACTION_AUTHORIZATION_CONTRACT.md",
+  "10-domains/identity/ZPE-IDENTITY-001_USER_AND_REP_MAPPING_BOUNDARY_CONTRACT.md",
+  "10-domains/lifecycle/ZPE-LIFECYCLE-001_ROSTER_AND_REP_STATUS_BOUNDARY_CONTRACT.md",
+] as const;
+
+
+function stringField(value: string): FirestoreValue { return { stringValue: value }; }
+function integerField(value: number): FirestoreValue { return { integerValue: String(value) }; }
+function booleanField(value: boolean): FirestoreValue { return { booleanValue: value }; }
+function decodeStringField(document: FirestoreDocument, name: string): string | undefined {
+  const field = document.fields?.[name];
+  return field && "stringValue" in field ? field.stringValue : undefined;
+}
+function actorContext(actor: Pick<User, "id" | "displayName">): ActivityActorContext {
+  return {
+    displayName: actor.displayName,
+    userId: actor.id,
+  };
+}
+
+function ownerRepContext(
+  ownerRep: Pick<Rep, "id" | "displayName">,
+): ActivityOwnerRepContext {
+  return {
+    displayName: ownerRep.displayName,
+    repId: ownerRep.id,
+  };
+}
+
+function createTraceId(): string {
+  return `production-activity-trace-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+}
+
+function summarizeValues(
+  parsed: Pick<ParsedActivityEntry, "date" | "values">,
+): string {
+  return [
+    `date ${parsed.date}`,
+    `calls ${parsed.values.calls}`,
+    `talk ${parsed.values.talkTimeMinutes}`,
+    `quotes ${parsed.values.policyQuotes}`,
+    `SAI ${parsed.values.soldAllstateItems}`,
+    `households ${parsed.values.totalHouseholdsSold}`,
+  ].join(" / ");
+}
+
+export function createTrace({
+  actionType,
+  actor,
+  newValueSummary,
+  ownerRep,
+  prior,
+  result,
+  rowDate,
+  rowId,
+  timestamp,
+  validationMessages,
+}: {
+  actionType: "CREATE" | "UPDATE";
+  actor?: Pick<User, "id" | "displayName">;
+  newValueSummary?: string;
+  ownerRep?: Pick<Rep, "id" | "displayName">;
+  prior?: ActivityOfficialRow;
+  result: ActivityTraceValidationResult;
+  rowDate?: string;
+  rowId?: string;
+  timestamp: string;
+  validationMessages: readonly string[];
+}): ActivityTraceEntry {
+  const acceptedStatus: ActivityOfficialRowStatus =
+    actionType === "CREATE"
+      ? "PRODUCTION_OFFICIAL_ACCEPTED"
+      : "PRODUCTION_OFFICIAL_UPDATED";
+
+  return {
+    id: createTraceId(),
+    rowId,
+    rowDate,
+    actor: actor ? actorContext(actor) : undefined,
+    ownerRep: ownerRep ? ownerRepContext(ownerRep) : undefined,
+    actionType,
+    timestamp,
+    statusTransition: {
+      from: prior?.status ?? "NO_PRIOR_ROW",
+      to: result === "ACCEPTED" ? acceptedStatus : "REJECTED",
+    },
+    validationResult: result,
+    validationMessages,
+    sourceOrigin: "PRODUCTION_ACTIVITY_TRUTH_SLICE",
+    priorValueSummary: prior
+      ? summarizeValues({
+          date: prior.date,
+          values: prior.values,
+        })
+      : undefined,
+    newValueSummary,
+    productionAuditStorage: result === "ACCEPTED",
+    appLocalOnly: false,
+    boundary: PRODUCTION_ACTIVITY_TRUTH_SLICE_BOUNDARY,
+  };
+}
+
+
+function buildProductionRow({
+  actor,
+  existingRow,
+  ownerRep,
+  parsed,
+  timestamp,
+}: {
+  actor: Pick<User, "id" | "displayName">;
+  existingRow?: ActivityOfficialRow;
+  ownerRep: Pick<Rep, "id" | "displayName">;
+  parsed: ParsedActivityEntry;
+  timestamp: string;
+}): ActivityOfficialRow {
+  return {
+    id: existingRow?.id ?? `production-activity-${ownerRep.id}-${parsed.date}`,
+    date: parsed.date,
+    actingUser: actorContext(actor),
+    activityOwnerRep: ownerRepContext(ownerRep),
+    userRepMappingStatus: "RESOLVED_SELF_ENTRY",
+    selfEntry: true,
+    status: existingRow ? "PRODUCTION_OFFICIAL_UPDATED" : "PRODUCTION_OFFICIAL_ACCEPTED",
+    createdAt: existingRow?.createdAt ?? timestamp,
+    updatedAt: timestamp,
+    editCount: existingRow ? existingRow.editCount + 1 : 0,
+    editReviewState: "INSIDE_SELF_EDIT_WINDOW",
+    values: parsed.values,
+    householdDetail: parsed.householdDetail,
+    detailCompletion: parsed.detailCompletion,
+    sourceProvenance: {
+      sourceChannel: "ACTIVITY_PAGE_FORM",
+      sourceDocuments,
+      productionPersistence: true,
+      officialProductionPersistence: true,
+      appLocalOnly: false,
+      dogfoodMigrated: false,
+      boundary: PRODUCTION_ACTIVITY_TRUTH_SLICE_BOUNDARY,
+    },
+    boundary: PRODUCTION_ACTIVITY_TRUTH_SLICE_BOUNDARY,
+    storageMode: "FIRESTORE_FIRST_ACTIVITY_TRUTH_SLICE",
+    productionPersistence: true,
+    officialActivityState: true,
+    officialProductionPersistence: true,
+    sharedVisibleActivityState: false,
+    feedsPersonalRepStats: true,
+    feedsOfficialStats: false,
+    feedsLeaderboard: false,
+    feedsCompetitionStandings: false,
+    feedsOperatingOverviewOfficialMetrics: false,
+    feedsReportsOrExports: false,
+    feedsCompensation: false,
+    feedsCrmOrAllstate: false,
+  };
+}
+
+function rowToDocument(row: ActivityOfficialRow): FirestoreDocument {
+  return {
+    fields: {
+      schemaVersion: integerField(1),
+      boundary: stringField(PRODUCTION_ACTIVITY_TRUTH_SLICE_BOUNDARY),
+      rowJson: stringField(JSON.stringify(row)),
+      activityOwnerRepId: stringField(row.activityOwnerRep.repId),
+      activityDate: stringField(row.date),
+      actingUserId: stringField(row.actingUser.userId),
+      productionPersistence: booleanField(true),
+      officialProductionPersistence: booleanField(true),
+      feedsLeaderboard: booleanField(false),
+      feedsCompetitionStandings: booleanField(false),
+      feedsOperatingOverviewOfficialMetrics: booleanField(false),
+      feedsReportsOrExports: booleanField(false),
+      feedsCompensation: booleanField(false),
+      feedsCrmOrAllstate: booleanField(false),
+      updatedAt: stringField(row.updatedAt),
+    },
+  };
+}
+
+function traceToDocument(trace: ActivityTraceEntry): FirestoreDocument {
+  return {
+    fields: {
+      schemaVersion: integerField(1),
+      boundary: stringField(PRODUCTION_ACTIVITY_TRUTH_SLICE_BOUNDARY),
+      traceJson: stringField(JSON.stringify(trace)),
+      validationResult: stringField(trace.validationResult),
+      productionAuditStorage: booleanField(trace.productionAuditStorage),
+      appLocalOnly: booleanField(false),
+      timestamp: stringField(trace.timestamp),
+    },
+  };
+}
+
+export function parseStoredRow(document: FirestoreDocument): ActivityOfficialRow {
+  const rowJson = decodeStringField(document, "rowJson");
+
+  if (!rowJson) {
+    throw new ActivityTruthWriteError(
+      "SCHEMA_OR_VERSION_MISMATCH",
+      "Firestore Activity row document is missing the stored row payload.",
+    );
+  }
+
+  let parsed: ActivityOfficialRow;
+
+  try {
+    parsed = JSON.parse(rowJson) as ActivityOfficialRow;
+  } catch {
+    throw new ActivityTruthWriteError(
+      "SCHEMA_OR_VERSION_MISMATCH",
+      "Firestore Activity row document has an unreadable stored row payload.",
+    );
+  }
+
+  if (
+    parsed.boundary !== PRODUCTION_ACTIVITY_TRUTH_SLICE_BOUNDARY ||
+    parsed.storageMode !== "FIRESTORE_FIRST_ACTIVITY_TRUTH_SLICE" ||
+    parsed.productionPersistence !== true ||
+    parsed.officialProductionPersistence !== true ||
+    parsed.sharedVisibleActivityState !== false ||
+    parsed.feedsLeaderboard !== false ||
+    parsed.feedsCompetitionStandings !== false ||
+    parsed.feedsOperatingOverviewOfficialMetrics !== false
+  ) {
+    throw new ActivityTruthWriteError(
+      "SCHEMA_OR_VERSION_MISMATCH",
+      "Firestore Activity row document does not match the first Activity truth slice boundary.",
+    );
+  }
+
+  return parsed;
+}
+
+
+function storedData(document: FirestoreDocument): Record<string, string | number | boolean> {
+  return Object.fromEntries(Object.entries(document.fields ?? {}).map(([key, field]) => [
+    key,
+    "stringValue" in field ? field.stringValue :
+      "integerValue" in field ? Number(field.integerValue) : field.booleanValue,
+  ]));
+}
+
+function traceIdForRow(row: ActivityOfficialRow): string {
+  return "production-activity-trace-" + createHash("sha256")
+    .update(JSON.stringify([row.id, row.updatedAt, row.editCount])).digest("hex");
+}
+
+function matchesSubmission(row: ActivityOfficialRow, parsed: ParsedActivityEntry, actorId: string): boolean {
+  return row.actingUser.userId === actorId &&
+    Object.entries(parsed.values).every(([key, value]) =>
+      row.values[key as keyof ParsedActivityEntry["values"]] === value) &&
+    row.householdDetail === parsed.householdDetail &&
+    row.detailCompletion.soldAllstatePremiumProvided === parsed.detailCompletion.soldAllstatePremiumProvided &&
+    row.detailCompletion.soldNonAllstatePremiumProvided === parsed.detailCompletion.soldNonAllstatePremiumProvided &&
+    row.detailCompletion.householdDetailProvided === parsed.detailCompletion.householdDetailProvided;
+}
+
+/** Both existing documents are written atomically; retries never manufacture a second accepted edit. */
+export async function persistActivityTruthWrite({
+  store, rowPath, tracePath, actor, ownerRep, parsed, actionType, timestamp,
+}: {
+  store: Pick<Firestore, "doc" | "runTransaction">;
+  rowPath: string;
+  tracePath: (traceId: string) => string;
+  actor: Pick<User, "id" | "displayName">;
+  ownerRep: Pick<Rep, "id" | "displayName">;
+  parsed: ParsedActivityEntry;
+  actionType: "CREATE" | "UPDATE";
+  timestamp: string;
+}): Promise<{ row: ActivityOfficialRow; trace: ActivityTraceEntry }> {
+  return store.runTransaction(async (transaction: Transaction) => {
+    const rowRef = store.doc(rowPath);
+    const snapshot = await transaction.get(rowRef);
+    const existingRow = snapshot.exists
+      ? parseStoredRow({ fields: { rowJson: stringField(snapshot.data()?.rowJson ?? "") } })
+      : undefined;
+
+    if (existingRow && (existingRow.activityOwnerRep.repId !== ownerRep.id || existingRow.date !== parsed.date)) {
+      throw new ActivityTruthWriteError("SCHEMA_OR_VERSION_MISMATCH", "Stored Activity ownership or date is inconsistent.");
+    }
+    if (actionType === "UPDATE" && !existingRow) {
+      throw new ActivityTruthWriteError("MISSING_ACTIVITY_ROW", "Requested production Activity row is missing for update.", 404);
+    }
+
+    if (existingRow && matchesSubmission(existingRow, parsed, actor.id)) {
+      const previousTrace = await transaction.get(store.doc(tracePath(traceIdForRow(existingRow))));
+      if (previousTrace.exists) {
+        let trace: ActivityTraceEntry;
+        try { trace = JSON.parse(previousTrace.data()?.traceJson ?? "") as ActivityTraceEntry; }
+        catch { throw new ActivityTruthWriteError("SCHEMA_OR_VERSION_MISMATCH", "Stored Activity trace is unreadable."); }
+        if (trace.id !== traceIdForRow(existingRow) || trace.rowId !== existingRow.id ||
+            trace.ownerRep?.repId !== ownerRep.id || trace.actor?.userId !== actor.id ||
+            trace.rowDate !== parsed.date || trace.boundary !== PRODUCTION_ACTIVITY_TRUTH_SLICE_BOUNDARY ||
+            trace.timestamp !== existingRow.updatedAt ||
+            trace.validationResult !== "ACCEPTED" || trace.productionAuditStorage !== true) {
+          throw new ActivityTruthWriteError("SCHEMA_OR_VERSION_MISMATCH", "Stored Activity trace is inconsistent.");
+        }
+        return { row: existingRow, trace };
+      }
+      // Legacy rows used random trace IDs. A normal audited update establishes the deterministic receipt.
+    }
+
+    const row = buildProductionRow({ actor, ownerRep, existingRow, parsed, timestamp });
+    const trace = createTrace({
+      actionType: existingRow ? "UPDATE" : actionType,
+      actor, ownerRep, prior: existingRow, result: "ACCEPTED",
+      rowDate: row.date, rowId: row.id, timestamp,
+      newValueSummary: summarizeValues(parsed),
+      validationMessages: ["Production Activity row accepted for the first truth slice."],
+    });
+    trace.id = traceIdForRow(row);
+    transaction.set(rowRef, storedData(rowToDocument(row)));
+    transaction.set(store.doc(tracePath(trace.id)), storedData(traceToDocument(trace)));
+    return { row, trace };
+  });
+}

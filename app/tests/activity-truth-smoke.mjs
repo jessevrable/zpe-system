@@ -476,7 +476,9 @@ function sumRows(rows) {
 
 const activityDisplay = read("src/august-mvp-shell/activity/activity-display.ts");
 const activityRepository = read("src/august-mvp-shell/activity/activity-repository.tsx");
-const activityRoute = read("src/app/api/august-mvp/activity-truth/route.ts");
+const activityRoute =
+  read("src/app/api/august-mvp/activity-truth/route.ts") +
+  read("src/server/activity/activity-truth-write.ts");
 const productionActivityTruthClient = read(
   "src/august-mvp-shell/activity/production-activity-truth-client.ts",
 );
@@ -552,14 +554,14 @@ check(
     "\"OUTSIDE_EDITABLE_WINDOW\"",
     "\"MISSING_ACTIVITY_ROW\"",
     "\"READ_FAILURE\"",
-    "\"WRITE_FAILURE\"",
+    "\"WRITE_OUTCOME_UNCONFIRMED\"",
   ]) &&
     hasAll(productionActivityTruthClient, [
       "isReadResult(",
       "isWriteResult(",
       "unreadable protected-state response",
       "protectedReason: \"READ_FAILURE\"",
-      "protectedReason: \"WRITE_FAILURE\"",
+      "protectedReason: \"WRITE_OUTCOME_UNCONFIRMED\"",
     ]),
   "provider/auth/mapping/self-entry/validation/edit-window/read/write states must remain distinguishable",
 );
