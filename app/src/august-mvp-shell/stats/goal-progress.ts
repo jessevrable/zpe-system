@@ -22,8 +22,8 @@ type SaiTargetCopy = {
 };
 
 const officialGoalCopy: SaiTargetCopy = {
-  missingLabel: "Not entered",
-  missingDetail: "Not entered",
+  missingLabel: "Not configured",
+  missingDetail: "Official goal not configured",
   unsupportedLabel: "Protected",
   unsupportedDetail: "Protected",
   noMonthPeriodDetail: "Protected",

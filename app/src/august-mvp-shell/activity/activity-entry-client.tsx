@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { useAuthSession } from "../../auth";
+import { getPersonalValueLabel } from "../stats/activity-read-state";
 import { clearConfirmedActivityDrafts, createActivitySaveGate, getActivityBatchSaveMessage, getActivityDirtyFields as getDirtyFields, getActivityVisibleMonthDate } from "./activity-request-lifetime";
 import { observeAgencyCalendarDate } from "./agency-calendar";
 import {
@@ -26,6 +27,7 @@ import {
   getActivityWriteFailureDisplay,
 } from "./activity-display";
 import { PRODUCTION_ACTIVITY_TRUTH_MODE } from "./production-activity-truth-client";
+import { buildSavedActivityMonthSummary } from "./saved-activity-summary";
 import {
   ACTIVITY_SELF_EDIT_WINDOW_LABEL,
   type ActivityEntryFormValues,
@@ -555,52 +557,46 @@ function changedFieldLabels(day: ActivityDay): string {
     .join(", ");
 }
 
-function ActivityMonthSummary({
-  days,
+export function ActivityMonthSummary({
+  monthDate,
+  repId,
   rows,
+  status,
 }: {
-  days: readonly ActivityDay[];
+  monthDate: Date;
+  repId: RepId | undefined;
   rows: readonly ActivityOfficialRow[];
+  status: ActivityRepositoryDurableStorageStatus;
 }) {
-  const savedCurrentMonthRows = rows.filter((row) =>
-    days.some((day) => day.dateKey === row.date),
-  );
-  const totals = savedCurrentMonthRows.reduce<Record<ActivityNumericFieldKey, number>>(
-    (accumulator, row) => {
-      for (const field of activityMetricFields) {
-        accumulator[field.key] += row.values[field.key];
-      }
-
-      return accumulator;
-    },
-    {
-      calls: 0,
-      talkTimeMinutes: 0,
-      policyQuotes: 0,
-      soldPolicies: 0,
-      soldAllstateItems: 0,
-      soldNonAllstateItems: 0,
-      soldAllstatePremium: 0,
-      soldNonAllstatePremium: 0,
-      totalHouseholdsSold: 0,
-      bundledHouseholds: 0,
-      financialServicesReferrals: 0,
-    },
-  );
+  const summary = buildSavedActivityMonthSummary({
+    activityReadState: status, monthDate, repId, rows,
+  });
+  const totals = summary.totals;
 
   return (
-    <section className="activity-month-summary" aria-label="Month-to-date totals">
-      {summaryFields.map((fieldKey) => {
-        const field = activityMetricFields.find((candidate) => candidate.key === fieldKey);
+    <>
+      <p className="activity-row-protected">
+        {totals.kind === "computed"
+          ? `Saved ${totals.productionActivityTruthSlice ? "Activity" : "preview Activity"} from ${summary.rows.length} day${summary.rows.length === 1 ? "" : "s"}. Draft edits are not included.`
+          : totals.reason === "NO_DATA"
+            ? "No activity entered for this month."
+            : totals.detail}
+      </p>
+      <section className="activity-month-summary" aria-label="Saved month-to-date Activity totals">
+        {summaryFields.map((fieldKey) => {
+          const field = activityMetricFields.find((candidate) => candidate.key === fieldKey);
 
-        return (
-          <article key={fieldKey}>
-            <span>{summaryFieldLabels[fieldKey] ?? field?.label ?? fieldKey}</span>
-            <strong>{formatMetricValue(totals[fieldKey], fieldKey)}</strong>
-          </article>
-        );
-      })}
-    </section>
+          return (
+            <article key={fieldKey}>
+              <span>{summaryFieldLabels[fieldKey] ?? field?.label ?? fieldKey}</span>
+              <strong>{totals.kind === "computed"
+                ? formatMetricValue(totals.value[fieldKey], fieldKey)
+                : getPersonalValueLabel(totals)}</strong>
+            </article>
+          );
+        })}
+      </section>
+    </>
   );
 }
 
@@ -1368,7 +1364,12 @@ export function ActivityEntryClient() {
 
       <ActivityDurableStorageStatusNote status={durableStorageStatus} />
 
-      <ActivityMonthSummary days={days} rows={currentRepRows} />
+      <ActivityMonthSummary
+        monthDate={selectedMonth}
+        repId={currentRepId}
+        rows={currentRepRows}
+        status={durableStorageStatus}
+      />
 
       <ActivityChangeReview
         changedDays={changedDays}

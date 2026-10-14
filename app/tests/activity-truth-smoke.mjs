@@ -381,101 +381,6 @@ async function runLiveFirestoreWriteReadSmoke(baseUrl) {
   pass("live Firestore write/read smoke");
 }
 
-function makeRow(overrides = {}) {
-  return {
-    activityOwnerRep: { repId: "rep-jordan" },
-    boundary: "APP_LOCAL_OFFICIAL_ACTIVITY_BOUNDARY",
-    date: "2026-07-10",
-    feedsCompensation: false,
-    feedsCompetitionStandings: false,
-    feedsCrmOrAllstate: false,
-    feedsLeaderboard: false,
-    feedsOfficialStats: false,
-    feedsOperatingOverviewOfficialMetrics: false,
-    feedsPersonalRepStats: true,
-    feedsReportsOrExports: false,
-    officialActivityState: true,
-    officialProductionPersistence: false,
-    productionPersistence: false,
-    sharedVisibleActivityState: false,
-    sourceProvenance: {
-      appLocalOnly: true,
-      dogfoodMigrated: false,
-    },
-    status: "APP_LOCAL_OFFICIAL_ACCEPTED",
-    storageMode: "APP_LOCAL_BROWSER_DURABLE",
-    values: {
-      bundledHouseholds: 0,
-      calls: 10,
-      financialServicesReferrals: 1,
-      policyQuotes: 4,
-      soldAllstateItems: 2,
-      soldAllstatePremium: 500,
-      soldNonAllstateItems: 1,
-      soldNonAllstatePremium: 100,
-      soldPolicies: 3,
-      talkTimeMinutes: 45,
-      totalHouseholdsSold: 2,
-    },
-    ...overrides,
-  };
-}
-
-function isAcceptedPersonalRow(row, repId, period) {
-  const appLocal =
-    (row.status === "APP_LOCAL_OFFICIAL_ACCEPTED" ||
-      row.status === "APP_LOCAL_OFFICIAL_UPDATED") &&
-    row.storageMode === "APP_LOCAL_BROWSER_DURABLE" &&
-    row.productionPersistence === false &&
-    row.officialProductionPersistence === false &&
-    row.sourceProvenance.appLocalOnly === true &&
-    row.boundary === "APP_LOCAL_OFFICIAL_ACTIVITY_BOUNDARY";
-  const production =
-    (row.status === "PRODUCTION_OFFICIAL_ACCEPTED" ||
-      row.status === "PRODUCTION_OFFICIAL_UPDATED") &&
-    row.storageMode === "FIRESTORE_FIRST_ACTIVITY_TRUTH_SLICE" &&
-    row.productionPersistence === true &&
-    row.officialProductionPersistence === true &&
-    row.sourceProvenance.appLocalOnly === false &&
-    row.boundary === productionActivityTruthSliceBoundary;
-
-  return (
-    row.activityOwnerRep.repId === repId &&
-    (appLocal || production) &&
-    row.officialActivityState === true &&
-    row.sharedVisibleActivityState === false &&
-    row.feedsPersonalRepStats === true &&
-    row.feedsOfficialStats === false &&
-    row.feedsLeaderboard === false &&
-    row.feedsCompetitionStandings === false &&
-    row.feedsOperatingOverviewOfficialMetrics === false &&
-    row.feedsReportsOrExports === false &&
-    row.feedsCompensation === false &&
-    row.feedsCrmOrAllstate === false &&
-    row.sourceProvenance.dogfoodMigrated === false &&
-    row.date >= period.start &&
-    row.date <= period.end
-  );
-}
-
-function sumRows(rows) {
-  return rows.reduce(
-    (totals, row) => ({
-      calls: totals.calls + row.values.calls,
-      soldAllstateItems: totals.soldAllstateItems + row.values.soldAllstateItems,
-      talkTimeMinutes: totals.talkTimeMinutes + row.values.talkTimeMinutes,
-      totalHouseholdsSold:
-        totals.totalHouseholdsSold + row.values.totalHouseholdsSold,
-    }),
-    {
-      calls: 0,
-      soldAllstateItems: 0,
-      talkTimeMinutes: 0,
-      totalHouseholdsSold: 0,
-    },
-  );
-}
-
 const activityDisplay = read("src/august-mvp-shell/activity/activity-display.ts");
 const activityRepository = read("src/august-mvp-shell/activity/activity-repository.tsx");
 const activityRoute =
@@ -763,20 +668,22 @@ check(
   hasAll(personalProgress, [
     "activityRowsProtected",
     "\"PROTECTED_UNAVAILABLE\"",
-    "buildPeriodRollups(rows, repId, periods)",
+    "buildPersonalActivityPeriodRollup",
+    "getActivityReadProtection<ActivityRowValues>(activityReadState)",
+    "rows: [], totals: protectedTotals",
     "privatePlanningProgress",
   ]) &&
     hasAll(goalProgress, ["activityRowsProtected", "\"PROTECTED_UNAVAILABLE\""]) &&
     hasAll(homeActivityStatus, [
-      "activityRowsProtected: durableStorageStatus.kind === \"protected\"",
+      "activityReadState: { kind: durableStorageStatus.kind }",
       "privatePlanningTarget: { periodKey, targetValue }",
     ]) &&
     hasAll(goalsPanel, [
-      "activityRowsProtected: durableStorageStatus.kind === \"protected\"",
+      "activityReadState: { kind: durableStorageStatus.kind }",
       "privatePlanningTarget: { periodKey, targetValue }",
     ]) &&
     hasAll(repStatsPanel, [
-      "activityRowsProtected: durableStorageStatus.kind === \"protected\"",
+      "activityReadState: { kind: durableStorageStatus.kind }",
     ]),
   "protected/unavailable Firestore reads must not become valid empty-row personal truth",
 );
@@ -800,7 +707,7 @@ check(
     hasAll(goalsPanel, [
       "buildPersonalProgressModel({",
       "const privatePlanningProgress = progressModel.privatePlanningProgress",
-      "const monthRows = progressModel.monthRows.length",
+      "monthRollup={progressModel.monthRollup}",
     ]) &&
     hasAll(repStatsPanel, ["buildPersonalProgressModel({"]) &&
     hasNone(`${homeActivityStatus}\n${goalsPanel}`, [
@@ -810,64 +717,16 @@ check(
   "Home, Goals, and Rep Stats must consume the canonical personal progress model without local private-planning or current-day row recalculation",
 );
 
-const personalPeriod = { start: "2026-07-01", end: "2026-07-31" };
-const personalRows = [
-  makeRow(),
-  makeRow({
-    boundary: productionActivityTruthSliceBoundary,
-    productionPersistence: true,
-    officialProductionPersistence: true,
-    sourceProvenance: { appLocalOnly: false, dogfoodMigrated: false },
-    status: "PRODUCTION_OFFICIAL_ACCEPTED",
-    storageMode: "FIRESTORE_FIRST_ACTIVITY_TRUTH_SLICE",
-    values: {
-      ...makeRow().values,
-      calls: 8,
-      soldAllstateItems: 3,
-      talkTimeMinutes: 30,
-      totalHouseholdsSold: 1,
-    },
-  }),
-  makeRow({ activityOwnerRep: { repId: "rep-taylor" } }),
-  makeRow({ feedsLeaderboard: true }),
-  makeRow({ sharedVisibleActivityState: true }),
-  makeRow({ date: "2026-08-01" }),
-];
-const acceptedRows = personalRows.filter((row) =>
-  isAcceptedPersonalRow(row, "rep-jordan", personalPeriod),
-);
-const personalTotals = sumRows(acceptedRows);
-const taylorRows = personalRows.filter((row) =>
-  isAcceptedPersonalRow(row, "rep-taylor", personalPeriod),
-);
-const taylorTotals = sumRows(taylorRows);
-
 check(
-  "personal computation row-set smoke",
+  "personal computation boundary guards",
   hasAll(metrics, [
     "export function filterRowsForRepAndPeriod",
     "export function sumActivityRows",
-    "protectedRepStatsValue(",
     "\"NO_DATA\"",
-    "\"NA\"",
-    "\"Not entered\"",
-  ]) &&
-    personalProgress.includes("buildPersonalProgressModel") &&
-    acceptedRows.length === 2 &&
-    taylorRows.length === 1 &&
-    personalTotals.calls === 18 &&
-    personalTotals.soldAllstateItems === 5 &&
-    personalTotals.talkTimeMinutes === 75 &&
-    personalTotals.totalHouseholdsSold === 3 &&
-    taylorTotals.calls === 10 &&
-    taylorTotals.soldAllstateItems === 2 &&
-    acceptedRows.every((row) => row.activityOwnerRep.repId === "rep-jordan") &&
-    taylorRows.every((row) => row.activityOwnerRep.repId === "rep-taylor"),
-  "personal stats must keep two non-Ava reps isolated, preserve no-data protection, and sum only each rep's accepted rows",
+  ]) && personalProgress.includes("buildPersonalProgressModel"),
+  "personal calculations retain canonical filtering, summing and no-data boundaries",
 );
-info(
-  "personal helper imports skipped: dependency-free smoke uses static checks plus an internal row-set expectation because app helpers are TypeScript",
-);
+info("Personal computation behavior is exercised by test:personal-progress; this smoke runner checks source boundaries only.");
 
 const visiblePersonalFiles = [
   "src/august-mvp-shell/activity/activity-display.ts",

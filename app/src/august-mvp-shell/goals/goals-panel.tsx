@@ -13,7 +13,8 @@ import {
 } from "../activity/activity-display";
 import type { DailyActivityGoal } from "../mvp-setup/types";
 import { buildPersonalProgressModel } from "../stats/personal-progress";
-import type { GoalProgressResult } from "../stats/types";
+import { getPersonalValueLabel } from "../stats/activity-read-state";
+import type { GoalProgressResult, PeriodMetricRollup } from "../stats/types";
 import { usePrivatePlanningSession } from "./private-planning-session-state";
 
 const wholeFormatter = new Intl.NumberFormat("en-US", {
@@ -56,7 +57,7 @@ function formatTarget(value: number | undefined): string {
   return value === undefined ? "Not entered" : `${formatWhole(value)} SAI`;
 }
 
-function ProgressCard({
+export function ProgressCard({
   eyebrow,
   missingGoalDetail = "Official goal not configured",
   progress,
@@ -73,7 +74,7 @@ function ProgressCard({
         ? "Not entered"
         : progress.reason === "NO_GOAL_CONFIGURED"
           ? missingGoalDetail
-          : "Protected";
+          : progress.detail;
 
     return (
       <article className="august-card august-card--blocked">
@@ -143,7 +144,7 @@ function WhatItTakesCard({ progress }: { progress: GoalProgressResult }) {
         ? "Not entered"
         : progress.reason === "NO_GOAL_CONFIGURED"
           ? "Target not configured"
-          : "Protected";
+          : progress.detail;
 
     return (
       <article className="august-card august-card--blocked">
@@ -195,6 +196,26 @@ function WhatItTakesCard({ progress }: { progress: GoalProgressResult }) {
   );
 }
 
+export function ActivityRowCountCard({
+  monthRollup,
+  repDisplayName,
+}: {
+  monthRollup: PeriodMetricRollup | undefined;
+  repDisplayName: string;
+}) {
+  return (
+    <article>
+      <span>Activity rows</span>
+      <strong>{monthRollup?.totals.kind === "computed"
+        ? monthRollup.rows.length
+        : monthRollup ? getPersonalValueLabel(monthRollup.totals) : "Unavailable"}</strong>
+      <p>{monthRollup?.totals.kind === "protected"
+        ? monthRollup.totals.detail
+        : `Current-month Activity rows for ${repDisplayName} only.`}</p>
+    </article>
+  );
+}
+
 export function GoalsPanel() {
   const now = useMemo(() => new Date(), []);
   const { state } = useAuthSession();
@@ -215,7 +236,7 @@ export function GoalsPanel() {
   const progressModel = useMemo(
     () =>
       buildPersonalProgressModel({
-        activityRowsProtected: durableStorageStatus.kind === "protected",
+        activityReadState: { kind: durableStorageStatus.kind },
         dailyGoals: noConfiguredDailyGoals,
         goal: undefined,
         now,
@@ -227,7 +248,6 @@ export function GoalsPanel() {
   );
   const privatePlanningProgress = progressModel.privatePlanningProgress;
   const targetInputValue = targetValue === undefined ? "" : String(targetValue);
-  const monthRows = progressModel.monthRows.length;
 
   function updatePrivateTarget(value: string) {
     setSessionTargetValue(value === "" ? undefined : Number(value));
@@ -282,11 +302,10 @@ export function GoalsPanel() {
               Session-only adjustment. Not entered remains distinct from zero.
             </p>
           </article>
-          <article>
-            <span>Activity rows</span>
-            <strong>{monthRows}</strong>
-            <p>Current-month Activity rows for {currentRep.displayName} only.</p>
-          </article>
+          <ActivityRowCountCard
+            monthRollup={progressModel.monthRollup}
+            repDisplayName={currentRep.displayName}
+          />
         </div>
 
         <form
@@ -404,7 +423,7 @@ export function GoalsPanel() {
                   ? "Not entered"
                   : progressModel.pyramidProgress.reason === "NO_GOAL_CONFIGURED"
                     ? "Daily goals not configured"
-                  : "Protected"}
+                  : progressModel.pyramidProgress.detail}
               </p>
             )}
           </article>
