@@ -13,6 +13,7 @@
     "bootstrap:first-admin": "node --conditions=react-server --import tsx scripts/bootstrap-first-admin.ts",
     "test:auth": "node --conditions=react-server --import tsx --test tests/auth-client-sign-in.test.ts tests/auth-session-mapping.test.ts tests/mutation-origin.test.ts",
     "test:personal-progress": "node --import tsx --test tests/personal-progress.test.ts",
+    "test:activity-editing": "node --import tsx --test tests/activity-editing-pure.test.ts tests/activity-editing.test.tsx",
     "test:activity": "node --conditions=react-server --import tsx --test tests/activity-save-integrity.test.ts tests/activity-request-lifetime.test.ts tests/activity-calendar.test.ts",
     "test:agency-setup": "node --conditions=react-server --import tsx --test tests/agency-setup.test.ts scripts/agency-setup-bootstrap-core.test.ts",
     "test:cloud-run-packaging": "node --test tests/cloud-run-packaging.test.mjs",

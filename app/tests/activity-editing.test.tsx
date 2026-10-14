@@ -1,0 +1,229 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { createElement, isValidElement, type ReactElement, type ReactNode } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import {
+  ActivityCalendarView,
+  ActivityChangeReview,
+  ActivityTableView,
+  buildActivityDays,
+  type ActivityDay,
+} from "../src/august-mvp-shell/activity/activity-entry-client";
+import { getActivityFieldIssueId, getActivityFieldTargetId } from "../src/august-mvp-shell/activity/activity-editing";
+import { officialActivityRowToFormValues } from "../src/august-mvp-shell/activity/activity-repository";
+import { createInitialActivityFormValues, parseDateInput } from "../src/august-mvp-shell/activity/validation";
+import { PRODUCTION_ACTIVITY_TRUTH_SLICE_BOUNDARY, type ActivityEntryFormValues, type ActivityFieldKey, type ActivityOfficialRow, type ActivityRowValues } from "../src/august-mvp-shell/activity/types";
+import type { RepId, UserId } from "../src/august-mvp-shell/mvp-setup/types";
+import type { PersonalActivityReadState } from "../src/august-mvp-shell/stats/activity-read-state";
+
+// Source fixtures only: no Ava, real account, provider, server or production records.
+const repId = "rep-cohesion-editing-a" as RepId;
+const today = "2026-10-14";
+const noop = () => {};
+function row(date: string, values: Partial<ActivityRowValues> = {}, householdDetail = ""): ActivityOfficialRow {
+  return {
+    id: `synthetic-${date}`, date,
+    actingUser: { userId: "user-cohesion-editing" as UserId, displayName: "Synthetic user" },
+    activityOwnerRep: { repId, displayName: "Synthetic rep" },
+    userRepMappingStatus: "RESOLVED_SELF_ENTRY", selfEntry: true,
+    status: "PRODUCTION_OFFICIAL_ACCEPTED", createdAt: "2026-10-14T17:00:00Z", updatedAt: "2026-10-14T17:00:00Z",
+    editCount: 0, editReviewState: "INSIDE_SELF_EDIT_WINDOW",
+    values: { calls: 0, talkTimeMinutes: 0, policyQuotes: 0, soldPolicies: 0, soldAllstateItems: 0, soldNonAllstateItems: 0, soldAllstatePremium: 0, soldNonAllstatePremium: 0, totalHouseholdsSold: 0, bundledHouseholds: 0, financialServicesReferrals: 0, ...values },
+    householdDetail,
+    detailCompletion: { soldAllstatePremiumProvided: true, soldNonAllstatePremiumProvided: true, householdDetailProvided: Boolean(householdDetail) },
+    sourceProvenance: { sourceChannel: "ACTIVITY_PAGE_FORM", sourceDocuments: [], productionPersistence: true, officialProductionPersistence: true, appLocalOnly: false, dogfoodMigrated: false, boundary: PRODUCTION_ACTIVITY_TRUTH_SLICE_BOUNDARY },
+    boundary: PRODUCTION_ACTIVITY_TRUTH_SLICE_BOUNDARY, storageMode: "FIRESTORE_FIRST_ACTIVITY_TRUTH_SLICE",
+    productionPersistence: true, officialProductionPersistence: true, officialActivityState: true, sharedVisibleActivityState: false,
+    feedsPersonalRepStats: true, feedsOfficialStats: false, feedsLeaderboard: false, feedsCompetitionStandings: false,
+    feedsOperatingOverviewOfficialMetrics: false, feedsReportsOrExports: false, feedsCompensation: false, feedsCrmOrAllstate: false,
+  };
+}
+function day(date = today, draft: Partial<ActivityEntryFormValues> = {}, saved?: ActivityOfficialRow): ActivityDay {
+  const baseline = saved ? officialActivityRowToFormValues(saved) : createInitialActivityFormValues(date);
+  return buildActivityDays({
+    drafts: { [date]: { ...baseline, ...draft } }, monthDate: parseDateInput(`${date.slice(0, 7)}-01`)!,
+    rows: saved ? [saved] : [], saveFailedDateKeys: [], unconfirmedDateKeys: [], selectedRepId: repId, todayDate: today,
+  }).find((candidate) => candidate.dateKey === date)!;
+}
+function table(days: ActivityDay[], onChange: (date: string, field: ActivityFieldKey, value: string) => void = noop) {
+  return createElement(ActivityTableView, { days, onChange, onNormalizePremium: noop, onOpenHouseholdDetail: noop, onSelectDay: noop, selectedDayKey: days[0].dateKey });
+}
+function review(days: ActivityDay[], onEditField: (date: string, field: ActivityFieldKey) => void = noop, saveBlocked = false, activityReadState: PersonalActivityReadState = { kind: "available" }) {
+  return ActivityChangeReview({ activityReadState, changedDays: days, detailNeededCount: days.filter((value) => value.missingDetails.length > 0).length,
+    invalidCount: days.filter((value) => !value.validation.valid).length, onDiscard: noop, onEditField, onSave: noop,
+    reviewed: true, saving: false, saveBlocked, setReviewed: noop });
+}
+type ElementProps = { children?: ReactNode; onClick?: () => void; onChange?: (event: { target: { value: string } }) => void; id?: string; disabled?: boolean };
+function elements(node: ReactNode): ReactElement<ElementProps>[] {
+  if (Array.isArray(node)) return node.flatMap(elements);
+  if (!isValidElement<ElementProps>(node)) return [];
+  return [node, ...elements(node.props.children)];
+}
+function text(node: ReactNode): string {
+  if (typeof node === "string" || typeof node === "number") return String(node);
+  if (Array.isArray(node)) return node.map(text).join("");
+  return isValidElement<ElementProps>(node) ? text(node.props.children) : "";
+}
+function button(tree: ReactNode, label: string) {
+  const result = elements(tree).find((element) => element.type === "button" && text(element.props.children) === label);
+  assert.ok(result, `Missing actual component button: ${label}`);
+  return result;
+}
+function calendar(days: ActivityDay[], selectedDayKey: string, onEditField: (date: string, field: ActivityFieldKey) => void = noop, onSelectDay: (date: string) => void = noop, onOpenHouseholdDetail: (date: string) => void = noop) {
+  return ActivityCalendarView({ days, selectedDayKey, onEditField, onSelectDay, onOpenHouseholdDetail });
+}
+
+test("numeric field markup connects its invalid explanation to the correct Rep/date input", () => {
+  const selected = day(today, { calls: "-1" });
+  const html = renderToStaticMarkup(table([selected]));
+  assert.ok(html.includes(`id="${getActivityFieldTargetId(selected.repDateKey, "calls")}"`));
+  assert.ok(html.includes(`aria-describedby="${getActivityFieldIssueId(selected.repDateKey, "calls")}"`));
+  assert.ok(html.includes(`id="${getActivityFieldIssueId(selected.repDateKey, "calls")}"`));
+  assert.ok(html.includes("Calls must be a whole non-negative number."));
+  assert.ok(html.includes('aria-invalid="true"'));
+});
+
+test("fractional counts and invalid premiums render their actual validator messages", () => {
+  const selected = day(today, { calls: "1.5", soldAllstatePremium: "-15.5" });
+  const html = renderToStaticMarkup(table([selected]));
+  assert.ok(html.includes("Calls must be a whole non-negative number."));
+  assert.ok(html.includes("Sold Allstate Premium must be a non-negative whole-dollar amount."));
+  assert.ok(html.includes(`aria-describedby="${getActivityFieldIssueId(selected.repDateKey, "soldAllstatePremium")}"`));
+});
+
+test("correcting a numeric field removes its error association and explanation", () => {
+  const html = renderToStaticMarkup(table([day(today, { calls: "15" })]));
+  assert.ok(!html.includes('aria-invalid="true"'));
+  assert.ok(!html.includes("Calls must be"));
+  assert.ok(!html.includes("aria-describedby"));
+});
+
+test("actual input change callback retains the requested date and numeric field", () => {
+  const events: unknown[] = [];
+  const selected = day("2026-10-13", { calls: "15" });
+  const tree = ActivityTableView({ days: [selected], onChange: (...args) => events.push(args), onNormalizePremium: noop, onOpenHouseholdDetail: noop, onSelectDay: noop, selectedDayKey: selected.dateKey });
+  const input = elements(tree).find((element) => element.props.id === getActivityFieldTargetId(selected.repDateKey, "calls"));
+  assert.ok(input?.props.onChange);
+  input.props.onChange({ target: { value: "51" } });
+  assert.deepEqual(events, [["2026-10-13", "calls", "51"]]);
+});
+
+test("review shows the saved baseline and draft for the specific date and links back to its field", () => {
+  const events: unknown[] = [];
+  const selected = day(today, { calls: "51" }, row(today, { calls: 15 }));
+  const tree = review([selected], (...args) => events.push(args));
+  const html = renderToStaticMarkup(tree);
+  assert.ok(html.includes("Oct 14"));
+  assert.ok(html.includes("Before: 15"));
+  assert.ok(html.includes("After: 51"));
+  button(tree, "Calls").props.onClick!();
+  assert.deepEqual(events, [[today, "calls"]]);
+});
+
+test("review differentiates blank-to-zero and reflects normalized premium/household submission", () => {
+  const selected = day(today, { calls: "0", soldAllstatePremium: "100.6", householdDetail: " Synthetic household " });
+  const html = renderToStaticMarkup(review([selected]));
+  assert.ok(html.includes("Before: Not entered"));
+  assert.ok(html.includes("After: 0"));
+  assert.ok(html.includes("After: $101"));
+  assert.ok(html.includes("After: Synthetic household"));
+});
+
+test("review errors and Fix first error callbacks navigate to the right field and day", () => {
+  const events: unknown[] = [];
+  const selected = day("2026-10-13", { calls: "-1" });
+  const tree = review([selected], (...args) => events.push(args));
+  const html = renderToStaticMarkup(tree);
+  assert.ok(html.includes("After: -1 (invalid)"));
+  assert.ok(html.includes("Calls must be a whole non-negative number."));
+  button(tree, "Fix first error").props.onClick!();
+  button(tree, "Calls: Calls must be a whole non-negative number.").props.onClick!();
+  assert.deepEqual(events, [["2026-10-13", "calls"], ["2026-10-13", "calls"]]);
+  assert.equal(button(tree, "Save changes").props.disabled, true);
+});
+
+test("action-needed details stay separate from blocking validation errors", () => {
+  const selected = day(today, { totalHouseholdsSold: "3", soldAllstateItems: "1" });
+  const tree = review([selected]);
+  assert.equal(selected.validation.valid, true);
+  assert.equal(button(tree, "Save changes").props.disabled, false);
+  assert.ok(renderToStaticMarkup(tree).includes("2 details needed after save"));
+  assert.ok(!renderToStaticMarkup(tree).includes("Fix first error"));
+});
+
+test("uncertain or active save keeps the existing save/review/discard block intact", () => {
+  const tree = review([day(today, { calls: "15" })], noop, true);
+  for (const label of ["Review and save changes", "Discard changes", "Save changes", "Calls"]) {
+    assert.equal(button(tree, label).props.disabled, true);
+  }
+});
+
+test("calendar selection chooses the date without unexpectedly opening Household Detail", () => {
+  const selections: unknown[] = [], details: unknown[] = [];
+  const selected = day("2026-10-13", { totalHouseholdsSold: "3" });
+  const tree = calendar([selected, day()], today, noop, (date) => selections.push(date), (date) => details.push(date));
+  const dateButton = elements(tree).find((element) => element.type === "button" && text(element.props.children).startsWith("Oct 13"));
+  assert.ok(dateButton?.props.onClick);
+  dateButton.props.onClick();
+  assert.deepEqual(selections, ["2026-10-13"]);
+  assert.deepEqual(details, []);
+});
+
+test("calendar Edit values dispatches the selected date while retaining drafts", () => {
+  const events: unknown[] = [];
+  const days = [day("2026-10-13", { calls: "51" }), day(today, { calls: "15" })];
+  const before = JSON.stringify(days);
+  const tree = calendar(days, "2026-10-13", (...args) => events.push(args));
+  button(tree, "Edit values").props.onClick!();
+  assert.deepEqual(events, [["2026-10-13", "calls"]]);
+  assert.equal(JSON.stringify(days), before);
+  assert.ok(renderToStaticMarkup(tree).includes("Selected day: Oct 13"));
+});
+
+test("calendar Household Detail is a separately labeled action for the selected date", () => {
+  const details: unknown[] = [], edits: unknown[] = [];
+  const selected = day("2026-10-13", { totalHouseholdsSold: "3" });
+  const tree = calendar([selected], selected.dateKey, (...args) => edits.push(args), noop, (date) => details.push(date));
+  button(tree, "Household Detail").props.onClick!();
+  assert.deepEqual(details, ["2026-10-13"]);
+  assert.deepEqual(edits, []);
+});
+
+test("future calendar dates remain review-only and table values stay disabled", () => {
+  const events: unknown[] = [];
+  const selected = day("2026-10-15");
+  const tree = calendar([selected], selected.dateKey, (...args) => events.push(args));
+  const html = renderToStaticMarkup(tree);
+  assert.ok(html.includes("Future days cannot be edited yet."));
+  assert.ok(!html.includes("Edit values"));
+  button(tree, "View values").props.onClick!();
+  assert.deepEqual(events, [["2026-10-15", "date"]]);
+  assert.ok(renderToStaticMarkup(table([selected])).includes('disabled=""'));
+});
+
+test("older dates retain their read-only review route", () => {
+  const selected = day("2026-07-31");
+  assert.equal(selected.isEditable, false);
+  const html = renderToStaticMarkup(calendar([selected], selected.dateKey));
+  assert.ok(html.includes("Older rows are read-only here."));
+  assert.ok(html.includes("View values"));
+  assert.ok(!html.includes("Edit values"));
+});
+
+test("review includes all changed dates with their own baselines", () => {
+  const selected = [day("2026-10-13", { calls: "51" }, row("2026-10-13", { calls: 15 })), day(today, { calls: "7" }, row(today, { calls: 3 }))];
+  const html = renderToStaticMarkup(review(selected));
+  for (const expected of ["Oct 13", "Oct 14", "Before: 15", "After: 51", "Before: 3", "After: 7"]) assert.ok(html.includes(expected));
+});
+
+test("review does not fabricate a saved baseline while it is checking or unavailable", () => {
+  for (const kind of ["checking", "protected"] as const) {
+    const selected = day(today, { calls: "51", householdDetail: kind === "checking" ? "Loading" : "Unavailable" }, row(today, { calls: 15 }));
+    const html = renderToStaticMarkup(review([selected], noop, false, { kind }));
+    assert.ok(html.includes(`Before: ${kind === "checking" ? "Loading" : "Unavailable"}`));
+    assert.ok(!html.includes("Before: 15"));
+    assert.ok(!html.includes("Before: Not entered"));
+    assert.ok(html.includes("After: 51"));
+    assert.ok(!html.includes("Same value after formatting"));
+  }
+});

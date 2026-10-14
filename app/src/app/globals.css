@@ -2563,6 +2563,18 @@ h2 {
   background: #fff5f5;
 }
 
+.activity-field-error {
+  display: block;
+  max-width: 16ch;
+  margin-top: 4px;
+  color: var(--danger);
+  font-size: 0.72rem;
+  line-height: 1.3;
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
 .activity-detail-button {
   min-height: 36px;
   width: 100%;
@@ -2908,6 +2920,74 @@ h2 {
   margin-top: 7px;
   color: var(--danger);
   font-weight: 800;
+}
+
+.activity-review-diff {
+  display: grid;
+  gap: 10px;
+  margin: 10px 0;
+}
+
+.activity-review-diff > div {
+  min-width: 0;
+}
+
+.activity-review-diff dd {
+  display: grid;
+  gap: 3px;
+  margin: 4px 0 0;
+  font-size: 0.82rem;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.activity-review-field-link {
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: var(--accent);
+  font: inherit;
+  text-align: left;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.activity-review-field-link:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+.activity-review-field-link:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
+}
+
+.activity-review-errors {
+  display: grid;
+  gap: 8px;
+  margin: 10px 0;
+  padding-left: 18px;
+  color: var(--danger);
+}
+
+.activity-review-errors .activity-review-field-link {
+  color: var(--danger);
+}
+
+.activity-calendar-selection {
+  display: grid;
+  gap: 10px;
+  margin-top: 12px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: #ffffff;
+  padding: 12px;
+}
+
+.activity-calendar-selection__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
 }
 
 .activity-recent-compact {
