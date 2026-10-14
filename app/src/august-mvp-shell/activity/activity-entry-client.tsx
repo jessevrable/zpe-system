@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { useAuthSession } from "../../auth";
-import { clearConfirmedActivityDrafts, createActivitySaveGate, getActivityBatchSaveMessage, getActivityVisibleMonthDate } from "./activity-request-lifetime";
+import { clearConfirmedActivityDrafts, createActivitySaveGate, getActivityBatchSaveMessage, getActivityDirtyFields as getDirtyFields, getActivityVisibleMonthDate } from "./activity-request-lifetime";
 import { observeAgencyCalendarDate } from "./agency-calendar";
 import {
   currentRep,
@@ -368,15 +368,6 @@ function calendarMetricSummaries(day: ActivityDay): readonly string[] {
 
     return [`${formatWhole(value)} ${label}`];
   });
-}
-
-function getDirtyFields(
-  values: ActivityEntryFormValues,
-  baseline: ActivityEntryFormValues,
-): readonly ActivityFieldKey[] {
-  return (Object.keys(values) as ActivityFieldKey[]).filter(
-    (field) => values[field] !== baseline[field],
-  );
 }
 
 function getRowStatus({
@@ -1121,10 +1112,6 @@ export function ActivityEntryClient() {
   }, []);
   const [viewMode, setViewMode] = useState<ActivityViewMode>("table");
   const [drafts, setDrafts] = useState<Record<string, ActivityEntryFormValues>>({});
-  const selectedMonth = useMemo(
-    () => parseDateInput(getActivityVisibleMonthDate(todayDate, Object.keys(drafts))) ?? new Date(),
-    [todayDate, drafts],
-  );
   const [selectedDayKey, setSelectedDayKey] = useState(todayDate);
   const [householdDetailDayKey, setHouseholdDetailDayKey] = useState<string | undefined>();
   const [reviewed, setReviewed] = useState(false);
@@ -1158,6 +1145,13 @@ export function ActivityEntryClient() {
   const currentRepRows = useMemo(
     () => (currentRepId ? listActivityRowsForRep(currentRepId) : []),
     [currentRepId, listActivityRowsForRep],
+  );
+  const selectedMonth = useMemo(
+    () => parseDateInput(getActivityVisibleMonthDate(todayDate, Object.keys(drafts), (date) =>
+      saving || unconfirmedDateKeys.includes(date) || getDirtyFields(drafts[date],
+        getInitialFormValues(currentRepRows.find((row) => row.date === date), date)).length > 0,
+    )) ?? new Date(),
+    [todayDate, drafts, currentRepRows, saving, unconfirmedDateKeys],
   );
   const team = currentRep ? getTeamForRep(currentRep) : undefined;
   const role = getRoleByKey(currentUser.assignedRoleKey);

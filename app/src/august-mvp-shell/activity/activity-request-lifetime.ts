@@ -1,11 +1,18 @@
 import type { AuthSessionState } from "../../auth/auth-session";
-import type { ActivityEntryFormValues, ActivityOfficialRow } from "./types";
+import type { ActivityEntryFormValues, ActivityFieldKey, ActivityOfficialRow } from "./types";
 import { isCalendarDateKey } from "./agency-calendar";
 
-export function getActivityVisibleMonthDate(today: string, draftDates: readonly string[]): string {
+export function getActivityDirtyFields(values: ActivityEntryFormValues, baseline: ActivityEntryFormValues):
+  readonly ActivityFieldKey[] {
+  return (Object.keys(values) as ActivityFieldKey[]).filter((field) => values[field] !== baseline[field]);
+}
+
+export function getActivityVisibleMonthDate(
+  today: string, draftDates: readonly string[], isPending: (date: string) => boolean = () => true,
+): string {
   // Keep pending prior-month work reachable across midnight; saving/discarding
   // the last draft returns the calendar to the current agency month.
-  const firstDraftDate = draftDates.filter(isCalendarDateKey).sort()[0];
+  const firstDraftDate = draftDates.filter(isCalendarDateKey).filter(isPending).sort()[0];
   return `${(firstDraftDate ?? today).slice(0, 7)}-01`;
 }
 

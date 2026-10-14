@@ -9,7 +9,7 @@ import {
   isActivityDateInsideSelfEditWindow, validateActivityEntryForm,
 } from "../src/august-mvp-shell/activity/validation";
 import { getCurrentRepStatsPeriods, getWorkdayContext } from "../src/august-mvp-shell/stats/periods";
-import { clearConfirmedActivityDrafts, getActivityVisibleMonthDate } from "../src/august-mvp-shell/activity/activity-request-lifetime";
+import { clearConfirmedActivityDrafts, getActivityDirtyFields, getActivityVisibleMonthDate } from "../src/august-mvp-shell/activity/activity-request-lifetime";
 
 const hostZones = ["Etc/UTC", "America/Chicago", "America/Los_Angeles", "Asia/Tokyo"];
 const cases = [
@@ -140,4 +140,17 @@ test("interrupted tab clock refreshes after Central midnight/resume and rejects 
   lateCallback();
   observer.refresh();
   assert.equal(dates.length, count);
+});
+
+test("reverted baseline-equal draft cannot pin the calendar after month rollover", () => {
+  const baseline = { ...createInitialActivityFormValues("2026-10-31"), calls: "12" };
+  let draft = { ...baseline, calls: "15" };
+  const visibleMonth = () => getActivityVisibleMonthDate("2026-11-01", [draft.date],
+    () => getActivityDirtyFields(draft, baseline).length > 0);
+  assert.equal(visibleMonth(), "2026-10-01");
+  draft = { ...draft, calls: "12" };
+  assert.equal(getActivityDirtyFields(draft, baseline).length, 0);
+  assert.equal(visibleMonth(), "2026-11-01");
+  assert.equal(getActivityVisibleMonthDate("2026-11-01", [draft.date], () => true), "2026-10-01",
+    "an in-flight or unconfirmed save can keep its month visible even with equal current values");
 });
