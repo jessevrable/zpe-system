@@ -19,24 +19,17 @@ import {
 import {
   getFirebaseAdminAccessToken,
   getFirebaseAdminProjectId,
+  getFirebaseAdminFirestore,
 } from "../../../../server/firebase/admin";
 import type {
-  ActivityActorContext,
   ActivityEntryFormValues,
   ActivityOfficialRow,
-  ActivityOfficialRowStatus,
   ActivityTraceActionType,
-  ActivityOwnerRepContext,
   ActivityTraceEntry,
-  ActivityTraceValidationResult,
   ActivityValidationIssue,
-  ParsedActivityEntry,
 } from "../../../../august-mvp-shell/activity/types";
 import {
-  PRODUCTION_ACTIVITY_TRUTH_SLICE_BOUNDARY,
-} from "../../../../august-mvp-shell/activity/types";
-import {
-  activityRowToFormValues,
+  getTodayDateValue,
   isActivityDateInsideSelfEditWindow,
   parseDateInput,
   validateActivityEntryForm,
@@ -47,19 +40,14 @@ import type {
   ProductionActivityTruthWriteResult,
 } from "../../../../august-mvp-shell/activity/production-activity-truth-client";
 
-export const runtime = "nodejs";
+import {
+  ActivityTruthWriteError,
+  createTrace,
+  parseStoredRow,
+  persistActivityTruthWrite,
+} from "../../../../server/activity/activity-truth-write";
 
-const sourceDocuments = [
-  "20-build-readiness/ZPE-BUILD-075_ACTIVITY_TRUTH_SMOKE_IDENTITY_BOUNDARY_CONTRACT.md",
-  "20-build-readiness/ZPE-BUILD-073_PRODUCTION_ACTIVITY_TRUTH_IMPLEMENTATION_AUTHORIZATION_CONTRACT.md",
-  "20-build-readiness/ZPE-BUILD-072_PRODUCTION_PROVIDER_AND_SCHEMA_DECISION_CONTRACT.md",
-  "20-build-readiness/ZPE-BUILD-071_PRODUCTION_DATA_FOUNDATION_AND_CALCULATION_READINESS_CONTRACT.md",
-  "10-domains/activity/ZPE-ACTIVITY-001_ACTIVITY_ENTRY_WORKFLOW_CONTRACT.md",
-  "10-domains/activity/ZPE-ACTIVITY-005_ACTIVITY_AUDIT_AND_TRACE_BOUNDARY_CONTRACT.md",
-  "10-domains/authorization/ZPE-AUTH-002_OPERATIONAL_ACTION_AUTHORIZATION_CONTRACT.md",
-  "10-domains/identity/ZPE-IDENTITY-001_USER_AND_REP_MAPPING_BOUNDARY_CONTRACT.md",
-  "10-domains/lifecycle/ZPE-LIFECYCLE-001_ROSTER_AND_REP_STATUS_BOUNDARY_CONTRACT.md",
-] as const;
+export const runtime = "nodejs";
 
 const rowsCollectionId = "zpeFirstActivityTruthSliceReps";
 const activityRowsCollectionId = "activityRows";
@@ -197,50 +185,6 @@ function activityTracePath(repId: string, date: string, traceId: string): string
   return `${activityRowPath(repId, date)}/${activityTraceCollectionId}/${pathSegment(traceId)}`;
 }
 
-function stringField(value: string): FirestoreValue {
-  return { stringValue: value };
-}
-
-function integerField(value: number): FirestoreValue {
-  return { integerValue: String(value) };
-}
-
-function booleanField(value: boolean): FirestoreValue {
-  return { booleanValue: value };
-}
-
-function decodeStringField(
-  document: FirestoreDocument,
-  fieldName: string,
-): string | undefined {
-  const field = document.fields?.[fieldName];
-
-  return field && "stringValue" in field ? field.stringValue : undefined;
-}
-
-async function firestoreGetDocument(
-  config: FirestoreConfig,
-  token: string,
-  path: string,
-): Promise<FirestoreDocument | undefined> {
-  const response = await fetch(`${firestoreBaseUrl(config)}/${path}`, {
-    headers: {
-      authorization: `Bearer ${token}`,
-    },
-    method: "GET",
-  });
-
-  if (response.status === 404) {
-    return undefined;
-  }
-
-  if (!response.ok) {
-    throw new Error("Firestore document read failed.");
-  }
-
-  return (await response.json()) as FirestoreDocument;
-}
-
 async function firestoreListDocuments(
   config: FirestoreConfig,
   token: string,
@@ -264,120 +208,6 @@ async function firestoreListDocuments(
   const payload = (await response.json()) as FirestoreListResponse;
 
   return payload.documents ?? [];
-}
-
-async function firestorePatchDocument({
-  config,
-  document,
-  path,
-  token,
-}: {
-  config: FirestoreConfig;
-  document: FirestoreDocument;
-  path: string;
-  token: string;
-}): Promise<void> {
-  const response = await fetch(`${firestoreBaseUrl(config)}/${path}`, {
-    body: JSON.stringify(document),
-    headers: {
-      authorization: `Bearer ${token}`,
-      "content-type": "application/json",
-    },
-    method: "PATCH",
-  });
-
-  if (!response.ok) {
-    throw new Error("Firestore document write failed.");
-  }
-}
-
-function actorContext(actor: Pick<User, "id" | "displayName">): ActivityActorContext {
-  return {
-    displayName: actor.displayName,
-    userId: actor.id,
-  };
-}
-
-function ownerRepContext(
-  ownerRep: Pick<Rep, "id" | "displayName">,
-): ActivityOwnerRepContext {
-  return {
-    displayName: ownerRep.displayName,
-    repId: ownerRep.id,
-  };
-}
-
-function createTraceId(): string {
-  return `production-activity-trace-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
-}
-
-function summarizeValues(
-  parsed: Pick<ParsedActivityEntry, "date" | "values">,
-): string {
-  return [
-    `date ${parsed.date}`,
-    `calls ${parsed.values.calls}`,
-    `talk ${parsed.values.talkTimeMinutes}`,
-    `quotes ${parsed.values.policyQuotes}`,
-    `SAI ${parsed.values.soldAllstateItems}`,
-    `households ${parsed.values.totalHouseholdsSold}`,
-  ].join(" / ");
-}
-
-function createTrace({
-  actionType,
-  actor,
-  newValueSummary,
-  ownerRep,
-  prior,
-  result,
-  rowDate,
-  rowId,
-  timestamp,
-  validationMessages,
-}: {
-  actionType: "CREATE" | "UPDATE";
-  actor?: Pick<User, "id" | "displayName">;
-  newValueSummary?: string;
-  ownerRep?: Pick<Rep, "id" | "displayName">;
-  prior?: ActivityOfficialRow;
-  result: ActivityTraceValidationResult;
-  rowDate?: string;
-  rowId?: string;
-  timestamp: string;
-  validationMessages: readonly string[];
-}): ActivityTraceEntry {
-  const acceptedStatus: ActivityOfficialRowStatus =
-    actionType === "CREATE"
-      ? "PRODUCTION_OFFICIAL_ACCEPTED"
-      : "PRODUCTION_OFFICIAL_UPDATED";
-
-  return {
-    id: createTraceId(),
-    rowId,
-    rowDate,
-    actor: actor ? actorContext(actor) : undefined,
-    ownerRep: ownerRep ? ownerRepContext(ownerRep) : undefined,
-    actionType,
-    timestamp,
-    statusTransition: {
-      from: prior?.status ?? "NO_PRIOR_ROW",
-      to: result === "ACCEPTED" ? acceptedStatus : "REJECTED",
-    },
-    validationResult: result,
-    validationMessages,
-    sourceOrigin: "PRODUCTION_ACTIVITY_TRUTH_SLICE",
-    priorValueSummary: prior
-      ? summarizeValues({
-          date: prior.date,
-          values: prior.values,
-        })
-      : undefined,
-    newValueSummary,
-    productionAuditStorage: result === "ACCEPTED",
-    appLocalOnly: false,
-    boundary: PRODUCTION_ACTIVITY_TRUTH_SLICE_BOUNDARY,
-  };
 }
 
 const clientAuthorityContextKeys = [
@@ -673,145 +503,14 @@ function issueMessages(issues: readonly ActivityValidationIssue[]): readonly str
   return issues.map((issue) => issue.message);
 }
 
-function protectedReasonForDate(dateValue: string): ProductionActivityTruthProtectedReason {
+function protectedReasonForDate(dateValue: string, today = new Date()): ProductionActivityTruthProtectedReason {
   const parsed = parseDateInput(dateValue);
-  const today = new Date();
 
-  if (parsed && parsed > today) {
+  if (parsed && dateValue > getTodayDateValue(today)) {
     return "FUTURE_DATE";
   }
 
   return "OUTSIDE_EDITABLE_WINDOW";
-}
-
-function buildProductionRow({
-  actor,
-  existingRow,
-  ownerRep,
-  parsed,
-  timestamp,
-}: {
-  actor: Pick<User, "id" | "displayName">;
-  existingRow?: ActivityOfficialRow;
-  ownerRep: Pick<Rep, "id" | "displayName">;
-  parsed: ParsedActivityEntry;
-  timestamp: string;
-}): ActivityOfficialRow {
-  return {
-    id: existingRow?.id ?? `production-activity-${ownerRep.id}-${parsed.date}`,
-    date: parsed.date,
-    actingUser: actorContext(actor),
-    activityOwnerRep: ownerRepContext(ownerRep),
-    userRepMappingStatus: "RESOLVED_SELF_ENTRY",
-    selfEntry: true,
-    status: existingRow ? "PRODUCTION_OFFICIAL_UPDATED" : "PRODUCTION_OFFICIAL_ACCEPTED",
-    createdAt: existingRow?.createdAt ?? timestamp,
-    updatedAt: timestamp,
-    editCount: existingRow ? existingRow.editCount + 1 : 0,
-    editReviewState: "INSIDE_SELF_EDIT_WINDOW",
-    values: parsed.values,
-    householdDetail: parsed.householdDetail,
-    detailCompletion: parsed.detailCompletion,
-    sourceProvenance: {
-      sourceChannel: "ACTIVITY_PAGE_FORM",
-      sourceDocuments,
-      productionPersistence: true,
-      officialProductionPersistence: true,
-      appLocalOnly: false,
-      dogfoodMigrated: false,
-      boundary: PRODUCTION_ACTIVITY_TRUTH_SLICE_BOUNDARY,
-    },
-    boundary: PRODUCTION_ACTIVITY_TRUTH_SLICE_BOUNDARY,
-    storageMode: "FIRESTORE_FIRST_ACTIVITY_TRUTH_SLICE",
-    productionPersistence: true,
-    officialActivityState: true,
-    officialProductionPersistence: true,
-    sharedVisibleActivityState: false,
-    feedsPersonalRepStats: true,
-    feedsOfficialStats: false,
-    feedsLeaderboard: false,
-    feedsCompetitionStandings: false,
-    feedsOperatingOverviewOfficialMetrics: false,
-    feedsReportsOrExports: false,
-    feedsCompensation: false,
-    feedsCrmOrAllstate: false,
-  };
-}
-
-function rowToDocument(row: ActivityOfficialRow): FirestoreDocument {
-  return {
-    fields: {
-      schemaVersion: integerField(1),
-      boundary: stringField(PRODUCTION_ACTIVITY_TRUTH_SLICE_BOUNDARY),
-      rowJson: stringField(JSON.stringify(row)),
-      activityOwnerRepId: stringField(row.activityOwnerRep.repId),
-      activityDate: stringField(row.date),
-      actingUserId: stringField(row.actingUser.userId),
-      productionPersistence: booleanField(true),
-      officialProductionPersistence: booleanField(true),
-      feedsLeaderboard: booleanField(false),
-      feedsCompetitionStandings: booleanField(false),
-      feedsOperatingOverviewOfficialMetrics: booleanField(false),
-      feedsReportsOrExports: booleanField(false),
-      feedsCompensation: booleanField(false),
-      feedsCrmOrAllstate: booleanField(false),
-      updatedAt: stringField(row.updatedAt),
-    },
-  };
-}
-
-function traceToDocument(trace: ActivityTraceEntry): FirestoreDocument {
-  return {
-    fields: {
-      schemaVersion: integerField(1),
-      boundary: stringField(PRODUCTION_ACTIVITY_TRUTH_SLICE_BOUNDARY),
-      traceJson: stringField(JSON.stringify(trace)),
-      validationResult: stringField(trace.validationResult),
-      productionAuditStorage: booleanField(trace.productionAuditStorage),
-      appLocalOnly: booleanField(false),
-      timestamp: stringField(trace.timestamp),
-    },
-  };
-}
-
-function parseStoredRow(document: FirestoreDocument): ActivityOfficialRow {
-  const rowJson = decodeStringField(document, "rowJson");
-
-  if (!rowJson) {
-    throw new ActivityTruthProtectedError(
-      "SCHEMA_OR_VERSION_MISMATCH",
-      "Firestore Activity row document is missing the stored row payload.",
-    );
-  }
-
-  let parsed: ActivityOfficialRow;
-
-  try {
-    parsed = JSON.parse(rowJson) as ActivityOfficialRow;
-  } catch {
-    throw new ActivityTruthProtectedError(
-      "SCHEMA_OR_VERSION_MISMATCH",
-      "Firestore Activity row document has an unreadable stored row payload.",
-    );
-  }
-
-  if (
-    parsed.boundary !== PRODUCTION_ACTIVITY_TRUTH_SLICE_BOUNDARY ||
-    parsed.storageMode !== "FIRESTORE_FIRST_ACTIVITY_TRUTH_SLICE" ||
-    parsed.productionPersistence !== true ||
-    parsed.officialProductionPersistence !== true ||
-    parsed.sharedVisibleActivityState !== false ||
-    parsed.feedsLeaderboard !== false ||
-    parsed.feedsCompetitionStandings !== false ||
-    parsed.feedsOperatingOverviewOfficialMetrics !== false
-  ) {
-    throw new ActivityTruthProtectedError(
-      "SCHEMA_OR_VERSION_MISMATCH",
-      "Firestore Activity row document does not match the first Activity truth slice boundary.",
-    );
-  }
-
-  return parsed;
 }
 
 async function readStoredRows({
@@ -832,26 +531,6 @@ async function readStoredRows({
   return documents
     .map((document) => parseStoredRow(document))
     .sort((a, b) => b.date.localeCompare(a.date));
-}
-
-async function readStoredRow({
-  config,
-  ownerRepId,
-  date,
-  token,
-}: {
-  config: FirestoreConfig;
-  ownerRepId: string;
-  date: string;
-  token: string;
-}): Promise<ActivityOfficialRow | undefined> {
-  const document = await firestoreGetDocument(
-    config,
-    token,
-    activityRowPath(ownerRepId, date),
-  );
-
-  return document ? parseStoredRow(document) : undefined;
 }
 
 export async function GET(request: NextRequest): Promise<NextResponse<ProductionActivityTruthReadResult>> {
@@ -901,7 +580,7 @@ export async function GET(request: NextRequest): Promise<NextResponse<Production
           : "Production Activity truth rows loaded for the current mapped rep only.",
     });
   } catch (error) {
-    if (error instanceof ActivityTruthProtectedError) {
+    if (error instanceof ActivityTruthProtectedError || error instanceof ActivityTruthWriteError) {
       return protectedRead(error.protectedReason, error.message, error.status);
     }
 
@@ -939,7 +618,8 @@ export async function POST(
   const formValues = isActivityEntryFormValues(body.formValues)
     ? body.formValues
     : undefined;
-  const timestamp = new Date().toISOString();
+  const writeInstant = new Date();
+  const timestamp = writeInstant.toISOString();
 
   if (!actionType || !formValues) {
     return protectedWrite(
@@ -1005,13 +685,13 @@ export async function POST(
     );
   }
 
-  const formValidation = validateActivityEntryForm(formValues);
+  const formValidation = validateActivityEntryForm(formValues, writeInstant);
 
   if (!formValidation.valid) {
     const protectedReason = formValidation.issues.some((issue) =>
       issue.message.includes("outside"),
     )
-      ? protectedReasonForDate(formValues.date)
+      ? protectedReasonForDate(formValues.date, writeInstant)
       : "INVALID_ACTIVITY_ROW";
     const rejectedTrace = createTrace({
       actionType,
@@ -1034,14 +714,14 @@ export async function POST(
     );
   }
 
-  if (!isActivityDateInsideSelfEditWindow(formValidation.parsed.date)) {
+  if (!isActivityDateInsideSelfEditWindow(formValidation.parsed.date, writeInstant)) {
     const issue = {
       field: "date" as const,
       message: "Rows outside the self-entry edit window cannot be written.",
     };
 
     return protectedWrite(
-      protectedReasonForDate(formValidation.parsed.date),
+      protectedReasonForDate(formValidation.parsed.date, writeInstant),
       "This Activity row is outside the production self-entry edit window.",
       [issue],
       400,
@@ -1060,78 +740,15 @@ export async function POST(
   }
 
   try {
-    const token = await getFirebaseAdminAccessToken();
-    const existingRow = await readStoredRow({
-      config: configResult.config,
-      date: formValidation.parsed.date,
-      ownerRepId: context.ownerRep.id,
-      token,
-    });
-
-    if (actionType === "UPDATE" && !existingRow) {
-      const issue = {
-        field: "date" as const,
-        message: "Requested production Activity row is missing for update.",
-      };
-      const trace = createTrace({
-        actionType,
-        actor: context.actor,
-        newValueSummary: summarizeValues(formValidation.parsed),
-        ownerRep: context.ownerRep,
-        result: "REJECTED",
-        rowDate: formValidation.parsed.date,
-        rowId: body.rowId,
-        timestamp,
-        validationMessages: [issue.message],
-      });
-
-      return protectedWrite(
-        "MISSING_ACTIVITY_ROW",
-        "Missing production Activity row was not converted to a zero row or successful update.",
-        [issue],
-        404,
-        trace,
-      );
-    }
-
-    const existingValues = existingRow ? activityRowToFormValues(existingRow) : undefined;
-    const effectiveExistingRow =
-      existingRow && actionType === "UPDATE" && body.rowId === existingRow.id
-        ? existingRow
-        : existingRow && actionType === "CREATE" && existingValues
-          ? existingRow
-          : existingRow;
-    const row = buildProductionRow({
+    const { row, trace } = await persistActivityTruthWrite({
+      store: getFirebaseAdminFirestore(),
+      rowPath: activityRowPath(context.ownerRep.id, formValidation.parsed.date),
+      tracePath: (traceId) => activityTracePath(context.ownerRep.id, formValidation.parsed.date, traceId),
       actor: context.actor,
-      existingRow: effectiveExistingRow,
       ownerRep: context.ownerRep,
       parsed: formValidation.parsed,
+      actionType,
       timestamp,
-    });
-    const trace = createTrace({
-      actionType: effectiveExistingRow ? "UPDATE" : actionType,
-      actor: context.actor,
-      newValueSummary: summarizeValues(formValidation.parsed),
-      ownerRep: context.ownerRep,
-      prior: effectiveExistingRow,
-      result: "ACCEPTED",
-      rowDate: row.date,
-      rowId: row.id,
-      timestamp,
-      validationMessages: ["Production Activity row accepted for the first truth slice."],
-    });
-
-    await firestorePatchDocument({
-      config: configResult.config,
-      document: rowToDocument(row),
-      path: activityRowPath(context.ownerRep.id, row.date),
-      token,
-    });
-    await firestorePatchDocument({
-      config: configResult.config,
-      document: traceToDocument(trace),
-      path: activityTracePath(context.ownerRep.id, row.date, trace.id),
-      token,
     });
 
     return NextResponse.json({
@@ -1141,7 +758,7 @@ export async function POST(
       message: "Production Activity row saved for the current rep truth slice.",
     });
   } catch (error) {
-    if (error instanceof ActivityTruthProtectedError) {
+    if (error instanceof ActivityTruthProtectedError || error instanceof ActivityTruthWriteError) {
       return protectedWrite(
         error.protectedReason,
         error.message,
@@ -1156,13 +773,13 @@ export async function POST(
     }
 
     return protectedWrite(
-      "WRITE_FAILURE",
-      "Firestore write failed, so no official production Activity row was accepted.",
+      "WRITE_OUTCOME_UNCONFIRMED",
+      "Save could not be confirmed. Reload Activity before trying again.",
       [
         {
           field: "date",
           message:
-            "Firestore write failed for the first production Activity truth slice.",
+            "Save could not be confirmed. Reload Activity before trying again.",
         },
       ],
       502,

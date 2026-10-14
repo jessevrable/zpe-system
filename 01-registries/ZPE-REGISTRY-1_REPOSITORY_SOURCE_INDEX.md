@@ -2,9 +2,9 @@ DOC_ID: ZPE-REGISTRY-1
 DOC_TITLE: Repository Source Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 5.42
+VERSION: 5.43
 CREATED_DATE: 2026-05-18
-LAST_UPDATED: 2026-10-12
+LAST_UPDATED: 2026-10-14
 LAST_APPROVED: PENDING
 OWNER: Zimmerman Performance Engine
 
@@ -284,6 +284,7 @@ MIGRATION_STATUS: CREATED_CURRENT
 CURRENT_PATHS:
 - 10-domains/time/ZPE-TIME-000_TIME_DOMAIN_SOURCE_INDEX.md
 - 10-domains/time/ZPE-TIME-001_OPERATIONAL_CALENDAR_PERIOD_AND_WORKDAY_BOUNDARY_CONTRACT.md
+- 10-domains/time/ZPE-TIME-002_CENTRAL_AGENCY_CALENDAR_AMENDMENT.md
 HISTORICAL_OLD_PATHS:
 - NONE
 TARGET_FOLDER:
@@ -310,6 +311,8 @@ READ_NEXT:
 - 10-domains/time/ZPE-TIME-001_OPERATIONAL_CALENDAR_PERIOD_AND_WORKDAY_BOUNDARY_CONTRACT.md
 CONTROLS_SUMMARY:
 Time-domain source controls underlying operational calendar primitives, agency workday calendar semantics, holiday/non-working-day classification, daily/weekly/monthly period-key semantics, close-window temporal boundaries, late-entry temporal boundaries, reset boundary semantics, OOO marker/workday-state semantics, and temporal handoff boundaries.
+INTEGRATION_CONTEXT:
+ZPE-TIME-002 is integrated amendment trace only. ZPE-TIME-001 controls the America/Chicago agency calendar.
 DOES_NOT_CONTROL_SUMMARY:
 Formulas, aggregation math, goal values, goal-specific weighted workday interpretation, eligible pyramid day logic, period-goal behavior, what-it-takes interpretation, activity workflows, authorization, truth/freshness/officiality/invalidation semantics, lifecycle/rep status, HR/PTO/payroll/attendance approval, schema, UI, frontend, backend, security rules, route guards, deployment, competition, compensation, or implementation execution.
 

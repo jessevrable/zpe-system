@@ -1,3 +1,4 @@
+import { getActivityEditWindow, getAgencyCalendarDate, isCalendarDateKey } from "./agency-calendar";
 import {
   ACTIVITY_SELF_EDIT_WINDOW_LABEL,
   HOUSEHOLD_DETAIL_THRESHOLD,
@@ -105,11 +106,7 @@ const wholeNumberPattern = /^\d+$/;
 const currencyPattern = /^\d+(?:\.\d+)?$/;
 
 export function getTodayDateValue(date = new Date()): string {
-  const year = date.getFullYear();
-  const month = `${date.getMonth() + 1}`.padStart(2, "0");
-  const day = `${date.getDate()}`.padStart(2, "0");
-
-  return `${year}-${month}-${day}`;
+  return getAgencyCalendarDate(date);
 }
 
 export function createInitialActivityFormValues(
@@ -196,18 +193,11 @@ export function parseDateInput(value: string): Date | undefined {
 
 export function isActivityDateInsideSelfEditWindow(
   dateValue: string,
-  today = new Date(),
+  today: Date | string = new Date(),
 ): boolean {
-  const parsed = parseDateInput(dateValue);
-
-  if (!parsed) {
-    return false;
-  }
-
-  const start = new Date(today.getFullYear(), today.getMonth() - 2, 1);
-  const end = new Date(today.getFullYear(), today.getMonth() + 1, 0);
-
-  return parsed >= start && parsed <= end;
+  const window = getActivityEditWindow(today);
+  return Boolean(window && isCalendarDateKey(dateValue) &&
+    dateValue >= window.firstEditableDay && dateValue <= window.today);
 }
 
 export function shouldRequireHouseholdDetail(values: ActivityEntryFormValues): boolean {
@@ -234,7 +224,7 @@ export function shouldRequireSoldNonAllstatePremium(
 
 export function validateActivityEntryForm(
   values: ActivityEntryFormValues,
-  today = new Date(),
+  today: Date | string = new Date(),
 ): ActivityValidationResult {
   const issues: ActivityValidationIssue[] = [];
   const parsedValues = {} as Record<ActivityNumericFieldKey, number>;

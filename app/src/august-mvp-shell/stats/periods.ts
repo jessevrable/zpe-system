@@ -1,4 +1,5 @@
 import { parseDateInput } from "../activity/validation";
+import { getAgencyCalendarDate } from "../activity/agency-calendar";
 import type { RepStatsPeriod, WorkdayContext } from "./types";
 
 const dayFormatter = new Intl.DateTimeFormat("en-US", {
@@ -48,7 +49,8 @@ function formatRange(start: Date, end: Date): string {
 }
 
 export function getCurrentRepStatsPeriods(now = new Date()): readonly RepStatsPeriod[] {
-  const today = cloneDate(now);
+  const today = parseDateInput(getAgencyCalendarDate(now));
+  if (!today) return [];
   const weekStart = getWeekStart(today);
   const weekEnd = addDays(weekStart, 6);
   const monthStart = new Date(today.getFullYear(), today.getMonth(), 1);
@@ -130,7 +132,11 @@ export function getWorkdayContext(
   period: RepStatsPeriod,
   now = new Date(),
 ): WorkdayContext {
-  const today = cloneDate(now);
+  const today = parseDateInput(getAgencyCalendarDate(now));
+  if (!today) return {
+    totalWorkdays: 0, elapsedWorkdays: 0, remainingWorkdaysIncludingToday: 0,
+    limitation: DEFAULT_WORKDAY_LIMITATION,
+  };
   const periodEnd = period.endsAt;
   const elapsedEnd = today < period.startsAt ? period.startsAt : today > periodEnd ? periodEnd : today;
   const remainingStart =
