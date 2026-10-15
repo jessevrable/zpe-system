@@ -1,5 +1,9 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, statSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import test from "node:test";
 
 function read(path) {
@@ -12,6 +16,37 @@ function read(path) {
 function countMatches(value, pattern) {
   return [...value.matchAll(pattern)].length;
 }
+
+test("clean Git release export preserves the Docker public-assets copy source", () => {
+  const repositoryRoot = fileURLToPath(new URL("../../", import.meta.url));
+  // An explicit ref lets the same regression demonstrate the pre-repair failure.
+  const ref = process.env.ZPE_PACKAGING_REF ?? "HEAD";
+  const directory = mkdtempSync(join(tmpdir(), "zpe-clean-export-"));
+
+  try {
+    const archive = join(directory, "source.tar");
+    execFileSync("git", ["archive", "--format=tar", `--output=${archive}`, ref, "app", ".gitignore"], {
+      cwd: repositoryRoot,
+    });
+    execFileSync("tar", ["-xf", archive, "-C", directory]);
+    const appRoot = join(directory, "app");
+    const publicRoot = join(appRoot, "public");
+    const dockerfile = readFileSync(join(appRoot, "Dockerfile"), "utf8");
+
+    assert.match(dockerfile, /COPY --from=builder --chown=node:node \/app\/public \.\/public/);
+    assert.ok(existsSync(publicRoot), `clean export ${ref} lacks app/public required by Docker COPY`);
+    assert.ok(statSync(publicRoot).isDirectory(), "Docker public copy source must be a directory");
+    assert.equal(existsSync(join(appRoot, "node_modules")), false);
+    assert.equal(existsSync(join(appRoot, ".next")), false);
+
+    // Exercise a real directory copy from exported source, with no checkout residue.
+    const runnerPublic = join(directory, "runner-public");
+    cpSync(publicRoot, runnerPublic, { recursive: true });
+    assert.ok(statSync(runnerPublic).isDirectory());
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
+});
 
 test("Cloud Run package uses standalone pnpm output and public build inputs", () => {
   const dockerfile = read("Dockerfile");
