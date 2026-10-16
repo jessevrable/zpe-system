@@ -2,9 +2,9 @@ DOC_ID: ZPE-BUILD-000
 DOC_TITLE: Build Readiness Source Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 3.50
+VERSION: 3.51
 CREATED_DATE: 2026-05-20
-LAST_UPDATED: 2026-10-15
+LAST_UPDATED: 2026-10-16
 LAST_APPROVED: PENDING
 OWNER: Zimmerman Performance Engine
 
@@ -1036,9 +1036,9 @@ INDEX_ENTRY:
 ENTRY_DOC_ID: ZPE-BUILD-083
 ENTRY_DOC_TITLE: Admin Personal Rep Participation Amendment
 CURRENT_PATH: 20-build-readiness/ZPE-BUILD-083_ADMIN_PERSONAL_REP_PARTICIPATION_AMENDMENT.md
-ENTRY_STATUS: DRAFT
-OWNERSHIP_SUMMARY: Proposed explicit ADMIN own-Rep participation with one access role, conditional OWN_REP capabilities and preserved Admin admission.
-PRIMARY_ROUTING_USE: Review with B077, AUTH-004 and B063 for the owner-requested combined source/application candidate. DRAFT planning use is bounded by B083; this entry grants no current runtime authority or source promotion.
+ENTRY_STATUS: ACTIVE
+OWNERSHIP_SUMMARY: Scoped amendment for explicit ADMIN own-Rep participation with one access role, conditional OWN_REP capabilities and preserved Admin admission.
+PRIMARY_ROUTING_USE: Read with B077, AUTH-004 and B063; B083 controls only its declared amendment scope until integration or supersession. Source adoption does not itself approve implementation execution, merge, live provisioning or deployment.
 
 ---
 
@@ -1474,9 +1474,9 @@ NOTES: Draft scoped B078 runtime Firebase Auth IAM amendment for a two-permissio
 
 NUMBERING_STATUS:
 NUMBERING_DOC_ID: ZPE-BUILD-083
-NUMBERING_STATE: ASSIGNED_DRAFT
+NUMBERING_STATE: ASSIGNED_ACTIVE_CURRENT
 PATH: 20-build-readiness/ZPE-BUILD-083_ADMIN_PERSONAL_REP_PARTICIPATION_AMENDMENT.md
-NOTES: Proposed Admin personal Rep participation; no independent execution, promotion, merge or deployment authority. Next unassigned build number is ZPE-BUILD-084.
+NOTES: ACTIVE scoped Admin personal Rep participation amendment; no independent execution, further promotion, merge or deployment authority. Next unassigned build number is ZPE-BUILD-084.
 
 ---
 

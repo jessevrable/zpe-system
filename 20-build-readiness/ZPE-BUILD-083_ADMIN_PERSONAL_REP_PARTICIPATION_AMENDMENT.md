@@ -1,11 +1,11 @@
 DOC_ID: ZPE-BUILD-083
 DOC_TITLE: Admin Personal Rep Participation Amendment
 DOC_TYPE: CHANGE
-STATUS: DRAFT
-VERSION: 0.1
+STATUS: ACTIVE
+VERSION: 0.2
 CREATED_DATE: 2026-10-15
-LAST_UPDATED: 2026-10-15
-LAST_APPROVED: PENDING
+LAST_UPDATED: 2026-10-16
+LAST_APPROVED: 2026-10-16
 OWNER: Zimmerman Performance Engine
 
 PRIMARY_SCOPE:
@@ -50,7 +50,7 @@ RELATED_DOCS:
 - 20-build-readiness/ZPE-BUILD-073_PRODUCTION_ACTIVITY_TRUTH_IMPLEMENTATION_AUTHORIZATION_CONTRACT.md
 
 SUPERSEDES:
-- NONE
+- SAME_DOC_ID_VERSION_0.1
 
 SUPERSEDED_BY:
 - NONE
@@ -73,7 +73,7 @@ SECTION_SCOPE:
 - ADMIN_PERSONAL_REP_PARTICIPATION
 - SOURCE_CHANGE_CONTROL
 
-WORK_TYPE: SOURCE_DOCUMENT_CREATION
+WORK_TYPE: SOURCE_DOCUMENT_MODIFICATION
 PRIMARY_CHANGE_CLASSIFICATION: SCOPED_CHANGE_DOCUMENT
 AMENDS:
 - ZPE-BUILD-077.UNIFIED_USER_SETUP_CONTRACT
@@ -89,22 +89,28 @@ AMENDS:
 - ZPE-BUILD-063.DEFAULT_HOME_MODE_AND_RESOLUTION_BOUNDARY
 
 OVERRIDE_TYPE: EXTEND
-CONFLICTS_WITH: B077 REP-only profile, personal-production eligibility and role-transition restrictions; AUTH-004 REP-only inclusion of the seven own-production permissions below; B063 unresolved Admin-own-rep Home context. B077's producing-manager and dual-role exclusions remain intact.
-SUPERSEDES: NONE
-PROPOSED_SUPERSESSION: Only those REP-exclusive interpretations for an explicitly configured, eligible ADMIN after human source acceptance. All unrelated owning rules remain.
+CONFLICTS_WITH: NONE after applying this scoped amendment to the declared AMENDS sections.
+SUPERSEDES: Only the REP-exclusive interpretations in the declared B077 participation, personal-production, role-transition, onboarding and saved-state sections; AUTH-004 inclusion of the seven own-production permissions below; and B063's unresolved Admin-own-rep Home context, solely for an explicitly configured, eligible ADMIN. All unrelated owning rules, including B077's producing-manager and dual-role exclusions, remain.
 MIGRATION_REQUIRED: NO; absent participation remains disabled for ADMIN. Existing identities and records are not migrated or automatically provisioned.
 VALIDATION_REQUIRED: Atomic-save, identity, admission, session, client, own-data, lifecycle, audit and last-Admin regression tests; source grammar, routing, governance and exact-head independent review.
-INTEGRATION_TARGET: B077 participation/save/onboarding boundaries, AUTH-004 conditional ADMIN permission inclusion and B063 Admin-own-rep Home resolution after separate human source acceptance.
-EXPIRATION_CONDITION: Relevant source, permission, identity or target drift requires renewed review before promotion or deployment.
+INTEGRATION_TARGET: B077 participation/save/onboarding boundaries, AUTH-004 conditional ADMIN permission inclusion and B063 Admin-own-rep Home resolution. Until separately integrated under ZPE-002, this ACTIVE scoped amendment controls only its declared AMENDS scope and the owners retain all unrelated authority.
+EXPIRATION_CONDITION: This amendment remains scoped current source until explicitly integrated or superseded. Relevant source, permission, identity or target drift requires renewed review before any further implementation or deployment.
 
+HISTORICAL_CANDIDATE_APPROVAL:
+The following 2026-10-15 decision records the original candidate scope; it is not the later source-adoption decision.
 APPROVAL_SCOPE: Owner-requested combined source/application candidate and synthetic validation for explicit ADMIN personal Rep participation.
 APPROVED_BY: Jesse through the verified parent task; owner message Sentinel_1ead646ff56c8191ad1d66f5cd7769b5.
 APPROVED_DATE: 2026-10-15
 PLANNING_USE_LIMIT: Only this isolated candidate, narrow prerequisite source reconciliation, regression evidence, independent review and draft PR preparation.
 CURRENT_TRUTH_LIMIT: DRAFT planning use does not alter current ACTIVE owners or approve source promotion, merge, deployment, live provisioning or cloud mutation.
 
+SOURCE_ADOPTION_DECISION:
+Jesse explicitly approved the preparation batch on 2026-10-16 through the verified parent task: formally adopt the reviewed Admin-as-Rep behavior and make the documentation-only status/routing correction with independent review. This records that separate human source acceptance; successful tests, the earlier application merge and this document do not supply it.
+SOURCE_ADOPTION_SCOPE: Promote this reviewed scoped amendment to ACTIVE and update only conflicting status/routing text and the three owning-source amendment pointers, preserving application bytes and the behavior and acceptance criteria below.
+SOURCE_ADOPTION_LIMIT: Prepare a reviewable correction and independent evidence. This decision does not approve its merge, deployment, live account configuration, provisioning, new runtime changes or cloud mutation.
+
 SKELETON_CHECKPOINT:
-The owner-requested candidate uses one CHANGE at this path. Sections separate single-role meaning, explicit participation, atomic persistence, Admin admission, scoped client context, acceptance and review boundaries. Related routes identify DRAFT review context; this document does not promote itself or replace current ACTIVE source while DRAFT.
+The accepted source uses one CHANGE at this stable path. Sections retain the reviewed single-role meaning, explicit participation, atomic persistence, Admin admission, scoped client context and acceptance criteria. B077, AUTH-004 and B063 identify this ACTIVE amendment; related routes distinguish scoped source authority from separate implementation, merge and deployment decisions.
 
 ---
 
@@ -235,7 +241,7 @@ SECTION_SCOPE:
 - HUMAN_PROMOTION_BOUNDARY
 
 STATEMENT:
-This DRAFT records the bounded source proposal accompanying the explicitly owner-requested isolated application candidate and regression evidence. It supplies no independent standing execution authority. Current ACTIVE owners remain controlling until separate human source acceptance and promotion; the candidate must not be merged, deployed or treated as live behavior on this document's own authority.
+This ACTIVE amendment records the separately owner-adopted Admin personal Rep behavior within its declared AMENDS scope. B077, AUTH-004 and B063 remain controlling for unrelated scope. Source adoption supplies no independent standing execution authority and is not evidence of deployment or live account configuration; any further application changes, merge, deployment or live configuration require their applicable human decisions.
 
 RULE_TYPE: REQUIREMENT
 RULE_ID: B083_REQUIRES_SOURCE_AND_CANDIDATE_ACCEPTANCE

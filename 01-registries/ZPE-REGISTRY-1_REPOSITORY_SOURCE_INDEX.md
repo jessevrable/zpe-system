@@ -2,9 +2,9 @@ DOC_ID: ZPE-REGISTRY-1
 DOC_TITLE: Repository Source Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 5.45
+VERSION: 5.46
 CREATED_DATE: 2026-05-18
-LAST_UPDATED: 2026-10-15
+LAST_UPDATED: 2026-10-16
 LAST_APPROVED: PENDING
 OWNER: Zimmerman Performance Engine
 
@@ -997,7 +997,7 @@ Use the domain source index and directly owning domain indexes for all non-goals
 SOURCE_FAMILY_ROUTE:
 ROUTE_ID: ADMIN_PERSONAL_REP_PARTICIPATION_REVIEW
 ROUTING_FAMILY: BUILD_READINESS
-MIGRATION_STATUS: DRAFT_REVIEW_CONTEXT
+MIGRATION_STATUS: CREATED_CURRENT
 CURRENT_PATHS:
 - 20-build-readiness/ZPE-BUILD-083_ADMIN_PERSONAL_REP_PARTICIPATION_AMENDMENT.md
 READ_FIRST:
@@ -1005,8 +1005,8 @@ READ_FIRST:
 - 20-build-readiness/ZPE-BUILD-002_BUILD_TARGET_ROUTING_INDEX.md
 READ_NEXT:
 - 20-build-readiness/ZPE-BUILD-083_ADMIN_PERSONAL_REP_PARTICIPATION_AMENDMENT.md
-CONTROLS_SUMMARY: No current authority while DRAFT; records the bounded Admin own-Rep candidate and its conflicts with current B077, AUTH-004 and B063 for human review.
-DOES_NOT_CONTROL_SUMMARY: Current runtime authority, source promotion, merge, live provisioning, custom role editing or deployment.
+CONTROLS_SUMMARY: ACTIVE scoped amendment to B077, AUTH-004 and B063 for explicitly configured Admin own-Rep participation, fixed conditional OWN_REP capabilities and preserved Admin admission. Read the amended owners together with B083.
+DOES_NOT_CONTROL_SUMMARY: Independent implementation execution, further source promotion, merge, live provisioning, custom role editing or deployment.
 
 ---
 
