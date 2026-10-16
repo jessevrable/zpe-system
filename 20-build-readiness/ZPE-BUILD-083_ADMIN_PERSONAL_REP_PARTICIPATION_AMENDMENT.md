@@ -131,7 +131,8 @@ The locked ADMIN template includes only this fixed additional own-production per
 
 RULE_TYPE: INVARIANT
 RULE_ID: B083_ADMIN_PARTICIPATION_NEVER_GRANTS_ANOTHER_REP_CONTEXT
-APPLIES_TO: ADMIN_PERSONAL_REP_PARTICIPATION
+APPLIES_TO:
+- ADMIN_PERSONAL_REP_PARTICIPATION
 STATEMENT: Personal production resolves only the participating ADMIN's own uniquely mapped Rep; neither ADMIN title, client identifiers, agency scope nor Rep Profile existence permits another Rep's data or actions.
 RATIONALE: Access role and production identity remain distinct without widening own-data scope.
 ENFORCEMENT: Protected reads and writes re-resolve current participation, permissions, identity, mapping and lifecycle; existing recent self-edit and actor/owner trace boundaries remain.
@@ -179,7 +180,8 @@ Admin user access state and personal Rep availability are distinct confirmed pro
 
 RULE_TYPE: REQUIREMENT
 RULE_ID: B083_SOLE_ADMIN_MUST_SURVIVE_OPTIONAL_REP_FAILURE
-APPLIES_TO: ADMIN_ADMISSION_AND_PERSONAL_CONTEXT_SEPARATION
+APPLIES_TO:
+- ADMIN_ADMISSION_AND_PERSONAL_CONTEXT_SEPARATION
 STATEMENT: Enabling, disabling or losing optional personal Rep eligibility must not silently remove the sole valid Admin's Agency Setup access; explicit access deactivation and role change retain the existing last-operational-Admin guard.
 RATIONALE: Optional production setup cannot become an administrative lockout path.
 ENFORCEMENT: Test incomplete enablement rollback and subsequent Rep-only failures separately from base identity/provider/role failures.
@@ -237,7 +239,8 @@ This DRAFT records the bounded source proposal accompanying the explicitly owner
 
 RULE_TYPE: REQUIREMENT
 RULE_ID: B083_REQUIRES_SOURCE_AND_CANDIDATE_ACCEPTANCE
-APPLIES_TO: ADMIN_PERSONAL_REP_PARTICIPATION_CANDIDATE
+APPLIES_TO:
+- ADMIN_PERSONAL_REP_PARTICIPATION_CANDIDATE
 STATEMENT: Source promotion, application merge, deployment and live account configuration require their applicable human decisions; tests, governance, independent review and a draft PR are evidence only.
 RATIONALE: Candidate preparation and production authority are separate.
 ENFORCEMENT: Preserve unresolved findings and raw validation status; stop publication on actual source/authority drift, unsupported claims, missing exact-head review or out-of-scope changes.
