@@ -2,9 +2,9 @@ DOC_ID: ZPE-REGISTRY-4
 DOC_TITLE: Authority Lane Routing Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 1.9
+VERSION: 1.10
 CREATED_DATE: 2026-05-18
-LAST_UPDATED: 2026-10-15
+LAST_UPDATED: 2026-10-16
 LAST_APPROVED: PENDING
 OWNER: Zimmerman Performance Engine
 
@@ -785,10 +785,10 @@ WORK_TYPE_ROUTE:
 READ_CONTROLLING_SOURCE:
 - 10-domains/authorization/ZPE-AUTH-004_ROLE_TEMPLATE_CUSTOM_ROLE_PERMISSION_SCOPE_AND_DEPENDENCY_BOUNDARY_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-077_AGENCY_SETUP_UNIFIED_USER_SETUP_AND_FIRST_SIGN_IN_IMPLEMENTATION_AUTHORIZATION_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-083_ADMIN_PERSONAL_REP_PARTICIPATION_AMENDMENT.md
 READ_VERIFY_WITH:
-- 20-build-readiness/ZPE-BUILD-083_ADMIN_PERSONAL_REP_PARTICIPATION_AMENDMENT.md as DRAFT candidate review context only
 - 10-domains/identity/ZPE-IDENTITY-001_USER_AND_REP_MAPPING_BOUNDARY_CONTRACT.md
-ANSWER_LIMIT: Current owners remain controlling. The proposed fixed OWN_REP profile is conditional on explicit participation and exact eligibility under one ADMIN role; it is not a custom direct grant, agency-scoped Activity, role union or source promotion.
+ANSWER_LIMIT: Apply ACTIVE B083 only within its declared B077/AUTH-004 amendment scope. The fixed OWN_REP profile requires explicit saved participation and exact current eligibility under one ADMIN role; it is not a custom direct grant, agency-scoped Activity, role union, another Rep's context or independent execution approval.
 
 ---
 

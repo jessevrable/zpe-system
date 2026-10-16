@@ -2,9 +2,9 @@ DOC_ID: ZPE-REGISTRY-3
 DOC_TITLE: Behavior Topic Routing Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 1.9
+VERSION: 1.10
 CREATED_DATE: 2026-05-18
-LAST_UPDATED: 2026-10-15
+LAST_UPDATED: 2026-10-16
 LAST_APPROVED: PENDING
 OWNER: Zimmerman Performance Engine
 
@@ -657,10 +657,10 @@ WORK_TYPE_ROUTE:
 READ_CONTROLLING_SOURCE:
 - 20-build-readiness/ZPE-BUILD-077_AGENCY_SETUP_UNIFIED_USER_SETUP_AND_FIRST_SIGN_IN_IMPLEMENTATION_AUTHORIZATION_CONTRACT.md
 - 10-domains/authorization/ZPE-AUTH-004_ROLE_TEMPLATE_CUSTOM_ROLE_PERMISSION_SCOPE_AND_DEPENDENCY_BOUNDARY_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-083_ADMIN_PERSONAL_REP_PARTICIPATION_AMENDMENT.md
 READ_VERIFY_WITH:
-- 20-build-readiness/ZPE-BUILD-083_ADMIN_PERSONAL_REP_PARTICIPATION_AMENDMENT.md as DRAFT candidate review context only
 - 20-build-readiness/ZPE-BUILD-063_HOME_SURFACE_IDENTITY_AND_ROLE_CAPABILITY_MODE_BOUNDARY_CONTRACT.md
-ANSWER_LIMIT: Distinguish current REP-only rules from the owner-requested Admin participation proposal. DRAFT B083 grants no current runtime authority; no role union, impersonation, custom editor, migration or deployment is implied.
+ANSWER_LIMIT: Read B077 and AUTH-004 with ACTIVE B083 for explicit eligible Admin participation under one ADMIN role and a separately scoped own-Rep context. Preserve base Admin admission when optional personal eligibility fails. No role union, impersonation, custom editor, migration or independent implementation/deployment approval is implied.
 
 ---
 

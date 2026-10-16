@@ -2,9 +2,9 @@ DOC_ID: ZPE-GRAPH-002
 DOC_TITLE: Application Doctrine Dependency Map
 DOC_TYPE: SYSTEM_GRAPH
 STATUS: ACTIVE
-VERSION: 2.76
+VERSION: 2.77
 CREATED_DATE: 2026-05-18
-LAST_UPDATED: 2026-10-15
+LAST_UPDATED: 2026-10-16
 LAST_APPROVED: PENDING
 OWNER: Zimmerman Performance Engine
 
@@ -1293,8 +1293,8 @@ READ_FIRST:
 - 10-domains/authorization/ZPE-AUTH-004_ROLE_TEMPLATE_CUSTOM_ROLE_PERMISSION_SCOPE_AND_DEPENDENCY_BOUNDARY_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-063_HOME_SURFACE_IDENTITY_AND_ROLE_CAPABILITY_MODE_BOUNDARY_CONTRACT.md
 READ_NEXT:
-- 20-build-readiness/ZPE-BUILD-083_ADMIN_PERSONAL_REP_PARTICIPATION_AMENDMENT.md as DRAFT amendment proposal
-DESCRIPTION: Review the candidate's explicit conflicts, one-role/own-Rep boundary, atomic configuration and separate Admin admission. This dependency route grants no current implementation or promotion authority; the original owner task bounds candidate preparation.
+- 20-build-readiness/ZPE-BUILD-083_ADMIN_PERSONAL_REP_PARTICIPATION_AMENDMENT.md as the ACTIVE scoped amendment to the preceding owners
+DESCRIPTION: Read the owners together with ACTIVE B083 for its explicit scoped precedence, one-role/own-Rep boundary, atomic configuration and separate Admin admission. The owners retain all unrelated authority. This dependency route supplies no independent implementation, merge, live-provisioning or deployment approval.
 
 ---
 
