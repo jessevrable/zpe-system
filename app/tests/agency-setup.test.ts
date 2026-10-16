@@ -24,6 +24,7 @@ import {
   validateSaveInput,
   type AgencySetupRepProfileRecord,
   type AgencySetupUserRecord,
+  type AgencySetupSaveInput,
 } from "../src/server/agency-setup/domain";
 import type { AgencySetupActor } from "../src/server/agency-setup/firestore-service";
 import {
@@ -1327,4 +1328,305 @@ test("serialized unit transactions cannot commit duplicate initial primary mappi
   assert.equal(activeMappings[0].id, mappingDocumentId("user-one"));
   assert.equal(firestore.documents(AGENCY_SETUP_COLLECTIONS.reps).length, 1);
   assert.equal(firestore.transactionMutationAttempts.at(-1), 0);
+});
+
+const saveAdminRepInput: AgencySetupSaveInput = {
+  accessSetting: "READY_FOR_FIRST_SIGN_IN", approvedGoogleEmail: "admin@example.com",
+  displayName: "Admin One", role: "ADMIN", repParticipation: true,
+  repProfile: { displayName: "Admin Personal Rep", hireDate: "2026-07-01" },
+  setupVersion: 1, userId: "admin-one",
+};
+
+function productionIdentityStore(firestore: FakeFirestore): OperationalIdentityStore {
+  const { createFirestoreOperationalIdentityStore } = testRequire("../src/server/auth/firestore-identity-store") as typeof import("../src/server/auth/firestore-identity-store");
+  return createFirestoreOperationalIdentityStore(firestore as unknown as Firestore);
+}
+
+test("sole Admin explicitly enables own Rep without changing access role or identity", async () => {
+  const firestore = agencySetupStore();
+  const service = await agencySetupService(firestore);
+  const saved = await service.save(agencySetupActor, saveAdminRepInput);
+  assert.equal(saved.role, "ADMIN");
+  assert.equal(saved.state, "ACTIVE");
+  assert.equal(saved.repParticipation, true);
+  assert.equal(saved.repProfile?.lifecycleStatus, "ACTIVE");
+  assert.deepEqual(await service.resolveActor("admin-provider-uid"), agencySetupActor);
+  const own = await resolveOperationalIdentity({ providerUid: "admin-provider-uid", requiredCapabilities: REP_CAPABILITIES, store: productionIdentityStore(firestore) });
+  assert.ok(own.ok);
+  assert.equal(own.context.role, "ADMIN");
+  assert.equal(own.context.scope, "OWN_REP");
+  assert.equal(own.context.user.id, "admin-one");
+  assert.equal(own.context.rep.id, saved.repProfile?.id);
+  assert.equal(own.context.capabilities.includes("VIEW_PRIVATE_PLANNING"), true);
+  assert.equal(LOCKED_ROLE_TEMPLATES.ADMIN.permissionScopes.VIEW_OWN_ACTIVITY, "OWN_REP");
+  const audit = firestore.documents(AGENCY_SETUP_COLLECTIONS.auditEvents).find((entry) => entry.eventType === "USER_SETUP_UPDATED");
+  assert.equal(audit?.priorRepParticipation, false);
+  assert.equal(audit?.resultingRepParticipation, true);
+  assert.equal(firestore.read(AGENCY_SETUP_COLLECTIONS.users, "admin-one").data()?.providerUid, "admin-provider-uid");
+});
+
+test("incomplete Admin enablement and audit failure preserve the confirmed sole Admin atomically", async () => {
+  for (const failure of ["incomplete", "audit"] as const) {
+    const firestore = agencySetupStore();
+    const service = await agencySetupService(firestore);
+    const before = firestore.snapshot();
+    const original = firestore.collection.bind(firestore);
+    if (failure === "audit") firestore.collection = (name: string) => {
+      if (name === AGENCY_SETUP_COLLECTIONS.auditEvents) throw new Error("SYNTHETIC_AUDIT_FAILURE");
+      return original(name);
+    };
+    await assert.rejects(() => service.save(agencySetupActor, { ...saveAdminRepInput,
+      ...(failure === "incomplete" ? { repProfile: { displayName: "", hireDate: "" } } : {}) }));
+    firestore.collection = original;
+    assert.deepEqual(firestore.snapshot(), before);
+    assert.equal(firestore.committedMutations, 0);
+    assert.deepEqual(await service.resolveActor("admin-provider-uid"), agencySetupActor);
+  }
+});
+
+test("Admin disable and re-enable preserve Rep ID, mapping lineage, lifecycle and history", async () => {
+  const firestore = agencySetupStore();
+  const service = await agencySetupService(firestore);
+  const enabled = await service.save(agencySetupActor, saveAdminRepInput);
+  const repId = enabled.repProfile!.id;
+  const mappingId = firestore.read(AGENCY_SETUP_COLLECTIONS.users, "admin-one").data()?.mappingId as string;
+  const repBefore = firestore.read(AGENCY_SETUP_COLLECTIONS.reps, repId).data();
+  const disabled = await service.save(agencySetupActor, { ...saveAdminRepInput, setupVersion: enabled.setupVersion, repParticipation: false, repProfile: undefined });
+  assert.equal(disabled.role, "ADMIN");
+  assert.equal(disabled.state, "ACTIVE");
+  assert.equal(disabled.repProfile?.id, repId);
+  assert.equal(firestore.read(AGENCY_SETUP_COLLECTIONS.mappings, mappingId).data()?.active, false);
+  assert.deepEqual(firestore.read(AGENCY_SETUP_COLLECTIONS.reps, repId).data(), repBefore);
+  assert.equal((await resolveOperationalIdentity({ providerUid: "admin-provider-uid", requiredCapabilities: REP_CAPABILITIES, store: productionIdentityStore(firestore) })).ok, false);
+  assert.deepEqual(await service.resolveActor("admin-provider-uid"), agencySetupActor);
+  const restored = await service.save(agencySetupActor, { ...saveAdminRepInput, setupVersion: disabled.setupVersion });
+  assert.equal(restored.repProfile?.id, repId);
+  assert.equal(firestore.read(AGENCY_SETUP_COLLECTIONS.users, "admin-one").data()?.mappingId, mappingId);
+  assert.equal(firestore.documents(AGENCY_SETUP_COLLECTIONS.reps).length, 2);
+});
+
+test("Admin can revoke optional participation after mapping loss without repairing associations", async () => {
+  const firestore = agencySetupStore();
+  const service = await agencySetupService(firestore);
+  const enabled = await service.save(agencySetupActor, saveAdminRepInput);
+  const user = firestore.read(AGENCY_SETUP_COLLECTIONS.users, "admin-one").data()!;
+  firestore.remove(AGENCY_SETUP_COLLECTIONS.mappings, user.mappingId as string);
+  const reps = firestore.documents(AGENCY_SETUP_COLLECTIONS.reps);
+  const mappings = firestore.documents(AGENCY_SETUP_COLLECTIONS.mappings);
+  const disabled = await service.save(agencySetupActor, { ...saveAdminRepInput, setupVersion: enabled.setupVersion, repParticipation: false, repProfile: undefined });
+  assert.equal(disabled.state, "ACTIVE");
+  assert.equal(disabled.repParticipation, false);
+  assert.deepEqual(firestore.documents(AGENCY_SETUP_COLLECTIONS.reps), reps);
+  assert.deepEqual(firestore.documents(AGENCY_SETUP_COLLECTIONS.mappings), mappings);
+  assert.deepEqual(await service.resolveActor("admin-provider-uid"), agencySetupActor);
+  const before = firestore.snapshot();
+  await assert.rejects(() => service.save(agencySetupActor, { ...saveAdminRepInput, setupVersion: disabled.setupVersion }));
+  assert.deepEqual(firestore.snapshot(), before);
+});
+
+test("unresolved revocation fences later enablement even after all old pointers are lost", async () => {
+  const firestore = agencySetupStore();
+  const service = await agencySetupService(firestore);
+  const enabled = await service.save(agencySetupActor, saveAdminRepInput);
+  const user = firestore.read(AGENCY_SETUP_COLLECTIONS.users, "admin-one").data()!;
+  firestore.remove(AGENCY_SETUP_COLLECTIONS.mappings, user.mappingId as string);
+  firestore.patch(AGENCY_SETUP_COLLECTIONS.users, "admin-one", { repId: undefined, mappingId: undefined });
+  const reps = firestore.documents(AGENCY_SETUP_COLLECTIONS.reps);
+  const mappings = firestore.documents(AGENCY_SETUP_COLLECTIONS.mappings);
+  const disabled = await service.save(agencySetupActor, { ...saveAdminRepInput, setupVersion: enabled.setupVersion, repParticipation: false, repProfile: undefined });
+  assert.equal(disabled.state, "ACTIVE");
+  assert.equal(disabled.repParticipation, false);
+  assert.match(disabled.repSetupIssue!, /identity review/);
+  assert.equal(firestore.read(AGENCY_SETUP_COLLECTIONS.users, "admin-one").data()?.repParticipationRecoveryRequired, true);
+  assert.deepEqual(await service.resolveActor("admin-provider-uid"), agencySetupActor);
+  const refreshed = await agencySetupService(firestore);
+  const ordinary = await refreshed.save(agencySetupActor, { ...saveAdminRepInput, displayName: "Renamed Admin", setupVersion: disabled.setupVersion, repParticipation: false, repProfile: undefined });
+  assert.equal(ordinary.state, "ACTIVE");
+  assert.match(ordinary.repSetupIssue!, /identity review/);
+  assert.equal(firestore.read(AGENCY_SETUP_COLLECTIONS.users, "admin-one").data()?.repParticipationRecoveryRequired, true);
+  const before = firestore.snapshot();
+  await assert.rejects(() => refreshed.save(agencySetupActor, { ...saveAdminRepInput, setupVersion: ordinary.setupVersion }), (error: unknown) => (error as { reason: string }).reason === "REP_SETUP_CONFLICT");
+  assert.deepEqual(firestore.snapshot(), before);
+  assert.deepEqual(firestore.documents(AGENCY_SETUP_COLLECTIONS.reps), reps);
+  assert.deepEqual(firestore.documents(AGENCY_SETUP_COLLECTIONS.mappings), mappings);
+  // A partial out-of-band flag change cannot bypass the authoritative recovery fence.
+  firestore.patch(AGENCY_SETUP_COLLECTIONS.users, "admin-one", { repParticipation: true, repId: user.repId, mappingId: user.mappingId });
+  const identity = await resolveOperationalIdentity({ providerUid: "admin-provider-uid", requiredCapabilities: ["VIEW_OWN_ACTIVITY"], store: productionIdentityStore(firestore) });
+  assert.equal(identity.ok, false);
+  assert.deepEqual(await refreshed.resolveActor("admin-provider-uid"), agencySetupActor);
+});
+
+test("optional Admin Rep failures deny personal context while preserving admission and Agency Setup", async () => {
+  const { resolveAppAdmission } = testRequire("../src/server/auth/app-admission") as typeof import("../src/server/auth/app-admission");
+  const { resolveAppWorkspace } = testRequire("../src/server/auth/app-workspace") as typeof import("../src/server/auth/app-workspace");
+  for (const issue of ["INACTIVE", "ARCHIVED", "TEST", "MISSING_MAPPING", "FOREIGN_MAPPING", "DUPLICATE_OWNER", "INCOMPLETE_PROFILE"] as const) {
+    const firestore = agencySetupStore();
+    const service = await agencySetupService(firestore);
+    const saved = await service.save(agencySetupActor, saveAdminRepInput);
+    const user = firestore.read(AGENCY_SETUP_COLLECTIONS.users, "admin-one").data()!;
+    const repId = saved.repProfile!.id;
+    if (["INACTIVE", "ARCHIVED", "TEST"].includes(issue)) firestore.patch(AGENCY_SETUP_COLLECTIONS.reps, repId, { lifecycleStatus: issue });
+    if (issue === "MISSING_MAPPING") firestore.remove(AGENCY_SETUP_COLLECTIONS.mappings, user.mappingId as string);
+    if (issue === "FOREIGN_MAPPING") firestore.patch(AGENCY_SETUP_COLLECTIONS.mappings, user.mappingId as string, { agencyId: "foreign-agency" });
+    if (issue === "DUPLICATE_OWNER") firestore.put(AGENCY_SETUP_COLLECTIONS.mappings, "foreign-owner", { active: true, primary: true, status: "ACTIVE", agencyId: "agency-one", userId: "someone-else", repId });
+    if (issue === "INCOMPLETE_PROFILE") firestore.patch(AGENCY_SETUP_COLLECTIONS.reps, repId, { hireDate: "" });
+    const store = productionIdentityStore(firestore);
+    const admission = await resolveAppAdmission({ identity: { providerUid: "admin-provider-uid", emailVerified: true, signInProvider: "google.com", verifiedEmail: "admin@example.com" }, store });
+    assert.ok(admission.ok, issue);
+    const workspace = await resolveAppWorkspace(admission, { identityStore: () => store, setupService: () => service });
+    assert.equal(workspace.role, "ADMIN");
+    assert.equal(workspace.scope, "AGENCY");
+    assert.equal(workspace.role === "ADMIN" && workspace.personalRep, undefined, issue);
+    const list = await service.list(agencySetupActor);
+    const row = list.users.find((candidate) => candidate.id === "admin-one")!;
+    assert.equal(row.state, "ACTIVE", issue);
+    assert.ok(row.repSetupIssue, issue);
+    assert.equal((await resolveOperationalIdentity({ providerUid: "admin-provider-uid", requiredCapabilities: REP_CAPABILITIES, store })).ok, false, issue);
+  }
+});
+
+test("Admin personal session DTO stays separately scoped and resets repositories on participation changes", async () => {
+  const { resolveAppWorkspace } = testRequire("../src/server/auth/app-workspace") as typeof import("../src/server/auth/app-workspace");
+  const { isAuthenticatedPayload } = testRequire("../src/auth/session-payload") as typeof import("../src/auth/session-payload");
+  const { getActivityRepositorySessionKey } = testRequire("../src/august-mvp-shell/activity/activity-request-lifetime") as typeof import("../src/august-mvp-shell/activity/activity-request-lifetime");
+  const { getAdministrativeWorkspaceKey } = testRequire("../src/auth/workspace-scope") as typeof import("../src/auth/workspace-scope");
+  const firestore = agencySetupStore();
+  const service = await agencySetupService(firestore);
+  await service.save(agencySetupActor, saveAdminRepInput);
+  const store = productionIdentityStore(firestore);
+  const user = (await store.findUsersByProviderUid("admin-provider-uid"))[0];
+  const context = await resolveAppWorkspace({ ok: true, user, email: "admin@example.com", providerUid: "admin-provider-uid" }, { identityStore: () => store, setupService: () => service });
+  assert.equal(context.role, "ADMIN");
+  assert.ok(context.role === "ADMIN" && context.personalRep);
+  assert.equal(context.capabilities.includes("VIEW_ADMIN_TOOLS"), true);
+  assert.equal(context.capabilities.includes("VIEW_OWN_ACTIVITY"), false);
+  assert.equal(context.personalRep.capabilities.includes("MANAGE_USERS"), false);
+  assert.equal(isAuthenticatedPayload({ ok: true, context }), true);
+  assert.equal(isAuthenticatedPayload({ ok: true, context: { ...context, personalRep: { ...context.personalRep, scope: "AGENCY" } } }), false);
+  const active = { kind: "authenticated" as const, context };
+  assert.equal(resolveAuthenticatedPersonalRepContext(active).kind, "resolved");
+  const disabled = { kind: "authenticated" as const, context: { ...context, repParticipation: false, personalRep: undefined } };
+  assert.equal(resolveAuthenticatedPersonalRepContext(disabled).kind, "protected");
+  assert.notEqual(getActivityRepositorySessionKey(active), getActivityRepositorySessionKey(disabled));
+  assert.equal(getAdministrativeWorkspaceKey(active.context), getAdministrativeWorkspaceKey(disabled.context), "Same Admin keeps dirty Setup state when optional personal context changes");
+  assert.notEqual(getAdministrativeWorkspaceKey(active.context), getAdministrativeWorkspaceKey({ ...disabled.context, user: { ...disabled.context.user, id: "another-admin" } }), "A true account change resets Setup");
+});
+
+test("prepared participating Admin first sign-in uses role-bound activation and no second Admin action", async () => {
+  const firestore = agencySetupStore();
+  const service = await agencySetupService(firestore);
+  const created = await service.create(agencySetupActor, { displayName: "Future Admin", approvedGoogleEmail: "future-admin@example.com", role: "ADMIN" });
+  assert.equal(created.repParticipation, false);
+  const saved = await service.save(agencySetupActor, { ...saveAdminRepInput, approvedGoogleEmail: "future-admin@example.com", displayName: "Future Admin", userId: created.id, setupVersion: created.setupVersion });
+  assert.equal(saved.state, "AWAITING_FIRST_SIGN_IN");
+  const authorization = firestore.read(AGENCY_SETUP_COLLECTIONS.users, created.id).data()?.activationAuthorization as Record<string, unknown>;
+  assert.equal(authorization.role, "ADMIN");
+  assert.equal(authorization.repParticipation, true);
+  assert.equal(await service.bindFirstSignIn({ providerUid: "future-admin-provider", emailVerified: true, signInProvider: "google.com", verifiedEmail: "future-admin@example.com" }), "LINKED");
+  const own = await resolveOperationalIdentity({ providerUid: "future-admin-provider", requiredCapabilities: REP_CAPABILITIES, store: productionIdentityStore(firestore) });
+  assert.ok(own.ok);
+  assert.equal(own.context.role, "ADMIN");
+  assert.equal(own.context.rep.id, saved.repProfile?.id);
+});
+
+test("Admin saved role/participation cannot reuse a stale or REP-only activation authorization", async () => {
+  for (const tamper of [{ role: "REP" }, { repParticipation: false }, { setupVersion: 0 }]) {
+    const firestore = agencySetupStore();
+    const service = await agencySetupService(firestore);
+    const created = await service.create(agencySetupActor, { displayName: "Future Admin", approvedGoogleEmail: "future-admin@example.com", role: "ADMIN" });
+    await service.save(agencySetupActor, { ...saveAdminRepInput, approvedGoogleEmail: "future-admin@example.com", userId: created.id, setupVersion: created.setupVersion });
+    const authorization = firestore.read(AGENCY_SETUP_COLLECTIONS.users, created.id).data()?.activationAuthorization as Record<string, unknown>;
+    firestore.patch(AGENCY_SETUP_COLLECTIONS.users, created.id, { activationAuthorization: { ...authorization, ...tamper } });
+    const before = firestore.snapshot();
+    assert.equal(await service.bindFirstSignIn({ providerUid: "future-admin-provider", emailVerified: true, signInProvider: "google.com", verifiedEmail: "future-admin@example.com" }), "NOT_READY");
+    assert.deepEqual(firestore.snapshot(), before);
+  }
+});
+
+test("prepared Admin with incomplete personal profile cannot partially bind or activate on sign-in", async () => {
+  const firestore = agencySetupStore();
+  const service = await agencySetupService(firestore);
+  const created = await service.create(agencySetupActor, { displayName: "Future Admin", approvedGoogleEmail: "future-admin@example.com", role: "ADMIN" });
+  const saved = await service.save(agencySetupActor, { ...saveAdminRepInput, approvedGoogleEmail: "future-admin@example.com", userId: created.id, setupVersion: created.setupVersion });
+  firestore.patch(AGENCY_SETUP_COLLECTIONS.reps, saved.repProfile!.id, { hireDate: "" });
+  const before = firestore.snapshot();
+  assert.equal(await service.bindFirstSignIn({ providerUid: "future-admin-provider", emailVerified: true, signInProvider: "google.com", verifiedEmail: "future-admin@example.com" }), "NOT_READY");
+  assert.deepEqual(firestore.snapshot(), before);
+  assert.equal(firestore.read(AGENCY_SETUP_COLLECTIONS.reps, saved.repProfile!.id).data()?.lifecycleStatus, "PENDING");
+});
+
+test("Admin own participation does not weaken last-Admin, stale-save, test or email restrictions", async () => {
+  for (const change of [{ role: "REP" as const }, { accessSetting: "INACTIVE" as const }, { setupVersion: 0 }, { approvedGoogleEmail: "other@example.com" }]) {
+    const firestore = agencySetupStore();
+    const service = await agencySetupService(firestore);
+    const enabled = await service.save(agencySetupActor, saveAdminRepInput);
+    const before = firestore.snapshot();
+    await assert.rejects(() => service.save(agencySetupActor, { ...saveAdminRepInput, setupVersion: enabled.setupVersion, ...change }));
+    assert.deepEqual(firestore.snapshot(), before);
+  }
+  const firestore = agencySetupStore();
+  const service = await agencySetupService(firestore);
+  const enabled = await service.save(agencySetupActor, saveAdminRepInput);
+  firestore.patch(AGENCY_SETUP_COLLECTIONS.reps, enabled.repProfile!.id, { lifecycleStatus: "TEST" });
+  const before = firestore.snapshot();
+  await assert.rejects(() => service.save(agencySetupActor, { ...saveAdminRepInput, setupVersion: enabled.setupVersion }));
+  assert.deepEqual(firestore.snapshot(), before);
+});
+
+test("explicit REP to participating Admin and back preserves the same production identity", async () => {
+  const firestore = agencySetupStore();
+  prepareLinkedPendingRep(firestore);
+  const service = await agencySetupService(firestore);
+  const admin = await service.save(agencySetupActor, { ...saveRepInput, role: "ADMIN", repParticipation: true });
+  assert.equal(admin.role, "ADMIN");
+  assert.equal(admin.repProfile?.id, "rep-one");
+  assert.equal(admin.state, "ACTIVE");
+  const rep = await service.save(agencySetupActor, { ...saveRepInput, setupVersion: admin.setupVersion });
+  assert.equal(rep.role, "REP");
+  assert.equal(rep.repProfile?.id, "rep-one");
+  assert.equal(firestore.documents(AGENCY_SETUP_COLLECTIONS.reps).length, 1);
+  assert.equal(firestore.documents(AGENCY_SETUP_COLLECTIONS.mappings).length, 1);
+});
+
+test("simultaneous Admin enables cannot create duplicate Rep identities or mappings", async () => {
+  const firestore = agencySetupStore();
+  const service = await agencySetupService(firestore);
+  const results = await Promise.allSettled([service.save(agencySetupActor, saveAdminRepInput), service.save(agencySetupActor, saveAdminRepInput)]);
+  assert.equal(results.filter((item) => item.status === "fulfilled").length, 1);
+  assert.equal(firestore.documents(AGENCY_SETUP_COLLECTIONS.reps).length, 2);
+  assert.equal(firestore.documents(AGENCY_SETUP_COLLECTIONS.mappings).filter((mapping) => mapping.userId === "admin-one").length, 1);
+});
+
+test("Setup client roundtrip saves an Admin participation/profile without sending authority identifiers", async (t) => {
+  const { saveAgencyUser } = await import("../src/agency-setup/api-client");
+  const { toEditableUser } = await import("../src/agency-setup/types");
+  const firestore = agencySetupStore();
+  const service = await agencySetupService(firestore);
+  const current = (await service.list(agencySetupActor)).users.find((user) => user.id === "admin-one")!;
+  const editor = { ...toEditableUser(current), repParticipation: true, repDisplayName: "Admin Personal Rep", hireDate: "2026-07-01" };
+  t.mock.method(globalThis, "fetch", async (url: string | URL | Request, options?: RequestInit) => {
+    assert.equal(url, "/api/agency-setup");
+    assert.equal(options?.method, "PATCH");
+    const body = JSON.parse(String(options?.body));
+    assert.equal(body.role, "ADMIN");
+    assert.equal(body.repParticipation, true);
+    assert.deepEqual(body.repProfile, { displayName: editor.repDisplayName, hireDate: editor.hireDate });
+    for (const name of ["repId", "mappingId", "agencyId", "capabilities", "personalRep"]) assert.equal(name in body, false);
+    return Response.json({ ok: true, user: await service.save(agencySetupActor, body) });
+  });
+  const confirmed = await saveAgencyUser(editor);
+  assert.equal(confirmed.role, "ADMIN");
+  assert.equal(confirmed.repParticipation, true);
+  assert.equal(confirmed.state, "ACTIVE");
+  assert.deepEqual(toEditableUser(confirmed), { ...editor, setupVersion: confirmed.setupVersion });
+});
+
+test("Setup PATCH rejects malformed participation and asserted scope before accessing authentication", async () => {
+  const { PATCH } = testRequire("../src/app/api/agency-setup/route") as typeof import("../src/app/api/agency-setup/route");
+  const { NextRequest } = testRequire("next/server") as typeof import("next/server");
+  const { ZPE_CLOUD_RUN_ORIGIN } = testRequire("../src/server/security/mutation-origin") as typeof import("../src/server/security/mutation-origin");
+  for (const patch of [{ repParticipation: "true" }, { role: "VIEWER", repParticipation: true }, { repId: "another-rep" }, { agencyId: "another-agency" }, { role: ["ADMIN", "REP"] }]) {
+    const response = await PATCH(new NextRequest("https://fixture.invalid/api/agency-setup", { method: "PATCH", headers: { origin: ZPE_CLOUD_RUN_ORIGIN, "content-type": "application/json" }, body: JSON.stringify({ ...saveAdminRepInput, ...patch }) }));
+    assert.equal(response.status, 400);
+  }
 });

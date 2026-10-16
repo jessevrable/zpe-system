@@ -1,6 +1,6 @@
 import "server-only";
 
-import type { DocumentData, QueryDocumentSnapshot } from "firebase-admin/firestore";
+import type { DocumentData, QueryDocumentSnapshot, Firestore } from "firebase-admin/firestore";
 import { getFirebaseAdminFirestore } from "../firebase/admin";
 import type {
   OperationalIdentityStore,
@@ -67,6 +67,10 @@ function parseUser(document: QueryDocumentSnapshot): OperationalUser {
       "operationalStatus",
     ) as OperationalUser["operationalStatus"],
     role: requireString(data, "role") as OperationalUser["role"],
+    repParticipation: data.repParticipation === true,
+    repParticipationRecoveryRequired: data.repParticipationRecoveryRequired === true,
+    repId: optionalString(data, "repId"),
+    mappingId: optionalString(data, "mappingId"),
   };
 }
 
@@ -95,6 +99,7 @@ function parseRep(document: QueryDocumentSnapshot): OperationalRep {
       data,
       "lifecycleStatus",
     ) as OperationalRep["lifecycleStatus"],
+    hireDate: optionalString(data, "hireDate"),
     operationalStatus: requireString(
       data,
       "operationalStatus",
@@ -102,8 +107,7 @@ function parseRep(document: QueryDocumentSnapshot): OperationalRep {
   };
 }
 
-export function createFirestoreOperationalIdentityStore(): OperationalIdentityStore {
-  const firestore = getFirebaseAdminFirestore();
+export function createFirestoreOperationalIdentityStore(firestore: Firestore = getFirebaseAdminFirestore()): OperationalIdentityStore {
 
   return {
     async findUsersByProviderUid(providerUid) {
@@ -134,6 +138,21 @@ export function createFirestoreOperationalIdentityStore(): OperationalIdentitySt
       return snapshot.exists
         ? parseRep(snapshot as QueryDocumentSnapshot)
         : undefined;
+    },
+    async findMappingsByRepId(repId) {
+      const snapshot = await firestore.collection(OPERATIONAL_IDENTITY_COLLECTIONS.mappings)
+        .where("repId", "==", repId).get();
+      return snapshot.docs.map(parseMapping);
+    },
+    async findRoleAssignmentByUserId(userId) {
+      const snapshot = await firestore.collection("zpeAgencySetupRoleAssignments").doc(userId).get();
+      const data = snapshot.data();
+      if (!snapshot.exists || !data) return undefined;
+      return {
+        userId: requireString(data, "userId"), agencyId: requireString(data, "agencyId"),
+        roleId: requireString(data, "roleId"), status: requireString(data, "status"),
+        templateVersion: data.templateVersion,
+      };
     },
   };
 }

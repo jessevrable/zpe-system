@@ -11,6 +11,7 @@ import {
   type ReactNode,
 } from "react";
 import { useAuthSession } from "../../auth";
+import { resolveAuthenticatedPersonalRepContext } from "../../auth/personal-rep-context";
 import { createActivityRequestLifetime, getActivityRepositorySessionKey, upsertActivityRow } from "./activity-request-lifetime";
 import {
   type Rep,
@@ -677,8 +678,7 @@ function ActivityRepositorySessionScope({ children }: { children: ReactNode }) {
     }
 
     if (
-      authSessionState.kind !== "authenticated" ||
-      authSessionState.context.role !== "REP"
+      resolveAuthenticatedPersonalRepContext(authSessionState).kind !== "resolved"
     ) {
       const reason =
         authSessionState.kind === "anonymous"
@@ -690,7 +690,7 @@ function ActivityRepositorySessionScope({ children }: { children: ReactNode }) {
         durableStorageStatus: {
           kind: "protected",
           reason,
-          detail: "Activity data is available only to a resolved REP session. No Activity rows were returned.",
+          detail: "Activity data requires a resolved own-Rep context. No Activity rows were returned.",
         },
         rows: [],
         trace: [],

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
+import { Fragment, useEffect, useState, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
 import { useAuthSession } from "./auth-session";
 import { LoginScreen } from "./login-screen";
@@ -8,6 +8,8 @@ import { defaultAppPath, loginPath, safeReturnPath } from "./return-path";
 import { ActivityRepositoryProvider } from "../august-mvp-shell/activity/activity-repository";
 import { ActivityDogfoodProvider } from "../august-mvp-shell/activity/activity-session-state";
 import { PrivatePlanningSessionProvider } from "../august-mvp-shell/goals";
+import { getActivityRepositorySessionKey } from "../august-mvp-shell/activity/activity-request-lifetime";
+import { getAdministrativeWorkspaceKey } from "./workspace-scope";
 
 export function AppAccessBoundary({ children }: { children: ReactNode }) {
   const { state, busy, signInWithGoogle, signOut, refreshSession } = useAuthSession();
@@ -19,8 +21,11 @@ export function AppAccessBoundary({ children }: { children: ReactNode }) {
     }
   }, [pathname, state]);
   if (pathname === "/login") return children;
+  if (state.kind === "authenticated" && pathname === "/agency-setup") {
+    return <Fragment key={getAdministrativeWorkspaceKey(state.context)}>{children}</Fragment>;
+  }
   if (state.kind === "authenticated") return (
-    <PrivatePlanningSessionProvider key={JSON.stringify([state.context.user.agencyId, state.context.user.id, state.context.role, state.context.role === "REP" ? state.context.rep.id : null])}>
+    <PrivatePlanningSessionProvider key={getActivityRepositorySessionKey(state)}>
       <ActivityDogfoodProvider>
         <ActivityRepositoryProvider>{children}</ActivityRepositoryProvider>
       </ActivityDogfoodProvider>

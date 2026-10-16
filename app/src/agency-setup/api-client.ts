@@ -4,6 +4,7 @@ import type {
   NewUserInput,
   SaveUserInput,
 } from "./types";
+import { hasRepParticipation } from "../auth/rep-participation";
 
 const AGENCY_SETUP_ENDPOINT = "/api/agency-setup";
 
@@ -111,9 +112,10 @@ export async function saveAgencyUser(input: SaveUserInput): Promise<AgencySetupU
       displayName: input.displayName,
       approvedGoogleEmail: input.approvedGoogleEmail,
       role: input.role,
+      repParticipation: input.role === "ADMIN" && input.repParticipation,
       accessSetting: input.accessSetting,
       repProfile:
-        input.role === "REP"
+        hasRepParticipation(input)
           ? {
               displayName: input.repDisplayName,
               hireDate: input.hireDate,

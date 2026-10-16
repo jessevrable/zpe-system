@@ -2,9 +2,9 @@ DOC_ID: ZPE-REGISTRY-4
 DOC_TITLE: Authority Lane Routing Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 1.8
+VERSION: 1.9
 CREATED_DATE: 2026-05-18
-LAST_UPDATED: 2026-07-15
+LAST_UPDATED: 2026-10-15
 LAST_APPROVED: PENDING
 OWNER: Zimmerman Performance Engine
 
@@ -89,7 +89,7 @@ RELATED_DOCS:
 - 20-build-readiness/ZPE-BUILD-077_AGENCY_SETUP_UNIFIED_USER_SETUP_AND_FIRST_SIGN_IN_IMPLEMENTATION_AUTHORIZATION_CONTRACT.md
 
 SUPERSEDES:
-- SAME_DOC_ID_VERSION_1.7
+- SAME_DOC_ID_VERSION_1.8
 
 SUPERSEDED_BY:
 - NONE
@@ -774,6 +774,21 @@ ANSWER_LIMIT:
 Explain goal business authority separately from implementation authorization. Reps cannot change official goals. Reps can change private planning targets only. Managers can change baseline goals and period overrides for scoped reps only. Admins can change all rep, role, agency, and future team goals. Agency goals are admin-only. Do not infer goal mutation authority from visibility, route access, role name alone, or UI button visibility.
 MIGRATION_NOTE:
 App runtime, activity, output, authorization, truth, synchronization, computation, and exception paths are migrated current. Identity, lifecycle, and goals source are created current as retrieval-first source families.
+
+AUTHORITY_LANE_ROUTE:
+ROUTE_ID: ALR_ADMIN_PERSONAL_REP_PARTICIPATION_CANDIDATE
+QUESTION_PATTERNS:
+- does an Admin's own Rep participation grant another Rep's data
+- does losing personal eligibility remove valid Admin access
+WORK_TYPE_ROUTE:
+- WT_AUTHORIZATION_REVIEW
+READ_CONTROLLING_SOURCE:
+- 10-domains/authorization/ZPE-AUTH-004_ROLE_TEMPLATE_CUSTOM_ROLE_PERMISSION_SCOPE_AND_DEPENDENCY_BOUNDARY_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-077_AGENCY_SETUP_UNIFIED_USER_SETUP_AND_FIRST_SIGN_IN_IMPLEMENTATION_AUTHORIZATION_CONTRACT.md
+READ_VERIFY_WITH:
+- 20-build-readiness/ZPE-BUILD-083_ADMIN_PERSONAL_REP_PARTICIPATION_AMENDMENT.md as DRAFT candidate review context only
+- 10-domains/identity/ZPE-IDENTITY-001_USER_AND_REP_MAPPING_BOUNDARY_CONTRACT.md
+ANSWER_LIMIT: Current owners remain controlling. The proposed fixed OWN_REP profile is conditional on explicit participation and exact eligibility under one ADMIN role; it is not a custom direct grant, agency-scoped Activity, role union or source promotion.
 
 ---
 

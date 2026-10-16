@@ -1,5 +1,6 @@
 import type { RepId } from "../august-mvp-shell/mvp-setup/types";
 import type { AuthSessionState } from "./auth-session";
+import { PERSONAL_REP_CAPABILITIES } from "./rep-participation";
 
 export type AuthenticatedPersonalRepContext = {
   agencyId: string;
@@ -45,17 +46,23 @@ export function resolveAuthenticatedPersonalRepContext(
     return { kind: "protected", reason: "SESSION_PROTECTED" };
   }
 
-  if (state.context?.role !== "REP") {
+  if (!state.context || (state.context.role !== "REP" && state.context.role !== "ADMIN")) {
+    return { kind: "protected", reason: "NON_REP_ROLE" };
+  }
+  const own = state.context.role === "REP" ? state.context
+    : state.context.repParticipation === true ? state.context.personalRep : undefined;
+  if (!own) {
     return { kind: "protected", reason: "NON_REP_ROLE" };
   }
 
   const agencyId = state.context.user?.agencyId;
-  const repId = state.context.rep?.id;
-  const repDisplayName = state.context.rep?.displayName;
+  const repId = own.rep?.id;
+  const repDisplayName = own.rep?.displayName;
   const userId = state.context.user?.id;
 
   if (
-    state.context.scope !== "OWN_REP" ||
+    own.scope !== "OWN_REP" ||
+    (state.context.role === "ADMIN" && (!Array.isArray(own.capabilities) || !PERSONAL_REP_CAPABILITIES.every((permission) => own.capabilities.includes(permission)))) ||
     typeof agencyId !== "string" || agencyId.trim().length === 0 ||
     typeof repId !== "string" || repId.trim().length === 0 ||
     typeof repDisplayName !== "string" || repDisplayName.trim().length === 0 ||

@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { hasRepParticipation, PERSONAL_REP_CAPABILITIES } from "../../auth/rep-participation";
 
 export const AGENCY_SETUP_COLLECTIONS = {
   agencies: "zpeAgencies",
@@ -37,7 +38,7 @@ export type AgencySetupPermission =
   | "EDIT_REP_DETAILS" | "MANAGE_REP_STATUS"
   | "VIEW_GOOGLE_ACCOUNT_LINK" | "MANAGE_GOOGLE_ACCOUNT_LINK"
   | "VIEW_OWN_ACTIVITY" | "EDIT_OWN_RECENT_ACTIVITY" | "VIEW_HOME_REP_MODE"
-  | "VIEW_OWN_GOALS" | "VIEW_OWN_STATS";
+  | "VIEW_OWN_GOALS" | "VIEW_OWN_STATS" | "VIEW_PRIVATE_PLANNING" | "EDIT_OWN_PRIVATE_PLANNING";
 
 export type LockedRoleTemplate = {
   id: AgencySetupRole;
@@ -56,10 +57,7 @@ const ADMIN_SYSTEM_PERMISSIONS = [
   "MANAGE_USERS", "ASSIGN_ROLE_TO_USER", "VIEW_GOOGLE_ACCOUNT_LINK",
   "MANAGE_GOOGLE_ACCOUNT_LINK",
 ] as const satisfies readonly AgencySetupPermission[];
-const REP_OWN_PERMISSIONS = [
-  "VIEW_OWN_ACTIVITY", "EDIT_OWN_RECENT_ACTIVITY", "VIEW_HOME_REP_MODE",
-  "VIEW_OWN_GOALS", "VIEW_OWN_STATS",
-] as const satisfies readonly AgencySetupPermission[];
+const REP_OWN_PERMISSIONS = PERSONAL_REP_CAPABILITIES;
 
 function mapPermissionScopes(
   permissions: readonly AgencySetupPermission[],
@@ -87,11 +85,12 @@ export const LOCKED_ROLE_TEMPLATES: Readonly<Record<AgencySetupRole, LockedRoleT
   ADMIN: {
     id: "ADMIN",
     label: "Admin",
-    description: "Agency Setup administration through explicit protected actions.",
-    permissions: [...ADMIN_SYSTEM_PERMISSIONS, ...ADMIN_ALL_REPS_PERMISSIONS],
+    description: "Agency Setup administration, with optional own-Rep participation after explicit setup.",
+    permissions: [...ADMIN_SYSTEM_PERMISSIONS, ...ADMIN_ALL_REPS_PERMISSIONS, ...REP_OWN_PERMISSIONS],
     permissionScopes: {
       ...mapPermissionScopes(ADMIN_SYSTEM_PERMISSIONS, "SYSTEM"),
       ...mapPermissionScopes(ADMIN_ALL_REPS_PERMISSIONS, "ALL_REPS"),
+      ...mapPermissionScopes(REP_OWN_PERMISSIONS, "OWN_REP"),
     },
   },
   VIEWER: {
@@ -109,7 +108,8 @@ export type AgencySetupActivationAuthorization = {
   approvedEmail: string;
   mappingId: string;
   repId: string;
-  role: "REP";
+  role: "REP" | "ADMIN";
+  repParticipation?: boolean;
   setupVersion: number;
   userId: string;
   consumedAt?: unknown;
@@ -129,6 +129,8 @@ export type AgencySetupUserRecord = {
   providerUid?: string;
   repId?: string;
   role: AgencySetupRole;
+  repParticipation?: boolean;
+  repParticipationRecoveryRequired?: boolean;
   setupIssue?: AgencySetupIssue;
   setupVersion: number;
   status: "ACTIVE" | "INACTIVE";
@@ -153,6 +155,8 @@ export type AgencySetupUserDto = {
   provider: { linked: boolean; status: AgencySetupProviderStatus; verifiedEmail?: string };
   repProfile?: { id: string; displayName: string; hireDate: string; lifecycleStatus: AgencySetupRepProfileRecord["lifecycleStatus"] };
   role: AgencySetupRole;
+  repParticipation?: boolean;
+  repSetupIssue?: string;
   setupVersion: number;
   state: AgencySetupState;
   validationIssues: string[];
@@ -180,12 +184,13 @@ export type AgencySetupSaveInput = {
   displayName: string;
   repProfile?: { displayName: string; hireDate: string };
   role: AgencySetupRole;
+  repParticipation?: boolean;
   setupVersion: number;
   userId: string;
 };
 
 export type AgencySetupFieldErrors = Partial<Record<
-  "displayName" | "approvedGoogleEmail" | "role" | "accessSetting" |
+  "displayName" | "approvedGoogleEmail" | "role" | "accessSetting" | "repParticipation" |
   "repProfile.displayName" | "repProfile.hireDate",
   string
 >>;
@@ -271,7 +276,7 @@ export function permissionsForRole(role: AgencySetupRole): readonly AgencySetupP
 export function roleHasPermissions(role: AgencySetupRole, required: readonly AgencySetupPermission[]): boolean {
   const template = LOCKED_ROLE_TEMPLATES[role];
   return required.every((permission) => {
-    const expectedScope = role === "REP"
+    const expectedScope = REP_OWN_PERMISSIONS.includes(permission as (typeof REP_OWN_PERMISSIONS)[number])
       ? "OWN_REP"
       : ADMIN_ALL_REPS_PERMISSIONS.includes(permission as (typeof ADMIN_ALL_REPS_PERMISSIONS)[number])
         ? "ALL_REPS"
@@ -296,10 +301,17 @@ export function validateCreateInput(input: AgencySetupCreateInput): AgencySetupF
 export function validateSaveInput(input: AgencySetupSaveInput): AgencySetupFieldErrors {
   const errors = validateCreateInput(input);
   if (!isAgencySetupAccessSetting(input.accessSetting)) errors.accessSetting = "Choose Ready for first sign-in or Inactive.";
-  if (input.role === "REP") {
-    if (!input.repProfile?.displayName.trim()) errors["repProfile.displayName"] = "Rep display name is required for REP.";
+  if (input.repParticipation !== undefined && typeof input.repParticipation !== "boolean") {
+    errors.repParticipation = "Choose whether this Admin participates as a Rep.";
+  }
+  if (input.repParticipation === true && input.role !== "ADMIN" && input.role !== "REP") {
+    errors.repParticipation = "Rep participation is available only to Admin and Rep users.";
+  }
+  if (hasRepParticipation(input)) {
+    const context = input.role === "ADMIN" ? "Admin Rep participation" : "REP";
+    if (!input.repProfile?.displayName.trim()) errors["repProfile.displayName"] = `Rep display name is required for ${context}.`;
     if (!input.repProfile?.hireDate.trim() || !ISO_DATE_PATTERN.test(input.repProfile.hireDate.trim())) {
-      errors["repProfile.hireDate"] = "Hire date is required for REP.";
+      errors["repProfile.hireDate"] = `Hire date is required for ${context}.`;
     }
   }
   return errors;
@@ -343,7 +355,8 @@ export function validationIssuesForUser(user: AgencySetupUserRecord, rep?: Agenc
   return issues;
 }
 
-export function toAgencySetupUserDto(user: AgencySetupUserRecord, rep?: AgencySetupRepProfileRecord): AgencySetupUserDto {
+export function toAgencySetupUserDto(user: AgencySetupUserRecord, rep?: AgencySetupRepProfileRecord, repSetupIssue?: string): AgencySetupUserDto {
+  if (user.repParticipationRecoveryRequired) repSetupIssue = "Personal Rep setup needs an identity review before participation can be enabled. Admin access remains available.";
   const trustedRep = rep?.agencyId === user.agencyId && rep.id === user.repId ? rep : undefined;
   const repIncomplete = user.role === "REP" && (
     !user.repId || !user.mappingId || !trustedRep?.displayName.trim() || !trustedRep.hireDate.trim()
@@ -365,7 +378,8 @@ export function toAgencySetupUserDto(user: AgencySetupUserRecord, rep?: AgencySe
       status: deriveProviderStatus(normalizedUser),
       ...(user.verifiedEmail ? { verifiedEmail: user.verifiedEmail } : {}),
     },
-    ...(user.role === "REP" && trustedRep ? {
+    ...(user.role === "ADMIN" ? { repParticipation: user.repParticipation === true, ...(repSetupIssue ? { repSetupIssue } : {}) } : {}),
+    ...((user.role === "REP" || user.role === "ADMIN") && trustedRep ? {
       repProfile: {
         id: trustedRep.id,
         displayName: trustedRep.displayName,
@@ -386,8 +400,8 @@ export function summarizeAgencySetupUsers(users: readonly AgencySetupUserDto[]):
     if (user.state === "AWAITING_FIRST_SIGN_IN") summary.awaitingFirstSignIn += 1;
     if (user.state === "INACTIVE") summary.inactiveUsers += 1;
     if (user.state === "SETUP_ISSUE") summary.setupIssues += 1;
-    if (user.repProfile?.lifecycleStatus === "ACTIVE") summary.activeRepProfiles += 1;
-    if (user.role === "REP" && (!user.repProfile || !user.repProfile.displayName || !user.repProfile.hireDate)) {
+    if (hasRepParticipation(user) && user.repProfile?.lifecycleStatus === "ACTIVE") summary.activeRepProfiles += 1;
+    if (hasRepParticipation(user) && (!user.repProfile || !user.repProfile.displayName || !user.repProfile.hireDate || user.repSetupIssue)) {
       summary.missingRepSetup += 1;
     }
     return summary;
@@ -403,5 +417,6 @@ export function activationAuthorizationMatches(
     authorization.agencyId === expected.agencyId && authorization.approvedEmail === expected.approvedEmail &&
     authorization.mappingId === expected.mappingId && authorization.repId === expected.repId &&
     authorization.role === expected.role && authorization.setupVersion === expected.setupVersion &&
-    authorization.userId === expected.userId);
+    authorization.userId === expected.userId &&
+    (expected.role !== "ADMIN" || (authorization.repParticipation === true && expected.repParticipation === true)));
 }

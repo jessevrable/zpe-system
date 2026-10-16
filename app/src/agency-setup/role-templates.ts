@@ -59,6 +59,8 @@ const PERMISSION_LABELS: Record<string, string> = {
   VIEW_HOME_REP_MODE: "View own Home experience",
   VIEW_OWN_GOALS: "View own Goals",
   VIEW_OWN_STATS: "View own Stats",
+  VIEW_PRIVATE_PLANNING: "View own private planning",
+  EDIT_OWN_PRIVATE_PLANNING: "Edit own private planning",
 };
 
 export function permissionLabel(permission: string): string {

@@ -11,7 +11,8 @@ import {
   useRef,
   useState,
 } from "react";
-import { AuthControls } from "../auth";
+import { AuthControls, useAuthSession } from "../auth";
+import { hasRepParticipation } from "../auth/rep-participation";
 import {
   AgencySetupApiError,
   createAgencyUser,
@@ -92,12 +93,12 @@ function validateNewUser(input: NewUserInput): FieldErrors {
 
 function validateEditor(input: EditableUser): FieldErrors {
   const errors = validateNewUser(input);
-  if (input.role === "REP") {
+  if (hasRepParticipation(input)) {
     if (!input.repDisplayName.trim()) {
-      errors["repProfile.displayName"] = "Rep display name is required for REP.";
+      errors["repProfile.displayName"] = "Rep display name is required for personal production.";
     }
     if (!input.hireDate.trim()) {
-      errors["repProfile.hireDate"] = "Hire date is required for REP.";
+      errors["repProfile.hireDate"] = "Hire date is required for personal production.";
     }
   }
   return errors;
@@ -110,10 +111,10 @@ function deriveOverview(users: AgencySetupUser[]): AgencySetupOverview {
       if (user.state === "AWAITING_FIRST_SIGN_IN") summary.awaitingFirstSignIn += 1;
       if (user.state === "INACTIVE") summary.inactiveUsers += 1;
       if (user.state === "SETUP_ISSUE") summary.setupIssues += 1;
-      if (user.repProfile?.lifecycleStatus === "ACTIVE") summary.activeRepProfiles += 1;
+      if (hasRepParticipation(user) && user.repProfile?.lifecycleStatus === "ACTIVE") summary.activeRepProfiles += 1;
       if (
-        user.role === "REP" &&
-        (!user.repProfile?.displayName || !user.repProfile.hireDate)
+        hasRepParticipation(user) &&
+        (!user.repProfile?.displayName || !user.repProfile.hireDate || user.repSetupIssue)
       ) {
         summary.missingRepSetup += 1;
       }
@@ -137,11 +138,11 @@ function matchesSummary(user: AgencySetupUser, filter: SummaryFilter | null): bo
   if (filter === "inactiveUsers") return user.state === "INACTIVE";
   if (filter === "setupIssues") return user.state === "SETUP_ISSUE";
   if (filter === "activeRepProfiles") {
-    return user.repProfile?.lifecycleStatus === "ACTIVE";
+    return hasRepParticipation(user) && user.repProfile?.lifecycleStatus === "ACTIVE";
   }
   return (
-    user.role === "REP" &&
-    (!user.repProfile?.displayName || !user.repProfile.hireDate)
+    hasRepParticipation(user) &&
+    (!user.repProfile?.displayName || !user.repProfile.hireDate || Boolean(user.repSetupIssue))
   );
 }
 
@@ -153,6 +154,7 @@ function equalDraft(left: EditableUser | null, right: EditableUser | null): bool
     left.displayName === right.displayName &&
     left.approvedGoogleEmail === right.approvedGoogleEmail &&
     left.role === right.role &&
+    left.repParticipation === right.repParticipation &&
     left.accessSetting === right.accessSetting &&
     left.repDisplayName === right.repDisplayName &&
     left.hireDate === right.hireDate
@@ -164,6 +166,7 @@ function changedFieldCount(left: EditableUser, right: EditableUser): number {
     left.displayName !== right.displayName,
     left.approvedGoogleEmail !== right.approvedGoogleEmail,
     left.role !== right.role,
+    left.repParticipation !== right.repParticipation,
     left.accessSetting !== right.accessSetting,
     left.repDisplayName !== right.repDisplayName,
     left.hireDate !== right.hireDate,
@@ -185,7 +188,8 @@ function providerLabel(user: AgencySetupUser): string {
 }
 
 function repProfileLabel(user: AgencySetupUser): string {
-  if (user.role !== "REP") return "Not required";
+  if (!hasRepParticipation(user)) return user.role === "ADMIN" ? "Not enabled" : "Not required";
+  if (user.repSetupIssue) return "Needs attention";
   if (!user.repProfile?.displayName || !user.repProfile.hireDate) return "Needs setup";
   if (user.repProfile.lifecycleStatus === "ACTIVE") return "Active";
   return "Ready";
@@ -320,6 +324,7 @@ function FieldError({ id, message }: { id: string; message?: string }) {
 }
 
 export function AgencySetupClient() {
+  const { state: sessionState, refreshSession } = useAuthSession();
   const [payload, setPayload] = useState<AgencySetupPayload | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<AgencySetupApiError | null>(null);
@@ -481,6 +486,9 @@ export function AgencySetupClient() {
       });
       setDraft(toEditableUser(user));
       setAnnouncement(`${user.displayName} was saved.`);
+      if (sessionState.kind === "authenticated" && sessionState.context.user.id === user.id) {
+        await refreshSession({ background: true });
+      }
       return true;
     } catch (error) {
       const apiError =
@@ -495,7 +503,7 @@ export function AgencySetupClient() {
     } finally {
       setSaving(false);
     }
-  }, [draft]);
+  }, [draft, sessionState, refreshSession]);
 
   const handleCreate = useCallback(
     async (event: FormEvent<HTMLFormElement>) => {
@@ -845,7 +853,7 @@ export function AgencySetupClient() {
                           <input
                             checked={selected}
                             name="agency-role"
-                            onChange={() => updateDraft({ role }, ["role", "repProfile.displayName", "repProfile.hireDate"])}
+                            onChange={() => updateDraft({ role, repParticipation: role === "ADMIN" && draft.role === "ADMIN" && draft.repParticipation }, ["role", "repParticipation", "repProfile.displayName", "repProfile.hireDate"])}
                             type="radio"
                             value={role}
                           />
@@ -860,10 +868,25 @@ export function AgencySetupClient() {
                     })}
                   </fieldset>
                   <FieldError id="role-error" message={fieldErrors.role} />
+                  {draft.role === "ADMIN" ? (
+                    <div>
+                      <label className={styles.participationOption}>
+                        <input type="checkbox" checked={draft.repParticipation}
+                          aria-invalid={Boolean(fieldErrors.repParticipation)}
+                          aria-describedby={`rep-participation-help${fieldErrors.repParticipation ? " rep-participation-error" : ""}`}
+                          onChange={(event) => updateDraft({ repParticipation: event.target.checked }, ["repParticipation", "repProfile.displayName", "repProfile.hireDate"])} />
+                        <strong>Also participates as a Rep</strong>
+                      </label>
+                      <p id="rep-participation-help">Keep Admin access and use this person’s own Activity, Home, Goals and Stats. Complete the Rep Profile and save to enable it.</p>
+                      <FieldError id="rep-participation-error" message={fieldErrors.repParticipation} />
+                      <p>Saved Rep participation: {selectedUser.repParticipation ? "Enabled" : "Not enabled"}{dirty ? " · Changes are not saved yet" : ""}</p>
+                    </div>
+                  ) : null}
                   <div className={styles.permissionsPanel}>
                     <div>
                       <p className={styles.eyebrow}>Enabled permissions</p>
                       <h4>{selectedTemplate.label} template</h4>
+                      {draft.role === "ADMIN" ? <p>Personal Rep permissions apply only after explicit participation and eligible Rep setup.</p> : null}
                     </div>
                     {selectedTemplate.permissions.length ? (
                       <ul>
@@ -877,12 +900,13 @@ export function AgencySetupClient() {
                   </div>
                 </section>
 
-                {draft.role === "REP" ? (
+                {hasRepParticipation(draft) ? (
                   <section className={styles.editorSection} aria-labelledby="rep-profile-title">
                     <div className={styles.sectionHeading}>
                       <p className={styles.eyebrow}>Rep profile</p>
                       <h3 id="rep-profile-title">Rep Profile</h3>
-                      <p>Complete the minimum Rep setup required for personal production access.</p>
+                      <p>Complete the minimum Rep setup required for personal production access.{draft.role === "ADMIN" ? " The access role remains Admin." : ""}</p>
+                      {selectedUser.repSetupIssue ? <p role="status">{selectedUser.repSetupIssue}</p> : null}
                     </div>
                     <div className={styles.formGridTwo}>
                       <label className={styles.field}>
@@ -957,7 +981,7 @@ export function AgencySetupClient() {
                         {selectedUser.validationIssues.map((issue) => <li key={issue}>{issue}</li>)}
                       </ul>
                     ) : (
-                      <p>No saved setup issues.</p>
+                      <p>{selectedUser.repSetupIssue ?? "No saved setup issues."}</p>
                     )}
                   </div>
                   {saveError ? <div className={styles.saveError} role="alert">{saveError}</div> : null}

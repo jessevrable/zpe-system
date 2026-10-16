@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useAuthSession } from "../../auth";
+import { resolveAuthenticatedPersonalRepContext } from "../../auth/personal-rep-context";
 import { getPersonalValueLabel } from "../stats/activity-read-state";
 import type { PersonalActivityReadState } from "../stats/activity-read-state";
 import { clearConfirmedActivityDrafts, createActivitySaveGate, getActivityBatchSaveMessage, getActivityDirtyFields as getDirtyFields, getActivityRepositorySessionKey, getActivityVisibleMonthDate } from "./activity-request-lifetime";
@@ -1193,10 +1194,8 @@ export function ActivityEntryClient() {
     updateActivityRow,
   } =
     useActivityRepository();
-  const authenticatedContext =
-    authSession.state.kind === "authenticated" && authSession.state.context.role === "REP"
-      ? authSession.state.context
-      : undefined;
+  const personalRep = resolveAuthenticatedPersonalRepContext(authSession.state);
+  const authenticatedContext = personalRep.kind === "resolved" ? personalRep.context : undefined;
   const currentRepId = (
     PRODUCTION_ACTIVITY_TRUTH_MODE
       ? authenticatedContext?.rep.id
@@ -1206,7 +1205,7 @@ export function ActivityEntryClient() {
     ? authenticatedContext?.rep.displayName
     : currentRep?.displayName;
   const currentUserDisplayName = PRODUCTION_ACTIVITY_TRUTH_MODE
-    ? authenticatedContext?.user.displayName
+    ? authSession.state.kind === "authenticated" ? authSession.state.context.user.displayName : undefined
     : currentUser.displayName;
   const currentRepRows = useMemo(
     () => (currentRepId ? listActivityRowsForRep(currentRepId) : []),

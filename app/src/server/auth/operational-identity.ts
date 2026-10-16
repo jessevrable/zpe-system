@@ -1,12 +1,9 @@
+import { hasRepParticipation, PERSONAL_REP_CAPABILITIES } from "../../auth/rep-participation";
+import { LOCKED_ROLE_TEMPLATE_VERSION, roleHasPermissions } from "../agency-setup/domain";
+
 export const OWN_REP_SCOPE = "OWN_REP" as const;
 
-export const REP_CAPABILITIES = [
-  "VIEW_OWN_ACTIVITY",
-  "EDIT_OWN_RECENT_ACTIVITY",
-  "VIEW_HOME_REP_MODE",
-  "VIEW_OWN_GOALS",
-  "VIEW_OWN_STATS",
-] as const;
+export const REP_CAPABILITIES = PERSONAL_REP_CAPABILITIES;
 
 export type RepCapability = (typeof REP_CAPABILITIES)[number];
 
@@ -24,6 +21,10 @@ export type OperationalUser = {
   status: "ACTIVE" | "INACTIVE";
   operationalStatus: "OPERATIONAL" | "TEST";
   role: "REP" | "MANAGER" | "ADMIN" | "VIEWER";
+  repParticipation?: boolean;
+  repParticipationRecoveryRequired?: boolean;
+  repId?: string;
+  mappingId?: string;
 };
 
 export type OperationalRep = {
@@ -31,6 +32,7 @@ export type OperationalRep = {
   displayName: string;
   agencyId: string;
   lifecycleStatus: "PENDING" | "ACTIVE" | "INACTIVE" | "ARCHIVED" | "TEST";
+  hireDate?: string;
   operationalStatus: "OPERATIONAL" | "TEST";
 };
 
@@ -48,6 +50,10 @@ export interface OperationalIdentityStore {
   findUsersByProviderUid(providerUid: string): Promise<readonly OperationalUser[]>;
   findMappingsByUserId(userId: string): Promise<readonly OperationalUserRepMapping[]>;
   findRepById(repId: string): Promise<OperationalRep | undefined>;
+  findMappingsByRepId?(repId: string): Promise<readonly OperationalUserRepMapping[]>;
+  findRoleAssignmentByUserId?(userId: string): Promise<{
+    userId: string; agencyId: string; roleId: string; status: string; templateVersion: number;
+  } | undefined>;
 }
 
 export type OperationalIdentityFailureReason =
@@ -71,7 +77,7 @@ export type ResolvedOperationalIdentity = {
   user: OperationalUser;
   mapping: OperationalUserRepMapping;
   rep: OperationalRep;
-  role: "REP";
+  role: "REP" | "ADMIN";
   scope: typeof OWN_REP_SCOPE;
   capabilities: readonly RepCapability[];
 };
@@ -138,8 +144,16 @@ export async function resolveOperationalIdentity({
 
   const { user } = base.context;
 
-  if (user.role !== "REP") {
+  if (!hasRepParticipation(user) || user.repParticipationRecoveryRequired) {
     return fail("MISSING_REP_ROLE");
+  }
+
+  if (user.role === "ADMIN") {
+    const assignment = await store.findRoleAssignmentByUserId?.(user.id);
+    if (!assignment || assignment.userId !== user.id || assignment.agencyId !== user.agencyId ||
+      assignment.roleId !== "ADMIN" || assignment.status !== "ACTIVE" ||
+      assignment.templateVersion !== LOCKED_ROLE_TEMPLATE_VERSION ||
+      !roleHasPermissions("ADMIN", requiredCapabilities)) return fail("MISSING_REQUIRED_CAPABILITY");
   }
 
   const mappings = await store.findMappingsByUserId(user.id);
@@ -160,6 +174,14 @@ export async function resolveOperationalIdentity({
   }
 
   const mapping = activePrimaryMappings[0];
+
+  if (user.role === "ADMIN") {
+    const reciprocal = await store.findMappingsByRepId?.(mapping.repId);
+    const owners = reciprocal?.filter((item) => item.active && item.status === "ACTIVE" && item.primary);
+    if (user.repId !== mapping.repId || user.mappingId !== mapping.id ||
+      owners?.length !== 1 || owners[0].id !== mapping.id || owners[0].userId !== user.id ||
+      owners[0].agencyId !== user.agencyId) return fail("NO_ACTIVE_PRIMARY_MAPPING");
+  }
 
   if (mapping.userId !== user.id || mapping.agencyId !== user.agencyId) {
     return fail("AGENCY_MISMATCH");
@@ -182,6 +204,7 @@ export async function resolveOperationalIdentity({
   if (rep.lifecycleStatus !== "ACTIVE") {
     return fail("INACTIVE_REP");
   }
+  if (user.role === "ADMIN" && (!rep.hireDate || !/^\d{4}-\d{2}-\d{2}$/.test(rep.hireDate))) return fail("MISSING_REP");
 
   if (requiredCapabilities.some((capability) => !REP_CAPABILITIES.includes(capability))) {
     return fail("MISSING_REQUIRED_CAPABILITY");
@@ -194,7 +217,7 @@ export async function resolveOperationalIdentity({
       user,
       mapping,
       rep,
-      role: "REP",
+      role: user.role as "REP" | "ADMIN",
       scope: OWN_REP_SCOPE,
       capabilities: REP_CAPABILITIES,
     },
