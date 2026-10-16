@@ -1,4 +1,5 @@
 import "server-only";
+import { hasRepParticipation } from "../../auth/rep-participation";
 
 import {
   FieldValue,
@@ -170,6 +171,8 @@ function parseUser(snapshot: DocumentSnapshot): AgencySetupUserRecord {
     ...(providerUid ? { providerUid } : {}),
     ...(optionalString(data, "repId") ? { repId: optionalString(data, "repId") } : {}),
     role,
+    repParticipation: data.repParticipation === true,
+    repParticipationRecoveryRequired: data.repParticipationRecoveryRequired === true,
     ...(setupIssue ? { setupIssue } : {}),
     setupVersion: Number.isInteger(data.setupVersion) && data.setupVersion >= 0 ? data.setupVersion : 0,
     status,
@@ -296,13 +299,14 @@ async function resolveRepMappingContextForSave(
   transaction: Transaction,
   firestore: Firestore,
   user: AgencySetupUserRecord,
-  targetRole: AgencySetupSaveInput["role"],
+  target: Pick<AgencySetupSaveInput, "role" | "repParticipation">,
 ): Promise<ValidatedRepMappingContext | undefined> {
+  if (user.repParticipationRecoveryRequired && hasRepParticipation(target)) throw new AgencySetupError("REP_SETUP_CONFLICT");
   const hasRepPointer = Boolean(user.repId);
   const hasMappingPointer = Boolean(user.mappingId);
   if (hasRepPointer !== hasMappingPointer) throw new AgencySetupError("REP_SETUP_CONFLICT");
 
-  if (!hasRepPointer && !hasMappingPointer && user.role !== "REP" && targetRole !== "REP") {
+  if (!hasRepPointer && !hasMappingPointer && !hasRepParticipation(user) && !hasRepParticipation(target)) {
     return undefined;
   }
 
@@ -310,9 +314,10 @@ async function resolveRepMappingContextForSave(
   const reps = firestore.collection(AGENCY_SETUP_COLLECTIONS.reps);
 
   if (!hasRepPointer || !hasMappingPointer) {
-    const isInitialRepDraft = user.role === "REP" && targetRole === "REP" && user.draft;
+    const isInitialRepDraft = (user.role === "REP" && hasRepParticipation(target) && user.draft) ||
+      (target.role === "ADMIN" && target.repParticipation === true && !hasRepParticipation(user));
     if (!isInitialRepDraft) {
-      if (user.role === "REP" || targetRole === "REP") {
+      if (hasRepParticipation(user) || hasRepParticipation(target)) {
         throw new AgencySetupError("REP_SETUP_CONFLICT");
       }
       return undefined;
@@ -346,8 +351,9 @@ async function resolveRepMappingContextForSave(
     transaction.get(mappings.where("repId", "==", user.repId!)),
   ]);
   const context = { mappingSnapshot, mappingsForRep, mappingsForUser, repSnapshot, user };
-  const hasRequiredRelationship = user.role === "REP" || targetRole === "REP"
-    ? hasExactRepMappingContext(context)
+  const hasRequiredRelationship = hasRepParticipation(user) || hasRepParticipation(target)
+    ? hasExactRepMappingContext(context) ||
+      (user.role === "ADMIN" && !hasRepParticipation(user) && hasRepParticipation(target) && hasExactInactiveRepMappingContext(context))
     : hasExactInactiveRepMappingContext(context);
   if (!hasRequiredRelationship) {
     throw new AgencySetupError("REP_SETUP_CONFLICT");
@@ -487,7 +493,7 @@ class FirestoreAgencySetupService implements AgencySetupService {
   async resolveActor(providerUid: string): Promise<AgencySetupActor> {
     const resolution = await resolveBaseOperationalIdentity({
       providerUid,
-      store: createFirestoreOperationalIdentityStore(),
+      store: createFirestoreOperationalIdentityStore(this.firestore),
     });
     if (!resolution.ok || resolution.context.role !== "ADMIN") {
       throw new AgencySetupError("FORBIDDEN");
@@ -562,16 +568,16 @@ class FirestoreAgencySetupService implements AgencySetupService {
         user.providerUid
           ? usersCollection.where("providerUid", "==", user.providerUid).limit(2).get()
           : Promise.resolve(undefined),
-        user.role === "REP" && user.mappingId
+        (user.role === "REP" || user.role === "ADMIN") && user.mappingId
           ? mappings.doc(user.mappingId).get()
           : Promise.resolve(undefined),
-        user.role === "REP" && user.repId
+        (user.role === "REP" || user.role === "ADMIN") && user.repId
           ? reps.doc(user.repId).get()
           : Promise.resolve(undefined),
-        user.role === "REP"
+        user.role === "REP" || user.role === "ADMIN"
           ? mappings.where("userId", "==", user.id).get()
           : Promise.resolve(undefined),
-        user.role === "REP" && user.repId
+        (user.role === "REP" || user.role === "ADMIN") && user.repId
           ? mappings.where("repId", "==", user.repId).get()
           : Promise.resolve(undefined),
       ]);
@@ -591,6 +597,7 @@ class FirestoreAgencySetupService implements AgencySetupService {
       let setupIssue = user.setupIssue;
       let draft = user.draft;
       let safeRep: AgencySetupRepProfileRecord | undefined;
+      let repSetupIssue: string | undefined;
       const assignmentData = assignment.data();
       if (!assignment.exists || assignmentData?.userId !== user.id || assignmentData?.agencyId !== user.agencyId ||
         assignmentData?.roleId !== user.role || assignmentData?.status !== "ACTIVE" ||
@@ -632,10 +639,25 @@ class FirestoreAgencySetupService implements AgencySetupService {
           }
         }
       }
-      return { rep: safeRep, user: { ...user, draft, ...(setupIssue ? { setupIssue } : {}) } };
+      if (user.role === "ADMIN" && (hasRepParticipation(user) || user.repId)) {
+        const exact = hasRepParticipation(user)
+          ? hasExactRepMappingContext({ mappingSnapshot: mapping, mappingsForRep, mappingsForUser, repSnapshot: rep, user })
+          : hasExactInactiveRepMappingContext({ mappingSnapshot: mapping, mappingsForRep, mappingsForUser, repSnapshot: rep, user });
+        if (exact) {
+          try { safeRep = parseRep(rep!); } catch (error) {
+            if (!(error instanceof AgencySetupError)) throw error;
+          }
+        }
+        if (hasRepParticipation(user) && (!exact || !safeRep?.hireDate ||
+          safeRep.operationalStatus !== "OPERATIONAL" ||
+          ![user.providerUid ? "ACTIVE" : "PENDING", "ACTIVE"].includes(safeRep.lifecycleStatus))) {
+          repSetupIssue = "Personal Rep access is unavailable. Review the Rep profile and mapping; Admin access is separate.";
+        }
+      }
+      return { rep: safeRep, repSetupIssue, user: { ...user, draft, ...(setupIssue ? { setupIssue } : {}) } };
     });
     const users = validatedRecords
-      .map(({ rep, user }) => toAgencySetupUserDto(user, rep))
+      .map(({ rep, repSetupIssue, user }) => toAgencySetupUserDto(user, rep, repSetupIssue))
       .sort((left, right) => left.displayName.localeCompare(right.displayName) || left.id.localeCompare(right.id));
     return {
       roles: [LOCKED_ROLE_TEMPLATES.REP, LOCKED_ROLE_TEMPLATES.MANAGER, LOCKED_ROLE_TEMPLATES.ADMIN, LOCKED_ROLE_TEMPLATES.VIEWER],
@@ -738,6 +760,12 @@ class FirestoreAgencySetupService implements AgencySetupService {
       const current = parseUser(targetSnapshot);
       if (current.agencyId !== actor.agencyId) throw new AgencySetupError("NOT_FOUND");
       if (current.setupVersion !== input.setupVersion) throw new AgencySetupError("VERSION_CONFLICT");
+      const repParticipation = input.role === "ADMIN" &&
+        (input.repParticipation ?? (current.role === "ADMIN" && current.repParticipation === true));
+      const targetParticipation = { role: input.role, repParticipation };
+      const participationErrors = validateSaveInput({ ...input, repParticipation });
+      if (hasErrors(participationErrors)) throw new AgencySetupError("VALIDATION_FAILED", participationErrors);
+      if (repParticipation && current.operationalStatus !== "OPERATIONAL") throw new AgencySetupError("FORBIDDEN");
 
       const email = canonicalizeApprovedEmail(input.approvedGoogleEmail);
       if (current.providerUid && email !== current.approvedEmail) {
@@ -848,18 +876,23 @@ class FirestoreAgencySetupService implements AgencySetupService {
       }
 
       const nextVersion = current.setupVersion + 1;
-      const repContext = await resolveRepMappingContextForSave(
-        transaction,
-        this.firestore,
-        current,
-        input.role,
-      );
+      let repContext: ValidatedRepMappingContext | undefined;
+      let unresolvedMappingPreserved = false;
+      try {
+        repContext = await resolveRepMappingContextForSave(transaction, this.firestore, current, targetParticipation);
+      } catch (error) {
+        if (!(current.role === "ADMIN" && current.repParticipation === true && input.role === "ADMIN" &&
+          input.repParticipation === false && error instanceof AgencySetupError &&
+          (error.reason === "REP_SETUP_CONFLICT" || error.reason === "NOT_FOUND"))) throw error;
+        // Explicitly revoke optional eligibility without repairing an untrusted association.
+        unresolvedMappingPreserved = true;
+      }
       let rep: AgencySetupRepProfileRecord | undefined;
       const repRef = repContext?.repRef;
       const mappingRef = repContext?.mappingRef;
       const currentRep = repContext?.currentRep;
       const currentMappingExists = repContext?.currentMappingExists ?? false;
-      if (input.role === "REP") {
+      if (hasRepParticipation(targetParticipation)) {
         if (!repRef || !mappingRef) throw new AgencySetupError("REP_SETUP_CONFLICT");
         if (currentRep && (currentRep.operationalStatus !== "OPERATIONAL" ||
           !["PENDING", "ACTIVE"].includes(currentRep.lifecycleStatus))) {
@@ -887,12 +920,14 @@ class FirestoreAgencySetupService implements AgencySetupService {
         displayName: input.displayName.trim(),
         draft: false,
         role: input.role,
+        repParticipation,
+        ...(unresolvedMappingPreserved ? { repParticipationRecoveryRequired: true } : {}),
         setupIssue: FieldValue.delete(),
         setupVersion: nextVersion,
         status,
         updatedAt: now,
       };
-      if (input.role === "REP" && rep && repRef && mappingRef) {
+      if (hasRepParticipation(targetParticipation) && rep && repRef && mappingRef) {
         userUpdate.repId = rep.id;
         userUpdate.mappingId = mappingRef.id;
         if (!current.providerUid && status === "ACTIVE" && rep.lifecycleStatus === "PENDING") {
@@ -902,7 +937,8 @@ class FirestoreAgencySetupService implements AgencySetupService {
             approvedEmail: email,
             mappingId: mappingRef.id,
             repId: rep.id,
-            role: "REP",
+            role: input.role === "ADMIN" ? "ADMIN" : "REP",
+            ...(input.role === "ADMIN" ? { repParticipation: true } : {}),
             setupVersion: nextVersion,
             userId: current.id,
           } satisfies AgencySetupActivationAuthorization;
@@ -930,7 +966,7 @@ class FirestoreAgencySetupService implements AgencySetupService {
         }, { merge: true });
       } else {
         userUpdate.activationAuthorization = FieldValue.delete();
-        if (mappingRef && current.role === "REP" && input.role !== "REP") {
+        if (mappingRef && hasRepParticipation(current) && !hasRepParticipation(targetParticipation)) {
           transaction.set(mappingRef, { active: false, status: "INACTIVE", updatedAt: now }, { merge: true });
         }
       }
@@ -959,10 +995,13 @@ class FirestoreAgencySetupService implements AgencySetupService {
         priorApprovedEmail: current.approvedEmail,
         priorProviderLink: current.providerUid ? "LINKED" : "NOT_LINKED",
         priorRole: current.role,
+        priorRepParticipation: hasRepParticipation(current),
         resultingAccess: input.accessSetting,
         resultingApprovedEmail: email,
         resultingProviderLink: current.providerUid ? "LINKED" : "NOT_LINKED",
         resultingRole: input.role,
+        resultingRepParticipation: hasRepParticipation(targetParticipation),
+        ...(unresolvedMappingPreserved ? { unresolvedMappingPreserved: true } : {}),
         targetRepId: rep?.id ?? repContext?.currentRep?.id ?? null,
       });
       if (current.status !== status) {
@@ -987,7 +1026,7 @@ class FirestoreAgencySetupService implements AgencySetupService {
           resultingRole: input.role,
         });
       }
-      if (input.role === "REP" && rep) {
+      if (hasRepParticipation(targetParticipation) && rep) {
         setAudit(transaction, this.firestore, actor, currentRep ? "REP_PROFILE_CHANGED" : "REP_PROFILE_CREATED", current.id, nextVersion, now, {
           priorDisplayName: currentRep?.displayName ?? null,
           priorHireDate: currentRep?.hireDate ?? null,
@@ -1040,13 +1079,15 @@ class FirestoreAgencySetupService implements AgencySetupService {
         approvedEmail: email,
         displayName: input.displayName.trim(),
         draft: false,
-        ...(input.role === "REP" && rep && mappingRef ? { repId: rep.id, mappingId: mappingRef.id } : {}),
+        ...(hasRepParticipation(targetParticipation) && rep && mappingRef ? { repId: rep.id, mappingId: mappingRef.id } : {}),
         role: input.role,
+        repParticipation,
+        repParticipationRecoveryRequired: current.repParticipationRecoveryRequired || unresolvedMappingPreserved,
         setupIssue: undefined,
         setupVersion: nextVersion,
         status,
       };
-      return toAgencySetupUserDto(updated, rep);
+      return toAgencySetupUserDto(updated, rep ?? (input.role === "ADMIN" ? currentRep : undefined));
     });
   }
 
@@ -1162,8 +1203,8 @@ class FirestoreAgencySetupService implements AgencySetupService {
 
       let repRef;
       let rep: AgencySetupRepProfileRecord | undefined;
-      if (user.role === "REP") {
-        if (!user.repId || !user.mappingId) return "NOT_READY";
+      if (hasRepParticipation(user)) {
+        if (user.repParticipationRecoveryRequired || !user.repId || !user.mappingId) return "NOT_READY";
         repRef = this.firestore.collection(AGENCY_SETUP_COLLECTIONS.reps).doc(user.repId);
         const mappingRef = this.firestore.collection(AGENCY_SETUP_COLLECTIONS.mappings).doc(user.mappingId);
         const mappings = this.firestore.collection(AGENCY_SETUP_COLLECTIONS.mappings);
@@ -1184,6 +1225,7 @@ class FirestoreAgencySetupService implements AgencySetupService {
         }
         rep = parseRep(repSnapshot);
         if (rep.operationalStatus !== "OPERATIONAL") return "NOT_READY";
+        if (user.role === "ADMIN" && !/^\d{4}-\d{2}-\d{2}$/.test(rep.hireDate)) return "NOT_READY";
         if (rep.lifecycleStatus === "PENDING") {
           const expected = {
             authorizationId: activationAuthorizationId(user.id, user.setupVersion),
@@ -1191,7 +1233,8 @@ class FirestoreAgencySetupService implements AgencySetupService {
             approvedEmail: user.approvedEmail,
             mappingId: user.mappingId,
             repId: user.repId,
-            role: "REP" as const,
+            role: user.role === "ADMIN" ? "ADMIN" as const : "REP" as const,
+            ...(user.role === "ADMIN" ? { repParticipation: true } : {}),
             setupVersion: user.setupVersion,
             userId: user.id,
           };

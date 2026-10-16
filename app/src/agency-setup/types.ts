@@ -30,6 +30,8 @@ export type AgencySetupUser = {
   displayName: string;
   approvedGoogleEmail: string;
   role: AgencyRole;
+  repParticipation?: boolean;
+  repSetupIssue?: string;
   accessSetting: AccessSetting;
   state: SetupState;
   provider: ProviderConnection;
@@ -65,6 +67,7 @@ export type EditableUser = {
   displayName: string;
   approvedGoogleEmail: string;
   role: AgencyRole;
+  repParticipation: boolean;
   accessSetting: AccessSetting;
   repDisplayName: string;
   hireDate: string;
@@ -99,6 +102,7 @@ export function toEditableUser(user: AgencySetupUser): EditableUser {
     displayName: user.displayName,
     approvedGoogleEmail: user.approvedGoogleEmail,
     role: user.role,
+    repParticipation: user.role === "ADMIN" && user.repParticipation === true,
     accessSetting: user.accessSetting,
     repDisplayName: user.repProfile?.displayName ?? "",
     hireDate: user.repProfile?.hireDate ?? "",

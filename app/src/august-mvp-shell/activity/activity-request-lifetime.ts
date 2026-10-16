@@ -1,4 +1,5 @@
 import type { AuthSessionState } from "../../auth/auth-session";
+import { resolveAuthenticatedPersonalRepContext } from "../../auth/personal-rep-context";
 import type { ActivityEntryFormValues, ActivityFieldKey, ActivityOfficialRow } from "./types";
 import { isCalendarDateKey } from "./agency-calendar";
 
@@ -62,8 +63,10 @@ export function upsertActivityRow(
 }
 
 export function getActivityRepositorySessionKey(state: AuthSessionState): string {
-  if (state.kind !== "authenticated" || state.context.role !== "REP") return state.kind;
-  return JSON.stringify([state.context.user.agencyId, state.context.user.id, state.context.rep.id]);
+  if (state.kind !== "authenticated") return state.kind;
+  const personal = resolveAuthenticatedPersonalRepContext(state);
+  return JSON.stringify([state.context.user.agencyId, state.context.user.id, state.context.role,
+    personal.kind === "resolved" ? personal.context.rep.id : null]);
 }
 
 /** A response belongs only to the mounted session and effect generation that issued it. */

@@ -130,12 +130,14 @@ export async function PATCH(request: NextRequest) {
   const body = await readBody(request);
   const allowed = [
     "userId", "setupVersion", "displayName", "approvedGoogleEmail",
-    "role", "accessSetting", "repProfile",
+    "role", "accessSetting", "repProfile", "repParticipation",
   ] as const;
   if (!body || !hasOnlyKeys(body, allowed) || typeof body.userId !== "string" ||
     !Number.isInteger(body.setupVersion) || typeof body.displayName !== "string" ||
     typeof body.approvedGoogleEmail !== "string" || !isAgencySetupRole(body.role) ||
-    !isAgencySetupAccessSetting(body.accessSetting)) {
+    !isAgencySetupAccessSetting(body.accessSetting) ||
+    (body.repParticipation !== undefined && typeof body.repParticipation !== "boolean") ||
+    (body.repParticipation === true && body.role !== "ADMIN" && body.role !== "REP")) {
     return failure(400, "INVALID_SAVE_REQUEST");
   }
   let repProfile: AgencySetupSaveInput["repProfile"];
@@ -152,6 +154,7 @@ export async function PATCH(request: NextRequest) {
     displayName: body.displayName,
     ...(repProfile ? { repProfile } : {}),
     role: body.role,
+    ...(body.repParticipation !== undefined ? { repParticipation: body.repParticipation as boolean } : {}),
     setupVersion: body.setupVersion as number,
     userId: body.userId,
   };

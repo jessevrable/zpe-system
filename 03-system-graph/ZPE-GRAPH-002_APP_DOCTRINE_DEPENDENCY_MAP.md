@@ -2,9 +2,9 @@ DOC_ID: ZPE-GRAPH-002
 DOC_TITLE: Application Doctrine Dependency Map
 DOC_TYPE: SYSTEM_GRAPH
 STATUS: ACTIVE
-VERSION: 2.75
+VERSION: 2.76
 CREATED_DATE: 2026-05-18
-LAST_UPDATED: 2026-10-14
+LAST_UPDATED: 2026-10-15
 LAST_APPROVED: PENDING
 OWNER: Zimmerman Performance Engine
 
@@ -297,7 +297,7 @@ RELATED_DOCS:
 - 10-domains/goals/ZPE-GOALS-002_PLANNING_TARGET_AND_PROJECTION_SANDBOX_BOUNDARY_CONTRACT.md
 
 SUPERSEDES:
-- SAME_DOC_ID_VERSION_2.72
+- SAME_DOC_ID_VERSION_2.75
 
 SUPERSEDED_BY:
 - NONE
@@ -1285,6 +1285,16 @@ BUILD_ROUTE:
 ROUTE_DOC_ID: ZPE-BUILD-051
 HISTORICAL_CONTEXT_PATH: 20-build-readiness/ZPE-BUILD-051_SOURCE_READ_EVIDENCE_INTEGRITY_REPAIR_CONTRACT.md
 OWNS_ROUTING_FOR: Historical B050 / PR #162 PR metadata evidence drift incident record, completed temporary repair sequence context, B056 transition traceability, and historical human-review boundary context. Current source-read evidence review truth routes to ZPE-BUILD-005, ZPE-BUILD-006, and tools/source_read_evidence_review_flow.md.
+
+DEPENDENCY_ROUTE:
+ROUTE_ID: ADMIN_PERSONAL_REP_PARTICIPATION_CANDIDATE_READ_ORDER
+READ_FIRST:
+- 20-build-readiness/ZPE-BUILD-077_AGENCY_SETUP_UNIFIED_USER_SETUP_AND_FIRST_SIGN_IN_IMPLEMENTATION_AUTHORIZATION_CONTRACT.md
+- 10-domains/authorization/ZPE-AUTH-004_ROLE_TEMPLATE_CUSTOM_ROLE_PERMISSION_SCOPE_AND_DEPENDENCY_BOUNDARY_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-063_HOME_SURFACE_IDENTITY_AND_ROLE_CAPABILITY_MODE_BOUNDARY_CONTRACT.md
+READ_NEXT:
+- 20-build-readiness/ZPE-BUILD-083_ADMIN_PERSONAL_REP_PARTICIPATION_AMENDMENT.md as DRAFT amendment proposal
+DESCRIPTION: Review the candidate's explicit conflicts, one-role/own-Rep boundary, atomic configuration and separate Admin admission. This dependency route grants no current implementation or promotion authority; the original owner task bounds candidate preparation.
 
 ---
 

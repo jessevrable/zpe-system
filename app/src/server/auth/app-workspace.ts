@@ -47,9 +47,25 @@ export async function resolveAppWorkspace(
 ): Promise<AuthenticatedOperationalContext> {
   if (admission.user.role === "ADMIN") {
     const actor = await dependencies.setupService().resolveActor(admission.providerUid);
+    let personalRep: Extract<AuthenticatedOperationalContext, { role: "ADMIN" }>["personalRep"];
+    if (admission.user.repParticipation === true) {
+      try {
+        const own = await resolveOperationalIdentity({ providerUid: admission.providerUid,
+          requiredCapabilities: REP_CAPABILITIES, store: dependencies.identityStore() });
+        if (own.ok && own.context.role === "ADMIN" && own.context.user.id === actor.userId && own.context.user.agencyId === actor.agencyId) {
+          personalRep = { capabilities: own.context.capabilities,
+            rep: { displayName: own.context.rep.displayName, id: own.context.rep.id }, scope: "OWN_REP" };
+        }
+      } catch {
+        // Optional personal context fails closed without revoking verified Admin access.
+      }
+    }
     return {
-      capabilities: LOCKED_ROLE_TEMPLATES.ADMIN.permissions,
+      capabilities: LOCKED_ROLE_TEMPLATES.ADMIN.permissions.filter((permission) =>
+        LOCKED_ROLE_TEMPLATES.ADMIN.permissionScopes[permission] !== "OWN_REP"),
       role: "ADMIN", scope: "AGENCY",
+      repParticipation: admission.user.repParticipation === true,
+      ...(personalRep ? { personalRep } : {}),
       user: { agencyId: actor.agencyId, displayName: admission.user.displayName, email: admission.email, id: actor.userId },
     };
   }

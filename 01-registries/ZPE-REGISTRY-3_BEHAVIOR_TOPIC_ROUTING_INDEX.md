@@ -2,9 +2,9 @@ DOC_ID: ZPE-REGISTRY-3
 DOC_TITLE: Behavior Topic Routing Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 1.8
+VERSION: 1.9
 CREATED_DATE: 2026-05-18
-LAST_UPDATED: 2026-10-14
+LAST_UPDATED: 2026-10-15
 LAST_APPROVED: PENDING
 OWNER: Zimmerman Performance Engine
 
@@ -91,7 +91,7 @@ RELATED_DOCS:
 - 20-build-readiness/ZPE-BUILD-077_AGENCY_SETUP_UNIFIED_USER_SETUP_AND_FIRST_SIGN_IN_IMPLEMENTATION_AUTHORIZATION_CONTRACT.md
 
 SUPERSEDES:
-- SAME_DOC_ID_VERSION_1.6
+- SAME_DOC_ID_VERSION_1.8
 
 SUPERSEDED_BY:
 - NONE
@@ -645,6 +645,22 @@ READ_VERIFY_WITH:
 - 10-domains/truth/ZPE-TRUTH-002_AUTHORITATIVE_STATE_LIFECYCLE_AND_INVALIDATION_SEMANTICS_CONTRACT.md
 ANSWER_LIMIT:
 Explain the B077 unified-user workflow, exact-one linking transition, saved-state derivation, consistency boundary, and deactivation/bootstrap/audit behavior without collapsing authentication into authority, user into rep, materialized state into access, or B077 into custom-role, Teams, Goals, Competition, downstream, deployment, approval, or merge authority.
+
+BEHAVIOR_TOPIC_ROUTE:
+ROUTE_ID: BTR_ADMIN_PERSONAL_REP_PARTICIPATION_CANDIDATE
+QUESTION_PATTERNS:
+- can an Admin explicitly participate as their own Rep while keeping Agency Setup
+- why does optional Rep failure preserve Admin access
+WORK_TYPE_ROUTE:
+- WT_BEHAVIOR_QUESTION
+- WT_AUTHORIZATION_REVIEW
+READ_CONTROLLING_SOURCE:
+- 20-build-readiness/ZPE-BUILD-077_AGENCY_SETUP_UNIFIED_USER_SETUP_AND_FIRST_SIGN_IN_IMPLEMENTATION_AUTHORIZATION_CONTRACT.md
+- 10-domains/authorization/ZPE-AUTH-004_ROLE_TEMPLATE_CUSTOM_ROLE_PERMISSION_SCOPE_AND_DEPENDENCY_BOUNDARY_CONTRACT.md
+READ_VERIFY_WITH:
+- 20-build-readiness/ZPE-BUILD-083_ADMIN_PERSONAL_REP_PARTICIPATION_AMENDMENT.md as DRAFT candidate review context only
+- 20-build-readiness/ZPE-BUILD-063_HOME_SURFACE_IDENTITY_AND_ROLE_CAPABILITY_MODE_BOUNDARY_CONTRACT.md
+ANSWER_LIMIT: Distinguish current REP-only rules from the owner-requested Admin participation proposal. DRAFT B083 grants no current runtime authority; no role union, impersonation, custom editor, migration or deployment is implied.
 
 ---
 

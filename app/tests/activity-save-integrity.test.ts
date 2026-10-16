@@ -229,29 +229,32 @@ test("corrupt or cross-rep replay receipt fails closed without another write", a
   assert.equal(store.snapshot(), before);
 });
 
-test("actual Activity routes preserve opaque and legacy REP identities and reject client rep assertions", async () => {
+test("actual Activity routes preserve opaque REP and explicit Admin own identities and reject client assertions", async () => {
   process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID = "zpe-synthetic-activity-tests";
   const { getFirebaseAdminAuth, getFirebaseAdminFirestore } = await import("../src/server/firebase/admin");
   const { GET, POST } = await import("../src/app/api/august-mvp/activity-truth/route");
-  const { getApps } = await import("firebase-admin/app");
+  const { getApps } = testRequire("firebase-admin/app") as typeof import("firebase-admin/app");
   const auth = getFirebaseAdminAuth();
   const firestore = getFirebaseAdminFirestore();
   const store = new MemoryStore();
   const fixture = (suffix: string) => ({
     user: { id: suffix === "opaque" ? "U4r8Jq2Hs6Wt9Fn3Ld5A" : "user-" + suffix, providerUid: "provider-" + suffix, displayName: suffix,
-      agencyId: "agency-fixture", status: "ACTIVE", operationalStatus: "OPERATIONAL", role: "REP",
+      agencyId: "agency-fixture", status: "ACTIVE", operationalStatus: "OPERATIONAL", role: suffix === "admin" ? "ADMIN" : "REP",
+      ...(suffix === "admin" ? { repParticipation: true, repId: "rep-admin", mappingId: "mapping-admin" } : {}),
       approvedEmail: suffix + "@example.com", accessSetting: "READY_FOR_FIRST_SIGN_IN", draft: false },
     mapping: { id: "mapping-" + suffix, userId: suffix === "opaque" ? "U4r8Jq2Hs6Wt9Fn3Ld5A" : "user-" + suffix, repId: suffix === "opaque" ? "Q7m3Xb9Kp2Nc5Vz8Ra1D" : "rep-" + suffix,
       agencyId: "agency-fixture", active: true, primary: true, status: "ACTIVE" },
     rep: { id: suffix === "opaque" ? "Q7m3Xb9Kp2Nc5Vz8Ra1D" : "rep-" + suffix, displayName: suffix, agencyId: "agency-fixture",
-      lifecycleStatus: "ACTIVE", operationalStatus: "OPERATIONAL" },
+      lifecycleStatus: "ACTIVE", operationalStatus: "OPERATIONAL", hireDate: "2026-07-01" },
   });
-  const fixtures = [fixture("jordan"), fixture("taylor"), fixture("opaque")];
+  const fixtures = [fixture("jordan"), fixture("taylor"), fixture("opaque"), fixture("admin")];
+  const adminAssignment = { id: "user-admin", userId: "user-admin", agencyId: "agency-fixture", roleId: "ADMIN", status: "ACTIVE", templateVersion: 1 };
   const document = (data: Data & { id: string }) => ({ id: data.id, exists: true, data: () => data });
   const collection = mock.method(firestore, "collection", (name: string) => {
     let filter: [string, unknown] | undefined;
     const candidates = name === "zpeOperationalUsers" ? fixtures.map((x) => x.user)
-      : name === "zpeOperationalUserRepMappings" ? fixtures.map((x) => x.mapping) : fixtures.map((x) => x.rep);
+      : name === "zpeOperationalUserRepMappings" ? fixtures.map((x) => x.mapping)
+        : name === "zpeAgencySetupRoleAssignments" ? [adminAssignment] : fixtures.map((x) => x.rep);
     const query = {
       where: (field: string, _operator: unknown, value: unknown) => { filter = [field, value]; return query; },
       limit: () => query,
@@ -293,7 +296,7 @@ test("actual Activity routes preserve opaque and legacy REP identities and rejec
         body: JSON.stringify({ actionType: "CREATE",
           formValues: { ...createInitialActivityFormValues(formDate), calls: suffix === "jordan" ? "12" : "30" }, ...extra }),
       }));
-    for (const suffix of ["jordan", "taylor", "opaque"]) {
+    for (const suffix of ["jordan", "taylor", "opaque", "admin"]) {
       const response = await send(suffix);
       assert.equal(response.status, 200);
       const payload = await response.json();
@@ -302,7 +305,7 @@ test("actual Activity routes preserve opaque and legacy REP identities and rejec
     }
     assert.equal(network.mock.callCount(), 0);
     allowSyntheticRead = true;
-    for (const suffix of ["jordan", "opaque"]) {
+    for (const suffix of ["jordan", "opaque", "admin"]) {
       const response = await GET(new NextRequest("http://localhost/api/august-mvp/activity-truth", { headers: { cookie: "zpe_session=provider-" + suffix } }));
       assert.equal(response.status, 200);
       const payload = await response.json();
@@ -314,6 +317,9 @@ test("actual Activity routes preserve opaque and legacy REP identities and rejec
     const assertedRead = await GET(new NextRequest("http://localhost/api/august-mvp/activity-truth?repId=rep-taylor", { headers: { cookie: "zpe_session=provider-opaque" } }));
     assert.equal(assertedRead.status, 403);
     assert.equal(network.mock.callCount(), readCalls);
+    const foreignAdminRead = await GET(new NextRequest("http://localhost/api/august-mvp/activity-truth?repId=rep-taylor", { headers: { cookie: "zpe_session=provider-admin" } }));
+    assert.equal(foreignAdminRead.status, 403);
+    assert.equal(network.mock.callCount(), readCalls);
     allowSyntheticRead = false;
     const before = store.snapshot();
     const future = await send("jordan", "2026-10-14");
@@ -322,6 +328,20 @@ test("actual Activity routes preserve opaque and legacy REP identities and rejec
     const asserted = await send("jordan", "2026-10-13", { repId: "rep-taylor" });
     assert.equal(asserted.status, 403);
     assert.equal(store.snapshot(), before);
+    const adminFixture = fixtures.find((item) => item.user.role === "ADMIN")!;
+    for (const condition of ["NOT_ENABLED", "TEST_REP", "INACTIVE_REP", "INACTIVE_USER", "ASSIGNMENT_INVALID"] as const) {
+      adminFixture.user.repParticipation = condition !== "NOT_ENABLED";
+      adminFixture.user.status = condition === "INACTIVE_USER" ? "INACTIVE" : "ACTIVE";
+      adminFixture.rep.lifecycleStatus = condition === "TEST_REP" ? "TEST" : condition === "INACTIVE_REP" ? "INACTIVE" : "ACTIVE";
+      adminAssignment.status = condition === "ASSIGNMENT_INVALID" ? "INACTIVE" : "ACTIVE";
+      const denied = await send("admin", "2026-10-12");
+      assert.equal(denied.status, 403, condition);
+      assert.equal(store.snapshot(), before, condition);
+    }
+    adminFixture.user.repParticipation = true;
+    adminFixture.user.status = "ACTIVE";
+    adminFixture.rep.lifecycleStatus = "ACTIVE";
+    adminAssignment.status = "ACTIVE";
     mock.timers.setTime(new Date("2026-10-14T01:00:00.000Z").getTime());
     const centralTomorrow = await send("jordan", "2026-10-14");
     assert.equal(centralTomorrow.status, 400);

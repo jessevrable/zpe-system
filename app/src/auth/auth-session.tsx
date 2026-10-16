@@ -18,6 +18,8 @@ import {
 import Link from "next/link";
 import { AccountMenu } from "./account-menu";
 import { getFirebaseClientAuth } from "./firebase-client";
+import { isAuthenticatedPayload } from "./session-payload";
+import { resolveAuthenticatedPersonalRepContext } from "./personal-rep-context";
 import {
   runGooglePopupSignIn,
   safeSessionDenialReason,
@@ -44,6 +46,12 @@ export type AuthenticatedOperationalContext =
       user: AuthenticatedUserContext;
       role: "ADMIN";
       scope: "AGENCY";
+      repParticipation?: boolean;
+      personalRep?: {
+        capabilities: readonly string[];
+        rep: { id: string; displayName: string };
+        scope: "OWN_REP";
+      };
     };
 
 export type AuthSessionState =
@@ -66,50 +74,6 @@ const AuthSessionContext = createContext<AuthSessionContextValue | undefined>(un
 function readProtectedReason(value: unknown): string {
   if (value && typeof value === "object" && "reason" in value && typeof value.reason === "string") return value.reason;
   return "AUTH_PROVIDER_UNAVAILABLE";
-}
-
-function isAuthenticatedPayload(
-  value: unknown,
-): value is { ok: true; context: AuthenticatedOperationalContext } {
-  if (!value || typeof value !== "object") {
-    return false;
-  }
-
-  const candidate = value as {
-    ok?: unknown;
-    context?: {
-      user?: { id?: unknown; displayName?: unknown; agencyId?: unknown; email?: unknown };
-      rep?: { id?: unknown; displayName?: unknown };
-      capabilities?: unknown;
-      role?: unknown;
-      scope?: unknown;
-    };
-  };
-  const context = candidate.context;
-
-  const hasBaseContext =
-    candidate.ok === true &&
-    typeof context?.user?.id === "string" &&
-    typeof context.user.displayName === "string" &&
-    typeof context.user.agencyId === "string" &&
-    typeof context.user.email === "string" && context.user.email.trim().length > 0 &&
-    Array.isArray(context.capabilities) &&
-    context.capabilities.every((capability) => typeof capability === "string");
-
-  if (!hasBaseContext || !context) {
-    return false;
-  }
-
-  if (context.role === "ADMIN") {
-    return context.scope === "AGENCY";
-  }
-
-  return (
-    context.role === "REP" &&
-    context.scope === "OWN_REP" &&
-    typeof context.rep?.id === "string" &&
-    typeof context.rep.displayName === "string"
-  );
 }
 
 export function AuthSessionProvider({ children }: { children: ReactNode }) {
@@ -383,7 +347,7 @@ export function ProtectedPersonalAccess({
   const { busy, signInWithGoogle, signOut, state } = useAuthSession();
   const titleId = `${surfaceName.toLowerCase().replaceAll(" ", "-")}-access-title`;
 
-  if (state.kind === "authenticated" && state.context.role === "REP") {
+  if (resolveAuthenticatedPersonalRepContext(state).kind === "resolved") {
     return children;
   }
 
@@ -410,6 +374,8 @@ export function ProtectedPersonalAccess({
         <button className="august-button august-button--primary" disabled={busy} onClick={signInWithGoogle} type="button">
           {state.kind === "sign-in-failed" ? "Try Google sign-in again" : "Sign in with Google"}
         </button>
+      ) : state.kind === "authenticated" && state.context.role === "ADMIN" ? (
+        <Link className="august-button" href="/agency-setup">Review your Rep participation in Agency Setup</Link>
       ) : state.kind === "protected" ? (
         <button className="august-button" disabled={busy} onClick={signOut} type="button">
           Clear session

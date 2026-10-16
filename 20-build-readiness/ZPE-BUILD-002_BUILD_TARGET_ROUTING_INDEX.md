@@ -2,9 +2,9 @@ DOC_ID: ZPE-BUILD-002
 DOC_TITLE: Build Target Routing Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 2.38
+VERSION: 2.39
 CREATED_DATE: 2026-05-20
-LAST_UPDATED: 2026-10-14
+LAST_UPDATED: 2026-10-15
 LAST_APPROVED: PENDING
 OWNER: Zimmerman Performance Engine
 
@@ -157,7 +157,7 @@ RELATED_DOCS:
 - 03-system-graph/ZPE-GRAPH-002_APP_DOCTRINE_DEPENDENCY_MAP.md
 
 SUPERSEDES:
-- SAME_DOC_ID_VERSION_2.36
+- SAME_DOC_ID_VERSION_2.38
 
 SUPERSEDED_BY:
 - NONE
@@ -1364,6 +1364,21 @@ REQUIRED_SOURCE_READS:
 - 10-domains/computation/ZPE-COMP-002_OPERATIONAL_FORMULA_AND_DERIVED_METRIC_CALCULATION_CONTRACT.md
 - 10-domains/outputs/ZPE-OUTPUT-002_DERIVED_VALUE_SHARED_OUTPUT_CONSUMPTION_CONTRACT.md
 OUTPUT_LIMIT: After B041 merge and exact human invocation, B042 local/prototype implementation only inside ZPE-BUILD-041 path and artifact-class containment; current B041 work remains source-only.
+
+CANDIDATE_TARGET_ROUTE:
+TARGET_ID: ADMIN_PERSONAL_REP_PARTICIPATION_CANDIDATE
+TARGET_STATE: CANDIDATE_TARGET
+TARGET_SUMMARY: Proposed explicit ADMIN personal Rep participation under one ADMIN access role. B083 is DRAFT review context, not current authority. The verified owner task separately authorizes isolated combined source/application candidate preparation and synthetic validation.
+REQUIRED_SOURCE_READS:
+- 20-build-readiness/ZPE-BUILD-083_ADMIN_PERSONAL_REP_PARTICIPATION_AMENDMENT.md
+- 20-build-readiness/ZPE-BUILD-077_AGENCY_SETUP_UNIFIED_USER_SETUP_AND_FIRST_SIGN_IN_IMPLEMENTATION_AUTHORIZATION_CONTRACT.md
+- 10-domains/authorization/ZPE-AUTH-004_ROLE_TEMPLATE_CUSTOM_ROLE_PERMISSION_SCOPE_AND_DEPENDENCY_BOUNDARY_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-063_HOME_SURFACE_IDENTITY_AND_ROLE_CAPABILITY_MODE_BOUNDARY_CONTRACT.md
+- 03-system-graph/ZPE-GRAPH-002_APP_DOCTRINE_DEPENDENCY_MAP.md
+OUTPUT_LIMIT: One isolated reviewable candidate, tests and draft PR within the verified owner task; no merge, live provisioning, cloud mutation or deployment.
+IMPLEMENTATION_EXECUTION_BLOCKERS:
+- Current ACTIVE B077 remains REP-only until human source acceptance and promotion/integration.
+- B083 does not approve itself or authorize a current production rollout.
 
 ---
 

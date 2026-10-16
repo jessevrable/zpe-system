@@ -2,9 +2,9 @@ DOC_ID: ZPE-REGISTRY-1
 DOC_TITLE: Repository Source Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 5.44
+VERSION: 5.45
 CREATED_DATE: 2026-05-18
-LAST_UPDATED: 2026-10-14
+LAST_UPDATED: 2026-10-15
 LAST_APPROVED: PENDING
 OWNER: Zimmerman Performance Engine
 
@@ -172,7 +172,7 @@ RELATED_DOCS:
 - 20-build-readiness/ZPE-BUILD-051_SOURCE_READ_EVIDENCE_INTEGRITY_REPAIR_CONTRACT.md
 
 SUPERSEDES:
-- SAME_DOC_ID_VERSION_5.41
+- SAME_DOC_ID_VERSION_5.44
 
 SUPERSEDED_BY:
 - NONE
@@ -993,6 +993,20 @@ READ_NEXT:
 - 10-domains/ZPE-DOMAINS-000_DOMAIN_SOURCE_INDEX.md
 NOTES:
 Use the domain source index and directly owning domain indexes for all non-goals and non-competition domain routes. For competition, leaderboard, standings, Home competition podium preview, Hall of Fame, participant eligibility, scoring input, scoring model family, ranking/tie, finalization lock, competition setup, or competition audit/history boundaries, read the competition domain index and ZPE-COMPETITION-001. For authorization role-template, custom-role, permission-scope, permission-dependency, permission-catalog, default-role-profile, or permission-catalog update-rule boundaries, read the authorization domain index and ZPE-AUTH-004 after ZPE-AUTH-001, ZPE-AUTH-002, and ZPE-AUTH-003 as applicable. For lifecycle-owned roster/rep record, rep record, roster, conceptual attribute, or read-model projection boundaries, read the lifecycle domain index and ZPE-LIFECYCLE-002 after ZPE-LIFECYCLE-001. For activity metric business meanings, read the activity domain index, ZPE-ACTIVITY-002 for the metric framework, and ZPE-ACTIVITY-006 for the specific catalog and business meanings. For operational formula semantics, derived metric calculation meaning, pace, projection, what-it-takes, needed-per-day, close-ratio, projected finish, projected gap, or projected surplus, read the computation domain index and ZPE-COMP-002. For shared output consumption of derived formula values, goal progress, projected finish, projected gap, projected surplus, stale derived values, invalidated derived values, private planning derived values, or not-computable derived values, read the output domain index and ZPE-OUTPUT-002. For Agency Allstate Item Override output authority, current-period agency Sold Allstate Items display-floor precedence, effective displayed agency Sold Allstate Items total, caught-up override behavior, override provenance, or approved agency-level operating output consumers, read the output domain index and ZPE-OUTPUT-003.
+
+SOURCE_FAMILY_ROUTE:
+ROUTE_ID: ADMIN_PERSONAL_REP_PARTICIPATION_REVIEW
+ROUTING_FAMILY: BUILD_READINESS
+MIGRATION_STATUS: DRAFT_REVIEW_CONTEXT
+CURRENT_PATHS:
+- 20-build-readiness/ZPE-BUILD-083_ADMIN_PERSONAL_REP_PARTICIPATION_AMENDMENT.md
+READ_FIRST:
+- 20-build-readiness/ZPE-BUILD-000_BUILD_READINESS_SOURCE_INDEX.md
+- 20-build-readiness/ZPE-BUILD-002_BUILD_TARGET_ROUTING_INDEX.md
+READ_NEXT:
+- 20-build-readiness/ZPE-BUILD-083_ADMIN_PERSONAL_REP_PARTICIPATION_AMENDMENT.md
+CONTROLS_SUMMARY: No current authority while DRAFT; records the bounded Admin own-Rep candidate and its conflicts with current B077, AUTH-004 and B063 for human review.
+DOES_NOT_CONTROL_SUMMARY: Current runtime authority, source promotion, merge, live provisioning, custom role editing or deployment.
 
 ---
 

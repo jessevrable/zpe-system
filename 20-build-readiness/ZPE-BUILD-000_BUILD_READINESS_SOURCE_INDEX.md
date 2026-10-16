@@ -2,9 +2,9 @@ DOC_ID: ZPE-BUILD-000
 DOC_TITLE: Build Readiness Source Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 3.49
+VERSION: 3.50
 CREATED_DATE: 2026-05-20
-LAST_UPDATED: 2026-10-14
+LAST_UPDATED: 2026-10-15
 LAST_APPROVED: PENDING
 OWNER: Zimmerman Performance Engine
 
@@ -199,7 +199,7 @@ RELATED_DOCS:
 - 03-system-graph/ZPE-GRAPH-002_APP_DOCTRINE_DEPENDENCY_MAP.md
 
 SUPERSEDES:
-- SAME_DOC_ID_VERSION_3.47
+- SAME_DOC_ID_VERSION_3.49
 
 SUPERSEDED_BY:
 - NONE
@@ -1032,6 +1032,14 @@ ENTRY_STATUS: HISTORICAL_CONTEXT
 OWNERSHIP_SUMMARY: Preserves historical B050 / PR #162 source-read evidence integrity repair context, PR metadata evidence drift classification, completed B051 phase sequence, and B056 transition trace. Current source-read evidence review truth lives in B005, B006, and tools/source_read_evidence_review_flow.md.
 PRIMARY_ROUTING_USE: Read only for historical B050/B051 repair context, B051 phase traceability, or B056 transition review. Do not use B051 as current source-read evidence review control.
 
+INDEX_ENTRY:
+ENTRY_DOC_ID: ZPE-BUILD-083
+ENTRY_DOC_TITLE: Admin Personal Rep Participation Amendment
+CURRENT_PATH: 20-build-readiness/ZPE-BUILD-083_ADMIN_PERSONAL_REP_PARTICIPATION_AMENDMENT.md
+ENTRY_STATUS: DRAFT
+OWNERSHIP_SUMMARY: Proposed explicit ADMIN own-Rep participation with one access role, conditional OWN_REP capabilities and preserved Admin admission.
+PRIMARY_ROUTING_USE: Review with B077, AUTH-004 and B063 for the owner-requested combined source/application candidate. DRAFT planning use is bounded by B083; this entry grants no current runtime authority or source promotion.
+
 ---
 
 SECTION_ID: BUILD_READINESS_NUMBERING_STATUS_ENTRIES
@@ -1463,6 +1471,12 @@ NUMBERING_DOC_ID: ZPE-BUILD-082
 NUMBERING_STATE: ASSIGNED_DRAFT
 PATH: 20-build-readiness/ZPE-BUILD-082_B078_RUNTIME_FIREBASE_AUTHENTICATION_IAM_SCOPE_AMENDMENT.md
 NOTES: Draft scoped B078 runtime Firebase Auth IAM amendment for a two-permission project role; no source promotion, app artifact, IAM, Firebase Auth, build, deployment, or merge authority.
+
+NUMBERING_STATUS:
+NUMBERING_DOC_ID: ZPE-BUILD-083
+NUMBERING_STATE: ASSIGNED_DRAFT
+PATH: 20-build-readiness/ZPE-BUILD-083_ADMIN_PERSONAL_REP_PARTICIPATION_AMENDMENT.md
+NOTES: Proposed Admin personal Rep participation; no independent execution, promotion, merge or deployment authority. Next unassigned build number is ZPE-BUILD-084.
 
 ---
 
