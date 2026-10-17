@@ -19,7 +19,20 @@ import {
   loadAgencySetup,
   saveAgencyUser,
 } from "./api-client";
+import {
+  ADD_FIELDS,
+  EDITOR_FIELDS,
+  attemptSave,
+  changedFieldCount,
+  equalDraft,
+  firstInvalidId,
+  focusField,
+  validateEditor,
+  validateNewUser,
+  type FieldErrors,
+} from "./form-feedback";
 import { permissionLabel, roleTemplateFor } from "./role-templates";
+import { ValidationSummary } from "./validation-summary";
 import styles from "./agency-setup.module.css";
 import {
   ACCESS_SETTING_LABELS,
@@ -42,8 +55,6 @@ type SummaryFilter =
   | "setupIssues"
   | "activeRepProfiles"
   | "missingRepSetup";
-
-type FieldErrors = Record<string, string>;
 
 const EMPTY_NEW_USER: NewUserInput = {
   accessSetting: "READY_FOR_FIRST_SIGN_IN",
@@ -72,37 +83,6 @@ const NAV_ITEMS = [
   { href: "/leaderboard", label: "Leaderboard" },
   { href: "/agency-setup", label: "Setup" },
 ] as const;
-
-function validateEmail(value: string): boolean {
-  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim());
-}
-
-function validateNewUser(input: NewUserInput): FieldErrors {
-  const errors: FieldErrors = {};
-  if (!input.displayName.trim()) errors.displayName = "Name is required.";
-  if (!input.approvedGoogleEmail.trim()) {
-    errors.approvedGoogleEmail = "Google email is required.";
-  } else if (!validateEmail(input.approvedGoogleEmail)) {
-    errors.approvedGoogleEmail = "Enter a valid Google email address.";
-  }
-  if (!input.role || !AGENCY_ROLES.includes(input.role)) {
-    errors.role = "Role and locked-template context are required.";
-  }
-  return errors;
-}
-
-function validateEditor(input: EditableUser): FieldErrors {
-  const errors = validateNewUser(input);
-  if (hasRepParticipation(input)) {
-    if (!input.repDisplayName.trim()) {
-      errors["repProfile.displayName"] = "Rep display name is required for personal production.";
-    }
-    if (!input.hireDate.trim()) {
-      errors["repProfile.hireDate"] = "Hire date is required for personal production.";
-    }
-  }
-  return errors;
-}
 
 function deriveOverview(users: AgencySetupUser[]): AgencySetupOverview {
   return users.reduce<AgencySetupOverview>(
@@ -144,33 +124,6 @@ function matchesSummary(user: AgencySetupUser, filter: SummaryFilter | null): bo
     hasRepParticipation(user) &&
     (!user.repProfile?.displayName || !user.repProfile.hireDate || Boolean(user.repSetupIssue))
   );
-}
-
-function equalDraft(left: EditableUser | null, right: EditableUser | null): boolean {
-  if (!left || !right) return left === right;
-  return (
-    left.id === right.id &&
-    left.setupVersion === right.setupVersion &&
-    left.displayName === right.displayName &&
-    left.approvedGoogleEmail === right.approvedGoogleEmail &&
-    left.role === right.role &&
-    left.repParticipation === right.repParticipation &&
-    left.accessSetting === right.accessSetting &&
-    left.repDisplayName === right.repDisplayName &&
-    left.hireDate === right.hireDate
-  );
-}
-
-function changedFieldCount(left: EditableUser, right: EditableUser): number {
-  return [
-    left.displayName !== right.displayName,
-    left.approvedGoogleEmail !== right.approvedGoogleEmail,
-    left.role !== right.role,
-    left.repParticipation !== right.repParticipation,
-    left.accessSetting !== right.accessSetting,
-    left.repDisplayName !== right.repDisplayName,
-    left.hireDate !== right.hireDate,
-  ].filter(Boolean).length;
 }
 
 function initials(name: string): string {
@@ -317,7 +270,7 @@ function StateBadge({ state }: { state: SetupState }) {
 function FieldError({ id, message }: { id: string; message?: string }) {
   if (!message) return null;
   return (
-    <span className={styles.fieldError} id={id} role="alert">
+    <span className={styles.fieldError} id={id}>
       {message}
     </span>
   );
@@ -335,6 +288,7 @@ export function AgencySetupClient() {
   const [summaryFilter, setSummaryFilter] = useState<SummaryFilter | null>(null);
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [saveError, setSaveError] = useState<string | null>(null);
+  const [saveSuccess, setSaveSuccess] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [addOpen, setAddOpen] = useState(false);
   const [newUser, setNewUser] = useState<NewUserInput>(EMPTY_NEW_USER);
@@ -343,6 +297,7 @@ export function AgencySetupClient() {
   const [adding, setAdding] = useState(false);
   const [guardOpen, setGuardOpen] = useState(false);
   const [announcement, setAnnouncement] = useState("");
+  const [focusTarget, setFocusTarget] = useState<string | null>(null);
   const pendingActionRef = useRef<(() => void) | null>(null);
   const addDialogRef = useRef<HTMLDivElement>(null);
   const addInitialRef = useRef<HTMLInputElement>(null);
@@ -358,6 +313,7 @@ export function AgencySetupClient() {
     [selectedUser],
   );
   const dirty = Boolean(draft && savedDraft && !equalDraft(draft, savedDraft));
+  const hasFieldErrors = Object.values(fieldErrors).some(Boolean);
 
   const fetchSetup = useCallback(async (signal?: AbortSignal) => {
     setLoading(true);
@@ -420,6 +376,15 @@ export function AgencySetupClient() {
   useDialogFocus(addOpen, addDialogRef, addInitialRef, closeAdd);
   useDialogFocus(guardOpen, guardDialogRef, guardInitialRef, cancelGuard);
 
+  useEffect(() => {
+    if (!focusTarget || (guardOpen && !addOpen)) return;
+    const frame = window.requestAnimationFrame(() => {
+      focusField(focusTarget, (id) => document.getElementById(id));
+      setFocusTarget(null);
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [addOpen, focusTarget, guardOpen]);
+
   const requestAction = useCallback(
     (action: () => void) => {
       if (dirty) {
@@ -439,6 +404,7 @@ export function AgencySetupClient() {
         setDraft(toEditableUser(user));
         setFieldErrors({});
         setSaveError(null);
+        setSaveSuccess(null);
       });
     },
     [requestAction],
@@ -452,12 +418,14 @@ export function AgencySetupClient() {
       return next;
     });
     setSaveError(null);
+    setSaveSuccess(null);
   }, []);
 
   const discardEditor = useCallback(() => {
     setDraft(savedDraft);
     setFieldErrors({});
     setSaveError(null);
+    setSaveSuccess(null);
     setAnnouncement("Unsaved changes discarded.");
   }, [savedDraft]);
 
@@ -466,14 +434,23 @@ export function AgencySetupClient() {
     const errors = validateEditor(draft);
     if (Object.keys(errors).length) {
       setFieldErrors(errors);
-      setSaveError("Check the highlighted fields before saving.");
+      setSaveError(null);
+      setSaveSuccess(null);
+      if (guardOpen) {
+        pendingActionRef.current = null;
+        setGuardOpen(false);
+      }
+      setFocusTarget(firstInvalidId(errors, EDITOR_FIELDS));
       return false;
     }
     setSaving(true);
     setFieldErrors({});
     setSaveError(null);
-    try {
-      const user = await saveAgencyUser(draft);
+    setSaveSuccess(null);
+    const result = await attemptSave(draft, saveAgencyUser);
+    setSaving(false);
+    if (result.kind === "saved") {
+      const { user } = result;
       setPayload((current) => {
         if (!current) return current;
         const users = current.users
@@ -485,25 +462,36 @@ export function AgencySetupClient() {
         return { ...current, summary: deriveOverview(users), users };
       });
       setDraft(toEditableUser(user));
+      setSaveSuccess(`${user.displayName} was saved. Setup status is ${SETUP_STATE_LABELS[user.state].toLowerCase()}.`);
       setAnnouncement(`${user.displayName} was saved.`);
       if (sessionState.kind === "authenticated" && sessionState.context.user.id === user.id) {
-        await refreshSession({ background: true });
+        try {
+          await refreshSession({ background: true });
+        } catch {
+          setSaveSuccess(`${user.displayName} was saved. Refresh this page to see updated personal access.`);
+        }
       }
       return true;
-    } catch (error) {
+    } else {
+      const { error } = result;
       const apiError =
         error instanceof AgencySetupApiError
           ? error
           : new AgencySetupApiError("Agency Setup could not complete the request.", 503);
       setFieldErrors(apiError.fieldErrors ?? {});
       setSaveError(
-        `Save failed; nothing was changed and the ADMIN may retry or discard. ${apiError.message}`,
+        `Save failed. Nothing changed; your entries are still here. ${apiError.message}`,
       );
+      if (apiError.fieldErrors && Object.keys(apiError.fieldErrors).length) {
+        if (guardOpen) {
+          pendingActionRef.current = null;
+          setGuardOpen(false);
+        }
+        setFocusTarget(firstInvalidId(apiError.fieldErrors, EDITOR_FIELDS));
+      }
       return false;
-    } finally {
-      setSaving(false);
     }
-  }, [draft, sessionState, refreshSession]);
+  }, [draft, guardOpen, sessionState, refreshSession]);
 
   const handleCreate = useCallback(
     async (event: FormEvent<HTMLFormElement>) => {
@@ -511,6 +499,7 @@ export function AgencySetupClient() {
       const errors = validateNewUser(newUser);
       if (Object.keys(errors).length) {
         setAddErrors(errors);
+        setFocusTarget(firstInvalidId(errors, ADD_FIELDS));
         return;
       }
       setAdding(true);
@@ -530,6 +519,7 @@ export function AgencySetupClient() {
         setDraft(toEditableUser(user));
         setNewUser(EMPTY_NEW_USER);
         setAddOpen(false);
+        setSaveSuccess(`${user.displayName} was added as a draft. Finish setup in the editor.`);
         setAnnouncement(`${user.displayName} was added as a draft.`);
       } catch (error) {
         const apiError =
@@ -538,6 +528,7 @@ export function AgencySetupClient() {
             : new AgencySetupApiError("Agency Setup could not add this user.", 503);
         setAddErrors(apiError.fieldErrors ?? {});
         setAddError(apiError.message);
+        if (apiError.fieldErrors) setFocusTarget(firstInvalidId(apiError.fieldErrors, ADD_FIELDS));
       } finally {
         setAdding(false);
       }
@@ -573,6 +564,7 @@ export function AgencySetupClient() {
     setDraft(savedDraft);
     setFieldErrors({});
     setSaveError(null);
+    setSaveSuccess(null);
     runPendingAction();
   }
 
@@ -581,6 +573,7 @@ export function AgencySetupClient() {
       setNewUser(EMPTY_NEW_USER);
       setAddErrors({});
       setAddError(null);
+      setSaveSuccess(null);
       setAddOpen(true);
     });
   }
@@ -781,6 +774,13 @@ export function AgencySetupClient() {
                   <div><dt>Rep Profile</dt><dd>{repProfileLabel(selectedUser)}</dd></div>
                 </dl>
 
+                <div className={styles.formIntro}>
+                  <strong>Complete this user&apos;s setup</strong>
+                  <p>Fields marked <span className={styles.requiredMark}>Required</span> must be filled before saving. Rep fields are required for Reps and for Admins who turn on Rep participation.</p>
+                </div>
+                <ValidationSummary className={styles.validationSummary} errors={fieldErrors} fields={EDITOR_FIELDS} title="Check the fields below" />
+                {saveError ? <div className={styles.saveError} role="alert">{saveError}</div> : null}
+
                 <section className={styles.editorSection} aria-labelledby="user-details-title">
                   <div className={styles.sectionHeading}>
                     <p className={styles.eyebrow}>User details</p>
@@ -789,20 +789,24 @@ export function AgencySetupClient() {
                   </div>
                   <div className={styles.formGrid}>
                     <label className={styles.field}>
-                      <span>Name</span>
+                      <span>Name <span className={styles.requiredMark}>Required</span></span>
                       <input
+                        id={EDITOR_FIELDS.displayName.id}
                         aria-describedby={fieldErrors.displayName ? "name-error" : undefined}
                         aria-invalid={Boolean(fieldErrors.displayName)}
+                        aria-required="true"
                         onChange={(event) => updateDraft({ displayName: event.target.value }, ["displayName"])}
                         value={draft.displayName}
                       />
                       <FieldError id="name-error" message={fieldErrors.displayName} />
                     </label>
                     <label className={styles.field}>
-                      <span>Approved Google email</span>
+                      <span>Approved Google email <span className={styles.requiredMark}>Required</span></span>
                       <input
+                        id={EDITOR_FIELDS.approvedGoogleEmail.id}
                         aria-describedby={`google-email-help${fieldErrors.approvedGoogleEmail ? " google-email-error" : ""}`}
                         aria-invalid={Boolean(fieldErrors.approvedGoogleEmail)}
+                        aria-required="true"
                         inputMode="email"
                         onChange={(event) => updateDraft({ approvedGoogleEmail: event.target.value }, ["approvedGoogleEmail"])}
                         readOnly={linkedEmail}
@@ -815,10 +819,12 @@ export function AgencySetupClient() {
                       <FieldError id="google-email-error" message={fieldErrors.approvedGoogleEmail} />
                     </label>
                     <label className={styles.field}>
-                      <span>Access setting</span>
+                      <span>Access setting <span className={styles.requiredMark}>Required</span></span>
                       <select
+                        id={EDITOR_FIELDS.accessSetting.id}
                         aria-describedby={fieldErrors.accessSetting ? "access-setting-error" : undefined}
                         aria-invalid={Boolean(fieldErrors.accessSetting)}
+                        aria-required="true"
                         onChange={(event) => updateDraft(
                           { accessSetting: event.target.value as EditableUser["accessSetting"] },
                           ["accessSetting"],
@@ -841,16 +847,18 @@ export function AgencySetupClient() {
                       <h3 id="access-title">Access</h3>
                       <p>What can they do?</p>
                     </div>
-                    <span className={styles.lockedBadge}>Locked role templates</span>
+                    <span className={styles.lockedBadge}>Choose one role · Required</span>
                   </div>
-                  <fieldset className={styles.roleGrid}>
-                    <legend className={styles.srOnly}>Choose one locked role</legend>
+                  <fieldset className={styles.roleGrid} aria-describedby={fieldErrors.role ? "role-error" : undefined} aria-invalid={Boolean(fieldErrors.role)}>
+                    <legend className={styles.srOnly}>Choose one locked role. Required.</legend>
                     {AGENCY_ROLES.map((role) => {
                       const template = roleTemplateFor(role, payload.roles);
                       const selected = draft.role === role;
                       return (
                         <label className={`${styles.roleCard} ${selected ? styles.roleCardSelected : ""}`} key={role}>
                           <input
+                            id={`setup-role-${role}`}
+                            aria-describedby={fieldErrors.role ? "role-error" : undefined}
                             checked={selected}
                             name="agency-role"
                             onChange={() => updateDraft({ role, repParticipation: role === "ADMIN" && draft.role === "ADMIN" && draft.repParticipation }, ["role", "repParticipation", "repProfile.displayName", "repProfile.hireDate"])}
@@ -869,15 +877,15 @@ export function AgencySetupClient() {
                   </fieldset>
                   <FieldError id="role-error" message={fieldErrors.role} />
                   {draft.role === "ADMIN" ? (
-                    <div>
+                    <div className={styles.participationPanel}>
                       <label className={styles.participationOption}>
-                        <input type="checkbox" checked={draft.repParticipation}
+                        <input id={EDITOR_FIELDS.repParticipation.id} type="checkbox" checked={draft.repParticipation}
                           aria-invalid={Boolean(fieldErrors.repParticipation)}
                           aria-describedby={`rep-participation-help${fieldErrors.repParticipation ? " rep-participation-error" : ""}`}
                           onChange={(event) => updateDraft({ repParticipation: event.target.checked }, ["repParticipation", "repProfile.displayName", "repProfile.hireDate"])} />
                         <strong>Also participates as a Rep</strong>
                       </label>
-                      <p id="rep-participation-help">Keep Admin access and use this person’s own Activity, Home, Goals and Stats. Complete the Rep Profile and save to enable it.</p>
+                      <p id="rep-participation-help">This keeps the Admin role. When turned on, Rep display name and hire date below are required before Save. Personal Activity, Home, Goals and Stats become available after eligible setup is saved.</p>
                       <FieldError id="rep-participation-error" message={fieldErrors.repParticipation} />
                       <p>Saved Rep participation: {selectedUser.repParticipation ? "Enabled" : "Not enabled"}{dirty ? " · Changes are not saved yet" : ""}</p>
                     </div>
@@ -905,25 +913,29 @@ export function AgencySetupClient() {
                     <div className={styles.sectionHeading}>
                       <p className={styles.eyebrow}>Rep profile</p>
                       <h3 id="rep-profile-title">Rep Profile</h3>
-                      <p>Complete the minimum Rep setup required for personal production access.{draft.role === "ADMIN" ? " The access role remains Admin." : ""}</p>
+                      <p>Required while this person participates as a Rep.{draft.role === "ADMIN" ? " Their access role remains Admin." : ""}</p>
                       {selectedUser.repSetupIssue ? <p role="status">{selectedUser.repSetupIssue}</p> : null}
                     </div>
                     <div className={styles.formGridTwo}>
                       <label className={styles.field}>
-                        <span>Rep display name</span>
+                        <span>Rep display name <span className={styles.requiredMark}>Required</span></span>
                         <input
+                          id={EDITOR_FIELDS["repProfile.displayName"].id}
                           aria-describedby={fieldErrors["repProfile.displayName"] ? "rep-name-error" : undefined}
                           aria-invalid={Boolean(fieldErrors["repProfile.displayName"])}
+                          aria-required="true"
                           onChange={(event) => updateDraft({ repDisplayName: event.target.value }, ["repProfile.displayName"])}
                           value={draft.repDisplayName}
                         />
                         <FieldError id="rep-name-error" message={fieldErrors["repProfile.displayName"]} />
                       </label>
                       <label className={styles.field}>
-                        <span>Hire date</span>
+                        <span>Hire date <span className={styles.requiredMark}>Required</span></span>
                         <input
+                          id={EDITOR_FIELDS["repProfile.hireDate"].id}
                           aria-describedby={fieldErrors["repProfile.hireDate"] ? "hire-date-error" : undefined}
                           aria-invalid={Boolean(fieldErrors["repProfile.hireDate"])}
+                          aria-required="true"
                           onChange={(event) => updateDraft({ hireDate: event.target.value }, ["repProfile.hireDate"])}
                           type="date"
                           value={draft.hireDate}
@@ -984,7 +996,6 @@ export function AgencySetupClient() {
                       <p>{selectedUser.repSetupIssue ?? "No saved setup issues."}</p>
                     )}
                   </div>
-                  {saveError ? <div className={styles.saveError} role="alert">{saveError}</div> : null}
                 </section>
               </article>
             ) : (
@@ -1004,15 +1015,22 @@ export function AgencySetupClient() {
           <div>
             <span>{changeCount} {changeCount === 1 ? "change" : "changes"}</span>
             <strong>{draft.displayName || "This user"} has unsaved changes</strong>
-            <small>One save updates the user, access, permissions, and Rep setup together.</small>
+            <small role={saveError ? "alert" : "status"}>{saving ? "Saving this user's setup…" : saveError ? "Save failed. Your entries are still here; correct any errors or retry." : hasFieldErrors ? "Correct the highlighted fields to save." : "One save updates access and Rep setup together."}</small>
           </div>
           <div className={styles.saveBarActions}>
-            <button className={styles.primaryButton} disabled={saving} onClick={() => void handleSave()} type="button">
+            <button className={styles.primaryButton} disabled={saving || hasFieldErrors} onClick={() => void handleSave()} type="button">
               {saving ? "Saving…" : "Save changes"}
             </button>
             <button className={styles.secondaryButton} disabled={saving} onClick={discardEditor} type="button">Discard</button>
           </div>
         </aside>
+      ) : null}
+
+      {saveSuccess && !dirty ? (
+        <div className={styles.successToast} role="status">
+          <span>{saveSuccess}</span>
+          <button aria-label="Dismiss success message" onClick={() => setSaveSuccess(null)} type="button">Close</button>
+        </div>
       ) : null}
 
       {addOpen ? (
@@ -1021,14 +1039,17 @@ export function AgencySetupClient() {
             <button aria-label="Close Add User" className={styles.dialogClose} disabled={adding} onClick={closeAdd} type="button">×</button>
             <p className={styles.eyebrow}>People</p>
             <h2 id="add-user-title">Add User</h2>
-            <p>Start the person record, then finish permissions and Rep Profile setup in the normal editor.</p>
-            <form onSubmit={handleCreate}>
+            <p>Enter the required basics now. You can finish Rep setup in the user editor.</p>
+            <form noValidate onSubmit={handleCreate}>
+              <ValidationSummary className={styles.validationSummary} errors={addErrors} fields={ADD_FIELDS} title="Check the fields below" />
               <div className={styles.formGridTwo}>
                 <label className={styles.field}>
-                  <span>Name</span>
+                  <span>Name <span className={styles.requiredMark}>Required</span></span>
                   <input
+                    id={ADD_FIELDS.displayName.id}
                     aria-describedby={addErrors.displayName ? "add-name-error" : undefined}
                     aria-invalid={Boolean(addErrors.displayName)}
+                    aria-required="true"
                     autoComplete="name"
                     onChange={(event) => { setNewUser((current) => ({ ...current, displayName: event.target.value })); setAddErrors((current) => ({ ...current, displayName: "" })); }}
                     placeholder="Full name"
@@ -1038,10 +1059,12 @@ export function AgencySetupClient() {
                   <FieldError id="add-name-error" message={addErrors.displayName} />
                 </label>
                 <label className={styles.field}>
-                  <span>Approved Google email</span>
+                  <span>Approved Google email <span className={styles.requiredMark}>Required</span></span>
                   <input
+                    id={ADD_FIELDS.approvedGoogleEmail.id}
                     aria-describedby={addErrors.approvedGoogleEmail ? "add-email-error" : undefined}
                     aria-invalid={Boolean(addErrors.approvedGoogleEmail)}
+                    aria-required="true"
                     autoComplete="email"
                     inputMode="email"
                     onChange={(event) => { setNewUser((current) => ({ ...current, approvedGoogleEmail: event.target.value })); setAddErrors((current) => ({ ...current, approvedGoogleEmail: "" })); }}
@@ -1052,10 +1075,12 @@ export function AgencySetupClient() {
                   <FieldError id="add-email-error" message={addErrors.approvedGoogleEmail} />
                 </label>
                 <label className={styles.field}>
-                  <span>Role</span>
+                  <span>Role <span className={styles.requiredMark}>Required</span></span>
                   <select
+                    id={ADD_FIELDS.role.id}
                     aria-describedby={addErrors.role ? "add-role-error" : undefined}
                     aria-invalid={Boolean(addErrors.role)}
+                    aria-required="true"
                     onChange={(event) => {
                       setNewUser((current) => ({ ...current, role: event.target.value as NewUserInput["role"] }));
                       setAddErrors((current) => ({ ...current, role: "" }));
@@ -1068,16 +1093,17 @@ export function AgencySetupClient() {
                   <FieldError id="add-role-error" message={addErrors.role} />
                 </label>
                 <label className={styles.field}>
-                  <span>Access setting</span>
-                  <select onChange={(event) => setNewUser((current) => ({ ...current, accessSetting: event.target.value as NewUserInput["accessSetting"] }))} value={newUser.accessSetting}>
+                  <span>Access setting <span className={styles.requiredMark}>Required</span></span>
+                  <select id={ADD_FIELDS.accessSetting.id} aria-required="true" aria-invalid={Boolean(addErrors.accessSetting)} aria-describedby={addErrors.accessSetting ? "add-access-error" : undefined} onChange={(event) => { setNewUser((current) => ({ ...current, accessSetting: event.target.value as NewUserInput["accessSetting"] })); setAddErrors((current) => ({ ...current, accessSetting: "" })); }} value={newUser.accessSetting}>
                     <option value="READY_FOR_FIRST_SIGN_IN">Ready for first sign-in</option>
                     <option value="INACTIVE">Inactive</option>
                   </select>
+                  <FieldError id="add-access-error" message={addErrors.accessSetting} />
                 </label>
               </div>
               {addError ? <div className={styles.dialogError} role="alert">{addError}</div> : null}
               <div className={styles.dialogActions}>
-                <button className={styles.primaryButton} disabled={adding} type="submit">{adding ? "Creating…" : "Create draft"}</button>
+                <button className={styles.primaryButton} disabled={adding || Object.values(addErrors).some(Boolean)} type="submit">{adding ? "Creating…" : "Create draft"}</button>
                 <button className={styles.secondaryButton} disabled={adding} onClick={closeAdd} type="button">Cancel</button>
               </div>
             </form>
@@ -1090,12 +1116,12 @@ export function AgencySetupClient() {
           <div aria-labelledby="unsaved-user-title" aria-modal="true" className={`${styles.dialog} ${styles.guardDialog}`} ref={guardDialogRef} role="dialog">
             <p className={styles.eyebrow}>Unsaved user</p>
             <h2 id="unsaved-user-title">Save changes to {draft.displayName || "this user"}?</h2>
-            <p>Save this user before continuing, or discard the changes.</p>
+            <p>{hasFieldErrors ? "Correct the highlighted fields before saving. Cancel to return to the editor, or discard your changes." : "Save this user before continuing, or discard the changes."}</p>
             {saveError ? <div className={styles.dialogError} role="alert">{saveError}</div> : null}
             <div className={styles.dialogActions}>
-              <button className={styles.primaryButton} disabled={saving} onClick={() => void saveAndContinue()} ref={guardInitialRef} type="button">{saving ? "Saving…" : "Save changes"}</button>
+              <button className={styles.primaryButton} disabled={saving || hasFieldErrors} onClick={() => void saveAndContinue()} ref={hasFieldErrors ? undefined : guardInitialRef} type="button">{saving ? "Saving…" : "Save changes"}</button>
               <button className={styles.dangerButton} disabled={saving} onClick={discardAndContinue} type="button">Discard changes</button>
-              <button className={styles.secondaryButton} disabled={saving} onClick={cancelGuard} type="button">Cancel</button>
+              <button className={styles.secondaryButton} disabled={saving} onClick={cancelGuard} ref={hasFieldErrors ? guardInitialRef : undefined} type="button">Cancel</button>
             </div>
           </div>
         </div>
