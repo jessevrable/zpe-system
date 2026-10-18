@@ -633,15 +633,41 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
+.formIntro {
+  margin: 20px 26px 0;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #f8faf9;
+  padding: 15px 17px;
+}
+
+.formIntro strong {
+  font-size: 0.95rem;
+}
+
+.formIntro p {
+  margin: 5px 0 0;
+  color: var(--muted);
+  font-size: 0.83rem;
+  line-height: 1.5;
+}
+
+.requiredMark {
+  color: var(--red);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: normal;
+  text-transform: none;
+}
+
 .field {
   display: flex;
   min-width: 0;
   flex-direction: column;
   color: #405047;
-  font-size: 0.64rem;
-  font-weight: 800;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: normal;
 }
 
 .field input,
@@ -675,7 +701,7 @@
 .field > small {
   margin-top: 6px;
   color: var(--muted);
-  font-size: 0.61rem;
+  font-size: 0.75rem;
   font-weight: 400;
   letter-spacing: normal;
   line-height: 1.4;
@@ -685,7 +711,7 @@
 .fieldError {
   margin-top: 6px;
   color: var(--red);
-  font-size: 0.66rem;
+  font-size: 0.76rem;
   font-weight: 700;
   letter-spacing: normal;
   line-height: 1.35;
@@ -702,14 +728,14 @@
   border: 0;
   padding: 0;
   gap: 9px;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
 .roleCard {
   position: relative;
   display: flex;
   min-width: 0;
-  min-height: 142px;
+  min-height: 120px;
   border: 1px solid var(--line);
   border-radius: 9px;
   background: #fafbfa;
@@ -995,6 +1021,70 @@
   font-size: 0.72rem;
   font-weight: 700;
   line-height: 1.4;
+}
+
+.editor > .saveError {
+  margin: 14px 26px 0;
+}
+
+.successToast {
+  position: fixed;
+  z-index: 45;
+  right: 18px;
+  bottom: 18px;
+  display: flex;
+  width: min(440px, calc(100vw - 36px));
+  border: 1px solid #bcd8c9;
+  border-radius: 8px;
+  background: #f0f8f4;
+  box-shadow: 0 10px 30px rgb(24 36 30 / 14%);
+  padding: 12px 14px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  color: var(--green);
+  font-size: 0.83rem;
+  font-weight: 700;
+  line-height: 1.45;
+}
+
+.successToast button {
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.validationSummary {
+  margin: 16px 0;
+  border: 1px solid #e7c3be;
+  border-radius: 10px;
+  background: var(--red-bg);
+  padding: 14px 17px;
+  color: var(--red);
+  font-size: 0.83rem;
+  line-height: 1.45;
+}
+
+.editor > .validationSummary {
+  margin: 14px 26px 0;
+}
+
+.validationSummary p {
+  margin: 4px 0 8px;
+}
+
+.validationSummary ul {
+  margin: 0;
+  padding-left: 19px;
+}
+
+.validationSummary a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
 }
 
 .emptyEditor,
@@ -1322,12 +1412,25 @@
     padding-left: 18px;
   }
 
+  .formIntro,
+  .editor > .validationSummary,
+  .editor > .saveError {
+    margin-right: 18px;
+    margin-left: 18px;
+  }
+
   .saveBar {
     right: 10px;
     bottom: 10px;
     left: 10px;
     align-items: stretch;
     flex-direction: column;
+  }
+
+  .successToast {
+    right: 10px;
+    bottom: 10px;
+    width: calc(100vw - 20px);
   }
 
   .saveBarActions > button {
@@ -1365,4 +1468,19 @@
   width: 20px;
   height: 20px;
   flex-shrink: 0;
+}
+
+.participationPanel {
+  margin-top: 18px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #f8faf9;
+  padding: 12px 15px;
+}
+
+.participationPanel p {
+  margin: 5px 0 0;
+  color: var(--muted);
+  font-size: 0.8rem;
+  line-height: 1.5;
 }
