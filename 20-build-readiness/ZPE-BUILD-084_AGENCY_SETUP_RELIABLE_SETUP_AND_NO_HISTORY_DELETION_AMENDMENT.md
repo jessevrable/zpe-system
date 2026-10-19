@@ -24,7 +24,7 @@ OWNS:
 - B084_NO_HISTORY_DELETE_ELIGIBILITY_AND_AUTHORITY
 - B084_DELETE_ATOMICITY_AND_CONCURRENCY
 - B084_IDENTITY_REUSE_AND_SESSION_BOUNDARY
-- B084_ACCEPTANCE_CHECK
+- ACCEPTANCE_CHECK
 - B084_REVIEW_AND_EXECUTION_BOUNDARY
 
 DOES_NOT_OWN:
@@ -117,7 +117,7 @@ CONFLICTS_WITH: B077's six-card and compact persisted-draft composition, CREATE_
 SUPERSEDES: Only after separate source adoption, the declared B077/B083 composition, prepared-user creation, initial first-Save completion and eligible no-history deletion prohibitions, plus the narrow AUTH-004 MANAGE_USERS action meaning. Existing facet permissions, identity, lifecycle, admission, role, scope, historical attribution, and last-ADMIN protections remain.
 MIGRATION_REQUIRED: NO existing-user or operational-history migration. New command receipts, deletion proof, and restricted deletion evidence may be introduced prospectively only in the approved candidate implementation.
 VALIDATION_REQUIRED: Source grammar, routing, dependency, governance, complexity, vocabulary and independent exact-head review; integration and browser tests for creation, replay, editing, deactivation, deletion proof and races, admission/session reuse, Activity smoke compatibility, keyboard and mobile behavior.
-ACCEPTANCE_CRITERIA: The B084_ACCEPTANCE_CHECK section.
+ACCEPTANCE_CRITERIA: The ACCEPTANCE_CHECK section.
 INTEGRATION_TARGET: B077 owns Agency Setup workflow and first-sign-in behavior; B083 owns ADMIN personal Rep participation; AUTH-004 owns the locked MANAGE_USERS meaning; B073 owns current-Rep Activity write requirements. A later human-approved integration must remove competing amendment truth and refresh routes.
 DRAFT_PLANNING_USE_APPROVAL:
 APPROVAL_SCOPE: The verified owner task approves bounded Agency Setup source and implementation candidate preparation through tested, independently reviewed draft PRs. B084 may be used to plan and review only that candidate in the isolated branch.
@@ -288,7 +288,7 @@ The server maintains restricted deletion cutoffs for both a previously linked pr
 
 ---
 
-SECTION_ID: B084_ACCEPTANCE_CHECK
+SECTION_ID: ACCEPTANCE_CHECK
 SECTION_TYPE: VALIDATION
 SECTION_SCOPE:
 - CANDIDATE_BEHAVIOR_REGRESSION
