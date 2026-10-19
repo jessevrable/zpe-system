@@ -23,15 +23,17 @@ type Data = Record<string, unknown>;
 type Ref = { path: string };
 class MemoryStore {
   data = new Map<string, Data>();
+  identityData = new Map<string, Data>();
   queue = Promise.resolve();
   fail: "second-set" | "before-commit" | "lost-response" | undefined;
   retryCallback = false;
   committed = 0;
   doc(path: string): Ref { return { path }; }
-  snapshot() { return JSON.stringify([...this.data]); }
+  snapshot() { return JSON.stringify({ rows: [...this.data], identity: [...this.identityData] }); }
   async runTransaction<T>(callback: (transaction: {
     get: (ref: Ref) => Promise<{ exists: boolean; data: () => Data | undefined }>;
     set: (ref: Ref, data: Data) => void;
+    update: (ref: Ref, data: Data) => void;
   }) => Promise<T>): Promise<T> {
     let release!: () => void;
     const prior = this.queue;
@@ -39,20 +41,27 @@ class MemoryStore {
     await prior;
     try {
       const attempt = async () => {
-        const pending: [string, Data][] = [];
+        const pending: [string, Data, "set" | "update"][] = [];
         const result = await callback({
-          get: async (ref) => ({ exists: this.data.has(ref.path), data: () => this.data.get(ref.path) }),
+          get: async (ref) => ({
+            exists: this.data.has(ref.path) || this.identityData.has(ref.path),
+            data: () => this.data.get(ref.path) ?? this.identityData.get(ref.path),
+          }),
           set: (ref, data) => {
             if (this.fail === "second-set" && pending.length === 1) throw new Error("synthetic trace failure");
-            pending.push([ref.path, structuredClone(data)]);
+            pending.push([ref.path, structuredClone(data), "set"]);
           },
+          update: (ref, data) => pending.push([ref.path, structuredClone(data), "update"]),
         });
         return { pending, result };
       };
       if (this.retryCallback) { await attempt(); this.retryCallback = false; }
       const { pending, result } = await attempt();
       if (this.fail === "before-commit") throw new Error("synthetic transaction failure");
-      for (const [path, data] of pending) this.data.set(path, data);
+      for (const [path, data, operation] of pending) {
+        const target = path.startsWith("zpeFirstActivityTruthSliceReps/") ? this.data : this.identityData;
+        target.set(path, operation === "update" ? { ...target.get(path), ...data } : data);
+      }
       this.committed += pending.length;
       if (this.fail === "lost-response") throw new Error("synthetic response lost after commit");
       return result;
@@ -79,6 +88,7 @@ async function save(store: MemoryStore, repId: RepId = "rep-jordan", options: {
     tracePath: (id) => `zpeFirstActivityTruthSliceReps/${repId}/activityRows/2026-10-13/activityTrace/${id}`,
     actor: { id: repId === "rep-jordan" ? "user-jordan" : "user-taylor", displayName: repId },
     ownerRep: { id: repId, displayName: repId },
+    identity: { kind: "B075_SMOKE" },
     parsed: parsed(options.calls, options.sai),
     actionType: options.actionType ?? "CREATE",
     timestamp: options.timestamp ?? "2026-10-13T12:00:00.000Z",
@@ -249,6 +259,12 @@ test("actual Activity routes preserve opaque REP and explicit Admin own identiti
   });
   const fixtures = [fixture("jordan"), fixture("taylor"), fixture("opaque"), fixture("admin")];
   const adminAssignment = { id: "user-admin", userId: "user-admin", agencyId: "agency-fixture", roleId: "ADMIN", status: "ACTIVE", templateVersion: 1 };
+  for (const item of fixtures) {
+    store.identityData.set(`zpeOperationalUsers/${item.user.id}`, structuredClone(item.user));
+    store.identityData.set(`zpeOperationalReps/${item.rep.id}`, structuredClone(item.rep));
+    store.identityData.set(`zpeOperationalUserRepMappings/${item.mapping.id}`, structuredClone(item.mapping));
+  }
+  store.identityData.set("zpeAgencySetupRoleAssignments/user-admin", structuredClone(adminAssignment));
   const document = (data: Data & { id: string }) => ({ id: data.id, exists: true, data: () => data });
   const collection = mock.method(firestore, "collection", (name: string) => {
     let filter: [string, unknown] | undefined;
@@ -302,6 +318,8 @@ test("actual Activity routes preserve opaque REP and explicit Admin own identiti
       const payload = await response.json();
       assert.equal(payload.row.activityOwnerRep.repId, fixture(suffix).rep.id);
       assert.equal(payload.row.actingUser.userId, fixture(suffix).user.id);
+      assert.equal(store.identityData.get(`zpeOperationalUsers/${fixture(suffix).user.id}`)?.hasOperationalActivity, true);
+      assert.equal(store.identityData.get(`zpeOperationalReps/${fixture(suffix).rep.id}`)?.hasOperationalActivity, true);
     }
     assert.equal(network.mock.callCount(), 0);
     allowSyntheticRead = true;

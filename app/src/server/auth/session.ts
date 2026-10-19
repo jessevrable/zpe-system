@@ -56,6 +56,7 @@ export type FirebaseSessionAuth = Pick<
 >;
 
 export type VerifiedFirstSignInIdentity = {
+  authTimeSeconds?: number;
   emailVerified: boolean;
   providerUid: string;
   signInProvider?: string;
@@ -123,6 +124,7 @@ export async function createServerSession(
         : undefined;
 
     return {
+      authTimeSeconds: decoded.auth_time,
       emailVerified: decoded.email_verified === true,
       providerUid,
       sessionCookie,
@@ -156,6 +158,9 @@ export async function verifyServerSessionIdentity(
 
     return {
       providerUid: requireProviderUid(decoded),
+      ...(Number.isInteger(decoded.auth_time) && decoded.auth_time > 0
+        ? { authTimeSeconds: decoded.auth_time }
+        : {}),
       emailVerified: decoded.email_verified === true,
       ...(typeof decoded.email === "string" ? { verifiedEmail: decoded.email } : {}),
       ...(typeof decoded.firebase?.sign_in_provider === "string"

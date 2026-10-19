@@ -1,4 +1,5 @@
 import "server-only";
+import { createHash } from "node:crypto";
 import { hasRepParticipation } from "../../auth/rep-participation";
 
 import {
@@ -14,20 +15,31 @@ import { createFirestoreOperationalIdentityStore } from "../auth/firestore-ident
 import { resolveBaseOperationalIdentity } from "../auth/operational-identity";
 import { getFirebaseAdminFirestore } from "../firebase/admin";
 import {
+  DELETED_EMAIL_CUTOFFS,
+  DELETED_PROVIDER_CUTOFFS,
+  DELETED_REP_IDS,
+  DELETED_USER_IDS,
+  deletedEmailCutoffDocumentId,
+  deletedProviderCutoffDocumentId,
+} from "./deletion-guard";
+import {
   AGENCY_SETUP_COLLECTIONS,
   LOCKED_ROLE_TEMPLATES,
   LOCKED_ROLE_TEMPLATE_VERSION,
   activationAuthorizationId,
   activationAuthorizationMatches,
   canonicalizeApprovedEmail,
+  createRequestDocumentId,
   hasConflictingLegacyEmailOwner,
   isEffectiveLinkedAdmin,
   isAgencySetupAccessSetting,
   isAgencySetupRole,
+  isCreateRequestId,
   mappingDocumentId,
   providerBindingDocumentId,
   reservationDocumentId,
   roleHasPermissions,
+  saveRequestDocumentId,
   summarizeAgencySetupUsers,
   toAgencySetupUserDto,
   validateCreateInput,
@@ -44,11 +56,13 @@ import {
 
 export type AgencySetupActor = {
   agencyId: string;
+  authTimeSeconds?: number;
   providerUid: string;
   userId: string;
 };
 
 export type FirstSignInIdentity = {
+  authTimeSeconds?: number;
   emailVerified: boolean;
   providerUid: string;
   signInProvider?: string;
@@ -60,7 +74,8 @@ export type FirstSignInLinkResult =
   | "ALREADY_BOUND"
   | "NO_PREPARED_MATCH"
   | "INACTIVE"
-  | "NOT_READY";
+  | "NOT_READY"
+  | "SESSION_TOO_OLD";
 
 export type AgencySetupErrorReason =
   | "FORBIDDEN"
@@ -74,7 +89,12 @@ export type AgencySetupErrorReason =
   | "REP_LIFECYCLE_NOT_ELIGIBLE"
   | "REP_SETUP_CONFLICT"
   | "SETUP_INTEGRITY_CONFLICT"
-  | "FIRST_SIGN_IN_CONFLICT";
+  | "FIRST_SIGN_IN_CONFLICT"
+  | "CREATE_REQUEST_CONFLICT"
+  | "CREATE_ALREADY_REMOVED"
+  | "SAVE_REQUEST_CONFLICT"
+  | "SAVE_ALREADY_REMOVED"
+  | "SESSION_PREDATES_ACCOUNT_RECREATION";
 
 export class AgencySetupError extends Error {
   constructor(
@@ -125,7 +145,7 @@ function optionalString(data: DocumentData, field: string): string | undefined {
   return typeof value === "string" && value.trim() ? value.trim() : undefined;
 }
 
-function parseUser(snapshot: DocumentSnapshot): AgencySetupUserRecord {
+export function parseUser(snapshot: DocumentSnapshot): AgencySetupUserRecord {
   const data = snapshot.data();
   if (!snapshot.exists || !data) throw new AgencySetupError("NOT_FOUND");
   const role = data.role;
@@ -370,7 +390,71 @@ function hasErrors(errors: AgencySetupFieldErrors): boolean {
   return Object.keys(errors).length > 0;
 }
 
-function assertRoleAssignment(
+function createRequestFingerprint(input: AgencySetupCreateInput): string {
+  const normalized = {
+    accessSetting: input.accessSetting,
+    approvedGoogleEmail: canonicalizeApprovedEmail(input.approvedGoogleEmail),
+    displayName: input.displayName.trim(),
+    role: input.role,
+    repParticipation: input.role === "ADMIN" && input.repParticipation === true,
+    ...(hasRepParticipation(input) ? {
+      repProfile: {
+        displayName: input.repProfile!.displayName.trim(),
+        hireDate: input.repProfile!.hireDate.trim(),
+      },
+    } : {}),
+  };
+  return createHash("sha256").update(JSON.stringify(normalized)).digest("hex");
+}
+
+function saveRequestFingerprint(input: AgencySetupSaveInput): string {
+  return createHash("sha256").update(JSON.stringify({
+    accessSetting: input.accessSetting,
+    approvedGoogleEmail: canonicalizeApprovedEmail(input.approvedGoogleEmail),
+    displayName: input.displayName.trim(),
+    repParticipation: input.repParticipation ?? null,
+    ...(input.repProfile ? { repProfile: {
+      displayName: input.repProfile.displayName.trim(),
+      hireDate: input.repProfile.hireDate.trim(),
+    } } : {}),
+    role: input.role,
+    setupVersion: input.setupVersion,
+    userId: input.userId,
+  })).digest("hex");
+}
+
+async function replayUserDto(
+  transaction: Transaction,
+  firestore: Firestore,
+  snapshot: DocumentSnapshot,
+  agencyId: string,
+): Promise<AgencySetupUserDto> {
+  const user = parseUser(snapshot);
+  if (user.agencyId !== agencyId) throw new AgencySetupError("SETUP_INTEGRITY_CONFLICT");
+  let rep: AgencySetupRepProfileRecord | undefined;
+  let repSetupIssue: string | undefined;
+  if (user.repId && user.mappingId) {
+    const mappings = firestore.collection(AGENCY_SETUP_COLLECTIONS.mappings);
+    const [repSnapshot, mappingSnapshot, mappingsForUser, mappingsForRep] = await Promise.all([
+      transaction.get(firestore.collection(AGENCY_SETUP_COLLECTIONS.reps).doc(user.repId)),
+      transaction.get(mappings.doc(user.mappingId)),
+      transaction.get(mappings.where("userId", "==", user.id)),
+      transaction.get(mappings.where("repId", "==", user.repId)),
+    ]);
+    const relationship = { mappingSnapshot, mappingsForRep, mappingsForUser, repSnapshot, user };
+    if (hasExactRepMappingContext(relationship) || hasExactInactiveRepMappingContext(relationship)) {
+      try { rep = parseRep(repSnapshot); } catch (error) {
+        if (!(error instanceof AgencySetupError)) throw error;
+      }
+    }
+  }
+  if (hasRepParticipation(user) && !rep && user.role === "ADMIN") {
+    repSetupIssue = "Personal Rep access is unavailable. Review the Rep profile and mapping; Admin access is separate.";
+  }
+  return toAgencySetupUserDto(user, rep, repSetupIssue);
+}
+
+export function assertRoleAssignment(
   data: DocumentData | undefined,
   user: AgencySetupUserRecord,
   required: readonly AgencySetupPermission[],
@@ -427,7 +511,7 @@ function assertActorContext(
   assertRoleAssignment(assignment.data(), user, required);
 }
 
-async function assertActorInTransaction(
+export async function assertActorInTransaction(
   transaction: Transaction,
   firestore: Firestore,
   actor: AgencySetupActor,
@@ -436,6 +520,20 @@ async function assertActorInTransaction(
   const userRef = firestore.collection(AGENCY_SETUP_COLLECTIONS.users).doc(actor.userId);
   const userSnapshot = await transaction.get(userRef);
   const user = parseUser(userSnapshot);
+  const [providerCutoffSnapshot, emailCutoffSnapshot] = await Promise.all([
+    transaction.get(firestore.collection(DELETED_PROVIDER_CUTOFFS)
+      .doc(deletedProviderCutoffDocumentId(actor.providerUid))),
+    transaction.get(firestore.collection(DELETED_EMAIL_CUTOFFS)
+      .doc(deletedEmailCutoffDocumentId(canonicalizeApprovedEmail(user.approvedEmail)))),
+  ]);
+  for (const cutoffSnapshot of [providerCutoffSnapshot, emailCutoffSnapshot]) {
+    if (!cutoffSnapshot.exists) continue;
+    const cutoff = cutoffSnapshot.data()?.cutoffEpochSeconds;
+    if (!Number.isInteger(cutoff) || typeof cutoff !== "number" || cutoff < 0 ||
+      !Number.isInteger(actor.authTimeSeconds) || actor.authTimeSeconds! <= cutoff) {
+      throw new AgencySetupError("SESSION_PREDATES_ACCOUNT_RECREATION");
+    }
+  }
   const assignmentRef = firestore.collection(AGENCY_SETUP_COLLECTIONS.roleAssignments).doc(actor.userId);
   const bindingRef = firestore.collection(AGENCY_SETUP_COLLECTIONS.providerBindings).doc(
     providerBindingDocumentId(actor.providerUid),
@@ -462,7 +560,7 @@ async function assertActorInTransaction(
   return user;
 }
 
-function setAudit(
+export function setAudit(
   transaction: Transaction,
   firestore: Firestore,
   actor: AgencySetupActor | { userId: "SYSTEM"; agencyId: string },
@@ -669,19 +767,56 @@ class FirestoreAgencySetupService implements AgencySetupService {
   async create(actor: AgencySetupActor, input: AgencySetupCreateInput): Promise<AgencySetupUserDto> {
     const errors = validateCreateInput(input);
     if (hasErrors(errors)) throw new AgencySetupError("VALIDATION_FAILED", errors);
+    if (!isCreateRequestId(input.requestId)) throw new AgencySetupError("VALIDATION_FAILED");
     const email = canonicalizeApprovedEmail(input.approvedGoogleEmail);
-    const accessSetting = input.accessSetting ?? "READY_FOR_FIRST_SIGN_IN";
+    const participates = hasRepParticipation(input);
+    const requestFingerprint = createRequestFingerprint(input);
     const userRef = this.firestore.collection(AGENCY_SETUP_COLLECTIONS.users).doc();
     const assignmentRef = this.firestore.collection(AGENCY_SETUP_COLLECTIONS.roleAssignments).doc(userRef.id);
     const reservationRef = this.firestore.collection(AGENCY_SETUP_COLLECTIONS.emailReservations).doc(reservationDocumentId(email));
+    const requestRef = this.firestore.collection(AGENCY_SETUP_COLLECTIONS.createRequests)
+      .doc(createRequestDocumentId(actor.agencyId, input.requestId));
+    const repRef = participates ? this.firestore.collection(AGENCY_SETUP_COLLECTIONS.reps).doc() : undefined;
+    const mappingRef = participates
+      ? this.firestore.collection(AGENCY_SETUP_COLLECTIONS.mappings).doc(mappingDocumentId(userRef.id))
+      : undefined;
+    const deletedUserRef = this.firestore.collection(DELETED_USER_IDS).doc(userRef.id);
+    const deletedRepRef = repRef ? this.firestore.collection(DELETED_REP_IDS).doc(repRef.id) : undefined;
 
     return this.firestore.runTransaction(async (transaction) => {
-      await assertActorInTransaction(transaction, this.firestore, actor, CREATE_PERMISSIONS);
+      await assertActorInTransaction(transaction, this.firestore, actor, SAVE_PERMISSIONS);
+      const existingRequest = await transaction.get(requestRef);
+      if (existingRequest.exists) {
+        const marker = existingRequest.data();
+        if (marker?.agencyId !== actor.agencyId || marker.actorUserId !== actor.userId ||
+          marker.fingerprint !== requestFingerprint || marker.fingerprintVersion !== 1 ||
+          typeof marker.userId !== "string") {
+          throw new AgencySetupError("CREATE_REQUEST_CONFLICT");
+        }
+        if (marker.removedAt) throw new AgencySetupError("CREATE_ALREADY_REMOVED");
+        const existingUserSnapshot = await transaction.get(
+          this.firestore.collection(AGENCY_SETUP_COLLECTIONS.users).doc(marker.userId),
+        );
+        if (!existingUserSnapshot.exists) throw new AgencySetupError("CREATE_ALREADY_REMOVED");
+        if (existingUserSnapshot.data()?.createRequestMarkerId !== requestRef.id) {
+          throw new AgencySetupError("SETUP_INTEGRITY_CONFLICT");
+        }
+        return replayUserDto(transaction, this.firestore, existingUserSnapshot, actor.agencyId);
+      }
       const users = this.firestore.collection(AGENCY_SETUP_COLLECTIONS.users);
-      const [reservation, approvedEmailUsers, verifiedEmailUsers] = await Promise.all([
+      const mappings = this.firestore.collection(AGENCY_SETUP_COLLECTIONS.mappings);
+      const [userSnapshot, assignmentSnapshot, deletedUser, deletedRep, reservation, approvedEmailUsers, verifiedEmailUsers, repSnapshot, mappingSnapshot, mappingsForUser, mappingsForRep] = await Promise.all([
+        transaction.get(userRef),
+        transaction.get(assignmentRef),
+        transaction.get(deletedUserRef),
+        deletedRepRef ? transaction.get(deletedRepRef) : Promise.resolve(undefined),
         transaction.get(reservationRef),
         transaction.get(users.where("approvedEmail", "==", email).limit(2)),
         transaction.get(users.where("verifiedEmail", "==", email).limit(2)),
+        repRef ? transaction.get(repRef) : Promise.resolve(undefined),
+        mappingRef ? transaction.get(mappingRef) : Promise.resolve(undefined),
+        mappingRef ? transaction.get(mappings.where("userId", "==", userRef.id)) : Promise.resolve(undefined),
+        repRef ? transaction.get(mappings.where("repId", "==", repRef.id)) : Promise.resolve(undefined),
       ]);
       const legacyEmailOwnerIds = [
         ...approvedEmailUsers.docs.map((document) => document.id),
@@ -689,31 +824,61 @@ class FirestoreAgencySetupService implements AgencySetupService {
       ];
       if (reservation.exists || hasConflictingLegacyEmailOwner(legacyEmailOwnerIds)) {
         throw new AgencySetupError("EMAIL_ALREADY_ASSIGNED", {
-        approvedGoogleEmail: "The approved Google email must be unique.",
+          approvedGoogleEmail: "The approved Google email must be unique.",
         });
       }
+      if (userSnapshot.exists || assignmentSnapshot.exists || deletedUser.exists || deletedRep?.exists) {
+        throw new AgencySetupError("SETUP_INTEGRITY_CONFLICT");
+      }
+      if (repSnapshot?.exists || mappingSnapshot?.exists ||
+        mappingsForUser?.docs.length || mappingsForRep?.docs.length) {
+        throw new AgencySetupError("REP_SETUP_CONFLICT");
+      }
       const now = Timestamp.now();
+      const status = input.accessSetting === "INACTIVE" ? "INACTIVE" : "ACTIVE";
+      const activationAuthorization = participates && repRef && mappingRef && status === "ACTIVE"
+        ? {
+          authorizationId: activationAuthorizationId(userRef.id, 1),
+          agencyId: actor.agencyId,
+          approvedEmail: email,
+          mappingId: mappingRef.id,
+          repId: repRef.id,
+          role: input.role === "ADMIN" ? "ADMIN" as const : "REP" as const,
+          ...(input.role === "ADMIN" ? { repParticipation: true } : {}),
+          setupVersion: 1,
+          userId: userRef.id,
+        } satisfies AgencySetupActivationAuthorization
+        : undefined;
       const user: AgencySetupUserRecord = {
         id: userRef.id,
-        accessSetting,
+        accessSetting: input.accessSetting,
+        ...(activationAuthorization ? { activationAuthorization } : {}),
         agencyId: actor.agencyId,
         approvedEmail: email,
         displayName: input.displayName.trim(),
-        draft: true,
+        draft: false,
+        ...(mappingRef ? { mappingId: mappingRef.id } : {}),
         operationalStatus: "OPERATIONAL",
+        ...(repRef ? { repId: repRef.id } : {}),
         role: input.role,
+        repParticipation: input.role === "ADMIN" && input.repParticipation === true,
         setupVersion: 1,
-        status: accessSetting === "INACTIVE" ? "INACTIVE" : "ACTIVE",
+        status,
       };
       transaction.set(userRef, {
         accessSetting: user.accessSetting,
+        ...(activationAuthorization ? { activationAuthorization } : {}),
         agencyId: user.agencyId,
         approvedEmail: user.approvedEmail,
+        createRequestMarkerId: requestRef.id,
         createdAt: now,
         displayName: user.displayName,
         draft: user.draft,
+        ...(mappingRef ? { mappingId: mappingRef.id } : {}),
         operationalStatus: user.operationalStatus,
+        ...(repRef ? { repId: repRef.id } : {}),
         role: user.role,
+        repParticipation: user.repParticipation,
         setupVersion: user.setupVersion,
         status: user.status,
         updatedAt: now,
@@ -735,27 +900,113 @@ class FirestoreAgencySetupService implements AgencySetupService {
         updatedAt: now,
         userId: userRef.id,
       });
+      let rep: AgencySetupRepProfileRecord | undefined;
+      if (participates && repRef && mappingRef) {
+        rep = {
+          id: repRef.id,
+          agencyId: actor.agencyId,
+          displayName: input.repProfile!.displayName.trim(),
+          hireDate: input.repProfile!.hireDate.trim(),
+          lifecycleStatus: "PENDING",
+          operationalStatus: "OPERATIONAL",
+        };
+        transaction.set(repRef, {
+          agencyId: rep.agencyId,
+          createdAt: now,
+          displayName: rep.displayName,
+          hireDate: rep.hireDate,
+          lifecycleStatus: rep.lifecycleStatus,
+          operationalStatus: rep.operationalStatus,
+          updatedAt: now,
+        });
+        transaction.set(mappingRef, {
+          active: true,
+          agencyId: actor.agencyId,
+          createdAt: now,
+          primary: true,
+          repId: rep.id,
+          status: "ACTIVE",
+          updatedAt: now,
+          userId: userRef.id,
+        });
+      }
+      transaction.set(requestRef, {
+        actorUserId: actor.userId,
+        agencyId: actor.agencyId,
+        createdAt: now,
+        fingerprint: requestFingerprint,
+        fingerprintVersion: 1,
+        userId: userRef.id,
+      });
       setAudit(transaction, this.firestore, actor, "USER_SETUP_CREATED", userRef.id, 1, now, {
-        resultingAccess: accessSetting,
+        resultingAccess: input.accessSetting,
         resultingApprovedEmail: email,
         resultingProviderLink: "NOT_LINKED",
         resultingRole: input.role,
-        resultingSavedState: "DRAFT",
+        resultingRepParticipation: user.repParticipation,
+        resultingSavedState: status === "INACTIVE" ? "INACTIVE" : "AWAITING_FIRST_SIGN_IN",
+        targetRepId: rep?.id ?? null,
       });
-      return toAgencySetupUserDto(user);
+      if (rep) {
+        setAudit(transaction, this.firestore, actor, "REP_PROFILE_CREATED", userRef.id, 1, now, {
+          resultingDisplayName: rep.displayName,
+          resultingHireDate: rep.hireDate,
+          resultingLifecycle: rep.lifecycleStatus,
+          resultingOperationalStatus: rep.operationalStatus,
+          targetRepId: rep.id,
+        });
+      }
+      if (activationAuthorization) {
+        setAudit(transaction, this.firestore, actor, "ONBOARDING_ACTIVATION_AUTHORIZATION_ISSUED", userRef.id, 1, now, {
+          activationAuthorizationId: activationAuthorization.authorizationId,
+          activationAuthorizationVersion: 1,
+          reason: "PENDING_REP_AWAITING_FIRST_SIGN_IN",
+          targetRepId: activationAuthorization.repId,
+        });
+      }
+      transaction.update(this.firestore.collection(AGENCY_SETUP_COLLECTIONS.users).doc(actor.userId), {
+        hasAdministrativeHistory: true,
+      });
+      return toAgencySetupUserDto(user, rep);
     });
   }
 
   async save(actor: AgencySetupActor, input: AgencySetupSaveInput): Promise<AgencySetupUserDto> {
-    const errors = validateSaveInput(input);
+    // A pure access deactivation may be the only safe action when Rep setup is damaged.
+    // Its exact scope is checked against the current record inside the transaction.
+    const errors = validateSaveInput(input, { skipRepProfile: input.accessSetting === "INACTIVE" });
     if (hasErrors(errors)) throw new AgencySetupError("VALIDATION_FAILED", errors);
+    if (!isCreateRequestId(input.requestId)) throw new AgencySetupError("VALIDATION_FAILED");
     if (!Number.isInteger(input.setupVersion) || input.setupVersion < 0 || !input.userId.trim()) {
       throw new AgencySetupError("VALIDATION_FAILED");
     }
+    const requestFingerprint = saveRequestFingerprint(input);
+    const requestRef = this.firestore.collection(AGENCY_SETUP_COLLECTIONS.saveRequests)
+      .doc(saveRequestDocumentId(actor.agencyId, input.requestId));
     const targetRef = this.firestore.collection(AGENCY_SETUP_COLLECTIONS.users).doc(input.userId);
 
     return this.firestore.runTransaction(async (transaction) => {
       await assertActorInTransaction(transaction, this.firestore, actor, SAVE_PERMISSIONS);
+      const existingRequest = await transaction.get(requestRef);
+      if (existingRequest.exists) {
+        const marker = existingRequest.data();
+        if (marker?.agencyId !== actor.agencyId || marker.actorUserId !== actor.userId ||
+          marker.userId !== input.userId || marker.baseVersion !== input.setupVersion ||
+          marker.fingerprint !== requestFingerprint || marker.fingerprintVersion !== 1) {
+          throw new AgencySetupError("SAVE_REQUEST_CONFLICT");
+        }
+        if (!Number.isInteger(marker.resultVersion) || marker.resultVersion !== input.setupVersion + 1) {
+          throw new AgencySetupError("SETUP_INTEGRITY_CONFLICT");
+        }
+        if (marker.removedAt) throw new AgencySetupError("SAVE_ALREADY_REMOVED");
+        const replaySnapshot = await transaction.get(targetRef);
+        if (!replaySnapshot.exists) throw new AgencySetupError("SAVE_ALREADY_REMOVED");
+        const replayUser = parseUser(replaySnapshot);
+        if (replayUser.agencyId !== actor.agencyId) throw new AgencySetupError("SETUP_INTEGRITY_CONFLICT");
+        if (replayUser.setupVersion < marker.resultVersion) throw new AgencySetupError("SETUP_INTEGRITY_CONFLICT");
+        if (replayUser.setupVersion > marker.resultVersion) throw new AgencySetupError("VERSION_CONFLICT");
+        return replayUserDto(transaction, this.firestore, replaySnapshot, actor.agencyId);
+      }
       const targetSnapshot = await transaction.get(targetRef);
       const current = parseUser(targetSnapshot);
       if (current.agencyId !== actor.agencyId) throw new AgencySetupError("NOT_FOUND");
@@ -763,9 +1014,21 @@ class FirestoreAgencySetupService implements AgencySetupService {
       const repParticipation = input.role === "ADMIN" &&
         (input.repParticipation ?? (current.role === "ADMIN" && current.repParticipation === true));
       const targetParticipation = { role: input.role, repParticipation };
-      const participationErrors = validateSaveInput({ ...input, repParticipation });
+      const accessOnlyDeactivation = input.accessSetting === "INACTIVE" &&
+        current.accessSetting !== "INACTIVE" && current.status === "ACTIVE" &&
+        input.displayName.trim() === current.displayName &&
+        canonicalizeApprovedEmail(input.approvedGoogleEmail) === current.approvedEmail &&
+        input.role === current.role &&
+        repParticipation === (current.role === "ADMIN" && current.repParticipation === true) &&
+        input.repProfile === undefined;
+      const participationErrors = validateSaveInput(
+        { ...input, repParticipation },
+        { skipRepProfile: accessOnlyDeactivation },
+      );
       if (hasErrors(participationErrors)) throw new AgencySetupError("VALIDATION_FAILED", participationErrors);
-      if (repParticipation && current.operationalStatus !== "OPERATIONAL") throw new AgencySetupError("FORBIDDEN");
+      if (!accessOnlyDeactivation && repParticipation && current.operationalStatus !== "OPERATIONAL") {
+        throw new AgencySetupError("FORBIDDEN");
+      }
 
       const email = canonicalizeApprovedEmail(input.approvedGoogleEmail);
       if (current.providerUid && email !== current.approvedEmail) {
@@ -876,6 +1139,65 @@ class FirestoreAgencySetupService implements AgencySetupService {
       }
 
       const nextVersion = current.setupVersion + 1;
+      if (accessOnlyDeactivation) {
+        const currentProjection = await replayUserDto(transaction, this.firestore, targetSnapshot, actor.agencyId);
+        const now = Timestamp.now();
+        transaction.update(targetRef, {
+          accessSetting: "INACTIVE",
+          activationAuthorization: FieldValue.delete(),
+          setupVersion: nextVersion,
+          status: "INACTIVE",
+          updatedAt: now,
+        });
+        transaction.set(requestRef, {
+          actorUserId: actor.userId,
+          agencyId: actor.agencyId,
+          baseVersion: input.setupVersion,
+          createdAt: now,
+          fingerprint: requestFingerprint,
+          fingerprintVersion: 1,
+          resultVersion: nextVersion,
+          userId: current.id,
+        });
+        setAudit(transaction, this.firestore, actor, "USER_SETUP_UPDATED", current.id, nextVersion, now, {
+          priorAccess: current.accessSetting,
+          priorApprovedEmail: current.approvedEmail,
+          priorProviderLink: current.providerUid ? "LINKED" : "NOT_LINKED",
+          priorRole: current.role,
+          priorRepParticipation: hasRepParticipation(current),
+          resultingAccess: "INACTIVE",
+          resultingApprovedEmail: current.approvedEmail,
+          resultingProviderLink: current.providerUid ? "LINKED" : "NOT_LINKED",
+          resultingRole: current.role,
+          resultingRepParticipation: hasRepParticipation(current),
+          targetRepId: current.repId ?? null,
+        });
+        setAudit(transaction, this.firestore, actor, "USER_DEACTIVATED", current.id, nextVersion, now, {
+          priorAccess: current.accessSetting,
+          priorStatus: current.status,
+          resultingAccess: "INACTIVE",
+          resultingStatus: "INACTIVE",
+        });
+        if (current.activationAuthorization && !current.activationAuthorization.consumedAt) {
+          setAudit(transaction, this.firestore, actor, "ONBOARDING_ACTIVATION_AUTHORIZATION_INVALIDATED", current.id, nextVersion, now, {
+            activationAuthorizationId: current.activationAuthorization.authorizationId,
+            activationAuthorizationVersion: current.activationAuthorization.setupVersion,
+            reason: "ACCESS_DEACTIVATED",
+            targetRepId: current.activationAuthorization.repId,
+          });
+        }
+        if (actor.userId !== current.id) {
+          transaction.update(this.firestore.collection(AGENCY_SETUP_COLLECTIONS.users).doc(actor.userId), {
+            hasAdministrativeHistory: true,
+          });
+        }
+        return {
+          ...currentProjection,
+          accessSetting: "INACTIVE",
+          setupVersion: nextVersion,
+          state: "INACTIVE",
+        };
+      }
       let repContext: ValidatedRepMappingContext | undefined;
       let unresolvedMappingPreserved = false;
       try {
@@ -972,6 +1294,16 @@ class FirestoreAgencySetupService implements AgencySetupService {
       }
 
       transaction.update(targetRef, userUpdate);
+      transaction.set(requestRef, {
+        actorUserId: actor.userId,
+        agencyId: actor.agencyId,
+        baseVersion: input.setupVersion,
+        createdAt: now,
+        fingerprint: requestFingerprint,
+        fingerprintVersion: 1,
+        resultVersion: nextVersion,
+        userId: current.id,
+      });
       transaction.set(assignmentRef, {
         agencyId: actor.agencyId,
         roleId: input.role,
@@ -1072,6 +1404,11 @@ class FirestoreAgencySetupService implements AgencySetupService {
           targetRepId: issuedAuthorization.repId,
         });
       }
+      if (actor.userId !== current.id) {
+        transaction.update(this.firestore.collection(AGENCY_SETUP_COLLECTIONS.users).doc(actor.userId), {
+          hasAdministrativeHistory: true,
+        });
+      }
 
       const updated: AgencySetupUserRecord = {
         ...current,
@@ -1099,13 +1436,29 @@ class FirestoreAgencySetupService implements AgencySetupService {
     }
     const bindingRef = this.firestore.collection(AGENCY_SETUP_COLLECTIONS.providerBindings).doc(providerBindingDocumentId(providerUid));
     const reservationRef = this.firestore.collection(AGENCY_SETUP_COLLECTIONS.emailReservations).doc(reservationDocumentId(email));
+    const deletedProviderRef = this.firestore.collection(DELETED_PROVIDER_CUTOFFS)
+      .doc(deletedProviderCutoffDocumentId(providerUid));
+    const deletedEmailRef = this.firestore.collection(DELETED_EMAIL_CUTOFFS)
+      .doc(deletedEmailCutoffDocumentId(email));
 
     return this.firestore.runTransaction(async (transaction) => {
-      const [bindingSnapshot, reservationSnapshot, providerUsers] = await Promise.all([
+      const [bindingSnapshot, reservationSnapshot, providerUsers, deletedProvider, deletedEmail] = await Promise.all([
         transaction.get(bindingRef),
         transaction.get(reservationRef),
         transaction.get(this.firestore.collection(AGENCY_SETUP_COLLECTIONS.users).where("providerUid", "==", providerUid).limit(2)),
+        transaction.get(deletedProviderRef),
+        transaction.get(deletedEmailRef),
       ]);
+      for (const cutoffSnapshot of [deletedProvider, deletedEmail]) {
+        if (!cutoffSnapshot.exists) continue;
+        const cutoff = cutoffSnapshot.data()?.cutoffEpochSeconds;
+        if (!Number.isInteger(cutoff) || typeof cutoff !== "number" || cutoff < 0) {
+          throw new AgencySetupError("FIRST_SIGN_IN_CONFLICT");
+        }
+        if (!Number.isInteger(identity.authTimeSeconds) || identity.authTimeSeconds! <= cutoff) {
+          return "SESSION_TOO_OLD";
+        }
+      }
       if (bindingSnapshot.exists) {
         const binding = bindingSnapshot.data();
         if (binding?.providerUid !== providerUid || providerUsers.docs.length !== 1 ||

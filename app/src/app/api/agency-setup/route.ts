@@ -6,6 +6,7 @@ import {
 import {
   isAgencySetupAccessSetting,
   isAgencySetupRole,
+  isCreateRequestId,
   type AgencySetupCreateInput,
   type AgencySetupSaveInput,
 } from "../../../server/agency-setup/domain";
@@ -54,7 +55,10 @@ async function authenticatedService(request: NextRequest) {
     request.cookies.get(ZPE_SESSION_COOKIE_NAME)?.value,
   );
   const service = createFirestoreAgencySetupService();
-  const actor = await service.resolveActor(session.providerUid);
+  const actor = {
+    ...await service.resolveActor(session.providerUid),
+    ...(session.authTimeSeconds !== undefined ? { authTimeSeconds: session.authTimeSeconds } : {}),
+  };
   return { actor, service };
 }
 
@@ -71,6 +75,13 @@ function mappedError(error: unknown) {
     }
     if (error.reason === "EMAIL_ALREADY_ASSIGNED") {
       return failure(409, "EMAIL_ALREADY_ASSIGNED", error.fieldErrors as Record<string, string> | undefined);
+    }
+    if (error.reason === "CREATE_REQUEST_CONFLICT") return failure(409, "CREATE_RETRY_CONFLICT");
+    if (error.reason === "CREATE_ALREADY_REMOVED") return failure(409, "CREATE_ALREADY_REMOVED");
+    if (error.reason === "SAVE_REQUEST_CONFLICT") return failure(409, "SAVE_RETRY_CONFLICT");
+    if (error.reason === "SAVE_ALREADY_REMOVED") return failure(409, "SAVE_ALREADY_REMOVED");
+    if (error.reason === "SESSION_PREDATES_ACCOUNT_RECREATION") {
+      return failure(403, "SESSION_PREDATES_ACCOUNT_RECREATION");
     }
     if (error.reason === "VERSION_CONFLICT") return failure(409, "SETUP_CHANGED_RELOAD_REQUIRED");
     if (error.reason === "LAST_ACTIVE_ADMIN") return failure(409, "LAST_ACTIVE_ADMIN_REQUIRED");
@@ -103,18 +114,34 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
   if (!hasTrustedMutationOrigin(request)) return failure(403, "REQUEST_NOT_ALLOWED");
   const body = await readBody(request);
-  const allowed = ["displayName", "approvedGoogleEmail", "role", "accessSetting"] as const;
+  const allowed = [
+    "displayName", "approvedGoogleEmail", "role", "accessSetting",
+    "repParticipation", "repProfile", "requestId",
+  ] as const;
   if (!body || !hasOnlyKeys(body, allowed) ||
     typeof body.displayName !== "string" || typeof body.approvedGoogleEmail !== "string" ||
     !isAgencySetupRole(body.role) ||
-    (body.accessSetting !== undefined && !isAgencySetupAccessSetting(body.accessSetting))) {
+    !isAgencySetupAccessSetting(body.accessSetting) || !isCreateRequestId(body.requestId) ||
+    (body.repParticipation !== undefined && typeof body.repParticipation !== "boolean") ||
+    (body.repParticipation === true && body.role !== "ADMIN" && body.role !== "REP")) {
     return failure(400, "INVALID_CREATE_REQUEST");
   }
+  let repProfile: AgencySetupCreateInput["repProfile"];
+  if (body.repProfile !== undefined) {
+    if (!isRecord(body.repProfile) || !hasOnlyKeys(body.repProfile, ["displayName", "hireDate"]) ||
+      typeof body.repProfile.displayName !== "string" || typeof body.repProfile.hireDate !== "string") {
+      return failure(400, "INVALID_CREATE_REQUEST");
+    }
+    repProfile = { displayName: body.repProfile.displayName, hireDate: body.repProfile.hireDate };
+  }
   const input: AgencySetupCreateInput = {
+    accessSetting: body.accessSetting,
     displayName: body.displayName,
     approvedGoogleEmail: body.approvedGoogleEmail,
+    ...(repProfile ? { repProfile } : {}),
     role: body.role,
-    ...(body.accessSetting ? { accessSetting: body.accessSetting } : {}),
+    ...(body.repParticipation !== undefined ? { repParticipation: body.repParticipation as boolean } : {}),
+    requestId: body.requestId,
   };
   try {
     const { actor, service } = await authenticatedService(request);
@@ -129,10 +156,11 @@ export async function PATCH(request: NextRequest) {
   if (!hasTrustedMutationOrigin(request)) return failure(403, "REQUEST_NOT_ALLOWED");
   const body = await readBody(request);
   const allowed = [
-    "userId", "setupVersion", "displayName", "approvedGoogleEmail",
+    "userId", "setupVersion", "requestId", "displayName", "approvedGoogleEmail",
     "role", "accessSetting", "repProfile", "repParticipation",
   ] as const;
   if (!body || !hasOnlyKeys(body, allowed) || typeof body.userId !== "string" ||
+    !isCreateRequestId(body.requestId) ||
     !Number.isInteger(body.setupVersion) || typeof body.displayName !== "string" ||
     typeof body.approvedGoogleEmail !== "string" || !isAgencySetupRole(body.role) ||
     !isAgencySetupAccessSetting(body.accessSetting) ||
@@ -154,6 +182,7 @@ export async function PATCH(request: NextRequest) {
     displayName: body.displayName,
     ...(repProfile ? { repProfile } : {}),
     role: body.role,
+    requestId: body.requestId,
     ...(body.repParticipation !== undefined ? { repParticipation: body.repParticipation as boolean } : {}),
     setupVersion: body.setupVersion as number,
     userId: body.userId,

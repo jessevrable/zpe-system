@@ -1,0 +1,630 @@
+import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
+import { createRequire } from "node:module";
+import { delimiter, resolve } from "node:path";
+import test from "node:test";
+import type { Firestore } from "firebase-admin/firestore";
+import {
+  AGENCY_SETUP_COLLECTIONS,
+  LOCKED_ROLE_TEMPLATE_VERSION,
+  mappingDocumentId,
+  providerBindingDocumentId,
+  reservationDocumentId,
+} from "../src/server/agency-setup/domain";
+import type { AgencySetupActor } from "../src/server/agency-setup/firestore-service";
+
+const DELETED_EMAIL_CUTOFFS = "zpeAgencySetupDeletedEmailCutoffs";
+const DELETED_PROVIDER_CUTOFFS = "zpeAgencySetupDeletedProviderCutoffs";
+const DELETED_REP_IDS = "zpeAgencySetupDeletedRepIds";
+const DELETED_USER_IDS = "zpeAgencySetupDeletedUserIds";
+const DELETION_AUDIT_EVENTS = "zpeAgencySetupDeletionAuditEvents";
+function deletedEmailCutoffDocumentId(email: string) {
+  return createHash("sha256").update(`zpe-deleted-email-cutoff:${email}`).digest("hex");
+}
+function deletedProviderCutoffDocumentId(uid: string) {
+  return createHash("sha256").update(`zpe-deleted-provider-cutoff:${uid}`).digest("hex");
+}
+
+const testRequire = createRequire(import.meta.url);
+const compiledModules = resolve(process.cwd(), "node_modules/next/dist/compiled");
+process.env.NODE_PATH = process.env.NODE_PATH
+  ? `${compiledModules}${delimiter}${process.env.NODE_PATH}` : compiledModules;
+(testRequire("node:module") as { Module: { _initPaths(): void } }).Module._initPaths();
+const deletionModule = import("../src/server/agency-setup/deletion-service");
+
+type Data = Record<string, unknown>;
+type Filter = { field: string; value: unknown };
+type Write = { kind: "set" | "update" | "delete" | "create"; path: string; data?: Data };
+
+class FakeSnapshot {
+  constructor(readonly path: string, private readonly value?: Data, private readonly store?: FakeStore) {}
+  get id() { return this.path.split("/").at(-1)!; }
+  get ref() { return new FakeRef(this.path, this.store); }
+  get exists() { return this.value !== undefined; }
+  data() { return this.value && { ...this.value }; }
+}
+
+class FakeRef {
+  constructor(readonly path: string, private readonly store?: FakeStore) {}
+  get id() { return this.path.split("/").at(-1)!; }
+  collection(id: string) { return new FakeQuery(`${this.path}/${id}`, false, [], undefined, this.store); }
+  async listCollections() {
+    if (!this.store) throw new Error("Missing fake store");
+    const prefix = `${this.path}/`;
+    return [...new Set([...this.store.data.keys()]
+      .filter((path) => path.startsWith(prefix))
+      .map((path) => path.slice(prefix.length).split("/")[0]))].map((id) => ({ id }));
+  }
+}
+
+class FakeQuery {
+  constructor(
+    readonly path: string,
+    readonly group = false,
+    readonly filters: readonly Filter[] = [],
+    readonly maximum?: number,
+    readonly store?: FakeStore,
+  ) {}
+  doc(id: string) { return new FakeRef(`${this.path}/${id}`, this.store); }
+  async listDocuments() {
+    if (!this.store || this.group) throw new Error("Unsupported fake listDocuments");
+    const prefix = `${this.path}/`;
+    return [...new Set([...this.store.data.keys()]
+      .filter((path) => path.startsWith(prefix))
+      .map((path) => path.slice(prefix.length).split("/")[0]))]
+      .map((id) => this.doc(id));
+  }
+  where(field: string, operator: string, value: unknown) {
+    assert.equal(operator, "==");
+    return new FakeQuery(this.path, this.group, [...this.filters, { field, value }], this.maximum, this.store);
+  }
+  limit(maximum: number) { return new FakeQuery(this.path, this.group, this.filters, maximum, this.store); }
+}
+
+function fieldAt(data: Data, field: string): unknown {
+  return field.split(".").reduce<unknown>((value, key) =>
+    value && typeof value === "object" ? (value as Data)[key] : undefined, data);
+}
+
+class FakeStore {
+  readonly data = new Map<string, Data>();
+  readonly versions = new Map<string, number>();
+  failCommit = false;
+  beforeCommit?: () => void;
+  committed = 0;
+  constructor(seed: Record<string, Data> = {}) {
+    for (const [path, data] of Object.entries(seed)) this.put(path, data);
+  }
+  put(path: string, data: Data) {
+    this.data.set(path, { ...data });
+    this.versions.set(path, (this.versions.get(path) ?? 0) + 1);
+  }
+  read(path: string) { return new FakeSnapshot(path, this.data.get(path), this); }
+  collection(path: string) { return new FakeQuery(path, false, [], undefined, this); }
+  collectionGroup(path: string) { return new FakeQuery(path, true, [], undefined, this); }
+  async listCollections() {
+    return [...new Set([...this.data.keys()].map((path) => path.split("/")[0]))]
+      .map((id) => ({ id }));
+  }
+  query(query: FakeQuery) {
+    const docs = [...this.data.entries()].filter(([path, data]) => {
+      const parts = path.split("/");
+      const inCollection = query.group
+        ? parts.length >= 2 && parts.at(-2) === query.path
+        : parts.length === query.path.split("/").length + 1 && path.startsWith(`${query.path}/`);
+      return inCollection && query.filters.every(({ field, value }) => fieldAt(data, field) === value);
+    }).sort(([a], [b]) => a.localeCompare(b))
+      .slice(0, query.maximum ?? Number.MAX_SAFE_INTEGER)
+      .map(([path, value]) => new FakeSnapshot(path, value, this));
+    return { docs };
+  }
+  snapshot() { return JSON.stringify([...this.data.entries()].sort(([a], [b]) => a.localeCompare(b))); }
+  async runTransaction<T>(callback: (transaction: {
+    get: (reference: FakeRef | FakeQuery) => Promise<FakeSnapshot | { docs: FakeSnapshot[] }>;
+    set: (reference: FakeRef, data: Data) => void;
+    create: (reference: FakeRef, data: Data) => void;
+    update: (reference: FakeRef, data: Data) => void;
+    delete: (reference: FakeRef) => void;
+  }) => Promise<T>): Promise<T> {
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const reads = new Map<string, number>();
+      const writes: Write[] = [];
+      const transaction = {
+        get: async (reference: FakeRef | FakeQuery) => {
+          assert.equal(writes.length, 0, "Firestore reads must precede writes");
+          if (reference instanceof FakeQuery) return this.query(reference);
+          reads.set(reference.path, this.versions.get(reference.path) ?? 0);
+          return this.read(reference.path);
+        },
+        set: (reference: FakeRef, data: Data) => { writes.push({ kind: "set", path: reference.path, data }); },
+        create: (reference: FakeRef, data: Data) => { writes.push({ kind: "create", path: reference.path, data }); },
+        update: (reference: FakeRef, data: Data) => { writes.push({ kind: "update", path: reference.path, data }); },
+        delete: (reference: FakeRef) => { writes.push({ kind: "delete", path: reference.path }); },
+      };
+      const result = await callback(transaction);
+      if (this.beforeCommit && writes.length) {
+        const hook = this.beforeCommit;
+        this.beforeCommit = undefined;
+        hook();
+      }
+      if ([...reads].some(([path, version]) => (this.versions.get(path) ?? 0) !== version)) {
+        if (attempt === 0) continue;
+        throw new Error("FAKE_TRANSACTION_CONFLICT");
+      }
+      if (this.failCommit && writes.length) throw new Error("FAKE_AUDIT_COMMIT_FAILURE");
+      for (const write of writes) {
+        if (write.kind === "delete") this.data.delete(write.path);
+        else if (write.kind === "update") {
+          assert.ok(this.data.has(write.path));
+          this.put(write.path, { ...this.data.get(write.path), ...write.data });
+        } else {
+          if (write.kind === "create") assert.equal(this.data.has(write.path), false);
+          this.put(write.path, write.data!);
+        }
+      }
+      this.committed += writes.length;
+      return result;
+    }
+    throw new Error("FAKE_TRANSACTION_CONFLICT");
+  }
+}
+
+const actor: AgencySetupActor = {
+  agencyId: "agency-one", userId: "admin-one", providerUid: "admin-provider", authTimeSeconds: 1000,
+};
+const cookie = "opaque-verified-session-cookie-for-deletion-tests";
+const fixedNow = () => 2_000_000;
+const at = (collection: string, id: string) => `${collection}/${id}`;
+const targetEmail = "person@example.com";
+const repId = "rep-one";
+const mappingId = mappingDocumentId("user-one");
+
+function seed(linked = true): FakeStore {
+  const records: Record<string, Data> = {
+    [at(AGENCY_SETUP_COLLECTIONS.users, "admin-one")]: {
+      agencyId: "agency-one", approvedEmail: "admin@example.com", displayName: "Admin One",
+      accessSetting: "READY_FOR_FIRST_SIGN_IN", status: "ACTIVE", draft: false,
+      operationalStatus: "OPERATIONAL", role: "ADMIN", setupVersion: 1,
+      providerUid: "admin-provider", verifiedEmail: "admin@example.com", emailVerified: true,
+    },
+    [at(AGENCY_SETUP_COLLECTIONS.users, "user-one")]: {
+      agencyId: "agency-one", approvedEmail: targetEmail, displayName: "Person One",
+      accessSetting: "READY_FOR_FIRST_SIGN_IN", status: "ACTIVE", draft: false,
+      operationalStatus: "OPERATIONAL", role: "REP", setupVersion: 4,
+      mappingId, repId,
+      ...(linked ? { providerUid: "person-provider", verifiedEmail: targetEmail, emailVerified: true } : {}),
+    },
+    [at(AGENCY_SETUP_COLLECTIONS.roleAssignments, "admin-one")]: {
+      agencyId: "agency-one", userId: "admin-one", roleId: "ADMIN",
+      status: "ACTIVE", templateVersion: LOCKED_ROLE_TEMPLATE_VERSION,
+    },
+    [at(AGENCY_SETUP_COLLECTIONS.roleAssignments, "user-one")]: {
+      agencyId: "agency-one", userId: "user-one", roleId: "REP",
+      status: "ACTIVE", templateVersion: LOCKED_ROLE_TEMPLATE_VERSION,
+    },
+    [at(AGENCY_SETUP_COLLECTIONS.emailReservations, reservationDocumentId("admin@example.com"))]: {
+      agencyId: "agency-one", userId: "admin-one", canonicalEmail: "admin@example.com", status: "RESERVED",
+    },
+    [at(AGENCY_SETUP_COLLECTIONS.emailReservations, reservationDocumentId(targetEmail))]: {
+      agencyId: "agency-one", userId: "user-one", canonicalEmail: targetEmail, status: "RESERVED",
+    },
+    [at(AGENCY_SETUP_COLLECTIONS.providerBindings, providerBindingDocumentId("admin-provider"))]: {
+      agencyId: "agency-one", userId: "admin-one", canonicalEmail: "admin@example.com", providerUid: "admin-provider",
+    },
+    [at(AGENCY_SETUP_COLLECTIONS.mappings, mappingId)]: {
+      agencyId: "agency-one", userId: "user-one", repId, active: true, primary: true, status: "ACTIVE",
+    },
+    [at(AGENCY_SETUP_COLLECTIONS.reps, repId)]: {
+      agencyId: "agency-one", displayName: "Person One", hireDate: "2026-07-01",
+      lifecycleStatus: "ACTIVE", operationalStatus: "OPERATIONAL",
+    },
+    [at(AGENCY_SETUP_COLLECTIONS.auditEvents, "target-setup")]: {
+      actorUserId: "admin-one", agencyId: "agency-one", targetUserId: "user-one",
+      targetRepId: repId, eventType: "USER_SETUP_CREATED", outcome: "SUCCESS",
+      resultingApprovedEmail: targetEmail,
+    },
+    [at(AGENCY_SETUP_COLLECTIONS.saveRequests, "save-receipt")]: {
+      actorUserId: "admin-one", agencyId: "agency-one", userId: "user-one",
+      baseVersion: 3, resultVersion: 4, fingerprint: "redacted-hash", fingerprintVersion: 1,
+    },
+  };
+  if (linked) records[at(AGENCY_SETUP_COLLECTIONS.providerBindings, providerBindingDocumentId("person-provider"))] = {
+    agencyId: "agency-one", userId: "user-one", canonicalEmail: targetEmail, providerUid: "person-provider",
+  };
+  return new FakeStore(records);
+}
+
+async function service(store: FakeStore) {
+  const { FirestoreAgencySetupDeletionService } = await deletionModule;
+  return new FirestoreAgencySetupDeletionService(store as unknown as Firestore, fixedNow);
+}
+
+async function previewAndDelete(store: FakeStore) {
+  const deletion = await service(store);
+  const beforePreview = store.snapshot();
+  const writesBeforePreview = store.committed;
+  const preview = await deletion.preview(actor, "user-one", cookie);
+  assert.equal(preview.eligible, true, JSON.stringify(preview.blockingReasons));
+  assert.ok(preview.previewRef);
+  assert.equal(store.snapshot(), beforePreview);
+  assert.equal(store.committed, writesBeforePreview);
+  const result = await deletion.delete(actor, {
+    userId: "user-one", setupVersion: preview.setupVersion,
+    previewRef: preview.previewRef, confirmUserId: "user-one", confirmation: "DELETE",
+  }, cookie);
+  return { deletion, preview, result };
+}
+
+test("eligible linked Rep deletion removes ZPE identity atomically and keeps restricted receipts", async () => {
+  const store = seed();
+  const { deletion, preview, result } = await previewAndDelete(store);
+  assert.deepEqual(result, { deletedUserId: "user-one", replayed: false });
+  assert.equal(store.read(at(AGENCY_SETUP_COLLECTIONS.users, "user-one")).exists, false);
+  assert.equal(store.read(at(AGENCY_SETUP_COLLECTIONS.reps, repId)).exists, false);
+  assert.equal(store.read(at(AGENCY_SETUP_COLLECTIONS.mappings, mappingId)).exists, false);
+  assert.equal(store.read(at(AGENCY_SETUP_COLLECTIONS.emailReservations, reservationDocumentId(targetEmail))).exists, false);
+  assert.equal(store.read(at(AGENCY_SETUP_COLLECTIONS.providerBindings, providerBindingDocumentId("person-provider"))).exists, false);
+  assert.equal(store.read(at(AGENCY_SETUP_COLLECTIONS.auditEvents, "target-setup")).exists, false);
+  assert.equal(store.read(at(AGENCY_SETUP_COLLECTIONS.saveRequests, "save-receipt")).data()?.removedAt !== undefined, true);
+  assert.equal(store.read(at(DELETED_USER_IDS, "user-one")).exists, true);
+  assert.equal(store.read(at(DELETED_REP_IDS, repId)).exists, true);
+  assert.equal(store.read(at(AGENCY_SETUP_COLLECTIONS.users, "admin-one")).data()?.hasAdministrativeHistory, true);
+  assert.equal(store.read(at(DELETED_EMAIL_CUTOFFS, deletedEmailCutoffDocumentId(targetEmail))).data()?.cutoffEpochSeconds, 2000);
+  assert.equal(store.read(at(DELETED_PROVIDER_CUTOFFS, deletedProviderCutoffDocumentId("person-provider"))).data()?.cutoffEpochSeconds, 2000);
+  assert.equal([...store.data.keys()].filter((path) => path.startsWith(`${DELETION_AUDIT_EVENTS}/`)).length, 1);
+  assert.equal(store.snapshot().includes("person-provider"), false);
+  const replay = await deletion.delete(actor, {
+    userId: "user-one", setupVersion: preview.setupVersion, previewRef: preview.previewRef!,
+    confirmUserId: "user-one", confirmation: "DELETE",
+  }, "fresh-session-cookie-after-uncertain-response");
+  assert.deepEqual(replay, { deletedUserId: "user-one", replayed: true });
+});
+
+test("unlinked deletion still writes hashed email cutoff", async () => {
+  const store = seed(false);
+  await previewAndDelete(store);
+  assert.equal(store.read(at(DELETED_EMAIL_CUTOFFS, deletedEmailCutoffDocumentId(targetEmail))).exists, true);
+  assert.equal([...store.data.keys()].some((path) => path.startsWith(`${DELETED_PROVIDER_CUTOFFS}/`)), false);
+});
+
+test("no-Rep setup can be removed without inventing a Rep tombstone", async () => {
+  const store = seed(false);
+  const targetPath = at(AGENCY_SETUP_COLLECTIONS.users, "user-one");
+  const target = store.read(targetPath).data()!;
+  delete target.mappingId;
+  delete target.repId;
+  store.put(targetPath, { ...target, role: "VIEWER" });
+  store.put(at(AGENCY_SETUP_COLLECTIONS.roleAssignments, "user-one"), {
+    agencyId: "agency-one", userId: "user-one", roleId: "VIEWER",
+    status: "ACTIVE", templateVersion: LOCKED_ROLE_TEMPLATE_VERSION,
+  });
+  store.data.delete(at(AGENCY_SETUP_COLLECTIONS.mappings, mappingId));
+  store.data.delete(at(AGENCY_SETUP_COLLECTIONS.reps, repId));
+  store.put(at(AGENCY_SETUP_COLLECTIONS.auditEvents, "target-setup"), {
+    actorUserId: "admin-one", agencyId: "agency-one", targetUserId: "user-one",
+    targetRepId: null, eventType: "USER_SETUP_CREATED", outcome: "SUCCESS",
+    resultingApprovedEmail: targetEmail,
+  });
+  await previewAndDelete(store);
+  assert.equal([...store.data.keys()].some((path) => path.startsWith(`${DELETED_REP_IDS}/`)), false);
+});
+
+test("one exclusive legacy mapping ID remains eligible after lineage proof", async () => {
+  const store = seed(false);
+  const legacyMappingId = "legacy-primary-map";
+  const targetPath = at(AGENCY_SETUP_COLLECTIONS.users, "user-one");
+  store.put(targetPath, { ...store.read(targetPath).data(), mappingId: legacyMappingId });
+  store.put(at(AGENCY_SETUP_COLLECTIONS.mappings, legacyMappingId),
+    store.read(at(AGENCY_SETUP_COLLECTIONS.mappings, mappingId)).data()!);
+  store.data.delete(at(AGENCY_SETUP_COLLECTIONS.mappings, mappingId));
+  await previewAndDelete(store);
+  assert.equal(store.read(at(AGENCY_SETUP_COLLECTIONS.mappings, legacyMappingId)).exists, false);
+});
+
+test("owner row, actor row and trace history each block without mutation", async () => {
+  for (const [path, data] of [
+    ["zpeFirstActivityTruthSliceReps/rep-one/activityRows/2026-10-01", {
+      rowJson: JSON.stringify({ actingUser: { userId: "someone-else" }, activityOwnerRep: { repId } }),
+    }],
+    ["zpeFirstActivityTruthSliceReps/other-rep/activityRows/2026-10-01", {
+      rowJson: JSON.stringify({ actingUser: { userId: "user-one" }, activityOwnerRep: { repId: "other-rep" } }),
+    }],
+    ["zpeFirstActivityTruthSliceReps/other-rep/activityRows/2026-10-01/activityTrace/trace-one", {
+      traceJson: JSON.stringify({ actor: { userId: "user-one" }, ownerRep: { repId: "other-rep" } }),
+    }],
+  ] as const) {
+    const store = seed();
+    store.put(path, data);
+    const before = store.snapshot();
+    const preview = await (await service(store)).preview(actor, "user-one", cookie);
+    assert.equal(preview.eligible, false, path);
+    assert.ok(preview.blockingReasons.includes("OPERATIONAL_HISTORY"));
+    assert.equal(store.snapshot(), before);
+  }
+});
+
+test("monotonic marker and actor setup history block deletion", async () => {
+  const store = seed();
+  store.put(at(AGENCY_SETUP_COLLECTIONS.users, "user-one"), {
+    ...store.read(at(AGENCY_SETUP_COLLECTIONS.users, "user-one")).data(), hasOperationalActivity: true,
+  });
+  store.put(at(AGENCY_SETUP_COLLECTIONS.auditEvents, "acted-elsewhere"), {
+    agencyId: "agency-one", actorUserId: "user-one", targetUserId: "other-user",
+  });
+  const preview = await (await service(store)).preview(actor, "user-one", cookie);
+  assert.equal(preview.eligible, false);
+  assert.ok(preview.blockingReasons.includes("OPERATIONAL_HISTORY"));
+  assert.ok(preview.blockingReasons.includes("ACTOR_HISTORY"));
+});
+
+test("prior destructive actor history remains restricted and blocks deleting that Admin", async () => {
+  const store = seed();
+  store.put(at(DELETION_AUDIT_EVENTS, "prior-delete"), {
+    actorUserId: "user-one", agencyId: "agency-one", targetUserId: "other-user",
+    action: "NO_HISTORY_ZPE_USER_DELETED",
+  });
+  const preview = await (await service(store)).preview(actor, "user-one", cookie);
+  assert.equal(preview.eligible, false);
+  assert.ok(preview.blockingReasons.includes("ACTOR_HISTORY"));
+});
+
+test("shared or ambiguous Rep mapping and recovery markers block deletion", async () => {
+  const store = seed();
+  store.put(at(AGENCY_SETUP_COLLECTIONS.mappings, "foreign"), {
+    agencyId: "agency-one", userId: "other-user", repId, active: false, primary: true, status: "INACTIVE",
+  });
+  const preview = await (await service(store)).preview(actor, "user-one", cookie);
+  assert.equal(preview.eligible, false);
+  assert.ok(preview.blockingReasons.includes("SHARED_REP"));
+});
+
+test("foreign users referencing the mapping directly or through activation authorization block deletion", async () => {
+  for (const foreignReference of [
+    { mappingId },
+    { activationAuthorization: { mappingId } },
+  ]) {
+    const store = seed();
+    store.put(at(AGENCY_SETUP_COLLECTIONS.users, "foreign-user"), {
+      agencyId: "foreign-agency", ...foreignReference,
+    });
+    const before = store.snapshot();
+    const preview = await (await service(store)).preview(actor, "user-one", cookie);
+    assert.equal(preview.eligible, false);
+    assert.ok(preview.blockingReasons.includes("SHARED_REP"));
+    assert.equal(store.snapshot(), before);
+  }
+});
+
+test("target activation authorization with a different mapping blocks deletion", async () => {
+  const store = seed(false);
+  const path = at(AGENCY_SETUP_COLLECTIONS.users, "user-one");
+  store.put(path, { ...store.read(path).data(), activationAuthorization: {
+    repId, mappingId: "other-mapping", userId: "user-one",
+  } });
+  const preview = await (await service(store)).preview(actor, "user-one", cookie);
+  assert.equal(preview.eligible, false);
+  assert.ok(preview.blockingReasons.includes("SETUP_DEPENDENCY_CONFLICT"));
+});
+
+test("participating user missing Rep pointers fails closed", async () => {
+  const store = seed(false);
+  const path = at(AGENCY_SETUP_COLLECTIONS.users, "user-one");
+  const user = store.read(path).data()!;
+  delete user.repId;
+  delete user.mappingId;
+  store.put(path, user);
+  store.data.delete(at(AGENCY_SETUP_COLLECTIONS.mappings, mappingId));
+  const preview = await (await service(store)).preview(actor, "user-one", cookie);
+  assert.equal(preview.eligible, false);
+  assert.ok(preview.blockingReasons.includes("SETUP_DEPENDENCY_CONFLICT"));
+});
+
+test("self and sole linked Admin cannot be deleted", async () => {
+  const store = seed();
+  const preview = await (await service(store)).preview(actor, "admin-one", cookie);
+  assert.equal(preview.eligible, false);
+  assert.ok(preview.blockingReasons.includes("SELF_DELETION_NOT_ALLOWED"));
+  assert.ok(preview.blockingReasons.includes("LAST_ACTIVE_ADMIN"));
+});
+
+test("stale preview, changed session and changed confirmation do not delete", async () => {
+  const store = seed();
+  const deletion = await service(store);
+  const preview = await deletion.preview(actor, "user-one", cookie);
+  const request = {
+    userId: "user-one", setupVersion: 4, previewRef: preview.previewRef!,
+    confirmUserId: "user-one", confirmation: "DELETE" as const,
+  };
+  const before = store.snapshot();
+  await assert.rejects(() => deletion.delete(actor, request, "other-session"),
+    (error: unknown) => (error as { reason?: string }).reason === "PREVIEW_INVALID");
+  await assert.rejects(() => deletion.delete(actor, { ...request, confirmUserId: "someone-else" }, cookie),
+    (error: unknown) => (error as { reason?: string }).reason === "PREVIEW_INVALID");
+  assert.equal(store.snapshot(), before);
+  store.put(at(AGENCY_SETUP_COLLECTIONS.users, "user-one"), {
+    ...store.read(at(AGENCY_SETUP_COLLECTIONS.users, "user-one")).data(), displayName: "Updated Person",
+  });
+  await assert.rejects(() => deletion.delete(actor, request, cookie),
+    (error: unknown) => (error as { reason?: string }).reason === "PREVIEW_STALE");
+  assert.equal(store.read(at(AGENCY_SETUP_COLLECTIONS.users, "user-one")).exists, true);
+});
+
+test("concurrent first Activity marker wins the transaction fence", async () => {
+  const store = seed();
+  const deletion = await service(store);
+  const preview = await deletion.preview(actor, "user-one", cookie);
+  store.beforeCommit = () => {
+    store.put(at(AGENCY_SETUP_COLLECTIONS.users, "user-one"), {
+      ...store.read(at(AGENCY_SETUP_COLLECTIONS.users, "user-one")).data(), hasOperationalActivity: true,
+    });
+  };
+  await assert.rejects(() => deletion.delete(actor, {
+    userId: "user-one", setupVersion: 4, previewRef: preview.previewRef!,
+    confirmUserId: "user-one", confirmation: "DELETE",
+  }, cookie), (error: unknown) => (error as { reason?: string }).reason === "DELETE_BLOCKED");
+  assert.equal(store.read(at(AGENCY_SETUP_COLLECTIONS.users, "user-one")).exists, true);
+  assert.equal(store.read(at(DELETED_USER_IDS, "user-one")).exists, false);
+});
+
+test("concurrent Admin action on another user wins the actor-history fence", async () => {
+  const store = seed();
+  const deletion = await service(store);
+  const preview = await deletion.preview(actor, "user-one", cookie);
+  store.beforeCommit = () => {
+    store.put(at(AGENCY_SETUP_COLLECTIONS.users, "user-one"), {
+      ...store.read(at(AGENCY_SETUP_COLLECTIONS.users, "user-one")).data(),
+      hasAdministrativeHistory: true,
+    });
+  };
+  await assert.rejects(() => deletion.delete(actor, {
+    userId: "user-one", setupVersion: 4, previewRef: preview.previewRef!,
+    confirmUserId: "user-one", confirmation: "DELETE",
+  }, cookie), (error: unknown) => (error as { reason?: string }).reason === "DELETE_BLOCKED");
+  assert.equal(store.read(at(AGENCY_SETUP_COLLECTIONS.users, "user-one")).exists, true);
+  assert.equal(store.read(at(DELETED_USER_IDS, "user-one")).exists, false);
+});
+
+test("failed audit commit leaves all records and allows a new preview", async () => {
+  const store = seed();
+  const deletion = await service(store);
+  const preview = await deletion.preview(actor, "user-one", cookie);
+  const before = store.snapshot();
+  store.failCommit = true;
+  await assert.rejects(() => deletion.delete(actor, {
+    userId: "user-one", setupVersion: 4, previewRef: preview.previewRef!,
+    confirmUserId: "user-one", confirmation: "DELETE",
+  }, cookie), (error: unknown) => (error as { reason?: string }).reason === "PROOF_UNAVAILABLE");
+  assert.equal(store.snapshot(), before);
+  store.failCommit = false;
+  assert.equal((await deletion.preview(actor, "user-one", cookie)).eligible, true);
+});
+
+test("unknown collections and overflowing history scans fail closed", async () => {
+  const unknown = seed();
+  unknown.put("unknownOperationalStore/record", { userId: "user-one" });
+  await assert.rejects(() => (async () => (await service(unknown)).preview(actor, "user-one", cookie))(),
+    (error: unknown) => (error as { reason?: string }).reason === "PROOF_UNAVAILABLE");
+  const overflow = seed();
+  for (let index = 0; index <= 250; index++) {
+    overflow.put(`zpeFirstActivityTruthSliceReps/smoke/activityRows/${index}`, {
+      rowJson: JSON.stringify({ actingUser: { userId: "smoke-user" }, activityOwnerRep: { repId: "smoke-rep" } }),
+    });
+  }
+  await assert.rejects(() => (async () => (await service(overflow)).preview(actor, "user-one", cookie))(),
+    (error: unknown) => (error as { reason?: string }).reason === "PROOF_UNAVAILABLE");
+});
+
+test("unknown nested user or Rep dependency fails closed", async () => {
+  for (const path of [
+    `${AGENCY_SETUP_COLLECTIONS.users}/user-one/privateHistory/row`,
+    `${AGENCY_SETUP_COLLECTIONS.reps}/${repId}/legacyStats/row`,
+  ]) {
+    const store = seed();
+    store.put(path, { operationalReference: "user-one" });
+    await assert.rejects(() => (async () => (await service(store)).preview(actor, "user-one", cookie))(),
+      (error: unknown) => (error as { reason?: string }).reason === "PROOF_UNAVAILABLE");
+    assert.equal(store.read(at(AGENCY_SETUP_COLLECTIONS.users, "user-one")).exists, true);
+  }
+});
+
+test("unknown Activity descendants fail closed even beneath missing parent documents", async () => {
+  const unrelatedRow = "zpeFirstActivityTruthSliceReps/other-rep/activityRows/2026-10-01";
+  const unrelatedTrace = `${unrelatedRow}/activityTrace/trace-one`;
+  const cases: Array<Record<string, Data>> = [
+    { "zpeFirstActivityTruthSliceReps/rep-one/legacyHistory/item": { ownerRepId: repId } },
+    { "zpeFirstActivityTruthSliceReps/other-rep/legacyHistory/item": { userId: "user-one" } },
+    {
+      [unrelatedRow]: { rowJson: JSON.stringify({
+        actingUser: { userId: "other-user" }, activityOwnerRep: { repId: "other-rep" },
+      }) },
+      [`${unrelatedRow}/unknownHistory/item`]: { userId: "user-one" },
+    },
+    {
+      [unrelatedRow]: { rowJson: JSON.stringify({
+        actingUser: { userId: "other-user" }, activityOwnerRep: { repId: "other-rep" },
+      }) },
+      [unrelatedTrace]: { traceJson: JSON.stringify({
+        actor: { userId: "other-user" }, ownerRep: { repId: "other-rep" },
+      }) },
+      [`${unrelatedTrace}/unknownHistory/item`]: { userId: "user-one" },
+    },
+  ];
+  for (const added of cases) {
+    const store = seed();
+    for (const [path, data] of Object.entries(added)) store.put(path, data);
+    const before = store.snapshot();
+    await assert.rejects(() => (async () => (await service(store)).preview(actor, "user-one", cookie))(),
+      (error: unknown) => (error as { reason?: string }).reason === "PROOF_UNAVAILABLE");
+    assert.equal(store.snapshot(), before);
+  }
+});
+
+test("unclassified Activity parent documents block deletion", async () => {
+  for (const rep of ["rep-one", "other-rep"]) {
+    const store = seed();
+    store.put(`zpeFirstActivityTruthSliceReps/${rep}`, { futureOperationalData: "user-one" });
+    const preview = await (await service(store)).preview(actor, "user-one", cookie);
+    assert.equal(preview.eligible, false);
+    assert.ok(preview.blockingReasons.includes("UNREADABLE_HISTORY"));
+  }
+});
+
+test("known unrelated Activity row and trace remain eligible, while target path overrides a false owner", async () => {
+  const store = seed();
+  const rowData = { rowJson: JSON.stringify({
+    actingUser: { userId: "other-user" }, activityOwnerRep: { repId: "other-rep" },
+  }) };
+  store.put("zpeFirstActivityTruthSliceReps/other-rep/activityRows/2026-10-01", rowData);
+  store.put("zpeFirstActivityTruthSliceReps/other-rep/activityRows/2026-10-01/activityTrace/trace-one", {
+    traceJson: JSON.stringify({ actor: { userId: "other-user" }, ownerRep: { repId: "other-rep" } }),
+  });
+  assert.equal((await (await service(store)).preview(actor, "user-one", cookie)).eligible, true);
+  store.put("zpeFirstActivityTruthSliceReps/rep-one/activityRows/2026-10-01", rowData);
+  const preview = await (await service(store)).preview(actor, "user-one", cookie);
+  assert.equal(preview.eligible, false);
+  assert.ok(preview.blockingReasons.includes("OPERATIONAL_HISTORY"));
+});
+
+test("Activity hierarchy is checked again during the final delete transaction", async () => {
+  const store = seed();
+  const deletion = await service(store);
+  const preview = await deletion.preview(actor, "user-one", cookie);
+  assert.equal(preview.eligible, true);
+  store.put("zpeFirstActivityTruthSliceReps/rep-one/legacyHistory/item", { userId: "user-one" });
+  const before = store.snapshot();
+  await assert.rejects(() => deletion.delete(actor, {
+    userId: "user-one", setupVersion: preview.setupVersion, previewRef: preview.previewRef!,
+    confirmUserId: "user-one", confirmation: "DELETE",
+  }, cookie), (error: unknown) => (error as { reason?: string }).reason === "PROOF_UNAVAILABLE");
+  assert.equal(store.snapshot(), before);
+});
+
+test("setup audit selected for deletion with nested descendants fails closed", async () => {
+  const store = seed();
+  store.put(`${AGENCY_SETUP_COLLECTIONS.auditEvents}/target-setup/legacyMetadata/item`, {
+    targetUserId: "user-one", operationalReference: "rep-one",
+  });
+  const before = store.snapshot();
+  await assert.rejects(() => (async () => (await service(store)).preview(actor, "user-one", cookie))(),
+    (error: unknown) => (error as { reason?: string }).reason === "PROOF_UNAVAILABLE");
+  assert.equal(store.snapshot(), before);
+  assert.equal(store.read(at(AGENCY_SETUP_COLLECTIONS.auditEvents, "target-setup")).exists, true);
+});
+
+test("foreign or unknown target audit events are preserved and block deletion", async () => {
+  for (const patch of [
+    { agencyId: "foreign-agency" },
+    { eventType: "FUTURE_OPERATIONAL_ACTION" },
+    { outcome: "UNKNOWN" },
+  ]) {
+    const store = seed();
+    const auditPath = at(AGENCY_SETUP_COLLECTIONS.auditEvents, "target-setup");
+    store.put(auditPath, { ...store.read(auditPath).data(), ...patch });
+    const before = store.snapshot();
+    const preview = await (await service(store)).preview(actor, "user-one", cookie);
+    assert.equal(preview.eligible, false);
+    assert.ok(preview.blockingReasons.includes("SETUP_DEPENDENCY_CONFLICT"));
+    assert.equal(store.snapshot(), before);
+    assert.equal(store.read(auditPath).exists, true);
+  }
+});

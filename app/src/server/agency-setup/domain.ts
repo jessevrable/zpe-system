@@ -5,11 +5,13 @@ export const AGENCY_SETUP_COLLECTIONS = {
   agencies: "zpeAgencies",
   auditEvents: "zpeAgencySetupAuditEvents",
   bootstrapMarkers: "zpeAgencySetupBootstrapMarkers",
+  createRequests: "zpeAgencySetupCreateRequests",
   emailReservations: "zpeAgencySetupEmailReservations",
   mappings: "zpeOperationalUserRepMappings",
   providerBindings: "zpeAgencySetupProviderBindings",
   reps: "zpeOperationalReps",
   roleAssignments: "zpeAgencySetupRoleAssignments",
+  saveRequests: "zpeAgencySetupSaveRequests",
   users: "zpeOperationalUsers",
 } as const;
 
@@ -172,10 +174,13 @@ export type AgencySetupSummary = {
 };
 
 export type AgencySetupCreateInput = {
-  accessSetting?: AgencySetupAccessSetting;
+  accessSetting: AgencySetupAccessSetting;
   approvedGoogleEmail: string;
   displayName: string;
+  repProfile?: { displayName: string; hireDate: string };
   role: AgencySetupRole;
+  repParticipation?: boolean;
+  requestId: string;
 };
 
 export type AgencySetupSaveInput = {
@@ -185,6 +190,7 @@ export type AgencySetupSaveInput = {
   repProfile?: { displayName: string; hireDate: string };
   role: AgencySetupRole;
   repParticipation?: boolean;
+  requestId: string;
   setupVersion: number;
   userId: string;
 };
@@ -197,9 +203,14 @@ export type AgencySetupFieldErrors = Partial<Record<
 
 const GOOGLE_EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const ISO_DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
+const CREATE_REQUEST_ID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 export function canonicalizeApprovedEmail(value: string): string {
   return value.trim().toLowerCase();
+}
+
+export function isCreateRequestId(value: unknown): value is string {
+  return typeof value === "string" && CREATE_REQUEST_ID_PATTERN.test(value);
 }
 
 function stableDocumentId(namespace: string, value: string): string {
@@ -208,6 +219,14 @@ function stableDocumentId(namespace: string, value: string): string {
 
 export function reservationDocumentId(canonicalEmail: string): string {
   return stableDocumentId("approved-google-email", canonicalEmail);
+}
+
+export function createRequestDocumentId(agencyId: string, requestId: string): string {
+  return stableDocumentId("agency-setup-create-request", `${agencyId}:${requestId.toLowerCase()}`);
+}
+
+export function saveRequestDocumentId(agencyId: string, requestId: string): string {
+  return stableDocumentId("agency-setup-save-request", `${agencyId}:${requestId.toLowerCase()}`);
 }
 
 export function providerBindingDocumentId(providerUid: string): string {
@@ -285,22 +304,23 @@ export function roleHasPermissions(role: AgencySetupRole, required: readonly Age
   });
 }
 
-export function validateCreateInput(input: AgencySetupCreateInput): AgencySetupFieldErrors {
+function validateUserFields(input: Pick<AgencySetupCreateInput, "displayName" | "approvedGoogleEmail" | "role" | "accessSetting">): AgencySetupFieldErrors {
   const errors: AgencySetupFieldErrors = {};
   const email = canonicalizeApprovedEmail(input.approvedGoogleEmail);
   if (!input.displayName.trim()) errors.displayName = "Name is required.";
   if (!email) errors.approvedGoogleEmail = "Google email is required.";
   else if (!GOOGLE_EMAIL_PATTERN.test(email)) errors.approvedGoogleEmail = "Enter a valid Google email address.";
   if (!isAgencySetupRole(input.role)) errors.role = "Role and locked-template context are required.";
-  if (input.accessSetting !== undefined && !isAgencySetupAccessSetting(input.accessSetting)) {
+  if (!isAgencySetupAccessSetting(input.accessSetting)) {
     errors.accessSetting = "Choose Ready for first sign-in or Inactive.";
   }
   return errors;
 }
 
-export function validateSaveInput(input: AgencySetupSaveInput): AgencySetupFieldErrors {
-  const errors = validateCreateInput(input);
-  if (!isAgencySetupAccessSetting(input.accessSetting)) errors.accessSetting = "Choose Ready for first sign-in or Inactive.";
+function validateRepFields(
+  input: Pick<AgencySetupCreateInput, "role" | "repParticipation" | "repProfile">,
+  errors: AgencySetupFieldErrors,
+): void {
   if (input.repParticipation !== undefined && typeof input.repParticipation !== "boolean") {
     errors.repParticipation = "Choose whether this Admin participates as a Rep.";
   }
@@ -314,6 +334,20 @@ export function validateSaveInput(input: AgencySetupSaveInput): AgencySetupField
       errors["repProfile.hireDate"] = `Hire date is required for ${context}.`;
     }
   }
+}
+
+export function validateCreateInput(input: AgencySetupCreateInput): AgencySetupFieldErrors {
+  const errors = validateUserFields(input);
+  validateRepFields(input, errors);
+  if (!hasRepParticipation(input) && input.repProfile) {
+    errors["repProfile.displayName"] = "A Rep profile is available only to participating users.";
+  }
+  return errors;
+}
+
+export function validateSaveInput(input: AgencySetupSaveInput, options: { skipRepProfile?: boolean } = {}): AgencySetupFieldErrors {
+  const errors = validateUserFields(input);
+  if (!options.skipRepProfile) validateRepFields(input, errors);
   return errors;
 }
 

@@ -223,12 +223,30 @@
 
 .overview {
   width: min(1480px, 100%);
-  margin: 0 auto 24px;
+  margin: 0 auto 16px;
   border: 1px solid var(--line);
   border-radius: 13px;
   background: #fff;
-  padding: 21px;
+  padding: 13px 19px;
   box-shadow: 0 5px 18px rgb(24 36 30 / 4%);
+}
+
+.overview h2 {
+  font-size: 1rem;
+}
+
+.compactSummary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px 23px;
+  margin-top: 8px;
+  color: var(--muted);
+  font-size: 0.76rem;
+}
+
+.compactSummary strong {
+  color: var(--green);
+  font-size: 1rem;
 }
 
 .sectionHeadingRow,
@@ -379,12 +397,29 @@
 
 .filterField {
   display: grid;
-  margin: 10px 0 13px;
-  grid-template-columns: auto 1fr;
-  align-items: center;
+  min-width: 0;
+  margin: 0;
+  grid-template-columns: 1fr;
   gap: 9px;
   color: var(--muted);
   font-size: 0.7rem;
+}
+
+.peopleFilters {
+  display: grid;
+  margin: 10px 0 13px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px;
+}
+
+.peopleFilters select {
+  width: 100%;
+  min-width: 0;
+}
+
+.peoplePanel .filterHint {
+  margin: 0 0 12px;
+  line-height: 1.5;
 }
 
 .filterField select {
@@ -544,7 +579,19 @@
 }
 
 .editorHeader {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 18px;
   padding: 24px 26px 18px;
+}
+
+.editorHeader > div {
+  min-width: 0;
+}
+
+.editorHeader > button {
+  flex-shrink: 0;
 }
 
 .titleLine {
@@ -553,6 +600,12 @@
 
 .editorHeader h2 {
   font-size: clamp(1.65rem, 3vw, 2.25rem);
+}
+
+.editorHeader h2:focus,
+.peoplePanel h2:focus {
+  outline: 2px solid var(--green);
+  outline-offset: 4px;
 }
 
 .savedStateLine {
@@ -735,7 +788,7 @@
   position: relative;
   display: flex;
   min-width: 0;
-  min-height: 120px;
+  min-height: 76px;
   border: 1px solid var(--line);
   border-radius: 9px;
   background: #fafbfa;
@@ -748,6 +801,8 @@
 .roleCard:hover,
 .roleCard:has(input:focus-visible) {
   border-color: #91b8a6;
+  outline: 3px solid var(--green);
+  outline-offset: 2px;
 }
 
 .roleCardSelected {
@@ -778,12 +833,20 @@
 }
 
 .roleScope {
-  margin: 17px 0 8px;
+  margin: 9px 0 0;
   color: var(--green);
   font-size: 0.55rem;
   font-weight: 800;
   letter-spacing: 0.07em;
   text-transform: uppercase;
+}
+
+.roleDescription,
+.fieldNote {
+  margin: 12px 0 0;
+  color: var(--muted);
+  font-size: 0.76rem;
+  line-height: 1.5;
 }
 
 .roleCard > span:last-child {
@@ -793,14 +856,37 @@
 }
 
 .permissionsPanel {
-  display: grid;
   margin-top: 13px;
   border: 1px solid #cfe0d7;
   border-radius: 9px;
   background: var(--mint);
-  padding: 17px;
-  grid-template-columns: minmax(150px, 0.8fr) 2fr;
-  gap: 20px;
+  padding: 12px 15px;
+}
+
+.permissionsPanel summary,
+.connectionDetails summary {
+  color: var(--green);
+  cursor: pointer;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.permissionsPanel[open] summary,
+.connectionDetails[open] summary {
+  margin-bottom: 12px;
+}
+
+.permissionsPanel > p {
+  margin: 0 0 10px;
+  color: var(--muted);
+  font-size: 0.75rem;
+  line-height: 1.5;
+}
+
+.connectionDetails {
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  padding: 12px 15px;
 }
 
 .permissionsPanel h4 {
@@ -1048,6 +1134,11 @@
   line-height: 1.45;
 }
 
+.rootDirty .successToast {
+  top: 85px;
+  bottom: auto;
+}
+
 .successToast button {
   border: 0;
   background: transparent;
@@ -1233,6 +1324,63 @@
   margin-top: 20px;
 }
 
+.deleteIdentity {
+  display: grid;
+  gap: 3px;
+  overflow-wrap: anywhere;
+}
+
+.deleteIdentity strong {
+  color: var(--ink);
+  font-size: 0.95rem;
+}
+
+.deleteEffects,
+.deleteBlockers,
+.deleteUncertain {
+  margin: 16px 0;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: #fafbfa;
+  padding: 13px 15px;
+  color: var(--ink);
+  font-size: 0.78rem;
+  line-height: 1.5;
+}
+
+.deleteBlockers,
+.deleteUncertain {
+  border-color: #e7c3be;
+  background: var(--red-bg);
+  color: var(--red);
+}
+
+.deleteEffects ul,
+.deleteBlockers ul {
+  margin: 8px 0 0;
+  padding-left: 20px;
+}
+
+.deleteEffects li + li,
+.deleteBlockers li + li {
+  margin-top: 6px;
+}
+
+.removedNotice {
+  margin: 18px 26px 0;
+  border: 1px solid #e7c3be;
+  border-radius: 9px;
+  background: var(--red-bg);
+  padding: 14px;
+  color: var(--red);
+  font-size: 0.78rem;
+  line-height: 1.5;
+}
+
+.removedNotice p {
+  margin: 5px 0 12px;
+}
+
 .guardDialog {
   width: min(560px, 100%);
 }
@@ -1378,6 +1526,23 @@
     width: calc(100% - 24px);
   }
 
+  .overview {
+    padding: 12px 15px;
+  }
+
+  .compactSummary {
+    gap: 5px 13px;
+  }
+
+  .snapshot {
+    grid-template-columns: 1fr;
+  }
+
+  .snapshot > div + div {
+    border-top: 1px solid var(--line);
+    border-left: 0;
+  }
+
   .sectionHeadingRow {
     align-items: flex-start;
     flex-direction: column;
@@ -1390,6 +1555,10 @@
   .roleGrid,
   .permissionsPanel,
   .nonBlockingGrid {
+    grid-template-columns: 1fr;
+  }
+
+  .permissionsPanel ul {
     grid-template-columns: 1fr;
   }
 
@@ -1412,9 +1581,18 @@
     padding-left: 18px;
   }
 
+  .editorHeader {
+    flex-direction: column;
+  }
+
   .formIntro,
   .editor > .validationSummary,
   .editor > .saveError {
+    margin-right: 18px;
+    margin-left: 18px;
+  }
+
+  .removedNotice {
     margin-right: 18px;
     margin-left: 18px;
   }
@@ -1483,4 +1661,74 @@
   color: var(--muted);
   font-size: 0.8rem;
   line-height: 1.5;
+}
+
+.addFieldset {
+  min-width: 0;
+  margin: 0;
+  border: 0;
+  padding: 0;
+}
+
+.addRepFields {
+  margin-top: 18px;
+  border-top: 1px solid var(--line);
+  padding-top: 18px;
+}
+
+.addRepFields h3,
+.conflictPanel h3 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.addRepFields > p,
+.conflictPanel > p,
+.discardPrompt p {
+  margin: 6px 0 14px;
+  color: var(--muted);
+  font-size: 0.8rem;
+  line-height: 1.5;
+}
+
+.discardPrompt,
+.conflictPanel {
+  margin-top: 18px;
+  border: 1px solid #d6c393;
+  border-radius: 10px;
+  background: #fffdf7;
+  padding: 16px;
+}
+
+.conflictPanel {
+  margin: 16px 26px 0;
+}
+
+.conflictPanel dl {
+  display: grid;
+  margin: 0;
+  gap: 8px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.conflictPanel dt {
+  color: var(--muted);
+  font-size: 0.7rem;
+}
+
+.conflictPanel dd {
+  margin: 3px 0 0;
+  font-size: 0.8rem;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 640px) {
+  .conflictPanel {
+    margin-right: 18px;
+    margin-left: 18px;
+  }
+
+  .conflictPanel dl {
+    grid-template-columns: 1fr;
+  }
 }

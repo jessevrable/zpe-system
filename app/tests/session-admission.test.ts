@@ -18,7 +18,10 @@ const { createSessionEndpoint } = testRequire("../src/server/auth/session-endpoi
 const { readAppWorkspaceSession } = testRequire("../src/server/auth/app-workspace") as typeof import("../src/server/auth/app-workspace");
 const { AgencySetupError } = testRequire("../src/server/agency-setup/firestore-service") as typeof import("../src/server/agency-setup/firestore-service");
 
-const facts = { providerUid: "fixture-uid", emailVerified: true, signInProvider: "google.com", verifiedEmail: "fixture@example.com" };
+const authTimeSeconds = 2_000_000_000;
+const facts = { providerUid: "fixture-uid", authTimeSeconds, emailVerified: true, signInProvider: "google.com", verifiedEmail: "fixture@example.com" };
+const noDeletedProviderCutoff = async () => undefined;
+const noDeletedEmailCutoff = async () => undefined;
 const user: OperationalUser = { id: "fixture-user", providerUid: facts.providerUid, displayName: "Stored Admin", approvedEmail: facts.verifiedEmail, agencyId: "fixture-agency", status: "ACTIVE", operationalStatus: "OPERATIONAL", role: "ADMIN", accessSetting: "READY_FOR_FIRST_SIGN_IN", draft: false };
 function store(current: OperationalUser = user): OperationalIdentityStore {
   return {
@@ -28,7 +31,7 @@ function store(current: OperationalUser = user): OperationalIdentityStore {
   };
 }
 function auth(overrides: Partial<FirebaseSessionAuth> = {}): FirebaseSessionAuth {
-  const decoded = { uid: facts.providerUid, email: facts.verifiedEmail, email_verified: true, firebase: { sign_in_provider: "google.com", identities: {} } } as DecodedIdToken;
+  const decoded = { uid: facts.providerUid, auth_time: authTimeSeconds, email: facts.verifiedEmail, email_verified: true, firebase: { sign_in_provider: "google.com", identities: {} } } as DecodedIdToken;
   return { async verifySessionCookie() { return decoded; }, async verifyIdToken() { return decoded; }, async createSessionCookie() { return "fixture-cookie"; }, ...overrides };
 }
 function request(method: string, body?: unknown, origin = ZPE_CLOUD_RUN_ORIGIN) {
@@ -51,7 +54,7 @@ test("absent session fails before any provider/store initialization", async () =
 
 test("existing cookie checks revocation then current allowed-user state on every request", async () => {
   let checks = 0;
-  const dependencies = { auth: auth({ async verifySessionCookie(_cookie, revoked) { assert.equal(revoked, true); checks++; return { uid: facts.providerUid, email: facts.verifiedEmail, email_verified: true, firebase: { sign_in_provider: "google.com", identities: {} } } as DecodedIdToken; } }), store: store() };
+  const dependencies = { auth: auth({ async verifySessionCookie(_cookie, revoked) { assert.equal(revoked, true); checks++; return { uid: facts.providerUid, auth_time: authTimeSeconds, email: facts.verifiedEmail, email_verified: true, firebase: { sign_in_provider: "google.com", identities: {} } } as DecodedIdToken; } }), store: store(), readDeletedProviderCutoff: noDeletedProviderCutoff, readDeletedEmailCutoff: noDeletedEmailCutoff };
   assert.equal((await verifyAdmittedServerSession("cookie", dependencies)).user.displayName, "Stored Admin");
   await assert.rejects(() => verifyAdmittedServerSession("cookie", { ...dependencies, store: store({ ...user, status: "INACTIVE" }) }), (error) => error instanceof AppAdmissionError && error.reason === "INACTIVE_USER");
   await assert.rejects(() => verifyAdmittedServerSession("cookie", { ...dependencies, store: store({ ...user, approvedEmail: "different@example.com" }) }), (error) => error instanceof AppAdmissionError && error.reason === "APPROVED_EMAIL_MISMATCH");
@@ -59,7 +62,67 @@ test("existing cookie checks revocation then current allowed-user state on every
 });
 
 test("expired/revoked cookies are rejected before operational records are read", async () => {
-  await assert.rejects(() => verifyAdmittedServerSession("cookie", { auth: auth({ async verifySessionCookie() { throw { code: "auth/session-cookie-revoked" }; } }), store: store() }), (error) => error instanceof SessionVerificationError && error.reason === "INVALID_OR_EXPIRED_SESSION");
+  await assert.rejects(() => verifyAdmittedServerSession("cookie", { auth: auth({ async verifySessionCookie() { throw { code: "auth/session-cookie-revoked" }; } }), store: store(), readDeletedProviderCutoff: noDeletedProviderCutoff, readDeletedEmailCutoff: noDeletedEmailCutoff }), (error) => error instanceof SessionVerificationError && error.reason === "INVALID_OR_EXPIRED_SESSION");
+});
+
+test("a deleted provider requires a new Google authentication event before admission", async () => {
+  let admittedReads = 0;
+  const identityStore = {
+    ...store(),
+    async findUsersByProviderUid(uid: string) { admittedReads++; return store().findUsersByProviderUid(uid); },
+  };
+  const dependencies = {
+    auth: auth(), store: identityStore,
+    readDeletedProviderCutoff: async () => authTimeSeconds,
+    readDeletedEmailCutoff: noDeletedEmailCutoff,
+  };
+  await assert.rejects(() => verifyAdmittedServerSession("old-cookie", dependencies),
+    (error) => error instanceof AppAdmissionError && error.reason === "SESSION_PREDATES_ACCOUNT_RECREATION");
+  assert.equal(admittedReads, 0);
+
+  const freshAuth = auth({ async verifySessionCookie() {
+    return { uid: facts.providerUid, auth_time: authTimeSeconds + 1, email: facts.verifiedEmail,
+      email_verified: true, firebase: { sign_in_provider: "google.com", identities: {} } } as DecodedIdToken;
+  } });
+  assert.equal((await verifyAdmittedServerSession("fresh-cookie", { ...dependencies, auth: freshAuth })).user.id, user.id);
+  assert.equal(admittedReads, 1);
+
+  const missingAuthTime = auth({ async verifySessionCookie() {
+    return { uid: facts.providerUid, email: facts.verifiedEmail,
+      email_verified: true, firebase: { sign_in_provider: "google.com", identities: {} } } as DecodedIdToken;
+  } });
+  await assert.rejects(() => verifyAdmittedServerSession("missing-auth-time", { ...dependencies, auth: missingAuthTime }),
+    (error) => error instanceof AppAdmissionError && error.reason === "SESSION_PREDATES_ACCOUNT_RECREATION");
+  assert.equal(admittedReads, 1);
+});
+
+test("a deleted unlinked email blocks an old session after that email is reused", async () => {
+  const emails: string[] = [];
+  const dependencies = {
+    auth: auth(),
+    store: store({ ...user, approvedEmail: "  FIXTURE@EXAMPLE.COM " }),
+    readDeletedProviderCutoff: noDeletedProviderCutoff,
+    readDeletedEmailCutoff: async (email: string) => {
+      emails.push(email);
+      return authTimeSeconds;
+    },
+  };
+  await assert.rejects(() => verifyAdmittedServerSession("old-cookie", dependencies),
+    (error) => error instanceof AppAdmissionError && error.reason === "SESSION_PREDATES_ACCOUNT_RECREATION");
+  assert.deepEqual(emails, ["fixture@example.com"]);
+
+  const freshAuth = auth({ async verifySessionCookie() {
+    return { uid: facts.providerUid, auth_time: authTimeSeconds + 1, email: facts.verifiedEmail,
+      email_verified: true, firebase: { sign_in_provider: "google.com", identities: {} } } as DecodedIdToken;
+  } });
+  assert.equal((await verifyAdmittedServerSession("fresh-cookie", { ...dependencies, auth: freshAuth })).user.id, user.id);
+
+  const missingAuthTime = auth({ async verifySessionCookie() {
+    return { uid: facts.providerUid, email: facts.verifiedEmail,
+      email_verified: true, firebase: { sign_in_provider: "google.com", identities: {} } } as DecodedIdToken;
+  } });
+  await assert.rejects(() => verifyAdmittedServerSession("missing-auth-time", { ...dependencies, auth: missingAuthTime }),
+    (error) => error instanceof AppAdmissionError && error.reason === "SESSION_PREDATES_ACCOUNT_RECREATION");
 });
 
 test("session endpoint returns stored name/read-only email for admitted Admin without a Rep", async () => {
@@ -75,7 +138,7 @@ test("successful exchange issues cookie only after first-sign-in resolution and 
   const steps: string[] = [];
   const response = await endpoint({
     createSession: async () => { steps.push("verify-google"); return { ...facts, sessionCookie: "fixture-cookie" }; },
-    setupService: () => ({ async bindFirstSignIn() { steps.push("allowed-first-sign-in"); return "LINKED"; }, async resolveActor() { throw new Error("unused"); } }),
+    setupService: () => ({ async bindFirstSignIn(identity) { assert.equal(identity.authTimeSeconds, authTimeSeconds); steps.push("allowed-first-sign-in"); return "LINKED"; }, async resolveActor() { throw new Error("unused"); } }),
     requireAdmission: async () => { steps.push("current-admission"); return { ok: true, user, email: facts.verifiedEmail, providerUid: facts.providerUid }; },
   }).POST(request("POST", { idToken: "synthetic-token" }));
   assert.equal(response.status, 200);
@@ -91,6 +154,19 @@ test("verified unlisted/disabled/unfinished account switch clears prior cookie a
     assert.match(response.headers.get("set-cookie") ?? "", /Max-Age=0/);
     assert.doesNotMatch(response.headers.get("set-cookie") ?? "", /fixture-cookie/);
   }
+});
+
+test("first sign-in cutoff rejection clears an existing cookie and never admits the account", async () => {
+  const response = await endpoint({
+    setupService: () => ({ async bindFirstSignIn(identity) {
+      assert.equal(identity.authTimeSeconds, authTimeSeconds);
+      return "SESSION_TOO_OLD";
+    }, async resolveActor() { throw new Error("unused"); } }),
+    requireAdmission: async () => { throw new Error("cutoff rejection must not reach admission"); },
+  }).POST(request("POST", { idToken: "old-synthetic-token" }));
+  assert.equal(response.status, 403);
+  assert.equal((await response.json()).reason, "SESSION_PREDATES_ACCOUNT_RECREATION");
+  assert.match(response.headers.get("set-cookie") ?? "", /Max-Age=0/);
 });
 
 test("admission denial after verified exchange also clears stale prior account", async () => {
@@ -128,7 +204,7 @@ test("signed allowed REP with missing or inactive mapping remains on the same de
   for (const mappings of [[], [{ id: "fixture-mapping", userId: user.id, repId: "rep-fixture", agencyId: user.agencyId, active: false, primary: true, status: "INACTIVE" as const }]]) {
     const repStore = { ...store(repUser), async findMappingsByUserId() { return mappings; } };
     const dependencies = {
-      verifySession: (cookie: string | undefined) => verifyAdmittedServerSession(cookie, { auth: auth(), store: repStore }),
+      verifySession: (cookie: string | undefined) => verifyAdmittedServerSession(cookie, { auth: auth(), store: repStore, readDeletedProviderCutoff: noDeletedProviderCutoff, readDeletedEmailCutoff: noDeletedEmailCutoff }),
       identityStore: () => repStore,
       setupService: () => ({ async bindFirstSignIn() { return "ALREADY_BOUND" as const; }, async resolveActor() { throw new Error("REP must not become Admin"); } }),
     };
@@ -143,7 +219,7 @@ test("signed allowed REP with missing or inactive mapping remains on the same de
 
 test("signed allowed Admin with denied actor stays on Login rather than looping back to app", async () => {
   const dependencies = {
-    verifySession: (cookie: string | undefined) => verifyAdmittedServerSession(cookie, { auth: auth(), store: store() }),
+    verifySession: (cookie: string | undefined) => verifyAdmittedServerSession(cookie, { auth: auth(), store: store(), readDeletedProviderCutoff: noDeletedProviderCutoff, readDeletedEmailCutoff: noDeletedEmailCutoff }),
     identityStore: () => store(),
     setupService: () => ({ async bindFirstSignIn() { return "ALREADY_BOUND" as const; }, async resolveActor() { throw new AgencySetupError("FORBIDDEN"); } }),
   };
