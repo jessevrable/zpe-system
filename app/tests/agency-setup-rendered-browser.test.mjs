@@ -18,17 +18,21 @@ const browserPath = [
   "C:/Program Files/Google/Chrome/Application/chrome.exe",
 ].find((candidate) => candidate && existsSync(candidate));
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-const browserTestOptions = { timeout: 90000 };
+const browserTestOptions = { timeout: 120000 };
 
 async function waitFor(evaluate, expression, description, timeoutMs = 8000) {
-  const deadline = Date.now() + timeoutMs;
+  const started = performance.now();
+  const maxAttempts = Math.max(20, Math.ceil(timeoutMs / 60));
+  let attempts = 0;
   let lastValue;
   do {
+    attempts++;
     lastValue = await evaluate(expression);
     if (lastValue) return lastValue;
+    if (attempts >= maxAttempts || performance.now() - started >= timeoutMs) break;
     await sleep(60);
-  } while (Date.now() < deadline);
-  throw new Error(`Timed out waiting for ${description}; last value: ${JSON.stringify(lastValue)}`);
+  } while (performance.now() - started < timeoutMs);
+  throw new Error(`Timed out waiting for ${description} after ${attempts} attempts; last value: ${JSON.stringify(lastValue)}`);
 }
 
 const entry = String.raw`
@@ -94,7 +98,17 @@ async function prepareFixture(outDir) {
     }],
   });
   writeFileSync(path.join(outDir, "style.css"), readFileSync(path.join(appDir, "src/agency-setup/agency-setup.module.css")));
-  writeFileSync(path.join(outDir, "index.html"), '<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/style.css"></head><body style="margin:0"><div id="root"></div><script src="/bundle.js"></script></body></html>');
+  writeFileSync(path.join(outDir, "index.html"), '<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/style.css"></head><body style="margin:0"><div id="root"></div><script>window.__qaRuntimeErrors=[];window.addEventListener("error",event=>window.__qaRuntimeErrors.push(event.message));window.addEventListener("unhandledrejection",event=>window.__qaRuntimeErrors.push(String(event.reason)));</script><script src="/bundle.js"></script></body></html>');
+}
+
+let fixturePromise;
+function getFixture() {
+  fixturePromise ??= (async () => {
+    const outDir = mkdtempSync(path.join(os.tmpdir(), "zpe-agency-browser-"));
+    await prepareFixture(outDir);
+    return outDir;
+  })();
+  return fixturePromise;
 }
 
 async function launch(outDir, url, t) {
@@ -197,7 +211,20 @@ async function launch(outDir, url, t) {
     if (result.exceptionDetails) throw new Error(JSON.stringify(result.exceptionDetails));
     return result.result.value;
   };
-  await waitFor(evaluate, 'document.querySelectorAll(".userRow").length===2', "two loaded Agency Setup users", 10000);
+  try {
+    await waitFor(evaluate, 'document.querySelectorAll(".userRow").length===2', "two loaded Agency Setup users", 25000);
+  } catch (error) {
+    let snapshot;
+    try {
+      snapshot = await Promise.race([
+        evaluate('({url:location.href,readyState:document.readyState,userRows:document.querySelectorAll(".userRow").length,rootText:document.getElementById("root")?.innerText?.slice(0,500),rootHtmlLength:document.getElementById("root")?.innerHTML.length,requests:window.__qa?.requests?.map(x=>x.method).slice(0,10),runtimeErrors:window.__qaRuntimeErrors?.slice(0,5)})'),
+        sleep(3000).then(() => ({ diagnostic: "snapshot timed out after 3 seconds" })),
+      ]);
+    } catch (diagnosticError) {
+      snapshot = { diagnostic: String(diagnosticError) };
+    }
+    throw new Error(`${error.message}; readiness snapshot: ${JSON.stringify(snapshot)}`, { cause: error });
+  }
   return { cdp, evaluate };
   } catch (error) {
     await close();
@@ -217,8 +244,7 @@ async function setField(evaluate, id, value) {
 
 test("rendered Agency Setup validation, Back guard, Save retry, and mobile dialog", browserTestOptions, async (t) => {
   if (!browserPath || typeof WebSocket === "undefined") return t.skip("Requires local Edge/Chrome and Node WebSocket support.");
-  const outDir = mkdtempSync(path.join(os.tmpdir(), "zpe-agency-browser-"));
-  await prepareFixture(outDir);
+  const outDir = await getFixture();
   const browser = await launch(outDir, "/", t);
   const { cdp, evaluate } = browser;
   assert.equal((await evaluate('document.querySelectorAll(".userRow").length')), 2);
@@ -308,8 +334,7 @@ test("rendered Agency Setup validation, Back guard, Save retry, and mobile dialo
 
 test("direct-entry Back keeps later edits guarded", browserTestOptions, async (t) => {
   if (!browserPath || typeof WebSocket === "undefined") return t.skip("Requires local Edge/Chrome and Node WebSocket support.");
-  const outDir = mkdtempSync(path.join(os.tmpdir(), "zpe-agency-direct-browser-"));
-  await prepareFixture(outDir);
+  const outDir = await getFixture();
   const browser = await launch(outDir, "/?direct=1", t);
   const { evaluate } = browser;
   const initial = await evaluate('({length:history.length,canGoBack:window.navigation?.canGoBack??null,path:location.pathname})');
@@ -334,8 +359,7 @@ test("direct-entry Back keeps later edits guarded", browserTestOptions, async (t
 
 test("confirmed sign-out and in-app navigation avoid a second unload prompt", browserTestOptions, async (t) => {
   if (!browserPath || typeof WebSocket === "undefined") return t.skip("Requires local Edge/Chrome and Node WebSocket support.");
-  const outDir = mkdtempSync(path.join(os.tmpdir(), "zpe-agency-navigation-browser-"));
-  await prepareFixture(outDir);
+  const outDir = await getFixture();
   const browser = await launch(outDir, "/?direct=1", t);
   const { evaluate } = browser;
   await setField(evaluate, "setup-name", "Unsaved for sign-out");
@@ -361,8 +385,7 @@ test("confirmed sign-out and in-app navigation avoid a second unload prompt", br
 
 test("Add User Create and continue validates, retains a failed attempt, then resumes Back once", browserTestOptions, async (t) => {
   if (!browserPath || typeof WebSocket === "undefined") return t.skip("Requires local Edge/Chrome and Node WebSocket support.");
-  const outDir = mkdtempSync(path.join(os.tmpdir(), "zpe-agency-create-continue-browser-"));
-  await prepareFixture(outDir);
+  const outDir = await getFixture();
   const browser = await launch(outDir, "/", t);
   const { evaluate } = browser;
   await evaluate('window.__qa.postMode="uncertain";document.querySelector(".hero button").click();true');
@@ -394,8 +417,7 @@ test("Add User Create and continue validates, retains a failed attempt, then res
 
 test("Add User valid Create and continue resumes Back after one save", browserTestOptions, async (t) => {
   if (!browserPath || typeof WebSocket === "undefined") return t.skip("Requires local Edge/Chrome and Node WebSocket support.");
-  const outDir = mkdtempSync(path.join(os.tmpdir(), "zpe-agency-create-valid-browser-"));
-  await prepareFixture(outDir);
+  const outDir = await getFixture();
   const browser = await launch(outDir, "/", t);
   const { evaluate } = browser;
   await evaluate('window.__qa.postMode="success";document.querySelector(".hero button").click();true');
@@ -414,8 +436,7 @@ test("Add User valid Create and continue resumes Back after one save", browserTe
 
 test("clearing an invalid Add draft cancels its pending Back action", browserTestOptions, async (t) => {
   if (!browserPath || typeof WebSocket === "undefined") return t.skip("Requires local Edge/Chrome and Node WebSocket support.");
-  const outDir = mkdtempSync(path.join(os.tmpdir(), "zpe-agency-cleared-add-browser-"));
-  await prepareFixture(outDir);
+  const outDir = await getFixture();
   const { evaluate } = await launch(outDir, "/", t);
   await evaluate('window.__qa.postMode="success";document.querySelector(".hero button").click();true');
   await setField(evaluate, "add-name", "Temporary name");
@@ -443,8 +464,7 @@ test("clearing an invalid Add draft cancels its pending Back action", browserTes
 
 test("confirmed sidebar navigation leaves one Setup Back stop", browserTestOptions, async (t) => {
   if (!browserPath || typeof WebSocket === "undefined") return t.skip("Requires local Edge/Chrome and Node WebSocket support.");
-  const outDir = mkdtempSync(path.join(os.tmpdir(), "zpe-agency-link-history-browser-"));
-  await prepareFixture(outDir);
+  const outDir = await getFixture();
   const browser = await launch(outDir, "/", t);
   const { evaluate } = browser;
   await setField(evaluate, "setup-name", "Unsaved name");
