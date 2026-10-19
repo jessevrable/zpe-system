@@ -41,12 +41,15 @@ import {
 } from "./firestore-service";
 
 const ACTIVITY_ROOT = "zpeFirstActivityTruthSliceReps";
-// These are safety ceilings, not truncation points. Every relevant query and
-// known hierarchy must be exhausted; exceeding either budget denies deletion.
-const PROOF_QUERY_DOCUMENT_LIMIT = 5_000;
-const PROOF_HIERARCHY_REFERENCE_LIMIT = 5_000;
-const PROOF_QUERY_PAGE_SIZE = 200;
+// These are per-target safety ceilings, never global collection scan limits.
+// A target with too many setup receipts must be reviewed separately.
+const PROOF_QUERY_DOCUMENT_LIMIT = 300;
+const PROOF_QUERY_PAGE_SIZE = 100;
 const HIERARCHY_READ_BATCH_SIZE = 32;
+const DELETION_PROOF_COVERAGE = "zpeAgencySetupDeletionProofCoverage";
+const COVERAGE_DOCUMENT_ID = "current";
+const COVERAGE_WRITER_GENERATION = "B084_TARGET_SCOPED_V1";
+const COVERAGE_QUERY_MANIFEST_VERSION = 1;
 const PREVIEW_LIFETIME_MS = 5 * 60 * 1000;
 const DELETE_PERMISSIONS = [
   "MANAGE_USERS", "VIEW_GOOGLE_ACCOUNT_LINK", "MANAGE_GOOGLE_ACCOUNT_LINK",
@@ -56,8 +59,42 @@ const DELETE_PERMISSIONS = [
 const KNOWN_ROOT_COLLECTIONS = new Set<string>([
   ...Object.values(AGENCY_SETUP_COLLECTIONS), ACTIVITY_ROOT,
   DELETED_EMAIL_CUTOFFS, DELETED_PROVIDER_CUTOFFS, DELETED_REP_IDS,
-  DELETED_USER_IDS, DELETION_AUDIT_EVENTS,
+  DELETED_USER_IDS, DELETION_AUDIT_EVENTS, DELETION_PROOF_COVERAGE,
 ]);
+// These manifests identify the historical paths and indexes covered by the
+// separately reviewed baseline report. Changing a path or selector requires a
+// new report and a new owner-controlled release digest before deletion opens.
+const DESCENDANT_MANIFEST = [
+  `${DELETION_PROOF_COVERAGE}/{current}:no-subcollections`,
+  `${AGENCY_SETUP_COLLECTIONS.users}/{targetUserId}:no-subcollections`,
+  `${AGENCY_SETUP_COLLECTIONS.roleAssignments}/{targetUserId}:no-subcollections`,
+  `${AGENCY_SETUP_COLLECTIONS.emailReservations}/{targetEmail}:no-subcollections`,
+  `${AGENCY_SETUP_COLLECTIONS.providerBindings}/{targetProviderUid}:no-subcollections`,
+  `${AGENCY_SETUP_COLLECTIONS.mappings}/{targetMappingId}:no-subcollections`,
+  `${AGENCY_SETUP_COLLECTIONS.reps}/{targetRepId}:no-subcollections`,
+  `${AGENCY_SETUP_COLLECTIONS.createRequests}/{targetCreateRequestId}:no-subcollections`,
+  `${AGENCY_SETUP_COLLECTIONS.saveRequests}/{targetSaveRequestId}:no-subcollections`,
+  `${AGENCY_SETUP_COLLECTIONS.auditEvents}/{targetAuditId}:no-subcollections`,
+  `${DELETED_EMAIL_CUTOFFS}/{targetEmail}:no-subcollections`,
+  `${DELETED_PROVIDER_CUTOFFS}/{targetProviderUid}:no-subcollections`,
+  `${DELETED_USER_IDS}/{targetUserId}:no-subcollections`,
+  `${DELETED_REP_IDS}/{targetRepId}:no-subcollections`,
+  `${ACTIVITY_ROOT}/{targetRepId}/activityRows/{rowId}/activityTrace/{traceId}:reject-all`,
+] as const;
+const INDEX_MANIFEST = [
+  `${AGENCY_SETUP_COLLECTIONS.roleAssignments}:userId`,
+  `${AGENCY_SETUP_COLLECTIONS.emailReservations}:userId,canonicalEmail`,
+  `${AGENCY_SETUP_COLLECTIONS.providerBindings}:userId,providerUid,canonicalEmail`,
+  `${AGENCY_SETUP_COLLECTIONS.createRequests}:userId,actorUserId`,
+  `${AGENCY_SETUP_COLLECTIONS.saveRequests}:userId,actorUserId`,
+  `${DELETION_AUDIT_EVENTS}:actorUserId,targetUserId,targetRepId,targetMappingId`,
+  `${DELETED_USER_IDS}:actorUserId`,
+  `${DELETED_REP_IDS}:userId`,
+  `${AGENCY_SETUP_COLLECTIONS.users}:approvedEmail,verifiedEmail,providerUid,repId,mappingId,activationAuthorization.repId,activationAuthorization.mappingId,activationAuthorization.userId,activationAuthorization.approvedEmail`,
+  `${AGENCY_SETUP_COLLECTIONS.mappings}:userId,repId`,
+  `${AGENCY_SETUP_COLLECTIONS.auditEvents}:targetUserId,actorUserId,targetRepId`,
+  `collectionGroup(activityRows):actingUserId,activityOwnerRepId`,
+] as const;
 const DELETABLE_SETUP_AUDIT_EVENTS = new Set([
   "USER_SETUP_CREATED", "USER_SETUP_UPDATED", "USER_DEACTIVATED", "USER_REACTIVATED",
   "ROLE_CHANGED", "REP_PROFILE_CREATED", "REP_PROFILE_CHANGED", "REP_LIFECYCLE_ACTIVATED",
@@ -142,6 +179,13 @@ function digest(value: unknown): string {
   return createHash("sha256").update(JSON.stringify(value)).digest("hex");
 }
 
+export const AGENCY_SETUP_DELETION_PROOF_MANIFEST = Object.freeze({
+  queryManifestVersion: COVERAGE_QUERY_MANIFEST_VERSION,
+  rootManifestDigest: digest([...KNOWN_ROOT_COLLECTIONS].sort()),
+  descendantManifestDigest: digest(DESCENDANT_MANIFEST),
+  indexManifestDigest: digest(INDEX_MANIFEST),
+});
+
 function addBlocker(blockers: DeletionBlocker[], blocker: DeletionBlocker): void {
   if (!blockers.includes(blocker)) blockers.push(blocker);
 }
@@ -153,6 +197,51 @@ function validCutoff(snapshot: DocumentSnapshot): number {
     throw new AgencySetupDeletionError("PROOF_UNAVAILABLE");
   }
   return value;
+}
+
+function actualFirestoreIdentity(firestore: Firestore): { projectId: string; databaseId: string } {
+  try {
+    // Firestore 8.6 exposes databaseId and implements toJSON() with the
+    // initialized client's projectId. The latter is documented publicly but
+    // omitted from this installed version's TypeScript declaration.
+    const serialized = (firestore as Firestore & { toJSON?: () => unknown }).toJSON?.();
+    const projectId = serialized && typeof serialized === "object" && "projectId" in serialized
+      ? serialized.projectId : undefined;
+    const databaseId = firestore.databaseId;
+    if (typeof projectId !== "string" || !projectId.trim() ||
+      typeof databaseId !== "string" || !databaseId.trim()) {
+      throw new Error("Firestore identity unavailable");
+    }
+    return { projectId, databaseId };
+  } catch {
+    throw new AgencySetupDeletionError("PROOF_UNAVAILABLE");
+  }
+}
+
+function verifiedCoverage(snapshot: DocumentSnapshot, firestore: Firestore): DocumentData {
+  if (!snapshot.exists) throw new AgencySetupDeletionError("PROOF_UNAVAILABLE");
+  const data = snapshot.data();
+  const actualIdentity = actualFirestoreIdentity(firestore);
+  const releaseDigest = process.env.ZPE_AGENCY_SETUP_DELETION_REPORT_SHA256;
+  const deploymentProjectId = process.env.ZPE_AGENCY_SETUP_DELETION_PROJECT_ID;
+  const deploymentDatabaseId = process.env.ZPE_AGENCY_SETUP_DELETION_DATABASE_ID;
+  if (!data || Object.keys(data).sort().join(",") !==
+      "databaseId,descendantManifestDigest,indexManifestDigest,projectId,queryManifestVersion,reportDigest,rootManifestDigest,schemaVersion,status,writerGeneration" ||
+    data.status !== "VERIFIED" || data.schemaVersion !== 1 ||
+    data.writerGeneration !== COVERAGE_WRITER_GENERATION ||
+    data.queryManifestVersion !== AGENCY_SETUP_DELETION_PROOF_MANIFEST.queryManifestVersion ||
+    typeof releaseDigest !== "string" || !/^[a-f0-9]{64}$/.test(releaseDigest) ||
+    data.reportDigest !== releaseDigest ||
+    typeof deploymentProjectId !== "string" || !deploymentProjectId.trim() ||
+    typeof deploymentDatabaseId !== "string" || !deploymentDatabaseId.trim() ||
+    data.projectId !== deploymentProjectId || data.databaseId !== deploymentDatabaseId ||
+    data.projectId !== actualIdentity.projectId || data.databaseId !== actualIdentity.databaseId ||
+    data.rootManifestDigest !== AGENCY_SETUP_DELETION_PROOF_MANIFEST.rootManifestDigest ||
+    data.descendantManifestDigest !== AGENCY_SETUP_DELETION_PROOF_MANIFEST.descendantManifestDigest ||
+    data.indexManifestDigest !== AGENCY_SETUP_DELETION_PROOF_MANIFEST.indexManifestDigest) {
+    throw new AgencySetupDeletionError("PROOF_UNAVAILABLE");
+  }
+  return data;
 }
 
 function matchingOne(
@@ -206,9 +295,10 @@ async function boundedQuery(
     const seenPaths = new Set<string>();
     let cursor: QueryDocumentSnapshot | undefined;
     for (;;) {
+      const pageLimit = Math.min(PROOF_QUERY_PAGE_SIZE, PROOF_QUERY_DOCUMENT_LIMIT - budget.count + 1);
       const page = await transaction.get((cursor ? orderedQuery.startAfter(cursor) : orderedQuery)
-        .limit(PROOF_QUERY_PAGE_SIZE));
-      if (page.docs.length > PROOF_QUERY_PAGE_SIZE) {
+        .limit(pageLimit));
+      if (page.docs.length > pageLimit) {
         throw new AgencySetupDeletionError("PROOF_UNAVAILABLE");
       }
       for (const doc of page.docs) {
@@ -220,7 +310,7 @@ async function boundedQuery(
         throw new AgencySetupDeletionError("PROOF_UNAVAILABLE");
       }
       docs.push(...page.docs);
-      if (page.docs.length < PROOF_QUERY_PAGE_SIZE) return docs;
+      if (page.docs.length < pageLimit) return docs;
       cursor = page.docs.at(-1);
     }
   } catch (error) {
@@ -228,34 +318,6 @@ async function boundedQuery(
     // Missing collection-group indexes or incomplete provider reads cannot prove absence.
     throw new AgencySetupDeletionError("PROOF_UNAVAILABLE");
   }
-}
-
-function activityReference(
-  stored: DocumentData,
-  nestedField: "rowJson" | "traceJson",
-): { actorUserId?: string; ownerRepId?: string } | undefined {
-  if (typeof stored[nestedField] !== "string") return undefined;
-  try {
-    const item = JSON.parse(stored[nestedField]);
-    const actorUserId = nestedField === "rowJson"
-      ? item?.actingUser?.userId : item?.actor?.userId;
-    const ownerRepId = nestedField === "rowJson"
-      ? item?.activityOwnerRep?.repId : item?.ownerRep?.repId;
-    if (typeof actorUserId !== "string" || typeof ownerRepId !== "string") return undefined;
-    return { actorUserId, ownerRepId };
-  } catch { return undefined; }
-}
-
-function referencesTarget(value: unknown, target: AgencySetupUserRecord): boolean {
-  const serialized = JSON.stringify(value);
-  if (typeof serialized !== "string") return false;
-  return Boolean(
-    (target.providerUid && serialized.includes(target.providerUid)) ||
-    (target.approvedEmail && serialized.includes(target.approvedEmail)) ||
-    serialized.includes(target.id) ||
-    (target.mappingId && serialized.includes(target.mappingId)) ||
-    (target.repId && serialized.includes(target.repId)),
-  );
 }
 
 async function assertNoNestedCollections(refs: readonly (DocumentReference | undefined)[]): Promise<void> {
@@ -273,77 +335,26 @@ async function assertNoNestedCollections(refs: readonly (DocumentReference | und
   }
 }
 
-async function forEachHierarchyBatch<T>(
-  items: readonly T[],
-  inspect: (item: T) => Promise<void>,
-): Promise<void> {
-  for (let index = 0; index < items.length; index += HIERARCHY_READ_BATCH_SIZE) {
-    await Promise.all(items.slice(index, index + HIERARCHY_READ_BATCH_SIZE).map(inspect));
-  }
-}
-
-function countHierarchyReferences(budget: { count: number }, count: number): void {
-  budget.count += count;
-  if (budget.count > PROOF_HIERARCHY_REFERENCE_LIMIT) {
-    throw new AgencySetupDeletionError("PROOF_UNAVAILABLE");
-  }
-}
-
-async function assertActivityHierarchy(
-  firestore: Firestore,
-  budget: { count: number },
-  targetRepId?: string,
-): Promise<void> {
+async function hasTargetActivityDescendants(firestore: Firestore, repId: string): Promise<boolean> {
   try {
-    const activity = firestore.collection(ACTIVITY_ROOT);
-    // listDocuments includes missing parent documents with live subcollections.
-    const listedRoots = await activity.listDocuments();
-    countHierarchyReferences(budget, listedRoots.length);
-    const roots = new Map(listedRoots.map((ref) => [ref.path, ref]));
-    if (targetRepId) {
-      const targetRoot = activity.doc(targetRepId);
-      if (!roots.has(targetRoot.path)) countHierarchyReferences(budget, 1);
-      roots.set(targetRoot.path, targetRoot);
+    const root = firestore.collection(ACTIVITY_ROOT).doc(repId);
+    const children = await root.listCollections();
+    if (children.some((child) => child.id !== "activityRows")) {
+      throw new Error("unknown target Activity descendant");
     }
-    await forEachHierarchyBatch([...roots.values()], async (root) => {
-      const children = await root.listCollections();
-      if (children.some((child) => child.id !== "activityRows")) {
-        throw new Error("unknown Activity root descendant");
-      }
-      const rowRefs = await root.collection("activityRows").listDocuments();
-      countHierarchyReferences(budget, rowRefs.length);
-      await forEachHierarchyBatch(rowRefs, async (row) => {
-        const rowChildren = await row.listCollections();
-        if (rowChildren.some((child) => child.id !== "activityTrace")) {
-          throw new Error("unknown Activity row descendant");
-        }
-        const traceRefs = await row.collection("activityTrace").listDocuments();
-        countHierarchyReferences(budget, traceRefs.length);
-        await assertNoNestedCollections(traceRefs);
-      });
-    });
-  } catch {
-    // This enumeration is outside the transaction. Known writers are fenced by
-    // transactional user/Rep markers; an unregistered writer cannot be proven safe.
-    throw new AgencySetupDeletionError("PROOF_UNAVAILABLE");
-  }
-}
-
-async function assertKnownRootHierarchy(firestore: Firestore, targetRepId?: string): Promise<void> {
-  try {
-    // The known setup collections are flat. Traverse all of them, not just the
-    // target's refs: an unrelated or missing parent can hide a target reference.
-    const setupRoots = [...KNOWN_ROOT_COLLECTIONS].filter((name) => name !== ACTIVITY_ROOT);
-    const budget = { count: 0 };
-    for (const name of setupRoots) {
-      // Firestore's public listDocuments API includes missing parents but does
-      // not expose a page cursor. Reject an oversized complete result before
-      // traversing it; never accept a prefix as proof of absence.
-      const refs = await firestore.collection(name).listDocuments();
-      countHierarchyReferences(budget, refs.length);
-      await assertNoNestedCollections(refs);
+    const rows = root.collection("activityRows");
+    // A real row is enough to block, so do not materialize all of its peers.
+    if ((await rows.limit(1).get()).docs.length !== 0) return true;
+    // listDocuments also sees a missing row parent whose trace survived deletion.
+    // The Admin SDK has no page-size argument here, so first use the bounded
+    // concrete-row probe above and reject an oversized target-owned listing.
+    // Certified Activity writers share the target user/Rep transaction fence;
+    // this hierarchy listing itself is outside the final Firestore transaction.
+    const possibleOrphanRows = await rows.listDocuments();
+    if (possibleOrphanRows.length > PROOF_QUERY_DOCUMENT_LIMIT) {
+      throw new AgencySetupDeletionError("PROOF_UNAVAILABLE");
     }
-    await assertActivityHierarchy(firestore, budget, targetRepId);
+    return possibleOrphanRows.length !== 0;
   } catch {
     throw new AgencySetupDeletionError("PROOF_UNAVAILABLE");
   }
@@ -374,6 +385,9 @@ export class FirestoreAgencySetupDeletionService {
     inventory: readonly string[],
   ): Promise<Proof> {
     await assertActorInTransaction(transaction, this.firestore, actor, DELETE_PERMISSIONS);
+    const coverageRef = this.firestore.collection(DELETION_PROOF_COVERAGE).doc(COVERAGE_DOCUMENT_ID);
+    const coverage = verifiedCoverage(await transaction.get(coverageRef), this.firestore);
+    await assertNoNestedCollections([coverageRef]);
     const targetRef = this.firestore.collection(AGENCY_SETUP_COLLECTIONS.users).doc(targetUserId);
     const targetSnapshot = await transaction.get(targetRef);
     if (!targetSnapshot.exists) throw new AgencySetupDeletionError("NOT_FOUND");
@@ -416,12 +430,16 @@ export class FirestoreAgencySetupDeletionService {
     const providerCutoffRef = target.providerUid
       ? this.firestore.collection(DELETED_PROVIDER_CUTOFFS)
         .doc(deletedProviderCutoffDocumentId(target.providerUid)) : undefined;
+    const userTombstoneRef = this.firestore.collection(DELETED_USER_IDS).doc(target.id);
+    const repTombstoneRef = repRef
+      ? this.firestore.collection(DELETED_REP_IDS).doc(repRef.id) : undefined;
     const markerId = targetSnapshot.data()?.createRequestMarkerId;
     const createRequestRef = typeof markerId === "string" && markerId
       ? createRequests.doc(markerId) : undefined;
     await assertNoNestedCollections([
       targetRef, assignmentRef, reservationRef, providerBindingRef,
-      mappingRef, repRef, createRequestRef,
+      mappingRef, repRef, createRequestRef, emailCutoffRef, providerCutoffRef,
+      userTombstoneRef, repTombstoneRef,
     ]);
 
     const [assignment, reservation, binding, mapping, rep, marker, emailCutoff, providerCutoff,
@@ -433,8 +451,8 @@ export class FirestoreAgencySetupDeletionService {
       createRequestRef ? transaction.get(createRequestRef) : Promise.resolve(undefined),
       transaction.get(emailCutoffRef),
       providerCutoffRef ? transaction.get(providerCutoffRef) : Promise.resolve(undefined),
-      transaction.get(this.firestore.collection(DELETED_USER_IDS).doc(target.id)),
-      repRef ? transaction.get(this.firestore.collection(DELETED_REP_IDS).doc(repRef.id)) : Promise.resolve(undefined),
+      transaction.get(userTombstoneRef),
+      repTombstoneRef ? transaction.get(repTombstoneRef) : Promise.resolve(undefined),
       transaction.get(this.firestore.collection(AGENCY_SETUP_COLLECTIONS.bootstrapMarkers).doc(GLOBAL_BOOTSTRAP_MARKER_ID)),
     ]);
     if (bootstrap.exists && bootstrap.data()?.userId === target.id) addBlocker(blockers, "BOOTSTRAP_IDENTITY");
@@ -442,16 +460,24 @@ export class FirestoreAgencySetupDeletionService {
     const previousEmailCutoff = validCutoff(emailCutoff);
     const previousProviderCutoff = providerCutoff ? validCutoff(providerCutoff) : 0;
     const queryBudget = { count: 0 };
-    const scopedQuery = (query: Query<DocumentData>) => boundedQuery(transaction, query, queryBudget);
+    // Serialize proof queries so a parallel page cannot overrun the per-target
+    // budget before another query reports its own result.
+    let queryTail: Promise<unknown> = Promise.resolve();
+    const scopedQuery = (query: Query<DocumentData>) => {
+      const result = queryTail.then(() => boundedQuery(transaction, query, queryBudget));
+      queryTail = result;
+      return result;
+    };
 
     const [assignmentOwners, reservationOwners, reservationEmailOwners,
       bindingOwners, bindingProviderOwners, bindingEmailOwners, requestOwners, saveReceipts,
-      authoredCreateRequests, authoredSaveRequests, priorDeletionAudits, priorDeletionTombstones,
-      priorRepTombstones,
+      authoredCreateRequests, authoredSaveRequests, deletionActorAudits,
+      deletionTargetAudits, deletionRepAudits, deletionMappingAudits,
+      priorDeletionTombstones, priorRepTombstones,
       approvedOwners, verifiedOwners, providerOwners, userMappings, repMappings,
       repUsers, authorizedRepUsers, mappingUsers, authorizedMappingUsers,
       authorizedUserIdUsers, authorizedEmailUsers,
-      audits, activityRoots, rows, traces] = await Promise.all([
+      targetAudits, authoredAudits, repAudits, actorRows, ownerRows] = await Promise.all([
       scopedQuery(assignments.where("userId", "==", target.id)),
       scopedQuery(reservations.where("userId", "==", target.id)),
       scopedQuery(reservations.where("canonicalEmail", "==", target.approvedEmail)),
@@ -462,7 +488,10 @@ export class FirestoreAgencySetupDeletionService {
       scopedQuery(saveRequests.where("userId", "==", target.id)),
       scopedQuery(createRequests.where("actorUserId", "==", target.id)),
       scopedQuery(saveRequests.where("actorUserId", "==", target.id)),
-      scopedQuery(this.firestore.collection(DELETION_AUDIT_EVENTS)),
+      scopedQuery(this.firestore.collection(DELETION_AUDIT_EVENTS).where("actorUserId", "==", target.id)),
+      scopedQuery(this.firestore.collection(DELETION_AUDIT_EVENTS).where("targetUserId", "==", target.id)),
+      target.repId ? scopedQuery(this.firestore.collection(DELETION_AUDIT_EVENTS).where("targetRepId", "==", target.repId)) : Promise.resolve([]),
+      target.mappingId ? scopedQuery(this.firestore.collection(DELETION_AUDIT_EVENTS).where("targetMappingId", "==", target.mappingId)) : Promise.resolve([]),
       scopedQuery(this.firestore.collection(DELETED_USER_IDS).where("actorUserId", "==", target.id)),
       scopedQuery(this.firestore.collection(DELETED_REP_IDS).where("userId", "==", target.id)),
       scopedQuery(users.where("approvedEmail", "==", target.approvedEmail)),
@@ -476,10 +505,11 @@ export class FirestoreAgencySetupDeletionService {
       target.mappingId ? scopedQuery(users.where("activationAuthorization.mappingId", "==", target.mappingId)) : Promise.resolve([]),
       scopedQuery(users.where("activationAuthorization.userId", "==", target.id)),
       scopedQuery(users.where("activationAuthorization.approvedEmail", "==", target.approvedEmail)),
-      scopedQuery(this.firestore.collection(AGENCY_SETUP_COLLECTIONS.auditEvents)),
-      scopedQuery(this.firestore.collection(ACTIVITY_ROOT)),
-      scopedQuery(this.firestore.collectionGroup("activityRows")),
-      scopedQuery(this.firestore.collectionGroup("activityTrace")),
+      scopedQuery(this.firestore.collection(AGENCY_SETUP_COLLECTIONS.auditEvents).where("targetUserId", "==", target.id)),
+      scopedQuery(this.firestore.collection(AGENCY_SETUP_COLLECTIONS.auditEvents).where("actorUserId", "==", target.id)),
+      target.repId ? scopedQuery(this.firestore.collection(AGENCY_SETUP_COLLECTIONS.auditEvents).where("targetRepId", "==", target.repId)) : Promise.resolve([]),
+      scopedQuery(this.firestore.collectionGroup("activityRows").where("actingUserId", "==", target.id)),
+      target.repId ? scopedQuery(this.firestore.collectionGroup("activityRows").where("activityOwnerRepId", "==", target.repId)) : Promise.resolve([]),
     ]);
     const assignmentData = assignment.data();
     if (!assignment.exists || assignmentData?.userId !== target.id || assignmentData.agencyId !== target.agencyId ||
@@ -526,13 +556,14 @@ export class FirestoreAgencySetupDeletionService {
         addBlocker(blockers, "SETUP_DEPENDENCY_CONFLICT");
       }
     }
+    await assertNoNestedCollections(saveReceipts.map((receipt) => receipt.ref));
     if (authoredCreateRequests.some((request) => request.data().userId !== target.id) ||
       authoredSaveRequests.some((request) => request.data().userId !== target.id) ||
-      priorDeletionAudits.some((event) => event.data().actorUserId === target.id) ||
+      deletionActorAudits.length ||
       priorDeletionTombstones.length || priorRepTombstones.length) {
       addBlocker(blockers, "ACTOR_HISTORY");
     }
-    if (priorDeletionAudits.some((event) => referencesTarget(event.data(), target))) {
+    if (deletionTargetAudits.length || deletionRepAudits.length || deletionMappingAudits.length) {
       addBlocker(blockers, "SETUP_DEPENDENCY_CONFLICT");
     }
 
@@ -592,46 +623,65 @@ export class FirestoreAgencySetupDeletionService {
     }
 
     const auditRefs: DocumentReference[] = [];
-    for (const audit of audits) {
+    for (const audit of targetAudits) {
       const data = audit.data();
-      if (data.targetUserId === target.id) {
-        if (data.targetRepId && data.targetRepId !== target.repId) addBlocker(blockers, "SHARED_REP");
-        if (data.agencyId !== target.agencyId || data.outcome !== "SUCCESS" ||
-          !DELETABLE_SETUP_AUDIT_EVENTS.has(data.eventType)) {
-          addBlocker(blockers, "SETUP_DEPENDENCY_CONFLICT");
-        } else {
-          auditRefs.push(audit.ref);
-        }
-      } else if (data.actorUserId === target.id) {
-        addBlocker(blockers, "ACTOR_HISTORY");
-      } else if (referencesTarget(data, target)) {
+      if (data.targetRepId && data.targetRepId !== target.repId) addBlocker(blockers, "SHARED_REP");
+      if (data.agencyId !== target.agencyId || data.targetUserId !== target.id ||
+        data.eventId !== audit.id || data.outcome !== "SUCCESS" ||
+        !DELETABLE_SETUP_AUDIT_EVENTS.has(data.eventType) ||
+        !(data.occurredAt instanceof Timestamp) ||
+        !Number.isFinite(data.occurredAt.toMillis()) ||
+        typeof data.actorUserId !== "string" || !data.actorUserId ||
+        !((data.actorType === "SYSTEM" && data.actorUserId === "SYSTEM") ||
+          (data.actorType === "ADMIN" && data.actorUserId !== "SYSTEM"))) {
+        addBlocker(blockers, "SETUP_DEPENDENCY_CONFLICT");
+      } else {
+        auditRefs.push(audit.ref);
+      }
+    }
+    // The earlier prepared-user writer emitted a v1 create audit before request
+    // markers existed; each later Save emitted one update audit for the next
+    // setup version. A new marker cannot retroactively prove an older lineage.
+    const updateAuditsByVersion = new Map<number, number>();
+    let creationAudits = 0;
+    for (const audit of targetAudits) {
+      const data = audit.data();
+      if (!Number.isInteger(data.setupVersion) || data.setupVersion < 1 ||
+        data.setupVersion > target.setupVersion) {
         addBlocker(blockers, "SETUP_DEPENDENCY_CONFLICT");
       }
+      if (data.eventType === "USER_SETUP_CREATED") {
+        creationAudits += 1;
+        if (data.setupVersion !== 1) addBlocker(blockers, "SETUP_DEPENDENCY_CONFLICT");
+      } else if (data.eventType === "USER_SETUP_UPDATED") {
+        updateAuditsByVersion.set(data.setupVersion,
+          (updateAuditsByVersion.get(data.setupVersion) ?? 0) + 1);
+      }
+    }
+    if (creationAudits !== 1 || target.setupVersion < 1 ||
+      target.setupVersion > PROOF_QUERY_DOCUMENT_LIMIT || updateAuditsByVersion.has(1)) {
+      addBlocker(blockers, "SETUP_DEPENDENCY_CONFLICT");
+    }
+    for (let version = 2; version <= Math.min(target.setupVersion, PROOF_QUERY_DOCUMENT_LIMIT); version++) {
+      if (updateAuditsByVersion.get(version) !== 1) {
+        addBlocker(blockers, "SETUP_DEPENDENCY_CONFLICT");
+      }
+    }
+    if (authoredAudits.some((audit) => audit.data().targetUserId !== target.id)) {
+      addBlocker(blockers, "ACTOR_HISTORY");
+    }
+    if (repAudits.some((audit) => audit.data().targetUserId !== target.id)) {
+      addBlocker(blockers, "SHARED_REP");
     }
     // Firestore does not remove subcollections when their parent document is deleted.
     // Every setup audit selected for deletion must therefore have no descendants.
     await assertNoNestedCollections(auditRefs);
-    await assertKnownRootHierarchy(this.firestore, target.repId);
-    // The current Activity writer leaves the Rep parent document absent. An
-    // existing parent document has an unclassified schema and may hold history.
-    if (activityRoots.length) addBlocker(blockers, "UNREADABLE_HISTORY");
-    for (const row of rows) {
-      const data = row.data();
-      const references = activityReference(data, "rowJson");
-      if (!references) addBlocker(blockers, "UNREADABLE_HISTORY");
-      else if (references.actorUserId === target.id ||
-        (target.repId && row.ref.path.startsWith(`${ACTIVITY_ROOT}/${target.repId}/`)) ||
-        (target.repId && references.ownerRepId === target.repId) ||
-        data.actingUserId === target.id || (target.repId && data.activityOwnerRepId === target.repId)) {
-        addBlocker(blockers, "OPERATIONAL_HISTORY");
-      }
-    }
-    for (const trace of traces) {
-      const references = activityReference(trace.data(), "traceJson");
-      if (!references) addBlocker(blockers, "UNREADABLE_HISTORY");
-      else if (references.actorUserId === target.id ||
-        (target.repId && trace.ref.path.startsWith(`${ACTIVITY_ROOT}/${target.repId}/`)) ||
-        (target.repId && references.ownerRepId === target.repId)) {
+    if (actorRows.length || ownerRows.length) addBlocker(blockers, "OPERATIONAL_HISTORY");
+    if (target.repId) {
+      const activityRoot = await transaction.get(this.firestore.collection(ACTIVITY_ROOT).doc(target.repId));
+      // The registered Activity writer leaves its Rep parent document absent.
+      if (activityRoot.exists) addBlocker(blockers, "UNREADABLE_HISTORY");
+      if (await hasTargetActivityDescendants(this.firestore, target.repId)) {
         addBlocker(blockers, "OPERATIONAL_HISTORY");
       }
     }
@@ -640,15 +690,22 @@ export class FirestoreAgencySetupDeletionService {
       addBlocker(blockers, "LAST_ACTIVE_ADMIN");
     }
     const fingerprint = digest({
-      inventory, target: targetSnapshot.data(), assignment: assignmentData,
+      inventory, coverage, target: targetSnapshot.data(), assignment: assignmentData,
       reservation: reservationData, binding: binding?.data(), mapping: mapping?.data(),
       rep: rep?.data(), marker: marker?.data(), emailCutoff: emailCutoff.data(),
       providerCutoff: providerCutoff?.data(),
-      audit: audits.map((audit) => ({ path: audit.ref.path, data: audit.data() })),
+      audit: targetAudits.map((audit) => ({ path: audit.ref.path, data: audit.data() })),
       saveReceipts: saveReceipts.map((receipt) => ({ path: receipt.ref.path, data: receipt.data() })),
       authoredCreateRequests: authoredCreateRequests.map((request) => request.ref.path),
       authoredSaveRequests: authoredSaveRequests.map((request) => request.ref.path),
-      priorDeletionAudits: priorDeletionAudits.map((event) => ({ path: event.ref.path, data: event.data() })),
+      authoredAudits: authoredAudits.map((audit) => audit.ref.path),
+      repAudits: repAudits.map((audit) => audit.ref.path),
+      deletionActorAudits: deletionActorAudits.map((event) => event.ref.path),
+      deletionTargetAudits: deletionTargetAudits.map((event) => event.ref.path),
+      deletionRepAudits: deletionRepAudits.map((event) => event.ref.path),
+      deletionMappingAudits: deletionMappingAudits.map((event) => event.ref.path),
+      actorRows: actorRows.map((row) => row.ref.path),
+      ownerRows: ownerRows.map((row) => row.ref.path),
       blockers,
     });
     return {

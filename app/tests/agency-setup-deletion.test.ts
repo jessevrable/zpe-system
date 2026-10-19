@@ -2,8 +2,8 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { createRequire } from "node:module";
 import { delimiter, resolve } from "node:path";
-import test from "node:test";
-import type { Firestore } from "firebase-admin/firestore";
+import test, { before } from "node:test";
+import { Timestamp, type Firestore } from "firebase-admin/firestore";
 import {
   AGENCY_SETUP_COLLECTIONS,
   LOCKED_ROLE_TEMPLATE_VERSION,
@@ -19,6 +19,18 @@ const DELETED_PROVIDER_CUTOFFS = "zpeAgencySetupDeletedProviderCutoffs";
 const DELETED_REP_IDS = "zpeAgencySetupDeletedRepIds";
 const DELETED_USER_IDS = "zpeAgencySetupDeletedUserIds";
 const DELETION_AUDIT_EVENTS = "zpeAgencySetupDeletionAuditEvents";
+const PROOF_COVERAGE_PATH = "zpeAgencySetupDeletionProofCoverage/current";
+const syntheticReportDigest = "a".repeat(64);
+process.env.ZPE_AGENCY_SETUP_DELETION_REPORT_SHA256 = syntheticReportDigest;
+process.env.ZPE_AGENCY_SETUP_DELETION_PROJECT_ID = "demo-zpe-agency-setup";
+process.env.ZPE_AGENCY_SETUP_DELETION_DATABASE_ID = "(default)";
+const VERIFIED_SYNTHETIC_COVERAGE = {
+  status: "VERIFIED", schemaVersion: 1,
+  writerGeneration: "B084_TARGET_SCOPED_V1", projectId: "demo-zpe-agency-setup",
+  databaseId: "(default)", rootManifestDigest: "b".repeat(64),
+  descendantManifestDigest: "c".repeat(64), indexManifestDigest: "d".repeat(64),
+  queryManifestVersion: 1, reportDigest: syntheticReportDigest,
+};
 function deletedEmailCutoffDocumentId(email: string) {
   return createHash("sha256").update(`zpe-deleted-email-cutoff:${email}`).digest("hex");
 }
@@ -32,6 +44,10 @@ process.env.NODE_PATH = process.env.NODE_PATH
   ? `${compiledModules}${delimiter}${process.env.NODE_PATH}` : compiledModules;
 (testRequire("node:module") as { Module: { _initPaths(): void } }).Module._initPaths();
 const deletionModule = import("../src/server/agency-setup/deletion-service");
+before(async () => {
+  Object.assign(VERIFIED_SYNTHETIC_COVERAGE,
+    (await deletionModule).AGENCY_SETUP_DELETION_PROOF_MANIFEST);
+});
 
 type Data = Record<string, unknown>;
 type Filter = { field: string; value: unknown };
@@ -68,13 +84,19 @@ class FakeQuery {
     readonly afterPath?: string,
   ) {}
   doc(id: string) { return new FakeRef(`${this.path}/${id}`, this.store); }
+  async get() {
+    if (!this.store) throw new Error("Missing fake store");
+    return this.store.query(this);
+  }
   async listDocuments() {
     if (!this.store || this.group) throw new Error("Unsupported fake listDocuments");
     const prefix = `${this.path}/`;
-    return [...new Set([...this.store.data.keys()]
+    const references = [...new Set([...this.store.data.keys()]
       .filter((path) => path.startsWith(prefix))
       .map((path) => path.slice(prefix.length).split("/")[0]))]
       .map((id) => this.doc(id));
+    this.store.listedDocuments.push({ path: this.path, count: references.length });
+    return references;
   }
   where(field: string, operator: string, value: unknown) {
     assert.equal(operator, "==");
@@ -105,9 +127,14 @@ function compareFirestorePaths(left: string, right: string): number {
 }
 
 class FakeStore {
+  projectId = "demo-zpe-agency-setup";
+  databaseId = "(default)";
   readonly data = new Map<string, Data>();
   readonly versions = new Map<string, number>();
+  readonly listedDocuments: Array<{ path: string; count: number }> = [];
+  readonly queriedDocuments: Array<{ path: string; group: boolean; filters: readonly Filter[]; count: number }> = [];
   failCommit = false;
+  failQueryForPath?: string;
   failPageForQuery?: string;
   repeatPageForQuery?: string;
   beforeCommit?: () => void;
@@ -115,6 +142,7 @@ class FakeStore {
   constructor(seed: Record<string, Data> = {}) {
     for (const [path, data] of Object.entries(seed)) this.put(path, data);
   }
+  toJSON() { return { projectId: this.projectId }; }
   put(path: string, data: Data) {
     this.data.set(path, { ...data });
     this.versions.set(path, (this.versions.get(path) ?? 0) + 1);
@@ -127,6 +155,7 @@ class FakeStore {
       .map((id) => ({ id }));
   }
   query(query: FakeQuery) {
+    if (this.failQueryForPath === query.path) throw new Error("FAKE_TARGET_QUERY_FAILURE");
     if (this.failPageForQuery === query.path && query.afterPath) {
       throw new Error("FAKE_SECOND_PAGE_READ_FAILURE");
     }
@@ -141,6 +170,9 @@ class FakeStore {
     }).sort(([a], [b]) => compareFirestorePaths(a, b))
       .slice(0, query.maximum ?? Number.MAX_SAFE_INTEGER)
       .map(([path, value]) => new FakeSnapshot(path, value, this));
+    this.queriedDocuments.push({
+      path: query.path, group: query.group, filters: query.filters, count: docs.length,
+    });
     return { docs };
   }
   snapshot() { return JSON.stringify([...this.data.entries()].sort(([a], [b]) => a.localeCompare(b))); }
@@ -206,6 +238,7 @@ const mappingId = mappingDocumentId("user-one");
 
 function seed(linked = true): FakeStore {
   const records: Record<string, Data> = {
+    [PROOF_COVERAGE_PATH]: VERIFIED_SYNTHETIC_COVERAGE,
     [at(AGENCY_SETUP_COLLECTIONS.users, "admin-one")]: {
       agencyId: "agency-one", approvedEmail: "admin@example.com", displayName: "Admin One",
       accessSetting: "READY_FOR_FIRST_SIGN_IN", status: "ACTIVE", draft: false,
@@ -244,10 +277,22 @@ function seed(linked = true): FakeStore {
       lifecycleStatus: "ACTIVE", operationalStatus: "OPERATIONAL",
     },
     [at(AGENCY_SETUP_COLLECTIONS.auditEvents, "target-setup")]: {
-      actorUserId: "admin-one", agencyId: "agency-one", targetUserId: "user-one",
-      targetRepId: repId, eventType: "USER_SETUP_CREATED", outcome: "SUCCESS",
+      actorUserId: "admin-one", actorType: "ADMIN", agencyId: "agency-one",
+      eventId: "target-setup", occurredAt: Timestamp.fromMillis(1_700_000_000_000),
+      targetUserId: "user-one", targetRepId: repId,
+      eventType: "USER_SETUP_CREATED", outcome: "SUCCESS", setupVersion: 1,
       resultingApprovedEmail: targetEmail,
     },
+    ...Object.fromEntries([2, 3, 4].map((setupVersion) => [
+      at(AGENCY_SETUP_COLLECTIONS.auditEvents, `target-update-${setupVersion}`), {
+        actorUserId: "admin-one", actorType: "ADMIN", agencyId: "agency-one",
+        eventId: `target-update-${setupVersion}`,
+        occurredAt: Timestamp.fromMillis(1_700_000_000_000 + setupVersion),
+        targetUserId: "user-one", targetRepId: repId,
+        eventType: "USER_SETUP_UPDATED", outcome: "SUCCESS", setupVersion,
+        resultingApprovedEmail: targetEmail,
+      },
+    ])),
     [at(AGENCY_SETUP_COLLECTIONS.saveRequests, "save-receipt")]: {
       actorUserId: "admin-one", agencyId: "agency-one", userId: "user-one",
       baseVersion: 3, resultVersion: 4, fingerprint: "redacted-hash", fingerprintVersion: 1,
@@ -279,6 +324,82 @@ async function previewAndDelete(store: FakeStore) {
   }, cookie);
   return { deletion, preview, result };
 }
+
+test("prelaunch proof defaults closed without a separately verified coverage report", async () => {
+  for (const coverage of [undefined, { ...VERIFIED_SYNTHETIC_COVERAGE, reportDigest: "unverified" }]) {
+    const store = seed();
+    if (coverage) store.put(PROOF_COVERAGE_PATH, coverage);
+    else store.data.delete(PROOF_COVERAGE_PATH);
+    // Old data can hide a target dependency below an unrelated missing parent;
+    // the new marker on a user alone cannot certify that the old data is clean.
+    store.put(`${AGENCY_SETUP_COLLECTIONS.mappings}/missing-parent/legacyHistory/row`, {
+      userId: "user-one",
+    });
+    const before = store.snapshot();
+    await assert.rejects(() => (async () => (await service(store)).preview(actor, "user-one", cookie))(),
+      (error: unknown) => (error as { reason?: string }).reason === "PROOF_UNAVAILABLE");
+    assert.equal(store.snapshot(), before);
+  }
+});
+
+test("a verified-looking report cannot authorize deletion without the release pin", async () => {
+  const store = seed();
+  const pinned = process.env.ZPE_AGENCY_SETUP_DELETION_REPORT_SHA256;
+  delete process.env.ZPE_AGENCY_SETUP_DELETION_REPORT_SHA256;
+  try {
+    await assert.rejects(() => (async () => (await service(store)).preview(actor, "user-one", cookie))(),
+      (error: unknown) => (error as { reason?: string }).reason === "PROOF_UNAVAILABLE");
+    assert.equal(store.read(at(AGENCY_SETUP_COLLECTIONS.users, "user-one")).exists, true);
+  } finally {
+    process.env.ZPE_AGENCY_SETUP_DELETION_REPORT_SHA256 = pinned;
+  }
+});
+
+test("coverage identity, manifest and generation mismatch fail closed", async () => {
+  for (const patch of [
+    { reportDigest: "f".repeat(64) }, { projectId: "live-project" },
+    { databaseId: "other" }, { writerGeneration: "older-writer" },
+    { rootManifestDigest: "f".repeat(64) },
+    { descendantManifestDigest: "f".repeat(64) },
+    { indexManifestDigest: "f".repeat(64) }, { queryManifestVersion: 2 },
+  ]) {
+    const store = seed();
+    store.put(PROOF_COVERAGE_PATH, { ...VERIFIED_SYNTHETIC_COVERAGE, ...patch });
+    await assert.rejects(() => (async () => (await service(store)).preview(actor, "user-one", cookie))(),
+      (error: unknown) => (error as { reason?: string }).reason === "PROOF_UNAVAILABLE",
+      JSON.stringify(patch));
+  }
+});
+
+test("coverage cannot authorize a different actual Firestore client identity", async () => {
+  for (const mismatch of ["projectId", "databaseId"] as const) {
+    const store = seed();
+    store[mismatch] = "other-demo-database";
+    await assert.rejects(() => (async () => (await service(store)).preview(actor, "user-one", cookie))(),
+      (error: unknown) => (error as { reason?: string }).reason === "PROOF_UNAVAILABLE");
+  }
+});
+
+test("missing, duplicate or malformed prelaunch setup audit lineage blocks deletion", async () => {
+  for (const alter of [
+    (store: FakeStore) => { store.data.delete(at(AGENCY_SETUP_COLLECTIONS.auditEvents, "target-update-3")); },
+    (store: FakeStore) => { store.put(at(AGENCY_SETUP_COLLECTIONS.auditEvents, "duplicate-v2"), {
+      ...store.read(at(AGENCY_SETUP_COLLECTIONS.auditEvents, "target-update-2")).data(),
+      eventId: "duplicate-v2",
+    }); },
+    (store: FakeStore) => { store.put(at(AGENCY_SETUP_COLLECTIONS.auditEvents, "target-update-4"), {
+      ...store.read(at(AGENCY_SETUP_COLLECTIONS.auditEvents, "target-update-4")).data(),
+      occurredAt: "not-a-timestamp",
+    }); },
+  ]) {
+    const store = seed();
+    alter(store);
+    const preview = await (await service(store)).preview(actor, "user-one", cookie);
+    assert.equal(preview.eligible, false);
+    assert.ok(preview.blockingReasons.includes("SETUP_DEPENDENCY_CONFLICT"));
+    assert.equal(store.read(at(AGENCY_SETUP_COLLECTIONS.users, "user-one")).exists, true);
+  }
+});
 
 test("eligible linked Rep deletion removes ZPE identity atomically and keeps restricted receipts", async () => {
   const store = seed();
@@ -325,11 +446,10 @@ test("no-Rep setup can be removed without inventing a Rep tombstone", async () =
   });
   store.data.delete(at(AGENCY_SETUP_COLLECTIONS.mappings, mappingId));
   store.data.delete(at(AGENCY_SETUP_COLLECTIONS.reps, repId));
-  store.put(at(AGENCY_SETUP_COLLECTIONS.auditEvents, "target-setup"), {
-    actorUserId: "admin-one", agencyId: "agency-one", targetUserId: "user-one",
-    targetRepId: null, eventType: "USER_SETUP_CREATED", outcome: "SUCCESS",
-    resultingApprovedEmail: targetEmail,
-  });
+  for (const auditId of ["target-setup", "target-update-2", "target-update-3", "target-update-4"]) {
+    const path = at(AGENCY_SETUP_COLLECTIONS.auditEvents, auditId);
+    store.put(path, { ...store.read(path).data(), targetRepId: null });
+  }
   await previewAndDelete(store);
   assert.equal([...store.data.keys()].some((path) => path.startsWith(`${DELETED_REP_IDS}/`)), false);
 });
@@ -346,16 +466,15 @@ test("one exclusive legacy mapping ID remains eligible after lineage proof", asy
   assert.equal(store.read(at(AGENCY_SETUP_COLLECTIONS.mappings, legacyMappingId)).exists, false);
 });
 
-test("owner row, actor row and trace history each block without mutation", async () => {
+test("target owner and actor Activity rows block without mutation", async () => {
   for (const [path, data] of [
     ["zpeFirstActivityTruthSliceReps/rep-one/activityRows/2026-10-01", {
+      actingUserId: "someone-else", activityOwnerRepId: repId,
       rowJson: JSON.stringify({ actingUser: { userId: "someone-else" }, activityOwnerRep: { repId } }),
     }],
     ["zpeFirstActivityTruthSliceReps/other-rep/activityRows/2026-10-01", {
+      actingUserId: "user-one", activityOwnerRepId: "other-rep",
       rowJson: JSON.stringify({ actingUser: { userId: "user-one" }, activityOwnerRep: { repId: "other-rep" } }),
-    }],
-    ["zpeFirstActivityTruthSliceReps/other-rep/activityRows/2026-10-01/activityTrace/trace-one", {
-      traceJson: JSON.stringify({ actor: { userId: "user-one" }, ownerRep: { repId: "other-rep" } }),
     }],
   ] as const) {
     const store = seed();
@@ -393,7 +512,7 @@ test("prior destructive actor history remains restricted and blocks deleting tha
   assert.ok(preview.blockingReasons.includes("ACTOR_HISTORY"));
 });
 
-test("prior restricted deletion audit referring to the target Rep or mapping blocks reuse", async () => {
+test("prior restricted deletion audit referring to target Rep or mapping blocks reuse", async () => {
   for (const reference of [{ targetRepId: repId }, { targetMappingId: mappingId }]) {
     const store = seed();
     store.put(at(DELETION_AUDIT_EVENTS, "prior-delete"), {
@@ -614,16 +733,24 @@ test("failed audit commit leaves all records and allows a new preview", async ()
   assert.equal((await deletion.preview(actor, "user-one", cookie)).eligible, true);
 });
 
-test("more than 250 unrelated setup and Activity records do not block complete proof", async () => {
+test("more than 6,000 unrelated known-shape records do not affect target proof", async () => {
   const store = seed();
-  for (let index = 0; index < 300; index++) {
+  for (let index = 0; index < 1_250; index++) {
     store.put(at(DELETED_EMAIL_CUTOFFS, `foreign-cutoff-${index}`), { cutoffEpochSeconds: 1 });
+    store.put(at(AGENCY_SETUP_COLLECTIONS.users, `foreign-user-${index}`), {
+      agencyId: `foreign-agency-${index % 4}`, approvedEmail: `foreign-${index}@example.com`,
+    });
     store.put(at(AGENCY_SETUP_COLLECTIONS.auditEvents, `foreign-audit-${index}`), {
-      agencyId: "foreign-agency", actorUserId: "foreign-admin", targetUserId: "foreign-user",
+      agencyId: `foreign-agency-${index % 4}`, actorUserId: "foreign-admin", targetUserId: `foreign-user-${index}`,
       eventType: "USER_SETUP_UPDATED", outcome: "SUCCESS",
+    });
+    store.put(at(AGENCY_SETUP_COLLECTIONS.mappings, `foreign-mapping-${index}`), {
+      agencyId: `foreign-agency-${index % 4}`, userId: `foreign-user-${index}`,
+      repId: "foreign-rep", active: true, primary: true, status: "ACTIVE",
     });
     const row = `zpeFirstActivityTruthSliceReps/foreign-rep/activityRows/${String(index).padStart(4, "0")}`;
     store.put(row, {
+      actingUserId: `foreign-user-${index}`, activityOwnerRepId: "foreign-rep",
       rowJson: JSON.stringify({ actingUser: { userId: "foreign-user" }, activityOwnerRep: { repId: "foreign-rep" } }),
     });
     store.put(`${row}/activityTrace/trace`, {
@@ -632,19 +759,28 @@ test("more than 250 unrelated setup and Activity records do not block complete p
   }
   const { result } = await previewAndDelete(store);
   assert.equal(result.replayed, false);
-  assert.equal(store.read(at(DELETED_EMAIL_CUTOFFS, "foreign-cutoff-299")).exists, true);
-  assert.equal(store.read(at(AGENCY_SETUP_COLLECTIONS.auditEvents, "foreign-audit-299")).exists, true);
-  assert.equal(store.read("zpeFirstActivityTruthSliceReps/foreign-rep/activityRows/0299").exists, true);
+  assert.equal(store.read(at(DELETED_EMAIL_CUTOFFS, "foreign-cutoff-1249")).exists, true);
+  assert.equal(store.read(at(AGENCY_SETUP_COLLECTIONS.auditEvents, "foreign-audit-1249")).exists, true);
+  assert.equal(store.read("zpeFirstActivityTruthSliceReps/foreign-rep/activityRows/1249").exists, true);
+  assert.equal(store.listedDocuments.some(({ path }) => path.split("/").length === 1 ||
+    path.includes("foreign-rep")), false, JSON.stringify(store.listedDocuments));
+  assert.equal(store.queriedDocuments.some(({ path, filters }) =>
+    (path === AGENCY_SETUP_COLLECTIONS.auditEvents || path === DELETION_AUDIT_EVENTS ||
+      path === "activityRows" || path === "activityTrace") && filters.length === 0), false);
+  assert.ok(store.queriedDocuments.reduce((sum, query) => sum + query.count, 0) < 200,
+    "Both proofs must read a bounded set of target documents, not the unrelated records");
 });
 
 test("a target Activity reference after 250 unrelated rows still blocks deletion", async () => {
   const store = seed();
   for (let index = 0; index < 300; index++) {
     store.put(`zpeFirstActivityTruthSliceReps/foreign-rep/activityRows/${String(index).padStart(4, "0")}`, {
+      actingUserId: "foreign-user", activityOwnerRepId: "foreign-rep",
       rowJson: JSON.stringify({ actingUser: { userId: "foreign-user" }, activityOwnerRep: { repId: "foreign-rep" } }),
     });
   }
   store.put("zpeFirstActivityTruthSliceReps/foreign-rep/activityRows/zz-target", {
+    actingUserId: "user-one", activityOwnerRepId: "foreign-rep",
     rowJson: JSON.stringify({ actingUser: { userId: "user-one" }, activityOwnerRep: { repId: "foreign-rep" } }),
   });
   const preview = await (await service(store)).preview(actor, "user-one", cookie);
@@ -652,14 +788,16 @@ test("a target Activity reference after 250 unrelated rows still blocks deletion
   assert.ok(preview.blockingReasons.includes("OPERATIONAL_HISTORY"));
 });
 
-test("collection-group page boundary follows Firestore path-segment order", async () => {
+test("targeted Activity query sees a target path after unrelated segment-order boundary", async () => {
   const store = seed();
   for (let index = 0; index < 200; index++) {
     store.put(`zpeFirstActivityTruthSliceReps/rep/activityRows/${String(index).padStart(4, "0")}`, {
+      actingUserId: "foreign-user", activityOwnerRepId: "rep",
       rowJson: JSON.stringify({ actingUser: { userId: "foreign-user" }, activityOwnerRep: { repId: "rep" } }),
     });
   }
   store.put("zpeFirstActivityTruthSliceReps/rep-1/activityRows/after-boundary", {
+    actingUserId: "foreign-user", activityOwnerRepId: "rep-1",
     rowJson: JSON.stringify({ actingUser: { userId: "foreign-user" }, activityOwnerRep: { repId: "rep-1" } }),
   });
   // Segment order places "rep" before "rep-1"; a joined-string comparison
@@ -671,6 +809,7 @@ test("collection-group page boundary follows Firestore path-segment order", asyn
   const deletion = await service(store);
   assert.equal((await deletion.preview(actor, "user-one", cookie)).eligible, true);
   store.put("zpeFirstActivityTruthSliceReps/rep-1/activityRows/target-after-boundary", {
+    actingUserId: "user-one", activityOwnerRepId: "rep-1",
     rowJson: JSON.stringify({ actingUser: { userId: "user-one" }, activityOwnerRep: { repId: "rep-1" } }),
   });
   const preview = await deletion.preview(actor, "user-one", cookie);
@@ -678,57 +817,49 @@ test("collection-group page boundary follows Firestore path-segment order", asyn
   assert.ok(preview.blockingReasons.includes("OPERATIONAL_HISTORY"));
 });
 
-test("a failed later proof page never accepts a partial Activity scan", async () => {
+test("a failed target Activity query never accepts partial proof", async () => {
   const store = seed();
-  for (let index = 0; index < 300; index++) {
-    store.put(`zpeFirstActivityTruthSliceReps/foreign-rep/activityRows/${String(index).padStart(4, "0")}`, {
-      rowJson: JSON.stringify({ actingUser: { userId: "foreign-user" }, activityOwnerRep: { repId: "foreign-rep" } }),
-    });
-  }
-  store.failPageForQuery = "activityRows";
+  store.failQueryForPath = "activityRows";
   const before = store.snapshot();
   await assert.rejects(() => (async () => (await service(store)).preview(actor, "user-one", cookie))(),
     (error: unknown) => (error as { reason?: string }).reason === "PROOF_UNAVAILABLE");
   assert.equal(store.snapshot(), before);
 });
 
-test("a repeated query page fails closed rather than looping or double-counting", async () => {
+test("multiple target actor rows remain blocking even when a targeted query is bounded", async () => {
   const store = seed();
-  for (let index = 0; index < 201; index++) {
+  for (let index = 0; index < 3; index++) {
     store.put(`zpeFirstActivityTruthSliceReps/foreign-rep/activityRows/${String(index).padStart(4, "0")}`, {
-      rowJson: JSON.stringify({ actingUser: { userId: "foreign-user" }, activityOwnerRep: { repId: "foreign-rep" } }),
+      actingUserId: "user-one", activityOwnerRepId: "foreign-rep",
+      rowJson: JSON.stringify({ actingUser: { userId: "user-one" }, activityOwnerRep: { repId: "foreign-rep" } }),
     });
   }
-  store.repeatPageForQuery = "activityRows";
-  await assert.rejects(() => (async () => (await service(store)).preview(actor, "user-one", cookie))(),
-    (error: unknown) => (error as { reason?: string }).reason === "PROOF_UNAVAILABLE");
+  const preview = await (await service(store)).preview(actor, "user-one", cookie);
+  assert.equal(preview.eligible, false);
+  assert.ok(preview.blockingReasons.includes("OPERATIONAL_HISTORY"));
+  assert.ok(store.queriedDocuments.filter(({ path }) => path === "activityRows")
+    .every(({ count }) => count <= 100));
 });
 
-test("unknown collections and overflowing complete proof budgets fail closed", async () => {
+test("an unknown root and an oversized target-owned proof fail closed", async () => {
   const unknown = seed();
   unknown.put("unknownOperationalStore/record", { userId: "user-one" });
   await assert.rejects(() => (async () => (await service(unknown)).preview(actor, "user-one", cookie))(),
     (error: unknown) => (error as { reason?: string }).reason === "PROOF_UNAVAILABLE");
   const overflow = seed();
   for (let index = 0; index <= 5_000; index++) {
-    overflow.put(`zpeFirstActivityTruthSliceReps/smoke/activityRows/${index}`, {
-      rowJson: JSON.stringify({ actingUser: { userId: "smoke-user" }, activityOwnerRep: { repId: "smoke-rep" } }),
+    overflow.put(at(AGENCY_SETUP_COLLECTIONS.saveRequests, `target-${index}`), {
+      agencyId: "agency-one", userId: "user-one", actorUserId: "admin-one",
+      baseVersion: 3, resultVersion: 4, fingerprint: "redacted-hash",
     });
   }
   await assert.rejects(() => (async () => (await service(overflow)).preview(actor, "user-one", cookie))(),
     (error: unknown) => (error as { reason?: string }).reason === "PROOF_UNAVAILABLE");
-  const hierarchyOverflow = seed();
-  for (let index = 0; index <= 5_000; index++) {
-    hierarchyOverflow.put(at(DELETED_EMAIL_CUTOFFS, `unrelated-${index}`), {
-      cutoffEpochSeconds: 1,
-    });
-  }
-  await assert.rejects(() => (async () => (await service(hierarchyOverflow)).preview(actor, "user-one", cookie))(),
-    (error: unknown) => (error as { reason?: string }).reason === "PROOF_UNAVAILABLE");
 });
 
-test("unknown nested missing-parent data remains blocking past 250 unrelated setup records", async () => {
+test("uncertified legacy missing-parent data remains blocked past 250 unrelated records", async () => {
   const store = seed();
+  store.data.delete(PROOF_COVERAGE_PATH);
   for (let index = 0; index < 300; index++) {
     store.put(at(DELETED_EMAIL_CUTOFFS, `unrelated-${index}`), { cutoffEpochSeconds: 1 });
   }
@@ -741,10 +872,11 @@ test("unknown nested missing-parent data remains blocking past 250 unrelated set
   assert.equal(store.snapshot(), before);
 });
 
-test("final proof rejects a target Activity row added after a paginated preview", async () => {
+test("final proof rejects a target Activity row added after preview", async () => {
   const store = seed();
   for (let index = 0; index < 300; index++) {
     store.put(`zpeFirstActivityTruthSliceReps/foreign-rep/activityRows/${String(index).padStart(4, "0")}`, {
+      actingUserId: "foreign-user", activityOwnerRepId: "foreign-rep",
       rowJson: JSON.stringify({ actingUser: { userId: "foreign-user" }, activityOwnerRep: { repId: "foreign-rep" } }),
     });
   }
@@ -752,6 +884,7 @@ test("final proof rejects a target Activity row added after a paginated preview"
   const preview = await deletion.preview(actor, "user-one", cookie);
   assert.equal(preview.eligible, true);
   store.put("zpeFirstActivityTruthSliceReps/foreign-rep/activityRows/zz-target", {
+    actingUserId: "user-one", activityOwnerRepId: "foreign-rep",
     rowJson: JSON.stringify({ actingUser: { userId: "user-one" }, activityOwnerRep: { repId: "foreign-rep" } }),
   });
   await assert.rejects(() => deletion.delete(actor, {
@@ -774,13 +907,14 @@ test("unknown nested user or Rep dependency fails closed", async () => {
   }
 });
 
-test("unknown nested data under unrelated known-root documents fails closed", async () => {
+test("uncertified nested data under unrelated known-root documents fails closed", async () => {
   for (const path of [
     `${AGENCY_SETUP_COLLECTIONS.users}/admin-one/legacyActivity/item`,
     `${AGENCY_SETUP_COLLECTIONS.mappings}/unrelated-missing-parent/legacyActivity/item`,
     `${AGENCY_SETUP_COLLECTIONS.auditEvents}/unrelated-audit/legacyActivity/item`,
   ]) {
     const store = seed();
+    store.data.delete(PROOF_COVERAGE_PATH);
     store.put(path, { userId: "user-one" });
     const before = store.snapshot();
     await assert.rejects(() => (async () => (await service(store)).preview(actor, "user-one", cookie))(),
@@ -789,12 +923,13 @@ test("unknown nested data under unrelated known-root documents fails closed", as
   }
 });
 
-test("unrelated known-root nested data is checked again at final delete", async () => {
+test("coverage revocation after preview blocks final delete", async () => {
   const store = seed();
   const deletion = await service(store);
   const preview = await deletion.preview(actor, "user-one", cookie);
   assert.equal(preview.eligible, true);
   store.put(`${AGENCY_SETUP_COLLECTIONS.users}/admin-one/legacyActivity/item`, { userId: "user-one" });
+  store.data.delete(PROOF_COVERAGE_PATH);
   const before = store.snapshot();
   await assert.rejects(() => deletion.delete(actor, {
     userId: "user-one", setupVersion: preview.setupVersion, previewRef: preview.previewRef!,
@@ -810,7 +945,7 @@ test("flat known setup roots and the verified Activity row/trace hierarchy remai
     eventType: "USER_SETUP_UPDATED", outcome: "SUCCESS",
   });
   const row = "zpeFirstActivityTruthSliceReps/other-rep/activityRows/2026-10-01";
-  store.put(row, { rowJson: JSON.stringify({
+  store.put(row, { actingUserId: "other-user", activityOwnerRepId: "other-rep", rowJson: JSON.stringify({
     actingUser: { userId: "other-user" }, activityOwnerRep: { repId: "other-rep" },
   }) });
   store.put(`${row}/activityTrace/trace-one`, { traceJson: JSON.stringify({
@@ -844,6 +979,11 @@ test("unknown Activity descendants fail closed even beneath missing parent docum
   ];
   for (const added of cases) {
     const store = seed();
+    if (!Object.keys(added).some((path) => path.includes("/rep-one/"))) {
+      // A foreign orphan is outside the certified writer shape. The coverage
+      // prerequisite must remain absent until a separate inventory verifies it.
+      store.data.delete(PROOF_COVERAGE_PATH);
+    }
     for (const [path, data] of Object.entries(added)) store.put(path, data);
     const before = store.snapshot();
     await assert.rejects(() => (async () => (await service(store)).preview(actor, "user-one", cookie))(),
@@ -852,19 +992,25 @@ test("unknown Activity descendants fail closed even beneath missing parent docum
   }
 });
 
-test("unclassified Activity parent documents block deletion", async () => {
+test("unclassified target Activity parent or uncertified foreign parent blocks deletion", async () => {
   for (const rep of ["rep-one", "other-rep"]) {
     const store = seed();
+    if (rep !== "rep-one") store.data.delete(PROOF_COVERAGE_PATH);
     store.put(`zpeFirstActivityTruthSliceReps/${rep}`, { futureOperationalData: "user-one" });
-    const preview = await (await service(store)).preview(actor, "user-one", cookie);
-    assert.equal(preview.eligible, false);
-    assert.ok(preview.blockingReasons.includes("UNREADABLE_HISTORY"));
+    if (rep === "rep-one") {
+      const preview = await (await service(store)).preview(actor, "user-one", cookie);
+      assert.equal(preview.eligible, false);
+      assert.ok(preview.blockingReasons.includes("UNREADABLE_HISTORY"));
+    } else {
+      await assert.rejects(() => (async () => (await service(store)).preview(actor, "user-one", cookie))(),
+        (error: unknown) => (error as { reason?: string }).reason === "PROOF_UNAVAILABLE");
+    }
   }
 });
 
 test("known unrelated Activity row and trace remain eligible, while target path overrides a false owner", async () => {
   const store = seed();
-  const rowData = { rowJson: JSON.stringify({
+  const rowData = { actingUserId: "other-user", activityOwnerRepId: "other-rep", rowJson: JSON.stringify({
     actingUser: { userId: "other-user" }, activityOwnerRep: { repId: "other-rep" },
   }) };
   store.put("zpeFirstActivityTruthSliceReps/other-rep/activityRows/2026-10-01", rowData);
@@ -876,6 +1022,17 @@ test("known unrelated Activity row and trace remain eligible, while target path 
   const preview = await (await service(store)).preview(actor, "user-one", cookie);
   assert.equal(preview.eligible, false);
   assert.ok(preview.blockingReasons.includes("OPERATIONAL_HISTORY"));
+});
+
+test("target Rep row with a missing parent and live trace descendant blocks deletion", async () => {
+  const store = seed();
+  store.put("zpeFirstActivityTruthSliceReps/rep-one/activityRows/missing-parent/activityTrace/trace-one", {
+    traceJson: JSON.stringify({ actor: { userId: "other-user" }, ownerRep: { repId: "rep-one" } }),
+  });
+  const preview = await (await service(store)).preview(actor, "user-one", cookie);
+  assert.equal(preview.eligible, false);
+  assert.ok(preview.blockingReasons.includes("OPERATIONAL_HISTORY"));
+  assert.equal(store.read(at(AGENCY_SETUP_COLLECTIONS.users, "user-one")).exists, true);
 });
 
 test("Activity hierarchy is checked again during the final delete transaction", async () => {
