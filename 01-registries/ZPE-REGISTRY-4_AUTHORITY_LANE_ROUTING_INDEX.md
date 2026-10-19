@@ -2,9 +2,9 @@ DOC_ID: ZPE-REGISTRY-4
 DOC_TITLE: Authority Lane Routing Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 1.10
+VERSION: 1.11
 CREATED_DATE: 2026-05-18
-LAST_UPDATED: 2026-10-16
+LAST_UPDATED: 2026-10-19
 LAST_APPROVED: PENDING
 OWNER: Zimmerman Performance Engine
 
@@ -790,6 +790,27 @@ READ_VERIFY_WITH:
 - 10-domains/identity/ZPE-IDENTITY-001_USER_AND_REP_MAPPING_BOUNDARY_CONTRACT.md
 ANSWER_LIMIT: Apply ACTIVE B083 only within its declared B077/AUTH-004 amendment scope. The fixed OWN_REP profile requires explicit saved participation and exact current eligibility under one ADMIN role; it is not a custom direct grant, agency-scoped Activity, role union, another Rep's context or independent execution approval.
 
+AUTHORITY_LANE_ROUTE:
+ROUTE_ID: ALR_NO_HISTORY_ZPE_ACCOUNT_DELETION_CANDIDATE
+AUTHORITY_LANE: USER_SETUP_DELETION_AND_HISTORY_PRESERVATION
+QUESTION_PATTERNS:
+- who could delete a no-history ZPE user and exclusive Rep
+- why does operational or smoke history block permanent deletion
+- what prevents concurrent Activity or old sessions from reviving a deleted account
+WORK_TYPE_ROUTE:
+- WT_AUTHORIZATION_REVIEW
+READ_CONTROLLING_SOURCE:
+- 10-domains/authorization/ZPE-AUTH-004_ROLE_TEMPLATE_CUSTOM_ROLE_PERMISSION_SCOPE_AND_DEPENDENCY_BOUNDARY_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-077_AGENCY_SETUP_UNIFIED_USER_SETUP_AND_FIRST_SIGN_IN_IMPLEMENTATION_AUTHORIZATION_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-083_ADMIN_PERSONAL_REP_PARTICIPATION_AMENDMENT.md
+- 10-domains/identity/ZPE-IDENTITY-001_USER_AND_REP_MAPPING_BOUNDARY_CONTRACT.md
+- 10-domains/lifecycle/ZPE-LIFECYCLE-001_ROSTER_AND_REP_STATUS_BOUNDARY_CONTRACT.md
+READ_VERIFY_WITH:
+- 20-build-readiness/ZPE-BUILD-084_AGENCY_SETUP_RELIABLE_SETUP_AND_NO_HISTORY_DELETION_AMENDMENT.md as DRAFT candidate context
+- 20-build-readiness/ZPE-BUILD-073_PRODUCTION_ACTIVITY_TRUTH_IMPLEMENTATION_AUTHORIZATION_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-075_ACTIVITY_TRUTH_SMOKE_IDENTITY_BOUNDARY_CONTRACT.md
+ANSWER_LIMIT: Current MANAGE_USERS covers create/edit/deactivate only. DRAFT B084 proposes a narrow, dependency-proven no-history ZPE deletion, with preserved actor/owner history, last-ADMIN protection, fresh-session cutoff and no Firebase/Google account deletion. It grants no current authority or live deletion.
+
 ---
 
 SECTION_ID: AUTHORITY_VERIFICATION_RULES
@@ -971,4 +992,3 @@ APPLIES_TO:
 STATEMENT: Authority-lane routes identify what to read; they do not replace the owning source documents.
 RATIONALE: Routing must not become duplicate authority doctrine.
 ENFORCEMENT: Binding authority explanations must rely on owning source documents after route selection.
-

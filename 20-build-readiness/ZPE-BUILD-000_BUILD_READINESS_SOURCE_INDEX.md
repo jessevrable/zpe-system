@@ -2,9 +2,9 @@ DOC_ID: ZPE-BUILD-000
 DOC_TITLE: Build Readiness Source Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 3.51
+VERSION: 3.52
 CREATED_DATE: 2026-05-20
-LAST_UPDATED: 2026-10-16
+LAST_UPDATED: 2026-10-19
 LAST_APPROVED: PENDING
 OWNER: Zimmerman Performance Engine
 
@@ -1040,6 +1040,14 @@ ENTRY_STATUS: ACTIVE
 OWNERSHIP_SUMMARY: Scoped amendment for explicit ADMIN own-Rep participation with one access role, conditional OWN_REP capabilities and preserved Admin admission.
 PRIMARY_ROUTING_USE: Read with B077, AUTH-004 and B063; B083 controls only its declared amendment scope until integration or supersession. Source adoption does not itself approve implementation execution, merge, live provisioning or deployment.
 
+INDEX_ENTRY:
+ENTRY_DOC_ID: ZPE-BUILD-084
+ENTRY_DOC_TITLE: Agency Setup Reliable Setup and No-History Deletion Amendment
+CURRENT_PATH: 20-build-readiness/ZPE-BUILD-084_AGENCY_SETUP_RELIABLE_SETUP_AND_NO_HISTORY_DELETION_AMENDMENT.md
+ENTRY_STATUS: DRAFT
+OWNERSHIP_SUMMARY: Proposed scoped Agency Setup amendment for complete atomic creation, reliable editing and deactivation, accessible workspace, and proven no-history ZPE user and exclusive Rep deletion with Activity and session fences.
+PRIMARY_ROUTING_USE: Read with B077, B083, AUTH-004, IDENTITY-001, LIFECYCLE-001 and B073 for candidate review only. B084 is non-controlling until separately adopted; it authorizes no merge, deployment or deletion of actual users.
+
 ---
 
 SECTION_ID: BUILD_READINESS_NUMBERING_STATUS_ENTRIES
@@ -1476,7 +1484,13 @@ NUMBERING_STATUS:
 NUMBERING_DOC_ID: ZPE-BUILD-083
 NUMBERING_STATE: ASSIGNED_ACTIVE_CURRENT
 PATH: 20-build-readiness/ZPE-BUILD-083_ADMIN_PERSONAL_REP_PARTICIPATION_AMENDMENT.md
-NOTES: ACTIVE scoped Admin personal Rep participation amendment; no independent execution, further promotion, merge or deployment authority. Next unassigned build number is ZPE-BUILD-084.
+NOTES: ACTIVE scoped Admin personal Rep participation amendment; no independent execution, further promotion, merge or deployment authority.
+
+NUMBERING_STATUS:
+NUMBERING_DOC_ID: ZPE-BUILD-084
+NUMBERING_STATE: ASSIGNED_DRAFT
+PATH: 20-build-readiness/ZPE-BUILD-084_AGENCY_SETUP_RELIABLE_SETUP_AND_NO_HISTORY_DELETION_AMENDMENT.md
+NOTES: DRAFT Agency Setup reliability and no-history deletion candidate; not current authority. Next unassigned build number is ZPE-BUILD-085.
 
 ---
 

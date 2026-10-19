@@ -2,9 +2,9 @@ DOC_ID: ZPE-GRAPH-002
 DOC_TITLE: Application Doctrine Dependency Map
 DOC_TYPE: SYSTEM_GRAPH
 STATUS: ACTIVE
-VERSION: 2.77
+VERSION: 2.78
 CREATED_DATE: 2026-05-18
-LAST_UPDATED: 2026-10-16
+LAST_UPDATED: 2026-10-19
 LAST_APPROVED: PENDING
 OWNER: Zimmerman Performance Engine
 
@@ -1295,6 +1295,20 @@ READ_FIRST:
 READ_NEXT:
 - 20-build-readiness/ZPE-BUILD-083_ADMIN_PERSONAL_REP_PARTICIPATION_AMENDMENT.md as the ACTIVE scoped amendment to the preceding owners
 DESCRIPTION: Read the owners together with ACTIVE B083 for its explicit scoped precedence, one-role/own-Rep boundary, atomic configuration and separate Admin admission. The owners retain all unrelated authority. This dependency route supplies no independent implementation, merge, live-provisioning or deployment approval.
+
+DEPENDENCY_ROUTE:
+ROUTE_ID: AGENCY_SETUP_RELIABILITY_AND_NO_HISTORY_DELETION_CANDIDATE_READ_ORDER
+READ_FIRST:
+- 20-build-readiness/ZPE-BUILD-077_AGENCY_SETUP_UNIFIED_USER_SETUP_AND_FIRST_SIGN_IN_IMPLEMENTATION_AUTHORIZATION_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-083_ADMIN_PERSONAL_REP_PARTICIPATION_AMENDMENT.md
+- 10-domains/authorization/ZPE-AUTH-004_ROLE_TEMPLATE_CUSTOM_ROLE_PERMISSION_SCOPE_AND_DEPENDENCY_BOUNDARY_CONTRACT.md
+- 10-domains/identity/ZPE-IDENTITY-001_USER_AND_REP_MAPPING_BOUNDARY_CONTRACT.md
+- 10-domains/lifecycle/ZPE-LIFECYCLE-001_ROSTER_AND_REP_STATUS_BOUNDARY_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-073_PRODUCTION_ACTIVITY_TRUTH_IMPLEMENTATION_AUTHORIZATION_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-075_ACTIVITY_TRUTH_SMOKE_IDENTITY_BOUNDARY_CONTRACT.md
+READ_NEXT:
+- 20-build-readiness/ZPE-BUILD-084_AGENCY_SETUP_RELIABLE_SETUP_AND_NO_HISTORY_DELETION_AMENDMENT.md as DRAFT candidate context
+DESCRIPTION: Current owners control their declared scopes. DRAFT B084 proposes bounded complete-create, Save, workspace, deactivation and no-history delete changes. Its Activity user/Rep marker and deletion fence must preserve B073 normal writes and B075 smoke isolation. Candidate implementation requires the verified owner mission; source adoption, merge, deployment and live deletion remain separate.
 
 ---
 

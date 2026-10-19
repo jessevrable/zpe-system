@@ -2,9 +2,9 @@ DOC_ID: ZPE-REGISTRY-3
 DOC_TITLE: Behavior Topic Routing Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 1.10
+VERSION: 1.11
 CREATED_DATE: 2026-05-18
-LAST_UPDATED: 2026-10-16
+LAST_UPDATED: 2026-10-19
 LAST_APPROVED: PENDING
 OWNER: Zimmerman Performance Engine
 
@@ -662,6 +662,29 @@ READ_VERIFY_WITH:
 - 20-build-readiness/ZPE-BUILD-063_HOME_SURFACE_IDENTITY_AND_ROLE_CAPABILITY_MODE_BOUNDARY_CONTRACT.md
 ANSWER_LIMIT: Read B077 and AUTH-004 with ACTIVE B083 for explicit eligible Admin participation under one ADMIN role and a separately scoped own-Rep context. Preserve base Admin admission when optional personal eligibility fails. No role union, impersonation, custom editor, migration or independent implementation/deployment approval is implied.
 
+BEHAVIOR_TOPIC_ROUTE:
+ROUTE_ID: BTR_AGENCY_SETUP_RELIABILITY_AND_NO_HISTORY_DELETION_CANDIDATE
+QUESTION_PATTERNS:
+- why would Agency Setup create a complete user with one Save
+- how should uncertain create or Save responses and concurrent edits behave
+- when could an account and exclusive Rep with no operational history be permanently deleted from ZPE
+- how do Activity writes and old sessions remain fenced during deletion and email reuse
+WORK_TYPE_ROUTE:
+- WT_BEHAVIOR_QUESTION
+- WT_WORKFLOW_REVIEW
+- WT_AUTHORIZATION_REVIEW
+READ_CONTROLLING_SOURCE:
+- 20-build-readiness/ZPE-BUILD-077_AGENCY_SETUP_UNIFIED_USER_SETUP_AND_FIRST_SIGN_IN_IMPLEMENTATION_AUTHORIZATION_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-083_ADMIN_PERSONAL_REP_PARTICIPATION_AMENDMENT.md
+- 10-domains/authorization/ZPE-AUTH-004_ROLE_TEMPLATE_CUSTOM_ROLE_PERMISSION_SCOPE_AND_DEPENDENCY_BOUNDARY_CONTRACT.md
+- 10-domains/identity/ZPE-IDENTITY-001_USER_AND_REP_MAPPING_BOUNDARY_CONTRACT.md
+- 10-domains/lifecycle/ZPE-LIFECYCLE-001_ROSTER_AND_REP_STATUS_BOUNDARY_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-073_PRODUCTION_ACTIVITY_TRUTH_IMPLEMENTATION_AUTHORIZATION_CONTRACT.md
+READ_VERIFY_WITH:
+- 20-build-readiness/ZPE-BUILD-084_AGENCY_SETUP_RELIABLE_SETUP_AND_NO_HISTORY_DELETION_AMENDMENT.md as DRAFT candidate context
+- 20-build-readiness/ZPE-BUILD-075_ACTIVITY_TRUTH_SMOKE_IDENTITY_BOUNDARY_CONTRACT.md
+ANSWER_LIMIT: Distinguish ACTIVE current behavior from DRAFT B084's proposed complete-create, recovery, accessible workspace, no-history deletion and Activity/session fence. The candidate does not authorize deleting actual users or erase operational or smoke history; source adoption, merge and deployment remain separate.
+
 ---
 
 SECTION_ID: BEHAVIOR_ROUTE_VERIFICATION_RULES
@@ -814,4 +837,3 @@ APPLIES_TO:
 STATEMENT: Behavior-topic routes identify what to read; they do not replace the owning source documents.
 RATIONALE: Routing must not become duplicate behavior doctrine.
 ENFORCEMENT: Binding behavior explanations must cite or rely on owning source documents after route selection.
-

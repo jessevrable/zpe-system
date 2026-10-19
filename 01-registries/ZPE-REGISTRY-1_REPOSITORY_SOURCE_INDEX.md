@@ -2,9 +2,9 @@ DOC_ID: ZPE-REGISTRY-1
 DOC_TITLE: Repository Source Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 5.46
+VERSION: 5.47
 CREATED_DATE: 2026-05-18
-LAST_UPDATED: 2026-10-16
+LAST_UPDATED: 2026-10-19
 LAST_APPROVED: PENDING
 OWNER: Zimmerman Performance Engine
 
@@ -1007,6 +1007,22 @@ READ_NEXT:
 - 20-build-readiness/ZPE-BUILD-083_ADMIN_PERSONAL_REP_PARTICIPATION_AMENDMENT.md
 CONTROLS_SUMMARY: ACTIVE scoped amendment to B077, AUTH-004 and B063 for explicitly configured Admin own-Rep participation, fixed conditional OWN_REP capabilities and preserved Admin admission. Read the amended owners together with B083.
 DOES_NOT_CONTROL_SUMMARY: Independent implementation execution, further source promotion, merge, live provisioning, custom role editing or deployment.
+
+SOURCE_FAMILY_ROUTE:
+ROUTE_ID: AGENCY_SETUP_RELIABILITY_AND_NO_HISTORY_DELETION_CANDIDATE_REVIEW
+ROUTING_FAMILY: BUILD_READINESS
+MIGRATION_STATUS: DRAFT_CANDIDATE
+CURRENT_PATHS:
+- 20-build-readiness/ZPE-BUILD-084_AGENCY_SETUP_RELIABLE_SETUP_AND_NO_HISTORY_DELETION_AMENDMENT.md
+READ_FIRST:
+- 20-build-readiness/ZPE-BUILD-000_BUILD_READINESS_SOURCE_INDEX.md
+- 20-build-readiness/ZPE-BUILD-002_BUILD_TARGET_ROUTING_INDEX.md
+READ_NEXT:
+- 20-build-readiness/ZPE-BUILD-077_AGENCY_SETUP_UNIFIED_USER_SETUP_AND_FIRST_SIGN_IN_IMPLEMENTATION_AUTHORIZATION_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-083_ADMIN_PERSONAL_REP_PARTICIPATION_AMENDMENT.md
+- 20-build-readiness/ZPE-BUILD-084_AGENCY_SETUP_RELIABLE_SETUP_AND_NO_HISTORY_DELETION_AMENDMENT.md
+CONTROLS_SUMMARY: B077, B083 and directly owning domain source remain current truth. B084 is DRAFT candidate context for the verified Agency Setup source-and-implementation review program.
+DOES_NOT_CONTROL_SUMMARY: B084 does not adopt source, replace ACTIVE owners on main, approve merge or deployment, authorize live account deletion, or manage Firebase/Google accounts.
 
 ---
 
