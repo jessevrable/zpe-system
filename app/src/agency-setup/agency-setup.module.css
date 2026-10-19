@@ -1275,6 +1275,8 @@
   z-index: 100;
   inset: 0;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  box-sizing: border-box;
   overflow-y: auto;
   place-items: center;
   background: rgb(24 36 30 / 50%);
@@ -1283,6 +1285,8 @@
 
 .dialog {
   position: relative;
+  box-sizing: border-box;
+  min-width: 0;
   width: min(720px, 100%);
   max-height: calc(100vh - 44px);
   overflow-y: auto;

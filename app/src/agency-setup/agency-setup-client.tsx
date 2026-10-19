@@ -339,6 +339,7 @@ export function AgencySetupClient() {
   const [adding, setAdding] = useState(false);
   const [addUncertain, setAddUncertain] = useState(false);
   const [addConfirmDiscard, setAddConfirmDiscard] = useState(false);
+  const [addPendingNavigation, setAddPendingNavigation] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [deleteLoading, setDeleteLoading] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -349,7 +350,13 @@ export function AgencySetupClient() {
   const [guardOpen, setGuardOpen] = useState(false);
   const [announcement, setAnnouncement] = useState("");
   const [focusTarget, setFocusTarget] = useState<string | null>(null);
-  const pendingActionRef = useRef<(() => void) | null>(null);
+  const pendingActionRef = useRef<{ action: () => void; nativeNavigation: boolean } | null>(null);
+  const allowConfirmedNavigationRef = useRef(false);
+  const historyGuardRef = useRef<{
+    marker: string;
+    markerState: Record<string, unknown>;
+    url: string;
+  } | null>(null);
   const draftRef = useRef<EditableUser | null>(null);
   const savedDraftRef = useRef<EditableUser | null>(null);
   const createAttemptRef = useRef<{ input: NewUserInput; requestId: string } | null>(null);
@@ -447,6 +454,7 @@ export function AgencySetupClient() {
   useEffect(() => {
     if (!leaveNeedsGuard) return;
     function warnBeforeUnload(event: BeforeUnloadEvent) {
+      if (allowConfirmedNavigationRef.current) return;
       event.preventDefault();
     }
     window.addEventListener("beforeunload", warnBeforeUnload);
@@ -456,6 +464,8 @@ export function AgencySetupClient() {
   const closeAdd = useCallback(() => {
     if (adding) return;
     if (addUncertain) {
+      pendingActionRef.current = null;
+      setAddPendingNavigation(false);
       setAddConfirmDiscard(false);
       setAddOpen(false);
       return;
@@ -464,6 +474,10 @@ export function AgencySetupClient() {
       setAddConfirmDiscard(true);
       return;
     }
+    pendingActionRef.current = null;
+    setAddPendingNavigation(false);
+    setAddConfirmDiscard(false);
+    createAttemptRef.current = null;
     setAddOpen(false);
     setAddError(null);
     setAddErrors({});
@@ -503,7 +517,7 @@ export function AgencySetupClient() {
   }, [addConfirmDiscard]);
 
   const requestAction = useCallback(
-    (action: () => void) => {
+    (action: () => void, nativeNavigation = false) => {
       if (savingRef.current) {
         setAnnouncement("Wait for the current Save to finish.");
         return;
@@ -519,7 +533,7 @@ export function AgencySetupClient() {
         return;
       }
       if (editorNeedsGuard) {
-        pendingActionRef.current = action;
+        pendingActionRef.current = { action, nativeNavigation };
         setGuardOpen(true);
       } else {
         action();
@@ -527,6 +541,81 @@ export function AgencySetupClient() {
     },
     [addDirty, addOpen, addUncertain, deleteOpen, deleteUncertain, editorNeedsGuard],
   );
+
+  const runConfirmedNativeNavigation = useCallback((action: () => void) => {
+    allowConfirmedNavigationRef.current = true;
+    try {
+      action();
+    } finally {
+      // Restore the guard if navigation had no destination or did not complete.
+      window.setTimeout(() => { allowConfirmedNavigationRef.current = false; }, 1000);
+    }
+  }, []);
+  const continueHistoryBack = useCallback(() => {
+    runConfirmedNativeNavigation(() => window.history.go(-2));
+  }, [runConfirmedNativeNavigation]);
+  const runConfirmedSignOut = useCallback(async (performSignOut: () => Promise<void>) => {
+    allowConfirmedNavigationRef.current = true;
+    try {
+      await performSignOut();
+    } finally {
+      // location.replace can return before its unload event reaches this page.
+      window.setTimeout(() => { allowConfirmedNavigationRef.current = false; }, 1000);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!leaveNeedsGuard) {
+      const prior = historyGuardRef.current;
+      if (prior && (allowConfirmedNavigationRef.current || pendingActionRef.current?.nativeNavigation)) return;
+      historyGuardRef.current = null;
+      if (prior && window.history.state?.__zpeAgencySetupGuard === prior.marker) {
+        // Move off the extra same-page entry once there is nothing left to guard.
+        window.history.back();
+      }
+      return;
+    }
+    const browserNavigation = (window as Window & { navigation?: { canGoBack?: boolean } }).navigation;
+    if (window.history.length <= 1 || browserNavigation?.canGoBack === false) return;
+    if (!historyGuardRef.current) {
+      const marker = crypto.randomUUID();
+      const currentState = window.history.state;
+      const markerState = {
+        ...(currentState && typeof currentState === "object" ? currentState : {}),
+        __zpeAgencySetupGuard: marker,
+      };
+      historyGuardRef.current = { marker, markerState, url: window.location.href };
+      window.history.pushState(markerState, "", window.location.href);
+    }
+    function guardHistoryNavigation(event: PopStateEvent) {
+      const guard = historyGuardRef.current;
+      if (!guard || allowConfirmedNavigationRef.current || window.history.state?.__zpeAgencySetupGuard === guard.marker) return;
+      // The first Back lands on the original Agency Setup entry. Re-arm before
+      // the next Back while all router listeners still see the same URL.
+      if (window.location.href !== guard.url) event.stopImmediatePropagation();
+      window.history.pushState(guard.markerState, "", guard.url);
+      if (adding || deleting || savingRef.current) {
+        setAnnouncement("Wait for the current request to finish before leaving.");
+        return;
+      }
+      if (addDirty || addUncertain) {
+        pendingActionRef.current = { action: continueHistoryBack, nativeNavigation: true };
+        setAddPendingNavigation(true);
+        setAddOpen(true);
+        if (!addUncertain) setAddConfirmDiscard(true);
+        setAnnouncement("Review the Add User form before leaving.");
+        return;
+      }
+      if (deleteUncertain) {
+        setDeleteOpen(true);
+        setAnnouncement("Confirm the pending deletion result before leaving.");
+        return;
+      }
+      requestAction(continueHistoryBack, true);
+    }
+    window.addEventListener("popstate", guardHistoryNavigation, true);
+    return () => window.removeEventListener("popstate", guardHistoryNavigation, true);
+  }, [addDirty, addUncertain, adding, continueHistoryBack, deleteUncertain, deleting, leaveNeedsGuard, requestAction]);
 
   const selectUser = useCallback(
     (user: AgencySetupUser) => {
@@ -745,8 +834,8 @@ export function AgencySetupClient() {
   }, [addOpen, deleteOpen, dirty, guardOpen, handleSave, saveConflict]);
 
   const handleCreate = useCallback(
-    async (event: FormEvent<HTMLFormElement>) => {
-      event.preventDefault();
+    async (event?: FormEvent<HTMLFormElement>) => {
+      event?.preventDefault();
       if (adding) return;
       const errors = validateNewUser(newUser);
       if (Object.keys(errors).length) {
@@ -794,6 +883,10 @@ export function AgencySetupClient() {
             editorTitleRef.current?.focus();
           });
         }
+        const pending = pendingActionRef.current;
+        pendingActionRef.current = null;
+        setAddPendingNavigation(false);
+        pending?.action();
       } catch (error) {
         const apiError =
           error instanceof AgencySetupApiError
@@ -830,6 +923,9 @@ export function AgencySetupClient() {
 
   function discardNewUser() {
     if (adding || addUncertain) return;
+    const pendingAction = pendingActionRef.current;
+    pendingActionRef.current = null;
+    setAddPendingNavigation(false);
     createAttemptRef.current = null;
     setNewUser({ ...EMPTY_NEW_USER });
     setAddErrors({});
@@ -838,6 +934,7 @@ export function AgencySetupClient() {
     setAddConfirmDiscard(false);
     setAddOpen(false);
     setAnnouncement("New user form discarded.");
+    pendingAction?.action();
   }
 
   function resolveSaveConflict(keepLocal: boolean) {
@@ -874,10 +971,10 @@ export function AgencySetupClient() {
   const selectedOutsideFilter = displayedUsers.length > visibleUsers.length;
 
   function runPendingAction() {
-    const action = pendingActionRef.current;
+    const pending = pendingActionRef.current;
     pendingActionRef.current = null;
     setGuardOpen(false);
-    action?.();
+    pending?.action();
   }
 
   async function saveAndContinue() {
@@ -1016,7 +1113,10 @@ export function AgencySetupClient() {
 
   function navigate(event: MouseEvent<HTMLAnchorElement>, href: string) {
     event.preventDefault();
-    requestAction(() => window.location.assign(href));
+    requestAction(() => runConfirmedNativeNavigation(() => {
+      if (window.history.state?.__zpeAgencySetupGuard) window.location.replace(href);
+      else window.location.assign(href);
+    }), true);
   }
 
   const selectedTemplate = draft && payload ? roleTemplateFor(draft.role, payload.roles) : null;
@@ -1048,7 +1148,7 @@ export function AgencySetupClient() {
         </nav>
         <div className={styles.auth}>
           <AuthControls
-            onSignOutRequest={(performSignOut) => requestAction(() => void performSignOut())}
+            onSignOutRequest={(performSignOut) => requestAction(() => void runConfirmedSignOut(performSignOut), true)}
           />
         </div>
       </header>
@@ -1498,7 +1598,8 @@ export function AgencySetupClient() {
                   ? "The create request may have completed. Keep this form and retry confirmation before adding this email again."
                   : "Your entries have not been saved."}</p>
                 <div className={styles.dialogActions}>
-                  <button className={styles.primaryButton} id="add-keep-editing" onClick={() => setAddConfirmDiscard(false)} type="button">Keep editing</button>
+                  <button className={styles.primaryButton} id="add-keep-editing" onClick={() => { pendingActionRef.current = null; setAddPendingNavigation(false); setAddConfirmDiscard(false); }} type="button">Keep editing</button>
+                  <button className={styles.primaryButton} disabled={adding} onClick={() => { setAddConfirmDiscard(false); void handleCreate(); }} type="button">{addPendingNavigation ? (addUncertain ? "Retry and continue" : "Create user and continue") : "Create user"}</button>
                   <button className={styles.secondaryButton} disabled={addUncertain} onClick={discardNewUser} type="button">Discard form</button>
                 </div>
               </div>
@@ -1605,8 +1706,9 @@ export function AgencySetupClient() {
               ) : null}
               </fieldset>
               {addError ? <div className={styles.dialogError} role="alert">{addError}</div> : null}
+              {adding ? <p role="status" aria-live="polite">Creating this user&apos;s setup.</p> : null}
               <div className={styles.dialogActions}>
-                <button className={styles.primaryButton} disabled={adding || Object.values(addErrors).some(Boolean)} ref={addRetryRef} type="submit">{adding ? "Creating…" : addUncertain ? "Retry confirmation" : "Create user"}</button>
+                <button className={styles.primaryButton} disabled={adding || Object.values(addErrors).some(Boolean)} ref={addRetryRef} type="submit">{adding ? "Creating…" : addPendingNavigation ? (addUncertain ? "Retry and continue" : "Create user and continue") : addUncertain ? "Retry confirmation" : "Create user"}</button>
                 <button className={styles.secondaryButton} disabled={adding} onClick={closeAdd} type="button">Cancel</button>
               </div>
             </form>

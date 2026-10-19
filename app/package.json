@@ -18,6 +18,7 @@
     "test:activity": "node --conditions=react-server --import tsx --test tests/activity-save-integrity.test.ts tests/activity-request-lifetime.test.ts tests/activity-calendar.test.ts",
     "test:agency-setup": "node --conditions=react-server --import tsx --test tests/agency-setup.test.ts scripts/agency-setup-bootstrap-core.test.ts",
     "test:agency-setup-ui": "node --import tsx --test tests/agency-setup-form-feedback.test.tsx",
+    "test:agency-setup-browser": "node --experimental-websocket --test tests/agency-setup-rendered-browser.test.mjs",
     "test:cloud-run-packaging": "node --test tests/cloud-run-packaging.test.mjs",
     "smoke:activity-truth": "node tests/activity-truth-smoke.mjs",
     "lint": "eslint ."

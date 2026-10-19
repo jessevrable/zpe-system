@@ -2,6 +2,7 @@ import "server-only";
 
 import { createCipheriv, createDecipheriv, createHash, randomBytes } from "node:crypto";
 import {
+  FieldPath,
   Timestamp,
   type DocumentData,
   type DocumentReference,
@@ -40,7 +41,12 @@ import {
 } from "./firestore-service";
 
 const ACTIVITY_ROOT = "zpeFirstActivityTruthSliceReps";
-const PROOF_SCAN_LIMIT = 250;
+// These are safety ceilings, not truncation points. Every relevant query and
+// known hierarchy must be exhausted; exceeding either budget denies deletion.
+const PROOF_QUERY_DOCUMENT_LIMIT = 5_000;
+const PROOF_HIERARCHY_REFERENCE_LIMIT = 5_000;
+const PROOF_QUERY_PAGE_SIZE = 200;
+const HIERARCHY_READ_BATCH_SIZE = 32;
 const PREVIEW_LIFETIME_MS = 5 * 60 * 1000;
 const DELETE_PERMISSIONS = [
   "MANAGE_USERS", "VIEW_GOOGLE_ACCOUNT_LINK", "MANAGE_GOOGLE_ACCOUNT_LINK",
@@ -192,13 +198,31 @@ function openPreview(reference: string, sessionCookie: string, nowMs: number): P
 async function boundedQuery(
   transaction: Transaction,
   query: Query<DocumentData>,
+  budget: { count: number },
 ): Promise<QueryDocumentSnapshot[]> {
   try {
-    const snapshot = await transaction.get(query.limit(PROOF_SCAN_LIMIT + 1));
-    if (snapshot.docs.length > PROOF_SCAN_LIMIT) {
-      throw new AgencySetupDeletionError("PROOF_UNAVAILABLE");
+    const orderedQuery = query.orderBy(FieldPath.documentId());
+    const docs: QueryDocumentSnapshot[] = [];
+    const seenPaths = new Set<string>();
+    let cursor: QueryDocumentSnapshot | undefined;
+    for (;;) {
+      const page = await transaction.get((cursor ? orderedQuery.startAfter(cursor) : orderedQuery)
+        .limit(PROOF_QUERY_PAGE_SIZE));
+      if (page.docs.length > PROOF_QUERY_PAGE_SIZE) {
+        throw new AgencySetupDeletionError("PROOF_UNAVAILABLE");
+      }
+      for (const doc of page.docs) {
+        if (seenPaths.has(doc.ref.path)) throw new AgencySetupDeletionError("PROOF_UNAVAILABLE");
+        seenPaths.add(doc.ref.path);
+      }
+      budget.count += page.docs.length;
+      if (budget.count > PROOF_QUERY_DOCUMENT_LIMIT) {
+        throw new AgencySetupDeletionError("PROOF_UNAVAILABLE");
+      }
+      docs.push(...page.docs);
+      if (page.docs.length < PROOF_QUERY_PAGE_SIZE) return docs;
+      cursor = page.docs.at(-1);
     }
-    return snapshot.docs;
   } catch (error) {
     if (error instanceof AgencySetupDeletionError) throw error;
     // Missing collection-group indexes or incomplete provider reads cannot prove absence.
@@ -236,53 +260,68 @@ function referencesTarget(value: unknown, target: AgencySetupUserRecord): boolea
 
 async function assertNoNestedCollections(refs: readonly (DocumentReference | undefined)[]): Promise<void> {
   try {
-    const nested = await Promise.all(refs.filter((ref): ref is DocumentReference => Boolean(ref))
-      .map((ref) => ref.listCollections()));
-    if (nested.some((collections) => collections.length !== 0)) {
-      throw new AgencySetupDeletionError("PROOF_UNAVAILABLE");
+    const present = refs.filter((ref): ref is DocumentReference => Boolean(ref));
+    for (let index = 0; index < present.length; index += HIERARCHY_READ_BATCH_SIZE) {
+      const nested = await Promise.all(present.slice(index, index + HIERARCHY_READ_BATCH_SIZE)
+        .map((ref) => ref.listCollections()));
+      if (nested.some((collections) => collections.length !== 0)) {
+        throw new AgencySetupDeletionError("PROOF_UNAVAILABLE");
+      }
     }
   } catch {
     throw new AgencySetupDeletionError("PROOF_UNAVAILABLE");
   }
 }
 
+async function forEachHierarchyBatch<T>(
+  items: readonly T[],
+  inspect: (item: T) => Promise<void>,
+): Promise<void> {
+  for (let index = 0; index < items.length; index += HIERARCHY_READ_BATCH_SIZE) {
+    await Promise.all(items.slice(index, index + HIERARCHY_READ_BATCH_SIZE).map(inspect));
+  }
+}
+
+function countHierarchyReferences(budget: { count: number }, count: number): void {
+  budget.count += count;
+  if (budget.count > PROOF_HIERARCHY_REFERENCE_LIMIT) {
+    throw new AgencySetupDeletionError("PROOF_UNAVAILABLE");
+  }
+}
+
 async function assertActivityHierarchy(
   firestore: Firestore,
-  scannedSetupRefs: number,
+  budget: { count: number },
   targetRepId?: string,
 ): Promise<void> {
   try {
     const activity = firestore.collection(ACTIVITY_ROOT);
     // listDocuments includes missing parent documents with live subcollections.
     const listedRoots = await activity.listDocuments();
-    let scannedRefs = scannedSetupRefs + listedRoots.length;
-    if (scannedRefs > PROOF_SCAN_LIMIT) throw new Error("too many hierarchy documents");
+    countHierarchyReferences(budget, listedRoots.length);
     const roots = new Map(listedRoots.map((ref) => [ref.path, ref]));
     if (targetRepId) {
       const targetRoot = activity.doc(targetRepId);
-      if (!roots.has(targetRoot.path)) scannedRefs++;
+      if (!roots.has(targetRoot.path)) countHierarchyReferences(budget, 1);
       roots.set(targetRoot.path, targetRoot);
     }
-    if (scannedRefs > PROOF_SCAN_LIMIT) throw new Error("too many hierarchy documents");
-    for (const root of roots.values()) {
+    await forEachHierarchyBatch([...roots.values()], async (root) => {
       const children = await root.listCollections();
       if (children.some((child) => child.id !== "activityRows")) {
         throw new Error("unknown Activity root descendant");
       }
       const rowRefs = await root.collection("activityRows").listDocuments();
-      scannedRefs += rowRefs.length;
-      if (scannedRefs > PROOF_SCAN_LIMIT) throw new Error("too many hierarchy documents");
-      for (const row of rowRefs) {
+      countHierarchyReferences(budget, rowRefs.length);
+      await forEachHierarchyBatch(rowRefs, async (row) => {
         const rowChildren = await row.listCollections();
         if (rowChildren.some((child) => child.id !== "activityTrace")) {
           throw new Error("unknown Activity row descendant");
         }
         const traceRefs = await row.collection("activityTrace").listDocuments();
-        scannedRefs += traceRefs.length;
-        if (scannedRefs > PROOF_SCAN_LIMIT) throw new Error("too many hierarchy documents");
+        countHierarchyReferences(budget, traceRefs.length);
         await assertNoNestedCollections(traceRefs);
-      }
-    }
+      });
+    });
   } catch {
     // This enumeration is outside the transaction. Known writers are fenced by
     // transactional user/Rep markers; an unregistered writer cannot be proven safe.
@@ -295,12 +334,16 @@ async function assertKnownRootHierarchy(firestore: Firestore, targetRepId?: stri
     // The known setup collections are flat. Traverse all of them, not just the
     // target's refs: an unrelated or missing parent can hide a target reference.
     const setupRoots = [...KNOWN_ROOT_COLLECTIONS].filter((name) => name !== ACTIVITY_ROOT);
-    const refsByRoot = await Promise.all(setupRoots.map((name) =>
-      firestore.collection(name).listDocuments()));
-    const refs = refsByRoot.flat();
-    if (refs.length > PROOF_SCAN_LIMIT) throw new Error("too many hierarchy documents");
-    await assertNoNestedCollections(refs);
-    await assertActivityHierarchy(firestore, refs.length, targetRepId);
+    const budget = { count: 0 };
+    for (const name of setupRoots) {
+      // Firestore's public listDocuments API includes missing parents but does
+      // not expose a page cursor. Reject an oversized complete result before
+      // traversing it; never accept a prefix as proof of absence.
+      const refs = await firestore.collection(name).listDocuments();
+      countHierarchyReferences(budget, refs.length);
+      await assertNoNestedCollections(refs);
+    }
+    await assertActivityHierarchy(firestore, budget, targetRepId);
   } catch {
     throw new AgencySetupDeletionError("PROOF_UNAVAILABLE");
   }
@@ -398,6 +441,8 @@ export class FirestoreAgencySetupDeletionService {
     if (userTombstone.exists || repTombstone?.exists) addBlocker(blockers, "SETUP_DEPENDENCY_CONFLICT");
     const previousEmailCutoff = validCutoff(emailCutoff);
     const previousProviderCutoff = providerCutoff ? validCutoff(providerCutoff) : 0;
+    const queryBudget = { count: 0 };
+    const scopedQuery = (query: Query<DocumentData>) => boundedQuery(transaction, query, queryBudget);
 
     const [assignmentOwners, reservationOwners, reservationEmailOwners,
       bindingOwners, bindingProviderOwners, bindingEmailOwners, requestOwners, saveReceipts,
@@ -407,34 +452,34 @@ export class FirestoreAgencySetupDeletionService {
       repUsers, authorizedRepUsers, mappingUsers, authorizedMappingUsers,
       authorizedUserIdUsers, authorizedEmailUsers,
       audits, activityRoots, rows, traces] = await Promise.all([
-      boundedQuery(transaction, assignments.where("userId", "==", target.id)),
-      boundedQuery(transaction, reservations.where("userId", "==", target.id)),
-      boundedQuery(transaction, reservations.where("canonicalEmail", "==", target.approvedEmail)),
-      boundedQuery(transaction, bindings.where("userId", "==", target.id)),
-      target.providerUid ? boundedQuery(transaction, bindings.where("providerUid", "==", target.providerUid)) : Promise.resolve([]),
-      boundedQuery(transaction, bindings.where("canonicalEmail", "==", target.approvedEmail)),
-      boundedQuery(transaction, createRequests.where("userId", "==", target.id)),
-      boundedQuery(transaction, saveRequests.where("userId", "==", target.id)),
-      boundedQuery(transaction, createRequests.where("actorUserId", "==", target.id)),
-      boundedQuery(transaction, saveRequests.where("actorUserId", "==", target.id)),
-      boundedQuery(transaction, this.firestore.collection(DELETION_AUDIT_EVENTS)),
-      boundedQuery(transaction, this.firestore.collection(DELETED_USER_IDS).where("actorUserId", "==", target.id)),
-      boundedQuery(transaction, this.firestore.collection(DELETED_REP_IDS).where("userId", "==", target.id)),
-      boundedQuery(transaction, users.where("approvedEmail", "==", target.approvedEmail)),
-      boundedQuery(transaction, users.where("verifiedEmail", "==", target.approvedEmail)),
-      target.providerUid ? boundedQuery(transaction, users.where("providerUid", "==", target.providerUid)) : Promise.resolve([]),
-      boundedQuery(transaction, mappings.where("userId", "==", target.id)),
-      target.repId ? boundedQuery(transaction, mappings.where("repId", "==", target.repId)) : Promise.resolve([]),
-      target.repId ? boundedQuery(transaction, users.where("repId", "==", target.repId)) : Promise.resolve([]),
-      target.repId ? boundedQuery(transaction, users.where("activationAuthorization.repId", "==", target.repId)) : Promise.resolve([]),
-      target.mappingId ? boundedQuery(transaction, users.where("mappingId", "==", target.mappingId)) : Promise.resolve([]),
-      target.mappingId ? boundedQuery(transaction, users.where("activationAuthorization.mappingId", "==", target.mappingId)) : Promise.resolve([]),
-      boundedQuery(transaction, users.where("activationAuthorization.userId", "==", target.id)),
-      boundedQuery(transaction, users.where("activationAuthorization.approvedEmail", "==", target.approvedEmail)),
-      boundedQuery(transaction, this.firestore.collection(AGENCY_SETUP_COLLECTIONS.auditEvents)),
-      boundedQuery(transaction, this.firestore.collection(ACTIVITY_ROOT)),
-      boundedQuery(transaction, this.firestore.collectionGroup("activityRows")),
-      boundedQuery(transaction, this.firestore.collectionGroup("activityTrace")),
+      scopedQuery(assignments.where("userId", "==", target.id)),
+      scopedQuery(reservations.where("userId", "==", target.id)),
+      scopedQuery(reservations.where("canonicalEmail", "==", target.approvedEmail)),
+      scopedQuery(bindings.where("userId", "==", target.id)),
+      target.providerUid ? scopedQuery(bindings.where("providerUid", "==", target.providerUid)) : Promise.resolve([]),
+      scopedQuery(bindings.where("canonicalEmail", "==", target.approvedEmail)),
+      scopedQuery(createRequests.where("userId", "==", target.id)),
+      scopedQuery(saveRequests.where("userId", "==", target.id)),
+      scopedQuery(createRequests.where("actorUserId", "==", target.id)),
+      scopedQuery(saveRequests.where("actorUserId", "==", target.id)),
+      scopedQuery(this.firestore.collection(DELETION_AUDIT_EVENTS)),
+      scopedQuery(this.firestore.collection(DELETED_USER_IDS).where("actorUserId", "==", target.id)),
+      scopedQuery(this.firestore.collection(DELETED_REP_IDS).where("userId", "==", target.id)),
+      scopedQuery(users.where("approvedEmail", "==", target.approvedEmail)),
+      scopedQuery(users.where("verifiedEmail", "==", target.approvedEmail)),
+      target.providerUid ? scopedQuery(users.where("providerUid", "==", target.providerUid)) : Promise.resolve([]),
+      scopedQuery(mappings.where("userId", "==", target.id)),
+      target.repId ? scopedQuery(mappings.where("repId", "==", target.repId)) : Promise.resolve([]),
+      target.repId ? scopedQuery(users.where("repId", "==", target.repId)) : Promise.resolve([]),
+      target.repId ? scopedQuery(users.where("activationAuthorization.repId", "==", target.repId)) : Promise.resolve([]),
+      target.mappingId ? scopedQuery(users.where("mappingId", "==", target.mappingId)) : Promise.resolve([]),
+      target.mappingId ? scopedQuery(users.where("activationAuthorization.mappingId", "==", target.mappingId)) : Promise.resolve([]),
+      scopedQuery(users.where("activationAuthorization.userId", "==", target.id)),
+      scopedQuery(users.where("activationAuthorization.approvedEmail", "==", target.approvedEmail)),
+      scopedQuery(this.firestore.collection(AGENCY_SETUP_COLLECTIONS.auditEvents)),
+      scopedQuery(this.firestore.collection(ACTIVITY_ROOT)),
+      scopedQuery(this.firestore.collectionGroup("activityRows")),
+      scopedQuery(this.firestore.collectionGroup("activityTrace")),
     ]);
     const assignmentData = assignment.data();
     if (!assignment.exists || assignmentData?.userId !== target.id || assignmentData.agencyId !== target.agencyId ||
