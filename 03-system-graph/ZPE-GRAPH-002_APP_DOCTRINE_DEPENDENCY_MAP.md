@@ -1308,7 +1308,7 @@ READ_FIRST:
 - 20-build-readiness/ZPE-BUILD-075_ACTIVITY_TRUTH_SMOKE_IDENTITY_BOUNDARY_CONTRACT.md
 READ_NEXT:
 - 20-build-readiness/ZPE-BUILD-084_AGENCY_SETUP_RELIABLE_SETUP_AND_NO_HISTORY_DELETION_AMENDMENT.md as DRAFT candidate context
-DESCRIPTION: Current owners control their declared scopes. DRAFT B084 proposes bounded complete-create, Save, workspace, deactivation and no-history delete changes. Its Activity user/Rep marker and deletion fence must preserve B073 normal writes and B075 smoke isolation. Candidate implementation requires the verified owner mission; source adoption, merge, deployment and live deletion remain separate.
+DESCRIPTION: Current owners control their declared scopes. DRAFT B084 proposes bounded complete-create, Save, workspace, deactivation and no-history delete changes. Its Activity user/Rep marker and deletion fence must preserve B073 normal writes and B075 smoke isolation. The ACTIVE B077 Create Draft and Save workflow node remains current topology; B084 is not an approved GRAPH_STATUS PLANNED or ACTIVE workflow node. Separate source adoption must update the critical workflow topology for atomic complete create and replay, versioned Save recovery, no-history deletion, and the shared Activity/session fences. Candidate implementation requires the verified owner mission; source adoption, merge, deployment and live deletion remain separate.
 
 ---
 

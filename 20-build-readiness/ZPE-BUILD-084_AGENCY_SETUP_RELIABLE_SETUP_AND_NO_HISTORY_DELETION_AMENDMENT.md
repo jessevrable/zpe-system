@@ -98,28 +98,34 @@ AMENDS:
 - ZPE-BUILD-077.UNIFIED_AGENCY_SETUP_WORKSPACE_AND_INTERACTION_CONTRACT
 - ZPE-BUILD-077.VISIBLE_INTERACTION_AND_VALIDATION_CONTRACT
 - ZPE-BUILD-077.UNIFIED_USER_SETUP_CONTRACT
+- ZPE-BUILD-077.AGENCY_SETUP_PERMISSION_MAPPING_AND_SERVER_AUTHORITY
 - ZPE-BUILD-077.VERIFIED_FIRST_SIGN_IN_LINKING
 - ZPE-BUILD-077.SAVED_OPERATIONAL_STATE_MODEL
+- ZPE-BUILD-077.AGENCY_SETUP_TRUTH_AND_PROPAGATION_BOUNDARY
 - ZPE-BUILD-077.UNIFIED_SAVE_AND_OFFICIAL_COMPLETION_BOUNDARY
 - ZPE-BUILD-077.DEACTIVATION_REACTIVATION_AND_HISTORICAL_PRESERVATION
 - ZPE-BUILD-077.MINIMAL_SETUP_AUDIT
 - ZPE-BUILD-077.EXPLICIT_IMPLEMENTATION_EXCLUSIONS
+- ZPE-BUILD-077.ACCEPTANCE_CHECK
 - ZPE-BUILD-083.B083_UNIFIED_SAVE_AND_ONBOARDING_BOUNDARY
 - ZPE-BUILD-083.B083_ADMIN_ADMISSION_AND_PERSONAL_CONTEXT_SEPARATION
 - ZPE-AUTH-004.INITIAL_PERMISSION_CATALOG.MANAGE_USERS
 - ZPE-BUILD-073.CURRENT_REP_SELF_ENTRY_WRITE_REQUIREMENTS
 
-OVERRIDE_TYPE: REPLACE_AND_EXTEND_WITHIN_DECLARED_SCOPE
-CONFLICTS_WITH: B077's six-card and compact persisted-draft composition, CREATE_DRAFT transaction and initial-draft marker; B077's unconditional preservation of an eligible no-history user and exclusive Rep setup; B083's reference to ADMIN Draft creation; and AUTH-004's create/edit/deactivate-only MANAGE_USERS entry. No operational-history preservation rule is displaced.
-SUPERSEDES: Only those declared B077/B083 composition, draft, and eligible no-history deletion prohibitions and the narrow AUTH-004 MANAGE_USERS action meaning after separate source adoption. Existing identity, lifecycle, admission, role, scope, historical attribution, and last-ADMIN protections remain.
+OVERRIDE_TYPE: REPLACE
+CONFLICTS_WITH: B077's six-card and compact persisted-draft composition, CREATE_DRAFT transaction, initial-draft marker, AGENCY_SETUP_TRUTH_AND_PROPAGATION_BOUNDARY.OFFICIAL_COMPLETION_BOUNDARY reference to Create Draft, and ACCEPTANCE_CHECK criteria requiring prepared-user creation and first unified Save; B077's unconditional preservation of an eligible no-history user and exclusive Rep setup; B083's reference to ADMIN Draft creation; and AUTH-004's create/edit/deactivate-only MANAGE_USERS entry. B077's facet permission mapping and B073's Activity write requirements are extended within their stated boundaries, not replaced. No operational-history preservation rule is displaced.
+SUPERSEDES: Only after separate source adoption, the declared B077/B083 composition, prepared-user creation, initial first-Save completion and eligible no-history deletion prohibitions, plus the narrow AUTH-004 MANAGE_USERS action meaning. Existing facet permissions, identity, lifecycle, admission, role, scope, historical attribution, and last-ADMIN protections remain.
 MIGRATION_REQUIRED: NO existing-user or operational-history migration. New command receipts, deletion proof, and restricted deletion evidence may be introduced prospectively only in the approved candidate implementation.
 VALIDATION_REQUIRED: Source grammar, routing, dependency, governance, complexity, vocabulary and independent exact-head review; integration and browser tests for creation, replay, editing, deactivation, deletion proof and races, admission/session reuse, Activity smoke compatibility, keyboard and mobile behavior.
 ACCEPTANCE_CRITERIA: The B084_ACCEPTANCE_CHECK section.
 INTEGRATION_TARGET: B077 owns Agency Setup workflow and first-sign-in behavior; B083 owns ADMIN personal Rep participation; AUTH-004 owns the locked MANAGE_USERS meaning; B073 owns current-Rep Activity write requirements. A later human-approved integration must remove competing amendment truth and refresh routes.
-EXPIRATION_CONDITION: This candidate remains DRAFT and non-controlling until separately approved, integrated or superseded. Relevant owner-source or implementation drift requires renewed review.
-
-CANDIDATE_OWNER_INSTRUCTION:
-The verified parent task reports Jesse's 2026-10-19 approval of the bounded source-and-implementation program through tested, independently reviewed draft PRs. This records candidate preparation and execution scope, not source adoption, merge, deployment, Firebase or Google account deletion, cloud mutation, or deletion of actual users.
+DRAFT_PLANNING_USE_APPROVAL:
+APPROVAL_SCOPE: The verified owner task approves bounded Agency Setup source and implementation candidate preparation through tested, independently reviewed draft PRs. B084 may be used to plan and review only that candidate in the isolated branch.
+APPROVED_BY: Jesse, verified through the parent task's trusted owner instruction approving this source-and-implementation program on 2026-10-19.
+APPROVED_DATE: 2026-10-19
+PLANNING_USE_LIMIT: Candidate source, application changes, tests, validation, independent review and draft PRs within the approved program. No source promotion, merge, deployment, cloud mutation or actual-user deletion is approved by this block.
+CURRENT_TRUTH_LIMIT: B084 is DRAFT and does not control current truth. ACTIVE B077, B083, AUTH-004, B073, IDENTITY-001 and LIFECYCLE-001 continue to control their scopes until a separate approved source integration.
+EXPIRATION_CONDITION: This planning use expires on owner revocation, material change to the approved scope or relevant owner-source drift; candidate terms require renewed review before further use. Source adoption remains a separate decision.
 
 SKELETON_CHECKPOINT:
 DOC_ID, title, type, DRAFT status, scoped ownership and non-ownership, dependencies, path, build-readiness family, routing impact, index/map updates, amendment targets, and section plan were reviewed before full generation. Candidate routes must label B084 DRAFT and preserve the ACTIVE owners as current truth.
@@ -138,6 +144,9 @@ Add User opens a complete, focused creation state in the Agency Setup workspace.
 
 CREATE_TRANSACTION:
 One protected server-side transaction validates the acting ADMIN, same-agency scope, facet permissions, unique canonical email, exact locked role, access setting, conditional Rep completeness, Rep identity and mapping uniqueness, lifecycle eligibility, last-ADMIN invariants, and all current B077/B083 constraints. It atomically creates the stable user, role assignment, approved-email reservation, optional exclusive Rep and current mapping, state projection, activation authorization when needed, operation receipt, and minimum audit meaning. An incomplete create commits none of these. No second normal-path Save is required to complete a new user.
+
+CREATE_PERMISSION_RULE:
+The complete-create transaction keeps B077's AGENCY_SETUP_PERMISSION_MAPPING_AND_SERVER_AUTHORITY facet checks: MANAGE_USERS for the user, ASSIGN_ROLE_TO_USER for the role, MANAGE_GOOGLE_ACCOUNT_LINK for approved-email preparation, and the applicable Rep Profile, CREATE_REP, mapping and bounded MANAGE_REP_STATUS prerequisites when it creates a Rep or onboarding authorization. MANAGE_USERS alone grants none of those other mutations. This changes the transaction timing, not the permission catalog or locked-role semantics.
 
 CREATE_STATE_RULE:
 Ready unlinked complete setup becomes AWAITING_FIRST_SIGN_IN. Inactive setup becomes INACTIVE without requiring an operationally complete optional Rep. The server derives states and never treats a chosen label, local preview, or an issued request as official. The ADMIN role remains one locked role; optional own-Rep participation is a separate saved relationship.
