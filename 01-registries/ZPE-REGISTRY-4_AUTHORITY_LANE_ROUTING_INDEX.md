@@ -809,7 +809,7 @@ READ_VERIFY_WITH:
 - 20-build-readiness/ZPE-BUILD-084_AGENCY_SETUP_RELIABLE_SETUP_AND_NO_HISTORY_DELETION_AMENDMENT.md as DRAFT candidate context
 - 20-build-readiness/ZPE-BUILD-073_PRODUCTION_ACTIVITY_TRUTH_IMPLEMENTATION_AUTHORIZATION_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-075_ACTIVITY_TRUTH_SMOKE_IDENTITY_BOUNDARY_CONTRACT.md
-ANSWER_LIMIT: Current MANAGE_USERS covers create/edit/deactivate only. DRAFT B084 proposes a narrow, dependency-proven no-history ZPE deletion, with preserved actor/owner history, last-ADMIN protection, fresh-session cutoff and no Firebase/Google account deletion. It grants no current authority or live deletion.
+ANSWER_LIMIT: Current MANAGE_USERS covers create/edit/deactivate only, and DRAFT B084 keeps that meaning. B084 proposes narrow, dependency-proven no-history ZPE deletion only through an owner-restricted maintenance command, with no app Delete UI or ordinary ADMIN endpoint authority, default-unset exact actor and scope pins, preserved actor/owner history, last-ADMIN protection, fresh-session cutoff and no Firebase/Google account deletion. It grants no current authority or live deletion.
 
 ---
 
