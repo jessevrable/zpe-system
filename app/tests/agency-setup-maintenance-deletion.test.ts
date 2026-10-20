@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
 import { createRequire } from "node:module";
 import { delimiter, resolve } from "node:path";
 import test, { before } from "node:test";
+import { fileURLToPath } from "node:url";
 import type { Auth } from "firebase-admin/auth";
 import type { Firestore } from "firebase-admin/firestore";
 import {
@@ -124,6 +126,21 @@ test("production maintenance entrypoint denies before Firebase or token verifica
     auth, firestore, idToken: "token", scope,
   }), code("MAINTENANCE_NOT_CONFIGURED"));
   assert.equal(verified, false);
+});
+
+test("standalone maintenance command loads and denies before credentials or token input", () => {
+  const childEnv = { ...process.env };
+  delete childEnv.NODE_PATH;
+  const command = fileURLToPath(new URL("../scripts/delete-agency-setup-user.ts", import.meta.url));
+  const result = spawnSync(process.execPath, ["--conditions=react-server", "--import", "tsx", command,
+    "--mode", "preview", "--project-id", scope.projectId, "--database-id", scope.databaseId,
+    "--agency-id", scope.agencyId, "--user-id", scope.userId], {
+    cwd: process.cwd(), env: childEnv, encoding: "utf8", input: "", timeout: 15_000,
+  });
+  assert.equal(result.error, undefined);
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /^MAINTENANCE_NOT_CONFIGURED\r?\n/);
+  assert.doesNotMatch(result.stderr, /Cannot find module|credential/i);
 });
 
 test("synthetic facade verifies revoked token, current actor/email, and exact delegated target", async () => {

@@ -1,15 +1,11 @@
 #!/usr/bin/env node
 
+import { createRequire } from "node:module";
+import { delimiter } from "node:path";
+import { fileURLToPath } from "node:url";
 import { applicationDefault, getApps, initializeApp } from "firebase-admin/app";
 import { getAuth } from "firebase-admin/auth";
 import { getFirestore } from "firebase-admin/firestore";
-import {
-  assertMaintenanceDeletionScope,
-  MaintenanceDeletionError,
-  MaintenanceDeletionService,
-} from "../src/server/agency-setup/maintenance-deletion-service";
-import { AgencySetupDeletionError } from "../src/server/agency-setup/deletion-service";
-import { AgencySetupError } from "../src/server/agency-setup/firestore-service";
 import {
   DeletionCommandError,
   normalizeDeletionToken,
@@ -39,15 +35,28 @@ async function readIdTokenFromStdin(): Promise<string> {
   return normalizeDeletionToken(input, false);
 }
 
-function failureCode(error: unknown): string {
-  if (error instanceof DeletionCommandError || error instanceof MaintenanceDeletionError) return error.code;
-  if (error instanceof AgencySetupDeletionError) return error.reason;
-  if (error instanceof AgencySetupError && error.reason === "FORBIDDEN") return "OWNER_IDENTITY_MISMATCH";
-  return "MAINTENANCE_UNAVAILABLE";
-}
-
 async function main(): Promise<void> {
+  let failureCode = (error: unknown): string => error instanceof DeletionCommandError
+    ? error.code : "MAINTENANCE_UNAVAILABLE";
   try {
+    // Next supplies server-only to server modules. Resolve that marker before
+    // loading those modules in this standalone Node command.
+    const compiledModules = fileURLToPath(new URL("../node_modules/next/dist/compiled/", import.meta.url));
+    process.env.NODE_PATH = process.env.NODE_PATH
+      ? `${compiledModules}${delimiter}${process.env.NODE_PATH}` : compiledModules;
+    (createRequire(import.meta.url)("node:module") as { Module: { _initPaths(): void } }).Module._initPaths();
+    const [{ assertMaintenanceDeletionScope, MaintenanceDeletionError, MaintenanceDeletionService },
+      { AgencySetupDeletionError }, { AgencySetupError }] = await Promise.all([
+      import("../src/server/agency-setup/maintenance-deletion-service"),
+      import("../src/server/agency-setup/deletion-service"),
+      import("../src/server/agency-setup/firestore-service"),
+    ]);
+    failureCode = (error: unknown): string => {
+      if (error instanceof DeletionCommandError || error instanceof MaintenanceDeletionError) return error.code;
+      if (error instanceof AgencySetupDeletionError) return error.reason;
+      if (error instanceof AgencySetupError && error.reason === "FORBIDDEN") return "OWNER_IDENTITY_MISMATCH";
+      return "MAINTENANCE_UNAVAILABLE";
+    };
     const args = parseDeletionCommandArguments(process.argv.slice(2));
     // Check immutable owner-controlled pins before reading a token or opening ADC.
     assertMaintenanceDeletionScope(args);
