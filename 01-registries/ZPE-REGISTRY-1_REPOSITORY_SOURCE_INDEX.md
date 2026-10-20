@@ -4,7 +4,7 @@ DOC_TYPE: REGISTRY
 STATUS: ACTIVE
 VERSION: 5.47
 CREATED_DATE: 2026-05-18
-LAST_UPDATED: 2026-10-19
+LAST_UPDATED: 2026-10-20
 LAST_APPROVED: PENDING
 OWNER: Zimmerman Performance Engine
 
@@ -1011,7 +1011,7 @@ DOES_NOT_CONTROL_SUMMARY: Independent implementation execution, further source p
 SOURCE_FAMILY_ROUTE:
 ROUTE_ID: AGENCY_SETUP_RELIABILITY_AND_NO_HISTORY_DELETION_CANDIDATE_REVIEW
 ROUTING_FAMILY: BUILD_READINESS
-MIGRATION_STATUS: DRAFT_CANDIDATE
+MIGRATION_STATUS: CREATED_CURRENT
 CURRENT_PATHS:
 - 20-build-readiness/ZPE-BUILD-084_AGENCY_SETUP_RELIABLE_SETUP_AND_NO_HISTORY_DELETION_AMENDMENT.md
 READ_FIRST:
@@ -1020,9 +1020,10 @@ READ_FIRST:
 READ_NEXT:
 - 20-build-readiness/ZPE-BUILD-077_AGENCY_SETUP_UNIFIED_USER_SETUP_AND_FIRST_SIGN_IN_IMPLEMENTATION_AUTHORIZATION_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-083_ADMIN_PERSONAL_REP_PARTICIPATION_AMENDMENT.md
+- 20-build-readiness/ZPE-BUILD-073_PRODUCTION_ACTIVITY_TRUTH_IMPLEMENTATION_AUTHORIZATION_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-084_AGENCY_SETUP_RELIABLE_SETUP_AND_NO_HISTORY_DELETION_AMENDMENT.md
-CONTROLS_SUMMARY: B077, B083 and directly owning domain source remain current truth. B084 is DRAFT candidate context for the verified Agency Setup source-and-implementation review program.
-DOES_NOT_CONTROL_SUMMARY: B084 does not adopt source, replace ACTIVE owners on main, approve merge or deployment, authorize live account deletion, or manage Firebase/Google accounts.
+CONTROLS_SUMMARY: ACTIVE B084 amends only its declared B077, B083 and B073 scopes for complete create, reliable editing, compact workspace, safe deactivation and default-closed command-only no-history deletion. Read it with those owners; their unrelated rules and directly owning domain source remain current truth.
+DOES_NOT_CONTROL_SUMMARY: B084 does not grant ordinary ADMIN deletion, add an app Delete control or endpoint, replace owners wholesale, approve merge or deployment, configure operator/scope pins, open the live deletion gate, authorize actual-user deletion, or manage Firebase/Google accounts.
 
 ---
 

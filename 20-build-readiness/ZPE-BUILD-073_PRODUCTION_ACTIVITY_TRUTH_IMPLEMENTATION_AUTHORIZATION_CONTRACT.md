@@ -4,7 +4,7 @@ DOC_TYPE: BUILD_READINESS_CONTRACT
 STATUS: ACTIVE
 VERSION: 1.0
 CREATED_DATE: 2026-07-06
-LAST_UPDATED: 2026-07-06
+LAST_UPDATED: 2026-10-20
 LAST_APPROVED: PENDING
 OWNER: Zimmerman Performance Engine
 
@@ -186,7 +186,7 @@ SUPERSEDED_BY:
 - NONE
 
 ACTIVE_AMENDMENTS:
-- NONE
+- ZPE-BUILD-084
 
 TAGS:
 - BUILD_READINESS
@@ -414,6 +414,7 @@ REQUIREMENTS:
 - Household Detail must remain required when Total Households Sold is 3 or more.
 - Sold Allstate Premium and Sold Non-Allstate Premium detail completion must remain visible as completion/action-needed state rather than silently becoming final if missing.
 - Accepted writes must preserve actor, owner rep, mapping, date, values, validation result, trace/provenance, created/updated timing, and edit/update distinction sufficient for reconstruction.
+- Under ACTIVE B084, the authoritative current-Rep write transaction also rechecks the current user, Rep and mapping, shares the target deletion fence, records monotonic operational-Activity evidence on both user and Rep, and persists the indexed actor and owner references in the same transaction. This extends write protection without changing Activity values or meaning.
 - Rejected writes must produce protected or rejection state and must not be stored or presented as successful official production truth.
 
 DOCTRINE:

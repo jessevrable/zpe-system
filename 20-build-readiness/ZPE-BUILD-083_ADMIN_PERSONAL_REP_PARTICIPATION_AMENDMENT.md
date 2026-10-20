@@ -4,7 +4,7 @@ DOC_TYPE: CHANGE
 STATUS: ACTIVE
 VERSION: 0.2
 CREATED_DATE: 2026-10-15
-LAST_UPDATED: 2026-10-16
+LAST_UPDATED: 2026-10-20
 LAST_APPROVED: 2026-10-16
 OWNER: Zimmerman Performance Engine
 
@@ -56,7 +56,7 @@ SUPERSEDED_BY:
 - NONE
 
 ACTIVE_AMENDMENTS:
-- NONE
+- ZPE-BUILD-084
 
 TAGS:
 - SCOPED_CHANGE
@@ -153,7 +153,7 @@ SECTION_SCOPE:
 - PRESERVED_IDENTITIES
 
 CONFIGURATION_RULE:
-The existing protected Agency Setup editor exposes an explicit ADMIN participation choice, its saved state and conditional Rep display-name/hire-date fields. The normal one-user Save coordinates the choice and every required record under current B077 facet permissions, same-agency scope, version precondition, provider/email integrity, lifecycle and last-Admin checks. REP remains required; other roles cannot enable this choice. Creating an ADMIN Draft alone never enables participation.
+The existing protected Agency Setup editor exposes an explicit ADMIN participation choice, its saved state and conditional Rep display-name/hire-date fields. The normal one-user Save coordinates the choice and every required record under current B077 facet permissions, same-agency scope, version precondition, provider/email integrity, lifecycle and last-Admin checks. REP remains required; other roles cannot enable this choice. Under ACTIVE B084, a new participating ADMIN is created only through the complete atomic create with required conditional Rep fields; an unsaved choice or historical prepared ADMIN Draft never enables participation.
 
 SAVE_RULE:
 Incomplete enablement fails atomically without changing the confirmed ADMIN. An explicit complete Save may create one new stable Rep identity and mapping only when no preserved identity or contradictory association exists. It may reuse only that same user's validated stable identity and exact mapping. No client-selected Rep identifier, reassignment, guessed match, duplicate mapping, TEST conversion or inactive/archived lifecycle reactivation is allowed.

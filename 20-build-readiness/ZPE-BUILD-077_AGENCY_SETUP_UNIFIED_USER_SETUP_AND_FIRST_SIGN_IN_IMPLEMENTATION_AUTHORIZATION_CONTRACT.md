@@ -4,7 +4,7 @@ DOC_TYPE: CHANGE
 STATUS: ACTIVE
 VERSION: 0.3
 CREATED_DATE: 2026-07-14
-LAST_UPDATED: 2026-10-16
+LAST_UPDATED: 2026-10-20
 LAST_APPROVED: PENDING
 OWNER: Zimmerman Performance Engine
 
@@ -198,6 +198,7 @@ SUPERSEDED_BY:
 
 ACTIVE_AMENDMENTS:
 - ZPE-BUILD-083
+- ZPE-BUILD-084
 
 TAGS:
 - BUILD_READINESS
@@ -521,10 +522,10 @@ WORKSPACE_RULE:
 Agency Setup is one cohesive page. The initial tranche must not split People, Roles, Rep Profiles, Teams, Goals, Agency, or Google linking into separate administrator workflows.
 
 PAGE_COMPOSITION:
-- six summary and filter cards
+- compact saved-state summary and discoverable People search/filter controls under ACTIVE B084
 - searchable People list with exactly one selected user
 - unified selected-user editor
-- compact Add User draft modal
+- complete Add User creation state under ACTIVE B084
 - fixed save bar while dirty
 - Save, Discard, and Cancel navigation guard
 
@@ -537,7 +538,7 @@ SUMMARY_CARD_SET:
 - MISSING_REP_SETUP
 
 SUMMARY_RULE:
-Summary cards derive counts from confirmed saved state, filter the People list, expose a visible selected filter, and support clearing the filter. Prototype counts are not production defaults or seed data.
+The compact summary and filters derive counts from confirmed saved state, expose the selected filter and support clearing it. These six categories are available as filter meanings without requiring six large cards. Prototype counts are not production defaults or seed data.
 
 PEOPLE_SEARCH_RULE:
 Search supports name, approved Google email, and role. No production ordering rule is established by B077; implementation must choose a deterministic accessible order without treating prototype order as source truth.
@@ -552,7 +553,7 @@ EDITOR_DISPLAY_ORDER:
 - Setup Status
 
 ADD_USER_RULE:
-Add User is a compact first-step modal for name, approved Google email, locked role, and access setting. `CREATE_DRAFT` creates and selects a persisted non-operational prepared-user record through the bounded protected transaction below; it does not link a provider, activate access, create a REP identity, create an unknown signer, or replace the unified editor Save changes operation.
+ACTIVE B084 replaces the initial persisted `CREATE_DRAFT` workflow with one complete Add User creation state and protected transaction. Name, approved Google email, locked role and access are required; conditional Rep fields are required before create when REP participation applies. Opening, editing, canceling or failing the form persists no partial prepared user. The remaining `CREATE_DRAFT` terms below describe the superseded B077 workflow and are not a second current entry point.
 
 CREATE_DRAFT_ACTOR: AUTHORIZED_ADMIN
 
@@ -575,7 +576,7 @@ CREATE_DRAFT_OFFICIAL_COMPLETION_RULE:
 Create Draft is official only when one server-side Firestore transaction commits every listed record and returns the selected canonical prepared-user state. Duplicate email, invalid input, missing authority, stale conflict, transaction failure, or audit failure creates no user, role assignment, reservation, saved state, or audit fragment.
 
 CREATE_DRAFT_TO_SAVE_RULE:
-When access is ready, the initial-draft marker keeps a base-field-complete non-REP setup in `DRAFT` until the first unified Save changes transaction succeeds. `INACTIVE` retains precedence when inactive access was selected. Save clears the marker in its own transaction, derives the resulting state, and remains the only editor operation for coordinated user, role, Rep Profile, mapping, access, state, and audit changes.
+The initial-draft marker and first-Save completion rule apply only to existing prepared-user records created under the earlier B077 workflow. ACTIVE B084 completes a new user in one atomic create without this marker or a second Save. Ordinary later edits still use coordinated versioned Save; `INACTIVE` retains precedence when selected.
 
 DIRTY_STATE_RULE:
 Any editor change creates editor-only `UNSAVED` state. Selecting another user, opening Add User, navigating away, or leaving the page while dirty must use Save changes, Discard changes, or Cancel behavior. Save continues only after official completion, Discard restores the last confirmed state, and Cancel stays on the current editor.
@@ -665,7 +666,7 @@ SAVE_AVAILABILITY_RULE:
 Save changes is unavailable while required field validation errors remain. Server authorization, uniqueness, stale-write, integrity, and transaction checks still run on every submitted Save and may fail closed without clearing dirty state.
 
 ADD_USER_ACTIONS:
-- Create draft
+- Create complete user under ACTIVE B084
 - Cancel
 - accessible close control
 
@@ -868,7 +869,7 @@ MAPPING_RULE:
 A valid REP user requires exactly one explicit current primary user-to-rep mapping and one stable rep identity before personal Activity access can activate. REP role alone does not create authority; the protected save workflow creates or validates the explicit relationship.
 
 NEW_REP_ONBOARDING_RULE:
-When unified Save first receives a complete minimum Rep Profile and no preserved rep identity exists, it may create one stable rep identity with canonical lifecycle `PENDING`, must not classify it as `TEST`, and creates exactly one explicit current primary mapping. Incomplete REP fields leave the user setup in `DRAFT` and do not create a partial rep or mapping.
+For existing prepared users, when unified Save first receives a complete minimum Rep Profile and no preserved rep identity exists, it may create one stable rep identity with canonical lifecycle `PENDING`, must not classify it as `TEST`, and creates exactly one explicit current primary mapping. Incomplete REP fields leave that existing setup in `DRAFT` and do not create a partial rep or mapping. ACTIVE B084 requires the conditional Rep fields before a new complete-user create and creates no partial setup.
 
 BOUNDED_REP_ACTIVATION_RULE:
 The only rep-lifecycle mutation authorized by B077 is `PENDING` to `ACTIVE` for a complete, non-TEST, uniquely mapped REP setup. The verified first-sign-in transaction performs it when the user is unlinked; unified Save performs it when the same ready user already has a valid provider binding, including role change or reactivation. An already `ACTIVE` eligible rep remains unchanged. An existing `INACTIVE`, `ARCHIVED`, `TEST`, ambiguous, or agency-mismatched rep cannot be silently reactivated, repurposed, or reassigned and produces a protected conflict outcome.
@@ -982,7 +983,7 @@ FOUNDATION_RULE:
 The merged PR #240 provider-UID resolver, authenticated session-cookie boundary, current operational user, current primary user-to-rep mapping, eligible REP context, and own-rep Activity protection remain the starting implementation evidence. B077 adds ADMIN and prepared-user behavior without widening the existing REP resolver. The allowed-user entry amendment adds an approved-email match as an admission condition alongside stable UID; it does not make email independent role, scope, or Rep authority.
 
 PRESERVATION_RULE:
-Future implementation must preserve every existing stable user ID, provider UID, rep ID, agency ID, mapping identity and lineage, Activity history, and current eligible own-rep authority. It must not delete, rekey, merge, split, rebind, reassign, or silently duplicate an existing identity or rewrite historical actor meaning.
+Future implementation must preserve stable identity and all operational-history meaning and must not rekey, merge, split, silently duplicate or reassign an existing identity. The sole deletion exception is ACTIVE B084's restricted, dependency-proven no-history ZPE user and exclusive Rep command, with permanent nonreuse of deleted user and Rep IDs, preserved actor/owner history, verified coverage, and a closed-by-default gate. No ordinary ADMIN action, deactivation or setup Save deletes a user or Rep.
 
 BOUND_PROVIDER_RULE:
 An existing provider-bound identity is not relinked or reassigned by email. Provider UID remains the stable operational identity key. App admission additionally requires the server-verified Google email to canonically match the approved email of that same currently active operational user listed in Agency Setup, with enabled current access. A missing listing, missing approved email, mismatch, unverified or non-Google identity, inactive access, ambiguity, or conflict denies admission, including for an existing session. Email suffixes, domains, browser identity claims, and a cached role never supply admission or role authority.
@@ -1032,16 +1033,16 @@ STATE_RULE:
 `SETUP_ISSUE` applies to a persisted conflict or invalid integrity condition such as duplicate approved email, conflicting provider bindings, invalid role assignment, or contradictory persisted mapping. It does not replace Draft for ordinary missing required fields.
 
 STATE_RULE:
-`DRAFT` applies while `INITIAL_DRAFT_PENDING_FIRST_UNIFIED_SAVE` remains or when required setup is incomplete. Missing required REP display name, hire date, rep identity, or valid explicit mapping produces Draft.
+`DRAFT` applies to an existing prepared user while `INITIAL_DRAFT_PENDING_FIRST_UNIFIED_SAVE` remains or when required persisted setup is incomplete. Missing required REP display name, hire date, rep identity, or valid explicit mapping produces Draft for an existing setup. ACTIVE B084 does not persist a new incomplete user through Add User.
 
 STATE_RULE:
 `ACTIVE` applies when access is ready, setup is complete and conflict-free, a unique provider UID is bound, and role-specific runtime identity requirements resolve, including eligible `ACTIVE` lifecycle for REP.
 
 STATE_RULE:
-`AWAITING_FIRST_SIGN_IN` applies when access is ready, setup is complete and conflict-free, the initial-draft marker is cleared, approved email is uniquely reserved, no provider UID is yet bound, and REP lifecycle is eligible `PENDING` or `ACTIVE` when applicable.
+`AWAITING_FIRST_SIGN_IN` applies when access is ready, setup is complete and conflict-free, no legacy initial-draft marker remains, approved email is uniquely reserved, no provider UID is yet bound, and REP lifecycle is eligible `PENDING` or `ACTIVE` when applicable. ACTIVE B084's complete create does not introduce that marker.
 
 AUTHORITATIVE_INPUT_RULE:
-Access setting, prepared identity, initial-draft marker, approved-email reservation, role assignment, provider binding, Rep Profile completeness, current mapping, lifecycle eligibility, existing-auth compatibility, and persisted conflict facts are authoritative inputs. The saved operational state is a server-derived product projection and is never independent authorization.
+Access setting, stable identity, any legacy initial-draft marker, approved-email reservation, role assignment, provider binding, Rep Profile completeness, current mapping, lifecycle eligibility, existing-auth compatibility, and persisted conflict facts are authoritative inputs. The saved operational state is a server-derived product projection and is never independent authorization.
 
 MATERIALIZATION_RULE:
 The implementation may materialize saved operational state for list filtering and counts only when it is recomputed and written in the same protected consistency boundary as its authoritative inputs. Protected access must revalidate the underlying current inputs rather than trust a potentially stale display label alone.
@@ -1062,7 +1063,7 @@ AUTHORITATIVE_SOURCE:
 The current server-read Firestore user setup, role assignment, approved-email reservation, provider binding, conditional Rep Profile, explicit user-to-rep mapping, lifecycle context, onboarding-activation authorization, and minimal audit records are authoritative within their declared scopes. Browser state, preview seed data, displayed email, status badge, role title, and optimistic response state are not authoritative substitutes.
 
 OFFICIAL_COMPLETION_BOUNDARY:
-Create Draft, unified Save, first-sign-in binding/activation, deactivation/reactivation, and bootstrap become official only when their required server-side Firestore transaction commits every authoritative change and required audit meaning. Request receipt, button click, local preview, cookie creation, or partial write is not official completion.
+Complete create under ACTIVE B084, versioned unified Save, first-sign-in binding/activation, deactivation/reactivation, and bootstrap become official only when their required server-side Firestore transaction commits every authoritative change, operation receipt where required, and audit meaning. Historical Create Draft was official only after its bounded transaction committed. Request receipt, button click, local preview, cookie creation, or partial write is not official completion.
 
 FINALIZATION_BOUNDARY:
 Transaction commit finalizes only the exact operation and returned canonical setup version. B077 creates no separate approval, asynchronous finalization, deployment, or downstream-publication stage.
@@ -1125,16 +1126,16 @@ SERVER_VALIDATION:
 - provider-binding conflict protection
 - bounded REP onboarding lifecycle eligibility and permission
 - onboarding-activation authorization creation, invalidation, or direct-transition validity when applicable
-- initial-draft marker transition validity
+- legacy initial-draft marker transition validity where present
 - existing-auth compatibility and stable-identity preservation
 - state derivation and transition validity
 - last-operational-ADMIN protection
 
 CONSISTENCY_BOUNDARY:
-One server-side Firestore transaction coordinates every required authoritative record for the same-agency selected Save, including the user setup, role assignment, approved-email reservation, conditional Rep Profile, explicit user-to-rep mapping, initial-draft marker clearance, bounded REP onboarding lifecycle transition or version-bound system-activation authorization when applicable, derived saved-state projection, and minimal audit event.
+One server-side Firestore transaction coordinates every required authoritative record for the same-agency selected Save, including the user setup, role assignment, approved-email reservation, conditional Rep Profile, explicit user-to-rep mapping, legacy initial-draft marker clearance when present, bounded REP onboarding lifecycle transition or version-bound system-activation authorization when applicable, derived saved-state projection, operation receipt under ACTIVE B084, and minimal audit event.
 
 EMAIL_RESERVATION_RULE:
-The implementation must use a server-maintained deterministic approved-email uniqueness reservation or an equivalently atomic uniqueness mechanism. Before-link email changes release and claim reservations in the same transaction. Inactive and linked identities retain their reservation; only a future explicit replacement workflow may release it.
+The implementation must use a server-maintained deterministic approved-email uniqueness reservation or an equivalently atomic uniqueness mechanism. Before-link email changes release and claim reservations in the same transaction. Inactive and linked identities retain their reservation except for ACTIVE B084's restricted, proven no-history deletion, which releases it inside the final deletion boundary. Ordinary setup actions cannot release it through a replacement workflow.
 
 PROVIDER_BINDING_RULE:
 Provider UID uniqueness must be enforced through a deterministic server-side binding record or an equivalently atomic uniqueness mechanism. A provider UID cannot be silently reassigned.
@@ -1478,8 +1479,8 @@ ACCEPTANCE_CRITERIA:
 - The target is `AUGUST_MVP_AGENCY_SETUP_UNIFIED_USER_AND_FIRST_SIGN_IN_TRANCHE` and is authorized only for future human-invoked implementation.
 - The B065 Agency Setup page lifecycle is bounded implementation-ready only after B077 merge and explicit human invocation of the exact target.
 - The current B077 PR remains source-only.
-- Agency Setup is one ADMIN-only unified user workspace with six specified summary cards, one selected user, one editor, one saved-state model, and one user-visible Save.
-- Add User atomically creates a protected persisted non-operational prepared user, role assignment, email reservation, initial-draft marker, precedence-derived saved state (`INACTIVE` when selected, otherwise `DRAFT`), and audit, or creates nothing on failure.
+- Agency Setup is one ADMIN-only unified user workspace with the ACTIVE B084 compact saved-state summary and People filters, one selected user, one editor, one saved-state model, and clear Create and Save actions; six historical filter meanings do not require six large cards.
+- Under ACTIVE B084, Add User atomically creates one complete setup, conditional exclusive Rep/mapping, role assignment, email reservation, derived saved state, operation receipt, and audit, or creates nothing on failure; no initial prepared-user draft or second normal-path Save is required.
 - Agency Setup derives one acting agency from operational ADMIN context, restricts all target records to the one configured agency context authorized by this tranche, and fails closed for every cross-agency mismatch without defining multi-agency administration.
 - Approved-email reservations and provider-UID bindings remain application-global and cannot duplicate across agencies.
 - Initial roles are locked REP, MANAGER, ADMIN, and VIEWER templates with no custom or per-user permission editing.
@@ -1501,7 +1502,7 @@ ACCEPTANCE_CRITERIA:
 - Saved operational states are Draft, Awaiting first sign-in, Active, Inactive, and Setup issue with the required precedence.
 - Unsaved is editor-only.
 - Missing required REP setup produces Draft; persisted integrity conflict produces Setup issue.
-- When access is ready, the initial-draft marker keeps a base-field-complete setup in Draft until its first unified Save succeeds; higher-precedence Inactive still controls when inactive access is selected.
+- For an existing legacy prepared user, any initial-draft marker keeps the setup in Draft until a valid Save clears it; ACTIVE B084's new complete create introduces no marker and derives Awaiting first sign-in or Inactive from the confirmed transaction.
 - Saved state is server-derived from authoritative inputs and does not independently grant access.
 - Unified Save commits same-agency user, role, email reservation, conditional Rep Profile, mapping, activation authorization or direct lifecycle transition, state projection, and audit in one Firestore transaction.
 - Failed Save makes no authoritative partial change, preserves the last confirmed state, and leaves the editor dirty.
