@@ -667,7 +667,7 @@ ROUTE_ID: BTR_AGENCY_SETUP_RELIABILITY_AND_NO_HISTORY_DELETION_CANDIDATE
 QUESTION_PATTERNS:
 - why would Agency Setup create a complete user with one Save
 - how should uncertain create or Save responses and concurrent edits behave
-- when could an account and exclusive Rep with no operational history be permanently deleted from ZPE
+- when could an owner-restricted command delete an account and exclusive Rep with no operational history from ZPE
 - how do Activity writes and old sessions remain fenced during deletion and email reuse
 WORK_TYPE_ROUTE:
 - WT_BEHAVIOR_QUESTION
@@ -683,7 +683,7 @@ READ_CONTROLLING_SOURCE:
 READ_VERIFY_WITH:
 - 20-build-readiness/ZPE-BUILD-084_AGENCY_SETUP_RELIABLE_SETUP_AND_NO_HISTORY_DELETION_AMENDMENT.md as DRAFT candidate context
 - 20-build-readiness/ZPE-BUILD-075_ACTIVITY_TRUTH_SMOKE_IDENTITY_BOUNDARY_CONTRACT.md
-ANSWER_LIMIT: Distinguish ACTIVE current behavior from DRAFT B084's proposed complete-create, recovery, accessible workspace, no-history deletion and Activity/session fence. The candidate does not authorize deleting actual users or erase operational or smoke history; source adoption, merge and deployment remain separate.
+ANSWER_LIMIT: Distinguish ACTIVE current behavior from DRAFT B084's proposed complete-create, recovery, accessible workspace, owner-restricted command-only no-history deletion and Activity/session fence. No app Delete UI or ordinary ADMIN API deletion authority is proposed; owner identity and scope pins remain unset and the gate closed. The candidate does not authorize deleting actual users or erase operational or smoke history; source adoption, merge and deployment remain separate.
 
 ---
 

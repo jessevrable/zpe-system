@@ -1383,7 +1383,7 @@ IMPLEMENTATION_EXECUTION_BLOCKERS:
 SELECTED_TARGET_ROUTE:
 TARGET_ID: AGENCY_SETUP_RELIABILITY_AND_NO_HISTORY_DELETION_CANDIDATE
 TARGET_STATE: SELECTED_FOR_IMPLEMENTATION
-TARGET_SUMMARY: Jesse's verified 2026-10-19 task selects an isolated, reviewable Agency Setup source-and-implementation candidate covering complete atomic creation, reliable editing, compact accessible workspace, safe deactivation and proven no-history ZPE user/exclusive Rep deletion. DRAFT B084 records proposed scoped amendments only; B077, B083, AUTH-004, B073, IDENTITY-001 and LIFECYCLE-001 remain current owners until separately adopted.
+TARGET_SUMMARY: Jesse's verified 2026-10-19 task, revised by his verified 2026-10-20 command-only direction, selects an isolated, reviewable Agency Setup source-and-implementation candidate covering complete atomic creation, reliable editing, compact accessible workspace, safe deactivation and proven no-history ZPE user/exclusive Rep deletion only through a default-closed owner-restricted maintenance command. No app Delete control or ordinary ADMIN API deletion authority is proposed. DRAFT B084 records proposed scoped amendments only; B077, B083, AUTH-004, B073, IDENTITY-001 and LIFECYCLE-001 remain current owners until separately adopted.
 REQUIRED_SOURCE_READS:
 - 20-build-readiness/ZPE-BUILD-077_AGENCY_SETUP_UNIFIED_USER_SETUP_AND_FIRST_SIGN_IN_IMPLEMENTATION_AUTHORIZATION_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-083_ADMIN_PERSONAL_REP_PARTICIPATION_AMENDMENT.md
