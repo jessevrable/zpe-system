@@ -2,9 +2,9 @@ DOC_ID: ZPE-REGISTRY-2
 DOC_TITLE: Work Type Routing Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 1.1
+VERSION: 1.2
 CREATED_DATE: 2026-05-18
-LAST_UPDATED: 2026-10-14
+LAST_UPDATED: 2026-10-20
 LAST_APPROVED: PENDING
 OWNER: Zimmerman Performance Engine
 
@@ -533,6 +533,7 @@ MINIMUM_REQUIRED_READING:
 - directly owning source documents for target
 CONDITIONAL_REQUIRED_READING:
 - 20-build-readiness/ZPE-BUILD-077_AGENCY_SETUP_UNIFIED_USER_SETUP_AND_FIRST_SIGN_IN_IMPLEMENTATION_AUTHORIZATION_CONTRACT.md for `AUGUST_MVP_AGENCY_SETUP_UNIFIED_USER_AND_FIRST_SIGN_IN_TRANCHE`. Include the bounded allowed-user app-admission, Login and account-presentation scope without expanding role authority.
+- 20-build-readiness/ZPE-BUILD-084_AGENCY_SETUP_RELIABLE_SETUP_AND_NO_HISTORY_DELETION_AMENDMENT.md when Agency Setup reliability or no-history deletion is affected. Read this ACTIVE scoped amendment with B077, B083, AUTH-004, IDENTITY-001, LIFECYCLE-001, B073 and B075; it controls only its declared AMENDS scope and does not authorize merge, deployment or live deletion.
 - 20-build-readiness/ZPE-BUILD-078_CURRENT_MAIN_CLOUD_RUN_CONTINUOUS_HOSTING_IMPLEMENTATION_AUTHORIZATION_CONTRACT.md for `CURRENT_MAIN_CLOUD_RUN_CONTINUOUS_HOSTING`, including explicit manual and trigger build identity and exact regional source transport.
 - 20-build-readiness/ZPE-BUILD-082_B078_RUNTIME_FIREBASE_AUTHENTICATION_IAM_SCOPE_AMENDMENT.md for any runtime Firebase Auth IAM execution proposal under that target, as DRAFT non-controlling review context until separately promoted; no IAM action is authorized by this route.
 RESPONSE_RULE:

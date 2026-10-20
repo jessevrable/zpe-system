@@ -2,9 +2,9 @@ DOC_ID: ZPE-BUILD-000
 DOC_TITLE: Build Readiness Source Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 3.51
+VERSION: 3.52
 CREATED_DATE: 2026-05-20
-LAST_UPDATED: 2026-10-16
+LAST_UPDATED: 2026-10-20
 LAST_APPROVED: PENDING
 OWNER: Zimmerman Performance Engine
 
@@ -1040,6 +1040,14 @@ ENTRY_STATUS: ACTIVE
 OWNERSHIP_SUMMARY: Scoped amendment for explicit ADMIN own-Rep participation with one access role, conditional OWN_REP capabilities and preserved Admin admission.
 PRIMARY_ROUTING_USE: Read with B077, AUTH-004 and B063; B083 controls only its declared amendment scope until integration or supersession. Source adoption does not itself approve implementation execution, merge, live provisioning or deployment.
 
+INDEX_ENTRY:
+ENTRY_DOC_ID: ZPE-BUILD-084
+ENTRY_DOC_TITLE: Agency Setup Reliable Setup and No-History Deletion Amendment
+CURRENT_PATH: 20-build-readiness/ZPE-BUILD-084_AGENCY_SETUP_RELIABLE_SETUP_AND_NO_HISTORY_DELETION_AMENDMENT.md
+ENTRY_STATUS: ACTIVE
+OWNERSHIP_SUMMARY: ACTIVE scoped Agency Setup amendment for complete atomic creation, reliable editing and deactivation, accessible workspace, and proven no-history ZPE user and exclusive Rep deletion only through a default-closed restricted maintenance command with Activity and session fences.
+PRIMARY_ROUTING_USE: Read with B077, B083, AUTH-004, IDENTITY-001, LIFECYCLE-001 and B073. B084 controls only its declared AMENDS scope when adopted on main; the owners retain unrelated authority. No app Delete control, ordinary ADMIN deletion authority, merge, deployment or actual-user deletion is authorized by this route.
+
 ---
 
 SECTION_ID: BUILD_READINESS_NUMBERING_STATUS_ENTRIES
@@ -1476,7 +1484,13 @@ NUMBERING_STATUS:
 NUMBERING_DOC_ID: ZPE-BUILD-083
 NUMBERING_STATE: ASSIGNED_ACTIVE_CURRENT
 PATH: 20-build-readiness/ZPE-BUILD-083_ADMIN_PERSONAL_REP_PARTICIPATION_AMENDMENT.md
-NOTES: ACTIVE scoped Admin personal Rep participation amendment; no independent execution, further promotion, merge or deployment authority. Next unassigned build number is ZPE-BUILD-084.
+NOTES: ACTIVE scoped Admin personal Rep participation amendment; no independent execution, further promotion, merge or deployment authority.
+
+NUMBERING_STATUS:
+NUMBERING_DOC_ID: ZPE-BUILD-084
+NUMBERING_STATE: ASSIGNED_ACTIVE_CURRENT
+PATH: 20-build-readiness/ZPE-BUILD-084_AGENCY_SETUP_RELIABLE_SETUP_AND_NO_HISTORY_DELETION_AMENDMENT.md
+NOTES: ACTIVE scoped Agency Setup reliability and no-history deletion amendment; controls only its declared AMENDS scope when adopted on main and does not authorize merge, deployment, or live deletion. Next unassigned build number is ZPE-BUILD-085.
 
 ---
 

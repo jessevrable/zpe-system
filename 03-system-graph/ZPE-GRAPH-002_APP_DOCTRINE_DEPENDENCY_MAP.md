@@ -2,9 +2,9 @@ DOC_ID: ZPE-GRAPH-002
 DOC_TITLE: Application Doctrine Dependency Map
 DOC_TYPE: SYSTEM_GRAPH
 STATUS: ACTIVE
-VERSION: 2.77
+VERSION: 2.78
 CREATED_DATE: 2026-05-18
-LAST_UPDATED: 2026-10-16
+LAST_UPDATED: 2026-10-20
 LAST_APPROVED: PENDING
 OWNER: Zimmerman Performance Engine
 
@@ -1282,6 +1282,11 @@ CURRENT_PATH: 20-build-readiness/ZPE-BUILD-082_B078_RUNTIME_FIREBASE_AUTHENTICAT
 OWNS_ROUTING_FOR: DRAFT, non-controlling proposed B078 runtime Firebase Auth IAM scope amendment; exact two-permission project role candidate, preserved conditioned Firestore grant, separate role-resource and runtime-binding approvals, later operational alignment and hosted verification, and no cloud or app-artifact authority.
 
 BUILD_ROUTE:
+ROUTE_DOC_ID: ZPE-BUILD-084
+CURRENT_PATH: 20-build-readiness/ZPE-BUILD-084_AGENCY_SETUP_RELIABLE_SETUP_AND_NO_HISTORY_DELETION_AMENDMENT.md
+OWNS_ROUTING_FOR: ACTIVE scoped amendment to B077, B083 and B073 for complete Agency Setup create, replay-safe versioned edit, compact accessible workspace, safe deactivation, and no-history ZPE user/exclusive Rep deletion only through a default-closed owner-restricted maintenance command with Activity and session fences. It grants no ordinary ADMIN deletion, app Delete UI or endpoint, merge, deployment, operator configuration, baseline, index deployment or live deletion.
+
+BUILD_ROUTE:
 ROUTE_DOC_ID: ZPE-BUILD-051
 HISTORICAL_CONTEXT_PATH: 20-build-readiness/ZPE-BUILD-051_SOURCE_READ_EVIDENCE_INTEGRITY_REPAIR_CONTRACT.md
 OWNS_ROUTING_FOR: Historical B050 / PR #162 PR metadata evidence drift incident record, completed temporary repair sequence context, B056 transition traceability, and historical human-review boundary context. Current source-read evidence review truth routes to ZPE-BUILD-005, ZPE-BUILD-006, and tools/source_read_evidence_review_flow.md.
@@ -1295,6 +1300,20 @@ READ_FIRST:
 READ_NEXT:
 - 20-build-readiness/ZPE-BUILD-083_ADMIN_PERSONAL_REP_PARTICIPATION_AMENDMENT.md as the ACTIVE scoped amendment to the preceding owners
 DESCRIPTION: Read the owners together with ACTIVE B083 for its explicit scoped precedence, one-role/own-Rep boundary, atomic configuration and separate Admin admission. The owners retain all unrelated authority. This dependency route supplies no independent implementation, merge, live-provisioning or deployment approval.
+
+DEPENDENCY_ROUTE:
+ROUTE_ID: AGENCY_SETUP_RELIABILITY_AND_NO_HISTORY_DELETION_CANDIDATE_READ_ORDER
+READ_FIRST:
+- 20-build-readiness/ZPE-BUILD-077_AGENCY_SETUP_UNIFIED_USER_SETUP_AND_FIRST_SIGN_IN_IMPLEMENTATION_AUTHORIZATION_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-083_ADMIN_PERSONAL_REP_PARTICIPATION_AMENDMENT.md
+- 10-domains/authorization/ZPE-AUTH-004_ROLE_TEMPLATE_CUSTOM_ROLE_PERMISSION_SCOPE_AND_DEPENDENCY_BOUNDARY_CONTRACT.md
+- 10-domains/identity/ZPE-IDENTITY-001_USER_AND_REP_MAPPING_BOUNDARY_CONTRACT.md
+- 10-domains/lifecycle/ZPE-LIFECYCLE-001_ROSTER_AND_REP_STATUS_BOUNDARY_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-073_PRODUCTION_ACTIVITY_TRUTH_IMPLEMENTATION_AUTHORIZATION_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-075_ACTIVITY_TRUTH_SMOKE_IDENTITY_BOUNDARY_CONTRACT.md
+READ_NEXT:
+- 20-build-readiness/ZPE-BUILD-084_AGENCY_SETUP_RELIABLE_SETUP_AND_NO_HISTORY_DELETION_AMENDMENT.md as the ACTIVE scoped amendment to the preceding owners
+DESCRIPTION: Read the ACTIVE owners together with B084 for its declared complete-create, Save, workspace, safe-deactivation and default-closed command-only no-history deletion precedence. Its Activity user/Rep evidence and deletion fence preserve B073 normal writes and B075 smoke isolation. The critical topology below keeps current B077 workflows ACTIVE and models B084 atomic complete create and replay, versioned Save recovery, restricted command, and shared Activity/session fences as PLANNED until separately released. Source adoption supplies no independent implementation, merge, deployment, owner configuration or live-deletion approval.
 
 ---
 
@@ -1535,6 +1554,7 @@ SECTION_ID: AGENCY_SETUP_CRITICAL_WORKFLOW_TOPOLOGY
 SECTION_TYPE: DEPENDENCY
 SECTION_SCOPE:
 - B077_CRITICAL_WORKFLOWS
+- B084_SCOPED_CRITICAL_WORKFLOWS
 - PROTECTED_WRITE_AUTHORITY_TRANSITIONS
 - OFFICIAL_COMPLETION_AND_FAIL_CLOSED_TERMINALS
 
@@ -1722,6 +1742,237 @@ TERMINAL_STATES:
 WORKFLOW_PATH: ADMIN_SAVE -> AUTHORITY_AND_STATE_VALIDATION -> ATOMIC_ACCESS_STATE_AUDIT -> CONFIRMED -> NEXT_REQUEST_REVALIDATION; every rejected or failed branch preserves prior authoritative access.
 DESCRIPTION:
 The workflow changes user access while preserving identity and history and keeping rep lifecycle independently governed.
+
+WORKFLOW_NODE:
+WORKFLOW_ID: B084_COMPLETE_CREATE_AND_VERSIONED_SAVE
+NODE_TYPE: WORKFLOW
+GRAPH_STATUS: PLANNED
+WORKFLOW_CRITICALITY: CRITICAL
+CANONICAL_NAME: Complete Agency Setup Create and Replay-Safe Versioned Save
+PRIMARY_OWNER: SERVER_SIDE_AGENCY_SETUP_COMMAND
+PARTICIPATING_SYSTEMS:
+- ADMIN_AGENCY_SETUP_UI
+- ZPE_APPLICATION_SERVER_RUNTIME
+- FIRESTORE
+DEPENDENCY_SYSTEMS:
+- ZPE-BUILD-084
+- ZPE-BUILD-077
+- ZPE-BUILD-083
+- ZPE-AUTH-004
+- ZPE-IDENTITY-001
+TRIGGER:
+- AUTHORIZED_ADMIN_COMPLETE_CREATE_OR_VERSIONED_SAVE
+INPUTS:
+- current authenticated same-agency ADMIN and exact facet permissions
+- complete new-user fields or existing user's canonical base version and immutable edit snapshot
+- one opaque operation identifier for replay and uncertain-result reconciliation
+OUTPUTS:
+- complete canonical setup or versioned saved result, operation receipt and setup audit
+AUTHORITY_BOUNDARY:
+The existing B077/B083 locked-role, per-facet, same-agency, Rep, lifecycle and last-ADMIN checks remain. No browser value or incomplete form becomes authority.
+STATE_TRANSITIONS:
+- REQUESTED -> AUTHORITY_INPUT_AND_VERSION_VALIDATED -> ATOMIC_CREATE_OR_SAVE -> CONFIRMED
+- REQUESTED -> DENIED_OR_CONFLICT_NO_PARTIAL_WRITE
+VALIDATION_POINTS:
+- unique email and stable identity; conditional Rep completeness and exclusive mapping
+- current target version, operation intent, receipt and audit
+- shared target deletion fence for Save
+BRANCH_CONDITIONS:
+- New complete create commits one user setup, optional eligible Rep, role, reservation, state, receipt and audit; opening or failing create commits none.
+- Matching replay returns one canonical result, while changed intent or stale unrelated Save conflicts.
+- Later editor input survives a response; uncertain results reconcile by operation identifier.
+OFFICIAL_COMPLETION:
+Only the protected Firestore transaction commits every required setup record, receipt and audit together and returns canonical state.
+TERMINAL_STATES:
+- CONFIRMED
+- DENIED_OR_CONFLICT_NO_PARTIAL_WRITE
+WORKFLOW_PATH: ADMIN_INTENT -> AUTHORITY_AND_COMPLETE_INPUT -> FENCED_ATOMIC_CREATE_OR_VERSIONED_SAVE -> CANONICAL_RESULT; failure preserves the last confirmed setup and entered input.
+DESCRIPTION:
+This PLANNED B084 workflow replaces the current B077 Create Draft entry point only after a separately authorized merge and deployment. It does not make candidate application behavior operational.
+
+WORKFLOW_NODE:
+WORKFLOW_ID: B084_FIRST_SIGN_IN_AND_SESSION_CUTOFF
+NODE_TYPE: WORKFLOW
+GRAPH_STATUS: PLANNED
+WORKFLOW_CRITICALITY: CRITICAL
+CANONICAL_NAME: First-Sign-In Binding with Restricted Deletion Cutoff
+PRIMARY_OWNER: ZPE_APPLICATION_SERVER_RUNTIME
+PARTICIPATING_SYSTEMS:
+- FIREBASE_AUTH
+- ZPE_APPLICATION_SERVER_RUNTIME
+- FIRESTORE
+- PROTECTED_APPLICATION_ACCESS
+DEPENDENCY_SYSTEMS:
+- ZPE-BUILD-077
+- ZPE-BUILD-084
+- ZPE-IDENTITY-001
+TRIGGER:
+- VERIFIED_GOOGLE_FIRST_SIGN_IN_OR_PROTECTED_REQUEST
+INPUTS:
+- verified actor, provider UID, canonical email and authentication time
+- exact-one current eligible setup and any applicable restricted provider/email cutoff
+OUTPUTS:
+- eligible bounded binding/admission or fail-closed denial
+AUTHORITY_BOUNDARY:
+A deleted principal's prior cookie or pre-cutoff sign-in cannot admit or bind a new setup. Fresh verified sign-in still requires B077's exact-one path and current role, access, agency and Rep checks.
+STATE_TRANSITIONS:
+- VERIFIED_FRESH_SIGN_IN -> EXACT_ONE_CURRENT_SETUP -> ATOMIC_BIND_AND_ADMIT
+- OLD_OR_STALE_AUTHENTICATION -> DENIED_NO_BINDING
+VALIDATION_POINTS:
+- provider and canonical-email cutoffs on protected admission and first sign-in
+- current user, role, agency, access, version, mapping and lifecycle eligibility
+BRANCH_CONDITIONS:
+- No cutoff permits only the ordinary B077 exact-one path.
+- Matching cutoff requires verified authentication after its time; otherwise deny without enrollment or reassignment.
+OFFICIAL_COMPLETION:
+Binding and any bounded activation become official only with B077's protected transaction and audit; admission rechecks current state on each protected request.
+TERMINAL_STATES:
+- ADMITTED
+- DENIED_NO_BINDING
+WORKFLOW_PATH: VERIFIED_IDENTITY -> CUTOFF_AND_CURRENT_SETUP -> B077_EXACT_ONE_BIND_OR_CURRENT_ADMISSION -> ADMITTED; stale and conflicting branches deny.
+DESCRIPTION:
+This PLANNED B084 fence extends the current B077 first-sign-in and session boundary only after deployment; it does not change Firebase/Google accounts.
+
+WORKFLOW_NODE:
+WORKFLOW_ID: B084_SAFE_DEACTIVATION
+NODE_TYPE: WORKFLOW
+GRAPH_STATUS: PLANNED
+WORKFLOW_CRITICALITY: CRITICAL
+CANONICAL_NAME: Safe Agency Setup Deactivation with Optional Rep Failure
+PRIMARY_OWNER: SERVER_SIDE_AGENCY_SETUP_COMMAND
+PARTICIPATING_SYSTEMS:
+- ADMIN_AGENCY_SETUP_UI
+- ZPE_APPLICATION_SERVER_RUNTIME
+- FIRESTORE
+DEPENDENCY_SYSTEMS:
+- ZPE-BUILD-077
+- ZPE-BUILD-083
+- ZPE-BUILD-084
+TRIGGER:
+- AUTHORIZED_ADMIN_SAVE_ACCESS_INACTIVE
+INPUTS:
+- current user setup and expected version
+- same-agency ADMIN authority and last-linked-ADMIN status
+OUTPUTS:
+- confirmed inactive access and audit, with Rep, provider, mapping and history preserved
+AUTHORITY_BOUNDARY:
+Incomplete optional Rep fields or damaged personal mapping do not require repair before reducing user access. No Rep creation, activation, reassignment or deletion is permitted by deactivation.
+STATE_TRANSITIONS:
+- ACCESS_READY -> FENCED_ATOMIC_DEACTIVATION -> INACTIVE_CONFIRMED
+- REQUESTED -> DENIED_LAST_ADMIN_OR_CONFLICT
+VALIDATION_POINTS:
+- current actor and user, expected version, last-ADMIN safeguard and required audit
+- target deletion fence and preserved identity/history
+BRANCH_CONDITIONS:
+- An optional Rep failure does not block an otherwise authorized access reduction.
+- Reactivation remains under the current complete role-specific checks; it cannot repair an invalid Rep automatically.
+OFFICIAL_COMPLETION:
+The access setting, derived inactive state, version and audit commit together; protected access denies on revalidation.
+TERMINAL_STATES:
+- INACTIVE_CONFIRMED
+- DENIED_LAST_ADMIN_OR_CONFLICT
+WORKFLOW_PATH: ADMIN_DEACTIVATE -> CURRENT_AUTHORITY_AND_LAST_ADMIN -> FENCED_ATOMIC_ACCESS_SAVE -> INACTIVE_CONFIRMED; failed branches retain prior state.
+DESCRIPTION:
+This PLANNED B084 exception preserves the current B077 operational deactivation workflow until the candidate application is separately released.
+
+WORKFLOW_NODE:
+WORKFLOW_ID: B084_RESTRICTED_NO_HISTORY_DELETE
+NODE_TYPE: WORKFLOW
+GRAPH_STATUS: PLANNED
+WORKFLOW_CRITICALITY: CRITICAL
+CANONICAL_NAME: Restricted No-History ZPE User and Exclusive Rep Deletion
+PRIMARY_OWNER: OWNER_RESTRICTED_MAINTENANCE_COMMAND
+PARTICIPATING_SYSTEMS:
+- TRUSTED_LOCAL_OPERATOR_ENVIRONMENT
+- FIREBASE_AUTH
+- FIRESTORE
+DEPENDENCY_SYSTEMS:
+- ZPE-BUILD-084
+- ZPE-BUILD-077
+- ZPE-BUILD-083
+- ZPE-BUILD-073
+- ZPE-AUTH-004
+- ZPE-IDENTITY-001
+- ZPE-LIFECYCLE-001
+TRIGGER:
+- PINNED_OPERATOR_PREVIEW_OR_EXPLICITLY_CONFIRMED_FINAL_COMMAND
+INPUTS:
+- verified short-lived non-revoked Firebase token from standard input
+- separately owner-pinned canonical actor, provider UID, project, database and agency
+- exact project, database, agency and target user identifiers
+- verified baseline coverage, deployed-index evidence and current target dependencies
+- fresh server preview reference, target version and typed exact-identity confirmation for final execution
+OUTPUTS:
+- target-specific safe preview or denied reason
+- on eligible final commit only, coordinated target removal, restricted deletion audit, permanent ID nonreuse and authentication cutoffs
+AUTHORITY_BOUNDARY:
+The owner-controlled actor and scope pins and proof gate are absent by default. ADMIN, MANAGE_USERS, app credentials, app UI or API access never authorize deletion. Self-deletion, last-linked-ADMIN deletion, operational history, unknown dependencies or unverified client identity deny.
+STATE_TRANSITIONS:
+- PREVIEW_REQUESTED -> ACTOR_SCOPE_AND_COVERAGE_VERIFIED -> TARGET_PROOF_COMPLETE -> PREVIEW_CONFIRMED
+- FINAL_REQUESTED -> FRESH_PREVIEW_AND_CONFIRMATION_VERIFIED -> REPEATED_TARGET_PROOF -> FENCED_ATOMIC_DELETE -> CONFIRMED
+- ANY_REQUEST -> DENIED_OR_CONFLICT_NO_TARGET_CHANGE
+VALIDATION_POINTS:
+- exact operator and Firestore client project/database/agency identity
+- independently pinned baseline report and current verified coverage/writer generation
+- required deployed equality and Activity collection-group indexes
+- target-bounded user, Rep, mapping, setup-audit, Activity and other dependency proof including missing-parent descendants
+- canonical setup audit lineage and all actor/owner history
+- current target version, replay receipt, target fence, last-ADMIN and session cutoff
+BRANCH_CONDITIONS:
+- Missing, stale, mismatched or unverifiable operator, scope, coverage, index, writer or dependency evidence fails closed.
+- Unrelated records do not enter the target proof ceiling; an actual target history or unknown nested reference blocks.
+- A concurrent Activity, Save or first-sign-in writer either commits first and blocks deletion or observes deletion and fails.
+OFFICIAL_COMPLETION:
+Only the bounded serializable final transaction commits all eligible removal, restricted evidence, nonreuse and cutoff records together after repeating proof under the shared fence. An uncertain response is reconciled through its replay identifier.
+TERMINAL_STATES:
+- PREVIEW_CONFIRMED
+- CONFIRMED
+- DENIED_OR_CONFLICT_NO_TARGET_CHANGE
+WORKFLOW_PATH: PINNED_OPERATOR -> EXACT_SCOPE_AND_COVERAGE -> TARGET_PROOF -> PREVIEW -> FRESH_CONFIRMATION -> REPEATED_FENCED_PROOF -> ATOMIC_DELETE_AND_RESTRICTED_AUDIT -> CONFIRMED; every failure leaves authoritative target records intact.
+DESCRIPTION:
+This PLANNED graph node describes a dormant, default-closed maintenance boundary. Source adoption does not establish operator pins, verify deployed indexes, certify a live baseline, enable deletion, or authorize an actual deletion.
+
+WORKFLOW_NODE:
+WORKFLOW_ID: B084_CURRENT_REP_ACTIVITY_DELETE_FENCE
+NODE_TYPE: WORKFLOW
+GRAPH_STATUS: PLANNED
+WORKFLOW_CRITICALITY: CRITICAL
+CANONICAL_NAME: Current-Rep Activity Write and Deletion Fence
+PRIMARY_OWNER: CURRENT_REP_ACTIVITY_SERVER_WRITE
+PARTICIPATING_SYSTEMS:
+- ZPE_APPLICATION_SERVER_RUNTIME
+- FIRESTORE
+DEPENDENCY_SYSTEMS:
+- ZPE-BUILD-073
+- ZPE-BUILD-084
+- ZPE-IDENTITY-001
+TRIGGER:
+- AUTHORIZED_CURRENT_REP_ACTIVITY_SAVE
+INPUTS:
+- authenticated acting user, exact current primary mapping and active non-TEST owner Rep
+- target deletion fence and current row/write preconditions
+OUTPUTS:
+- accepted official Activity row, trace, actor/owner indexed references and monotonic user/Rep history evidence
+AUTHORITY_BOUNDARY:
+Only B073 current-Rep self-entry remains allowed; B084 adds current identity and shared-fence checks without new metric, correction, manager or shared-output authority.
+STATE_TRANSITIONS:
+- REQUESTED -> AUTHORITY_AND_TARGET_FENCE_VALIDATED -> ATOMIC_ROW_TRACE_AND_MARKERS -> CONFIRMED
+- REQUESTED -> DENIED_OR_CONFLICT_NO_PARTIAL_WRITE
+VALIDATION_POINTS:
+- current user, Rep, mapping, lifecycle, admission and B073 row rules inside the authoritative write transaction
+- same serializable target fence used by the restricted deletion command
+- actor and owner references persisted with row, trace and monotonic user/Rep evidence
+BRANCH_CONDITIONS:
+- A write that commits first creates operational history and blocks deletion; a deletion that commits first blocks the Activity write.
+- Dedicated B075 smoke rows remain isolated, preserved verification evidence and never eligible for cleanup here.
+OFFICIAL_COMPLETION:
+The row, trace, indexed actor/owner references and monotonic history markers commit together only after the current target and fence recheck.
+TERMINAL_STATES:
+- CONFIRMED
+- DENIED_OR_CONFLICT_NO_PARTIAL_WRITE
+WORKFLOW_PATH: CURRENT_REP_SAVE -> CURRENT_IDENTITY_AND_FENCE -> ATOMIC_ACTIVITY_AND_HISTORY_EVIDENCE -> CONFIRMED; every failed branch writes no official row.
+DESCRIPTION:
+The graph retains B073 Activity semantics while recording B084's race-safe dependency on no-history deletion.
 
 WORKFLOW_NODE:
 WORKFLOW_ID: B077_INITIAL_ADMIN_BOOTSTRAP
