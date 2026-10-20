@@ -1,11 +1,11 @@
 DOC_ID: ZPE-BUILD-084
 DOC_TITLE: Agency Setup Reliable Setup and No-History Deletion Amendment
 DOC_TYPE: CHANGE
-STATUS: DRAFT
-VERSION: 0.2
+STATUS: ACTIVE
+VERSION: 0.3
 CREATED_DATE: 2026-10-19
 LAST_UPDATED: 2026-10-20
-LAST_APPROVED: PENDING
+LAST_APPROVED: 2026-10-20
 OWNER: Zimmerman Performance Engine
 
 PRIMARY_SCOPE:
@@ -64,7 +64,7 @@ RELATED_DOCS:
 - 03-system-graph/ZPE-GRAPH-002_APP_DOCTRINE_DEPENDENCY_MAP.md
 
 SUPERSEDES:
-- NONE
+- SAME_DOC_ID_VERSION_0.2
 
 SUPERSEDED_BY:
 - NONE
@@ -98,8 +98,10 @@ AMENDS:
 - ZPE-BUILD-077.UNIFIED_AGENCY_SETUP_WORKSPACE_AND_INTERACTION_CONTRACT
 - ZPE-BUILD-077.VISIBLE_INTERACTION_AND_VALIDATION_CONTRACT
 - ZPE-BUILD-077.UNIFIED_USER_SETUP_CONTRACT
+- ZPE-BUILD-077.OPTIONAL_REP_PROFILE_AND_CURRENT_REP_MAPPING_BOUNDARY
 - ZPE-BUILD-077.AGENCY_SETUP_PERMISSION_MAPPING_AND_SERVER_AUTHORITY
 - ZPE-BUILD-077.VERIFIED_FIRST_SIGN_IN_LINKING
+- ZPE-BUILD-077.EXISTING_PR_240_AUTH_FOUNDATION_COMPATIBILITY
 - ZPE-BUILD-077.SAVED_OPERATIONAL_STATE_MODEL
 - ZPE-BUILD-077.AGENCY_SETUP_TRUTH_AND_PROPAGATION_BOUNDARY
 - ZPE-BUILD-077.UNIFIED_SAVE_AND_OFFICIAL_COMPLETION_BOUNDARY
@@ -113,21 +115,29 @@ AMENDS:
 
 OVERRIDE_TYPE: REPLACE
 CONFLICTS_WITH: B077's six-card and compact persisted-draft composition, CREATE_DRAFT transaction, initial-draft marker, AGENCY_SETUP_TRUTH_AND_PROPAGATION_BOUNDARY.OFFICIAL_COMPLETION_BOUNDARY reference to Create Draft, and ACCEPTANCE_CHECK criteria requiring prepared-user creation and first unified Save; B077's unconditional preservation of an eligible no-history user and exclusive Rep setup; and B083's reference to ADMIN Draft creation. B077's facet permission mapping and B073's Activity write requirements are extended within their stated boundaries, not replaced. AUTH-004's create/edit/deactivate-only MANAGE_USERS meaning and all operational-history preservation rules remain unchanged.
-SUPERSEDES: Only after separate source adoption, the declared B077/B083 composition, prepared-user creation, initial first-Save completion and eligible no-history deletion prohibitions. Existing MANAGE_USERS meaning, facet permissions, identity, lifecycle, admission, role, scope, historical attribution, and last-ADMIN protections remain.
+SUPERSEDES: Within the declared AMENDS sections, the B077/B083 six-card and prepared-user composition, initial first-Save completion, and absolute preservation language only for an eligible, dependency-proven no-history user and exclusive Rep. Existing MANAGE_USERS meaning, facet permissions, identity, lifecycle, admission, role, scope, historical attribution, and last-ADMIN protections remain.
 MIGRATION_REQUIRED: NO automatic existing-user migration, operational-history rewrite, or live backfill is authorized. A separately approved exhaustive read-only baseline inventory under a write freeze after old writers are drained, and an owner-controlled schema-coverage attestation, are prerequisites to enabling target-specific deletion proof for existing users. If that inventory cannot establish complete legacy coverage, deletion remains closed; any data repair or backfill requires its own source and owner decision. New command receipts and restricted deletion evidence may be introduced prospectively only in the approved candidate implementation.
 VALIDATION_REQUIRED: Source grammar, routing, dependency, governance, complexity, vocabulary and independent exact-head review; integration and browser tests for creation, replay, editing, deactivation, ordinary-ADMIN API denial, absence of in-app Delete controls, admission/session reuse, Activity smoke compatibility, keyboard and mobile behavior; and synthetic command tests for target-specific deletion proof and races. Synthetic deletion validation must include missing operator configuration and credentials, wrong target identities, more than 5,000 unrelated records across relevant agencies and roots, measured target-bounded query and hierarchy work, missing-parent and malformed legacy cases, absent or invalid coverage attestation or release pin, missing index behavior, repeated preview/final deletion, and concurrent Activity, Save and first-sign-in writes. Deployed index verification, the legacy baseline inventory, and control of out-of-band writers remain separate owner-controlled prerequisites, not results of emulator tests.
 ACCEPTANCE_CRITERIA: The ACCEPTANCE_CHECK section.
 INTEGRATION_TARGET: B077 owns Agency Setup workflow and first-sign-in behavior; B083 owns ADMIN personal Rep participation; AUTH-004's locked MANAGE_USERS meaning remains create/edit/deactivate only; B073 owns current-Rep Activity write requirements. A later human-approved integration must remove competing amendment truth and refresh routes.
-DRAFT_PLANNING_USE_APPROVAL:
-APPROVAL_SCOPE: The verified owner task approves bounded Agency Setup source and implementation candidate preparation through tested, independently reviewed draft PRs, including the 2026-10-20 command-only deletion revision. B084 may be used to plan and review only that candidate in the isolated branch.
+EXPIRATION_CONDITION: This ACTIVE scoped amendment controls only its declared AMENDS scope until explicitly integrated or superseded. Material owner-source, writer, index, or coverage drift requires renewed review; deletion proof remains closed when its attested premise is lost.
+
+HISTORICAL_CANDIDATE_APPROVAL:
+The following decision covered candidate planning and the command-only revision, not the later source-adoption decision.
+APPROVAL_SCOPE: The verified owner task approved bounded Agency Setup source and implementation candidate preparation through tested, independently reviewed draft PRs, including the 2026-10-20 command-only deletion revision.
 APPROVED_BY: Jesse, verified through the parent task's trusted owner instructions approving this source-and-implementation program on 2026-10-19 and the command-only revision on 2026-10-20.
 APPROVED_DATE: 2026-10-20
 PLANNING_USE_LIMIT: Candidate source, application changes, tests, validation, independent review and draft PRs within the approved program. No source promotion, merge, deployment, cloud mutation or actual-user deletion is approved by this block.
-CURRENT_TRUTH_LIMIT: B084 is DRAFT and does not control current truth. ACTIVE B077, B083, AUTH-004, B073, IDENTITY-001 and LIFECYCLE-001 continue to control their scopes until a separate approved source integration.
-EXPIRATION_CONDITION: This planning use expires on owner revocation, material change to the approved scope or relevant owner-source drift; candidate terms require renewed review before further use. Source adoption remains a separate decision.
+CURRENT_TRUTH_LIMIT: The historical DRAFT planning use did not control current truth or approve source promotion.
+HISTORICAL_PLANNING_EXPIRATION: Planning use expired on owner revocation, material scope change or relevant owner-source drift; source adoption required a separate decision.
+
+SOURCE_ADOPTION_DECISION:
+Jesse approved the bounded Agency Setup release-candidate preparation on 2026-10-20 at 18:17 UTC through the verified parent task, expressly including an update to the controlling specification. This records the separate human source-adoption decision; tests, this document, and a draft PR do not supply it.
+SOURCE_ADOPTION_SCOPE: Promote the reviewed B084 scoped amendment to ACTIVE, make its declared B077/B083/B073 precedence and affected routes explicit, and preserve its reviewed complete-create, reliable-edit, accessible-workspace, safe-deactivation, and default-closed command-only deletion boundaries.
+SOURCE_ADOPTION_LIMIT: Prepare a reviewable source and application candidate with independent evidence. This decision does not approve merge, deployment, live deletion, owner/operator or scope configuration, baseline/backfill, index deployment, IAM, credentials, or cloud mutation.
 
 SKELETON_CHECKPOINT:
-DOC_ID, title, type, DRAFT status, scoped ownership and non-ownership, dependencies, path, build-readiness family, routing impact, index/map updates, amendment targets, and section plan were reviewed before the command-only revision. The revision remains in B084's existing amendment, workspace, eligibility/authority, consistency and acceptance sections; it removes in-app deletion and ADMIN/MANAGE_USERS deletion authority, requires an owner-restricted maintenance command with unset-by-default actor and scope pins, and preserves the closed coverage prerequisite, target selectors, index evidence, legacy/change-control boundaries, audit and writer fences. The affected behavior, authority, build-target and graph summaries are updated without changing DOC_ID, source status, ownership, dependencies or controlling routes. Candidate routes must label B084 DRAFT and preserve the ACTIVE owners as current truth.
+The adoption retains B084's DOC_ID, CHANGE type, build-readiness path, owner, declared scope, dependencies, non-owned areas, command-only behavior and future integration targets. It changes DRAFT to ACTIVE as one scoped amendment, adds the B077 preservation and conditional Rep sections to AMENDS, records Jesse's separate adoption decision, and updates B077/B083/B073 amendment pointers, build and registry routes, and the critical graph topology. The existing candidate-planning approval remains historical. No new source document, permission grant, deletion gate activation, cloud change, merge or deployment is part of this checkpoint.
 
 ---
 
@@ -235,7 +245,7 @@ AUTHORITY_RULE:
 MANAGE_USERS remains create/edit/deactivate only. The ADMIN role, its permissions, agency scope, app admission, and even possession of application API credentials never grant deletion. Agency Setup exposes no Delete UI or application endpoint that invokes deletion; ordinary agency ADMIN requests must be denied even when the target otherwise qualifies. Only a restricted, operator-run maintenance command outside the application request surface may preview or execute the proven no-history ZPE user and exclusive Rep deletion in this candidate. It is not general user deletion authority, historical Rep deletion authority, Firebase Auth account management, provider UID reassignment, or an editable custom grant. A user cannot delete their own account or the last valid linked ADMIN.
 
 MAINTENANCE_OPERATOR_RULE:
-Both command operations require a short-lived Firebase ID token supplied through standard input, never a command argument, stored receipt or log. The command verifies the token with revocation checking, resolves it to the current linked ZPE user and rechecks that user's valid ADMIN admission and exact agency at operation time. Independently, an owner-controlled allowlist must pin the permitted canonical ZPE actor ID and provider UID together with exact Firebase project, Firestore database and agency identities; all pins are absent by default in the candidate and no role, email, CLI flag, environment variable or self-asserted claim may substitute for them. A missing, mismatched, stale, revoked or unverifiable identity or scope denies preview and execution. Owner identity and scope have not been established by this DRAFT; configuring them, granting credentials or enabling live deletion requires a separate owner decision. The command takes exact project, database, agency and target user IDs for every invocation and checks them against the owner pins, current actor/target records, verified Firestore client identity and coverage attestation before reading or mutating target data. No global or cross-agency authority is inferred.
+Both command operations require a short-lived Firebase ID token supplied through standard input, never a command argument, stored receipt or log. The command verifies the token with revocation checking, resolves it to the current linked ZPE user and rechecks that user's valid ADMIN admission and exact agency at operation time. Independently, an owner-controlled allowlist must pin the permitted canonical ZPE actor ID and provider UID together with exact Firebase project, Firestore database and agency identities; all pins are absent by default in the candidate and no role, email, CLI flag, environment variable or self-asserted claim may substitute for them. A missing, mismatched, stale, revoked or unverifiable identity or scope denies preview and execution. Owner identity and scope have not been established by this amendment; configuring them, granting credentials or enabling live deletion requires a separate owner decision. The command takes exact project, database, agency and target user IDs for every invocation and checks them against the owner pins, current actor/target records, verified Firestore client identity and coverage attestation before reading or mutating target data. No global or cross-agency authority is inferred.
 
 ELIGIBILITY_RULE:
 The target user and any Rep proposed for deletion must have no operational history as actor, owner, participant or referenced identity in every currently authoritative operational store. Activity rows and traces, corrections, goals or other persisted production/administrative actions affecting other records, historical mappings, and output dependencies are included wherever present. A TEST label, inactive state, empty recent view, empty People row, absence of current Activity, or a newly introduced history marker alone is not proof of older data. An existing canonical prelaunch user may qualify without being recreated or migrated only when the coverage attestation includes the user's writer era, the target query finds exactly one canonical `USER_SETUP_CREATED` audit at setup version 1 and exactly one `USER_SETUP_UPDATED` audit for every later version through the current setup version, other observed setup events carry coherent versions, and the complete target-specific dependency proof succeeds. The separately reviewed baseline must establish that covered old writers emitted the required audit lineage; target queries alone cannot prove an omitted legacy event never existed. Unknown genesis, ambiguous old writer behavior, incomplete audit lineage, or unattested legacy data blocks deletion. Setup-only events about the target may be replaced by the restricted deletion record; an actor history needed to explain changes to other users or operational records blocks deletion.
@@ -336,17 +346,17 @@ ACCEPTANCE_CRITERIA:
 SECTION_ID: B084_REVIEW_AND_EXECUTION_BOUNDARY
 SECTION_TYPE: INVARIANT
 SECTION_SCOPE:
-- DRAFT_CANDIDATE_STATUS
-- HUMAN_SOURCE_PROMOTION
+- ACTIVE_SCOPED_AMENDMENT_STATUS
+- SEPARATE_MERGE_AND_RELEASE_DECISIONS
 - REVIEWABLE_IMPLEMENTATION
 
 STATEMENT:
-This DRAFT amendment describes the owner-approved candidate program for source and implementation review, with deletion restricted to a default-closed maintenance command. It is not current ACTIVE doctrine and does not itself promote source, approve merge or deployment, configure an owner/operator or scope, open the deletion gate, or authorize deleting actual users. B077, B083, AUTH-004, B073, IDENTITY-001 and LIFECYCLE-001 remain current controlling sources on main until a separate human adoption decision and normal merge.
+This ACTIVE scoped amendment controls only its declared B077, B083 and B073 AMENDS scope when adopted on main. B077, B083, B073, AUTH-004, IDENTITY-001 and LIFECYCLE-001 retain all unrelated authority. Source adoption and candidate validation do not approve merge or deployment, configure an owner/operator or scope, open the deletion gate, or authorize deleting actual users.
 
 RULE_TYPE: REQUIREMENT
-RULE_ID: B084_CANDIDATE_REQUIRES_EXACT_REVIEW_AND_SEPARATE_PROMOTION
+RULE_ID: B084_ACTIVE_REQUIRES_EXACT_REVIEW_AND_SEPARATE_RELEASE
 APPLIES_TO:
 - AGENCY_SETUP_CANDIDATE
-STATEMENT: Candidate source and application changes require changed-source validation, raw governance and complexity findings, meaningful integration and browser tests, independent review of the exact head and separate human source-promotion, merge, deployment and live-deletion decisions.
-RATIONALE: Candidate execution, successful tests and review evidence cannot create current doctrine or production authority.
-ENFORCEMENT: Stop publication on an unresolved source or authority defect, out-of-scope change or stale review; report remaining blockers without claiming ACTIVE adoption.
+STATEMENT: Candidate source and application changes require changed-source validation, raw governance and complexity findings, meaningful integration and browser tests, independent review of the exact head and separate human merge, deployment and live-deletion decisions.
+RATIONALE: Source adoption, candidate execution, successful tests and review evidence cannot create production authority.
+ENFORCEMENT: Stop publication on an unresolved source or authority defect, out-of-scope change or stale review; report remaining blockers without claiming merge, deployment or live-deletion authority.

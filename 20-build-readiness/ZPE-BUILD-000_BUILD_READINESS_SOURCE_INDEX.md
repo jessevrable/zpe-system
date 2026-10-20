@@ -4,7 +4,7 @@ DOC_TYPE: REGISTRY
 STATUS: ACTIVE
 VERSION: 3.52
 CREATED_DATE: 2026-05-20
-LAST_UPDATED: 2026-10-19
+LAST_UPDATED: 2026-10-20
 LAST_APPROVED: PENDING
 OWNER: Zimmerman Performance Engine
 
@@ -1044,9 +1044,9 @@ INDEX_ENTRY:
 ENTRY_DOC_ID: ZPE-BUILD-084
 ENTRY_DOC_TITLE: Agency Setup Reliable Setup and No-History Deletion Amendment
 CURRENT_PATH: 20-build-readiness/ZPE-BUILD-084_AGENCY_SETUP_RELIABLE_SETUP_AND_NO_HISTORY_DELETION_AMENDMENT.md
-ENTRY_STATUS: DRAFT
-OWNERSHIP_SUMMARY: Proposed scoped Agency Setup amendment for complete atomic creation, reliable editing and deactivation, accessible workspace, and proven no-history ZPE user and exclusive Rep deletion with Activity and session fences.
-PRIMARY_ROUTING_USE: Read with B077, B083, AUTH-004, IDENTITY-001, LIFECYCLE-001 and B073 for candidate review only. B084 is non-controlling until separately adopted; it authorizes no merge, deployment or deletion of actual users.
+ENTRY_STATUS: ACTIVE
+OWNERSHIP_SUMMARY: ACTIVE scoped Agency Setup amendment for complete atomic creation, reliable editing and deactivation, accessible workspace, and proven no-history ZPE user and exclusive Rep deletion only through a default-closed restricted maintenance command with Activity and session fences.
+PRIMARY_ROUTING_USE: Read with B077, B083, AUTH-004, IDENTITY-001, LIFECYCLE-001 and B073. B084 controls only its declared AMENDS scope when adopted on main; the owners retain unrelated authority. No app Delete control, ordinary ADMIN deletion authority, merge, deployment or actual-user deletion is authorized by this route.
 
 ---
 

@@ -4,7 +4,7 @@ DOC_TYPE: REGISTRY
 STATUS: ACTIVE
 VERSION: 1.11
 CREATED_DATE: 2026-05-18
-LAST_UPDATED: 2026-10-19
+LAST_UPDATED: 2026-10-20
 LAST_APPROVED: PENDING
 OWNER: Zimmerman Performance Engine
 
@@ -676,14 +676,14 @@ WORK_TYPE_ROUTE:
 READ_CONTROLLING_SOURCE:
 - 20-build-readiness/ZPE-BUILD-077_AGENCY_SETUP_UNIFIED_USER_SETUP_AND_FIRST_SIGN_IN_IMPLEMENTATION_AUTHORIZATION_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-083_ADMIN_PERSONAL_REP_PARTICIPATION_AMENDMENT.md
+- 20-build-readiness/ZPE-BUILD-084_AGENCY_SETUP_RELIABLE_SETUP_AND_NO_HISTORY_DELETION_AMENDMENT.md as the ACTIVE scoped amendment
 - 10-domains/authorization/ZPE-AUTH-004_ROLE_TEMPLATE_CUSTOM_ROLE_PERMISSION_SCOPE_AND_DEPENDENCY_BOUNDARY_CONTRACT.md
 - 10-domains/identity/ZPE-IDENTITY-001_USER_AND_REP_MAPPING_BOUNDARY_CONTRACT.md
 - 10-domains/lifecycle/ZPE-LIFECYCLE-001_ROSTER_AND_REP_STATUS_BOUNDARY_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-073_PRODUCTION_ACTIVITY_TRUTH_IMPLEMENTATION_AUTHORIZATION_CONTRACT.md
 READ_VERIFY_WITH:
-- 20-build-readiness/ZPE-BUILD-084_AGENCY_SETUP_RELIABLE_SETUP_AND_NO_HISTORY_DELETION_AMENDMENT.md as DRAFT candidate context
 - 20-build-readiness/ZPE-BUILD-075_ACTIVITY_TRUTH_SMOKE_IDENTITY_BOUNDARY_CONTRACT.md
-ANSWER_LIMIT: Distinguish ACTIVE current behavior from DRAFT B084's proposed complete-create, recovery, accessible workspace, owner-restricted command-only no-history deletion and Activity/session fence. No app Delete UI or ordinary ADMIN API deletion authority is proposed; owner identity and scope pins remain unset and the gate closed. The candidate does not authorize deleting actual users or erase operational or smoke history; source adoption, merge and deployment remain separate.
+ANSWER_LIMIT: Explain ACTIVE B084's scoped complete-create, recovery, accessible workspace, safe deactivation and owner-restricted command-only no-history deletion with Activity/session fences alongside its ACTIVE owners. No app Delete UI or ordinary ADMIN API deletion authority exists; owner identity and scope pins remain unset and the gate closed. Source adoption does not authorize deleting actual users or erasing operational or smoke history; merge, deployment and live enablement remain separate.
 
 ---
 

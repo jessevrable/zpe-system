@@ -4,7 +4,7 @@ DOC_TYPE: REGISTRY
 STATUS: ACTIVE
 VERSION: 1.11
 CREATED_DATE: 2026-05-18
-LAST_UPDATED: 2026-10-19
+LAST_UPDATED: 2026-10-20
 LAST_APPROVED: PENDING
 OWNER: Zimmerman Performance Engine
 
@@ -803,13 +803,13 @@ READ_CONTROLLING_SOURCE:
 - 10-domains/authorization/ZPE-AUTH-004_ROLE_TEMPLATE_CUSTOM_ROLE_PERMISSION_SCOPE_AND_DEPENDENCY_BOUNDARY_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-077_AGENCY_SETUP_UNIFIED_USER_SETUP_AND_FIRST_SIGN_IN_IMPLEMENTATION_AUTHORIZATION_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-083_ADMIN_PERSONAL_REP_PARTICIPATION_AMENDMENT.md
+- 20-build-readiness/ZPE-BUILD-084_AGENCY_SETUP_RELIABLE_SETUP_AND_NO_HISTORY_DELETION_AMENDMENT.md as the ACTIVE scoped amendment
 - 10-domains/identity/ZPE-IDENTITY-001_USER_AND_REP_MAPPING_BOUNDARY_CONTRACT.md
 - 10-domains/lifecycle/ZPE-LIFECYCLE-001_ROSTER_AND_REP_STATUS_BOUNDARY_CONTRACT.md
 READ_VERIFY_WITH:
-- 20-build-readiness/ZPE-BUILD-084_AGENCY_SETUP_RELIABLE_SETUP_AND_NO_HISTORY_DELETION_AMENDMENT.md as DRAFT candidate context
 - 20-build-readiness/ZPE-BUILD-073_PRODUCTION_ACTIVITY_TRUTH_IMPLEMENTATION_AUTHORIZATION_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-075_ACTIVITY_TRUTH_SMOKE_IDENTITY_BOUNDARY_CONTRACT.md
-ANSWER_LIMIT: Current MANAGE_USERS covers create/edit/deactivate only, and DRAFT B084 keeps that meaning. B084 proposes narrow, dependency-proven no-history ZPE deletion only through an owner-restricted maintenance command, with no app Delete UI or ordinary ADMIN endpoint authority, default-unset exact actor and scope pins, preserved actor/owner history, last-ADMIN protection, fresh-session cutoff and no Firebase/Google account deletion. It grants no current authority or live deletion.
+ANSWER_LIMIT: MANAGE_USERS covers create/edit/deactivate only, and ACTIVE B084 keeps that meaning. B084 allows narrow, dependency-proven no-history ZPE deletion only through an owner-restricted maintenance command, with no app Delete UI or ordinary ADMIN endpoint authority, default-unset exact actor and scope pins, preserved actor/owner history, last-ADMIN protection, fresh-session cutoff and no Firebase/Google account deletion. Source adoption does not enable live deletion or establish an operator.
 
 ---
 
