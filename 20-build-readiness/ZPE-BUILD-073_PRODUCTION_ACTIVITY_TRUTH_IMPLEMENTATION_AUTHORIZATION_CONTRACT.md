@@ -267,7 +267,7 @@ ENFORCEMENT: Any future implementation must cite the exact human implementation 
 ---
 
 SECTION_ID: IMPLEMENTATION_AUTHORIZATION_DECISION
-SECTION_TYPE: DECISION
+SECTION_TYPE: CONTRACT
 SECTION_SCOPE:
 - AUGUST_MVP_PRODUCTION_ACTIVITY_TRUTH_IMPLEMENTATION_AUTHORIZATION
 - AUGUST_MVP_PRODUCTION_ACTIVITY_TRUTH_SLICE
@@ -281,7 +281,7 @@ After B073 is merged, `AUGUST_MVP_PRODUCTION_ACTIVITY_TRUTH_SLICE` may be implem
 DECISION:
 The first production Activity truth slice must use Firestore only as the bounded provider selected by B072. Firestore selection is limited to this first Activity truth slice and does not create a general production provider decision for all ZPE data families.
 
-RULE_TYPE: AUTHORIZATION
+RULE_TYPE: CONTRACT
 RULE_ID: B073_AUTHORIZES_FUTURE_FIRST_PRODUCTION_ACTIVITY_TRUTH_SLICE_ONLY
 APPLIES_TO:
 - AUGUST_MVP_PRODUCTION_ACTIVITY_TRUTH_SLICE
@@ -316,7 +316,7 @@ ALLOWED_FUTURE_ARTIFACT_CLASSES:
 DOCTRINE:
 Allowed future artifact classes are artifact classes only. B073 intentionally does not define exact files, folder names, collection names, document paths, fields, indexes, DTO shapes, route names, server-action signatures, auth claims, ACLs, security rules, or deployment steps.
 
-RULE_TYPE: PERMISSION
+RULE_TYPE: REQUIREMENT
 RULE_ID: B073_ALLOWED_ARTIFACTS_ARE_MINIMAL_AND_SLICE_BOUND
 APPLIES_TO:
 - FUTURE_IMPLEMENTATION_EXECUTION
@@ -351,7 +351,7 @@ BLOCKED_FUTURE_ARTIFACT_CLASSES:
 - General provider abstraction, general Firestore platform foundation, or provider selection for data families outside the first production Activity truth slice.
 - Deployment workflows, production operations runbooks, broad environment management, or external service integration beyond the minimum provider configuration required by the future implementation.
 
-RULE_TYPE: PROHIBITION
+RULE_TYPE: INVARIANT
 RULE_ID: B073_BLOCKS_DOWNSTREAM_AND_BROAD_ARTIFACT_EXPANSION
 APPLIES_TO:
 - FUTURE_IMPLEMENTATION_EXECUTION
@@ -668,7 +668,7 @@ ENFORCEMENT: If the B073 source PR includes blocked file classes, remove or defe
 ---
 
 SECTION_ID: B073_ACCEPTANCE_CHECK
-SECTION_TYPE: ACCEPTANCE
+SECTION_TYPE: CHECKLIST
 SECTION_SCOPE:
 - B073_ACCEPTANCE_CHECK
 
@@ -699,7 +699,7 @@ SECTION_SCOPE:
 - FINAL_AUTHORITY
 - HUMAN_REVIEW_BOUNDARY
 
-RULE_TYPE: FINAL
+RULE_TYPE: INVARIANT
 RULE_ID: B073_FINAL_RULE
 APPLIES_TO:
 - AUGUST_MVP_PRODUCTION_ACTIVITY_TRUTH_IMPLEMENTATION_AUTHORIZATION
