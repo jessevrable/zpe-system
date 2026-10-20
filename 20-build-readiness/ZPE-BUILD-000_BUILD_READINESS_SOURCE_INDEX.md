@@ -1488,9 +1488,9 @@ NOTES: ACTIVE scoped Admin personal Rep participation amendment; no independent 
 
 NUMBERING_STATUS:
 NUMBERING_DOC_ID: ZPE-BUILD-084
-NUMBERING_STATE: ASSIGNED_DRAFT
+NUMBERING_STATE: ASSIGNED_ACTIVE_CURRENT
 PATH: 20-build-readiness/ZPE-BUILD-084_AGENCY_SETUP_RELIABLE_SETUP_AND_NO_HISTORY_DELETION_AMENDMENT.md
-NOTES: DRAFT Agency Setup reliability and no-history deletion candidate; not current authority. Next unassigned build number is ZPE-BUILD-085.
+NOTES: ACTIVE scoped Agency Setup reliability and no-history deletion amendment; controls only its declared AMENDS scope when adopted on main and does not authorize merge, deployment, or live deletion. Next unassigned build number is ZPE-BUILD-085.
 
 ---
 
