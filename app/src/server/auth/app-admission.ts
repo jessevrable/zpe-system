@@ -10,6 +10,7 @@ export type AppAdmissionFailureReason =
   | OperationalIdentityFailureReason
   | "ACCOUNT_NOT_ALLOWED"
   | "APPROVED_EMAIL_MISMATCH"
+  | "SESSION_PREDATES_ACCOUNT_RECREATION"
   | "USER_SETUP_NOT_READY";
 
 export type AppAdmissionResult =

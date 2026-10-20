@@ -85,6 +85,7 @@ async function POST(request: NextRequest) {
   try {
     const session = await dependencies.createSession(body.idToken);
     const linkResult = await dependencies.setupService().bindFirstSignIn({
+      authTimeSeconds: session.authTimeSeconds,
       emailVerified: session.emailVerified,
       providerUid: session.providerUid,
       signInProvider: session.signInProvider,
@@ -101,6 +102,9 @@ async function POST(request: NextRequest) {
 
     if (linkResult === "NO_PREPARED_MATCH") {
       return authFailure(403, "NO_PREPARED_USER_MATCH", true, true);
+    }
+    if (linkResult === "SESSION_TOO_OLD") {
+      return authFailure(403, "SESSION_PREDATES_ACCOUNT_RECREATION", true, true);
     }
 
     await dependencies.requireAdmission(session);

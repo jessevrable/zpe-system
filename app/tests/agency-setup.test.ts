@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
 import { createRequire } from "node:module";
 import { delimiter, resolve } from "node:path";
 import test from "node:test";
@@ -12,6 +13,7 @@ import {
   activationAuthorizationId,
   activationAuthorizationMatches,
   canonicalizeApprovedEmail,
+  createRequestDocumentId,
   deriveAgencySetupState,
   hasConflictingLegacyEmailOwner,
   isEffectiveLinkedAdmin,
@@ -56,6 +58,14 @@ process.env.NODE_PATH = process.env.NODE_PATH
   ? `${compiledModules}${delimiter}${process.env.NODE_PATH}`
   : compiledModules;
 (testRequire("node:module") as { Module: { _initPaths(): void } }).Module._initPaths();
+const {
+  DELETED_EMAIL_CUTOFFS,
+  DELETED_PROVIDER_CUTOFFS,
+  DELETED_REP_IDS,
+  DELETED_USER_IDS,
+  deletedEmailCutoffDocumentId,
+  deletedProviderCutoffDocumentId,
+} = testRequire("../src/server/agency-setup/deletion-guard") as typeof import("../src/server/agency-setup/deletion-guard");
 
 class FakeDocumentSnapshot {
   constructor(readonly id: string, private readonly value?: FakeDocument) {}
@@ -372,7 +382,15 @@ async function agencySetupService(firestore: FakeFirestore) {
   const { createFirestoreAgencySetupService } = await import(
     "../src/server/agency-setup/firestore-service"
   );
-  return createFirestoreAgencySetupService(firestore as unknown as Firestore);
+  const service = createFirestoreAgencySetupService(firestore as unknown as Firestore);
+  return {
+    bindFirstSignIn: service.bindFirstSignIn.bind(service),
+    create: service.create.bind(service),
+    list: service.list.bind(service),
+    resolveActor: service.resolveActor.bind(service),
+    save: (actor: AgencySetupActor, input: Omit<AgencySetupSaveInput, "requestId"> & { requestId?: string }) =>
+      service.save(actor, { ...input, requestId: input.requestId ?? randomUUID() }),
+  };
 }
 
 async function assertSaveIntegrityConflict(
@@ -605,6 +623,7 @@ test("REP validation uses controlled required-field wording", () => {
     displayName: "Person",
     repProfile: { displayName: "", hireDate: "" },
     role: "REP",
+    requestId: "9c86aecc-35b0-4918-bfe7-108358f357f5",
     setupVersion: 1,
     userId: "user-one",
   });
@@ -694,6 +713,7 @@ test("recent Firebase token exposes only verified Google linking facts", async (
   } as FirebaseSessionAuth;
   const session = await createServerSession("token", auth, now);
   assert.deepEqual(session, {
+    authTimeSeconds: now,
     emailVerified: true,
     providerUid: "provider-uid",
     sessionCookie: "cookie",
@@ -1125,51 +1145,40 @@ test("PR240 provider-binding backfill rejects ineligible REP states without writ
   }
 });
 
-test("newly created pointerless REP draft can complete Rep Profile and Save", async () => {
+test("one complete REP creation atomically writes identity, mapping, authorization and audit", async () => {
   const firestore = agencySetupStore();
   const service = await agencySetupService(firestore);
   const approvedEmail = "new-rep@example.com";
+  const requestId = "c69376a2-471e-46cf-a0a1-21829b3cd103";
   const created = await service.create(agencySetupActor, {
     accessSetting: "READY_FOR_FIRST_SIGN_IN",
     approvedGoogleEmail: approvedEmail,
-    displayName: "New REP Draft",
+    displayName: "New Rep",
+    repProfile: { displayName: "New Rep", hireDate: "2026-07-15" },
     role: "REP",
+    requestId,
   });
-  assert.equal(created.state, "DRAFT");
+  assert.equal(created.state, "AWAITING_FIRST_SIGN_IN");
+  assert.equal(created.repProfile?.lifecycleStatus, "PENDING");
 
   const createdUser = firestore.read(AGENCY_SETUP_COLLECTIONS.users, created.id).data()!;
   assert.equal(createdUser.role, "REP");
-  assert.equal(createdUser.draft, true);
-  assert.equal(createdUser.repId, undefined);
-  assert.equal(createdUser.mappingId, undefined);
-
-  const saved = await service.save(agencySetupActor, {
-    accessSetting: "READY_FOR_FIRST_SIGN_IN",
-    approvedGoogleEmail: approvedEmail,
-    displayName: "New REP Draft",
-    repProfile: { displayName: "New REP Draft", hireDate: "2026-07-15" },
-    role: "REP",
-    setupVersion: created.setupVersion,
-    userId: created.id,
-  });
-  assert.equal(saved.state, "AWAITING_FIRST_SIGN_IN");
-  assert.equal(saved.repProfile?.lifecycleStatus, "PENDING");
-
-  const savedUser = firestore.read(AGENCY_SETUP_COLLECTIONS.users, created.id).data()!;
-  const expectedVersion = created.setupVersion + 1;
+  assert.equal(createdUser.draft, false);
+  assert.equal(createdUser.setupVersion, 1);
+  assert.equal(createdUser.createRequestMarkerId, createRequestDocumentId("agency-one", requestId));
+  assert.equal(firestore.read(AGENCY_SETUP_COLLECTIONS.users, agencySetupActor.userId).data()?.hasAdministrativeHistory, true);
+  assert.equal(firestore.documents(AGENCY_SETUP_COLLECTIONS.createRequests).length, 1);
   const expectedMappingId = mappingDocumentId(created.id);
-  assert.equal(savedUser.draft, false);
-  assert.equal(savedUser.setupVersion, expectedVersion);
-  assert.equal(savedUser.mappingId, expectedMappingId);
-  assert.equal(typeof savedUser.repId, "string");
-  assert.deepEqual(savedUser.activationAuthorization, {
-    authorizationId: activationAuthorizationId(created.id, expectedVersion),
+  assert.equal(createdUser.mappingId, expectedMappingId);
+  assert.equal(typeof createdUser.repId, "string");
+  assert.deepEqual(createdUser.activationAuthorization, {
+    authorizationId: activationAuthorizationId(created.id, 1),
     agencyId: "agency-one",
     approvedEmail,
     mappingId: expectedMappingId,
-    repId: savedUser.repId,
+    repId: createdUser.repId,
     role: "REP",
-    setupVersion: expectedVersion,
+    setupVersion: 1,
     userId: created.id,
   });
 
@@ -1179,32 +1188,407 @@ test("newly created pointerless REP draft can complete Rep Profile and Save", as
   assert.equal(mappings.length, 1);
   assert.equal(mappings[0].id, expectedMappingId);
   assert.equal(mappings[0].agencyId, "agency-one");
-  assert.equal(mappings[0].repId, savedUser.repId);
+  assert.equal(mappings[0].repId, createdUser.repId);
   assert.equal(mappings[0].active, true);
   assert.equal(mappings[0].primary, true);
   assert.equal(mappings[0].status, "ACTIVE");
 
   const rep = firestore.read(
     AGENCY_SETUP_COLLECTIONS.reps,
-    savedUser.repId as string,
+    createdUser.repId as string,
   ).data()!;
   assert.equal(rep.agencyId, "agency-one");
   assert.equal(rep.lifecycleStatus, "PENDING");
   assert.equal(rep.operationalStatus, "OPERATIONAL");
-  assert.equal(rep.displayName, "New REP Draft");
+  assert.equal(rep.displayName, "New Rep");
   assert.equal(rep.hireDate, "2026-07-15");
   assert.equal(
     firestore.documents(AGENCY_SETUP_COLLECTIONS.auditEvents).filter((event) =>
       event.eventType === "ONBOARDING_ACTIVATION_AUTHORIZATION_ISSUED" &&
       event.outcome === "SUCCESS" &&
       event.targetUserId === created.id &&
-      event.setupVersion === expectedVersion,
+      event.setupVersion === 1,
     ).length,
     1,
   );
 });
 
-test("new prepared Rep with generated opaque IDs survives Save, first sign-in and personal admission", async () => {
+test("create requires every conditional field and rolls back duplicate or failed writes", async () => {
+  const firestore = agencySetupStore();
+  const service = await agencySetupService(firestore);
+  const base = {
+    accessSetting: "READY_FOR_FIRST_SIGN_IN" as const,
+    approvedGoogleEmail: "new-complete@example.com",
+    displayName: "New Complete",
+    role: "REP" as const,
+    requestId: "57ff4569-0645-4f25-a0b3-855d874759b2",
+  };
+  const before = firestore.snapshot();
+  await assert.rejects(
+    () => service.create(agencySetupActor, base),
+    (error: unknown) => (error as { reason?: string; fieldErrors?: Record<string, string> }).reason === "VALIDATION_FAILED" &&
+      Boolean((error as { fieldErrors?: Record<string, string> }).fieldErrors?.["repProfile.hireDate"]),
+  );
+  assert.deepEqual(firestore.snapshot(), before);
+  await assert.rejects(
+    () => service.create(agencySetupActor, {
+      ...base, approvedGoogleEmail: "person@example.com",
+      repProfile: { displayName: "New Complete", hireDate: "2026-07-15" },
+    }),
+    (error: unknown) => (error as { reason?: string }).reason === "EMAIL_ALREADY_ASSIGNED",
+  );
+  assert.deepEqual(firestore.snapshot(), before);
+  const originalNextId = firestore.nextId.bind(firestore);
+  firestore.nextId = (collection) => {
+    if (collection === AGENCY_SETUP_COLLECTIONS.auditEvents) throw new Error("AUDIT_WRITE_FAILED");
+    return originalNextId(collection);
+  };
+  await assert.rejects(() => service.create(agencySetupActor, {
+    ...base, repProfile: { displayName: "New Complete", hireDate: "2026-07-15" },
+  }), /AUDIT_WRITE_FAILED/);
+  assert.deepEqual(firestore.snapshot(), before);
+});
+
+test("create request ID makes an uncertain response retry safe without duplicate records", async () => {
+  const firestore = agencySetupStore();
+  const service = await agencySetupService(firestore);
+  const input = {
+    accessSetting: "READY_FOR_FIRST_SIGN_IN" as const,
+    approvedGoogleEmail: "retry@example.com",
+    displayName: "Retry User",
+    role: "ADMIN" as const,
+    requestId: "d6d93fd7-33dc-45a9-a5e3-72d78577c4d8",
+  };
+  const [first, retry] = await Promise.all([service.create(agencySetupActor, input), service.create(agencySetupActor, input)]);
+  assert.equal(first.id, retry.id);
+  assert.equal(retry.state, "AWAITING_FIRST_SIGN_IN");
+  assert.equal(firestore.documents(AGENCY_SETUP_COLLECTIONS.users).filter((user) => user.approvedEmail === input.approvedGoogleEmail).length, 1);
+  assert.equal(firestore.documents(AGENCY_SETUP_COLLECTIONS.createRequests).length, 1);
+  assert.equal(firestore.documents(AGENCY_SETUP_COLLECTIONS.auditEvents).filter((event) => event.targetUserId === first.id).length, 1);
+  const before = firestore.snapshot();
+  await assert.rejects(
+    () => service.create(agencySetupActor, { ...input, displayName: "Changed Request" }),
+    (error: unknown) => (error as { reason?: string }).reason === "CREATE_REQUEST_CONFLICT",
+  );
+  assert.deepEqual(firestore.snapshot(), before);
+  firestore.patch(AGENCY_SETUP_COLLECTIONS.createRequests,
+    createRequestDocumentId("agency-one", input.requestId), { removedAt: 1 });
+  const afterRemovalMarker = firestore.snapshot();
+  await assert.rejects(
+    () => service.create(agencySetupActor, input),
+    (error: unknown) => (error as { reason?: string }).reason === "CREATE_ALREADY_REMOVED",
+  );
+  assert.deepEqual(firestore.snapshot(), afterRemovalMarker);
+  firestore.remove(AGENCY_SETUP_COLLECTIONS.users, first.id);
+  await assert.rejects(
+    () => service.create(agencySetupActor, input),
+    (error: unknown) => (error as { reason?: string }).reason === "CREATE_ALREADY_REMOVED",
+  );
+  assert.equal(firestore.read(AGENCY_SETUP_COLLECTIONS.users, first.id).exists, false);
+});
+
+test("different create request IDs cannot claim the same email and inactive Rep stays unlinked", async () => {
+  const firestore = agencySetupStore();
+  const service = await agencySetupService(firestore);
+  const first = {
+    accessSetting: "INACTIVE" as const,
+    approvedGoogleEmail: "inactive-rep@example.com",
+    displayName: "Inactive Rep",
+    role: "REP" as const,
+    repProfile: { displayName: "Inactive Rep", hireDate: "2026-07-15" },
+    requestId: "6e95cd02-7f63-4360-977b-f32a9c384928",
+  };
+  const created = await service.create(agencySetupActor, first);
+  assert.equal(created.state, "INACTIVE");
+  assert.equal(created.repProfile?.lifecycleStatus, "PENDING");
+  assert.equal(firestore.read(AGENCY_SETUP_COLLECTIONS.users, created.id).data()?.activationAuthorization, undefined);
+  assert.equal(await service.bindFirstSignIn({
+    providerUid: "inactive-provider", emailVerified: true,
+    signInProvider: "google.com", verifiedEmail: first.approvedGoogleEmail,
+  }), "INACTIVE");
+  const before = firestore.snapshot();
+  await assert.rejects(
+    () => service.create(agencySetupActor, { ...first, requestId: "2abbec3e-70ca-4dc4-8f7d-6f8cc1698efc" }),
+    (error: unknown) => (error as { reason?: string }).reason === "EMAIL_ALREADY_ASSIGNED",
+  );
+  assert.deepEqual(firestore.snapshot(), before);
+});
+
+test("create never reuses generated live or deleted user and Rep IDs", async () => {
+  for (const collision of ["liveUser", "deletedUser", "deletedRep"] as const) {
+    const firestore = agencySetupStore();
+    const originalNextId = firestore.nextId.bind(firestore);
+    const generatedUserId = collision === "liveUser" ? "user-one" : "candidate-user";
+    const generatedRepId = "candidate-rep";
+    firestore.nextId = (collection) => collection === AGENCY_SETUP_COLLECTIONS.users ? generatedUserId
+      : collection === AGENCY_SETUP_COLLECTIONS.reps ? generatedRepId : originalNextId(collection);
+    if (collision === "deletedUser") firestore.put(DELETED_USER_IDS, generatedUserId, { deletedAt: 1 });
+    if (collision === "deletedRep") firestore.put(DELETED_REP_IDS, generatedRepId, { deletedAt: 1 });
+    const before = firestore.snapshot();
+    const service = await agencySetupService(firestore);
+    await assert.rejects(() => service.create(agencySetupActor, {
+      accessSetting: "READY_FOR_FIRST_SIGN_IN",
+      approvedGoogleEmail: "new-id@example.com",
+      displayName: "New ID",
+      repProfile: { displayName: "New ID", hireDate: "2026-07-15" },
+      role: "REP",
+      requestId: "ba8a6b5c-5972-4129-9fc0-91c9350d91d9",
+    }), (error: unknown) => (error as { reason?: string }).reason === "SETUP_INTEGRITY_CONFLICT");
+    assert.deepEqual(firestore.snapshot(), before);
+  }
+});
+
+test("first sign-in transaction requires fresh authentication after provider or email deletion", async () => {
+  for (const cutoffKind of ["provider", "email"] as const) {
+    const firestore = agencySetupStore();
+    const collection = cutoffKind === "provider" ? DELETED_PROVIDER_CUTOFFS : DELETED_EMAIL_CUTOFFS;
+    const documentId = cutoffKind === "provider"
+      ? deletedProviderCutoffDocumentId("fresh-provider")
+      : deletedEmailCutoffDocumentId("person@example.com");
+    firestore.put(collection, documentId, { cutoffEpochSeconds: 2_000_000_000 });
+    const service = await agencySetupService(firestore);
+    const identity = {
+      emailVerified: true, providerUid: "fresh-provider", signInProvider: "google.com",
+      verifiedEmail: "person@example.com",
+    };
+    const before = firestore.snapshot();
+    assert.equal(await service.bindFirstSignIn(identity), "SESSION_TOO_OLD");
+    assert.equal(await service.bindFirstSignIn({ ...identity, authTimeSeconds: 2_000_000_000 }), "SESSION_TOO_OLD");
+    assert.deepEqual(firestore.snapshot(), before);
+    assert.equal(await service.bindFirstSignIn({ ...identity, authTimeSeconds: 2_000_000_001 }), "LINKED");
+    assert.equal(firestore.read(AGENCY_SETUP_COLLECTIONS.users, "user-one").data()?.providerUid, "fresh-provider");
+  }
+});
+
+test("a malformed deletion cutoff fails first sign-in before writing", async () => {
+  const firestore = agencySetupStore();
+  firestore.put(DELETED_EMAIL_CUTOFFS, deletedEmailCutoffDocumentId("person@example.com"), {
+    cutoffEpochSeconds: "invalid",
+  });
+  const service = await agencySetupService(firestore);
+  const before = firestore.snapshot();
+  await assert.rejects(
+    () => service.bindFirstSignIn({
+      authTimeSeconds: 2_000_000_001, emailVerified: true, providerUid: "fresh-provider",
+      signInProvider: "google.com", verifiedEmail: "person@example.com",
+    }),
+    (error: unknown) => (error as { reason?: string }).reason === "FIRST_SIGN_IN_CONFLICT",
+  );
+  assert.deepEqual(firestore.snapshot(), before);
+});
+
+test("access-only deactivation succeeds with incomplete Rep setup without touching Rep identity", async () => {
+  for (const corruptMapping of [false, true]) {
+    const firestore = agencySetupStore();
+    if (corruptMapping) {
+      firestore.patch(AGENCY_SETUP_COLLECTIONS.mappings, "mapping-one", { agencyId: "foreign-agency" });
+    } else {
+      preparePointerlessRepDraft(firestore);
+    }
+    const repsBefore = firestore.documents(AGENCY_SETUP_COLLECTIONS.reps);
+    const mappingsBefore = firestore.documents(AGENCY_SETUP_COLLECTIONS.mappings);
+    const service = await agencySetupService(firestore);
+    const saved = await service.save(agencySetupActor, {
+      accessSetting: "INACTIVE", approvedGoogleEmail: "person@example.com",
+      displayName: "Person One", role: "REP", setupVersion: 4, userId: "user-one",
+    });
+    assert.equal(saved.state, "INACTIVE");
+    assert.equal(saved.setupVersion, 5);
+    assert.equal(firestore.read(AGENCY_SETUP_COLLECTIONS.users, agencySetupActor.userId).data()?.hasAdministrativeHistory, true);
+    assert.equal(firestore.read(AGENCY_SETUP_COLLECTIONS.users, "user-one").data()?.activationAuthorization, undefined);
+    assert.deepEqual(firestore.documents(AGENCY_SETUP_COLLECTIONS.reps), repsBefore);
+    assert.deepEqual(firestore.documents(AGENCY_SETUP_COLLECTIONS.mappings), mappingsBefore);
+    assert.equal(firestore.documents(AGENCY_SETUP_COLLECTIONS.auditEvents).filter((event) =>
+      event.eventType === "USER_DEACTIVATED" && event.targetUserId === "user-one",
+    ).length, 1);
+  }
+});
+
+test("access-only deactivation returns a preserved valid Rep profile to the editor", async () => {
+  const firestore = agencySetupStore();
+  const service = await agencySetupService(firestore);
+  const repBefore = firestore.read(AGENCY_SETUP_COLLECTIONS.reps, "rep-one").data();
+  const saved = await service.save(agencySetupActor, {
+    accessSetting: "INACTIVE", approvedGoogleEmail: "person@example.com",
+    displayName: "Person One", role: "REP", setupVersion: 4, userId: "user-one",
+  });
+  assert.equal(saved.state, "INACTIVE");
+  assert.equal(saved.repProfile?.id, "rep-one");
+  assert.equal(saved.repProfile?.hireDate, "2026-07-01");
+  assert.deepEqual(firestore.read(AGENCY_SETUP_COLLECTIONS.reps, "rep-one").data(), repBefore);
+});
+
+test("access-only exception rejects mixed edits, stale versions and reactivation without Rep profile", async () => {
+  const firestore = agencySetupStore();
+  preparePointerlessRepDraft(firestore);
+  const service = await agencySetupService(firestore);
+  const base = {
+    accessSetting: "INACTIVE" as const, approvedGoogleEmail: "person@example.com",
+    displayName: "Person One", role: "REP" as const, setupVersion: 4, userId: "user-one",
+  };
+  const before = firestore.snapshot();
+  await assert.rejects(
+    () => service.save(agencySetupActor, { ...base, displayName: "Silent Edit" }),
+    (error: unknown) => (error as { reason?: string }).reason === "VALIDATION_FAILED",
+  );
+  await assert.rejects(
+    () => service.save(agencySetupActor, { ...base, setupVersion: 3 }),
+    (error: unknown) => (error as { reason?: string }).reason === "VERSION_CONFLICT",
+  );
+  assert.deepEqual(firestore.snapshot(), before);
+  await service.save(agencySetupActor, base);
+  const afterDeactivation = firestore.snapshot();
+  await assert.rejects(
+    () => service.save(agencySetupActor, { ...base, accessSetting: "READY_FOR_FIRST_SIGN_IN", setupVersion: 5 }),
+    (error: unknown) => (error as { reason?: string }).reason === "VALIDATION_FAILED",
+  );
+  assert.deepEqual(firestore.snapshot(), afterDeactivation);
+});
+
+test("access-only deactivation retains last linked Admin and same-agency protections", async () => {
+  const firestore = agencySetupStore();
+  const service = await agencySetupService(firestore);
+  const before = firestore.snapshot();
+  await assert.rejects(
+    () => service.save(agencySetupActor, {
+      accessSetting: "INACTIVE", approvedGoogleEmail: "admin@example.com",
+      displayName: "Admin One", role: "ADMIN", repParticipation: false,
+      setupVersion: 1, userId: "admin-one",
+    }),
+    (error: unknown) => (error as { reason?: string }).reason === "LAST_ACTIVE_ADMIN",
+  );
+  assert.deepEqual(firestore.snapshot(), before);
+  firestore.patch(AGENCY_SETUP_COLLECTIONS.users, "user-one", { agencyId: "foreign-agency" });
+  const foreignBefore = firestore.snapshot();
+  await assert.rejects(
+    () => service.save(agencySetupActor, {
+      accessSetting: "INACTIVE", approvedGoogleEmail: "person@example.com",
+      displayName: "Person One", role: "REP", setupVersion: 4, userId: "user-one",
+    }),
+    (error: unknown) => (error as { reason?: string }).reason === "NOT_FOUND",
+  );
+  assert.deepEqual(firestore.snapshot(), foreignBefore);
+});
+
+test("same Save request replays its confirmed result without another version or audit", async () => {
+  const firestore = agencySetupStore();
+  const service = await agencySetupService(firestore);
+  const input = { ...saveRepInput, requestId: "9fe20849-a701-46df-9a2f-08a11a7cbb3c" };
+  const saved = await service.save(agencySetupActor, input);
+  assert.equal(firestore.read(AGENCY_SETUP_COLLECTIONS.users, agencySetupActor.userId).data()?.hasAdministrativeHistory, true);
+  const afterSave = firestore.snapshot();
+  const retry = await service.save(agencySetupActor, input);
+  assert.equal(retry.id, saved.id);
+  assert.equal(retry.setupVersion, saved.setupVersion);
+  assert.deepEqual(firestore.snapshot(), afterSave);
+  const receipt = firestore.documents(AGENCY_SETUP_COLLECTIONS.saveRequests);
+  assert.equal(receipt.length, 1);
+  assert.equal(receipt[0].userId, "user-one");
+  assert.equal("approvedEmail" in receipt[0], false);
+  await assert.rejects(
+    () => service.save(agencySetupActor, { ...input, displayName: "Changed Intent" }),
+    (error: unknown) => (error as { reason?: string }).reason === "SAVE_REQUEST_CONFLICT",
+  );
+  assert.deepEqual(firestore.snapshot(), afterSave);
+  firestore.remove(AGENCY_SETUP_COLLECTIONS.users, "user-one");
+  await assert.rejects(
+    () => service.save(agencySetupActor, input),
+    (error: unknown) => (error as { reason?: string }).reason === "SAVE_ALREADY_REMOVED",
+  );
+});
+
+test("an earlier Save receipt cannot confirm a later user's edit as its own result", async () => {
+  const firestore = agencySetupStore();
+  const service = await agencySetupService(firestore);
+  const firstInput = { ...saveRepInput, requestId: "a709542f-7f5c-4443-9ad9-cd56e84643be" };
+  const first = await service.save(agencySetupActor, firstInput);
+  assert.equal(first.setupVersion, 5);
+  const later = await service.save(agencySetupActor, {
+    ...saveRepInput,
+    displayName: "Person Updated Later",
+    requestId: "a114b0e7-dd6e-4edb-beb7-d7bfb95bfc9a",
+    setupVersion: first.setupVersion,
+  });
+  assert.equal(later.setupVersion, 6);
+  const afterLaterSave = firestore.snapshot();
+  await assert.rejects(
+    () => service.save(agencySetupActor, firstInput),
+    (error: unknown) => (error as { reason?: string }).reason === "VERSION_CONFLICT",
+  );
+  assert.deepEqual(firestore.snapshot(), afterLaterSave);
+  assert.equal(firestore.read(AGENCY_SETUP_COLLECTIONS.users, "user-one").data()?.displayName, "Person Updated Later");
+  assert.equal(firestore.documents(AGENCY_SETUP_COLLECTIONS.saveRequests).length, 2);
+});
+
+test("deactivation Save replay tolerates unchanged damaged Rep association", async () => {
+  const firestore = agencySetupStore();
+  firestore.patch(AGENCY_SETUP_COLLECTIONS.mappings, "mapping-one", { agencyId: "foreign-agency" });
+  const service = await agencySetupService(firestore);
+  const input = {
+    accessSetting: "INACTIVE" as const, approvedGoogleEmail: "person@example.com",
+    displayName: "Person One", role: "REP" as const, setupVersion: 4,
+    userId: "user-one", requestId: "36c6b284-fd09-48b4-a888-7d542c8b9911",
+  };
+  const saved = await service.save(agencySetupActor, input);
+  const afterSave = firestore.snapshot();
+  const retry = await service.save(agencySetupActor, input);
+  assert.equal(saved.state, "INACTIVE");
+  assert.equal(retry.setupVersion, saved.setupVersion);
+  assert.deepEqual(firestore.snapshot(), afterSave);
+});
+
+test("mutation transaction rechecks deleted-provider cutoff after admission", async () => {
+  const firestore = agencySetupStore();
+  firestore.put(DELETED_PROVIDER_CUTOFFS, deletedProviderCutoffDocumentId(agencySetupActor.providerUid), {
+    cutoffEpochSeconds: 2_000_000_000,
+  });
+  const service = await agencySetupService(firestore);
+  const before = firestore.snapshot();
+  await assert.rejects(
+    () => service.save(agencySetupActor, saveRepInput),
+    (error: unknown) => (error as { reason?: string }).reason === "SESSION_PREDATES_ACCOUNT_RECREATION",
+  );
+  await assert.rejects(
+    () => service.create(agencySetupActor, {
+      accessSetting: "READY_FOR_FIRST_SIGN_IN", approvedGoogleEmail: "new-after-cutoff@example.com",
+      displayName: "New User", role: "VIEWER", requestId: "45d936a6-6ead-40aa-9dc5-4608252631dc",
+    }),
+    (error: unknown) => (error as { reason?: string }).reason === "SESSION_PREDATES_ACCOUNT_RECREATION",
+  );
+  assert.deepEqual(firestore.snapshot(), before);
+  const freshActor = { ...agencySetupActor, authTimeSeconds: 2_000_000_001 };
+  const saved = await service.save(freshActor, saveRepInput);
+  assert.equal(saved.setupVersion, 5);
+});
+
+test("mutation transaction rechecks deleted approved-email cutoff after admission", async () => {
+  const firestore = agencySetupStore();
+  const cutoffId = deletedEmailCutoffDocumentId("admin@example.com");
+  firestore.put(DELETED_EMAIL_CUTOFFS, cutoffId, { cutoffEpochSeconds: 2_000_000_000 });
+  const service = await agencySetupService(firestore);
+  const before = firestore.snapshot();
+  for (const authTimeSeconds of [undefined, 2_000_000_000]) {
+    await assert.rejects(
+      () => service.save({ ...agencySetupActor, authTimeSeconds }, saveRepInput),
+      (error: unknown) => (error as { reason?: string }).reason === "SESSION_PREDATES_ACCOUNT_RECREATION",
+    );
+  }
+  assert.deepEqual(firestore.snapshot(), before);
+  const saved = await service.save({ ...agencySetupActor, authTimeSeconds: 2_000_000_001 }, saveRepInput);
+  assert.equal(saved.setupVersion, 5);
+  firestore.patch(DELETED_EMAIL_CUTOFFS, cutoffId, { cutoffEpochSeconds: "invalid" });
+  const afterMalformedCutoff = firestore.snapshot();
+  await assert.rejects(
+    () => service.create({ ...agencySetupActor, authTimeSeconds: 2_000_000_001 }, {
+      accessSetting: "READY_FOR_FIRST_SIGN_IN", approvedGoogleEmail: "new-after-email-cutoff@example.com",
+      displayName: "New User", role: "VIEWER", requestId: "d4b9c7f0-4990-443e-888f-1f04c56b64b3",
+    }),
+    (error: unknown) => (error as { reason?: string }).reason === "SESSION_PREDATES_ACCOUNT_RECREATION",
+  );
+  assert.deepEqual(firestore.snapshot(), afterMalformedCutoff);
+});
+
+test("new complete Rep with generated opaque IDs survives first sign-in and personal admission", async () => {
   const firestore = agencySetupStore();
   const originalNextId = firestore.nextId.bind(firestore);
   const userId = "U4r8Jq2Hs6Wt9Fn3Ld5A";
@@ -1213,14 +1597,14 @@ test("new prepared Rep with generated opaque IDs survives Save, first sign-in an
     : collection === AGENCY_SETUP_COLLECTIONS.reps ? repId : originalNextId(collection);
   const service = await agencySetupService(firestore);
   const email = "opaque-prepared@example.invalid";
-  const created = await service.create(agencySetupActor, { accessSetting: "READY_FOR_FIRST_SIGN_IN", approvedGoogleEmail: email, displayName: "Opaque Prepared Rep", role: "REP" });
-  assert.equal(created.id, userId);
-  const saved = await service.save(agencySetupActor, {
-    accessSetting: "READY_FOR_FIRST_SIGN_IN", approvedGoogleEmail: email, displayName: "Opaque Prepared Rep",
-    role: "REP", setupVersion: created.setupVersion, userId,
+  const created = await service.create(agencySetupActor, {
+    accessSetting: "READY_FOR_FIRST_SIGN_IN", approvedGoogleEmail: email,
+    displayName: "Opaque Prepared Rep", role: "REP",
     repProfile: { displayName: "Opaque Prepared Rep", hireDate: "2026-07-15" },
+    requestId: "834a4df1-e0f6-4a9c-a070-3c5aad586c9f",
   });
-  assert.equal(saved.state, "AWAITING_FIRST_SIGN_IN");
+  assert.equal(created.id, userId);
+  assert.equal(created.state, "AWAITING_FIRST_SIGN_IN");
   assert.equal(firestore.read(AGENCY_SETUP_COLLECTIONS.users, userId).data()?.repId, repId);
   const facts = { emailVerified: true, providerUid: "synthetic-new-provider", signInProvider: "google.com", verifiedEmail: email };
   assert.equal(await service.bindFirstSignIn(facts), "LINKED");
@@ -1235,11 +1619,15 @@ test("new prepared Rep with generated opaque IDs survives Save, first sign-in an
   const auth = {
     async verifySessionCookie(_cookie: string, revoked?: boolean) {
       assert.equal(revoked, true);
-      return { uid: facts.providerUid, email, email_verified: true, firebase: { sign_in_provider: "google.com", identities: {} } } as DecodedIdToken;
+      return { uid: facts.providerUid, auth_time: 2_000_000_000, email, email_verified: true, firebase: { sign_in_provider: "google.com", identities: {} } } as DecodedIdToken;
     },
   } as FirebaseSessionAuth;
   const workspace = await readAppWorkspaceSession("synthetic-cookie", {
-    verifySession: (cookie) => verifyAdmittedServerSession(cookie, { auth, store }),
+    verifySession: (cookie) => verifyAdmittedServerSession(cookie, {
+      auth, store,
+      readDeletedProviderCutoff: async () => undefined,
+      readDeletedEmailCutoff: async () => undefined,
+    }),
     identityStore: () => store, setupService: () => service,
   });
   assert.equal(workspace.ok, true);
@@ -1330,7 +1718,7 @@ test("serialized unit transactions cannot commit duplicate initial primary mappi
   assert.equal(firestore.transactionMutationAttempts.at(-1), 0);
 });
 
-const saveAdminRepInput: AgencySetupSaveInput = {
+const saveAdminRepInput: Omit<AgencySetupSaveInput, "requestId"> = {
   accessSetting: "READY_FOR_FIRST_SIGN_IN", approvedGoogleEmail: "admin@example.com",
   displayName: "Admin One", role: "ADMIN", repParticipation: true,
   repProfile: { displayName: "Admin Personal Rep", hireDate: "2026-07-01" },
@@ -1515,10 +1903,14 @@ test("Admin personal session DTO stays separately scoped and resets repositories
 test("prepared participating Admin first sign-in uses role-bound activation and no second Admin action", async () => {
   const firestore = agencySetupStore();
   const service = await agencySetupService(firestore);
-  const created = await service.create(agencySetupActor, { displayName: "Future Admin", approvedGoogleEmail: "future-admin@example.com", role: "ADMIN" });
-  assert.equal(created.repParticipation, false);
-  const saved = await service.save(agencySetupActor, { ...saveAdminRepInput, approvedGoogleEmail: "future-admin@example.com", displayName: "Future Admin", userId: created.id, setupVersion: created.setupVersion });
-  assert.equal(saved.state, "AWAITING_FIRST_SIGN_IN");
+  const created = await service.create(agencySetupActor, {
+    accessSetting: "READY_FOR_FIRST_SIGN_IN", displayName: "Future Admin",
+    approvedGoogleEmail: "future-admin@example.com", role: "ADMIN",
+    repParticipation: true, repProfile: saveAdminRepInput.repProfile,
+    requestId: "358783f8-1396-4a15-859c-6dad624e9072",
+  });
+  assert.equal(created.repParticipation, true);
+  assert.equal(created.state, "AWAITING_FIRST_SIGN_IN");
   const authorization = firestore.read(AGENCY_SETUP_COLLECTIONS.users, created.id).data()?.activationAuthorization as Record<string, unknown>;
   assert.equal(authorization.role, "ADMIN");
   assert.equal(authorization.repParticipation, true);
@@ -1526,15 +1918,19 @@ test("prepared participating Admin first sign-in uses role-bound activation and 
   const own = await resolveOperationalIdentity({ providerUid: "future-admin-provider", requiredCapabilities: REP_CAPABILITIES, store: productionIdentityStore(firestore) });
   assert.ok(own.ok);
   assert.equal(own.context.role, "ADMIN");
-  assert.equal(own.context.rep.id, saved.repProfile?.id);
+  assert.equal(own.context.rep.id, created.repProfile?.id);
 });
 
 test("Admin saved role/participation cannot reuse a stale or REP-only activation authorization", async () => {
   for (const tamper of [{ role: "REP" }, { repParticipation: false }, { setupVersion: 0 }]) {
     const firestore = agencySetupStore();
     const service = await agencySetupService(firestore);
-    const created = await service.create(agencySetupActor, { displayName: "Future Admin", approvedGoogleEmail: "future-admin@example.com", role: "ADMIN" });
-    await service.save(agencySetupActor, { ...saveAdminRepInput, approvedGoogleEmail: "future-admin@example.com", userId: created.id, setupVersion: created.setupVersion });
+    const created = await service.create(agencySetupActor, {
+      accessSetting: "READY_FOR_FIRST_SIGN_IN", displayName: "Future Admin",
+      approvedGoogleEmail: "future-admin@example.com", role: "ADMIN",
+      repParticipation: true, repProfile: saveAdminRepInput.repProfile,
+      requestId: "6098cf7f-a64a-4997-a7e4-94db82d91d88",
+    });
     const authorization = firestore.read(AGENCY_SETUP_COLLECTIONS.users, created.id).data()?.activationAuthorization as Record<string, unknown>;
     firestore.patch(AGENCY_SETUP_COLLECTIONS.users, created.id, { activationAuthorization: { ...authorization, ...tamper } });
     const before = firestore.snapshot();
@@ -1546,13 +1942,17 @@ test("Admin saved role/participation cannot reuse a stale or REP-only activation
 test("prepared Admin with incomplete personal profile cannot partially bind or activate on sign-in", async () => {
   const firestore = agencySetupStore();
   const service = await agencySetupService(firestore);
-  const created = await service.create(agencySetupActor, { displayName: "Future Admin", approvedGoogleEmail: "future-admin@example.com", role: "ADMIN" });
-  const saved = await service.save(agencySetupActor, { ...saveAdminRepInput, approvedGoogleEmail: "future-admin@example.com", userId: created.id, setupVersion: created.setupVersion });
-  firestore.patch(AGENCY_SETUP_COLLECTIONS.reps, saved.repProfile!.id, { hireDate: "" });
+  const created = await service.create(agencySetupActor, {
+    accessSetting: "READY_FOR_FIRST_SIGN_IN", displayName: "Future Admin",
+    approvedGoogleEmail: "future-admin@example.com", role: "ADMIN",
+    repParticipation: true, repProfile: saveAdminRepInput.repProfile,
+    requestId: "fba62817-fc84-4eb7-afd3-9ee9fd8119e9",
+  });
+  firestore.patch(AGENCY_SETUP_COLLECTIONS.reps, created.repProfile!.id, { hireDate: "" });
   const before = firestore.snapshot();
   assert.equal(await service.bindFirstSignIn({ providerUid: "future-admin-provider", emailVerified: true, signInProvider: "google.com", verifiedEmail: "future-admin@example.com" }), "NOT_READY");
   assert.deepEqual(firestore.snapshot(), before);
-  assert.equal(firestore.read(AGENCY_SETUP_COLLECTIONS.reps, saved.repProfile!.id).data()?.lifecycleStatus, "PENDING");
+  assert.equal(firestore.read(AGENCY_SETUP_COLLECTIONS.reps, created.repProfile!.id).data()?.lifecycleStatus, "PENDING");
 });
 
 test("Admin own participation does not weaken last-Admin, stale-save, test or email restrictions", async () => {

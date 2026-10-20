@@ -1,4 +1,3 @@
-import { hasRepParticipation } from "../auth/rep-participation";
 import { AGENCY_ROLES, type AgencySetupUser, type EditableUser, type NewUserInput } from "./types";
 
 export type FieldErrors = Record<string, string>;
@@ -19,6 +18,8 @@ export const ADD_FIELDS = {
   approvedGoogleEmail: { id: "add-email", label: "Approved Google email" },
   role: { id: "add-role", label: "Role" },
   accessSetting: { id: "add-access", label: "Access setting" },
+  "repProfile.displayName": { id: "add-rep-name", label: "Rep display name" },
+  "repProfile.hireDate": { id: "add-hire-date", label: "Hire date" },
 } as const;
 
 export function firstInvalidId(errors: FieldErrors, fields: FieldMap): string | null {
@@ -38,6 +39,16 @@ export function focusField(
   return true;
 }
 
+export function isSaveShortcut(event: Pick<KeyboardEvent, "key" | "ctrlKey" | "metaKey" | "altKey" | "shiftKey">): boolean {
+  return event.key.toLowerCase() === "s" && (event.ctrlKey || event.metaKey) && !event.altKey && !event.shiftKey;
+}
+
+export function retainSelectedUser<T extends { id: string }>(matching: T[], selected: T | null): T[] {
+  return selected && !matching.some((user) => user.id === selected.id)
+    ? [selected, ...matching]
+    : matching;
+}
+
 function validateEmail(value: string): boolean {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim());
 }
@@ -53,12 +64,7 @@ export function validateNewUser(input: NewUserInput): FieldErrors {
   if (!input.role || !AGENCY_ROLES.includes(input.role)) {
     errors.role = "Role and locked-template context are required.";
   }
-  return errors;
-}
-
-export function validateEditor(input: EditableUser): FieldErrors {
-  const errors = validateNewUser(input);
-  if (hasRepParticipation(input)) {
+  if (input.role === "REP" || (input.role === "ADMIN" && input.repParticipation)) {
     if (!input.repDisplayName.trim()) {
       errors["repProfile.displayName"] = "Rep display name is required for personal production.";
     }
@@ -67,6 +73,62 @@ export function validateEditor(input: EditableUser): FieldErrors {
     }
   }
   return errors;
+}
+
+export function isAccessOnlyDeactivation(input: EditableUser, saved: EditableUser | null): boolean {
+  return Boolean(saved &&
+    saved.accessSetting !== "INACTIVE" && input.accessSetting === "INACTIVE" &&
+    input.id === saved.id && input.setupVersion === saved.setupVersion &&
+    input.displayName === saved.displayName &&
+    input.approvedGoogleEmail === saved.approvedGoogleEmail &&
+    input.role === saved.role && input.repParticipation === saved.repParticipation &&
+    input.repDisplayName === saved.repDisplayName && input.hireDate === saved.hireDate);
+}
+
+export function validateEditor(input: EditableUser, saved: EditableUser | null = null): FieldErrors {
+  const errors = validateNewUser(input);
+  if (isAccessOnlyDeactivation(input, saved)) {
+    delete errors["repProfile.displayName"];
+    delete errors["repProfile.hireDate"];
+  }
+  return errors;
+}
+
+export function equalNewUser(left: NewUserInput, right: NewUserInput): boolean {
+  return left.displayName === right.displayName &&
+    left.approvedGoogleEmail === right.approvedGoogleEmail &&
+    left.role === right.role && left.accessSetting === right.accessSetting &&
+    left.repParticipation === right.repParticipation &&
+    left.repDisplayName === right.repDisplayName && left.hireDate === right.hireDate;
+}
+
+// Only fields edited after a request was sent override its confirmed server result.
+export function mergeConfirmedDraft(
+  submitted: EditableUser,
+  current: EditableUser,
+  confirmed: AgencySetupUser,
+): EditableUser {
+  const canonical = {
+    id: confirmed.id,
+    setupVersion: confirmed.setupVersion,
+    displayName: confirmed.displayName,
+    approvedGoogleEmail: confirmed.approvedGoogleEmail,
+    role: confirmed.role,
+    repParticipation: confirmed.role === "ADMIN" && confirmed.repParticipation === true,
+    accessSetting: confirmed.accessSetting,
+    repDisplayName: confirmed.repProfile?.displayName ?? "",
+    hireDate: confirmed.repProfile?.hireDate ?? "",
+  };
+  return {
+    ...canonical,
+    displayName: current.displayName !== submitted.displayName ? current.displayName : canonical.displayName,
+    approvedGoogleEmail: current.approvedGoogleEmail !== submitted.approvedGoogleEmail ? current.approvedGoogleEmail : canonical.approvedGoogleEmail,
+    role: current.role !== submitted.role ? current.role : canonical.role,
+    repParticipation: current.repParticipation !== submitted.repParticipation ? current.repParticipation : canonical.repParticipation,
+    accessSetting: current.accessSetting !== submitted.accessSetting ? current.accessSetting : canonical.accessSetting,
+    repDisplayName: current.repDisplayName !== submitted.repDisplayName ? current.repDisplayName : canonical.repDisplayName,
+    hireDate: current.hireDate !== submitted.hireDate ? current.hireDate : canonical.hireDate,
+  };
 }
 
 export function equalDraft(left: EditableUser | null, right: EditableUser | null): boolean {
@@ -82,6 +144,23 @@ export function equalDraft(left: EditableUser | null, right: EditableUser | null
     left.repDisplayName === right.repDisplayName &&
     left.hireDate === right.hireDate
   );
+}
+
+export function requiresEditorGuard(
+  draft: EditableUser | null, saved: EditableUser | null, saveUncertain: boolean, saveConflict: boolean,
+  saving = false,
+): boolean {
+  return Boolean((draft && saved && !equalDraft(draft, saved)) || saveUncertain || saveConflict || saving);
+}
+
+export function requiresLeaveGuard(state: {
+  editorNeedsGuard: boolean;
+  saving: boolean;
+  addDirty: boolean;
+  adding: boolean;
+  addUncertain: boolean;
+}): boolean {
+  return Object.values(state).some(Boolean);
 }
 
 export function changedFieldCount(left: EditableUser, right: EditableUser): number {

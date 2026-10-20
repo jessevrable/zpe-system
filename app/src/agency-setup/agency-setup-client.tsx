@@ -25,8 +25,14 @@ import {
   attemptSave,
   changedFieldCount,
   equalDraft,
+  equalNewUser,
   firstInvalidId,
   focusField,
+  isSaveShortcut,
+  mergeConfirmedDraft,
+  retainSelectedUser,
+  requiresEditorGuard,
+  requiresLeaveGuard,
   validateEditor,
   validateNewUser,
   type FieldErrors,
@@ -61,6 +67,9 @@ const EMPTY_NEW_USER: NewUserInput = {
   approvedGoogleEmail: "",
   displayName: "",
   role: "",
+  repParticipation: false,
+  repDisplayName: "",
+  hireDate: "",
 };
 
 const SUMMARY_CARDS: Array<{
@@ -165,10 +174,16 @@ function stateTone(state: SetupState): string {
 
 function nextSetupAction(user: AgencySetupUser): string {
   if (user.state === "INACTIVE") {
+    if (hasRepParticipation(user) && (!user.repProfile?.displayName || !user.repProfile.hireDate || user.repSetupIssue)) {
+      return "Review Rep setup below and complete the required fields or resolve its issue before reactivating.";
+    }
     return "Access is inactive. Choose Ready for first sign-in and save to reactivate it.";
   }
   if (user.state === "SETUP_ISSUE") {
-    return "Resolve the highlighted setup issue and save the user.";
+    if (user.provider.status === "EMAIL_MISMATCH") return "Have this person sign in with the exact approved Google account.";
+    if (user.provider.status === "DUPLICATE_CONFLICT") return "Review the conflicting Google account before granting access.";
+    if (user.repSetupIssue) return "Review the Rep setup issue below before changing this user.";
+    return "Review the saved setup issues below before changing this user.";
   }
   if (user.state === "DRAFT") {
     return "Complete the required setup fields, then save changes.";
@@ -185,6 +200,8 @@ function useDialogFocus(
   initialRef: RefObject<HTMLElement | null>,
   onEscape: () => void,
 ) {
+  const onEscapeRef = useRef(onEscape);
+  useEffect(() => { onEscapeRef.current = onEscape; }, [onEscape]);
   useEffect(() => {
     if (!open) return;
     const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null;
@@ -193,7 +210,7 @@ function useDialogFocus(
     function onKeyDown(event: KeyboardEvent) {
       if (event.key === "Escape") {
         event.preventDefault();
-        onEscape();
+        onEscapeRef.current();
         return;
       }
       if (event.key !== "Tab" || !dialogRef.current) return;
@@ -220,7 +237,7 @@ function useDialogFocus(
       document.removeEventListener("keydown", onKeyDown);
       previous?.focus();
     };
-  }, [dialogRef, initialRef, onEscape, open]);
+  }, [dialogRef, initialRef, open]);
 }
 
 function useDialogIsolation(
@@ -282,6 +299,7 @@ export function AgencySetupClient() {
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<AgencySetupApiError | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [removedUser, setRemovedUser] = useState<AgencySetupUser | null>(null);
   const [draft, setDraft] = useState<EditableUser | null>(null);
   const [search, setSearch] = useState("");
   const [roleFilter, setRoleFilter] = useState<AgencyRole | "">("");
@@ -290,45 +308,93 @@ export function AgencySetupClient() {
   const [saveError, setSaveError] = useState<string | null>(null);
   const [saveSuccess, setSaveSuccess] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [saveUncertain, setSaveUncertain] = useState(false);
+  const [saveConflict, setSaveConflict] = useState<{ user: AgencySetupUser; baseline: EditableUser } | null>(null);
   const [addOpen, setAddOpen] = useState(false);
   const [newUser, setNewUser] = useState<NewUserInput>(EMPTY_NEW_USER);
   const [addErrors, setAddErrors] = useState<FieldErrors>({});
   const [addError, setAddError] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
+  const [addUncertain, setAddUncertain] = useState(false);
+  const [addConfirmDiscard, setAddConfirmDiscard] = useState(false);
+  const [addPendingNavigation, setAddPendingNavigation] = useState(false);
   const [guardOpen, setGuardOpen] = useState(false);
   const [announcement, setAnnouncement] = useState("");
   const [focusTarget, setFocusTarget] = useState<string | null>(null);
-  const pendingActionRef = useRef<(() => void) | null>(null);
+  const pendingActionRef = useRef<{ action: () => void; nativeNavigation: boolean } | null>(null);
+  const allowConfirmedNavigationRef = useRef(false);
+  const historyGuardRef = useRef<{
+    marker: string;
+    markerState: Record<string, unknown>;
+    url: string;
+  } | null>(null);
+  const draftRef = useRef<EditableUser | null>(null);
+  const savedDraftRef = useRef<EditableUser | null>(null);
+  const createAttemptRef = useRef<{ input: NewUserInput; requestId: string } | null>(null);
+  const saveAttemptRef = useRef<{ input: EditableUser; saved: EditableUser; requestId: string } | null>(null);
+  const savingRef = useRef(false);
   const addDialogRef = useRef<HTMLDivElement>(null);
   const addInitialRef = useRef<HTMLInputElement>(null);
+  const addRetryRef = useRef<HTMLButtonElement>(null);
   const guardDialogRef = useRef<HTMLDivElement>(null);
   const guardInitialRef = useRef<HTMLButtonElement>(null);
+  const editorTitleRef = useRef<HTMLHeadingElement>(null);
+  const selectedUserRef = useRef<AgencySetupUser | null>(null);
 
   const selectedUser = useMemo(
-    () => payload?.users.find((user) => user.id === selectedId) ?? null,
-    [payload, selectedId],
+    () => payload?.users.find((user) => user.id === selectedId) ??
+      (removedUser?.id === selectedId ? removedUser : null),
+    [payload, removedUser, selectedId],
   );
+  useEffect(() => { selectedUserRef.current = selectedUser; }, [selectedUser]);
   const savedDraft = useMemo(
     () => (selectedUser ? toEditableUser(selectedUser) : null),
     [selectedUser],
   );
   const dirty = Boolean(draft && savedDraft && !equalDraft(draft, savedDraft));
+  const editorNeedsGuard = requiresEditorGuard(draft, savedDraft, saveUncertain, Boolean(saveConflict), saving);
+  const addDirty = !equalNewUser(newUser, EMPTY_NEW_USER);
   const hasFieldErrors = Object.values(fieldErrors).some(Boolean);
+  const leaveNeedsGuard = requiresLeaveGuard({
+    editorNeedsGuard, saving, addDirty, adding, addUncertain,
+  });
 
   const fetchSetup = useCallback(async (signal?: AbortSignal) => {
     setLoading(true);
     setLoadError(null);
     try {
       const next = await loadAgencySetup(signal);
+      const current = draftRef.current;
+      const priorSaved = savedDraftRef.current;
+      const target = next.users.find((user) => user.id === current?.id) ?? next.users[0] ?? null;
+      const localDirty = Boolean(current && priorSaved && !equalDraft(current, priorSaved)) || Boolean(saveAttemptRef.current);
+      if (localDirty && !next.users.some((user) => user.id === current?.id)) {
+        saveAttemptRef.current = null;
+        setSaveUncertain(false);
+        setRemovedUser(selectedUserRef.current);
+        setPayload(next);
+        setSaveError("This user is no longer in the latest People list. Your unsaved entries remain here for review.");
+        return;
+      }
+      setRemovedUser(null);
       setPayload(next);
       const first = next.users[0] ?? null;
       setSelectedId((current) =>
         current && next.users.some((user) => user.id === current) ? current : first?.id ?? null,
       );
-      setDraft((current) => {
-        const target = next.users.find((user) => user.id === current?.id) ?? first;
-        return target ? toEditableUser(target) : null;
-      });
+      const nextSaved = target ? toEditableUser(target) : null;
+      savedDraftRef.current = nextSaved;
+      if (localDirty && current) {
+        if (priorSaved && target && nextSaved && !equalDraft(priorSaved, nextSaved)) {
+          saveAttemptRef.current = null;
+          setSaveUncertain(false);
+          setSaveConflict({ user: target, baseline: priorSaved });
+          setSaveError("This user changed elsewhere. Review the latest saved values before applying your edits.");
+        }
+      } else {
+        draftRef.current = nextSaved;
+        setDraft(nextSaved);
+      }
     } catch (error) {
       if (error instanceof DOMException && error.name === "AbortError") return;
       setLoadError(
@@ -351,29 +417,44 @@ export function AgencySetupClient() {
   }, [fetchSetup]);
 
   useEffect(() => {
-    if (!dirty) return;
+    if (!leaveNeedsGuard) return;
     function warnBeforeUnload(event: BeforeUnloadEvent) {
+      if (allowConfirmedNavigationRef.current) return;
       event.preventDefault();
     }
     window.addEventListener("beforeunload", warnBeforeUnload);
     return () => window.removeEventListener("beforeunload", warnBeforeUnload);
-  }, [dirty]);
+  }, [leaveNeedsGuard]);
 
   const closeAdd = useCallback(() => {
     if (adding) return;
+    if (addUncertain) {
+      pendingActionRef.current = null;
+      setAddPendingNavigation(false);
+      setAddConfirmDiscard(false);
+      setAddOpen(false);
+      return;
+    }
+    if (addDirty) {
+      setAddConfirmDiscard(true);
+      return;
+    }
+    pendingActionRef.current = null;
+    setAddPendingNavigation(false);
+    setAddConfirmDiscard(false);
+    createAttemptRef.current = null;
     setAddOpen(false);
     setAddError(null);
     setAddErrors({});
-  }, [adding]);
+  }, [addDirty, addUncertain, adding]);
   const cancelGuard = useCallback(() => {
     if (saving) return;
     pendingActionRef.current = null;
     setGuardOpen(false);
   }, [saving]);
-
   useDialogIsolation(addOpen, addDialogRef);
   useDialogIsolation(guardOpen, guardDialogRef);
-  useDialogFocus(addOpen, addDialogRef, addInitialRef, closeAdd);
+  useDialogFocus(addOpen, addDialogRef, addUncertain ? addRetryRef : addInitialRef, closeAdd);
   useDialogFocus(guardOpen, guardDialogRef, guardInitialRef, cancelGuard);
 
   useEffect(() => {
@@ -385,33 +466,138 @@ export function AgencySetupClient() {
     return () => window.cancelAnimationFrame(frame);
   }, [addOpen, focusTarget, guardOpen]);
 
+  useEffect(() => {
+    if (!addConfirmDiscard) return;
+    const frame = window.requestAnimationFrame(() => document.getElementById("add-keep-editing")?.focus());
+    return () => window.cancelAnimationFrame(frame);
+  }, [addConfirmDiscard]);
+
   const requestAction = useCallback(
-    (action: () => void) => {
-      if (dirty) {
-        pendingActionRef.current = action;
+    (action: () => void, nativeNavigation = false) => {
+      if (savingRef.current) {
+        setAnnouncement("Wait for the current Save to finish.");
+        return;
+      }
+      if ((addDirty || addUncertain) && !addOpen) {
+        setAddOpen(true);
+        setAnnouncement("Finish or review the pending Add User form before leaving.");
+        return;
+      }
+      if (editorNeedsGuard) {
+        pendingActionRef.current = { action, nativeNavigation };
         setGuardOpen(true);
       } else {
         action();
       }
     },
-    [dirty],
+    [addDirty, addOpen, addUncertain, editorNeedsGuard],
   );
+
+  const runConfirmedNativeNavigation = useCallback((action: () => void) => {
+    allowConfirmedNavigationRef.current = true;
+    try {
+      action();
+    } finally {
+      // Restore the guard if navigation had no destination or did not complete.
+      window.setTimeout(() => { allowConfirmedNavigationRef.current = false; }, 1000);
+    }
+  }, []);
+  const continueHistoryBack = useCallback(() => {
+    runConfirmedNativeNavigation(() => window.history.go(-2));
+  }, [runConfirmedNativeNavigation]);
+  const runConfirmedSignOut = useCallback(async (performSignOut: () => Promise<void>) => {
+    allowConfirmedNavigationRef.current = true;
+    try {
+      await performSignOut();
+    } finally {
+      // location.replace can return before its unload event reaches this page.
+      window.setTimeout(() => { allowConfirmedNavigationRef.current = false; }, 1000);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!leaveNeedsGuard) {
+      const prior = historyGuardRef.current;
+      if (prior && (allowConfirmedNavigationRef.current || pendingActionRef.current?.nativeNavigation)) return;
+      historyGuardRef.current = null;
+      if (prior && window.history.state?.__zpeAgencySetupGuard === prior.marker) {
+        // Move off the extra same-page entry once there is nothing left to guard.
+        window.history.back();
+      }
+      return;
+    }
+    const browserNavigation = (window as Window & { navigation?: { canGoBack?: boolean } }).navigation;
+    if (window.history.length <= 1 || browserNavigation?.canGoBack === false) return;
+    if (!historyGuardRef.current) {
+      const marker = crypto.randomUUID();
+      const currentState = window.history.state;
+      const markerState = {
+        ...(currentState && typeof currentState === "object" ? currentState : {}),
+        __zpeAgencySetupGuard: marker,
+      };
+      historyGuardRef.current = { marker, markerState, url: window.location.href };
+      window.history.pushState(markerState, "", window.location.href);
+    }
+    function guardHistoryNavigation(event: PopStateEvent) {
+      const guard = historyGuardRef.current;
+      if (!guard || allowConfirmedNavigationRef.current || window.history.state?.__zpeAgencySetupGuard === guard.marker) return;
+      // The first Back lands on the original Agency Setup entry. Re-arm before
+      // the next Back while all router listeners still see the same URL.
+      if (window.location.href !== guard.url) event.stopImmediatePropagation();
+      window.history.pushState(guard.markerState, "", guard.url);
+      if (adding || savingRef.current) {
+        setAnnouncement("Wait for the current request to finish before leaving.");
+        return;
+      }
+      if (addDirty || addUncertain) {
+        pendingActionRef.current = { action: continueHistoryBack, nativeNavigation: true };
+        setAddPendingNavigation(true);
+        setAddOpen(true);
+        if (!addUncertain) setAddConfirmDiscard(true);
+        setAnnouncement("Review the Add User form before leaving.");
+        return;
+      }
+      requestAction(continueHistoryBack, true);
+    }
+    window.addEventListener("popstate", guardHistoryNavigation, true);
+    return () => window.removeEventListener("popstate", guardHistoryNavigation, true);
+  }, [addDirty, addUncertain, adding, continueHistoryBack, leaveNeedsGuard, requestAction]);
 
   const selectUser = useCallback(
     (user: AgencySetupUser) => {
+      if (user.id === selectedId) {
+        if (window.matchMedia("(max-width: 860px)").matches) {
+          editorTitleRef.current?.scrollIntoView({ block: "start" });
+          editorTitleRef.current?.focus();
+        }
+        return;
+      }
       requestAction(() => {
         setSelectedId(user.id);
-        setDraft(toEditableUser(user));
+        setRemovedUser(null);
+        const next = toEditableUser(user);
+        draftRef.current = next;
+        savedDraftRef.current = next;
+        setDraft(next);
         setFieldErrors({});
         setSaveError(null);
         setSaveSuccess(null);
+        setSaveConflict(null);
+        if (window.matchMedia("(max-width: 860px)").matches) {
+          window.requestAnimationFrame(() => {
+            editorTitleRef.current?.scrollIntoView({ block: "start" });
+            editorTitleRef.current?.focus();
+          });
+        }
       });
     },
-    [requestAction],
+    [requestAction, selectedId],
   );
 
   const updateDraft = useCallback((patch: Partial<EditableUser>, fields: string[]) => {
-    setDraft((current) => (current ? { ...current, ...patch } : current));
+    const next = draftRef.current ? { ...draftRef.current, ...patch } : null;
+    draftRef.current = next;
+    setDraft(next);
     setFieldErrors((current) => {
       const next = { ...current };
       fields.forEach((field) => delete next[field]);
@@ -422,16 +608,30 @@ export function AgencySetupClient() {
   }, []);
 
   const discardEditor = useCallback(() => {
-    setDraft(savedDraft);
+    if (saveUncertain) return;
+    saveAttemptRef.current = null;
+    const nextUser = removedUser ? payload?.users[0] ?? null : null;
+    const nextDraft = removedUser ? (nextUser ? toEditableUser(nextUser) : null) : savedDraft;
+    if (removedUser) {
+      setSelectedId(nextUser?.id ?? null);
+      setRemovedUser(null);
+      savedDraftRef.current = nextDraft;
+    }
+    draftRef.current = nextDraft;
+    setDraft(nextDraft);
     setFieldErrors({});
     setSaveError(null);
     setSaveSuccess(null);
+    setSaveConflict(null);
     setAnnouncement("Unsaved changes discarded.");
-  }, [savedDraft]);
+  }, [payload, removedUser, savedDraft, saveUncertain]);
 
   const handleSave = useCallback(async (): Promise<boolean> => {
-    if (!draft) return false;
-    const errors = validateEditor(draft);
+    const pending = saveAttemptRef.current;
+    const submitted = pending?.input ?? draftRef.current;
+    const submissionBaseline = pending?.saved ?? savedDraft;
+    if (!submitted || !submissionBaseline || savingRef.current || saveConflict || removedUser) return false;
+    const errors = validateEditor(submitted, submissionBaseline);
     if (Object.keys(errors).length) {
       setFieldErrors(errors);
       setSaveError(null);
@@ -443,14 +643,16 @@ export function AgencySetupClient() {
       setFocusTarget(firstInvalidId(errors, EDITOR_FIELDS));
       return false;
     }
+    savingRef.current = true;
+    const attempt = pending ?? { input: submitted, saved: submissionBaseline, requestId: crypto.randomUUID() };
+    saveAttemptRef.current = attempt;
     setSaving(true);
     setFieldErrors({});
     setSaveError(null);
     setSaveSuccess(null);
-    const result = await attemptSave(draft, saveAgencyUser);
-    setSaving(false);
-    if (result.kind === "saved") {
-      const { user } = result;
+    async function acceptConfirmed(user: AgencySetupUser): Promise<boolean> {
+      saveAttemptRef.current = null;
+      setSaveUncertain(false);
       setPayload((current) => {
         if (!current) return current;
         const users = current.users
@@ -461,8 +663,15 @@ export function AgencySetupClient() {
           );
         return { ...current, summary: deriveOverview(users), users };
       });
-      setDraft(toEditableUser(user));
-      setSaveSuccess(`${user.displayName} was saved. Setup status is ${SETUP_STATE_LABELS[user.state].toLowerCase()}.`);
+      const currentDraft = draftRef.current?.id === submitted!.id ? draftRef.current : submitted!;
+      const merged = mergeConfirmedDraft(submitted!, currentDraft, user);
+      savedDraftRef.current = toEditableUser(user);
+      draftRef.current = merged;
+      setDraft(merged);
+      const clean = equalDraft(merged, toEditableUser(user));
+      setSaveSuccess(clean
+        ? `${user.displayName} was saved. Setup status is ${SETUP_STATE_LABELS[user.state].toLowerCase()}.`
+        : `${user.displayName} was saved. Edits made during Save still need saving.`);
       setAnnouncement(`${user.displayName} was saved.`);
       if (sessionState.kind === "authenticated" && sessionState.context.user.id === user.id) {
         try {
@@ -471,17 +680,80 @@ export function AgencySetupClient() {
           setSaveSuccess(`${user.displayName} was saved. Refresh this page to see updated personal access.`);
         }
       }
-      return true;
-    } else {
+      return clean;
+    }
+    try {
+      const result = await attemptSave(submitted, (input) => saveAgencyUser(input, submissionBaseline, attempt.requestId));
+      if (result.kind === "saved") return await acceptConfirmed(result.user);
       const { error } = result;
       const apiError =
         error instanceof AgencySetupApiError
           ? error
-          : new AgencySetupApiError("Agency Setup could not complete the request.", 503);
+          : new AgencySetupApiError("The save could not be confirmed. Check the latest saved state before retrying.", 503);
+      const mustReconcile = apiError.status === 404 || apiError.reason === "SETUP_CHANGED_RELOAD_REQUIRED" ||
+        apiError.reason === "SAVE_RETRY_CONFLICT" || apiError.reason === "SAVE_ALREADY_REMOVED" ||
+        apiError.status >= 500;
+      if (mustReconcile) {
+        try {
+          const latest = await loadAgencySetup();
+          const confirmed = latest.users.find((user) => user.id === submitted.id);
+          if (!confirmed) {
+            setRemovedUser(selectedUserRef.current);
+            setPayload(latest);
+            setSelectedId(submitted.id);
+            setSaveError("This user was removed from Agency Setup. Your unsaved entries remain here; Discard returns to the latest People list.");
+            saveAttemptRef.current = null;
+            setSaveUncertain(false);
+            if (guardOpen) {
+              pendingActionRef.current = null;
+              setGuardOpen(false);
+            }
+            return false;
+          }
+          setPayload(latest);
+          const canonical = toEditableUser(confirmed);
+          if (confirmed.setupVersion > submitted.setupVersion) {
+            if (apiError.status >= 500 && equalDraft({ ...submitted, setupVersion: confirmed.setupVersion }, canonical)) {
+              setSaveUncertain(true);
+              setSaveError("The latest saved values match this request, but Save was not confirmed. Retry the same request for confirmation.");
+              return false;
+            }
+            saveAttemptRef.current = null;
+            setSaveUncertain(false);
+            savedDraftRef.current = canonical;
+            setSaveConflict({ user: confirmed, baseline: submissionBaseline });
+            setSaveError("This user changed elsewhere. Review the latest saved values before applying your edits.");
+            if (guardOpen) {
+              pendingActionRef.current = null;
+              setGuardOpen(false);
+            }
+            return false;
+          }
+          if (apiError.reason === "SAVE_RETRY_CONFLICT" || apiError.reason === "SAVE_ALREADY_REMOVED") {
+            saveAttemptRef.current = null;
+            setSaveUncertain(false);
+            setSaveError("The previous Save request cannot be retried. Your entries remain here; review the latest saved values before saving again.");
+            return false;
+          }
+          setSaveUncertain(true);
+          setSaveError("The save was not confirmed. Your entries remain here; retry the same request to confirm it. Any newer edits will remain unsaved.");
+          return false;
+        } catch {
+          if (apiError.status === 404) {
+            saveAttemptRef.current = null;
+            setSaveUncertain(false);
+            setSaveError("This user was removed, but the latest People list is unavailable. Your entries remain here; refresh when the connection returns.");
+            return false;
+          }
+          setSaveUncertain(true);
+          setSaveError("The save could not be confirmed because Agency Setup is unavailable. Your entries remain here; retry when the connection returns.");
+          return false;
+        }
+      }
+      saveAttemptRef.current = null;
+      setSaveUncertain(false);
       setFieldErrors(apiError.fieldErrors ?? {});
-      setSaveError(
-        `Save failed. Nothing changed; your entries are still here. ${apiError.message}`,
-      );
+      setSaveError(`Save failed. Your entries remain here. ${apiError.message}`);
       if (apiError.fieldErrors && Object.keys(apiError.fieldErrors).length) {
         if (guardOpen) {
           pendingActionRef.current = null;
@@ -490,12 +762,27 @@ export function AgencySetupClient() {
         setFocusTarget(firstInvalidId(apiError.fieldErrors, EDITOR_FIELDS));
       }
       return false;
+    } finally {
+      savingRef.current = false;
+      setSaving(false);
     }
-  }, [draft, guardOpen, sessionState, refreshSession]);
+  }, [guardOpen, savedDraft, saveConflict, removedUser, sessionState, refreshSession]);
+
+  useEffect(() => {
+    if (!dirty || addOpen || guardOpen || saveConflict) return;
+    function saveFromKeyboard(event: KeyboardEvent) {
+      if (!isSaveShortcut(event)) return;
+      event.preventDefault();
+      void handleSave();
+    }
+    window.addEventListener("keydown", saveFromKeyboard);
+    return () => window.removeEventListener("keydown", saveFromKeyboard);
+  }, [addOpen, dirty, guardOpen, handleSave, saveConflict]);
 
   const handleCreate = useCallback(
-    async (event: FormEvent<HTMLFormElement>) => {
-      event.preventDefault();
+    async (event?: FormEvent<HTMLFormElement>) => {
+      event?.preventDefault();
+      if (adding) return;
       const errors = validateNewUser(newUser);
       if (Object.keys(errors).length) {
         setAddErrors(errors);
@@ -505,36 +792,114 @@ export function AgencySetupClient() {
       setAdding(true);
       setAddErrors({});
       setAddError(null);
+      const attempt = createAttemptRef.current ?? {
+        input: { ...newUser },
+        requestId: crypto.randomUUID(),
+      };
+      createAttemptRef.current = attempt;
       try {
-        const user = await createAgencyUser(newUser);
+        const user = await createAgencyUser({ ...attempt.input, requestId: attempt.requestId });
         setPayload((current) => {
           if (!current) return current;
-          const users = [...current.users, user].sort(
+          const users = [...current.users.filter((candidate) => candidate.id !== user.id), user].sort(
             (left, right) =>
               left.displayName.localeCompare(right.displayName) || left.id.localeCompare(right.id),
           );
           return { ...current, summary: deriveOverview(users), users };
         });
         setSelectedId(user.id);
-        setDraft(toEditableUser(user));
-        setNewUser(EMPTY_NEW_USER);
+        const nextDraft = toEditableUser(user);
+        setRemovedUser(null);
+        draftRef.current = nextDraft;
+        savedDraftRef.current = nextDraft;
+        setDraft(nextDraft);
+        createAttemptRef.current = null;
+        setNewUser({ ...EMPTY_NEW_USER });
         setAddOpen(false);
-        setSaveSuccess(`${user.displayName} was added as a draft. Finish setup in the editor.`);
-        setAnnouncement(`${user.displayName} was added as a draft.`);
+        setAddUncertain(false);
+        setAddConfirmDiscard(false);
+        setSearch("");
+        setRoleFilter("");
+        setSummaryFilter(null);
+        setSaveSuccess(`${user.displayName} was created. Setup status is ${SETUP_STATE_LABELS[user.state].toLowerCase()}.`);
+        setAnnouncement(`${user.displayName} was created.`);
+        if (window.matchMedia("(max-width: 860px)").matches) {
+          window.requestAnimationFrame(() => {
+            editorTitleRef.current?.scrollIntoView({ block: "start" });
+            editorTitleRef.current?.focus();
+          });
+        }
+        const pending = pendingActionRef.current;
+        pendingActionRef.current = null;
+        setAddPendingNavigation(false);
+        pending?.action();
       } catch (error) {
         const apiError =
           error instanceof AgencySetupApiError
             ? error
-            : new AgencySetupApiError("Agency Setup could not add this user.", 503);
+            : new AgencySetupApiError("The create request could not be confirmed.", 503);
         setAddErrors(apiError.fieldErrors ?? {});
-        setAddError(apiError.message);
+        if (apiError.status >= 500) {
+          setAddUncertain(true);
+          setAddError("Creation could not be confirmed. Your entries are still here. Retry to check the same request; it will not create a second user.");
+        } else {
+          createAttemptRef.current = null;
+          setAddUncertain(false);
+          setAddError(apiError.message);
+        }
         if (apiError.fieldErrors) setFocusTarget(firstInvalidId(apiError.fieldErrors, ADD_FIELDS));
       } finally {
         setAdding(false);
       }
     },
-    [newUser],
+    [adding, newUser],
   );
+
+  function updateNewUser(patch: Partial<NewUserInput>, fields: string[]) {
+    if (addUncertain || adding) return;
+    setNewUser((current) => ({ ...current, ...patch }));
+    createAttemptRef.current = null;
+    setAddErrors((current) => {
+      const next = { ...current };
+      fields.forEach((field) => delete next[field]);
+      return next;
+    });
+    setAddError(null);
+  }
+
+  function discardNewUser() {
+    if (adding || addUncertain) return;
+    const pendingAction = pendingActionRef.current;
+    pendingActionRef.current = null;
+    setAddPendingNavigation(false);
+    createAttemptRef.current = null;
+    setNewUser({ ...EMPTY_NEW_USER });
+    setAddErrors({});
+    setAddError(null);
+    setAddUncertain(false);
+    setAddConfirmDiscard(false);
+    setAddOpen(false);
+    setAnnouncement("New user form discarded.");
+    pendingAction?.action();
+  }
+
+  function resolveSaveConflict(keepLocal: boolean) {
+    if (!saveConflict) return;
+    const confirmed = toEditableUser(saveConflict.user);
+    const current = draftRef.current ?? saveConflict.baseline;
+    const next = keepLocal
+      ? mergeConfirmedDraft(saveConflict.baseline, current, saveConflict.user)
+      : confirmed;
+    draftRef.current = next;
+    savedDraftRef.current = confirmed;
+    setDraft(next);
+    setSaveConflict(null);
+    setSaveError(null);
+    setFieldErrors({});
+    setAnnouncement(keepLocal
+      ? "Your edits were applied to the latest saved version. Review and save them."
+      : "The latest saved version is now shown.");
+  }
 
   const visibleUsers = useMemo(() => {
     const query = search.trim().toLocaleLowerCase();
@@ -548,12 +913,14 @@ export function AgencySetupClient() {
         .includes(query);
     });
   }, [payload, roleFilter, search, summaryFilter]);
+  const displayedUsers = retainSelectedUser(visibleUsers, selectedUser);
+  const selectedOutsideFilter = displayedUsers.length > visibleUsers.length;
 
   function runPendingAction() {
-    const action = pendingActionRef.current;
+    const pending = pendingActionRef.current;
     pendingActionRef.current = null;
     setGuardOpen(false);
-    action?.();
+    pending?.action();
   }
 
   async function saveAndContinue() {
@@ -561,18 +928,32 @@ export function AgencySetupClient() {
   }
 
   function discardAndContinue() {
-    setDraft(savedDraft);
+    if (saveUncertain) return;
+    saveAttemptRef.current = null;
+    const nextUser = removedUser ? payload?.users[0] ?? null : null;
+    const nextDraft = removedUser ? (nextUser ? toEditableUser(nextUser) : null) : savedDraft;
+    if (removedUser) {
+      setSelectedId(nextUser?.id ?? null);
+      setRemovedUser(null);
+      savedDraftRef.current = nextDraft;
+    }
+    draftRef.current = nextDraft;
+    setDraft(nextDraft);
     setFieldErrors({});
     setSaveError(null);
     setSaveSuccess(null);
+    setSaveConflict(null);
     runPendingAction();
   }
 
   function openAddUser() {
     requestAction(() => {
-      setNewUser(EMPTY_NEW_USER);
-      setAddErrors({});
-      setAddError(null);
+      if (!addDirty) {
+        setNewUser({ ...EMPTY_NEW_USER });
+        setAddErrors({});
+        setAddError(null);
+        setAddUncertain(false);
+      }
       setSaveSuccess(null);
       setAddOpen(true);
     });
@@ -580,7 +961,10 @@ export function AgencySetupClient() {
 
   function navigate(event: MouseEvent<HTMLAnchorElement>, href: string) {
     event.preventDefault();
-    requestAction(() => window.location.assign(href));
+    requestAction(() => runConfirmedNativeNavigation(() => {
+      if (window.history.state?.__zpeAgencySetupGuard) window.location.replace(href);
+      else window.location.assign(href);
+    }), true);
   }
 
   const selectedTemplate = draft && payload ? roleTemplateFor(draft.role, payload.roles) : null;
@@ -588,7 +972,7 @@ export function AgencySetupClient() {
   const changeCount = draft && savedDraft ? changedFieldCount(draft, savedDraft) : 0;
 
   return (
-    <main className={`${styles.root} ${dirty ? styles.rootDirty : ""}`}>
+    <main className={`${styles.root} ${editorNeedsGuard ? styles.rootDirty : ""}`}>
       <header className={styles.topbar}>
         <Link className={styles.brand} href="/" onClick={(event) => navigate(event, "/")}>
           <span className={styles.brandMark} aria-hidden="true">Z</span>
@@ -612,7 +996,7 @@ export function AgencySetupClient() {
         </nav>
         <div className={styles.auth}>
           <AuthControls
-            onSignOutRequest={(performSignOut) => requestAction(() => void performSignOut())}
+            onSignOutRequest={(performSignOut) => requestAction(() => void runConfirmedSignOut(performSignOut), true)}
           />
         </div>
       </header>
@@ -626,7 +1010,7 @@ export function AgencySetupClient() {
           </p>
         </div>
         <button className={styles.primaryButton} onClick={openAddUser} type="button">
-          <span aria-hidden="true">＋</span> Add User
+          <span aria-hidden="true">＋</span> {addUncertain ? "Review create request" : "Add User"}
         </button>
       </section>
 
@@ -654,36 +1038,12 @@ export function AgencySetupClient() {
       ) : payload ? (
         <>
           <section className={styles.overview} aria-labelledby="setup-overview-title">
-            <div className={styles.sectionHeadingRow}>
-              <div>
-                <p className={styles.eyebrow}>People</p>
-                <h2 id="setup-overview-title">Setup at a glance</h2>
-              </div>
-              <p className={styles.filterHint}>
-                {summaryFilter ? (
-                  <>
-                    Showing {SUMMARY_CARDS.find((card) => card.id === summaryFilter)?.label.toLowerCase()}.{" "}
-                    <button onClick={() => setSummaryFilter(null)} type="button">Clear filter</button>
-                  </>
-                ) : (
-                  "Choose a count to filter the user list."
-                )}
-              </p>
-            </div>
-            <div className={styles.summaryGrid}>
-              {SUMMARY_CARDS.map((card) => (
-                <button
-                  aria-pressed={summaryFilter === card.id}
-                  className={styles.summaryCard}
-                  key={card.id}
-                  onClick={() => setSummaryFilter((current) => (current === card.id ? null : card.id))}
-                  type="button"
-                >
-                  <span>{card.label}</span>
-                  <strong>{payload.summary[card.id]}</strong>
-                  <small>{summaryFilter === card.id ? "Selected" : "View users →"}</small>
-                </button>
-              ))}
+            <h2 id="setup-overview-title">People overview</h2>
+            <div className={styles.compactSummary} aria-label="Saved setup counts">
+              <span><strong>{payload.users.length}</strong> total</span>
+              <span><strong>{payload.summary.activeUsers}</strong> active</span>
+              <span><strong>{payload.summary.awaitingFirstSignIn}</strong> awaiting sign-in</span>
+              <span><strong>{payload.summary.setupIssues}</strong> setup issues</span>
             </div>
           </section>
 
@@ -692,9 +1052,9 @@ export function AgencySetupClient() {
               <div className={styles.peopleHeading}>
                 <div>
                   <p className={styles.eyebrow}>People</p>
-                  <h2 id="people-list-title">Users</h2>
+                  <h2 id="people-list-title" tabIndex={-1}>Users</h2>
                 </div>
-                <span>{visibleUsers.length} shown</span>
+                <span>{visibleUsers.length} matching</span>
               </div>
               <label className={styles.searchField}>
                 <span className={styles.srOnly}>Search users</span>
@@ -706,18 +1066,29 @@ export function AgencySetupClient() {
                   value={search}
                 />
               </label>
-              <label className={styles.filterField}>
-                <span>Role</span>
-                <select
-                  onChange={(event) => setRoleFilter(event.target.value as AgencyRole | "")}
-                  value={roleFilter}
-                >
-                  <option value="">All roles</option>
-                  {AGENCY_ROLES.map((role) => <option key={role} value={role}>{role}</option>)}
-                </select>
-              </label>
+              <div className={styles.peopleFilters}>
+                <label className={styles.filterField}>
+                  <span>Status</span>
+                  <select onChange={(event) => setSummaryFilter(event.target.value as SummaryFilter || null)} value={summaryFilter ?? ""}>
+                    <option value="">All statuses</option>
+                    {SUMMARY_CARDS.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}
+                  </select>
+                </label>
+                <label className={styles.filterField}>
+                  <span>Role</span>
+                  <select onChange={(event) => setRoleFilter(event.target.value as AgencyRole | "")} value={roleFilter}>
+                    <option value="">All roles</option>
+                    {AGENCY_ROLES.map((role) => <option key={role} value={role}>{role}</option>)}
+                  </select>
+                </label>
+              </div>
+              {selectedOutsideFilter ? (
+                <p className={styles.filterHint} role="status">
+                  Selected user stays visible outside these filters. <button onClick={() => { setSearch(""); setRoleFilter(""); setSummaryFilter(null); }} type="button">Clear filters</button>
+                </p>
+              ) : null}
               <div className={styles.userList} aria-label="Agency users">
-                {visibleUsers.length ? visibleUsers.map((user) => {
+                {displayedUsers.length ? displayedUsers.map((user) => {
                   const isSelected = user.id === selectedId;
                   const display = isSelected && draft ? draft : toEditableUser(user);
                   return (
@@ -732,7 +1103,7 @@ export function AgencySetupClient() {
                       <span className={styles.userRowBody}>
                         <span className={styles.userRowTop}>
                           <strong>{display.displayName || "Unnamed user"}</strong>
-                          {isSelected && dirty ? <span className={styles.unsavedBadge}>Unsaved</span> : <StateBadge state={user.state} />}
+                          {removedUser?.id === user.id ? <span className={styles.unsavedBadge}>Removed</span> : isSelected && dirty ? <span className={styles.unsavedBadge}>Unsaved</span> : <StateBadge state={user.state} />}
                         </span>
                         <small>{display.approvedGoogleEmail || "Google email needed"}</small>
                         <span className={styles.userMeta}>
@@ -757,22 +1128,30 @@ export function AgencySetupClient() {
                   <div>
                     <p className={styles.eyebrow}>User setup</p>
                     <div className={styles.titleLine}>
-                      <h2 id="selected-user-title">{draft.displayName || "Unnamed user"}</h2>
+                      <h2 id="selected-user-title" ref={editorTitleRef} tabIndex={-1}>{draft.displayName || "Unnamed user"}</h2>
                       {dirty ? <span className={styles.unsavedBadge}>Unsaved</span> : null}
                     </div>
                     <div className={styles.savedStateLine}>
                       <StateBadge state={selectedUser.state} />
-                      <span>{draft.approvedGoogleEmail || "Google email needed"}</span>
+                      <span>{selectedUser.approvedGoogleEmail || "Google email needed"}</span>
                     </div>
                   </div>
                 </header>
 
-                <dl className={styles.snapshot} aria-label="User setup snapshot">
-                  <div><dt>Role</dt><dd>{selectedTemplate.label}</dd></div>
-                  <div><dt>Agency access</dt><dd>{roleScope(draft.role)}</dd></div>
+                <dl className={styles.snapshot} aria-label="Saved user setup">
+                  <div><dt>Saved role</dt><dd>{roleTemplateFor(selectedUser.role, payload.roles).label}</dd></div>
+                  <div><dt>Saved access</dt><dd>{ACCESS_SETTING_LABELS[selectedUser.accessSetting]}</dd></div>
                   <div><dt>Google account</dt><dd>{providerLabel(selectedUser)}</dd></div>
                   <div><dt>Rep Profile</dt><dd>{repProfileLabel(selectedUser)}</dd></div>
                 </dl>
+
+                {removedUser ? (
+                  <div className={styles.removedNotice} role="alert">
+                    <strong>This user was removed from the latest People list.</strong>
+                    <p>Your entries remain in the form for review. Copy anything you need before leaving this editor.</p>
+                    <button className={styles.secondaryButton} onClick={discardEditor} type="button">Discard entries and show latest People list</button>
+                  </div>
+                ) : null}
 
                 <div className={styles.formIntro}>
                   <strong>Complete this user&apos;s setup</strong>
@@ -780,6 +1159,29 @@ export function AgencySetupClient() {
                 </div>
                 <ValidationSummary className={styles.validationSummary} errors={fieldErrors} fields={EDITOR_FIELDS} title="Check the fields below" />
                 {saveError ? <div className={styles.saveError} role="alert">{saveError}</div> : null}
+                {saveConflict ? (
+                  <div className={styles.conflictPanel} role="group" aria-labelledby="setup-conflict-title">
+                    <h3 id="setup-conflict-title">Saved setup changed</h3>
+                    <p>Latest saved values are below. Your entries remain in the form. Choose which version to review before saving again.</p>
+                    <dl>
+                      <div><dt>Name</dt><dd>{saveConflict.user.displayName}</dd></div>
+                      <div><dt>Google email</dt><dd>{saveConflict.user.approvedGoogleEmail}</dd></div>
+                      <div><dt>Role</dt><dd>{saveConflict.user.role}</dd></div>
+                      <div><dt>Access</dt><dd>{ACCESS_SETTING_LABELS[saveConflict.user.accessSetting]}</dd></div>
+                      <div><dt>Rep participation</dt><dd>{hasRepParticipation(saveConflict.user) ? "Enabled" : "Not enabled"}</dd></div>
+                      {hasRepParticipation(saveConflict.user) ? (
+                        <>
+                          <div><dt>Rep display name</dt><dd>{saveConflict.user.repProfile?.displayName || "Missing"}</dd></div>
+                          <div><dt>Hire date</dt><dd>{saveConflict.user.repProfile?.hireDate || "Missing"}</dd></div>
+                        </>
+                      ) : null}
+                    </dl>
+                    <div className={styles.dialogActions}>
+                      <button className={styles.secondaryButton} onClick={() => resolveSaveConflict(false)} type="button">Use latest saved values</button>
+                      <button className={styles.primaryButton} onClick={() => resolveSaveConflict(true)} type="button">Keep my edits to review</button>
+                    </div>
+                  </div>
+                ) : null}
 
                 <section className={styles.editorSection} aria-labelledby="user-details-title">
                   <div className={styles.sectionHeading}>
@@ -870,12 +1272,12 @@ export function AgencySetupClient() {
                             {selected ? <small>Selected</small> : null}
                           </span>
                           <span className={styles.roleScope}>{roleScope(role)}</span>
-                          <span>{template.description}</span>
                         </label>
                       );
                     })}
                   </fieldset>
                   <FieldError id="role-error" message={fieldErrors.role} />
+                  <p className={styles.roleDescription} role="status">{selectedTemplate.description}</p>
                   {draft.role === "ADMIN" ? (
                     <div className={styles.participationPanel}>
                       <label className={styles.participationOption}>
@@ -890,22 +1292,13 @@ export function AgencySetupClient() {
                       <p>Saved Rep participation: {selectedUser.repParticipation ? "Enabled" : "Not enabled"}{dirty ? " · Changes are not saved yet" : ""}</p>
                     </div>
                   ) : null}
-                  <div className={styles.permissionsPanel}>
-                    <div>
-                      <p className={styles.eyebrow}>Enabled permissions</p>
-                      <h4>{selectedTemplate.label} template</h4>
-                      {draft.role === "ADMIN" ? <p>Personal Rep permissions apply only after explicit participation and eligible Rep setup.</p> : null}
-                    </div>
+                  <details className={styles.permissionsPanel}>
+                    <summary>{selectedTemplate.label} permissions</summary>
+                    {draft.role === "ADMIN" ? <p>Personal Rep permissions apply only after explicit participation and eligible Rep setup.</p> : null}
                     {selectedTemplate.permissions.length ? (
-                      <ul>
-                        {selectedTemplate.permissions.map((permission) => (
-                          <li key={permission}>{permissionLabel(permission)}</li>
-                        ))}
-                      </ul>
-                    ) : (
-                      <p>No operating surface is enabled for this role in this release.</p>
-                    )}
-                  </div>
+                      <ul>{selectedTemplate.permissions.map((permission) => <li key={permission}>{permissionLabel(permission)}</li>)}</ul>
+                    ) : <p>No operating surface is enabled for this role in this release.</p>}
+                  </details>
                 </section>
 
                 {hasRepParticipation(draft) ? (
@@ -943,11 +1336,7 @@ export function AgencySetupClient() {
                         <FieldError id="hire-date-error" message={fieldErrors["repProfile.hireDate"]} />
                       </label>
                     </div>
-                    <dl className={styles.nonBlockingGrid}>
-                      <div><dt>Team</dt><dd>Unassigned</dd><small>Not required for this setup.</small></div>
-                      <div><dt>Goal Profile</dt><dd>Unavailable</dd><small>Does not block this user.</small></div>
-                      <div><dt>Personal production access</dt><dd>Derived</dd><small>Available only after eligible activation.</small></div>
-                    </dl>
+                    <p className={styles.fieldNote}>Team and goal settings are separate from this setup. Personal production access follows eligible Rep participation.</p>
                   </section>
                 ) : null}
 
@@ -967,12 +1356,15 @@ export function AgencySetupClient() {
                         <><span>Verified Google email</span><strong>{selectedUser.provider.verifiedEmail}</strong></>
                       ) : null}
                     </div>
+                    <details className={styles.connectionDetails}>
+                    <summary>View connection steps</summary>
                     <ol className={styles.progressList}>
                       <li className={styles.progressComplete}><span>1</span><div><strong>Approved Google email</strong><small>Saved for this user</small></div></li>
                       <li className={selectedUser.provider.linked ? styles.progressComplete : styles.progressCurrent}><span>2</span><div><strong>{selectedUser.provider.linked ? "First Google sign-in received" : selectedUser.provider.status === "NOT_LINKED" ? "Awaiting first Google sign-in" : "Google sign-in needs attention"}</strong><small>{selectedUser.provider.linked ? "Identity received" : selectedUser.provider.status === "NOT_LINKED" ? "Automatic after matching sign-in" : providerLabel(selectedUser)}</small></div></li>
                       <li className={selectedUser.provider.linked ? styles.progressComplete : styles.progressPending}><span>3</span><div><strong>Google account verified</strong><small>{selectedUser.provider.linked ? "Exact email matched" : "Waiting for an exact match"}</small></div></li>
                       <li className={selectedUser.state === "ACTIVE" ? styles.progressComplete : styles.progressPending}><span>4</span><div><strong>Access active</strong><small>{selectedUser.state === "ACTIVE" ? "Ready to use ZPE" : "Activates only when setup is eligible"}</small></div></li>
                     </ol>
+                    </details>
                   </div>
                 </section>
 
@@ -1003,25 +1395,25 @@ export function AgencySetupClient() {
                 <p className={styles.eyebrow}>User setup</p>
                 <h2>No user selected</h2>
                 <p>Add a user to create the first prepared setup for this agency.</p>
-                <button className={styles.primaryButton} onClick={openAddUser} type="button">Add User</button>
+                <button className={styles.primaryButton} onClick={openAddUser} type="button">{addUncertain ? "Review create request" : "Add User"}</button>
               </section>
             )}
           </div>
         </>
       ) : null}
 
-      {dirty && draft && savedDraft ? (
-        <aside className={styles.saveBar} aria-label="Unsaved changes">
+      {editorNeedsGuard && draft && savedDraft ? (
+        <aside className={styles.saveBar} aria-label={saveUncertain ? "Save confirmation" : "Unsaved changes"}>
           <div>
-            <span>{changeCount} {changeCount === 1 ? "change" : "changes"}</span>
-            <strong>{draft.displayName || "This user"} has unsaved changes</strong>
-            <small role={saveError ? "alert" : "status"}>{saving ? "Saving this user's setup…" : saveError ? "Save failed. Your entries are still here; correct any errors or retry." : hasFieldErrors ? "Correct the highlighted fields to save." : "One save updates access and Rep setup together."}</small>
+            <span>{saveUncertain ? "Confirmation needed" : `${changeCount} ${changeCount === 1 ? "change" : "changes"}`}</span>
+            <strong>{saveUncertain ? "Save result needs confirmation" : `${draft.displayName || "This user"} has unsaved changes`}</strong>
+            <small role={saveError ? "alert" : "status"}>{removedUser ? "This user was removed. Copy entries if needed, then Discard to return to the latest People list." : saving ? "Saving this user's setup…" : saveConflict ? "Review the latest saved version before saving again." : saveUncertain ? "Retry the previous Save to confirm it. New edits will remain unsaved." : saveError ? "Your entries are still here; correct any errors or retry." : hasFieldErrors ? "Correct the highlighted fields to save." : saveSuccess ? saveSuccess : "One save updates access and Rep setup together."}</small>
           </div>
           <div className={styles.saveBarActions}>
-            <button className={styles.primaryButton} disabled={saving || hasFieldErrors} onClick={() => void handleSave()} type="button">
-              {saving ? "Saving…" : "Save changes"}
+            <button className={styles.primaryButton} disabled={saving || hasFieldErrors || Boolean(saveConflict) || Boolean(removedUser)} onClick={() => void handleSave()} type="button">
+              {saving ? "Saving…" : saveUncertain ? "Retry confirmation" : "Save changes"}
             </button>
-            <button className={styles.secondaryButton} disabled={saving} onClick={discardEditor} type="button">Discard</button>
+            <button className={styles.secondaryButton} disabled={saving || saveUncertain} onClick={discardEditor} type="button">Discard</button>
           </div>
         </aside>
       ) : null}
@@ -1039,9 +1431,23 @@ export function AgencySetupClient() {
             <button aria-label="Close Add User" className={styles.dialogClose} disabled={adding} onClick={closeAdd} type="button">×</button>
             <p className={styles.eyebrow}>People</p>
             <h2 id="add-user-title">Add User</h2>
-            <p>Enter the required basics now. You can finish Rep setup in the user editor.</p>
+            <p>Complete this person&apos;s setup in one save. Fields marked <span className={styles.requiredMark}>Required</span> must be filled.</p>
+            {addConfirmDiscard ? (
+              <div className={styles.discardPrompt} role="alert">
+                <strong>Leave this form?</strong>
+                <p>{addUncertain
+                  ? "The create request may have completed. Keep this form and retry confirmation before adding this email again."
+                  : "Your entries have not been saved."}</p>
+                <div className={styles.dialogActions}>
+                  <button className={styles.primaryButton} id="add-keep-editing" onClick={() => { pendingActionRef.current = null; setAddPendingNavigation(false); setAddConfirmDiscard(false); }} type="button">Keep editing</button>
+                  <button className={styles.primaryButton} disabled={adding} onClick={() => { setAddConfirmDiscard(false); void handleCreate(); }} type="button">{addPendingNavigation ? (addUncertain ? "Retry and continue" : "Create user and continue") : "Create user"}</button>
+                  <button className={styles.secondaryButton} disabled={addUncertain} onClick={discardNewUser} type="button">Discard form</button>
+                </div>
+              </div>
+            ) : (
             <form noValidate onSubmit={handleCreate}>
               <ValidationSummary className={styles.validationSummary} errors={addErrors} fields={ADD_FIELDS} title="Check the fields below" />
+              <fieldset className={styles.addFieldset} disabled={adding || addUncertain}>
               <div className={styles.formGridTwo}>
                 <label className={styles.field}>
                   <span>Name <span className={styles.requiredMark}>Required</span></span>
@@ -1051,7 +1457,7 @@ export function AgencySetupClient() {
                     aria-invalid={Boolean(addErrors.displayName)}
                     aria-required="true"
                     autoComplete="name"
-                    onChange={(event) => { setNewUser((current) => ({ ...current, displayName: event.target.value })); setAddErrors((current) => ({ ...current, displayName: "" })); }}
+                    onChange={(event) => updateNewUser({ displayName: event.target.value }, ["displayName"])}
                     placeholder="Full name"
                     ref={addInitialRef}
                     value={newUser.displayName}
@@ -1067,7 +1473,7 @@ export function AgencySetupClient() {
                     aria-required="true"
                     autoComplete="email"
                     inputMode="email"
-                    onChange={(event) => { setNewUser((current) => ({ ...current, approvedGoogleEmail: event.target.value })); setAddErrors((current) => ({ ...current, approvedGoogleEmail: "" })); }}
+                    onChange={(event) => updateNewUser({ approvedGoogleEmail: event.target.value }, ["approvedGoogleEmail"])}
                     placeholder="name@example.com"
                     type="email"
                     value={newUser.approvedGoogleEmail}
@@ -1082,8 +1488,8 @@ export function AgencySetupClient() {
                     aria-invalid={Boolean(addErrors.role)}
                     aria-required="true"
                     onChange={(event) => {
-                      setNewUser((current) => ({ ...current, role: event.target.value as NewUserInput["role"] }));
-                      setAddErrors((current) => ({ ...current, role: "" }));
+                      const role = event.target.value as NewUserInput["role"];
+                      updateNewUser({ role, repParticipation: role === "ADMIN" && newUser.repParticipation }, ["role", "repProfile.displayName", "repProfile.hireDate"]);
                     }}
                     value={newUser.role}
                   >
@@ -1094,19 +1500,60 @@ export function AgencySetupClient() {
                 </label>
                 <label className={styles.field}>
                   <span>Access setting <span className={styles.requiredMark}>Required</span></span>
-                  <select id={ADD_FIELDS.accessSetting.id} aria-required="true" aria-invalid={Boolean(addErrors.accessSetting)} aria-describedby={addErrors.accessSetting ? "add-access-error" : undefined} onChange={(event) => { setNewUser((current) => ({ ...current, accessSetting: event.target.value as NewUserInput["accessSetting"] })); setAddErrors((current) => ({ ...current, accessSetting: "" })); }} value={newUser.accessSetting}>
+                  <select id={ADD_FIELDS.accessSetting.id} aria-required="true" aria-invalid={Boolean(addErrors.accessSetting)} aria-describedby={`add-access-help${addErrors.accessSetting ? " add-access-error" : ""}`} onChange={(event) => updateNewUser({ accessSetting: event.target.value as NewUserInput["accessSetting"] }, ["accessSetting"])} value={newUser.accessSetting}>
                     <option value="READY_FOR_FIRST_SIGN_IN">Ready for first sign-in</option>
                     <option value="INACTIVE">Inactive</option>
                   </select>
+                  <small id="add-access-help">Ready allows the approved Google account to connect after matching sign-in. Inactive denies access.</small>
                   <FieldError id="add-access-error" message={addErrors.accessSetting} />
                 </label>
               </div>
+              {newUser.role === "ADMIN" ? (
+                <div className={styles.participationPanel}>
+                  <label className={styles.participationOption}>
+                    <input id="add-rep-participation" type="checkbox" checked={newUser.repParticipation}
+                      aria-describedby="add-rep-participation-help"
+                      onChange={(event) => updateNewUser({ repParticipation: event.target.checked }, ["repProfile.displayName", "repProfile.hireDate"])} />
+                    <strong>Also participates as a Rep</strong>
+                  </label>
+                  <p id="add-rep-participation-help">The role stays Admin. Turn this on only if this person records their own production; Rep display name and hire date then become required.</p>
+                </div>
+              ) : null}
+              {(newUser.role === "REP" || (newUser.role === "ADMIN" && newUser.repParticipation)) ? (
+                <div className={styles.addRepFields}>
+                  <h3>Rep profile</h3>
+                  <p>Required for personal Activity and Stats, including when initial access is Inactive.</p>
+                  <div className={styles.formGridTwo}>
+                    <label className={styles.field}>
+                      <span>Rep display name <span className={styles.requiredMark}>Required</span></span>
+                      <input id={ADD_FIELDS["repProfile.displayName"].id} aria-required="true"
+                        aria-invalid={Boolean(addErrors["repProfile.displayName"])}
+                        aria-describedby={addErrors["repProfile.displayName"] ? "add-rep-name-error" : undefined}
+                        onChange={(event) => updateNewUser({ repDisplayName: event.target.value }, ["repProfile.displayName"])}
+                        value={newUser.repDisplayName} />
+                      <FieldError id="add-rep-name-error" message={addErrors["repProfile.displayName"]} />
+                    </label>
+                    <label className={styles.field}>
+                      <span>Hire date <span className={styles.requiredMark}>Required</span></span>
+                      <input id={ADD_FIELDS["repProfile.hireDate"].id} type="date" aria-required="true"
+                        aria-invalid={Boolean(addErrors["repProfile.hireDate"])}
+                        aria-describedby={addErrors["repProfile.hireDate"] ? "add-hire-date-error" : undefined}
+                        onChange={(event) => updateNewUser({ hireDate: event.target.value }, ["repProfile.hireDate"])}
+                        value={newUser.hireDate} />
+                      <FieldError id="add-hire-date-error" message={addErrors["repProfile.hireDate"]} />
+                    </label>
+                  </div>
+                </div>
+              ) : null}
+              </fieldset>
               {addError ? <div className={styles.dialogError} role="alert">{addError}</div> : null}
+              {adding ? <p role="status" aria-live="polite">Creating this user&apos;s setup.</p> : null}
               <div className={styles.dialogActions}>
-                <button className={styles.primaryButton} disabled={adding || Object.values(addErrors).some(Boolean)} type="submit">{adding ? "Creating…" : "Create draft"}</button>
+                <button className={styles.primaryButton} disabled={adding || Object.values(addErrors).some(Boolean)} ref={addRetryRef} type="submit">{adding ? "Creating…" : addPendingNavigation ? (addUncertain ? "Retry and continue" : "Create user and continue") : addUncertain ? "Retry confirmation" : "Create user"}</button>
                 <button className={styles.secondaryButton} disabled={adding} onClick={closeAdd} type="button">Cancel</button>
               </div>
             </form>
+            )}
           </div>
         </div>
       ) : null}
@@ -1115,13 +1562,13 @@ export function AgencySetupClient() {
         <div className={styles.dialogBackdrop}>
           <div aria-labelledby="unsaved-user-title" aria-modal="true" className={`${styles.dialog} ${styles.guardDialog}`} ref={guardDialogRef} role="dialog">
             <p className={styles.eyebrow}>Unsaved user</p>
-            <h2 id="unsaved-user-title">Save changes to {draft.displayName || "this user"}?</h2>
-            <p>{hasFieldErrors ? "Correct the highlighted fields before saving. Cancel to return to the editor, or discard your changes." : "Save this user before continuing, or discard the changes."}</p>
+            <h2 id="unsaved-user-title">{saveUncertain ? "Confirm the prior Save for" : "Save changes to"} {draft.displayName || "this user"}?</h2>
+            <p>{saveUncertain ? "Retry the previous Save to confirm its result, or cancel to review your entries." : removedUser ? "This user was removed. Cancel to review and copy your entries, or discard them to continue." : hasFieldErrors ? "Correct the highlighted fields before saving. Cancel to return to the editor, or discard your changes." : "Save this user before continuing, or discard the changes."}</p>
             {saveError ? <div className={styles.dialogError} role="alert">{saveError}</div> : null}
             <div className={styles.dialogActions}>
-              <button className={styles.primaryButton} disabled={saving || hasFieldErrors} onClick={() => void saveAndContinue()} ref={hasFieldErrors ? undefined : guardInitialRef} type="button">{saving ? "Saving…" : "Save changes"}</button>
-              <button className={styles.dangerButton} disabled={saving} onClick={discardAndContinue} type="button">Discard changes</button>
-              <button className={styles.secondaryButton} disabled={saving} onClick={cancelGuard} ref={hasFieldErrors ? guardInitialRef : undefined} type="button">Cancel</button>
+              <button className={styles.primaryButton} disabled={saving || hasFieldErrors || Boolean(saveConflict) || Boolean(removedUser)} onClick={() => void saveAndContinue()} ref={hasFieldErrors || saveConflict || removedUser ? undefined : guardInitialRef} type="button">{saving ? "Saving…" : saveUncertain ? "Retry confirmation" : "Save changes"}</button>
+              <button className={styles.dangerButton} disabled={saving || saveUncertain} onClick={discardAndContinue} type="button">Discard changes</button>
+              <button className={styles.secondaryButton} disabled={saving} onClick={cancelGuard} ref={hasFieldErrors || saveConflict || removedUser ? guardInitialRef : undefined} type="button">Cancel</button>
             </div>
           </div>
         </div>

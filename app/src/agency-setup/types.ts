@@ -78,7 +78,12 @@ export type NewUserInput = {
   approvedGoogleEmail: string;
   role: AgencyRole | "";
   accessSetting: AccessSetting;
+  repParticipation: boolean;
+  repDisplayName: string;
+  hireDate: string;
 };
+
+export type CreateUserInput = NewUserInput & { requestId: string };
 
 export type SaveUserInput = EditableUser;
 

@@ -41,7 +41,12 @@ function dependencies(currentUser = user, currentReps: OperationalRep[] = [rep],
     async createSessionCookie() { throw new Error("Cookie issuance is not used by this fixture"); },
   };
   return {
-    verifySession: (cookie: string | undefined) => verifyAdmittedServerSession(cookie, { auth, store }),
+    verifySession: (cookie: string | undefined) => verifyAdmittedServerSession(cookie, {
+      auth,
+      store,
+      readDeletedProviderCutoff: async () => undefined,
+      readDeletedEmailCutoff: async () => undefined,
+    }),
     identityStore: () => store,
     setupService: () => ({ async resolveActor(): Promise<never> { throw new Error("REP cannot use an Admin actor"); } }),
   };

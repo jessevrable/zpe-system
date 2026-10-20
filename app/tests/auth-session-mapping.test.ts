@@ -7,6 +7,7 @@ import {
   getSessionCookieOptions,
   SessionVerificationError,
   verifyServerSessionCookie,
+  verifyServerSessionIdentity,
   type FirebaseSessionAuth,
 } from "../src/server/auth/session";
 import {
@@ -69,6 +70,7 @@ test("creates a recent Google-authenticated Firebase Admin session cookie", asyn
   const result = await createServerSession("firebase-id-token", auth, nowSeconds);
 
   assert.equal(result.providerUid, "firebase-provider-uid");
+  assert.equal(result.authTimeSeconds, nowSeconds);
   assert.equal(result.sessionCookie, "server-session-cookie");
   assert.equal(revocationChecked, true);
   assert.ok(expiresIn > 0);
@@ -93,6 +95,7 @@ test("validates the server session with revocation checking", async () => {
   assert.deepEqual(await verifyServerSessionCookie("cookie", auth), {
     providerUid: "stable-provider-uid",
   });
+  assert.equal((await verifyServerSessionIdentity("cookie", auth)).authTimeSeconds, nowSeconds);
   assert.equal(revocationChecked, true);
 });
 

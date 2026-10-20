@@ -8,16 +8,100 @@ import type {
   ParsedActivityEntry,
 } from "../../august-mvp-shell/activity/types";
 import { PRODUCTION_ACTIVITY_TRUTH_SLICE_BOUNDARY } from "../../august-mvp-shell/activity/types";
+import { canonicalizeApprovedEmail, LOCKED_ROLE_TEMPLATE_VERSION } from "../agency-setup/domain";
+import { DELETED_EMAIL_CUTOFFS, DELETED_PROVIDER_CUTOFFS, deletedEmailCutoffDocumentId, deletedProviderCutoffDocumentId } from "../agency-setup/deletion-guard";
 
 type FirestoreValue = { stringValue: string } | { integerValue: string } | { booleanValue: boolean };
 type FirestoreDocument = { fields?: Record<string, FirestoreValue> };
 
 export class ActivityTruthWriteError extends Error {
   constructor(
-    readonly protectedReason: "MISSING_ACTIVITY_ROW" | "SCHEMA_OR_VERSION_MISMATCH",
+    readonly protectedReason: "MISSING_ACTIVITY_ROW" | "SCHEMA_OR_VERSION_MISMATCH" | "UNAUTHORIZED_ACTOR",
     detail: string,
     readonly status = 502,
   ) { super(detail); }
+}
+
+export type ActivityWriteIdentity =
+  | { kind: "B075_SMOKE" }
+  | {
+      kind: "PRODUCTION";
+      agencyId: string;
+      approvedEmail: string;
+      authTimeSeconds?: number;
+      mappingId: string;
+      providerUid: string;
+      repId: string;
+      role: "REP" | "ADMIN";
+      userId: string;
+    };
+
+function identityChanged(): never {
+  throw new ActivityTruthWriteError(
+    "UNAUTHORIZED_ACTOR",
+    "Current production Activity identity is no longer eligible. Reload Activity before trying again.",
+    403,
+  );
+}
+
+async function checkProductionIdentityInTransaction(
+  transaction: Transaction,
+  store: Pick<Firestore, "doc">,
+  identity: Extract<ActivityWriteIdentity, { kind: "PRODUCTION" }>,
+) {
+  const userRef = store.doc(`zpeOperationalUsers/${identity.userId}`);
+  const repRef = store.doc(`zpeOperationalReps/${identity.repId}`);
+  const mappingRef = store.doc(`zpeOperationalUserRepMappings/${identity.mappingId}`);
+  const providerCutoffRef = store.doc(`${DELETED_PROVIDER_CUTOFFS}/${deletedProviderCutoffDocumentId(identity.providerUid)}`);
+  const emailCutoffRef = store.doc(`${DELETED_EMAIL_CUTOFFS}/${deletedEmailCutoffDocumentId(identity.approvedEmail)}`);
+  const assignmentRef = identity.role === "ADMIN"
+    ? store.doc(`zpeAgencySetupRoleAssignments/${identity.userId}`)
+    : undefined;
+  const [userSnapshot, repSnapshot, mappingSnapshot, assignmentSnapshot, providerCutoffSnapshot, emailCutoffSnapshot] = await Promise.all([
+    transaction.get(userRef),
+    transaction.get(repRef),
+    transaction.get(mappingRef),
+    assignmentRef ? transaction.get(assignmentRef) : Promise.resolve(undefined),
+    transaction.get(providerCutoffRef),
+    transaction.get(emailCutoffRef),
+  ]);
+  const user = userSnapshot.data();
+  const rep = repSnapshot.data();
+  const mapping = mappingSnapshot.data();
+  const assignment = assignmentSnapshot?.data();
+  const providerCutoff = providerCutoffSnapshot.data()?.cutoffEpochSeconds;
+  const emailCutoff = emailCutoffSnapshot.data()?.cutoffEpochSeconds;
+  if (!userSnapshot.exists || !repSnapshot.exists || !mappingSnapshot.exists ||
+    (providerCutoffSnapshot.exists && (!Number.isInteger(providerCutoff) || typeof providerCutoff !== "number" ||
+      !Number.isInteger(identity.authTimeSeconds) || identity.authTimeSeconds! <= providerCutoff)) ||
+    (emailCutoffSnapshot.exists && (!Number.isInteger(emailCutoff) || typeof emailCutoff !== "number" ||
+      !Number.isInteger(identity.authTimeSeconds) || identity.authTimeSeconds! <= emailCutoff)) ||
+    user?.agencyId !== identity.agencyId || user.providerUid !== identity.providerUid ||
+    typeof user.approvedEmail !== "string" ||
+    canonicalizeApprovedEmail(user.approvedEmail) !== identity.approvedEmail ||
+    user.role !== identity.role || user.status !== "ACTIVE" ||
+    user.operationalStatus !== "OPERATIONAL" ||
+    user.accessSetting !== "READY_FOR_FIRST_SIGN_IN" || user.draft !== false ||
+    user.setupIssue || user.repParticipationRecoveryRequired === true ||
+    typeof user.displayName !== "string" || !user.displayName.trim() ||
+    rep?.agencyId !== identity.agencyId || rep.lifecycleStatus !== "ACTIVE" ||
+    rep.operationalStatus !== "OPERATIONAL" ||
+    typeof rep.displayName !== "string" || !rep.displayName.trim() ||
+    mapping?.agencyId !== identity.agencyId || mapping.userId !== identity.userId ||
+    mapping.repId !== identity.repId || mapping.status !== "ACTIVE" ||
+    mapping.active !== true || mapping.primary !== true ||
+    (identity.role === "ADMIN" && (
+      user.repParticipation !== true || user.repId !== identity.repId ||
+      user.mappingId !== identity.mappingId || assignment?.userId !== identity.userId ||
+      assignment.agencyId !== identity.agencyId || assignment.roleId !== "ADMIN" ||
+      assignment.status !== "ACTIVE" || assignment.templateVersion !== LOCKED_ROLE_TEMPLATE_VERSION
+    ))) identityChanged();
+  return {
+    actor: { id: identity.userId as User["id"], displayName: user.displayName.trim() },
+    ownerRep: { id: identity.repId as Rep["id"], displayName: rep.displayName.trim() },
+    repRef,
+    userRef,
+  };
 }
 
 const sourceDocuments = [
@@ -286,39 +370,48 @@ function matchesSubmission(row: ActivityOfficialRow, parsed: ParsedActivityEntry
 
 /** Both existing documents are written atomically; retries never manufacture a second accepted edit. */
 export async function persistActivityTruthWrite({
-  store, rowPath, tracePath, actor, ownerRep, parsed, actionType, timestamp,
+  store, rowPath, tracePath, actor, ownerRep, identity, parsed, actionType, timestamp,
 }: {
   store: Pick<Firestore, "doc" | "runTransaction">;
   rowPath: string;
   tracePath: (traceId: string) => string;
   actor: Pick<User, "id" | "displayName">;
   ownerRep: Pick<Rep, "id" | "displayName">;
+  identity: ActivityWriteIdentity;
   parsed: ParsedActivityEntry;
   actionType: "CREATE" | "UPDATE";
   timestamp: string;
 }): Promise<{ row: ActivityOfficialRow; trace: ActivityTraceEntry }> {
   return store.runTransaction(async (transaction: Transaction) => {
+    const current = identity.kind === "PRODUCTION"
+      ? await checkProductionIdentityInTransaction(transaction, store, identity)
+      : undefined;
+    if (current && (actor.id !== current.actor.id || ownerRep.id !== current.ownerRep.id)) {
+      identityChanged();
+    }
+    const currentActor = current?.actor ?? actor;
+    const currentOwnerRep = current?.ownerRep ?? ownerRep;
     const rowRef = store.doc(rowPath);
     const snapshot = await transaction.get(rowRef);
     const existingRow = snapshot.exists
       ? parseStoredRow({ fields: { rowJson: stringField(snapshot.data()?.rowJson ?? "") } })
       : undefined;
 
-    if (existingRow && (existingRow.activityOwnerRep.repId !== ownerRep.id || existingRow.date !== parsed.date)) {
+    if (existingRow && (existingRow.activityOwnerRep.repId !== currentOwnerRep.id || existingRow.date !== parsed.date)) {
       throw new ActivityTruthWriteError("SCHEMA_OR_VERSION_MISMATCH", "Stored Activity ownership or date is inconsistent.");
     }
     if (actionType === "UPDATE" && !existingRow) {
       throw new ActivityTruthWriteError("MISSING_ACTIVITY_ROW", "Requested production Activity row is missing for update.", 404);
     }
 
-    if (existingRow && matchesSubmission(existingRow, parsed, actor.id)) {
+    if (existingRow && matchesSubmission(existingRow, parsed, currentActor.id)) {
       const previousTrace = await transaction.get(store.doc(tracePath(traceIdForRow(existingRow))));
       if (previousTrace.exists) {
         let trace: ActivityTraceEntry;
         try { trace = JSON.parse(previousTrace.data()?.traceJson ?? "") as ActivityTraceEntry; }
         catch { throw new ActivityTruthWriteError("SCHEMA_OR_VERSION_MISMATCH", "Stored Activity trace is unreadable."); }
         if (trace.id !== traceIdForRow(existingRow) || trace.rowId !== existingRow.id ||
-            trace.ownerRep?.repId !== ownerRep.id || trace.actor?.userId !== actor.id ||
+            trace.ownerRep?.repId !== currentOwnerRep.id || trace.actor?.userId !== currentActor.id ||
             trace.rowDate !== parsed.date || trace.boundary !== PRODUCTION_ACTIVITY_TRUTH_SLICE_BOUNDARY ||
             trace.timestamp !== existingRow.updatedAt ||
             trace.validationResult !== "ACCEPTED" || trace.productionAuditStorage !== true) {
@@ -329,15 +422,19 @@ export async function persistActivityTruthWrite({
       // Legacy rows used random trace IDs. A normal audited update establishes the deterministic receipt.
     }
 
-    const row = buildProductionRow({ actor, ownerRep, existingRow, parsed, timestamp });
+    const row = buildProductionRow({ actor: currentActor, ownerRep: currentOwnerRep, existingRow, parsed, timestamp });
     const trace = createTrace({
       actionType: existingRow ? "UPDATE" : actionType,
-      actor, ownerRep, prior: existingRow, result: "ACCEPTED",
+      actor: currentActor, ownerRep: currentOwnerRep, prior: existingRow, result: "ACCEPTED",
       rowDate: row.date, rowId: row.id, timestamp,
       newValueSummary: summarizeValues(parsed),
       validationMessages: ["Production Activity row accepted for the first truth slice."],
     });
     trace.id = traceIdForRow(row);
+    if (current) {
+      transaction.update(current.userRef, { hasOperationalActivity: true });
+      transaction.update(current.repRef, { hasOperationalActivity: true });
+    }
     transaction.set(rowRef, storedData(rowToDocument(row)));
     transaction.set(store.doc(tracePath(trace.id)), storedData(traceToDocument(trace)));
     return { row, trace };

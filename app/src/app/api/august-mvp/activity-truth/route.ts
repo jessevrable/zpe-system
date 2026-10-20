@@ -46,6 +46,7 @@ import {
   createTrace,
   parseStoredRow,
   persistActivityTruthWrite,
+  type ActivityWriteIdentity,
 } from "../../../../server/activity/activity-truth-write";
 
 export const runtime = "nodejs";
@@ -66,6 +67,7 @@ type ContextValidation =
       ok: true;
       actor: Pick<User, "id" | "displayName">;
       ownerRep: Pick<Rep, "id" | "displayName">;
+      identity: ActivityWriteIdentity;
     }
   | {
       ok: false;
@@ -405,7 +407,7 @@ function validateSmokeContext(
     requiresUserMappingContext: true,
     boundary: "B075 route-limited non-operational smoke rep; never operational.",
   };
-  return { ok: true, actor, ownerRep };
+  return { ok: true, actor, ownerRep, identity: { kind: "B075_SMOKE" } };
 }
 
 function identityFailureReason(
@@ -426,12 +428,16 @@ async function validateContext(
   }
 
   let providerUid: string;
+  let approvedEmail: string;
+  let authTimeSeconds: number | undefined;
 
   try {
     const session = await verifyAdmittedServerSession(
       request.cookies.get(ZPE_SESSION_COOKIE_NAME)?.value,
     );
     providerUid = session.providerUid;
+    approvedEmail = session.email;
+    authTimeSeconds = session.authTimeSeconds;
   } catch (error) {
     if (error instanceof AppAdmissionError) {
       return { ok: false, issues: [{ field: "date", message: "Current allowed-user access is required." }], protectedReason: "UNAUTHORIZED_ACTOR", detail: "Current allowed-user access is required before Activity can be opened.", status: 403 };
@@ -500,6 +506,17 @@ async function validateContext(
     ok: true,
     actor,
     ownerRep,
+    identity: {
+      kind: "PRODUCTION",
+      agencyId: resolved.user.agencyId,
+      approvedEmail,
+      authTimeSeconds,
+      mappingId: resolved.mapping.id,
+      providerUid: resolved.providerUid,
+      repId: resolved.rep.id,
+      role: resolved.role,
+      userId: resolved.user.id,
+    },
   };
 }
 
@@ -750,6 +767,7 @@ export async function POST(
       tracePath: (traceId) => activityTracePath(context.ownerRep.id, formValidation.parsed.date, traceId),
       actor: context.actor,
       ownerRep: context.ownerRep,
+      identity: context.identity,
       parsed: formValidation.parsed,
       actionType,
       timestamp,
