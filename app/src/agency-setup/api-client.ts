@@ -9,29 +9,9 @@ import { hasRepParticipation } from "../auth/rep-participation";
 import { isAccessOnlyDeactivation } from "./form-feedback";
 
 const AGENCY_SETUP_ENDPOINT = "/api/agency-setup";
-const DELETION_ENDPOINT = `${AGENCY_SETUP_ENDPOINT}/deletion`;
-
-export type AgencySetupDeletionPreview = {
-  userId: string;
-  displayName: string;
-  setupVersion: number;
-  eligible: boolean;
-  blockingReasons: string[];
-  effects: string[];
-  previewRef?: string;
-};
-
-export type AgencySetupDeleteInput = {
-  userId: string;
-  setupVersion: number;
-  previewRef: string;
-  confirmUserId: string;
-  confirmation: "DELETE";
-};
 
 export class AgencySetupApiError extends Error {
   readonly fieldErrors?: Record<string, string>;
-  readonly blockingReasons?: string[];
   readonly reason?: string;
   readonly status: number;
 
@@ -40,21 +20,18 @@ export class AgencySetupApiError extends Error {
     status: number,
     fieldErrors?: Record<string, string>,
     reason?: string,
-    blockingReasons?: string[],
   ) {
     super(message);
     this.name = "AgencySetupApiError";
     this.status = status;
     this.fieldErrors = fieldErrors;
     this.reason = reason;
-    this.blockingReasons = blockingReasons;
   }
 }
 
 type ErrorEnvelope = {
   reason?: string;
   fieldErrors?: Record<string, string>;
-  blockingReasons?: string[];
 };
 
 const ERROR_MESSAGES: Record<string, string> = {
@@ -77,10 +54,6 @@ const ERROR_MESSAGES: Record<string, string> = {
   SETUP_NEEDS_ATTENTION: "Setup needs attention before access can become active.",
   REQUEST_NOT_ALLOWED: "This request could not be completed.",
   AGENCY_SETUP_UNAVAILABLE: "Agency Setup is temporarily unavailable. Try again.",
-  DELETE_BLOCKED: "This user cannot be deleted while the listed safeguards apply.",
-  DELETE_PREVIEW_STALE: "The deletion preview is out of date. Review a fresh preview.",
-  DELETE_PREVIEW_INVALID: "The deletion preview expired or is no longer valid. Review a fresh preview.",
-  DELETE_PROOF_UNAVAILABLE: "Deletion could not be confirmed right now. Retry the same request.",
 };
 
 async function readJson(response: Response): Promise<unknown> {
@@ -111,24 +84,9 @@ async function request<T>(init?: RequestInit, endpoint = AGENCY_SETUP_ENDPOINT):
       response.status,
       envelope.fieldErrors,
       envelope.reason,
-      envelope.blockingReasons,
     );
   }
   return body as T;
-}
-
-export async function loadDeletionPreview(userId: string): Promise<AgencySetupDeletionPreview> {
-  const body = await request<{ ok: true; preview: AgencySetupDeletionPreview }>(undefined,
-    `${DELETION_ENDPOINT}?userId=${encodeURIComponent(userId)}`);
-  return body.preview;
-}
-
-export async function deleteAgencyUser(input: AgencySetupDeleteInput): Promise<{ deletedUserId: string; replayed: boolean }> {
-  const body = await request<{ ok: true; deletedUserId: string; replayed: boolean }>({
-    method: "DELETE",
-    body: JSON.stringify(input),
-  }, DELETION_ENDPOINT);
-  return { deletedUserId: body.deletedUserId, replayed: body.replayed };
 }
 
 function unwrapUser(body: unknown): AgencySetupUser {

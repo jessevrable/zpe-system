@@ -1328,48 +1328,6 @@
   margin-top: 20px;
 }
 
-.deleteIdentity {
-  display: grid;
-  gap: 3px;
-  overflow-wrap: anywhere;
-}
-
-.deleteIdentity strong {
-  color: var(--ink);
-  font-size: 0.95rem;
-}
-
-.deleteEffects,
-.deleteBlockers,
-.deleteUncertain {
-  margin: 16px 0;
-  border: 1px solid var(--line);
-  border-radius: 9px;
-  background: #fafbfa;
-  padding: 13px 15px;
-  color: var(--ink);
-  font-size: 0.78rem;
-  line-height: 1.5;
-}
-
-.deleteBlockers,
-.deleteUncertain {
-  border-color: #e7c3be;
-  background: var(--red-bg);
-  color: var(--red);
-}
-
-.deleteEffects ul,
-.deleteBlockers ul {
-  margin: 8px 0 0;
-  padding-left: 20px;
-}
-
-.deleteEffects li + li,
-.deleteBlockers li + li {
-  margin-top: 6px;
-}
-
 .removedNotice {
   margin: 18px 26px 0;
   border: 1px solid #e7c3be;

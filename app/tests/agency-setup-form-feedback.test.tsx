@@ -8,7 +8,6 @@ import {
   EDITOR_FIELDS,
   attemptSave,
   changedFieldCount,
-  createLatestRequestGate,
   equalDraft,
   equalNewUser,
   firstInvalidId,
@@ -16,14 +15,13 @@ import {
   isAccessOnlyDeactivation,
   isSaveShortcut,
   mergeConfirmedDraft,
-  reconcileDeletedSelection,
   retainSelectedUser,
   requiresEditorGuard,
   requiresLeaveGuard,
   validateEditor,
   validateNewUser,
 } from "../src/agency-setup/form-feedback";
-import { AgencySetupApiError, createAgencyUser, deleteAgencyUser, loadDeletionPreview, saveAgencyUser } from "../src/agency-setup/api-client";
+import { createAgencyUser, saveAgencyUser } from "../src/agency-setup/api-client";
 import { ValidationSummary } from "../src/agency-setup/validation-summary";
 import type { AgencySetupUser, EditableUser } from "../src/agency-setup/types";
 
@@ -52,6 +50,13 @@ const savedAdmin: AgencySetupUser = {
   repProfile: { displayName: "Sample Admin", hireDate: "2026-01-01", lifecycleStatus: "ACTIVE" },
   validationIssues: [],
 };
+
+test("Agency Setup has no browser deletion control or request client", () => {
+  const screen = readFileSync(new URL("../src/agency-setup/agency-setup-client.tsx", import.meta.url), "utf8");
+  const api = readFileSync(new URL("../src/agency-setup/api-client.ts", import.meta.url), "utf8");
+  assert.doesNotMatch(screen, /Delete user|deleteAgencyUser|loadDeletionPreview|deleteOpen/);
+  assert.doesNotMatch(api, /\/api\/agency-setup\/deletion|deleteAgencyUser|loadDeletionPreview/);
+});
 
 test("Add User identifies every missing basic field before create", () => {
   const empty = { displayName: "", approvedGoogleEmail: "", role: "" as const,
@@ -126,29 +131,6 @@ test("a selected user remains in a filtered list exactly once", () => {
   assert.deepEqual(retainSelectedUser([], null), []);
 });
 
-test("late deletion preview responses cannot replace a newer target or a closed panel", async () => {
-  const gate = createLatestRequestGate();
-  const displayed: string[] = [];
-  const first = gate.begin();
-  const second = gate.begin();
-  await Promise.resolve();
-  if (gate.accepts(second)) displayed.push("user-B");
-  if (gate.accepts(first)) displayed.push("user-A");
-  assert.deepEqual(displayed, ["user-B"]);
-  gate.invalidate();
-  assert.equal(gate.accepts(second), false);
-});
-
-test("deletion retry retains a different selected user's unsaved draft", () => {
-  const selected = { id: "user-B" };
-  const draft = { id: "user-B", displayName: "Unsaved name" };
-  const result = reconcileDeletedSelection([{ id: "user-A" }, selected], "user-A", "user-B", draft);
-  assert.deepEqual(result.remaining, [selected]);
-  assert.equal(result.nextUser, selected);
-  assert.equal(result.retainDraft, true);
-  assert.equal(reconcileDeletedSelection([{ id: "user-A" }, selected], "user-A", "user-A", { id: "user-A" }).retainDraft, false);
-});
-
 test("valid Save makes one request and returns the confirmed user", async () => {
   const draft = { ...adminDraft, repParticipation: true, repDisplayName: "Sample Admin", hireDate: "2026-01-01" };
   assert.deepEqual(validateEditor(draft), {});
@@ -196,18 +178,17 @@ test("an unconfirmed Save keeps its affordance and leave guard after fields retu
   const editorNeedsGuard = requiresEditorGuard(reverted, adminDraft, true, false);
   assert.equal(editorNeedsGuard, true); // The same predicate controls the Save bar and navigation prompt.
   assert.equal(requiresLeaveGuard({ editorNeedsGuard, saving: false, addDirty: false, adding: false,
-    addUncertain: false, deleteUncertain: false, deleting: false }), true);
+    addUncertain: false }), true);
   assert.equal(requiresEditorGuard(reverted, adminDraft, false, false, true), true);
   assert.equal(requiresEditorGuard(reverted, adminDraft, false, false), false);
 });
 
-test("pending Add and Delete outcomes continue to guard leaving with no dirty editor", () => {
+test("pending Add outcomes continue to guard leaving with no dirty editor", () => {
   const clear = { editorNeedsGuard: false, saving: false, addDirty: false, adding: false,
-    addUncertain: false, deleteUncertain: false, deleting: false };
+    addUncertain: false };
   assert.equal(requiresLeaveGuard(clear), false);
   assert.equal(requiresLeaveGuard({ ...clear, addDirty: true }), true);
   assert.equal(requiresLeaveGuard({ ...clear, addUncertain: true }), true);
-  assert.equal(requiresLeaveGuard({ ...clear, deleteUncertain: true }), true);
 });
 
 test("access-only deactivation bypasses damaged Rep fields but mixed edits still fail", () => {
@@ -277,61 +258,6 @@ test("access-only deactivation PATCH omits damaged Rep profile", async () => {
   } finally {
     globalThis.fetch = original;
   }
-});
-
-test("deletion preview and exact confirmed request use the dedicated endpoint", async () => {
-  const original = globalThis.fetch;
-  const calls: { url: string; method: string; body?: Record<string, unknown> }[] = [];
-  globalThis.fetch = async (input, init) => {
-    calls.push({ url: String(input), method: init?.method ?? "GET",
-      body: init?.body ? JSON.parse(String(init.body)) as Record<string, unknown> : undefined });
-    return new Response(JSON.stringify(calls.length === 1 ? { ok: true, preview: {
-      userId: "user-1", displayName: "Sample", setupVersion: 3, eligible: true,
-      blockingReasons: [], effects: ["Remove setup"], previewRef: "ref-123",
-    } } : { ok: true, deletedUserId: "user-1", replayed: false }),
-    { status: 200, headers: { "content-type": "application/json" } });
-  };
-  try {
-    const preview = await loadDeletionPreview("user-1");
-    assert.equal(preview.previewRef, "ref-123");
-    const request = { userId: preview.userId, setupVersion: preview.setupVersion,
-      previewRef: preview.previewRef!, confirmUserId: preview.userId, confirmation: "DELETE" as const };
-    assert.deepEqual(await deleteAgencyUser(request), { deletedUserId: "user-1", replayed: false });
-    assert.equal(calls[0]?.url, "/api/agency-setup/deletion?userId=user-1");
-    assert.equal(calls[1]?.url, "/api/agency-setup/deletion");
-    assert.equal(calls[1]?.method, "DELETE");
-    assert.deepEqual(calls[1]?.body, request);
-  } finally { globalThis.fetch = original; }
-});
-
-test("deletion conflict preserves blocker reasons for inline explanation", async () => {
-  const original = globalThis.fetch;
-  globalThis.fetch = async () => new Response(JSON.stringify({ ok: false, reason: "DELETE_BLOCKED",
-    blockingReasons: ["OPERATIONAL_HISTORY"] }),
-  { status: 409, headers: { "content-type": "application/json" } });
-  try {
-    await assert.rejects(loadDeletionPreview("user-1"), (error: unknown) =>
-      error instanceof AgencySetupApiError && error.reason === "DELETE_BLOCKED" &&
-      error.blockingReasons?.[0] === "OPERATIONAL_HISTORY");
-  } finally { globalThis.fetch = original; }
-});
-
-test("an unconfirmed delete can retry the identical preview request", async () => {
-  const original = globalThis.fetch;
-  const bodies: string[] = [];
-  globalThis.fetch = async (_input, init) => {
-    bodies.push(String(init?.body));
-    if (bodies.length === 1) throw new TypeError("Response lost");
-    return new Response(JSON.stringify({ ok: true, deletedUserId: "user-1", replayed: true }),
-      { status: 200, headers: { "content-type": "application/json" } });
-  };
-  try {
-    const request = { userId: "user-1", setupVersion: 3, previewRef: "ref-123",
-      confirmUserId: "user-1", confirmation: "DELETE" as const };
-    await assert.rejects(deleteAgencyUser(request));
-    assert.deepEqual(await deleteAgencyUser(request), { deletedUserId: "user-1", replayed: true });
-    assert.deepEqual(bodies, [JSON.stringify(request), JSON.stringify(request)]);
-  } finally { globalThis.fetch = original; }
 });
 
 test("mobile layout stacks form fields, role choices and Save controls", () => {

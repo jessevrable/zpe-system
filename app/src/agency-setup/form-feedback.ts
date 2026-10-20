@@ -49,23 +49,6 @@ export function retainSelectedUser<T extends { id: string }>(matching: T[], sele
     : matching;
 }
 
-export function reconcileDeletedSelection<T extends { id: string }>(
-  users: T[], deletedId: string, selectedId: string | null, draft: { id: string } | null,
-): { remaining: T[]; nextUser: T | null; retainDraft: boolean } {
-  const remaining = users.filter((user) => user.id !== deletedId);
-  const nextUser = remaining.find((user) => user.id === selectedId) ?? remaining[0] ?? null;
-  return { remaining, nextUser, retainDraft: Boolean(draft && nextUser && draft.id === nextUser.id) };
-}
-
-export function createLatestRequestGate() {
-  let current = 0;
-  return {
-    begin: () => ++current,
-    invalidate: () => { current += 1; },
-    accepts: (request: number) => request === current,
-  };
-}
-
 function validateEmail(value: string): boolean {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim());
 }
@@ -176,8 +159,6 @@ export function requiresLeaveGuard(state: {
   addDirty: boolean;
   adding: boolean;
   addUncertain: boolean;
-  deleteUncertain: boolean;
-  deleting: boolean;
 }): boolean {
   return Object.values(state).some(Boolean);
 }

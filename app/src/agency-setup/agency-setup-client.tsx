@@ -16,26 +16,20 @@ import { hasRepParticipation } from "../auth/rep-participation";
 import {
   AgencySetupApiError,
   createAgencyUser,
-  deleteAgencyUser,
   loadAgencySetup,
-  loadDeletionPreview,
   saveAgencyUser,
-  type AgencySetupDeleteInput,
-  type AgencySetupDeletionPreview,
 } from "./api-client";
 import {
   ADD_FIELDS,
   EDITOR_FIELDS,
   attemptSave,
   changedFieldCount,
-  createLatestRequestGate,
   equalDraft,
   equalNewUser,
   firstInvalidId,
   focusField,
   isSaveShortcut,
   mergeConfirmedDraft,
-  reconcileDeletedSelection,
   retainSelectedUser,
   requiresEditorGuard,
   requiresLeaveGuard,
@@ -98,21 +92,6 @@ const NAV_ITEMS = [
   { href: "/leaderboard", label: "Leaderboard" },
   { href: "/agency-setup", label: "Setup" },
 ] as const;
-
-const DELETION_BLOCKER_LABELS: Record<string, string> = {
-  SELF_DELETION_NOT_ALLOWED: "You cannot delete your own ZPE setup.",
-  LAST_ACTIVE_ADMIN: "This is the last active Admin account.",
-  OPERATIONAL_HISTORY: "This user has operational history that must be retained.",
-  ACTOR_HISTORY: "This user is referenced in saved activity history.",
-  SHARED_REP: "The Rep profile is shared with another setup.",
-  SETUP_DEPENDENCY_CONFLICT: "A setup dependency needs review.",
-  BOOTSTRAP_IDENTITY: "The first Admin identity cannot be deleted.",
-  UNREADABLE_HISTORY: "History could not be verified. Try again later.",
-};
-
-function deletionBlockerLabel(reason: string): string {
-  return DELETION_BLOCKER_LABELS[reason] ?? "A deletion safeguard needs review.";
-}
 
 function deriveOverview(users: AgencySetupUser[]): AgencySetupOverview {
   return users.reduce<AgencySetupOverview>(
@@ -328,7 +307,6 @@ export function AgencySetupClient() {
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [saveError, setSaveError] = useState<string | null>(null);
   const [saveSuccess, setSaveSuccess] = useState<string | null>(null);
-  const [deleteSuccess, setDeleteSuccess] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [saveUncertain, setSaveUncertain] = useState(false);
   const [saveConflict, setSaveConflict] = useState<{ user: AgencySetupUser; baseline: EditableUser } | null>(null);
@@ -340,13 +318,6 @@ export function AgencySetupClient() {
   const [addUncertain, setAddUncertain] = useState(false);
   const [addConfirmDiscard, setAddConfirmDiscard] = useState(false);
   const [addPendingNavigation, setAddPendingNavigation] = useState(false);
-  const [deleteOpen, setDeleteOpen] = useState(false);
-  const [deleteLoading, setDeleteLoading] = useState(false);
-  const [deleting, setDeleting] = useState(false);
-  const [deletePreview, setDeletePreview] = useState<AgencySetupDeletionPreview | null>(null);
-  const [deleteError, setDeleteError] = useState<string | null>(null);
-  const [deleteConfirmation, setDeleteConfirmation] = useState("");
-  const [deleteUncertain, setDeleteUncertain] = useState(false);
   const [guardOpen, setGuardOpen] = useState(false);
   const [announcement, setAnnouncement] = useState("");
   const [focusTarget, setFocusTarget] = useState<string | null>(null);
@@ -361,18 +332,12 @@ export function AgencySetupClient() {
   const savedDraftRef = useRef<EditableUser | null>(null);
   const createAttemptRef = useRef<{ input: NewUserInput; requestId: string } | null>(null);
   const saveAttemptRef = useRef<{ input: EditableUser; saved: EditableUser; requestId: string } | null>(null);
-  const deleteAttemptRef = useRef<AgencySetupDeleteInput | null>(null);
-  const deletePreviewGateRef = useRef(createLatestRequestGate());
   const savingRef = useRef(false);
-  const deletingRef = useRef(false);
   const addDialogRef = useRef<HTMLDivElement>(null);
   const addInitialRef = useRef<HTMLInputElement>(null);
   const addRetryRef = useRef<HTMLButtonElement>(null);
   const guardDialogRef = useRef<HTMLDivElement>(null);
   const guardInitialRef = useRef<HTMLButtonElement>(null);
-  const deleteDialogRef = useRef<HTMLDivElement>(null);
-  const deleteInitialRef = useRef<HTMLButtonElement>(null);
-  const deleteOpenerRef = useRef<HTMLButtonElement>(null);
   const editorTitleRef = useRef<HTMLHeadingElement>(null);
   const selectedUserRef = useRef<AgencySetupUser | null>(null);
 
@@ -391,7 +356,7 @@ export function AgencySetupClient() {
   const addDirty = !equalNewUser(newUser, EMPTY_NEW_USER);
   const hasFieldErrors = Object.values(fieldErrors).some(Boolean);
   const leaveNeedsGuard = requiresLeaveGuard({
-    editorNeedsGuard, saving, addDirty, adding, addUncertain, deleteUncertain, deleting,
+    editorNeedsGuard, saving, addDirty, adding, addUncertain,
   });
 
   const fetchSetup = useCallback(async (signal?: AbortSignal) => {
@@ -487,19 +452,10 @@ export function AgencySetupClient() {
     pendingActionRef.current = null;
     setGuardOpen(false);
   }, [saving]);
-  const closeDelete = useCallback(() => {
-    if (!deletingRef.current) {
-      deletePreviewGateRef.current.invalidate();
-      setDeleteOpen(false);
-    }
-  }, []);
-
   useDialogIsolation(addOpen, addDialogRef);
   useDialogIsolation(guardOpen, guardDialogRef);
-  useDialogIsolation(deleteOpen, deleteDialogRef);
   useDialogFocus(addOpen, addDialogRef, addUncertain ? addRetryRef : addInitialRef, closeAdd);
   useDialogFocus(guardOpen, guardDialogRef, guardInitialRef, cancelGuard);
-  useDialogFocus(deleteOpen, deleteDialogRef, deleteInitialRef, closeDelete);
 
   useEffect(() => {
     if (!focusTarget || (guardOpen && !addOpen)) return;
@@ -527,11 +483,6 @@ export function AgencySetupClient() {
         setAnnouncement("Finish or review the pending Add User form before leaving.");
         return;
       }
-      if (deleteUncertain && !deleteOpen) {
-        setDeleteOpen(true);
-        setAnnouncement("Confirm the pending deletion result before leaving.");
-        return;
-      }
       if (editorNeedsGuard) {
         pendingActionRef.current = { action, nativeNavigation };
         setGuardOpen(true);
@@ -539,7 +490,7 @@ export function AgencySetupClient() {
         action();
       }
     },
-    [addDirty, addOpen, addUncertain, deleteOpen, deleteUncertain, editorNeedsGuard],
+    [addDirty, addOpen, addUncertain, editorNeedsGuard],
   );
 
   const runConfirmedNativeNavigation = useCallback((action: () => void) => {
@@ -594,7 +545,7 @@ export function AgencySetupClient() {
       // the next Back while all router listeners still see the same URL.
       if (window.location.href !== guard.url) event.stopImmediatePropagation();
       window.history.pushState(guard.markerState, "", guard.url);
-      if (adding || deleting || savingRef.current) {
+      if (adding || savingRef.current) {
         setAnnouncement("Wait for the current request to finish before leaving.");
         return;
       }
@@ -606,16 +557,11 @@ export function AgencySetupClient() {
         setAnnouncement("Review the Add User form before leaving.");
         return;
       }
-      if (deleteUncertain) {
-        setDeleteOpen(true);
-        setAnnouncement("Confirm the pending deletion result before leaving.");
-        return;
-      }
       requestAction(continueHistoryBack, true);
     }
     window.addEventListener("popstate", guardHistoryNavigation, true);
     return () => window.removeEventListener("popstate", guardHistoryNavigation, true);
-  }, [addDirty, addUncertain, adding, continueHistoryBack, deleteUncertain, deleting, leaveNeedsGuard, requestAction]);
+  }, [addDirty, addUncertain, adding, continueHistoryBack, leaveNeedsGuard, requestAction]);
 
   const selectUser = useCallback(
     (user: AgencySetupUser) => {
@@ -823,7 +769,7 @@ export function AgencySetupClient() {
   }, [guardOpen, savedDraft, saveConflict, removedUser, sessionState, refreshSession]);
 
   useEffect(() => {
-    if (!dirty || addOpen || guardOpen || deleteOpen || saveConflict) return;
+    if (!dirty || addOpen || guardOpen || saveConflict) return;
     function saveFromKeyboard(event: KeyboardEvent) {
       if (!isSaveShortcut(event)) return;
       event.preventDefault();
@@ -831,7 +777,7 @@ export function AgencySetupClient() {
     }
     window.addEventListener("keydown", saveFromKeyboard);
     return () => window.removeEventListener("keydown", saveFromKeyboard);
-  }, [addOpen, deleteOpen, dirty, guardOpen, handleSave, saveConflict]);
+  }, [addOpen, dirty, guardOpen, handleSave, saveConflict]);
 
   const handleCreate = useCallback(
     async (event?: FormEvent<HTMLFormElement>) => {
@@ -1013,104 +959,6 @@ export function AgencySetupClient() {
     });
   }
 
-  async function beginDelete(userId: string) {
-    const requestId = deletePreviewGateRef.current.begin();
-    if (deleteAttemptRef.current) {
-      setDeleteOpen(true);
-      return;
-    }
-    setDeleteOpen(true);
-    setDeleteLoading(true);
-    setDeletePreview(null);
-    setDeleteConfirmation("");
-    setDeleteError(null);
-    try {
-      const preview = await loadDeletionPreview(userId);
-      if (deletePreviewGateRef.current.accepts(requestId)) setDeletePreview(preview);
-    } catch (error) {
-      if (deletePreviewGateRef.current.accepts(requestId)) {
-        setDeleteError(error instanceof AgencySetupApiError ? error.message : "The deletion preview is unavailable. Try again.");
-      }
-    } finally {
-      if (deletePreviewGateRef.current.accepts(requestId)) setDeleteLoading(false);
-    }
-  }
-
-  async function confirmDelete() {
-    const pending = deleteAttemptRef.current;
-    const preview = deletePreview;
-    if (!pending && (!preview?.eligible || !preview.previewRef || deleteConfirmation !== "DELETE")) return;
-    const input: AgencySetupDeleteInput = pending ?? {
-      userId: preview!.userId,
-      setupVersion: preview!.setupVersion,
-      previewRef: preview!.previewRef!,
-      confirmUserId: preview!.userId,
-      confirmation: "DELETE",
-    };
-    deleteAttemptRef.current = input;
-    deletingRef.current = true;
-    setDeleting(true);
-    setDeleteError(null);
-    try {
-      const result = await deleteAgencyUser(input);
-      if (result.deletedUserId !== input.userId) {
-        throw new AgencySetupApiError("The deletion response did not match this user. Retry confirmation.", 503);
-      }
-      deleteAttemptRef.current = null;
-      setDeleteUncertain(false);
-      deletePreviewGateRef.current.invalidate();
-      setDeleteOpen(false);
-      setDeletePreview(null);
-      setDeleteConfirmation("");
-      const { nextUser, retainDraft } = reconcileDeletedSelection(
-        payload?.users ?? [], input.userId, selectedId, draftRef.current,
-      );
-      setPayload((current) => {
-        if (!current) return current;
-        const users = current.users.filter((user) => user.id !== input.userId);
-        return { ...current, users, summary: deriveOverview(users) };
-      });
-      setSelectedId(nextUser?.id ?? null);
-      if (!retainDraft) {
-        const nextDraft = nextUser ? toEditableUser(nextUser) : null;
-        draftRef.current = nextDraft;
-        savedDraftRef.current = nextDraft;
-        setDraft(nextDraft);
-        setFieldErrors({});
-        setSaveError(null);
-      }
-      setDeleteSuccess(`${preview?.displayName ?? "User"} was deleted.`);
-      setAnnouncement(`${preview?.displayName ?? "User"} was deleted.`);
-      window.requestAnimationFrame(() => {
-        (editorTitleRef.current ?? document.getElementById("people-list-title"))?.focus();
-      });
-    } catch (error) {
-      const apiError = error instanceof AgencySetupApiError ? error :
-        new AgencySetupApiError("Deletion could not be confirmed. Retry the same request.", 503);
-      if (apiError.status >= 500) {
-        setDeleteUncertain(true);
-        setDeleteError(`${apiError.message} This exact request can be retried safely; no new preview is needed.`);
-      } else {
-        deleteAttemptRef.current = null;
-        setDeleteUncertain(false);
-        setDeleteConfirmation("");
-        setDeleteError([apiError.message, ...(apiError.blockingReasons ?? []).map(deletionBlockerLabel)].join(" "));
-        if (["DELETE_PREVIEW_STALE", "DELETE_PREVIEW_INVALID", "DELETE_BLOCKED"].includes(apiError.reason ?? "")) {
-          const requestId = deletePreviewGateRef.current.begin();
-          try {
-            const nextPreview = await loadDeletionPreview(input.userId);
-            if (deletePreviewGateRef.current.accepts(requestId)) setDeletePreview(nextPreview);
-          } catch {
-            if (deletePreviewGateRef.current.accepts(requestId)) setDeletePreview(null);
-          }
-        }
-      }
-    } finally {
-      deletingRef.current = false;
-      setDeleting(false);
-    }
-  }
-
   function navigate(event: MouseEvent<HTMLAnchorElement>, href: string) {
     event.preventDefault();
     requestAction(() => runConfirmedNativeNavigation(() => {
@@ -1288,13 +1136,6 @@ export function AgencySetupClient() {
                       <span>{selectedUser.approvedGoogleEmail || "Google email needed"}</span>
                     </div>
                   </div>
-                  {!removedUser ? <button className={styles.dangerButton} onClick={() => {
-                    if (deleteAttemptRef.current) void beginDelete(selectedUser.id);
-                    else requestAction(() => void beginDelete(selectedUser.id));
-                  }}
-                    ref={deleteOpenerRef} type="button">
-                    {deleteUncertain ? "Review pending delete" : "Delete user"}
-                  </button> : null}
                 </header>
 
                 <dl className={styles.snapshot} aria-label="Saved user setup">
@@ -1577,10 +1418,10 @@ export function AgencySetupClient() {
         </aside>
       ) : null}
 
-      {deleteSuccess || (saveSuccess && !dirty) ? (
+      {saveSuccess && !dirty ? (
         <div className={styles.successToast} role="status">
-          <span>{deleteSuccess ?? saveSuccess}</span>
-          <button aria-label="Dismiss success message" onClick={() => { setDeleteSuccess(null); setSaveSuccess(null); }} type="button">Close</button>
+          <span>{saveSuccess}</span>
+          <button aria-label="Dismiss success message" onClick={() => setSaveSuccess(null)} type="button">Close</button>
         </div>
       ) : null}
 
@@ -1713,51 +1554,6 @@ export function AgencySetupClient() {
               </div>
             </form>
             )}
-          </div>
-        </div>
-      ) : null}
-
-      {deleteOpen ? (
-        <div className={styles.dialogBackdrop}>
-          <div aria-labelledby="delete-user-title" aria-modal="true" className={styles.dialog} ref={deleteDialogRef} role="dialog">
-            <p className={styles.eyebrow}>People</p>
-            <h2 id="delete-user-title">Delete user</h2>
-            {deleteLoading ? <p role="status">Checking deletion safeguards...</p> : null}
-            {deletePreview ? (
-              <>
-                <p className={styles.deleteIdentity}><strong>{deletePreview.displayName}</strong><span>{payload?.users.find((user) => user.id === deletePreview.userId)?.approvedGoogleEmail}</span></p>
-                {deleteUncertain && selectedId !== deletePreview.userId ? (
-                  <p role="status">This pending request is for {deletePreview.displayName}. The currently selected user and their unsaved entries will stay in place.</p>
-                ) : null}
-                {deletePreview.blockingReasons.length ? (
-                  <div className={styles.deleteBlockers} role="status">
-                    <strong>Deletion is blocked</strong>
-                    <ul>{deletePreview.blockingReasons.map((reason) => <li key={reason}>{deletionBlockerLabel(reason)}</li>)}</ul>
-                  </div>
-                ) : null}
-                <div className={styles.deleteEffects}>
-                  <strong>What deleting this user will do</strong>
-                  <ul>{deletePreview.effects.map((effect) => <li key={effect}>{effect}</li>)}</ul>
-                </div>
-                {deletePreview.eligible && deletePreview.previewRef ? (
-                  <label className={styles.field}>
-                    <span>Type DELETE to confirm <span className={styles.requiredMark}>Required</span></span>
-                    <input aria-required="true" autoComplete="off" onChange={(event) => setDeleteConfirmation(event.target.value)}
-                      value={deleteConfirmation} disabled={deleting || deleteUncertain} />
-                  </label>
-                ) : null}
-              </>
-            ) : null}
-            {deleteUncertain ? <p className={styles.deleteUncertain} role="status">The result is unconfirmed. Retry confirmation with the same request. You can close this panel and return to it later.</p> : null}
-            {deleteError ? <div className={styles.dialogError} role="alert">{deleteError}</div> : null}
-            <div className={styles.dialogActions}>
-              <button className={styles.dangerButton}
-                disabled={deleting || deleteLoading || (!deleteUncertain && (!deletePreview?.eligible || !deletePreview.previewRef || deleteConfirmation !== "DELETE"))}
-                onClick={() => void confirmDelete()} type="button">
-                {deleting ? "Deleting..." : deleteUncertain ? "Retry confirmation" : "Delete user"}
-              </button>
-              <button className={styles.secondaryButton} disabled={deleting} onClick={closeDelete} ref={deleteInitialRef} type="button">Close</button>
-            </div>
           </div>
         </div>
       ) : null}

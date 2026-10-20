@@ -11,6 +11,7 @@
     "build": "next build",
     "start": "next start",
     "bootstrap:first-admin": "node --conditions=react-server --import tsx scripts/bootstrap-first-admin.ts",
+    "maintenance:delete-agency-user": "node --conditions=react-server --import tsx scripts/delete-agency-setup-user.ts",
     "test:auth": "node --conditions=react-server --import tsx --test tests/auth-client-sign-in.test.ts tests/auth-session-mapping.test.ts tests/mutation-origin.test.ts tests/app-admission.test.ts tests/session-admission.test.ts tests/login-return-path.test.ts tests/rep-id-compatibility.test.ts",
     "test:personal-progress": "node --import tsx --test tests/personal-progress.test.ts",
     "test:login-home": "node --import tsx --test tests/login-home-presentation.test.tsx",
