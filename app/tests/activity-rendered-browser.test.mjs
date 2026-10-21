@@ -1,0 +1,290 @@
+import assert from "node:assert/strict";
+import { spawn } from "node:child_process";
+import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import http from "node:http";
+import { createRequire } from "node:module";
+import os from "node:os";
+import path from "node:path";
+import { test } from "node:test";
+import { fileURLToPath } from "node:url";
+
+const appDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const appRequire = createRequire(path.join(appDir, "package.json"));
+const esbuild = createRequire(appRequire.resolve("tsx"))("esbuild");
+const browserPath = [
+  process.env.ZPE_BROWSER_PATH,
+  "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe",
+  "C:/Program Files/Microsoft/Edge/Application/msedge.exe",
+  "C:/Program Files/Google/Chrome/Application/chrome.exe",
+].find((candidate) => candidate && existsSync(candidate));
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+const browserTestOptions = { timeout: 120000 };
+
+async function waitFor(evaluate, expression, description, timeoutMs = 8000) {
+  const started = performance.now();
+  const maxAttempts = Math.max(20, Math.ceil(timeoutMs / 60));
+  let attempts = 0;
+  let lastValue;
+  do {
+    attempts++;
+    lastValue = await evaluate(expression);
+    if (lastValue) return lastValue;
+    if (attempts >= maxAttempts || performance.now() - started >= timeoutMs) break;
+    await sleep(60);
+  } while (performance.now() - started < timeoutMs);
+  throw new Error(`Timed out waiting for ${description} after ${attempts} attempts; last value: ${JSON.stringify(lastValue)}`);
+}
+
+async function enterCalls(evaluate, value) {
+  await evaluate(`(() => { const input = document.querySelector('.activity-month-row--today input[aria-label^="Calls"]');
+    const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set;
+    setter.call(input, ${JSON.stringify(value)});
+    input.dispatchEvent(new Event('input', { bubbles: true })); return true; })()`);
+  await waitFor(evaluate, `document.querySelector('.activity-month-row--today input[aria-label^="Calls"]').value === ${JSON.stringify(value)} && document.querySelector('.activity-month-row--today').classList.contains('activity-month-row--changed')`, `Calls draft ${value}`);
+}
+
+async function clickDialog(evaluate, label) {
+  await evaluate(`(() => { const button = [...document.querySelectorAll('[role="dialog"] button')].find(item => item.textContent.trim() === ${JSON.stringify(label)}); button.click(); return true; })()`);
+}
+
+test("rendered Activity focuses today and guards links, Back, and reload with a draft", browserTestOptions, async (t) => {
+  if (!browserPath || typeof WebSocket === "undefined") return t.skip("Requires local Edge/Chrome and Node WebSocket support.");
+  const { cdp, evaluate, notifications } = await launch(await getFixture(), "/", t);
+  await waitFor(evaluate, 'document.activeElement?.classList.contains("activity-date-button") && document.activeElement?.closest(".activity-month-row--today") !== null', "today row focus");
+  assert.equal(await evaluate('document.querySelector("#activity-month-select").value'),
+    await evaluate('new Intl.DateTimeFormat("en-CA",{timeZone:"America/Chicago",year:"numeric",month:"2-digit"}).format(new Date())'));
+  await enterCalls(evaluate, "12");
+  await evaluate('[...document.querySelectorAll(".activity-heading-links a")].find(a=>a.getAttribute("href")==="/rep-stats").click(); true');
+  await waitFor(evaluate, 'Boolean(document.querySelector("[role=dialog]"))', "link departure dialog");
+  assert.equal(await evaluate('location.pathname'), "/activity");
+  await clickDialog(evaluate, "Stay on Activity");
+  await waitFor(evaluate, '!document.querySelector("[role=dialog]")', "closed departure dialog");
+  assert.equal(await evaluate('document.querySelector(".activity-month-row--today input[aria-label^=Calls]").value'), "12");
+  await evaluate('history.back(); true');
+  await waitFor(evaluate, 'Boolean(document.querySelector("[role=dialog]"))', "Back departure dialog");
+  assert.equal(await evaluate('location.pathname'), "/activity");
+  const reload = await evaluate('(() => { const event = new Event("beforeunload", { cancelable:true }); window.dispatchEvent(event); return { prevented:event.defaultPrevented, returnValue:event.returnValue }; })()');
+  assert.equal(reload.prevented, true);
+  await clickDialog(evaluate, "Stay on Activity");
+  await waitFor(evaluate, '!document.querySelector("[role=dialog]")', "closed Back dialog");
+  assert.equal(await evaluate('document.querySelector(".activity-month-row--today input[aria-label^=Calls]").value'), "12");
+  // Browser reload prompts need user activation; a CDP key event supplies it.
+  await cdp("Input.dispatchKeyEvent", { type: "rawKeyDown", key: "Tab", code: "Tab", windowsVirtualKeyCode: 9 });
+  await cdp("Input.dispatchKeyEvent", { type: "keyUp", key: "Tab", code: "Tab", windowsVirtualKeyCode: 9 });
+  await cdp("Page.reload", { ignoreCache: true });
+  await waitFor(() => notifications.some((event) => event.method === "Page.javascriptDialogOpening"), "", "native reload warning");
+  const nativeWarning = notifications.find((event) => event.method === "Page.javascriptDialogOpening");
+  assert.equal(nativeWarning.params.type, "beforeunload");
+  await cdp("Page.handleJavaScriptDialog", { accept: false });
+  assert.equal(await evaluate('document.querySelector(".activity-month-row--today input[aria-label^=Calls]").value'), "12");
+  await evaluate('history.back(); true');
+  await waitFor(evaluate, 'Boolean(document.querySelector("[role=dialog]"))', "second Back departure dialog");
+  await clickDialog(evaluate, "Discard and leave");
+  await waitFor(evaluate, 'location.pathname === "/home"', "Back after discard");
+  await evaluate('history.forward(); true');
+  await waitFor(evaluate, 'location.pathname === "/activity"', "Forward after discard");
+  assert.deepEqual(await evaluate('window.__qaRuntimeErrors'), []);
+});
+
+test("rendered Activity Save and leave requires a confirmed synthetic save", browserTestOptions, async (t) => {
+  if (!browserPath || typeof WebSocket === "undefined") return t.skip("Requires local Edge/Chrome and Node WebSocket support.");
+  const { evaluate } = await launch(await getFixture(), "/", t);
+  await enterCalls(evaluate, "8");
+  await evaluate('[...document.querySelectorAll(".activity-heading-links a")].find(a=>a.getAttribute("href")==="/").click(); true');
+  await waitFor(evaluate, 'Boolean(document.querySelector("[role=dialog]"))', "save departure dialog");
+  await evaluate('window.__qa.saveMode="failure"; true');
+  await clickDialog(evaluate, "Save and leave");
+  await waitFor(evaluate, 'window.__qa.saves.length === 1 && document.querySelector("[role=dialog] [role=alert]")?.textContent.includes("Synthetic failure") && [...document.querySelectorAll("[role=dialog] button")].find(button => button.textContent.trim() === "Save and leave")?.disabled === false', "settled failed save and enabled retry");
+  assert.equal(await evaluate('location.pathname'), "/activity");
+  assert.equal(await evaluate('document.querySelector(".activity-month-row--today input[aria-label^=Calls]").value'), "8");
+  await evaluate('window.__qa.saveMode="success"; true');
+  await clickDialog(evaluate, "Save and leave");
+  await waitFor(evaluate, 'location.pathname === "/"', "confirmed save departure");
+  assert.equal(await evaluate('window.__qa.saves.length'), 2);
+  assert.deepEqual(await evaluate('window.__qaRuntimeErrors'), []);
+});
+
+const entry = String.raw`
+import React from "react";
+import { createRoot } from "react-dom/client";
+import { ActivityEntryClient } from "./src/august-mvp-shell/activity/activity-entry-client";
+history.replaceState({page:"home"}, "", "/home");
+history.pushState({page:"activity"}, "", "/activity?focus=today");
+window.__qa = {routerPaths:[], saves:[], saveMode:"success"};
+window.addEventListener("popstate", () => window.__qa.routerPaths.push(location.pathname));
+createRoot(document.getElementById("root")).render(React.createElement(ActivityEntryClient));
+`;
+
+async function prepareFixture(outDir) {
+  await esbuild.build({
+    stdin: { contents: entry, resolveDir: appDir, sourcefile: "activity-qa-entry.tsx", loader: "tsx" },
+    bundle: true, format: "iife", platform: "browser", target: "es2022",
+    outfile: path.join(outDir, "bundle.js"),
+    define: { "process.env.NODE_ENV": '"production"',
+      "process.env.NEXT_PUBLIC_ZPE_ACTIVITY_TRUTH_SLICE_MODE": '"firestore"' },
+    plugins: [{
+      name: "synthetic-activity-boundaries",
+      setup(build) {
+        build.onResolve({ filter: /^next\/link$/ }, () => ({ path: "link", namespace: "qa" }));
+        build.onResolve({ filter: /^next\/navigation$/ }, () => ({ path: "navigation", namespace: "qa" }));
+        build.onResolve({ filter: /^\.\.\/\.\.\/auth$/ }, () => ({ path: "auth", namespace: "qa" }));
+        build.onResolve({ filter: /^\.\.\/\.\.\/auth\/personal-rep-context$/ }, () => ({ path: "personal", namespace: "qa" }));
+        build.onResolve({ filter: /^\.\.\/mvp-setup$/ }, () => ({ path: "mvp", namespace: "qa" }));
+        build.onResolve({ filter: /^\.\/activity-repository$/ }, () => ({ path: "repository", namespace: "qa" }));
+        build.onResolve({ filter: /\.module\.css$/ }, () => ({ path: "styles", namespace: "qa" }));
+        build.onLoad({ filter: /.*/, namespace: "qa" }, ({ path: name }) => ({
+          contents: name === "link"
+            ? 'import React from "react"; export default function Link({href,children,...props}) { return React.createElement("a",{...props,href},children); }'
+            : name === "navigation"
+              ? 'export function useRouter(){return {push(href){window.__qa.routerPaths.push(href);history.pushState({},"",href);}}}'
+            : name === "auth"
+              ? 'const state={kind:"authenticated",context:{user:{id:"qa-user",agencyId:"qa-agency",displayName:"Synthetic User"},role:"REP"}};export function useAuthSession(){return {state};}'
+            : name === "personal"
+              ? 'export function resolveAuthenticatedPersonalRepContext(){return {kind:"resolved",context:{rep:{id:"qa-rep",displayName:"Synthetic Rep"}}};}'
+            : name === "mvp"
+              ? 'export const currentRep={id:"qa-rep",displayName:"Synthetic Rep"};export const currentRepMapping={id:"qa-mapping"};export const currentUser={id:"qa-user",displayName:"Synthetic User",assignedRoleKey:"REP"};export function getRoleByKey(){return {label:"Rep"}};export function getTeamForRep(){return {name:"Synthetic Team"}};'
+            : name === "repository"
+              ? 'import {PRODUCTION_ACTIVITY_TRUTH_SLICE_BOUNDARY} from "./src/august-mvp-shell/activity/types";const rows=[];const available={kind:"available",detail:"Synthetic local read available."};const repRows=()=>rows;export function officialActivityRowToFormValues(row){return {date:row.date,...Object.fromEntries(Object.entries(row.values).map(([key,value])=>[key,String(value)])),householdDetail:row.householdDetail};}export function useActivityRepository(){return {durableStorageStatus:available,listActivityRowsForRep:repRows,refreshActivityRows:async()=>({ok:true,rows}),createActivityRow:async({formValues})=>{window.__qa.saves.push(formValues);if(window.__qa.saveMode==="failure") return {ok:false,protectedReason:"WRITE_FAILURE",issues:[],message:"Synthetic failure"};const values=Object.fromEntries(Object.entries(formValues).filter(([key])=>key!=="date"&&key!=="householdDetail").map(([key,value])=>[key,Number(value||0)]));const row={id:"qa-row-"+formValues.date,date:formValues.date,activityOwnerRep:{repId:"qa-rep",displayName:"Synthetic Rep"},actingUser:{userId:"qa-user",displayName:"Synthetic User"},values,householdDetail:formValues.householdDetail,detailCompletion:{soldAllstatePremiumProvided:false,soldNonAllstatePremiumProvided:false,householdDetailProvided:false},status:"PRODUCTION_OFFICIAL_ACCEPTED",storageMode:"FIRESTORE_FIRST_ACTIVITY_TRUTH_SLICE",productionPersistence:true,officialProductionPersistence:true,officialActivityState:true,sharedVisibleActivityState:false,feedsPersonalRepStats:true,feedsOfficialStats:false,feedsLeaderboard:false,feedsCompetitionStandings:false,feedsOperatingOverviewOfficialMetrics:false,feedsReportsOrExports:false,feedsCompensation:false,feedsCrmOrAllstate:false,sourceProvenance:{appLocalOnly:false,dogfoodMigrated:false},boundary:PRODUCTION_ACTIVITY_TRUTH_SLICE_BOUNDARY,updatedAt:new Date().toISOString(),createdAt:new Date().toISOString(),editCount:0};rows.push(row);return {ok:true,row,trace:{},message:"Saved"};},updateActivityRow:async()=>({ok:false,protectedReason:"WRITE_FAILURE",issues:[],message:"Unexpected update"})};}'
+              : 'export default new Proxy({}, { get: (_target,key) => String(key) });',
+          loader: "js", resolveDir: appDir,
+        }));
+      },
+    }],
+  });
+  writeFileSync(path.join(outDir, "style.css"), "body{font-family:sans-serif} .activity-month-table{width:100%}");
+  writeFileSync(path.join(outDir, "index.html"), '<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/style.css"></head><body style="margin:0"><div id="root"></div><script>window.__qaRuntimeErrors=[];window.addEventListener("error",event=>window.__qaRuntimeErrors.push(event.message));window.addEventListener("unhandledrejection",event=>window.__qaRuntimeErrors.push(String(event.reason)));</script><script src="/bundle.js"></script></body></html>');
+}
+
+let fixturePromise;
+function getFixture() {
+  fixturePromise ??= (async () => {
+    const outDir = mkdtempSync(path.join(os.tmpdir(), "zpe-activity-browser-"));
+    await prepareFixture(outDir);
+    return outDir;
+  })();
+  return fixturePromise;
+}
+
+async function launch(outDir, url, t) {
+  const server = http.createServer((req, res) => {
+    const file = req.url === "/style.css" ? "style.css" : req.url === "/bundle.js" ? "bundle.js" : "index.html";
+    res.setHeader("content-type", file.endsWith(".css") ? "text/css" : file.endsWith(".js") ? "application/javascript" : "text/html");
+    res.end(readFileSync(path.join(outDir, file)));
+  });
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const port = server.address().port;
+  const profile = mkdtempSync(path.join(outDir, "profile-"));
+  const browser = spawn(browserPath, [
+    "--headless=new", "--disable-gpu", "--no-first-run", "--no-default-browser-check",
+    "--remote-debugging-port=0", `--user-data-dir=${profile}`,
+    `http://127.0.0.1:${port}${url}`,
+  ], { windowsHide: true, stdio: "ignore" });
+  let ws;
+  let closed = false;
+  const close = async () => {
+    if (closed) return;
+    closed = true;
+    const socketClosed = new Promise((resolve) => {
+      if (!ws || ws.readyState === WebSocket.CLOSED) return resolve();
+      ws.addEventListener("close", resolve, { once: true });
+      try { ws.close(); } catch { resolve(); }
+    });
+    // Let CDP finish its closing handshake before terminating this test's Edge.
+    await Promise.race([socketClosed, sleep(500)]);
+    browser.kill();
+    const serverClosed = new Promise((resolve) => server.close(resolve));
+    server.closeAllConnections();
+    await Promise.race([serverClosed, sleep(1000)]);
+  };
+  // Register cleanup before waiting for Edge/CDP, including launch failures.
+  t.after(close);
+  try {
+  let debugPort;
+  const portDeadline = Date.now() + 25000;
+  while (!debugPort && Date.now() < portDeadline) {
+    try { debugPort = Number(readFileSync(path.join(profile, "DevToolsActivePort"), "utf8").split("\n")[0]); }
+    catch { await sleep(100); }
+  }
+  if (!debugPort) throw new Error(`Browser DevTools port unavailable (exit ${browser.exitCode}).`);
+  let page;
+  let lastListError;
+  let observedTargets = [];
+  const pageDeadline = Date.now() + 10000;
+  while (!page && Date.now() < pageDeadline) {
+    try {
+      const tabs = await (await fetch(`http://127.0.0.1:${debugPort}/json/list`, { signal: AbortSignal.timeout(1500) })).json();
+      observedTargets = tabs.map((tab) => tab.url).slice(0, 10);
+      page = tabs.find((tab) => tab.type === "page" && tab.url.startsWith(`http://127.0.0.1:${port}`));
+    } catch (error) {
+      lastListError = error;
+      if (["EACCES", "EPERM"].includes(error.cause?.code)) break;
+    }
+    if (!page) await sleep(100);
+  }
+  if (!page) {
+    const cause = lastListError?.cause;
+    throw new Error(`Browser test page unavailable. DevTools /json/list at 127.0.0.1:${debugPort}: ${lastListError?.message ?? "no fetch error"}; cause: ${cause?.message ?? "none"}; observed targets: ${JSON.stringify(observedTargets)}`);
+  }
+  ws = new WebSocket(page.webSocketDebuggerUrl);
+  await new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error("Browser DevTools WebSocket did not open within 10 seconds.")), 10000);
+    ws.onopen = () => { clearTimeout(timer); resolve(); };
+    ws.onerror = (error) => { clearTimeout(timer); reject(error); };
+  });
+  let nextId = 0;
+  const pending = new Map();
+  const notifications = [];
+  ws.onmessage = (event) => {
+    const message = JSON.parse(event.data);
+    if (!message.id) { notifications.push(message); return; }
+    if (!message.id || !pending.has(message.id)) return;
+    const { resolve, reject, timer } = pending.get(message.id);
+    clearTimeout(timer);
+    pending.delete(message.id);
+    if (message.error) reject(new Error(JSON.stringify(message.error)));
+    else resolve(message.result);
+  };
+  ws.onclose = () => {
+    for (const { reject, timer } of pending.values()) {
+      clearTimeout(timer);
+      reject(new Error("Browser DevTools WebSocket closed during a command."));
+    }
+    pending.clear();
+  };
+  const cdp = (method, params = {}) => new Promise((resolve, reject) => {
+    const id = ++nextId;
+    const detail = method === "Runtime.evaluate" ? `${method}: ${params.expression.slice(0, 100)}` : method;
+    const timer = setTimeout(() => {
+      pending.delete(id);
+      reject(new Error(`Browser DevTools command timed out after 25 seconds: ${detail}`));
+    }, 25000);
+    pending.set(id, { resolve, reject, timer });
+    try { ws.send(JSON.stringify({ id, method, params })); }
+    catch (error) { clearTimeout(timer); pending.delete(id); reject(error); }
+  });
+  const evaluate = async (expression) => {
+    const result = await cdp("Runtime.evaluate", { expression, awaitPromise: true, returnByValue: true });
+    if (result.exceptionDetails) throw new Error(JSON.stringify(result.exceptionDetails));
+    return result.result.value;
+  };
+  await cdp("Page.enable");
+  try {
+    await waitFor(evaluate, 'document.querySelectorAll(".activity-month-row--today").length===1', "today Activity row", 25000);
+  } catch (error) {
+    let snapshot;
+    try {
+      snapshot = await Promise.race([
+        evaluate('({url:location.href,readyState:document.readyState,todayRows:document.querySelectorAll(".activity-month-row--today").length,rootText:document.getElementById("root")?.innerText?.slice(0,500),rootHtmlLength:document.getElementById("root")?.innerHTML.length,runtimeErrors:window.__qaRuntimeErrors?.slice(0,5)})'),
+        sleep(3000).then(() => ({ diagnostic: "snapshot timed out after 3 seconds" })),
+      ]);
+    } catch (diagnosticError) {
+      snapshot = { diagnostic: String(diagnosticError) };
+    }
+    throw new Error(`${error.message}; readiness snapshot: ${JSON.stringify(snapshot)}`, { cause: error });
+  }
+  return { cdp, evaluate, notifications };
+  } catch (error) {
+    await close();
+    throw error;
+  }
+}
