@@ -7,7 +7,7 @@ import { useAuthSession } from "../../auth";
 import { resolveAuthenticatedPersonalRepContext } from "../../auth/personal-rep-context";
 import { getPersonalValueLabel } from "../stats/activity-read-state";
 import type { PersonalActivityReadState } from "../stats/activity-read-state";
-import { clearConfirmedActivityDrafts, createActivitySaveGate, getActivityEditableMonthKeys, getActivityRolloverSelection, getActivityBatchSaveMessage, getActivityDirtyFields as getDirtyFields, getActivityRepositorySessionKey } from "./activity-request-lifetime";
+import { canLeaveAfterActivitySave, clearConfirmedActivityDrafts, createActivitySaveGate, getActivityEditableMonthKeys, getActivityRolloverSelection, getActivityBatchSaveMessage, getActivityDirtyFields as getDirtyFields, getActivityRepositorySessionKey } from "./activity-request-lifetime";
 import { observeAgencyCalendarDate } from "./agency-calendar";
 import {
   currentRep,
@@ -1226,6 +1226,7 @@ export function ActivityEntryClient() {
   const consumedFocus = useRef<typeof pendingFocus>(undefined);
   const [draftState, setDraftState] = useState<ActivityDraftState>({ drafts: {}, origins: {} });
   const { drafts, origins: draftOrigins } = draftState;
+  const editRevisionRef = useRef(0);
   const [selectedMonthKey, setSelectedMonthKey] = useState(() => todayDate.slice(0, 7));
   const previousTodayDate = useRef(todayDate);
   const consumedTodayFocus = useRef(false);
@@ -1464,6 +1465,7 @@ export function ActivityEntryClient() {
 
   function updateDayField(dateKey: string, field: ActivityFieldKey, value: string) {
     if (PRODUCTION_ACTIVITY_TRUTH_MODE && (durableStorageStatus.kind !== "available" || refreshing)) return;
+    editRevisionRef.current += 1;
     const row = currentRepRows.find((candidate) => candidate.date === dateKey);
     const baseline = getInitialFormValues(row, dateKey);
 
@@ -1513,6 +1515,7 @@ export function ActivityEntryClient() {
     }
 
     if (saveOutcomeUnconfirmed || !saveGate.tryBegin()) return false;
+    const editRevisionAtSubmit = editRevisionRef.current;
     setSaving(true);
     try {
       let savedCount = 0;
@@ -1554,14 +1557,19 @@ export function ActivityEntryClient() {
         setDraftState((current) => reconcileConfirmedActivityDraftState(current, confirmedDrafts, confirmedRows));
         setReviewed(false);
       }
+      const newerEditRemains = editRevisionRef.current !== editRevisionAtSubmit;
       setSaveMessage({
-        tone: failedDateKeys.length > 0 || uncertainDates.length > 0 ? "warning" : "safe",
+        tone: failedDateKeys.length > 0 || uncertainDates.length > 0 || newerEditRemains ? "warning" : "safe",
         text: getActivityBatchSaveMessage(savedCount, failedDateKeys.length,
           uncertainDates.length, getActivityDisplayModeLabel()) +
-          (failureMessages.length > 0 ? ` ${failureMessages.join(" ")}` : ""),
+          (failureMessages.length > 0 ? ` ${failureMessages.join(" ")}` : "") +
+          (newerEditRemains ? " A newer edit remains in this session; review and save it before leaving." : ""),
       });
-      return failedDateKeys.length === 0 && uncertainDates.length === 0 &&
-        savedCount === changedDays.length;
+      return canLeaveAfterActivitySave({
+        savedCount, attemptedCount: changedDays.length,
+        failedCount: failedDateKeys.length, uncertainCount: uncertainDates.length,
+        editRevisionAtSubmit, editRevisionNow: editRevisionRef.current,
+      });
     } finally {
       saveGate.end();
       setSaving(false);

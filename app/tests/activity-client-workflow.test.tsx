@@ -7,7 +7,7 @@ import {
   buildActivityDays,
   reconcileConfirmedActivityDraftState,
 } from "../src/august-mvp-shell/activity/activity-entry-client";
-import { getActivityEditableMonthKeys, getActivityRolloverSelection } from "../src/august-mvp-shell/activity/activity-request-lifetime";
+import { canLeaveAfterActivitySave, getActivityEditableMonthKeys, getActivityRolloverSelection } from "../src/august-mvp-shell/activity/activity-request-lifetime";
 import { createInitialActivityFormValues, parseDateInput } from "../src/august-mvp-shell/activity/validation";
 import type { ActivityOfficialRow } from "../src/august-mvp-shell/activity/types";
 
@@ -96,6 +96,10 @@ test("a newer keystroke during an in-flight save survives and pins the confirmed
   assert.equal(reconciled.drafts[date].calls, "20");
   assert.equal(reconciled.origins[date].row?.updatedAt, accepted.updatedAt);
   assert.equal(reconciled.origins[date].baseline.calls, "15");
+  assert.equal(canLeaveAfterActivitySave({ savedCount: 1, attemptedCount: 1,
+    failedCount: 0, uncertainCount: 0, editRevisionAtSubmit: 1, editRevisionNow: 2 }), false);
+  assert.equal(canLeaveAfterActivitySave({ savedCount: 1, attemptedCount: 1,
+    failedCount: 0, uncertainCount: 0, editRevisionAtSubmit: 1, editRevisionNow: 1 }), true);
   const unchanged = reconcileConfirmedActivityDraftState(
     { drafts: { [date]: submitted }, origins: current.origins },
     { [date]: submitted }, { [date]: accepted },

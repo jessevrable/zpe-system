@@ -52,6 +52,22 @@ export function createActivitySaveGate() {
   };
 }
 
+/** A successful submitted batch cannot authorize departure after a newer edit. */
+export function canLeaveAfterActivitySave({
+  savedCount, attemptedCount, failedCount, uncertainCount,
+  editRevisionAtSubmit, editRevisionNow,
+}: {
+  savedCount: number;
+  attemptedCount: number;
+  failedCount: number;
+  uncertainCount: number;
+  editRevisionAtSubmit: number;
+  editRevisionNow: number;
+}): boolean {
+  return savedCount === attemptedCount && failedCount === 0 && uncertainCount === 0 &&
+    editRevisionAtSubmit === editRevisionNow;
+}
+
 export function clearConfirmedActivityDrafts(
   drafts: Record<string, ActivityEntryFormValues>,
   submitted: Record<string, ActivityEntryFormValues>,
