@@ -50,10 +50,11 @@ test("delayed older write or initial read cannot replace a newer accepted row", 
   assert.equal(upsertActivityRow([newer], oldTimestamp)[0].updatedAt, newer.updatedAt);
 });
 
-test("uncertain day followed by rejection keeps reload warning even with no confirmed saves", () => {
+test("uncertain day followed by rejection asks for in-page reconciliation without losing drafts", () => {
   const message = getActivityBatchSaveMessage(0, 1, 1, "Firestore slice");
   assert.match(message, /could not be confirmed/);
-  assert.match(message, /Reload Activity/);
+  assert.match(message, /Refresh saved Activity here to reconcile/);
+  assert.match(message, /remaining entries are still in this session/);
   assert.equal(message.includes("Not saved"), false);
   assert.match(getActivityBatchSaveMessage(1, 1, 1, "Firestore slice"), /could not be confirmed/);
   assert.equal(getActivityBatchSaveMessage(0, 1, 0, "Firestore slice"), "Not saved.");
@@ -108,7 +109,7 @@ test("effect restart rejects old completions even after the same scope is renewe
 });
 
 for (const failure of ["interrupted", "lost-response", "unreadable-response"] as const) {
-  test(`${failure} keeps the save outcome uncertain and asks for reload`, async () => {
+  test(`${failure} keeps the save outcome uncertain and asks for in-page reconciliation`, async () => {
     const network = mock.method(globalThis, "fetch", async () => {
       if (failure !== "unreadable-response") throw new Error("synthetic private transport detail");
       return new Response("<html>synthetic</html>", { status: 502 });
@@ -119,13 +120,15 @@ for (const failure of ["interrupted", "lost-response", "unreadable-response"] as
       if (result.ok) throw new Error("Unexpected success");
       assert.equal(result.protectedReason, "WRITE_OUTCOME_UNCONFIRMED");
       assert.equal(result.trace, undefined);
-      assert.match(getActivityWriteFailureDisplay(result), /Reload Activity/);
+      assert.match(getActivityWriteFailureDisplay(result), /Refresh saved Activity here/);
+      assert.doesNotMatch(getActivityWriteFailureDisplay(result), /reload/i);
       assert.equal(JSON.stringify(result).includes("private transport"), false);
       const display = getActivityStorageStatusDisplay({
         kind: "protected", reason: result.protectedReason, detail: result.message,
       });
       assert.equal(display.stateLabel, "Save unconfirmed");
       assert.equal(display.detail.includes("Not saved"), false);
+      assert.match(display.detail, /Refresh saved Activity here/);
     } finally { network.mock.restore(); }
   });
 }
@@ -148,7 +151,7 @@ test("authenticated rejection remains distinct from an uncertain transport resul
     assert.equal(result.ok, false);
     if (!result.ok) {
       assert.equal(result.protectedReason, "INVALID_SESSION");
-      assert.equal(getActivityWriteFailureDisplay(result), "Not saved");
+      assert.equal(getActivityWriteFailureDisplay(result), "Session expired.");
     }
     const calls = network.mock.calls;
     assert.equal(calls.length, 1);

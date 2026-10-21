@@ -1,12 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent } from "react";
+import { useRouter } from "next/navigation";
 import { useAuthSession } from "../../auth";
 import { resolveAuthenticatedPersonalRepContext } from "../../auth/personal-rep-context";
 import { getPersonalValueLabel } from "../stats/activity-read-state";
 import type { PersonalActivityReadState } from "../stats/activity-read-state";
-import { clearConfirmedActivityDrafts, createActivitySaveGate, getActivityBatchSaveMessage, getActivityDirtyFields as getDirtyFields, getActivityRepositorySessionKey, getActivityVisibleMonthDate } from "./activity-request-lifetime";
+import { clearConfirmedActivityDrafts, createActivitySaveGate, getActivityEditableMonthKeys, getActivityRolloverSelection, getActivityBatchSaveMessage, getActivityDirtyFields as getDirtyFields, getActivityRepositorySessionKey } from "./activity-request-lifetime";
 import { observeAgencyCalendarDate } from "./agency-calendar";
 import {
   currentRep,
@@ -20,7 +21,6 @@ import {
   officialActivityRowToFormValues,
   useActivityRepository,
   type ActivityRepositoryDurableStorageStatus,
-  type ActivityRepositoryWriteResult,
 } from "./activity-repository";
 import {
   getActivityDisplayModeDetail,
@@ -86,6 +86,7 @@ export type ActivityDay = {
   isFuture: boolean;
   isWeekend: boolean;
   isEditable: boolean;
+  readBlocked?: boolean;
   editState: "not-entered" | "saved" | "changed" | "review-only";
   metrics: ActivityEntryFormValues;
   baseline: ActivityEntryFormValues;
@@ -103,6 +104,18 @@ type ActivityDetailRequirement = {
   label: string;
   shortLabel: string;
 };
+
+type ActivityDraftOrigin = {
+  row?: ActivityOfficialRow;
+  baseline: ActivityEntryFormValues;
+};
+
+type ActivityDraftState = {
+  drafts: Record<string, ActivityEntryFormValues>;
+  origins: Record<string, ActivityDraftOrigin>;
+};
+
+const activityBeforeLeaveEvent = "zpe:activity-before-leave";
 
 type ActivityCalendarCell =
   | {
@@ -307,6 +320,20 @@ function getInitialFormValues(row: ActivityOfficialRow | undefined, dateKey: str
   return row ? officialActivityRowToFormValues(row) : createInitialActivityFormValues(dateKey);
 }
 
+export function reconcileConfirmedActivityDraftState(
+  current: ActivityDraftState,
+  confirmedDrafts: Record<string, ActivityEntryFormValues>,
+  confirmedRows: Record<string, ActivityOfficialRow>,
+): ActivityDraftState {
+  const drafts = clearConfirmedActivityDrafts(current.drafts, confirmedDrafts);
+  const origins = { ...current.origins };
+  for (const [date, row] of Object.entries(confirmedRows)) {
+    if (drafts[date]) origins[date] = { row, baseline: getInitialFormValues(row, date) };
+    else delete origins[date];
+  }
+  return { drafts, origins };
+}
+
 function hasAnyEnteredValue(values: ActivityEntryFormValues): boolean {
   return activityMetricFields.some((field) => values[field.key].trim() !== "") ||
     values.householdDetail.trim() !== "";
@@ -435,7 +462,9 @@ function getRowStatus({
 
 export function buildActivityDays({
   drafts,
+  draftOrigins = {},
   monthDate,
+  readAvailable = true,
   rows,
   saveFailedDateKeys,
   unconfirmedDateKeys,
@@ -443,7 +472,9 @@ export function buildActivityDays({
   todayDate,
 }: {
   drafts: Record<string, ActivityEntryFormValues>;
+  draftOrigins?: Record<string, ActivityDraftOrigin>;
   monthDate: Date;
+  readAvailable?: boolean;
   rows: readonly ActivityOfficialRow[];
   saveFailedDateKeys: readonly string[];
   unconfirmedDateKeys: readonly string[];
@@ -458,13 +489,14 @@ export function buildActivityDays({
 
   return getMonthDays(monthDate).map((date) => {
     const dateKey = toDateKey(date);
-    const existingRepositoryRow = rowsByDate.get(dateKey);
-    const baseline = getInitialFormValues(existingRepositoryRow, dateKey);
+    const origin = draftOrigins[dateKey];
+    const existingRepositoryRow = origin ? origin.row : rowsByDate.get(dateKey);
+    const baseline = origin ? origin.baseline : getInitialFormValues(existingRepositoryRow, dateKey);
     const values = drafts[dateKey] ?? baseline;
     const dirtyFields = getDirtyFields(values, baseline);
     const dirty = dirtyFields.length > 0;
     const isFuture = dateKey > todayKey;
-    const isEditable = !isFuture && isActivityDateInsideSelfEditWindow(dateKey, today);
+    const isEditable = readAvailable && !isFuture && isActivityDateInsideSelfEditWindow(dateKey, today);
     const validation = validateActivityEntryForm(values, today);
     const missingDetails = getMissingDetails(values);
     const detailRequired =
@@ -494,6 +526,7 @@ export function buildActivityDays({
       isFuture,
       isWeekend: date.getDay() === 0 || date.getDay() === 6,
       isEditable,
+      readBlocked: !readAvailable,
       editState: !isEditable
         ? "review-only"
         : dirty
@@ -543,6 +576,8 @@ function readOnlyMessage(day: ActivityDay): string | undefined {
   if (day.isEditable) {
     return undefined;
   }
+
+  if (day.readBlocked) return "Editing is paused while saved Activity is being verified.";
 
   if (day.isFuture) {
     return "Future days cannot be edited yet.";
@@ -933,10 +968,15 @@ function HouseholdDetailDialog({
   onClose: () => void;
 }) {
   const [value, setValue] = useState(day.householdDetail);
+  const originalValue = useRef(day.householdDetail);
   const selectedReadOnlyMessage = readOnlyMessage(day);
 
   function saveHouseholdDetail() {
-    onChange(day.dateKey, "householdDetail", value);
+    onClose();
+  }
+
+  function cancelHouseholdDetail() {
+    if (value !== originalValue.current) onChange(day.dateKey, "householdDetail", originalValue.current);
     onClose();
   }
 
@@ -954,7 +994,7 @@ function HouseholdDetailDialog({
             <h3 id="activity-household-detail-title">Household Detail</h3>
             <p>Household details are needed when Total Households Sold is 3 or more.</p>
           </div>
-          <button className="activity-secondary-button" onClick={onClose} type="button">
+          <button className="activity-secondary-button" onClick={cancelHouseholdDetail} type="button">
             Close
           </button>
         </div>
@@ -973,7 +1013,10 @@ function HouseholdDetailDialog({
           <textarea
             disabled={!day.isEditable}
             id={getActivityFieldTargetId(day.repDateKey, "householdDetail")}
-            onChange={(event) => setValue(event.target.value)}
+            onChange={(event) => {
+              setValue(event.target.value);
+              onChange(day.dateKey, "householdDetail", event.target.value);
+            }}
             placeholder="Household names or equivalent detail"
             value={value}
           />
@@ -988,7 +1031,7 @@ function HouseholdDetailDialog({
           >
             Done
           </button>
-          <button className="activity-secondary-button" onClick={onClose} type="button">
+          <button className="activity-secondary-button" onClick={cancelHouseholdDetail} type="button">
             Cancel
           </button>
         </div>
@@ -1001,6 +1044,7 @@ export function ActivityChangeReview({
   activityReadState,
   changedDays,
   detailNeededCount,
+  discardBlocked,
   invalidCount,
   onDiscard,
   onEditField,
@@ -1014,10 +1058,11 @@ export function ActivityChangeReview({
   activityReadState: PersonalActivityReadState;
   changedDays: readonly ActivityDay[];
   detailNeededCount: number;
+  discardBlocked?: boolean;
   invalidCount: number;
   onDiscard: () => void;
   onEditField: (dateKey: string, field: ActivityFieldKey) => void;
-  onSave: () => void | Promise<void>;
+  onSave: () => void | Promise<unknown>;
   reviewed: boolean;
   saveMessage?: SaveMessage;
   saving: boolean;
@@ -1077,7 +1122,7 @@ export function ActivityChangeReview({
             >
               Review and save changes
             </button>
-            <button className="activity-secondary-button" disabled={saveBlocked} onClick={onDiscard} type="button">
+            <button className="activity-secondary-button" disabled={discardBlocked ?? saveBlocked} onClick={onDiscard} type="button">
               Discard changes
             </button>
           </div>
@@ -1156,6 +1201,7 @@ export function ActivityChangeReview({
 }
 
 export function ActivityEntryClient() {
+  const router = useRouter();
   const authSession = useAuthSession();
   const [todayDate, setTodayDate] = useState(getTodayDateValue);
   useEffect(() => {
@@ -1178,19 +1224,29 @@ export function ActivityEntryClient() {
   const [viewMode, setViewMode] = useState<ActivityViewMode>("table");
   const [pendingFocus, setPendingFocus] = useState<(ActivityFieldNavigationTarget & { scopeKey: string }) | undefined>();
   const consumedFocus = useRef<typeof pendingFocus>(undefined);
-  const [drafts, setDrafts] = useState<Record<string, ActivityEntryFormValues>>({});
+  const [draftState, setDraftState] = useState<ActivityDraftState>({ drafts: {}, origins: {} });
+  const { drafts, origins: draftOrigins } = draftState;
+  const [selectedMonthKey, setSelectedMonthKey] = useState(() => todayDate.slice(0, 7));
+  const previousTodayDate = useRef(todayDate);
+  const consumedTodayFocus = useRef(false);
   const [selectedDayKey, setSelectedDayKey] = useState(todayDate);
   const [householdDetailDayKey, setHouseholdDetailDayKey] = useState<string | undefined>();
   const [reviewed, setReviewed] = useState(false);
   const [saveMessage, setSaveMessage] = useState<SaveMessage | undefined>();
   const [saveFailedDateKeys, setSaveFailedDateKeys] = useState<readonly string[]>([]);
   const [unconfirmedDateKeys, setUnconfirmedDateKeys] = useState<readonly string[]>([]);
+  const [conflictedDateKeys, setConflictedDateKeys] = useState<readonly string[]>([]);
   const [saving, setSaving] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
+  const [pendingDeparture, setPendingDeparture] = useState<(() => void | Promise<void>) | undefined>();
+  const allowDepartureRef = useRef(false);
+  const historyGuardRef = useRef<{ marker: string; state: object; url: string } | undefined>(undefined);
   const [saveGate] = useState(createActivitySaveGate);
   const {
     createActivityRow,
     durableStorageStatus,
     listActivityRowsForRep,
+    refreshActivityRows,
     updateActivityRow,
   } =
     useActivityRepository();
@@ -1211,13 +1267,27 @@ export function ActivityEntryClient() {
     () => (currentRepId ? listActivityRowsForRep(currentRepId) : []),
     [currentRepId, listActivityRowsForRep],
   );
+  const editableMonthKeys = useMemo(() => getActivityEditableMonthKeys(todayDate), [todayDate]);
   const selectedMonth = useMemo(
-    () => parseDateInput(getActivityVisibleMonthDate(todayDate, Object.keys(drafts), (date) =>
-      saving || unconfirmedDateKeys.includes(date) || getDirtyFields(drafts[date],
-        getInitialFormValues(currentRepRows.find((row) => row.date === date), date)).length > 0,
-    )) ?? new Date(),
-    [todayDate, drafts, currentRepRows, saving, unconfirmedDateKeys],
+    () => parseDateInput(`${selectedMonthKey}-01`) ?? new Date(), [selectedMonthKey],
   );
+  useEffect(() => {
+    const priorToday = previousTodayDate.current;
+    if (priorToday === todayDate) return;
+    const pendingPriorMonthDraft = Object.keys(drafts).some((key) =>
+      key.startsWith(`${priorToday.slice(0, 7)}-`) && getDirtyFields(drafts[key],
+        draftOrigins[key]?.baseline ?? getInitialFormValues(currentRepRows.find((row) => row.date === key), key)).length > 0);
+    const selection = getActivityRolloverSelection({
+      previousToday: priorToday, today: todayDate, selectedMonthKey, selectedDayKey,
+      pendingPriorMonthDraft,
+    });
+    const frame = window.requestAnimationFrame(() => {
+      previousTodayDate.current = todayDate;
+      if (selection.monthKey !== selectedMonthKey) setSelectedMonthKey(selection.monthKey);
+      if (selection.dayKey !== selectedDayKey) setSelectedDayKey(selection.dayKey);
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [todayDate, selectedMonthKey, selectedDayKey, drafts, draftOrigins, currentRepRows]);
   const team = currentRep ? getTeamForRep(currentRep) : undefined;
   const role = getRoleByKey(currentUser.assignedRoleKey);
   const days = useMemo(
@@ -1225,7 +1295,10 @@ export function ActivityEntryClient() {
       currentRepId
         ? buildActivityDays({
             drafts,
+            draftOrigins,
             monthDate: selectedMonth,
+            readAvailable: !PRODUCTION_ACTIVITY_TRUTH_MODE ||
+              (durableStorageStatus.kind === "available" && !refreshing),
             rows: currentRepRows,
             saveFailedDateKeys,
             unconfirmedDateKeys,
@@ -1233,13 +1306,99 @@ export function ActivityEntryClient() {
             todayDate,
           })
         : [],
-    [currentRepId, currentRepRows, drafts, saveFailedDateKeys, unconfirmedDateKeys, selectedMonth, todayDate],
+    [currentRepId, currentRepRows, drafts, draftOrigins, durableStorageStatus.kind, refreshing, saveFailedDateKeys, unconfirmedDateKeys, selectedMonth, todayDate],
   );
-  const selectedDay = days.find((day) => day.dateKey === selectedDayKey) ?? days[0];
+  const selectedDay = days.find((day) => day.dateKey === selectedDayKey) ??
+    days.find((day) => day.dateKey === todayDate) ?? days[0];
   const householdDetailDay = householdDetailDayKey
     ? days.find((day) => day.dateKey === householdDetailDayKey)
     : undefined;
-  const changedDays = days.filter((day) => day.dirtyState.dirty);
+  const pendingMonthKeys = [...new Set([selectedMonthKey, ...Object.keys(drafts).map((date) => date.slice(0, 7))])];
+  const changedDays = pendingMonthKeys.flatMap((monthKey) =>
+    monthKey === selectedMonthKey ? days : currentRepId ? buildActivityDays({
+      drafts, draftOrigins, monthDate: parseDateInput(`${monthKey}-01`) ?? selectedMonth,
+      readAvailable: !PRODUCTION_ACTIVITY_TRUTH_MODE ||
+        (durableStorageStatus.kind === "available" && !refreshing),
+      rows: currentRepRows, saveFailedDateKeys, unconfirmedDateKeys,
+      selectedRepId: currentRepId, todayDate,
+    }) : [],
+  ).filter((day) => day.dirtyState.dirty);
+  const saveOutcomeUnconfirmed = unconfirmedDateKeys.length > 0 ||
+    (durableStorageStatus.kind === "protected" && durableStorageStatus.reason === "WRITE_OUTCOME_UNCONFIRMED");
+  const departureNeeded = changedDays.length > 0 || saveOutcomeUnconfirmed || saving || refreshing;
+  useEffect(() => {
+    function requestDeparture(event: Event) {
+      if (!departureNeeded || allowDepartureRef.current) return;
+      const request = event as CustomEvent<{ continueNavigation?: () => void | Promise<void> }>;
+      const continueNavigation = request.detail?.continueNavigation;
+      if (typeof continueNavigation !== "function") return;
+      event.preventDefault();
+      setPendingDeparture(() => continueNavigation);
+    }
+    window.addEventListener(activityBeforeLeaveEvent, requestDeparture);
+    return () => window.removeEventListener(activityBeforeLeaveEvent, requestDeparture);
+  }, [departureNeeded]);
+  useEffect(() => {
+    if (!departureNeeded) return;
+    function warnBeforeUnload(event: BeforeUnloadEvent) {
+      if (allowDepartureRef.current) return;
+      event.preventDefault();
+      event.returnValue = "";
+    }
+    window.addEventListener("beforeunload", warnBeforeUnload);
+    return () => window.removeEventListener("beforeunload", warnBeforeUnload);
+  }, [departureNeeded]);
+  useEffect(() => {
+    if (!departureNeeded) {
+      const guard = historyGuardRef.current;
+      historyGuardRef.current = undefined;
+      if (guard && !allowDepartureRef.current && window.history.state?.__zpeActivityGuard === guard.marker) {
+        window.history.back();
+      }
+      return;
+    }
+    const navigation = (window as Window & { navigation?: { canGoBack?: boolean } }).navigation;
+    if (window.history.length <= 1 || navigation?.canGoBack === false) return;
+    if (!historyGuardRef.current) {
+      const marker = crypto.randomUUID();
+      const currentState = window.history.state;
+      const state = { ...(currentState && typeof currentState === "object" ? currentState : {}),
+        __zpeActivityGuard: marker };
+      historyGuardRef.current = { marker, state, url: window.location.href };
+      window.history.pushState(state, "", window.location.href);
+    }
+    function guardHistoryNavigation(event: PopStateEvent) {
+      const guard = historyGuardRef.current;
+      if (!guard || allowDepartureRef.current || window.history.state?.__zpeActivityGuard === guard.marker) return;
+      // Keep Next from treating even a same-URL sentinel pop as a completed route change.
+      event.stopImmediatePropagation();
+      window.history.pushState(guard.state, "", guard.url);
+      setPendingDeparture(() => () => {
+        allowDepartureRef.current = true;
+        window.history.go(-2);
+      });
+    }
+    window.addEventListener("popstate", guardHistoryNavigation, true);
+    return () => window.removeEventListener("popstate", guardHistoryNavigation, true);
+  }, [departureNeeded]);
+
+  async function continueDeparture() {
+    const action = pendingDeparture;
+    if (!action) return;
+    allowDepartureRef.current = true;
+    setPendingDeparture(undefined);
+    try { await action(); }
+    finally { window.setTimeout(() => { allowDepartureRef.current = false; }, 1000); }
+  }
+
+  function requestLinkDeparture(event: ReactMouseEvent<HTMLAnchorElement>, href: string) {
+    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    const request = new CustomEvent(activityBeforeLeaveEvent, {
+      cancelable: true,
+      detail: { continueNavigation: () => router.push(href) },
+    });
+    if (!window.dispatchEvent(request)) event.preventDefault();
+  }
   const invalidChangedDays = changedDays.filter((day) => !day.validation.valid);
   const changedDaysMissingDetails = changedDays.filter(
     (day) => day.missingDetails.length > 0,
@@ -1248,6 +1407,27 @@ export function ActivityEntryClient() {
   const focusScopeKey = PRODUCTION_ACTIVITY_TRUTH_MODE
     ? getActivityRepositorySessionKey(authSession.state)
     : JSON.stringify(["preview", currentRepId]);
+  useEffect(() => {
+    if (consumedTodayFocus.current || !currentRepId ||
+        new URLSearchParams(window.location.search).get("focus") !== "today") return;
+    const todayMonth = todayDate.slice(0, 7);
+    if (selectedMonthKey !== todayMonth) {
+      const frame = window.requestAnimationFrame(() => {
+        setSelectedMonthKey(todayMonth);
+        setSelectedDayKey(todayDate);
+      });
+      return () => window.cancelAnimationFrame(frame);
+    }
+    const frame = window.requestAnimationFrame(() => {
+      const target = document.getElementById(getActivityFieldTargetId(`${currentRepId}:${todayDate}`, "date"));
+      if (!target) return;
+      setSelectedDayKey(todayDate);
+      target.scrollIntoView({ block: "center", behavior: "smooth" });
+      target.focus({ preventScroll: true });
+      consumedTodayFocus.current = true;
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [currentRepId, selectedMonthKey, todayDate, viewMode]);
   useEffect(() => {
     if (!pendingFocus || consumedFocus.current === pendingFocus) return;
     const focusState = getActivityFieldFocusState(pendingFocus, {
@@ -1263,12 +1443,14 @@ export function ActivityEntryClient() {
   }, [pendingFocus, viewMode, householdDetailDayKey, focusScopeKey]);
 
   function editDayField(dateKey: string, field: ActivityFieldKey) {
-    const day = days.find((candidate) => candidate.dateKey === dateKey);
+    const day = days.find((candidate) => candidate.dateKey === dateKey) ??
+      changedDays.find((candidate) => candidate.dateKey === dateKey);
     if (!day) return;
     const target = getActivityFieldNavigationTarget({
       repDateKey: day.repDateKey, dateKey, field, editable: day.isEditable,
     });
     setSelectedDayKey(dateKey);
+    setSelectedMonthKey(dateKey.slice(0, 7));
     setViewMode(target.viewMode);
     setHouseholdDetailDayKey(target.detailDayKey);
     setReviewed(false);
@@ -1280,18 +1462,18 @@ export function ActivityEntryClient() {
     setHouseholdDetailDayKey(dateKey);
   }
 
-  const saveOutcomeUnconfirmed = unconfirmedDateKeys.length > 0 ||
-    (durableStorageStatus.kind === "protected" && durableStorageStatus.reason === "WRITE_OUTCOME_UNCONFIRMED");
-
   function updateDayField(dateKey: string, field: ActivityFieldKey, value: string) {
+    if (PRODUCTION_ACTIVITY_TRUTH_MODE && (durableStorageStatus.kind !== "available" || refreshing)) return;
     const row = currentRepRows.find((candidate) => candidate.date === dateKey);
     const baseline = getInitialFormValues(row, dateKey);
 
-    setDrafts((currentDrafts) => ({
-      ...currentDrafts,
-      [dateKey]: {
-        ...(currentDrafts[dateKey] ?? baseline),
-        [field]: value,
+    setDraftState((current) => ({
+      origins: current.origins[dateKey] ? current.origins : {
+        ...current.origins, [dateKey]: { row, baseline },
+      },
+      drafts: {
+        ...current.drafts,
+        [dateKey]: { ...(current.drafts[dateKey] ?? baseline), [field]: value },
       },
     }));
     setSelectedDayKey(dateKey);
@@ -1310,65 +1492,76 @@ export function ActivityEntryClient() {
     updateDayField(dateKey, field, normalizePremiumInput(value));
   }
 
-  function applyRepositoryResult(result: ActivityRepositoryWriteResult): boolean {
-    if (!result.ok) {
-      setSaveMessage({
-        tone: "warning",
-        text: getActivityWriteFailureDisplay(result),
-      });
+  async function saveChangedDays() {
+    if (saveOutcomeUnconfirmed || saving || refreshing ||
+        (PRODUCTION_ACTIVITY_TRUTH_MODE && durableStorageStatus.kind !== "available")) return false;
+    if (conflictedDateKeys.length > 0) {
+      setSaveMessage({ tone: "warning", text: "Review the newer saved values for each conflict before saving." });
       return false;
     }
-
-    return true;
-  }
-
-  async function saveChangedDays() {
-    if (saveOutcomeUnconfirmed || saving) return;
+    if (changedDays.some((day) => !day.isEditable)) {
+      setSaveMessage({ tone: "warning", text: "One or more changed dates are locked. Keep the entries for review; they were not saved." });
+      return false;
+    }
     if (invalidChangedDays.length > 0) {
       setReviewed(true);
       setSaveMessage({
         tone: "warning",
         text: "Some changed days need correction before saving.",
       });
-      return;
+      return false;
     }
 
-    if (saveOutcomeUnconfirmed || !saveGate.tryBegin()) return;
+    if (saveOutcomeUnconfirmed || !saveGate.tryBegin()) return false;
     setSaving(true);
     try {
       let savedCount = 0;
       const confirmedDrafts: Record<string, ActivityEntryFormValues> = {};
+      const confirmedRows: Record<string, ActivityOfficialRow> = {};
       const failedDateKeys: string[] = [];
       const uncertainDates: string[] = [];
+      const conflictDates: string[] = [];
+      const failureMessages: string[] = [];
       for (const day of changedDays) {
         const input = {
           actor: currentUser, formValues: day.metrics,
           mapping: currentRepMapping, ownerRep: currentRep,
+          expectedRevision: day.existingRepositoryRow
+            ? { updatedAt: day.existingRepositoryRow.updatedAt, editCount: day.existingRepositoryRow.editCount }
+            : undefined,
         };
         const result = day.existingRepositoryRow
           ? await updateActivityRow(day.existingRepositoryRow.id, input)
           : await createActivityRow(input);
-        if (applyRepositoryResult(result)) {
+        if (result.ok) {
           savedCount += 1;
           confirmedDrafts[day.dateKey] = day.metrics;
+          confirmedRows[day.dateKey] = result.row;
         } else if (!result.ok && result.protectedReason === "WRITE_OUTCOME_UNCONFIRMED") {
           uncertainDates.push(day.dateKey);
+          failureMessages.push(`${day.dateLabel}: ${getActivityWriteFailureDisplay(result)}`);
           break;
         } else {
           failedDateKeys.push(day.dateKey);
+          if (!result.ok && result.protectedReason === "ACTIVITY_ROW_CONFLICT") conflictDates.push(day.dateKey);
+          if (!result.ok) failureMessages.push(`${day.dateLabel}: ${getActivityWriteFailureDisplay(result)}`);
         }
       }
       setSaveFailedDateKeys(failedDateKeys);
+      setConflictedDateKeys((current) => [...new Set([...current, ...conflictDates])]);
       setUnconfirmedDateKeys(uncertainDates);
       if (savedCount > 0) {
-        setDrafts((currentDrafts) => clearConfirmedActivityDrafts(currentDrafts, confirmedDrafts));
+        setDraftState((current) => reconcileConfirmedActivityDraftState(current, confirmedDrafts, confirmedRows));
         setReviewed(false);
       }
       setSaveMessage({
         tone: failedDateKeys.length > 0 || uncertainDates.length > 0 ? "warning" : "safe",
         text: getActivityBatchSaveMessage(savedCount, failedDateKeys.length,
-          uncertainDates.length, getActivityDisplayModeLabel()),
+          uncertainDates.length, getActivityDisplayModeLabel()) +
+          (failureMessages.length > 0 ? ` ${failureMessages.join(" ")}` : ""),
       });
+      return failedDateKeys.length === 0 && uncertainDates.length === 0 &&
+        savedCount === changedDays.length;
     } finally {
       saveGate.end();
       setSaving(false);
@@ -1380,14 +1573,85 @@ export function ActivityEntryClient() {
       return;
     }
 
-    setDrafts({});
+    setDraftState({ drafts: {}, origins: {} });
     setSaveFailedDateKeys([]);
+    setConflictedDateKeys([]);
     setHouseholdDetailDayKey(undefined);
     setReviewed(false);
     setSaveMessage({
       tone: "safe",
       text: "Discarded unsaved Activity changes.",
     });
+  }
+
+  async function refreshSavedActivity() {
+    if (saving || refreshing) return;
+    setRefreshing(true);
+    try {
+      const result = await refreshActivityRows();
+      if (!result.ok) {
+        setSaveMessage({ tone: "warning", text: `Saved Activity could not be verified. Your entries remain here. ${result.message}` });
+        return;
+      }
+      const confirmed: Record<string, ActivityEntryFormValues> = {};
+      const conflicts: string[] = [];
+      for (const [date, values] of Object.entries(drafts)) {
+        const row = result.rows.find((candidate) => candidate.date === date &&
+          candidate.activityOwnerRep.repId === currentRepId);
+        const baseline = getInitialFormValues(row, date);
+        if (getDirtyFields(values, baseline).length === 0) confirmed[date] = values;
+        else {
+          const origin = draftOrigins[date];
+          if (!origin || origin.row?.updatedAt !== row?.updatedAt ||
+              origin.row?.editCount !== row?.editCount || origin.row?.id !== row?.id) {
+            conflicts.push(date);
+          }
+        }
+      }
+      setDraftState((current) => {
+        const next = { ...current.origins };
+        for (const date of Object.keys(confirmed)) delete next[date];
+        return { drafts: clearConfirmedActivityDrafts(current.drafts, confirmed), origins: next };
+      });
+      setUnconfirmedDateKeys([]);
+      setSaveFailedDateKeys([]);
+      setConflictedDateKeys(conflicts);
+      setReviewed(true);
+      const remaining = conflicts.length;
+      setSaveMessage({
+        tone: remaining > 0 ? "warning" : "safe",
+        text: remaining > 0
+          ? `Saved Activity was refreshed. ${remaining} day${remaining === 1 ? "" : "s"} changed elsewhere. Review each before retrying; your draft remains here.`
+          : Object.keys(confirmed).length > 0
+            ? "Saved Activity was refreshed. Confirmed entries match the saved version; other drafts remain here."
+            : "Saved Activity was refreshed. Your drafts remain here.",
+      });
+    } finally {
+      setRefreshing(false);
+    }
+  }
+
+  function resolveConflict(date: string, choice: "saved" | "draft") {
+    const row = currentRepRows.find((candidate) => candidate.date === date);
+    if (choice === "saved") {
+      setDraftState((current) => {
+        const drafts = { ...current.drafts };
+        const origins = { ...current.origins };
+        delete drafts[date];
+        delete origins[date];
+        return { drafts, origins };
+      });
+    } else {
+      setDraftState((current) => ({ ...current, origins: { ...current.origins,
+        [date]: { row, baseline: getInitialFormValues(row, date) },
+      } }));
+    }
+    setConflictedDateKeys((current) => current.filter((key) => key !== date));
+    setSaveFailedDateKeys((current) => current.filter((key) => key !== date));
+    setSaveMessage({ tone: "warning", text: choice === "draft"
+      ? `${formatDateLabel(date)} is ready for a new review. Saving it will replace the shown saved values with your full draft for that day.`
+      : `${formatDateLabel(date)} now shows the latest saved values.` });
+    setReviewed(true);
   }
 
   if (!currentRep || !currentRepMapping || !selectedDay) {
@@ -1420,8 +1684,8 @@ export function ActivityEntryClient() {
           </p>
         </div>
         <div className="activity-heading-links" aria-label="Activity links">
-          <Link href="/">Home</Link>
-          <Link href="/rep-stats">Stats</Link>
+          <Link href="/" onClick={(event) => requestLinkDeparture(event, "/")}>Home</Link>
+          <Link href="/rep-stats" onClick={(event) => requestLinkDeparture(event, "/rep-stats")}>Stats</Link>
         </div>
       </div>
 
@@ -1434,8 +1698,25 @@ export function ActivityEntryClient() {
           </p>
         </div>
         <div className="activity-month-context">
-          <span>Selected month</span>
-          <strong>{formatMonthLabel(selectedMonth)}</strong>
+          <label htmlFor="activity-month-select">Selected month</label>
+          <select
+            id="activity-month-select"
+            onChange={(event) => {
+              const month = event.target.value;
+              setSelectedMonthKey(month);
+              setSelectedDayKey(month === todayDate.slice(0, 7) ? todayDate : `${month}-01`);
+              setHouseholdDetailDayKey(undefined);
+              setPendingFocus(undefined);
+            }}
+            value={selectedMonthKey}
+          >
+            {[...new Set([selectedMonthKey, ...editableMonthKeys])].sort().reverse().map((month) => (
+              <option key={month} value={month}>
+                {formatMonthLabel(parseDateInput(`${month}-01`) ?? selectedMonth)}
+                {editableMonthKeys.includes(month) ? "" : " (locked)"}
+              </option>
+            ))}
+          </select>
           <p>{ACTIVITY_SELF_EDIT_WINDOW_LABEL}</p>
         </div>
         <div className="activity-month-context">
@@ -1462,6 +1743,51 @@ export function ActivityEntryClient() {
       </div>
 
       <ActivityDurableStorageStatusNote status={durableStorageStatus} />
+      {PRODUCTION_ACTIVITY_TRUTH_MODE ? (
+        <div className="activity-review-actions">
+          <button className="activity-secondary-button" disabled={saving || refreshing} onClick={() => void refreshSavedActivity()} type="button">
+            {refreshing ? "Refreshing saved Activity..." : "Refresh saved Activity"}
+          </button>
+          {durableStorageStatus.kind !== "available" ? <span role="status">Editing is paused until saved Activity is verified.</span> : null}
+        </div>
+      ) : null}
+
+      {conflictedDateKeys.length > 0 ? (
+        <section aria-label="Activity save conflicts" className="activity-change-review" role="alert">
+          <h3>Review newer saved Activity</h3>
+          <p>Your drafts are still here. For each date, choose whether to keep the newer saved row or explicitly apply your full draft over it.</p>
+          {conflictedDateKeys.map((date) => {
+            const latestRow = currentRepRows.find((row) => row.date === date);
+            const originRow = draftOrigins[date]?.row;
+            const latestLoaded = latestRow?.id !== originRow?.id ||
+              latestRow?.updatedAt !== originRow?.updatedAt ||
+              latestRow?.editCount !== originRow?.editCount;
+            const savedValues = getInitialFormValues(latestRow, date);
+            const draft = drafts[date];
+            return (
+              <article key={date}>
+                <strong>{formatDateLabel(date)}</strong>
+                {!latestLoaded || !draft ? <p>Refresh saved Activity to load the latest version before resolving this date.</p> : (
+                  <>
+                    <dl className="activity-review-diff">
+                      {getDirtyFields(draft, savedValues).map((field) => (
+                        <div key={field}>
+                          <dt>{getActivityFieldLabel(field)}</dt>
+                          <dd><span>Saved: {savedValues[field] || "Blank"}</span><span>Your draft: {draft[field] || "Blank"}</span></dd>
+                        </div>
+                      ))}
+                    </dl>
+                    <div className="activity-review-actions">
+                      <button className="activity-secondary-button" onClick={() => resolveConflict(date, "saved")} type="button">Use saved version</button>
+                      <button className="activity-secondary-button" onClick={() => resolveConflict(date, "draft")} type="button">Apply my full draft after review</button>
+                    </div>
+                  </>
+                )}
+              </article>
+            );
+          })}
+        </section>
+      ) : null}
 
       <ActivityMonthSummary
         monthDate={selectedMonth}
@@ -1474,6 +1800,7 @@ export function ActivityEntryClient() {
         activityReadState={durableStorageStatus}
         changedDays={changedDays}
         detailNeededCount={changedDaysMissingDetails.length}
+        discardBlocked={saving || refreshing || saveOutcomeUnconfirmed}
         invalidCount={invalidChangedDays.length}
         onDiscard={discardChangedDays}
         onEditField={editDayField}
@@ -1481,7 +1808,8 @@ export function ActivityEntryClient() {
         reviewed={reviewed}
         saveMessage={saveMessage}
         saving={saving}
-        saveBlocked={saving || saveOutcomeUnconfirmed}
+        saveBlocked={saving || refreshing || saveOutcomeUnconfirmed || conflictedDateKeys.length > 0 ||
+          (PRODUCTION_ACTIVITY_TRUTH_MODE && durableStorageStatus.kind !== "available")}
         setReviewed={setReviewed}
       />
 
@@ -1511,6 +1839,40 @@ export function ActivityEntryClient() {
           onChange={updateDayField}
           onClose={() => setHouseholdDetailDayKey(undefined)}
         />
+      ) : null}
+      {pendingDeparture ? (
+        <div className="activity-detail-modal" role="presentation">
+          <section aria-labelledby="activity-leave-title" aria-modal="true" className="activity-detail-modal__panel" role="dialog">
+            <div className="activity-detail-modal__heading">
+              <div>
+                <h3 id="activity-leave-title">Leave Activity?</h3>
+                <p>{saving || refreshing
+                  ? "Wait for the current request to finish before leaving."
+                  : saveOutcomeUnconfirmed
+                    ? "A save has not been confirmed. Refresh saved Activity here before deciding what to do with your draft."
+                    : changedDays.length > 0
+                      ? `${changedDays.length} day${changedDays.length === 1 ? "" : "s"} of entries are not saved.`
+                      : "Your Activity entries are resolved."}</p>
+              </div>
+            </div>
+            {saveMessage?.tone === "warning" ? <p role="alert">{saveMessage.text}</p> : null}
+            <div className="activity-detail-modal__actions">
+              {changedDays.length > 0 ? (
+                <button className="august-button august-button--primary"
+                  disabled={saving || refreshing || saveOutcomeUnconfirmed || conflictedDateKeys.length > 0 ||
+                    (PRODUCTION_ACTIVITY_TRUTH_MODE && durableStorageStatus.kind !== "available")}
+                  onClick={() => void saveChangedDays().then((saved) => { if (saved) void continueDeparture(); })}
+                  type="button">Save and leave</button>
+              ) : null}
+              {changedDays.length > 0 && !saveOutcomeUnconfirmed ? (
+                <button className="activity-secondary-button" disabled={saving || refreshing}
+                  onClick={() => { discardChangedDays(); void continueDeparture(); }} type="button">Discard and leave</button>
+              ) : null}
+              {!departureNeeded ? <button className="activity-secondary-button" onClick={() => void continueDeparture()} type="button">Continue</button> : null}
+              <button className="activity-secondary-button" onClick={() => setPendingDeparture(undefined)} type="button">Stay on Activity</button>
+            </div>
+          </section>
+        </div>
       ) : null}
     </section>
   );

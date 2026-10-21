@@ -1,0 +1,105 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import {
+  ActivityTableView,
+  buildActivityDays,
+  reconcileConfirmedActivityDraftState,
+} from "../src/august-mvp-shell/activity/activity-entry-client";
+import { getActivityEditableMonthKeys, getActivityRolloverSelection } from "../src/august-mvp-shell/activity/activity-request-lifetime";
+import { createInitialActivityFormValues, parseDateInput } from "../src/august-mvp-shell/activity/validation";
+import type { ActivityOfficialRow } from "../src/august-mvp-shell/activity/types";
+
+const date = "2026-10-14";
+const rep = "synthetic-rep";
+const monthDate = parseDateInput("2026-10-01")!;
+
+test("month options include the current and previous two agency months across year end", () => {
+  assert.deepEqual(getActivityEditableMonthKeys("2027-01-01"), ["2027-01", "2026-12", "2026-11"]);
+  assert.deepEqual(getActivityEditableMonthKeys("2026-10-21"), ["2026-10", "2026-09", "2026-08"]);
+});
+
+test("agency midnight advances a selected today while retaining deliberate older context", () => {
+  const base = {
+    previousToday: "2026-10-14", today: "2026-10-15", selectedMonthKey: "2026-10",
+    pendingPriorMonthDraft: true,
+  };
+  assert.deepEqual(getActivityRolloverSelection({ ...base, selectedDayKey: "2026-10-14" }),
+    { monthKey: "2026-10", dayKey: "2026-10-15" });
+  assert.deepEqual(getActivityRolloverSelection({ ...base, selectedDayKey: "2026-10-12" }),
+    { monthKey: "2026-10", dayKey: "2026-10-12" });
+  assert.deepEqual(getActivityRolloverSelection({ ...base, previousToday: "2026-10-31",
+    today: "2026-11-01", selectedDayKey: "2026-10-31" }),
+    { monthKey: "2026-10", dayKey: "2026-10-31" });
+  assert.deepEqual(getActivityRolloverSelection({ ...base, previousToday: "2026-10-31",
+    today: "2026-11-01", selectedDayKey: "2026-10-31", pendingPriorMonthDraft: false }),
+    { monthKey: "2026-11", dayKey: "2026-11-01" });
+});
+
+test("an unavailable saved read leaves even today's blank inputs disabled", () => {
+  const days = buildActivityDays({
+    drafts: {}, monthDate, readAvailable: false, rows: [], saveFailedDateKeys: [],
+    unconfirmedDateKeys: [], selectedRepId: rep, todayDate: date,
+  });
+  const today = days.find((day) => day.dateKey === date)!;
+  assert.equal(today.isEditable, false);
+  assert.equal(today.readBlocked, true);
+  const html = renderToStaticMarkup(createElement(ActivityTableView, {
+    days: [today], onChange: () => {}, onNormalizePremium: () => {},
+    onOpenHouseholdDetail: () => {}, onSelectDay: () => {}, selectedDayKey: date,
+  }));
+  assert.match(html, /disabled=""/);
+});
+
+test("an edited row keeps its original baseline and revision after a newer read", () => {
+  const original = {
+    id: "synthetic-row", date, updatedAt: "2026-10-14T12:00:00Z", editCount: 0,
+    activityOwnerRep: { repId: rep }, values: { calls: 10 }, householdDetail: "",
+  } as unknown as ActivityOfficialRow;
+  const newer = {
+    ...original, updatedAt: "2026-10-14T12:01:00Z", editCount: 1,
+    values: { ...original.values, calls: 20 },
+  };
+  const baseline = createInitialActivityFormValues(date);
+  const draft = { ...baseline, calls: "15" };
+  const day = buildActivityDays({
+    drafts: { [date]: draft },
+    draftOrigins: { [date]: { row: original, baseline: { ...baseline, calls: "10" } } },
+    monthDate, rows: [newer], saveFailedDateKeys: [], unconfirmedDateKeys: [],
+    selectedRepId: rep, todayDate: date,
+  }).find((candidate) => candidate.dateKey === date)!;
+  assert.equal(day.baseline.calls, "10");
+  assert.equal(day.metrics.calls, "15");
+  assert.equal(day.existingRepositoryRow?.updatedAt, original.updatedAt);
+  assert.equal(day.existingRepositoryRow?.editCount, 0);
+});
+
+test("a newer keystroke during an in-flight save survives and pins the confirmed revision", () => {
+  const baseline = createInitialActivityFormValues(date);
+  const submitted = { ...baseline, calls: "15" };
+  const laterEdit = { ...baseline, calls: "20" };
+  const accepted = {
+    id: "synthetic-accepted", date, updatedAt: "2026-10-14T12:01:00Z", editCount: 1,
+    activityOwnerRep: { repId: rep }, householdDetail: "",
+    values: {
+      calls: 15, talkTimeMinutes: 0, policyQuotes: 0, soldPolicies: 0,
+      soldAllstateItems: 0, soldNonAllstateItems: 0, soldAllstatePremium: 0,
+      soldNonAllstatePremium: 0, totalHouseholdsSold: 0, bundledHouseholds: 0,
+      financialServicesReferrals: 0,
+    },
+  } as unknown as ActivityOfficialRow;
+  const current = {
+    drafts: { [date]: laterEdit }, origins: { [date]: { baseline, row: undefined } },
+  };
+  const reconciled = reconcileConfirmedActivityDraftState(current, { [date]: submitted }, { [date]: accepted });
+  assert.equal(reconciled.drafts[date].calls, "20");
+  assert.equal(reconciled.origins[date].row?.updatedAt, accepted.updatedAt);
+  assert.equal(reconciled.origins[date].baseline.calls, "15");
+  const unchanged = reconcileConfirmedActivityDraftState(
+    { drafts: { [date]: submitted }, origins: current.origins },
+    { [date]: submitted }, { [date]: accepted },
+  );
+  assert.equal(unchanged.drafts[date], undefined);
+  assert.equal(unchanged.origins[date], undefined);
+});
