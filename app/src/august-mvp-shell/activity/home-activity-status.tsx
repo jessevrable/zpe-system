@@ -7,8 +7,8 @@ import {
   useAuthSession,
 } from "../../auth";
 import { usePrivatePlanningSession } from "../goals";
-import { getActiveCompetitionStandingsModel } from "../leaderboard";
 import type { DailyActivityGoal } from "../mvp-setup/types";
+import { useAgencyDateClock } from "../stats/agency-date-clock";
 import { buildPersonalProgressModel } from "../stats/personal-progress";
 import { getPersonalValueLabel } from "../stats/activity-read-state";
 import { getDailyExecutionMetricPresentation } from "./daily-execution";
@@ -347,7 +347,7 @@ function MonthlySnapshotStrip({
           <MetricTile icon="calendar" label="Needed / Day" tone="neutral" value={getStorageStateLabel(storageKind)} />
           <MetricTile icon="flag" label="Projected Finish" tone="neutral" value={getStorageStateLabel(storageKind)} />
         </dl>
-        <Link className="home-button-link" href="/activity">
+        <Link className="home-button-link" href="/activity?focus=today">
           Enter Activity
         </Link>
       </section>
@@ -412,7 +412,7 @@ function MonthlySnapshotStrip({
       <dl className="home-monthly-strip__metrics">
         <MetricTile icon="shield" label="Current SAI" tone="healthy" value={formatWhole(progress.actual)} />
         <MetricTile icon="target" label="Target" value={formatWhole(progress.target)} />
-        <MetricTile icon="calendar" label="Needed / Day" tone={progress.remaining > 0 ? "action" : "healthy"} value={formatDecimal(progress.neededPerRemainingWorkday)} />
+        <MetricTile icon="calendar" label="Needed / Day" tone={progress.remaining > 0 ? "action" : "healthy"} value={progress.neededPerRemainingWorkday === undefined ? "No workdays remain" : formatDecimal(progress.neededPerRemainingWorkday)} />
         <MetricTile icon="flag" label="Projected Finish" value={formatDecimal(progress.projectedFinish)} />
       </dl>
     </section>
@@ -674,7 +674,9 @@ function GoalsSnapshotCard({
           label="Needed / Workday"
           value={
             planningProgress.kind === "computed"
-              ? formatDecimal(planningProgress.value.neededPerRemainingWorkday)
+              ? planningProgress.value.neededPerRemainingWorkday === undefined
+                ? "No workdays remain"
+                : formatDecimal(planningProgress.value.neededPerRemainingWorkday)
               : getPersonalValueLabel(planningProgress)
           }
         />
@@ -687,28 +689,16 @@ function GoalsSnapshotCard({
 }
 
 function LeaderboardSnapshotCard({ focus }: { focus: ReturnType<typeof getFocus> }) {
-  const { competition, podiumRows } = getActiveCompetitionStandingsModel();
-
   return (
     <article className="home-mini-card home-mini-card--secondary">
       <div className="home-card-heading--row">
         <div>
           <span className="home-section-kicker">Leaderboard Snapshot</span>
-          <h3>{competition.name}</h3>
+          <h3>Standings unavailable</h3>
         </div>
-        <span className="home-preview-pill">Preview</span>
       </div>
-      <ol className="home-compact-leaderboard">
-        {podiumRows.slice(0, 3).map((standing) => (
-          <li key={standing.rep.id}>
-            <strong>{standing.row.rankLabel}</strong>
-            <span>{standing.rep.displayName}</span>
-            <em>{standing.row.displayValue}</em>
-          </li>
-        ))}
-      </ol>
       <p>
-        Sample standings only. This preview is not tied to your signed-in rep and is not used for focus.
+        Approved competition standings are not connected yet.
       </p>
       <span className={`home-status-pill home-status-pill--${focus.tone}`}>Focus remains personal</span>
       <Link className="home-text-link" href="/leaderboard">
@@ -719,7 +709,7 @@ function LeaderboardSnapshotCard({ focus }: { focus: ReturnType<typeof getFocus>
 }
 
 export function HomeActivityRepositoryStatus() {
-  const now = useMemo(() => new Date(), []);
+  const now = useAgencyDateClock();
   const { state } = useAuthSession();
   const personalRep = resolveAuthenticatedPersonalRepContext(state);
   const { durableStorageStatus, listActivityRowsForRep } = useActivityRepository();

@@ -79,12 +79,6 @@ const sharedStatus = [
   "Advanced formulas and standings not live yet",
 ];
 
-const leaderboardStatus = [
-  "Preview active standings",
-  "Team access controls not connected",
-  "Visible ties only; no hidden tie-breakers",
-  "Setup, Hall of Fame, and exports stay out of scope",
-];
 
 const currentRepName = currentRep?.displayName ?? "Rep unavailable";
 const currentRepGoalLabel = formatRepGoal(currentRepOfficialGoal);
@@ -109,7 +103,7 @@ export const surfaces: Record<SurfaceId, SurfaceContent> = {
       "No Leaderboard, report, or export feed",
     ],
     actions: [
-      { label: "Open Activity", href: "/activity", variant: "primary" },
+      { label: "Open Activity", href: "/activity?focus=today", variant: "primary" },
       { label: "Review Goals", href: "/goals", variant: "secondary" },
     ],
     stats: [
@@ -152,7 +146,7 @@ export const surfaces: Record<SurfaceId, SurfaceContent> = {
           {
             title: "Same-day Activity",
             body: "The quick path opens Activity. Rows saved there stay personal and do not feed shared output.",
-            href: "/activity",
+            href: "/activity?focus=today",
             actionLabel: "Open Activity",
             tone: "info",
             details: [
@@ -561,14 +555,13 @@ export const surfaces: Record<SurfaceId, SurfaceContent> = {
   },
   leaderboard: {
     id: "leaderboard",
-    eyebrow: "Active competition standings",
+    eyebrow: "Competition",
     title: "Leaderboard",
     summary:
-      "Current active competition standings preview with visible tie behavior, participant eligibility, and clearly limited scoring inputs.",
-    status: leaderboardStatus,
+      "Competition standings are unavailable until an authorized competition and scoring source is connected.",
+    status: ["No live competition source connected", "Standings and eligibility unavailable"],
     actions: [
       { label: "Return Home", href: "/", variant: "secondary" },
-      { label: "Open Operating Overview", href: "/operating-overview" },
     ],
     stats: [
       {
@@ -773,15 +766,12 @@ export const surfaces: Record<SurfaceId, SurfaceContent> = {
   },
   operatingOverview: {
     id: "operatingOverview",
-    eyebrow: "Home mode shell",
+    eyebrow: "Agency operating view",
     title: "Operating Overview Lite",
     summary:
-      "Manager/admin Home operating mode shell with agency SAI progress, support activity context, shallow podium context, and assigned-team boundaries.",
-    status: sharedStatus,
-    actions: [
-      { label: "Return Home", href: "/", variant: "secondary" },
-      { label: "Open Leaderboard", href: "/leaderboard" },
-    ],
+      "Agency operating figures are unavailable until an authorized agency source and role scope are connected.",
+    status: ["No live agency operating source connected", "Agency figures and team scope unavailable"],
+    actions: [],
     stats: [
       {
         title: "Agency SAI progress",

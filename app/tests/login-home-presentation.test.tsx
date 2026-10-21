@@ -51,8 +51,9 @@ test("full clean Home preserves loading, failed, missing and saved zero display 
   for (const html of [loading, failed, missing, zero]) {
     assert.match(html, /No official target/);
     assert.match(html, /Daily target not configured/);
-    assert.match(html, /Sample standings only/);
-    assert.match(html, /not tied to your signed-in rep/);
+    assert.match(html, /Standings unavailable/);
+    assert.match(html, /Approved competition standings are not connected yet/);
+    assert.doesNotMatch(html, /Sample standings only|Current operational week/);
     assert.doesNotMatch(html, /hero-mountain|<img/);
   }
 });

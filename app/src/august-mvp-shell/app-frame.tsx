@@ -1,19 +1,15 @@
 import Link from "next/link";
 import {
-  AgencySetupNavigationLink,
   AuthControls,
   ProtectedActivityAccess,
   ProtectedPersonalAccess,
 } from "../auth";
 import { ActivityEntryClient } from "./activity/activity-entry-client";
 import { HomeActivityRepositoryStatus } from "./activity/home-activity-status";
-import { navItems, surfaces, type CardTone, type SurfaceCard, type SurfaceId } from "./content";
+import { surfaces, type CardTone, type SurfaceCard, type SurfaceId } from "./content";
 import { GoalsPanel } from "./goals";
-import {
-  LeaderboardPanel,
-  OperatingOverviewCompetitionPodium,
-} from "./leaderboard";
 import { mvpSetupSurfaceSections, type MvpSetupSurfaceCard } from "./mvp-setup";
+import { ActionRow, SurfaceBrand, SurfaceNavigation } from "./shell-navigation";
 import { RepStatsPanel } from "./stats";
 
 const toneClassNames: Record<CardTone, string> = {
@@ -37,49 +33,15 @@ function BoundaryStrip({ status }: { status: string[] }) {
   );
 }
 
-function SurfaceNavigation({ activeId }: { activeId: SurfaceId }) {
+function UnavailableDataSection({ id, title, body }: { id: string; title: string; body: string }) {
   return (
-    <nav className="august-nav" aria-label="August MVP navigation">
-      {navItems.map((item) =>
-        item.id === "agencySetup" ? (
-          <AgencySetupNavigationLink active={item.id === activeId} key={item.id} />
-        ) : (
-          <Link
-            aria-current={item.id === activeId ? "page" : undefined}
-            className="august-nav__link"
-            data-nav-item={item.id}
-            href={item.href}
-            key={item.id}
-          >
-            {item.label}
-          </Link>
-        ),
-      )}
-    </nav>
-  );
-}
-
-function ActionRow({ surfaceId }: { surfaceId: SurfaceId }) {
-  const surface = surfaces[surfaceId];
-
-  return (
-    <div className="august-actions" aria-label={`${surface.title} actions`}>
-      {surface.actions.map((action) => (
-        <Link
-          className={
-            action.variant === "primary"
-              ? "august-button august-button--primary"
-              : action.variant === "secondary"
-                ? "august-button august-button--secondary"
-                : "august-button"
-          }
-          href={action.href}
-          key={`${surface.id}-${action.href}-${action.label}`}
-        >
-          {action.label}
-        </Link>
-      ))}
-    </div>
+    <section className="august-section" aria-labelledby={`${id}-unavailable-title`}>
+      <div className="section-heading">
+        <p className="section-heading__eyebrow">Source unavailable</p>
+        <h2 id={`${id}-unavailable-title`}>{title}</h2>
+        <p className="section-heading__summary">{body}</p>
+      </div>
+    </section>
   );
 }
 
@@ -230,10 +192,7 @@ export function AugustMvpSurfacePage({ surfaceId }: AugustMvpSurfacePageProps) {
     <main className={shellClassName}>
       <div className="august-shell__inner">
         <header className="august-topbar">
-          <Link className="august-brand" href="/">
-            <span>Zimmerman Performance Engine</span>
-            <strong>August MVP</strong>
-          </Link>
+          <SurfaceBrand />
           <SurfaceNavigation activeId={surfaceId} />
           <AuthControls />
         </header>
@@ -267,18 +226,9 @@ export function AugustMvpSurfacePage({ surfaceId }: AugustMvpSurfacePageProps) {
             <RepStatsPanel />
           </ProtectedPersonalAccess>
         ) : surfaceId === "leaderboard" ? (
-          <>
-            <LeaderboardPanel />
-            <MvpSetupFoundationSections surfaceId={surfaceId} />
-            <SurfaceNarrativeSections surfaceId={surfaceId} />
-          </>
+          <UnavailableDataSection id="leaderboard" title="Standings unavailable" body="There is no connected, authorized source for the current competition, eligible participants, scores, or standings. No rank is shown until those inputs are configured and verified." />
         ) : surfaceId === "operatingOverview" ? (
-          <>
-            <OperatingOverviewCompetitionPodium />
-            <SurfaceSnapshotSection surfaceId={surfaceId} />
-            <MvpSetupFoundationSections surfaceId={surfaceId} />
-            <SurfaceNarrativeSections surfaceId={surfaceId} />
-          </>
+          <UnavailableDataSection id="operating-overview" title="Operating figures unavailable" body="There is no connected, authorized agency progress or assigned-team source for this view. Agency totals, support metrics, and the competition podium cannot be shown yet." />
         ) : (
           <>
             <SurfaceSnapshotSection surfaceId={surfaceId} />
@@ -288,7 +238,7 @@ export function AugustMvpSurfacePage({ surfaceId }: AugustMvpSurfacePageProps) {
           </>
         )}
 
-        {surfaceId === "activity" || surfaceId === "home" || surfaceId === "repStats" ? null : (
+        {surfaceId === "activity" || surfaceId === "home" || surfaceId === "repStats" || surfaceId === "leaderboard" || surfaceId === "operatingOverview" ? null : (
           <section className="august-section" aria-labelledby={`${surface.id}-protected-title`}>
             <div className="section-heading">
               <p className="section-heading__eyebrow">States</p>

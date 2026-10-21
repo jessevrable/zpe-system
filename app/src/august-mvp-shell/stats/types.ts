@@ -86,7 +86,7 @@ export type GoalProgressComputed = {
   gapOrSurplus: number;
   projectedFinish: number;
   projectedGapOrSurplus: number;
-  neededPerRemainingWorkday: number;
+  neededPerRemainingWorkday: number | undefined;
   workdays: WorkdayContext;
 };
 

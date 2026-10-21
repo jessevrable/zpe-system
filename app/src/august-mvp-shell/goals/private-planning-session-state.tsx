@@ -13,6 +13,7 @@ import {
   useAuthSession,
 } from "../../auth";
 import type { RepId } from "../mvp-setup/types";
+import { useAgencyDateClock } from "../stats/agency-date-clock";
 import { getCurrentRepStatsPeriods } from "../stats/periods";
 
 type PrivatePlanningSessionContextValue = {
@@ -62,9 +63,10 @@ function PrivatePlanningSessionScope({
   children: ReactNode;
   currentRepId: RepId | undefined;
 }) {
+  const now = useAgencyDateClock();
   const currentPeriodKey = useMemo(
-    () => getCurrentRepStatsPeriods(new Date()).find((period) => period.kind === "month")?.key,
-    [],
+    () => getCurrentRepStatsPeriods(now).find((period) => period.kind === "month")?.key,
+    [now],
   );
   const [targetValue, setTargetValue] = useState<number | undefined>();
 
