@@ -89,10 +89,12 @@ type FirestoreValue =
 
 type FirestoreListResponse = {
   documents?: FirestoreDocument[];
+  nextPageToken?: string;
 };
 
 type ActivityTruthWriteBody = {
   actionType?: unknown;
+  expectedRevision?: unknown;
   formValues?: ActivityEntryFormValues;
   rowId?: string;
 } & Record<string, unknown>;
@@ -193,24 +195,33 @@ async function firestoreListDocuments(
   token: string,
   path: string,
 ): Promise<readonly FirestoreDocument[]> {
-  const response = await fetch(`${firestoreBaseUrl(config)}/${path}`, {
-    headers: {
-      authorization: `Bearer ${token}`,
-    },
-    method: "GET",
-  });
+  const documents: FirestoreDocument[] = [];
+  const seenPageTokens = new Set<string>();
+  let pageToken: string | undefined;
+  do {
+    const url = new URL(`${firestoreBaseUrl(config)}/${path}`);
+    if (pageToken) url.searchParams.set("pageToken", pageToken);
+    const response = await fetch(url.toString(), {
+      headers: { authorization: `Bearer ${token}` },
+      method: "GET",
+    });
+    if (response.status === 404 && !pageToken) return [];
+    if (!response.ok) throw new Error("Firestore document list failed.");
 
-  if (response.status === 404) {
-    return [];
-  }
-
-  if (!response.ok) {
-    throw new Error("Firestore document list failed.");
-  }
-
-  const payload = (await response.json()) as FirestoreListResponse;
-
-  return payload.documents ?? [];
+    const payload = (await response.json()) as FirestoreListResponse;
+    if (!isRecord(payload) ||
+        (payload.documents !== undefined && !Array.isArray(payload.documents)) ||
+        (payload.nextPageToken !== undefined && typeof payload.nextPageToken !== "string")) {
+      throw new Error("Firestore document list response is malformed.");
+    }
+    documents.push(...(payload.documents ?? []));
+    pageToken = payload.nextPageToken || undefined;
+    if (pageToken && seenPageTokens.has(pageToken)) {
+      throw new Error("Firestore document list repeated a continuation token.");
+    }
+    if (pageToken) seenPageTokens.add(pageToken);
+  } while (pageToken);
+  return documents;
 }
 
 const clientAuthorityContextKeys = [
@@ -639,6 +650,13 @@ export async function POST(
   const formValues = isActivityEntryFormValues(body.formValues)
     ? body.formValues
     : undefined;
+  const expectedRevision = isRecord(body.expectedRevision) &&
+    typeof body.expectedRevision.updatedAt === "string" &&
+    typeof body.expectedRevision.editCount === "number" &&
+    Number.isInteger(body.expectedRevision.editCount) &&
+    body.expectedRevision.editCount >= 0
+    ? { updatedAt: body.expectedRevision.updatedAt, editCount: body.expectedRevision.editCount }
+    : undefined;
   const writeInstant = new Date();
   const timestamp = writeInstant.toISOString();
 
@@ -770,6 +788,8 @@ export async function POST(
       identity: context.identity,
       parsed: formValidation.parsed,
       actionType,
+      expectedRevision,
+      rowId: typeof body.rowId === "string" ? body.rowId : undefined,
       timestamp,
     });
 
@@ -796,12 +816,12 @@ export async function POST(
 
     return protectedWrite(
       "WRITE_OUTCOME_UNCONFIRMED",
-      "Save could not be confirmed. Reload Activity before trying again.",
+      "Save could not be confirmed. Refresh saved Activity here to reconcile it; keep this page open with your entries.",
       [
         {
           field: "date",
           message:
-            "Save could not be confirmed. Reload Activity before trying again.",
+            "Save could not be confirmed. Refresh saved Activity here to reconcile it; keep this page open with your entries.",
         },
       ],
       502,
