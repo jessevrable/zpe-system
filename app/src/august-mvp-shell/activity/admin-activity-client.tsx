@@ -4,12 +4,13 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useAuthSession } from "../../auth";
 import { activityRowToFormValues, activityMetricFields, getTodayDateValue, validateActivityEntryForm } from "./validation";
 import type { ActivityEntryFormValues, ActivityOfficialRow } from "./types";
-import { listAdminPending, removeMatchingAdminPending, writeAdminPending,
+import { listAdminPending, purgeAdminPendingForActor, removeMatchingAdminPending, writeAdminPending,
   type AdminRecoveryRecord, type AdminRecoveryScope } from "./admin-activity-recovery";
 
 type Target = { id: string; displayName: string };
 type Draft = { record: AdminRecoveryRecord; phase: "pending" | "saving" | "failed" | "uncertain" | "conflict" };
-type ReadResult = { ok: true; rows: ActivityOfficialRow[]; target: Target } | { ok: false; detail: string };
+type ReadResult = { ok: true; rows: ActivityOfficialRow[]; target: Target } | { ok: false; detail: string;
+  protectedReason?: string };
 
 function projectedForm(row: ActivityOfficialRow): ActivityEntryFormValues {
   const values = activityRowToFormValues(row);
@@ -70,11 +71,23 @@ export function AdminActivityClient() {
       .then(async (response) => ({ response, data: await response.json() as { ok?: boolean; targets?: Target[]; detail?: string } }))
       .then(({ response, data }) => {
         if (cancelled) return;
+        if (response.status === 403) {
+          let cleanupFailed = false;
+          try { purgeAdminPendingForActor(window.localStorage,
+            { agencyId: user.agencyId, userId: user.id }); }
+          catch { cleanupFailed = true; }
+          ++requestGeneration.current;
+          setTargets([]); setRows([]); updateDrafts(() => ({}));
+          setMessage(cleanupFailed ? "Admin access was denied. Saved rows are hidden, but device drafts could not be removed; clear browser storage before using this profile again." :
+            "Admin access was denied. Saved rows are hidden and this account's Admin device drafts were removed.");
+          return;
+        }
         if (!response.ok || !data.ok || !Array.isArray(data.targets)) throw new Error(data.detail || "Rep list unavailable.");
         setTargets(data.targets);
-      }).catch(() => { if (!cancelled) setMessage("Admin Rep list could not be verified. Retry after checking your access."); });
+      }).catch(() => { if (!cancelled) { setTargets([]); setRows([]);
+        setMessage("Admin Rep list could not be verified. Saved rows are hidden; retry after checking your access."); } });
     return () => { cancelled = true; };
-  }, [user]);
+  }, [user, updateDrafts]);
 
   const loadRows = useCallback(async (repId: string, recover: boolean) => {
     if (!user || !repId) return;
@@ -86,6 +99,18 @@ export function AdminActivityClient() {
         { cache: "no-store" });
       const result = await response.json() as ReadResult;
       if (generation !== requestGeneration.current) return;
+      if (response.status === 403) {
+        let cleanupFailed = false;
+        const targetOnly = !result.ok && result.protectedReason === "TARGET_INELIGIBLE";
+        try { purgeAdminPendingForActor(window.localStorage,
+          { agencyId: user.agencyId, userId: user.id, ...(targetOnly ? { repId } : {}) }); }
+        catch { cleanupFailed = true; }
+        setRows([]); updateDrafts(() => ({}));
+        setMessage(cleanupFailed ? "Admin or selected Rep access was denied. Saved rows are hidden, but device drafts could not be removed; clear browser storage before using this profile again." :
+          targetOnly ? "Selected Rep access was denied. Saved rows are hidden and this Rep's Admin device drafts were removed." :
+            "Admin access was denied. Saved rows are hidden and this account's Admin device drafts were removed.");
+        return;
+      }
       if (!response.ok || !result.ok || !Array.isArray(result.rows)) throw new Error(
         result.ok ? "Saved Activity read is incomplete." : result.detail);
       if (result.rows.some((row) => row.activityOwnerRep.repId !== repId)) throw new Error("Selected Rep read is inconsistent.");
@@ -195,14 +220,28 @@ export function AdminActivityClient() {
           expectedRevision: { updatedAt: draft.record.origin.updatedAt,
             editCount: draft.record.origin.editCount }, formValues: draft.record.values }),
       });
-      const result = await response.json() as { ok?: boolean; row?: ActivityOfficialRow; detail?: string };
+      const result = await response.json() as { ok?: boolean; row?: ActivityOfficialRow; detail?: string;
+        protectedReason?: string };
       if (generation !== requestGeneration.current) return;
       if (!response.ok || !result.ok || !result.row || result.row.activityOwnerRep.repId !== targetId) {
-        const authorityLost = response.status === 401 || response.status === 403;
+        const confirmedDenied = response.status === 403 && result.protectedReason !== "MUTATION_ORIGIN_DENIED";
+        const targetOnly = result.protectedReason === "TARGET_INELIGIBLE";
+        const authorityLost = response.status === 401 || confirmedDenied;
         const phase = response.status === 409 ? "conflict" : authorityLost ? "uncertain" : "failed";
         updateDrafts((current) => current[date] ? { ...current, [date]: { ...current[date], phase } } : current);
         if (authorityLost || response.status === 409) setRows([]);
-        setMessage(authorityLost ? "Admin access could not be verified. The Rep's saved Activity is hidden; refresh after access is restored. Pending edits remain scoped to this account on this device." :
+        if (confirmedDenied) {
+          let cleanupFailed = false;
+          try { purgeAdminPendingForActor(window.localStorage,
+            { agencyId: user.agencyId, userId: user.id, ...(targetOnly ? { repId: targetId } : {}) }); }
+          catch { cleanupFailed = true; }
+          updateDrafts(() => ({}));
+          setMessage(cleanupFailed ? "Admin amendment authority was denied. Saved rows are hidden, but device drafts could not be removed; clear browser storage before using this profile again." :
+            targetOnly ? "Selected Rep access was denied. Saved rows are hidden and this Rep's Admin device drafts were removed." :
+              "Admin amendment authority was denied. Saved rows are hidden and this account's Admin device drafts were removed.");
+          return;
+        }
+        setMessage(authorityLost ? "Admin session could not be verified. The Rep's saved Activity is hidden; refresh after signing in again. Pending edits remain scoped to this account on this device." :
           response.status === 409 ? "The saved day changed. Refresh saved Activity and review the current values before applying your pending edit." :
             result.detail || "Amendment was not confirmed. Check saved Activity before retrying.");
         return;

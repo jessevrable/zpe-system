@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { clearAdminPending, listAdminPending, removeMatchingAdminPending,
+import { clearAdminPending, listAdminPending, purgeAdminPendingForActor, purgeAdminPendingOnConfirmedForbidden, removeMatchingAdminPending,
   writeAdminPending, type AdminRecoveryRecord } from "../src/august-mvp-shell/activity/admin-activity-recovery";
 import { createInitialActivityFormValues } from "../src/august-mvp-shell/activity/validation";
+import { readSessionRefreshResult } from "../src/auth/session-refresh-result";
 
 class StorageFixture {
   data = new Map<string, string>();
@@ -42,4 +43,37 @@ test("confirmed cleanup never removes a newer local edit and sign-out clears Adm
   clearAdminPending(store as Storage);
   assert.equal(store.length, 0);
   assert.equal(removeMatchingAdminPending(store as Storage, original), true, "an already cleared receipt needs no second cleanup");
+});
+
+test("confirmed authority loss purges only the denied actor or selected Rep's device drafts", () => {
+  const store = new StorageFixture();
+  const first = record();
+  const otherRep = record("admin-one", "rep-two");
+  const otherActor = record("admin-two");
+  for (const item of [first, otherRep, otherActor]) writeAdminPending(store as Storage, item);
+  assert.equal(purgeAdminPendingForActor(store as Storage,
+    { agencyId: "agency-one", userId: "admin-one", repId: "rep-one" }), 1);
+  assert.equal(store.length, 2);
+  assert.equal(purgeAdminPendingForActor(store as Storage,
+    { agencyId: "agency-one", userId: "admin-one" }), 1);
+  assert.equal(store.length, 1);
+  assert.equal(listAdminPending(store as Storage,
+    { agencyId: "agency-one", userId: "admin-two", repId: "rep-one" }, 100_001).length, 1);
+});
+
+test("cold-start session 403 purges Admin recovery without a prior actor; 401 and 503 keep it for reauthorization", async () => {
+  const store = new StorageFixture();
+  writeAdminPending(store as Storage, record());
+  writeAdminPending(store as Storage, record("admin-two"));
+  for (const status of [401, 503]) {
+    const result = await readSessionRefreshResult(new Response("", { status }), false);
+    assert.equal(result.kind, "state");
+    if (result.kind === "state") assert.notEqual(result.confirmedForbidden, true);
+    assert.equal(store.length, 2);
+  }
+  const forbidden = await readSessionRefreshResult(new Response("", { status: 403 }), false);
+  assert.equal(forbidden.kind, "state");
+  if (forbidden.kind === "state" && forbidden.confirmedForbidden)
+    purgeAdminPendingOnConfirmedForbidden(store as Storage);
+  assert.equal(store.length, 0);
 });

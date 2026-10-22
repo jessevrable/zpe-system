@@ -397,9 +397,11 @@ test("actual Activity routes preserve opaque REP and explicit Admin own identiti
       { headers: { cookie: "zpe_session=provider-" + suffix } }));
     const repForgedAdminRead = await adminRead("jordan", "rep-taylor");
     assert.equal(repForgedAdminRead.status, 403);
+    assert.equal((await repForgedAdminRead.json()).protectedReason, "ADMIN_AUTHORITY_DENIED");
     assert.equal(network.mock.callCount(), readCalls);
     const legacyAdminRead = await adminRead("admin");
     assert.equal(legacyAdminRead.status, 403, "v1 Admin must not gain the new cross-Rep capability");
+    assert.equal((await legacyAdminRead.json()).protectedReason, "ADMIN_AUTHORITY_DENIED");
     const adminUser = fixtures.find((item) => item.user.role === "ADMIN")!.user;
     store.identityData.set(`zpeAgencySetupProviderBindings/${providerBindingDocumentId("provider-admin")}`,
       { agencyId: "agency-fixture", userId: adminUser.id, providerUid: "provider-admin",
@@ -421,11 +423,15 @@ test("actual Activity routes preserve opaque REP and explicit Admin own identiti
       { lifecycleStatus: "TEST", operationalStatus: "TEST" },
     ]) {
       store.identityData.set(targetPath, { ...targetData, ...change });
-      assert.equal((await adminRead("admin")).status, 403);
+      const denied = await adminRead("admin");
+      assert.equal(denied.status, 403);
+      assert.equal((await denied.json()).protectedReason, "TARGET_INELIGIBLE");
     }
     store.identityData.set(targetPath, targetData);
     store.identityData.set("zpeAgencySetupDeletedRepIds/rep-jordan", { repId: "rep-jordan" });
-    assert.equal((await adminRead("admin")).status, 403, "deleted targets cannot be read");
+    const deletedTarget = await adminRead("admin");
+    assert.equal(deletedTarget.status, 403, "deleted targets cannot be read");
+    assert.equal((await deletedTarget.json()).protectedReason, "TARGET_INELIGIBLE");
     store.identityData.delete("zpeAgencySetupDeletedRepIds/rep-jordan");
     const rowPath = "zpeFirstActivityTruthSliceReps/rep-jordan/activityRows/2026-10-13";
     const validRowData = structuredClone(store.data.get(rowPath)!);

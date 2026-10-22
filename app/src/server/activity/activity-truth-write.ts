@@ -23,6 +23,10 @@ export class ActivityTruthWriteError extends Error {
   ) { super(detail); }
 }
 
+export class AdminActivityTargetError extends ActivityTruthWriteError {
+  constructor(detail: string) { super("UNAUTHORIZED_ACTOR", detail, 403); }
+}
+
 export type ActivityWriteIdentity =
   | { kind: "B075_SMOKE" }
   | {
@@ -494,7 +498,7 @@ export async function persistAdminActivityAmendment({
     if (!targetSnapshot.exists || deletedSnapshot.exists || target?.agencyId !== currentActor.agencyId ||
       target.lifecycleStatus !== "ACTIVE" || target.operationalStatus !== "OPERATIONAL" ||
       typeof target.displayName !== "string" || !target.displayName.trim()) {
-      throw new ActivityTruthWriteError("UNAUTHORIZED_ACTOR", "The selected Rep is no longer eligible for Admin Activity amendment.", 403);
+      throw new AdminActivityTargetError("The selected Rep is no longer eligible for Admin Activity amendment.");
     }
     if (!rowSnapshot.exists) {
       throw new ActivityTruthWriteError("MISSING_ACTIVITY_ROW", "Admin amendment requires an existing saved Activity day.", 404);
@@ -524,6 +528,7 @@ export async function persistAdminActivityAmendment({
           receipt.amendment.resultingRevision.updatedAt === prior.updatedAt &&
           receipt.amendment.resultingRevision.editCount === prior.editCount &&
           receipt.amendment.actorRole === "ADMIN" && receipt.amendment.outcome === "ACCEPTED" &&
+          receipt.amendment.agencyId === currentActor.agencyId &&
           JSON.stringify(receipt.amendment.submittedValues) === JSON.stringify(parsed.values) &&
           JSON.stringify(receipt.amendment.resultingValues) === JSON.stringify(prior.values) &&
           receipt.amendment.submittedHouseholdDetail === parsed.householdDetail &&
@@ -569,6 +574,7 @@ export async function persistAdminActivityAmendment({
     });
     trace.id = traceIdForRow(row);
     trace.amendment = {
+      agencyId: currentActor.agencyId,
       actorRole: "ADMIN", capabilities: ["VIEW_REP_ACTIVITY", "AMEND_ACTIVITY"],
       priorRevision: { updatedAt: prior.updatedAt, editCount: prior.editCount },
       resultingRevision: { updatedAt: row.updatedAt, editCount: row.editCount },

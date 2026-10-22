@@ -208,6 +208,7 @@ export type ActivityTraceEntry = {
   priorValueSummary?: string;
   newValueSummary?: string;
   amendment?: {
+    agencyId: string;
     actorRole: "ADMIN";
     capabilities: readonly ["VIEW_REP_ACTIVITY", "AMEND_ACTIVITY"];
     priorRevision: { updatedAt: string; editCount: number };

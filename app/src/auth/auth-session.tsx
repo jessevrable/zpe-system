@@ -17,7 +17,7 @@ import {
 } from "firebase/auth";
 import Link from "next/link";
 import { AccountMenu } from "./account-menu";
-import { clearAdminPending } from "../august-mvp-shell/activity/admin-activity-recovery";
+import { clearAdminPending, purgeAdminPendingForActor, purgeAdminPendingOnConfirmedForbidden } from "../august-mvp-shell/activity/admin-activity-recovery";
 import { requestActivityDeparture } from "./activity-leave-request";
 import { getFirebaseClientAuth } from "./firebase-client";
 import { readSessionRefreshResult } from "./session-refresh-result";
@@ -80,7 +80,21 @@ export function AuthSessionProvider({ children }: { children: ReactNode }) {
   const [busy, setBusy] = useState(false);
   const sessionGeneration = useRef(0);
   const stateRef = useRef(state);
-  const commitState = useCallback((next: AuthSessionState) => {
+  const commitState = useCallback((next: AuthSessionState, confirmedForbidden = false) => {
+    if (confirmedForbidden) {
+      const prior = stateRef.current;
+      try { purgeAdminPendingOnConfirmedForbidden(window.localStorage,
+        prior.kind === "authenticated" && prior.context.role === "ADMIN" ? {
+          agencyId: prior.context.user.agencyId, userId: prior.context.user.id,
+        } : undefined); } catch { /* Selected reads still verify current authority. */ }
+    } else if (stateRef.current.kind === "authenticated" && stateRef.current.context.role === "ADMIN" &&
+      next.kind === "protected" && next.reason !== "AUTH_PROVIDER_UNAVAILABLE" &&
+      next.reason !== "SIGN_OUT_UNCONFIRMED") {
+      try { purgeAdminPendingForActor(window.localStorage, {
+        agencyId: stateRef.current.context.user.agencyId,
+        userId: stateRef.current.context.user.id,
+      }); } catch { /* A storage failure cannot authorize restoration; each selected read still verifies access. */ }
+    }
     if (next.kind === "authenticated" && stateRef.current.kind === "authenticated" &&
       (next.context.user.id !== stateRef.current.context.user.id ||
         next.context.user.agencyId !== stateRef.current.context.user.agencyId)) {
@@ -105,7 +119,7 @@ export function AuthSessionProvider({ children }: { children: ReactNode }) {
       if (result.kind === "retry") setVerificationUnavailable(true);
       else {
         setVerificationUnavailable(false);
-        commitState(result.state);
+        commitState(result.state, result.confirmedForbidden);
       }
     } catch {
       if (generation !== sessionGeneration.current) return;
@@ -137,7 +151,7 @@ export function AuthSessionProvider({ children }: { children: ReactNode }) {
         });
         const result = await readSessionRefreshResult(response, false);
         if (cancelled || generation !== sessionGeneration.current) return;
-        if (result.kind === "state") commitState(result.state);
+        if (result.kind === "state") commitState(result.state, result.confirmedForbidden);
       } catch {
         if (!cancelled && generation === sessionGeneration.current) {
           commitState({ kind: "protected", reason: "AUTH_PROVIDER_UNAVAILABLE" });

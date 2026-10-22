@@ -151,6 +151,7 @@ test("older saved row is amended with Admin actor, target owner and full revisio
   assert.equal(row.activityOwnerRep.repId, "rep-one");
   assert.equal(row.editCount, 1);
   assert.equal(trace.actionType, "AMEND");
+  assert.equal(trace.amendment?.agencyId, actor.agencyId);
   assert.equal(trace.amendment?.priorValues.calls, 12);
   assert.equal(trace.amendment?.resultingValues.calls, 20);
   assert.equal(trace.amendment?.priorRevision.editCount, 0);

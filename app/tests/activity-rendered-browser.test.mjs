@@ -320,7 +320,44 @@ test("mounted Admin conflict needs a fresh saved read and session revocation hid
   await edit("21");
   await waitFor(evaluate, 'window.__qa.saves.length===3 && !document.querySelector(".activity-admin-fields")', "revoked session hides rep rows");
   assert.equal(await evaluate('localStorage.length'), 1);
-  assert.match(await evaluate('document.body.innerText'), /access could not be verified/i);
+  assert.match(await evaluate('document.body.innerText'), /session could not be verified/i);
+  assert.deepEqual(await evaluate('window.__qaRuntimeErrors'), []);
+});
+
+test("mounted Admin denial purges actor-wide drafts or only a denied target as appropriate", browserTestOptions, async (t) => {
+  if (!browserPath || typeof WebSocket === "undefined") return t.skip("Requires local Edge/Chrome and Node WebSocket support.");
+  const { evaluate } = await launch(await getAdminFixture(), "/", t,
+    'Boolean(document.querySelector(".activity-controls select option[value=rep-one]"))');
+  await evaluate(`(() => { const el=document.querySelector('.activity-controls select');
+    Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,'value').set.call(el,'rep-one');
+    el.dispatchEvent(new Event('change',{bubbles:true})); return true; })()`);
+  await waitFor(evaluate, 'Boolean(document.querySelector(".activity-admin-fields input"))', "saved Admin day");
+  const edit = async (value) => evaluate(`(() => { const el=document.querySelector('.activity-admin-fields input');
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(el,${JSON.stringify(value)});
+    el.dispatchEvent(new Event('input',{bubbles:true})); return true; })()`);
+  await evaluate('window.__qa.saveMode="denied";true');
+  await edit("20");
+    await waitFor(evaluate, 'localStorage.length===1', "pending amendment draft");
+    await evaluate(`(() => { const key=localStorage.key(0), other=JSON.parse(localStorage.getItem(key));
+      other.scope.repId='rep-two';localStorage.setItem('zpe:admin-activity-pending:v1:'+
+      encodeURIComponent(JSON.stringify([other.scope.agencyId,other.scope.userId,other.scope.repId,other.scope.date])),
+      JSON.stringify(other)); return true; })()`);
+    await waitFor(evaluate, 'window.__qa.saves.length===1 && localStorage.length===0 && !document.querySelector(".activity-admin-fields")', "confirmed Admin authority denial purged all actor drafts");
+  assert.match(await evaluate('document.body.innerText'), /amendment authority was denied/i);
+  await evaluate('window.__qa.saveMode="offline";true');
+  await waitFor(evaluate, `![...document.querySelectorAll('button')].find(b=>b.textContent==='Refresh saved Activity')?.disabled`, "refresh enabled after authority denial");
+  await evaluate(`([...document.querySelectorAll('button')].find(b=>b.textContent==='Refresh saved Activity')).click();true`);
+  await waitFor(evaluate, 'Boolean(document.querySelector(".activity-admin-fields input"))', "fresh authorized read");
+  await edit("21");
+  await waitFor(evaluate, 'window.__qa.saves.length===2 && localStorage.length===1', "uncertain pending draft before read denial");
+    await evaluate(`(() => { const key=localStorage.key(0), other=JSON.parse(localStorage.getItem(key));
+      other.scope.repId='rep-two';localStorage.setItem('zpe:admin-activity-pending:v1:'+
+      encodeURIComponent(JSON.stringify([other.scope.agencyId,other.scope.userId,other.scope.repId,other.scope.date])),
+      JSON.stringify(other));window.__qa.readMode='deniedTarget'; return true; })()`);
+  await waitFor(evaluate, `![...document.querySelectorAll('button')].find(b=>b.textContent==='Refresh saved Activity')?.disabled`, "refresh enabled after uncertain save");
+  await evaluate(`([...document.querySelectorAll('button')].find(b=>b.textContent==='Refresh saved Activity')).click();true`);
+    await waitFor(evaluate, 'localStorage.length===1 && !document.querySelector(".activity-admin-fields")', "confirmed target denial purged selected draft only");
+    assert.equal(await evaluate('JSON.parse(localStorage.getItem(localStorage.key(0))).scope.repId'), "rep-two");
   assert.deepEqual(await evaluate('window.__qaRuntimeErrors'), []);
 });
 
@@ -414,18 +451,21 @@ let row={id:"production-activity-rep-one-2026-06-15",date:"2026-06-15",updatedAt
   soldNonAllstatePremiumProvided:false,householdDetailProvided:false},activityOwnerRep:{repId:"rep-one",displayName:"Rep One"},
   actingUser:{userId:"rep-user",displayName:"Rep One"},userRepMappingStatus:"RESOLVED_SELF_ENTRY"};
 let secondRow={...row,id:"production-activity-rep-one-2026-06-16",date:"2026-06-16"};
-window.__qa={adminMode:true,userId:"admin-one",reads:0,saves:[],release:null,routerPaths:[],saveMode:"defer"};
+window.__qa={adminMode:true,userId:"admin-one",reads:0,saves:[],release:null,routerPaths:[],saveMode:"defer",readMode:"success"};
 window.fetch=async(input,init={})=>{
   const url=String(input);
   const json=(value,status=200)=>new Response(JSON.stringify(value),{status,headers:{"content-type":"application/json"}});
   if(url==="/api/august-mvp/admin-activity" && !init.method)
     return json({ok:true,targets:[{id:"rep-one",displayName:"Rep One"}]});
-  if(url.includes("?repId=rep-one")){window.__qa.reads++;return json({ok:true,target:{id:"rep-one",displayName:"Rep One"},rows:[row,secondRow]});}
+  if(url.includes("?repId=rep-one")){window.__qa.reads++;
+    if(window.__qa.readMode==="deniedTarget") return json({ok:false,detail:"Target access denied",protectedReason:"TARGET_INELIGIBLE"},403);
+    return json({ok:true,target:{id:"rep-one",displayName:"Rep One"},rows:[row,secondRow]});}
   if(init.method==="POST"){
     const body=JSON.parse(init.body);window.__qa.saves.push(body);
     if(window.__qa.saveMode==="offline") throw new Error("synthetic offline");
     if(window.__qa.saveMode==="hold") return new Promise(()=>{});
     if(window.__qa.saveMode==="revoked") return json({ok:false,detail:"Session unavailable"},401);
+    if(window.__qa.saveMode==="denied") return json({ok:false,detail:"Admin Activity access is unavailable",protectedReason:"ADMIN_AUTHORITY_DENIED"},403);
     if(window.__qa.saveMode==="conflict") {
       row={...row,values:{...row.values,calls:17},updatedAt:"2026-10-22T17:00:00Z",editCount:row.editCount+1};
       window.__qa.saveMode="success";

@@ -63,3 +63,27 @@ export function clearAdminPending(storage: Pick<Storage, "length" | "key" | "rem
     if (itemKey?.startsWith(prefix)) storage.removeItem(itemKey);
   }
 }
+
+/** A confirmed 403 on cold start has no trustworthy actor scope, so no Admin draft may survive it. */
+export function purgeAdminPendingOnConfirmedForbidden(storage: Storage,
+  actor?: { agencyId: string; userId: string }): number | undefined {
+  if (actor) return purgeAdminPendingForActor(storage, actor);
+  clearAdminPending(storage);
+}
+
+export function purgeAdminPendingForActor(storage: Storage,
+  scope: { agencyId: string; userId: string; repId?: string }): number {
+  let removed = 0;
+  for (let index = storage.length - 1; index >= 0; index--) {
+    const itemKey = storage.key(index);
+    if (!itemKey?.startsWith(prefix)) continue;
+    let record: AdminRecoveryRecord;
+    try { record = JSON.parse(storage.getItem(itemKey) ?? "") as AdminRecoveryRecord; }
+    catch { continue; }
+    if (record?.scope?.agencyId !== scope.agencyId || record.scope.userId !== scope.userId ||
+      (scope.repId && record.scope.repId !== scope.repId)) continue;
+    storage.removeItem(itemKey);
+    removed++;
+  }
+  return removed;
+}
