@@ -60,7 +60,9 @@ function parseRecord(raw: string | null, now: number): ActivityRecoveryRecord | 
 
 export function readPendingActivity(storage: Storage, scope: ActivityRecoveryScope, now = Date.now()): ActivityRecoveryRecord | undefined {
   const key = keyFor(scope);
-  const record = parseRecord(storage.getItem(key), now);
+  const raw = storage.getItem(key);
+  if (raw === null) return;
+  const record = parseRecord(raw, now);
   if (!record || keyFor(record.scope) !== key) {
     storage.removeItem(key);
     return;
@@ -94,9 +96,11 @@ export function removePendingActivity(storage: Storage, scope: ActivityRecoveryS
 /** Remove only the exact draft this tab resolved, leaving a newer device edit intact. */
 export function removeMatchingPendingActivity(
   storage: Storage, scope: ActivityRecoveryScope, values: ActivityEntryFormValues,
+  expectedUpdatedAt?: number,
 ): boolean {
   const pending = readPendingActivity(storage, scope);
-  if (!pending || !Object.keys(values).every((field) =>
+  if (!pending || (expectedUpdatedAt !== undefined && pending.updatedAt !== expectedUpdatedAt) ||
+    !Object.keys(values).every((field) =>
     pending.values[field as keyof ActivityEntryFormValues] === values[field as keyof ActivityEntryFormValues])) return false;
   removePendingActivity(storage, scope);
   return true;

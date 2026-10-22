@@ -54,6 +54,18 @@ test("confirmed cleanup removes only its exact submitted snapshot", () => {
   assert.equal(readPendingActivity(storage, owner)?.values.calls, "11");
   assert.equal(removeMatchingPendingActivity(storage, owner, newer), true);
   assert.equal(readPendingActivity(storage, owner), undefined);
+  writePendingActivity(storage, { scope: owner, values: submitted, origin: null, updatedAt: Date.now() - 1000 });
+  const originalTime = readPendingActivity(storage, owner)!.updatedAt;
+  writePendingActivity(storage, { scope: owner, values: submitted, origin: null, updatedAt: originalTime + 1 });
+  assert.equal(removeMatchingPendingActivity(storage, owner, submitted, originalTime), false);
+  assert.ok(readPendingActivity(storage, owner));
+});
+
+test("confirmed cleanup treats an absent pending record as already clear", () => {
+  const storage = memoryStorage();
+  storage.removeItem = () => { throw new Error("Synthetic removal failure"); };
+  assert.equal(removeMatchingPendingActivity(storage, owner,
+    { ...createInitialActivityFormValues(owner.date), calls: "1" }), false);
 });
 
 test("fresh authorization removes changed account or rep scope, and confirmed sign-out retry can clear all", () => {

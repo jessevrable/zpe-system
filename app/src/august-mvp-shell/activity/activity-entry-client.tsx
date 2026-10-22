@@ -1,13 +1,13 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useAuthSession } from "../../auth";
 import { resolveAuthenticatedPersonalRepContext } from "../../auth/personal-rep-context";
 import { getPersonalValueLabel } from "../stats/activity-read-state";
 import type { PersonalActivityReadState } from "../stats/activity-read-state";
 import { canLeaveAfterActivitySave, clearConfirmedActivityDrafts, createActivitySaveGate, getActivityEditableMonthKeys, getActivityRolloverSelection, getActivityBatchSaveMessage, getActivityDirtyFields as getDirtyFields, getActivityRepositorySessionKey } from "./activity-request-lifetime";
 import { observeAgencyCalendarDate } from "./agency-calendar";
-import { listPendingActivity, recoveryRevisionMatches, removeMatchingPendingActivity,
+import { listPendingActivity, readPendingActivity, recoveryRevisionMatches, removeMatchingPendingActivity,
   removePendingActivity, removeUserPendingActivity,
   writePendingActivity, type ActivityRecoveryRevision, type ActivityRecoveryScope } from "./activity-pending-recovery";
 import {
@@ -1272,7 +1272,15 @@ export function ActivityEntryClient() {
   const [lastEditedAtByDate, setLastEditedAtByDate] = useState<Record<string, number>>({});
   const [recoveryReadyScope, setRecoveryReadyScope] = useState<string>();
   const [recoveredConflictOrigins, setRecoveredConflictOrigins] = useState<Record<string, ActivityRecoveryRevision>>({});
-  const [confirmedRecoveryCleanup, setConfirmedRecoveryCleanup] = useState<Record<string, ActivityEntryFormValues>>({});
+  const [confirmedRecoveryCleanup, setConfirmedRecoveryCleanup] = useState<{
+    scopeKey: string;
+    drafts: Record<string, ActivityEntryFormValues>;
+  }>();
+  const ownedPendingSnapshots = useRef<Record<string, {
+    scopeKey: string;
+    values: ActivityEntryFormValues;
+    updatedAt: number;
+  }>>({});
   const previousAuthorizedScope = useRef<ActivityRecoveryScope | undefined>(undefined);
   const [selectedMonthKey, setSelectedMonthKey] = useState(() => todayDate.slice(0, 7));
   const previousTodayDate = useRef(todayDate);
@@ -1323,6 +1331,16 @@ export function ActivityEntryClient() {
   const recoveryScopeKey = recoveryScope ? JSON.stringify([
     recoveryScope.agencyId, recoveryScope.userId, recoveryScope.repId,
   ]) : undefined;
+  const clearOwnedPending = useCallback((date: string, resolvedValues?: ActivityEntryFormValues): void => {
+    const snapshot = ownedPendingSnapshots.current[date];
+    if (!snapshot || !recoveryScope || snapshot.scopeKey !== recoveryScopeKey ||
+        (resolvedValues && !Object.keys(resolvedValues).every((field) =>
+          resolvedValues[field as keyof ActivityEntryFormValues] ===
+            snapshot.values[field as keyof ActivityEntryFormValues]))) return;
+    removeMatchingPendingActivity(window.localStorage, { ...recoveryScope, date },
+      snapshot.values, snapshot.updatedAt);
+    delete ownedPendingSnapshots.current[date];
+  }, [recoveryScope, recoveryScopeKey]);
   useEffect(() => {
     if (!recoveryScope || !recoveryScopeKey) return;
     const prior = previousAuthorizedScope.current;
@@ -1333,6 +1351,7 @@ export function ActivityEntryClient() {
       setDraftState({ drafts: {}, origins: {} });
       setConflictedDateKeys([]);
       setRecoveredConflictOrigins({});
+      setConfirmedRecoveryCleanup(undefined);
       setUnconfirmedDateKeys([]);
       setSaveFailedDateKeys([]);
       setRecoveryReadyScope(undefined);
@@ -1361,6 +1380,9 @@ export function ActivityEntryClient() {
           continue;
         }
         restored[item.scope.date] = item.values;
+        ownedPendingSnapshots.current[item.scope.date] = {
+          scopeKey: recoveryScopeKey, values: item.values, updatedAt: item.updatedAt,
+        };
         origins[item.scope.date] = { row, baseline };
         if (!recoveryRevisionMatches(row, item.origin)) {
           conflicts.push(item.scope.date);
@@ -1461,27 +1483,36 @@ export function ActivityEntryClient() {
         const origin = draftOrigins[date];
         if (getDirtyFields(values, getInitialFormValues(row, date)).length === 0) continue;
         pendingDates.add(date);
+        const scope = { ...recoveryScope, date };
+        const existing = readPendingActivity(window.localStorage, scope);
+        const sameValues = existing && Object.keys(values).every((field) =>
+          existing.values[field as keyof ActivityEntryFormValues] ===
+            values[field as keyof ActivityEntryFormValues]);
+        if (sameValues || (existing && existing.updatedAt >= (lastEditedAtByDate[date] ?? 0))) continue;
+        const updatedAt = Date.now();
         writePendingActivity(window.localStorage, {
-          scope: { ...recoveryScope, date }, values,
+          scope, values,
           origin: Object.hasOwn(recoveredConflictOrigins, date) ? recoveredConflictOrigins[date] : origin?.row ? {
             id: origin.row.id, updatedAt: origin.row.updatedAt, editCount: origin.row.editCount,
           } : null,
-          updatedAt: Date.now(),
+          updatedAt,
         });
+        ownedPendingSnapshots.current[date] = { scopeKey: recoveryScopeKey!, values, updatedAt };
       }
-      for (const item of listPendingActivity(window.localStorage,
-        recoveryScope.agencyId, recoveryScope.userId, recoveryScope.repId)) {
-        if (!pendingDates.has(item.scope.date)) removePendingActivity(window.localStorage, item.scope);
+      for (const [date, snapshot] of Object.entries(ownedPendingSnapshots.current)) {
+        if (snapshot.scopeKey === recoveryScopeKey && !pendingDates.has(date)) clearOwnedPending(date);
       }
     } catch {
       warningTimer = window.setTimeout(() => setSaveMessage({ tone: "warning",
         text: "Device recovery storage is unavailable. Keep this tab open until your entries are confirmed saved." }), 0);
     }
     return () => { if (warningTimer !== undefined) window.clearTimeout(warningTimer); };
-  }, [drafts, draftOrigins, recoveredConflictOrigins, currentRepRows, recoveryScope, recoveryScopeKey, recoveryReadyScope]);
+  }, [drafts, draftOrigins, recoveredConflictOrigins, currentRepRows, recoveryScope,
+    recoveryScopeKey, recoveryReadyScope, lastEditedAtByDate, clearOwnedPending]);
   const saveOutcomeUnconfirmed = unconfirmedDateKeys.length > 0 ||
     (durableStorageStatus.kind === "protected" && durableStorageStatus.reason === "WRITE_OUTCOME_UNCONFIRMED");
-  const recoveryCleanupNeeded = Object.keys(confirmedRecoveryCleanup).length > 0;
+  const recoveryCleanupNeeded = !!confirmedRecoveryCleanup && confirmedRecoveryCleanup.scopeKey === recoveryScopeKey &&
+    Object.keys(confirmedRecoveryCleanup.drafts).length > 0;
   const departureNeeded = changedDays.length > 0 || saveOutcomeUnconfirmed || saving || refreshing || recoveryCleanupNeeded;
   useEffect(() => {
     function requestDeparture(event: Event) {
@@ -1729,17 +1760,18 @@ export function ActivityEntryClient() {
       if (recoveryScope && !newerEditRemains) {
         try {
           for (const [date, values] of Object.entries(confirmedDrafts)) {
-            removeMatchingPendingActivity(window.localStorage, { ...recoveryScope, date }, values);
+            clearOwnedPending(date, values);
           }
         } catch { recoveryCleanupFailed = true; }
       }
       setConfirmedRecoveryCleanup((current) => {
-        const next = { ...current };
+        if (!recoveryScopeKey) return undefined;
+        const next = current?.scopeKey === recoveryScopeKey ? { ...current.drafts } : {};
         for (const date of Object.keys(confirmedDrafts)) {
           if (recoveryCleanupFailed) next[date] = confirmedDrafts[date];
           else delete next[date];
         }
-        return next;
+        return Object.keys(next).length > 0 ? { scopeKey: recoveryScopeKey, drafts: next } : undefined;
       });
       if (savedCount > 0) {
         setDraftState((current) => reconcileConfirmedActivityDraftState(current, confirmedDrafts, confirmedRows));
@@ -1790,12 +1822,12 @@ export function ActivityEntryClient() {
   }, [autosaveSchedule, saving, refreshing, saveOutcomeUnconfirmed, durableStorageStatus.kind]);
 
   function retryConfirmedRecoveryCleanup() {
-    if (!recoveryScope) return;
+    if (!recoveryScope || !confirmedRecoveryCleanup || confirmedRecoveryCleanup.scopeKey !== recoveryScopeKey) return;
     try {
-      for (const [date, values] of Object.entries(confirmedRecoveryCleanup)) {
-        removeMatchingPendingActivity(window.localStorage, { ...recoveryScope, date }, values);
+      for (const [date, values] of Object.entries(confirmedRecoveryCleanup.drafts)) {
+        clearOwnedPending(date, values);
       }
-      setConfirmedRecoveryCleanup({});
+      setConfirmedRecoveryCleanup(undefined);
       setSaveMessage({ tone: "safe", text: "The confirmed save is resolved. Any newer pending edits remain on this device." });
     } catch {
       setSaveMessage({ tone: "warning", text: "Pending device recovery could not be cleared. Retry device cleanup before leaving." });
@@ -1808,8 +1840,14 @@ export function ActivityEntryClient() {
     }
     if (recoveryScope) {
       try {
+        if (confirmedRecoveryCleanup && confirmedRecoveryCleanup.scopeKey === recoveryScopeKey) {
+          for (const date of Object.keys(confirmedRecoveryCleanup.drafts)) {
+            clearOwnedPending(date);
+          }
+          setConfirmedRecoveryCleanup(undefined);
+        }
         for (const date of Object.keys(drafts)) {
-          removePendingActivity(window.localStorage, { ...recoveryScope, date });
+          clearOwnedPending(date);
         }
       } catch {
         setSaveMessage({ tone: "warning", text: "Pending device edits could not be cleared. Stay on Activity and retry Discard." });
@@ -1855,6 +1893,20 @@ export function ActivityEntryClient() {
           }
         }
       }
+      const failedCleanup: Record<string, ActivityEntryFormValues> = {};
+      for (const [date, values] of Object.entries(confirmed)) {
+        try { clearOwnedPending(date, values); }
+        catch { failedCleanup[date] = values; }
+      }
+      setConfirmedRecoveryCleanup((current) => {
+        if (!recoveryScopeKey) return undefined;
+        const next = current?.scopeKey === recoveryScopeKey ? { ...current.drafts } : {};
+        for (const date of Object.keys(confirmed)) {
+          if (failedCleanup[date]) next[date] = failedCleanup[date];
+          else delete next[date];
+        }
+        return Object.keys(next).length > 0 ? { scopeKey: recoveryScopeKey, drafts: next } : undefined;
+      });
       setDraftState((current) => {
         const next = { ...current.origins };
         for (const date of Object.keys(confirmed)) delete next[date];
@@ -1871,12 +1923,13 @@ export function ActivityEntryClient() {
       setReviewed(true);
       const remaining = conflicts.length;
       setSaveMessage({
-        tone: remaining > 0 ? "warning" : "safe",
-        text: remaining > 0
+        tone: remaining > 0 || Object.keys(failedCleanup).length > 0 ? "warning" : "safe",
+        text: (remaining > 0
           ? `Saved Activity was refreshed. ${remaining} day${remaining === 1 ? "" : "s"} changed elsewhere. Review each before retrying; your draft remains here.`
           : Object.keys(confirmed).length > 0
             ? "Saved Activity was refreshed. Confirmed entries match the saved version; other drafts remain here."
-            : "Saved Activity was refreshed. Your drafts remain here.",
+            : "Saved Activity was refreshed. Your drafts remain here.") +
+          (Object.keys(failedCleanup).length > 0 ? " Pending device recovery could not be cleared. Retry device cleanup before leaving." : ""),
       });
     } finally {
       setRefreshing(false);
@@ -1888,7 +1941,7 @@ export function ActivityEntryClient() {
     if (choice === "saved") {
       if (recoveryScope && drafts[date]) {
         try {
-          removePendingActivity(window.localStorage, { ...recoveryScope, date });
+          clearOwnedPending(date);
         } catch {
           setSaveMessage({ tone: "warning", text: "Pending device edits could not be cleared. Stay on Activity and retry using saved values." });
           return;
