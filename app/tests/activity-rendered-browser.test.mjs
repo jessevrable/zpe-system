@@ -112,6 +112,41 @@ test("rendered Activity Save and leave requires a confirmed synthetic save", bro
   assert.deepEqual(await evaluate('window.__qaRuntimeErrors'), []);
 });
 
+test("rendered Activity reveals an unused weekend and exposes readable metric help", browserTestOptions, async (t) => {
+  if (!browserPath || typeof WebSocket === "undefined") return t.skip("Requires local Edge/Chrome and Node WebSocket support.");
+  const { evaluate } = await launch(await getFixture(), "/", t);
+  const weekendDate = await evaluate('document.querySelector("#activity-weekend-select")?.value');
+  assert.ok(weekendDate, "Current month has an editable unused weekend");
+  const weekendLabel = await evaluate('document.querySelector("#activity-weekend-select")?.selectedOptions[0]?.textContent');
+  const weekendRow = `([...document.querySelectorAll('.activity-month-table tbody tr')].find(row => row.querySelector('td:first-child strong')?.textContent === ${JSON.stringify(weekendLabel)}))`;
+  assert.equal(await evaluate(`Boolean(${weekendRow})`), false);
+  const help = await evaluate(`(() => { const metric = document.querySelector('.activity-month-table thead th.activity-month-table__metric');
+    const details = metric.querySelector('.activity-metric-help'); details.querySelector('summary').click();
+    const popup = details.querySelector('span'); const rect = popup.getBoundingClientRect();
+    const top = document.elementFromPoint(rect.left + Math.min(30, rect.width / 2), rect.top + 8);
+    return { open: details.open, visible: getComputedStyle(popup).display !== 'none', topIsPopup: top === popup || popup.contains(top),
+      rowOpacity: getComputedStyle(document.querySelector('.activity-month-row--muted') ?? document.querySelector('.activity-month-row--today')).opacity }; })()`);
+  assert.deepEqual(help, { open: true, visible: true, topIsPopup: true, rowOpacity: "1" });
+  await evaluate('document.querySelector(".activity-weekend-add button").click(); true');
+  await waitFor(evaluate, `Boolean(${weekendRow})`, "added weekend row");
+  const weekendInput = await evaluate(`(() => { const row = ${weekendRow};
+    const input = row?.querySelector('input[aria-label^="Calls"]'); return { enabled: !!input && !input.disabled, focused: document.activeElement === input }; })()`);
+  assert.deepEqual(weekendInput, { enabled: true, focused: true });
+  assert.match(await evaluate('document.querySelector(".activity-month-summary-note")?.textContent'), /No saved activity this month/);
+  await evaluate(`(() => { const input = ${weekendRow}.querySelector('input[aria-label^="Calls"]');
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(input, '3');
+    input.dispatchEvent(new Event('input', { bubbles: true })); return true; })()`);
+  await waitFor(evaluate, `${weekendRow}?.classList.contains('activity-month-row--changed')`, "weekend draft");
+  await evaluate(`([...document.querySelectorAll('.activity-review-actions button')].find(button => button.textContent.trim() === 'Review and save changes')).click(); true`);
+  await waitFor(evaluate, `Boolean([...document.querySelectorAll('.activity-form-actions button')].find(button => button.textContent.trim() === 'Save changes'))`, "reviewed weekend save");
+  await evaluate(`([...document.querySelectorAll('.activity-form-actions button')].find(button => button.textContent.trim() === 'Save changes')).click(); true`);
+  await waitFor(evaluate, 'window.__qa.saves.length === 1', "synthetic weekend save");
+  assert.equal(await evaluate('window.__qa.saves[0].date'), weekendDate);
+  assert.equal(await evaluate('window.__qa.saves[0].calls'), '3');
+  assert.equal(await evaluate(`Boolean(${weekendRow})`), true);
+  assert.deepEqual(await evaluate('window.__qaRuntimeErrors'), []);
+});
+
 test("mounted personal and shared pages keep their source states and fit desktop/mobile shells", browserTestOptions, async (t) => {
   if (!browserPath || typeof WebSocket === "undefined") return t.skip("Requires local Edge/Chrome and Node WebSocket support.");
   const { cdp, evaluate } = await launch(await getSurfaceFixture(), "/", t, 'document.querySelector("h1")?.textContent === "Home"');

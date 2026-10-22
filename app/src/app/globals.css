@@ -2354,8 +2354,8 @@ h2 {
   background-image: linear-gradient(0deg, rgba(234, 216, 184, 0.16), rgba(234, 216, 184, 0.16));
 }
 
-.activity-month-row--muted {
-  opacity: 0.64;
+.activity-month-row--muted td {
+  background-color: #f6f8f7;
 }
 
 .activity-month-row--changed td {
@@ -4665,6 +4665,8 @@ h2 {
 .activity-month-table th:first-child,
 .activity-month-table td:first-child { position: sticky; left: 0; z-index: 1; background: var(--ui-surface); }
 .activity-month-table thead th:first-child { z-index: 3; background: #eef4f1; }
+.activity-month-table thead th.activity-month-table__metric:hover,
+.activity-month-table thead th.activity-month-table__metric:focus-within { z-index: 4; }
 .activity-month-row--today td:first-child { background: #f0fbf6; }
 .activity-month-table__metric { position: relative; }
 .activity-metric-help { display: inline-block; margin-left: 4px; vertical-align: middle; white-space: normal; }

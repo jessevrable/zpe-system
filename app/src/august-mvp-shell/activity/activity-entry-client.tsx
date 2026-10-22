@@ -622,7 +622,7 @@ export function ActivityMonthSummary({
         {totals.kind === "computed"
           ? `Saved Activity from ${summary.rows.length} day${summary.rows.length === 1 ? "" : "s"}. Unsaved edits are not included.`
           : totals.reason === "NO_DATA"
-            ? "No activity entered for this month."
+            ? "No saved activity this month."
             : totals.detail}
       </p>
       <section className="activity-month-summary" aria-label="Saved month-to-date Activity totals">
