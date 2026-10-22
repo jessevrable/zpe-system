@@ -2,9 +2,9 @@ DOC_ID: ZPE-BUILD-073
 DOC_TITLE: Production Activity Truth Implementation Authorization Contract
 DOC_TYPE: BUILD_READINESS_CONTRACT
 STATUS: ACTIVE
-VERSION: 1.0
+VERSION: 1.1
 CREATED_DATE: 2026-07-06
-LAST_UPDATED: 2026-10-20
+LAST_UPDATED: 2026-10-22
 LAST_APPROVED: PENDING
 OWNER: Zimmerman Performance Engine
 
@@ -187,6 +187,8 @@ SUPERSEDED_BY:
 
 ACTIVE_AMENDMENTS:
 - ZPE-BUILD-084
+- ZPE-BUILD-085
+- ZPE-BUILD-086
 
 TAGS:
 - BUILD_READINESS
@@ -298,6 +300,9 @@ SECTION_SCOPE:
 - FUTURE_ALLOWED_ARTIFACT_CLASSES
 - IMPLEMENTATION_CONTAINMENT
 
+ACTIVE_SCOPED_AMENDMENT:
+ZPE-BUILD-086 separately defines the minimal server-authorized ADMIN selected-rep read and existing-row amendment artifact boundary once merged to main. The B073 list below remains limited to the original current-Rep self-entry and personal-read slice; it must not be used as an ADMIN authorization shortcut.
+
 STATEMENT:
 A future human-invoked B073 implementation may touch only artifact classes needed to implement the first production Activity truth slice.
 
@@ -332,6 +337,9 @@ SECTION_TYPE: CONTRACT
 SECTION_SCOPE:
 - FUTURE_BLOCKED_ARTIFACT_CLASSES
 - DOWNSTREAM_SCOPE_CONTROL
+
+ACTIVE_SCOPED_AMENDMENT:
+ZPE-BUILD-086 narrows the ADMIN read and amendment exclusions below only for its separately authorized same-agency ADMIN review of an eligible selected rep and revision-checked correction of an existing present or past row. Its source adoption does not grant live permission or implementation by itself. Missing-day creation, future dates, MANAGER expansion, shared outputs, imports, migrations, reports, exports and all other blocked classes remain blocked.
 
 STATEMENT:
 B073 does not authorize future implementation of artifacts or behavior outside the first production Activity truth slice.
@@ -395,6 +403,9 @@ SECTION_SCOPE:
 - CURRENT_REP_SELF_ENTRY_WRITE
 - OFFICIAL_ACTIVITY_ROW_WRITE
 
+ACTIVE_SCOPED_AMENDMENT:
+ZPE-BUILD-085 extends entered-day and zero-as-blank meaning and confirmed autosave protection for this own-Rep path without erasing accepted zero-row history. ZPE-BUILD-086 defines a separate same-agency ADMIN amendment boundary for existing rows, including older dates; it does not turn this self-entry path into an arbitrary selected-rep writer. Every B073 self-entry identity, mapping, lifecycle, validation, revision, trace, protected-state and B084 deletion-fence requirement remains applicable to self-entry.
+
 STATEMENT:
 The future production write path may create or update only the current mapped active non-test rep's own official Activity row.
 
@@ -436,6 +447,9 @@ SECTION_TYPE: CONTRACT
 SECTION_SCOPE:
 - CURRENT_REP_PERSONAL_READ
 - PERSONAL_ACTIVITY_READBACK
+
+ACTIVE_SCOPED_AMENDMENT:
+ZPE-BUILD-086 defines a separate server-authorized ADMIN selected-rep read boundary, restricted to currently ACTIVE OPERATIONAL non-TEST reps in the actor's agency. This personal read path remains current mapped own-Rep only; the ADMIN overlay cannot be obtained by adding a selected owner parameter to it or by treating selected-rep rows as the ADMIN's personal Home, Goals or Stats identity. B073's downstream shared-output exclusions remain intact.
 
 STATEMENT:
 The future production read path may read production Activity truth only for the current authorized rep's personal Activity, Home, Goals, and Rep Stats surfaces.
