@@ -1,0 +1,234 @@
+import assert from "node:assert/strict";
+import { createRequire } from "node:module";
+import { delimiter, resolve } from "node:path";
+import test from "node:test";
+import type { Firestore } from "firebase-admin/firestore";
+import type { ActivityOfficialRow } from "../src/august-mvp-shell/activity/types";
+import { PRODUCTION_ACTIVITY_TRUTH_SLICE_BOUNDARY } from "../src/august-mvp-shell/activity/types";
+import { createInitialActivityFormValues, validateActivityEntryForm } from "../src/august-mvp-shell/activity/validation";
+
+const testRequire = createRequire(import.meta.url);
+const compiledModules = resolve(process.cwd(), "node_modules/next/dist/compiled");
+process.env.NODE_PATH = process.env.NODE_PATH ? `${compiledModules}${delimiter}${process.env.NODE_PATH}` : compiledModules;
+(testRequire("node:module") as { Module: { _initPaths(): void } }).Module._initPaths();
+const writer = import("../src/server/activity/activity-truth-write");
+const domain = import("../src/server/agency-setup/domain");
+const deletion = import("../src/server/agency-setup/deletion-guard");
+
+type Data = Record<string, unknown>;
+type Ref = { path: string; id: string; collection(name: string): Collection };
+type Query = { path: string; field: string; value: unknown; maximum: number; limit(count: number): Query };
+type Collection = { doc(id: string): Ref; where(field: string, operator: string, value: unknown): Query };
+type Snapshot = { id: string; exists: boolean; data(): Data | undefined };
+
+class MemoryStore {
+  records = new Map<string, Data>();
+  versions = new Map<string, number>();
+  beforeCommit?: () => void;
+  doc(path: string): Ref { return this.collection(path.slice(0, path.lastIndexOf("/"))).doc(path.slice(path.lastIndexOf("/") + 1)); }
+  collection(path: string): Collection {
+    return {
+      doc: (id) => ({ path: `${path}/${id}`, id, collection: (name) => this.collection(`${path}/${id}/${name}`) }),
+      where: (field, _operator, value) => ({ path, field, value,
+        maximum: Number.MAX_SAFE_INTEGER, limit(count) { return { ...this, maximum: count }; } }),
+    };
+  }
+  put(path: string, data: Data) {
+    this.records.set(path, structuredClone(data));
+    this.versions.set(path, (this.versions.get(path) ?? 0) + 1);
+  }
+  remove(path: string) {
+    this.records.delete(path);
+    this.versions.set(path, (this.versions.get(path) ?? 0) + 1);
+  }
+  async runTransaction<T>(callback: (transaction: {
+    get(ref: Ref | Query): Promise<Snapshot | { docs: Snapshot[] }>;
+    set(ref: Ref, data: Data): void;
+    update(ref: Ref, data: Data): void;
+  }) => Promise<T>): Promise<T> {
+    for (let attempt = 0; attempt < 3; attempt++) {
+      const reads = new Map<string, number>();
+      const writes: { path: string; data: Data; update: boolean }[] = [];
+      const value = await callback({
+        get: async (ref) => {
+          if ("field" in ref) {
+            const docs = [...this.records.entries()]
+              .filter(([path, data]) => path.startsWith(`${ref.path}/`) &&
+                path.slice(ref.path.length + 1).indexOf("/") === -1 && data[ref.field] === ref.value)
+              .slice(0, ref.maximum).map(([path, data]) => {
+                reads.set(path, this.versions.get(path) ?? 0);
+                return { id: path.slice(path.lastIndexOf("/") + 1), exists: true, data: () => structuredClone(data) };
+              });
+            return { docs };
+          }
+          reads.set(ref.path, this.versions.get(ref.path) ?? 0);
+          const data = this.records.get(ref.path);
+          return { id: ref.id, exists: !!data, data: () => data && structuredClone(data) };
+        },
+        set: (ref, data) => writes.push({ path: ref.path, data: structuredClone(data), update: false }),
+        update: (ref, data) => writes.push({ path: ref.path, data: structuredClone(data), update: true }),
+      });
+      const hook = this.beforeCommit;
+      this.beforeCommit = undefined;
+      hook?.();
+      if ([...reads].some(([path, version]) => (this.versions.get(path) ?? 0) !== version)) continue;
+      for (const item of writes) this.put(item.path, item.update
+        ? { ...this.records.get(item.path), ...item.data } : item.data);
+      return value;
+    }
+    throw new Error("synthetic transaction retry exhausted");
+  }
+}
+
+const date = "2026-06-15";
+const rowPath = `zpeFirstActivityTruthSliceReps/rep-one/activityRows/${date}`;
+const actor = { agencyId: "agency-one", authTimeSeconds: 2_000_000_000, providerUid: "provider-one", userId: "admin-one" };
+
+function originalRow(): ActivityOfficialRow {
+  return {
+    id: `production-activity-rep-one-${date}`, date,
+    actingUser: { userId: "user-rep", displayName: "Original Rep" },
+    activityOwnerRep: { repId: "rep-one", displayName: "Rep One" },
+    userRepMappingStatus: "RESOLVED_SELF_ENTRY", selfEntry: true,
+    status: "PRODUCTION_OFFICIAL_ACCEPTED", createdAt: "2026-06-15T18:00:00.000Z",
+    updatedAt: "2026-06-15T18:00:00.000Z", editCount: 0,
+    editReviewState: "INSIDE_SELF_EDIT_WINDOW",
+    values: { calls: 12, talkTimeMinutes: 0, policyQuotes: 0, soldPolicies: 0, soldAllstateItems: 0,
+      soldNonAllstateItems: 0, soldAllstatePremium: 0, soldNonAllstatePremium: 0,
+      totalHouseholdsSold: 0, bundledHouseholds: 0, financialServicesReferrals: 0 },
+    householdDetail: "", detailCompletion: { soldAllstatePremiumProvided: false,
+      soldNonAllstatePremiumProvided: false, householdDetailProvided: false },
+    sourceProvenance: { sourceChannel: "ACTIVITY_PAGE_FORM", sourceDocuments: [], productionPersistence: true,
+      officialProductionPersistence: true, appLocalOnly: false, dogfoodMigrated: false,
+      boundary: PRODUCTION_ACTIVITY_TRUTH_SLICE_BOUNDARY },
+    boundary: PRODUCTION_ACTIVITY_TRUTH_SLICE_BOUNDARY, storageMode: "FIRESTORE_FIRST_ACTIVITY_TRUTH_SLICE",
+    productionPersistence: true, officialActivityState: true, officialProductionPersistence: true,
+    sharedVisibleActivityState: false, feedsPersonalRepStats: true, feedsOfficialStats: false,
+    feedsLeaderboard: false, feedsCompetitionStandings: false, feedsOperatingOverviewOfficialMetrics: false,
+    feedsReportsOrExports: false, feedsCompensation: false, feedsCrmOrAllstate: false,
+  };
+}
+
+async function fixture() {
+  const store = new MemoryStore();
+  const d = await domain;
+  store.put("zpeOperationalUsers/admin-one", { agencyId: actor.agencyId, providerUid: actor.providerUid,
+    approvedEmail: "admin@example.com", displayName: "Admin One", role: "ADMIN", status: "ACTIVE",
+    accessSetting: "READY_FOR_FIRST_SIGN_IN", operationalStatus: "OPERATIONAL", draft: false });
+  store.put("zpeAgencySetupRoleAssignments/admin-one", { agencyId: actor.agencyId, userId: actor.userId,
+    roleId: "ADMIN", status: "ACTIVE", templateVersion: 2 });
+  store.put(`zpeAgencySetupProviderBindings/${d.providerBindingDocumentId(actor.providerUid)}`,
+    { agencyId: actor.agencyId, userId: actor.userId, providerUid: actor.providerUid,
+      canonicalEmail: "admin@example.com" });
+  store.put(`zpeAgencySetupEmailReservations/${d.reservationDocumentId("admin@example.com")}`,
+    { agencyId: actor.agencyId, userId: actor.userId, canonicalEmail: "admin@example.com", status: "RESERVED" });
+  store.put("zpeOperationalReps/rep-one", { agencyId: actor.agencyId, displayName: "Rep One",
+    lifecycleStatus: "ACTIVE", operationalStatus: "OPERATIONAL" });
+  store.put(rowPath, { rowJson: JSON.stringify(originalRow()) });
+  return store;
+}
+
+function amendment(calls = "20") {
+  const result = validateActivityEntryForm({ ...createInitialActivityFormValues(date), calls },
+    new Date("2026-10-22T18:00:00Z"), { allowOlderExistingRowAmendment: true });
+  assert.equal(result.valid, true);
+  if (!result.valid) throw new Error("invalid synthetic amendment");
+  return result.parsed;
+}
+
+async function amend(store: MemoryStore, calls = "20") {
+  return (await writer).persistAdminActivityAmendment({ store: store as unknown as Firestore, actor,
+    targetRepId: "rep-one", parsed: amendment(calls), rowId: originalRow().id,
+    expectedRevision: { updatedAt: originalRow().updatedAt, editCount: 0 },
+    timestamp: "2026-10-22T18:00:00.000Z" });
+}
+
+test("older saved row is amended with Admin actor, target owner and full revision lineage", async () => {
+  const store = await fixture();
+  const { row, trace } = await amend(store);
+  assert.equal(row.selfEntry, false);
+  assert.equal(row.actingUser.userId, actor.userId);
+  assert.equal(row.activityOwnerRep.repId, "rep-one");
+  assert.equal(row.editCount, 1);
+  assert.equal(trace.actionType, "AMEND");
+  assert.equal(trace.amendment?.agencyId, actor.agencyId);
+  assert.equal(trace.amendment?.priorValues.calls, 12);
+  assert.equal(trace.amendment?.resultingValues.calls, 20);
+  assert.equal(trace.amendment?.priorRevision.editCount, 0);
+  assert.equal(trace.amendment?.resultingRevision.editCount, 1);
+  assert.equal((await amend(store)).row.editCount, 1, "uncertain retry returns the accepted amendment");
+});
+
+test("detail-only Admin amendment preserves prior and resulting official detail in its immutable receipt", async () => {
+  const store = await fixture();
+  const before = { ...originalRow(), householdDetail: "Original household note",
+    detailCompletion: { ...originalRow().detailCompletion, householdDetailProvided: true } };
+  store.put(rowPath, { rowJson: JSON.stringify(before) });
+  const form = { ...createInitialActivityFormValues(date), calls: "12",
+    householdDetail: "Corrected household note" };
+  const validation = validateActivityEntryForm(form, new Date("2026-10-22T18:00:00Z"),
+    { allowOlderExistingRowAmendment: true });
+  assert.equal(validation.valid, true);
+  if (!validation.valid) throw new Error("invalid synthetic detail amendment");
+  const { row, trace } = await (await writer).persistAdminActivityAmendment({
+    store: store as unknown as Firestore, actor, targetRepId: "rep-one", parsed: validation.parsed,
+    rowId: before.id, expectedRevision: { updatedAt: before.updatedAt, editCount: before.editCount },
+    timestamp: "2026-10-22T18:00:00.000Z",
+  });
+  assert.equal(row.householdDetail, "Corrected household note");
+  assert.deepEqual(trace.amendment?.priorValues, before.values);
+  assert.equal(trace.amendment?.priorHouseholdDetail, "Original household note");
+  assert.equal(trace.amendment?.submittedHouseholdDetail, "Corrected household note");
+  assert.equal(trace.amendment?.resultingHouseholdDetail, row.householdDetail);
+  assert.deepEqual(trace.amendment?.priorDetailCompletion, before.detailCompletion);
+  assert.deepEqual(trace.amendment?.resultingDetailCompletion, row.detailCompletion);
+});
+
+test("an unchanged Admin submission does not manufacture an amendment and a corrupt receipt fails closed", async () => {
+  const store = await fixture();
+  await assert.rejects(() => amend(store, "12"), (error: unknown) =>
+    (error as { protectedReason?: string }).protectedReason === "ACTIVITY_ROW_CONFLICT");
+  assert.equal([...store.records.keys()].filter((path) => path.includes("/activityTrace/")).length, 0);
+  const accepted = await amend(store);
+  const tracePath = `${rowPath}/activityTrace/${accepted.trace.id}`;
+  const traceData = store.records.get(tracePath)!;
+  const trace = JSON.parse(traceData.traceJson as string);
+  trace.amendment.priorRevision.editCount = 999;
+  store.put(tracePath, { ...traceData, traceJson: JSON.stringify(trace) });
+  await assert.rejects(() => amend(store), (error: unknown) =>
+    (error as { protectedReason?: string }).protectedReason === "SCHEMA_OR_VERSION_MISMATCH");
+  assert.equal(JSON.parse(store.records.get(rowPath)!.rowJson as string).editCount, 1);
+});
+
+test("Admin amendment rejects legacy capability, cross-agency, TEST, missing and deleted targets", async () => {
+  const guard = await deletion;
+  for (const mutate of [
+    (s: MemoryStore) => s.put("zpeAgencySetupRoleAssignments/admin-one", { agencyId: actor.agencyId,
+      userId: actor.userId, roleId: "ADMIN", status: "ACTIVE", templateVersion: 1 }),
+    (s: MemoryStore) => s.put("zpeOperationalReps/rep-one", { agencyId: "another-agency",
+      displayName: "Rep One", lifecycleStatus: "ACTIVE", operationalStatus: "OPERATIONAL" }),
+    (s: MemoryStore) => s.put("zpeOperationalReps/rep-one", { agencyId: actor.agencyId,
+      displayName: "Rep One", lifecycleStatus: "TEST", operationalStatus: "TEST" }),
+    (s: MemoryStore) => s.remove(rowPath),
+    (s: MemoryStore) => s.put(`${guard.DELETED_REP_IDS}/rep-one`, { userId: "former-user" }),
+  ]) {
+    const store = await fixture();
+    mutate(store);
+    await assert.rejects(() => amend(store));
+    assert.equal(JSON.parse(store.records.get(rowPath)?.rowJson as string || "null")?.values.calls ?? 12, 12);
+  }
+});
+
+test("row revision race and transaction-time role revocation cannot overwrite the latest row", async () => {
+  for (const changedPath of [rowPath, "zpeAgencySetupRoleAssignments/admin-one"]) {
+    const store = await fixture();
+    store.beforeCommit = () => {
+      const existing = store.records.get(changedPath)!;
+      store.put(changedPath, changedPath === rowPath
+        ? { ...existing, rowJson: JSON.stringify({ ...originalRow(), updatedAt: "2026-10-22T17:00:00Z", editCount: 1 }) }
+        : { ...existing, status: "INACTIVE" });
+    };
+    await assert.rejects(() => amend(store));
+    assert.equal([...store.records.keys()].filter((path) => path.includes("/activityTrace/")).length, 0);
+  }
+});

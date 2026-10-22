@@ -1,4 +1,5 @@
 import { removeAllPendingActivity } from "../august-mvp-shell/activity/activity-pending-recovery";
+import { clearAdminPending } from "../august-mvp-shell/activity/admin-activity-recovery";
 
 /** Cleanup follows a confirmed server-cookie deletion, including a retry. */
 export async function performConfirmedSignOut({
@@ -18,5 +19,7 @@ export async function performConfirmedSignOut({
   try { await providerCleanup(); }
   catch { /* Provider cleanup cannot undo confirmed server sign-out. */ }
   try { removeAllPendingActivity(storage); }
+  catch { /* Device storage cannot undo confirmed server sign-out. */ }
+  try { clearAdminPending(storage); }
   catch { /* Device storage cannot undo confirmed server sign-out. */ }
 }

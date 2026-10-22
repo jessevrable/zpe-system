@@ -242,6 +242,7 @@ export function shouldRequireSoldNonAllstatePremium(
 export function validateActivityEntryForm(
   values: ActivityEntryFormValues,
   today: Date | string = new Date(),
+  options: { allowOlderExistingRowAmendment?: boolean } = {},
 ): ActivityValidationResult {
   const issues: ActivityValidationIssue[] = [];
   const parsedValues = {} as Record<ActivityNumericFieldKey, number>;
@@ -250,10 +251,14 @@ export function validateActivityEntryForm(
     issues.push({ field: "date", message: "Date is required." });
   } else if (!parseDateInput(values.date)) {
     issues.push({ field: "date", message: "Use a valid date." });
-  } else if (!isActivityDateInsideSelfEditWindow(values.date, today)) {
+  } else if (options.allowOlderExistingRowAmendment
+    ? values.date > getTodayDateValue(typeof today === "string" ? new Date(`${today}T12:00:00`) : today)
+    : !isActivityDateInsideSelfEditWindow(values.date, today)) {
     issues.push({
       field: "date",
-      message: `Date is outside the activity edit window: ${ACTIVITY_SELF_EDIT_WINDOW_LABEL}.`,
+      message: options.allowOlderExistingRowAmendment
+        ? "Future dates cannot be amended."
+        : `Date is outside the activity edit window: ${ACTIVITY_SELF_EDIT_WINDOW_LABEL}.`,
     });
   }
 

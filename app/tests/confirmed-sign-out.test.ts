@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { performConfirmedSignOut } from "../src/auth/confirmed-sign-out";
 import { writePendingActivity } from "../src/august-mvp-shell/activity/activity-pending-recovery";
+import { writeAdminPending } from "../src/august-mvp-shell/activity/admin-activity-recovery";
 import { createInitialActivityFormValues } from "../src/august-mvp-shell/activity/validation";
 
 test("failed sign-out preserves pending work; confirmed retry clears it even without prior auth state", async () => {
@@ -15,6 +16,8 @@ test("failed sign-out preserves pending work; confirmed retry clears it even wit
   };
   const scope = { agencyId: "agency-a", userId: "user-a", repId: "rep-a", date: "2026-10-22" };
   writePendingActivity(storage, { scope, values: createInitialActivityFormValues(scope.date), origin: null, updatedAt: Date.now() });
+  writeAdminPending(storage as Storage, { scope, values: createInitialActivityFormValues(scope.date),
+    origin: { id: "saved-row", updatedAt: "2026-10-22T12:00:00Z", editCount: 1 }, updatedAt: Date.now() });
   let requests = 0;
   let providerCleanups = 0;
   const request = async () => {
@@ -25,7 +28,7 @@ test("failed sign-out preserves pending work; confirmed retry clears it even wit
   };
   const providerCleanup = async () => { providerCleanups += 1; };
   await assert.rejects(performConfirmedSignOut({ request, providerCleanup, storage }), /SIGN_OUT_UNCONFIRMED/);
-  assert.equal(storage.length, 1);
+  assert.equal(storage.length, 2);
   assert.equal(providerCleanups, 0);
   await performConfirmedSignOut({ request, providerCleanup, storage });
   assert.equal(storage.length, 0);

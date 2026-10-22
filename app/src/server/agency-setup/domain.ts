@@ -16,7 +16,11 @@ export const AGENCY_SETUP_COLLECTIONS = {
 } as const;
 
 export const GLOBAL_BOOTSTRAP_MARKER_ID = "GLOBAL";
-export const LOCKED_ROLE_TEMPLATE_VERSION = 1;
+export const LOCKED_ROLE_TEMPLATE_VERSION = 2;
+export const LEGACY_ROLE_TEMPLATE_VERSION = 1;
+export function isCompatibleRoleTemplateVersion(value: unknown): value is 1 | 2 {
+  return value === LEGACY_ROLE_TEMPLATE_VERSION || value === LOCKED_ROLE_TEMPLATE_VERSION;
+}
 export const AGENCY_SETUP_ROLES = ["REP", "MANAGER", "ADMIN", "VIEWER"] as const;
 export type AgencySetupRole = (typeof AGENCY_SETUP_ROLES)[number];
 export const AGENCY_SETUP_ACCESS_SETTINGS = ["READY_FOR_FIRST_SIGN_IN", "INACTIVE"] as const;
@@ -40,7 +44,8 @@ export type AgencySetupPermission =
   | "EDIT_REP_DETAILS" | "MANAGE_REP_STATUS"
   | "VIEW_GOOGLE_ACCOUNT_LINK" | "MANAGE_GOOGLE_ACCOUNT_LINK"
   | "VIEW_OWN_ACTIVITY" | "EDIT_OWN_RECENT_ACTIVITY" | "VIEW_HOME_REP_MODE"
-  | "VIEW_OWN_GOALS" | "VIEW_OWN_STATS" | "VIEW_PRIVATE_PLANNING" | "EDIT_OWN_PRIVATE_PLANNING";
+  | "VIEW_OWN_GOALS" | "VIEW_OWN_STATS" | "VIEW_PRIVATE_PLANNING" | "EDIT_OWN_PRIVATE_PLANNING"
+  | "VIEW_REP_ACTIVITY" | "AMEND_ACTIVITY";
 
 export type LockedRoleTemplate = {
   id: AgencySetupRole;
@@ -52,7 +57,7 @@ export type LockedRoleTemplate = {
 
 const ADMIN_ALL_REPS_PERMISSIONS = [
   "VIEW_REP_LIST", "VIEW_REP_PROFILE", "VIEW_REP_SETUP", "CREATE_REP",
-  "EDIT_REP_DETAILS", "MANAGE_REP_STATUS",
+  "EDIT_REP_DETAILS", "MANAGE_REP_STATUS", "VIEW_REP_ACTIVITY", "AMEND_ACTIVITY",
 ] as const satisfies readonly AgencySetupPermission[];
 const ADMIN_SYSTEM_PERMISSIONS = [
   "VIEW_ADMIN_TOOLS", "VIEW_AGENCY_SETUP", "VIEW_USERS", "VIEW_ROLES",
@@ -261,7 +266,7 @@ export function isEffectiveLinkedAdmin(
     roleAssignment.agencyId === user.agencyId &&
     roleAssignment.roleId === "ADMIN" &&
     roleAssignment.status === "ACTIVE" &&
-    roleAssignment.templateVersion === LOCKED_ROLE_TEMPLATE_VERSION &&
+    isCompatibleRoleTemplateVersion(roleAssignment.templateVersion) &&
     providerBinding?.userId === user.id &&
     providerBinding.agencyId === user.agencyId &&
     providerBinding.providerUid === providerUid &&
@@ -292,7 +297,14 @@ export function permissionsForRole(role: AgencySetupRole): readonly AgencySetupP
   return LOCKED_ROLE_TEMPLATES[role].permissions;
 }
 
-export function roleHasPermissions(role: AgencySetupRole, required: readonly AgencySetupPermission[]): boolean {
+export function roleHasPermissions(
+  role: AgencySetupRole,
+  required: readonly AgencySetupPermission[],
+  templateVersion: unknown = LOCKED_ROLE_TEMPLATE_VERSION,
+): boolean {
+  if (!isCompatibleRoleTemplateVersion(templateVersion)) return false;
+  if (templateVersion === LEGACY_ROLE_TEMPLATE_VERSION &&
+    required.some((permission) => permission === "VIEW_REP_ACTIVITY" || permission === "AMEND_ACTIVITY")) return false;
   const template = LOCKED_ROLE_TEMPLATES[role];
   return required.every((permission) => {
     const expectedScope = REP_OWN_PERMISSIONS.includes(permission as (typeof REP_OWN_PERMISSIONS)[number])

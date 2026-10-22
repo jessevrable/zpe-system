@@ -1,5 +1,5 @@
 import { hasRepParticipation, PERSONAL_REP_CAPABILITIES } from "../../auth/rep-participation";
-import { LOCKED_ROLE_TEMPLATE_VERSION, roleHasPermissions } from "../agency-setup/domain";
+import { isCompatibleRoleTemplateVersion, roleHasPermissions } from "../agency-setup/domain";
 
 export const OWN_REP_SCOPE = "OWN_REP" as const;
 
@@ -152,8 +152,8 @@ export async function resolveOperationalIdentity({
     const assignment = await store.findRoleAssignmentByUserId?.(user.id);
     if (!assignment || assignment.userId !== user.id || assignment.agencyId !== user.agencyId ||
       assignment.roleId !== "ADMIN" || assignment.status !== "ACTIVE" ||
-      assignment.templateVersion !== LOCKED_ROLE_TEMPLATE_VERSION ||
-      !roleHasPermissions("ADMIN", requiredCapabilities)) return fail("MISSING_REQUIRED_CAPABILITY");
+      !isCompatibleRoleTemplateVersion(assignment.templateVersion) ||
+      !roleHasPermissions("ADMIN", requiredCapabilities, assignment.templateVersion)) return fail("MISSING_REQUIRED_CAPABILITY");
   }
 
   const mappings = await store.findMappingsByUserId(user.id);

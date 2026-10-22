@@ -629,6 +629,240 @@ test("mounted personal and shared pages keep their source states and fit desktop
   assert.deepEqual(await evaluate('window.__qaRuntimeErrors'), []);
 });
 
+test("mounted Admin Activity keeps actor and target separate while serializing newer edits", browserTestOptions, async (t) => {
+  if (!browserPath || typeof WebSocket === "undefined") return t.skip("Requires local Edge/Chrome and Node WebSocket support.");
+  const { cdp, evaluate } = await launch(await getAdminFixture(), "/", t,
+    'Boolean(document.querySelector(".activity-controls select option[value=rep-one]"))');
+  assert.match(await evaluate('document.body.innerText'), /Agency Rep Activity/);
+  assert.equal(await evaluate('Boolean(document.querySelector(".activity-month-table"))'), false);
+  await evaluate(`(() => { const el=document.querySelector('.activity-controls select');
+    Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,'value').set.call(el,'rep-one');
+    el.dispatchEvent(new Event('change',{bubbles:true})); return true; })()`);
+  await waitFor(evaluate, 'Boolean(document.querySelector("input[type=month]")) && window.__qa.reads===1', "selected Rep read");
+  await waitFor(evaluate, 'document.querySelector("input[type=month]")?.value==="2026-06" && Boolean(document.querySelector(".activity-admin-fields input"))', "older saved month opens automatically");
+  await evaluate(`(() => { const el=document.querySelector('input[type=month]');
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(el,'2026-06');
+    el.dispatchEvent(new Event('input',{bubbles:true})); return true; })()`);
+  await waitFor(evaluate, 'Boolean(document.querySelector(".activity-admin-fields input"))', "older saved day editor");
+  const editCalls = async (value) => evaluate(`(() => { const el=document.querySelector('.activity-admin-fields input');
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(el,${JSON.stringify(value)});
+    el.dispatchEvent(new Event('input',{bubbles:true})); return true; })()`);
+  await editCalls("20");
+  await waitFor(evaluate, 'document.querySelector(".activity-controls select").disabled && localStorage.length>0', "scoped pending amendment");
+  assert.equal(await evaluate('(() => { const event=new Event("beforeunload",{cancelable:true});window.dispatchEvent(event);return event.defaultPrevented; })()'), true);
+  await waitFor(evaluate, 'window.__qa.saves.length===1', "first debounced save");
+  await editCalls("25");
+  assert.equal(await evaluate('document.querySelector(".activity-admin-fields input").value'), "25");
+  assert.equal(await evaluate(`([...document.querySelectorAll('button')].find(b=>b.textContent==='Discard pending changes')).disabled`), true);
+  assert.match(await evaluate('document.body.innerText'), /earlier amendment is still saving/);
+  await evaluate('window.__qa.release();true');
+  await waitFor(evaluate, 'window.__qa.saves.length===2', "newer edit saved after first reply");
+  assert.deepEqual(await evaluate('window.__qa.saves.map(x=>({rep:x.targetRepId,calls:x.formValues.calls,revision:x.expectedRevision.editCount}))'),
+    [{ rep: "rep-one", calls: "20", revision: 0 }, { rep: "rep-one", calls: "25", revision: 1 }]);
+  await waitFor(evaluate, 'localStorage.length===0 && !document.querySelector(".activity-controls select").disabled', "confirmed latest save and cleanup");
+  for (const width of [1440, 390]) {
+    await cdp("Emulation.setDeviceMetricsOverride", { width, height: 844, deviceScaleFactor: 1, mobile: width < 600 });
+    const layout = await evaluate('({page:document.documentElement.scrollWidth,viewport:document.documentElement.clientWidth})');
+    assert.ok(layout.page <= layout.viewport, `Admin Activity clips at ${width}px: ${JSON.stringify(layout)}`);
+  }
+  assert.deepEqual(await evaluate('window.__qaRuntimeErrors'), []);
+});
+
+test("mounted Admin pending recovery requires the same signed-in actor and selected Rep", browserTestOptions, async (t) => {
+  if (!browserPath || typeof WebSocket === "undefined") return t.skip("Requires local Edge/Chrome and Node WebSocket support.");
+  const { evaluate } = await launch(await getAdminFixture(), "/", t,
+    'Boolean(document.querySelector(".activity-controls select option[value=rep-one]"))');
+  const select = async () => {
+    await evaluate(`(() => { const el=document.querySelector('.activity-controls select');
+      Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,'value').set.call(el,'rep-one');
+      el.dispatchEvent(new Event('change',{bubbles:true})); return true; })()`);
+    await evaluate(`(() => { const el=document.querySelector('input[type=month]');
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(el,'2026-06');
+      el.dispatchEvent(new Event('input',{bubbles:true})); return true; })()`);
+    await waitFor(evaluate, 'Boolean(document.querySelector(".activity-admin-fields input"))', "authorized saved day");
+  };
+  await select();
+  await evaluate('window.__qa.saveMode="offline";true');
+  await evaluate(`(() => { const el=document.querySelector('.activity-admin-fields input');
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(el,'30');
+    el.dispatchEvent(new Event('input',{bubbles:true})); return true; })()`);
+  await waitFor(evaluate, 'window.__qa.saves.length>=1 && document.body.innerText.includes("Save outcome is uncertain")', "offline pending edit");
+  assert.equal(await evaluate('localStorage.length'), 1);
+  await evaluate('window.__qa.saveMode="hold";window.__qa.remount();true');
+  await sleep(150);
+  await waitFor(evaluate, 'Boolean(document.querySelector(".activity-controls select option[value=rep-one]"))', "same actor remount");
+  await select();
+  await waitFor(evaluate, 'document.querySelector(".activity-admin-fields input")?.value==="30"', "same actor recovered values");
+  await evaluate('window.__qa.userId="admin-two";window.__qa.remount();true');
+  await sleep(150);
+  await waitFor(evaluate, 'Boolean(document.querySelector(".activity-controls select option[value=rep-one]"))', "different actor remount");
+  await select();
+  assert.equal(await evaluate('document.querySelector(".activity-admin-fields input")?.value'), "12");
+  assert.deepEqual(await evaluate('window.__qaRuntimeErrors'), []);
+});
+
+test("mounted Admin edit reversal clears pending work and an invalid day cannot starve another save", browserTestOptions, async (t) => {
+  if (!browserPath || typeof WebSocket === "undefined") return t.skip("Requires local Edge/Chrome and Node WebSocket support.");
+  const { evaluate } = await launch(await getAdminFixture(), "/", t,
+    'Boolean(document.querySelector(".activity-controls select option[value=rep-one]"))');
+  await evaluate(`(() => { const el=document.querySelector('.activity-controls select');
+    Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,'value').set.call(el,'rep-one');
+    el.dispatchEvent(new Event('change',{bubbles:true})); return true; })()`);
+  await evaluate(`(() => { const el=document.querySelector('input[type=month]');
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(el,'2026-06');
+    el.dispatchEvent(new Event('input',{bubbles:true})); return true; })()`);
+  await waitFor(evaluate, 'Boolean(document.querySelector(".activity-admin-fields input"))', "Admin saved day editor");
+  const edit = async (value) => evaluate(`(() => { const el=document.querySelector('.activity-admin-fields input');
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(el,${JSON.stringify(value)});
+    el.dispatchEvent(new Event('input',{bubbles:true})); return true; })()`);
+  await edit("13");
+  await waitFor(evaluate, 'localStorage.length===1', "temporary draft after edit");
+  await edit("12");
+  await waitFor(evaluate, 'localStorage.length===0 && !document.querySelector(".activity-controls select").disabled', "reverted edit cleanup");
+  await evaluate(`(() => { const el=document.querySelectorAll('.activity-admin-fields input')[1];
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(el,'00');
+    el.dispatchEvent(new Event('input',{bubbles:true})); return true; })()`);
+  assert.equal(await evaluate('document.querySelectorAll(".activity-admin-fields input")[1].value'), "");
+  assert.equal(await evaluate('localStorage.length'), 0);
+  await sleep(1000);
+  assert.equal(await evaluate('window.__qa.saves.length'), 0);
+  await evaluate('window.__qa.saveMode="success";true');
+  await edit("-1");
+  await waitFor(evaluate, 'document.body.innerText.includes("needs correction")', "invalid first day");
+  await evaluate(`([...document.querySelectorAll('[aria-label="Saved days"] button')].find(b=>b.textContent.includes('2026-06-16'))).click();true`);
+  await edit("9");
+  await waitFor(evaluate, 'window.__qa.saves.length===1', "valid second day saved despite invalid first day");
+  assert.equal(await evaluate('window.__qa.saves[0].formValues.date'), "2026-06-16");
+  assert.deepEqual(await evaluate('window.__qaRuntimeErrors'), []);
+});
+
+test("mounted Admin conflict needs a fresh saved read and session revocation hides rep rows", browserTestOptions, async (t) => {
+  if (!browserPath || typeof WebSocket === "undefined") return t.skip("Requires local Edge/Chrome and Node WebSocket support.");
+  const { evaluate } = await launch(await getAdminFixture(), "/", t,
+    'Boolean(document.querySelector(".activity-controls select option[value=rep-one]"))');
+  await evaluate(`(() => { const el=document.querySelector('.activity-controls select');
+    Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,'value').set.call(el,'rep-one');
+    el.dispatchEvent(new Event('change',{bubbles:true})); return true; })()`);
+  await evaluate(`(() => { const el=document.querySelector('input[type=month]');
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(el,'2026-06');
+    el.dispatchEvent(new Event('input',{bubbles:true})); return true; })()`);
+  await waitFor(evaluate, 'Boolean(document.querySelector(".activity-admin-fields input"))', "Admin saved day editor");
+  const edit = async (value) => evaluate(`(() => { const el=document.querySelector('.activity-admin-fields input');
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(el,${JSON.stringify(value)});
+    el.dispatchEvent(new Event('input',{bubbles:true})); return true; })()`);
+  await evaluate('window.__qa.saveMode="conflict";true');
+  await edit("20");
+  await waitFor(evaluate, 'window.__qa.saves.length===1 && !document.querySelector(".activity-admin-fields")', "conflict hides stale row");
+  assert.equal(await evaluate('Boolean([...document.querySelectorAll("button")].find(b=>b.textContent.includes("Apply pending")))'), false);
+  await waitFor(evaluate, `![...document.querySelectorAll('button')].find(b=>b.textContent==='Refresh saved Activity')?.disabled`, "refresh enabled after conflict");
+  await evaluate(`([...document.querySelectorAll('button')].find(b=>b.textContent==='Refresh saved Activity')).click();true`);
+  await waitFor(evaluate, 'window.__qa.reads>=2', "fresh Admin read request");
+  await sleep(250);
+  const afterRead = await evaluate('({text:document.body.innerText.slice(0,1000),month:document.querySelector("input[type=month]")?.value,reads:window.__qa.reads,selected:document.querySelector(".activity-admin-fields input")?.value})');
+  assert.ok(afterRead.selected, `fresh saved day editor: ${JSON.stringify(afterRead)}`);
+  const reviewText = await evaluate(`document.querySelector('[aria-label="Saved and pending value differences"]')?.innerText || document.body.innerText`);
+  assert.match(reviewText, /saved 17; pending 20/);
+  await evaluate(`([...document.querySelectorAll('button')].find(b=>b.textContent.includes('Apply pending values'))).click();true`);
+  await waitFor(evaluate, 'window.__qa.saves.length===2 && document.querySelector(".activity-admin-fields input")?.value==="20"', "approved latest revision amendment");
+  assert.equal(await evaluate('window.__qa.saves[1].expectedRevision.editCount'), 1);
+  await evaluate('window.__qa.saveMode="revoked";true');
+  await edit("21");
+  await waitFor(evaluate, 'window.__qa.saves.length===3 && !document.querySelector(".activity-admin-fields")', "revoked session hides rep rows");
+  assert.equal(await evaluate('localStorage.length'), 1);
+  assert.match(await evaluate('document.body.innerText'), /session could not be verified/i);
+  assert.deepEqual(await evaluate('window.__qaRuntimeErrors'), []);
+});
+
+test("mounted Admin denial purges actor-wide drafts or only a denied target as appropriate", browserTestOptions, async (t) => {
+  if (!browserPath || typeof WebSocket === "undefined") return t.skip("Requires local Edge/Chrome and Node WebSocket support.");
+  const { evaluate } = await launch(await getAdminFixture(), "/", t,
+    'Boolean(document.querySelector(".activity-controls select option[value=rep-one]"))');
+  await evaluate(`(() => { const el=document.querySelector('.activity-controls select');
+    Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,'value').set.call(el,'rep-one');
+    el.dispatchEvent(new Event('change',{bubbles:true})); return true; })()`);
+  await waitFor(evaluate, 'Boolean(document.querySelector(".activity-admin-fields input"))', "saved Admin day");
+  const edit = async (value) => evaluate(`(() => { const el=document.querySelector('.activity-admin-fields input');
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(el,${JSON.stringify(value)});
+    el.dispatchEvent(new Event('input',{bubbles:true})); return true; })()`);
+  await evaluate('window.__qa.saveMode="denied";true');
+  await edit("20");
+    await waitFor(evaluate, 'localStorage.length===1', "pending amendment draft");
+    await evaluate(`(() => { const key=localStorage.key(0), other=JSON.parse(localStorage.getItem(key));
+      other.scope.repId='rep-two';localStorage.setItem('zpe:admin-activity-pending:v1:'+
+      encodeURIComponent(JSON.stringify([other.scope.agencyId,other.scope.userId,other.scope.repId,other.scope.date])),
+      JSON.stringify(other)); return true; })()`);
+    await waitFor(evaluate, 'window.__qa.saves.length===1 && localStorage.length===0 && !document.querySelector(".activity-admin-fields")', "confirmed Admin authority denial purged all actor drafts");
+  assert.match(await evaluate('document.body.innerText'), /amendment authority was denied/i);
+  await evaluate('window.__qa.saveMode="offline";true');
+  await waitFor(evaluate, `![...document.querySelectorAll('button')].find(b=>b.textContent==='Refresh saved Activity')?.disabled`, "refresh enabled after authority denial");
+  await evaluate(`([...document.querySelectorAll('button')].find(b=>b.textContent==='Refresh saved Activity')).click();true`);
+  await waitFor(evaluate, 'Boolean(document.querySelector(".activity-admin-fields input"))', "fresh authorized read");
+  await edit("21");
+  await waitFor(evaluate, 'window.__qa.saves.length===2 && localStorage.length===1', "uncertain pending draft before read denial");
+    await evaluate(`(() => { const key=localStorage.key(0), other=JSON.parse(localStorage.getItem(key));
+      other.scope.repId='rep-two';localStorage.setItem('zpe:admin-activity-pending:v1:'+
+      encodeURIComponent(JSON.stringify([other.scope.agencyId,other.scope.userId,other.scope.repId,other.scope.date])),
+      JSON.stringify(other));window.__qa.readMode='deniedTarget'; return true; })()`);
+  await waitFor(evaluate, `![...document.querySelectorAll('button')].find(b=>b.textContent==='Refresh saved Activity')?.disabled`, "refresh enabled after uncertain save");
+  await evaluate(`([...document.querySelectorAll('button')].find(b=>b.textContent==='Refresh saved Activity')).click();true`);
+    await waitFor(evaluate, 'localStorage.length===1 && !document.querySelector(".activity-admin-fields")', "confirmed target denial purged selected draft only");
+    assert.equal(await evaluate('JSON.parse(localStorage.getItem(localStorage.key(0))).scope.repId'), "rep-two");
+  assert.deepEqual(await evaluate('window.__qaRuntimeErrors'), []);
+});
+
+test("mounted Admin keeps same-millisecond recovery and discards only this tab's draft", browserTestOptions, async (t) => {
+  if (!browserPath || typeof WebSocket === "undefined") return t.skip("Requires local Edge/Chrome and Node WebSocket support.");
+  const { evaluate } = await launch(await getAdminFixture(), "/", t,
+    'Boolean(document.querySelector(".activity-controls select option[value=rep-one]"))');
+  await evaluate(`(() => { const el=document.querySelector('.activity-controls select');
+    Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,'value').set.call(el,'rep-one');
+    el.dispatchEvent(new Event('change',{bubbles:true})); return true; })()`);
+  await waitFor(evaluate, 'Boolean(document.querySelector(".activity-admin-fields input"))', "saved Admin day");
+  await evaluate(`(() => { window.__qa.now=Date.now; const fixed=Date.now();Date.now=()=>fixed;
+    const el=document.querySelector('.activity-admin-fields input');
+    const setter=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set;
+    setter.call(el,'13');el.dispatchEvent(new Event('input',{bubbles:true}));
+    setter.call(el,'14');el.dispatchEvent(new Event('input',{bubbles:true}));
+    Date.now=window.__qa.now;return true; })()`);
+  await waitFor(evaluate, 'localStorage.length===1 && document.querySelector(".activity-admin-fields input")?.value==="14"', "same-millisecond pending edits");
+  await evaluate('window.__qa.saveMode="hold";window.__qa.remount();true');
+  await waitFor(evaluate, 'Boolean(document.querySelector(".activity-controls select option[value=rep-one]"))', "Admin remount");
+  await evaluate(`(() => { const el=document.querySelector('.activity-controls select');
+    Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,'value').set.call(el,'rep-one');
+    el.dispatchEvent(new Event('change',{bubbles:true})); return true; })()`);
+  await waitFor(evaluate, 'document.querySelector(".activity-admin-fields input")?.value==="14"', "same actor recovered latest edit");
+  await evaluate(`(() => { const key=localStorage.key(0);const newer=JSON.parse(localStorage.getItem(key));
+    newer.updatedAt=Date.now()+1;newer.values.calls='22';localStorage.setItem(key,JSON.stringify(newer));
+    [...document.querySelectorAll('button')].find(b=>b.textContent==='Discard pending changes').click();return true; })()`);
+  await waitFor(evaluate, '!document.querySelector(".activity-controls select").disabled', "local draft discarded");
+  assert.equal(await evaluate('JSON.parse(localStorage.getItem(localStorage.key(0))).values.calls'), "22");
+  assert.deepEqual(await evaluate('window.__qaRuntimeErrors'), []);
+});
+
+test("mounted Admin reports unavailable device recovery and accepted-save cleanup failures", browserTestOptions, async (t) => {
+  if (!browserPath || typeof WebSocket === "undefined") return t.skip("Requires local Edge/Chrome and Node WebSocket support.");
+  const { evaluate } = await launch(await getAdminFixture(), "/", t,
+    'Boolean(document.querySelector(".activity-controls select option[value=rep-one]"))');
+  await evaluate(`(() => { localStorage.setItem('zpe:admin-activity-pending:v1:unreadable','{}');
+    window.__qa.getItem=Storage.prototype.getItem;
+    Storage.prototype.getItem=function(){throw new Error('synthetic read failure')};
+    const el=document.querySelector('.activity-controls select');
+    Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,'value').set.call(el,'rep-one');
+    el.dispatchEvent(new Event('change',{bubbles:true})); return true; })()`);
+  await waitFor(evaluate, 'document.body.innerText.includes("pending device edits could not be checked")', "unavailable device recovery warning");
+  await evaluate('Storage.prototype.getItem=window.__qa.getItem;localStorage.clear();window.__qa.saveMode="success";true');
+  await waitFor(evaluate, 'Boolean(document.querySelector(".activity-admin-fields input"))', "verified saved Admin day");
+  await evaluate(`(() => {window.__qa.removeItem=Storage.prototype.removeItem;
+    Storage.prototype.removeItem=function(){throw new Error('synthetic cleanup failure')};
+    const el=document.querySelector('.activity-admin-fields input');
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(el,'20');
+    el.dispatchEvent(new Event('input',{bubbles:true})); return true; })()`);
+  await waitFor(evaluate, 'window.__qa.saves.length===1 && document.body.innerText.includes("device recovery cleanup failed")', "accepted save with visible cleanup failure");
+  assert.match(await evaluate('document.body.innerText'), /Pending amendment: uncertain/);
+  await evaluate('Storage.prototype.removeItem=window.__qa.removeItem;true');
+  assert.deepEqual(await evaluate('window.__qaRuntimeErrors'), []);
+});
+
 const entry = String.raw`
 import React from "react";
 import { createRoot } from "react-dom/client";
@@ -657,6 +891,56 @@ window.__qa.renderSurface = (surfaceId) => root.render(React.createElement(Priva
 window.__qa.renderSurface("home");
 `;
 
+const adminEntry = String.raw`
+import React from "react";
+import { createRoot } from "react-dom/client";
+import { ActivityAccessPanel } from "./src/august-mvp-shell/activity/activity-access-panel";
+const values={calls:12,talkTimeMinutes:0,policyQuotes:0,soldPolicies:0,soldAllstateItems:0,
+  soldNonAllstateItems:0,soldAllstatePremium:0,soldNonAllstatePremium:0,totalHouseholdsSold:0,
+  bundledHouseholds:0,financialServicesReferrals:0};
+let row={id:"production-activity-rep-one-2026-06-15",date:"2026-06-15",updatedAt:"2026-06-15T18:00:00Z",
+  editCount:0,values,householdDetail:"",detailCompletion:{soldAllstatePremiumProvided:false,
+  soldNonAllstatePremiumProvided:false,householdDetailProvided:false},activityOwnerRep:{repId:"rep-one",displayName:"Rep One"},
+  actingUser:{userId:"rep-user",displayName:"Rep One"},userRepMappingStatus:"RESOLVED_SELF_ENTRY"};
+let secondRow={...row,id:"production-activity-rep-one-2026-06-16",date:"2026-06-16"};
+window.__qa={adminMode:true,userId:"admin-one",reads:0,saves:[],release:null,routerPaths:[],saveMode:"defer",readMode:"success"};
+window.fetch=async(input,init={})=>{
+  const url=String(input);
+  const json=(value,status=200)=>new Response(JSON.stringify(value),{status,headers:{"content-type":"application/json"}});
+  if(url==="/api/august-mvp/admin-activity" && !init.method)
+    return json({ok:true,targets:[{id:"rep-one",displayName:"Rep One"}]});
+  if(url.includes("?repId=rep-one")){window.__qa.reads++;
+    if(window.__qa.readMode==="deniedTarget") return json({ok:false,detail:"Target access denied",protectedReason:"TARGET_INELIGIBLE"},403);
+    return json({ok:true,target:{id:"rep-one",displayName:"Rep One"},rows:[row,secondRow]});}
+  if(init.method==="POST"){
+    const body=JSON.parse(init.body);window.__qa.saves.push(body);
+    if(window.__qa.saveMode==="offline") throw new Error("synthetic offline");
+    if(window.__qa.saveMode==="hold") return new Promise(()=>{});
+    if(window.__qa.saveMode==="revoked") return json({ok:false,detail:"Session unavailable"},401);
+    if(window.__qa.saveMode==="denied") return json({ok:false,detail:"Admin Activity access is unavailable",protectedReason:"ADMIN_AUTHORITY_DENIED"},403);
+    if(window.__qa.saveMode==="conflict") {
+      row={...row,values:{...row.values,calls:17},updatedAt:"2026-10-22T17:00:00Z",editCount:row.editCount+1};
+      window.__qa.saveMode="success";
+      return json({ok:false,detail:"Saved row changed"},409);
+    }
+    const complete=()=>{
+      const current=body.formValues.date===row.date?row:secondRow;
+      const updated={...current,values:{...current.values,calls:Number(body.formValues.calls)},
+        actingUser:{userId:window.__qa.userId,displayName:"Admin One"},userRepMappingStatus:"ADMIN_AMENDMENT",
+        updatedAt:"2026-10-22T18:00:00."+window.__qa.saves.length+"Z",editCount:current.editCount+1};
+      if(body.formValues.date===row.date)row=updated;else secondRow=updated;
+      return json({ok:true,row:updated});};
+    if(window.__qa.saveMode==="defer" && window.__qa.saves.length===1)
+      return new Promise(resolve=>{window.__qa.release=()=>resolve(complete());});
+    return complete();
+  }
+  return json({ok:false,detail:"Unexpected synthetic request"},503);
+};
+const root=createRoot(document.getElementById("root"));
+window.__qa.remount=()=>{root.render(null);setTimeout(()=>root.render(React.createElement(ActivityAccessPanel)),20);};
+root.render(React.createElement(ActivityAccessPanel));
+`;
+
 async function prepareFixture(outDir, source = entry) {
   await esbuild.build({
     stdin: { contents: source, resolveDir: appDir, sourcefile: "activity-qa-entry.tsx", loader: "tsx" },
@@ -682,9 +966,9 @@ async function prepareFixture(outDir, source = entry) {
             : name === "navigation"
               ? 'export function useRouter(){return {push(href){window.__qa.routerPaths.push(href);history.pushState({},"",href);window.__qa.unmountOnNavigate?.();}}}'
             : name === "auth"
-               ? 'import React from "react";const state={kind:"authenticated",context:{user:{id:"qa-user",agencyId:"qa-agency",displayName:"Synthetic User"},role:"REP"}};export function useAuthSession(){React.useSyncExternalStore((notify)=>{window.addEventListener("qa-rep-change",notify);return ()=>window.removeEventListener("qa-rep-change",notify)},()=>window.__qa?.repId??"qa-rep");return {state};}export function resolveAuthenticatedPersonalRepContext(){return {kind:"resolved",context:{rep:{id:window.__qa?.repId??"qa-rep",displayName:"Synthetic Rep"}}};}export function AuthControls(){return React.createElement("button",{type:"button"},"Sign out");}export function ProtectedActivityAccess({children}){return children;}export function ProtectedPersonalAccess({children}){return children;}'
+              ? 'import React from "react";const repState={kind:"authenticated",context:{user:{id:"qa-user",agencyId:"qa-agency",displayName:"Synthetic User"},role:"REP"}};const adminState={kind:"authenticated",context:{user:{id:"admin-one",agencyId:"agency-one",displayName:"Admin One"},role:"ADMIN",capabilities:["VIEW_REP_ACTIVITY","AMEND_ACTIVITY"]}};export function useAuthSession(){React.useSyncExternalStore((notify)=>{window.addEventListener("qa-rep-change",notify);return ()=>window.removeEventListener("qa-rep-change",notify)},()=>window.__qa?.repId??"qa-rep");if(window.__qa?.adminMode)adminState.context.user.id=window.__qa.userId||"admin-one";return {state:window.__qa?.adminMode?adminState:repState};}export function resolveAuthenticatedPersonalRepContext(){return window.__qa?.adminMode?{kind:"protected"}:{kind:"resolved",context:{rep:{id:window.__qa?.repId??"qa-rep",displayName:"Synthetic Rep"}}};}export function AuthControls(){return React.createElement("button",{type:"button"},"Sign out");}export function ProtectedActivityAccess({children}){return children;}export function ProtectedPersonalAccess({children}){return children;}'
             : name === "personal"
-               ? 'export function resolveAuthenticatedPersonalRepContext(){return {kind:"resolved",context:{rep:{id:window.__qa?.repId??"qa-rep",displayName:"Synthetic Rep"}}};}'
+              ? 'export function resolveAuthenticatedPersonalRepContext(){return window.__qa?.adminMode?{kind:"protected"}:{kind:"resolved",context:{rep:{id:window.__qa?.repId??"qa-rep",displayName:"Synthetic Rep"}}};}'
             : name === "mvp"
               ? 'export const currentRep={id:"qa-rep",displayName:"Synthetic Rep"};export const currentRepMapping={id:"qa-mapping"};export const currentUser={id:"qa-user",displayName:"Synthetic User",assignedRoleKey:"REP"};export function getRoleByKey(){return {label:"Rep"}};export function getTeamForRep(){return {name:"Synthetic Team"}};'
             : name === "repository"
@@ -717,6 +1001,16 @@ function getSurfaceFixture() {
     return outDir;
   })();
   return surfaceFixturePromise;
+}
+
+let adminFixturePromise;
+function getAdminFixture() {
+  adminFixturePromise ??= (async () => {
+    const outDir = mkdtempSync(path.join(os.tmpdir(), "zpe-admin-activity-browser-"));
+    await prepareFixture(outDir, adminEntry);
+    return outDir;
+  })();
+  return adminFixturePromise;
 }
 
 async function launch(outDir, url, t, readyExpression = 'document.querySelectorAll(".activity-month-row--today").length===1') {
