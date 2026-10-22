@@ -48,7 +48,8 @@ export function SurfaceNavigation({ activeId, onNavigate }: { activeId: SurfaceI
   const hasPersonalRep = resolveAuthenticatedPersonalRepContext(state).kind === "resolved";
   return (
     <nav className="august-nav" aria-label="Primary navigation">
-      {visibleNavItems(hasPersonalRep, state.context.role === "ADMIN").map((item) => (
+      {visibleNavItems(hasPersonalRep, state.context.role === "ADMIN",
+        state.context.role === "ADMIN" && state.context.capabilities.includes("VIEW_REP_ACTIVITY")).map((item) => (
         <GuardedLink
           aria-current={item.id === activeId ? "page" : undefined}
           className="august-nav__link"

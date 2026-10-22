@@ -123,7 +123,7 @@ export type ActivityOfficialRowStatus =
   | "PRODUCTION_OFFICIAL_ACCEPTED"
   | "PRODUCTION_OFFICIAL_UPDATED";
 
-export type ActivityTraceActionType = "CREATE" | "UPDATE";
+export type ActivityTraceActionType = "CREATE" | "UPDATE" | "AMEND";
 
 export type ActivityTraceValidationResult = "ACCEPTED" | "REJECTED";
 
@@ -163,13 +163,13 @@ export type ActivityOfficialRow = {
   date: string;
   actingUser: ActivityActorContext;
   activityOwnerRep: ActivityOwnerRepContext;
-  userRepMappingStatus: "RESOLVED_SELF_ENTRY";
-  selfEntry: true;
+  userRepMappingStatus: "RESOLVED_SELF_ENTRY" | "ADMIN_AMENDMENT";
+  selfEntry: boolean;
   status: ActivityOfficialRowStatus;
   createdAt: string;
   updatedAt: string;
   editCount: number;
-  editReviewState: "INSIDE_SELF_EDIT_WINDOW";
+  editReviewState: "INSIDE_SELF_EDIT_WINDOW" | "ADMIN_EXISTING_ROW_AMENDMENT";
   values: ActivityRowValues;
   householdDetail: string;
   detailCompletion: ActivityDetailCompletion;
@@ -207,6 +207,22 @@ export type ActivityTraceEntry = {
   sourceOrigin: ActivityTraceSourceOrigin;
   priorValueSummary?: string;
   newValueSummary?: string;
+  amendment?: {
+    actorRole: "ADMIN";
+    capabilities: readonly ["VIEW_REP_ACTIVITY", "AMEND_ACTIVITY"];
+    priorRevision: { updatedAt: string; editCount: number };
+    resultingRevision: { updatedAt: string; editCount: number };
+    priorValues: ActivityRowValues;
+    submittedValues: ActivityRowValues;
+    resultingValues: ActivityRowValues;
+    priorHouseholdDetail: string;
+    submittedHouseholdDetail: string;
+    resultingHouseholdDetail: string;
+    priorDetailCompletion: ActivityDetailCompletion;
+    submittedDetailCompletion: ActivityDetailCompletion;
+    resultingDetailCompletion: ActivityDetailCompletion;
+    outcome: "ACCEPTED";
+  };
   productionAuditStorage: boolean;
   appLocalOnly: boolean;
   boundary: string;

@@ -1,0 +1,65 @@
+import type { ActivityEntryFormValues, ActivityOfficialRow } from "./types";
+import { createInitialActivityFormValues } from "./validation";
+
+const prefix = "zpe:admin-activity-pending:v1:";
+const retentionMs = 7 * 24 * 60 * 60 * 1000;
+export type AdminRecoveryScope = { agencyId: string; userId: string; repId: string; date: string };
+export type AdminRecoveryRecord = {
+  scope: AdminRecoveryScope;
+  origin: Pick<ActivityOfficialRow, "id" | "updatedAt" | "editCount">;
+  values: ActivityEntryFormValues;
+  updatedAt: number;
+};
+
+function key(scope: AdminRecoveryScope) {
+  return prefix + encodeURIComponent(JSON.stringify([scope.agencyId, scope.userId, scope.repId, scope.date]));
+}
+function parse(raw: string | null, now: number): AdminRecoveryRecord | undefined {
+  if (!raw) return;
+  try {
+    const value = JSON.parse(raw) as AdminRecoveryRecord;
+    if (!value || !value.scope || typeof value.scope.agencyId !== "string" ||
+      typeof value.scope.userId !== "string" || typeof value.scope.repId !== "string" ||
+      !/^\d{4}-\d{2}-\d{2}$/.test(value.scope.date) ||
+      !value.origin || typeof value.origin.id !== "string" ||
+      typeof value.origin.updatedAt !== "string" || !Number.isSafeInteger(value.origin.editCount) ||
+      !value.values || value.values.date !== value.scope.date ||
+      Object.keys(createInitialActivityFormValues()).some((field) =>
+        typeof value.values[field as keyof ActivityEntryFormValues] !== "string") ||
+      typeof value.updatedAt !== "number" || !Number.isFinite(value.updatedAt) ||
+      value.updatedAt > now || now - value.updatedAt > retentionMs) return;
+    return value;
+  } catch { return; }
+}
+export function listAdminPending(storage: Storage, scope: Omit<AdminRecoveryScope, "date">,
+  now = Date.now()): AdminRecoveryRecord[] {
+  const results: AdminRecoveryRecord[] = [];
+  for (let index = storage.length - 1; index >= 0; index--) {
+    const itemKey = storage.key(index);
+    if (!itemKey?.startsWith(prefix)) continue;
+    const record = parse(storage.getItem(itemKey), now);
+    if (!record || key(record.scope) !== itemKey) storage.removeItem(itemKey);
+    else if (record.scope.agencyId === scope.agencyId && record.scope.userId === scope.userId &&
+      record.scope.repId === scope.repId) results.push(record);
+  }
+  return results;
+}
+export function writeAdminPending(storage: Storage, record: AdminRecoveryRecord) {
+  storage.setItem(key(record.scope), JSON.stringify(record));
+}
+export function removeMatchingAdminPending(storage: Storage, record: AdminRecoveryRecord): boolean {
+  const itemKey = key(record.scope);
+  const raw = storage.getItem(itemKey);
+  if (raw === null) return true;
+  const current = parse(raw, Date.now());
+  if (!current || current.updatedAt !== record.updatedAt ||
+    JSON.stringify(current.values) !== JSON.stringify(record.values)) return false;
+  storage.removeItem(itemKey);
+  return true;
+}
+export function clearAdminPending(storage: Pick<Storage, "length" | "key" | "removeItem">) {
+  for (let index = storage.length - 1; index >= 0; index--) {
+    const itemKey = storage.key(index);
+    if (itemKey?.startsWith(prefix)) storage.removeItem(itemKey);
+  }
+}

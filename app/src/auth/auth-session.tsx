@@ -17,6 +17,7 @@ import {
 } from "firebase/auth";
 import Link from "next/link";
 import { AccountMenu } from "./account-menu";
+import { clearAdminPending } from "../august-mvp-shell/activity/admin-activity-recovery";
 import { requestActivityDeparture } from "./activity-leave-request";
 import { getFirebaseClientAuth } from "./firebase-client";
 import { readSessionRefreshResult } from "./session-refresh-result";
@@ -80,6 +81,11 @@ export function AuthSessionProvider({ children }: { children: ReactNode }) {
   const sessionGeneration = useRef(0);
   const stateRef = useRef(state);
   const commitState = useCallback((next: AuthSessionState) => {
+    if (next.kind === "authenticated" && stateRef.current.kind === "authenticated" &&
+      (next.context.user.id !== stateRef.current.context.user.id ||
+        next.context.user.agencyId !== stateRef.current.context.user.agencyId)) {
+      try { clearAdminPending(window.localStorage); } catch { /* account separation remains enforced by scope */ }
+    }
     stateRef.current = next;
     setState(next);
   }, []);
@@ -244,6 +250,7 @@ export function AuthSessionProvider({ children }: { children: ReactNode }) {
       });
       const result = (await response.json()) as { ok?: unknown; authenticated?: unknown };
       if (!response.ok || result.ok !== true || result.authenticated !== false) throw new Error("SIGN_OUT_UNCONFIRMED");
+      try { clearAdminPending(window.localStorage); } catch { /* server sign-out remains confirmed */ }
       try {
         const auth = getFirebaseClientAuth();
         // The server cookie is confirmed cleared even if provider-local cleanup fails.

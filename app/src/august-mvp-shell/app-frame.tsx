@@ -1,10 +1,9 @@
 import Link from "next/link";
 import {
   AuthControls,
-  ProtectedActivityAccess,
   ProtectedPersonalAccess,
 } from "../auth";
-import { ActivityEntryClient } from "./activity/activity-entry-client";
+import { ActivityAccessPanel } from "./activity/activity-access-panel";
 import { HomeActivityRepositoryStatus } from "./activity/home-activity-status";
 import { surfaces, type CardTone, type SurfaceCard, type SurfaceId } from "./content";
 import { GoalsPanel } from "./goals";
@@ -196,9 +195,7 @@ export function AugustMvpSurfacePage({ surfaceId }: AugustMvpSurfacePageProps) {
         </section>
 
         {surfaceId === "activity" ? (
-          <ProtectedActivityAccess>
-            <ActivityEntryClient />
-          </ProtectedActivityAccess>
+          <ActivityAccessPanel />
         ) : surfaceId === "home" ? (
           <ProtectedPersonalAccess surfaceName="Home">
             <HomeActivityRepositoryStatus />

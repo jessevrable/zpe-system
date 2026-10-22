@@ -1,6 +1,7 @@
 import "server-only";
 import { createHash } from "node:crypto";
 import type { Firestore, Transaction } from "firebase-admin/firestore";
+import { assertActorInTransaction, type AgencySetupActor } from "../agency-setup/firestore-service";
 import type { Rep, User } from "../../august-mvp-shell/mvp-setup";
 import type {
   ActivityActorContext, ActivityOfficialRow, ActivityOfficialRowStatus,
@@ -8,8 +9,8 @@ import type {
   ParsedActivityEntry,
 } from "../../august-mvp-shell/activity/types";
 import { PRODUCTION_ACTIVITY_TRUTH_SLICE_BOUNDARY } from "../../august-mvp-shell/activity/types";
-import { canonicalizeApprovedEmail, LOCKED_ROLE_TEMPLATE_VERSION } from "../agency-setup/domain";
-import { DELETED_EMAIL_CUTOFFS, DELETED_PROVIDER_CUTOFFS, deletedEmailCutoffDocumentId, deletedProviderCutoffDocumentId } from "../agency-setup/deletion-guard";
+import { canonicalizeApprovedEmail, isCompatibleRoleTemplateVersion } from "../agency-setup/domain";
+import { DELETED_EMAIL_CUTOFFS, DELETED_PROVIDER_CUTOFFS, DELETED_REP_IDS, deletedEmailCutoffDocumentId, deletedProviderCutoffDocumentId } from "../agency-setup/deletion-guard";
 
 type FirestoreValue = { stringValue: string } | { integerValue: string } | { booleanValue: boolean };
 type FirestoreDocument = { fields?: Record<string, FirestoreValue> };
@@ -96,7 +97,7 @@ async function checkProductionIdentityInTransaction(
       user.repParticipation !== true || user.repId !== identity.repId ||
       user.mappingId !== identity.mappingId || assignment?.userId !== identity.userId ||
       assignment.agencyId !== identity.agencyId || assignment.roleId !== "ADMIN" ||
-      assignment.status !== "ACTIVE" || assignment.templateVersion !== LOCKED_ROLE_TEMPLATE_VERSION
+      assignment.status !== "ACTIVE" || !isCompatibleRoleTemplateVersion(assignment.templateVersion)
     ))) identityChanged();
   return {
     actor: { id: identity.userId as User["id"], displayName: user.displayName.trim() },
@@ -171,7 +172,7 @@ export function createTrace({
   timestamp,
   validationMessages,
 }: {
-  actionType: "CREATE" | "UPDATE";
+  actionType: "CREATE" | "UPDATE" | "AMEND";
   actor?: Pick<User, "id" | "displayName">;
   newValueSummary?: string;
   ownerRep?: Pick<Rep, "id" | "displayName">;
@@ -370,6 +371,15 @@ function matchesSubmission(row: ActivityOfficialRow, parsed: ParsedActivityEntry
     row.detailCompletion.householdDetailProvided === parsed.detailCompletion.householdDetailProvided;
 }
 
+function matchesValues(row: ActivityOfficialRow, parsed: ParsedActivityEntry): boolean {
+  return Object.entries(parsed.values).every(([key, value]) =>
+    row.values[key as keyof ParsedActivityEntry["values"]] === value) &&
+    row.householdDetail === parsed.householdDetail &&
+    row.detailCompletion.soldAllstatePremiumProvided === parsed.detailCompletion.soldAllstatePremiumProvided &&
+    row.detailCompletion.soldNonAllstatePremiumProvided === parsed.detailCompletion.soldNonAllstatePremiumProvided &&
+    row.detailCompletion.householdDetailProvided === parsed.detailCompletion.householdDetailProvided;
+}
+
 /** Both existing documents are written atomically; retries never manufacture a second accepted edit. */
 export async function persistActivityTruthWrite({
   store, rowPath, tracePath, actor, ownerRep, identity, parsed, actionType, expectedRevision, rowId, timestamp,
@@ -454,6 +464,125 @@ export async function persistActivityTruthWrite({
     }
     transaction.set(rowRef, storedData(rowToDocument(row)));
     transaction.set(store.doc(tracePath(trace.id)), storedData(traceToDocument(trace)));
+    return { row, trace };
+  });
+}
+
+/** Admin correction is deliberately separate from self-entry, including its authority and audit lineage. */
+export async function persistAdminActivityAmendment({
+  store, actor, targetRepId, parsed, expectedRevision, rowId, timestamp,
+}: {
+  store: Firestore;
+  actor: AgencySetupActor;
+  targetRepId: string;
+  parsed: ParsedActivityEntry;
+  expectedRevision: ActivityRowRevision;
+  rowId: string;
+  timestamp: string;
+}): Promise<{ row: ActivityOfficialRow; trace: ActivityTraceEntry }> {
+  return store.runTransaction(async (transaction) => {
+    const currentActor = await assertActorInTransaction(transaction, store, actor,
+      ["VIEW_REP_ACTIVITY", "AMEND_ACTIVITY"]);
+    const targetRef = store.collection("zpeOperationalReps").doc(targetRepId);
+    const deletedRef = store.collection(DELETED_REP_IDS).doc(targetRepId);
+    const rowRef = store.collection("zpeFirstActivityTruthSliceReps").doc(targetRepId)
+      .collection("activityRows").doc(parsed.date);
+    const [targetSnapshot, deletedSnapshot, rowSnapshot] = await Promise.all([
+      transaction.get(targetRef), transaction.get(deletedRef), transaction.get(rowRef),
+    ]);
+    const target = targetSnapshot.data();
+    if (!targetSnapshot.exists || deletedSnapshot.exists || target?.agencyId !== currentActor.agencyId ||
+      target.lifecycleStatus !== "ACTIVE" || target.operationalStatus !== "OPERATIONAL" ||
+      typeof target.displayName !== "string" || !target.displayName.trim()) {
+      throw new ActivityTruthWriteError("UNAUTHORIZED_ACTOR", "The selected Rep is no longer eligible for Admin Activity amendment.", 403);
+    }
+    if (!rowSnapshot.exists) {
+      throw new ActivityTruthWriteError("MISSING_ACTIVITY_ROW", "Admin amendment requires an existing saved Activity day.", 404);
+    }
+    const prior = parseStoredRow({ fields: { rowJson: stringField(rowSnapshot.data()?.rowJson ?? "") } });
+    if (prior.activityOwnerRep.repId !== targetRepId || prior.date !== parsed.date) {
+      throw new ActivityTruthWriteError("SCHEMA_OR_VERSION_MISMATCH", "Stored Activity owner or date is inconsistent.");
+    }
+    if (rowId !== prior.id) {
+      throw new ActivityTruthWriteError("ACTIVITY_ROW_CONFLICT", "The selected day changed; review the current saved row.", 409);
+    }
+    const traceRef = rowRef.collection("activityTrace").doc(traceIdForRow(prior));
+    // A lost response can be reconciled only against the exact accepted prior revision and actor.
+    if (matchesSubmission(prior, parsed, currentActor.id)) {
+      const receiptSnapshot = await transaction.get(traceRef);
+      if (receiptSnapshot.exists) {
+        let receipt: ActivityTraceEntry;
+        try { receipt = JSON.parse(receiptSnapshot.data()?.traceJson ?? "") as ActivityTraceEntry; }
+        catch { throw new ActivityTruthWriteError("SCHEMA_OR_VERSION_MISMATCH", "Admin amendment receipt is unreadable."); }
+        if (receipt.id === traceRef.id && receipt.actionType === "AMEND" &&
+          receipt.actor?.userId === currentActor.id && receipt.ownerRep?.repId === targetRepId &&
+          receipt.rowId === prior.id && receipt.rowDate === parsed.date &&
+          receipt.boundary === PRODUCTION_ACTIVITY_TRUTH_SLICE_BOUNDARY &&
+          receipt.timestamp === prior.updatedAt && receipt.productionAuditStorage === true &&
+          receipt.amendment?.priorRevision.updatedAt === expectedRevision.updatedAt &&
+          receipt.amendment.priorRevision.editCount === expectedRevision.editCount &&
+          receipt.amendment.resultingRevision.updatedAt === prior.updatedAt &&
+          receipt.amendment.resultingRevision.editCount === prior.editCount &&
+          receipt.amendment.actorRole === "ADMIN" && receipt.amendment.outcome === "ACCEPTED" &&
+          JSON.stringify(receipt.amendment.submittedValues) === JSON.stringify(parsed.values) &&
+          JSON.stringify(receipt.amendment.resultingValues) === JSON.stringify(prior.values) &&
+          receipt.amendment.submittedHouseholdDetail === parsed.householdDetail &&
+          receipt.amendment.resultingHouseholdDetail === prior.householdDetail &&
+          JSON.stringify(receipt.amendment.submittedDetailCompletion) === JSON.stringify(parsed.detailCompletion) &&
+          JSON.stringify(receipt.amendment.resultingDetailCompletion) === JSON.stringify(prior.detailCompletion) &&
+          typeof receipt.amendment.priorHouseholdDetail === "string" &&
+          receipt.amendment.priorDetailCompletion !== undefined &&
+          receipt.validationResult === "ACCEPTED") return { row: prior, trace: receipt };
+        throw new ActivityTruthWriteError("SCHEMA_OR_VERSION_MISMATCH", "Admin amendment receipt is inconsistent.");
+      }
+    }
+    if (prior.updatedAt !== expectedRevision.updatedAt || prior.editCount !== expectedRevision.editCount) {
+      throw new ActivityTruthWriteError("ACTIVITY_ROW_CONFLICT", "The selected day changed; review the current saved row.", 409);
+    }
+    if (matchesValues(prior, parsed)) {
+      throw new ActivityTruthWriteError("ACTIVITY_ROW_CONFLICT", "There is no new Activity change to amend.", 409);
+    }
+    const row: ActivityOfficialRow = {
+      ...prior,
+      actingUser: actorContext({ id: currentActor.id as User["id"], displayName: currentActor.displayName }),
+      activityOwnerRep: ownerRepContext({ id: targetRepId as Rep["id"], displayName: target.displayName.trim() }),
+      userRepMappingStatus: "ADMIN_AMENDMENT",
+      selfEntry: false,
+      status: "PRODUCTION_OFFICIAL_UPDATED",
+      updatedAt: timestamp,
+      editCount: prior.editCount + 1,
+      editReviewState: "ADMIN_EXISTING_ROW_AMENDMENT",
+      values: parsed.values,
+      householdDetail: parsed.householdDetail,
+      detailCompletion: parsed.detailCompletion,
+      sourceProvenance: {
+        ...prior.sourceProvenance,
+        sourceDocuments: [...prior.sourceProvenance.sourceDocuments,
+          "20-build-readiness/ZPE-BUILD-086_AGENCY_ADMIN_ACTIVITY_REVIEW_AND_AMENDMENT.md"],
+      },
+    };
+    const trace = createTrace({
+      actionType: "AMEND", actor: { id: currentActor.id as User["id"], displayName: currentActor.displayName },
+      ownerRep: { id: targetRepId as Rep["id"], displayName: target.displayName.trim() },
+      prior, result: "ACCEPTED", rowDate: row.date, rowId: row.id, timestamp,
+      newValueSummary: summarizeValues(parsed), validationMessages: ["Agency Admin corrected an existing Activity day."],
+    });
+    trace.id = traceIdForRow(row);
+    trace.amendment = {
+      actorRole: "ADMIN", capabilities: ["VIEW_REP_ACTIVITY", "AMEND_ACTIVITY"],
+      priorRevision: { updatedAt: prior.updatedAt, editCount: prior.editCount },
+      resultingRevision: { updatedAt: row.updatedAt, editCount: row.editCount },
+      priorValues: prior.values, submittedValues: parsed.values, resultingValues: row.values,
+      priorHouseholdDetail: prior.householdDetail,
+      submittedHouseholdDetail: parsed.householdDetail,
+      resultingHouseholdDetail: row.householdDetail,
+      priorDetailCompletion: prior.detailCompletion,
+      submittedDetailCompletion: parsed.detailCompletion,
+      resultingDetailCompletion: row.detailCompletion,
+      outcome: "ACCEPTED",
+    };
+    transaction.set(rowRef, storedData(rowToDocument(row)));
+    transaction.set(rowRef.collection("activityTrace").doc(trace.id), storedData(traceToDocument(trace)));
     return { row, trace };
   });
 }
