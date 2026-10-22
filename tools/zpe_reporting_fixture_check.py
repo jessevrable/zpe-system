@@ -13,6 +13,7 @@ import tempfile
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Dict, Iterable, List, Tuple
+from unittest.mock import patch
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_FIXTURE_DIR = REPO_ROOT / "tests" / "fixtures" / "reporting" / "pr_auto_review_context"
@@ -174,6 +175,70 @@ def validate_changed_file_targeting(repo_root: Path) -> List[str]:
             errors.append(f"Changed-file targeting over-applied placeholder scaffold routing for {label}.")
         if report.get("primary_target") == PLACEHOLDER_SCAFFOLD_TARGET:
             errors.append(f"Changed-file targeting routed unauthorized {label} changes to ZPE-BUILD-011.")
+    return errors
+
+
+def validate_pruned_markdown_discovery() -> List[str]:
+    errors: List[str] = []
+    with tempfile.TemporaryDirectory(prefix="zpe-target-discovery-") as temp_dir:
+        root = Path(temp_dir) / "repo"
+        source_dir = root / "20-build-readiness"
+        source_dir.mkdir(parents=True)
+        source_path = source_dir / "ZPE-TEST-001.md"
+        source_path.write_text(
+            "DOC_ID: ZPE-TEST-001\nDOC_TITLE: Test source\nDOC_TYPE: CONTRACT\nSTATUS: ACTIVE\n"
+            "RELATED_DOCS:\n- tools/example.py\n",
+            encoding="utf-8",
+        )
+        (root / "README.md").write_text("Fixture root\n", encoding="utf-8")
+        for skipped_name in zpe_changed_file_targets.SKIP_DIRS:
+            skipped = root / skipped_name
+            skipped.mkdir()
+            (skipped / "ignored.md").write_text("DOC_ID: IGNORED\nSTATUS: ACTIVE\n", encoding="utf-8")
+        nested_skip = source_dir / "node_modules"
+        nested_skip.mkdir()
+        (nested_skip / "ignored.md").write_text("DOC_ID: IGNORED\nSTATUS: ACTIVE\n", encoding="utf-8")
+
+        # A guard on scandir proves ignored directories are never entered.
+        original_scandir = os.scandir
+
+        def guarded_scandir(path: object):
+            try:
+                parts = Path(path).relative_to(root).parts
+            except ValueError:
+                parts = ()
+            if any(part in zpe_changed_file_targets.SKIP_DIRS for part in parts):
+                raise AssertionError(f"Entered an ignored target-discovery directory: {path}")
+            return original_scandir(path)
+
+        try:
+            with patch.object(os, "scandir", side_effect=guarded_scandir):
+                found = [path.relative_to(root).as_posix() for path in zpe_changed_file_targets.iter_markdown_files(root)]
+                report = zpe_changed_file_targets.select_targets(root, ["tools/example.py"])
+        except AssertionError as exc:
+            errors.append(str(exc))
+            return errors
+
+        if found != ["20-build-readiness/ZPE-TEST-001.md", "README.md"]:
+            errors.append(f"Pruned target discovery changed source ordering or included ignored files: {found}")
+        if report.get("primary_target") != "20-build-readiness/ZPE-TEST-001.md":
+            errors.append("Pruned target discovery failed to map a changed tool to its ACTIVE source.")
+        if report.get("target_selection_reason") != "CHANGED_FILE_RELATED_ACTIVE_SOURCE_DOCUMENT":
+            errors.append("Pruned target discovery changed RELATED_DOCS target-selection reason.")
+
+        outside = Path(temp_dir) / "outside"
+        outside.mkdir()
+        (outside / "outside.md").write_text("DOC_ID: OUTSIDE\nSTATUS: ACTIVE\n", encoding="utf-8")
+        directory_link = root / "linked-source"
+        try:
+            os.symlink(outside, directory_link, target_is_directory=True)
+        except OSError:
+            # Windows hosts may not permit creating symlinks for an unprivileged test process.
+            pass
+        else:
+            linked_found = list(zpe_changed_file_targets.iter_markdown_files(root))
+            if any(path.parts[-2:] == ("linked-source", "outside.md") for path in linked_found):
+                errors.append("Pruned target discovery followed a directory symlink outside the source tree.")
     return errors
 
 
@@ -1333,6 +1398,7 @@ def main(argv: Iterable[str] = sys.argv[1:]) -> int:
     errors.extend(forbid_strings("PR summary", pr_summary, expectations.get("forbidden_any", [])))
     errors.extend(forbid_strings("Governance dashboard", dashboard, expectations.get("forbidden_any", [])))
     errors.extend(validate_changed_file_targeting(REPO_ROOT))
+    errors.extend(validate_pruned_markdown_discovery())
     errors.extend(validate_placeholder_targeting_warning_acceptance())
     errors.extend(validate_placeholder_scaffold_warning_acceptance())
     errors.extend(validate_b011_app_readme_hygiene_warning_acceptance())
