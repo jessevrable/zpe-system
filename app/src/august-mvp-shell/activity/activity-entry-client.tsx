@@ -1777,6 +1777,7 @@ export function ActivityEntryClient() {
     setRevealedWeekendDateKeys([]);
     setSaveFailedDateKeys([]);
     setConflictedDateKeys([]);
+    setRecoveredConflictOrigins({});
     setHouseholdDetailDayKey(undefined);
     setReviewed(false);
     setSaveMessage({

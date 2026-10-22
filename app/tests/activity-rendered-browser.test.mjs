@@ -245,6 +245,43 @@ test("recovered draft with a changed authoritative revision waits for explicit c
   assert.deepEqual(await evaluate('window.__qaRuntimeErrors'), []);
 });
 
+test("discarding a recovered conflict does not mark a fresh edit stale on reload", browserTestOptions, async (t) => {
+  if (!browserPath || typeof WebSocket === "undefined") return t.skip("Requires local Edge/Chrome and Node WebSocket support.");
+  const { cdp, evaluate, notifications } = await launch(await getFixture(), "/", t);
+  await enterCalls(evaluate, "5");
+  await waitFor(evaluate, 'window.__qa.saves.length === 1', "initial confirmed row");
+  await evaluate('window.__qa.saveMode="delay"; true');
+  await enterCalls(evaluate, "9");
+  await waitFor(evaluate, 'window.__qa.saves.length === 2 && typeof window.__qa.finishSave === "function"', "pending older revision");
+  await evaluate(`(() => { const rows=JSON.parse(localStorage.getItem('__qa_rows'));
+    rows[0].values.calls=7; rows[0].editCount+=1; rows[0].updatedAt='2026-10-22T20:00:00.000Z';
+    localStorage.setItem('__qa_rows',JSON.stringify(rows)); return true; })()`);
+  await cdp("Input.dispatchKeyEvent", { type: "rawKeyDown", key: "Tab", code: "Tab", windowsVirtualKeyCode: 9 });
+  await cdp("Input.dispatchKeyEvent", { type: "keyUp", key: "Tab", code: "Tab", windowsVirtualKeyCode: 9 });
+  await cdp("Page.reload", { ignoreCache: true });
+  await waitFor(() => notifications.some((event) => event.method === "Page.javascriptDialogOpening"), "", "first pending warning");
+  await cdp("Page.handleJavaScriptDialog", { accept: true });
+  await waitFor(evaluate, '!!document.querySelector("[aria-label=\\"Activity save conflicts\\"]")', "recovered conflict");
+  await evaluate(`(() => { const button=[...document.querySelectorAll('button')]
+    .find(item=>item.textContent.trim()==='Discard changes'); button.click(); return true; })()`);
+  await waitFor(evaluate, 'document.querySelector(".activity-month-row--today input[aria-label^=Calls]")?.value === "7"', "saved value restored by discard");
+  await waitFor(evaluate, 'Object.keys(localStorage).filter(key=>key.startsWith("zpe:activity-pending:v1:")).length === 0', "old pending revision removed");
+  await enterCalls(evaluate, "8");
+  await waitFor(evaluate, 'Object.keys(localStorage).filter(key=>key.startsWith("zpe:activity-pending:v1:")).length === 1', "fresh pending edit stored");
+  const priorWarnings = notifications.filter((event) => event.method === "Page.javascriptDialogOpening").length;
+  await cdp("Input.dispatchKeyEvent", { type: "rawKeyDown", key: "Tab", code: "Tab", windowsVirtualKeyCode: 9 });
+  await cdp("Input.dispatchKeyEvent", { type: "keyUp", key: "Tab", code: "Tab", windowsVirtualKeyCode: 9 });
+  await cdp("Page.reload", { ignoreCache: true });
+  await waitFor(() => notifications.filter((event) => event.method === "Page.javascriptDialogOpening").length > priorWarnings,
+    "", "fresh pending warning");
+  await cdp("Page.handleJavaScriptDialog", { accept: true });
+  await waitFor(evaluate, 'document.querySelector(".activity-month-row--today input[aria-label^=Calls]")?.value === "8"', "fresh draft recovered");
+  assert.equal(await evaluate('!!document.querySelector("[aria-label=\\"Activity save conflicts\\"]")'), false);
+  await waitFor(evaluate, 'window.__qa.saves.length === 1', "fresh edit autosaved after reload");
+  assert.equal(await evaluate('window.__qa.saves[0].calls'), "8");
+  assert.deepEqual(await evaluate('window.__qaRuntimeErrors'), []);
+});
+
 test("rendered Activity reveals an unused weekend and exposes readable metric help", browserTestOptions, async (t) => {
   if (!browserPath || typeof WebSocket === "undefined") return t.skip("Requires local Edge/Chrome and Node WebSocket support.");
   const { evaluate } = await launch(await getFixture(), "/", t);
