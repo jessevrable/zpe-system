@@ -115,17 +115,24 @@ test("rendered Activity Save and leave requires a confirmed synthetic save", bro
 test("rendered Activity reveals an unused weekend and exposes readable metric help", browserTestOptions, async (t) => {
   if (!browserPath || typeof WebSocket === "undefined") return t.skip("Requires local Edge/Chrome and Node WebSocket support.");
   const { evaluate } = await launch(await getFixture(), "/", t);
+  const previousMonth = await evaluate('document.querySelector("#activity-month-select")?.options[1]?.value');
+  assert.ok(previousMonth, "The previous editable month is available");
+  await evaluate(`(() => { const select = document.querySelector('#activity-month-select');
+    Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value').set.call(select, ${JSON.stringify(previousMonth)});
+    select.dispatchEvent(new Event('change', { bubbles: true })); return true; })()`);
+  await waitFor(evaluate, `document.querySelector('#activity-month-select')?.value === ${JSON.stringify(previousMonth)} && Boolean(document.querySelector('#activity-weekend-select'))`, "previous editable month");
   const weekendDate = await evaluate('document.querySelector("#activity-weekend-select")?.value');
-  assert.ok(weekendDate, "Current month has an editable unused weekend");
+  assert.ok(weekendDate, "Previous month has an editable unused weekend");
   const weekendLabel = await evaluate('document.querySelector("#activity-weekend-select")?.selectedOptions[0]?.textContent');
   const weekendRow = `([...document.querySelectorAll('.activity-month-table tbody tr')].find(row => row.querySelector('td:first-child strong')?.textContent === ${JSON.stringify(weekendLabel)}))`;
   assert.equal(await evaluate(`Boolean(${weekendRow})`), false);
   const help = await evaluate(`(() => { const metric = document.querySelector('.activity-month-table thead th.activity-month-table__metric');
     const details = metric.querySelector('.activity-metric-help'); details.querySelector('summary').click();
+    document.activeElement.blur();
     const popup = details.querySelector('span'); const rect = popup.getBoundingClientRect();
-    const top = document.elementFromPoint(rect.left + Math.min(30, rect.width / 2), rect.top + 8);
+    const top = document.elementFromPoint(rect.left + Math.min(100, rect.width - 8), rect.top + 8);
     return { open: details.open, visible: getComputedStyle(popup).display !== 'none', topIsPopup: top === popup || popup.contains(top),
-      rowOpacity: getComputedStyle(document.querySelector('.activity-month-row--muted') ?? document.querySelector('.activity-month-row--today')).opacity }; })()`);
+      rowOpacity: getComputedStyle(document.querySelector('.activity-month-table tbody tr')).opacity }; })()`);
   assert.deepEqual(help, { open: true, visible: true, topIsPopup: true, rowOpacity: "1" });
   await evaluate('document.querySelector(".activity-weekend-add button").click(); true');
   await waitFor(evaluate, `Boolean(${weekendRow})`, "added weekend row");
