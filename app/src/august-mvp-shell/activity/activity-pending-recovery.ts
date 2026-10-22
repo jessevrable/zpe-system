@@ -91,6 +91,17 @@ export function removePendingActivity(storage: Storage, scope: ActivityRecoveryS
   storage.removeItem(keyFor(scope));
 }
 
+/** Remove only the exact draft this tab resolved, leaving a newer device edit intact. */
+export function removeMatchingPendingActivity(
+  storage: Storage, scope: ActivityRecoveryScope, values: ActivityEntryFormValues,
+): boolean {
+  const pending = readPendingActivity(storage, scope);
+  if (!pending || !Object.keys(values).every((field) =>
+    pending.values[field as keyof ActivityEntryFormValues] === values[field as keyof ActivityEntryFormValues])) return false;
+  removePendingActivity(storage, scope);
+  return true;
+}
+
 export function removeUserPendingActivity(storage: Storage, agencyId: string, userId: string): void {
   for (let index = storage.length - 1; index >= 0; index -= 1) {
     const key = storage.key(index);

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { createInitialActivityFormValues } from "../src/august-mvp-shell/activity/validation";
 import { listPendingActivity, readPendingActivity, recoveryRevisionMatches, removeAllPendingActivity,
-  removeOtherRepPendingActivity, removeOtherUserPendingActivity, removePendingActivity,
+  removeMatchingPendingActivity, removeOtherRepPendingActivity, removeOtherUserPendingActivity, removePendingActivity,
   removeUserPendingActivity, writePendingActivity, type ActivityRecoveryScope } from
   "../src/august-mvp-shell/activity/activity-pending-recovery";
 import type { ActivityOfficialRow } from "../src/august-mvp-shell/activity/types";
@@ -43,6 +43,17 @@ test("confirmed cleanup preserves another user's pending work and sign-out clear
   removeUserPendingActivity(storage, owner.agencyId, owner.userId);
   assert.equal(storage.length, 1);
   assert.ok(readPendingActivity(storage, other));
+});
+
+test("confirmed cleanup removes only its exact submitted snapshot", () => {
+  const storage = memoryStorage();
+  const submitted = { ...createInitialActivityFormValues(owner.date), calls: "01" };
+  const newer = { ...submitted, calls: "11" };
+  writePendingActivity(storage, { scope: owner, values: newer, origin: null, updatedAt: Date.now() });
+  assert.equal(removeMatchingPendingActivity(storage, owner, submitted), false);
+  assert.equal(readPendingActivity(storage, owner)?.values.calls, "11");
+  assert.equal(removeMatchingPendingActivity(storage, owner, newer), true);
+  assert.equal(readPendingActivity(storage, owner), undefined);
 });
 
 test("fresh authorization removes changed account or rep scope, and confirmed sign-out retry can clear all", () => {

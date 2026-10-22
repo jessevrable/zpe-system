@@ -112,6 +112,95 @@ test("rendered Activity Save and leave requires a confirmed synthetic save", bro
   assert.deepEqual(await evaluate('window.__qaRuntimeErrors'), []);
 });
 
+test("Discard and leave clears device recovery before immediate unmount", browserTestOptions, async (t) => {
+  if (!browserPath || typeof WebSocket === "undefined") return t.skip("Requires local Edge/Chrome and Node WebSocket support.");
+  const { cdp, evaluate } = await launch(await getFixture(), "/", t);
+  await evaluate('window.__qa.saveMode="failure"; true');
+  await enterCalls(evaluate, "12");
+  await waitFor(evaluate, 'Object.keys(localStorage).filter(key=>key.startsWith("zpe:activity-pending:v1:")).length === 1', "pending draft on device");
+  await evaluate('[...document.querySelectorAll(".august-nav a")].find(a=>a.getAttribute("href")==="/").click(); true');
+  await waitFor(evaluate, '!!document.querySelector("[role=dialog]")', "departure review");
+  await waitFor(evaluate, '[...document.querySelectorAll("[role=dialog] button")].find(button=>button.textContent.trim()==="Discard and leave")?.disabled === false', "discard enabled");
+  await evaluate('window.__qa.unmountOnNavigate=window.__qa.unmountActivity; true');
+  await clickDialog(evaluate, "Discard and leave");
+  await waitFor(evaluate, 'location.pathname === "/" && document.getElementById("root").childElementCount === 0', "immediate Activity unmount");
+  assert.equal(await evaluate('Object.keys(localStorage).filter(key=>key.startsWith("zpe:activity-pending:v1:")).length'), 0);
+  await evaluate('history.back(); true');
+  await cdp("Page.reload", { ignoreCache: true });
+  await waitFor(evaluate, '!!document.querySelector(".activity-month-row--today input[aria-label^=Calls]")', "Activity remount");
+  assert.equal(await evaluate('document.querySelector(".activity-month-row--today input[aria-label^=Calls]").value'), "");
+  assert.deepEqual(await evaluate('window.__qaRuntimeErrors'), []);
+});
+
+test("failed device cleanup keeps a discarded draft until retry", browserTestOptions, async (t) => {
+  if (!browserPath || typeof WebSocket === "undefined") return t.skip("Requires local Edge/Chrome and Node WebSocket support.");
+  const { evaluate } = await launch(await getFixture(), "/", t);
+  await evaluate('window.__qa.saveMode="failure"; true');
+  await enterCalls(evaluate, "12");
+  await waitFor(evaluate, 'Object.keys(localStorage).filter(key=>key.startsWith("zpe:activity-pending:v1:")).length === 1', "pending draft");
+  await evaluate('[...document.querySelectorAll(".august-nav a")].find(a=>a.getAttribute("href")==="/").click(); true');
+  await waitFor(evaluate, '!!document.querySelector("[role=dialog]")', "departure dialog");
+  await evaluate(`(() => { window.__qa.originalRemoveItem=Storage.prototype.removeItem;
+    Storage.prototype.removeItem=function(key){if(key.startsWith('zpe:activity-pending:v1:'))throw Error('Synthetic storage failure');
+      return window.__qa.originalRemoveItem.call(this,key)}; return true; })()`);
+  await clickDialog(evaluate, "Discard and leave");
+  await waitFor(evaluate, 'document.querySelector("[role=dialog] [role=alert]")?.textContent.includes("could not be cleared")', "failed discard warning");
+  assert.equal(await evaluate('location.pathname'), "/activity");
+  assert.equal(await evaluate('document.querySelector(".activity-month-row--today input[aria-label^=Calls]").value'), "12");
+  await evaluate('Storage.prototype.removeItem=window.__qa.originalRemoveItem; true');
+  await clickDialog(evaluate, "Discard and leave");
+  await waitFor(evaluate, 'location.pathname === "/"', "departure after cleanup retry");
+  assert.equal(await evaluate('Object.keys(localStorage).filter(key=>key.startsWith("zpe:activity-pending:v1:")).length'), 0);
+  assert.deepEqual(await evaluate('window.__qaRuntimeErrors'), []);
+});
+
+test("Save and leave clears an exact canonicalized draft before immediate unmount", browserTestOptions, async (t) => {
+  if (!browserPath || typeof WebSocket === "undefined") return t.skip("Requires local Edge/Chrome and Node WebSocket support.");
+  const { cdp, evaluate } = await launch(await getFixture(), "/", t);
+  await evaluate('window.__qa.saveMode="delay"; true');
+  await enterCalls(evaluate, "01");
+  await waitFor(evaluate, 'Object.keys(localStorage).filter(key=>key.startsWith("zpe:activity-pending:v1:")).length === 1', "raw pending draft on device");
+  await evaluate('[...document.querySelectorAll(".august-nav a")].find(a=>a.getAttribute("href")==="/").click(); true');
+  await waitFor(evaluate, '!!document.querySelector("[role=dialog]")', "save departure review");
+  await evaluate('window.__qa.unmountOnNavigate=window.__qa.unmountActivity; true');
+  await clickDialog(evaluate, "Save and leave");
+  await waitFor(evaluate, 'window.__qa.saves.length === 1 && typeof window.__qa.finishSave === "function"', "confirmed save request in flight");
+  await evaluate('window.__qa.saveMode="success"; window.__qa.finishSave(); true');
+  await waitFor(evaluate, 'location.pathname === "/" && document.getElementById("root").childElementCount === 0', "immediate Activity unmount after save");
+  assert.equal(await evaluate('Object.keys(localStorage).filter(key=>key.startsWith("zpe:activity-pending:v1:")).length'), 0);
+  await evaluate('history.back(); true');
+  await cdp("Page.reload", { ignoreCache: true });
+  await waitFor(evaluate, '!!document.querySelector(".activity-month-row--today input[aria-label^=Calls]")', "Activity remount");
+  assert.equal(await evaluate('document.querySelector(".activity-month-row--today input[aria-label^=Calls]").value'), "1");
+  assert.equal(await evaluate('!!document.querySelector("[aria-label=\\"Activity save conflicts\\"]")'), false);
+  assert.deepEqual(await evaluate('window.__qaRuntimeErrors'), []);
+});
+
+test("failed device cleanup holds confirmed Save and leave until retry succeeds", browserTestOptions, async (t) => {
+  if (!browserPath || typeof WebSocket === "undefined") return t.skip("Requires local Edge/Chrome and Node WebSocket support.");
+  const { evaluate } = await launch(await getFixture(), "/", t);
+  await evaluate('window.__qa.saveMode="delay"; true');
+  await enterCalls(evaluate, "01");
+  await waitFor(evaluate, 'Object.keys(localStorage).filter(key=>key.startsWith("zpe:activity-pending:v1:")).length === 1', "pending device draft");
+  await evaluate('[...document.querySelectorAll(".august-nav a")].find(a=>a.getAttribute("href")==="/").click(); true');
+  await waitFor(evaluate, '!!document.querySelector("[role=dialog]")', "departure review");
+  await evaluate(`(() => { window.__qa.originalRemoveItem=Storage.prototype.removeItem;
+    Storage.prototype.removeItem=function(key){if(key.startsWith('zpe:activity-pending:v1:'))throw Error('Synthetic storage failure');
+      return window.__qa.originalRemoveItem.call(this,key)}; return true; })()`);
+  await clickDialog(evaluate, "Save and leave");
+  await waitFor(evaluate, 'window.__qa.saves.length === 1 && typeof window.__qa.finishSave === "function"', "confirmed request in flight");
+  await evaluate('window.__qa.saveMode="success"; window.__qa.finishSave(); true');
+  await waitFor(evaluate, '!![...document.querySelectorAll("[role=dialog] button")].find(button=>button.textContent.trim()==="Retry device cleanup")', "blocked departure and cleanup retry");
+  assert.equal(await evaluate('location.pathname'), "/activity");
+  assert.equal(await evaluate('Object.keys(localStorage).filter(key=>key.startsWith("zpe:activity-pending:v1:")).length'), 1);
+  await evaluate('Storage.prototype.removeItem=window.__qa.originalRemoveItem; true');
+  await clickDialog(evaluate, "Retry device cleanup");
+  await waitFor(evaluate, 'Object.keys(localStorage).filter(key=>key.startsWith("zpe:activity-pending:v1:")).length === 0', "confirmed draft removed after retry");
+  await clickDialog(evaluate, "Continue");
+  await waitFor(evaluate, 'location.pathname === "/"', "departure after retry");
+  assert.deepEqual(await evaluate('window.__qaRuntimeErrors'), []);
+});
+
 test("rendered autosave keeps a newer edit made while the first row save is in flight", browserTestOptions, async (t) => {
   if (!browserPath || typeof WebSocket === "undefined") return t.skip("Requires local Edge/Chrome and Node WebSocket support.");
   const { evaluate } = await launch(await getFixture(), "/", t);
@@ -282,6 +371,33 @@ test("discarding a recovered conflict does not mark a fresh edit stale on reload
   assert.deepEqual(await evaluate('window.__qaRuntimeErrors'), []);
 });
 
+test("using saved values clears stale recovery before immediate unmount", browserTestOptions, async (t) => {
+  if (!browserPath || typeof WebSocket === "undefined") return t.skip("Requires local Edge/Chrome and Node WebSocket support.");
+  const { cdp, evaluate, notifications } = await launch(await getFixture(), "/", t);
+  await enterCalls(evaluate, "5");
+  await waitFor(evaluate, 'window.__qa.saves.length === 1', "initial saved row");
+  await evaluate('window.__qa.saveMode="delay"; true');
+  await enterCalls(evaluate, "9");
+  await waitFor(evaluate, 'window.__qa.saves.length === 2 && typeof window.__qa.finishSave === "function"', "older edit in flight");
+  await evaluate(`(() => { const rows=JSON.parse(localStorage.getItem('__qa_rows'));
+    rows[0].values.calls=7; rows[0].editCount+=1; rows[0].updatedAt='2026-10-22T20:00:00.000Z';
+    localStorage.setItem('__qa_rows',JSON.stringify(rows)); return true; })()`);
+  await cdp("Input.dispatchKeyEvent", { type: "rawKeyDown", key: "Tab", code: "Tab", windowsVirtualKeyCode: 9 });
+  await cdp("Input.dispatchKeyEvent", { type: "keyUp", key: "Tab", code: "Tab", windowsVirtualKeyCode: 9 });
+  await cdp("Page.reload", { ignoreCache: true });
+  await waitFor(() => notifications.some((event) => event.method === "Page.javascriptDialogOpening"), "", "pending warning");
+  await cdp("Page.handleJavaScriptDialog", { accept: true });
+  await waitFor(evaluate, '!!document.querySelector("[aria-label=\\"Activity save conflicts\\"]")', "stale recovery review");
+  await evaluate(`(() => { const button=[...document.querySelectorAll('[aria-label="Activity save conflicts"] button')]
+    .find(item=>item.textContent.trim()==='Use saved version'); button.click(); window.__qa.unmountActivity(); return true; })()`);
+  assert.equal(await evaluate('Object.keys(localStorage).filter(key=>key.startsWith("zpe:activity-pending:v1:")).length'), 0);
+  await cdp("Page.reload", { ignoreCache: true });
+  await waitFor(evaluate, '!!document.querySelector(".activity-month-row--today input[aria-label^=Calls]")', "Activity remount");
+  assert.equal(await evaluate('document.querySelector(".activity-month-row--today input[aria-label^=Calls]").value'), "7");
+  assert.equal(await evaluate('!!document.querySelector("[aria-label=\\"Activity save conflicts\\"]")'), false);
+  assert.deepEqual(await evaluate('window.__qaRuntimeErrors'), []);
+});
+
 test("rendered Activity reveals an unused weekend and exposes readable metric help", browserTestOptions, async (t) => {
   if (!browserPath || typeof WebSocket === "undefined") return t.skip("Requires local Edge/Chrome and Node WebSocket support.");
   const { evaluate } = await launch(await getFixture(), "/", t);
@@ -356,7 +472,9 @@ history.replaceState({page:"home"}, "", "/home");
 history.pushState({page:"activity"}, "", "/activity?focus=today");
 window.__qa = {routerPaths:[], saves:[], saveMode:"success"};
 window.addEventListener("popstate", () => window.__qa.routerPaths.push(location.pathname));
-createRoot(document.getElementById("root")).render(React.createElement(React.Fragment, null,
+const activityRoot = createRoot(document.getElementById("root"));
+window.__qa.unmountActivity = () => activityRoot.unmount();
+activityRoot.render(React.createElement(React.Fragment, null,
   React.createElement(SurfaceNavigation,{activeId:"activity"}), React.createElement(ActivityEntryClient)));
 `;
 
@@ -395,7 +513,7 @@ async function prepareFixture(outDir, source = entry) {
           contents: name === "link"
             ? 'import React from "react"; export default function Link({href,children,...props}) { return React.createElement("a",{...props,href},children); }'
             : name === "navigation"
-              ? 'export function useRouter(){return {push(href){window.__qa.routerPaths.push(href);history.pushState({},"",href);}}}'
+              ? 'export function useRouter(){return {push(href){window.__qa.routerPaths.push(href);history.pushState({},"",href);window.__qa.unmountOnNavigate?.();}}}'
             : name === "auth"
               ? 'import React from "react";const state={kind:"authenticated",context:{user:{id:"qa-user",agencyId:"qa-agency",displayName:"Synthetic User"},role:"REP"}};export function useAuthSession(){return {state};}export function resolveAuthenticatedPersonalRepContext(){return {kind:"resolved",context:{rep:{id:"qa-rep",displayName:"Synthetic Rep"}}};}export function AuthControls(){return React.createElement("button",{type:"button"},"Sign out");}export function ProtectedActivityAccess({children}){return children;}export function ProtectedPersonalAccess({children}){return children;}'
             : name === "personal"
