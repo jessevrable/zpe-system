@@ -129,11 +129,11 @@ test("review shows the saved baseline and draft for the specific date and links 
   assert.deepEqual(events, [[today, "calls"]]);
 });
 
-test("review differentiates blank-to-zero and reflects normalized premium/household submission", () => {
-  const selected = day(today, { calls: "0", soldAllstatePremium: "100.6", householdDetail: " Synthetic household " });
+test("review treats clearing a positive value to zero as blank and retains other detail", () => {
+  const selected = day(today, { calls: "0", soldAllstatePremium: "100.6", householdDetail: " Synthetic household " }, row(today, { calls: 12 }));
   const html = renderToStaticMarkup(review([selected]));
-  assert.ok(html.includes("Before: Not entered"));
-  assert.ok(html.includes("After: 0"));
+  assert.ok(html.includes("Before: 12"));
+  assert.ok(html.includes("After: Not entered"));
   assert.ok(html.includes("After: $101"));
   assert.ok(html.includes("After: Synthetic household"));
 });

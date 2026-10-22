@@ -31,9 +31,9 @@ const repId = "rep-cohesion-synthetic-a" as RepId;
 const otherRepId = "rep-cohesion-synthetic-b" as RepId;
 const now = new Date("2026-10-14T17:00:00Z");
 
-test("Home trend uses calendar spacing and keeps a saved zero distinct from missing days", () => {
+test("Home trend uses calendar spacing and includes zero SAI on an entered day", () => {
   const rows = [
-    { date: "2026-10-03", values: { soldAllstateItems: 0 } },
+    { date: "2026-10-03", values: { calls: 2, soldAllstateItems: 0 } },
     { date: "2026-10-22", values: { soldAllstateItems: 4 } },
   ] as ActivityOfficialRow[];
   const trend = buildTrendPoints(rows);
@@ -164,14 +164,13 @@ test("empty periods never become computed zero totals", () => {
   assert.equal(model([]).todayRow, undefined);
 });
 
-test("a recorded all-zero row remains known zero with production personal provenance", () => {
+test("a recorded all-zero row remains in history but does not count as an entered day", () => {
   const value = model([row("zero")]);
-  assert.equal(value.dayRollup?.totals.kind, "computed");
-  if (value.dayRollup?.totals.kind === "computed") {
-    assert.deepEqual(value.dayRollup.totals.value, zeroValues);
-    assert.equal(value.dayRollup.totals.productionActivityTruthSlice, true);
-    assert.equal(value.dayRollup.totals.officialSharedTruth, false);
-  }
+  assert.equal(value.dayRollup?.totals.kind, "protected");
+  assert.equal(value.monthRollup?.totals.kind, "protected");
+  assert.equal(value.todayRow, undefined);
+  assert.deepEqual(filterRowsForRepAndPeriod([row("zero")], repId, month), []);
+  assert.equal(row("zero").values.calls, 0);
 });
 
 test("same actual helpers agree on day/week/month values and leave goals unconfigured", () => {
@@ -251,9 +250,9 @@ test("Activity and Stats use the same real rollup for mixed accepted and exclude
 });
 
 test("production, preview, and mixed source rollups preserve their personal-only labels", () => {
-  const production = model([row("production")]).monthRollup!.totals;
-  const preview = model([row("preview", "2026-10-14", {}, repId, false)]).monthRollup!.totals;
-  const mixed = model([row("production"), row("preview", "2026-10-13", {}, repId, false)]).monthRollup!.totals;
+  const production = model([row("production", "2026-10-14", { calls: 1 })]).monthRollup!.totals;
+  const preview = model([row("preview", "2026-10-14", { calls: 1 }, repId, false)]).monthRollup!.totals;
+  const mixed = model([row("production", "2026-10-14", { calls: 1 }), row("preview", "2026-10-13", { calls: 1 }, repId, false)]).monthRollup!.totals;
   assert.equal(production.productionActivityTruthSlice, true);
   assert.equal(preview.productionActivityTruthSlice, false);
   assert.equal(mixed.productionActivityTruthSlice, false);
@@ -265,7 +264,7 @@ test("Home displays actual counts without a target and keeps a zero target disti
     state: "recorded", valueLabel: "12", targetLabel: "Daily target not configured",
   });
   assert.deepEqual(getDailyExecutionMetricPresentation({ activityReadState: { kind: "available" }, currentValue: 0, targetValue: 0 }), {
-    state: "recorded", valueLabel: "0", targetLabel: "Daily target: 0",
+    state: "not-entered", valueLabel: "Not entered", targetLabel: "Daily target: 0",
   });
   assert.equal(getDailyExecutionMetricPresentation({ activityReadState: { kind: "available" }, currentValue: 25, targetValue: undefined, unitLabel: "min" }).valueLabel, "25 min");
   assert.equal(getDailyExecutionMetricPresentation({ activityReadState: { kind: "available" }, currentValue: undefined, targetValue: 10 }).valueLabel, "Not entered");
@@ -333,38 +332,40 @@ test("personal periods advance at Chicago midnight, including the fall DST bound
   assert.equal(afterMidnight.find((period) => period.kind === "month")?.key, "2026-11");
 });
 
-test("server-rendered Activity summary distinguishes loading, failed, empty, and recorded zero", () => {
+test("server-rendered Activity summary keeps zero-only history separate from entered days", () => {
   const cases = [
     { status: readStates[0], rows: [row("old", "2026-10-14", { calls: 999 })], label: "Loading" },
     { status: readStates[1], rows: [], label: "Unavailable" },
     { status: readStates[2], rows: [], label: "Not entered" },
-    { status: readStates[2], rows: [row("zero")], label: "0" },
+    { status: readStates[2], rows: [row("zero")], label: "Not entered" },
+    { status: readStates[2], rows: [row("entered", "2026-10-14", { calls: 12 })], label: "12" },
   ];
   for (const input of cases) {
     const markup = renderToStaticMarkup(createElement(ActivityMonthSummary, { ...input, monthDate: now, repId }));
     assert.ok(markup.includes(`<strong>${input.label}</strong>`));
     assert.doesNotMatch(markup, /<strong>999<\/strong>/);
-    if (input.label !== "0") assert.doesNotMatch(markup, /<strong>0<\/strong>/);
-    else assert.match(markup, /Saved Activity from 1 day/);
+    if (input.label === "12") assert.match(markup, /Saved Activity from 1 day/);
+    else assert.doesNotMatch(markup, /Saved Activity from 1 day/);
   }
 });
 
-test("server-rendered Stats cards preserve the same four states", () => {
+test("server-rendered Stats cards separate zero-only history from zero totals in an entered month", () => {
   const calls = repStatsMetricCatalog.find((metric) => metric.field === "calls")!;
   for (const [state, rows, label] of [
     [readStates[0], [row("old", "2026-10-14", { calls: 999 })], "Loading"],
     [readStates[1], [], "Unavailable"],
     [readStates[2], [], "Not entered"],
-    [readStates[2], [row("zero")], "0"],
+    [readStates[2], [row("zero")], "Not entered"],
+    [readStates[2], [row("other-metric", "2026-10-14", { soldAllstateItems: 2 })], "0"],
+    [readStates[2], [row("calls", "2026-10-14", { calls: 12 })], "12"],
   ] as const) {
     const rollup = buildPersonalProgressModel({ activityReadState: state, dailyGoals: [], goal: undefined, now, repId, rows }).monthRollup!;
-    assert.equal(getPersonalValueLabel(rollup.totals), label === "0" ? "Saved" : label);
+    assert.equal(getPersonalValueLabel(rollup.totals), label === "12" || rows[0]?.id === "other-metric" ? "Saved" : label);
     const metric = renderToStaticMarkup(createElement(MetricCard, { metric: calls, totals: rollup.totals }));
     assert.ok(metric.includes(`<strong>${label}</strong>`));
     const period = renderToStaticMarkup(createElement(PeriodSummaryCard, { rollup }));
     assert.doesNotMatch(period, /<dd>999<\/dd>/);
-    if (label !== "0") assert.doesNotMatch(period, /<dd>0<\/dd>/);
-    else assert.match(period, /<dd>0<\/dd>/);
+    if (label !== "12") assert.doesNotMatch(period, /<dd>12<\/dd>/);
   }
 });
 
@@ -392,7 +393,8 @@ test("server-rendered Goals row count cannot imply empty data during loading or 
     [readStates[0], [row("old")], "Loading"],
     [readStates[1], [], "Unavailable"],
     [readStates[2], [], "Not entered"],
-    [readStates[2], [row("zero")], "1"],
+    [readStates[2], [row("zero")], "Not entered"],
+    [readStates[2], [row("entered", "2026-10-14", { calls: 12 })], "1"],
   ] as const) {
     const value = buildPersonalProgressModel({ activityReadState: state, dailyGoals: [], goal: undefined, now, repId, rows });
     const markup = renderToStaticMarkup(createElement(ActivityRowCountCard, { monthRollup: value.monthRollup, repDisplayName: "Synthetic rep" }));
@@ -401,10 +403,10 @@ test("server-rendered Goals row count cannot imply empty data during loading or 
   }
 });
 
-test("server-rendered Home differentiates no entry, saved zero, checking, and failure", () => {
+test("server-rendered Home treats a zero field as blank while retaining protected states", () => {
   for (const [storageKind, currentValue, label] of [
     ["available", undefined, "Not entered"],
-    ["available", 0, "0"],
+    ["available", 0, "Not entered"],
     ["checking", 999, "Loading"],
     ["protected", 999, "Unavailable"],
   ] as const) {
