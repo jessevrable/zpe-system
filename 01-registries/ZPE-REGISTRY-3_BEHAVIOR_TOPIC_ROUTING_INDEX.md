@@ -2,9 +2,9 @@ DOC_ID: ZPE-REGISTRY-3
 DOC_TITLE: Behavior Topic Routing Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 1.11
+VERSION: 1.12
 CREATED_DATE: 2026-05-18
-LAST_UPDATED: 2026-10-20
+LAST_UPDATED: 2026-10-22
 LAST_APPROVED: PENDING
 OWNER: Zimmerman Performance Engine
 
@@ -684,6 +684,43 @@ READ_CONTROLLING_SOURCE:
 READ_VERIFY_WITH:
 - 20-build-readiness/ZPE-BUILD-075_ACTIVITY_TRUTH_SMOKE_IDENTITY_BOUNDARY_CONTRACT.md
 ANSWER_LIMIT: Explain ACTIVE B084's scoped complete-create, recovery, accessible workspace, safe deactivation and owner-restricted command-only no-history deletion with Activity/session fences alongside its ACTIVE owners. No app Delete UI or ordinary ADMIN API deletion authority exists; owner identity and scope pins remain unset and the gate closed. Source adoption does not authorize deleting actual users or erasing operational or smoke history; merge, deployment and live enablement remain separate.
+
+BEHAVIOR_TOPIC_ROUTE:
+ROUTE_ID: BTR_ACTIVITY_ZERO_AS_BLANK_AND_AUTOSAVE_CANDIDATE
+QUESTION_PATTERNS:
+- when is an Activity day entered if values are zero
+- how should a cleared value affect a saved row or personal totals
+- when may autosave say Saved and recover pending edits
+WORK_TYPE_ROUTE:
+- WT_BEHAVIOR_QUESTION
+- WT_WORKFLOW_REVIEW
+READ_CONTROLLING_SOURCE:
+- 10-domains/activity/ZPE-ACTIVITY-001_ACTIVITY_ENTRY_WORKFLOW_CONTRACT.md
+- 10-domains/activity/ZPE-ACTIVITY-003_ACTIVITY_STATE_SOURCE_CONTRACT.md
+- 10-domains/time/ZPE-TIME-001_OPERATIONAL_CALENDAR_PERIOD_AND_WORKDAY_BOUNDARY_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-073_PRODUCTION_ACTIVITY_TRUTH_IMPLEMENTATION_AUTHORIZATION_CONTRACT.md
+READ_VERIFY_WITH:
+- 20-build-readiness/ZPE-BUILD-085_ACTIVITY_ENTRY_SEMANTICS_AND_AUTOSAVE_AMENDMENT.md as DRAFT candidate only
+ANSWER_LIMIT: Distinguish current ACTIVE accepted-zero-versus-absent-row and official-completion boundaries from B085's proposed entered-day, confirmed-autosave and pending-recovery semantics. DRAFT B085 does not authorize implementation, overwrite history, alter scheduled workdays or change pyramid calculations.
+
+BEHAVIOR_TOPIC_ROUTE:
+ROUTE_ID: BTR_AGENCY_ADMIN_ACTIVITY_AMENDMENT_CANDIDATE
+QUESTION_PATTERNS:
+- can an Admin view or amend another rep's Activity
+- can an Admin correct an older locked Activity month
+- how should actor and affected rep appear in an Activity amendment
+WORK_TYPE_ROUTE:
+- WT_BEHAVIOR_QUESTION
+- WT_AUTHORIZATION_REVIEW
+READ_CONTROLLING_SOURCE:
+- 10-domains/authorization/ZPE-AUTH-004_ROLE_TEMPLATE_CUSTOM_ROLE_PERMISSION_SCOPE_AND_DEPENDENCY_BOUNDARY_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-062_ACTIVITY_PERMISSION_OVERLAY_AND_AMENDMENT_AUTHORITY_BOUNDARY_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-073_PRODUCTION_ACTIVITY_TRUTH_IMPLEMENTATION_AUTHORIZATION_CONTRACT.md
+READ_VERIFY_WITH:
+- 10-domains/activity/ZPE-ACTIVITY-004_ACTIVITY_CORRECTION_AND_SUPERSESSION_WORKFLOW_CONTRACT.md
+- 10-domains/activity/ZPE-ACTIVITY-005_ACTIVITY_AUDIT_AND_TRACE_BOUNDARY_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-086_AGENCY_ADMIN_ACTIVITY_REVIEW_AND_AMENDMENT.md as DRAFT candidate only
+ANSWER_LIMIT: Current production Activity remains own-Rep only. B086 proposes standard-role agency ADMIN review and audited amendment, including older dates, but grants no current cross-rep access, implementation, live permission or merge authority.
 
 ---
 

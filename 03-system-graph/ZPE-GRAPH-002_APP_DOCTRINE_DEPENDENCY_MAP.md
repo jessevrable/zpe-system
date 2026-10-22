@@ -2,9 +2,9 @@ DOC_ID: ZPE-GRAPH-002
 DOC_TITLE: Application Doctrine Dependency Map
 DOC_TYPE: SYSTEM_GRAPH
 STATUS: ACTIVE
-VERSION: 2.78
+VERSION: 2.79
 CREATED_DATE: 2026-05-18
-LAST_UPDATED: 2026-10-20
+LAST_UPDATED: 2026-10-22
 LAST_APPROVED: PENDING
 OWNER: Zimmerman Performance Engine
 
@@ -1285,6 +1285,16 @@ BUILD_ROUTE:
 ROUTE_DOC_ID: ZPE-BUILD-084
 CURRENT_PATH: 20-build-readiness/ZPE-BUILD-084_AGENCY_SETUP_RELIABLE_SETUP_AND_NO_HISTORY_DELETION_AMENDMENT.md
 OWNS_ROUTING_FOR: ACTIVE scoped amendment to B077, B083 and B073 for complete Agency Setup create, replay-safe versioned edit, compact accessible workspace, safe deactivation, and no-history ZPE user/exclusive Rep deletion only through a default-closed owner-restricted maintenance command with Activity and session fences. It grants no ordinary ADMIN deletion, app Delete UI or endpoint, merge, deployment, operator configuration, baseline, index deployment or live deletion.
+
+BUILD_ROUTE:
+ROUTE_DOC_ID: ZPE-BUILD-085
+CURRENT_PATH: 20-build-readiness/ZPE-BUILD-085_ACTIVITY_ENTRY_SEMANTICS_AND_AUTOSAVE_AMENDMENT.md
+OWNS_ROUTING_FOR: DRAFT non-controlling Activity entered-day, zero-as-blank, confirmed autosave and pending-edit recovery proposal. ACTIVITY-001/003, TIME-001 and B073 remain controlling until adoption; no current implementation or historical mutation authority.
+
+BUILD_ROUTE:
+ROUTE_DOC_ID: ZPE-BUILD-086
+CURRENT_PATH: 20-build-readiness/ZPE-BUILD-086_AGENCY_ADMIN_ACTIVITY_REVIEW_AND_AMENDMENT.md
+OWNS_ROUTING_FOR: DRAFT non-controlling standard-role agency ADMIN selected-rep Activity visibility and audited amendment proposal. AUTH-001/002/004, ACTIVITY-004/005, B062 and B073 remain controlling until adoption; no live cross-rep grant or implementation authority.
 
 BUILD_ROUTE:
 ROUTE_DOC_ID: ZPE-BUILD-051

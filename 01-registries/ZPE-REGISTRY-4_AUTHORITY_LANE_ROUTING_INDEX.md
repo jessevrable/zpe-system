@@ -2,9 +2,9 @@ DOC_ID: ZPE-REGISTRY-4
 DOC_TITLE: Authority Lane Routing Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 1.11
+VERSION: 1.12
 CREATED_DATE: 2026-05-18
-LAST_UPDATED: 2026-10-20
+LAST_UPDATED: 2026-10-22
 LAST_APPROVED: PENDING
 OWNER: Zimmerman Performance Engine
 
@@ -810,6 +810,27 @@ READ_VERIFY_WITH:
 - 20-build-readiness/ZPE-BUILD-073_PRODUCTION_ACTIVITY_TRUTH_IMPLEMENTATION_AUTHORIZATION_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-075_ACTIVITY_TRUTH_SMOKE_IDENTITY_BOUNDARY_CONTRACT.md
 ANSWER_LIMIT: MANAGE_USERS covers create/edit/deactivate only, and ACTIVE B084 keeps that meaning. B084 allows narrow, dependency-proven no-history ZPE deletion only through an owner-restricted maintenance command, with no app Delete UI or ordinary ADMIN endpoint authority, default-unset exact actor and scope pins, preserved actor/owner history, last-ADMIN protection, fresh-session cutoff and no Firebase/Google account deletion. Source adoption does not enable live deletion or establish an operator.
+
+AUTHORITY_LANE_ROUTE:
+ROUTE_ID: ALR_AGENCY_ADMIN_ACTIVITY_REVIEW_AND_AMENDMENT_CANDIDATE
+AUTHORITY_LANE: ACTIVITY_VISIBILITY_AND_AMENDMENT_AUTHORIZATION
+QUESTION_PATTERNS:
+- who may view another rep's Activity
+- who may amend an older locked Activity row
+- does selecting a rep give an Admin edit authority
+WORK_TYPE_ROUTE:
+- WT_AUTHORIZATION_REVIEW
+READ_CONTROLLING_SOURCE:
+- 10-domains/authorization/ZPE-AUTH-001_OPERATIONAL_VISIBILITY_AUTHORIZATION_CONTRACT.md
+- 10-domains/authorization/ZPE-AUTH-002_OPERATIONAL_ACTION_AUTHORIZATION_CONTRACT.md
+- 10-domains/authorization/ZPE-AUTH-004_ROLE_TEMPLATE_CUSTOM_ROLE_PERMISSION_SCOPE_AND_DEPENDENCY_BOUNDARY_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-062_ACTIVITY_PERMISSION_OVERLAY_AND_AMENDMENT_AUTHORITY_BOUNDARY_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-073_PRODUCTION_ACTIVITY_TRUTH_IMPLEMENTATION_AUTHORIZATION_CONTRACT.md
+READ_VERIFY_WITH:
+- 10-domains/activity/ZPE-ACTIVITY-004_ACTIVITY_CORRECTION_AND_SUPERSESSION_WORKFLOW_CONTRACT.md
+- 10-domains/activity/ZPE-ACTIVITY-005_ACTIVITY_AUDIT_AND_TRACE_BOUNDARY_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-086_AGENCY_ADMIN_ACTIVITY_REVIEW_AND_AMENDMENT.md as DRAFT candidate only
+ANSWER_LIMIT: B086 is non-controlling until separately adopted. Current production reads and writes remain own-Rep only; a role title, selector or visible row does not grant agency Activity authority or authorize implementation.
 
 ---
 
