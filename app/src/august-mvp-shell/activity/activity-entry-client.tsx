@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { useAuthSession } from "../../auth";
 import { resolveAuthenticatedPersonalRepContext } from "../../auth/personal-rep-context";
 import { getPersonalValueLabel } from "../stats/activity-read-state";
@@ -25,13 +25,16 @@ import {
 import { PRODUCTION_ACTIVITY_TRUTH_MODE } from "./production-activity-truth-client";
 import { buildSavedActivityMonthSummary } from "./saved-activity-summary";
 import {
+  activityFocusTodayEvent,
   focusActivityField,
   getActivityFieldIssueId,
   getActivityFieldLabel,
   getActivityFieldFocusState,
   getActivityFieldNavigationTarget,
   getActivityFieldTargetId,
+  getActivityGridArrowTarget,
   getActivityReviewChanges,
+  shouldNavigateActivityGridArrow,
   type ActivityFieldNavigationTarget,
 } from "./activity-editing";
 import {
@@ -662,6 +665,28 @@ export function ActivityTableView({
   onSelectDay: (dateKey: string) => void;
   selectedDayKey: string;
 }) {
+  function onGridArrow(
+    event: KeyboardEvent<HTMLInputElement>, day: ActivityDay, field: ActivityNumericFieldKey,
+  ) {
+    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey ||
+        !["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(event.key)) return;
+    const key = event.key as "ArrowLeft" | "ArrowRight" | "ArrowUp" | "ArrowDown";
+    const input = event.currentTarget;
+    if (!shouldNavigateActivityGridArrow({
+      key, value: input.value, selectionStart: input.selectionStart, selectionEnd: input.selectionEnd,
+    })) return;
+    const target = getActivityGridArrowTarget({
+      days, fields: tableFields.map((item) => item.key), dateKey: day.dateKey, field, key,
+    });
+    if (!target) return;
+    const element = document.getElementById(getActivityFieldTargetId(target.repDateKey, target.field));
+    if (!(element instanceof HTMLInputElement) || element.disabled) return;
+    event.preventDefault();
+    onSelectDay(target.dateKey);
+    element.scrollIntoView({ block: "nearest", inline: "nearest" });
+    element.focus({ preventScroll: true });
+  }
+
   return (
     <div className="activity-table-wrap activity-month-table-wrap">
       <table className="activity-table activity-month-table">
@@ -673,13 +698,12 @@ export function ActivityTableView({
                 className={`activity-month-table__metric activity-month-table__metric--${field.key}`}
                 key={field.key}
               >
-                <span>{tableFieldLabels[field.key]}</span>
                 {metricDescriptions[field.key] ? (
                   <details className="activity-metric-help">
-                    <summary aria-label={`Definition of ${field.label}`}>?</summary>
+                    <summary aria-label={`Definition of ${field.label}`}>{tableFieldLabels[field.key]}</summary>
                     <span>{metricDescriptions[field.key]}</span>
                   </details>
-                ) : null}
+                ) : <span>{tableFieldLabels[field.key]}</span>}
               </th>
             ))}
             <th>Details</th>
@@ -710,6 +734,7 @@ export function ActivityTableView({
                     aria-describedby={issueMap.date ? getActivityFieldIssueId(day.repDateKey, "date") : undefined}
                     className="activity-date-button"
                     onClick={() => onSelectDay(day.dateKey)}
+                    tabIndex={-1}
                     type="button"
                   >
                     <strong>{day.dateLabel}</strong>
@@ -740,12 +765,11 @@ export function ActivityTableView({
                         className={metricInputClassName(field.key, Boolean(issue))}
                         disabled={!day.isEditable}
                         inputMode={field.inputMode}
-                        min="0"
                         onChange={(event) =>
                           onChange(day.dateKey, field.key, event.target.value)
                         }
-                        step={field.step}
-                        type="number"
+                        onKeyDown={(event) => onGridArrow(event, day, field.key)}
+                        type="text"
                         value={day.metrics[field.key]}
                       />
                       {issue ? (
@@ -819,7 +843,7 @@ export function ActivityCalendarView({
               <strong>{day.dateLabel}</strong>
               {day.isEditable && onAddWeekend ? (
                 <button onClick={() => onAddWeekend(day.dateKey)} type="button">Add weekend day</button>
-              ) : <span>Not entered</span>}
+              ) : day.isFuture ? null : <span>Not entered</span>}
             </div>
           );
         }
@@ -1260,7 +1284,9 @@ export function ActivityEntryClient() {
   const editRevisionRef = useRef(0);
   const [selectedMonthKey, setSelectedMonthKey] = useState(() => todayDate.slice(0, 7));
   const previousTodayDate = useRef(todayDate);
-  const consumedTodayFocus = useRef(false);
+  const handledTodayFocusRequest = useRef(-1);
+  const handledTodayFocusScope = useRef("");
+  const [todayFocusRequest, setTodayFocusRequest] = useState(0);
   const [selectedDayKey, setSelectedDayKey] = useState(todayDate);
   const [revealedWeekendDateKeys, setRevealedWeekendDateKeys] = useState<readonly string[]>([]);
   const [weekendToAdd, setWeekendToAdd] = useState("");
@@ -1436,9 +1462,20 @@ export function ActivityEntryClient() {
     ? getActivityRepositorySessionKey(authSession.state)
     : JSON.stringify(["preview", currentRepId]);
   useEffect(() => {
-    if (consumedTodayFocus.current || !currentRepId ||
-        new URLSearchParams(window.location.search).get("focus") !== "today") return;
+    const requestFocus = () => setTodayFocusRequest((count) => count + 1);
+    window.addEventListener(activityFocusTodayEvent, requestFocus);
+    return () => window.removeEventListener(activityFocusTodayEvent, requestFocus);
+  }, []);
+  useEffect(() => {
+    const requestedByUrl = new URLSearchParams(window.location.search).get("focus") === "today";
+    if (!currentRepId || (!requestedByUrl && todayFocusRequest === 0) ||
+        (handledTodayFocusRequest.current === todayFocusRequest &&
+          handledTodayFocusScope.current === focusScopeKey)) return;
     if (PRODUCTION_ACTIVITY_TRUTH_MODE && durableStorageStatus.kind !== "available") return;
+    if (viewMode !== "table") {
+      const frame = window.requestAnimationFrame(() => setViewMode("table"));
+      return () => window.cancelAnimationFrame(frame);
+    }
     const todayMonth = todayDate.slice(0, 7);
     if (selectedMonthKey !== todayMonth) {
       const frame = window.requestAnimationFrame(() => {
@@ -1458,12 +1495,13 @@ export function ActivityEntryClient() {
       const target = document.getElementById(getActivityFieldTargetId(`${currentRepId}:${todayDate}`, "date"));
       if (!target) return;
       setSelectedDayKey(todayDate);
-      target.scrollIntoView({ block: "center", behavior: "smooth" });
+      target.scrollIntoView({ block: "nearest", behavior: "smooth" });
       target.focus({ preventScroll: true });
-      consumedTodayFocus.current = true;
+      handledTodayFocusRequest.current = todayFocusRequest;
+      handledTodayFocusScope.current = focusScopeKey;
     });
     return () => window.cancelAnimationFrame(frame);
-  }, [currentRepId, selectedMonthKey, todayDate, viewMode, days, revealedWeekendDateKeys, durableStorageStatus.kind]);
+  }, [currentRepId, selectedMonthKey, todayDate, viewMode, days, revealedWeekendDateKeys, durableStorageStatus.kind, todayFocusRequest, focusScopeKey]);
   useEffect(() => {
     if (!pendingFocus || consumedFocus.current === pendingFocus) return;
     const focusState = getActivityFieldFocusState(pendingFocus, {
@@ -1760,30 +1798,22 @@ export function ActivityEntryClient() {
             Calendar
           </button>
         </div>
-        <button className="activity-secondary-button" onClick={() => {
-          const todayMonth = todayDate.slice(0, 7);
-          setSelectedMonthKey(todayMonth);
-          setSelectedDayKey(todayDate);
-          setViewMode("table");
-          setRevealedWeekendDateKeys((current) => [...new Set([...current, todayDate])]);
-          if (currentRepId) setPendingFocus({
-            ...getActivityFieldNavigationTarget({
-              repDateKey: `${currentRepId}:${todayDate}`, dateKey: todayDate,
-              field: "date", editable: durableStorageStatus.kind === "available",
-            }), scopeKey: focusScopeKey,
-          });
-        }} type="button">Today</button>
+        <button className="activity-secondary-button" onClick={() => setTodayFocusRequest((count) => count + 1)} type="button">Today</button>
         {addableWeekendDays.length > 0 ? (
-          <div className="activity-weekend-add">
-            <label htmlFor="activity-weekend-select">Weekend day</label>
-            <select id="activity-weekend-select" onChange={(event) => setWeekendToAdd(event.target.value)} value={selectedWeekendToAdd}>
-              {addableWeekendDays.map((day) => <option key={day.dateKey} value={day.dateKey}>{day.dateLabel}</option>)}
-            </select>
-            <button className="activity-secondary-button" onClick={() => addWeekendDay(selectedWeekendToAdd)} type="button">Add weekend day</button>
-          </div>
+          <details className="activity-weekend-add">
+            <summary>Add weekend day</summary>
+            <div className="activity-weekend-add__controls">
+              <label htmlFor="activity-weekend-select">Choose a date</label>
+              <select id="activity-weekend-select" onChange={(event) => setWeekendToAdd(event.target.value)} value={selectedWeekendToAdd}>
+                {addableWeekendDays.map((day) => <option key={day.dateKey} value={day.dateKey}>{day.dateLabel}</option>)}
+              </select>
+              <button className="activity-secondary-button" onClick={() => addWeekendDay(selectedWeekendToAdd)} type="button">Add day</button>
+            </div>
+          </details>
         ) : null}
       </div>
       <p className="activity-edit-window-note">{ACTIVITY_SELF_EDIT_WINDOW_LABEL}. Older saved months are review only.</p>
+      {viewMode === "table" ? <p className="activity-grid-help">Tab moves between values. Arrow Up and Down move between days; Left and Right move between values at the start or end of a field.</p> : null}
       {durableStorageStatus.kind !== "available" ? <ActivityDurableStorageStatusNote status={durableStorageStatus} /> : null}
       {PRODUCTION_ACTIVITY_TRUTH_MODE ? (
         durableStorageStatus.kind !== "available" || saveOutcomeUnconfirmed || conflictedDateKeys.length > 0 || saveFailedDateKeys.length > 0 ? (
@@ -1857,32 +1887,31 @@ export function ActivityEntryClient() {
       /> : null}
 
       {viewMode === "table" ? (
-        <ActivityTableView
-          days={visibleTableDays}
-          onChange={updateDayField}
-          onNormalizePremium={normalizePremiumField}
-          onOpenHouseholdDetail={openHouseholdDetail}
-          onSelectDay={setSelectedDayKey}
-          selectedDayKey={selectedDay.dateKey}
-        />
+        <div className="activity-table-region">
+          <ActivityTableView
+            days={visibleTableDays}
+            onChange={updateDayField}
+            onNormalizePremium={normalizePremiumField}
+            onOpenHouseholdDetail={openHouseholdDetail}
+            onSelectDay={setSelectedDayKey}
+            selectedDayKey={selectedDay.dateKey}
+          />
+          <ActivityMonthSummary monthDate={selectedMonth} repId={currentRepId} rows={currentRepRows} status={durableStorageStatus} />
+        </div>
       ) : (
-        <ActivityCalendarView
-          days={days}
-          onAddWeekend={addWeekendDay}
-          onEditField={editDayField}
-          onOpenHouseholdDetail={openHouseholdDetail}
-          onSelectDay={setSelectedDayKey}
-          revealedWeekendDateKeys={revealedWeekendDateKeys}
-          selectedDayKey={selectedDay.dateKey}
-        />
+        <>
+          <ActivityCalendarView
+            days={days}
+            onAddWeekend={addWeekendDay}
+            onEditField={editDayField}
+            onOpenHouseholdDetail={openHouseholdDetail}
+            onSelectDay={setSelectedDayKey}
+            revealedWeekendDateKeys={revealedWeekendDateKeys}
+            selectedDayKey={selectedDay.dateKey}
+          />
+          <ActivityMonthSummary monthDate={selectedMonth} repId={currentRepId} rows={currentRepRows} status={durableStorageStatus} />
+        </>
       )}
-
-      <ActivityMonthSummary
-        monthDate={selectedMonth}
-        repId={currentRepId}
-        rows={currentRepRows}
-        status={durableStorageStatus}
-      />
 
       {householdDetailDay ? (
         <HouseholdDetailDialog

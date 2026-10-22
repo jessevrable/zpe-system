@@ -60,7 +60,7 @@ export type SurfaceContent = {
 
 export const navItems: NavItem[] = [
   { id: "home", label: "Home", href: "/" },
-  { id: "activity", label: "Activity", href: "/activity" },
+  { id: "activity", label: "Activity", href: "/activity?focus=today" },
   { id: "goals", label: "Goals", href: "/goals" },
   { id: "repStats", label: "Stats", href: "/rep-stats" },
   { id: "leaderboard", label: "Leaderboard", href: "/leaderboard" },

@@ -6,7 +6,9 @@ import {
   getActivityFieldFocusState,
   getActivityFieldNavigationTarget,
   getActivityFieldTargetId,
+  getActivityGridArrowTarget,
   getActivityReviewChanges,
+  shouldNavigateActivityGridArrow,
 } from "../src/august-mvp-shell/activity/activity-editing";
 import {
   createInitialActivityFormValues,
@@ -124,6 +126,35 @@ test("target and error IDs are unique across Reps, dates and fields", () => {
   assert.equal(new Set(ids).size, ids.length);
 });
 
+test("grid arrows skip locked dates and wrap only between editable fields", () => {
+  const days = [
+    { dateKey: "2026-10-12", repDateKey: "rep:2026-10-12", isEditable: true },
+    { dateKey: "2026-10-13", repDateKey: "rep:2026-10-13", isEditable: false },
+    { dateKey: "2026-10-14", repDateKey: "rep:2026-10-14", isEditable: true },
+  ];
+  const target = (dateKey: string, field: "calls" | "talkTimeMinutes", key: "ArrowLeft" | "ArrowRight" | "ArrowUp" | "ArrowDown") =>
+    getActivityGridArrowTarget({ days, fields: ["calls", "talkTimeMinutes"], dateKey, field, key });
+  assert.deepEqual(target("2026-10-12", "talkTimeMinutes", "ArrowRight"),
+    { dateKey: "2026-10-14", repDateKey: "rep:2026-10-14", field: "calls" });
+  assert.deepEqual(target("2026-10-14", "calls", "ArrowLeft"),
+    { dateKey: "2026-10-12", repDateKey: "rep:2026-10-12", field: "talkTimeMinutes" });
+  assert.deepEqual(target("2026-10-12", "calls", "ArrowDown"),
+    { dateKey: "2026-10-14", repDateKey: "rep:2026-10-14", field: "calls" });
+  assert.equal(target("2026-10-12", "calls", "ArrowUp"), undefined);
+  assert.equal(target("2026-10-13", "calls", "ArrowDown"), undefined);
+});
+
+test("horizontal arrows leave text editing intact until the caret reaches an edge", () => {
+  const check = (key: "ArrowLeft" | "ArrowRight" | "ArrowUp" | "ArrowDown", start: number, end = start) =>
+    shouldNavigateActivityGridArrow({ key, value: "123", selectionStart: start, selectionEnd: end });
+  assert.equal(check("ArrowLeft", 1), false);
+  assert.equal(check("ArrowLeft", 0), true);
+  assert.equal(check("ArrowRight", 2), false);
+  assert.equal(check("ArrowRight", 3), true);
+  assert.equal(check("ArrowRight", 0, 3), false);
+  assert.equal(check("ArrowUp", 1), true);
+});
+
 function fakeDocument(disabled = false) {
   const calls: unknown[] = [];
   const input = { hasAttribute: () => disabled, scrollIntoView: (options: unknown) => calls.push(["input-scroll", options]), focus: (options: unknown) => calls.push(["input-focus", options]) };
@@ -136,7 +167,7 @@ function fakeDocument(disabled = false) {
 test("the actual focus helper scrolls and focuses the specific input", () => {
   const { document, calls, target } = fakeDocument();
   assert.equal(focusActivityField(document, target), true);
-  assert.deepEqual(calls, [["input-scroll", { block: "center", inline: "center" }], ["input-focus", { preventScroll: true }]]);
+  assert.deepEqual(calls, [["input-scroll", { block: "nearest", inline: "nearest" }], ["input-focus", { preventScroll: true }]]);
 });
 
 test("disabled controls fall back to the row without weakening their lock", () => {
