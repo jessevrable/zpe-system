@@ -72,6 +72,14 @@ export const navItems: NavItem[] = [
   },
 ];
 
+export function visibleNavItems(hasPersonalRep: boolean, isAdmin: boolean): NavItem[] {
+  return navItems.filter((item) => {
+    if (["home", "activity", "goals", "repStats"].includes(item.id)) return hasPersonalRep;
+    if (item.id === "agencySetup" || item.id === "operatingOverview") return isAdmin;
+    return true;
+  });
+}
+
 const sharedStatus = [
   "Preview setup data",
   "Session-only changes",
@@ -95,7 +103,7 @@ export const surfaces: Record<SurfaceId, SurfaceContent> = {
     eyebrow: "Your daily workspace",
     title: "Home",
     summary:
-      "Review today's Activity and your personal progress, then choose your next step.",
+      "Review saved Activity and today's next step.",
     status: [
       "Personal preview calculations",
       "Local preview or Firestore slice Activity values",
@@ -103,8 +111,7 @@ export const surfaces: Record<SurfaceId, SurfaceContent> = {
       "No Leaderboard, report, or export feed",
     ],
     actions: [
-      { label: "Open Activity", href: "/activity?focus=today", variant: "primary" },
-      { label: "Review Goals", href: "/goals", variant: "secondary" },
+      { label: "Enter Activity", href: "/activity?focus=today", variant: "primary" },
     ],
     stats: [
       {
@@ -217,7 +224,7 @@ export const surfaces: Record<SurfaceId, SurfaceContent> = {
     eyebrow: "Monthly activity",
     title: "Activity",
     summary:
-      "Enter and review your activity for the month with Table and Calendar views, clear edit-window status, and Household Detail prompts.",
+      "Record and review your daily activity.",
     status: [
       "Rows save to Local preview or Firestore slice",
       "Personal Home and Stats preview only",
@@ -333,7 +340,7 @@ export const surfaces: Record<SurfaceId, SurfaceContent> = {
     eyebrow: "Goals and private planning",
     title: "Goals",
     summary:
-      "Rep-facing goal page that separates official goals, agency context, private monthly planning, what-it-takes previews, and pyramid progress.",
+      "Plan with a private target and review your saved Activity.",
     status: [
       "Personal preview calculations",
       "Session-only private planning",
@@ -440,9 +447,9 @@ export const surfaces: Record<SurfaceId, SurfaceContent> = {
   repStats: {
     id: "repStats",
     eyebrow: "Personal analytics",
-    title: "Rep Stats",
+    title: "Stats",
     summary:
-      "Trusted personal analytics surface for current-rep Activity totals, goal context, pace/gap values, and clear value states.",
+      "See your saved daily, weekly, and monthly activity.",
     status: [
       "Personal preview calculations",
       "Local preview or Firestore slice Activity rows",
@@ -767,7 +774,7 @@ export const surfaces: Record<SurfaceId, SurfaceContent> = {
   operatingOverview: {
     id: "operatingOverview",
     eyebrow: "Agency operating view",
-    title: "Operating Overview Lite",
+    title: "Operating Overview",
     summary:
       "Agency operating figures are unavailable until an authorized agency source and role scope are connected.",
     status: ["No live agency operating source connected", "Agency figures and team scope unavailable"],

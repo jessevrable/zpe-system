@@ -18,7 +18,6 @@ import {
 import {
   type PeriodMetricRollup,
   type RepStatsMetricDefinition,
-  type RepStatsValue,
 } from "./types";
 
 const wholeFormatter = new Intl.NumberFormat("en-US", {
@@ -58,10 +57,6 @@ function formatMetricValue(value: number, metric: RepStatsMetricDefinition): str
   return formatWhole(value);
 }
 
-function formatProtectedValue(value: RepStatsValue<unknown>): string {
-  return value.kind === "protected" ? value.label : "Computed";
-}
-
 function formatPercent(
   goalProgress: PersonalProgressModel["goalProgress"],
 ): string {
@@ -86,7 +81,7 @@ export function PeriodSummaryCard({ rollup }: { rollup: PeriodMetricRollup }) {
           <span className="august-card__eyebrow">{rollup.period.label}</span>
           <h3>{rollup.period.rangeLabel}</h3>
         </div>
-        <strong>{totals.kind === "computed" ? `${rollup.rows.length} row${rollup.rows.length === 1 ? "" : "s"}` : getPersonalValueLabel(totals)}</strong>
+        <strong>{totals.kind === "computed" ? `${rollup.rows.length} saved day${rollup.rows.length === 1 ? "" : "s"}` : getPersonalValueLabel(totals)}</strong>
       </div>
       {totals.kind === "computed" ? (
         <dl className="august-detail-list">
@@ -107,9 +102,7 @@ export function PeriodSummaryCard({ rollup }: { rollup: PeriodMetricRollup }) {
             <dd>{formatWhole(totals.value.soldAllstateItems)}</dd>
           </div>
         </dl>
-      ) : (
-        <p>{totals.detail}</p>
-      )}
+      ) : totals.detail !== getPersonalValueLabel(totals) ? <p>{totals.detail}</p> : null}
     </article>
   );
 }
@@ -129,7 +122,7 @@ export function MetricCard({
       <strong>
         {computed ? formatMetricValue(totals.value[metric.field], metric) : getPersonalValueLabel(totals)}
       </strong>
-      <p>{computed ? "Month to date" : totals.detail}</p>
+      {!computed && totals.detail !== getPersonalValueLabel(totals) ? <p>{totals.detail}</p> : null}
     </article>
   );
 }
@@ -151,7 +144,7 @@ function GoalProgressCard({
       <article className="august-card august-card--info">
         <div className="august-card__head">
           <div>
-            <span className="august-card__eyebrow">{goalProgress.reason}</span>
+            <span className="august-card__eyebrow">Official goal</span>
             <h3>SAI Goal Progress</h3>
           </div>
           <strong>{goalProgress.label}</strong>
@@ -225,7 +218,7 @@ function PaceCard({
       <article className="august-card august-card--info">
         <div className="august-card__head">
           <div>
-            <span className="august-card__eyebrow">{goalProgress.reason}</span>
+            <span className="august-card__eyebrow">Pace</span>
             <h3>Pace / Gap / Needed</h3>
           </div>
           <strong>{goalProgress.label}</strong>
@@ -298,7 +291,7 @@ function PyramidCard({
       <article className="august-card august-card--info">
         <div className="august-card__head">
           <div>
-            <span className="august-card__eyebrow">{pyramidProgress.reason}</span>
+            <span className="august-card__eyebrow">Daily goals</span>
             <h3>Daily Activity Goal</h3>
           </div>
           <strong>{pyramidProgress.label}</strong>
@@ -377,38 +370,15 @@ export function RepStatsPanel() {
 
   return (
     <>
-      <section
-        className="august-section rep-stats-engine"
-        aria-labelledby="rep-stats-engine-title"
-      >
-        <div className="stats-dashboard-header">
-          <div>
-            <p className="section-heading__eyebrow">Rep Stats</p>
-            <h2 id="rep-stats-engine-title">Personal Analytics</h2>
-          </div>
-          <dl>
-            <div>
-              <dt>Rep</dt>
-              <dd>{currentRep.displayName}</dd>
-            </div>
-            <div>
-              <dt>Team</dt>
-              <dd>Not configured</dd>
-            </div>
-            <div>
-              <dt>Period</dt>
-              <dd>{monthContext}</dd>
-            </div>
-          </dl>
+      <div className="stats-dashboard-header">
+          <span>{currentRep.displayName} · {monthContext}</span>
           <Link className="august-button august-button--primary" href="/activity?focus=today">
             Enter Activity
           </Link>
-        </div>
-      </section>
+      </div>
 
       <section className="august-section" aria-labelledby="rep-stats-period-title">
         <div className="section-heading">
-          <p className="section-heading__eyebrow">Period totals</p>
           <h2 id="rep-stats-period-title">Day / Week / Month</h2>
         </div>
         <div className="august-grid">
@@ -420,7 +390,6 @@ export function RepStatsPanel() {
 
       <section className="august-section" aria-labelledby="rep-stats-metrics-title">
         <div className="section-heading">
-          <p className="section-heading__eyebrow">Primary activity metrics</p>
           <h2 id="rep-stats-metrics-title">Month-To-Date Totals</h2>
         </div>
         <div className="august-grid august-grid--four">
@@ -446,19 +415,18 @@ export function RepStatsPanel() {
 
       <section className="august-section" aria-labelledby="rep-stats-goal-title">
         <div className="section-heading">
-          <p className="section-heading__eyebrow">Goals and pace</p>
-          <h2 id="rep-stats-goal-title">SAI Goal Progress</h2>
+            <h2 id="rep-stats-goal-title">Goals and pace</h2>
         </div>
-        <div className="august-grid">
+        {goalProgress.kind === "protected" && goalProgress.reason === "NO_GOAL_CONFIGURED" ? (
+          <p className="stats-goal-note">Official goals are not configured. Saved Activity totals above remain available.</p>
+        ) : <div className="august-grid">
           <GoalProgressCard goalProgress={goalProgress} />
           <PaceCard goalProgress={goalProgress} />
-          <PyramidCard pyramidProgress={pyramidProgress} />
-        </div>
+        </div>}
+        {pyramidProgress.kind === "protected" && pyramidProgress.reason === "NO_GOAL_CONFIGURED" ? null : (
+          <div className="august-grid"><PyramidCard pyramidProgress={pyramidProgress} /></div>
+        )}
       </section>
-
-      <p className="stats-footnote">
-        {formatProtectedValue(goalProgress)} values stay personal and do not feed Leaderboard or Competition.
-      </p>
     </>
   );
 }

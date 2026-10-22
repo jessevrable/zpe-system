@@ -85,20 +85,23 @@ async function prepareFixture(outDir) {
       name: "synthetic-auth-and-styles",
       setup(build) {
         build.onResolve({ filter: /^next\/link$/ }, () => ({ path: "link", namespace: "qa" }));
+        build.onResolve({ filter: /^next\/navigation$/ }, () => ({ path: "navigation", namespace: "qa" }));
         build.onResolve({ filter: /^\.\.\/auth$/ }, () => ({ path: "auth", namespace: "qa" }));
         build.onResolve({ filter: /\.module\.css$/ }, () => ({ path: "styles", namespace: "qa" }));
         build.onLoad({ filter: /.*/, namespace: "qa" }, ({ path: name }) => ({
           contents: name === "link"
             ? 'import React from "react"; export default function Link({href,children,...props}) { return React.createElement("a",{...props,href},children); }'
+            : name === "navigation"
+              ? 'export function useRouter(){return {push(href){window.__qa.routerPaths.push(href);history.pushState({},"",href);}}}'
             : name === "auth"
-              ? 'import React from "react"; export function useAuthSession(){return {state:{kind:"authenticated",context:{user:{id:"qa-admin",agencyId:"qa-agency"}}},refreshSession:async()=>{}}}; export function resolveAuthenticatedPersonalRepContext(){return {kind:window.__qa.hasPersonalRep?"resolved":"protected"};} export function AuthControls({onSignOutRequest}){return React.createElement("button",{type:"button",onClick:()=>onSignOutRequest?.(async()=>{window.__qa.signOutCalls=(window.__qa.signOutCalls||0)+1;await new Promise(resolve=>setTimeout(resolve,30));const event=new Event("beforeunload",{cancelable:true});window.dispatchEvent(event);window.__qa.signOutPrevented=event.defaultPrevented;})},"Sign out");}'
+              ? 'import React from "react"; export function useAuthSession(){return {state:{kind:"authenticated",context:{role:"ADMIN",user:{id:"qa-admin",agencyId:"qa-agency"}}},refreshSession:async()=>{}}}; export function resolveAuthenticatedPersonalRepContext(){return {kind:window.__qa.hasPersonalRep?"resolved":"protected"};} export function AuthControls({onSignOutRequest}){return React.createElement("button",{type:"button",onClick:()=>onSignOutRequest?.(async()=>{window.__qa.signOutCalls=(window.__qa.signOutCalls||0)+1;await new Promise(resolve=>setTimeout(resolve,30));const event=new Event("beforeunload",{cancelable:true});window.dispatchEvent(event);window.__qa.signOutPrevented=event.defaultPrevented;})},"Sign out");}'
               : 'export default new Proxy({}, { get: (_target,key) => String(key) });',
           loader: "js", resolveDir: appDir,
         }));
       },
     }],
   });
-  writeFileSync(path.join(outDir, "style.css"), readFileSync(path.join(appDir, "src/agency-setup/agency-setup.module.css")));
+  writeFileSync(path.join(outDir, "style.css"), readFileSync(path.join(appDir, "src/app/globals.css")) + "\n" + readFileSync(path.join(appDir, "src/agency-setup/agency-setup.module.css")));
   writeFileSync(path.join(outDir, "index.html"), '<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/style.css"></head><body style="margin:0"><div id="root"></div><script>window.__qaRuntimeErrors=[];window.addEventListener("error",event=>window.__qaRuntimeErrors.push(event.message));window.addEventListener("unhandledrejection",event=>window.__qaRuntimeErrors.push(String(event.reason)));</script><script src="/bundle.js"></script></body></html>');
 }
 
@@ -249,6 +252,10 @@ test("rendered Agency Setup validation, Back guard, Save retry, and mobile dialo
   const browser = await launch(outDir, "/", t);
   const { cdp, evaluate } = browser;
   assert.equal((await evaluate('document.querySelectorAll(".userRow").length')), 2);
+  await cdp("Emulation.setDeviceMetricsOverride", { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false });
+  const shell = await evaluate('({page:document.documentElement.scrollWidth,viewport:document.documentElement.clientWidth,nav:document.querySelector(".august-nav")?.getAttribute("aria-label")})');
+  assert.ok(shell.page <= shell.viewport && shell.nav === "Primary navigation",
+    `Agency Setup shared desktop shell is clipped: ${JSON.stringify(shell)}`);
   await cdp("Emulation.setDeviceMetricsOverride", { width: 756, height: 844, deviceScaleFactor: 1, mobile: false });
   await evaluate('document.querySelector(".hero button").click();true');
   await waitFor(evaluate, 'document.activeElement.id==="add-name"', "Add User initial focus");

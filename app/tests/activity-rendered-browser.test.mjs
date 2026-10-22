@@ -51,10 +51,18 @@ test("rendered Activity focuses today and guards links, Back, and reload with a 
   if (!browserPath || typeof WebSocket === "undefined") return t.skip("Requires local Edge/Chrome and Node WebSocket support.");
   const { cdp, evaluate, notifications } = await launch(await getFixture(), "/", t);
   await waitFor(evaluate, 'document.activeElement?.classList.contains("activity-date-button") && document.activeElement?.closest(".activity-month-row--today") !== null', "today row focus");
+  await cdp("Emulation.setDeviceMetricsOverride", { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false });
+  const desktopLayout = await evaluate('({page:document.documentElement.scrollWidth,viewport:document.documentElement.clientWidth,table:document.querySelector(".activity-month-table-wrap").clientWidth})');
+  assert.ok(desktopLayout.page <= desktopLayout.viewport, `Activity page overflows at desktop: ${JSON.stringify(desktopLayout)}`);
+  await cdp("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
+  const mobileLayout = await evaluate('({page:document.documentElement.scrollWidth,viewport:document.documentElement.clientWidth,table:document.querySelector(".activity-month-table-wrap").clientWidth,tableContent:document.querySelector(".activity-month-table-wrap").scrollWidth})');
+  assert.ok(mobileLayout.page <= mobileLayout.viewport && mobileLayout.tableContent > mobileLayout.table,
+    `Activity table must scroll inside the mobile page: ${JSON.stringify(mobileLayout)}`);
+  await cdp("Emulation.clearDeviceMetricsOverride");
   assert.equal(await evaluate('document.querySelector("#activity-month-select").value'),
     await evaluate('new Intl.DateTimeFormat("en-CA",{timeZone:"America/Chicago",year:"numeric",month:"2-digit"}).format(new Date())'));
   await enterCalls(evaluate, "12");
-  await evaluate('[...document.querySelectorAll(".activity-heading-links a")].find(a=>a.getAttribute("href")==="/rep-stats").click(); true');
+  await evaluate('[...document.querySelectorAll(".august-nav a")].find(a=>a.getAttribute("href")==="/rep-stats").click(); true');
   await waitFor(evaluate, 'Boolean(document.querySelector("[role=dialog]"))', "link departure dialog");
   assert.equal(await evaluate('location.pathname'), "/activity");
   await clickDialog(evaluate, "Stay on Activity");
@@ -90,7 +98,7 @@ test("rendered Activity Save and leave requires a confirmed synthetic save", bro
   if (!browserPath || typeof WebSocket === "undefined") return t.skip("Requires local Edge/Chrome and Node WebSocket support.");
   const { evaluate } = await launch(await getFixture(), "/", t);
   await enterCalls(evaluate, "8");
-  await evaluate('[...document.querySelectorAll(".activity-heading-links a")].find(a=>a.getAttribute("href")==="/").click(); true');
+  await evaluate('[...document.querySelectorAll(".august-nav a")].find(a=>a.getAttribute("href")==="/").click(); true');
   await waitFor(evaluate, 'Boolean(document.querySelector("[role=dialog]"))', "save departure dialog");
   await evaluate('window.__qa.saveMode="failure"; true');
   await clickDialog(evaluate, "Save and leave");
@@ -104,20 +112,102 @@ test("rendered Activity Save and leave requires a confirmed synthetic save", bro
   assert.deepEqual(await evaluate('window.__qaRuntimeErrors'), []);
 });
 
+test("rendered Activity reveals an unused weekend and exposes readable metric help", browserTestOptions, async (t) => {
+  if (!browserPath || typeof WebSocket === "undefined") return t.skip("Requires local Edge/Chrome and Node WebSocket support.");
+  const { evaluate } = await launch(await getFixture(), "/", t);
+  await waitFor(evaluate, 'document.activeElement?.classList.contains("activity-date-button") && document.activeElement?.closest(".activity-month-row--today") !== null', "initial today focus before month selection");
+  const previousMonth = await evaluate('document.querySelector("#activity-month-select")?.options[1]?.value');
+  assert.ok(previousMonth, "The previous editable month is available");
+  await evaluate(`(() => { const select = document.querySelector('#activity-month-select');
+    Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value').set.call(select, ${JSON.stringify(previousMonth)});
+    select.dispatchEvent(new Event('change', { bubbles: true })); return true; })()`);
+  await waitFor(evaluate, `document.querySelector('#activity-month-select')?.value === ${JSON.stringify(previousMonth)} && Boolean(document.querySelector('#activity-weekend-select'))`, "previous editable month");
+  const weekendDate = await evaluate('document.querySelector("#activity-weekend-select")?.value');
+  assert.ok(weekendDate, "Previous month has an editable unused weekend");
+  const weekendLabel = await evaluate('document.querySelector("#activity-weekend-select")?.selectedOptions[0]?.textContent');
+  const weekendRow = `([...document.querySelectorAll('.activity-month-table tbody tr')].find(row => row.querySelector('td:first-child strong')?.textContent === ${JSON.stringify(weekendLabel)}))`;
+  assert.equal(await evaluate(`Boolean(${weekendRow})`), false);
+  const help = await evaluate(`(() => { const metric = document.querySelector('.activity-month-table thead th.activity-month-table__metric');
+    const details = metric.querySelector('.activity-metric-help'); details.querySelector('summary').click();
+    document.activeElement.blur();
+    const popup = details.querySelector('span'); const rect = popup.getBoundingClientRect();
+    const top = document.elementFromPoint(rect.left + Math.min(100, rect.width - 8), rect.top + 8);
+    return { open: details.open, visible: getComputedStyle(popup).display !== 'none', topIsPopup: top === popup || popup.contains(top),
+      rowOpacity: getComputedStyle(document.querySelector('.activity-month-table tbody tr')).opacity }; })()`);
+  assert.deepEqual(help, { open: true, visible: true, topIsPopup: true, rowOpacity: "1" });
+  await evaluate('document.querySelector(".activity-weekend-add button").click(); true');
+  await waitFor(evaluate, `Boolean(${weekendRow})`, "added weekend row");
+  const weekendInput = await evaluate(`(() => { const row = ${weekendRow};
+    const input = row?.querySelector('input[aria-label^="Calls"]'); return { enabled: !!input && !input.disabled, focused: document.activeElement === input }; })()`);
+  assert.deepEqual(weekendInput, { enabled: true, focused: true });
+  assert.match(await evaluate('document.querySelector(".activity-month-summary-note")?.textContent'), /No saved activity this month/);
+  await evaluate(`(() => { const input = ${weekendRow}.querySelector('input[aria-label^="Calls"]');
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(input, '3');
+    input.dispatchEvent(new Event('input', { bubbles: true })); return true; })()`);
+  await waitFor(evaluate, `${weekendRow}?.classList.contains('activity-month-row--changed')`, "weekend draft");
+  await evaluate(`([...document.querySelectorAll('.activity-review-actions button')].find(button => button.textContent.trim() === 'Review and save changes')).click(); true`);
+  await waitFor(evaluate, `Boolean([...document.querySelectorAll('.activity-form-actions button')].find(button => button.textContent.trim() === 'Save changes'))`, "reviewed weekend save");
+  await evaluate(`([...document.querySelectorAll('.activity-form-actions button')].find(button => button.textContent.trim() === 'Save changes')).click(); true`);
+  await waitFor(evaluate, 'window.__qa.saves.length === 1', "synthetic weekend save");
+  assert.equal(await evaluate('window.__qa.saves[0].date'), weekendDate);
+  assert.equal(await evaluate('window.__qa.saves[0].calls'), '3');
+  assert.equal(await evaluate(`Boolean(${weekendRow})`), true);
+  assert.deepEqual(await evaluate('window.__qaRuntimeErrors'), []);
+});
+
+test("mounted personal and shared pages keep their source states and fit desktop/mobile shells", browserTestOptions, async (t) => {
+  if (!browserPath || typeof WebSocket === "undefined") return t.skip("Requires local Edge/Chrome and Node WebSocket support.");
+  const { cdp, evaluate } = await launch(await getSurfaceFixture(), "/", t, 'document.querySelector("h1")?.textContent === "Home"');
+  const pages = [
+    ["home", "Home"], ["goals", "Goals"], ["repStats", "Stats"],
+    ["leaderboard", "Leaderboard"], ["operatingOverview", "Operating Overview"],
+  ];
+  for (const [surfaceId, title] of pages) {
+    await evaluate(`window.__qa.renderSurface(${JSON.stringify(surfaceId)}); true`);
+    await waitFor(evaluate, `document.querySelector("h1")?.textContent === ${JSON.stringify(title)}`, `${title} mount`);
+    const content = await evaluate('document.body.innerText');
+    assert.doesNotMatch(content, /Firestore slice|Local preview|August MVP|preview-only|disconnected reports/i);
+    if (surfaceId === "leaderboard") assert.match(content, /Standings unavailable/);
+    if (surfaceId === "operatingOverview") assert.match(content, /Operating figures unavailable/);
+    for (const width of [1440, 390]) {
+      await cdp("Emulation.setDeviceMetricsOverride", { width, height: 900, deviceScaleFactor: 1, mobile: width < 600 });
+      const layout = await evaluate('({page:document.documentElement.scrollWidth,viewport:document.documentElement.clientWidth,heading:document.querySelector("h1")?.getBoundingClientRect().right})');
+      assert.ok(layout.page <= layout.viewport && layout.heading <= layout.viewport,
+        `${title} clips at ${width}px: ${JSON.stringify(layout)}`);
+    }
+    await cdp("Emulation.clearDeviceMetricsOverride");
+  }
+  assert.deepEqual(await evaluate('window.__qaRuntimeErrors'), []);
+});
+
 const entry = String.raw`
 import React from "react";
 import { createRoot } from "react-dom/client";
 import { ActivityEntryClient } from "./src/august-mvp-shell/activity/activity-entry-client";
+import { SurfaceNavigation } from "./src/august-mvp-shell/shell-navigation";
 history.replaceState({page:"home"}, "", "/home");
 history.pushState({page:"activity"}, "", "/activity?focus=today");
 window.__qa = {routerPaths:[], saves:[], saveMode:"success"};
 window.addEventListener("popstate", () => window.__qa.routerPaths.push(location.pathname));
-createRoot(document.getElementById("root")).render(React.createElement(ActivityEntryClient));
+createRoot(document.getElementById("root")).render(React.createElement(React.Fragment, null,
+  React.createElement(SurfaceNavigation,{activeId:"activity"}), React.createElement(ActivityEntryClient)));
 `;
 
-async function prepareFixture(outDir) {
+const surfaceEntry = String.raw`
+import React from "react";
+import { createRoot } from "react-dom/client";
+import { AugustMvpSurfacePage } from "./src/august-mvp-shell/app-frame";
+import { PrivatePlanningSessionProvider } from "./src/august-mvp-shell/goals/private-planning-session-state";
+window.__qa = {routerPaths:[],saves:[],saveMode:"success"};
+const root = createRoot(document.getElementById("root"));
+window.__qa.renderSurface = (surfaceId) => root.render(React.createElement(PrivatePlanningSessionProvider,null,
+  React.createElement(AugustMvpSurfacePage,{surfaceId})));
+window.__qa.renderSurface("home");
+`;
+
+async function prepareFixture(outDir, source = entry) {
   await esbuild.build({
-    stdin: { contents: entry, resolveDir: appDir, sourcefile: "activity-qa-entry.tsx", loader: "tsx" },
+    stdin: { contents: source, resolveDir: appDir, sourcefile: "activity-qa-entry.tsx", loader: "tsx" },
     bundle: true, format: "iife", platform: "browser", target: "es2022",
     outfile: path.join(outDir, "bundle.js"),
     define: { "process.env.NODE_ENV": '"production"',
@@ -128,6 +218,8 @@ async function prepareFixture(outDir) {
         build.onResolve({ filter: /^next\/link$/ }, () => ({ path: "link", namespace: "qa" }));
         build.onResolve({ filter: /^next\/navigation$/ }, () => ({ path: "navigation", namespace: "qa" }));
         build.onResolve({ filter: /^\.\.\/\.\.\/auth$/ }, () => ({ path: "auth", namespace: "qa" }));
+        build.onResolve({ filter: /^\.\.\/auth$/ }, () => ({ path: "auth", namespace: "qa" }));
+        build.onResolve({ filter: /^\.\.\/auth\/personal-rep-context$/ }, () => ({ path: "personal", namespace: "qa" }));
         build.onResolve({ filter: /^\.\.\/\.\.\/auth\/personal-rep-context$/ }, () => ({ path: "personal", namespace: "qa" }));
         build.onResolve({ filter: /^\.\.\/mvp-setup$/ }, () => ({ path: "mvp", namespace: "qa" }));
         build.onResolve({ filter: /^\.\/activity-repository$/ }, () => ({ path: "repository", namespace: "qa" }));
@@ -138,7 +230,7 @@ async function prepareFixture(outDir) {
             : name === "navigation"
               ? 'export function useRouter(){return {push(href){window.__qa.routerPaths.push(href);history.pushState({},"",href);}}}'
             : name === "auth"
-              ? 'const state={kind:"authenticated",context:{user:{id:"qa-user",agencyId:"qa-agency",displayName:"Synthetic User"},role:"REP"}};export function useAuthSession(){return {state};}'
+              ? 'import React from "react";const state={kind:"authenticated",context:{user:{id:"qa-user",agencyId:"qa-agency",displayName:"Synthetic User"},role:"REP"}};export function useAuthSession(){return {state};}export function resolveAuthenticatedPersonalRepContext(){return {kind:"resolved",context:{rep:{id:"qa-rep",displayName:"Synthetic Rep"}}};}export function AuthControls(){return React.createElement("button",{type:"button"},"Sign out");}export function ProtectedActivityAccess({children}){return children;}export function ProtectedPersonalAccess({children}){return children;}'
             : name === "personal"
               ? 'export function resolveAuthenticatedPersonalRepContext(){return {kind:"resolved",context:{rep:{id:"qa-rep",displayName:"Synthetic Rep"}}};}'
             : name === "mvp"
@@ -151,7 +243,7 @@ async function prepareFixture(outDir) {
       },
     }],
   });
-  writeFileSync(path.join(outDir, "style.css"), "body{font-family:sans-serif} .activity-month-table{width:100%}");
+  writeFileSync(path.join(outDir, "style.css"), readFileSync(path.join(appDir, "src/app/globals.css")));
   writeFileSync(path.join(outDir, "index.html"), '<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/style.css"></head><body style="margin:0"><div id="root"></div><script>window.__qaRuntimeErrors=[];window.addEventListener("error",event=>window.__qaRuntimeErrors.push(event.message));window.addEventListener("unhandledrejection",event=>window.__qaRuntimeErrors.push(String(event.reason)));</script><script src="/bundle.js"></script></body></html>');
 }
 
@@ -165,7 +257,17 @@ function getFixture() {
   return fixturePromise;
 }
 
-async function launch(outDir, url, t) {
+let surfaceFixturePromise;
+function getSurfaceFixture() {
+  surfaceFixturePromise ??= (async () => {
+    const outDir = mkdtempSync(path.join(os.tmpdir(), "zpe-surfaces-browser-"));
+    await prepareFixture(outDir, surfaceEntry);
+    return outDir;
+  })();
+  return surfaceFixturePromise;
+}
+
+async function launch(outDir, url, t, readyExpression = 'document.querySelectorAll(".activity-month-row--today").length===1') {
   const server = http.createServer((req, res) => {
     const file = req.url === "/style.css" ? "style.css" : req.url === "/bundle.js" ? "bundle.js" : "index.html";
     res.setHeader("content-type", file.endsWith(".css") ? "text/css" : file.endsWith(".js") ? "application/javascript" : "text/html");
@@ -269,7 +371,7 @@ async function launch(outDir, url, t) {
   };
   await cdp("Page.enable");
   try {
-    await waitFor(evaluate, 'document.querySelectorAll(".activity-month-row--today").length===1', "today Activity row", 25000);
+    await waitFor(evaluate, readyExpression, "browser fixture", 25000);
   } catch (error) {
     let snapshot;
     try {

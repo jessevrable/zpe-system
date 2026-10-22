@@ -412,12 +412,7 @@ const repStatsPanel = read("src/august-mvp-shell/stats/rep-stats-panel.tsx");
 
 check(
   "local mode boundary",
-  hasAll(activityDisplay, [
-    "\"Local preview\"",
-    "\"Firestore slice\"",
-    "Rows save to this browser's local preview.",
-    "Rows save to the current-rep Firestore slice.",
-  ]) &&
+  hasNone(activityDisplay, ["Local preview", "Firestore slice", "Rows save to"]) &&
     hasAll(activityRepository, [
       "APP_LOCAL_BROWSER_DURABLE",
       "productionPersistence: false",
@@ -628,11 +623,12 @@ check(
 check(
   "unconfigured goal context stays explicit",
   hasAll(goalsPanel, [
-    "No source-backed official goal is available for this authenticated rep.",
-    "Official baseline unavailable",
+    "The official goal is not configured.",
+    "Official rep goal",
+    "Not configured",
     "Private target not entered",
     "Daily goals not configured",
-    "No source-backed daily goal profile is available for this authenticated rep.",
+    "Reloading the page clears this target; it does not change an official goal.",
   ]) &&
     hasAll(homeActivityStatus, [
       "Official goal not configured.",
@@ -757,10 +753,9 @@ check(
   "rep-facing copy guard",
   repFacingCopyHits.length === 0 &&
     hasAll(activityDisplay, [
-      "\"Local preview\"",
-      "\"Firestore slice\"",
-      "\"Needs setup\"",
-      "\"Protected\"",
+      "\"Checking saved entries\"",
+      "\"Access needs attention\"",
+      "\"Saved Activity unavailable\"",
       "\"Not saved\"",
       "\"Saved\"",
     ]),

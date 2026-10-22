@@ -1,8 +1,6 @@
 "use client";
 
-import Link from "next/link";
-import { useEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent } from "react";
-import { useRouter } from "next/navigation";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useAuthSession } from "../../auth";
 import { resolveAuthenticatedPersonalRepContext } from "../../auth/personal-rep-context";
 import { getPersonalValueLabel } from "../stats/activity-read-state";
@@ -13,8 +11,6 @@ import {
   currentRep,
   currentRepMapping,
   currentUser,
-  getRoleByKey,
-  getTeamForRep,
   type RepId,
 } from "../mvp-setup";
 import {
@@ -23,8 +19,6 @@ import {
   type ActivityRepositoryDurableStorageStatus,
 } from "./activity-repository";
 import {
-  getActivityDisplayModeDetail,
-  getActivityDisplayModeLabel,
   getActivityStorageStatusDisplay,
   getActivityWriteFailureDisplay,
 } from "./activity-display";
@@ -173,6 +167,21 @@ const tableFieldLabels: Record<ActivityNumericFieldKey, string> = {
   totalHouseholdsSold: "HH",
   bundledHouseholds: "Bundle",
   financialServicesReferrals: "FS",
+};
+
+// Product descriptions follow the ACTIVE Activity metric catalog. Quotes intentionally
+// has no definition until the agency approves its eligibility meaning.
+const metricDescriptions: Partial<Record<ActivityNumericFieldKey, string>> = {
+  calls: "Activity calls recorded for this rep and date.",
+  talkTimeMinutes: "Minutes spent talking during activity call work.",
+  soldPolicies: "Policies sold and recorded as completed outcomes.",
+  soldAllstateItems: "Sold items classified as Allstate business.",
+  soldNonAllstateItems: "Sold items classified as non-Allstate business.",
+  soldAllstatePremium: "Premium associated with sold Allstate outcomes.",
+  soldNonAllstatePremium: "Premium associated with sold non-Allstate outcomes.",
+  totalHouseholdsSold: "Distinct households associated with sold activity.",
+  bundledHouseholds: "Households recorded as bundled; qualification rules are not defined here.",
+  financialServicesReferrals: "Financial services referrals recorded for this rep and date.",
 };
 
 const summaryFieldLabels: Partial<Record<ActivityNumericFieldKey, string>> = {
@@ -550,6 +559,11 @@ export function buildActivityDays({
   });
 }
 
+export function isUnusedWeekendDay(day: ActivityDay, revealedWeekendDateKeys: readonly string[]): boolean {
+  return day.isWeekend && !day.readBlocked && !day.existingRepositoryRow &&
+    !day.dirtyState.dirty && !revealedWeekendDateKeys.includes(day.dateKey);
+}
+
 function getStatusTone(day: ActivityDay): "safe" | "warning" | "blocked" | undefined {
   if (day.rowStatus === "Invalid" || day.rowStatus === "Failed") {
     return "blocked";
@@ -604,11 +618,11 @@ export function ActivityMonthSummary({
 
   return (
     <>
-      <p className="activity-row-protected">
+      <p className={totals.kind === "computed" || totals.reason === "NO_DATA" ? "activity-month-summary-note" : "activity-row-protected"}>
         {totals.kind === "computed"
-          ? `Saved ${totals.productionActivityTruthSlice ? "Activity" : "preview Activity"} from ${summary.rows.length} day${summary.rows.length === 1 ? "" : "s"}. Draft edits are not included.`
+          ? `Saved Activity from ${summary.rows.length} day${summary.rows.length === 1 ? "" : "s"}. Unsaved edits are not included.`
           : totals.reason === "NO_DATA"
-            ? "No activity entered for this month."
+            ? "No saved activity this month."
             : totals.detail}
       </p>
       <section className="activity-month-summary" aria-label="Saved month-to-date Activity totals">
@@ -659,7 +673,13 @@ export function ActivityTableView({
                 className={`activity-month-table__metric activity-month-table__metric--${field.key}`}
                 key={field.key}
               >
-                {tableFieldLabels[field.key]}
+                <span>{tableFieldLabels[field.key]}</span>
+                {metricDescriptions[field.key] ? (
+                  <details className="activity-metric-help">
+                    <summary aria-label={`Definition of ${field.label}`}>?</summary>
+                    <span>{metricDescriptions[field.key]}</span>
+                  </details>
+                ) : null}
               </th>
             ))}
             <th>Details</th>
@@ -757,13 +777,17 @@ export function ActivityCalendarView({
   days,
   onEditField,
   onOpenHouseholdDetail,
+  onAddWeekend,
   onSelectDay,
+  revealedWeekendDateKeys = [],
   selectedDayKey,
 }: {
   days: readonly ActivityDay[];
   onEditField: (dateKey: string, field: ActivityFieldKey) => void;
   onOpenHouseholdDetail: (dateKey: string) => void;
+  onAddWeekend?: (dateKey: string) => void;
   onSelectDay: (dateKey: string) => void;
+  revealedWeekendDateKeys?: readonly string[];
   selectedDayKey: string;
 }) {
   const cells = buildCalendarCells(days);
@@ -789,6 +813,16 @@ export function ActivityCalendarView({
         }
 
         const { day } = cell;
+        if (isUnusedWeekendDay(day, revealedWeekendDateKeys)) {
+          return (
+            <div className="activity-day-card activity-day-card--unused-weekend" key={day.repDateKey}>
+              <strong>{day.dateLabel}</strong>
+              {day.isEditable && onAddWeekend ? (
+                <button onClick={() => onAddWeekend(day.dateKey)} type="button">Add weekend day</button>
+              ) : <span>Not entered</span>}
+            </div>
+          );
+        }
         const metricSummaries = calendarMetricSummaries(day);
 
         return (
@@ -830,7 +864,7 @@ export function ActivityCalendarView({
         );
       })}
     </div>
-    {selectedDay ? (
+    {selectedDay && !isUnusedWeekendDay(selectedDay, revealedWeekendDateKeys) ? (
       <section className="activity-calendar-selection" aria-label={`Selected day ${selectedDay.dateLabel}`}>
         <strong>Selected day: {selectedDay.dateLabel}</strong>
         {readOnlyMessage(selectedDay) ? <p>{readOnlyMessage(selectedDay)}</p> : null}
@@ -863,10 +897,8 @@ function ActivityDurableStorageStatusNote({
 
   return (
     <div className="activity-boundary-callout activity-product-note" role="status">
-      <strong>{display.modeLabel}</strong>
-      <p>
-        {display.stateLabel} / {display.detail}
-      </p>
+      <strong>{display.stateLabel}</strong>
+      <p>{display.detail}</p>
     </div>
   );
 }
@@ -1201,7 +1233,6 @@ export function ActivityChangeReview({
 }
 
 export function ActivityEntryClient() {
-  const router = useRouter();
   const authSession = useAuthSession();
   const [todayDate, setTodayDate] = useState(getTodayDateValue);
   useEffect(() => {
@@ -1231,6 +1262,8 @@ export function ActivityEntryClient() {
   const previousTodayDate = useRef(todayDate);
   const consumedTodayFocus = useRef(false);
   const [selectedDayKey, setSelectedDayKey] = useState(todayDate);
+  const [revealedWeekendDateKeys, setRevealedWeekendDateKeys] = useState<readonly string[]>([]);
+  const [weekendToAdd, setWeekendToAdd] = useState("");
   const [householdDetailDayKey, setHouseholdDetailDayKey] = useState<string | undefined>();
   const [reviewed, setReviewed] = useState(false);
   const [saveMessage, setSaveMessage] = useState<SaveMessage | undefined>();
@@ -1261,9 +1294,6 @@ export function ActivityEntryClient() {
   const currentRepDisplayName = PRODUCTION_ACTIVITY_TRUTH_MODE
     ? authenticatedContext?.rep.displayName
     : currentRep?.displayName;
-  const currentUserDisplayName = PRODUCTION_ACTIVITY_TRUTH_MODE
-    ? authSession.state.kind === "authenticated" ? authSession.state.context.user.displayName : undefined
-    : currentUser.displayName;
   const currentRepRows = useMemo(
     () => (currentRepId ? listActivityRowsForRep(currentRepId) : []),
     [currentRepId, listActivityRowsForRep],
@@ -1289,8 +1319,6 @@ export function ActivityEntryClient() {
     });
     return () => window.cancelAnimationFrame(frame);
   }, [todayDate, selectedMonthKey, selectedDayKey, drafts, draftOrigins, currentRepRows]);
-  const team = currentRep ? getTeamForRep(currentRep) : undefined;
-  const role = getRoleByKey(currentUser.assignedRoleKey);
   const days = useMemo(
     () =>
       currentRepId
@@ -1309,6 +1337,13 @@ export function ActivityEntryClient() {
         : [],
     [currentRepId, currentRepRows, drafts, draftOrigins, durableStorageStatus.kind, refreshing, saveFailedDateKeys, unconfirmedDateKeys, selectedMonth, todayDate],
   );
+  const visibleTableDays = days.filter((day) => !isUnusedWeekendDay(day, revealedWeekendDateKeys));
+  const addableWeekendDays = days.filter((day) => day.isEditable && isUnusedWeekendDay(day, revealedWeekendDateKeys));
+  const selectedWeekendToAdd = addableWeekendDays.some((day) => day.dateKey === weekendToAdd)
+    ? weekendToAdd : addableWeekendDays[0]?.dateKey ?? "";
+  const selectableMonths = [...new Set([
+    selectedMonthKey, ...editableMonthKeys, ...currentRepRows.map((row) => row.date.slice(0, 7)),
+  ])].sort().reverse();
   const selectedDay = days.find((day) => day.dateKey === selectedDayKey) ??
     days.find((day) => day.dateKey === todayDate) ?? days[0];
   const householdDetailDay = householdDetailDayKey
@@ -1392,14 +1427,6 @@ export function ActivityEntryClient() {
     finally { window.setTimeout(() => { allowDepartureRef.current = false; }, 1000); }
   }
 
-  function requestLinkDeparture(event: ReactMouseEvent<HTMLAnchorElement>, href: string) {
-    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-    const request = new CustomEvent(activityBeforeLeaveEvent, {
-      cancelable: true,
-      detail: { continueNavigation: () => router.push(href) },
-    });
-    if (!window.dispatchEvent(request)) event.preventDefault();
-  }
   const invalidChangedDays = changedDays.filter((day) => !day.validation.valid);
   const changedDaysMissingDetails = changedDays.filter(
     (day) => day.missingDetails.length > 0,
@@ -1411,11 +1438,19 @@ export function ActivityEntryClient() {
   useEffect(() => {
     if (consumedTodayFocus.current || !currentRepId ||
         new URLSearchParams(window.location.search).get("focus") !== "today") return;
+    if (PRODUCTION_ACTIVITY_TRUTH_MODE && durableStorageStatus.kind !== "available") return;
     const todayMonth = todayDate.slice(0, 7);
     if (selectedMonthKey !== todayMonth) {
       const frame = window.requestAnimationFrame(() => {
         setSelectedMonthKey(todayMonth);
         setSelectedDayKey(todayDate);
+      });
+      return () => window.cancelAnimationFrame(frame);
+    }
+    const todayDay = days.find((day) => day.dateKey === todayDate);
+    if (todayDay && isUnusedWeekendDay(todayDay, revealedWeekendDateKeys)) {
+      const frame = window.requestAnimationFrame(() => {
+        setRevealedWeekendDateKeys((current) => [...new Set([...current, todayDate])]);
       });
       return () => window.cancelAnimationFrame(frame);
     }
@@ -1428,7 +1463,7 @@ export function ActivityEntryClient() {
       consumedTodayFocus.current = true;
     });
     return () => window.cancelAnimationFrame(frame);
-  }, [currentRepId, selectedMonthKey, todayDate, viewMode]);
+  }, [currentRepId, selectedMonthKey, todayDate, viewMode, days, revealedWeekendDateKeys, durableStorageStatus.kind]);
   useEffect(() => {
     if (!pendingFocus || consumedFocus.current === pendingFocus) return;
     const focusState = getActivityFieldFocusState(pendingFocus, {
@@ -1456,6 +1491,13 @@ export function ActivityEntryClient() {
     setHouseholdDetailDayKey(target.detailDayKey);
     setReviewed(false);
     setPendingFocus({ ...target, scopeKey: focusScopeKey });
+  }
+
+  function addWeekendDay(dateKey: string) {
+    const day = days.find((candidate) => candidate.dateKey === dateKey);
+    if (!day?.isWeekend || !day.isEditable || !isUnusedWeekendDay(day, revealedWeekendDateKeys)) return;
+    setRevealedWeekendDateKeys((current) => [...new Set([...current, dateKey])]);
+    editDayField(dateKey, "calls");
   }
 
   function openHouseholdDetail(dateKey: string) {
@@ -1561,7 +1603,7 @@ export function ActivityEntryClient() {
       setSaveMessage({
         tone: failedDateKeys.length > 0 || uncertainDates.length > 0 || newerEditRemains ? "warning" : "safe",
         text: getActivityBatchSaveMessage(savedCount, failedDateKeys.length,
-          uncertainDates.length, getActivityDisplayModeLabel()) +
+          uncertainDates.length) +
           (failureMessages.length > 0 ? ` ${failureMessages.join(" ")}` : "") +
           (newerEditRemains ? " A newer edit remains in this session; review and save it before leaving." : ""),
       });
@@ -1582,6 +1624,7 @@ export function ActivityEntryClient() {
     }
 
     setDraftState({ drafts: {}, origins: {} });
+    setRevealedWeekendDateKeys([]);
     setSaveFailedDateKeys([]);
     setConflictedDateKeys([]);
     setHouseholdDetailDayKey(undefined);
@@ -1672,41 +1715,15 @@ export function ActivityEntryClient() {
             Activity needs a current rep before monthly rows can be shown.
           </p>
         </div>
-        <div className="activity-boundary-callout activity-product-note" role="note">
-          <strong>{getActivityDisplayModeLabel()}</strong>
-          <p>{getActivityDisplayModeDetail()}</p>
-        </div>
       </section>
     );
   }
 
   return (
-    <section className="august-section activity-engine" aria-labelledby="activity-engine-title">
-      <div className="section-heading activity-workspace-heading">
-        <div>
-          <p className="section-heading__eyebrow">Activity</p>
-          <h2 id="activity-engine-title">Activity</h2>
-          <p className="section-heading__summary">
-            {currentRepDisplayName} / {PRODUCTION_ACTIVITY_TRUTH_MODE ? "Own rep" : team ? team.name : "No team"} /{" "}
-            {formatMonthLabel(selectedMonth)}
-          </p>
-        </div>
-        <div className="activity-heading-links" aria-label="Activity links">
-          <Link href="/" onClick={(event) => requestLinkDeparture(event, "/")}>Home</Link>
-          <Link href="/rep-stats" onClick={(event) => requestLinkDeparture(event, "/rep-stats")}>Stats</Link>
-        </div>
-      </div>
-
+    <section className="activity-engine" aria-label="Activity workspace">
       <div className="activity-month-bar">
         <div className="activity-month-context">
-          <span>Rep / team</span>
-          <strong>{currentRepDisplayName}</strong>
-          <p>
-            {PRODUCTION_ACTIVITY_TRUTH_MODE ? "Own rep" : team ? team.name : "No team"} / {currentUserDisplayName} / {PRODUCTION_ACTIVITY_TRUTH_MODE ? "Rep" : role.label}
-          </p>
-        </div>
-        <div className="activity-month-context">
-          <label htmlFor="activity-month-select">Selected month</label>
+          <label htmlFor="activity-month-select">Month</label>
           <select
             id="activity-month-select"
             onChange={(event) => {
@@ -1718,20 +1735,15 @@ export function ActivityEntryClient() {
             }}
             value={selectedMonthKey}
           >
-            {[...new Set([selectedMonthKey, ...editableMonthKeys])].sort().reverse().map((month) => (
+            {selectableMonths.map((month) => (
               <option key={month} value={month}>
                 {formatMonthLabel(parseDateInput(`${month}-01`) ?? selectedMonth)}
-                {editableMonthKeys.includes(month) ? "" : " (locked)"}
+                {editableMonthKeys.includes(month) ? "" : " (review only)"}
               </option>
             ))}
           </select>
-          <p>{ACTIVITY_SELF_EDIT_WINDOW_LABEL}</p>
         </div>
-        <div className="activity-month-context">
-          <span>Save mode</span>
-          <strong>{getActivityDisplayModeLabel()}</strong>
-          <p>{getActivityStorageStatusDisplay(durableStorageStatus).stateLabel}</p>
-        </div>
+        <span className="activity-rep-context">{currentRepDisplayName}</span>
         <div className="activity-view-toggle" aria-label="Activity view">
           <button
             aria-pressed={viewMode === "table"}
@@ -1748,16 +1760,44 @@ export function ActivityEntryClient() {
             Calendar
           </button>
         </div>
+        <button className="activity-secondary-button" onClick={() => {
+          const todayMonth = todayDate.slice(0, 7);
+          setSelectedMonthKey(todayMonth);
+          setSelectedDayKey(todayDate);
+          setViewMode("table");
+          setRevealedWeekendDateKeys((current) => [...new Set([...current, todayDate])]);
+          if (currentRepId) setPendingFocus({
+            ...getActivityFieldNavigationTarget({
+              repDateKey: `${currentRepId}:${todayDate}`, dateKey: todayDate,
+              field: "date", editable: durableStorageStatus.kind === "available",
+            }), scopeKey: focusScopeKey,
+          });
+        }} type="button">Today</button>
+        {addableWeekendDays.length > 0 ? (
+          <div className="activity-weekend-add">
+            <label htmlFor="activity-weekend-select">Weekend day</label>
+            <select id="activity-weekend-select" onChange={(event) => setWeekendToAdd(event.target.value)} value={selectedWeekendToAdd}>
+              {addableWeekendDays.map((day) => <option key={day.dateKey} value={day.dateKey}>{day.dateLabel}</option>)}
+            </select>
+            <button className="activity-secondary-button" onClick={() => addWeekendDay(selectedWeekendToAdd)} type="button">Add weekend day</button>
+          </div>
+        ) : null}
       </div>
-
-      <ActivityDurableStorageStatusNote status={durableStorageStatus} />
+      <p className="activity-edit-window-note">{ACTIVITY_SELF_EDIT_WINDOW_LABEL}. Older saved months are review only.</p>
+      {durableStorageStatus.kind !== "available" ? <ActivityDurableStorageStatusNote status={durableStorageStatus} /> : null}
       {PRODUCTION_ACTIVITY_TRUTH_MODE ? (
-        <div className="activity-review-actions">
+        durableStorageStatus.kind !== "available" || saveOutcomeUnconfirmed || conflictedDateKeys.length > 0 || saveFailedDateKeys.length > 0 ? (
+          <div className="activity-recovery-actions">
+            <button className="activity-secondary-button" disabled={saving || refreshing} onClick={() => void refreshSavedActivity()} type="button">
+              {refreshing ? "Checking saved entries..." : "Retry loading saved entries"}
+            </button>
+          </div>
+        ) : <details className="activity-more-actions">
+          <summary>More actions</summary>
           <button className="activity-secondary-button" disabled={saving || refreshing} onClick={() => void refreshSavedActivity()} type="button">
-            {refreshing ? "Refreshing saved Activity..." : "Refresh saved Activity"}
+            {refreshing ? "Checking saved entries..." : "Check latest saved entries"}
           </button>
-          {durableStorageStatus.kind !== "available" ? <span role="status">Editing is paused until saved Activity is verified.</span> : null}
-        </div>
+        </details>
       ) : null}
 
       {conflictedDateKeys.length > 0 ? (
@@ -1797,14 +1837,9 @@ export function ActivityEntryClient() {
         </section>
       ) : null}
 
-      <ActivityMonthSummary
-        monthDate={selectedMonth}
-        repId={currentRepId}
-        rows={currentRepRows}
-        status={durableStorageStatus}
-      />
+      {saveMessage ? <div className={`activity-save-message activity-save-message--${saveMessage.tone}`} role="status">{saveMessage.text}</div> : null}
 
-      <ActivityChangeReview
+      {changedDays.length > 0 ? <ActivityChangeReview
         activityReadState={durableStorageStatus}
         changedDays={changedDays}
         detailNeededCount={changedDaysMissingDetails.length}
@@ -1814,16 +1849,16 @@ export function ActivityEntryClient() {
         onEditField={editDayField}
         onSave={saveChangedDays}
         reviewed={reviewed}
-        saveMessage={saveMessage}
+        saveMessage={undefined}
         saving={saving}
         saveBlocked={saving || refreshing || saveOutcomeUnconfirmed || conflictedDateKeys.length > 0 ||
           (PRODUCTION_ACTIVITY_TRUTH_MODE && durableStorageStatus.kind !== "available")}
         setReviewed={setReviewed}
-      />
+      /> : null}
 
       {viewMode === "table" ? (
         <ActivityTableView
-          days={days}
+          days={visibleTableDays}
           onChange={updateDayField}
           onNormalizePremium={normalizePremiumField}
           onOpenHouseholdDetail={openHouseholdDetail}
@@ -1833,12 +1868,21 @@ export function ActivityEntryClient() {
       ) : (
         <ActivityCalendarView
           days={days}
+          onAddWeekend={addWeekendDay}
           onEditField={editDayField}
           onOpenHouseholdDetail={openHouseholdDetail}
           onSelectDay={setSelectedDayKey}
+          revealedWeekendDateKeys={revealedWeekendDateKeys}
           selectedDayKey={selectedDay.dateKey}
         />
       )}
+
+      <ActivityMonthSummary
+        monthDate={selectedMonth}
+        repId={currentRepId}
+        rows={currentRepRows}
+        status={durableStorageStatus}
+      />
 
       {householdDetailDay ? (
         <HouseholdDetailDialog

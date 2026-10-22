@@ -154,7 +154,7 @@ function formatRowDateLabel(dateValue: string): string {
   return month && day ? `${Number(month)}/${Number(day)}` : dateValue;
 }
 
-function buildTrendPoints(monthRows: readonly ActivityOfficialRow[]) {
+export function buildTrendPoints(monthRows: readonly ActivityOfficialRow[]) {
   const rows = [...monthRows].sort((left, right) => left.date.localeCompare(right.date));
   const width = 520;
   const height = 190;
@@ -165,15 +165,15 @@ function buildTrendPoints(monthRows: readonly ActivityOfficialRow[]) {
   const maxValue = Math.max(1, ...values);
   const usableWidth = width - paddingX * 2;
   const usableHeight = height - paddingTop - paddingBottom;
+  const [year, month] = (rows[0]?.date ?? "").split("-").map(Number);
+  const daysInMonth = year && month ? new Date(year, month, 0).getDate() : 31;
 
   return {
     height,
     maxValue,
-    points: rows.map((row, index) => {
-      const x =
-        rows.length === 1
-          ? width / 2
-          : paddingX + (index / (rows.length - 1)) * usableWidth;
+    points: rows.map((row) => {
+      const calendarDay = Number(row.date.slice(8, 10));
+      const x = paddingX + ((calendarDay - 1) / Math.max(1, daysInMonth - 1)) * usableWidth;
       const y = paddingTop + usableHeight - (row.values.soldAllstateItems / maxValue) * usableHeight;
 
       return {
@@ -347,9 +347,6 @@ function MonthlySnapshotStrip({
           <MetricTile icon="calendar" label="Needed / Day" tone="neutral" value={getStorageStateLabel(storageKind)} />
           <MetricTile icon="flag" label="Projected Finish" tone="neutral" value={getStorageStateLabel(storageKind)} />
         </dl>
-        <Link className="home-button-link" href="/activity?focus=today">
-          Enter Activity
-        </Link>
       </section>
     );
   }
@@ -368,7 +365,7 @@ function MonthlySnapshotStrip({
               : goalProgress.detail}
           </p>
         </div>
-        <dl className="home-monthly-strip__metrics">
+        <dl className="home-monthly-strip__metrics home-monthly-strip__metrics--limited">
           <MetricTile
             icon="shield"
             label="Current SAI"
@@ -376,12 +373,7 @@ function MonthlySnapshotStrip({
             value={monthTotals ? formatWhole(monthTotals.soldAllstateItems) : "Not entered"}
           />
           <MetricTile icon="target" label="Target" tone="neutral" value="Not configured" />
-          <MetricTile icon="calendar" label="Needed / Day" tone="neutral" value="NA" />
-          <MetricTile icon="flag" label="Projected Finish" tone="neutral" value="NA" />
         </dl>
-        <Link className="home-button-link" href="/goals">
-          Review Goals
-        </Link>
       </section>
     );
   }
@@ -569,7 +561,6 @@ function SaiTrendCard({
   storageKind: StorageKind;
 }) {
   const chart = buildTrendPoints(monthRows);
-  const polyline = chart.points.map((point) => `${point.x},${point.y}`).join(" ");
   const hasRows = storageKind === "available" && chart.points.length > 0;
   const targetValue = goalProgress.kind === "computed" ? goalProgress.value.target : undefined;
 
@@ -581,34 +572,38 @@ function SaiTrendCard({
         </div>
         <span className="home-preview-pill">{targetValue !== undefined ? `${formatWhole(targetValue)} target` : "No official target"}</span>
       </div>
-      <div className={`home-trend-chart${hasRows ? "" : " home-trend-chart--empty"}`}>
+      {hasRows ? <div className="home-trend-chart">
         <svg aria-label="Current month daily SAI trend" role="img" viewBox={`0 0 ${chart.width} ${chart.height}`}>
             <line className="home-trend-gridline" x1="24" x2="496" y1="156" y2="156" />
             <line className="home-trend-gridline" x1="24" x2="496" y1="90" y2="90" />
             <line className="home-trend-gridline" x1="24" x2="24" y1="24" y2="156" />
             <line className="home-trend-gridline" x1="496" x2="496" y1="24" y2="156" />
-            {hasRows && chart.points.length > 1 ? <polyline className="home-trend-line" points={polyline} /> : null}
-            {hasRows ? chart.points.map((point) => (
+            {chart.points.slice(1).map((point, index) => {
+              const previous = chart.points[index];
+              const dayGap = (Date.parse(`${point.date}T12:00:00Z`) - Date.parse(`${previous.date}T12:00:00Z`)) / 86_400_000;
+              return dayGap === 1 ? <line className="home-trend-line" key={`${previous.date}-${point.date}`} x1={previous.x} y1={previous.y} x2={point.x} y2={point.y} /> : null;
+            })}
+            {chart.points.map((point) => (
               <g key={point.date}>
                 <circle className="home-trend-point" cx={point.x} cy={point.y} r="6" />
                 <text className="home-trend-value" x={point.x} y={point.y - 12}>
                   {formatWhole(point.value)}
                 </text>
               </g>
-            )) : null}
-            {hasRows && chart.points.length > 0 ? (
+            ))}
+            {chart.points.length > 0 ? (
               <>
-                <text className="home-trend-axis" x="24" y="182">
+                <text className="home-trend-axis" x={chart.points[0]?.x} y="182">
                   {chart.points[0]?.label}
                 </text>
-                <text className="home-trend-axis" textAnchor="end" x="496" y="182">
+                {chart.points.length > 1 ? <text className="home-trend-axis" textAnchor="end" x={chart.points[chart.points.length - 1]?.x} y="182">
                   {chart.points[chart.points.length - 1]?.label}
-                </text>
+                </text> : null}
               </>
             ) : null}
           </svg>
-      </div>
-      {!hasRows ? <p>{storageKind === "available" ? "No activity entered for this month." : getActivityStateTitle(storageKind)}</p> : null}
+      </div> : null}
+      <p>{hasRows ? "Saved days only. Gaps mean no entry was saved." : storageKind === "available" ? "No activity entered for this month." : getActivityStateTitle(storageKind)}</p>
     </article>
   );
 }

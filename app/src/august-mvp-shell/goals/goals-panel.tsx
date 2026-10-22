@@ -1,16 +1,11 @@
 "use client";
 
-import Link from "next/link";
 import { useMemo } from "react";
 import {
   resolveAuthenticatedPersonalRepContext,
   useAuthSession,
 } from "../../auth";
 import { useActivityRepository } from "../activity";
-import {
-  getActivityDisplayModeDetail,
-  getActivityDisplayModeLabel,
-} from "../activity/activity-display";
 import type { DailyActivityGoal } from "../mvp-setup/types";
 import { buildPersonalProgressModel } from "../stats/personal-progress";
 import { useAgencyDateClock } from "../stats/agency-date-clock";
@@ -78,10 +73,10 @@ export function ProgressCard({
           : progress.detail;
 
     return (
-      <article className="august-card august-card--blocked">
+      <article className={`august-card ${progress.reason === "NO_DATA" || progress.reason === "NO_GOAL_CONFIGURED" ? "august-card--info" : "august-card--blocked"}`}>
         <div className="august-card__head">
           <div>
-            <span className="august-card__eyebrow">{progress.reason}</span>
+            <span className="august-card__eyebrow">{eyebrow}</span>
             <h3>{title}</h3>
           </div>
           <strong>{progress.label}</strong>
@@ -148,10 +143,10 @@ function WhatItTakesCard({ progress }: { progress: GoalProgressResult }) {
           : progress.detail;
 
     return (
-      <article className="august-card august-card--blocked">
+      <article className={`august-card ${progress.reason === "NO_DATA" || progress.reason === "NO_GOAL_CONFIGURED" ? "august-card--info" : "august-card--blocked"}`}>
         <div className="august-card__head">
           <div>
-            <span className="august-card__eyebrow">{progress.reason}</span>
+            <span className="august-card__eyebrow">Private planning</span>
             <h3>What It Takes</h3>
           </div>
           <strong>{progress.label}</strong>
@@ -212,9 +207,10 @@ export function ActivityRowCountCard({
       <strong>{monthRollup?.totals.kind === "computed"
         ? monthRollup.rows.length
         : monthRollup ? getPersonalValueLabel(monthRollup.totals) : "Unavailable"}</strong>
-      <p>{monthRollup?.totals.kind === "protected"
-        ? monthRollup.totals.detail
-        : `Current-month Activity rows for ${repDisplayName} only.`}</p>
+      {monthRollup?.totals.kind === "computed"
+        ? <p>Current-month saved Activity for {repDisplayName} only.</p>
+        : monthRollup?.totals.kind === "protected" && monthRollup.totals.reason !== "NO_DATA"
+          ? <p>{monthRollup.totals.detail}</p> : null}
     </article>
   );
 }
@@ -225,7 +221,6 @@ export function GoalsPanel() {
   const personalRep = resolveAuthenticatedPersonalRepContext(state);
   const { durableStorageStatus, listActivityRowsForRep } = useActivityRepository();
   const {
-    officialBaselineValue,
     periodKey,
     setSessionTargetValue,
     targetValue,
@@ -274,37 +269,17 @@ export function GoalsPanel() {
     <>
       <section className="august-section goals-panel" aria-labelledby="goals-panel-title">
         <div className="section-heading">
-          <p className="section-heading__eyebrow">Goals</p>
-          <h2 id="goals-panel-title">Official Goal and Private Plan</h2>
+          <h2 id="goals-panel-title">Official goal and private target</h2>
           <p className="section-heading__summary">
-            Personal progress reads Activity rows for the signed-in rep. Official goals
-            remain unavailable until an authoritative goal source is connected, while
-            private planning stays session-only and separate from shared standings.
+            The official goal is not configured. Your private target is for planning during this session.
           </p>
         </div>
 
-        <div className="activity-boundary-callout activity-product-note" role="note">
-          <strong>{getActivityDisplayModeLabel()}</strong>
-          <p>{getActivityDisplayModeDetail()}</p>
-          <p>
-            These Goals reads do not change official goals or feed Leaderboard,
-            Competition, exports, or integrations.
-          </p>
-        </div>
-
-        <div className="activity-context-grid">
-          <article>
+        <div className="goals-context-strip">
+          <div>
             <span>Official rep goal</span>
             <strong>Not configured</strong>
-            <p>No source-backed official goal is available for this authenticated rep.</p>
-          </article>
-          <article>
-            <span>Private target</span>
-            <strong>{formatTarget(targetValue)}</strong>
-            <p>
-              Session-only adjustment. Not entered remains distinct from zero.
-            </p>
-          </article>
+          </div>
           <ActivityRowCountCard
             monthRollup={progressModel.monthRollup}
             repDisplayName={currentRep.displayName}
@@ -328,37 +303,20 @@ export function GoalsPanel() {
               value={targetInputValue}
             />
           </label>
-          <div className="private-planning-control__actions">
-            <button
-              className="activity-secondary-button"
-              disabled={officialBaselineValue === undefined}
-              onClick={() => setSessionTargetValue(officialBaselineValue)}
-              type="button"
-            >
-              Official baseline unavailable
-            </button>
-            <button className="august-card__disabled" disabled type="button">
-              Not saved
-            </button>
-          </div>
+          <p className="private-planning-note">{formatTarget(targetValue)} in this session. Reloading the page clears this target; it does not change an official goal.</p>
         </form>
       </section>
 
       <section className="august-section" aria-labelledby="goals-progress-title">
         <div className="section-heading">
-          <p className="section-heading__eyebrow">Computed display</p>
-          <h2 id="goals-progress-title">Progress and What It Takes</h2>
-          <p className="section-heading__summary">
-            Official and private planning values stay separated while reusing the same
-            protected-aware computation layer.
-          </p>
+          <h2 id="goals-progress-title">Private planning progress</h2>
         </div>
-        <div className="august-grid">
-          <ProgressCard
+        {targetValue === undefined ? <p className="goals-empty-note">Enter a private target to see progress and what it takes.</p> : <div className="august-grid">
+          {progressModel.goalProgress.kind === "computed" ? <ProgressCard
             eyebrow="Official goal"
             progress={progressModel.goalProgress}
             title="Official SAI Progress"
-          />
+          /> : null}
           <ProgressCard
             eyebrow="Private planning"
             missingGoalDetail="Private target not entered"
@@ -366,34 +324,25 @@ export function GoalsPanel() {
             title="Private Target Progress"
           />
           <WhatItTakesCard progress={privatePlanningProgress} />
-        </div>
+        </div>}
       </section>
 
       <section className="august-section" aria-labelledby="goals-pyramid-title">
         <div className="section-heading">
-          <p className="section-heading__eyebrow">Pyramid</p>
-          <h2 id="goals-pyramid-title">Daily Goal Context</h2>
-          <p className="section-heading__summary">
-            Pyramid state is personal preview display only and does not define scoring,
-            payout, official completion, or competition results.
-          </p>
+          <h2 id="goals-pyramid-title">Daily goals</h2>
         </div>
         <div className="august-grid">
           <article
             className={`august-card ${
               progressModel.pyramidProgress.kind === "computed"
                 ? "august-card--info"
-                : "august-card--blocked"
+                : progressModel.pyramidProgress.reason === "NO_GOAL_CONFIGURED" || progressModel.pyramidProgress.reason === "NO_DATA"
+                  ? "august-card--info" : "august-card--blocked"
             }`}
           >
             <div className="august-card__head">
               <div>
-                <span className="august-card__eyebrow">
-                  {progressModel.pyramidProgress.kind === "computed"
-                    ? "Daily activity goals"
-                    : progressModel.pyramidProgress.reason}
-                </span>
-                <h3>Pyramid Hit State</h3>
+                <h3>Today&apos;s result</h3>
               </div>
               <strong>
                 {progressModel.pyramidProgress.kind === "computed"
@@ -429,58 +378,6 @@ export function GoalsPanel() {
                   : progressModel.pyramidProgress.detail}
               </p>
             )}
-          </article>
-          <article className="august-card august-card--info">
-            <div className="august-card__head">
-              <div>
-                <span className="august-card__eyebrow">Authenticated context</span>
-                <h3>Daily Goals</h3>
-              </div>
-              <strong>Not configured</strong>
-            </div>
-            <p>No source-backed daily goal profile is available for this authenticated rep.</p>
-          </article>
-        </div>
-      </section>
-
-      <section className="august-section" aria-labelledby="goals-considers-title">
-        <div className="section-heading">
-          <p className="section-heading__eyebrow">What this considers</p>
-          <h2 id="goals-considers-title">Personal Planning Inputs</h2>
-        </div>
-        <div className="august-protected-list">
-          <article>
-            <span>Official</span>
-            <p>Official goal context is not configured and is never synthesized by this page.</p>
-          </article>
-          <article>
-            <span>Private</span>
-            <p>
-              Private target is held in React session state only, stays private by
-              default, and is not shared to Leaderboard or Competition.
-            </p>
-          </article>
-          <article>
-            <span>No data</span>
-            <p>No Activity row suppresses progress instead of becoming zero progress.</p>
-          </article>
-          <article>
-            <span>Zero</span>
-            <p>A typed target of 0 remains a real zero private target, not missing.</p>
-          </article>
-          <article>
-            <span>Not used</span>
-            <p>
-              No Leaderboard, Competition, export, or integration feed.
-            </p>
-          </article>
-          <article>
-            <span>Cross-links</span>
-            <p>
-              <Link href="/">Home</Link>, <Link href="/activity">Activity</Link>,{" "}
-              <Link href="/rep-stats">Rep Stats</Link>, and{" "}
-              <Link href="/leaderboard">Leaderboard</Link>.
-            </p>
           </article>
         </div>
       </section>
