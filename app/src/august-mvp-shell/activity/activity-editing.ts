@@ -1,9 +1,53 @@
 import { getActivityDirtyFields } from "./activity-request-lifetime";
 import type { PersonalActivityReadState } from "../stats/activity-read-state";
-import type { ActivityEntryFormValues, ActivityFieldKey, ActivityValidationResult } from "./types";
+import type { ActivityEntryFormValues, ActivityFieldKey, ActivityNumericFieldKey, ActivityValidationResult } from "./types";
 import { activityMetricFields, getFieldIssueMap, normalizePremiumInput } from "./validation";
 
 const formatter = new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 });
+
+export const activityFocusTodayEvent = "zpe:activity-focus-today";
+
+export function getActivityGridArrowTarget({
+  days, fields, dateKey, field, key,
+}: {
+  days: readonly { dateKey: string; repDateKey: string; isEditable: boolean }[];
+  fields: readonly ActivityNumericFieldKey[];
+  dateKey: string;
+  field: ActivityNumericFieldKey;
+  key: "ArrowLeft" | "ArrowRight" | "ArrowUp" | "ArrowDown";
+}): { dateKey: string; repDateKey: string; field: ActivityNumericFieldKey } | undefined {
+  const editableDays = days.filter((day) => day.isEditable);
+  const dayIndex = editableDays.findIndex((day) => day.dateKey === dateKey);
+  const fieldIndex = fields.indexOf(field);
+  if (dayIndex < 0 || fieldIndex < 0 || fields.length === 0) return undefined;
+
+  let nextDayIndex = dayIndex;
+  let nextFieldIndex = fieldIndex;
+  if (key === "ArrowUp") nextDayIndex -= 1;
+  else if (key === "ArrowDown") nextDayIndex += 1;
+  else {
+    const linearIndex = dayIndex * fields.length + fieldIndex + (key === "ArrowLeft" ? -1 : 1);
+    nextDayIndex = Math.floor(linearIndex / fields.length);
+    nextFieldIndex = ((linearIndex % fields.length) + fields.length) % fields.length;
+  }
+
+  const nextDay = editableDays[nextDayIndex];
+  if (!nextDay || nextFieldIndex < 0 || nextFieldIndex >= fields.length) return undefined;
+  return { dateKey: nextDay.dateKey, repDateKey: nextDay.repDateKey, field: fields[nextFieldIndex] };
+}
+
+export function shouldNavigateActivityGridArrow({
+  key, value, selectionStart, selectionEnd,
+}: {
+  key: "ArrowLeft" | "ArrowRight" | "ArrowUp" | "ArrowDown";
+  value: string;
+  selectionStart: number | null;
+  selectionEnd: number | null;
+}): boolean {
+  if (key === "ArrowUp" || key === "ArrowDown") return true;
+  if (selectionStart === null || selectionEnd === null || selectionStart !== selectionEnd) return false;
+  return key === "ArrowLeft" ? selectionStart === 0 : selectionEnd === value.length;
+}
 
 export function getActivityFieldLabel(field: ActivityFieldKey): string {
   if (field === "date") return "Date";
@@ -96,7 +140,7 @@ export function focusActivityField(
     ? input
     : documentRoot.getElementById(target.fallbackId);
   if (!element) return false;
-  element.scrollIntoView({ block: "center", inline: "center" });
+  element.scrollIntoView({ block: "nearest", inline: "nearest" });
   element.focus({ preventScroll: true });
   return true;
 }

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import http from "node:http";
 import { createRequire } from "node:module";
 import os from "node:os";
@@ -112,6 +112,49 @@ test("rendered Activity Save and leave requires a confirmed synthetic save", bro
   assert.deepEqual(await evaluate('window.__qaRuntimeErrors'), []);
 });
 
+test("mounted Activity navigation refocuses today and keyboard entry skips the date", browserTestOptions, async (t) => {
+  if (!browserPath || typeof WebSocket === "undefined") return t.skip("Requires local Edge/Chrome and Node WebSocket support.");
+  const { cdp, evaluate } = await launch(await getFixture(), "/", t);
+  await waitFor(evaluate, 'document.activeElement?.closest(".activity-month-row--today") !== null', "initial today row");
+  const todayMonth = await evaluate('document.querySelector("#activity-month-select").value');
+  const previousMonth = await evaluate('document.querySelector("#activity-month-select").options[1].value');
+  await evaluate(`(() => { const select = document.querySelector('#activity-month-select');
+    Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value').set.call(select, ${JSON.stringify(previousMonth)});
+    select.dispatchEvent(new Event('change', { bubbles:true })); return true; })()`);
+  await waitFor(evaluate, `document.querySelector('#activity-month-select').value === ${JSON.stringify(previousMonth)}`, "previous month selection");
+  assert.equal(await evaluate('document.querySelector("[data-nav-item=activity]").getAttribute("href")'), "/activity?focus=today");
+  await evaluate('document.querySelector("[data-nav-item=activity]").click(); true');
+  await waitFor(evaluate, `document.querySelector('#activity-month-select').value === ${JSON.stringify(todayMonth)} && document.activeElement?.closest('.activity-month-row--today') !== null`, "today after same-page navigation");
+  await evaluate('[...document.querySelectorAll(".activity-view-toggle button")].find(button => button.textContent === "Calendar").click(); true');
+  await waitFor(evaluate, 'Boolean(document.querySelector(".activity-calendar-grid"))', "calendar view");
+  await evaluate('document.querySelector("[data-nav-item=activity]").click(); true');
+  await waitFor(evaluate, 'Boolean(document.querySelector(".activity-month-table")) && document.activeElement?.closest(".activity-month-row--today") !== null', "today after repeated navigation");
+  await waitFor(evaluate, `(() => { const date=document.activeElement?.getBoundingClientRect();
+    const heading=document.querySelector('.activity-month-table thead')?.getBoundingClientRect();
+    const table=document.querySelector('.activity-month-table-wrap')?.getBoundingClientRect();
+    return Boolean(date && heading && table && date.top >= heading.bottom - 1 && date.bottom <= table.bottom + 1); })()`,
+  "today visible below the sticky table heading");
+  assert.deepEqual(await evaluate('window.__qa.routerPaths'), []);
+
+  const cells = await evaluate(`(() => [...document.querySelectorAll('.activity-month-table tbody tr')]
+    .filter(row => row.querySelector('input.activity-grid-input:not([disabled])'))
+    .slice(0, 2).map(row => [...row.querySelectorAll('input.activity-grid-input')].map(input => input.id)))()`);
+  assert.equal(cells.length, 2);
+  assert.equal(await evaluate(`document.querySelector('#' + CSS.escape(${JSON.stringify(cells[1][0])})).type`), "text");
+  assert.equal(await evaluate(`document.querySelector('#' + CSS.escape(${JSON.stringify(cells[1][0])})).closest('tr').querySelector('.activity-date-button').tabIndex`), -1);
+  await evaluate(`document.getElementById(${JSON.stringify(cells[0].at(-1))}).focus(); true`);
+  await cdp("Input.dispatchKeyEvent", { type: "rawKeyDown", key: "Tab", code: "Tab", windowsVirtualKeyCode: 9 });
+  await cdp("Input.dispatchKeyEvent", { type: "keyUp", key: "Tab", code: "Tab", windowsVirtualKeyCode: 9 });
+  assert.equal(await evaluate('document.activeElement.id'), cells[1][0], "Tab passes the next row's read-only date");
+  await cdp("Input.dispatchKeyEvent", { type: "rawKeyDown", key: "ArrowRight", code: "ArrowRight", windowsVirtualKeyCode: 39 });
+  await cdp("Input.dispatchKeyEvent", { type: "keyUp", key: "ArrowRight", code: "ArrowRight", windowsVirtualKeyCode: 39 });
+  assert.equal(await evaluate('document.activeElement.id'), cells[1][1], "Right moves to the next value at the caret edge");
+  await cdp("Input.dispatchKeyEvent", { type: "rawKeyDown", key: "ArrowUp", code: "ArrowUp", windowsVirtualKeyCode: 38 });
+  await cdp("Input.dispatchKeyEvent", { type: "keyUp", key: "ArrowUp", code: "ArrowUp", windowsVirtualKeyCode: 38 });
+  assert.equal(await evaluate('document.activeElement.id'), cells[0][1], "Up moves to the previous editable day");
+  assert.deepEqual(await evaluate('window.__qaRuntimeErrors'), []);
+});
+
 test("rendered Activity reveals an unused weekend and exposes readable metric help", browserTestOptions, async (t) => {
   if (!browserPath || typeof WebSocket === "undefined") return t.skip("Requires local Edge/Chrome and Node WebSocket support.");
   const { evaluate } = await launch(await getFixture(), "/", t);
@@ -135,6 +178,8 @@ test("rendered Activity reveals an unused weekend and exposes readable metric he
     return { open: details.open, visible: getComputedStyle(popup).display !== 'none', topIsPopup: top === popup || popup.contains(top),
       rowOpacity: getComputedStyle(document.querySelector('.activity-month-table tbody tr')).opacity }; })()`);
   assert.deepEqual(help, { open: true, visible: true, topIsPopup: true, rowOpacity: "1" });
+  await evaluate('document.querySelector(".activity-weekend-add summary").click(); true');
+  assert.equal(await evaluate('document.querySelector(".activity-weekend-add").open'), true);
   await evaluate('document.querySelector(".activity-weekend-add button").click(); true');
   await waitFor(evaluate, `Boolean(${weekendRow})`, "added weekend row");
   const weekendInput = await evaluate(`(() => { const row = ${weekendRow};
@@ -174,6 +219,37 @@ test("mounted personal and shared pages keep their source states and fit desktop
       const layout = await evaluate('({page:document.documentElement.scrollWidth,viewport:document.documentElement.clientWidth,heading:document.querySelector("h1")?.getBoundingClientRect().right})');
       assert.ok(layout.page <= layout.viewport && layout.heading <= layout.viewport,
         `${title} clips at ${width}px: ${JSON.stringify(layout)}`);
+    }
+    await cdp("Emulation.clearDeviceMetricsOverride");
+  }
+  await evaluate('window.__qa.renderSurface("activity"); true');
+  await waitFor(evaluate, 'document.querySelector("h1")?.textContent === "Activity"', "Activity shell mount");
+  const header = await evaluate('(() => { const bar=document.querySelector(".august-topbar"); const hero=document.querySelector(".august-hero"); const mark=document.querySelector(".august-brand__mark"); return {barBottom:bar.getBoundingClientRect().bottom,heroTop:hero.getBoundingClientRect().top,markDisplay:getComputedStyle(mark).display,markColor:getComputedStyle(mark).color}; })()');
+  assert.ok(header.barBottom <= header.heroTop && header.markDisplay === "grid" && header.markColor === "rgb(255, 255, 255)",
+    `Activity header must not cover its title and Z must remain visible: ${JSON.stringify(header)}`);
+  for (const width of [320, 390, 768, 1440]) {
+    await cdp("Emulation.setDeviceMetricsOverride", { width, height: 900, deviceScaleFactor: 1, mobile: width < 600 });
+    await evaluate('document.querySelector(".activity-weekend-add").open = true; true');
+    const menu = await evaluate('(() => { const box=document.querySelector(".activity-weekend-add__controls").getBoundingClientRect(); return {left:box.left,right:box.right,width:innerWidth}; })()');
+    assert.ok(menu.left >= 0 && menu.right <= menu.width,
+      `Optional weekend menu must stay inside the ${width}px viewport: ${JSON.stringify(menu)}`);
+    await evaluate('document.querySelector(".activity-weekend-add").open = false; true');
+    if (width === 390) {
+      const totals = await evaluate(`(() => { const strip=document.querySelector('.activity-table-region .activity-month-summary');
+        strip.scrollLeft=strip.scrollWidth; const last=strip.querySelector('article:last-of-type').getBoundingClientRect();
+        return {lastRight:last.right, stripRight:strip.getBoundingClientRect().right}; })()`);
+      assert.ok(totals.lastRight <= totals.stripRight + 1,
+        `The last saved total must be reachable on mobile: ${JSON.stringify(totals)}`);
+    }
+  }
+  await cdp("Emulation.clearDeviceMetricsOverride");
+  if (process.env.ZPE_ACTIVITY_SCREENSHOT_DIR) {
+    mkdirSync(process.env.ZPE_ACTIVITY_SCREENSHOT_DIR, { recursive: true });
+    for (const width of [1440, 390]) {
+      await cdp("Emulation.setDeviceMetricsOverride", { width, height: 900, deviceScaleFactor: 1, mobile: width < 600 });
+      await evaluate('window.scrollTo(0, 0); true');
+      const shot = await cdp("Page.captureScreenshot", { format: "png", captureBeyondViewport: false });
+      writeFileSync(path.join(process.env.ZPE_ACTIVITY_SCREENSHOT_DIR, `activity-${width}.png`), Buffer.from(shot.data, "base64"));
     }
     await cdp("Emulation.clearDeviceMetricsOverride");
   }
