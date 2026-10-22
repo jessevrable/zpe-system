@@ -115,6 +115,7 @@ test("rendered Activity Save and leave requires a confirmed synthetic save", bro
 test("rendered Activity reveals an unused weekend and exposes readable metric help", browserTestOptions, async (t) => {
   if (!browserPath || typeof WebSocket === "undefined") return t.skip("Requires local Edge/Chrome and Node WebSocket support.");
   const { evaluate } = await launch(await getFixture(), "/", t);
+  await waitFor(evaluate, 'document.activeElement?.classList.contains("activity-date-button") && document.activeElement?.closest(".activity-month-row--today") !== null', "initial today focus before month selection");
   const previousMonth = await evaluate('document.querySelector("#activity-month-select")?.options[1]?.value');
   assert.ok(previousMonth, "The previous editable month is available");
   await evaluate(`(() => { const select = document.querySelector('#activity-month-select');
