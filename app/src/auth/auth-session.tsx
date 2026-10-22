@@ -17,8 +17,9 @@ import {
 } from "firebase/auth";
 import Link from "next/link";
 import { AccountMenu } from "./account-menu";
+import { requestActivityDeparture } from "./activity-leave-request";
 import { getFirebaseClientAuth } from "./firebase-client";
-import { isAuthenticatedPayload } from "./session-payload";
+import { readSessionRefreshResult } from "./session-refresh-result";
 import { resolveAuthenticatedPersonalRepContext } from "./personal-rep-context";
 import {
   runGooglePopupSignIn,
@@ -63,6 +64,7 @@ export type AuthSessionState =
 
 type AuthSessionContextValue = {
   busy: boolean;
+  verificationUnavailable: boolean;
   signInWithGoogle: () => Promise<void>;
   signOut: () => Promise<void>;
   refreshSession: (options?: { background?: boolean }) => Promise<void>;
@@ -71,30 +73,43 @@ type AuthSessionContextValue = {
 
 const AuthSessionContext = createContext<AuthSessionContextValue | undefined>(undefined);
 
-function readProtectedReason(value: unknown): string {
-  if (value && typeof value === "object" && "reason" in value && typeof value.reason === "string") return value.reason;
-  return "AUTH_PROVIDER_UNAVAILABLE";
-}
-
 export function AuthSessionProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<AuthSessionState>({ kind: "loading" });
+  const [verificationUnavailable, setVerificationUnavailable] = useState(false);
   const [busy, setBusy] = useState(false);
   const sessionGeneration = useRef(0);
+  const stateRef = useRef(state);
+  const commitState = useCallback((next: AuthSessionState) => {
+    stateRef.current = next;
+    setState(next);
+  }, []);
 
   const refreshSession = useCallback(async (options?: { background?: boolean }) => {
     const generation = ++sessionGeneration.current;
     // A same-session background check must not discard unsaved workspace state.
     // Protected/changed results below still replace the confirmed context.
-    if (!options?.background) setState({ kind: "loading" });
+    if (!options?.background) {
+      setVerificationUnavailable(false);
+      commitState({ kind: "loading" });
+    }
     try {
       const response = await fetch("/api/auth/session", { cache: "no-store", credentials: "same-origin" });
-      const payload = (await response.json()) as unknown;
+      const result = await readSessionRefreshResult(response, Boolean(options?.background && stateRef.current.kind === "authenticated"));
       if (generation !== sessionGeneration.current) return;
-      if (isAuthenticatedPayload(payload)) setState({ kind: "authenticated", context: payload.context });
-      else if (response.status === 401) setState({ kind: "anonymous" });
-      else setState({ kind: "protected", reason: readProtectedReason(payload) });
-    } catch { if (generation === sessionGeneration.current) setState({ kind: "protected", reason: "AUTH_PROVIDER_UNAVAILABLE" }); }
-  }, []);
+      if (result.kind === "retry") setVerificationUnavailable(true);
+      else {
+        setVerificationUnavailable(false);
+        commitState(result.state);
+      }
+    } catch {
+      if (generation !== sessionGeneration.current) return;
+      if (options?.background && stateRef.current.kind === "authenticated") setVerificationUnavailable(true);
+      else {
+        setVerificationUnavailable(false);
+        commitState({ kind: "protected", reason: "AUTH_PROVIDER_UNAVAILABLE" });
+      }
+    }
+  }, [commitState]);
 
   useEffect(() => {
     let cancelled = false;
@@ -114,22 +129,12 @@ export function AuthSessionProvider({ children }: { children: ReactNode }) {
           cache: "no-store",
           credentials: "same-origin",
         });
-        const payload = (await response.json()) as unknown;
-
-        if (cancelled || generation !== sessionGeneration.current) {
-          return;
-        }
-
-        if (isAuthenticatedPayload(payload)) {
-          setState({ kind: "authenticated", context: payload.context });
-        } else if (response.status === 401) {
-          setState({ kind: "anonymous" });
-        } else {
-          setState({ kind: "protected", reason: readProtectedReason(payload) });
-        }
+        const result = await readSessionRefreshResult(response, false);
+        if (cancelled || generation !== sessionGeneration.current) return;
+        if (result.kind === "state") commitState(result.state);
       } catch {
         if (!cancelled && generation === sessionGeneration.current) {
-          setState({ kind: "protected", reason: "AUTH_PROVIDER_UNAVAILABLE" });
+          commitState({ kind: "protected", reason: "AUTH_PROVIDER_UNAVAILABLE" });
         }
       }
     }
@@ -139,7 +144,7 @@ export function AuthSessionProvider({ children }: { children: ReactNode }) {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [commitState]);
 
   useEffect(() => {
     function checkOnReturn() {
@@ -158,7 +163,7 @@ export function AuthSessionProvider({ children }: { children: ReactNode }) {
     try {
       auth = getFirebaseClientAuth();
     } catch {
-      setState({
+      commitState({
         failure: { code: "CLIENT_INITIALIZATION_FAILED", stage: "INITIALIZE" },
         kind: "sign-in-failed",
       });
@@ -166,7 +171,7 @@ export function AuthSessionProvider({ children }: { children: ReactNode }) {
     }
 
     if (!auth) {
-      setState({
+      commitState({
         failure: { code: "CLIENT_CONFIG_UNAVAILABLE", stage: "INITIALIZE" },
         kind: "sign-in-failed",
       });
@@ -221,12 +226,12 @@ export function AuthSessionProvider({ children }: { children: ReactNode }) {
 
     if (result.kind === "operational-denied") {
       await firebaseSignOut(auth).catch(() => undefined);
-      setState({ kind: "protected", reason: result.reason ?? "ACCOUNT_NOT_ALLOWED" });
+      commitState({ kind: "protected", reason: result.reason ?? "ACCOUNT_NOT_ALLOWED" });
       return;
     }
 
-    setState({ failure: result.failure, kind: "sign-in-failed" });
-  }, []);
+    commitState({ failure: result.failure, kind: "sign-in-failed" });
+  }, [commitState]);
 
   const signOut = useCallback(async () => {
     ++sessionGeneration.current;
@@ -246,17 +251,17 @@ export function AuthSessionProvider({ children }: { children: ReactNode }) {
       } catch {
         // Provider initialization/cleanup cannot undo confirmed server sign-out.
       }
-      setState({ kind: "anonymous" });
+      commitState({ kind: "anonymous" });
       window.location.replace("/login");
     } catch {
       setBusy(false);
-      setState({ kind: "protected", reason: "SIGN_OUT_UNCONFIRMED" });
+      commitState({ kind: "protected", reason: "SIGN_OUT_UNCONFIRMED" });
     }
-  }, []);
+  }, [commitState]);
 
   const value = useMemo(
-    () => ({ busy, signInWithGoogle, signOut, refreshSession, state }),
-    [busy, signInWithGoogle, signOut, refreshSession, state],
+    () => ({ busy, verificationUnavailable, signInWithGoogle, signOut, refreshSession, state }),
+    [busy, verificationUnavailable, signInWithGoogle, signOut, refreshSession, state],
   );
 
   return <AuthSessionContext.Provider value={value}>{children}</AuthSessionContext.Provider>;
@@ -284,7 +289,7 @@ export function AuthControls({
       onSignOutRequest(signOut);
       return;
     }
-    void signOut();
+    if (requestActivityDeparture(() => void signOut())) void signOut();
   }
 
   if (state.kind === "loading") {

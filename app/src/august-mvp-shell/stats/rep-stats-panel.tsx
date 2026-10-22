@@ -9,6 +9,7 @@ import {
 import { useActivityRepository } from "../activity";
 import type { DailyActivityGoal } from "../mvp-setup/types";
 import { repStatsMetricCatalog } from "./metrics";
+import { useAgencyDateClock } from "./agency-date-clock";
 import { getPersonalValueLabel } from "./activity-read-state";
 import {
   buildPersonalProgressModel,
@@ -264,7 +265,9 @@ function PaceCard({
         </div>
         <div>
           <dt>Needed/workday</dt>
-          <dd>{oneDecimalFormatter.format(progress.neededPerRemainingWorkday)}</dd>
+          <dd>{progress.neededPerRemainingWorkday === undefined
+            ? "No workdays remain"
+            : oneDecimalFormatter.format(progress.neededPerRemainingWorkday)}</dd>
         </div>
         <div>
           <dt>Workdays</dt>
@@ -333,7 +336,7 @@ function PyramidCard({
 }
 
 export function RepStatsPanel() {
-  const now = useMemo(() => new Date(), []);
+  const now = useAgencyDateClock();
   const { state } = useAuthSession();
   const personalRep = resolveAuthenticatedPersonalRepContext(state);
   const { durableStorageStatus, listActivityRowsForRep } = useActivityRepository();
@@ -397,7 +400,7 @@ export function RepStatsPanel() {
               <dd>{monthContext}</dd>
             </div>
           </dl>
-          <Link className="august-button august-button--primary" href="/activity">
+          <Link className="august-button august-button--primary" href="/activity?focus=today">
             Enter Activity
           </Link>
         </div>

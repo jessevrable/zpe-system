@@ -11,7 +11,7 @@ import {
   useRef,
   useState,
 } from "react";
-import { AuthControls, useAuthSession } from "../auth";
+import { AuthControls, resolveAuthenticatedPersonalRepContext, useAuthSession } from "../auth";
 import { hasRepParticipation } from "../auth/rep-participation";
 import {
   AgencySetupApiError,
@@ -38,6 +38,7 @@ import {
   type FieldErrors,
 } from "./form-feedback";
 import { permissionLabel, roleTemplateFor } from "./role-templates";
+import { resolveSelectedAgencyUserId, wasRememberedAgencyUserRemoved } from "./selection-continuity";
 import { ValidationSummary } from "./validation-summary";
 import styles from "./agency-setup.module.css";
 import {
@@ -147,6 +148,17 @@ function providerLabel(user: AgencySetupUser): string {
   if (user.provider.status === "DUPLICATE_CONFLICT") return "Duplicate/conflict";
   if (user.state === "AWAITING_FIRST_SIGN_IN") return "Awaiting first sign-in";
   return "Not linked yet";
+}
+
+function accessSettingLabel(user: AgencySetupUser): string {
+  if (user.accessSetting === "READY_FOR_FIRST_SIGN_IN" && user.provider.linked) {
+    return "Allow sign-in (Google linked)";
+  }
+  return ACCESS_SETTING_LABELS[user.accessSetting];
+}
+
+function selectedUserStorageKey(agencyId: string, userId: string): string {
+  return `zpe:agency-setup:selected-user:${agencyId}:${userId}`;
 }
 
 function repProfileLabel(user: AgencySetupUser): string {
@@ -295,10 +307,15 @@ function FieldError({ id, message }: { id: string; message?: string }) {
 
 export function AgencySetupClient() {
   const { state: sessionState, refreshSession } = useAuthSession();
+  const hasPersonalRep = resolveAuthenticatedPersonalRepContext(sessionState).kind === "resolved";
+  const selectionKey = sessionState.kind === "authenticated"
+    ? selectedUserStorageKey(sessionState.context.user.agencyId, sessionState.context.user.id)
+    : null;
   const [payload, setPayload] = useState<AgencySetupPayload | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<AgencySetupApiError | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [selectionNotice, setSelectionNotice] = useState<string | null>(null);
   const [removedUser, setRemovedUser] = useState<AgencySetupUser | null>(null);
   const [draft, setDraft] = useState<EditableUser | null>(null);
   const [search, setSearch] = useState("");
@@ -366,7 +383,16 @@ export function AgencySetupClient() {
       const next = await loadAgencySetup(signal);
       const current = draftRef.current;
       const priorSaved = savedDraftRef.current;
-      const target = next.users.find((user) => user.id === current?.id) ?? next.users[0] ?? null;
+      let restoredId: string | null = null;
+      if (selectionKey) {
+        try { restoredId = window.sessionStorage.getItem(selectionKey); } catch { /* Storage is optional. */ }
+      }
+      const targetId = resolveSelectedAgencyUserId(next.users, current?.id, restoredId);
+      const target = next.users.find((user) => user.id === targetId) ?? null;
+      setSelectionNotice(wasRememberedAgencyUserRemoved(next.users, current?.id, restoredId)
+        ? target ? `Your previous selection is no longer available. ${target.displayName} is shown.` :
+          "Your previous selection is no longer available. No people are available."
+        : null);
       const localDirty = Boolean(current && priorSaved && !equalDraft(current, priorSaved)) || Boolean(saveAttemptRef.current);
       if (localDirty && !next.users.some((user) => user.id === current?.id)) {
         saveAttemptRef.current = null;
@@ -378,9 +404,8 @@ export function AgencySetupClient() {
       }
       setRemovedUser(null);
       setPayload(next);
-      const first = next.users[0] ?? null;
       setSelectedId((current) =>
-        current && next.users.some((user) => user.id === current) ? current : first?.id ?? null,
+        resolveSelectedAgencyUserId(next.users, current, targetId),
       );
       const nextSaved = target ? toEditableUser(target) : null;
       savedDraftRef.current = nextSaved;
@@ -405,7 +430,12 @@ export function AgencySetupClient() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [selectionKey]);
+
+  useEffect(() => {
+    if (!selectionKey || !payload || !selectedId || !payload.users.some((user) => user.id === selectedId)) return;
+    try { window.sessionStorage.setItem(selectionKey, selectedId); } catch { /* Storage is optional. */ }
+  }, [payload, selectedId, selectionKey]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -573,6 +603,7 @@ export function AgencySetupClient() {
         return;
       }
       requestAction(() => {
+        setSelectionNotice(null);
         setSelectedId(user.id);
         setRemovedUser(null);
         const next = toEditableUser(user);
@@ -960,6 +991,8 @@ export function AgencySetupClient() {
   }
 
   function navigate(event: MouseEvent<HTMLAnchorElement>, href: string) {
+    if (event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey ||
+      event.currentTarget.target && event.currentTarget.target !== "_self" || event.currentTarget.hasAttribute("download")) return;
     event.preventDefault();
     requestAction(() => runConfirmedNativeNavigation(() => {
       if (window.history.state?.__zpeAgencySetupGuard) window.location.replace(href);
@@ -974,7 +1007,7 @@ export function AgencySetupClient() {
   return (
     <main className={`${styles.root} ${editorNeedsGuard ? styles.rootDirty : ""}`}>
       <header className={styles.topbar}>
-        <Link className={styles.brand} href="/" onClick={(event) => navigate(event, "/")}>
+        <Link className={styles.brand} href={hasPersonalRep ? "/" : "/agency-setup"} onClick={(event) => navigate(event, hasPersonalRep ? "/" : "/agency-setup")}>
           <span className={styles.brandMark} aria-hidden="true">Z</span>
           <span>
             <strong>Zimmerman Performance Engine</strong>
@@ -982,7 +1015,7 @@ export function AgencySetupClient() {
           </span>
         </Link>
         <nav className={styles.nav} aria-label="Primary navigation">
-          {NAV_ITEMS.map((item) => (
+          {NAV_ITEMS.filter((item) => hasPersonalRep || !["/", "/activity", "/goals", "/rep-stats"].includes(item.href)).map((item) => (
             <Link
               aria-current={item.href === "/agency-setup" ? "page" : undefined}
               className={styles.navLink}
@@ -1056,6 +1089,7 @@ export function AgencySetupClient() {
                 </div>
                 <span>{visibleUsers.length} matching</span>
               </div>
+              {selectionNotice ? <p className={styles.filterHint} role="status">{selectionNotice}</p> : null}
               <label className={styles.searchField}>
                 <span className={styles.srOnly}>Search users</span>
                 <span aria-hidden="true">⌕</span>
@@ -1140,7 +1174,7 @@ export function AgencySetupClient() {
 
                 <dl className={styles.snapshot} aria-label="Saved user setup">
                   <div><dt>Saved role</dt><dd>{roleTemplateFor(selectedUser.role, payload.roles).label}</dd></div>
-                  <div><dt>Saved access</dt><dd>{ACCESS_SETTING_LABELS[selectedUser.accessSetting]}</dd></div>
+                  <div><dt>Saved access</dt><dd>{accessSettingLabel(selectedUser)}</dd></div>
                   <div><dt>Google account</dt><dd>{providerLabel(selectedUser)}</dd></div>
                   <div><dt>Rep Profile</dt><dd>{repProfileLabel(selectedUser)}</dd></div>
                 </dl>
@@ -1167,7 +1201,7 @@ export function AgencySetupClient() {
                       <div><dt>Name</dt><dd>{saveConflict.user.displayName}</dd></div>
                       <div><dt>Google email</dt><dd>{saveConflict.user.approvedGoogleEmail}</dd></div>
                       <div><dt>Role</dt><dd>{saveConflict.user.role}</dd></div>
-                      <div><dt>Access</dt><dd>{ACCESS_SETTING_LABELS[saveConflict.user.accessSetting]}</dd></div>
+                      <div><dt>Access</dt><dd>{accessSettingLabel(saveConflict.user)}</dd></div>
                       <div><dt>Rep participation</dt><dd>{hasRepParticipation(saveConflict.user) ? "Enabled" : "Not enabled"}</dd></div>
                       {hasRepParticipation(saveConflict.user) ? (
                         <>
@@ -1233,10 +1267,10 @@ export function AgencySetupClient() {
                         )}
                         value={draft.accessSetting}
                       >
-                        <option value="READY_FOR_FIRST_SIGN_IN">Ready for first sign-in</option>
+                        <option value="READY_FOR_FIRST_SIGN_IN">{linkedEmail ? "Allow sign-in" : "Ready for first sign-in"}</option>
                         <option value="INACTIVE">Inactive</option>
                       </select>
-                      <small>Choose whether this user should be able to sign in.</small>
+                      <small>{linkedEmail ? "Choose whether this linked Google account may sign in when setup is valid." : "Choose whether this user should be able to sign in."}</small>
                       <FieldError id="access-setting-error" message={fieldErrors.accessSetting} />
                     </label>
                   </div>
@@ -1378,7 +1412,7 @@ export function AgencySetupClient() {
                     <div>
                       <StateBadge state={selectedUser.state} />
                       <h4>{nextSetupAction(selectedUser)}</h4>
-                      <p>Access setting: {ACCESS_SETTING_LABELS[selectedUser.accessSetting]}</p>
+                      <p>Access setting: {accessSettingLabel(selectedUser)}</p>
                     </div>
                     {selectedUser.validationIssues.length ? (
                       <ul>

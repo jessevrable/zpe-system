@@ -42,7 +42,8 @@ import { AgencySetupClient } from "./src/agency-setup/agency-setup-client";
 const admin = {id:"qa-admin",setupVersion:1,displayName:"Sample Admin",approvedGoogleEmail:"admin@example.com",role:"ADMIN",repParticipation:false,accessSetting:"READY_FOR_FIRST_SIGN_IN",state:"ACTIVE",provider:{linked:true,status:"LINKED"},repProfile:null,validationIssues:[]};
 const manager = {id:"qa-manager",setupVersion:1,displayName:"Sample Manager",approvedGoogleEmail:"manager@example.com",role:"MANAGER",repParticipation:false,accessSetting:"READY_FOR_FIRST_SIGN_IN",state:"AWAITING_FIRST_SIGN_IN",provider:{linked:false,status:"UNLINKED"},repProfile:null,validationIssues:[]};
 const payload = {users:[admin,manager],roles:[],summary:{activeUsers:1,awaitingFirstSignIn:1,inactiveUsers:0,setupIssues:0,activeRepProfiles:0,missingRepSetup:0}};
-window.__qa = {requests:[],routerPaths:[],patchAttempts:0,postMode:"duplicate",postAttempts:0};
+const hasPersonalRep = location.search.includes("personal=1");
+window.__qa = {requests:[],routerPaths:[],patchAttempts:0,postMode:"duplicate",postAttempts:0,hasPersonalRep};
 if(location.pathname==="/" && !location.search.includes("direct=1")) { history.replaceState({page:"before"},"","/before"); history.pushState({page:"setup"},"","/agency-setup"); }
 window.addEventListener("popstate",()=>window.__qa.routerPaths.push(location.pathname));
 window.fetch = async (input,init={}) => {
@@ -90,7 +91,7 @@ async function prepareFixture(outDir) {
           contents: name === "link"
             ? 'import React from "react"; export default function Link({href,children,...props}) { return React.createElement("a",{...props,href},children); }'
             : name === "auth"
-              ? 'import React from "react"; export function useAuthSession(){return {state:{kind:"authenticated",context:{user:{id:"qa-admin"}}},refreshSession:async()=>{}}}; export function AuthControls({onSignOutRequest}){return React.createElement("button",{type:"button",onClick:()=>onSignOutRequest?.(async()=>{window.__qa.signOutCalls=(window.__qa.signOutCalls||0)+1;await new Promise(resolve=>setTimeout(resolve,30));const event=new Event("beforeunload",{cancelable:true});window.dispatchEvent(event);window.__qa.signOutPrevented=event.defaultPrevented;})},"Sign out");}'
+              ? 'import React from "react"; export function useAuthSession(){return {state:{kind:"authenticated",context:{user:{id:"qa-admin",agencyId:"qa-agency"}}},refreshSession:async()=>{}}}; export function resolveAuthenticatedPersonalRepContext(){return {kind:window.__qa.hasPersonalRep?"resolved":"protected"};} export function AuthControls({onSignOutRequest}){return React.createElement("button",{type:"button",onClick:()=>onSignOutRequest?.(async()=>{window.__qa.signOutCalls=(window.__qa.signOutCalls||0)+1;await new Promise(resolve=>setTimeout(resolve,30));const event=new Event("beforeunload",{cancelable:true});window.dispatchEvent(event);window.__qa.signOutPrevented=event.defaultPrevented;})},"Sign out");}'
               : 'export default new Proxy({}, { get: (_target,key) => String(key) });',
           loader: "js", resolveDir: appDir,
         }));
@@ -360,7 +361,7 @@ test("direct-entry Back keeps later edits guarded", browserTestOptions, async (t
 test("confirmed sign-out and in-app navigation avoid a second unload prompt", browserTestOptions, async (t) => {
   if (!browserPath || typeof WebSocket === "undefined") return t.skip("Requires local Edge/Chrome and Node WebSocket support.");
   const outDir = await getFixture();
-  const browser = await launch(outDir, "/?direct=1", t);
+  const browser = await launch(outDir, "/?direct=1&personal=1", t);
   const { evaluate } = browser;
   await setField(evaluate, "setup-name", "Unsaved for sign-out");
   await evaluate('[...document.querySelectorAll(".auth button")].find(x=>x.textContent==="Sign out").click();true');
@@ -465,7 +466,7 @@ test("clearing an invalid Add draft cancels its pending Back action", browserTes
 test("confirmed sidebar navigation leaves one Setup Back stop", browserTestOptions, async (t) => {
   if (!browserPath || typeof WebSocket === "undefined") return t.skip("Requires local Edge/Chrome and Node WebSocket support.");
   const outDir = await getFixture();
-  const browser = await launch(outDir, "/", t);
+  const browser = await launch(outDir, "/?personal=1", t);
   const { evaluate } = browser;
   await setField(evaluate, "setup-name", "Unsaved name");
   await waitFor(evaluate, 'Boolean(history.state?.__zpeAgencySetupGuard)', "unsaved navigation sentinel");

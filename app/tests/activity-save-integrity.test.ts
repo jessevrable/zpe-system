@@ -81,16 +81,23 @@ function parsed(calls = "12", sai = "2") {
 }
 async function save(store: MemoryStore, repId: RepId = "rep-jordan", options: {
   calls?: string; sai?: string; actionType?: "CREATE" | "UPDATE"; timestamp?: string;
+  expectedRevision?: Pick<ActivityOfficialRow, "updatedAt" | "editCount">;
 } = {}) {
+  const rowPath = `zpeFirstActivityTruthSliceReps/${repId}/activityRows/2026-10-13`;
+  const stored = store.data.get(rowPath)?.rowJson;
+  const currentRow = typeof stored === "string" ? JSON.parse(stored) as ActivityOfficialRow : undefined;
   return (await writer).persistActivityTruthWrite({
     store: store as unknown as Firestore,
-    rowPath: `zpeFirstActivityTruthSliceReps/${repId}/activityRows/2026-10-13`,
+    rowPath,
     tracePath: (id) => `zpeFirstActivityTruthSliceReps/${repId}/activityRows/2026-10-13/activityTrace/${id}`,
     actor: { id: repId === "rep-jordan" ? "user-jordan" : "user-taylor", displayName: repId },
     ownerRep: { id: repId, displayName: repId },
     identity: { kind: "B075_SMOKE" },
     parsed: parsed(options.calls, options.sai),
     actionType: options.actionType ?? "CREATE",
+    expectedRevision: options.actionType === "UPDATE"
+      ? options.expectedRevision ?? (currentRow && { updatedAt: currentRow.updatedAt, editCount: currentRow.editCount })
+      : undefined,
     timestamp: options.timestamp ?? "2026-10-13T12:00:00.000Z",
   });
 }
@@ -188,6 +195,28 @@ test("missing row update stays missing rather than producing an accepted zero ro
   await assert.rejects(() => save(store, "rep-jordan", { actionType: "UPDATE" }),
     (error: unknown) => (error as { protectedReason?: string }).protectedReason === "MISSING_ACTIVITY_ROW");
   assert.equal(store.data.size, 0);
+});
+
+test("CREATE after an incomplete read cannot replace a previously saved day", async () => {
+  const store = new MemoryStore();
+  await save(store, "rep-jordan", { calls: "10", sai: "5" });
+  const before = store.snapshot();
+  await assert.rejects(() => save(store, "rep-jordan", { calls: "11", sai: "0", actionType: "CREATE" }),
+    (error: unknown) => (error as { protectedReason?: string }).protectedReason === "ACTIVITY_ROW_CONFLICT");
+  assert.equal(store.snapshot(), before);
+});
+
+test("stale editor cannot replace a newer saved row after another tab edits", async () => {
+  const store = new MemoryStore();
+  const initial = await save(store, "rep-jordan", { calls: "10", sai: "0" });
+  const expectedRevision = { updatedAt: initial.row.updatedAt, editCount: initial.row.editCount };
+  await save(store, "rep-jordan", { calls: "20", sai: "0", actionType: "UPDATE",
+    expectedRevision, timestamp: "2026-10-13T12:01:00.000Z" });
+  const before = store.snapshot();
+  await assert.rejects(() => save(store, "rep-jordan", { calls: "10", sai: "1", actionType: "UPDATE",
+    expectedRevision, timestamp: "2026-10-13T12:02:00.000Z" }),
+    (error: unknown) => (error as { protectedReason?: string }).protectedReason === "ACTIVITY_ROW_CONFLICT");
+  assert.equal(store.snapshot(), before);
 });
 
 test("two non-Ava reps reconcile independent totals after synthetic save/edit/reload", async () => {
@@ -293,6 +322,8 @@ test("actual Activity routes preserve opaque REP and explicit Admin own identiti
   const credential = getApps()[0].options.credential!;
   const accessToken = mock.method(credential, "getAccessToken", async () => ({ access_token: "synthetic-no-network-token", expires_in: 3600 }));
   let allowSyntheticRead = false;
+  let paginateOwnerId: string | undefined;
+  let failSecondPage = false;
   const network = mock.method(globalThis, "fetch", async (input: string | URL | Request) => {
     assert.equal(allowSyntheticRead, true, "No unplanned fixture network call");
     const url = new URL(String(input));
@@ -300,9 +331,18 @@ test("actual Activity routes preserve opaque REP and explicit Admin own identiti
     assert.ok(url.pathname.includes("/projects/zpe-synthetic-activity-tests/"));
     const ownerId = decodeURIComponent(url.pathname.split("/zpeFirstActivityTruthSliceReps/")[1]?.split("/")[0] ?? "");
     assert.ok(fixtures.some((item) => item.rep.id === ownerId));
-    return new Response(JSON.stringify({ documents: [...store.data.entries()]
+    const documents = [...store.data.entries()]
       .filter(([key, data]) => key.startsWith(`zpeFirstActivityTruthSliceReps/${ownerId}/activityRows/`) && typeof data.rowJson === "string")
-      .map(([, data]) => ({ fields: { rowJson: { stringValue: data.rowJson } } })) }), { status: 200 });
+      .map(([, data]) => ({ fields: { rowJson: { stringValue: data.rowJson } } }));
+    if (ownerId === paginateOwnerId) {
+      if (failSecondPage && url.searchParams.get("pageToken") === "page-two") {
+        return new Response("synthetic continuation failure", { status: 500 });
+      }
+      return new Response(JSON.stringify(url.searchParams.get("pageToken") === "page-two"
+        ? { documents: documents.slice(1) }
+        : { documents: documents.slice(0, 1), nextPageToken: "page-two" }), { status: 200 });
+    }
+    return new Response(JSON.stringify({ documents }), { status: 200 });
   });
   mock.timers.enable({ apis: ["Date"], now });
   try {
@@ -340,6 +380,18 @@ test("actual Activity routes preserve opaque REP and explicit Admin own identiti
     assert.equal(network.mock.callCount(), readCalls);
     allowSyntheticRead = false;
     const before = store.snapshot();
+    const conflictingCreate = await send("jordan", "2026-10-13", {
+      formValues: { ...createInitialActivityFormValues("2026-10-13"), calls: "99" },
+    });
+    assert.equal(conflictingCreate.status, 409);
+    assert.equal((await conflictingCreate.json()).protectedReason, "ACTIVITY_ROW_CONFLICT");
+    const missingRevisionEdit = await send("jordan", "2026-10-13", {
+      actionType: "UPDATE",
+      formValues: { ...createInitialActivityFormValues("2026-10-13"), calls: "99" },
+    });
+    assert.equal(missingRevisionEdit.status, 409);
+    assert.equal((await missingRevisionEdit.json()).protectedReason, "ACTIVITY_ROW_CONFLICT");
+    assert.equal(store.snapshot(), before);
     const future = await send("jordan", "2026-10-14");
     assert.equal(future.status, 400);
     assert.equal((await future.json()).protectedReason, "FUTURE_DATE");
@@ -381,9 +433,27 @@ test("actual Activity routes preserve opaque REP and explicit Admin own identiti
     assert.equal(failed.status, 502);
     const failure = await failed.json();
     assert.equal(failure.protectedReason, "WRITE_OUTCOME_UNCONFIRMED");
-    assert.match(failure.message, /Reload Activity/);
+    assert.match(failure.message, /Refresh saved Activity here/);
+    assert.doesNotMatch(failure.message, /reload/i);
     assert.equal(store.snapshot(), beforeFailure);
     assert.equal(network.mock.callCount(), readCalls);
+    store.fail = undefined;
+    allowSyntheticRead = true;
+    paginateOwnerId = fixture("jordan").rep.id;
+    const pagedRead = await GET(new NextRequest("http://localhost/api/august-mvp/activity-truth", {
+      headers: { cookie: "zpe_session=provider-jordan" },
+    }));
+    assert.equal(pagedRead.status, 200);
+    const pagedPayload = await pagedRead.json();
+    assert.deepEqual(pagedPayload.rows.map((row: ActivityOfficialRow) => row.date).sort(), ["2026-08-01", "2026-10-13"]);
+    failSecondPage = true;
+    const incompleteRead = await GET(new NextRequest("http://localhost/api/august-mvp/activity-truth", {
+      headers: { cookie: "zpe_session=provider-jordan" },
+    }));
+    assert.equal(incompleteRead.status, 502);
+    const incompletePayload = await incompleteRead.json();
+    assert.equal(incompletePayload.ok, false);
+    assert.equal(incompletePayload.protectedReason, "READ_FAILURE");
   } finally {
     mock.timers.reset();
     collection.mock.restore(); transaction.mock.restore(); verify.mock.restore(); accessToken.mock.restore(); network.mock.restore();

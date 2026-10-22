@@ -16,7 +16,7 @@ type FirestoreDocument = { fields?: Record<string, FirestoreValue> };
 
 export class ActivityTruthWriteError extends Error {
   constructor(
-    readonly protectedReason: "MISSING_ACTIVITY_ROW" | "SCHEMA_OR_VERSION_MISMATCH" | "UNAUTHORIZED_ACTOR",
+    readonly protectedReason: "ACTIVITY_ROW_CONFLICT" | "MISSING_ACTIVITY_ROW" | "SCHEMA_OR_VERSION_MISMATCH" | "UNAUTHORIZED_ACTOR",
     detail: string,
     readonly status = 502,
   ) { super(detail); }
@@ -36,10 +36,12 @@ export type ActivityWriteIdentity =
       userId: string;
     };
 
+export type ActivityRowRevision = Pick<ActivityOfficialRow, "updatedAt" | "editCount">;
+
 function identityChanged(): never {
   throw new ActivityTruthWriteError(
     "UNAUTHORIZED_ACTOR",
-    "Current production Activity identity is no longer eligible. Reload Activity before trying again.",
+    "Current Activity access is no longer eligible. These entries were not saved. Refresh saved Activity here to check access; ask an administrator if access should be restored.",
     403,
   );
 }
@@ -370,7 +372,7 @@ function matchesSubmission(row: ActivityOfficialRow, parsed: ParsedActivityEntry
 
 /** Both existing documents are written atomically; retries never manufacture a second accepted edit. */
 export async function persistActivityTruthWrite({
-  store, rowPath, tracePath, actor, ownerRep, identity, parsed, actionType, timestamp,
+  store, rowPath, tracePath, actor, ownerRep, identity, parsed, actionType, expectedRevision, rowId, timestamp,
 }: {
   store: Pick<Firestore, "doc" | "runTransaction">;
   rowPath: string;
@@ -380,6 +382,8 @@ export async function persistActivityTruthWrite({
   identity: ActivityWriteIdentity;
   parsed: ParsedActivityEntry;
   actionType: "CREATE" | "UPDATE";
+  expectedRevision?: ActivityRowRevision;
+  rowId?: string;
   timestamp: string;
 }): Promise<{ row: ActivityOfficialRow; trace: ActivityTraceEntry }> {
   return store.runTransaction(async (transaction: Transaction) => {
@@ -404,6 +408,10 @@ export async function persistActivityTruthWrite({
       throw new ActivityTruthWriteError("MISSING_ACTIVITY_ROW", "Requested production Activity row is missing for update.", 404);
     }
 
+    if (actionType === "UPDATE" && rowId && rowId !== existingRow?.id) {
+      throw new ActivityTruthWriteError("ACTIVITY_ROW_CONFLICT", "This Activity day changed since it was loaded. Your entries were not saved; review the latest saved row before trying again.", 409);
+    }
+
     if (existingRow && matchesSubmission(existingRow, parsed, currentActor.id)) {
       const previousTrace = await transaction.get(store.doc(tracePath(traceIdForRow(existingRow))));
       if (previousTrace.exists) {
@@ -420,6 +428,15 @@ export async function persistActivityTruthWrite({
         return { row: existingRow, trace };
       }
       // Legacy rows used random trace IDs. A normal audited update establishes the deterministic receipt.
+    }
+
+    if (existingRow && actionType === "CREATE" && !matchesSubmission(existingRow, parsed, currentActor.id)) {
+      throw new ActivityTruthWriteError("ACTIVITY_ROW_CONFLICT", "This Activity day already has saved entries. Your entries were not saved; review the saved row before trying again.", 409);
+    }
+    if (actionType === "UPDATE" && (!expectedRevision ||
+        expectedRevision.updatedAt !== existingRow?.updatedAt ||
+        expectedRevision.editCount !== existingRow?.editCount)) {
+      throw new ActivityTruthWriteError("ACTIVITY_ROW_CONFLICT", "This Activity day changed since it was loaded. Your entries were not saved; review the latest saved row before trying again.", 409);
     }
 
     const row = buildProductionRow({ actor: currentActor, ownerRep: currentOwnerRep, existingRow, parsed, timestamp });

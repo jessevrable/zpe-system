@@ -126,15 +126,6 @@ function resolveSaiTargetProgress({
   const targetValue = target.targetValue;
   const remaining = Math.max(targetValue - actual, 0);
 
-  if (remaining > 0 && workdays.remainingWorkdaysIncludingToday <= 0) {
-    return protectedRepStatsValue(
-      "NOT_COMPUTABLE",
-      "Protected",
-      "Protected",
-      true,
-    );
-  }
-
   const expectedThroughToday =
     targetValue * (workdays.elapsedWorkdays / workdays.totalWorkdays);
   const projectedFinish = (actual / workdays.elapsedWorkdays) * workdays.totalWorkdays;
@@ -154,7 +145,11 @@ function resolveSaiTargetProgress({
       projectedFinish,
       projectedGapOrSurplus: projectedFinish - targetValue,
       neededPerRemainingWorkday:
-        remaining === 0 ? 0 : remaining / workdays.remainingWorkdaysIncludingToday,
+        remaining === 0
+          ? 0
+          : workdays.remainingWorkdaysIncludingToday > 0
+            ? remaining / workdays.remainingWorkdaysIncludingToday
+            : undefined,
       workdays,
     },
     samePeriod ? copy.computedSamePeriodDetail : copy.computedDifferentPeriodDetail,

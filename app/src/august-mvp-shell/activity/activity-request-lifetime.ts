@@ -17,12 +17,55 @@ export function getActivityVisibleMonthDate(
   return `${(firstDraftDate ?? today).slice(0, 7)}-01`;
 }
 
+/** Agency calendar month keys that the own-Rep self-edit window can show. */
+export function getActivityEditableMonthKeys(today: string): readonly string[] {
+  const [year, month] = today.slice(0, 7).split("-").map(Number);
+  return [0, 1, 2].map((offset) => {
+    const date = new Date(Date.UTC(year, month - 1 - offset, 1));
+    return `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(2, "0")}`;
+  });
+}
+
+export function getActivityRolloverSelection({
+  previousToday, today, selectedMonthKey, selectedDayKey, pendingPriorMonthDraft,
+}: {
+  previousToday: string;
+  today: string;
+  selectedMonthKey: string;
+  selectedDayKey: string;
+  pendingPriorMonthDraft: boolean;
+}): { monthKey: string; dayKey: string } {
+  const priorMonth = previousToday.slice(0, 7);
+  const currentMonth = today.slice(0, 7);
+  if (selectedDayKey !== previousToday || selectedMonthKey !== priorMonth ||
+      (priorMonth !== currentMonth && pendingPriorMonthDraft)) {
+    return { monthKey: selectedMonthKey, dayKey: selectedDayKey };
+  }
+  return { monthKey: currentMonth, dayKey: today };
+}
+
 export function createActivitySaveGate() {
   let pending = false;
   return {
     tryBegin() { if (pending) return false; pending = true; return true; },
     end() { pending = false; },
   };
+}
+
+/** A successful submitted batch cannot authorize departure after a newer edit. */
+export function canLeaveAfterActivitySave({
+  savedCount, attemptedCount, failedCount, uncertainCount,
+  editRevisionAtSubmit, editRevisionNow,
+}: {
+  savedCount: number;
+  attemptedCount: number;
+  failedCount: number;
+  uncertainCount: number;
+  editRevisionAtSubmit: number;
+  editRevisionNow: number;
+}): boolean {
+  return savedCount === attemptedCount && failedCount === 0 && uncertainCount === 0 &&
+    editRevisionAtSubmit === editRevisionNow;
 }
 
 export function clearConfirmedActivityDrafts(
@@ -42,7 +85,7 @@ export function getActivityBatchSaveMessage(
 ): string {
   if (unconfirmed > 0) {
     const prefix = saved > 0 ? `Saved ${saved} day${saved === 1 ? "" : "s"}. ` : "";
-    return prefix + "One or more saves could not be confirmed. Reload Activity before trying again.";
+    return prefix + "One save could not be confirmed. Refresh saved Activity here to reconcile it; remaining entries are still in this session.";
   }
   if (saved > 0) return failed > 0
     ? `Saved ${saved} day${saved === 1 ? "" : "s"}; ${failed} not saved.`

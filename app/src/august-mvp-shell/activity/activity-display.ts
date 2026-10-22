@@ -53,7 +53,7 @@ export function getActivityStorageStatusDisplay(
     return {
       modeLabel,
       stateLabel: "Save unconfirmed",
-      detail: "Reload Activity before trying again.",
+      detail: "Refresh saved Activity here to confirm the result. Your unsaved entries remain in this session.",
     };
   }
 
@@ -70,7 +70,7 @@ export function getActivityWriteFailureDisplay(
   result: Extract<ActivityRepositoryWriteResult, { ok: false }>,
 ): string {
   if (result.protectedReason === "WRITE_OUTCOME_UNCONFIRMED") {
-    return "Save could not be confirmed. Reload Activity before trying again.";
+    return "Save could not be confirmed. Refresh saved Activity here to reconcile it; keep this page open with your entries.";
   }
-  return protectedReasonNeedsSetup(result.protectedReason) ? "Needs setup" : "Not saved";
+  return result.message || (protectedReasonNeedsSetup(result.protectedReason) ? "Needs setup" : "Not saved");
 }

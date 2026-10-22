@@ -43,6 +43,7 @@ export type ProductionActivityTruthProtectedReason =
   | "MISSING_LIFECYCLE_CONTEXT"
   | "MISSING_OFFICIAL_GOAL_CONTEXT"
   | "MISSING_ACTIVITY_ROW"
+  | "ACTIVITY_ROW_CONFLICT"
   | "CALCULATION_NOT_COMPUTABLE"
   | "SCHEMA_OR_VERSION_MISMATCH"
   | "IMPORT_SEED_OR_MIGRATION_INCOMPLETE"
@@ -78,6 +79,7 @@ export type ProductionActivityTruthWriteResult =
 
 type ProductionActivityTruthWriteRequest = {
   actionType: "CREATE" | "UPDATE";
+  expectedRevision?: Pick<ActivityOfficialRow, "updatedAt" | "editCount">;
   formValues: ActivityEntryFormValues;
   rowId?: string;
 };
@@ -124,6 +126,7 @@ function isProtectedReason(value: unknown): value is ProductionActivityTruthProt
       "MISSING_LIFECYCLE_CONTEXT",
       "MISSING_OFFICIAL_GOAL_CONTEXT",
       "MISSING_ACTIVITY_ROW",
+      "ACTIVITY_ROW_CONFLICT",
       "CALCULATION_NOT_COMPUTABLE",
       "SCHEMA_OR_VERSION_MISMATCH",
       "IMPORT_SEED_OR_MIGRATION_INCOMPLETE",
@@ -226,7 +229,7 @@ export async function writeProductionActivityTruthRow(
           },
         ],
         protectedReason: "WRITE_OUTCOME_UNCONFIRMED",
-        message: "Save could not be confirmed. Reload Activity before trying again.",
+        message: "Save could not be confirmed. Refresh saved Activity here to reconcile it; keep this page open with your entries.",
       };
     }
 
@@ -242,7 +245,7 @@ export async function writeProductionActivityTruthRow(
         },
       ],
       protectedReason: "WRITE_OUTCOME_UNCONFIRMED",
-      message: "Save could not be confirmed. Reload Activity before trying again.",
+      message: "Save could not be confirmed. Refresh saved Activity here to reconcile it; keep this page open with your entries.",
     };
   }
 }

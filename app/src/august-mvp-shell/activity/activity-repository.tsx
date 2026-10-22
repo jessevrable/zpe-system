@@ -71,6 +71,7 @@ export type ActivityRepositoryWriteInput = {
   ownerRep: Rep | undefined;
   mapping: UserRepMapping | undefined;
   formValues: ActivityEntryFormValues;
+  expectedRevision?: { updatedAt: string; editCount: number };
 };
 
 export type ActivityRepositoryWriteResult =
@@ -115,6 +116,10 @@ type ActivityRepositoryContextValue = {
   durableStorageStatus: ActivityRepositoryDurableStorageStatus;
   listActivityRowsForRep: (repId: Rep["id"]) => readonly ActivityOfficialRow[];
   listActivityTrace: (rowId?: string) => readonly ActivityTraceEntry[];
+  refreshActivityRows: () => Promise<
+    | { ok: true; rows: readonly ActivityOfficialRow[] }
+    | { ok: false; message: string }
+  >;
   rows: readonly ActivityOfficialRow[];
   trace: readonly ActivityTraceEntry[];
   updateActivityRow: (
@@ -672,6 +677,46 @@ function ActivityRepositorySessionScope({ children }: { children: ReactNode }) {
     initialActivityRepositoryState,
   );
 
+  const refreshActivityRows = useCallback(async (): Promise<
+    | { ok: true; rows: readonly ActivityOfficialRow[] }
+    | { ok: false; message: string }
+  > => {
+    if (!PRODUCTION_ACTIVITY_TRUTH_MODE) {
+      const durableState = readDurableActivityState();
+      repositoryStateRef.current = durableState;
+      setRepositoryState(durableState);
+      return durableState.durableStorageStatus.kind === "available"
+        ? { ok: true, rows: durableState.rows }
+        : { ok: false, message: durableState.durableStorageStatus.detail };
+    }
+    const requestGeneration = requestLifetime.capture();
+    const readResult = await readProductionActivityTruthRows();
+    if (!requestLifetime.isCurrent(requestGeneration)) {
+      return { ok: false, message: "Activity session changed during refresh." };
+    }
+    if (!readResult.ok) {
+      const nextState: ActivityRepositoryState = {
+        ...repositoryStateRef.current,
+        durableStorageStatus: {
+          kind: "protected",
+          reason: readResult.protectedReason,
+          detail: readResult.detail,
+        },
+      };
+      repositoryStateRef.current = nextState;
+      setRepositoryState(nextState);
+      return { ok: false, message: readResult.detail };
+    }
+    const nextState: ActivityRepositoryState = {
+      durableStorageStatus: { kind: "available", detail: readResult.detail },
+      rows: mergeActivityRows(readResult.rows, repositoryStateRef.current.rows),
+      trace: mergeActivityTrace(readResult.trace, repositoryStateRef.current.trace),
+    };
+    repositoryStateRef.current = nextState;
+    setRepositoryState(nextState);
+    return { ok: true, rows: nextState.rows };
+  }, [requestLifetime]);
+
   useEffect(() => {
     if (authSessionState.kind === "loading") {
       return;
@@ -724,8 +769,8 @@ function ActivityRepositorySessionScope({ children }: { children: ReactNode }) {
               reason: readResult.protectedReason,
               detail: readResult.detail,
             },
-            rows: [],
-            trace: [],
+            rows: repositoryStateRef.current.rows,
+            trace: repositoryStateRef.current.trace,
           };
 
           repositoryStateRef.current = nextState;
@@ -798,40 +843,48 @@ function ActivityRepositorySessionScope({ children }: { children: ReactNode }) {
           : currentRepositoryState.rows.find((candidate) => candidate.id === rowId);
 
       if (PRODUCTION_ACTIVITY_TRUTH_MODE) {
-        if (currentRepositoryState.durableStorageStatus.kind === "protected" &&
-            currentRepositoryState.durableStorageStatus.reason === "WRITE_OUTCOME_UNCONFIRMED") {
+        if (currentRepositoryState.durableStorageStatus.kind !== "available") {
           return {
             ok: false,
-            issues: [{ field: "date", message: "Reload Activity before trying again." }],
-            protectedReason: "WRITE_OUTCOME_UNCONFIRMED",
-            message: "Save could not be confirmed. Reload Activity before trying again.",
+            issues: [{ field: "date", message: "Saved Activity must be verified before editing." }],
+            protectedReason: currentRepositoryState.durableStorageStatus.kind === "protected" &&
+              currentRepositoryState.durableStorageStatus.reason === "WRITE_OUTCOME_UNCONFIRMED"
+              ? "WRITE_OUTCOME_UNCONFIRMED" : "STALE_OR_NOT_YET_LOADED",
+            message: "Saved Activity is not verified. Refresh Activity before saving.",
           };
         }
         const requestGeneration = requestLifetime.capture();
         const staleResult = {
           ok: false as const,
-          issues: [{ field: "date" as const, message: "Activity session changed. Reload before saving." }],
+          issues: [{ field: "date" as const, message: "Activity session changed. Refresh saved Activity before saving." }],
           protectedReason: "STALE_OR_NOT_YET_LOADED" as const,
-          message: "Activity session changed. Reload before saving.",
+          message: "Activity session changed. Refresh saved Activity before saving. Your entries remain on this page.",
         };
         if (!requestLifetime.isCurrent(requestGeneration)) return staleResult;
+        if (actionType === "UPDATE" && !input.expectedRevision) {
+          return {
+            ok: false,
+            issues: [{ field: "date", message: "The original saved version is unavailable." }],
+            protectedReason: "STALE_OR_NOT_YET_LOADED",
+            message: "The original saved version is unavailable. Refresh Activity before saving.",
+          };
+        }
         const productionResult = await writeProductionActivityTruthRow({
           actionType,
           formValues: input.formValues,
           rowId,
+          expectedRevision: actionType === "UPDATE" ? input.expectedRevision : undefined,
         });
 
         if (!requestLifetime.isCurrent(requestGeneration)) return staleResult;
         if (!productionResult.ok) {
+          const uncertain = productionResult.protectedReason === "WRITE_OUTCOME_UNCONFIRMED";
           const nextState = {
             ...repositoryStateRef.current,
-            durableStorageStatus: {
-              ...(repositoryStateRef.current.durableStorageStatus.kind === "protected" &&
-                  repositoryStateRef.current.durableStorageStatus.reason === "WRITE_OUTCOME_UNCONFIRMED"
-                ? repositoryStateRef.current.durableStorageStatus
-                : { kind: "protected" as const, reason: productionResult.protectedReason,
-                    detail: productionResult.message }),
-            },
+            durableStorageStatus: uncertain
+              ? { kind: "protected" as const, reason: "WRITE_OUTCOME_UNCONFIRMED" as const,
+                  detail: productionResult.message }
+              : repositoryStateRef.current.durableStorageStatus,
             trace: productionResult.trace
               ? [productionResult.trace, ...repositoryStateRef.current.trace]
               : repositoryStateRef.current.trace,
@@ -1081,6 +1134,7 @@ function ActivityRepositorySessionScope({ children }: { children: ReactNode }) {
       durableStorageStatus: repositoryState.durableStorageStatus,
       listActivityRowsForRep,
       listActivityTrace,
+      refreshActivityRows,
       rows: repositoryState.rows,
       trace: repositoryState.trace,
       updateActivityRow,
@@ -1092,6 +1146,7 @@ function ActivityRepositorySessionScope({ children }: { children: ReactNode }) {
       repositoryState.trace,
       listActivityRowsForRep,
       listActivityTrace,
+      refreshActivityRows,
       updateActivityRow,
     ],
   );

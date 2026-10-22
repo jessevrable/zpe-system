@@ -13,6 +13,7 @@ import {
 } from "../activity/activity-display";
 import type { DailyActivityGoal } from "../mvp-setup/types";
 import { buildPersonalProgressModel } from "../stats/personal-progress";
+import { useAgencyDateClock } from "../stats/agency-date-clock";
 import { getPersonalValueLabel } from "../stats/activity-read-state";
 import type { GoalProgressResult, PeriodMetricRollup } from "../stats/types";
 import { usePrivatePlanningSession } from "./private-planning-session-state";
@@ -167,7 +168,9 @@ function WhatItTakesCard({ progress }: { progress: GoalProgressResult }) {
           <span className="august-card__eyebrow">Default workdays</span>
           <h3>What It Takes</h3>
         </div>
-        <strong>{formatDecimal(progress.value.neededPerRemainingWorkday)}</strong>
+        <strong>{progress.value.neededPerRemainingWorkday === undefined
+          ? "No workdays remain"
+          : formatDecimal(progress.value.neededPerRemainingWorkday)}</strong>
       </div>
       <dl className="august-detail-list">
         <div>
@@ -217,7 +220,7 @@ export function ActivityRowCountCard({
 }
 
 export function GoalsPanel() {
-  const now = useMemo(() => new Date(), []);
+  const now = useAgencyDateClock();
   const { state } = useAuthSession();
   const personalRep = resolveAuthenticatedPersonalRepContext(state);
   const { durableStorageStatus, listActivityRowsForRep } = useActivityRepository();

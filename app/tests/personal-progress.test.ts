@@ -288,6 +288,39 @@ test("configured private planning preserves checking and unavailable source stat
   }
 });
 
+test("month-end keeps known private progress when no workdays remain", () => {
+  const monthEnd = new Date("2026-10-31T17:00:00Z"); // Saturday, Chicago agency date.
+  const value = buildPersonalProgressModel({
+    activityReadState: { kind: "available" },
+    dailyGoals: [],
+    goal: undefined,
+    now: monthEnd,
+    privatePlanningTarget: { periodKey: "2026-10", targetValue: 10 },
+    repId,
+    rows: [row("october-last", "2026-10-30", { soldAllstateItems: 6 })],
+  }).privatePlanningProgress;
+
+  assert.equal(value.kind, "computed");
+  if (value.kind === "computed") {
+    assert.equal(value.value.actual, 6);
+    assert.equal(value.value.target, 10);
+    assert.equal(value.value.remaining, 4);
+    assert.equal(value.value.gapOrSurplus, -4);
+    assert.equal(value.value.workdays.remainingWorkdaysIncludingToday, 0);
+    assert.equal(value.value.neededPerRemainingWorkday, undefined);
+  }
+});
+
+test("personal periods advance at Chicago midnight, including the fall DST boundary", () => {
+  const beforeMidnight = getCurrentRepStatsPeriods(new Date("2026-11-01T04:59:00Z"));
+  const afterMidnight = getCurrentRepStatsPeriods(new Date("2026-11-01T05:01:00Z"));
+
+  assert.equal(beforeMidnight.find((period) => period.kind === "day")?.key, "2026-10-31");
+  assert.equal(beforeMidnight.find((period) => period.kind === "month")?.key, "2026-10");
+  assert.equal(afterMidnight.find((period) => period.kind === "day")?.key, "2026-11-01");
+  assert.equal(afterMidnight.find((period) => period.kind === "month")?.key, "2026-11");
+});
+
 test("server-rendered Activity summary distinguishes loading, failed, empty, and recorded zero", () => {
   const cases = [
     { status: readStates[0], rows: [row("old", "2026-10-14", { calls: 999 })], label: "Loading" },
