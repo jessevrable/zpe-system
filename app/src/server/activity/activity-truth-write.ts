@@ -341,6 +341,11 @@ export function parseStoredRow(document: FirestoreDocument): ActivityOfficialRow
     return typeof value === "number" && Number.isFinite(value) && value >= 0 &&
       (field.kind !== "whole" || Number.isSafeInteger(value));
   });
+  const validEntryLineage = record(parsed) &&
+    ((parsed.userRepMappingStatus === "RESOLVED_SELF_ENTRY" && parsed.selfEntry === true) ||
+      (parsed.userRepMappingStatus === "ADMIN_AMENDMENT" && parsed.selfEntry === false &&
+        parsed.status === "PRODUCTION_OFFICIAL_UPDATED" && Number.isSafeInteger(parsed.editCount) &&
+        parsed.editCount > 0));
   if (
     !record(parsed) || typeof parsed.id !== "string" || !parsed.id ||
     typeof parsed.date !== "string" || !parseDateInput(parsed.date) ||
@@ -357,7 +362,7 @@ export function parseStoredRow(document: FirestoreDocument): ActivityOfficialRow
     !record(parsed.sourceProvenance) || parsed.sourceProvenance.appLocalOnly !== false ||
     parsed.sourceProvenance.dogfoodMigrated !== false ||
     parsed.status !== "PRODUCTION_OFFICIAL_ACCEPTED" && parsed.status !== "PRODUCTION_OFFICIAL_UPDATED" ||
-    parsed.userRepMappingStatus !== "RESOLVED_SELF_ENTRY" || parsed.selfEntry !== true ||
+    !validEntryLineage ||
     parsed.boundary !== PRODUCTION_ACTIVITY_TRUTH_SLICE_BOUNDARY ||
     parsed.storageMode !== "FIRESTORE_FIRST_ACTIVITY_TRUTH_SLICE" ||
     parsed.productionPersistence !== true ||

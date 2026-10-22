@@ -157,6 +157,27 @@ test("older saved row is amended with Admin actor, target owner and full revisio
   assert.equal(trace.amendment?.priorRevision.editCount, 0);
   assert.equal(trace.amendment?.resultingRevision.editCount, 1);
   assert.equal((await amend(store)).row.editCount, 1, "uncertain retry returns the accepted amendment");
+  const later = await (await writer).persistAdminActivityAmendment({
+    store: store as unknown as Firestore, actor, targetRepId: "rep-one", parsed: amendment("23"),
+    rowId: row.id, expectedRevision: { updatedAt: row.updatedAt, editCount: row.editCount },
+    timestamp: "2026-10-22T18:00:01.000Z",
+  });
+  assert.equal(later.row.values.calls, 23, "a later audited correction can read the prior Admin-amended row");
+  assert.equal(later.row.editCount, 2);
+});
+
+test("stored Admin rows with an invalid amendment lineage still fail closed", async () => {
+  for (const mismatch of [
+    { selfEntry: true, status: "PRODUCTION_OFFICIAL_UPDATED", editCount: 1 },
+    { selfEntry: false, status: "PRODUCTION_OFFICIAL_ACCEPTED", editCount: 1 },
+    { selfEntry: false, status: "PRODUCTION_OFFICIAL_UPDATED", editCount: 0 },
+  ]) {
+    const store = await fixture();
+    store.put(rowPath, { rowJson: JSON.stringify({ ...originalRow(),
+      userRepMappingStatus: "ADMIN_AMENDMENT", ...mismatch }) });
+    await assert.rejects(() => amend(store), (error: unknown) =>
+      (error as { protectedReason?: string }).protectedReason === "SCHEMA_OR_VERSION_MISMATCH");
+  }
 });
 
 test("detail-only Admin amendment preserves prior and resulting official detail in its immutable receipt", async () => {
