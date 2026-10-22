@@ -21,7 +21,8 @@ import { removeAllPendingActivity, removeOtherRepPendingActivity,
   removeUserPendingActivity } from "../august-mvp-shell/activity/activity-pending-recovery";
 import { AccountMenu } from "./account-menu";
 import { performConfirmedSignOut } from "./confirmed-sign-out";
-import { clearAdminPending, purgeAdminPendingForActor, purgeAdminPendingOnConfirmedForbidden } from "../august-mvp-shell/activity/admin-activity-recovery";
+import { clearAdminPending, purgeAdminPendingForActor, purgeAdminPendingOnConfirmedForbidden,
+  removeOtherActorAdminPending } from "../august-mvp-shell/activity/admin-activity-recovery";
 import { requestActivityDeparture } from "./activity-leave-request";
 import { getFirebaseClientAuth } from "./firebase-client";
 import { readSessionRefreshResult } from "./session-refresh-result";
@@ -118,10 +119,12 @@ export function AuthSessionProvider({ children }: { children: ReactNode }) {
           }
         }
       } catch { /* Device recovery cannot establish or revoke the server session. */ }
-      if (next.context.role !== "ADMIN" || !next.context.capabilities.includes("AMEND_ACTIVITY") ||
-        (prior.kind === "authenticated" && (next.context.user.id !== prior.context.user.id ||
-          next.context.user.agencyId !== prior.context.user.agencyId))) {
+      if (next.context.role !== "ADMIN" || !next.context.capabilities.includes("AMEND_ACTIVITY")) {
         try { clearAdminPending(window.localStorage); } catch { /* Scope checks still guard restoration. */ }
+      } else {
+        try { removeOtherActorAdminPending(window.localStorage, {
+          agencyId: next.context.user.agencyId, userId: next.context.user.id,
+        }); } catch { /* Scope checks still guard restoration. */ }
       }
     }
     stateRef.current = next;

@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { clearAdminPending, listAdminPending, purgeAdminPendingForActor, purgeAdminPendingOnConfirmedForbidden, removeMatchingAdminPending,
+  removeOtherActorAdminPending,
   writeAdminPending, type AdminRecoveryRecord } from "../src/august-mvp-shell/activity/admin-activity-recovery";
 import { createInitialActivityFormValues } from "../src/august-mvp-shell/activity/validation";
 import { readSessionRefreshResult } from "../src/auth/session-refresh-result";
@@ -57,6 +58,20 @@ test("confirmed authority loss purges only the denied actor or selected Rep's de
   assert.equal(purgeAdminPendingForActor(store as Storage,
     { agencyId: "agency-one", userId: "admin-one" }), 1);
   assert.equal(store.length, 1);
+  assert.equal(listAdminPending(store as Storage,
+    { agencyId: "agency-one", userId: "admin-two", repId: "rep-one" }, 100_001).length, 1);
+});
+
+test("fresh Admin authentication retains only the verified actor's pending edits after a cold start", () => {
+  const store = new StorageFixture();
+  writeAdminPending(store as Storage, record("admin-one"));
+  writeAdminPending(store as Storage, record("admin-two"));
+  writeAdminPending(store as Storage, { ...record("admin-two", "rep-two"),
+    scope: { ...record("admin-two", "rep-two").scope, agencyId: "other-agency" } });
+  assert.equal(removeOtherActorAdminPending(store as Storage,
+    { agencyId: "agency-one", userId: "admin-two" }, 100_001), 2);
+  assert.equal(listAdminPending(store as Storage,
+    { agencyId: "agency-one", userId: "admin-one", repId: "rep-one" }, 100_001).length, 0);
   assert.equal(listAdminPending(store as Storage,
     { agencyId: "agency-one", userId: "admin-two", repId: "rep-one" }, 100_001).length, 1);
 });

@@ -6,6 +6,7 @@ import type { Firestore } from "firebase-admin/firestore";
 import type { ActivityOfficialRow } from "../src/august-mvp-shell/activity/types";
 import { PRODUCTION_ACTIVITY_TRUTH_SLICE_BOUNDARY } from "../src/august-mvp-shell/activity/types";
 import { createInitialActivityFormValues, validateActivityEntryForm } from "../src/august-mvp-shell/activity/validation";
+import { filterRowsForRepAndPeriod, sumActivityRows } from "../src/august-mvp-shell/stats/metrics";
 
 const testRequire = createRequire(import.meta.url);
 const compiledModules = resolve(process.cwd(), "node_modules/next/dist/compiled");
@@ -164,6 +165,14 @@ test("older saved row is amended with Admin actor, target owner and full revisio
   });
   assert.equal(later.row.values.calls, 23, "a later audited correction can read the prior Admin-amended row");
   assert.equal(later.row.editCount, 2);
+  const repPeriod = { kind: "month" as const, key: "2026-06", label: "June", rangeLabel: "June 2026",
+    startsAt: new Date(2026, 5, 1), endsAt: new Date(2026, 5, 30) };
+  const persisted = (await writer).parseStoredRow({ fields: {
+    rowJson: { stringValue: store.records.get(rowPath)?.rowJson as string },
+  } });
+  const repRows = filterRowsForRepAndPeriod([persisted], "rep-one", repPeriod);
+  assert.equal(repRows.length, 1, "the owning Rep's personal metrics retain the Admin-amended row");
+  assert.equal(sumActivityRows(repRows).calls, 23);
 });
 
 test("stored Admin rows with an invalid amendment lineage still fail closed", async () => {

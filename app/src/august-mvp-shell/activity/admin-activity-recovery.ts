@@ -64,6 +64,22 @@ export function clearAdminPending(storage: Pick<Storage, "length" | "key" | "rem
   }
 }
 
+/** Keep only this freshly verified Admin's recoverable edits after a session or account change. */
+export function removeOtherActorAdminPending(storage: Storage,
+  actor: { agencyId: string; userId: string }, now = Date.now()): number {
+  let removed = 0;
+  for (let index = storage.length - 1; index >= 0; index--) {
+    const itemKey = storage.key(index);
+    if (!itemKey?.startsWith(prefix)) continue;
+    const record = parse(storage.getItem(itemKey), now);
+    if (record && key(record.scope) === itemKey &&
+      record.scope.agencyId === actor.agencyId && record.scope.userId === actor.userId) continue;
+    storage.removeItem(itemKey);
+    removed++;
+  }
+  return removed;
+}
+
 /** A confirmed 403 on cold start has no trustworthy actor scope, so no Admin draft may survive it. */
 export function purgeAdminPendingOnConfirmedForbidden(storage: Storage,
   actor?: { agencyId: string; userId: string }): number | undefined {
