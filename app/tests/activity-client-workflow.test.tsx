@@ -5,6 +5,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import {
   ActivityTableView,
   buildActivityDays,
+  isUnusedWeekendDay,
   reconcileConfirmedActivityDraftState,
 } from "../src/august-mvp-shell/activity/activity-entry-client";
 import { canLeaveAfterActivitySave, getActivityEditableMonthKeys, getActivityRolloverSelection } from "../src/august-mvp-shell/activity/activity-request-lifetime";
@@ -14,6 +15,38 @@ import type { ActivityOfficialRow } from "../src/august-mvp-shell/activity/types
 const date = "2026-10-14";
 const rep = "synthetic-rep";
 const monthDate = parseDateInput("2026-10-01")!;
+
+test("unused weekends hide only after a complete read and retain saved or revealed dates", () => {
+  const base = { drafts: {}, monthDate, rows: [] as ActivityOfficialRow[],
+    saveFailedDateKeys: [], unconfirmedDateKeys: [], selectedRepId: rep,
+    todayDate: "2026-10-22" };
+  const ready = buildActivityDays(base);
+  const weekend = ready.find((day) => day.dateKey === "2026-10-03")!;
+  assert.equal(isUnusedWeekendDay(weekend, []), true);
+  assert.equal(isUnusedWeekendDay(weekend, ["2026-10-03"]), false);
+  assert.equal(isUnusedWeekendDay(ready.find((day) => day.dateKey === "2026-10-05")!, []), false);
+  const blocked = buildActivityDays({ ...base, readAvailable: false });
+  assert.equal(isUnusedWeekendDay(blocked.find((day) => day.dateKey === "2026-10-03")!, []), false);
+  const saved = buildActivityDays({ ...base, rows: [{
+    id: "saved-weekend", date: "2026-10-03", activityOwnerRep: { repId: rep },
+    values: { calls: 2 }, householdDetail: "",
+  } as unknown as ActivityOfficialRow] });
+  assert.equal(isUnusedWeekendDay(saved.find((day) => day.dateKey === "2026-10-03")!, []), false);
+});
+
+test("metric definitions cover every established column except Quotes", () => {
+  const weekday = buildActivityDays({ drafts: {}, monthDate, rows: [],
+    saveFailedDateKeys: [], unconfirmedDateKeys: [], selectedRepId: rep,
+    todayDate: "2026-10-22" }).find((day) => day.dateKey === "2026-10-22")!;
+  const html = renderToStaticMarkup(createElement(ActivityTableView, {
+    days: [weekday], onChange: () => {}, onNormalizePremium: () => {},
+    onOpenHouseholdDetail: () => {}, onSelectDay: () => {}, selectedDayKey: weekday.dateKey,
+  }));
+  assert.match(html, /Definition of Calls/);
+  assert.match(html, /Definition of Financial Services Referrals/);
+  assert.doesNotMatch(html, /Definition of Quotes/);
+  assert.equal((html.match(/class="activity-metric-help"/g) ?? []).length, 8);
+});
 
 test("month options include the current and previous two agency months across year end", () => {
   assert.deepEqual(getActivityEditableMonthKeys("2027-01-01"), ["2027-01", "2026-12", "2026-11"]);

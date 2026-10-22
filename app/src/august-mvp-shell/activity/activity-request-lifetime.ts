@@ -81,15 +81,15 @@ export function clearConfirmedActivityDrafts(
 }
 
 export function getActivityBatchSaveMessage(
-  saved: number, failed: number, unconfirmed: number, mode: string,
+  saved: number, failed: number, unconfirmed: number,
 ): string {
   if (unconfirmed > 0) {
     const prefix = saved > 0 ? `Saved ${saved} day${saved === 1 ? "" : "s"}. ` : "";
-    return prefix + "One save could not be confirmed. Refresh saved Activity here to reconcile it; remaining entries are still in this session.";
+    return prefix + "One save could not be confirmed. Retry loading saved entries to reconcile it; remaining entries are still in this session.";
   }
   if (saved > 0) return failed > 0
     ? `Saved ${saved} day${saved === 1 ? "" : "s"}; ${failed} not saved.`
-    : `Saved ${saved} day${saved === 1 ? "" : "s"} to ${mode}.`;
+    : `Saved ${saved} day${saved === 1 ? "" : "s"}.`;
   return failed > 0 ? "Not saved." : "No changes to save.";
 }
 

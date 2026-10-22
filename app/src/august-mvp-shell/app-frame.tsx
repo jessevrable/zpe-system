@@ -23,16 +23,6 @@ type AugustMvpSurfacePageProps = {
   surfaceId: SurfaceId;
 };
 
-function BoundaryStrip({ status }: { status: string[] }) {
-  return (
-    <div className="august-boundary-strip" aria-label="Preview notes">
-      {status.map((item) => (
-        <span key={item}>{item}</span>
-      ))}
-    </div>
-  );
-}
-
 function UnavailableDataSection({ id, title, body }: { id: string; title: string; body: string }) {
   return (
     <section className="august-section" aria-labelledby={`${id}-unavailable-title`}>
@@ -199,14 +189,10 @@ export function AugustMvpSurfacePage({ surfaceId }: AugustMvpSurfacePageProps) {
 
         <section className="august-hero" aria-labelledby={`${surface.id}-title`}>
           <div className="august-hero__copy">
-            <p className="shell__eyebrow">{surface.eyebrow}</p>
             <h1 id={`${surface.id}-title`}>{surface.title}</h1>
-            <p className="shell__summary">{surface.summary}</p>
-            <ActionRow surfaceId={surfaceId} />
+            {surfaceId === "leaderboard" || surfaceId === "operatingOverview" ? null : <p className="shell__summary">{surface.summary}</p>}
+            {surfaceId === "home" ? <ActionRow surfaceId={surfaceId} /> : null}
           </div>
-          {surfaceId === "home" || surfaceId === "repStats" ? null : (
-            <BoundaryStrip status={surface.status} />
-          )}
         </section>
 
         {surfaceId === "activity" ? (
@@ -238,22 +224,6 @@ export function AugustMvpSurfacePage({ surfaceId }: AugustMvpSurfacePageProps) {
           </>
         )}
 
-        {surfaceId === "activity" || surfaceId === "home" || surfaceId === "repStats" || surfaceId === "leaderboard" || surfaceId === "operatingOverview" ? null : (
-          <section className="august-section" aria-labelledby={`${surface.id}-protected-title`}>
-            <div className="section-heading">
-              <p className="section-heading__eyebrow">States</p>
-              <h2 id={`${surface.id}-protected-title`}>What Stays Clear</h2>
-            </div>
-            <div className="august-protected-list">
-              {surface.protectedStates.map((item) => (
-                <article key={item}>
-                  <span>State</span>
-                  <p>{item}</p>
-                </article>
-              ))}
-            </div>
-          </section>
-        )}
       </div>
     </main>
   );

@@ -51,13 +51,13 @@ test("delayed older write or initial read cannot replace a newer accepted row", 
 });
 
 test("uncertain day followed by rejection asks for in-page reconciliation without losing drafts", () => {
-  const message = getActivityBatchSaveMessage(0, 1, 1, "Firestore slice");
+  const message = getActivityBatchSaveMessage(0, 1, 1);
   assert.match(message, /could not be confirmed/);
-  assert.match(message, /Refresh saved Activity here to reconcile/);
+  assert.match(message, /Retry loading saved entries to reconcile/);
   assert.match(message, /remaining entries are still in this session/);
   assert.equal(message.includes("Not saved"), false);
-  assert.match(getActivityBatchSaveMessage(1, 1, 1, "Firestore slice"), /could not be confirmed/);
-  assert.equal(getActivityBatchSaveMessage(0, 1, 0, "Firestore slice"), "Not saved.");
+  assert.match(getActivityBatchSaveMessage(1, 1, 1), /could not be confirmed/);
+  assert.equal(getActivityBatchSaveMessage(0, 1, 0), "Not saved.");
 });
 function repSession(rep: string, user = "user-" + rep): AuthSessionState {
   return { kind: "authenticated", context: {
@@ -120,7 +120,7 @@ for (const failure of ["interrupted", "lost-response", "unreadable-response"] as
       if (result.ok) throw new Error("Unexpected success");
       assert.equal(result.protectedReason, "WRITE_OUTCOME_UNCONFIRMED");
       assert.equal(result.trace, undefined);
-      assert.match(getActivityWriteFailureDisplay(result), /Refresh saved Activity here/);
+      assert.match(getActivityWriteFailureDisplay(result), /Retry loading saved entries/);
       assert.doesNotMatch(getActivityWriteFailureDisplay(result), /reload/i);
       assert.equal(JSON.stringify(result).includes("private transport"), false);
       const display = getActivityStorageStatusDisplay({
@@ -128,7 +128,7 @@ for (const failure of ["interrupted", "lost-response", "unreadable-response"] as
       });
       assert.equal(display.stateLabel, "Save unconfirmed");
       assert.equal(display.detail.includes("Not saved"), false);
-      assert.match(display.detail, /Refresh saved Activity here/);
+      assert.match(display.detail, /Retry loading saved entries/);
     } finally { network.mock.restore(); }
   });
 }

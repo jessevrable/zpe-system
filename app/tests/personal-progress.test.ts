@@ -3,7 +3,7 @@ import test from "node:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { ActivityMonthSummary } from "../src/august-mvp-shell/activity/activity-entry-client";
-import { ExecutionMetricsList } from "../src/august-mvp-shell/activity/home-activity-status";
+import { buildTrendPoints, ExecutionMetricsList } from "../src/august-mvp-shell/activity/home-activity-status";
 import { getDailyExecutionMetricPresentation } from "../src/august-mvp-shell/activity/daily-execution";
 import { buildSavedActivityMonthSummary } from "../src/august-mvp-shell/activity/saved-activity-summary";
 import { ActivityRowCountCard, ProgressCard } from "../src/august-mvp-shell/goals/goals-panel";
@@ -30,6 +30,18 @@ import { getCurrentRepStatsPeriods } from "../src/august-mvp-shell/stats/periods
 const repId = "rep-cohesion-synthetic-a" as RepId;
 const otherRepId = "rep-cohesion-synthetic-b" as RepId;
 const now = new Date("2026-10-14T17:00:00Z");
+
+test("Home trend uses calendar spacing and keeps a saved zero distinct from missing days", () => {
+  const rows = [
+    { date: "2026-10-03", values: { soldAllstateItems: 0 } },
+    { date: "2026-10-22", values: { soldAllstateItems: 4 } },
+  ] as ActivityOfficialRow[];
+  const trend = buildTrendPoints(rows);
+  assert.deepEqual(trend.points.map((point) => [point.date, point.value]),
+    [["2026-10-03", 0], ["2026-10-22", 4]]);
+  assert.ok(trend.points[1].x - trend.points[0].x > trend.width / 2);
+  assert.ok(trend.points[0].y > trend.points[1].y);
+});
 const periods = getCurrentRepStatsPeriods(now);
 const month = periods.find((period) => period.kind === "month")!;
 const zeroValues: ActivityRowValues = {

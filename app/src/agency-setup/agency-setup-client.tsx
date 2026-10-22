@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import {
   type FormEvent,
   type MouseEvent,
@@ -11,7 +10,8 @@ import {
   useRef,
   useState,
 } from "react";
-import { AuthControls, resolveAuthenticatedPersonalRepContext, useAuthSession } from "../auth";
+import { AuthControls, useAuthSession } from "../auth";
+import { SurfaceBrand, SurfaceNavigation } from "../august-mvp-shell/shell-navigation";
 import { hasRepParticipation } from "../auth/rep-participation";
 import {
   AgencySetupApiError,
@@ -58,6 +58,7 @@ import {
 type SummaryFilter =
   | "activeUsers"
   | "awaitingFirstSignIn"
+  | "draftUsers"
   | "inactiveUsers"
   | "setupIssues"
   | "activeRepProfiles"
@@ -79,20 +80,12 @@ const SUMMARY_CARDS: Array<{
 }> = [
   { id: "activeUsers", label: "Active users" },
   { id: "awaitingFirstSignIn", label: "Awaiting first sign-in" },
+  { id: "draftUsers", label: "Draft users" },
   { id: "inactiveUsers", label: "Inactive users" },
   { id: "setupIssues", label: "Setup issues" },
   { id: "activeRepProfiles", label: "Active Rep profiles" },
   { id: "missingRepSetup", label: "Missing Rep setup" },
 ];
-
-const NAV_ITEMS = [
-  { href: "/", label: "Home" },
-  { href: "/activity", label: "Activity" },
-  { href: "/goals", label: "Goals" },
-  { href: "/rep-stats", label: "Stats" },
-  { href: "/leaderboard", label: "Leaderboard" },
-  { href: "/agency-setup", label: "Setup" },
-] as const;
 
 function deriveOverview(users: AgencySetupUser[]): AgencySetupOverview {
   return users.reduce<AgencySetupOverview>(
@@ -125,6 +118,7 @@ function matchesSummary(user: AgencySetupUser, filter: SummaryFilter | null): bo
   if (!filter) return true;
   if (filter === "activeUsers") return user.state === "ACTIVE";
   if (filter === "awaitingFirstSignIn") return user.state === "AWAITING_FIRST_SIGN_IN";
+  if (filter === "draftUsers") return user.state === "DRAFT";
   if (filter === "inactiveUsers") return user.state === "INACTIVE";
   if (filter === "setupIssues") return user.state === "SETUP_ISSUE";
   if (filter === "activeRepProfiles") {
@@ -307,7 +301,6 @@ function FieldError({ id, message }: { id: string; message?: string }) {
 
 export function AgencySetupClient() {
   const { state: sessionState, refreshSession } = useAuthSession();
-  const hasPersonalRep = resolveAuthenticatedPersonalRepContext(sessionState).kind === "resolved";
   const selectionKey = sessionState.kind === "authenticated"
     ? selectedUserStorageKey(sessionState.context.user.agencyId, sessionState.context.user.id)
     : null;
@@ -1006,27 +999,9 @@ export function AgencySetupClient() {
 
   return (
     <main className={`${styles.root} ${editorNeedsGuard ? styles.rootDirty : ""}`}>
-      <header className={styles.topbar}>
-        <Link className={styles.brand} href={hasPersonalRep ? "/" : "/agency-setup"} onClick={(event) => navigate(event, hasPersonalRep ? "/" : "/agency-setup")}>
-          <span className={styles.brandMark} aria-hidden="true">Z</span>
-          <span>
-            <strong>Zimmerman Performance Engine</strong>
-            <small>Agency Setup</small>
-          </span>
-        </Link>
-        <nav className={styles.nav} aria-label="Primary navigation">
-          {NAV_ITEMS.filter((item) => hasPersonalRep || !["/", "/activity", "/goals", "/rep-stats"].includes(item.href)).map((item) => (
-            <Link
-              aria-current={item.href === "/agency-setup" ? "page" : undefined}
-              className={styles.navLink}
-              href={item.href}
-              key={item.href}
-              onClick={(event) => navigate(event, item.href)}
-            >
-              {item.label}
-            </Link>
-          ))}
-        </nav>
+      <header className={`${styles.topbar} agency-topbar`}>
+        <SurfaceBrand onNavigate={navigate} />
+        <SurfaceNavigation activeId="agencySetup" onNavigate={navigate} />
         <div className={styles.auth}>
           <AuthControls
             onSignOutRequest={(performSignOut) => requestAction(() => void runConfirmedSignOut(performSignOut), true)}
@@ -1076,6 +1051,8 @@ export function AgencySetupClient() {
               <span><strong>{payload.users.length}</strong> total</span>
               <span><strong>{payload.summary.activeUsers}</strong> active</span>
               <span><strong>{payload.summary.awaitingFirstSignIn}</strong> awaiting sign-in</span>
+              <span><strong>{payload.users.filter((user) => user.state === "DRAFT").length}</strong> draft</span>
+              <span><strong>{payload.summary.inactiveUsers}</strong> inactive</span>
               <span><strong>{payload.summary.setupIssues}</strong> setup issues</span>
             </div>
           </section>
@@ -1085,7 +1062,7 @@ export function AgencySetupClient() {
               <div className={styles.peopleHeading}>
                 <div>
                   <p className={styles.eyebrow}>People</p>
-                  <h2 id="people-list-title" tabIndex={-1}>Users</h2>
+                  <h2 id="people-list-title" tabIndex={-1}>People</h2>
                 </div>
                 <span>{visibleUsers.length} matching</span>
               </div>
@@ -1378,7 +1355,9 @@ export function AgencySetupClient() {
                   <div className={styles.sectionHeading}>
                     <p className={styles.eyebrow}>Google connection</p>
                     <h3 id="google-connection-title">Google Connection</h3>
-                    <p>ZPE connects the exact approved Google account automatically on first sign-in.</p>
+                    <p>{linkedEmail
+                      ? "This Google account is linked. The saved access setting controls whether it may sign in."
+                      : "ZPE connects the exact approved Google account when this person signs in for the first time."}</p>
                   </div>
                   <div className={styles.connectionGrid}>
                     <div className={styles.connectionSummary}>
