@@ -1,11 +1,11 @@
 DOC_ID: ZPE-BUILD-086
 DOC_TITLE: Agency Admin Activity Review and Amendment
 DOC_TYPE: CHANGE
-STATUS: DRAFT
-VERSION: 0.1
+STATUS: ACTIVE
+VERSION: 0.2
 CREATED_DATE: 2026-10-22
 LAST_UPDATED: 2026-10-22
-LAST_APPROVED: PENDING
+LAST_APPROVED: 2026-10-22
 OWNER: Zimmerman Performance Engine
 
 PRIMARY_SCOPE:
@@ -43,6 +43,7 @@ DEPENDS_ON:
 - ZPE-ACTIVITY-005
 - ZPE-BUILD-062
 - ZPE-BUILD-073
+- ZPE-BUILD-084
 
 RELATED_DOCS:
 - 10-domains/activity/ZPE-ACTIVITY-001_ACTIVITY_ENTRY_WORKFLOW_CONTRACT.md
@@ -52,7 +53,7 @@ RELATED_DOCS:
 - 20-build-readiness/ZPE-BUILD-085_ACTIVITY_ENTRY_SEMANTICS_AND_AUTOSAVE_AMENDMENT.md
 
 SUPERSEDES:
-- NONE
+- SAME_DOC_ID_VERSION_0.1
 
 SUPERSEDED_BY:
 - NONE
@@ -76,7 +77,7 @@ SECTION_SCOPE:
 - AGENCY_ADMIN_SELECTED_REP_ACTIVITY_VISIBILITY
 - AGENCY_ADMIN_ACTIVITY_AMENDMENT
 
-WORK_TYPE: SOURCE_DOCUMENT_CREATION
+WORK_TYPE: SOURCE_DOCUMENT_MODIFICATION
 PRIMARY_CHANGE_CLASSIFICATION: SCOPED_CHANGE_DOCUMENT
 AMENDS:
 - ZPE-AUTH-004.DEFAULT_ROLE_STARTING_PROFILES
@@ -84,28 +85,38 @@ AMENDS:
 - ZPE-BUILD-062.VISIBILITY_OVERLAY_BOUNDARY
 - ZPE-BUILD-062.AMENDMENT_ACTION_OVERLAY_BOUNDARY
 - ZPE-BUILD-062.ACTOR_AFFECTED_REP_TRACE_REQUIREMENT
+- ZPE-BUILD-073.FUTURE_ALLOWED_ARTIFACT_CLASS_BOUNDARY
+- ZPE-BUILD-073.FUTURE_BLOCKED_ARTIFACT_CLASS_BOUNDARY
 - ZPE-BUILD-073.CURRENT_REP_SELF_ENTRY_WRITE_REQUIREMENTS
 - ZPE-BUILD-073.CURRENT_REP_PERSONAL_READ_REQUIREMENTS
 - ZPE-BUILD-077.LOCKED_ROLE_TEMPLATE_AND_RUNTIME_SCOPE
 OVERRIDE_TYPE: EXTEND
 CONFLICTS_WITH: B073's first-slice own-rep-only read/write exclusion and the absence of AMEND_ACTIVITY from the locked ADMIN template are extended only for the explicit agency ADMIN overlay defined here. B083's personal participation and OWN_REP separation remain intact.
-SUPERSEDES: Only B073's own-rep exclusivity and AUTH-004's ADMIN default omission of AMEND_ACTIVITY for the explicit same-agency ADMIN overlay after adoption. No B083 personal-context invariant or unrelated authority is superseded.
+SUPERSEDES: Only B073's own-rep exclusivity and AUTH-004's ADMIN default omission of AMEND_ACTIVITY for the explicit same-agency ADMIN overlay once this ACTIVE amendment is merged to main. No B083 personal-context invariant or unrelated authority is superseded.
 MIGRATION_REQUIRED: NO for existing Activity rows, trace or Rep IDs. Adding AMEND_ACTIVITY to the locked ADMIN template requires an explicit versioned template and assignment-compatibility transition before any live grant; adoption alone does not mutate an assignment or confer permission.
 VALIDATION_REQUIRED: Source grammar, routing, governance, complexity and exact-head independent review; synthetic cross-agency, Rep self-only, target eligibility, older-date, concurrency, audit, session-revocation and browser tests before implementation publication.
 ACCEPTANCE_CRITERIA: Only a currently authorized ADMIN may select an ACTIVE OPERATIONAL non-TEST rep in the same agency; view and amendment permissions are checked separately on every server request; older dates use explicit amendment authority; all accepted changes preserve actor, affected rep, before/after and conflict-safe lineage.
 INTEGRATION_TARGET: ZPE-AUTH-004 default ADMIN Activity permissions, ZPE-BUILD-062 elevated overlay, ZPE-BUILD-073 production Activity read/write authorization, and Activity correction/audit source.
-EXPIRATION_CONDITION: Remains a scoped candidate until separately adopted, integrated, superseded, or rejected under ZPE-002.
+EXPIRATION_CONDITION: This ACTIVE scoped amendment controls only its declared AMENDS scope once merged to main, until explicitly integrated or superseded under ZPE-002.
 
 SOURCE_STATUS_BOUNDARY:
-This DRAFT change does not supply current Activity authority, activate a runtime grant, approve an implementation against unmerged source, or authorize merge, deployment or production-data mutation.
+This ACTIVE scoped amendment controls only its declared AMENDS scope once merged to main. It does not activate a runtime grant, approve implementation against unmerged source, or authorize merge, deployment or production-data mutation.
 
-PLANNING_USE_APPROVAL:
+HISTORICAL_CANDIDATE_APPROVAL:
 APPROVAL_SCOPE: Owner-requested source candidate and implementation planning for standard-role agency ADMIN Activity review and amendment of existing rows, including older locked months.
 APPROVED_BY: Jesse through the verified parent task; owner message Sentinel_07a78f82b40881918f5f2d3e9f8adc51.
 APPROVED_DATE: 2026-10-22
-PLANNING_USE_LIMIT: Only isolated source and implementation candidates, synthetic validation, independent review and draft PR preparation within this stated scope.
-CURRENT_TRUTH_LIMIT: DRAFT planning use does not alter ACTIVE role or Activity rules or authorize runtime implementation before separate source adoption, source promotion, merge, deployment, live permission changes or production-data mutation.
-EXPIRATION_CONDITION: Planning use ends when this candidate is adopted, rejected or superseded, or when material owner, source, role or agency scope changes require renewed review.
+PLANNING_USE_LIMIT: This earlier approval covered isolated source and implementation candidates, synthetic validation, independent review and draft PR preparation; it did not itself adopt source or approve merge.
+CURRENT_TRUTH_LIMIT: Historical DRAFT planning use did not alter ACTIVE role or Activity rules or grant a live permission.
+HISTORICAL_PLANNING_EXPIRATION: The planning-use block ended with the separate source-adoption decision below.
+
+SOURCE_ADOPTION_DECISION:
+Jesse separately approved promoting the agreed B085 and B086 rule scope from DRAFT to ACTIVE and updating related routing and references on 2026-10-22 at 19:41 UTC through the verified parent task; owner message Sentinel_3ebe8d819f548191bc7c96afdc1f25e7. This records the human source-adoption decision, not a merge decision.
+SOURCE_ADOPTION_SCOPE: Promote only the reviewed standard-role, same-agency ADMIN selected-rep Activity read and audited existing-row amendment boundary, including older locked months, with B073/AUTH-004/B062/B077 precedence made explicit.
+SOURCE_ADOPTION_LIMIT: No merge, deployment, live permission or data change, missing-day creation, inactive or TEST target access, custom role, cross-agency authority or production write follows from this decision.
+
+SKELETON_CHECKPOINT:
+The adoption retains B086's DOC_ID, CHANGE type, build-readiness path, owner, declared scope, dependencies, non-owned areas and implementation test gates. It changes DRAFT to ACTIVE, records the separate owner decision, updates the affected B073/B062/B077/AUTH-004 amendment pointers and retrieval routes, and preserves server-verified role, agency, target, revision and audit safeguards. The earlier candidate approval remains historical. No application code, live grant, data or merge is changed by this checkpoint.
 
 ---
 
@@ -116,7 +127,7 @@ SECTION_SCOPE:
 - AGENCY_ADMIN_SELECTED_REP_ACTIVITY_VISIBILITY
 
 ROLE_RULE:
-The existing locked REP role retains only current mapped own-Rep Activity read and recent self-edit authority. MANAGER and VIEWER receive no new Activity permission. The locked ADMIN role may receive VIEW_REP_ACTIVITY and AMEND_ACTIVITY with ALL_REPS scope within the actor's agency only after this amendment is adopted and implemented. No per-user custom grant, custom-role editor or second assigned role is created.
+The existing locked REP role retains only current mapped own-Rep Activity read and recent self-edit authority. MANAGER and VIEWER receive no new Activity permission. The locked ADMIN role may receive VIEW_REP_ACTIVITY and AMEND_ACTIVITY with ALL_REPS scope within the actor's agency only after the required versioned template and assignment-compatibility transition is explicitly implemented and verified. ACTIVE source adoption alone grants no live permission. No per-user custom grant, custom-role editor or second assigned role is created.
 
 PARTICIPATION_RULE:
 Agency ADMIN review and amendment do not require the ADMIN to participate as a personal Rep. Optional ADMIN own-Rep participation remains a separate OWN_REP context and must never be substituted for selected-rep agency authority.
@@ -156,6 +167,9 @@ An ADMIN change to another rep's row is a correction or amendment action, not a 
 REVISION_RULE:
 An existing-row amendment requires the exact observed revision. Stale, conflicting, revoked, unauthorized, invalid or uncertain requests fail closed or reconcile before retry; an ADMIN may not silently overwrite a rep's later save. Local drafts and autosave must remain scoped to actor, agency, affected rep and effective date.
 
+ACCEPTANCE_FENCE_RULE:
+At the authoritative amendment acceptance boundary, current actor admission, locked ADMIN role, VIEW_REP_ACTIVITY and AMEND_ACTIVITY capabilities, actor/target agency match, target ACTIVE OPERATIONAL non-TEST eligibility, the B084 target deletion fence and exact observed row revision must be revalidated with the mutation. A preflight check, selected UI context or earlier session result is insufficient. Revocation, lifecycle change, deletion race or concurrent row edit before acceptance fails closed without creating an official amendment.
+
 ---
 
 SECTION_ID: B086_AMENDMENT_TRACE_AND_CONFLICT_BOUNDARY
@@ -182,6 +196,7 @@ ACCEPTANCE_CRITERIA:
 - REP requests for another rep, forged selected IDs and cross-agency targets are denied on read and write.
 - ADMIN without personal Rep participation can use agency review only after current role/capability verification; own-Rep participation grants no cross-rep authority by itself.
 - Missing, inactive, TEST, revoked and unauthorized actors or targets fail closed without leaking a row or accepting a write.
+- Transaction-time revocation, target lifecycle/deletion-fence changes and row revision races fail closed even when preflight or UI checks had passed.
 - Older-month amendments to existing rows require AMEND_ACTIVITY, validation and explicit affected-rep context; missing-day creation is excluded.
 - Concurrent rep/Admin edits, stale revisions, retries and uncertain outcomes never silently overwrite newer official values.
 - Accepted amendments retain actor-versus-owner, prior and resulting values, date, outcome and correction lineage; personal rows and history remain reconstructable.
@@ -203,4 +218,4 @@ APPLIES_TO:
 - AGENCY_ADMIN_ACTIVITY_AMENDMENT
 STATEMENT: Agency ADMIN visibility and amendment require separate current server-verified capabilities and same-agency affected-rep eligibility; an amendment to another rep's Activity is revision-checked, traceable correction state, never authority inferred from role label or selected UI context.
 RATIONALE: A broad Activity selector must not become impersonation or a silent path to rewriting another rep's operational truth.
-ENFORCEMENT: After separate source adoption and implementation approval, test actor, target, capability, date, revision, audit and denied-path behavior on every server boundary; this DRAFT document grants no current authority.
+ENFORCEMENT: Once this ACTIVE amendment is merged to main and implementation execution is authorized, test actor, target, capability, date, revision, audit and denied-path behavior on every server boundary; source status alone grants no live permission, merge, deployment or production-data authority.

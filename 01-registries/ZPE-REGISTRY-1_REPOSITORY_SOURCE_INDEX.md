@@ -2,7 +2,7 @@ DOC_ID: ZPE-REGISTRY-1
 DOC_TITLE: Repository Source Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 5.48
+VERSION: 5.49
 CREATED_DATE: 2026-05-18
 LAST_UPDATED: 2026-10-22
 LAST_APPROVED: PENDING
@@ -1026,7 +1026,7 @@ CONTROLS_SUMMARY: ACTIVE B084 amends only its declared B077, B083 and B073 scope
 DOES_NOT_CONTROL_SUMMARY: B084 does not grant ordinary ADMIN deletion, add an app Delete control or endpoint, replace owners wholesale, approve merge or deployment, configure operator/scope pins, open the live deletion gate, authorize actual-user deletion, or manage Firebase/Google accounts.
 
 SOURCE_FAMILY_ROUTE:
-ROUTE_ID: ACTIVITY_ENTERED_DAY_AND_AUTOSAVE_CANDIDATE_REVIEW
+ROUTE_ID: ACTIVITY_ENTERED_DAY_AND_AUTOSAVE_AMENDMENT
 ROUTING_FAMILY: BUILD_READINESS
 MIGRATION_STATUS: CREATED_CURRENT
 CURRENT_PATHS:
@@ -1038,11 +1038,11 @@ READ_FIRST:
 - 20-build-readiness/ZPE-BUILD-073_PRODUCTION_ACTIVITY_TRUTH_IMPLEMENTATION_AUTHORIZATION_CONTRACT.md
 READ_NEXT:
 - 20-build-readiness/ZPE-BUILD-085_ACTIVITY_ENTRY_SEMANTICS_AND_AUTOSAVE_AMENDMENT.md
-CONTROLS_SUMMARY: DRAFT B085 records the candidate zero-as-blank entered-day and confirmed autosave scope for human review only. The preceding ACTIVE owners remain controlling until separate adoption.
-DOES_NOT_CONTROL_SUMMARY: B085 does not currently change accepted-zero meaning, authorize app changes, migrate or delete rows, alter scheduled workdays or pyramid rules, or approve merge or deployment.
+CONTROLS_SUMMARY: ACTIVE B085 amends only its declared ACTIVITY-001/003 and B073 scopes for zero-as-blank entered-day meaning, confirmed autosave and reauthorized pending-edit recovery once merged to main. The preceding owners retain unrelated authority and accepted-row history.
+DOES_NOT_CONTROL_SUMMARY: B085 does not authorize implementation by status alone, migrate or delete rows, alter scheduled workdays or pyramid rules, or approve merge, deployment or production-data writes.
 
 SOURCE_FAMILY_ROUTE:
-ROUTE_ID: AGENCY_ADMIN_ACTIVITY_AMENDMENT_CANDIDATE_REVIEW
+ROUTE_ID: AGENCY_ADMIN_ACTIVITY_AMENDMENT
 ROUTING_FAMILY: BUILD_READINESS
 MIGRATION_STATUS: CREATED_CURRENT
 CURRENT_PATHS:
@@ -1055,8 +1055,8 @@ READ_FIRST:
 - 20-build-readiness/ZPE-BUILD-073_PRODUCTION_ACTIVITY_TRUTH_IMPLEMENTATION_AUTHORIZATION_CONTRACT.md
 READ_NEXT:
 - 20-build-readiness/ZPE-BUILD-086_AGENCY_ADMIN_ACTIVITY_REVIEW_AND_AMENDMENT.md
-CONTROLS_SUMMARY: DRAFT B086 records the candidate standard-role agency ADMIN Activity visibility and amendment scope for human review only. The preceding ACTIVE owners remain controlling until separate adoption.
-DOES_NOT_CONTROL_SUMMARY: B086 does not currently grant cross-rep Activity access, extend live permissions, authorize implementation, create custom roles, or approve merge or deployment.
+CONTROLS_SUMMARY: ACTIVE B086 amends only its declared AUTH-004, B062, B073 and B077 scopes for server-authorized same-agency ADMIN selected-rep Activity review and audited existing-row amendment once merged to main. The preceding owners retain unrelated authority.
+DOES_NOT_CONTROL_SUMMARY: B086 does not grant live permissions by status alone, permit missing-day creation, inactive or TEST targets, cross-agency access, custom roles, unrelated shared feeds, or approve merge or deployment.
 
 ---
 

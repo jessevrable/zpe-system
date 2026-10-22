@@ -2,7 +2,7 @@ DOC_ID: ZPE-GRAPH-002
 DOC_TITLE: Application Doctrine Dependency Map
 DOC_TYPE: SYSTEM_GRAPH
 STATUS: ACTIVE
-VERSION: 2.79
+VERSION: 2.80
 CREATED_DATE: 2026-05-18
 LAST_UPDATED: 2026-10-22
 LAST_APPROVED: PENDING
@@ -1289,12 +1289,12 @@ OWNS_ROUTING_FOR: ACTIVE scoped amendment to B077, B083 and B073 for complete Ag
 BUILD_ROUTE:
 ROUTE_DOC_ID: ZPE-BUILD-085
 CURRENT_PATH: 20-build-readiness/ZPE-BUILD-085_ACTIVITY_ENTRY_SEMANTICS_AND_AUTOSAVE_AMENDMENT.md
-OWNS_ROUTING_FOR: DRAFT non-controlling Activity entered-day, zero-as-blank, confirmed autosave and pending-edit recovery proposal. ACTIVITY-001/003, TIME-001 and B073 remain controlling until adoption; no current implementation or historical mutation authority.
+OWNS_ROUTING_FOR: ACTIVE scoped amendment to ACTIVITY-001/003 and B073 for Activity entered-day, zero-as-blank, confirmed autosave and pending-edit recovery once merged to main. TIME-001 and the owners' unrelated rules remain controlling; no implementation, historical mutation or deployment authority follows from status.
 
 BUILD_ROUTE:
 ROUTE_DOC_ID: ZPE-BUILD-086
 CURRENT_PATH: 20-build-readiness/ZPE-BUILD-086_AGENCY_ADMIN_ACTIVITY_REVIEW_AND_AMENDMENT.md
-OWNS_ROUTING_FOR: DRAFT non-controlling standard-role agency ADMIN selected-rep Activity visibility and audited amendment proposal. AUTH-001/002/004, ACTIVITY-004/005, B062 and B073 remain controlling until adoption; no live cross-rep grant or implementation authority.
+OWNS_ROUTING_FOR: ACTIVE scoped amendment to AUTH-004, B062, B073 and B077 for separate server-authorized same-agency ADMIN selected-rep Activity visibility and audited existing-row amendment once merged to main. AUTH-001/002, ACTIVITY-004/005 and all unrelated owner rules remain controlling; no live cross-rep grant or implementation authority follows from status.
 
 BUILD_ROUTE:
 ROUTE_DOC_ID: ZPE-BUILD-051

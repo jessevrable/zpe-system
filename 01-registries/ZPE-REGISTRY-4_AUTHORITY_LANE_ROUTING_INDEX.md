@@ -2,7 +2,7 @@ DOC_ID: ZPE-REGISTRY-4
 DOC_TITLE: Authority Lane Routing Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 1.12
+VERSION: 1.13
 CREATED_DATE: 2026-05-18
 LAST_UPDATED: 2026-10-22
 LAST_APPROVED: PENDING
@@ -812,7 +812,7 @@ READ_VERIFY_WITH:
 ANSWER_LIMIT: MANAGE_USERS covers create/edit/deactivate only, and ACTIVE B084 keeps that meaning. B084 allows narrow, dependency-proven no-history ZPE deletion only through an owner-restricted maintenance command, with no app Delete UI or ordinary ADMIN endpoint authority, default-unset exact actor and scope pins, preserved actor/owner history, last-ADMIN protection, fresh-session cutoff and no Firebase/Google account deletion. Source adoption does not enable live deletion or establish an operator.
 
 AUTHORITY_LANE_ROUTE:
-ROUTE_ID: ALR_AGENCY_ADMIN_ACTIVITY_REVIEW_AND_AMENDMENT_CANDIDATE
+ROUTE_ID: ALR_AGENCY_ADMIN_ACTIVITY_REVIEW_AND_AMENDMENT
 AUTHORITY_LANE: ACTIVITY_VISIBILITY_AND_AMENDMENT_AUTHORIZATION
 QUESTION_PATTERNS:
 - who may view another rep's Activity
@@ -826,11 +826,11 @@ READ_CONTROLLING_SOURCE:
 - 10-domains/authorization/ZPE-AUTH-004_ROLE_TEMPLATE_CUSTOM_ROLE_PERMISSION_SCOPE_AND_DEPENDENCY_BOUNDARY_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-062_ACTIVITY_PERMISSION_OVERLAY_AND_AMENDMENT_AUTHORITY_BOUNDARY_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-073_PRODUCTION_ACTIVITY_TRUTH_IMPLEMENTATION_AUTHORIZATION_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-086_AGENCY_ADMIN_ACTIVITY_REVIEW_AND_AMENDMENT.md as ACTIVE scoped amendment once merged to main
 READ_VERIFY_WITH:
 - 10-domains/activity/ZPE-ACTIVITY-004_ACTIVITY_CORRECTION_AND_SUPERSESSION_WORKFLOW_CONTRACT.md
 - 10-domains/activity/ZPE-ACTIVITY-005_ACTIVITY_AUDIT_AND_TRACE_BOUNDARY_CONTRACT.md
-- 20-build-readiness/ZPE-BUILD-086_AGENCY_ADMIN_ACTIVITY_REVIEW_AND_AMENDMENT.md as DRAFT candidate only
-ANSWER_LIMIT: B086 is non-controlling until separately adopted. Current production reads and writes remain own-Rep only; a role title, selector or visible row does not grant agency Activity authority or authorize implementation.
+ANSWER_LIMIT: B086's same-agency ADMIN selected-rep read and existing-row amendment are separate server-authorized boundaries once merged and implemented; B073's own-Rep personal path remains self-only. A role title, selector or visible row does not grant authority, and source status does not activate live permissions or authorize merge or deployment.
 
 ---
 

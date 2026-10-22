@@ -2,7 +2,7 @@ DOC_ID: ZPE-REGISTRY-2
 DOC_TITLE: Work Type Routing Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 1.3
+VERSION: 1.4
 CREATED_DATE: 2026-05-18
 LAST_UPDATED: 2026-10-22
 LAST_APPROVED: PENDING
@@ -536,8 +536,8 @@ CONDITIONAL_REQUIRED_READING:
 - 20-build-readiness/ZPE-BUILD-084_AGENCY_SETUP_RELIABLE_SETUP_AND_NO_HISTORY_DELETION_AMENDMENT.md when Agency Setup reliability or no-history deletion is affected. Read this ACTIVE scoped amendment with B077, B083, AUTH-004, IDENTITY-001, LIFECYCLE-001, B073 and B075; it controls only its declared AMENDS scope and does not authorize merge, deployment or live deletion.
 - 20-build-readiness/ZPE-BUILD-078_CURRENT_MAIN_CLOUD_RUN_CONTINUOUS_HOSTING_IMPLEMENTATION_AUTHORIZATION_CONTRACT.md for `CURRENT_MAIN_CLOUD_RUN_CONTINUOUS_HOSTING`, including explicit manual and trigger build identity and exact regional source transport.
 - 20-build-readiness/ZPE-BUILD-082_B078_RUNTIME_FIREBASE_AUTHENTICATION_IAM_SCOPE_AMENDMENT.md for any runtime Firebase Auth IAM execution proposal under that target, as DRAFT non-controlling review context until separately promoted; no IAM action is authorized by this route.
-- 20-build-readiness/ZPE-BUILD-085_ACTIVITY_ENTRY_SEMANTICS_AND_AUTOSAVE_AMENDMENT.md for proposed zero-as-blank and autosave work, as DRAFT non-controlling review context with ACTIVITY-001/003, TIME-001 and B073 until separately adopted; this route grants no implementation authority.
-- 20-build-readiness/ZPE-BUILD-086_AGENCY_ADMIN_ACTIVITY_REVIEW_AND_AMENDMENT.md for proposed Admin selected-rep Activity reads or amendment, as DRAFT non-controlling review context with AUTH-001/002/004, ACTIVITY-004/005, B062, B073, B077 and B083 until separately adopted; this route grants no cross-rep authority.
+- 20-build-readiness/ZPE-BUILD-085_ACTIVITY_ENTRY_SEMANTICS_AND_AUTOSAVE_AMENDMENT.md for zero-as-blank and autosave work, as an ACTIVE scoped amendment to ACTIVITY-001/003 and B073 once merged to main; read with TIME-001. This route grants no implementation, migration or production-write authority by itself.
+- 20-build-readiness/ZPE-BUILD-086_AGENCY_ADMIN_ACTIVITY_REVIEW_AND_AMENDMENT.md for ADMIN selected-rep Activity reads or amendment, as an ACTIVE scoped amendment to AUTH-004, B062, B073 and B077 once merged to main; read with AUTH-001/002, ACTIVITY-004/005 and B083. This route grants no live cross-rep permission or implementation authority by itself.
 RESPONSE_RULE:
 Implementation execution requires explicit approval. Source approval and target routing alone are not implementation approval.
 

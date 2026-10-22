@@ -1,11 +1,11 @@
 DOC_ID: ZPE-BUILD-085
 DOC_TITLE: Activity Entered-Day Semantics and Autosave Amendment
 DOC_TYPE: CHANGE
-STATUS: DRAFT
-VERSION: 0.1
+STATUS: ACTIVE
+VERSION: 0.2
 CREATED_DATE: 2026-10-22
 LAST_UPDATED: 2026-10-22
-LAST_APPROVED: PENDING
+LAST_APPROVED: 2026-10-22
 OWNER: Zimmerman Performance Engine
 
 PRIMARY_SCOPE:
@@ -46,7 +46,7 @@ RELATED_DOCS:
 - 20-build-readiness/ZPE-BUILD-062_ACTIVITY_PERMISSION_OVERLAY_AND_AMENDMENT_AUTHORITY_BOUNDARY_CONTRACT.md
 
 SUPERSEDES:
-- NONE
+- SAME_DOC_ID_VERSION_0.1
 
 SUPERSEDED_BY:
 - NONE
@@ -69,7 +69,7 @@ SECTION_SCOPE:
 - PERSONAL_ACTIVITY_ENTERED_DAY_SEMANTICS
 - CONFIRMED_ACTIVITY_AUTOSAVE_AND_PENDING_EDIT_RECOVERY
 
-WORK_TYPE: SOURCE_DOCUMENT_CREATION
+WORK_TYPE: SOURCE_DOCUMENT_MODIFICATION
 PRIMARY_CHANGE_CLASSIFICATION: SCOPED_CHANGE_DOCUMENT
 AMENDS:
 - ZPE-ACTIVITY-001.ACTIVITY_INPUT_BOUNDARY_RULES
@@ -82,23 +82,31 @@ AMENDS:
 - ZPE-BUILD-073.PROTECTED_STATE_IMPLEMENTATION_REQUIREMENTS
 OVERRIDE_TYPE: EXTEND
 CONFLICTS_WITH: NONE. B073 distinguishes accepted zero-valued rows from missing rows but does not define this entered-day predicate; that record and provenance distinction remains intact.
-SUPERSEDES: NONE. This candidate adds an entered-day classification after adoption without replacing B073's accepted-row-versus-absent-row rule.
+SUPERSEDES: NONE within other source. This ACTIVE amendment adds an entered-day classification without replacing B073's accepted-row-versus-absent-row rule.
 MIGRATION_REQUIRED: NO. Existing accepted rows and traces remain in place; a compatibility read projection applies the new entered-day meaning after adoption.
 VALIDATION_REQUIRED: Source grammar, routing, governance, complexity, exact-head independent review, and synthetic Activity, Home, Goals, Stats, save-conflict, recovery and browser regressions before implementation publication.
 ACCEPTANCE_CRITERIA: Numeric zero is blank-equivalent for Activity entry and entered-day classification; only a positive numeric metric makes a day entered; official save feedback follows confirmed latest values; pending edits remain recoverable only within authorized account and target context; existing history is not rewritten.
 INTEGRATION_TARGET: ZPE-ACTIVITY-001 workflow, ZPE-ACTIVITY-003 state, and ZPE-BUILD-073 production Activity implementation boundaries.
-EXPIRATION_CONDITION: Remains a scoped candidate until separately adopted, integrated, superseded, or rejected under ZPE-002.
+EXPIRATION_CONDITION: This ACTIVE scoped amendment controls only its declared AMENDS scope once merged to main, until explicitly integrated or superseded under ZPE-002.
 
 SOURCE_STATUS_BOUNDARY:
-This DRAFT change records the owner-approved candidate scope. It does not change current ACTIVE truth, authorize implementation before source adoption, or grant merge, deployment, production writes, migration, or deletion.
+This ACTIVE scoped amendment controls only its declared AMENDS scope once merged to main. Its status does not approve this PR's merge, deployment, production writes, migration, deletion, or any live permission change.
 
-PLANNING_USE_APPROVAL:
+HISTORICAL_CANDIDATE_APPROVAL:
 APPROVAL_SCOPE: Owner-requested source candidate and implementation planning for the stated Activity zero, entered-day, autosave and temporary recovery scope.
 APPROVED_BY: Jesse through the verified parent task; owner message Sentinel_07a78f82b40881918f5f2d3e9f8adc51.
 APPROVED_DATE: 2026-10-22
-PLANNING_USE_LIMIT: Only isolated source and implementation candidates, synthetic validation, independent review and draft PR preparation within this stated scope.
-CURRENT_TRUTH_LIMIT: DRAFT planning use does not alter ACTIVE Activity rules or authorize runtime implementation before separate source adoption, source promotion, merge, deployment or production-data mutation.
-EXPIRATION_CONDITION: Planning use ends when this candidate is adopted, rejected or superseded, or when material owner, source, role or Activity scope changes require renewed review.
+PLANNING_USE_LIMIT: This earlier approval covered isolated source and implementation candidates, synthetic validation, independent review and draft PR preparation; it did not itself adopt source or approve merge.
+CURRENT_TRUTH_LIMIT: Historical DRAFT planning use did not alter ACTIVE Activity rules or grant production authority.
+HISTORICAL_PLANNING_EXPIRATION: The planning-use block ended with the separate source-adoption decision below.
+
+SOURCE_ADOPTION_DECISION:
+Jesse separately approved promoting the agreed B085 and B086 rule scope from DRAFT to ACTIVE and updating related routing and references on 2026-10-22 at 19:41 UTC through the verified parent task; owner message Sentinel_3ebe8d819f548191bc7c96afdc1f25e7. This records the human source-adoption decision, not a merge decision.
+SOURCE_ADOPTION_SCOPE: Promote only the reviewed zero-as-blank entered-day, confirmed autosave and bounded pending-edit recovery amendment, with B073 and owning Activity precedence made explicit.
+SOURCE_ADOPTION_LIMIT: No merge, deployment, live permission or data change, migration, deletion, quote definition, pyramid calculation or other product expansion follows from this decision.
+
+SKELETON_CHECKPOINT:
+The adoption retains B085's DOC_ID, CHANGE type, build-readiness path, owner, declared scope, dependencies, non-owned areas and implementation test gates. It changes DRAFT to ACTIVE, records the separate owner decision, updates affected Activity/B073 amendment pointers and retrieval routes, and preserves accepted-row history and official confirmation safeguards. The earlier candidate approval remains historical. No application code, live state or merge is changed by this checkpoint.
 
 ---
 
@@ -195,4 +203,4 @@ APPLIES_TO:
 - ACTIVITY_OFFICIAL_COMPLETION_BOUNDARY
 STATEMENT: Numeric zero is blank-equivalent for entered-day meaning, and an Activity day becomes entered only after an accepted current row contains a positive numeric Activity metric; neither pending local recovery nor autosave initiation constitutes official completion.
 RATIONALE: A saved zero-only row must remain auditable without making an unworked day active, and fast entry must not create false save confidence.
-ENFORCEMENT: After separate source adoption and implementation approval, validate the common predicate and confirmed-write boundary across every personal consumer; this DRAFT document grants no current authority.
+ENFORCEMENT: Once this ACTIVE amendment is merged to main and implementation execution is authorized, validate the common predicate and confirmed-write boundary across every personal consumer; source status alone grants no merge, deployment or production-data authority.

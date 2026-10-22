@@ -2,7 +2,7 @@ DOC_ID: ZPE-BUILD-000
 DOC_TITLE: Build Readiness Source Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 3.53
+VERSION: 3.54
 CREATED_DATE: 2026-05-20
 LAST_UPDATED: 2026-10-22
 LAST_APPROVED: PENDING
@@ -1052,17 +1052,17 @@ INDEX_ENTRY:
 ENTRY_DOC_ID: ZPE-BUILD-085
 ENTRY_DOC_TITLE: Activity Entered-Day Semantics and Autosave Amendment
 CURRENT_PATH: 20-build-readiness/ZPE-BUILD-085_ACTIVITY_ENTRY_SEMANTICS_AND_AUTOSAVE_AMENDMENT.md
-ENTRY_STATUS: DRAFT
-OWNERSHIP_SUMMARY: Candidate scoped change for zero-as-blank entered-day interpretation, confirmed autosave, and reauthorized pending-edit recovery.
-PRIMARY_ROUTING_USE: Read with ACTIVITY-001, ACTIVITY-003, TIME-001 and B073 as non-controlling proposal context only. Until human adoption, B073 and directly owning ACTIVE source retain current authority; this entry does not permit implementation or historical row mutation.
+ENTRY_STATUS: ACTIVE
+OWNERSHIP_SUMMARY: ACTIVE scoped amendment for zero-as-blank entered-day interpretation, confirmed autosave, and reauthorized pending-edit recovery.
+PRIMARY_ROUTING_USE: Read with ACTIVITY-001, ACTIVITY-003, TIME-001 and B073. B085 controls only its declared AMENDS scope once merged to main; accepted row history and unrelated owner rules remain intact. This entry does not permit implementation or historical row mutation by itself.
 
 INDEX_ENTRY:
 ENTRY_DOC_ID: ZPE-BUILD-086
 ENTRY_DOC_TITLE: Agency Admin Activity Review and Amendment
 CURRENT_PATH: 20-build-readiness/ZPE-BUILD-086_AGENCY_ADMIN_ACTIVITY_REVIEW_AND_AMENDMENT.md
-ENTRY_STATUS: DRAFT
-OWNERSHIP_SUMMARY: Candidate scoped change for standard-role agency ADMIN selected-rep Activity reads and revision-checked audited amendments, including older dates.
-PRIMARY_ROUTING_USE: Read with AUTH-001/002/004, ACTIVITY-004/005, B062, B073, B077 and B083 as non-controlling proposal context only. Current own-rep restrictions remain until separate source adoption and implementation authorization.
+ENTRY_STATUS: ACTIVE
+OWNERSHIP_SUMMARY: ACTIVE scoped amendment for standard-role, same-agency ADMIN selected-rep Activity reads and revision-checked audited existing-row amendments, including older dates.
+PRIMARY_ROUTING_USE: Read with AUTH-001/002/004, ACTIVITY-004/005, B062, B073, B077 and B083. B086 controls only its declared AMENDS scope once merged to main; own-Rep personal paths and unrelated owner rules remain intact. This entry does not grant live permissions or implementation by itself.
 
 ---
 
@@ -1510,15 +1510,15 @@ NOTES: ACTIVE scoped Agency Setup reliability and no-history deletion amendment;
 
 NUMBERING_STATUS:
 NUMBERING_DOC_ID: ZPE-BUILD-085
-NUMBERING_STATE: ASSIGNED_DRAFT
+NUMBERING_STATE: ASSIGNED_ACTIVE
 PATH: 20-build-readiness/ZPE-BUILD-085_ACTIVITY_ENTRY_SEMANTICS_AND_AUTOSAVE_AMENDMENT.md
-NOTES: Non-controlling candidate for Activity zero-as-blank and autosave semantics.
+NOTES: ACTIVE scoped Activity zero-as-blank and autosave amendment once merged to main; no merge or implementation approval follows from status.
 
 NUMBERING_STATUS:
 NUMBERING_DOC_ID: ZPE-BUILD-086
-NUMBERING_STATE: ASSIGNED_DRAFT
+NUMBERING_STATE: ASSIGNED_ACTIVE
 PATH: 20-build-readiness/ZPE-BUILD-086_AGENCY_ADMIN_ACTIVITY_REVIEW_AND_AMENDMENT.md
-NOTES: Non-controlling candidate for agency ADMIN Activity review and amendment. Next unassigned build number is ZPE-BUILD-087.
+NOTES: ACTIVE scoped same-agency ADMIN Activity review and existing-row amendment once merged to main; no live grant, merge or implementation approval follows from status. Next unassigned build number is ZPE-BUILD-087.
 
 ---
 

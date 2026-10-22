@@ -2,9 +2,9 @@ DOC_ID: ZPE-AUTH-004
 DOC_TITLE: Role Template, Custom Role, Permission Scope, and Dependency Boundary Contract
 DOC_TYPE: CONTRACT
 STATUS: ACTIVE
-VERSION: 0.6
+VERSION: 0.7
 CREATED_DATE: 2026-06-26
-LAST_UPDATED: 2026-10-16
+LAST_UPDATED: 2026-10-22
 LAST_APPROVED: PENDING
 OWNER: Zimmerman Performance Engine
 
@@ -219,6 +219,7 @@ SUPERSEDED_BY:
 
 ACTIVE_AMENDMENTS:
 - ZPE-BUILD-083
+- ZPE-BUILD-086
 
 TAGS:
 - AUTHORIZATION_DOMAIN
@@ -799,6 +800,7 @@ STARTING_PERMISSIONS:
 - `VIEW_AGENCY_STATS` with `AGENCY_AGGREGATE`
 - `VIEW_STATS_TRENDS` with compatible all-rep or agency scope
 - `VIEW_REP_ACTIVITY` with `ALL_REPS`
+- `AMEND_ACTIVITY` with `ALL_REPS` only for the same-agency existing-row ADMIN overlay in ACTIVE B086, after its required versioned template and assignment-compatibility transition; this source entry does not change live assignments
 - `VIEW_ACTIVITY_AUDIT` with `ALL_REPS` if future source allows
 - `VIEW_LEADERBOARD` with agency/source-defined scope
 - `VIEW_LEADERBOARD_PREVIEW` with compatible scope
@@ -1498,8 +1500,9 @@ REQUIRES:
 - VIEW_REP_ACTIVITY
 HIGH_RISK: YES
 DEFAULT_ROLE_INCLUSION:
-- NONE until future source allows
+- ADMIN with ALL_REPS only for the ACTIVE B086 same-agency existing-row overlay after the required versioned template and assignment-compatibility transition; no live grant follows from source adoption
 FUTURE_SOURCE_REQUIRED_BEFORE_IMPLEMENTATION: YES
+B086_SCOPED_SOURCE_EXCEPTION: ACTIVE B086 supplies the source for only the stated ADMIN overlay. Any MANAGER, other-scope, missing-day or broader correction use still requires later ACTIVE source and a separate human implementation decision.
 
 PERMISSION_ENTRY:
 PERMISSION_ID: REVIEW_HOUSEHOLD_DETAIL

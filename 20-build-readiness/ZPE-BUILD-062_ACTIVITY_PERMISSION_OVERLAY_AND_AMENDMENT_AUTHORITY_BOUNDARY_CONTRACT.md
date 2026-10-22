@@ -2,9 +2,9 @@ DOC_ID: ZPE-BUILD-062
 DOC_TITLE: Activity Permission Overlay and Amendment Authority Boundary Contract
 DOC_TYPE: CONTRACT
 STATUS: ACTIVE
-VERSION: 0.1
+VERSION: 0.2
 CREATED_DATE: 2026-06-25
-LAST_UPDATED: 2026-06-25
+LAST_UPDATED: 2026-10-22
 LAST_APPROVED: PENDING
 OWNER: Zimmerman Performance Engine
 
@@ -202,7 +202,7 @@ SUPERSEDED_BY:
 - NONE
 
 ACTIVE_AMENDMENTS:
-- NONE
+- ZPE-BUILD-086
 
 TAGS:
 - BUILD_READINESS
@@ -404,6 +404,9 @@ SECTION_SCOPE:
 - ACTIVITY_VISIBILITY_OVERLAY_BOUNDARY
 - OPERATIONAL_VISIBILITY_AUTHORIZATION
 
+ACTIVE_SCOPED_AMENDMENT:
+ZPE-BUILD-086 supplies only the separately authorized, same-agency ADMIN selected-rep Activity read overlay for currently ACTIVE OPERATIONAL non-TEST reps. The visibility rules below still require current server-verified capability, agency and target eligibility; selection or role title never supplies authority.
+
 VISIBILITY_RULE:
 Own-rep Activity visibility remains bounded to own operational visibility where source-defined visibility eligibility allows.
 
@@ -441,6 +444,9 @@ SECTION_TYPE: CONTRACT
 SECTION_SCOPE:
 - ACTIVITY_AMENDMENT_AUTHORITY_BOUNDARY
 - OPERATIONAL_ACTION_AUTHORIZATION
+
+ACTIVE_SCOPED_AMENDMENT:
+ZPE-BUILD-086 supplies only the separately authorized ADMIN correction of an eligible selected rep's existing present or past row, including older locked months, with expected revision and actor-versus-owner trace. It does not authorize missing-day creation, future dates, cross-agency targets, MANAGER or VIEWER expansion, or a live grant by source status alone.
 
 SELF_EDIT_RULE:
 Recent own-row self-edit remains bounded by B061's current month plus previous two calendar months where permission and validation allow.
