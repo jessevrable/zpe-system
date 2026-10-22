@@ -11,6 +11,7 @@ ACTIVE source document that declares the changed path in RELATED_DOCS.
 from __future__ import annotations
 
 import argparse
+import fnmatch
 import json
 import os
 import re
@@ -134,11 +135,12 @@ def parse_source_metadata(path: Path, repo_root: Path) -> Dict[str, object]:
 
 
 def iter_markdown_files(repo_root: Path) -> Iterable[Path]:
-    for path in sorted(repo_root.rglob("*.md")):
-        relative_parts = path.relative_to(repo_root).parts
-        if any(part in SKIP_DIRS for part in relative_parts):
-            continue
-        yield path
+    paths: List[Path] = []
+    for current_root, directories, filenames in os.walk(repo_root, topdown=True, followlinks=False):
+        # Prune before descent: filtering rglob results still visits every ignored tree.
+        directories[:] = [name for name in directories if name not in SKIP_DIRS]
+        paths.extend(Path(current_root) / name for name in filenames if fnmatch.fnmatch(name, "*.md"))
+    yield from sorted(paths)
 
 
 def source_metadata_by_path(repo_root: Path) -> Dict[str, Dict[str, object]]:
