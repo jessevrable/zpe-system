@@ -102,6 +102,23 @@ export const activityMetricFields: readonly ActivityMetricField[] = [
   },
 ] as const;
 
+/** An accepted row can exist for audit and revision without being an entered day. */
+export function hasPositiveActivityMetric(values: ActivityRowValues): boolean {
+  return activityMetricFields.some((field) => values[field.key] > 0);
+}
+
+export function isBlankEquivalentNumericInput(value: string, kind: ActivityMetricField["kind"]): boolean {
+  const trimmed = value.trim();
+  return trimmed === "" || (Number(trimmed) === 0 &&
+    (kind === "whole" ? wholeNumberPattern : currencyPattern).test(trimmed));
+}
+
+export function hasCompletedPremiumInput(value: string): boolean {
+  const trimmed = value.trim();
+  return currencyPattern.test(trimmed) && Number.isFinite(Number(trimmed)) &&
+    Math.round(Number(trimmed)) > 0;
+}
+
 const wholeNumberPattern = /^\d+$/;
 const currencyPattern = /^\d+(?:\.\d+)?$/;
 
@@ -141,23 +158,23 @@ export function activityRowToFormValues(row: {
 }): ActivityEntryFormValues {
   return {
     date: row.date,
-    calls: String(row.values.calls),
-    talkTimeMinutes: String(row.values.talkTimeMinutes),
-    policyQuotes: String(row.values.policyQuotes),
-    soldPolicies: String(row.values.soldPolicies),
-    soldAllstateItems: String(row.values.soldAllstateItems),
-    soldNonAllstateItems: String(row.values.soldNonAllstateItems),
+    calls: row.values.calls > 0 ? String(row.values.calls) : "",
+    talkTimeMinutes: row.values.talkTimeMinutes > 0 ? String(row.values.talkTimeMinutes) : "",
+    policyQuotes: row.values.policyQuotes > 0 ? String(row.values.policyQuotes) : "",
+    soldPolicies: row.values.soldPolicies > 0 ? String(row.values.soldPolicies) : "",
+    soldAllstateItems: row.values.soldAllstateItems > 0 ? String(row.values.soldAllstateItems) : "",
+    soldNonAllstateItems: row.values.soldNonAllstateItems > 0 ? String(row.values.soldNonAllstateItems) : "",
     soldAllstatePremium:
-      row.detailCompletion?.soldAllstatePremiumProvided === false
+      row.values.soldAllstatePremium <= 0 || row.detailCompletion?.soldAllstatePremiumProvided === false
         ? ""
         : formatCurrencyInput(row.values.soldAllstatePremium),
     soldNonAllstatePremium:
-      row.detailCompletion?.soldNonAllstatePremiumProvided === false
+      row.values.soldNonAllstatePremium <= 0 || row.detailCompletion?.soldNonAllstatePremiumProvided === false
         ? ""
         : formatCurrencyInput(row.values.soldNonAllstatePremium),
-    totalHouseholdsSold: String(row.values.totalHouseholdsSold),
-    bundledHouseholds: String(row.values.bundledHouseholds),
-    financialServicesReferrals: String(row.values.financialServicesReferrals),
+    totalHouseholdsSold: row.values.totalHouseholdsSold > 0 ? String(row.values.totalHouseholdsSold) : "",
+    bundledHouseholds: row.values.bundledHouseholds > 0 ? String(row.values.bundledHouseholds) : "",
+    financialServicesReferrals: row.values.financialServicesReferrals > 0 ? String(row.values.financialServicesReferrals) : "",
     householdDetail:
       row.detailCompletion?.householdDetailProvided === false ? "" : row.householdDetail,
   };
@@ -289,9 +306,9 @@ export function validateActivityEntryForm(
       values: parsedValues as ActivityRowValues,
       householdDetail: values.householdDetail.trim(),
       detailCompletion: {
-        soldAllstatePremiumProvided: values.soldAllstatePremium.trim().length > 0,
+        soldAllstatePremiumProvided: parsedValues.soldAllstatePremium > 0,
         soldNonAllstatePremiumProvided:
-          values.soldNonAllstatePremium.trim().length > 0,
+          parsedValues.soldNonAllstatePremium > 0,
         householdDetailProvided: values.householdDetail.trim().length > 0,
       },
     },
@@ -328,5 +345,6 @@ export function normalizePremiumInput(value: string): string {
     return trimmed;
   }
 
+  if (Math.round(parsed) === 0) return "";
   return String(Math.round(parsed));
 }

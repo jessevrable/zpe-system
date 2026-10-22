@@ -112,6 +112,139 @@ test("rendered Activity Save and leave requires a confirmed synthetic save", bro
   assert.deepEqual(await evaluate('window.__qaRuntimeErrors'), []);
 });
 
+test("rendered autosave keeps a newer edit made while the first row save is in flight", browserTestOptions, async (t) => {
+  if (!browserPath || typeof WebSocket === "undefined") return t.skip("Requires local Edge/Chrome and Node WebSocket support.");
+  const { evaluate } = await launch(await getFixture(), "/", t);
+  await evaluate('window.__qa.saveMode="delay"; true');
+  await enterCalls(evaluate, "10");
+  await waitFor(evaluate, 'window.__qa.saves.length === 1 && typeof window.__qa.finishSave === "function"', "first autosave in flight");
+  await enterCalls(evaluate, "11");
+  await evaluate('window.__qa.saveMode="success"; window.__qa.finishSave(); true');
+  await waitFor(evaluate, 'window.__qa.saves.length === 2', "newer edit autosaved after first confirmation");
+  assert.deepEqual(await evaluate('window.__qa.saves.map(item=>item.calls)'), ["10", "11"]);
+  assert.equal(await evaluate('document.querySelector(".activity-month-row--today input[aria-label^=Calls]").value'), "11");
+  assert.deepEqual(await evaluate('window.__qaRuntimeErrors'), []);
+});
+
+test("typing in a second day does not postpone a stable first day's autosave", browserTestOptions, async (t) => {
+  if (!browserPath || typeof WebSocket === "undefined") return t.skip("Requires local Edge/Chrome and Node WebSocket support.");
+  const { evaluate } = await launch(await getFixture(), "/", t);
+  await enterCalls(evaluate, "10");
+  const otherDay = await evaluate(`(() => { const row=[...document.querySelectorAll('.activity-month-table tbody tr')].find(
+    item=>!item.classList.contains('activity-month-row--today') && !!item.querySelector('input[aria-label^="Calls"]:not(:disabled)'));
+    return row?.querySelector('input[aria-label^="Calls"]')?.id; })()`);
+  assert.ok(otherDay, "A second editable date is available");
+  for (let value = 1; value <= 4; value++) {
+    await sleep(260);
+    await evaluate(`(() => { const input=document.getElementById(${JSON.stringify(otherDay)});
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(input,${JSON.stringify(String(value))});
+      input.dispatchEvent(new Event('input',{bubbles:true})); return true; })()`);
+  }
+  assert.equal(await evaluate('window.__qa.saves.some(item=>item.calls==="10")'), true,
+    "The unchanged first day saves even while another day is being typed");
+  assert.deepEqual(await evaluate('window.__qaRuntimeErrors'), []);
+});
+
+test("a conflict on one day does not block another day's autosave", browserTestOptions, async (t) => {
+  if (!browserPath || typeof WebSocket === "undefined") return t.skip("Requires local Edge/Chrome and Node WebSocket support.");
+  const { evaluate } = await launch(await getFixture(), "/", t);
+  await enterCalls(evaluate, "5");
+  await waitFor(evaluate, 'window.__qa.saves.length === 1', "initial confirmed day");
+  await evaluate('window.__qa.saveMode="conflict"; true');
+  await enterCalls(evaluate, "9");
+  await waitFor(evaluate, 'window.__qa.saves.length === 2 && !!document.querySelector("[aria-label=\\"Activity save conflicts\\"]")', "synthetic conflict on first day");
+  const otherDay = await evaluate(`(() => [...document.querySelectorAll('.activity-month-table tbody tr')]
+    .find(item=>!item.classList.contains('activity-month-row--today') && !!item.querySelector('input[aria-label^="Calls"]:not(:disabled)'))
+    ?.querySelector('input[aria-label^="Calls"]')?.id)()`);
+  assert.ok(otherDay, "A second editable day is available");
+  await evaluate(`(() => { window.__qa.saveMode="success";
+    const input=document.getElementById(${JSON.stringify(otherDay)});
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(input,'3');
+    input.dispatchEvent(new Event('input',{bubbles:true})); return true; })()`);
+  await waitFor(evaluate, 'window.__qa.saves.length === 3', "independent second-day autosave");
+  assert.notEqual(await evaluate('window.__qa.saves[2].date'), await evaluate('window.__qa.saves[1].date'));
+  assert.equal(await evaluate('document.querySelector(".activity-month-row--today input[aria-label^=Calls]").value'), "9");
+  assert.deepEqual(await evaluate('window.__qaRuntimeErrors'), []);
+});
+
+test("rendered zero-only input does not create an entered day or a saved row", browserTestOptions, async (t) => {
+  if (!browserPath || typeof WebSocket === "undefined") return t.skip("Requires local Edge/Chrome and Node WebSocket support.");
+  const { evaluate } = await launch(await getFixture(), "/", t);
+  await evaluate(`(() => { const input = document.querySelector('.activity-month-row--today input[aria-label^="Calls"]');
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(input, '0');
+    input.dispatchEvent(new Event('input', { bubbles: true })); return true; })()`);
+  await evaluate('(() => { const input=document.querySelector(".activity-month-row--today input[aria-label^=Calls]"); input.focus(); input.blur(); return true; })()');
+  await waitFor(evaluate, 'document.querySelector(".activity-month-row--today input[aria-label^=Calls]").value === ""', "zero shown blank");
+  await sleep(1100);
+  assert.equal(await evaluate('window.__qa.saves.length'), 0);
+  assert.deepEqual(await evaluate('window.__qaRuntimeErrors'), []);
+});
+
+test("a sub-half-dollar premium alone does not create a zero-only row before blur", browserTestOptions, async (t) => {
+  if (!browserPath || typeof WebSocket === "undefined") return t.skip("Requires local Edge/Chrome and Node WebSocket support.");
+  const { evaluate } = await launch(await getFixture(), "/", t);
+  await evaluate(`(() => { const input=document.querySelector('.activity-month-row--today input[aria-label^="Sold Allstate Items"]');
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(input,'1');
+    input.dispatchEvent(new Event('input',{bubbles:true})); return true; })()`);
+  await waitFor(evaluate, '!!document.querySelector(".activity-month-row--today input[aria-label^=\\"SAI premium\\"]")', "premium input shown");
+  await evaluate(`(() => { const input=document.querySelector('.activity-month-row--today input[aria-label^="SAI premium"]');
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(input,'0.4');
+    input.dispatchEvent(new Event('input',{bubbles:true})); input.focus(); return true; })()`);
+  await evaluate(`(() => { const input=document.querySelector('.activity-month-row--today input[aria-label^="Sold Allstate Items"]');
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(input,'');
+    input.dispatchEvent(new Event('input',{bubbles:true})); return true; })()`);
+  await sleep(1250);
+  assert.equal(await evaluate('window.__qa.saves.length'), 0);
+  assert.equal(await evaluate('document.querySelector(".activity-month-row--today input[aria-label^=\\"SAI premium\\"]")?.value'), "0.4");
+  assert.deepEqual(await evaluate('window.__qaRuntimeErrors'), []);
+});
+
+test("pending same-account edit survives a synthetic reload and saves only after recovery", browserTestOptions, async (t) => {
+  if (!browserPath || typeof WebSocket === "undefined") return t.skip("Requires local Edge/Chrome and Node WebSocket support.");
+  const { cdp, evaluate, notifications } = await launch(await getFixture(), "/", t);
+  await evaluate('window.__qa.saveMode="delay"; true');
+  await enterCalls(evaluate, "15");
+  await waitFor(evaluate, 'window.__qa.saves.length === 1 && typeof window.__qa.finishSave === "function"', "unconfirmed synthetic request");
+  assert.equal(await evaluate('Object.keys(localStorage).filter(key=>key.startsWith("zpe:activity-pending:v1:")).length'), 1);
+  await cdp("Input.dispatchKeyEvent", { type: "rawKeyDown", key: "Tab", code: "Tab", windowsVirtualKeyCode: 9 });
+  await cdp("Input.dispatchKeyEvent", { type: "keyUp", key: "Tab", code: "Tab", windowsVirtualKeyCode: 9 });
+  await cdp("Page.reload", { ignoreCache: true });
+  await waitFor(() => notifications.some((event) => event.method === "Page.javascriptDialogOpening"), "", "native pending-save warning");
+  await cdp("Page.handleJavaScriptDialog", { accept: true });
+  await waitFor(evaluate, 'document.querySelector(".activity-month-row--today input[aria-label^=Calls]")?.value === "15"', "same-account recovered value");
+  await waitFor(evaluate, 'window.__qa.saves.length === 1', "recovered value autosaved");
+  assert.equal(await evaluate('window.__qa.saves[0].calls'), "15");
+  await waitFor(evaluate, 'Object.keys(localStorage).filter(key=>key.startsWith("zpe:activity-pending:v1:")).length === 0', "confirmed recovery removed");
+  assert.deepEqual(await evaluate('window.__qaRuntimeErrors'), []);
+});
+
+test("recovered draft with a changed authoritative revision waits for explicit conflict review", browserTestOptions, async (t) => {
+  if (!browserPath || typeof WebSocket === "undefined") return t.skip("Requires local Edge/Chrome and Node WebSocket support.");
+  const { cdp, evaluate, notifications } = await launch(await getFixture(), "/", t);
+  await enterCalls(evaluate, "5");
+  await waitFor(evaluate, 'window.__qa.saves.length === 1 && Object.keys(localStorage).filter(key=>key.startsWith("zpe:activity-pending:v1:")).length === 0', "first confirmed row");
+  await evaluate('window.__qa.saveMode="delay"; true');
+  await enterCalls(evaluate, "9");
+  await waitFor(evaluate, 'window.__qa.saves.length === 2 && typeof window.__qa.finishSave === "function"', "pending amendment");
+  await evaluate(`(() => { const rows=JSON.parse(localStorage.getItem('__qa_rows'));
+    rows[0].values.calls=7; rows[0].editCount+=1; rows[0].updatedAt='2026-10-22T20:00:00.000Z';
+    localStorage.setItem('__qa_rows',JSON.stringify(rows)); return true; })()`);
+  await cdp("Input.dispatchKeyEvent", { type: "rawKeyDown", key: "Tab", code: "Tab", windowsVirtualKeyCode: 9 });
+  await cdp("Input.dispatchKeyEvent", { type: "keyUp", key: "Tab", code: "Tab", windowsVirtualKeyCode: 9 });
+  await cdp("Page.reload", { ignoreCache: true });
+  await waitFor(() => notifications.some((event) => event.method === "Page.javascriptDialogOpening"), "", "native pending-save warning");
+  await cdp("Page.handleJavaScriptDialog", { accept: true });
+  await waitFor(evaluate, "document.querySelector('[aria-label=\"Activity save conflicts\"]')?.textContent.includes('Review newer saved Activity')", "recovered conflict review");
+  await sleep(1050);
+  assert.equal(await evaluate('window.__qa.saves.length'), 0, "A stale recovery must not autosave");
+  assert.equal(await evaluate('document.querySelector(".activity-month-row--today input[aria-label^=Calls]").value'), "9");
+  await evaluate(`([...document.querySelectorAll('[aria-label="Activity save conflicts"] button')]
+    .find(button=>button.textContent.trim()==='Apply my full draft after review')).click(); true`);
+  await waitFor(evaluate, 'window.__qa.saves.length === 1', "explicitly reviewed correction saved");
+  assert.equal(await evaluate('window.__qa.saves[0].calls'), "9");
+  assert.deepEqual(await evaluate('window.__qaRuntimeErrors'), []);
+});
+
 test("rendered Activity reveals an unused weekend and exposes readable metric help", browserTestOptions, async (t) => {
   if (!browserPath || typeof WebSocket === "undefined") return t.skip("Requires local Edge/Chrome and Node WebSocket support.");
   const { evaluate } = await launch(await getFixture(), "/", t);
@@ -145,10 +278,7 @@ test("rendered Activity reveals an unused weekend and exposes readable metric he
     Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(input, '3');
     input.dispatchEvent(new Event('input', { bubbles: true })); return true; })()`);
   await waitFor(evaluate, `${weekendRow}?.classList.contains('activity-month-row--changed')`, "weekend draft");
-  await evaluate(`([...document.querySelectorAll('.activity-review-actions button')].find(button => button.textContent.trim() === 'Review and save changes')).click(); true`);
-  await waitFor(evaluate, `Boolean([...document.querySelectorAll('.activity-form-actions button')].find(button => button.textContent.trim() === 'Save changes'))`, "reviewed weekend save");
-  await evaluate(`([...document.querySelectorAll('.activity-form-actions button')].find(button => button.textContent.trim() === 'Save changes')).click(); true`);
-  await waitFor(evaluate, 'window.__qa.saves.length === 1', "synthetic weekend save");
+  await waitFor(evaluate, 'window.__qa.saves.length === 1', "synthetic weekend autosave");
   assert.equal(await evaluate('window.__qa.saves[0].date'), weekendDate);
   assert.equal(await evaluate('window.__qa.saves[0].calls'), '3');
   assert.equal(await evaluate(`Boolean(${weekendRow})`), true);
@@ -236,7 +366,7 @@ async function prepareFixture(outDir, source = entry) {
             : name === "mvp"
               ? 'export const currentRep={id:"qa-rep",displayName:"Synthetic Rep"};export const currentRepMapping={id:"qa-mapping"};export const currentUser={id:"qa-user",displayName:"Synthetic User",assignedRoleKey:"REP"};export function getRoleByKey(){return {label:"Rep"}};export function getTeamForRep(){return {name:"Synthetic Team"}};'
             : name === "repository"
-              ? 'import {PRODUCTION_ACTIVITY_TRUTH_SLICE_BOUNDARY} from "./src/august-mvp-shell/activity/types";const rows=[];const available={kind:"available",detail:"Synthetic local read available."};const repRows=()=>rows;export function officialActivityRowToFormValues(row){return {date:row.date,...Object.fromEntries(Object.entries(row.values).map(([key,value])=>[key,String(value)])),householdDetail:row.householdDetail};}export function useActivityRepository(){return {durableStorageStatus:available,listActivityRowsForRep:repRows,refreshActivityRows:async()=>({ok:true,rows}),createActivityRow:async({formValues})=>{window.__qa.saves.push(formValues);if(window.__qa.saveMode==="failure") return {ok:false,protectedReason:"WRITE_FAILURE",issues:[],message:"Synthetic failure"};const values=Object.fromEntries(Object.entries(formValues).filter(([key])=>key!=="date"&&key!=="householdDetail").map(([key,value])=>[key,Number(value||0)]));const row={id:"qa-row-"+formValues.date,date:formValues.date,activityOwnerRep:{repId:"qa-rep",displayName:"Synthetic Rep"},actingUser:{userId:"qa-user",displayName:"Synthetic User"},values,householdDetail:formValues.householdDetail,detailCompletion:{soldAllstatePremiumProvided:false,soldNonAllstatePremiumProvided:false,householdDetailProvided:false},status:"PRODUCTION_OFFICIAL_ACCEPTED",storageMode:"FIRESTORE_FIRST_ACTIVITY_TRUTH_SLICE",productionPersistence:true,officialProductionPersistence:true,officialActivityState:true,sharedVisibleActivityState:false,feedsPersonalRepStats:true,feedsOfficialStats:false,feedsLeaderboard:false,feedsCompetitionStandings:false,feedsOperatingOverviewOfficialMetrics:false,feedsReportsOrExports:false,feedsCompensation:false,feedsCrmOrAllstate:false,sourceProvenance:{appLocalOnly:false,dogfoodMigrated:false},boundary:PRODUCTION_ACTIVITY_TRUTH_SLICE_BOUNDARY,updatedAt:new Date().toISOString(),createdAt:new Date().toISOString(),editCount:0};rows.push(row);return {ok:true,row,trace:{},message:"Saved"};},updateActivityRow:async()=>({ok:false,protectedReason:"WRITE_FAILURE",issues:[],message:"Unexpected update"})};}'
+              ? 'import {PRODUCTION_ACTIVITY_TRUTH_SLICE_BOUNDARY} from "./src/august-mvp-shell/activity/types";const rows=JSON.parse(localStorage.getItem("__qa_rows")||"[]");const available={kind:"available",detail:"Synthetic local read available."};const repRows=()=>rows;export function officialActivityRowToFormValues(row){return {date:row.date,...Object.fromEntries(Object.entries(row.values).map(([key,value])=>[key,String(value)])),householdDetail:row.householdDetail};}export function useActivityRepository(){return {durableStorageStatus:available,listActivityRowsForRep:repRows,refreshActivityRows:async()=>({ok:true,rows}),createActivityRow:async({formValues})=>{window.__qa.saves.push(formValues);if(window.__qa.saveMode==="failure") return {ok:false,protectedReason:"WRITE_FAILURE",issues:[],message:"Synthetic failure"};if(window.__qa.saveMode==="delay") await new Promise(resolve=>window.__qa.finishSave=resolve);const values=Object.fromEntries(Object.entries(formValues).filter(([key])=>key!=="date"&&key!=="householdDetail").map(([key,value])=>[key,Number(value||0)]));const row={id:"qa-row-"+formValues.date,date:formValues.date,activityOwnerRep:{repId:"qa-rep",displayName:"Synthetic Rep"},actingUser:{userId:"qa-user",displayName:"Synthetic User"},values,householdDetail:formValues.householdDetail,detailCompletion:{soldAllstatePremiumProvided:false,soldNonAllstatePremiumProvided:false,householdDetailProvided:false},status:"PRODUCTION_OFFICIAL_ACCEPTED",storageMode:"FIRESTORE_FIRST_ACTIVITY_TRUTH_SLICE",productionPersistence:true,officialProductionPersistence:true,officialActivityState:true,sharedVisibleActivityState:false,feedsPersonalRepStats:true,feedsOfficialStats:false,feedsLeaderboard:false,feedsCompetitionStandings:false,feedsOperatingOverviewOfficialMetrics:false,feedsReportsOrExports:false,feedsCompensation:false,feedsCrmOrAllstate:false,sourceProvenance:{appLocalOnly:false,dogfoodMigrated:false},boundary:PRODUCTION_ACTIVITY_TRUTH_SLICE_BOUNDARY,updatedAt:new Date().toISOString(),createdAt:new Date().toISOString(),editCount:0};rows.push(row);localStorage.setItem("__qa_rows",JSON.stringify(rows));return {ok:true,row,trace:{},message:"Saved"};},updateActivityRow:async(_id,{formValues})=>{window.__qa.saves.push(formValues);const row=rows.find(item=>item.date===formValues.date);if(!row)return {ok:false,protectedReason:"MISSING_ACTIVITY_ROW",issues:[],message:"Missing"};if(window.__qa.saveMode==="failure")return {ok:false,protectedReason:"WRITE_FAILURE",issues:[],message:"Synthetic failure"};if(window.__qa.saveMode==="conflict")return {ok:false,protectedReason:"ACTIVITY_ROW_CONFLICT",issues:[],message:"Synthetic row conflict"};if(window.__qa.saveMode==="delay") await new Promise(resolve=>window.__qa.finishSave=resolve);row.values=Object.fromEntries(Object.entries(formValues).filter(([key])=>key!=="date"&&key!=="householdDetail").map(([key,value])=>[key,Number(value||0)]));row.householdDetail=formValues.householdDetail;row.editCount++;row.updatedAt=new Date().toISOString();localStorage.setItem("__qa_rows",JSON.stringify(rows));return {ok:true,row:{...row},trace:{},message:"Saved"};}};}'
               : 'export default new Proxy({}, { get: (_target,key) => String(key) });',
           loader: "js", resolveDir: appDir,
         }));

@@ -5,7 +5,7 @@ import {
   type ActivityRowValues,
 } from "../activity/types";
 import type { DailyActivityGoal, RepId } from "../mvp-setup";
-import { activityMetricFields } from "../activity/validation";
+import { activityMetricFields, hasPositiveActivityMetric } from "../activity/validation";
 import { isDateValueWithinPeriod, isDefaultWorkdayDateValue } from "./periods";
 import type {
   PeriodMetricRollup,
@@ -150,6 +150,7 @@ export function filterRowsForRepAndPeriod(
       row.feedsCompensation === false &&
       row.feedsCrmOrAllstate === false &&
       row.sourceProvenance.dogfoodMigrated === false &&
+      hasPositiveActivityMetric(row.values) &&
       isDateValueWithinPeriod(row.date, period),
   );
 }

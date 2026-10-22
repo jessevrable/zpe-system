@@ -28,16 +28,14 @@ test("the review shows an actual 15-to-51 count edit", () => {
   }]);
 });
 
-test("a blank-to-zero count remains distinguishable from missing", () => {
-  const [change] = changes(blank(), { ...blank(), calls: "0" });
-  assert.equal(change.before, "Not entered");
-  assert.equal(change.after, "0");
+test("a zero entered into a blank count is not a substantive change", () => {
+  assert.deepEqual(changes(blank(), { ...blank(), calls: "0" }), []);
 });
 
-test("clearing a count explains the existing accepted zero submission", () => {
+test("clearing a positive count reviews it as blank", () => {
   const [change] = changes({ ...blank(), calls: "15" }, blank());
   assert.equal(change.before, "15");
-  assert.equal(change.after, "Not entered (saved as 0)");
+  assert.equal(change.after, "Not entered");
 });
 
 test("premium review uses the same whole-dollar normalization as submission", () => {
@@ -50,10 +48,8 @@ test("premium review uses the same whole-dollar normalization as submission", ()
   assert.equal(validation.valid && validation.parsed.values.soldAllstatePremium, 1501);
 });
 
-test("missing premium detail is not displayed as an entered zero", () => {
-  const [change] = changes({ ...blank(), soldAllstatePremium: "0" }, blank());
-  assert.equal(change.before, "$0");
-  assert.equal(change.after, "Not entered");
+test("a legacy zero premium is blank-equivalent rather than a new edit", () => {
+  assert.deepEqual(changes({ ...blank(), soldAllstatePremium: "0" }, blank()), []);
 });
 
 test("household review trims exactly as submission and preserves its text", () => {

@@ -1,7 +1,7 @@
 import { getActivityDirtyFields } from "./activity-request-lifetime";
 import type { PersonalActivityReadState } from "../stats/activity-read-state";
 import type { ActivityEntryFormValues, ActivityFieldKey, ActivityValidationResult } from "./types";
-import { activityMetricFields, getFieldIssueMap, normalizePremiumInput } from "./validation";
+import { activityMetricFields, getFieldIssueMap, isBlankEquivalentNumericInput, normalizePremiumInput } from "./validation";
 
 const formatter = new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 });
 
@@ -19,15 +19,12 @@ export function getActivityFieldIssueId(repDateKey: string, field: ActivityField
   return `${getActivityFieldTargetId(repDateKey, field)}-error`;
 }
 
-function reviewValue(field: ActivityFieldKey, raw: string, after: boolean, invalid: boolean): string {
+function reviewValue(field: ActivityFieldKey, raw: string, invalid: boolean): string {
   const value = raw.trim();
-  if (!value) {
-    const metric = activityMetricFields.find((candidate) => candidate.key === field);
-    return after && metric?.kind === "whole" ? "Not entered (saved as 0)" : "Not entered";
-  }
+  const metric = activityMetricFields.find((candidate) => candidate.key === field);
+  if (!invalid && (!value || (metric && isBlankEquivalentNumericInput(value, metric.kind)))) return "Not entered";
   if (invalid) return `${value} (invalid)`;
   if (field === "date" || field === "householdDetail") return value;
-  const metric = activityMetricFields.find((candidate) => candidate.key === field);
   const numeric = Number(metric?.kind === "currency" ? normalizePremiumInput(value) : value);
   if (!Number.isFinite(numeric)) return value;
   return `${metric?.kind === "currency" ? "$" : ""}${formatter.format(numeric)}`;
@@ -45,9 +42,9 @@ export function getActivityReviewChanges({
   return getActivityDirtyFields(values, baseline).map((field) => ({
     field,
     label: getActivityFieldLabel(field),
-    before: baselineReadState.kind === "available" ? reviewValue(field, baseline[field], false, false)
+    before: baselineReadState.kind === "available" ? reviewValue(field, baseline[field], false)
       : baselineReadState.kind === "checking" ? "Loading" : "Unavailable",
-    after: reviewValue(field, values[field], true, Boolean(issues[field])),
+    after: reviewValue(field, values[field], Boolean(issues[field])),
     issue: issues[field],
   }));
 }

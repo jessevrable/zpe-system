@@ -238,7 +238,11 @@ test("two non-Ava reps reconcile independent totals after synthetic save/edit/re
   assert.equal(missing.dayRollup?.totals.kind, "protected");
   const zero = await save(new MemoryStore(), "rep-jordan", { calls: "0", sai: "0" });
   const model = buildPersonalProgressModel({ dailyGoals: [], goal: undefined, now, repId: "rep-jordan", rows: [zero.row] });
+  // This fixture also has positive talk time and premium, so clearing calls and SAI
+  // does not turn the whole day into an unentered day.
   assert.equal(model.dayRollup?.totals.kind, "computed");
+  assert.equal(model.todayRow?.id, zero.row.id);
+  assert.equal(zero.row.values.calls, 0);
 });
 
 test("legacy row receives one normal audited update before retry deduplication", async () => {
@@ -446,6 +450,20 @@ test("actual Activity routes preserve opaque REP and explicit Admin own identiti
     assert.equal(pagedRead.status, 200);
     const pagedPayload = await pagedRead.json();
     assert.deepEqual(pagedPayload.rows.map((row: ActivityOfficialRow) => row.date).sort(), ["2026-08-01", "2026-10-13"]);
+    const jordanPath = `zpeFirstActivityTruthSliceReps/${fixture("jordan").rep.id}/activityRows/2026-10-13`;
+    const intactRow = store.data.get(jordanPath)!;
+    const invalidRow = JSON.parse(intactRow.rowJson as string) as ActivityOfficialRow;
+    store.data.set(jordanPath, { ...intactRow, rowJson: JSON.stringify({ ...invalidRow, values: {} }) });
+    paginateOwnerId = undefined;
+    const malformedRead = await GET(new NextRequest("http://localhost/api/august-mvp/activity-truth", {
+      headers: { cookie: "zpe_session=provider-jordan" },
+    }));
+    assert.equal(malformedRead.status, 502);
+    const malformedPayload = await malformedRead.json();
+    assert.equal(malformedPayload.ok, false);
+    assert.equal(malformedPayload.protectedReason, "SCHEMA_OR_VERSION_MISMATCH");
+    store.data.set(jordanPath, intactRow);
+    paginateOwnerId = fixture("jordan").rep.id;
     failSecondPage = true;
     const incompleteRead = await GET(new NextRequest("http://localhost/api/august-mvp/activity-truth", {
       headers: { cookie: "zpe_session=provider-jordan" },

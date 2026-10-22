@@ -29,7 +29,7 @@ export function getDailyExecutionMetricPresentation({
     };
   }
 
-  if (currentValue === undefined) {
+  if (currentValue === undefined || currentValue === 0) {
     return { state: "not-entered", valueLabel: "Not entered", targetLabel };
   }
 

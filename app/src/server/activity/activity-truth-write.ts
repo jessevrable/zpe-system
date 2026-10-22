@@ -8,6 +8,7 @@ import type {
   ParsedActivityEntry,
 } from "../../august-mvp-shell/activity/types";
 import { PRODUCTION_ACTIVITY_TRUTH_SLICE_BOUNDARY } from "../../august-mvp-shell/activity/types";
+import { activityMetricFields, parseDateInput } from "../../august-mvp-shell/activity/validation";
 import { canonicalizeApprovedEmail, LOCKED_ROLE_TEMPLATE_VERSION } from "../agency-setup/domain";
 import { DELETED_EMAIL_CUTOFFS, DELETED_PROVIDER_CUTOFFS, deletedEmailCutoffDocumentId, deletedProviderCutoffDocumentId } from "../agency-setup/deletion-guard";
 
@@ -327,7 +328,31 @@ export function parseStoredRow(document: FirestoreDocument): ActivityOfficialRow
     );
   }
 
+  const record = (value: unknown): value is Record<string, unknown> =>
+    typeof value === "object" && value !== null && !Array.isArray(value);
+  const values = record(parsed) ? parsed.values : undefined;
+  const validMetrics = record(values) && activityMetricFields.every((field) => {
+    const value = values[field.key];
+    return typeof value === "number" && Number.isFinite(value) && value >= 0 &&
+      (field.kind !== "whole" || Number.isSafeInteger(value));
+  });
   if (
+    !record(parsed) || typeof parsed.id !== "string" || !parsed.id ||
+    typeof parsed.date !== "string" || !parseDateInput(parsed.date) ||
+    !record(parsed.actingUser) || typeof parsed.actingUser.userId !== "string" ||
+    !record(parsed.activityOwnerRep) || typeof parsed.activityOwnerRep.repId !== "string" ||
+    !validMetrics || typeof parsed.householdDetail !== "string" ||
+    !record(parsed.detailCompletion) ||
+    typeof parsed.detailCompletion.soldAllstatePremiumProvided !== "boolean" ||
+    typeof parsed.detailCompletion.soldNonAllstatePremiumProvided !== "boolean" ||
+    typeof parsed.detailCompletion.householdDetailProvided !== "boolean" ||
+    !Number.isSafeInteger(parsed.editCount) || parsed.editCount < 0 ||
+    typeof parsed.createdAt !== "string" || !Number.isFinite(Date.parse(parsed.createdAt)) ||
+    typeof parsed.updatedAt !== "string" || !Number.isFinite(Date.parse(parsed.updatedAt)) ||
+    !record(parsed.sourceProvenance) || parsed.sourceProvenance.appLocalOnly !== false ||
+    parsed.sourceProvenance.dogfoodMigrated !== false ||
+    parsed.status !== "PRODUCTION_OFFICIAL_ACCEPTED" && parsed.status !== "PRODUCTION_OFFICIAL_UPDATED" ||
+    parsed.userRepMappingStatus !== "RESOLVED_SELF_ENTRY" || parsed.selfEntry !== true ||
     parsed.boundary !== PRODUCTION_ACTIVITY_TRUTH_SLICE_BOUNDARY ||
     parsed.storageMode !== "FIRESTORE_FIRST_ACTIVITY_TRUTH_SLICE" ||
     parsed.productionPersistence !== true ||

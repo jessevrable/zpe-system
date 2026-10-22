@@ -7,6 +7,8 @@ import { getPersonalValueLabel } from "../stats/activity-read-state";
 import type { PersonalActivityReadState } from "../stats/activity-read-state";
 import { canLeaveAfterActivitySave, clearConfirmedActivityDrafts, createActivitySaveGate, getActivityEditableMonthKeys, getActivityRolloverSelection, getActivityBatchSaveMessage, getActivityDirtyFields as getDirtyFields, getActivityRepositorySessionKey } from "./activity-request-lifetime";
 import { observeAgencyCalendarDate } from "./agency-calendar";
+import { listPendingActivity, recoveryRevisionMatches, removePendingActivity, removeUserPendingActivity,
+  writePendingActivity, type ActivityRecoveryRevision, type ActivityRecoveryScope } from "./activity-pending-recovery";
 import {
   currentRep,
   currentRepMapping,
@@ -47,6 +49,9 @@ import {
   createInitialActivityFormValues,
   getFieldIssueMap,
   getTodayDateValue,
+  hasCompletedPremiumInput,
+  hasPositiveActivityMetric,
+  isBlankEquivalentNumericInput,
   isActivityDateInsideSelfEditWindow,
   normalizePremiumInput,
   parseDateInput,
@@ -353,7 +358,7 @@ function getMissingDetails(
 ): readonly ActivityDetailRequirement[] {
   const missingDetails: ActivityDetailRequirement[] = [];
 
-  if (shouldRequireSoldAllstatePremium(values) && values.soldAllstatePremium.trim() === "") {
+  if (shouldRequireSoldAllstatePremium(values) && !hasCompletedPremiumInput(values.soldAllstatePremium)) {
     missingDetails.push({
       field: "soldAllstatePremium",
       label: "Needs SAI Premium",
@@ -363,7 +368,7 @@ function getMissingDetails(
 
   if (
     shouldRequireSoldNonAllstatePremium(values) &&
-    values.soldNonAllstatePremium.trim() === ""
+    !hasCompletedPremiumInput(values.soldNonAllstatePremium)
   ) {
     missingDetails.push({
       field: "soldNonAllstatePremium",
@@ -540,7 +545,7 @@ export function buildActivityDays({
         ? "review-only"
         : dirty
           ? "changed"
-          : existingRepositoryRow
+          : existingRepositoryRow && hasPositiveActivityMetric(existingRepositoryRow.values)
             ? "saved"
             : "not-entered",
       metrics: values,
@@ -744,6 +749,11 @@ export function ActivityTableView({
                         onChange={(event) =>
                           onChange(day.dateKey, field.key, event.target.value)
                         }
+                        onBlur={(event) => {
+                          if (event.target.value && isBlankEquivalentNumericInput(event.target.value, field.kind)) {
+                            onChange(day.dateKey, field.key, "");
+                          }
+                        }}
                         step={field.step}
                         type="number"
                         value={day.metrics[field.key]}
@@ -1258,6 +1268,10 @@ export function ActivityEntryClient() {
   const [draftState, setDraftState] = useState<ActivityDraftState>({ drafts: {}, origins: {} });
   const { drafts, origins: draftOrigins } = draftState;
   const editRevisionRef = useRef(0);
+  const [lastEditedAtByDate, setLastEditedAtByDate] = useState<Record<string, number>>({});
+  const [recoveryReadyScope, setRecoveryReadyScope] = useState<string>();
+  const [recoveredConflictOrigins, setRecoveredConflictOrigins] = useState<Record<string, ActivityRecoveryRevision>>({});
+  const previousAuthorizedScope = useRef<ActivityRecoveryScope | undefined>(undefined);
   const [selectedMonthKey, setSelectedMonthKey] = useState(() => todayDate.slice(0, 7));
   const previousTodayDate = useRef(todayDate);
   const consumedTodayFocus = useRef(false);
@@ -1298,6 +1312,82 @@ export function ActivityEntryClient() {
     () => (currentRepId ? listActivityRowsForRep(currentRepId) : []),
     [currentRepId, listActivityRowsForRep],
   );
+  const recoveryScope = useMemo(() => authSession.state.kind === "authenticated" && currentRepId &&
+    PRODUCTION_ACTIVITY_TRUTH_MODE ? {
+      agencyId: authSession.state.context.user.agencyId,
+      userId: authSession.state.context.user.id,
+      repId: currentRepId,
+    } : undefined, [authSession.state, currentRepId]);
+  const recoveryScopeKey = recoveryScope ? JSON.stringify([
+    recoveryScope.agencyId, recoveryScope.userId, recoveryScope.repId,
+  ]) : undefined;
+  useEffect(() => {
+    if (!recoveryScope || !recoveryScopeKey) return;
+    const prior = previousAuthorizedScope.current;
+    if (prior && JSON.stringify([prior.agencyId, prior.userId, prior.repId]) !== recoveryScopeKey) {
+      if (prior.userId !== recoveryScope.userId || prior.agencyId !== recoveryScope.agencyId) {
+        try { removeUserPendingActivity(window.localStorage, prior.agencyId, prior.userId); } catch { /* best effort */ }
+      }
+      setDraftState({ drafts: {}, origins: {} });
+      setConflictedDateKeys([]);
+      setRecoveredConflictOrigins({});
+      setUnconfirmedDateKeys([]);
+      setSaveFailedDateKeys([]);
+      setRecoveryReadyScope(undefined);
+    }
+    previousAuthorizedScope.current = { ...recoveryScope, date: "" };
+  }, [recoveryScope, recoveryScopeKey]);
+  useEffect(() => {
+    if (!recoveryScope || !recoveryScopeKey || recoveryReadyScope === recoveryScopeKey ||
+        durableStorageStatus.kind !== "available" || refreshing) return;
+    try {
+      const recovered = listPendingActivity(window.localStorage,
+        recoveryScope.agencyId, recoveryScope.userId, recoveryScope.repId);
+      const restored: Record<string, ActivityEntryFormValues> = {};
+      const origins: Record<string, ActivityDraftOrigin> = {};
+      const conflicts: string[] = [];
+      const conflictOrigins: Record<string, ActivityRecoveryRevision> = {};
+      for (const item of recovered) {
+        if (!isActivityDateInsideSelfEditWindow(item.scope.date, todayDate)) {
+          removePendingActivity(window.localStorage, item.scope);
+          continue;
+        }
+        const row = currentRepRows.find((candidate) => candidate.date === item.scope.date);
+        const baseline = getInitialFormValues(row, item.scope.date);
+        if (getDirtyFields(item.values, baseline).length === 0) {
+          removePendingActivity(window.localStorage, item.scope);
+          continue;
+        }
+        restored[item.scope.date] = item.values;
+        origins[item.scope.date] = { row, baseline };
+        if (!recoveryRevisionMatches(row, item.origin)) {
+          conflicts.push(item.scope.date);
+          conflictOrigins[item.scope.date] = item.origin;
+        }
+      }
+      const frame = window.requestAnimationFrame(() => {
+        if (Object.keys(restored).length > 0) {
+          setDraftState((current) => ({
+            drafts: { ...restored, ...current.drafts },
+            origins: { ...origins, ...current.origins },
+          }));
+          setConflictedDateKeys((current) => [...new Set([...current, ...conflicts])]);
+          setRecoveredConflictOrigins((current) => ({ ...current, ...conflictOrigins }));
+          setSaveMessage({ tone: "warning", text: conflicts.length > 0
+            ? "Pending entries were recovered on this device. Saved values changed; review each conflict before saving."
+            : "Pending entries were recovered on this device. Check them while autosave confirms the latest values." });
+        }
+        setRecoveryReadyScope(recoveryScopeKey);
+      });
+      return () => window.cancelAnimationFrame(frame);
+    } catch {
+      const frame = window.requestAnimationFrame(() => {
+        setSaveMessage({ tone: "warning", text: "Device recovery storage is unavailable. Keep this tab open until your entries are confirmed saved." });
+        setRecoveryReadyScope(recoveryScopeKey);
+      });
+      return () => window.cancelAnimationFrame(frame);
+    }
+  }, [recoveryScope, recoveryScopeKey, recoveryReadyScope, durableStorageStatus.kind, refreshing, currentRepRows, todayDate]);
   const editableMonthKeys = useMemo(() => getActivityEditableMonthKeys(todayDate), [todayDate]);
   const selectedMonth = useMemo(
     () => parseDateInput(`${selectedMonthKey}-01`) ?? new Date(), [selectedMonthKey],
@@ -1359,6 +1449,34 @@ export function ActivityEntryClient() {
       selectedRepId: currentRepId, todayDate,
     }) : [],
   ).filter((day) => day.dirtyState.dirty);
+  useEffect(() => {
+    if (!recoveryScope || recoveryReadyScope !== recoveryScopeKey) return;
+    let warningTimer: number | undefined;
+    try {
+      const pendingDates = new Set<string>();
+      for (const [date, values] of Object.entries(drafts)) {
+        const row = currentRepRows.find((candidate) => candidate.date === date);
+        const origin = draftOrigins[date];
+        if (getDirtyFields(values, getInitialFormValues(row, date)).length === 0) continue;
+        pendingDates.add(date);
+        writePendingActivity(window.localStorage, {
+          scope: { ...recoveryScope, date }, values,
+          origin: Object.hasOwn(recoveredConflictOrigins, date) ? recoveredConflictOrigins[date] : origin?.row ? {
+            id: origin.row.id, updatedAt: origin.row.updatedAt, editCount: origin.row.editCount,
+          } : null,
+          updatedAt: Date.now(),
+        });
+      }
+      for (const item of listPendingActivity(window.localStorage,
+        recoveryScope.agencyId, recoveryScope.userId, recoveryScope.repId)) {
+        if (!pendingDates.has(item.scope.date)) removePendingActivity(window.localStorage, item.scope);
+      }
+    } catch {
+      warningTimer = window.setTimeout(() => setSaveMessage({ tone: "warning",
+        text: "Device recovery storage is unavailable. Keep this tab open until your entries are confirmed saved." }), 0);
+    }
+    return () => { if (warningTimer !== undefined) window.clearTimeout(warningTimer); };
+  }, [drafts, draftOrigins, recoveredConflictOrigins, currentRepRows, recoveryScope, recoveryScopeKey, recoveryReadyScope]);
   const saveOutcomeUnconfirmed = unconfirmedDateKeys.length > 0 ||
     (durableStorageStatus.kind === "protected" && durableStorageStatus.reason === "WRITE_OUTCOME_UNCONFIRMED");
   const departureNeeded = changedDays.length > 0 || saveOutcomeUnconfirmed || saving || refreshing;
@@ -1508,6 +1626,7 @@ export function ActivityEntryClient() {
   function updateDayField(dateKey: string, field: ActivityFieldKey, value: string) {
     if (PRODUCTION_ACTIVITY_TRUTH_MODE && (durableStorageStatus.kind !== "available" || refreshing)) return;
     editRevisionRef.current += 1;
+    setLastEditedAtByDate((current) => ({ ...current, [dateKey]: Date.now() }));
     const row = currentRepRows.find((candidate) => candidate.date === dateKey);
     const baseline = getInitialFormValues(row, dateKey);
 
@@ -1536,18 +1655,22 @@ export function ActivityEntryClient() {
     updateDayField(dateKey, field, normalizePremiumInput(value));
   }
 
-  async function saveChangedDays() {
+  async function saveChangedDays(targetDateKeys?: readonly string[]) {
+    const attemptedDays = targetDateKeys
+      ? changedDays.filter((day) => targetDateKeys.includes(day.dateKey))
+      : changedDays;
+    if (attemptedDays.length === 0) return false;
     if (saveOutcomeUnconfirmed || saving || refreshing ||
         (PRODUCTION_ACTIVITY_TRUTH_MODE && durableStorageStatus.kind !== "available")) return false;
-    if (conflictedDateKeys.length > 0) {
+    if (attemptedDays.some((day) => conflictedDateKeys.includes(day.dateKey))) {
       setSaveMessage({ tone: "warning", text: "Review the newer saved values for each conflict before saving." });
       return false;
     }
-    if (changedDays.some((day) => !day.isEditable)) {
+    if (attemptedDays.some((day) => !day.isEditable)) {
       setSaveMessage({ tone: "warning", text: "One or more changed dates are locked. Keep the entries for review; they were not saved." });
       return false;
     }
-    if (invalidChangedDays.length > 0) {
+    if (attemptedDays.some((day) => !day.validation.valid)) {
       setReviewed(true);
       setSaveMessage({
         tone: "warning",
@@ -1567,7 +1690,7 @@ export function ActivityEntryClient() {
       const uncertainDates: string[] = [];
       const conflictDates: string[] = [];
       const failureMessages: string[] = [];
-      for (const day of changedDays) {
+      for (const day of attemptedDays) {
         const input = {
           actor: currentUser, formValues: day.metrics,
           mapping: currentRepMapping, ownerRep: currentRep,
@@ -1592,19 +1715,25 @@ export function ActivityEntryClient() {
           if (!result.ok) failureMessages.push(`${day.dateLabel}: ${getActivityWriteFailureDisplay(result)}`);
         }
       }
-      setSaveFailedDateKeys(failedDateKeys);
+      setSaveFailedDateKeys((current) => [...new Set([
+        ...current.filter((date) => !attemptedDays.some((day) => day.dateKey === date)),
+        ...failedDateKeys,
+      ])]);
       setConflictedDateKeys((current) => [...new Set([...current, ...conflictDates])]);
-      setUnconfirmedDateKeys(uncertainDates);
+      setUnconfirmedDateKeys((current) => [...new Set([...current, ...uncertainDates])]);
       if (savedCount > 0) {
         setDraftState((current) => reconcileConfirmedActivityDraftState(current, confirmedDrafts, confirmedRows));
         setReviewed(false);
       }
+      if (failedDateKeys.length > 0 || uncertainDates.length > 0) setReviewed(true);
       const newerEditRemains = editRevisionRef.current !== editRevisionAtSubmit;
+      const otherPendingCount = changedDays.length - attemptedDays.length;
       setSaveMessage({
-        tone: failedDateKeys.length > 0 || uncertainDates.length > 0 || newerEditRemains ? "warning" : "safe",
+        tone: failedDateKeys.length > 0 || uncertainDates.length > 0 || newerEditRemains || otherPendingCount > 0 ? "warning" : "safe",
         text: getActivityBatchSaveMessage(savedCount, failedDateKeys.length,
           uncertainDates.length) +
           (failureMessages.length > 0 ? ` ${failureMessages.join(" ")}` : "") +
+          (otherPendingCount > 0 ? ` ${otherPendingCount} other day${otherPendingCount === 1 ? "" : "s"} still pending.` : "") +
           (newerEditRemains ? " A newer edit remains in this session; review and save it before leaving." : ""),
       });
       return canLeaveAfterActivitySave({
@@ -1617,6 +1746,27 @@ export function ActivityEntryClient() {
       setSaving(false);
     }
   }
+  const saveChangedDaysRef = useRef(saveChangedDays);
+  useEffect(() => { saveChangedDaysRef.current = saveChangedDays; });
+
+  // Every row keeps its own pause deadline. The single save gate still
+  // serializes submissions and retries rows whose timer fired during a save.
+  const autosaveScheduleKey = JSON.stringify(changedDays.filter((day) => day.isEditable && day.validation.valid &&
+    !saveFailedDateKeys.includes(day.dateKey) &&
+    !unconfirmedDateKeys.includes(day.dateKey) &&
+    !conflictedDateKeys.includes(day.dateKey)).map((day) => ({
+      dateKey: day.dateKey, editedAt: lastEditedAtByDate[day.dateKey] ?? 0,
+    })));
+  const autosaveSchedule = useMemo(() => JSON.parse(autosaveScheduleKey) as
+    { dateKey: string; editedAt: number }[], [autosaveScheduleKey]);
+  useEffect(() => {
+    if (autosaveSchedule.length === 0 || saving || refreshing || saveOutcomeUnconfirmed ||
+        (PRODUCTION_ACTIVITY_TRUTH_MODE && durableStorageStatus.kind !== "available")) return;
+    const timers = autosaveSchedule.map(({ dateKey, editedAt }) => window.setTimeout(() => {
+      void saveChangedDaysRef.current([dateKey]);
+    }, editedAt ? Math.max(0, 800 - (Date.now() - editedAt)) : 800));
+    return () => timers.forEach((timer) => window.clearTimeout(timer));
+  }, [autosaveSchedule, saving, refreshing, saveOutcomeUnconfirmed, durableStorageStatus.kind]);
 
   function discardChangedDays() {
     if (changedDays.length === 0 || saving || saveOutcomeUnconfirmed) {
@@ -1653,7 +1803,7 @@ export function ActivityEntryClient() {
         if (getDirtyFields(values, baseline).length === 0) confirmed[date] = values;
         else {
           const origin = draftOrigins[date];
-          if (!origin || origin.row?.updatedAt !== row?.updatedAt ||
+          if (Object.hasOwn(recoveredConflictOrigins, date) || !origin || origin.row?.updatedAt !== row?.updatedAt ||
               origin.row?.editCount !== row?.editCount || origin.row?.id !== row?.id) {
             conflicts.push(date);
           }
@@ -1667,6 +1817,11 @@ export function ActivityEntryClient() {
       setUnconfirmedDateKeys([]);
       setSaveFailedDateKeys([]);
       setConflictedDateKeys(conflicts);
+      setRecoveredConflictOrigins((current) => {
+        const next = { ...current };
+        for (const date of Object.keys(confirmed)) delete next[date];
+        return next;
+      });
       setReviewed(true);
       const remaining = conflicts.length;
       setSaveMessage({
@@ -1698,6 +1853,9 @@ export function ActivityEntryClient() {
       } }));
     }
     setConflictedDateKeys((current) => current.filter((key) => key !== date));
+    setRecoveredConflictOrigins((current) => {
+      const next = { ...current }; delete next[date]; return next;
+    });
     setSaveFailedDateKeys((current) => current.filter((key) => key !== date));
     setSaveMessage({ tone: "warning", text: choice === "draft"
       ? `${formatDateLabel(date)} is ready for a new review. Saving it will replace the shown saved values with your full draft for that day.`
@@ -1807,7 +1965,7 @@ export function ActivityEntryClient() {
           {conflictedDateKeys.map((date) => {
             const latestRow = currentRepRows.find((row) => row.date === date);
             const originRow = draftOrigins[date]?.row;
-            const latestLoaded = latestRow?.id !== originRow?.id ||
+            const latestLoaded = Object.hasOwn(recoveredConflictOrigins, date) || latestRow?.id !== originRow?.id ||
               latestRow?.updatedAt !== originRow?.updatedAt ||
               latestRow?.editCount !== originRow?.editCount;
             const savedValues = getInitialFormValues(latestRow, date);
@@ -1839,7 +1997,17 @@ export function ActivityEntryClient() {
 
       {saveMessage ? <div className={`activity-save-message activity-save-message--${saveMessage.tone}`} role="status">{saveMessage.text}</div> : null}
 
-      {changedDays.length > 0 ? <ActivityChangeReview
+      {changedDays.length > 0 ? <p className="activity-edit-window-note" role="status">
+        {saving ? "Saving changed entries..." : saveOutcomeUnconfirmed || conflictedDateKeys.length > 0
+          ? "Save needs review. Your pending entries remain on this page."
+          : invalidChangedDays.length > 0 ? "Fix the highlighted entry before it can save."
+          : saveFailedDateKeys.length > 0 ? "A save failed. Review the message and retry."
+          : "Pending entries are saved after a short pause. Keep this tab open until saving is confirmed."}
+        {recoveryScope ? " Pending edits may be stored on this device for up to seven days; other people using this browser profile may see them." : ""}
+      </p> : null}
+
+      {changedDays.length > 0 && (reviewed || invalidChangedDays.length > 0 ||
+        saveFailedDateKeys.length > 0 || saveOutcomeUnconfirmed || conflictedDateKeys.length > 0) ? <ActivityChangeReview
         activityReadState={durableStorageStatus}
         changedDays={changedDays}
         detailNeededCount={changedDaysMissingDetails.length}
@@ -1847,7 +2015,7 @@ export function ActivityEntryClient() {
         invalidCount={invalidChangedDays.length}
         onDiscard={discardChangedDays}
         onEditField={editDayField}
-        onSave={saveChangedDays}
+        onSave={() => { void saveChangedDays(); }}
         reviewed={reviewed}
         saveMessage={undefined}
         saving={saving}
