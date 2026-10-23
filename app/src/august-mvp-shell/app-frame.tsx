@@ -8,7 +8,7 @@ import { HomeActivityRepositoryStatus } from "./activity/home-activity-status";
 import { surfaces, type CardTone, type SurfaceCard, type SurfaceId } from "./content";
 import { GoalsPanel } from "./goals";
 import { mvpSetupSurfaceSections, type MvpSetupSurfaceCard } from "./mvp-setup";
-import { ActionRow, SurfaceBrand, SurfaceNavigation } from "./shell-navigation";
+import { SurfaceBrand, SurfaceNavigation } from "./shell-navigation";
 import { RepStatsPanel } from "./stats";
 
 const toneClassNames: Record<CardTone, string> = {
@@ -189,8 +189,7 @@ export function AugustMvpSurfacePage({ surfaceId }: AugustMvpSurfacePageProps) {
         <section className="august-hero" aria-labelledby={`${surface.id}-title`}>
           <div className="august-hero__copy">
             <h1 id={`${surface.id}-title`}>{surface.title}</h1>
-            {surfaceId === "leaderboard" || surfaceId === "operatingOverview" ? null : <p className="shell__summary">{surface.summary}</p>}
-            {surfaceId === "home" ? <ActionRow surfaceId={surfaceId} /> : null}
+            {["activity", "home", "leaderboard", "operatingOverview"].includes(surfaceId) ? null : <p className="shell__summary">{surface.summary}</p>}
           </div>
         </section>
 

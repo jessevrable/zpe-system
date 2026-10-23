@@ -123,12 +123,6 @@ function getPlanningLabel(targetValue: number | undefined): string {
   return targetValue === undefined ? "No private target" : `${formatWhole(targetValue)} SAI`;
 }
 
-function getRepFirstName(displayName: string | undefined): string {
-  const firstName = displayName?.trim().split(/\s+/)[0];
-
-  return firstName ? `Hi, ${firstName}` : "Hi there";
-}
-
 function getDailyRemaining(plan: DailyTargetPlan): string {
   if (plan.targetValue === undefined) {
     return "No daily target";
@@ -539,13 +533,14 @@ function ExecutionMetricsSection({
             <dd>{pyramidContextLabel}</dd>
           </div>
         </dl>
+        <Link className="home-execution-action" href="/activity?focus=today">Enter Activity</Link>
       </div>
       <div className="home-execution-body">
         <ExecutionMetricsList dailyPlans={dailyPlans} storageKind={storageKind} />
-        <div className={`home-focus-callout home-focus-callout--${focus.tone}`}>
+        {storageKind !== "available" || todayRow ? <div className={`home-focus-callout home-focus-callout--${focus.tone}`}>
           <span>Focus cue</span>
           <strong>{focus.title}</strong>
-        </div>
+        </div> : null}
       </div>
     </article>
   );
@@ -758,7 +753,6 @@ export function HomeProgressOverview({ displayName, progressModel, storageKind, 
       className="august-section home-rep-panel home-command-center"
       aria-label={`Home for ${displayName}`}
     >
-      <div className="home-overview-heading"><p className="home-section-kicker">{getRepFirstName(displayName)}</p><h2>Your day at a glance</h2></div>
       <MonthlySnapshotStrip
         goalProgress={progressModel.goalProgress}
         monthRollup={progressModel.monthRollup}

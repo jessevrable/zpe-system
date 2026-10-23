@@ -7,6 +7,7 @@ import {
   ActivityChangeReview,
   ActivityTableView,
   buildActivityDays,
+  isUnusedWeekendDay,
   type ActivityDay,
 } from "../src/august-mvp-shell/activity/activity-entry-client";
 import { getActivityFieldIssueId, getActivityFieldTargetId } from "../src/august-mvp-shell/activity/activity-editing";
@@ -69,8 +70,8 @@ function button(tree: ReactNode, label: string) {
   assert.ok(result, `Missing actual component button: ${label}`);
   return result;
 }
-function calendar(days: ActivityDay[], selectedDayKey: string, onEditField: (date: string, field: ActivityFieldKey) => void = noop, onSelectDay: (date: string) => void = noop, onOpenHouseholdDetail: (date: string) => void = noop) {
-  return ActivityCalendarView({ days, selectedDayKey, onEditField, onSelectDay, onOpenHouseholdDetail });
+function calendar(days: ActivityDay[], selectedDayKey: string, onOpenDay: (date: string) => void = noop) {
+  return ActivityCalendarView({ days, selectedDayKey, onOpenDay });
 }
 
 test("numeric field markup connects its invalid explanation to the correct Rep/date input", () => {
@@ -167,46 +168,35 @@ test("uncertain or active save keeps the existing save/review/discard block inta
   }
 });
 
-test("calendar selection chooses the date without unexpectedly opening Household Detail", () => {
-  const selections: unknown[] = [], details: unknown[] = [];
+test("calendar date click directly requests the day editor", () => {
+  const opened: unknown[] = [];
   const selected = day("2026-10-13", { totalHouseholdsSold: "3" });
-  const tree = calendar([selected, day()], today, noop, (date) => selections.push(date), (date) => details.push(date));
+  const tree = calendar([selected, day()], today, (date) => opened.push(date));
   const dateButton = elements(tree).find((element) => element.type === "button" && text(element.props.children).startsWith("Oct 13"));
   assert.ok(dateButton?.props.onClick);
   dateButton.props.onClick();
-  assert.deepEqual(selections, ["2026-10-13"]);
-  assert.deepEqual(details, []);
+  assert.deepEqual(opened, ["2026-10-13"]);
+  assert.ok(!renderToStaticMarkup(tree).includes("Edit values"));
 });
 
-test("calendar Edit values dispatches the selected date while retaining drafts", () => {
+test("calendar day click retains drafts for its editor", () => {
   const events: unknown[] = [];
   const days = [day("2026-10-13", { calls: "51" }), day(today, { calls: "15" })];
   const before = JSON.stringify(days);
-  const tree = calendar(days, "2026-10-13", (...args) => events.push(args));
-  button(tree, "Edit values").props.onClick!();
-  assert.deepEqual(events, [["2026-10-13", "calls"]]);
+  const tree = calendar(days, "2026-10-13", (date) => events.push(date));
+  elements(tree).find((element) => element.type === "button" && text(element.props.children).startsWith("Oct 13"))?.props.onClick?.();
+  assert.deepEqual(events, ["2026-10-13"]);
   assert.equal(JSON.stringify(days), before);
-  assert.ok(renderToStaticMarkup(tree).includes("Selected day: Oct 13"));
-});
-
-test("calendar Household Detail is a separately labeled action for the selected date", () => {
-  const details: unknown[] = [], edits: unknown[] = [];
-  const selected = day("2026-10-13", { totalHouseholdsSold: "3" });
-  const tree = calendar([selected], selected.dateKey, (...args) => edits.push(args), noop, (date) => details.push(date));
-  button(tree, "Household Detail").props.onClick!();
-  assert.deepEqual(details, ["2026-10-13"]);
-  assert.deepEqual(edits, []);
 });
 
 test("future calendar dates remain review-only and table values stay disabled", () => {
   const events: unknown[] = [];
   const selected = day("2026-10-15");
-  const tree = calendar([selected], selected.dateKey, (...args) => events.push(args));
+  const tree = calendar([selected], selected.dateKey, (date) => events.push(date));
   const html = renderToStaticMarkup(tree);
-  assert.ok(html.includes("Future days cannot be edited yet."));
-  assert.ok(!html.includes("Edit values"));
-  button(tree, "View values").props.onClick!();
-  assert.deepEqual(events, [["2026-10-15", "date"]]);
+  assert.ok(html.includes("activity-day-card--muted"));
+  elements(tree).find((element) => element.type === "button" && text(element.props.children).startsWith("Oct 15"))?.props.onClick?.();
+  assert.deepEqual(events, ["2026-10-15"]);
   assert.ok(renderToStaticMarkup(table([selected])).includes('disabled=""'));
 });
 
@@ -214,9 +204,19 @@ test("older dates retain their read-only review route", () => {
   const selected = day("2026-07-31");
   assert.equal(selected.isEditable, false);
   const html = renderToStaticMarkup(calendar([selected], selected.dateKey));
-  assert.ok(html.includes("Older rows are read-only here."));
-  assert.ok(html.includes("View values"));
-  assert.ok(!html.includes("Edit values"));
+  assert.ok(html.includes("activity-day-card--muted"));
+});
+
+test("zero-only saved weekends hide without deleting saved data; content, drafts and incomplete reads stay visible", () => {
+  const zero = row("2026-10-10");
+  const zeroDay = day(zero.date, {}, zero);
+  assert.equal(isUnusedWeekendDay(zeroDay, []), true);
+  assert.equal(zeroDay.existingRepositoryRow?.id, zero.id);
+  assert.equal(isUnusedWeekendDay(zeroDay, [zero.date]), false);
+  assert.equal(isUnusedWeekendDay(day(zero.date, { calls: "2" }, zero), []), false);
+  assert.equal(isUnusedWeekendDay(day(zero.date, {}, row(zero.date, { calls: 2 })), []), false);
+  assert.equal(isUnusedWeekendDay(day(zero.date, {}, row(zero.date, {}, "Saved detail")), []), false);
+  assert.equal(isUnusedWeekendDay({ ...zeroDay, readBlocked: true }, []), false);
 });
 
 test("review includes all changed dates with their own baselines", () => {

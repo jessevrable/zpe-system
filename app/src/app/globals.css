@@ -4630,6 +4630,7 @@ h2 {
 .august-button--secondary { border-color: #adc8b9; background: var(--ui-action-soft); color: var(--ui-action); }
 
 /* Activity opens directly into the month workspace. */
+html:has(.activity-engine) { scrollbar-gutter: stable; }
 .august-shell--activity .august-topbar { position: relative; max-width: 1400px; margin-right: auto; margin-left: auto; }
 .activity-engine { gap: 12px; }
 .activity-month-bar {
@@ -4648,15 +4649,30 @@ h2 {
   box-shadow: 0 4px 10px rgb(23 32 42 / 5%);
 }
 .activity-month-context { display: grid; gap: 4px; }
-.activity-month-context label,
-.activity-weekend-add label { color: var(--ui-muted); font-size: 0.76rem; font-weight: 700; }
-.activity-month-context select,
-.activity-weekend-add select { min-width: 175px; border: 1px solid var(--ui-line); background: var(--ui-surface); padding: 7px 10px; font: inherit; }
+.activity-month-context label { color: var(--ui-muted); font-size: 0.76rem; font-weight: 700; }
+.activity-month-context select { min-width: 175px; border: 1px solid var(--ui-line); background: var(--ui-surface); padding: 7px 10px; font: inherit; }
 .activity-rep-context { max-width: 220px; padding-bottom: 12px; overflow: hidden; color: var(--ui-muted); font-size: 0.84rem; text-overflow: ellipsis; white-space: nowrap; }
-.activity-weekend-add { position: relative; align-self: center; }
-.activity-weekend-add > summary { cursor: pointer; color: var(--ui-action); font-size: 0.84rem; font-weight: 700; }
-.activity-weekend-add__controls { position: absolute; right: 0; z-index: 13; display: grid; gap: 6px; min-width: 200px; padding: 12px; border: 1px solid var(--ui-line); border-radius: var(--ui-radius); background: var(--ui-surface); box-shadow: 0 8px 22px rgb(23 32 42 / 14%); }
-.activity-weekend-add:not([open]) .activity-weekend-add__controls { display: none; }
+.activity-actions-trigger { flex: 0 0 44px; align-self: center; width: 44px; min-height: 44px; padding: 0; border: 1px solid var(--ui-line); border-radius: var(--ui-radius); background: var(--ui-surface); color: var(--ui-action); font-size: 1.35rem; cursor: pointer; }
+.activity-actions-dialog { max-width: 400px; max-height: calc(100dvh - 36px); overflow: auto; }
+.activity-actions-dialog label { color: var(--ui-ink); font-weight: 700; }
+.activity-actions-dialog__add { display: flex; flex-wrap: wrap; gap: 10px; }
+.activity-actions-dialog__add select { flex: 1 1 135px; min-height: 44px; border: 1px solid var(--ui-line); border-radius: var(--ui-radius); background: var(--ui-surface); padding: 7px 10px; font: inherit; }
+.activity-calendar-dialog { width: min(100%, 700px); max-height: calc(100dvh - 36px); overflow: auto; }
+.activity-calendar-dialog__fields { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.activity-calendar-dialog__field { display: grid; align-content: start; gap: 4px; min-width: 0; color: var(--ui-ink); font-size: 0.82rem; font-weight: 700; }
+.activity-calendar-dialog__field input,
+.activity-calendar-dialog__field textarea { width: 100%; min-width: 0; min-height: 40px; border: 1px solid var(--ui-line); border-radius: var(--ui-radius); background: var(--ui-surface); padding: 7px 10px; color: var(--ui-ink); font: inherit; }
+.activity-calendar-dialog__field input:disabled,
+.activity-calendar-dialog__field textarea:disabled { background: #f1f4f6; opacity: 1; }
+.activity-calendar-dialog__field input[aria-invalid="true"] { border-color: var(--danger); background: #fff5f5; }
+.activity-calendar-dialog__error { color: var(--danger); font-weight: 500; }
+.activity-calendar-dialog__footer { display: flex; align-items: center; justify-content: space-between; gap: 10px; color: var(--ui-muted); font-size: 0.82rem; }
+.home-execution-action { display: inline-flex; flex: 0 0 auto; align-items: center; justify-content: center; min-height: 40px; padding: 7px 12px; border: 1px solid var(--ui-action); border-radius: var(--ui-radius); background: var(--ui-action); color: white; font-size: 0.84rem; font-weight: 700; text-decoration: none; }
+.home-execution-action:hover { background: var(--ui-action-hover); }
+.home-execution-action:focus-visible { outline: 3px solid var(--ui-focus); outline-offset: 2px; }
+.home-execution-heading { grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; }
+.august-shell--home .august-hero { margin-bottom: 4px; }
+.august-shell--home .home-command-center { margin-top: 4px; padding-top: 4px; }
 .activity-view-toggle { flex: 0 0 auto; }
 .activity-edit-window-note { margin: 0; color: var(--ui-muted); font-size: 0.78rem; }
 .activity-grid-help { margin: 0; color: var(--ui-muted); font-size: 0.78rem; }
@@ -4696,6 +4712,57 @@ h2 {
 .activity-metric-help:focus-within > span { display: block; }
 .activity-grid-input:disabled,
 .activity-premium-detail-input:disabled { border-color: transparent; background: transparent; color: #46534c; cursor: default; opacity: 1; }
+.activity-save-dock {
+  box-sizing: border-box;
+  display: flex;
+  flex: 0 0 178px;
+  align-self: center;
+  align-items: center;
+  justify-content: space-between;
+  gap: 5px;
+  width: 178px;
+  min-height: 44px;
+  margin-left: auto;
+  padding: 6px 8px;
+  border: 1px solid #adc8b9;
+  border-radius: var(--ui-radius);
+  background: var(--ui-action-soft);
+  color: var(--ui-action);
+  font-size: 0.76rem;
+  font-weight: 700;
+}
+.activity-save-dock--warning { border-color: #dbc58f; background: var(--warning-soft); color: var(--warning); }
+.activity-save-dock span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.activity-save-dock button {
+  flex: 0 0 auto;
+  min-height: 30px;
+  padding: 3px 6px;
+  border: 1px solid currentColor;
+  border-radius: 7px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.activity-save-feedback { display: grid; gap: 12px; }
+.activity-save-feedback:focus-visible,
+.activity-save-dock button:focus-visible { outline: 3px solid var(--ui-focus); outline-offset: 2px; }
+.activity-save-feedback .activity-change-review { position: static; }
+.activity-month-table .activity-field-error {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+.activity-month-table .activity-date-button { min-height: 88px; }
+.activity-month-table .activity-details-cell { gap: 3px; }
+.activity-month-table .activity-premium-detail-inputs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.activity-month-table .activity-premium-detail-field span { white-space: nowrap; }
 .activity-calendar-grid { grid-template-columns: repeat(7, minmax(88px, 1fr)); gap: 6px; overflow-x: auto; }
 .activity-day-card,
 .activity-day-card--blank { min-height: 108px; padding: 9px; gap: 6px; }
@@ -4752,6 +4819,8 @@ h2 {
   .activity-table-region { height: clamp(290px, calc(100dvh - 430px), 720px); }
 }
 @media (max-width: 760px) {
+  .activity-calendar-dialog__fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .home-execution-heading { grid-template-columns: 1fr; }
   .august-shell { padding: 0 12px 26px; }
   .august-topbar,
   .agency-topbar { padding: 8px; }
