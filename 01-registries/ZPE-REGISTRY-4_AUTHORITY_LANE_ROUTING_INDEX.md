@@ -2,9 +2,9 @@ DOC_ID: ZPE-REGISTRY-4
 DOC_TITLE: Authority Lane Routing Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 1.13
+VERSION: 1.14
 CREATED_DATE: 2026-05-18
-LAST_UPDATED: 2026-10-22
+LAST_UPDATED: 2026-10-23
 LAST_APPROVED: PENDING
 OWNER: Zimmerman Performance Engine
 
@@ -817,6 +817,7 @@ AUTHORITY_LANE: ACTIVITY_VISIBILITY_AND_AMENDMENT_AUTHORIZATION
 QUESTION_PATTERNS:
 - who may view another rep's Activity
 - who may amend an older locked Activity row
+- who may create an absent older Activity day for an eligible rep
 - does selecting a rep give an Admin edit authority
 WORK_TYPE_ROUTE:
 - WT_AUTHORIZATION_REVIEW
@@ -828,9 +829,11 @@ READ_CONTROLLING_SOURCE:
 - 20-build-readiness/ZPE-BUILD-073_PRODUCTION_ACTIVITY_TRUTH_IMPLEMENTATION_AUTHORIZATION_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-086_AGENCY_ADMIN_ACTIVITY_REVIEW_AND_AMENDMENT.md as ACTIVE scoped amendment once merged to main
 READ_VERIFY_WITH:
+- 10-domains/activity/ZPE-ACTIVITY-001_ACTIVITY_ENTRY_WORKFLOW_CONTRACT.md
 - 10-domains/activity/ZPE-ACTIVITY-004_ACTIVITY_CORRECTION_AND_SUPERSESSION_WORKFLOW_CONTRACT.md
 - 10-domains/activity/ZPE-ACTIVITY-005_ACTIVITY_AUDIT_AND_TRACE_BOUNDARY_CONTRACT.md
-ANSWER_LIMIT: B086's same-agency ADMIN selected-rep read and existing-row amendment are separate server-authorized boundaries once merged and implemented; B073's own-Rep personal path remains self-only. A role title, selector or visible row does not grant authority, and source status does not activate live permissions or authorize merge or deployment.
+- 20-build-readiness/ZPE-BUILD-085_ACTIVITY_ENTRY_SEMANTICS_AND_AUTOSAVE_AMENDMENT.md
+ANSWER_LIMIT: Revised B086's same-agency ADMIN selected-rep read, existing-row amendment and expected-absent nonfuture day create are separate server-authorized boundaries once source is adopted and implementation is approved. An otherwise eligible ADMIN create has no extra historical cutoff; future dates remain blocked. B073's own-Rep personal path remains self-only. A role title, selector or visible row does not grant authority, and source status does not activate live permissions or authorize merge or deployment.
 
 ---
 
