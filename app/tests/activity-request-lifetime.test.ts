@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test, { mock } from "node:test";
 import {
   createActivityRequestLifetime, getActivityRepositorySessionKey,
-  clearConfirmedActivityDrafts, createActivitySaveGate, getActivityBatchSaveMessage, upsertActivityRow,
+  clearConfirmedActivityDrafts, createActivitySaveGate, getActivityBatchSaveMessage, getActivityDirtyFields, upsertActivityRow,
 } from "../src/august-mvp-shell/activity/activity-request-lifetime";
 import {
   writeProductionActivityTruthRow, readProductionActivityTruthRows,
@@ -13,6 +13,28 @@ import type { AuthSessionState } from "../src/auth/auth-session";
 import type { ActivityOfficialRow, ActivityEntryFormValues } from "../src/august-mvp-shell/activity/types";
 
 const request = { actionType: "CREATE" as const, formValues: createInitialActivityFormValues("2026-10-13") };
+
+test("zero-only input is not an entered draft, but clearing a saved positive value is", () => {
+  const empty = request.formValues;
+  assert.deepEqual(getActivityDirtyFields({ ...empty, calls: "0", soldAllstatePremium: "0.00" }, empty), []);
+  assert.deepEqual(getActivityDirtyFields({ ...empty, calls: "0.0" }, empty), ["calls"]);
+  assert.deepEqual(getActivityDirtyFields({ ...empty, calls: "" }, { ...empty, calls: "12" }), ["calls"]);
+  assert.deepEqual(getActivityDirtyFields({ ...empty, calls: "0", householdDetail: "Follow up" }, empty), ["householdDetail"]);
+});
+
+test("fractional premium uses its accepted whole-dollar value for dirty comparison", () => {
+  const empty = request.formValues;
+  assert.deepEqual(getActivityDirtyFields({ ...empty, soldAllstatePremium: "0.4" }, empty), []);
+  assert.deepEqual(getActivityDirtyFields({ ...empty, soldAllstatePremium: "1.4" },
+    { ...empty, soldAllstatePremium: "1" }), []);
+  assert.deepEqual(getActivityDirtyFields({ ...empty, soldAllstatePremium: "1.6" },
+    { ...empty, soldAllstatePremium: "1" }), ["soldAllstatePremium"]);
+  assert.deepEqual(getActivityDirtyFields({ ...empty, soldAllstatePremium: "1.x" }, empty),
+    ["soldAllstatePremium"]);
+  const newer = { ...empty, soldAllstatePremium: "1.4" };
+  assert.deepEqual(clearConfirmedActivityDrafts({ [empty.date]: newer },
+    { [empty.date]: { ...empty, soldAllstatePremium: "1" } }), { [empty.date]: newer });
+});
 
 test("pending save is serialized and permits the next save only after completion", () => {
   const gate = createActivitySaveGate();

@@ -1,9 +1,53 @@
 import { getActivityDirtyFields } from "./activity-request-lifetime";
 import type { PersonalActivityReadState } from "../stats/activity-read-state";
-import type { ActivityEntryFormValues, ActivityFieldKey, ActivityValidationResult } from "./types";
-import { activityMetricFields, getFieldIssueMap, normalizePremiumInput } from "./validation";
+import type { ActivityEntryFormValues, ActivityFieldKey, ActivityNumericFieldKey, ActivityValidationResult } from "./types";
+import { activityMetricFields, getFieldIssueMap, isBlankEquivalentNumericInput, normalizePremiumInput } from "./validation";
 
 const formatter = new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 });
+
+export const activityFocusTodayEvent = "zpe:activity-focus-today";
+
+export function getActivityGridArrowTarget({
+  days, fields, dateKey, field, key,
+}: {
+  days: readonly { dateKey: string; repDateKey: string; isEditable: boolean }[];
+  fields: readonly ActivityNumericFieldKey[];
+  dateKey: string;
+  field: ActivityNumericFieldKey;
+  key: "ArrowLeft" | "ArrowRight" | "ArrowUp" | "ArrowDown";
+}): { dateKey: string; repDateKey: string; field: ActivityNumericFieldKey } | undefined {
+  const editableDays = days.filter((day) => day.isEditable);
+  const dayIndex = editableDays.findIndex((day) => day.dateKey === dateKey);
+  const fieldIndex = fields.indexOf(field);
+  if (dayIndex < 0 || fieldIndex < 0 || fields.length === 0) return undefined;
+
+  let nextDayIndex = dayIndex;
+  let nextFieldIndex = fieldIndex;
+  if (key === "ArrowUp") nextDayIndex -= 1;
+  else if (key === "ArrowDown") nextDayIndex += 1;
+  else {
+    const linearIndex = dayIndex * fields.length + fieldIndex + (key === "ArrowLeft" ? -1 : 1);
+    nextDayIndex = Math.floor(linearIndex / fields.length);
+    nextFieldIndex = ((linearIndex % fields.length) + fields.length) % fields.length;
+  }
+
+  const nextDay = editableDays[nextDayIndex];
+  if (!nextDay || nextFieldIndex < 0 || nextFieldIndex >= fields.length) return undefined;
+  return { dateKey: nextDay.dateKey, repDateKey: nextDay.repDateKey, field: fields[nextFieldIndex] };
+}
+
+export function shouldNavigateActivityGridArrow({
+  key, value, selectionStart, selectionEnd,
+}: {
+  key: "ArrowLeft" | "ArrowRight" | "ArrowUp" | "ArrowDown";
+  value: string;
+  selectionStart: number | null;
+  selectionEnd: number | null;
+}): boolean {
+  if (key === "ArrowUp" || key === "ArrowDown") return true;
+  if (selectionStart === null || selectionEnd === null || selectionStart !== selectionEnd) return false;
+  return key === "ArrowLeft" ? selectionStart === 0 : selectionEnd === value.length;
+}
 
 export function getActivityFieldLabel(field: ActivityFieldKey): string {
   if (field === "date") return "Date";
@@ -19,15 +63,12 @@ export function getActivityFieldIssueId(repDateKey: string, field: ActivityField
   return `${getActivityFieldTargetId(repDateKey, field)}-error`;
 }
 
-function reviewValue(field: ActivityFieldKey, raw: string, after: boolean, invalid: boolean): string {
+function reviewValue(field: ActivityFieldKey, raw: string, invalid: boolean): string {
   const value = raw.trim();
-  if (!value) {
-    const metric = activityMetricFields.find((candidate) => candidate.key === field);
-    return after && metric?.kind === "whole" ? "Not entered (saved as 0)" : "Not entered";
-  }
+  const metric = activityMetricFields.find((candidate) => candidate.key === field);
+  if (!invalid && (!value || (metric && isBlankEquivalentNumericInput(value, metric.kind)))) return "Not entered";
   if (invalid) return `${value} (invalid)`;
   if (field === "date" || field === "householdDetail") return value;
-  const metric = activityMetricFields.find((candidate) => candidate.key === field);
   const numeric = Number(metric?.kind === "currency" ? normalizePremiumInput(value) : value);
   if (!Number.isFinite(numeric)) return value;
   return `${metric?.kind === "currency" ? "$" : ""}${formatter.format(numeric)}`;
@@ -45,9 +86,9 @@ export function getActivityReviewChanges({
   return getActivityDirtyFields(values, baseline).map((field) => ({
     field,
     label: getActivityFieldLabel(field),
-    before: baselineReadState.kind === "available" ? reviewValue(field, baseline[field], false, false)
+    before: baselineReadState.kind === "available" ? reviewValue(field, baseline[field], false)
       : baselineReadState.kind === "checking" ? "Loading" : "Unavailable",
-    after: reviewValue(field, values[field], true, Boolean(issues[field])),
+    after: reviewValue(field, values[field], Boolean(issues[field])),
     issue: issues[field],
   }));
 }
@@ -96,7 +137,7 @@ export function focusActivityField(
     ? input
     : documentRoot.getElementById(target.fallbackId);
   if (!element) return false;
-  element.scrollIntoView({ block: "center", inline: "center" });
+  element.scrollIntoView({ block: "nearest", inline: "nearest" });
   element.focus({ preventScroll: true });
   return true;
 }

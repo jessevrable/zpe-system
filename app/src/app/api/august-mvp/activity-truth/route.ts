@@ -25,7 +25,6 @@ import {
 import type {
   ActivityEntryFormValues,
   ActivityOfficialRow,
-  ActivityTraceActionType,
   ActivityTraceEntry,
   ActivityValidationIssue,
 } from "../../../../august-mvp-shell/activity/types";
@@ -276,7 +275,7 @@ const activityEntryFormKeys = [
   "householdDetail",
 ] as const satisfies readonly (keyof ActivityEntryFormValues)[];
 
-function parseActionType(value: unknown): ActivityTraceActionType | undefined {
+function parseActionType(value: unknown): "CREATE" | "UPDATE" | undefined {
   return value === "CREATE" || value === "UPDATE" ? value : undefined;
 }
 

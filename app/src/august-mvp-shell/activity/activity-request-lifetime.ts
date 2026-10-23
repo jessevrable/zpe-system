@@ -2,10 +2,22 @@ import type { AuthSessionState } from "../../auth/auth-session";
 import { resolveAuthenticatedPersonalRepContext } from "../../auth/personal-rep-context";
 import type { ActivityEntryFormValues, ActivityFieldKey, ActivityOfficialRow } from "./types";
 import { isCalendarDateKey } from "./agency-calendar";
+import { activityMetricFields, isBlankEquivalentNumericInput, normalizePremiumInput } from "./validation";
 
 export function getActivityDirtyFields(values: ActivityEntryFormValues, baseline: ActivityEntryFormValues):
   readonly ActivityFieldKey[] {
-  return (Object.keys(values) as ActivityFieldKey[]).filter((field) => values[field] !== baseline[field]);
+  return (Object.keys(values) as ActivityFieldKey[]).filter((field) => {
+    if (values[field] === baseline[field]) return false;
+    const metric = activityMetricFields.find((candidate) => candidate.key === field);
+    // Currency is stored as rounded whole dollars. Compare the accepted value
+    // while typing, so a fractional input cannot trigger the same save forever.
+    if (metric?.kind === "currency" &&
+        normalizePremiumInput(values[field]) === normalizePremiumInput(baseline[field])) return false;
+    return !metric || !(
+      isBlankEquivalentNumericInput(values[field], metric.kind) &&
+      isBlankEquivalentNumericInput(baseline[field], metric.kind)
+    );
+  });
 }
 
 export function getActivityVisibleMonthDate(
@@ -74,8 +86,12 @@ export function clearConfirmedActivityDrafts(
 ): Record<string, ActivityEntryFormValues> {
   const remaining = { ...drafts };
   for (const [date, values] of Object.entries(submitted)) {
-    if (remaining[date] && (Object.keys(values) as (keyof ActivityEntryFormValues)[])
-      .every((field) => remaining[date][field] === values[field])) delete remaining[date];
+    // Only clear the exact submitted snapshot. A newer edit during an in-flight
+    // request must remain visible even when it rounds to the same saved value.
+    if (remaining[date] && (Object.keys(values) as ActivityFieldKey[]).every(
+      (field) => remaining[date][field] === values[field])) {
+      delete remaining[date];
+    }
   }
   return remaining;
 }

@@ -16,7 +16,7 @@ import { getFirebaseAdminFirestore } from "../firebase/admin";
 import {
   AGENCY_SETUP_COLLECTIONS,
   GLOBAL_BOOTSTRAP_MARKER_ID,
-  LOCKED_ROLE_TEMPLATE_VERSION,
+  isCompatibleRoleTemplateVersion,
   activationAuthorizationId,
   activationAuthorizationMatches,
   canonicalizeApprovedEmail,
@@ -514,7 +514,7 @@ export class FirestoreAgencySetupDeletionService {
     const assignmentData = assignment.data();
     if (!assignment.exists || assignmentData?.userId !== target.id || assignmentData.agencyId !== target.agencyId ||
       assignmentData.roleId !== target.role || assignmentData.status !== "ACTIVE" ||
-      assignmentData.templateVersion !== LOCKED_ROLE_TEMPLATE_VERSION ||
+      !isCompatibleRoleTemplateVersion(assignmentData.templateVersion) ||
       !matchingOne(assignmentOwners, assignmentRef.id)) addBlocker(blockers, "SETUP_DEPENDENCY_CONFLICT");
     const reservationData = reservation.data();
     if (!reservation.exists || reservationData?.userId !== target.id ||

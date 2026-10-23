@@ -83,6 +83,15 @@ test("numeric field markup connects its invalid explanation to the correct Rep/d
   assert.ok(html.includes('aria-invalid="true"'));
 });
 
+test("table date is pointer-accessible but Tab starts with editable values", () => {
+  const selected = day(today);
+  const html = renderToStaticMarkup(table([selected]));
+  assert.match(html, /class="activity-date-button"[^>]*tabindex="-1"/);
+  assert.match(html, /aria-label="Calls for Oct 14"[^>]*type="text"/);
+  assert.match(html, /<summary aria-label="Definition of Calls">Calls<\/summary>/);
+  assert.doesNotMatch(html, /Definition of Policy Quotes/);
+});
+
 test("fractional counts and invalid premiums render their actual validator messages", () => {
   const selected = day(today, { calls: "1.5", soldAllstatePremium: "-15.5" });
   const html = renderToStaticMarkup(table([selected]));
@@ -120,11 +129,11 @@ test("review shows the saved baseline and draft for the specific date and links 
   assert.deepEqual(events, [[today, "calls"]]);
 });
 
-test("review differentiates blank-to-zero and reflects normalized premium/household submission", () => {
-  const selected = day(today, { calls: "0", soldAllstatePremium: "100.6", householdDetail: " Synthetic household " });
+test("review treats clearing a positive value to zero as blank and retains other detail", () => {
+  const selected = day(today, { calls: "0", soldAllstatePremium: "100.6", householdDetail: " Synthetic household " }, row(today, { calls: 12 }));
   const html = renderToStaticMarkup(review([selected]));
-  assert.ok(html.includes("Before: Not entered"));
-  assert.ok(html.includes("After: 0"));
+  assert.ok(html.includes("Before: 12"));
+  assert.ok(html.includes("After: Not entered"));
   assert.ok(html.includes("After: $101"));
   assert.ok(html.includes("After: Synthetic household"));
 });

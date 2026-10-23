@@ -582,8 +582,14 @@ test("legacy email owner detection permits only the current saved user", () => {
 test("locked templates carry server-owned compatible scopes", () => {
   assert.equal(LOCKED_ROLE_TEMPLATES.ADMIN.permissionScopes.MANAGE_USERS, "SYSTEM");
   assert.equal(LOCKED_ROLE_TEMPLATES.ADMIN.permissionScopes.MANAGE_REP_STATUS, "ALL_REPS");
+  assert.equal(LOCKED_ROLE_TEMPLATES.ADMIN.permissionScopes.VIEW_REP_ACTIVITY, "ALL_REPS");
+  assert.equal(LOCKED_ROLE_TEMPLATES.ADMIN.permissionScopes.AMEND_ACTIVITY, "ALL_REPS");
   assert.equal(LOCKED_ROLE_TEMPLATES.REP.permissionScopes.VIEW_OWN_ACTIVITY, "OWN_REP");
   assert.equal(roleHasPermissions("ADMIN", ["MANAGE_USERS", "MANAGE_REP_STATUS"]), true);
+  assert.equal(roleHasPermissions("ADMIN", ["VIEW_REP_ACTIVITY", "AMEND_ACTIVITY"], 1), false);
+  assert.equal(roleHasPermissions("ADMIN", ["VIEW_REP_ACTIVITY", "AMEND_ACTIVITY"], 2), true);
+  assert.equal(roleHasPermissions("ADMIN", ["VIEW_REP_ACTIVITY"], 3), false);
+  assert.equal(roleHasPermissions("REP", ["AMEND_ACTIVITY"], 2), false);
   assert.equal(roleHasPermissions("REP", ["VIEW_AGENCY_SETUP"]), false);
 });
 
@@ -1887,8 +1893,18 @@ test("Admin personal session DTO stays separately scoped and resets repositories
   assert.equal(context.role, "ADMIN");
   assert.ok(context.role === "ADMIN" && context.personalRep);
   assert.equal(context.capabilities.includes("VIEW_ADMIN_TOOLS"), true);
+  assert.equal(context.capabilities.includes("VIEW_REP_ACTIVITY"), true);
+  assert.equal(context.capabilities.includes("AMEND_ACTIVITY"), true);
   assert.equal(context.capabilities.includes("VIEW_OWN_ACTIVITY"), false);
   assert.equal(context.personalRep.capabilities.includes("MANAGE_USERS"), false);
+  firestore.patch(AGENCY_SETUP_COLLECTIONS.roleAssignments, "admin-one", { templateVersion: 1 });
+  const legacyContext = await resolveAppWorkspace({ ok: true, user, email: "admin@example.com",
+    providerUid: "admin-provider-uid" }, { identityStore: () => store, setupService: () => service });
+  assert.equal(legacyContext.role, "ADMIN");
+  assert.equal(legacyContext.capabilities.includes("VIEW_ADMIN_TOOLS"), true);
+  assert.equal(legacyContext.capabilities.includes("VIEW_REP_ACTIVITY"), false);
+  assert.equal(legacyContext.capabilities.includes("AMEND_ACTIVITY"), false);
+  firestore.patch(AGENCY_SETUP_COLLECTIONS.roleAssignments, "admin-one", { templateVersion: LOCKED_ROLE_TEMPLATE_VERSION });
   assert.equal(isAuthenticatedPayload({ ok: true, context }), true);
   assert.equal(isAuthenticatedPayload({ ok: true, context: { ...context, personalRep: { ...context.personalRep, scope: "AGENCY" } } }), false);
   const active = { kind: "authenticated" as const, context };

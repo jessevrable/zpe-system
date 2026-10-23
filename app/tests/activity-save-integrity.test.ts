@@ -20,7 +20,7 @@ process.env.NODE_PATH = process.env.NODE_PATH
 const writer = import("../src/server/activity/activity-truth-write");
 
 type Data = Record<string, unknown>;
-type Ref = { path: string };
+type Ref = { path: string; query?: boolean; field?: string; value?: unknown };
 class MemoryStore {
   data = new Map<string, Data>();
   identityData = new Map<string, Data>();
@@ -31,7 +31,7 @@ class MemoryStore {
   doc(path: string): Ref { return { path }; }
   snapshot() { return JSON.stringify({ rows: [...this.data], identity: [...this.identityData] }); }
   async runTransaction<T>(callback: (transaction: {
-    get: (ref: Ref) => Promise<{ exists: boolean; data: () => Data | undefined }>;
+    get: (ref: Ref) => Promise<{ id: string; exists: boolean; data: () => Data | undefined; docs?: { id: string; data: () => Data }[] }>;
     set: (ref: Ref, data: Data) => void;
     update: (ref: Ref, data: Data) => void;
   }) => Promise<T>): Promise<T> {
@@ -43,10 +43,17 @@ class MemoryStore {
       const attempt = async () => {
         const pending: [string, Data, "set" | "update"][] = [];
         const result = await callback({
-          get: async (ref) => ({
-            exists: this.data.has(ref.path) || this.identityData.has(ref.path),
-            data: () => this.data.get(ref.path) ?? this.identityData.get(ref.path),
-          }),
+          get: async (ref) => {
+            if (ref.query) return { id: "", exists: false, data: () => undefined,
+              docs: [...this.data, ...this.identityData]
+                .filter(([path, data]) => path.startsWith(`${ref.path}/`) &&
+                  !path.slice(ref.path.length + 1).includes("/") &&
+                  (!ref.field || data[ref.field] === ref.value))
+                .map(([path, data]) => ({ id: path.slice(ref.path.length + 1), data: () => data })) };
+            return { id: ref.path.slice(ref.path.lastIndexOf("/") + 1),
+              exists: this.data.has(ref.path) || this.identityData.has(ref.path),
+              data: () => this.data.get(ref.path) ?? this.identityData.get(ref.path) };
+          },
           set: (ref, data) => {
             if (this.fail === "second-set" && pending.length === 1) throw new Error("synthetic trace failure");
             pending.push([ref.path, structuredClone(data), "set"]);
@@ -238,7 +245,11 @@ test("two non-Ava reps reconcile independent totals after synthetic save/edit/re
   assert.equal(missing.dayRollup?.totals.kind, "protected");
   const zero = await save(new MemoryStore(), "rep-jordan", { calls: "0", sai: "0" });
   const model = buildPersonalProgressModel({ dailyGoals: [], goal: undefined, now, repId: "rep-jordan", rows: [zero.row] });
+  // This fixture also has positive talk time and premium, so clearing calls and SAI
+  // does not turn the whole day into an unentered day.
   assert.equal(model.dayRollup?.totals.kind, "computed");
+  assert.equal(model.todayRow?.id, zero.row.id);
+  assert.equal(zero.row.values.calls, 0);
 });
 
 test("legacy row receives one normal audited update before retry deduplication", async () => {
@@ -272,6 +283,8 @@ test("actual Activity routes preserve opaque REP and explicit Admin own identiti
   process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID = "zpe-synthetic-activity-tests";
   const { getFirebaseAdminAuth, getFirebaseAdminFirestore } = await import("../src/server/firebase/admin");
   const { GET, POST } = await import("../src/app/api/august-mvp/activity-truth/route");
+  const { GET: adminGET } = await import("../src/app/api/august-mvp/admin-activity/route");
+  const { providerBindingDocumentId, reservationDocumentId } = await import("../src/server/agency-setup/domain");
   const { getApps } = testRequire("firebase-admin/app") as typeof import("firebase-admin/app");
   const auth = getFirebaseAdminAuth();
   const firestore = getFirebaseAdminFirestore();
@@ -301,14 +314,18 @@ test("actual Activity routes preserve opaque REP and explicit Admin own identiti
       : name === "zpeOperationalUserRepMappings" ? fixtures.map((x) => x.mapping)
         : name === "zpeAgencySetupRoleAssignments" ? [adminAssignment] : fixtures.map((x) => x.rep);
     const query = {
+      path: name, query: true, get field() { return filter?.[0]; }, get value() { return filter?.[1]; },
       where: (field: string, _operator: unknown, value: unknown) => { filter = [field, value]; return query; },
       limit: () => query,
       get: async () => ({ docs: candidates.filter((data) =>
         !filter || (data as Data)[filter[0]] === filter[1]).map(document) }),
-      doc: (id: string) => ({ get: async () => {
-        const data = candidates.find((item) => item.id === id);
-        return data ? document(data) : { exists: false };
-      } }),
+      doc: (id: string) => ({ path: `${name}/${id}`, id,
+        collection: (child: string) => ({ path: `${name}/${id}/${child}`, query: true }),
+        get: async () => {
+          const data = store.identityData.get(`${name}/${id}`) ?? store.data.get(`${name}/${id}`) ??
+            candidates.find((item) => item.id === id);
+          return data ? { id, exists: true, data: () => data } : { id, exists: false, data: () => undefined };
+        } }),
     };
     return query;
   });
@@ -379,6 +396,56 @@ test("actual Activity routes preserve opaque REP and explicit Admin own identiti
     assert.equal(foreignAdminRead.status, 403);
     assert.equal(network.mock.callCount(), readCalls);
     allowSyntheticRead = false;
+    const adminRead = (suffix: string, repId = "rep-jordan") => adminGET(new NextRequest(
+      `http://localhost/api/august-mvp/admin-activity?repId=${repId}`,
+      { headers: { cookie: "zpe_session=provider-" + suffix } }));
+    const repForgedAdminRead = await adminRead("jordan", "rep-taylor");
+    assert.equal(repForgedAdminRead.status, 403);
+    assert.equal((await repForgedAdminRead.json()).protectedReason, "ADMIN_AUTHORITY_DENIED");
+    assert.equal(network.mock.callCount(), readCalls);
+    const legacyAdminRead = await adminRead("admin");
+    assert.equal(legacyAdminRead.status, 403, "v1 Admin must not gain the new cross-Rep capability");
+    assert.equal((await legacyAdminRead.json()).protectedReason, "ADMIN_AUTHORITY_DENIED");
+    const adminUser = fixtures.find((item) => item.user.role === "ADMIN")!.user;
+    store.identityData.set(`zpeAgencySetupProviderBindings/${providerBindingDocumentId("provider-admin")}`,
+      { agencyId: "agency-fixture", userId: adminUser.id, providerUid: "provider-admin",
+        canonicalEmail: "admin@example.com" });
+    store.identityData.set(`zpeAgencySetupEmailReservations/${reservationDocumentId("admin@example.com")}`,
+      { agencyId: "agency-fixture", userId: adminUser.id,
+        canonicalEmail: "admin@example.com", status: "RESERVED" });
+    adminAssignment.templateVersion = 2;
+    store.identityData.set("zpeAgencySetupRoleAssignments/user-admin", structuredClone(adminAssignment));
+    const { createFirestoreAgencySetupService } = await import("../src/server/agency-setup/firestore-service");
+    await createFirestoreAgencySetupService().resolveActor("provider-admin");
+    const selectedAdminRead = await adminRead("admin");
+    assert.equal(selectedAdminRead.status, 200);
+    assert.deepEqual((await selectedAdminRead.json()).rows.map((row: ActivityOfficialRow) => row.activityOwnerRep.repId), ["rep-jordan"]);
+    const targetPath = "zpeOperationalReps/rep-jordan";
+    const targetData = structuredClone(store.identityData.get(targetPath)!);
+    for (const change of [
+      { agencyId: "another-agency" }, { lifecycleStatus: "INACTIVE" },
+      { lifecycleStatus: "TEST", operationalStatus: "TEST" },
+    ]) {
+      store.identityData.set(targetPath, { ...targetData, ...change });
+      const denied = await adminRead("admin");
+      assert.equal(denied.status, 403);
+      assert.equal((await denied.json()).protectedReason, "TARGET_INELIGIBLE");
+    }
+    store.identityData.set(targetPath, targetData);
+    store.identityData.set("zpeAgencySetupDeletedRepIds/rep-jordan", { repId: "rep-jordan" });
+    const deletedTarget = await adminRead("admin");
+    assert.equal(deletedTarget.status, 403, "deleted targets cannot be read");
+    assert.equal((await deletedTarget.json()).protectedReason, "TARGET_INELIGIBLE");
+    store.identityData.delete("zpeAgencySetupDeletedRepIds/rep-jordan");
+    const rowPath = "zpeFirstActivityTruthSliceReps/rep-jordan/activityRows/2026-10-13";
+    const validRowData = structuredClone(store.data.get(rowPath)!);
+    store.data.set(rowPath, { ...validRowData, rowJson: JSON.stringify({
+      ...JSON.parse(validRowData.rowJson as string), values: undefined,
+    }) });
+    assert.notEqual((await adminRead("admin")).status, 200, "malformed stored rows fail closed");
+    store.data.set(rowPath, validRowData);
+    assert.equal(network.mock.callCount(), readCalls, "Admin selected reads use the guarded transaction only");
+    adminAssignment.templateVersion = 1;
     const before = store.snapshot();
     const conflictingCreate = await send("jordan", "2026-10-13", {
       formValues: { ...createInitialActivityFormValues("2026-10-13"), calls: "99" },
@@ -404,14 +471,21 @@ test("actual Activity routes preserve opaque REP and explicit Admin own identiti
       adminFixture.user.status = condition === "INACTIVE_USER" ? "INACTIVE" : "ACTIVE";
       adminFixture.rep.lifecycleStatus = condition === "TEST_REP" ? "TEST" : condition === "INACTIVE_REP" ? "INACTIVE" : "ACTIVE";
       adminAssignment.status = condition === "ASSIGNMENT_INVALID" ? "INACTIVE" : "ACTIVE";
+      store.identityData.set(`zpeOperationalUsers/${adminFixture.user.id}`, structuredClone(adminFixture.user));
+      store.identityData.set(`zpeOperationalReps/${adminFixture.rep.id}`, structuredClone(adminFixture.rep));
+      store.identityData.set("zpeAgencySetupRoleAssignments/user-admin", structuredClone(adminAssignment));
+      const beforeDenied = store.snapshot();
       const denied = await send("admin", "2026-10-12");
       assert.equal(denied.status, 403, condition);
-      assert.equal(store.snapshot(), before, condition);
+      assert.equal(store.snapshot(), beforeDenied, condition);
     }
     adminFixture.user.repParticipation = true;
     adminFixture.user.status = "ACTIVE";
     adminFixture.rep.lifecycleStatus = "ACTIVE";
     adminAssignment.status = "ACTIVE";
+    store.identityData.set(`zpeOperationalUsers/${adminFixture.user.id}`, structuredClone(adminFixture.user));
+    store.identityData.set(`zpeOperationalReps/${adminFixture.rep.id}`, structuredClone(adminFixture.rep));
+    store.identityData.set("zpeAgencySetupRoleAssignments/user-admin", structuredClone(adminAssignment));
     mock.timers.setTime(new Date("2026-10-14T01:00:00.000Z").getTime());
     const centralTomorrow = await send("jordan", "2026-10-14");
     assert.equal(centralTomorrow.status, 400);
@@ -446,6 +520,20 @@ test("actual Activity routes preserve opaque REP and explicit Admin own identiti
     assert.equal(pagedRead.status, 200);
     const pagedPayload = await pagedRead.json();
     assert.deepEqual(pagedPayload.rows.map((row: ActivityOfficialRow) => row.date).sort(), ["2026-08-01", "2026-10-13"]);
+    const jordanPath = `zpeFirstActivityTruthSliceReps/${fixture("jordan").rep.id}/activityRows/2026-10-13`;
+    const intactRow = store.data.get(jordanPath)!;
+    const invalidRow = JSON.parse(intactRow.rowJson as string) as ActivityOfficialRow;
+    store.data.set(jordanPath, { ...intactRow, rowJson: JSON.stringify({ ...invalidRow, values: {} }) });
+    paginateOwnerId = undefined;
+    const malformedRead = await GET(new NextRequest("http://localhost/api/august-mvp/activity-truth", {
+      headers: { cookie: "zpe_session=provider-jordan" },
+    }));
+    assert.equal(malformedRead.status, 502);
+    const malformedPayload = await malformedRead.json();
+    assert.equal(malformedPayload.ok, false);
+    assert.equal(malformedPayload.protectedReason, "SCHEMA_OR_VERSION_MISMATCH");
+    store.data.set(jordanPath, intactRow);
+    paginateOwnerId = fixture("jordan").rep.id;
     failSecondPage = true;
     const incompleteRead = await GET(new NextRequest("http://localhost/api/august-mvp/activity-truth", {
       headers: { cookie: "zpe_session=provider-jordan" },

@@ -60,7 +60,7 @@ export type SurfaceContent = {
 
 export const navItems: NavItem[] = [
   { id: "home", label: "Home", href: "/" },
-  { id: "activity", label: "Activity", href: "/activity" },
+  { id: "activity", label: "Activity", href: "/activity?focus=today" },
   { id: "goals", label: "Goals", href: "/goals" },
   { id: "repStats", label: "Stats", href: "/rep-stats" },
   { id: "leaderboard", label: "Leaderboard", href: "/leaderboard" },
@@ -72,9 +72,10 @@ export const navItems: NavItem[] = [
   },
 ];
 
-export function visibleNavItems(hasPersonalRep: boolean, isAdmin: boolean): NavItem[] {
+export function visibleNavItems(hasPersonalRep: boolean, isAdmin: boolean, hasAdminActivity = false): NavItem[] {
   return navItems.filter((item) => {
-    if (["home", "activity", "goals", "repStats"].includes(item.id)) return hasPersonalRep;
+    if (item.id === "activity") return hasPersonalRep || hasAdminActivity;
+    if (["home", "goals", "repStats"].includes(item.id)) return hasPersonalRep;
     if (item.id === "agencySetup" || item.id === "operatingOverview") return isAdmin;
     return true;
   });

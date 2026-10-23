@@ -16,7 +16,13 @@ import {
   signOut as firebaseSignOut,
 } from "firebase/auth";
 import Link from "next/link";
+import { removeAllPendingActivity, removeOtherRepPendingActivity,
+  removeOtherUserPendingActivity, removeRepPendingActivity,
+  removeUserPendingActivity } from "../august-mvp-shell/activity/activity-pending-recovery";
 import { AccountMenu } from "./account-menu";
+import { performConfirmedSignOut } from "./confirmed-sign-out";
+import { clearAdminPending, purgeAdminPendingForActor, purgeAdminPendingOnConfirmedForbidden,
+  removeOtherActorAdminPending } from "../august-mvp-shell/activity/admin-activity-recovery";
 import { requestActivityDeparture } from "./activity-leave-request";
 import { getFirebaseClientAuth } from "./firebase-client";
 import { readSessionRefreshResult } from "./session-refresh-result";
@@ -79,7 +85,48 @@ export function AuthSessionProvider({ children }: { children: ReactNode }) {
   const [busy, setBusy] = useState(false);
   const sessionGeneration = useRef(0);
   const stateRef = useRef(state);
-  const commitState = useCallback((next: AuthSessionState) => {
+  const commitState = useCallback((next: AuthSessionState, confirmedForbidden = false) => {
+    const prior = stateRef.current;
+    if (confirmedForbidden) {
+      try { purgeAdminPendingOnConfirmedForbidden(window.localStorage,
+        prior.kind === "authenticated" && prior.context.role === "ADMIN" ? {
+          agencyId: prior.context.user.agencyId, userId: prior.context.user.id,
+        } : undefined); } catch { /* Selected reads still verify current authority. */ }
+    } else if (prior.kind === "authenticated" && prior.context.role === "ADMIN" &&
+      next.kind === "protected" && next.reason !== "AUTH_PROVIDER_UNAVAILABLE" &&
+      next.reason !== "SIGN_OUT_UNCONFIRMED") {
+      try { purgeAdminPendingForActor(window.localStorage, {
+        agencyId: prior.context.user.agencyId, userId: prior.context.user.id,
+      }); } catch { /* A storage failure cannot authorize restoration; each selected read still verifies access. */ }
+    }
+    if (next.kind === "authenticated") {
+      try {
+        removeOtherUserPendingActivity(window.localStorage, next.context.user.agencyId, next.context.user.id);
+        const personal = resolveAuthenticatedPersonalRepContext(next);
+        if (personal.kind === "resolved") {
+          removeOtherRepPendingActivity(window.localStorage, next.context.user.agencyId,
+            next.context.user.id, personal.context.rep.id);
+        } else {
+          removeUserPendingActivity(window.localStorage, next.context.user.agencyId, next.context.user.id);
+        }
+        if (prior.kind === "authenticated" && prior.context.user.id === next.context.user.id &&
+            prior.context.user.agencyId === next.context.user.agencyId) {
+          const oldPersonal = resolveAuthenticatedPersonalRepContext(prior);
+          if (oldPersonal.kind === "resolved" &&
+              (personal.kind !== "resolved" || oldPersonal.context.rep.id !== personal.context.rep.id)) {
+            removeRepPendingActivity(window.localStorage, next.context.user.agencyId,
+              next.context.user.id, oldPersonal.context.rep.id);
+          }
+        }
+      } catch { /* Device recovery cannot establish or revoke the server session. */ }
+      if (next.context.role !== "ADMIN" || !next.context.capabilities.includes("AMEND_ACTIVITY")) {
+        try { clearAdminPending(window.localStorage); } catch { /* Scope checks still guard restoration. */ }
+      } else {
+        try { removeOtherActorAdminPending(window.localStorage, {
+          agencyId: next.context.user.agencyId, userId: next.context.user.id,
+        }); } catch { /* Scope checks still guard restoration. */ }
+      }
+    }
     stateRef.current = next;
     setState(next);
   }, []);
@@ -96,10 +143,13 @@ export function AuthSessionProvider({ children }: { children: ReactNode }) {
       const response = await fetch("/api/auth/session", { cache: "no-store", credentials: "same-origin" });
       const result = await readSessionRefreshResult(response, Boolean(options?.background && stateRef.current.kind === "authenticated"));
       if (generation !== sessionGeneration.current) return;
+      if (response.status === 403) {
+        try { removeAllPendingActivity(window.localStorage); } catch { /* best effort */ }
+      }
       if (result.kind === "retry") setVerificationUnavailable(true);
       else {
         setVerificationUnavailable(false);
-        commitState(result.state);
+        commitState(result.state, result.confirmedForbidden);
       }
     } catch {
       if (generation !== sessionGeneration.current) return;
@@ -131,7 +181,10 @@ export function AuthSessionProvider({ children }: { children: ReactNode }) {
         });
         const result = await readSessionRefreshResult(response, false);
         if (cancelled || generation !== sessionGeneration.current) return;
-        if (result.kind === "state") commitState(result.state);
+        if (response.status === 403) {
+          try { removeAllPendingActivity(window.localStorage); } catch { /* best effort */ }
+        }
+        if (result.kind === "state") commitState(result.state, result.confirmedForbidden);
       } catch {
         if (!cancelled && generation === sessionGeneration.current) {
           commitState({ kind: "protected", reason: "AUTH_PROVIDER_UNAVAILABLE" });
@@ -226,6 +279,8 @@ export function AuthSessionProvider({ children }: { children: ReactNode }) {
 
     if (result.kind === "operational-denied") {
       await firebaseSignOut(auth).catch(() => undefined);
+      try { removeAllPendingActivity(window.localStorage); } catch { /* best effort */ }
+      try { clearAdminPending(window.localStorage); } catch { /* best effort */ }
       commitState({ kind: "protected", reason: result.reason ?? "ACCOUNT_NOT_ALLOWED" });
       return;
     }
@@ -238,19 +293,14 @@ export function AuthSessionProvider({ children }: { children: ReactNode }) {
     setBusy(true);
 
     try {
-      const response = await fetch("/api/auth/session", {
-        credentials: "same-origin",
-        method: "DELETE",
+      await performConfirmedSignOut({
+        request: () => fetch("/api/auth/session", { credentials: "same-origin", method: "DELETE" }),
+        providerCleanup: async () => {
+          const auth = getFirebaseClientAuth();
+          if (auth) await firebaseSignOut(auth);
+        },
+        storage: window.localStorage,
       });
-      const result = (await response.json()) as { ok?: unknown; authenticated?: unknown };
-      if (!response.ok || result.ok !== true || result.authenticated !== false) throw new Error("SIGN_OUT_UNCONFIRMED");
-      try {
-        const auth = getFirebaseClientAuth();
-        // The server cookie is confirmed cleared even if provider-local cleanup fails.
-        if (auth) await firebaseSignOut(auth);
-      } catch {
-        // Provider initialization/cleanup cannot undo confirmed server sign-out.
-      }
       commitState({ kind: "anonymous" });
       window.location.replace("/login");
     } catch {

@@ -86,7 +86,7 @@ function formatPercent(value: number): string {
 }
 
 function formatDailyValue(value: number | undefined, unitLabel?: string): string {
-  if (value === undefined) {
+  if (value === undefined || value === 0) {
     return "Not entered";
   }
 

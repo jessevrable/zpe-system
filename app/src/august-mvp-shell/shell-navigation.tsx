@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import type { MouseEvent, ReactNode } from "react";
 import { requestActivityDeparture } from "../auth/activity-leave-request";
 import { resolveAuthenticatedPersonalRepContext, useAuthSession } from "../auth";
+import { activityFocusTodayEvent } from "./activity/activity-editing";
 import { surfaces, visibleNavItems, type SurfaceId } from "./content";
 
 type NavigationHandler = (event: MouseEvent<HTMLAnchorElement>, href: string) => void;
@@ -25,6 +26,11 @@ function GuardedLink({ children, className, href, onNavigate, ...props }: {
     }
     if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey ||
       event.currentTarget.target && event.currentTarget.target !== "_self" || event.currentTarget.hasAttribute("download")) return;
+    if (href === "/activity?focus=today" && window.location.pathname === "/activity") {
+      event.preventDefault();
+      window.dispatchEvent(new Event(activityFocusTodayEvent));
+      return;
+    }
     if (!requestActivityDeparture(() => router.push(href))) event.preventDefault();
   }
   return <Link className={className} href={href} onClick={onClick} {...props}>{children}</Link>;
@@ -48,7 +54,8 @@ export function SurfaceNavigation({ activeId, onNavigate }: { activeId: SurfaceI
   const hasPersonalRep = resolveAuthenticatedPersonalRepContext(state).kind === "resolved";
   return (
     <nav className="august-nav" aria-label="Primary navigation">
-      {visibleNavItems(hasPersonalRep, state.context.role === "ADMIN").map((item) => (
+      {visibleNavItems(hasPersonalRep, state.context.role === "ADMIN",
+        state.context.role === "ADMIN" && state.context.capabilities.includes("VIEW_REP_ACTIVITY")).map((item) => (
         <GuardedLink
           aria-current={item.id === activeId ? "page" : undefined}
           className="august-nav__link"

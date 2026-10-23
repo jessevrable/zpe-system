@@ -7,7 +7,7 @@ test("confirmed session denials clear a prior identity even without a readable b
     kind: "state", state: { kind: "anonymous" },
   });
   assert.deepEqual(await readSessionRefreshResult(new Response("", { status: 403 }), true), {
-    kind: "state", state: { kind: "protected", reason: "AUTH_PROVIDER_UNAVAILABLE" },
+    kind: "state", state: { kind: "protected", reason: "AUTH_PROVIDER_UNAVAILABLE" }, confirmedForbidden: true,
   });
 });
 

@@ -32,6 +32,7 @@ import {
   createRequestDocumentId,
   hasConflictingLegacyEmailOwner,
   isEffectiveLinkedAdmin,
+  isCompatibleRoleTemplateVersion,
   isAgencySetupAccessSetting,
   isAgencySetupRole,
   isCreateRequestId,
@@ -465,8 +466,8 @@ export function assertRoleAssignment(
     data.userId !== user.id ||
     data.agencyId !== user.agencyId ||
     data.roleId !== user.role ||
-    data.templateVersion !== LOCKED_ROLE_TEMPLATE_VERSION ||
-    !roleHasPermissions(user.role, required)
+    !isCompatibleRoleTemplateVersion(data.templateVersion) ||
+    !roleHasPermissions(user.role, required, data.templateVersion)
   ) {
     throw new AgencySetupError("FORBIDDEN");
   }
@@ -699,7 +700,7 @@ class FirestoreAgencySetupService implements AgencySetupService {
       const assignmentData = assignment.data();
       if (!assignment.exists || assignmentData?.userId !== user.id || assignmentData?.agencyId !== user.agencyId ||
         assignmentData?.roleId !== user.role || assignmentData?.status !== "ACTIVE" ||
-        assignmentData?.templateVersion !== LOCKED_ROLE_TEMPLATE_VERSION) {
+        !isCompatibleRoleTemplateVersion(assignmentData?.templateVersion)) {
         setupIssue = "ROLE_ASSIGNMENT_CONFLICT";
       }
       if (!reservation?.exists || reservation.data()?.userId !== user.id ||
