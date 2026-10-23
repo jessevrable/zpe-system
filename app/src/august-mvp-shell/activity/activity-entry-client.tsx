@@ -575,6 +575,12 @@ export function isUnusedWeekendDay(day: ActivityDay, revealedWeekendDateKeys: re
     !day.dirtyState.dirty && !revealedWeekendDateKeys.includes(day.dateKey);
 }
 
+export function getTodayEntryFocusKind(day: ActivityDay, revealedWeekendDateKeys: readonly string[]):
+  "calls" | "weekend-action" | "month" {
+  if (isUnusedWeekendDay(day, revealedWeekendDateKeys)) return "weekend-action";
+  return day.isEditable ? "calls" : "month";
+}
+
 function getStatusTone(day: ActivityDay): "safe" | "warning" | "blocked" | undefined {
   if (day.rowStatus === "Invalid" || day.rowStatus === "Failed") {
     return "blocked";
@@ -1384,18 +1390,39 @@ export function ActivityEntryClient() {
   const previousTodayDate = useRef(todayDate);
   const handledTodayFocusRequest = useRef(-1);
   const handledTodayFocusScope = useRef("");
+  const protectedTodayFocusRequest = useRef(-1);
+  const protectedTodayFocusScope = useRef("");
   const [todayFocusRequest, setTodayFocusRequest] = useState(0);
   const [selectedDayKey, setSelectedDayKey] = useState(todayDate);
   const [revealedWeekendDateKeys, setRevealedWeekendDateKeys] = useState<readonly string[]>([]);
   const [weekendToAdd, setWeekendToAdd] = useState("");
   const [calendarDialogDayKey, setCalendarDialogDayKey] = useState<string | undefined>();
   const [actionsOpen, setActionsOpen] = useState(false);
+  const actionsAnchor = useRef<HTMLDivElement>(null);
+  const actionsTrigger = useRef<HTMLButtonElement>(null);
   const dialogReturnFocus = useRef<HTMLElement | null>(null);
   const departureDialog = useRef<HTMLElement>(null);
   const suspendedDialog = useRef<{ scopeKey: string; calendarDayKey?: string; actions: boolean; householdDayKey?: string;
     opener: HTMLElement | null } | null>(null);
   useEffect(() => {
-    if (actionsOpen) document.querySelector<HTMLElement>(".activity-actions-dialog button")?.focus({ preventScroll: true });
+    if (!actionsOpen) return;
+    function dismissOutside(event: PointerEvent | FocusEvent) {
+      if (event.target instanceof Node && !actionsAnchor.current?.contains(event.target)) setActionsOpen(false);
+    }
+    function dismissOnEscape(event: globalThis.KeyboardEvent) {
+      if (event.key !== "Escape") return;
+      event.preventDefault();
+      setActionsOpen(false);
+      actionsTrigger.current?.focus({ preventScroll: true });
+    }
+    document.addEventListener("pointerdown", dismissOutside, true);
+    document.addEventListener("focusin", dismissOutside);
+    document.addEventListener("keydown", dismissOnEscape);
+    return () => {
+      document.removeEventListener("pointerdown", dismissOutside, true);
+      document.removeEventListener("focusin", dismissOutside);
+      document.removeEventListener("keydown", dismissOnEscape);
+    };
   }, [actionsOpen]);
   const [householdDetailDayKey, setHouseholdDetailDayKey] = useState<string | undefined>();
   const [reviewed, setReviewed] = useState(false);
@@ -1698,7 +1725,12 @@ export function ActivityEntryClient() {
       return;
     }
     if (prior?.calendarDayKey) setCalendarDialogDayKey(prior.calendarDayKey);
-    else if (prior?.actions) setActionsOpen(true);
+    else if (prior?.actions) {
+      setActionsOpen(true);
+      window.requestAnimationFrame(() => {
+        (prior.opener?.isConnected ? prior.opener : actionsTrigger.current)?.focus({ preventScroll: true });
+      });
+    }
     else if (prior?.householdDayKey) setHouseholdDetailDayKey(prior.householdDayKey);
     else window.requestAnimationFrame(() => { if (prior?.opener?.isConnected) prior.opener.focus({ preventScroll: true }); });
   }
@@ -1741,9 +1773,16 @@ export function ActivityEntryClient() {
     if (!currentRepId || (!requestedByUrl && todayFocusRequest === 0) ||
         (handledTodayFocusRequest.current === todayFocusRequest &&
           handledTodayFocusScope.current === focusScopeKey)) return;
-    if (PRODUCTION_ACTIVITY_TRUTH_MODE && durableStorageStatus.kind !== "available") return;
+    if (PRODUCTION_ACTIVITY_TRUTH_MODE && (durableStorageStatus.kind !== "available" || refreshing) &&
+        protectedTodayFocusRequest.current === todayFocusRequest &&
+        protectedTodayFocusScope.current === focusScopeKey) return;
     if (viewMode !== "table") {
-      const frame = window.requestAnimationFrame(() => setViewMode("table"));
+      const frame = window.requestAnimationFrame(() => {
+        setCalendarDialogDayKey(undefined);
+        setHouseholdDetailDayKey(undefined);
+        setActionsOpen(false);
+        setViewMode("table");
+      });
       return () => window.cancelAnimationFrame(frame);
     }
     const todayMonth = todayDate.slice(0, 7);
@@ -1755,23 +1794,28 @@ export function ActivityEntryClient() {
       return () => window.cancelAnimationFrame(frame);
     }
     const todayDay = days.find((day) => day.dateKey === todayDate);
-    if (todayDay && isUnusedWeekendDay(todayDay, revealedWeekendDateKeys)) {
-      const frame = window.requestAnimationFrame(() => {
-        setRevealedWeekendDateKeys((current) => [...new Set([...current, todayDate])]);
-      });
-      return () => window.cancelAnimationFrame(frame);
-    }
+    if (!todayDay) return;
     const frame = window.requestAnimationFrame(() => {
-      const target = document.getElementById(getActivityFieldTargetId(`${currentRepId}:${todayDate}`, "date"));
+      const focusKind = getTodayEntryFocusKind(todayDay, revealedWeekendDateKeys);
+      const calls = document.getElementById(getActivityFieldTargetId(todayDay.repDateKey, "calls"));
+      const target = focusKind === "calls" && calls instanceof HTMLInputElement && !calls.disabled
+        ? calls : focusKind === "weekend-action" ? actionsTrigger.current : document.getElementById("activity-month-select");
       if (!target) return;
+      setActionsOpen(false);
       setSelectedDayKey(todayDate);
-      target.scrollIntoView({ block: "nearest", behavior: "smooth" });
+      if (focusKind === "weekend-action") setWeekendToAdd(todayDate);
+      target.scrollIntoView({ block: "nearest", inline: "nearest" });
       target.focus({ preventScroll: true });
-      handledTodayFocusRequest.current = todayFocusRequest;
-      handledTodayFocusScope.current = focusScopeKey;
+      if (todayDay.readBlocked) {
+        protectedTodayFocusRequest.current = todayFocusRequest;
+        protectedTodayFocusScope.current = focusScopeKey;
+      } else {
+        handledTodayFocusRequest.current = todayFocusRequest;
+        handledTodayFocusScope.current = focusScopeKey;
+      }
     });
     return () => window.cancelAnimationFrame(frame);
-  }, [currentRepId, selectedMonthKey, todayDate, viewMode, days, revealedWeekendDateKeys, durableStorageStatus.kind, todayFocusRequest, focusScopeKey]);
+  }, [currentRepId, selectedMonthKey, todayDate, viewMode, days, revealedWeekendDateKeys, durableStorageStatus.kind, refreshing, todayFocusRequest, focusScopeKey]);
   useEffect(() => {
     if (!pendingFocus || consumedFocus.current === pendingFocus) return;
     const focusState = getActivityFieldFocusState(pendingFocus, {
@@ -2226,11 +2270,25 @@ export function ActivityEntryClient() {
           <span aria-atomic="true" aria-live="polite" role="status">{saveStatusLabel}</span>
           {saveNeedsReview ? <button onClick={openSaveReview} type="button">Review</button> : null}
         </div>
-        <button aria-expanded={actionsOpen} aria-haspopup="dialog"
-          aria-label="Activity actions" className="activity-actions-trigger" onClick={() => {
-            dialogReturnFocus.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-            setActionsOpen(true);
-          }} title="Activity actions" type="button">⚙</button>
+        <div className="activity-actions-anchor" ref={actionsAnchor}>
+          <button aria-controls="activity-actions-popover" aria-expanded={actionsOpen}
+            aria-label="Activity actions" className="activity-actions-trigger" onClick={() => setActionsOpen((open) => !open)}
+            ref={actionsTrigger} title="Activity actions" type="button">⚙</button>
+          {actionsOpen ? (
+            <div aria-label="Activity actions" className="activity-actions-popover" id="activity-actions-popover" role="group">
+              {addableWeekendDays.length > 0 ? <>
+                <label htmlFor="activity-weekend-select">Add weekend day</label>
+                <div className="activity-actions-popover__add">
+                  <select id="activity-weekend-select" onChange={(event) => setWeekendToAdd(event.target.value)} value={selectedWeekendToAdd}>
+                    {addableWeekendDays.map((day) => <option key={day.dateKey} value={day.dateKey}>{day.dateLabel}</option>)}
+                  </select>
+                  <button className="august-button august-button--primary" disabled={!selectedWeekendToAdd}
+                    onClick={() => addWeekendDay(selectedWeekendToAdd)} type="button">Add weekend day</button>
+                </div>
+              </> : <p>No unused editable weekend days in this month.</p>}
+            </div>
+          ) : null}
+        </div>
       </div>
       {!days.some((day) => day.isEditable) ? <p className="activity-edit-window-note" role="note">This month is read-only.</p> : null}
       {viewMode === "table" ? (
@@ -2348,25 +2406,6 @@ export function ActivityEntryClient() {
 
       </div>
 
-      {actionsOpen ? (
-        <div className="activity-detail-modal" role="presentation">
-          <section aria-labelledby="activity-actions-title" aria-modal="true" className="activity-detail-modal__panel activity-actions-dialog"
-            onKeyDown={(event) => keepFocusInActivityDialog(event, () => closeActivityDialog(() => setActionsOpen(false)))} role="dialog">
-            <div className="activity-detail-modal__heading"><h3 id="activity-actions-title">Activity actions</h3>
-              <button className="activity-secondary-button" onClick={() => closeActivityDialog(() => setActionsOpen(false))} type="button">Close</button></div>
-            {addableWeekendDays.length > 0 ? <>
-              <label htmlFor="activity-weekend-select">Add weekend day</label>
-              <div className="activity-actions-dialog__add">
-                <select id="activity-weekend-select" onChange={(event) => setWeekendToAdd(event.target.value)} value={selectedWeekendToAdd}>
-                  {addableWeekendDays.map((day) => <option key={day.dateKey} value={day.dateKey}>{day.dateLabel}</option>)}
-                </select>
-                <button className="august-button august-button--primary" disabled={!selectedWeekendToAdd}
-                  onClick={() => addWeekendDay(selectedWeekendToAdd)} type="button">Add weekend day</button>
-              </div>
-            </> : <p>No unused editable weekend days in this month.</p>}
-          </section>
-        </div>
-      ) : null}
       {calendarDialogDayKey ? (() => {
         const day = days.find((candidate) => candidate.dateKey === calendarDialogDayKey);
         return day ? <ActivityCalendarDayDialog day={day} key={day.dateKey} onChange={updateDayField}

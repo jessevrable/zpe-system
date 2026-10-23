@@ -50,7 +50,7 @@ async function clickDialog(evaluate, label) {
 test("rendered Activity focuses today and guards links, Back, and reload with a draft", browserTestOptions, async (t) => {
   if (!browserPath || typeof WebSocket === "undefined") return t.skip("Requires local Edge/Chrome and Node WebSocket support.");
   const { cdp, evaluate, notifications } = await launch(await getFixture(), "/", t);
-  await waitFor(evaluate, 'document.activeElement?.classList.contains("activity-date-button") && document.activeElement?.closest(".activity-month-row--today") !== null', "today row focus");
+  await waitFor(evaluate, 'document.activeElement?.matches(".activity-month-row--today input[aria-label^=Calls]")', "today's first editable input");
   await cdp("Emulation.setDeviceMetricsOverride", { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false });
   const desktopLayout = await evaluate('({page:document.documentElement.scrollWidth,viewport:document.documentElement.clientWidth,table:document.querySelector(".activity-month-table-wrap").clientWidth})');
   assert.ok(desktopLayout.page <= desktopLayout.viewport, `Activity page overflows at desktop: ${JSON.stringify(desktopLayout)}`);
@@ -124,11 +124,24 @@ test("mounted Activity navigation refocuses today and keyboard entry skips the d
   await waitFor(evaluate, `document.querySelector('#activity-month-select').value === ${JSON.stringify(previousMonth)}`, "previous month selection");
   assert.equal(await evaluate('document.querySelector("[data-nav-item=activity]").getAttribute("href")'), "/activity?focus=today");
   await evaluate('document.querySelector("[data-nav-item=activity]").click(); true');
-  await waitFor(evaluate, `document.querySelector('#activity-month-select').value === ${JSON.stringify(todayMonth)} && document.activeElement?.closest('.activity-month-row--today') !== null`, "today after same-page navigation");
+  await waitFor(evaluate, `document.querySelector('#activity-month-select').value === ${JSON.stringify(todayMonth)} && document.activeElement?.matches('.activity-month-row--today input[aria-label^=Calls]')`, "Calls after same-page navigation");
+  const offscreen = await evaluate(`(() => { const wrap=document.querySelector('.activity-month-table-wrap');
+    const input=document.querySelector('.activity-month-row--today input[aria-label^=Calls]');
+    wrap.scrollTop=0; if (input.getBoundingClientRect().top < wrap.getBoundingClientRect().bottom) wrap.scrollTop=wrap.scrollHeight;
+    const cell=input.getBoundingClientRect(), frame=wrap.getBoundingClientRect();
+    return cell.bottom < frame.top || cell.top > frame.bottom; })()`);
+  assert.equal(offscreen, true, "today can be outside the scrollable table viewport");
+  await evaluate('document.querySelector("[data-nav-item=activity]").click(); true');
+  await waitFor(evaluate, `(() => { const cell=document.activeElement?.getBoundingClientRect();
+    const wrap=document.querySelector('.activity-month-table-wrap')?.getBoundingClientRect();
+    const heading=document.querySelector('.activity-month-table thead')?.getBoundingClientRect();
+    return document.activeElement?.matches('.activity-month-row--today input[aria-label^=Calls]') &&
+      cell && wrap && heading && cell.top >= heading.bottom - 1 && cell.bottom <= wrap.bottom + 1; })()`,
+  "offscreen Calls focused and visible below sticky heading");
   await evaluate('[...document.querySelectorAll(".activity-view-toggle button")].find(button => button.textContent === "Calendar").click(); true');
   await waitFor(evaluate, 'Boolean(document.querySelector(".activity-calendar-grid"))', "calendar view");
   await evaluate('document.querySelector("[data-nav-item=activity]").click(); true');
-  await waitFor(evaluate, 'Boolean(document.querySelector(".activity-month-table")) && document.activeElement?.closest(".activity-month-row--today") !== null', "today after repeated navigation");
+  await waitFor(evaluate, 'Boolean(document.querySelector(".activity-month-table")) && document.activeElement?.matches(".activity-month-row--today input[aria-label^=Calls]")', "Calls after repeated navigation");
   await waitFor(evaluate, `(() => { const date=document.activeElement?.getBoundingClientRect();
     const heading=document.querySelector('.activity-month-table thead')?.getBoundingClientRect();
     const table=document.querySelector('.activity-month-table-wrap')?.getBoundingClientRect();
@@ -152,6 +165,50 @@ test("mounted Activity navigation refocuses today and keyboard entry skips the d
   await cdp("Input.dispatchKeyEvent", { type: "rawKeyDown", key: "ArrowUp", code: "ArrowUp", windowsVirtualKeyCode: 38 });
   await cdp("Input.dispatchKeyEvent", { type: "keyUp", key: "ArrowUp", code: "ArrowUp", windowsVirtualKeyCode: 38 });
   assert.equal(await evaluate('document.activeElement.id'), cells[0][1], "Up moves to the previous editable day");
+  assert.deepEqual(await evaluate('window.__qaRuntimeErrors'), []);
+});
+
+test("today navigation keeps an unused weekend hidden until Add weekend day", browserTestOptions, async (t) => {
+  if (!browserPath || typeof WebSocket === "undefined") return t.skip("Requires local Edge/Chrome and Node WebSocket support.");
+  const { evaluate } = await launch(await getFixture(), "/?qaWeekendToday=1", t,
+    'Boolean(document.querySelector(".activity-actions-trigger"))');
+  await waitFor(evaluate, 'document.activeElement?.getAttribute("aria-label") === "Activity actions"',
+    "unused weekend focuses the explicit action");
+  assert.equal(await evaluate('Boolean(document.querySelector(".activity-month-row--today"))'), false);
+  assert.equal(await evaluate('document.querySelector(".activity-actions-trigger").getAttribute("aria-expanded")'), "false");
+  await evaluate('document.querySelector("[data-nav-item=activity]").click(); true');
+  await waitFor(evaluate, 'document.activeElement?.getAttribute("aria-label") === "Activity actions"',
+    "repeated navigation still waits for weekend opt-in");
+  assert.equal(await evaluate('Boolean(document.querySelector(".activity-month-row--today"))'), false);
+  await evaluate('document.querySelector(".activity-actions-trigger").click(); true');
+  await waitFor(evaluate, 'Boolean(document.querySelector("#activity-weekend-select"))', "explicit weekend picker");
+  assert.equal(await evaluate('document.querySelector("#activity-weekend-select").value'), "2026-10-24");
+  assert.equal(await evaluate('Boolean(document.querySelector(".activity-month-row--today"))'), false);
+  await evaluate('document.querySelector(".activity-actions-popover__add button").click(); true');
+  await waitFor(evaluate, 'document.activeElement?.matches(".activity-month-row--today input[aria-label^=Calls]")',
+    "explicit Add reveals today's first editable input");
+  assert.equal(await evaluate('window.__qa.saves.length'), 0, "revealing a day must not create a saved row");
+  assert.deepEqual(await evaluate('window.__qaRuntimeErrors'), []);
+});
+
+test("today navigation falls back to month control while saved Activity is unavailable", browserTestOptions, async (t) => {
+  if (!browserPath || typeof WebSocket === "undefined") return t.skip("Requires local Edge/Chrome and Node WebSocket support.");
+  const { evaluate } = await launch(await getFixture(), "/?qaReadUnavailable=1", t);
+  await waitFor(evaluate, 'document.activeElement?.id === "activity-month-select"', "safe focus with an unavailable saved read");
+  assert.equal(await evaluate('document.querySelector(".activity-month-row--today input[aria-label^=Calls]")?.disabled'), true);
+  await evaluate('document.querySelector("[data-nav-item=activity]").click(); true');
+  await waitFor(evaluate, 'document.activeElement?.id === "activity-month-select"', "safe repeated navigation with an unavailable read");
+  assert.equal(await evaluate('document.querySelector(".activity-actions-trigger").getAttribute("aria-expanded")'), "false");
+  await evaluate(`(() => { const retry=[...document.querySelectorAll('button')].find(button => button.textContent.includes('Retry loading saved entries'));
+    retry.focus(); window.__qaReadStatus.kind='checking'; window.__qa.rerender(); return true; })()`);
+  await waitFor(evaluate, 'document.querySelector(".activity-boundary-callout")?.textContent.includes("Checking")',
+    "protected read rerendered in checking state");
+  assert.equal(await evaluate('document.activeElement?.textContent.includes("Retry loading saved entries")'), true,
+    "an incidental protected rerender must not steal focus from recovery controls");
+  await evaluate('window.__qaReadStatus.kind="available"; window.__qa.rerender(); true');
+  await waitFor(evaluate, 'document.activeElement?.matches(".activity-month-row--today input[aria-label^=Calls]")',
+    "pending focus reaches Calls when the saved read becomes available without another navigation");
+  assert.equal(await evaluate('window.__qa.saves.length'), 0);
   assert.deepEqual(await evaluate('window.__qaRuntimeErrors'), []);
 });
 
@@ -679,7 +736,7 @@ test("using saved values clears stale recovery before immediate unmount", browse
 test("rendered Activity reveals an unused weekend and exposes readable metric help", browserTestOptions, async (t) => {
   if (!browserPath || typeof WebSocket === "undefined") return t.skip("Requires local Edge/Chrome and Node WebSocket support.");
   const { evaluate } = await launch(await getFixture(), "/", t);
-  await waitFor(evaluate, 'document.activeElement?.classList.contains("activity-date-button") && document.activeElement?.closest(".activity-month-row--today") !== null', "initial today focus before month selection");
+  await waitFor(evaluate, 'document.activeElement?.matches(".activity-month-row--today input[aria-label^=Calls]")', "initial Calls focus before month selection");
   const previousMonth = await evaluate('document.querySelector("#activity-month-select")?.options[1]?.value');
   assert.ok(previousMonth, "The previous editable month is available");
   await evaluate(`(() => { const select = document.querySelector('#activity-month-select');
@@ -687,15 +744,15 @@ test("rendered Activity reveals an unused weekend and exposes readable metric he
     select.dispatchEvent(new Event('change', { bubbles: true })); return true; })()`);
   await waitFor(evaluate, `document.querySelector('#activity-month-select')?.value === ${JSON.stringify(previousMonth)} && Boolean(document.querySelector('.activity-actions-trigger'))`, "previous editable month");
   await evaluate('document.querySelector(".activity-actions-trigger").click();true');
-  await waitFor(evaluate, 'Boolean(document.querySelector(".activity-actions-dialog #activity-weekend-select"))', "weekend action dialog");
+  await waitFor(evaluate, 'Boolean(document.querySelector(".activity-actions-popover #activity-weekend-select"))', "weekend action popover");
   const weekendDate = await evaluate('document.querySelector("#activity-weekend-select")?.value');
   assert.ok(weekendDate, "Previous month has an editable unused weekend");
   const weekendLabel = await evaluate('document.querySelector("#activity-weekend-select")?.selectedOptions[0]?.textContent');
   const weekendRow = `([...document.querySelectorAll('.activity-month-table tbody tr')].find(row => row.querySelector('td:first-child strong')?.textContent === ${JSON.stringify(weekendLabel)}))`;
   assert.equal(await evaluate(`Boolean(${weekendRow})`), false);
-  assert.equal(await evaluate('document.querySelector(".activity-actions-dialog").getAttribute("role")'), "dialog");
-  await evaluate('document.querySelector(".activity-actions-dialog button").click(); true');
-  await waitFor(evaluate, '!document.querySelector(".activity-actions-dialog")', "actions dialog closed before metric help");
+  assert.equal(await evaluate('document.querySelector(".activity-actions-popover").getAttribute("role")'), "group");
+  await evaluate('document.querySelector(".activity-actions-trigger").click(); true');
+  await waitFor(evaluate, '!document.querySelector(".activity-actions-popover")', "actions popover closed before metric help");
   const help = await evaluate(`(() => { const metric = document.querySelector('.activity-month-table thead th.activity-month-table__metric');
     const details = metric.querySelector('.activity-metric-help'); details.querySelector('summary').click();
     document.activeElement.blur();
@@ -705,8 +762,8 @@ test("rendered Activity reveals an unused weekend and exposes readable metric he
       rowOpacity: getComputedStyle(document.querySelector('.activity-month-table tbody tr')).opacity }; })()`);
   assert.deepEqual(help, { open: true, visible: true, topIsPopup: true, rowOpacity: "1" });
   await evaluate('document.querySelector(".activity-actions-trigger").click();true');
-  await waitFor(evaluate, 'Boolean(document.querySelector(".activity-actions-dialog"))', "actions dialog reopened");
-  await evaluate('[...document.querySelectorAll(".activity-actions-dialog button")].find(item=>item.textContent==="Add weekend day").click(); true');
+  await waitFor(evaluate, 'Boolean(document.querySelector(".activity-actions-popover"))', "actions popover reopened");
+  await evaluate('[...document.querySelectorAll(".activity-actions-popover button")].find(item=>item.textContent==="Add weekend day").click(); true');
   await waitFor(evaluate, `Boolean(${weekendRow})`, "added weekend row");
   const weekendInput = await evaluate(`(() => { const row = ${weekendRow};
     const input = row?.querySelector('input[aria-label^="Calls"]'); return { enabled: !!input && !input.disabled, focused: document.activeElement === input }; })()`);
@@ -726,6 +783,8 @@ test("rendered Activity reveals an unused weekend and exposes readable metric he
 test("Calendar day opens an accessible editor and keeps autosave across close", browserTestOptions, async (t) => {
   if (!browserPath || typeof WebSocket === "undefined") return t.skip("Requires local Edge/Chrome and Node WebSocket support.");
   const { cdp, evaluate } = await launch(await getFixture(), "/", t);
+  await waitFor(evaluate, 'document.activeElement?.matches(".activity-month-row--today input[aria-label^=Calls]")',
+    "initial navigation settles before switching to Calendar");
   await evaluate('[...document.querySelectorAll(".activity-view-toggle button")].find(item=>item.textContent==="Calendar").click();true');
   await waitFor(evaluate, 'Boolean(document.querySelector(".activity-calendar-grid .activity-day-card--today"))', "calendar today");
   await evaluate('(() => { const day=document.querySelector(".activity-calendar-grid .activity-day-card--today"); day.focus(); day.click(); return true; })()');
@@ -770,7 +829,10 @@ test("Calendar day opens an accessible editor and keeps autosave across close", 
 test("Calendar draft yields keyboard focus to Back departure review and returns on Stay", browserTestOptions, async (t) => {
   if (!browserPath || typeof WebSocket === "undefined") return t.skip("Requires local Edge/Chrome and Node WebSocket support.");
   const { evaluate } = await launch(await getFixture(), "/", t);
+  await waitFor(evaluate, 'document.activeElement?.matches(".activity-month-row--today input[aria-label^=Calls]")',
+    "initial navigation settles before Calendar departure workflow");
   await evaluate('[...document.querySelectorAll(".activity-view-toggle button")].find(item=>item.textContent==="Calendar").click();true');
+  await waitFor(evaluate, 'Boolean(document.querySelector(".activity-day-card--today"))', "Calendar today");
   await evaluate('(() => { const day=document.querySelector(".activity-day-card--today"); day.focus(); day.click(); return true; })()');
   await waitFor(evaluate, 'Boolean(document.querySelector(".activity-calendar-dialog"))', "Calendar editor");
   await evaluate('window.__qa.saveMode="delay"; true');
@@ -831,12 +893,29 @@ test("mounted personal and shared pages keep their source states and fit desktop
     `Activity header must not cover its title and Z must remain visible: ${JSON.stringify(header)}`);
   for (const width of [320, 390, 768, 1440]) {
     await cdp("Emulation.setDeviceMetricsOverride", { width, height: 900, deviceScaleFactor: 1, mobile: width < 600 });
-    await evaluate('document.querySelector(".activity-actions-trigger").click(); true');
-    const menu = await evaluate('(() => { const box=document.querySelector(".activity-actions-dialog").getBoundingClientRect(); return {left:box.left,right:box.right,width:innerWidth}; })()');
-    assert.ok(menu.left >= 0 && menu.right <= menu.width,
-      `Optional weekend menu must stay inside the ${width}px viewport: ${JSON.stringify(menu)}`);
-    assert.equal(await evaluate('document.activeElement.textContent'), "Close", "actions dialog takes keyboard focus");
-    await evaluate('document.querySelector(".activity-actions-dialog button").click(); true');
+    const barHeight = await evaluate('document.querySelector(".activity-month-bar").getBoundingClientRect().height');
+    await evaluate('document.querySelector(".activity-actions-trigger").focus(); document.querySelector(".activity-actions-trigger").click(); true');
+    const menu = await evaluate('(() => { const panel=document.querySelector(".activity-actions-popover").getBoundingClientRect(); const gear=document.querySelector(".activity-actions-trigger").getBoundingClientRect(); const bar=document.querySelector(".activity-month-bar").getBoundingClientRect(); return {left:panel.left,right:panel.right,top:panel.top,gearRight:gear.right,gearBottom:gear.bottom,barHeight:bar.height,width:innerWidth}; })()');
+    assert.ok(menu.left >= 0 && menu.right <= menu.width && Math.abs(menu.right - menu.gearRight) <= 1 && menu.top >= menu.gearBottom,
+      `Optional weekend popover must anchor to the gear inside the ${width}px viewport: ${JSON.stringify(menu)}`);
+    assert.equal(menu.barHeight, barHeight, "the popover must not resize the sticky month toolbar");
+    assert.equal(await evaluate('document.activeElement.getAttribute("aria-label")'), "Activity actions", "opening the popover does not steal focus");
+    assert.equal(await evaluate('document.querySelector(".activity-actions-trigger").getAttribute("aria-expanded")'), "true");
+    await cdp("Input.dispatchKeyEvent", { type: "rawKeyDown", key: "Escape", code: "Escape", windowsVirtualKeyCode: 27 });
+    await cdp("Input.dispatchKeyEvent", { type: "keyUp", key: "Escape", code: "Escape", windowsVirtualKeyCode: 27 });
+    await waitFor(evaluate, '!document.querySelector(".activity-actions-popover")', "Escape closes actions popover");
+    assert.equal(await evaluate('document.activeElement.getAttribute("aria-label")'), "Activity actions", "Escape returns focus to gear");
+    if (width === 390) {
+      await evaluate('document.querySelector(".activity-actions-trigger").click(); true');
+      await cdp("Input.dispatchKeyEvent", { type: "rawKeyDown", key: "Tab", code: "Tab", windowsVirtualKeyCode: 9 });
+      await cdp("Input.dispatchKeyEvent", { type: "keyUp", key: "Tab", code: "Tab", windowsVirtualKeyCode: 9 });
+      assert.equal(await evaluate('document.activeElement.id'), "activity-weekend-select", "Tab reaches the weekend picker");
+      await evaluate('document.querySelector(".activity-view-toggle button").focus(); true');
+      await waitFor(evaluate, '!document.querySelector(".activity-actions-popover")', "focus leaving the popover closes it");
+      await evaluate('document.querySelector(".activity-actions-trigger").click(); true');
+      await evaluate('document.querySelector("h1").dispatchEvent(new PointerEvent("pointerdown", {bubbles:true})); true');
+      await waitFor(evaluate, '!document.querySelector(".activity-actions-popover")', "outside pointer closes the popover");
+    }
     if (width === 390) {
       const totals = await evaluate(`(() => { const strip=document.querySelector('.activity-table-region .activity-month-summary');
         strip.scrollLeft=strip.scrollWidth; const last=strip.querySelector('article:last-of-type').getBoundingClientRect();
@@ -1168,8 +1247,9 @@ window.__qa.setRep = (repId) => { window.__qa.repId = repId; window.dispatchEven
 window.addEventListener("popstate", () => window.__qa.routerPaths.push(location.pathname));
 const activityRoot = createRoot(document.getElementById("root"));
 window.__qa.unmountActivity = () => activityRoot.unmount();
-activityRoot.render(React.createElement(React.Fragment, null,
+window.__qa.rerender = () => activityRoot.render(React.createElement(React.Fragment, null,
   React.createElement(SurfaceNavigation,{activeId:"activity"}), React.createElement(ActivityEntryClient)));
+window.__qa.rerender();
 `;
 
 const surfaceEntry = String.raw`
@@ -1280,7 +1360,7 @@ async function prepareFixture(outDir, source = entry) {
             : name === "mvp"
               ? 'export const currentRep={id:"qa-rep",displayName:"Synthetic Rep"};export const currentRepMapping={id:"qa-mapping"};export const currentUser={id:"qa-user",displayName:"Synthetic User",assignedRoleKey:"REP"};export function getRoleByKey(){return {label:"Rep"}};export function getTeamForRep(){return {name:"Synthetic Team"}};'
             : name === "repository"
-              ? 'import {PRODUCTION_ACTIVITY_TRUTH_SLICE_BOUNDARY} from "./src/august-mvp-shell/activity/types";import {activityRowToFormValues} from "./src/august-mvp-shell/activity/validation";const rows=JSON.parse(localStorage.getItem("__qa_rows")||"[]");const available={kind:"available",detail:"Synthetic local read available."};const repRows=()=>rows;export function officialActivityRowToFormValues(row){return activityRowToFormValues(row);}export function useActivityRepository(){return {durableStorageStatus:available,listActivityRowsForRep:repRows,refreshActivityRows:async()=>({ok:true,rows}),createActivityRow:async({formValues})=>{window.__qa.saves.push(formValues);if(window.__qa.saveMode==="failure") return {ok:false,protectedReason:"WRITE_FAILURE",issues:[],message:"Synthetic failure"};if(window.__qa.saveMode==="delay") await new Promise(resolve=>window.__qa.finishSave=resolve);const values=Object.fromEntries(Object.entries(formValues).filter(([key])=>key!=="date"&&key!=="householdDetail").map(([key,value])=>[key,Number(value||0)]));const row={id:"qa-row-"+formValues.date,date:formValues.date,activityOwnerRep:{repId:"qa-rep",displayName:"Synthetic Rep"},actingUser:{userId:"qa-user",displayName:"Synthetic User"},values,householdDetail:formValues.householdDetail,detailCompletion:{soldAllstatePremiumProvided:false,soldNonAllstatePremiumProvided:false,householdDetailProvided:false},status:"PRODUCTION_OFFICIAL_ACCEPTED",storageMode:"FIRESTORE_FIRST_ACTIVITY_TRUTH_SLICE",productionPersistence:true,officialProductionPersistence:true,officialActivityState:true,sharedVisibleActivityState:false,feedsPersonalRepStats:true,feedsOfficialStats:false,feedsLeaderboard:false,feedsCompetitionStandings:false,feedsOperatingOverviewOfficialMetrics:false,feedsReportsOrExports:false,feedsCompensation:false,feedsCrmOrAllstate:false,sourceProvenance:{appLocalOnly:false,dogfoodMigrated:false},boundary:PRODUCTION_ACTIVITY_TRUTH_SLICE_BOUNDARY,updatedAt:new Date().toISOString(),createdAt:new Date().toISOString(),editCount:0};rows.push(row);localStorage.setItem("__qa_rows",JSON.stringify(rows));return {ok:true,row,trace:{},message:"Saved"};},updateActivityRow:async(_id,{formValues})=>{window.__qa.saves.push(formValues);const row=rows.find(item=>item.date===formValues.date);if(!row)return {ok:false,protectedReason:"MISSING_ACTIVITY_ROW",issues:[],message:"Missing"};if(window.__qa.saveMode==="failure")return {ok:false,protectedReason:"WRITE_FAILURE",issues:[],message:"Synthetic failure"};if(window.__qa.saveMode==="conflict")return {ok:false,protectedReason:"ACTIVITY_ROW_CONFLICT",issues:[],message:"Synthetic row conflict"};if(window.__qa.saveMode==="delay") await new Promise(resolve=>window.__qa.finishSave=resolve);row.values=Object.fromEntries(Object.entries(formValues).filter(([key])=>key!=="date"&&key!=="householdDetail").map(([key,value])=>[key,Number(value||0)]));row.householdDetail=formValues.householdDetail;row.editCount++;row.updatedAt=new Date().toISOString();localStorage.setItem("__qa_rows",JSON.stringify(rows));return {ok:true,row:{...row},trace:{},message:"Saved"};}};}'
+              ? 'import {PRODUCTION_ACTIVITY_TRUTH_SLICE_BOUNDARY} from "./src/august-mvp-shell/activity/types";import {activityRowToFormValues} from "./src/august-mvp-shell/activity/validation";const rows=JSON.parse(localStorage.getItem("__qa_rows")||"[]");const available={kind:"available",detail:"Synthetic local read available."};const readStatus=/qaReadUnavailable/.test(location.search)?{kind:"protected",reason:"READ_FAILURE",detail:"Synthetic saved read unavailable."}:available;window.__qaReadStatus=readStatus;const repRows=()=>rows;export function officialActivityRowToFormValues(row){return activityRowToFormValues(row);}export function useActivityRepository(){return {durableStorageStatus:readStatus,listActivityRowsForRep:repRows,refreshActivityRows:async()=>({ok:true,rows}),createActivityRow:async({formValues})=>{window.__qa.saves.push(formValues);if(window.__qa.saveMode==="failure") return {ok:false,protectedReason:"WRITE_FAILURE",issues:[],message:"Synthetic failure"};if(window.__qa.saveMode==="delay") await new Promise(resolve=>window.__qa.finishSave=resolve);const values=Object.fromEntries(Object.entries(formValues).filter(([key])=>key!=="date"&&key!=="householdDetail").map(([key,value])=>[key,Number(value||0)]));const row={id:"qa-row-"+formValues.date,date:formValues.date,activityOwnerRep:{repId:"qa-rep",displayName:"Synthetic Rep"},actingUser:{userId:"qa-user",displayName:"Synthetic User"},values,householdDetail:formValues.householdDetail,detailCompletion:{soldAllstatePremiumProvided:false,soldNonAllstatePremiumProvided:false,householdDetailProvided:false},status:"PRODUCTION_OFFICIAL_ACCEPTED",storageMode:"FIRESTORE_FIRST_ACTIVITY_TRUTH_SLICE",productionPersistence:true,officialProductionPersistence:true,officialActivityState:true,sharedVisibleActivityState:false,feedsPersonalRepStats:true,feedsOfficialStats:false,feedsLeaderboard:false,feedsCompetitionStandings:false,feedsOperatingOverviewOfficialMetrics:false,feedsReportsOrExports:false,feedsCompensation:false,feedsCrmOrAllstate:false,sourceProvenance:{appLocalOnly:false,dogfoodMigrated:false},boundary:PRODUCTION_ACTIVITY_TRUTH_SLICE_BOUNDARY,updatedAt:new Date().toISOString(),createdAt:new Date().toISOString(),editCount:0};rows.push(row);localStorage.setItem("__qa_rows",JSON.stringify(rows));return {ok:true,row,trace:{},message:"Saved"};},updateActivityRow:async(_id,{formValues})=>{window.__qa.saves.push(formValues);const row=rows.find(item=>item.date===formValues.date);if(!row)return {ok:false,protectedReason:"MISSING_ACTIVITY_ROW",issues:[],message:"Missing"};if(window.__qa.saveMode==="failure")return {ok:false,protectedReason:"WRITE_FAILURE",issues:[],message:"Synthetic failure"};if(window.__qa.saveMode==="conflict")return {ok:false,protectedReason:"ACTIVITY_ROW_CONFLICT",issues:[],message:"Synthetic row conflict"};if(window.__qa.saveMode==="delay") await new Promise(resolve=>window.__qa.finishSave=resolve);row.values=Object.fromEntries(Object.entries(formValues).filter(([key])=>key!=="date"&&key!=="householdDetail").map(([key,value])=>[key,Number(value||0)]));row.householdDetail=formValues.householdDetail;row.editCount++;row.updatedAt=new Date().toISOString();localStorage.setItem("__qa_rows",JSON.stringify(rows));return {ok:true,row:{...row},trace:{},message:"Saved"};}};}'
               : 'export default new Proxy({}, { get: (_target,key) => String(key) });',
           loader: "js", resolveDir: appDir,
         }));
@@ -1288,7 +1368,8 @@ async function prepareFixture(outDir, source = entry) {
     }],
   });
   writeFileSync(path.join(outDir, "style.css"), readFileSync(path.join(appDir, "src/app/globals.css")));
-  writeFileSync(path.join(outDir, "index.html"), '<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/style.css"></head><body style="margin:0"><div id="root"></div><script>window.__qaRuntimeErrors=[];window.addEventListener("error",event=>window.__qaRuntimeErrors.push(event.message));window.addEventListener("unhandledrejection",event=>window.__qaRuntimeErrors.push(String(event.reason)));</script><script src="/bundle.js"></script></body></html>');
+  const weekendClock = 'if(new URLSearchParams(location.search).has("qaWeekendToday")){const NativeDate=Date;const fixed=Date.parse("2026-10-24T17:00:00Z");window.Date=class extends NativeDate{constructor(...args){super(...(args.length?args:[fixed]));}static now(){return fixed;}}}';
+  writeFileSync(path.join(outDir, "index.html"), '<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/style.css"></head><body style="margin:0"><div id="root"></div><script>window.__qaRuntimeErrors=[];window.addEventListener("error",event=>window.__qaRuntimeErrors.push(event.message));window.addEventListener("unhandledrejection",event=>window.__qaRuntimeErrors.push(String(event.reason)));</script><script>' + weekendClock + '</script><script src="/bundle.js"></script></body></html>');
 }
 
 let fixturePromise;

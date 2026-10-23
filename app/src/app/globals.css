@@ -4652,11 +4652,15 @@ html:has(.activity-engine) { scrollbar-gutter: stable; }
 .activity-month-context label { color: var(--ui-muted); font-size: 0.76rem; font-weight: 700; }
 .activity-month-context select { min-width: 175px; border: 1px solid var(--ui-line); background: var(--ui-surface); padding: 7px 10px; font: inherit; }
 .activity-rep-context { max-width: 220px; padding-bottom: 12px; overflow: hidden; color: var(--ui-muted); font-size: 0.84rem; text-overflow: ellipsis; white-space: nowrap; }
-.activity-actions-trigger { flex: 0 0 44px; align-self: center; width: 44px; min-height: 44px; padding: 0; border: 1px solid var(--ui-line); border-radius: var(--ui-radius); background: var(--ui-surface); color: var(--ui-action); font-size: 1.35rem; cursor: pointer; }
-.activity-actions-dialog { max-width: 400px; max-height: calc(100dvh - 36px); overflow: auto; }
-.activity-actions-dialog label { color: var(--ui-ink); font-weight: 700; }
-.activity-actions-dialog__add { display: flex; flex-wrap: wrap; gap: 10px; }
-.activity-actions-dialog__add select { flex: 1 1 135px; min-height: 44px; border: 1px solid var(--ui-line); border-radius: var(--ui-radius); background: var(--ui-surface); padding: 7px 10px; font: inherit; }
+.activity-actions-anchor { position: relative; flex: 0 0 44px; align-self: center; margin-left: auto; }
+.activity-actions-trigger { width: 44px; min-height: 44px; padding: 0; border: 1px solid var(--ui-line); border-radius: var(--ui-radius); background: var(--ui-surface); color: var(--ui-action); font-size: 1.35rem; cursor: pointer; }
+.activity-actions-popover { position: absolute; top: calc(100% + 8px); right: 0; z-index: 15; box-sizing: border-box; display: grid; gap: 10px; width: min(320px, calc(100vw - 24px)); max-height: min(60dvh, 420px); overflow: auto; padding: 12px; border: 1px solid var(--ui-line); border-radius: var(--ui-radius); background: var(--ui-surface); box-shadow: 0 12px 30px rgb(23 32 42 / 18%); }
+.activity-actions-popover label { color: var(--ui-ink); font-weight: 700; }
+.activity-actions-popover p { margin: 0; color: var(--ui-muted); }
+.activity-actions-popover__add { display: grid; gap: 10px; }
+.activity-actions-popover__add select { width: 100%; min-width: 0; min-height: 44px; border: 1px solid var(--ui-line); border-radius: var(--ui-radius); background: var(--ui-surface); padding: 7px 10px; font: inherit; }
+.activity-actions-popover__add button { width: 100%; }
+.activity-month-table .activity-grid-input { scroll-margin-top: 54px; scroll-margin-bottom: 10px; }
 .activity-calendar-dialog { width: min(100%, 700px); max-height: calc(100dvh - 36px); overflow: auto; }
 .activity-calendar-dialog__fields { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
 .activity-calendar-dialog__field { display: grid; align-content: start; gap: 4px; min-width: 0; color: var(--ui-ink); font-size: 0.82rem; font-weight: 700; }
