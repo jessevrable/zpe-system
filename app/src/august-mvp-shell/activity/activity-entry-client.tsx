@@ -41,7 +41,6 @@ import {
   type ActivityFieldNavigationTarget,
 } from "./activity-editing";
 import {
-  ACTIVITY_SELF_EDIT_WINDOW_LABEL,
   type ActivityEntryFormValues,
   type ActivityDetailFieldKey,
   type ActivityFieldKey,
@@ -569,7 +568,10 @@ export function buildActivityDays({
 }
 
 export function isUnusedWeekendDay(day: ActivityDay, revealedWeekendDateKeys: readonly string[]): boolean {
-  return day.isWeekend && !day.readBlocked && !day.existingRepositoryRow &&
+  const saved = day.existingRepositoryRow;
+  const hasMeaningfulSavedContent = saved &&
+    (hasPositiveActivityMetric(saved.values) || saved.householdDetail.trim().length > 0);
+  return day.isWeekend && !day.readBlocked && !hasMeaningfulSavedContent &&
     !day.dirtyState.dirty && !revealedWeekendDateKeys.includes(day.dateKey);
 }
 
@@ -810,23 +812,18 @@ export function ActivityTableView({
 
 export function ActivityCalendarView({
   days,
-  onEditField,
-  onOpenHouseholdDetail,
   onAddWeekend,
-  onSelectDay,
+  onOpenDay,
   revealedWeekendDateKeys = [],
   selectedDayKey,
 }: {
   days: readonly ActivityDay[];
-  onEditField: (dateKey: string, field: ActivityFieldKey) => void;
-  onOpenHouseholdDetail: (dateKey: string) => void;
   onAddWeekend?: (dateKey: string) => void;
-  onSelectDay: (dateKey: string) => void;
+  onOpenDay: (dateKey: string) => void;
   revealedWeekendDateKeys?: readonly string[];
   selectedDayKey: string;
 }) {
   const cells = buildCalendarCells(days);
-  const selectedDay = days.find((day) => day.dateKey === selectedDayKey);
 
   return (
     <>
@@ -850,7 +847,7 @@ export function ActivityCalendarView({
         const { day } = cell;
         if (isUnusedWeekendDay(day, revealedWeekendDateKeys)) {
           return (
-            <div className="activity-day-card activity-day-card--unused-weekend" key={day.repDateKey}>
+            <div className="activity-day-card activity-day-card--unused-weekend" data-activity-calendar-date={day.dateKey} key={day.repDateKey}>
               <strong>{day.dateLabel}</strong>
               {day.isEditable && onAddWeekend ? (
                 <button onClick={() => onAddWeekend(day.dateKey)} type="button">Add weekend day</button>
@@ -873,8 +870,9 @@ export function ActivityCalendarView({
             ]
               .filter(Boolean)
               .join(" ")}
+            data-activity-calendar-date={day.dateKey}
             key={day.repDateKey}
-            onClick={() => onSelectDay(day.dateKey)}
+            onClick={() => onOpenDay(day.dateKey)}
             role="gridcell"
             type="button"
           >
@@ -899,27 +897,103 @@ export function ActivityCalendarView({
         );
       })}
     </div>
-    {selectedDay && !isUnusedWeekendDay(selectedDay, revealedWeekendDateKeys) ? (
-      <section className="activity-calendar-selection" aria-label={`Selected day ${selectedDay.dateLabel}`}>
-        <strong>Selected day: {selectedDay.dateLabel}</strong>
-        {readOnlyMessage(selectedDay) ? <p>{readOnlyMessage(selectedDay)}</p> : null}
-        <div className="activity-calendar-selection__actions">
-          <button
-            className="activity-secondary-button"
-            onClick={() => onEditField(selectedDay.dateKey, selectedDay.isEditable ? "calls" : "date")}
-            type="button"
-          >
-            {selectedDay.isEditable ? "Edit values" : "View values"}
-          </button>
-          {shouldShowHouseholdDetailAction(selectedDay) ? (
-            <button className="activity-secondary-button" onClick={() => onOpenHouseholdDetail(selectedDay.dateKey)} type="button">
-              Household Detail
-            </button>
-          ) : null}
+    </>
+  );
+}
+
+function keepFocusInActivityDialog(event: KeyboardEvent<HTMLElement>, onClose: () => void) {
+  if (event.key === "Escape") {
+    event.preventDefault();
+    onClose();
+  }
+  if (event.key !== "Tab") return;
+  const controls = [...event.currentTarget.querySelectorAll<HTMLElement>(
+    "button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled)",
+  )];
+  const first = controls[0];
+  const last = controls.at(-1);
+  if (!first || !last) return;
+  if (event.shiftKey && (document.activeElement === first || !event.currentTarget.contains(document.activeElement))) {
+    event.preventDefault();
+    last.focus();
+  } else if (!event.shiftKey && (document.activeElement === last || !event.currentTarget.contains(document.activeElement))) {
+    event.preventDefault();
+    first.focus();
+  }
+}
+
+function ActivityCalendarDayDialog({ day, onChange, onClose, onNormalizePremium, onReviewSave, saveNeedsReview, saveStatusLabel }: {
+  day: ActivityDay;
+  onChange: (dateKey: string, field: ActivityFieldKey, value: string) => void;
+  onClose: () => void;
+  onNormalizePremium: (dateKey: string, field: Extract<ActivityDetailFieldKey, "soldAllstatePremium" | "soldNonAllstatePremium">, value: string) => void;
+  onReviewSave: () => void;
+  saveNeedsReview: boolean;
+  saveStatusLabel: string;
+}) {
+  const dialog = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const first = dialog.current?.querySelector<HTMLElement>("input:not(:disabled)") ??
+      dialog.current?.querySelector<HTMLElement>("button");
+    first?.focus({ preventScroll: true });
+  }, [day.dateKey]);
+  useEffect(() => {
+    if (!day.isEditable && dialog.current &&
+        (!dialog.current.contains(document.activeElement) || document.activeElement?.matches(":disabled"))) {
+      dialog.current.querySelector<HTMLElement>("button:not(:disabled)")?.focus({ preventScroll: true });
+    }
+  }, [day.isEditable]);
+  const issues = getFieldIssueMap(day.dirtyState.dirty && !day.validation.valid ? day.validation.issues : []);
+  const locked = readOnlyMessage(day);
+  return (
+    <div className="activity-detail-modal" role="presentation">
+      <section aria-labelledby="activity-calendar-dialog-title" aria-modal="true" className="activity-detail-modal__panel activity-calendar-dialog"
+        onKeyDown={(event) => keepFocusInActivityDialog(event, onClose)} ref={dialog} role="dialog">
+        <div className="activity-detail-modal__heading">
+          <div><h3 id="activity-calendar-dialog-title">{day.dateLabel} Activity</h3></div>
+          <button className="activity-secondary-button" onClick={onClose} type="button">Close</button>
+        </div>
+        {locked ? <p className="activity-read-only-note" role="note">{locked}</p> : null}
+        <div className="activity-calendar-dialog__fields">
+          {tableFields.map((field) => (
+            <label className="activity-calendar-dialog__field" key={field.key}>
+              <span>{field.label}</span>
+              <input aria-describedby={issues[field.key] ? getActivityFieldIssueId(day.repDateKey, field.key) : undefined}
+                aria-invalid={issues[field.key] ? "true" : undefined} disabled={!day.isEditable}
+                inputMode={field.inputMode} onBlur={(event) => {
+                  if (event.target.value && isBlankEquivalentNumericInput(event.target.value, field.kind)) onChange(day.dateKey, field.key, "");
+                }}
+                onChange={(event) => onChange(day.dateKey, field.key, event.target.value)} type="text" value={day.metrics[field.key]} />
+              {issues[field.key] ? <small className="activity-calendar-dialog__error" id={getActivityFieldIssueId(day.repDateKey, field.key)}>{issues[field.key]}</small> : null}
+            </label>
+          ))}
+          {premiumDetailFields.filter((field) => shouldShowPremiumInput(day.metrics, field.key)).map((field) => (
+            <label className="activity-calendar-dialog__field" key={field.key}>
+              <span>{field.label}</span>
+              <input aria-describedby={issues[field.key] ? getActivityFieldIssueId(day.repDateKey, field.key) : undefined}
+                aria-invalid={issues[field.key] ? "true" : undefined} disabled={!day.isEditable} inputMode="decimal"
+                onBlur={(event) => onNormalizePremium(day.dateKey, field.key, event.target.value)}
+                onChange={(event) => onChange(day.dateKey, field.key, event.target.value)} type="text" value={day.metrics[field.key]} />
+              {issues[field.key] ? <small className="activity-calendar-dialog__error" id={getActivityFieldIssueId(day.repDateKey, field.key)}>{issues[field.key]}</small> : null}
+            </label>
+          ))}
+        </div>
+        {shouldShowHouseholdDetailAction(day) ? (
+          <label className="activity-calendar-dialog__field">
+            <span>Household Detail</span>
+            <textarea aria-describedby={issues.householdDetail ? getActivityFieldIssueId(day.repDateKey, "householdDetail") : undefined}
+              aria-invalid={issues.householdDetail ? "true" : undefined} disabled={!day.isEditable}
+              onChange={(event) => onChange(day.dateKey, "householdDetail", event.target.value)}
+              value={day.metrics.householdDetail} />
+            {issues.householdDetail ? <small className="activity-calendar-dialog__error" id={getActivityFieldIssueId(day.repDateKey, "householdDetail")}>{issues.householdDetail}</small> : null}
+          </label>
+        ) : null}
+        <div className="activity-calendar-dialog__footer">
+          <span role="status">{saveStatusLabel}</span>
+          {saveNeedsReview ? <button className="activity-secondary-button" onClick={onReviewSave} type="button">Review save issue</button> : null}
         </div>
       </section>
-    ) : null}
-    </>
+    </div>
   );
 }
 
@@ -973,7 +1047,7 @@ function ActivityDetailsCell({
                 className="activity-premium-detail-field"
                 key={`${day.dateKey}-${field.key}`}
               >
-                <span>{field.label}</span>
+                <span>{field.key === "soldAllstatePremium" ? "SAI $" : "Non-SAI $"}</span>
                 <input
                   id={getActivityFieldTargetId(day.repDateKey, field.key)}
                   aria-label={`${field.label} for ${day.dateLabel}`}
@@ -1205,7 +1279,7 @@ export function ActivityChangeReview({
         </div>
       ) : null}
 
-      {reviewed && hasChanges ? (
+      {(reviewed || invalidCount > 0) && hasChanges ? (
         <div className="activity-review-list">
           {changedDays.map((day) => (
             <article key={`review-${day.repDateKey}`}>
@@ -1314,6 +1388,15 @@ export function ActivityEntryClient() {
   const [selectedDayKey, setSelectedDayKey] = useState(todayDate);
   const [revealedWeekendDateKeys, setRevealedWeekendDateKeys] = useState<readonly string[]>([]);
   const [weekendToAdd, setWeekendToAdd] = useState("");
+  const [calendarDialogDayKey, setCalendarDialogDayKey] = useState<string | undefined>();
+  const [actionsOpen, setActionsOpen] = useState(false);
+  const dialogReturnFocus = useRef<HTMLElement | null>(null);
+  const departureDialog = useRef<HTMLElement>(null);
+  const suspendedDialog = useRef<{ scopeKey: string; calendarDayKey?: string; actions: boolean; householdDayKey?: string;
+    opener: HTMLElement | null } | null>(null);
+  useEffect(() => {
+    if (actionsOpen) document.querySelector<HTMLElement>(".activity-actions-dialog button")?.focus({ preventScroll: true });
+  }, [actionsOpen]);
   const [householdDetailDayKey, setHouseholdDetailDayKey] = useState<string | undefined>();
   const [reviewed, setReviewed] = useState(false);
   const [saveMessage, setSaveMessage] = useState<SaveMessage | undefined>();
@@ -1600,9 +1683,24 @@ export function ActivityEntryClient() {
     const action = pendingDeparture;
     if (!action) return;
     allowDepartureRef.current = true;
+    suspendedDialog.current = null;
     setPendingDeparture(undefined);
     try { await action(); }
     finally { window.setTimeout(() => { allowDepartureRef.current = false; }, 1000); }
+  }
+
+  function stayOnActivity() {
+    const prior = suspendedDialog.current;
+    suspendedDialog.current = null;
+    setPendingDeparture(undefined);
+    if (prior?.scopeKey !== activityScopeKey) {
+      window.requestAnimationFrame(() => document.querySelector<HTMLElement>("#activity-month-select, .august-nav a")?.focus({ preventScroll: true }));
+      return;
+    }
+    if (prior?.calendarDayKey) setCalendarDialogDayKey(prior.calendarDayKey);
+    else if (prior?.actions) setActionsOpen(true);
+    else if (prior?.householdDayKey) setHouseholdDetailDayKey(prior.householdDayKey);
+    else window.requestAnimationFrame(() => { if (prior?.opener?.isConnected) prior.opener.focus({ preventScroll: true }); });
   }
 
   const invalidChangedDays = changedDays.filter((day) => !day.validation.valid);
@@ -1613,6 +1711,26 @@ export function ActivityEntryClient() {
   const focusScopeKey = PRODUCTION_ACTIVITY_TRUTH_MODE
     ? getActivityRepositorySessionKey(authSession.state)
     : JSON.stringify(["preview", currentRepId]);
+  const activityScopeKey = JSON.stringify([focusScopeKey, currentRepId]);
+  const dialogScopeKey = useRef(activityScopeKey);
+  useEffect(() => {
+    if (dialogScopeKey.current === activityScopeKey) return;
+    dialogScopeKey.current = activityScopeKey;
+    setCalendarDialogDayKey(undefined);
+    setActionsOpen(false);
+  }, [activityScopeKey]);
+  useEffect(() => {
+    if (!pendingDeparture || suspendedDialog.current) return;
+    suspendedDialog.current = { scopeKey: activityScopeKey, calendarDayKey: calendarDialogDayKey, actions: actionsOpen,
+      householdDayKey: householdDetailDayKey,
+      opener: document.activeElement instanceof HTMLElement ? document.activeElement : null };
+    setCalendarDialogDayKey(undefined);
+    setActionsOpen(false);
+    setHouseholdDetailDayKey(undefined);
+    window.requestAnimationFrame(() => {
+      departureDialog.current?.querySelector<HTMLElement>("button:not(:disabled)")?.focus({ preventScroll: true });
+    });
+  }, [pendingDeparture, calendarDialogDayKey, actionsOpen, householdDetailDayKey, activityScopeKey]);
   useEffect(() => {
     const requestFocus = () => setTodayFocusRequest((count) => count + 1);
     window.addEventListener(activityFocusTodayEvent, requestFocus);
@@ -1687,7 +1805,31 @@ export function ActivityEntryClient() {
     const day = days.find((candidate) => candidate.dateKey === dateKey);
     if (!day?.isWeekend || !day.isEditable || !isUnusedWeekendDay(day, revealedWeekendDateKeys)) return;
     setRevealedWeekendDateKeys((current) => [...new Set([...current, dateKey])]);
-    editDayField(dateKey, "calls");
+    setActionsOpen(false);
+    if (viewMode === "calendar") {
+      dialogReturnFocus.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+      setSelectedDayKey(dateKey);
+      setCalendarDialogDayKey(dateKey);
+    } else editDayField(dateKey, "calls");
+  }
+
+  function openCalendarDay(dateKey: string) {
+    const day = days.find((candidate) => candidate.dateKey === dateKey);
+    if (!day || isUnusedWeekendDay(day, revealedWeekendDateKeys)) return;
+    dialogReturnFocus.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    setHouseholdDetailDayKey(undefined);
+    setSelectedDayKey(dateKey);
+    setCalendarDialogDayKey(dateKey);
+  }
+
+  function closeActivityDialog(close: () => void) {
+    const fallbackDateKey = calendarDialogDayKey;
+    close();
+    const opener = dialogReturnFocus.current;
+    window.requestAnimationFrame(() => {
+      const replacementDay = fallbackDateKey ? document.querySelector<HTMLElement>(`[data-activity-calendar-date="${fallbackDateKey}"]`) : null;
+      (opener?.isConnected ? opener : replacementDay)?.focus({ preventScroll: true });
+    });
   }
 
   function openHouseholdDetail(dateKey: string) {
@@ -2002,7 +2144,7 @@ export function ActivityEntryClient() {
       const next = { ...current }; delete next[date]; return next;
     });
     setSaveFailedDateKeys((current) => current.filter((key) => key !== date));
-    setSaveMessage({ tone: "warning", text: choice === "draft"
+    setSaveMessage({ tone: choice === "draft" ? "warning" : "safe", text: choice === "draft"
       ? `${formatDateLabel(date)} is ready for a new review. Saving it will replace the shown saved values with your full draft for that day.`
       : `${formatDateLabel(date)} now shows the latest saved values.` });
     setReviewed(true);
@@ -2022,6 +2164,20 @@ export function ActivityEntryClient() {
     );
   }
 
+  const saveNeedsReview = durableStorageStatus.kind !== "available" || saveOutcomeUnconfirmed ||
+    conflictedDateKeys.length > 0 || saveFailedDateKeys.length > 0 ||
+    invalidChangedDays.length > 0 || recoveryCleanupNeeded || saveMessage?.tone === "warning";
+  const confirmedLatestSave = !saveNeedsReview && !saving && changedDays.length === 0 &&
+    saveMessage?.tone === "safe" && /^Saved \d+ day/.test(saveMessage.text);
+  const saveStatusLabel = saving ? "Saving..." : saveNeedsReview ? "Needs review" :
+    changedDays.length > 0 ? "Pending save" : confirmedLatestSave ? "Saved" : "No pending edits";
+
+  function openSaveReview() {
+    const review = document.getElementById("activity-save-review-panel");
+    review?.scrollIntoView({ block: "nearest" });
+    review?.focus({ preventScroll: true });
+  }
+
   return (
     <section className="activity-engine" aria-label="Activity workspace">
       <div className="activity-month-bar">
@@ -2034,6 +2190,8 @@ export function ActivityEntryClient() {
               setSelectedMonthKey(month);
               setSelectedDayKey(month === todayDate.slice(0, 7) ? todayDate : `${month}-01`);
               setHouseholdDetailDayKey(undefined);
+              setCalendarDialogDayKey(undefined);
+              setActionsOpen(false);
               setPendingFocus(undefined);
             }}
             value={selectedMonthKey}
@@ -2050,7 +2208,7 @@ export function ActivityEntryClient() {
         <div className="activity-view-toggle" aria-label="Activity view">
           <button
             aria-pressed={viewMode === "table"}
-            onClick={() => setViewMode("table")}
+            onClick={() => { setCalendarDialogDayKey(undefined); setViewMode("table"); }}
             type="button"
           >
             Table
@@ -2064,21 +2222,43 @@ export function ActivityEntryClient() {
           </button>
         </div>
         <button className="activity-secondary-button" onClick={() => setTodayFocusRequest((count) => count + 1)} type="button">Today</button>
-        {addableWeekendDays.length > 0 ? (
-          <details className="activity-weekend-add">
-            <summary>Add weekend day</summary>
-            <div className="activity-weekend-add__controls">
-              <label htmlFor="activity-weekend-select">Choose a date</label>
-              <select id="activity-weekend-select" onChange={(event) => setWeekendToAdd(event.target.value)} value={selectedWeekendToAdd}>
-                {addableWeekendDays.map((day) => <option key={day.dateKey} value={day.dateKey}>{day.dateLabel}</option>)}
-              </select>
-              <button className="activity-secondary-button" onClick={() => addWeekendDay(selectedWeekendToAdd)} type="button">Add day</button>
-            </div>
-          </details>
-        ) : null}
+        <div className={`activity-save-dock${saveNeedsReview ? " activity-save-dock--warning" : ""}`}>
+          <span aria-atomic="true" aria-live="polite" role="status">{saveStatusLabel}</span>
+          {saveNeedsReview ? <button onClick={openSaveReview} type="button">Review</button> : null}
+        </div>
+        <button aria-expanded={actionsOpen} aria-haspopup="dialog"
+          aria-label="Activity actions" className="activity-actions-trigger" onClick={() => {
+            dialogReturnFocus.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+            setActionsOpen(true);
+          }} title="Activity actions" type="button">⚙</button>
       </div>
-      <p className="activity-edit-window-note">{ACTIVITY_SELF_EDIT_WINDOW_LABEL}. Older saved months are review only.</p>
-      {viewMode === "table" ? <p className="activity-grid-help">Tab moves between values. Arrow Up and Down move between days; Left and Right move between values at the start or end of a field.</p> : null}
+      {!days.some((day) => day.isEditable) ? <p className="activity-edit-window-note" role="note">This month is read-only.</p> : null}
+      {viewMode === "table" ? (
+        <div className="activity-table-region">
+          <ActivityTableView
+            days={visibleTableDays}
+            onChange={updateDayField}
+            onNormalizePremium={normalizePremiumField}
+            onOpenHouseholdDetail={openHouseholdDetail}
+            onSelectDay={setSelectedDayKey}
+            selectedDayKey={selectedDay.dateKey}
+          />
+          <ActivityMonthSummary monthDate={selectedMonth} repId={currentRepId} rows={currentRepRows} status={durableStorageStatus} />
+        </div>
+      ) : (
+        <>
+          <ActivityCalendarView
+            days={days}
+            onAddWeekend={addWeekendDay}
+            onOpenDay={openCalendarDay}
+            revealedWeekendDateKeys={revealedWeekendDateKeys}
+            selectedDayKey={selectedDay.dateKey}
+          />
+          <ActivityMonthSummary monthDate={selectedMonth} repId={currentRepId} rows={currentRepRows} status={durableStorageStatus} />
+        </>
+      )}
+
+      <div className="activity-save-feedback" id="activity-save-review-panel" tabIndex={-1}>
       {durableStorageStatus.kind !== "available" ? <ActivityDurableStorageStatusNote status={durableStorageStatus} /> : null}
       {PRODUCTION_ACTIVITY_TRUTH_MODE ? (
         durableStorageStatus.kind !== "available" || saveOutcomeUnconfirmed || conflictedDateKeys.length > 0 ||
@@ -2137,9 +2317,9 @@ export function ActivityEntryClient() {
         </section>
       ) : null}
 
-      {saveMessage ? <div className={`activity-save-message activity-save-message--${saveMessage.tone}`} role="status">{saveMessage.text}</div> : null}
+      {saveMessage ? <div className={`activity-save-message activity-save-message--${saveMessage.tone}`} role={saveMessage.tone === "warning" ? "alert" : "status"}>{saveMessage.text}</div> : null}
 
-      {changedDays.length > 0 ? <p className="activity-edit-window-note" role="status">
+      {changedDays.length > 0 ? <p className="activity-edit-window-note">
         {saving ? "Saving changed entries..." : saveOutcomeUnconfirmed || conflictedDateKeys.length > 0
           ? "Save needs review. Your pending entries remain on this page."
           : invalidChangedDays.length > 0 ? "Fix the highlighted entry before it can save."
@@ -2166,32 +2346,36 @@ export function ActivityEntryClient() {
         setReviewed={setReviewed}
       /> : null}
 
-      {viewMode === "table" ? (
-        <div className="activity-table-region">
-          <ActivityTableView
-            days={visibleTableDays}
-            onChange={updateDayField}
-            onNormalizePremium={normalizePremiumField}
-            onOpenHouseholdDetail={openHouseholdDetail}
-            onSelectDay={setSelectedDayKey}
-            selectedDayKey={selectedDay.dateKey}
-          />
-          <ActivityMonthSummary monthDate={selectedMonth} repId={currentRepId} rows={currentRepRows} status={durableStorageStatus} />
+      </div>
+
+      {actionsOpen ? (
+        <div className="activity-detail-modal" role="presentation">
+          <section aria-labelledby="activity-actions-title" aria-modal="true" className="activity-detail-modal__panel activity-actions-dialog"
+            onKeyDown={(event) => keepFocusInActivityDialog(event, () => closeActivityDialog(() => setActionsOpen(false)))} role="dialog">
+            <div className="activity-detail-modal__heading"><h3 id="activity-actions-title">Activity actions</h3>
+              <button className="activity-secondary-button" onClick={() => closeActivityDialog(() => setActionsOpen(false))} type="button">Close</button></div>
+            {addableWeekendDays.length > 0 ? <>
+              <label htmlFor="activity-weekend-select">Add weekend day</label>
+              <div className="activity-actions-dialog__add">
+                <select id="activity-weekend-select" onChange={(event) => setWeekendToAdd(event.target.value)} value={selectedWeekendToAdd}>
+                  {addableWeekendDays.map((day) => <option key={day.dateKey} value={day.dateKey}>{day.dateLabel}</option>)}
+                </select>
+                <button className="august-button august-button--primary" disabled={!selectedWeekendToAdd}
+                  onClick={() => addWeekendDay(selectedWeekendToAdd)} type="button">Add weekend day</button>
+              </div>
+            </> : <p>No unused editable weekend days in this month.</p>}
+          </section>
         </div>
-      ) : (
-        <>
-          <ActivityCalendarView
-            days={days}
-            onAddWeekend={addWeekendDay}
-            onEditField={editDayField}
-            onOpenHouseholdDetail={openHouseholdDetail}
-            onSelectDay={setSelectedDayKey}
-            revealedWeekendDateKeys={revealedWeekendDateKeys}
-            selectedDayKey={selectedDay.dateKey}
-          />
-          <ActivityMonthSummary monthDate={selectedMonth} repId={currentRepId} rows={currentRepRows} status={durableStorageStatus} />
-        </>
-      )}
+      ) : null}
+      {calendarDialogDayKey ? (() => {
+        const day = days.find((candidate) => candidate.dateKey === calendarDialogDayKey);
+        return day ? <ActivityCalendarDayDialog day={day} key={day.dateKey} onChange={updateDayField}
+          onClose={() => closeActivityDialog(() => setCalendarDialogDayKey(undefined))}
+          onNormalizePremium={normalizePremiumField} onReviewSave={() => {
+            setCalendarDialogDayKey(undefined);
+            window.requestAnimationFrame(openSaveReview);
+          }} saveNeedsReview={Boolean(saveNeedsReview)} saveStatusLabel={saveStatusLabel} /> : null;
+      })() : null}
 
       {householdDetailDay ? (
         <HouseholdDetailDialog
@@ -2203,7 +2387,8 @@ export function ActivityEntryClient() {
       ) : null}
       {pendingDeparture ? (
         <div className="activity-detail-modal" role="presentation">
-          <section aria-labelledby="activity-leave-title" aria-modal="true" className="activity-detail-modal__panel" role="dialog">
+          <section aria-labelledby="activity-leave-title" aria-modal="true" className="activity-detail-modal__panel"
+            onKeyDown={(event) => keepFocusInActivityDialog(event, stayOnActivity)} ref={departureDialog} role="dialog">
             <div className="activity-detail-modal__heading">
               <div>
                 <h3 id="activity-leave-title">Leave Activity?</h3>
@@ -2236,7 +2421,7 @@ export function ActivityEntryClient() {
                   onClick={() => { if (discardChangedDays()) void continueDeparture(); }} type="button">Discard and leave</button>
               ) : null}
               {!departureNeeded ? <button className="activity-secondary-button" onClick={() => void continueDeparture()} type="button">Continue</button> : null}
-              <button className="activity-secondary-button" onClick={() => setPendingDeparture(undefined)} type="button">Stay on Activity</button>
+              <button className="activity-secondary-button" onClick={stayOnActivity} type="button">Stay on Activity</button>
             </div>
           </section>
         </div>

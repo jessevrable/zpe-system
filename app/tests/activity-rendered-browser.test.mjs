@@ -155,6 +155,138 @@ test("mounted Activity navigation refocuses today and keyboard entry skips the d
   assert.deepEqual(await evaluate('window.__qaRuntimeErrors'), []);
 });
 
+test("Activity grid stays still through keyboard entry, autosave, details, and validation", browserTestOptions, async (t) => {
+  if (!browserPath || typeof WebSocket === "undefined") return t.skip("Requires local Edge/Chrome and Node WebSocket support.");
+  const { cdp, evaluate } = await launch(await getFixture(), "/", t);
+  const press = async (key, code, virtualKey, modifiers = 0) => {
+    await cdp("Input.dispatchKeyEvent", { type: "rawKeyDown", key, code, windowsVirtualKeyCode: virtualKey, modifiers });
+    await cdp("Input.dispatchKeyEvent", { type: "keyUp", key, code, windowsVirtualKeyCode: virtualKey, modifiers });
+  };
+  const layout = () => evaluate(`(() => {
+    const row=document.querySelector('.activity-month-row--today');
+    const region=document.querySelector('.activity-table-region');
+    const wrap=document.querySelector('.activity-month-table-wrap');
+    const dock=document.querySelector('.activity-save-dock');
+    return {rowHeight:row.getBoundingClientRect().height, regionTop:region.getBoundingClientRect().top,
+      regionBottom:region.getBoundingClientRect().bottom, dockBottom:dock.getBoundingClientRect().bottom,
+      tableWidth:document.querySelector('.activity-month-table').getBoundingClientRect().width,
+      scrollTop:wrap.scrollTop, scrollLeft:wrap.scrollLeft, pageY:scrollY};
+  })()`);
+  const assertStable = (before, after, step) => {
+    for (const key of ["rowHeight", "regionTop", "scrollTop", "pageY", "tableWidth"]) {
+      assert.ok(Math.abs(before[key] - after[key]) <= 1, `${step} changed ${key}: ${before[key]} -> ${after[key]}`);
+    }
+    assert.ok(after.dockBottom <= after.regionTop, `${step} save dock overlaps the table`);
+  };
+  const changeField = async (prefix, value) => {
+    await evaluate(`(() => {
+      const input=[...document.querySelectorAll('.activity-month-row--today input')]
+        .find(item=>item.getAttribute('aria-label')?.startsWith(${JSON.stringify(prefix)}));
+      const setter=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set;
+      setter.call(input,${JSON.stringify(value)});
+      input.dispatchEvent(new Event('input',{bubbles:true})); return true;
+    })()`);
+  };
+
+  await cdp("Emulation.setDeviceMetricsOverride", { width: 1100, height: 900, deviceScaleFactor: 1, mobile: false });
+  await evaluate('(() => {const input=document.querySelector(".activity-month-row--today input.activity-grid-input");input.scrollIntoView({block:"center",inline:"center"});input.focus({preventScroll:true});return true})()');
+  await sleep(250);
+  const initial = await layout();
+  await press("Tab", "Tab", 9);
+  assertStable(initial, await layout(), "Tab in a visible row");
+  await press("Tab", "Tab", 9, 8);
+  assertStable(initial, await layout(), "Shift+Tab in a visible row");
+  await press("ArrowRight", "ArrowRight", 39);
+  assertStable(initial, await layout(), "ArrowRight in a visible row");
+
+  await evaluate('window.__qa.saveMode="delay"; true');
+  await enterCalls(evaluate, "13");
+  await waitFor(evaluate, 'document.querySelector(".activity-save-dock span").textContent === "Pending save"', "pending save status");
+  assertStable(initial, await layout(), "pending edit");
+  await waitFor(evaluate, 'window.__qa.saves.length === 1 && typeof window.__qa.finishSave === "function"', "autosave in flight");
+  assert.equal(await evaluate('document.querySelector(".activity-save-dock span").textContent'), "Saving...");
+  assertStable(initial, await layout(), "saving");
+  await evaluate('window.__qa.saveMode="success";window.__qa.finishSave();true');
+  await waitFor(evaluate, 'document.querySelector(".activity-save-dock span").textContent === "Saved"', "confirmed save status");
+  assertStable(initial, await layout(), "confirmed save");
+  assert.equal(await evaluate('document.querySelectorAll(".activity-month-row--today .activity-premium-detail-input").length'), 0,
+    "zero-valued saved fields must not invent premium detail inputs on readback");
+
+  await evaluate('window.__qa.saveMode="delay"; true');
+  await changeField("Sold Allstate Items", "2");
+  await changeField("Sold Non-Allstate Items", "1");
+  await waitFor(evaluate, 'document.querySelectorAll(".activity-month-row--today .activity-premium-detail-input").length === 2', "both premium details");
+  assertStable(initial, await layout(), "premium details revealed");
+  await changeField("Total Households Sold", "3");
+  await waitFor(evaluate, 'document.querySelector(".activity-month-row--today .activity-household-detail-button") !== null', "household detail action");
+  assertStable(initial, await layout(), "premium and household details revealed");
+  await changeField("Calls", "abc");
+  await waitFor(evaluate, 'document.querySelector(".activity-month-row--today input[aria-invalid=true]") && document.querySelector(".activity-save-dock span").textContent === "Needs review"', "invalid field feedback");
+  assertStable(initial, await layout(), "field validation");
+  assert.ok(await evaluate('document.querySelector(".activity-month-row--today input[aria-invalid=true]").getAttribute("aria-describedby")'),
+    "field-specific validation remains accessible");
+  assert.ok(await evaluate('[...document.querySelectorAll("#activity-save-review-panel button")].some(item=>item.textContent === "Fix first error")'),
+    "the actionable validation review remains available below the table");
+  assert.ok(await evaluate('[...document.querySelectorAll("#activity-save-review-panel .activity-review-errors li")].some(item=>item.textContent.includes("Calls:"))'),
+    "the exact validation reason is visible in the review panel without expanding it");
+  await evaluate('document.querySelector(".activity-save-dock button").click(); true');
+  assert.equal(await evaluate('document.activeElement.id'), "activity-save-review-panel", "Review intentionally moves focus to actionable feedback");
+  await evaluate('([...document.querySelectorAll("#activity-save-review-panel button")].find(item=>item.textContent === "Fix first error")).click();true');
+  assert.ok(await evaluate('document.activeElement.matches(".activity-month-row--today input[aria-invalid=true]")'),
+    "Fix first error intentionally returns focus to the invalid field");
+  await evaluate('document.activeElement.scrollIntoView({block:"center",inline:"nearest"});true');
+  const beforeLongValue = await layout();
+  await changeField("Calls", "999999999999999999999");
+  assertStable(beforeLongValue, await layout(), "long numeric value");
+
+  await cdp("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
+  await evaluate('(() => {const input=document.querySelector(".activity-month-row--today input.activity-grid-input");input.scrollIntoView({block:"center",inline:"center"});input.focus({preventScroll:true});return true})()');
+  await sleep(250);
+  const mobile = await layout();
+  for (let index = 0; index < 8; index++) {
+    await press("Tab", "Tab", 9);
+    assertStable(mobile, await layout(), `mobile Tab ${index + 1}`);
+  }
+  assert.ok((await layout()).scrollLeft > mobile.scrollLeft, "offscreen fields scroll inside the wide table");
+  await press("Tab", "Tab", 9, 8);
+  assertStable(mobile, await layout(), "mobile Shift+Tab");
+  assert.deepEqual(await evaluate('window.__qaRuntimeErrors'), []);
+});
+
+test("failed saves and conflicts keep persistent actions without moving the Activity grid", browserTestOptions, async (t) => {
+  if (!browserPath || typeof WebSocket === "undefined") return t.skip("Requires local Edge/Chrome and Node WebSocket support.");
+  const { evaluate } = await launch(await getFixture(), "/", t);
+  await evaluate('(() => {const input=document.querySelector(".activity-month-row--today input.activity-grid-input");input.scrollIntoView({block:"center",inline:"center"});input.focus({preventScroll:true});return true})()');
+  await sleep(200);
+  const layout = () => evaluate('({top:document.querySelector(".activity-table-region").getBoundingClientRect().top,height:document.querySelector(".activity-month-row--today").getBoundingClientRect().height,pageY:scrollY})');
+  const initial = await layout();
+  const assertStill = async (step) => {
+    const now = await layout();
+    for (const key of Object.keys(initial)) assert.ok(Math.abs(now[key] - initial[key]) <= 1,
+      `${step} moved ${key}: ${initial[key]} -> ${now[key]}`);
+  };
+
+  await evaluate('window.__qa.saveMode="failure";true');
+  await enterCalls(evaluate, "7");
+  await waitFor(evaluate, 'document.querySelector(".activity-save-message[role=alert]")?.textContent.includes("Synthetic failure")', "actionable failed save");
+  assert.equal(await evaluate('document.querySelector(".activity-save-dock span").textContent'), "Needs review");
+  assert.ok(await evaluate('[...document.querySelectorAll("#activity-save-review-panel button")].some(item=>item.textContent === "Save changes")'));
+  await assertStill("failed save");
+
+  await evaluate('window.__qa.saveMode="success";[...document.querySelectorAll("#activity-save-review-panel button")].find(item=>item.textContent==="Save changes").click();true');
+  await waitFor(evaluate, 'document.querySelector(".activity-save-dock span").textContent === "Saved"', "confirmed retry");
+  await assertStill("confirmed retry");
+
+  await evaluate('window.__qa.saveMode="conflict";true');
+  await enterCalls(evaluate, "8");
+  await waitFor(evaluate, 'document.querySelector("[aria-label=\\"Activity save conflicts\\"]") !== null', "explicit conflict review");
+  assert.equal(await evaluate('document.querySelector(".activity-save-dock span").textContent'), "Needs review");
+  assert.ok(await evaluate('[...document.querySelectorAll("#activity-save-review-panel button")].some(item=>item.textContent === "Retry loading saved entries")'),
+    "a conflict without fresh readback offers the required reconciliation action");
+  await assertStill("save conflict");
+  assert.deepEqual(await evaluate('window.__qaRuntimeErrors'), []);
+});
+
 test("Discard and leave clears device recovery before immediate unmount", browserTestOptions, async (t) => {
   if (!browserPath || typeof WebSocket === "undefined") return t.skip("Requires local Edge/Chrome and Node WebSocket support.");
   const { cdp, evaluate } = await launch(await getFixture(), "/", t);
@@ -188,6 +320,8 @@ test("failed device cleanup keeps a discarded draft until retry", browserTestOpt
       return window.__qa.originalRemoveItem.call(this,key)}; return true; })()`);
   await clickDialog(evaluate, "Discard and leave");
   await waitFor(evaluate, 'document.querySelector("[role=dialog] [role=alert]")?.textContent.includes("could not be cleared")', "failed discard warning");
+  assert.equal(await evaluate('document.querySelector(".activity-save-dock span").textContent'), "Needs review");
+  assert.equal(await evaluate('document.querySelector(".activity-save-dock button")?.textContent'), "Review");
   assert.equal(await evaluate('location.pathname'), "/activity");
   assert.equal(await evaluate('document.querySelector(".activity-month-row--today input[aria-label^=Calls]").value'), "12");
   await evaluate('Storage.prototype.removeItem=window.__qa.originalRemoveItem; true');
@@ -269,6 +403,8 @@ test("failed device cleanup holds confirmed Save and leave until retry succeeds"
   await waitFor(evaluate, 'window.__qa.saves.length === 1 && typeof window.__qa.finishSave === "function"', "confirmed request in flight");
   await evaluate('window.__qa.saveMode="success"; window.__qa.finishSave(); true');
   await waitFor(evaluate, '!![...document.querySelectorAll("[role=dialog] button")].find(button=>button.textContent.trim()==="Retry device cleanup")', "blocked departure and cleanup retry");
+  assert.equal(await evaluate('document.querySelector(".activity-save-dock span").textContent'), "Needs review");
+  assert.equal(await evaluate('document.querySelector(".activity-save-dock button")?.textContent'), "Review");
   assert.equal(await evaluate('location.pathname'), "/activity");
   assert.equal(await evaluate('Object.keys(localStorage).filter(key=>key.startsWith("zpe:activity-pending:v1:")).length'), 1);
   await evaluate('Storage.prototype.removeItem=window.__qa.originalRemoveItem; true');
@@ -379,11 +515,17 @@ test("a conflict on one day does not block another day's autosave", browserTestO
     .find(item=>!item.classList.contains('activity-month-row--today') && !!item.querySelector('input[aria-label^="Calls"]:not(:disabled)'))
     ?.querySelector('input[aria-label^="Calls"]')?.id)()`);
   assert.ok(otherDay, "A second editable day is available");
-  await evaluate(`(() => { window.__qa.saveMode="success";
+  await evaluate(`(() => { window.__qa.saveMode="delay";
     const input=document.getElementById(${JSON.stringify(otherDay)});
     Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(input,'3');
     input.dispatchEvent(new Event('input',{bubbles:true})); return true; })()`);
   await waitFor(evaluate, 'window.__qa.saves.length === 3', "independent second-day autosave");
+  assert.equal(await evaluate('document.querySelector(".activity-save-dock span").textContent'), "Saving...",
+    "an active save is distinguished from a separate unresolved conflict");
+  assert.ok(await evaluate('document.querySelector(".activity-save-dock button")?.textContent === "Review"'),
+    "the unresolved conflict remains reviewable while another day saves");
+  await evaluate('window.__qa.saveMode="success";window.__qa.finishSave();true');
+  await waitFor(evaluate, 'document.querySelector(".activity-save-dock span").textContent === "Needs review"', "other day saved, conflict remains");
   assert.notEqual(await evaluate('window.__qa.saves[2].date'), await evaluate('window.__qa.saves[1].date'));
   assert.equal(await evaluate('document.querySelector(".activity-month-row--today input[aria-label^=Calls]").value'), "9");
   assert.deepEqual(await evaluate('window.__qaRuntimeErrors'), []);
@@ -522,7 +664,10 @@ test("using saved values clears stale recovery before immediate unmount", browse
   await cdp("Page.handleJavaScriptDialog", { accept: true });
   await waitFor(evaluate, '!!document.querySelector("[aria-label=\\"Activity save conflicts\\"]")', "stale recovery review");
   await evaluate(`(() => { const button=[...document.querySelectorAll('[aria-label="Activity save conflicts"] button')]
-    .find(item=>item.textContent.trim()==='Use saved version'); button.click(); window.__qa.unmountActivity(); return true; })()`);
+    .find(item=>item.textContent.trim()==='Use saved version'); button.click(); return true; })()`);
+  await waitFor(evaluate, 'document.querySelector(".activity-save-dock span").textContent === "No pending edits"', "resolved conflict leaves no pending work");
+  assert.equal(await evaluate('document.querySelector(".activity-save-dock button")'), null);
+  await evaluate('window.__qa.unmountActivity();true');
   assert.equal(await evaluate('Object.keys(localStorage).filter(key=>key.startsWith("zpe:activity-pending:v1:")).length'), 0);
   await cdp("Page.reload", { ignoreCache: true });
   await waitFor(evaluate, '!!document.querySelector(".activity-month-row--today input[aria-label^=Calls]")', "Activity remount");
@@ -540,12 +685,17 @@ test("rendered Activity reveals an unused weekend and exposes readable metric he
   await evaluate(`(() => { const select = document.querySelector('#activity-month-select');
     Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value').set.call(select, ${JSON.stringify(previousMonth)});
     select.dispatchEvent(new Event('change', { bubbles: true })); return true; })()`);
-  await waitFor(evaluate, `document.querySelector('#activity-month-select')?.value === ${JSON.stringify(previousMonth)} && Boolean(document.querySelector('#activity-weekend-select'))`, "previous editable month");
+  await waitFor(evaluate, `document.querySelector('#activity-month-select')?.value === ${JSON.stringify(previousMonth)} && Boolean(document.querySelector('.activity-actions-trigger'))`, "previous editable month");
+  await evaluate('document.querySelector(".activity-actions-trigger").click();true');
+  await waitFor(evaluate, 'Boolean(document.querySelector(".activity-actions-dialog #activity-weekend-select"))', "weekend action dialog");
   const weekendDate = await evaluate('document.querySelector("#activity-weekend-select")?.value');
   assert.ok(weekendDate, "Previous month has an editable unused weekend");
   const weekendLabel = await evaluate('document.querySelector("#activity-weekend-select")?.selectedOptions[0]?.textContent');
   const weekendRow = `([...document.querySelectorAll('.activity-month-table tbody tr')].find(row => row.querySelector('td:first-child strong')?.textContent === ${JSON.stringify(weekendLabel)}))`;
   assert.equal(await evaluate(`Boolean(${weekendRow})`), false);
+  assert.equal(await evaluate('document.querySelector(".activity-actions-dialog").getAttribute("role")'), "dialog");
+  await evaluate('document.querySelector(".activity-actions-dialog button").click(); true');
+  await waitFor(evaluate, '!document.querySelector(".activity-actions-dialog")', "actions dialog closed before metric help");
   const help = await evaluate(`(() => { const metric = document.querySelector('.activity-month-table thead th.activity-month-table__metric');
     const details = metric.querySelector('.activity-metric-help'); details.querySelector('summary').click();
     document.activeElement.blur();
@@ -554,9 +704,9 @@ test("rendered Activity reveals an unused weekend and exposes readable metric he
     return { open: details.open, visible: getComputedStyle(popup).display !== 'none', topIsPopup: top === popup || popup.contains(top),
       rowOpacity: getComputedStyle(document.querySelector('.activity-month-table tbody tr')).opacity }; })()`);
   assert.deepEqual(help, { open: true, visible: true, topIsPopup: true, rowOpacity: "1" });
-  await evaluate('document.querySelector(".activity-weekend-add summary").click(); true');
-  assert.equal(await evaluate('document.querySelector(".activity-weekend-add").open'), true);
-  await evaluate('document.querySelector(".activity-weekend-add button").click(); true');
+  await evaluate('document.querySelector(".activity-actions-trigger").click();true');
+  await waitFor(evaluate, 'Boolean(document.querySelector(".activity-actions-dialog"))', "actions dialog reopened");
+  await evaluate('[...document.querySelectorAll(".activity-actions-dialog button")].find(item=>item.textContent==="Add weekend day").click(); true');
   await waitFor(evaluate, `Boolean(${weekendRow})`, "added weekend row");
   const weekendInput = await evaluate(`(() => { const row = ${weekendRow};
     const input = row?.querySelector('input[aria-label^="Calls"]'); return { enabled: !!input && !input.disabled, focused: document.activeElement === input }; })()`);
@@ -570,6 +720,80 @@ test("rendered Activity reveals an unused weekend and exposes readable metric he
   assert.equal(await evaluate('window.__qa.saves[0].date'), weekendDate);
   assert.equal(await evaluate('window.__qa.saves[0].calls'), '3');
   assert.equal(await evaluate(`Boolean(${weekendRow})`), true);
+  assert.deepEqual(await evaluate('window.__qaRuntimeErrors'), []);
+});
+
+test("Calendar day opens an accessible editor and keeps autosave across close", browserTestOptions, async (t) => {
+  if (!browserPath || typeof WebSocket === "undefined") return t.skip("Requires local Edge/Chrome and Node WebSocket support.");
+  const { cdp, evaluate } = await launch(await getFixture(), "/", t);
+  await evaluate('[...document.querySelectorAll(".activity-view-toggle button")].find(item=>item.textContent==="Calendar").click();true');
+  await waitFor(evaluate, 'Boolean(document.querySelector(".activity-calendar-grid .activity-day-card--today"))', "calendar today");
+  await evaluate('(() => { const day=document.querySelector(".activity-calendar-grid .activity-day-card--today"); day.focus(); day.click(); return true; })()');
+  await waitFor(evaluate, 'Boolean(document.querySelector(".activity-calendar-dialog[role=dialog]"))', "day editor");
+  assert.ok(await evaluate('document.activeElement.closest(".activity-calendar-dialog") !== null'), "focus moves into the editor");
+  assert.equal(await evaluate('document.querySelector(".activity-calendar-dialog input:disabled")'), null);
+  await cdp("Emulation.setDeviceMetricsOverride", { width:390, height:844, deviceScaleFactor:1, mobile:true });
+  const mobileEditor = await evaluate(`(() => { const rect=document.querySelector('.activity-calendar-dialog').getBoundingClientRect();
+    return {left:rect.left,right:rect.right,viewport:document.documentElement.clientWidth,page:document.documentElement.scrollWidth}; })()`);
+  assert.ok(mobileEditor.left >= 0 && mobileEditor.right <= mobileEditor.viewport && mobileEditor.page <= mobileEditor.viewport,
+    `Calendar editor must fit the mobile viewport: ${JSON.stringify(mobileEditor)}`);
+  await cdp("Emulation.clearDeviceMetricsOverride");
+  await evaluate(`(() => { const input=[...document.querySelectorAll('.activity-calendar-dialog input')]
+    .find(item=>item.closest('label')?.textContent?.includes('Calls'));
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(input,'6');
+    input.dispatchEvent(new Event('input',{bubbles:true})); return true; })()`);
+  await waitFor(evaluate, 'window.__qa.saves.length === 1 && document.querySelector(".activity-calendar-dialog [role=status]")?.textContent === "Saved"', "calendar edit autosaved");
+  await cdp("Input.dispatchKeyEvent", { type:"rawKeyDown", key:"Escape", code:"Escape", windowsVirtualKeyCode:27 });
+  await cdp("Input.dispatchKeyEvent", { type:"keyUp", key:"Escape", code:"Escape", windowsVirtualKeyCode:27 });
+  await waitFor(evaluate, '!document.querySelector(".activity-calendar-dialog")', "Escape closes editor");
+  await waitFor(evaluate, 'document.activeElement?.classList.contains("activity-day-card--today")', "focus returns to the Calendar day");
+  const savedCount = await evaluate('window.__qa.saves.length');
+  await evaluate('document.querySelector(".activity-calendar-grid .activity-day-card--muted").click();true');
+  await waitFor(evaluate, 'Boolean(document.querySelector(".activity-calendar-dialog"))', "future day review dialog");
+  assert.ok(await evaluate('[...document.querySelectorAll(".activity-calendar-dialog input")].every(input=>input.disabled)'), "future day remains read-only");
+  assert.equal(await evaluate('window.__qa.saves.length'), savedCount, "opening a day never writes Activity");
+  await evaluate('document.querySelector(".activity-calendar-dialog button").click();true');
+  await waitFor(evaluate, '!document.querySelector(".activity-calendar-dialog")', "future day review closes");
+  const unusedWeekend = await evaluate('document.querySelector(".activity-day-card--unused-weekend button")?.textContent');
+  if (unusedWeekend) {
+    await evaluate('(() => { const add=document.querySelector(".activity-day-card--unused-weekend button"); add.focus(); add.click(); return true; })()');
+    await waitFor(evaluate, 'Boolean(document.querySelector(".activity-calendar-dialog"))', "explicitly added weekend opens editor");
+    assert.equal(await evaluate('window.__qa.saves.length'), savedCount, "adding an empty weekend does not create a saved row");
+    await evaluate('document.querySelector(".activity-calendar-dialog button").click();true');
+    await waitFor(evaluate, 'document.activeElement?.matches("button.activity-day-card--weekend")', "focus returns to the revealed weekend day");
+  }
+  await evaluate('[...document.querySelectorAll(".activity-view-toggle button")].find(item=>item.textContent==="Table").click();true');
+  assert.equal(await evaluate('document.querySelector(".activity-month-row--today input[aria-label^=Calls]").value'), "6");
+  assert.deepEqual(await evaluate('window.__qaRuntimeErrors'), []);
+});
+
+test("Calendar draft yields keyboard focus to Back departure review and returns on Stay", browserTestOptions, async (t) => {
+  if (!browserPath || typeof WebSocket === "undefined") return t.skip("Requires local Edge/Chrome and Node WebSocket support.");
+  const { evaluate } = await launch(await getFixture(), "/", t);
+  await evaluate('[...document.querySelectorAll(".activity-view-toggle button")].find(item=>item.textContent==="Calendar").click();true');
+  await evaluate('(() => { const day=document.querySelector(".activity-day-card--today"); day.focus(); day.click(); return true; })()');
+  await waitFor(evaluate, 'Boolean(document.querySelector(".activity-calendar-dialog"))', "Calendar editor");
+  await evaluate('window.__qa.saveMode="delay"; true');
+  await evaluate(`(() => { const input=[...document.querySelectorAll('.activity-calendar-dialog input')]
+    .find(item=>item.closest('label')?.textContent?.includes('Calls'));
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(input,'7');
+    input.dispatchEvent(new Event('input',{bubbles:true})); return true; })()`);
+  await waitFor(evaluate, 'Boolean(window.history.state?.__zpeActivityGuard)', "pending draft history guard");
+  await evaluate('history.back();true');
+  await waitFor(evaluate, 'Boolean(document.querySelector("#activity-leave-title"))', "Back departure review");
+  assert.equal(await evaluate('document.querySelectorAll("[role=dialog]").length'), 1, "only departure review remains modal");
+  await waitFor(evaluate, 'document.activeElement?.closest("[role=dialog]")?.querySelector("#activity-leave-title") !== null', "focus enters departure review");
+  await clickDialog(evaluate, "Stay on Activity");
+  await waitFor(evaluate, 'Boolean(document.querySelector(".activity-calendar-dialog"))', "Calendar editor returns after Stay");
+  assert.equal(await evaluate('[...document.querySelectorAll(".activity-calendar-dialog input")].find(item=>item.closest("label")?.textContent?.includes("Calls")).value'), "7");
+  assert.ok(await evaluate('document.activeElement?.closest(".activity-calendar-dialog") !== null'));
+  await evaluate('history.back();true');
+  await waitFor(evaluate, 'Boolean(document.querySelector("#activity-leave-title"))', "second Back departure review");
+  await evaluate('window.__qa.setRep("another-rep");true');
+  await clickDialog(evaluate, "Stay on Activity");
+  await waitFor(evaluate, '!document.querySelector("#activity-leave-title")', "departure review closes after Rep change");
+  assert.equal(await evaluate('Boolean(document.querySelector(".activity-calendar-dialog"))'), false,
+    "an editor from the previous Rep must not reopen after a scope change");
   assert.deepEqual(await evaluate('window.__qaRuntimeErrors'), []);
 });
 
@@ -592,6 +816,11 @@ test("mounted personal and shared pages keep their source states and fit desktop
       const layout = await evaluate('({page:document.documentElement.scrollWidth,viewport:document.documentElement.clientWidth,heading:document.querySelector("h1")?.getBoundingClientRect().right})');
       assert.ok(layout.page <= layout.viewport && layout.heading <= layout.viewport,
         `${title} clips at ${width}px: ${JSON.stringify(layout)}`);
+      if (surfaceId === "home" && process.env.ZPE_ACTIVITY_SCREENSHOT_DIR) {
+        mkdirSync(process.env.ZPE_ACTIVITY_SCREENSHOT_DIR, { recursive: true });
+        const shot = await cdp("Page.captureScreenshot", { format: "png", captureBeyondViewport: false });
+        writeFileSync(path.join(process.env.ZPE_ACTIVITY_SCREENSHOT_DIR, `home-${width}.png`), Buffer.from(shot.data, "base64"));
+      }
     }
     await cdp("Emulation.clearDeviceMetricsOverride");
   }
@@ -602,11 +831,12 @@ test("mounted personal and shared pages keep their source states and fit desktop
     `Activity header must not cover its title and Z must remain visible: ${JSON.stringify(header)}`);
   for (const width of [320, 390, 768, 1440]) {
     await cdp("Emulation.setDeviceMetricsOverride", { width, height: 900, deviceScaleFactor: 1, mobile: width < 600 });
-    await evaluate('document.querySelector(".activity-weekend-add").open = true; true');
-    const menu = await evaluate('(() => { const box=document.querySelector(".activity-weekend-add__controls").getBoundingClientRect(); return {left:box.left,right:box.right,width:innerWidth}; })()');
+    await evaluate('document.querySelector(".activity-actions-trigger").click(); true');
+    const menu = await evaluate('(() => { const box=document.querySelector(".activity-actions-dialog").getBoundingClientRect(); return {left:box.left,right:box.right,width:innerWidth}; })()');
     assert.ok(menu.left >= 0 && menu.right <= menu.width,
       `Optional weekend menu must stay inside the ${width}px viewport: ${JSON.stringify(menu)}`);
-    await evaluate('document.querySelector(".activity-weekend-add").open = false; true');
+    assert.equal(await evaluate('document.activeElement.textContent'), "Close", "actions dialog takes keyboard focus");
+    await evaluate('document.querySelector(".activity-actions-dialog button").click(); true');
     if (width === 390) {
       const totals = await evaluate(`(() => { const strip=document.querySelector('.activity-table-region .activity-month-summary');
         strip.scrollLeft=strip.scrollWidth; const last=strip.querySelector('article:last-of-type').getBoundingClientRect();
@@ -1050,7 +1280,7 @@ async function prepareFixture(outDir, source = entry) {
             : name === "mvp"
               ? 'export const currentRep={id:"qa-rep",displayName:"Synthetic Rep"};export const currentRepMapping={id:"qa-mapping"};export const currentUser={id:"qa-user",displayName:"Synthetic User",assignedRoleKey:"REP"};export function getRoleByKey(){return {label:"Rep"}};export function getTeamForRep(){return {name:"Synthetic Team"}};'
             : name === "repository"
-              ? 'import {PRODUCTION_ACTIVITY_TRUTH_SLICE_BOUNDARY} from "./src/august-mvp-shell/activity/types";const rows=JSON.parse(localStorage.getItem("__qa_rows")||"[]");const available={kind:"available",detail:"Synthetic local read available."};const repRows=()=>rows;export function officialActivityRowToFormValues(row){return {date:row.date,...Object.fromEntries(Object.entries(row.values).map(([key,value])=>[key,String(value)])),householdDetail:row.householdDetail};}export function useActivityRepository(){return {durableStorageStatus:available,listActivityRowsForRep:repRows,refreshActivityRows:async()=>({ok:true,rows}),createActivityRow:async({formValues})=>{window.__qa.saves.push(formValues);if(window.__qa.saveMode==="failure") return {ok:false,protectedReason:"WRITE_FAILURE",issues:[],message:"Synthetic failure"};if(window.__qa.saveMode==="delay") await new Promise(resolve=>window.__qa.finishSave=resolve);const values=Object.fromEntries(Object.entries(formValues).filter(([key])=>key!=="date"&&key!=="householdDetail").map(([key,value])=>[key,Number(value||0)]));const row={id:"qa-row-"+formValues.date,date:formValues.date,activityOwnerRep:{repId:"qa-rep",displayName:"Synthetic Rep"},actingUser:{userId:"qa-user",displayName:"Synthetic User"},values,householdDetail:formValues.householdDetail,detailCompletion:{soldAllstatePremiumProvided:false,soldNonAllstatePremiumProvided:false,householdDetailProvided:false},status:"PRODUCTION_OFFICIAL_ACCEPTED",storageMode:"FIRESTORE_FIRST_ACTIVITY_TRUTH_SLICE",productionPersistence:true,officialProductionPersistence:true,officialActivityState:true,sharedVisibleActivityState:false,feedsPersonalRepStats:true,feedsOfficialStats:false,feedsLeaderboard:false,feedsCompetitionStandings:false,feedsOperatingOverviewOfficialMetrics:false,feedsReportsOrExports:false,feedsCompensation:false,feedsCrmOrAllstate:false,sourceProvenance:{appLocalOnly:false,dogfoodMigrated:false},boundary:PRODUCTION_ACTIVITY_TRUTH_SLICE_BOUNDARY,updatedAt:new Date().toISOString(),createdAt:new Date().toISOString(),editCount:0};rows.push(row);localStorage.setItem("__qa_rows",JSON.stringify(rows));return {ok:true,row,trace:{},message:"Saved"};},updateActivityRow:async(_id,{formValues})=>{window.__qa.saves.push(formValues);const row=rows.find(item=>item.date===formValues.date);if(!row)return {ok:false,protectedReason:"MISSING_ACTIVITY_ROW",issues:[],message:"Missing"};if(window.__qa.saveMode==="failure")return {ok:false,protectedReason:"WRITE_FAILURE",issues:[],message:"Synthetic failure"};if(window.__qa.saveMode==="conflict")return {ok:false,protectedReason:"ACTIVITY_ROW_CONFLICT",issues:[],message:"Synthetic row conflict"};if(window.__qa.saveMode==="delay") await new Promise(resolve=>window.__qa.finishSave=resolve);row.values=Object.fromEntries(Object.entries(formValues).filter(([key])=>key!=="date"&&key!=="householdDetail").map(([key,value])=>[key,Number(value||0)]));row.householdDetail=formValues.householdDetail;row.editCount++;row.updatedAt=new Date().toISOString();localStorage.setItem("__qa_rows",JSON.stringify(rows));return {ok:true,row:{...row},trace:{},message:"Saved"};}};}'
+              ? 'import {PRODUCTION_ACTIVITY_TRUTH_SLICE_BOUNDARY} from "./src/august-mvp-shell/activity/types";import {activityRowToFormValues} from "./src/august-mvp-shell/activity/validation";const rows=JSON.parse(localStorage.getItem("__qa_rows")||"[]");const available={kind:"available",detail:"Synthetic local read available."};const repRows=()=>rows;export function officialActivityRowToFormValues(row){return activityRowToFormValues(row);}export function useActivityRepository(){return {durableStorageStatus:available,listActivityRowsForRep:repRows,refreshActivityRows:async()=>({ok:true,rows}),createActivityRow:async({formValues})=>{window.__qa.saves.push(formValues);if(window.__qa.saveMode==="failure") return {ok:false,protectedReason:"WRITE_FAILURE",issues:[],message:"Synthetic failure"};if(window.__qa.saveMode==="delay") await new Promise(resolve=>window.__qa.finishSave=resolve);const values=Object.fromEntries(Object.entries(formValues).filter(([key])=>key!=="date"&&key!=="householdDetail").map(([key,value])=>[key,Number(value||0)]));const row={id:"qa-row-"+formValues.date,date:formValues.date,activityOwnerRep:{repId:"qa-rep",displayName:"Synthetic Rep"},actingUser:{userId:"qa-user",displayName:"Synthetic User"},values,householdDetail:formValues.householdDetail,detailCompletion:{soldAllstatePremiumProvided:false,soldNonAllstatePremiumProvided:false,householdDetailProvided:false},status:"PRODUCTION_OFFICIAL_ACCEPTED",storageMode:"FIRESTORE_FIRST_ACTIVITY_TRUTH_SLICE",productionPersistence:true,officialProductionPersistence:true,officialActivityState:true,sharedVisibleActivityState:false,feedsPersonalRepStats:true,feedsOfficialStats:false,feedsLeaderboard:false,feedsCompetitionStandings:false,feedsOperatingOverviewOfficialMetrics:false,feedsReportsOrExports:false,feedsCompensation:false,feedsCrmOrAllstate:false,sourceProvenance:{appLocalOnly:false,dogfoodMigrated:false},boundary:PRODUCTION_ACTIVITY_TRUTH_SLICE_BOUNDARY,updatedAt:new Date().toISOString(),createdAt:new Date().toISOString(),editCount:0};rows.push(row);localStorage.setItem("__qa_rows",JSON.stringify(rows));return {ok:true,row,trace:{},message:"Saved"};},updateActivityRow:async(_id,{formValues})=>{window.__qa.saves.push(formValues);const row=rows.find(item=>item.date===formValues.date);if(!row)return {ok:false,protectedReason:"MISSING_ACTIVITY_ROW",issues:[],message:"Missing"};if(window.__qa.saveMode==="failure")return {ok:false,protectedReason:"WRITE_FAILURE",issues:[],message:"Synthetic failure"};if(window.__qa.saveMode==="conflict")return {ok:false,protectedReason:"ACTIVITY_ROW_CONFLICT",issues:[],message:"Synthetic row conflict"};if(window.__qa.saveMode==="delay") await new Promise(resolve=>window.__qa.finishSave=resolve);row.values=Object.fromEntries(Object.entries(formValues).filter(([key])=>key!=="date"&&key!=="householdDetail").map(([key,value])=>[key,Number(value||0)]));row.householdDetail=formValues.householdDetail;row.editCount++;row.updatedAt=new Date().toISOString();localStorage.setItem("__qa_rows",JSON.stringify(rows));return {ok:true,row:{...row},trace:{},message:"Saved"};}};}'
               : 'export default new Proxy({}, { get: (_target,key) => String(key) });',
           loader: "js", resolveDir: appDir,
         }));
