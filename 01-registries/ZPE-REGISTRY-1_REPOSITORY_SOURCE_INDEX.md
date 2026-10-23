@@ -2,9 +2,9 @@ DOC_ID: ZPE-REGISTRY-1
 DOC_TITLE: Repository Source Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 5.49
+VERSION: 5.50
 CREATED_DATE: 2026-05-18
-LAST_UPDATED: 2026-10-22
+LAST_UPDATED: 2026-10-23
 LAST_APPROVED: PENDING
 OWNER: Zimmerman Performance Engine
 
@@ -1055,8 +1055,8 @@ READ_FIRST:
 - 20-build-readiness/ZPE-BUILD-073_PRODUCTION_ACTIVITY_TRUTH_IMPLEMENTATION_AUTHORIZATION_CONTRACT.md
 READ_NEXT:
 - 20-build-readiness/ZPE-BUILD-086_AGENCY_ADMIN_ACTIVITY_REVIEW_AND_AMENDMENT.md
-CONTROLS_SUMMARY: ACTIVE B086 amends only its declared AUTH-004, B062, B073 and B077 scopes for server-authorized same-agency ADMIN selected-rep Activity review and audited existing-row amendment once merged to main. The preceding owners retain unrelated authority.
-DOES_NOT_CONTROL_SUMMARY: B086 does not grant live permissions by status alone, permit missing-day creation, inactive or TEST targets, cross-agency access, custom roles, unrelated shared feeds, or approve merge or deployment.
+CONTROLS_SUMMARY: Revised ACTIVE B086 amends only its declared AUTH-004, B062, B073 and B077 scopes for server-authorized same-agency ADMIN selected-rep Activity review, audited existing-row amendment and bounded expected-absent nonfuture day creation once adopted and merged to main. The earliest historical create date remains an owner decision. The preceding owners retain unrelated authority.
+DOES_NOT_CONTROL_SUMMARY: B086 does not grant live permissions by status alone, permit bulk backfill, future dates, inactive or TEST targets, cross-agency access, custom roles, unrelated shared feeds, or approve merge or deployment.
 
 ---
 

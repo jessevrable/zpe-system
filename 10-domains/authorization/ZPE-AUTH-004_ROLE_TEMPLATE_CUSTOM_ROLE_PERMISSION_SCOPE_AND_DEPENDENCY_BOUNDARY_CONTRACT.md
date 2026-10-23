@@ -2,9 +2,9 @@ DOC_ID: ZPE-AUTH-004
 DOC_TITLE: Role Template, Custom Role, Permission Scope, and Dependency Boundary Contract
 DOC_TYPE: CONTRACT
 STATUS: ACTIVE
-VERSION: 0.7
+VERSION: 0.8
 CREATED_DATE: 2026-06-26
-LAST_UPDATED: 2026-10-22
+LAST_UPDATED: 2026-10-23
 LAST_APPROVED: PENDING
 OWNER: Zimmerman Performance Engine
 
@@ -800,7 +800,7 @@ STARTING_PERMISSIONS:
 - `VIEW_AGENCY_STATS` with `AGENCY_AGGREGATE`
 - `VIEW_STATS_TRENDS` with compatible all-rep or agency scope
 - `VIEW_REP_ACTIVITY` with `ALL_REPS`
-- `AMEND_ACTIVITY` with `ALL_REPS` only for the same-agency existing-row ADMIN overlay in ACTIVE B086, after its required versioned template and assignment-compatibility transition; this source entry does not change live assignments
+- `AMEND_ACTIVITY` with `ALL_REPS` only for the same-agency ADMIN overlay in ACTIVE B086: revision-checked existing-row amendment and, after B086's separately reviewed source expansion is adopted, expected-absent creation of one eligible nonfuture day. Its required versioned template and assignment-compatibility transition still precedes any live grant; this source entry does not change live assignments.
 - `VIEW_ACTIVITY_AUDIT` with `ALL_REPS` if future source allows
 - `VIEW_LEADERBOARD` with agency/source-defined scope
 - `VIEW_LEADERBOARD_PREVIEW` with compatible scope
@@ -1491,8 +1491,8 @@ PERMISSION_ENTRY:
 PERMISSION_ID: AMEND_ACTIVITY
 LABEL: Amend Activity
 ACTION_TYPE: AMEND
-GRANTS: Allows future amendment/correction of Activity rows beyond self-edit boundary where Activity source allows.
-DOES_NOT_GRANT: Correction workflow implementation, audit table implementation, official completion bypass, schema, reports, exports, or unrestricted admin amendment.
+GRANTS: Allows future amendment/correction of Activity rows beyond self-edit boundary where Activity source allows. B086's separately adopted scoped exception also permits an authorized ADMIN to create one expected-absent eligible nonfuture same-agency Rep day under the same high-risk permission, with distinct CREATE trace; the permission label and ACTION_TYPE do not redefine that CREATE as an amendment.
+DOES_NOT_GRANT: Correction or create workflow implementation, audit table implementation, official completion bypass, schema, reports, exports, bulk backfill, or unrestricted admin amendment or creation.
 ALLOWED_SCOPES:
 - ASSIGNED_TEAM
 - ALL_REPS
@@ -1500,9 +1500,9 @@ REQUIRES:
 - VIEW_REP_ACTIVITY
 HIGH_RISK: YES
 DEFAULT_ROLE_INCLUSION:
-- ADMIN with ALL_REPS only for the ACTIVE B086 same-agency existing-row overlay after the required versioned template and assignment-compatibility transition; no live grant follows from source adoption
+- ADMIN with ALL_REPS only for the ACTIVE B086 same-agency overlay after the required versioned template and assignment-compatibility transition; no live grant follows from source adoption
 FUTURE_SOURCE_REQUIRED_BEFORE_IMPLEMENTATION: YES
-B086_SCOPED_SOURCE_EXCEPTION: ACTIVE B086 supplies the source for only the stated ADMIN overlay. Any MANAGER, other-scope, missing-day or broader correction use still requires later ACTIVE source and a separate human implementation decision.
+B086_SCOPED_SOURCE_EXCEPTION: ACTIVE B086 supplies the source only for its stated ADMIN overlay: revision-checked amendment of a saved row and, once B086's reviewed absent-day expansion is adopted with its historical-date boundary resolved, expected-absent creation of one eligible nonfuture same-agency Rep Activity day. Any MANAGER, other-scope, bulk backfill or broader correction use still requires later ACTIVE source and a separate human implementation decision. This pointer does not activate a live permission or authorize implementation against an unmerged source candidate.
 
 PERMISSION_ENTRY:
 PERMISSION_ID: REVIEW_HOUSEHOLD_DETAIL

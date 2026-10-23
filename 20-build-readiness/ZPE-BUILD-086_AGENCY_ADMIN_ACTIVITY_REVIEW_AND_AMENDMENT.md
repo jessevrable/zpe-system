@@ -2,15 +2,16 @@ DOC_ID: ZPE-BUILD-086
 DOC_TITLE: Agency Admin Activity Review and Amendment
 DOC_TYPE: CHANGE
 STATUS: ACTIVE
-VERSION: 0.2
+VERSION: 0.3
 CREATED_DATE: 2026-10-22
-LAST_UPDATED: 2026-10-22
-LAST_APPROVED: 2026-10-22
+LAST_UPDATED: 2026-10-23
+LAST_APPROVED: PENDING
 OWNER: Zimmerman Performance Engine
 
 PRIMARY_SCOPE:
 - AGENCY_ADMIN_SELECTED_REP_ACTIVITY_VISIBILITY
 - AGENCY_ADMIN_ACTIVITY_AMENDMENT
+- AGENCY_ADMIN_ABSENT_DAY_CREATION
 - STANDARD_ROLE_ACTIVITY_SCOPE_SEPARATION
 
 OWNS:
@@ -18,6 +19,7 @@ OWNS:
 - B086_STANDARD_ROLE_AND_TARGET_BOUNDARY
 - B086_AGENCY_ADMIN_ACTIVITY_READ_BOUNDARY
 - B086_AGENCY_ADMIN_AMENDMENT_BOUNDARY
+- B086_AGENCY_ADMIN_ABSENT_DAY_CREATE_BOUNDARY
 - B086_AMENDMENT_TRACE_AND_CONFLICT_BOUNDARY
 - ACCEPTANCE_CHECK
 - FINAL_RULE
@@ -28,7 +30,7 @@ DOES_NOT_OWN:
 - MANAGER_OR_VIEWER_ACTIVITY_EXPANSION
 - CROSS_AGENCY_OR_INACTIVE_TEST_REP_ACCESS
 - BULK_IMPORT_OR_UNRESTRICTED_DATA_REPAIR
-- MISSING_DAY_CREATION_OR_BACKFILL
+- BULK_MISSING_DAY_BACKFILL
 - GOALS_COMPETITION_REPORT_EXPORT_OR_SHARED_OUTPUT_FEEDS
 - LIVE_ROLE_ASSIGNMENT_OR_PERMISSION_GRANT
 - SOURCE_PROMOTION_MERGE_OR_DEPLOYMENT
@@ -53,7 +55,7 @@ RELATED_DOCS:
 - 20-build-readiness/ZPE-BUILD-085_ACTIVITY_ENTRY_SEMANTICS_AND_AUTOSAVE_AMENDMENT.md
 
 SUPERSEDES:
-- SAME_DOC_ID_VERSION_0.1
+- SAME_DOC_ID_VERSION_0.2
 
 SUPERSEDED_BY:
 - NONE
@@ -76,6 +78,7 @@ SECTION_TYPE: AMENDMENT
 SECTION_SCOPE:
 - AGENCY_ADMIN_SELECTED_REP_ACTIVITY_VISIBILITY
 - AGENCY_ADMIN_ACTIVITY_AMENDMENT
+- AGENCY_ADMIN_ABSENT_DAY_CREATION
 
 WORK_TYPE: SOURCE_DOCUMENT_MODIFICATION
 PRIMARY_CHANGE_CLASSIFICATION: SCOPED_CHANGE_DOCUMENT
@@ -91,11 +94,11 @@ AMENDS:
 - ZPE-BUILD-073.CURRENT_REP_PERSONAL_READ_REQUIREMENTS
 - ZPE-BUILD-077.LOCKED_ROLE_TEMPLATE_AND_RUNTIME_SCOPE
 OVERRIDE_TYPE: EXTEND
-CONFLICTS_WITH: B073's first-slice own-rep-only read/write exclusion and the absence of AMEND_ACTIVITY from the locked ADMIN template are extended only for the explicit agency ADMIN overlay defined here. B083's personal participation and OWN_REP separation remain intact.
-SUPERSEDES: Only B073's own-rep exclusivity and AUTH-004's ADMIN default omission of AMEND_ACTIVITY for the explicit same-agency ADMIN overlay once this ACTIVE amendment is merged to main. No B083 personal-context invariant or unrelated authority is superseded.
+CONFLICTS_WITH: B073's first-slice own-rep-only read/write exclusion and the absence of AMEND_ACTIVITY from the locked ADMIN template are extended only for the explicit agency ADMIN overlay defined here. This candidate also extends B073's missing-day creation exclusion only for an individually selected, eligible, nonfuture ADMIN create after an expected-absent check. B083's personal participation and OWN_REP separation remain intact.
+SUPERSEDES: Only B073's own-rep exclusivity, its missing-day exclusion for the bounded ADMIN create, and AUTH-004's ADMIN default omission of AMEND_ACTIVITY for the explicit same-agency ADMIN overlay once this ACTIVE amendment is merged to main. No B083 personal-context invariant or unrelated authority is superseded.
 MIGRATION_REQUIRED: NO for existing Activity rows, trace or Rep IDs. Adding AMEND_ACTIVITY to the locked ADMIN template requires an explicit versioned template and assignment-compatibility transition before any live grant; adoption alone does not mutate an assignment or confer permission.
-VALIDATION_REQUIRED: Source grammar, routing, governance, complexity and exact-head independent review; synthetic cross-agency, Rep self-only, target eligibility, older-date, concurrency, audit, session-revocation and browser tests before implementation publication.
-ACCEPTANCE_CRITERIA: Only a currently authorized ADMIN may select an ACTIVE OPERATIONAL non-TEST rep in the same agency; view and amendment permissions are checked separately on every server request; older dates use explicit amendment authority; all accepted changes preserve actor, affected rep, before/after and conflict-safe lineage.
+VALIDATION_REQUIRED: Source grammar, routing, governance, complexity and exact-head independent review; synthetic cross-agency, Rep self-only, target eligibility, older-date, concurrent Rep/Admin creation, audit, session-revocation, uncertain-save and browser tests before implementation publication.
+ACCEPTANCE_CRITERIA: Only a currently authorized ADMIN may select an ACTIVE OPERATIONAL non-TEST rep in the same agency; view and action permissions are checked separately on every server request; older dates use explicit ADMIN authority; an absent-day creation requires an expected-absent precondition and distinct CREATE audit lineage; all accepted changes preserve actor, affected rep, before/after and conflict-safe lineage.
 INTEGRATION_TARGET: ZPE-AUTH-004 default ADMIN Activity permissions, ZPE-BUILD-062 elevated overlay, ZPE-BUILD-073 production Activity read/write authorization, and Activity correction/audit source.
 EXPIRATION_CONDITION: This ACTIVE scoped amendment controls only its declared AMENDS scope once merged to main, until explicitly integrated or superseded under ZPE-002.
 
@@ -118,6 +121,9 @@ SOURCE_ADOPTION_LIMIT: No merge, deployment, live permission or data change, mis
 SKELETON_CHECKPOINT:
 The adoption retains B086's DOC_ID, CHANGE type, build-readiness path, owner, declared scope, dependencies, non-owned areas and implementation test gates. It changes DRAFT to ACTIVE, records the separate owner decision, updates the affected B073/B062/B077/AUTH-004 amendment pointers and retrieval routes, and preserves server-verified role, agency, target, revision and audit safeguards. The earlier candidate approval remains historical. No application code, live grant, data or merge is changed by this checkpoint.
 
+2026-10-23_CANDIDATE_EXPANSION:
+Jesse approved preparing a source and implementation draft for same-agency ADMIN creation on an absent nonfuture Activity day, including older locked months, through the verified parent task on 2026-10-23; owner message Sentinel_6a661c15751c81919a216a7f16c38c74. This decision does not approve this source revision's merge, a live grant, deployment, or production-data entry. The earliest permitted historical date is not defined by existing source and remains an owner decision before this candidate can be adopted or implemented. The earlier 2026-10-22 source-adoption limit above remains a historical record of version 0.2 and is not retroactively rewritten.
+
 ---
 
 SECTION_ID: B086_STANDARD_ROLE_AND_TARGET_BOUNDARY
@@ -130,7 +136,7 @@ ROLE_RULE:
 The existing locked REP role retains only current mapped own-Rep Activity read and recent self-edit authority. MANAGER and VIEWER receive no new Activity permission. The locked ADMIN role may receive VIEW_REP_ACTIVITY and AMEND_ACTIVITY with ALL_REPS scope within the actor's agency only after the required versioned template and assignment-compatibility transition is explicitly implemented and verified. ACTIVE source adoption alone grants no live permission. No per-user custom grant, custom-role editor or second assigned role is created.
 
 PARTICIPATION_RULE:
-Agency ADMIN review and amendment do not require the ADMIN to participate as a personal Rep. Optional ADMIN own-Rep participation remains a separate OWN_REP context and must never be substituted for selected-rep agency authority.
+Agency ADMIN review, amendment and bounded absent-day creation do not require the ADMIN to participate as a personal Rep. Optional ADMIN own-Rep participation remains a separate OWN_REP context and must never be substituted for selected-rep agency authority.
 
 TARGET_RULE:
 Every selected affected rep must be resolved by the server as an ACTIVE OPERATIONAL non-TEST Rep in the ADMIN actor's agency. An inactive, test, missing, ambiguous, cross-agency or unauthorized target fails closed. A selected name, client rep ID, route, query string, cached session or visible row does not confer permission.
@@ -159,16 +165,38 @@ SECTION_SCOPE:
 - AGENCY_ADMIN_ACTIVITY_AMENDMENT
 
 ACTION_RULE:
-An ADMIN amendment requires current valid AMEND_ACTIVITY with ALL_REPS scope, its VIEW_REP_ACTIVITY prerequisite, actor/agency/target eligibility and Activity validation on every request. It may correct an eligible selected rep's existing present or past effective Activity row, including a month outside the self-edit window. Future dates and creation or backfill of a missing day remain outside this amendment.
+An ADMIN write requires current valid AMEND_ACTIVITY with ALL_REPS scope, its VIEW_REP_ACTIVITY prerequisite, actor/agency/target eligibility and Activity validation on every request. It may correct an eligible selected rep's existing present or past effective Activity row, including a month outside the self-edit window. The separately bounded create rule below may establish one absent past or current day for that rep; future dates, bulk backfill and unrestricted repair remain excluded.
 
 CORRECTION_RULE:
-An ADMIN change to another rep's row is a correction or amendment action, not a self-entry update. The same-page Activity interface must make the selected affected rep and elevated action clear. Viewing a row does not make it editable, and changing the selector cannot silently save under a different rep.
+An ADMIN change to another rep's Activity is an elevated action, not self-entry. The same-page Activity interface must make the selected affected rep and whether the action creates an absent day or corrects a saved row clear. Viewing a row does not make it editable, and changing the selector cannot silently save under a different rep.
 
 REVISION_RULE:
-An existing-row amendment requires the exact observed revision. Stale, conflicting, revoked, unauthorized, invalid or uncertain requests fail closed or reconcile before retry; an ADMIN may not silently overwrite a rep's later save. Local drafts and autosave must remain scoped to actor, agency, affected rep and effective date.
+An existing-row amendment requires the exact observed revision. An absent-day create requires an explicit expected-absent precondition rather than a fabricated revision. Stale, conflicting, revoked, unauthorized, invalid or uncertain requests fail closed or reconcile before retry; an ADMIN may not silently overwrite a rep's later save. Local drafts and autosave remain scoped to actor, agency, affected rep, effective date and create-versus-amendment origin.
 
 ACCEPTANCE_FENCE_RULE:
-At the authoritative amendment acceptance boundary, current actor admission, locked ADMIN role, VIEW_REP_ACTIVITY and AMEND_ACTIVITY capabilities, actor/target agency match, target ACTIVE OPERATIONAL non-TEST eligibility, the B084 target deletion fence and exact observed row revision must be revalidated with the mutation. A preflight check, selected UI context or earlier session result is insufficient. Revocation, lifecycle change, deletion race or concurrent row edit before acceptance fails closed without creating an official amendment.
+At the authoritative acceptance boundary, current actor admission, locked ADMIN role, VIEW_REP_ACTIVITY and AMEND_ACTIVITY capabilities, actor/target agency match, target ACTIVE OPERATIONAL non-TEST eligibility, the B084 target deletion fence and the applicable exact-revision or expected-absent condition must be revalidated with the mutation. A preflight check, selected UI context or earlier session result is insufficient. Revocation, lifecycle change, deletion race, concurrent row edit or concurrent Rep/Admin creation before acceptance fails closed without creating or replacing official Activity.
+
+---
+
+SECTION_ID: B086_AGENCY_ADMIN_ABSENT_DAY_CREATE_BOUNDARY
+SECTION_TYPE: CONTRACT
+SECTION_SCOPE:
+- AGENCY_ADMIN_ABSENT_DAY_CREATION
+
+CREATE_RULE:
+An individually selected, currently eligible Rep's genuinely absent nonfuture Activity day may be created by a currently authorized agency ADMIN through a separate server-checked create action, including an older locked month. A saved zero-only row is present history and remains an amendment target, not an absent day. An incomplete, failed, unauthorized or stale read must not be treated as proof of absence.
+
+DATE_DECISION_RULE:
+This candidate establishes no earliest historical date. Whether a minimum eligible date is required remains an explicit owner decision before this source revision is adopted or the create path is implemented. No client or server may invent a cutoff from a Rep name, current status, page month, or the self-edit window.
+
+ZERO_AND_DETAIL_RULE:
+An empty or zero-only form must not create an official row. Meaningful text detail alone may create a preserved, audited row, but does not make the day active; only an accepted positive numeric Activity value does so under B085. Existing validation and required detail rules still apply.
+
+ABSENCE_AND_RETRY_RULE:
+The authoritative transaction must read the affected rep/date row and accept CREATE only while that row is absent, with the actor, agency, capability, target eligibility and deletion fence checked in the same transaction. If a Rep or another Admin creates the date first, reject the stale create as a conflict, keep pending values and require fresh readback; never convert the create into an overwrite. An uncertain response may be confirmed only by matching the exact accepted actor, affected rep, date, submitted values and immutable CREATE receipt, not by matching values alone.
+
+RECOVERY_RULE:
+Pending device recovery must distinguish expected absence from an observed saved-row revision. Recovery after reload requires fresh actor/target authorization and authoritative readback; a newly present row becomes an explicit conflict or exact-receipt reconciliation, never an automatic amendment. Existing account, agency, rep, date, retention, sign-out and confirmed-cleanup safeguards remain.
 
 ---
 
@@ -176,13 +204,14 @@ SECTION_ID: B086_AMENDMENT_TRACE_AND_CONFLICT_BOUNDARY
 SECTION_TYPE: CONTRACT
 SECTION_SCOPE:
 - AGENCY_ADMIN_ACTIVITY_AMENDMENT
+- AGENCY_ADMIN_ABSENT_DAY_CREATION
 - ACTIVITY_AUDIT_TRACE_DISPLAY_BOUNDARY
 
 TRACE_RULE:
-Every accepted amendment must preserve immutable initiating actor identity and role/capability context separately from the affected rep, agency, effective date, action category, prior official values and revision, submitted values, resulting official values and revision, confirmation outcome, timing, and correction lineage. Rejected or uncertain attempts retain the failure context required by owning Activity audit source. A saved Admin amendment must never appear historically as if the rep performed it.
+Every accepted ADMIN create or amendment must preserve immutable initiating actor identity and role/capability context separately from the affected rep, agency, effective date, action category, submitted values, resulting official values and revision, confirmation outcome and timing. An amendment retains prior official values and revision plus correction lineage; a CREATE records prior state as ABSENT without inventing zero values or a prior revision. Rejected or uncertain attempts retain the failure context required by owning Activity audit source. A saved ADMIN action must never appear historically as if the rep performed it.
 
 HISTORY_RULE:
-Prior official values, traces, operational-history markers and rep identity are preserved. Zero-as-blank projection under B085 is not deletion or erasure of a prior amendment. Shared outputs remain outside this slice and must not ingest an unapproved selected-rep feed.
+Prior official values where present, traces, operational-history markers and rep identity are preserved. Zero-as-blank projection under B085 is not deletion or erasure of an ADMIN create or amendment. Shared outputs remain outside this slice and must not ingest an unapproved selected-rep feed.
 
 ---
 
@@ -191,15 +220,18 @@ SECTION_TYPE: CHECKLIST
 SECTION_SCOPE:
 - AGENCY_ADMIN_SELECTED_REP_ACTIVITY_VISIBILITY
 - AGENCY_ADMIN_ACTIVITY_AMENDMENT
+- AGENCY_ADMIN_ABSENT_DAY_CREATION
 
 ACCEPTANCE_CRITERIA:
 - REP requests for another rep, forged selected IDs and cross-agency targets are denied on read and write.
 - ADMIN without personal Rep participation can use agency review only after current role/capability verification; own-Rep participation grants no cross-rep authority by itself.
 - Missing, inactive, TEST, revoked and unauthorized actors or targets fail closed without leaking a row or accepting a write.
 - Transaction-time revocation, target lifecycle/deletion-fence changes and row revision races fail closed even when preflight or UI checks had passed.
-- Older-month amendments to existing rows require AMEND_ACTIVITY, validation and explicit affected-rep context; missing-day creation is excluded.
+- Older-month amendments and individually selected absent-day creates require AMEND_ACTIVITY, validation and explicit affected-rep context; no earliest historical date is adopted until the owner decides that boundary.
+- An absent-day CREATE fails on concurrent Rep/Admin creation, keeps the pending draft and records prior state as ABSENT; a saved zero-only row remains revision-checked history.
+- Empty and zero-only forms do not create a row; accepted meaningful note-only records remain non-active under B085.
 - Concurrent rep/Admin edits, stale revisions, retries and uncertain outcomes never silently overwrite newer official values.
-- Accepted amendments retain actor-versus-owner, prior and resulting values, date, outcome and correction lineage; personal rows and history remain reconstructable.
+- Accepted ADMIN creates and amendments retain actor-versus-owner, accurate absent or prior state, resulting values, date, outcome and lineage; personal rows and history remain reconstructable.
 - Synthetic tests cover selector changes with pending drafts, account switch, Admin session revocation and normal REP self-only behavior.
 - No permission is granted to a live account and no production Activity record is written by source validation.
 
@@ -210,12 +242,14 @@ SECTION_TYPE: CONTRACT
 SECTION_SCOPE:
 - STANDARD_ROLE_ACTIVITY_SCOPE_SEPARATION
 - AGENCY_ADMIN_ACTIVITY_AMENDMENT
+- AGENCY_ADMIN_ABSENT_DAY_CREATION
 
 RULE_TYPE: INVARIANT
 RULE_ID: B086_ADMIN_AMENDMENT_REQUIRES_SERVER_ACTION_AUTHORITY
 APPLIES_TO:
 - AGENCY_ADMIN_SELECTED_REP_ACTIVITY_VISIBILITY
 - AGENCY_ADMIN_ACTIVITY_AMENDMENT
-STATEMENT: Agency ADMIN visibility and amendment require separate current server-verified capabilities and same-agency affected-rep eligibility; an amendment to another rep's Activity is revision-checked, traceable correction state, never authority inferred from role label or selected UI context.
+- AGENCY_ADMIN_ABSENT_DAY_CREATION
+STATEMENT: Agency ADMIN visibility, bounded absent-day creation and amendment require separate current server-verified capabilities and same-agency affected-rep eligibility; a create is expected-absent and an amendment is revision-checked, with traceable actor-versus-owner lineage never inferred from role label or selected UI context.
 RATIONALE: A broad Activity selector must not become impersonation or a silent path to rewriting another rep's operational truth.
 ENFORCEMENT: Once this ACTIVE amendment is merged to main and implementation execution is authorized, test actor, target, capability, date, revision, audit and denied-path behavior on every server boundary; source status alone grants no live permission, merge, deployment or production-data authority.
