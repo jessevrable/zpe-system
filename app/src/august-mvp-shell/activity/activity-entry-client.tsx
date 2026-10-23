@@ -1805,6 +1805,16 @@ export function ActivityEntryClient() {
       setSelectedDayKey(todayDate);
       if (focusKind === "weekend-action") setWeekendToAdd(todayDate);
       target.scrollIntoView({ block: "nearest", inline: "nearest" });
+      if (focusKind === "calls") {
+        const row = target.closest("tr");
+        row?.scrollIntoView({ block: "center", inline: "nearest" });
+        const scrollArea = target.closest(".activity-month-table-wrap");
+        const stickyDate = row?.querySelector("td:first-child");
+        if (scrollArea instanceof HTMLElement && stickyDate instanceof HTMLElement) {
+          const coveredWidth = stickyDate.getBoundingClientRect().right + 8 - target.getBoundingClientRect().left;
+          if (coveredWidth > 0) scrollArea.scrollLeft -= coveredWidth;
+        }
+      }
       target.focus({ preventScroll: true });
       if (todayDay.readBlocked) {
         protectedTodayFocusRequest.current = todayFocusRequest;

@@ -138,6 +138,16 @@ test("mounted Activity navigation refocuses today and keyboard entry skips the d
     return document.activeElement?.matches('.activity-month-row--today input[aria-label^=Calls]') &&
       cell && wrap && heading && cell.top >= heading.bottom - 1 && cell.bottom <= wrap.bottom + 1; })()`,
   "offscreen Calls focused and visible below sticky heading");
+  const todayGeometry = await evaluate(`(() => { const row=document.querySelector('.activity-month-row--today').getBoundingClientRect();
+    const wrap=document.querySelector('.activity-month-table-wrap').getBoundingClientRect();
+    const heading=document.querySelector('.activity-month-table thead th').getBoundingClientRect();
+    const totals=document.querySelector('.activity-table-region .activity-month-summary').getBoundingClientRect();
+    const calls=document.activeElement.getBoundingClientRect();
+    return {rowTop:row.top,rowBottom:row.bottom,rowHeight:row.height,wrapTop:wrap.top,wrapBottom:wrap.bottom,
+      headingBottom:heading.bottom,totalsTop:totals.top,callsBottom:calls.bottom,viewportHeight:innerHeight}; })()`);
+  assert.ok(todayGeometry.rowTop >= todayGeometry.headingBottom - 1 &&
+    todayGeometry.rowBottom <= Math.min(todayGeometry.wrapBottom, todayGeometry.totalsTop) - 1,
+  `Today row must be fully visible above saved totals: ${JSON.stringify(todayGeometry)}`);
   await evaluate('[...document.querySelectorAll(".activity-view-toggle button")].find(button => button.textContent === "Calendar").click(); true');
   await waitFor(evaluate, 'Boolean(document.querySelector(".activity-calendar-grid"))', "calendar view");
   await evaluate('document.querySelector("[data-nav-item=activity]").click(); true');
@@ -165,6 +175,80 @@ test("mounted Activity navigation refocuses today and keyboard entry skips the d
   await cdp("Input.dispatchKeyEvent", { type: "rawKeyDown", key: "ArrowUp", code: "ArrowUp", windowsVirtualKeyCode: 38 });
   await cdp("Input.dispatchKeyEvent", { type: "keyUp", key: "ArrowUp", code: "ArrowUp", windowsVirtualKeyCode: 38 });
   assert.equal(await evaluate('document.activeElement.id'), cells[0][1], "Up moves to the previous editable day");
+  assert.deepEqual(await evaluate('window.__qaRuntimeErrors'), []);
+});
+
+test("today navigation reveals the full row across viewport sizes", browserTestOptions, async (t) => {
+  if (!browserPath || typeof WebSocket === "undefined") return t.skip("Requires local Edge/Chrome and Node WebSocket support.");
+  const { cdp, evaluate } = await launch(await getFixture(), "/?qaLateMonthToday=1", t);
+  await waitFor(evaluate, `(() => { const row=document.querySelector('.activity-month-row--today').getBoundingClientRect();
+    const wrap=document.querySelector('.activity-month-table-wrap').getBoundingClientRect();
+    const heading=document.querySelector('.activity-month-table thead th').getBoundingClientRect();
+    return document.activeElement?.matches('.activity-month-row--today input[aria-label^=Calls]') &&
+      row.top >= heading.bottom - 1 && row.bottom <= Math.min(wrap.bottom, innerHeight) + 1; })()`,
+  "full late-month row on initial Activity entry");
+  for (const { width, height, mobile } of [
+    { width: 1440, height: 900, mobile: false },
+    { width: 1024, height: 600, mobile: false },
+    { width: 390, height: 844, mobile: true },
+    { width: 390, height: 600, mobile: true },
+  ]) {
+    await cdp("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile });
+    await evaluate(`(() => { const wrap=document.querySelector('.activity-month-table-wrap');
+      window.scrollTo(0, 0); wrap.scrollTop=0; wrap.scrollLeft=wrap.scrollWidth; return true; })()`);
+    await evaluate('document.querySelector("[data-nav-item=activity]").click(); true');
+    await waitFor(evaluate, `(() => { const row=document.querySelector('.activity-month-row--today').getBoundingClientRect();
+      const wrap=document.querySelector('.activity-month-table-wrap').getBoundingClientRect();
+      const heading=document.querySelector('.activity-month-table thead th').getBoundingClientRect();
+      const calls=document.activeElement?.getBoundingClientRect();
+      const date=document.querySelector('.activity-month-row--today td:first-child').getBoundingClientRect();
+      return document.activeElement?.matches('.activity-month-row--today input[aria-label^=Calls]') &&
+        row.top >= heading.bottom - 1 && row.bottom <= Math.min(wrap.bottom, innerHeight) + 1 &&
+        calls.left >= date.right - 1 && calls.right <= innerWidth + 1; })()`,
+      `full today row and Calls at ${width}x${height}`);
+    const geometry = await evaluate(`(() => { const row=document.querySelector('.activity-month-row--today').getBoundingClientRect();
+      const wrap=document.querySelector('.activity-month-table-wrap').getBoundingClientRect();
+      const heading=document.querySelector('.activity-month-table thead th').getBoundingClientRect();
+      const totals=document.querySelector('.activity-table-region .activity-month-summary').getBoundingClientRect();
+      const bar=document.querySelector('.activity-month-bar').getBoundingClientRect();
+      const calls=document.activeElement.getBoundingClientRect();
+      const date=document.querySelector('.activity-month-row--today td:first-child').getBoundingClientRect();
+      return {rowTop:row.top,rowBottom:row.bottom,rowHeight:row.height,wrapTop:wrap.top,wrapBottom:wrap.bottom,
+        headingBottom:heading.bottom,totalsTop:totals.top,barBottom:bar.bottom,callsLeft:calls.left,
+        callsRight:calls.right,dateRight:date.right,viewportWidth:innerWidth,viewportHeight:innerHeight}; })()`);
+    assert.ok(geometry.rowTop >= Math.max(geometry.headingBottom, geometry.barBottom) - 1 &&
+      geometry.rowBottom <= Math.min(geometry.wrapBottom, geometry.totalsTop, geometry.viewportHeight) + 1 &&
+      geometry.callsLeft >= geometry.dateRight - 1 && geometry.callsRight <= geometry.viewportWidth + 1,
+    `Full today row and Calls must fit at ${width}x${height}: ${JSON.stringify(geometry)}`);
+  }
+  await cdp("Emulation.setDeviceMetricsOverride", { width: 1024, height: 720, deviceScaleFactor: 1, mobile: false });
+  await evaluate('document.body.style.zoom="125%"; true');
+  await evaluate('(() => { const wrap=document.querySelector(".activity-month-table-wrap"); wrap.scrollTop=0; return true; })()');
+  assert.equal(await evaluate('(() => { const row=document.querySelector(".activity-month-row--today").getBoundingClientRect(); const wrap=document.querySelector(".activity-month-table-wrap").getBoundingClientRect(); return row.top >= wrap.bottom; })()'), true,
+    "today starts below the table viewport before the zoomed navigation");
+  await evaluate('document.querySelector("[data-nav-item=activity]").click(); true');
+  await waitFor(evaluate, `(() => { const row=document.querySelector('.activity-month-row--today').getBoundingClientRect();
+    const wrap=document.querySelector('.activity-month-table-wrap').getBoundingClientRect();
+    const heading=document.querySelector('.activity-month-table thead th').getBoundingClientRect();
+    return document.activeElement?.matches('.activity-month-row--today input[aria-label^=Calls]') &&
+      row.top >= heading.bottom - 1 && row.bottom <= Math.min(wrap.bottom, innerHeight) + 1; })()`,
+  "full today row at 125% CSS zoom");
+  const beforeEntry = await evaluate('({tableScroll:document.querySelector(".activity-month-table-wrap").scrollTop,pageScroll:scrollY,rowTop:document.querySelector(".activity-month-row--today").getBoundingClientRect().top})');
+  await enterCalls(evaluate, "17");
+  await waitFor(evaluate, 'window.__qa.saves.length > 0 && document.querySelector(".activity-save-dock span")?.textContent === "Saved"', "confirmed synthetic autosave after typing");
+  await cdp("Input.dispatchKeyEvent", { type: "rawKeyDown", key: "Tab", code: "Tab", windowsVirtualKeyCode: 9 });
+  await cdp("Input.dispatchKeyEvent", { type: "keyUp", key: "Tab", code: "Tab", windowsVirtualKeyCode: 9 });
+  assert.match(await evaluate('document.activeElement.getAttribute("aria-label")'), /^Talk Time \(Minutes\) for /);
+  await cdp("Input.dispatchKeyEvent", { type: "rawKeyDown", key: "Tab", code: "Tab", windowsVirtualKeyCode: 9, modifiers: 8 });
+  await cdp("Input.dispatchKeyEvent", { type: "keyUp", key: "Tab", code: "Tab", windowsVirtualKeyCode: 9, modifiers: 8 });
+  assert.match(await evaluate('document.activeElement.getAttribute("aria-label")'), /^Calls for /);
+  const afterEntry = await evaluate('({tableScroll:document.querySelector(".activity-month-table-wrap").scrollTop,pageScroll:scrollY,rowTop:document.querySelector(".activity-month-row--today").getBoundingClientRect().top})');
+  assert.ok(Math.abs(afterEntry.tableScroll - beforeEntry.tableScroll) <= 1 &&
+    Math.abs(afterEntry.pageScroll - beforeEntry.pageScroll) <= 1 &&
+    Math.abs(afterEntry.rowTop - beforeEntry.rowTop) <= 1,
+  `Typing, autosave, Tab and Shift+Tab must not move today's row: ${JSON.stringify({beforeEntry, afterEntry})}`);
+  await evaluate('document.body.style.zoom=""; true');
+  await cdp("Emulation.clearDeviceMetricsOverride");
   assert.deepEqual(await evaluate('window.__qaRuntimeErrors'), []);
 });
 
@@ -1369,7 +1453,8 @@ async function prepareFixture(outDir, source = entry) {
   });
   writeFileSync(path.join(outDir, "style.css"), readFileSync(path.join(appDir, "src/app/globals.css")));
   const weekendClock = 'if(new URLSearchParams(location.search).has("qaWeekendToday")){const NativeDate=Date;const fixed=Date.parse("2026-10-24T17:00:00Z");window.Date=class extends NativeDate{constructor(...args){super(...(args.length?args:[fixed]));}static now(){return fixed;}}}';
-  writeFileSync(path.join(outDir, "index.html"), '<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/style.css"></head><body style="margin:0"><div id="root"></div><script>window.__qaRuntimeErrors=[];window.addEventListener("error",event=>window.__qaRuntimeErrors.push(event.message));window.addEventListener("unhandledrejection",event=>window.__qaRuntimeErrors.push(String(event.reason)));</script><script>' + weekendClock + '</script><script src="/bundle.js"></script></body></html>');
+  const lateMonthClock = 'if(new URLSearchParams(location.search).has("qaLateMonthToday")){const NativeDate=Date;const fixed=Date.parse("2026-10-30T17:00:00Z");window.Date=class extends NativeDate{constructor(...args){super(...(args.length?args:[fixed]));}static now(){return fixed;}}}';
+  writeFileSync(path.join(outDir, "index.html"), '<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/style.css"></head><body style="margin:0"><div id="root"></div><script>window.__qaRuntimeErrors=[];window.addEventListener("error",event=>window.__qaRuntimeErrors.push(event.message));window.addEventListener("unhandledrejection",event=>window.__qaRuntimeErrors.push(String(event.reason)));</script><script>' + weekendClock + lateMonthClock + '</script><script src="/bundle.js"></script></body></html>');
 }
 
 let fixturePromise;
