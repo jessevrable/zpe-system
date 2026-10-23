@@ -2,9 +2,9 @@ DOC_ID: ZPE-BUILD-002
 DOC_TITLE: Build Target Routing Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 2.41
+VERSION: 2.42
 CREATED_DATE: 2026-05-20
-LAST_UPDATED: 2026-10-20
+LAST_UPDATED: 2026-10-23
 LAST_APPROVED: PENDING
 OWNER: Zimmerman Performance Engine
 
@@ -1399,6 +1399,26 @@ IMPLEMENTATION_EXECUTION_BLOCKERS:
 - The explicit owner task, clean verified base, exact bounded paths and applicable remaining limits must be maintained for candidate execution.
 - B084's ACTIVE scoped source adoption and technical candidate results do not authorize merge, deployment, live deletion, operator/scope configuration or production authority.
 - Material history, unknown dependency, stale source, failed Activity/session fence or unresolved review defect stops the affected candidate slice.
+
+SELECTED_TARGET_ROUTE:
+TARGET_ID: AGENCY_SETUP_POSITIONS_GOALS_AND_STANDINGS_SOURCE_REVIEW
+TARGET_STATE: CANDIDATE_TARGET
+TARGET_SUMMARY: B087 is a DRAFT review candidate for the requested three-page Setup, positions and goals, agency settings, and manual Allstate/VC standings. Current B077 explicitly excludes Goals administration and B087 does not control current truth or authorize implementation.
+REQUIRED_SOURCE_READS:
+- 20-build-readiness/ZPE-BUILD-065_AGENCY_SETUP_PAGE_DEFINITION_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-077_AGENCY_SETUP_UNIFIED_USER_SETUP_AND_FIRST_SIGN_IN_IMPLEMENTATION_AUTHORIZATION_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-083_ADMIN_PERSONAL_REP_PARTICIPATION_AMENDMENT.md
+- 20-build-readiness/ZPE-BUILD-084_AGENCY_SETUP_RELIABLE_SETUP_AND_NO_HISTORY_DELETION_AMENDMENT.md
+- 10-domains/goals/ZPE-GOALS-001_GOALS_AND_TARGETS_BOUNDARY_CONTRACT.md
+- 10-domains/time/ZPE-TIME-001_OPERATIONAL_CALENDAR_PERIOD_AND_WORKDAY_BOUNDARY_CONTRACT.md
+- 10-domains/outputs/ZPE-OUTPUT-003_AGENCY_ALLSTATE_ITEM_OVERRIDE_OUTPUT_AUTHORITY_CONTRACT.md
+- 10-domains/competition/ZPE-COMPETITION-001_COMPETITION_AND_LEADERBOARD_AUTHORITY_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-087_AGENCY_SETUP_POSITIONS_GOALS_AND_STANDINGS_SOURCE_CANDIDATE.md as DRAFT, non-controlling review context only
+OUTPUT_LIMIT: Source-alignment and owner-adoption review only; no runtime code, schema, security rules, deployment, production migration, live records, or implementation authorization from this route.
+IMPLEMENTATION_EXECUTION_BLOCKERS:
+- Directly owning domain and build source decisions for the proposed behaviors are not yet adopted and routed.
+- B087 remains DRAFT and has no planning-use or implementation authority.
+- An exact future target and explicit human implementation invocation are required after source adoption.
 
 ---
 

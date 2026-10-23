@@ -2,7 +2,7 @@ DOC_ID: ZPE-REGISTRY-1
 DOC_TITLE: Repository Source Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 5.50
+VERSION: 5.51
 CREATED_DATE: 2026-05-18
 LAST_UPDATED: 2026-10-23
 LAST_APPROVED: PENDING
@@ -1057,6 +1057,22 @@ READ_NEXT:
 - 20-build-readiness/ZPE-BUILD-086_AGENCY_ADMIN_ACTIVITY_REVIEW_AND_AMENDMENT.md
 CONTROLS_SUMMARY: Revised ACTIVE B086 amends only its declared AUTH-004, B062, B073 and B077 scopes for server-authorized same-agency ADMIN selected-rep Activity review, audited existing-row amendment and bounded expected-absent nonfuture day creation once adopted and merged to main. An otherwise eligible ADMIN create has no extra historical cutoff; future dates remain blocked. The preceding owners retain unrelated authority.
 DOES_NOT_CONTROL_SUMMARY: B086 does not grant live permissions by status alone, permit bulk backfill, future dates, inactive or TEST targets, cross-agency access, custom roles, unrelated shared feeds, or approve merge or deployment.
+
+SOURCE_FAMILY_ROUTE:
+ROUTE_ID: AGENCY_SETUP_POSITIONS_GOALS_STANDINGS_SOURCE_CANDIDATE
+ROUTING_FAMILY: BUILD_READINESS
+MIGRATION_STATUS: CREATED_DRAFT
+CURRENT_PATHS:
+- 20-build-readiness/ZPE-BUILD-087_AGENCY_SETUP_POSITIONS_GOALS_AND_STANDINGS_SOURCE_CANDIDATE.md
+READ_FIRST:
+- 20-build-readiness/ZPE-BUILD-065_AGENCY_SETUP_PAGE_DEFINITION_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-077_AGENCY_SETUP_UNIFIED_USER_SETUP_AND_FIRST_SIGN_IN_IMPLEMENTATION_AUTHORIZATION_CONTRACT.md
+- 10-domains/goals/ZPE-GOALS-001_GOALS_AND_TARGETS_BOUNDARY_CONTRACT.md
+- 10-domains/outputs/ZPE-OUTPUT-003_AGENCY_ALLSTATE_ITEM_OVERRIDE_OUTPUT_AUTHORITY_CONTRACT.md
+READ_NEXT:
+- 20-build-readiness/ZPE-BUILD-087_AGENCY_SETUP_POSITIONS_GOALS_AND_STANDINGS_SOURCE_CANDIDATE.md
+CONTROLS_SUMMARY: B087 is DRAFT and controls no current product or implementation truth.
+DOES_NOT_CONTROL_SUMMARY: B087 does not amend the ACTIVE owners, approve source adoption, or authorize runtime implementation, merge, deployment, or production-data writes.
 
 ---
 
