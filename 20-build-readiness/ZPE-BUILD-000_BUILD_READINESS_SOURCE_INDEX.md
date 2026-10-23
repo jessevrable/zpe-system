@@ -1061,7 +1061,7 @@ ENTRY_DOC_ID: ZPE-BUILD-086
 ENTRY_DOC_TITLE: Agency Admin Activity Review and Amendment
 CURRENT_PATH: 20-build-readiness/ZPE-BUILD-086_AGENCY_ADMIN_ACTIVITY_REVIEW_AND_AMENDMENT.md
 ENTRY_STATUS: ACTIVE
-OWNERSHIP_SUMMARY: Revised ACTIVE scoped amendment for standard-role, same-agency ADMIN selected-rep Activity reads, revision-checked existing-row amendments and expected-absent creation of one selected nonfuture day. An earliest historical create date remains an owner decision before adoption or implementation.
+OWNERSHIP_SUMMARY: Revised ACTIVE scoped amendment for standard-role, same-agency ADMIN selected-rep Activity reads, revision-checked existing-row amendments and expected-absent creation of one selected nonfuture day. An otherwise eligible ADMIN create has no extra historical cutoff; source adoption and implementation remain separate gates.
 PRIMARY_ROUTING_USE: Read with AUTH-001/002/004, ACTIVITY-001/004/005, B062, B073, B077, B083 and B085. B086 controls only its declared AMENDS scope once merged to main; own-Rep personal paths and unrelated owner rules remain intact. This entry does not grant live permissions or implementation by itself.
 
 ---
@@ -1518,7 +1518,7 @@ NUMBERING_STATUS:
 NUMBERING_DOC_ID: ZPE-BUILD-086
 NUMBERING_STATE: ASSIGNED_ACTIVE
 PATH: 20-build-readiness/ZPE-BUILD-086_AGENCY_ADMIN_ACTIVITY_REVIEW_AND_AMENDMENT.md
-NOTES: Revised ACTIVE scope would add bounded expected-absent nonfuture day creation after an earliest historical date decision and owner merge; no live grant, merge or implementation approval follows from status. Next unassigned build number is ZPE-BUILD-087.
+NOTES: Revised ACTIVE scope would add bounded expected-absent nonfuture day creation without an extra historical cutoff only after owner source adoption and merge; no live grant, merge or implementation approval follows from status. Next unassigned build number is ZPE-BUILD-087.
 
 ---
 

@@ -833,7 +833,7 @@ READ_VERIFY_WITH:
 - 10-domains/activity/ZPE-ACTIVITY-004_ACTIVITY_CORRECTION_AND_SUPERSESSION_WORKFLOW_CONTRACT.md
 - 10-domains/activity/ZPE-ACTIVITY-005_ACTIVITY_AUDIT_AND_TRACE_BOUNDARY_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-085_ACTIVITY_ENTRY_SEMANTICS_AND_AUTOSAVE_AMENDMENT.md
-ANSWER_LIMIT: Revised B086's same-agency ADMIN selected-rep read, existing-row amendment and expected-absent nonfuture day create are separate server-authorized boundaries once the earliest historical date is decided, source is adopted and implementation is approved; B073's own-Rep personal path remains self-only. A role title, selector or visible row does not grant authority, and source status does not activate live permissions or authorize merge or deployment.
+ANSWER_LIMIT: Revised B086's same-agency ADMIN selected-rep read, existing-row amendment and expected-absent nonfuture day create are separate server-authorized boundaries once source is adopted and implementation is approved. An otherwise eligible ADMIN create has no extra historical cutoff; future dates remain blocked. B073's own-Rep personal path remains self-only. A role title, selector or visible row does not grant authority, and source status does not activate live permissions or authorize merge or deployment.
 
 ---
 

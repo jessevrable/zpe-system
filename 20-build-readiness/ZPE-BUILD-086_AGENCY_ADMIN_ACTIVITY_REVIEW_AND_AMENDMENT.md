@@ -122,7 +122,7 @@ SKELETON_CHECKPOINT:
 The adoption retains B086's DOC_ID, CHANGE type, build-readiness path, owner, declared scope, dependencies, non-owned areas and implementation test gates. It changes DRAFT to ACTIVE, records the separate owner decision, updates the affected B073/B062/B077/AUTH-004 amendment pointers and retrieval routes, and preserves server-verified role, agency, target, revision and audit safeguards. The earlier candidate approval remains historical. No application code, live grant, data or merge is changed by this checkpoint.
 
 2026-10-23_CANDIDATE_EXPANSION:
-Jesse approved preparing a source and implementation draft for same-agency ADMIN creation on an absent nonfuture Activity day, including older locked months, through the verified parent task on 2026-10-23; owner message Sentinel_6a661c15751c81919a216a7f16c38c74. This decision does not approve this source revision's merge, a live grant, deployment, or production-data entry. The earliest permitted historical date is not defined by existing source and remains an owner decision before this candidate can be adopted or implemented. The earlier 2026-10-22 source-adoption limit above remains a historical record of version 0.2 and is not retroactively rewritten.
+Jesse approved preparing a source and implementation draft for same-agency ADMIN creation on an absent nonfuture Activity day, including older locked months, through the verified parent task on 2026-10-23; owner message Sentinel_6a661c15751c81919a216a7f16c38c74. Jesse subsequently chose no extra historical cutoff for ADMIN creation on a valid past or current day, while future dates stay blocked; owner message Sentinel_c10d283c9dcc8191a60f5c413f4f9149 on 2026-10-23. These decisions do not approve this source revision's merge, a live grant, deployment, or production-data entry. The earlier 2026-10-22 source-adoption limit above remains a historical record of version 0.2 and is not retroactively rewritten.
 
 ---
 
@@ -187,7 +187,7 @@ CREATE_RULE:
 An individually selected, currently eligible Rep's genuinely absent nonfuture Activity day may be created by a currently authorized agency ADMIN through a separate server-checked create action, including an older locked month. A saved zero-only row is present history and remains an amendment target, not an absent day. An incomplete, failed, unauthorized or stale read must not be treated as proof of absence.
 
 DATE_DECISION_RULE:
-This candidate establishes no earliest historical date. Whether a minimum eligible date is required remains an explicit owner decision before this source revision is adopted or the create path is implemented. No client or server may invent a cutoff from a Rep name, current status, page month, or the self-edit window.
+For an otherwise eligible selected Rep, ADMIN creation of a genuinely absent day has no additional earliest historical cutoff: any valid past or current effective Activity date may be selected, including an older locked month. Existing date validation and target eligibility still apply. Future dates remain blocked. No client or server may invent a cutoff from a Rep name, current status, page month, or the self-edit window.
 
 ZERO_AND_DETAIL_RULE:
 An empty or zero-only form must not create an official row. Meaningful text detail alone may create a preserved, audited row, but does not make the day active; only an accepted positive numeric Activity value does so under B085. Existing validation and required detail rules still apply.
@@ -227,7 +227,7 @@ ACCEPTANCE_CRITERIA:
 - ADMIN without personal Rep participation can use agency review only after current role/capability verification; own-Rep participation grants no cross-rep authority by itself.
 - Missing, inactive, TEST, revoked and unauthorized actors or targets fail closed without leaking a row or accepting a write.
 - Transaction-time revocation, target lifecycle/deletion-fence changes and row revision races fail closed even when preflight or UI checks had passed.
-- Older-month amendments and individually selected absent-day creates require AMEND_ACTIVITY, validation and explicit affected-rep context; no earliest historical date is adopted until the owner decides that boundary.
+- Older-month amendments and individually selected absent-day creates require AMEND_ACTIVITY, validation and explicit affected-rep context; an eligible ADMIN create has no extra historical cutoff but future dates remain blocked.
 - An absent-day CREATE fails on concurrent Rep/Admin creation, keeps the pending draft and records prior state as ABSENT; a saved zero-only row remains revision-checked history.
 - Empty and zero-only forms do not create a row; accepted meaningful note-only records remain non-active under B085.
 - Concurrent rep/Admin edits, stale revisions, retries and uncertain outcomes never silently overwrite newer official values.

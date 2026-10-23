@@ -301,7 +301,7 @@ SECTION_SCOPE:
 - IMPLEMENTATION_CONTAINMENT
 
 ACTIVE_SCOPED_AMENDMENT:
-ZPE-BUILD-086 separately defines the server-authorized ADMIN selected-rep read, existing-row amendment and individually selected absent-day create artifact boundary once its revised source is adopted and merged to main. The B073 list below remains limited to the original current-Rep self-entry and personal-read slice; it must not be used as an ADMIN authorization shortcut. The historical earliest-date decision in B086 remains unresolved.
+ZPE-BUILD-086 separately defines the server-authorized ADMIN selected-rep read, existing-row amendment and individually selected absent-day create artifact boundary once its revised source is adopted and merged to main. The B073 list below remains limited to the original current-Rep self-entry and personal-read slice; it must not be used as an ADMIN authorization shortcut. B086 permits an otherwise eligible ADMIN create on any valid past or current day without an extra historical cutoff; future dates remain blocked.
 
 STATEMENT:
 A future human-invoked B073 implementation may touch only artifact classes needed to implement the first production Activity truth slice.
@@ -339,7 +339,7 @@ SECTION_SCOPE:
 - DOWNSTREAM_SCOPE_CONTROL
 
 ACTIVE_SCOPED_AMENDMENT:
-ZPE-BUILD-086 narrows the ADMIN read and write exclusions below only for separately authorized same-agency ADMIN review of an eligible selected rep, revision-checked correction of an existing row and expected-absent creation of one selected nonfuture day after the revised source is adopted. Its source adoption does not grant live permission or implementation by itself. Bulk missing-day backfill, future dates, MANAGER expansion, shared outputs, imports, migrations, reports, exports and all other blocked classes remain blocked. The earliest historical create date remains an owner decision under B086.
+ZPE-BUILD-086 narrows the ADMIN read and write exclusions below only for separately authorized same-agency ADMIN review of an eligible selected rep, revision-checked correction of an existing row and expected-absent creation of one selected nonfuture day after the revised source is adopted. Its source adoption does not grant live permission or implementation by itself. Bulk missing-day backfill, future dates, MANAGER expansion, shared outputs, imports, migrations, reports, exports and all other blocked classes remain blocked. B086 adds no historical cutoff for an otherwise eligible ADMIN create.
 
 STATEMENT:
 B073 does not authorize future implementation of artifacts or behavior outside the first production Activity truth slice.
@@ -404,7 +404,7 @@ SECTION_SCOPE:
 - OFFICIAL_ACTIVITY_ROW_WRITE
 
 ACTIVE_SCOPED_AMENDMENT:
-ZPE-BUILD-085 extends entered-day and zero-as-blank meaning and confirmed autosave protection for this own-Rep path without erasing accepted zero-row history. ZPE-BUILD-086 defines separate same-agency ADMIN amendment of existing rows and expected-absent create of one selected nonfuture day, including older dates only after its earliest-date boundary is decided; it does not turn this self-entry path into an arbitrary selected-rep writer. Every B073 self-entry identity, mapping, lifecycle, validation, revision, trace, protected-state and B084 deletion-fence requirement remains applicable to self-entry.
+ZPE-BUILD-085 extends entered-day and zero-as-blank meaning and confirmed autosave protection for this own-Rep path without erasing accepted zero-row history. ZPE-BUILD-086 defines separate same-agency ADMIN amendment of existing rows and expected-absent create of one selected nonfuture day, including any valid older date without an extra historical cutoff; it does not turn this self-entry path into an arbitrary selected-rep writer. Every B073 self-entry identity, mapping, lifecycle, validation, revision, trace, protected-state and B084 deletion-fence requirement remains applicable to self-entry.
 
 STATEMENT:
 The future production write path may create or update only the current mapped active non-test rep's own official Activity row.

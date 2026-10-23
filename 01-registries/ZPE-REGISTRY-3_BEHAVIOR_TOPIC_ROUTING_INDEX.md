@@ -724,7 +724,7 @@ READ_VERIFY_WITH:
 - 10-domains/activity/ZPE-ACTIVITY-004_ACTIVITY_CORRECTION_AND_SUPERSESSION_WORKFLOW_CONTRACT.md
 - 10-domains/activity/ZPE-ACTIVITY-005_ACTIVITY_AUDIT_AND_TRACE_BOUNDARY_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-085_ACTIVITY_ENTRY_SEMANTICS_AND_AUTOSAVE_AMENDMENT.md
-ANSWER_LIMIT: Revised B086 allows separate server-authorized same-agency ADMIN review, audited amendment of an eligible existing row and bounded expected-absent creation of one selected nonfuture day, including older dates only after the earliest historical date decision, source adoption and required implementation. REP self-only and B073 personal paths remain unchanged. Source status does not grant live permission, implementation or merge authority.
+ANSWER_LIMIT: Revised B086 allows separate server-authorized same-agency ADMIN review, audited amendment of an eligible existing row and bounded expected-absent creation of one selected nonfuture day, including any valid older date without an extra historical cutoff only after source adoption and required implementation. REP self-only and B073 personal paths remain unchanged. Source status does not grant live permission, implementation or merge authority.
 
 ---
 

@@ -446,7 +446,7 @@ SECTION_SCOPE:
 - OPERATIONAL_ACTION_AUTHORIZATION
 
 ACTIVE_SCOPED_AMENDMENT:
-ZPE-BUILD-086 supplies separately authorized ADMIN correction of an eligible selected rep's existing row and bounded expected-absent creation of one selected nonfuture day, including older locked months only after the earliest-date decision is resolved. Both actions require actor-versus-owner trace. It does not authorize bulk backfill, future dates, cross-agency targets, MANAGER or VIEWER expansion, or a live grant by source status alone.
+ZPE-BUILD-086 supplies separately authorized ADMIN correction of an eligible selected rep's existing row and bounded expected-absent creation of one selected nonfuture day, including older locked months without an extra historical cutoff once the revised source is adopted. Both actions require actor-versus-owner trace. It does not authorize bulk backfill, future dates, cross-agency targets, MANAGER or VIEWER expansion, or a live grant by source status alone.
 
 SELF_EDIT_RULE:
 Recent own-row self-edit remains bounded by B061's current month plus previous two calendar months where permission and validation allow.

@@ -1502,7 +1502,7 @@ HIGH_RISK: YES
 DEFAULT_ROLE_INCLUSION:
 - ADMIN with ALL_REPS only for the ACTIVE B086 same-agency overlay after the required versioned template and assignment-compatibility transition; no live grant follows from source adoption
 FUTURE_SOURCE_REQUIRED_BEFORE_IMPLEMENTATION: YES
-B086_SCOPED_SOURCE_EXCEPTION: ACTIVE B086 supplies the source only for its stated ADMIN overlay: revision-checked amendment of a saved row and, once B086's reviewed absent-day expansion is adopted with its historical-date boundary resolved, expected-absent creation of one eligible nonfuture same-agency Rep Activity day. Any MANAGER, other-scope, bulk backfill or broader correction use still requires later ACTIVE source and a separate human implementation decision. This pointer does not activate a live permission or authorize implementation against an unmerged source candidate.
+B086_SCOPED_SOURCE_EXCEPTION: ACTIVE B086 supplies the source only for its stated ADMIN overlay: revision-checked amendment of a saved row and, once B086's reviewed absent-day expansion is adopted, expected-absent creation of one eligible nonfuture same-agency Rep Activity day without an extra historical cutoff. Any MANAGER, other-scope, bulk backfill or broader correction use still requires later ACTIVE source and a separate human implementation decision. This pointer does not activate a live permission or authorize implementation against an unmerged source candidate.
 
 PERMISSION_ENTRY:
 PERMISSION_ID: REVIEW_HOUSEHOLD_DETAIL

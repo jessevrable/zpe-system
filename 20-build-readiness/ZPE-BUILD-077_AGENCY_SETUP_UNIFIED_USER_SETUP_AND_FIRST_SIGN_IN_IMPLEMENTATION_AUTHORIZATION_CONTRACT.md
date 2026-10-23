@@ -761,7 +761,7 @@ ROLE_RUNTIME_SCOPE:
 ROLE_ID: ADMIN
 AUTHORIZED_INITIAL_BEHAVIOR: Agency Setup visibility and the exact protected user, role, Rep Profile, provider-link preparation, access, and audit mutations defined by B077 when explicit AUTH-004 permissions resolve.
 NOT_AUTHORIZED: Magic unrestricted authority, direct Firestore access, unrelated admin settings, user impersonation, broad audit browsing, source approval, or merge authority.
-ACTIVE_SCOPED_AMENDMENT: ZPE-BUILD-086 adds only a separate server-verified same-agency ADMIN selected-rep Activity read, existing-row amendment and bounded expected-absent day creation boundary after its source adoption, the historical earliest-date decision, and the versioned locked-template and assignment-compatibility transition. B077's ADMIN admission does not require personal Rep participation and does not itself grant Activity capability; selected context is never user impersonation or an override of the admission and authorization checks above.
+ACTIVE_SCOPED_AMENDMENT: ZPE-BUILD-086 adds only a separate server-verified same-agency ADMIN selected-rep Activity read, existing-row amendment and bounded expected-absent nonfuture day creation boundary after its source adoption and the versioned locked-template and assignment-compatibility transition. An otherwise eligible ADMIN create has no extra historical cutoff. B077's ADMIN admission does not require personal Rep participation and does not itself grant Activity capability; selected context is never user impersonation or an override of the admission and authorization checks above.
 
 ROLE_RUNTIME_SCOPE:
 ROLE_ID: REP
