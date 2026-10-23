@@ -2,9 +2,9 @@ DOC_ID: ZPE-BUILD-002
 DOC_TITLE: Build Target Routing Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 2.41
+VERSION: 2.42
 CREATED_DATE: 2026-05-20
-LAST_UPDATED: 2026-10-20
+LAST_UPDATED: 2026-10-23
 LAST_APPROVED: PENDING
 OWNER: Zimmerman Performance Engine
 
@@ -1399,6 +1399,34 @@ IMPLEMENTATION_EXECUTION_BLOCKERS:
 - The explicit owner task, clean verified base, exact bounded paths and applicable remaining limits must be maintained for candidate execution.
 - B084's ACTIVE scoped source adoption and technical candidate results do not authorize merge, deployment, live deletion, operator/scope configuration or production authority.
 - Material history, unknown dependency, stale source, failed Activity/session fence or unresolved review defect stops the affected candidate slice.
+
+SELECTED_TARGET_ROUTE:
+TARGET_ID: AGENCY_SETUP_POSITIONS_GOALS_AND_STANDINGS_TRANCHE
+TARGET_STATE: AUTHORIZED_FOR_FUTURE_HUMAN_INVOKED_IMPLEMENTATION_ONLY_AFTER_HUMAN_REVIEWED_MERGE
+TARGET_SUMMARY: ACTIVE B087 is a scoped amendment for the three-page Setup, positions and goals, agency settings, and dated manual Allstate/VC item actuals. It replaces B077's workspace and goals exclusion only for this bounded target.
+REQUIRED_SOURCE_READS:
+- 20-build-readiness/ZPE-BUILD-065_AGENCY_SETUP_PAGE_DEFINITION_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-077_AGENCY_SETUP_UNIFIED_USER_SETUP_AND_FIRST_SIGN_IN_IMPLEMENTATION_AUTHORIZATION_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-083_ADMIN_PERSONAL_REP_PARTICIPATION_AMENDMENT.md
+- 20-build-readiness/ZPE-BUILD-084_AGENCY_SETUP_RELIABLE_SETUP_AND_NO_HISTORY_DELETION_AMENDMENT.md
+- 10-domains/goals/ZPE-GOALS-001_GOALS_AND_TARGETS_BOUNDARY_CONTRACT.md
+- 10-domains/authorization/ZPE-AUTH-002_OPERATIONAL_ACTION_AUTHORIZATION_CONTRACT.md
+- 10-domains/authorization/ZPE-AUTH-003_OPERATIONAL_ROLE_AND_SCOPE_BOUNDARY_CONTRACT.md
+- 10-domains/authorization/ZPE-AUTH-004_ROLE_TEMPLATE_CUSTOM_ROLE_PERMISSION_SCOPE_AND_DEPENDENCY_BOUNDARY_CONTRACT.md
+- 10-domains/activity/ZPE-ACTIVITY-004_ACTIVITY_CORRECTION_AND_SUPERSESSION_WORKFLOW_CONTRACT.md
+- 10-domains/activity/ZPE-ACTIVITY-006_ACTIVITY_BUSINESS_METRIC_CATALOG_CONTRACT.md
+- 10-domains/time/ZPE-TIME-001_OPERATIONAL_CALENDAR_PERIOD_AND_WORKDAY_BOUNDARY_CONTRACT.md
+- 10-domains/outputs/ZPE-OUTPUT-003_AGENCY_ALLSTATE_ITEM_OVERRIDE_OUTPUT_AUTHORITY_CONTRACT.md
+- 10-domains/truth/ZPE-TRUTH-001_OPERATIONAL_TRUTH_AND_FRESHNESS_SEMANTICS_CONTRACT.md
+- 10-domains/computation/ZPE-COMP-002_OPERATIONAL_FORMULA_AND_DERIVED_METRIC_CALCULATION_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-064_HOME_OPERATING_OVERVIEW_MODE_RESPONSIBILITY_BOUNDARY_CONTRACT.md
+- 10-domains/competition/ZPE-COMPETITION-001_COMPETITION_AND_LEADERBOARD_AUTHORITY_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-087_AGENCY_SETUP_POSITIONS_GOALS_AND_STANDINGS_SOURCE_CANDIDATE.md as ACTIVE scoped amendment after human-reviewed source merge
+OUTPUT_LIMIT: Bounded frontend, server-authorized reads/writes, compatible persistence, audit, synthetic tests, and a separate draft implementation PR after exact human invocation; no security-rule change, deployment, production migration, live records, runtime merge, or IAM/credential change.
+IMPLEMENTATION_EXECUTION_BLOCKERS:
+- B087 must be human-reviewed and merged as ACTIVE source before implementation starts.
+- The exact target must be invoked by a human and current main, current owner source, and implementation evidence refreshed.
+- Actual source drift, missing source authority, or failed validation stops the affected runtime slice.
 
 ---
 

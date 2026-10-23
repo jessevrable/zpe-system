@@ -2,7 +2,7 @@ DOC_ID: ZPE-BUILD-000
 DOC_TITLE: Build Readiness Source Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 3.55
+VERSION: 3.56
 CREATED_DATE: 2026-05-20
 LAST_UPDATED: 2026-10-23
 LAST_APPROVED: PENDING
@@ -1064,6 +1064,14 @@ ENTRY_STATUS: ACTIVE
 OWNERSHIP_SUMMARY: Revised ACTIVE scoped amendment for standard-role, same-agency ADMIN selected-rep Activity reads, revision-checked existing-row amendments and expected-absent creation of one selected nonfuture day. An otherwise eligible ADMIN create has no extra historical cutoff; source adoption and implementation remain separate gates.
 PRIMARY_ROUTING_USE: Read with AUTH-001/002/004, ACTIVITY-001/004/005, B062, B073, B077, B083 and B085. B086 controls only its declared AMENDS scope once merged to main; own-Rep personal paths and unrelated owner rules remain intact. This entry does not grant live permissions or implementation by itself.
 
+INDEX_ENTRY:
+ENTRY_DOC_ID: ZPE-BUILD-087
+ENTRY_DOC_TITLE: Agency Setup Positions Goals and Standings Scoped Amendment
+CURRENT_PATH: 20-build-readiness/ZPE-BUILD-087_AGENCY_SETUP_POSITIONS_GOALS_AND_STANDINGS_SOURCE_CANDIDATE.md
+ENTRY_STATUS: ACTIVE
+OWNERSHIP_SUMMARY: Scoped amendment for three Setup pages, performance positions, official goal baselines, holidays, dated agency Allstate actuals, independent VC item actuals, and audited agency changes.
+PRIMARY_ROUTING_USE: Read with its exact owning sources after human-reviewed source merge. B087 establishes a bounded future human-invoked implementation target but does not authorize runtime merge, deployment, or live writes.
+
 ---
 
 SECTION_ID: BUILD_READINESS_NUMBERING_STATUS_ENTRIES
@@ -1492,7 +1500,7 @@ NOTES: Active exact PR #249 source-only warning-evidence route. Future B004/B005
 
 NUMBERING_STATUS:
 NUMBERING_DOC_ID: ZPE-BUILD-082
-NUMBERING_STATE: ASSIGNED_DRAFT
+NUMBERING_STATE: ASSIGNED_ACTIVE
 PATH: 20-build-readiness/ZPE-BUILD-082_B078_RUNTIME_FIREBASE_AUTHENTICATION_IAM_SCOPE_AMENDMENT.md
 NOTES: Draft scoped B078 runtime Firebase Auth IAM amendment for a two-permission project role; no source promotion, app artifact, IAM, Firebase Auth, build, deployment, or merge authority.
 
@@ -1518,7 +1526,13 @@ NUMBERING_STATUS:
 NUMBERING_DOC_ID: ZPE-BUILD-086
 NUMBERING_STATE: ASSIGNED_ACTIVE
 PATH: 20-build-readiness/ZPE-BUILD-086_AGENCY_ADMIN_ACTIVITY_REVIEW_AND_AMENDMENT.md
-NOTES: Revised ACTIVE scope would add bounded expected-absent nonfuture day creation without an extra historical cutoff only after owner source adoption and merge; no live grant, merge or implementation approval follows from status. Next unassigned build number is ZPE-BUILD-087.
+NOTES: Revised ACTIVE scope would add bounded expected-absent nonfuture day creation without an extra historical cutoff only after owner source adoption and merge; no live grant, merge or implementation approval follows from status.
+
+NUMBERING_STATUS:
+NUMBERING_DOC_ID: ZPE-BUILD-087
+NUMBERING_STATE: ASSIGNED_DRAFT
+PATH: 20-build-readiness/ZPE-BUILD-087_AGENCY_SETUP_POSITIONS_GOALS_AND_STANDINGS_SOURCE_CANDIDATE.md
+NOTES: Scoped Agency Setup amendment after human-reviewed source merge; next unassigned build number is ZPE-BUILD-088.
 
 ---
 

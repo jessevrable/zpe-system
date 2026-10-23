@@ -2,7 +2,7 @@ DOC_ID: ZPE-REGISTRY-3
 DOC_TITLE: Behavior Topic Routing Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 1.14
+VERSION: 1.15
 CREATED_DATE: 2026-05-18
 LAST_UPDATED: 2026-10-23
 LAST_APPROVED: PENDING
@@ -661,6 +661,31 @@ READ_CONTROLLING_SOURCE:
 READ_VERIFY_WITH:
 - 20-build-readiness/ZPE-BUILD-063_HOME_SURFACE_IDENTITY_AND_ROLE_CAPABILITY_MODE_BOUNDARY_CONTRACT.md
 ANSWER_LIMIT: Read B077 and AUTH-004 with ACTIVE B083 for explicit eligible Admin participation under one ADMIN role and a separately scoped own-Rep context. Preserve base Admin admission when optional personal eligibility fails. No role union, impersonation, custom editor, migration or independent implementation/deployment approval is implied.
+
+BEHAVIOR_TOPIC_ROUTE:
+ROUTE_ID: BTR_AGENCY_SETUP_POSITIONS_GOALS_AND_DATED_ACTUALS
+QUESTION_PATTERNS:
+- why does Setup have People, Positions & goals, and Agency settings pages
+- how do persistent individual goals, position defaults, and current-month edits resolve
+- how does a dated official Allstate report combine with later saved Activity
+- why are VC item actuals independent of Allstate and its reporting cutoff
+WORK_TYPE_ROUTE:
+- WT_BEHAVIOR_QUESTION
+- WT_WORKFLOW_REVIEW
+- WT_DATA_TRUTH_REVIEW
+READ_CONTROLLING_SOURCE:
+- 20-build-readiness/ZPE-BUILD-087_AGENCY_SETUP_POSITIONS_GOALS_AND_STANDINGS_SOURCE_CANDIDATE.md
+- 10-domains/goals/ZPE-GOALS-001_GOALS_AND_TARGETS_BOUNDARY_CONTRACT.md
+- 10-domains/outputs/ZPE-OUTPUT-003_AGENCY_ALLSTATE_ITEM_OVERRIDE_OUTPUT_AUTHORITY_CONTRACT.md
+READ_VERIFY_WITH:
+- 20-build-readiness/ZPE-BUILD-065_AGENCY_SETUP_PAGE_DEFINITION_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-077_AGENCY_SETUP_UNIFIED_USER_SETUP_AND_FIRST_SIGN_IN_IMPLEMENTATION_AUTHORIZATION_CONTRACT.md
+- 10-domains/activity/ZPE-ACTIVITY-004_ACTIVITY_CORRECTION_AND_SUPERSESSION_WORKFLOW_CONTRACT.md
+- 10-domains/activity/ZPE-ACTIVITY-006_ACTIVITY_BUSINESS_METRIC_CATALOG_CONTRACT.md
+- 10-domains/time/ZPE-TIME-001_OPERATIONAL_CALENDAR_PERIOD_AND_WORKDAY_BOUNDARY_CONTRACT.md
+- 10-domains/truth/ZPE-TRUTH-001_OPERATIONAL_TRUTH_AND_FRESHNESS_SEMANTICS_CONTRACT.md
+- 10-domains/computation/ZPE-COMP-002_OPERATIONAL_FORMULA_AND_DERIVED_METRIC_CALCULATION_CONTRACT.md
+ANSWER_LIMIT: Read B087 only after its human-reviewed source merge. Preserve the old display floor as a distinct labeled operating output, keep Leaderboard competition behavior unchanged, and do not infer deferred holiday, PTO, weekend, or pace calculations.
 
 BEHAVIOR_TOPIC_ROUTE:
 ROUTE_ID: BTR_AGENCY_SETUP_RELIABILITY_AND_NO_HISTORY_DELETION_CANDIDATE

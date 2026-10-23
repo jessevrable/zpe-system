@@ -2,7 +2,7 @@ DOC_ID: ZPE-REGISTRY-4
 DOC_TITLE: Authority Lane Routing Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 1.14
+VERSION: 1.15
 CREATED_DATE: 2026-05-18
 LAST_UPDATED: 2026-10-23
 LAST_APPROVED: PENDING
@@ -505,6 +505,30 @@ READ_VERIFY_WITH:
 - 10-domains/app/ZPE-APP-002_APPLICATION_RUNTIME_BOUNDARY_CONTRACT.md
 ANSWER_LIMIT:
 B077 authorizes only explicit ADMIN permission-mapped Agency Setup actions, the `MANAGE_REP_STATUS` plus `VIEW_REP_PROFILE`-gated REP `PENDING` to `ACTIVE` onboarding transition, a server-system exact-one link transition prepared by an authorized ADMIN, and one local zero-existing-ADMIN bootstrap exception. Do not infer unrestricted ADMIN authority, signer link-management authority, any rep-lifecycle mutation beyond that exact onboarding transition, provider reassignment, public enrollment, custom permission behavior, schema authority outside the target, or implementation before human invocation.
+
+AUTHORITY_LANE_ROUTE:
+ROUTE_ID: ALR_AGENCY_SETUP_GOALS_AND_ACTUALS_ADMIN_MUTATIONS
+AUTHORITY_LANE: AGENCY_SETUP_GOALS_AND_ACTUALS
+QUESTION_PATTERNS:
+- who may assign positions and persistent individual monthly goals
+- who may edit agency Allstate or VC item targets and dated actuals
+- who may correct an agency report and inspect audit history
+- does a position or tracked Admin Rep context grant access
+WORK_TYPE_ROUTE:
+- WT_AUTHORIZATION_REVIEW
+- WT_WORKFLOW_REVIEW
+- WT_IMPLEMENTATION_EXECUTION
+READ_CONTROLLING_SOURCE:
+- 20-build-readiness/ZPE-BUILD-087_AGENCY_SETUP_POSITIONS_GOALS_AND_STANDINGS_SOURCE_CANDIDATE.md
+- 10-domains/authorization/ZPE-AUTH-002_OPERATIONAL_ACTION_AUTHORIZATION_CONTRACT.md
+- 10-domains/authorization/ZPE-AUTH-003_OPERATIONAL_ROLE_AND_SCOPE_BOUNDARY_CONTRACT.md
+- 10-domains/authorization/ZPE-AUTH-004_ROLE_TEMPLATE_CUSTOM_ROLE_PERMISSION_SCOPE_AND_DEPENDENCY_BOUNDARY_CONTRACT.md
+READ_VERIFY_WITH:
+- 20-build-readiness/ZPE-BUILD-077_AGENCY_SETUP_UNIFIED_USER_SETUP_AND_FIRST_SIGN_IN_IMPLEMENTATION_AUTHORIZATION_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-083_ADMIN_PERSONAL_REP_PARTICIPATION_AMENDMENT.md
+- 10-domains/goals/ZPE-GOALS-001_GOALS_AND_TARGETS_BOUNDARY_CONTRACT.md
+- 10-domains/identity/ZPE-IDENTITY-001_USER_AND_REP_MAPPING_BOUNDARY_CONTRACT.md
+ANSWER_LIMIT: After human-reviewed B087 source merge, standard-role same-agency ADMIN server authority covers only enumerated Setup and agency actual mutations. Positions, Rep participation, and visible controls do not grant access; no custom permission builder, Leaderboard feed, runtime merge, deployment, or production-data permission follows.
 
 AUTHORITY_LANE_ROUTE:
 ROUTE_ID: ALR_OPERATIONAL_TRUTH_AUTHORITY
