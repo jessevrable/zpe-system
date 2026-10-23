@@ -1,35 +1,36 @@
 DOC_ID: ZPE-BUILD-087
-DOC_TITLE: Agency Setup Positions Goals and Standings Source Candidate
+DOC_TITLE: Agency Setup Positions Goals and Standings Scoped Amendment
 DOC_TYPE: CHANGE
-STATUS: DRAFT
-VERSION: 0.1
+STATUS: ACTIVE
+VERSION: 1.0
 CREATED_DATE: 2026-10-23
 LAST_UPDATED: 2026-10-23
 LAST_APPROVED: PENDING
 OWNER: Zimmerman Performance Engine
 
 PRIMARY_SCOPE:
-- AGENCY_SETUP_POSITIONS_GOALS_AND_STANDINGS_SOURCE_CANDIDATE
+- AGENCY_SETUP_POSITIONS_GOALS_AND_STANDINGS_SCOPED_AMENDMENT
 - AGENCY_SETUP_SOURCE_ADOPTION_DECISION
-- FUTURE_IMPLEMENTATION_TARGET_GAP
+- AGENCY_SETUP_POSITIONS_GOALS_AND_STANDINGS_IMPLEMENTATION_TARGET
 
 OWNS:
 - B087_SKELETON_CHECKPOINT
-- B087_PROPOSAL_CHANGE_CONTROL
-- B087_CANDIDATE_SCOPE_AND_STATUS
-- B087_PROPOSED_SETUP_SURFACE_BOUNDARY
-- B087_PROPOSED_GOAL_AND_POSITION_HANDOFF
-- B087_PROPOSED_AGENCY_STANDINGS_HANDOFF
+- B087_AMENDMENT_CHANGE_CONTROL
+- B087_ADOPTED_SCOPE_AND_STATUS
+- B087_SETUP_SURFACE_AMENDMENT
+- B087_GOAL_AND_POSITION_AMENDMENT
+- B087_AGENCY_ACTUALS_AMENDMENT
+- B087_PERMISSION_CATALOG_AND_SERVER_AUTHORITY
 - B087_SOURCE_ADOPTION_DEPENDENCIES
 - B087_REVIEW_AND_IMPLEMENTATION_GATE
 
 DOES_NOT_OWN:
-- CURRENT_GOAL_OR_METRIC_TRUTH
-- CURRENT_AGENCY_CALENDAR_OR_PYRAMID_CALCULATION
-- CURRENT_ACTIVITY_OR_COMPETITION_TRUTH
-- CURRENT_ROLE_OR_PERMISSION_AUTHORITY
+- GOAL_OR_METRIC_TRUTH_OUTSIDE_DECLARED_AMENDMENTS
+- CALENDAR_OR_PYRAMID_CALCULATION_OUTSIDE_DECLARED_AMENDMENTS
+- ACTIVITY_OR_COMPETITION_TRUTH_OUTSIDE_DECLARED_AMENDMENTS
+- ROLE_OR_PERMISSION_AUTHORITY_OUTSIDE_DECLARED_AMENDMENTS
 - FIRESTORE_SCHEMA_OR_SECURITY_RULES
-- APPLICATION_IMPLEMENTATION
+- APPLICATION_IMPLEMENTATION_IN_THIS_SOURCE_PR
 - PRODUCTION_DATA_OR_MIGRATION
 - DEPLOYMENT_OR_MERGE_APPROVAL
 
@@ -42,6 +43,15 @@ DEPENDS_ON:
 - ZPE-BUILD-077
 - ZPE-GOALS-001
 - ZPE-OUTPUT-003
+- ZPE-ACTIVITY-004
+- ZPE-ACTIVITY-006
+- ZPE-AUTH-002
+- ZPE-AUTH-003
+- ZPE-AUTH-004
+- ZPE-TIME-001
+- ZPE-TRUTH-001
+- ZPE-COMP-002
+- ZPE-BUILD-064
 
 RELATED_DOCS:
 - 20-build-readiness/ZPE-BUILD-059_GOALS_PAGE_DEFINITION_CONTRACT.md
@@ -68,7 +78,7 @@ TAGS:
 - POSITIONS
 - GOALS
 - STANDINGS
-- SOURCE_CANDIDATE
+- SCOPED_AMENDMENT
 - IMPLEMENTATION_GATE
 
 ---
@@ -78,137 +88,170 @@ SECTION_TYPE: REFERENCE
 SECTION_SCOPE:
 - SOURCE_CREATION_CHECKPOINT
 
-CHECKPOINT_WORK_TYPE: SCOPED_CHANGE_DOCUMENT and source creation for a proposed future Agency Setup implementation target.
+CHECKPOINT_WORK_TYPE: SCOPED_CHANGE_DOCUMENT and source creation for an owner-approved Agency Setup amendment.
 CHECKPOINT_PATH: 20-build-readiness/ZPE-BUILD-087_AGENCY_SETUP_POSITIONS_GOALS_AND_STANDINGS_SOURCE_CANDIDATE.md
-CHECKPOINT_DOC_ID_FAMILY: ZPE-BUILD; B087 was selected as the next unassigned number after B086 and is now recorded as ASSIGNED_DRAFT in ZPE-BUILD-000.
+CHECKPOINT_DOC_ID_FAMILY: ZPE-BUILD; B087 was selected as the next unassigned number after B086 and is recorded as ASSIGNED_ACTIVE in ZPE-BUILD-000 after adoption.
 CHECKPOINT_OWNERS: B065 owns Agency Setup page definition; B077 owns its existing bounded implementation tranche; GOALS-001 owns official goals and pyramid goal boundaries; TIME-001 owns calendar classification; AUTH-002 and AUTH-003 own action authority and role/scope separation; OUTPUT-003 owns the existing agency item display floor; COMPETITION-001 owns Leaderboard standings.
-CHECKPOINT_INTENT: Record a reviewable proposal and exact source handoffs before new implementation authority is considered. No ACTIVE source is amended by this DRAFT.
-CHECKPOINT_NON_OWNED_SCOPE: Current doctrine, runtime behavior, storage representation, security rules, deployment, production migration, live records, and source promotion.
-CHECKPOINT_ROUTING: B000 numbering and ZPE-REGISTRY-1 draft discovery route. B002 must not identify this DRAFT as an authorized implementation target.
+CHECKPOINT_INTENT: Record exact scoped source handoffs. The owner approved these rules and the source-only merge; the amendment becomes controlling only after human-reviewed merge.
+CHECKPOINT_NON_OWNED_SCOPE: Unlisted current doctrine, runtime behavior in this source PR, storage representation, security rules, deployment, production migration, and live records.
+CHECKPOINT_ROUTING: B000 numbering, ZPE-REGISTRY-1, and B002 must identify this ACTIVE scoped amendment and its bounded implementation target only after human-reviewed source merge.
 
 ---
 
-SECTION_ID: B087_PROPOSAL_CHANGE_CONTROL
+SECTION_ID: B087_AMENDMENT_CHANGE_CONTROL
 SECTION_TYPE: AMENDMENT
 SECTION_SCOPE:
-- DRAFT_CHANGE_TRACEABILITY
+- SCOPED_CHANGE_TRACEABILITY
 - SOURCE_ADOPTION_BOUNDARY
 
-WORK_TYPE: SOURCE_DOCUMENT_CREATION
+WORK_TYPE: SOURCE_DOCUMENT_MODIFICATION
 PRIMARY_CHANGE_CLASSIFICATION: SCOPED_CHANGE_DOCUMENT
-AMENDS: NONE_WHILE_DRAFT
-PROPOSED_AMENDMENT_TARGETS:
+AMENDS:
 - ZPE-BUILD-065.AGENCY_SETUP_MAJOR_AREA_MODEL
 - ZPE-BUILD-065.EXPLICIT_BLOCKED_BEHAVIOR
 - ZPE-BUILD-077.IMPLEMENTATION_TARGET_AND_STATE
 - ZPE-BUILD-077.UNIFIED_AGENCY_SETUP_WORKSPACE_AND_INTERACTION_CONTRACT
+- ZPE-BUILD-077.AGENCY_SETUP_PERMISSION_MAPPING_AND_SERVER_AUTHORITY
 - ZPE-BUILD-077.EXPLICIT_IMPLEMENTATION_EXCLUSIONS
-PROPOSED_DOMAIN_HANDOFFS: GOALS-001 for position and individual official goals and VC target meaning; TIME-001 for holiday classification and coverage dates; AUTH-002/AUTH-003 for actions and position-versus-role separation; ACTIVITY-006 and correction source for qualifying saved rows; OUTPUT-003, truth and computation source for agency report reconciliation; COMPETITION-001 for Leaderboard separation. Each directly owning domain requires its own adopted source decision before behavior changes.
-CONFLICTS_WITH: As a proposal only, the three-page surface differs from B065.AGENCY_SETUP_MAJOR_AREA_MODEL and B077.UNIFIED_AGENCY_SETUP_WORKSPACE_AND_INTERACTION_CONTRACT, which requires one cohesive page and forbids splitting People, Roles, Goals, and Agency into separate administrator workflows in that tranche. It also differs from B077.EXPLICIT_IMPLEMENTATION_EXCLUSIONS; proposed VC monthly goals exceed GOALS-001's current Sold Allstate Items agency metric coverage; proposed official baseline-plus-Activity reconciliation is different from OUTPUT-003's current displayed agency item floor. No ACTIVE conflict is resolved or overridden by this DRAFT.
-OVERRIDE_TYPE: NONE_WHILE_DRAFT; proposed bounded extension or replacement requires an explicit owner source decision identifying the exact accepting sections.
-MIGRATION_REQUIRED: No production migration or live data write is authorized. A future adopted target must preserve existing accounts, individual goal history, Activity history, baseline/correction history, and attribution, and must separately decide whether any representation transition is needed.
-VALIDATION_REQUIRED: Formal source grammar and routing checks, goal/output/authority conflict review, vocabulary and language review, independent exact-head review, and later meaningful synthetic implementation tests only after adoption and invocation. Production records must not be used as test fixtures.
+- ZPE-GOALS-001.BASELINE_AND_PERIOD_GOAL_RULES
+- ZPE-GOALS-001.GOAL_RESOLUTION_RULES
+- ZPE-GOALS-001.REP_MONTHLY_GOAL_RULES
+- ZPE-GOALS-001.AGENCY_MONTHLY_GOAL_RULES
+- ZPE-GOALS-001.PYRAMID_DAILY_GOAL_RULES
+- ZPE-GOALS-001.GOAL_METRIC_COVERAGE_RULES
+- ZPE-OUTPUT-003.AGENCY_ITEM_OVERRIDE_CONSUMER_BOUNDARIES
+- ZPE-OUTPUT-003.AGENCY_ITEM_OVERRIDE_NON_CONSUMER_BOUNDARIES
+- ZPE-AUTH-002.MUTATION_AUTHORITY_BOUNDARY_RULES
+- ZPE-AUTH-003.ROLE_SCOPE_SEPARATION_RULES
+- ZPE-AUTH-004.DEFAULT_ROLE_STARTING_PROFILES
+- ZPE-AUTH-004.INITIAL_PERMISSION_CATALOG_BOUNDARY
+- ZPE-AUTH-004.INITIAL_PERMISSION_CATALOG
+- ZPE-AUTH-004.FUTURE_SOURCE_NEEDS
+- ZPE-ACTIVITY-004.ACTIVITY_SHARED_OUTPUT_RECONCILIATION_RULES
+- ZPE-TRUTH-001.AUTHORITATIVE_DATA_BOUNDARY_RULES
+- ZPE-COMP-002.DERIVED_METRIC_CALCULATION_SEMANTICS
+- ZPE-BUILD-064.PRIMARY_AGENCY_GOAL_PROGRESS_SECTION
+CONFLICTS_WITH: B065 and B077 formerly require one cohesive Agency Setup workspace and exclude goal editing and adjacent agency actuals. GOALS-001 formerly covers only Sold Allstate Items as the official monthly agency metric and period overrides do not persist. OUTPUT-003 remains a distinct display floor, not an official dated report. This amendment replaces only the stated B065/B077 boundary and adds the exact scoped behavior below; unrelated authority remains.
+OVERRIDE_TYPE: SCOPED_AMENDMENT_TO_DECLARED_SECTIONS_ONLY; no whole-document supersession or authority from document recency.
+MIGRATION_REQUIRED: No production migration or live data write is authorized by this source change. Future runtime work must preserve existing accounts, individual goal history, Activity history, baseline/correction history, and attribution. Any representation transition requires compatibility with those records.
+VALIDATION_REQUIRED: Formal source grammar and routing checks, goal/output/authority conflict review, vocabulary and language review, independent exact-head review, and later meaningful synthetic implementation tests. Production records must not be used as test fixtures.
 ACCEPTANCE_CRITERIA: The ACCEPTANCE_CHECK section.
-INTEGRATION_TARGET: B065 and B077 for the page and implementation boundary after human adoption; separate directly owning goals, calendar, authorization, Activity, output, truth, computation, and Competition source for their respective behavior. No integration occurs in this DRAFT.
-EXPIRATION_CONDITION: This proposal remains DRAFT and non-controlling until the owner adopts, replaces, rejects, or supersedes it. Relevant ACTIVE source drift requires a fresh decision before further use; elapsed time or workflow success cannot promote it.
+INTEGRATION_TARGET: B065 and B077 for the page and implementation boundary; GOALS-001, AUTH-002/003/004, ACTIVITY-004, OUTPUT-003, TRUTH-001, COMP-002, and B064 for their enumerated behavior. ACTIVITY-006 supplies unchanged item classification; TIME-001 supplies unchanged period semantics; COMPETITION-001 remains unchanged.
+EXPIRATION_CONDITION: This scoped amendment controls its exact AMENDS scope only while ACTIVE and unsuperseded. Relevant source drift requires review; workflow success does not supply merge or deployment approval.
 
 ---
 
-SECTION_ID: B087_CANDIDATE_SCOPE_AND_STATUS
+SECTION_ID: B087_ADOPTED_SCOPE_AND_STATUS
 SECTION_TYPE: CONTRACT
 SECTION_SCOPE:
-- DRAFT_SOURCE_STATUS
+- ADOPTED_SOURCE_STATUS
 - EXISTING_AUTHORITY_BOUNDARY
 
-CURRENT_SOURCE_FINDING:
-B077's ACTIVE target permits a bounded unified ADMIN user setup and verified first sign-in. Its explicit exclusions include goal-profile administration, official-goal editing, Competition setup, Leaderboard production consumption, and unrelated pages. B065 is a page definition and expressly does not authorize runtime work. This candidate cannot extend either source while it remains DRAFT.
+PRIOR_SOURCE_FINDING:
+B077's earlier target permits a bounded unified ADMIN user setup and verified first sign-in. Its explicit exclusions included goal-profile administration and official-goal editing. This amendment adds a separate bounded target and leaves the B077 identity and first-sign-in safety contracts in force. Competition setup and Leaderboard production consumption remain excluded.
 
-CURRENT_SOURCE_FINDING:
-GOALS-001 supports Sold Allstate Items as the current rep and agency monthly official goal metric, rep baseline goals, performance-role baselines, period overrides, and daily pyramid goal resolution. It does not establish a VC monthly official goal. Its period overrides expire with the selected month. A persistent individual setting would need to be classified as a rep baseline goal or adopted as a separately defined persistent override; it must not be silently implemented as a carrying period override.
+PRIOR_SOURCE_FINDING:
+GOALS-001 establishes Sold Allstate Items monthly goals, rep baseline goals, performance-role baselines, period overrides, and daily pyramid goal resolution. A period override still expires with its selected month. The continuing individual value adopted here is a rep baseline goal, not a carrying period override.
 
-CURRENT_SOURCE_FINDING:
-The searched current source does not establish the requested Executive Service Manager and Executive Account Manager positions, 40-item defaults, 250-call threshold, VC metric and reporting cutoff, or the manual Allstate through-yesterday baseline plus later qualifying Activity rule. B059's pyramid figures are display examples, not controlling daily thresholds.
+PRIOR_SOURCE_FINDING:
+Earlier source did not establish Executive Service Manager and Executive Account Manager positions, 40-item defaults, 250-call threshold, VC item targets and reporting cutoff, or the manual Allstate through-yesterday baseline plus later qualifying Activity rule. B059's pyramid figures are display examples; the scoped values below control this target.
 
-DRAFT_RULE:
-This document is a source-adoption candidate only. It has no planning-use approval block, does not control current truth, does not authorize implementation, and must not be treated as an amendment until the owner approves an exact source change and it is promoted through repository review.
+ADOPTION_RULE:
+After human-reviewed source merge, this ACTIVE document amends only the listed sections. It does not alter any unlisted owner, authorize a runtime merge or deployment, or make this source-only PR an implementation PR.
 
 ---
 
-SECTION_ID: B087_PROPOSED_SETUP_SURFACE_BOUNDARY
+SECTION_ID: B087_SETUP_SURFACE_AMENDMENT
 SECTION_TYPE: CONTRACT
 SECTION_SCOPE:
-- PROPOSED_AGENCY_SETUP_PAGE_MODEL
-- PROPOSED_POSITION_AND_ACCESS_SEPARATION
+- ADOPTED_AGENCY_SETUP_PAGE_MODEL
+- ADOPTED_POSITION_AND_ACCESS_SEPARATION
 
-PROPOSAL:
-Present a compact top-navigation Setup dropdown usable by hover, click, tap, and keyboard, linking distinct People, Positions & goals, and Agency settings pages. Provide contextual cross-links and no Setup sidebar. People keeps identity/access configuration and Rep participation independent, allows position assignment and individual official-goal configuration, and preserves existing accounts and history. Positions are editable ADMIN agency configuration and never grant access. Agency settings contains agency monthly targets, a simple annual named holiday date list, and agency standings updates, without a calendar UI or PTO management. Competition setup remains separate; individual standings remain on Leaderboard.
+SCOPED_RULE:
+Present a compact top-navigation Setup dropdown usable by hover, click, tap, and keyboard, linking distinct People, Positions & goals, and Agency settings pages. Provide contextual cross-links and no Setup sidebar. People keeps identity/access configuration and Rep participation independent, allows position assignment and individual official-goal configuration, and preserves existing accounts and history. Positions are editable ADMIN agency configuration and never grant access. Agency settings contains agency monthly targets, a simple annual named holiday date list, and agency standings updates, without a calendar UI or PTO management. The named holiday list is informational; saving a date does not change TIME-001 workday classification, GOALS-001 pyramid eligibility, pacing, weekend scoring, or other calculations until a separately adopted source defines that effect. Competition setup remains separate; individual standings remain on Leaderboard.
 
-PROPOSAL:
+SCOPED_RULE:
 Preserve the existing locked security-role model and server-side agency authorization. A tracked ADMIN can also be a Rep under B083, but ADMIN agency controls remain available in the same agency section; a non-Rep ADMIN does not receive irrelevant personal widgets. Offboarding access does not erase Rep participation or historical attribution.
 
-SOURCE_HANDOFF:
-B065 and B077 would need an adopted, bounded page and implementation amendment. B083 must be checked for tracked ADMIN and non-Rep ADMIN mode behavior. AUTH-002/AUTH-003 and the applicable permission catalog must own any new mutation authority. Position names must not be substituted for security roles or security permissions.
+SCOPED_AMENDMENT:
+This section replaces B065's earlier single-area page presentation and B077's one-workspace restriction only for this target. B077's identity, access, first-sign-in, audit, and consistency protections remain. AUTH-002/AUTH-003 and AUTH-004 apply standard-role same-agency ADMIN authorization to the new mutations. Position names cannot be substituted for access roles or security permissions. B083's tracked ADMIN personal Rep context remains separate.
 
 ---
 
-SECTION_ID: B087_PROPOSED_GOAL_AND_POSITION_HANDOFF
+SECTION_ID: B087_GOAL_AND_POSITION_AMENDMENT
 SECTION_TYPE: CONTRACT
 SECTION_SCOPE:
-- PROPOSED_POSITION_BASELINES
-- PROPOSED_INDIVIDUAL_GOAL_CONFIGURATION
-- PROPOSED_PYRAMID_DEFAULTS
+- ADOPTED_POSITION_BASELINES
+- ADOPTED_INDIVIDUAL_GOAL_CONFIGURATION
+- ADOPTED_PYRAMID_DEFAULTS
 
-PROPOSAL:
-Initial configurable positions are Executive Service Manager and Executive Account Manager. The proposed baseline monthly official rep goal for each is 40 Sold Allstate Items. An individual value persists until changed or reset, with position fallback otherwise. Historical monthly resolved goals remain reconstructable. Monthly target editing defaults to next month with an explicit current-month choice; no scheduler is proposed. Position defaults and individual values persist across month rollover unless changed or reset under an adopted effective-date rule.
+SCOPED_RULE:
+Initial configurable performance positions are Executive Service Manager and Executive Account Manager. Both start with a 40 Sold Allstate Items monthly official rep baseline. A continuing individual value maps to GOALS-001's rep baseline goal and takes priority over the assigned position baseline until changed or reset. Reset removes that rep baseline and restores position fallback. Existing period overrides retain their one-month semantics. Historical resolved goals and baseline changes must remain reconstructable.
 
-OPEN_OWNER_DECISION:
-Current source does not establish the effective timing of a position baseline change during a month. The proposed rule is to preserve each current-month goal and apply the new position baseline from next month, without proration. This requires explicit adoption before any calculation or storage design uses it.
+SCOPED_RULE:
+Monthly target editing defaults to next month, with explicit current-month selection. A midmonth position default or individual baseline change preserves the already resolved current-month goal and applies from the next month unless the editor explicitly selects the current month. An explicit current-month change affects that entire month under GOALS-001 period semantics. There is no automatic proration or scheduler. New months resolve from current baselines, while past monthly goals remain preserved.
 
-PROPOSAL:
-The recovered daily pyramid candidate thresholds are Executive Service Manager 100 calls and Executive Account Manager 250 calls, with either position also able to hit 5 policy quotes, 2 sold policies, or 180 talk-time minutes. Per-person exceptions are proposed. These are daily pyramid goals, not monthly Sold Allstate Items targets. A quote-definition tooltip is outside this scope.
+SCOPED_RULE:
+Daily pyramid thresholds are Executive Service Manager 100 calls and Executive Account Manager 250 calls, with either position also able to hit 5 policy quotes OR 2 sold policies OR 180 talk-time minutes. Per-person exceptions follow GOALS-001's rep baseline pyramid override resolution. These are daily pyramid goals, distinct from monthly Sold Allstate Items targets. No quote-definition tooltip is added.
 
-SOURCE_HANDOFF:
-GOALS-001 must approve goal metric coverage, persistent individual baseline or override semantics, position baseline resolution, historical period interpretation, daily pyramid values, and exception authority. AUTH-002 must approve mutation authority. TIME-001, GOALS-001 and computation source must be reviewed before holiday, OOO, weekend, half-day, or pacing calculations change. This candidate proposes no such calculation change; the requested weekend half-day scoring and holiday/PTO impact remain deferred.
+SCOPED_AMENDMENT:
+This section amends only GOALS-001's stated baseline, resolution, monthly goal, pyramid, and coverage sections. Agency monthly VC goals are item counts and are distinct from Sold Allstate Items. Standard-role same-agency ADMIN writes are server authorized under AUTH-002. No holiday, OOO, weekend, half-day, or pacing calculation changes are adopted; weekend half-day scoring and holiday/PTO impact remain deferred.
 
 ---
 
-SECTION_ID: B087_PROPOSED_AGENCY_STANDINGS_HANDOFF
+SECTION_ID: B087_AGENCY_ACTUALS_AMENDMENT
 SECTION_TYPE: CONTRACT
 SECTION_SCOPE:
-- PROPOSED_ALLSTATE_MONTH_TO_DATE_STANDINGS
-- PROPOSED_VC_INDEPENDENCE
-- PROPOSED_AUDIT_AND_CONCURRENCY
+- ADOPTED_ALLSTATE_MONTH_TO_DATE_ACTUALS
+- ADOPTED_VC_INDEPENDENCE
+- ADOPTED_AUDIT_AND_CONCURRENCY
 
-PROPOSAL:
-The ADMIN-entered official Allstate month-to-date baseline is through yesterday in the agency calendar, never intraday. An agency displayed month-to-date value would add saved qualifying Allstate Activity with dates after the baseline coverage date within the same month. A missed update would use the last available baseline and every subsequent eligible date. Repeated saves and edited rows must resolve from current authoritative row versions rather than double count. A new month starts at zero actuals without inventing an official report or carrying the prior month's actuals; agency targets and configured position and individual goals persist under their adopted effective-date rules.
+SCOPED_RULE:
+The ADMIN-entered official Allstate month-to-date baseline is through yesterday in the agency calendar, never intraday. Select the latest valid coverage date in the current month, regardless of report submission or correction time; a correction replaces its own dated report and recomputes the selected baseline. The new agency Allstate actual adds current saved qualifying Sold Allstate Items Activity dated after that selected coverage date within the same month. A missed update uses the last available baseline and every subsequent eligible date. Repeated saves, edits, voids, and corrections resolve from current authoritative row versions, never by accumulating event deltas or counting a row twice. The value records baseline coverage and calculation provenance. A new month starts at zero actuals with no fabricated official report and no prior-month actual carry. Before that month's first official baseline, the actual equals the sum of current-month saved qualifying Activity and is explicitly marked non-report-derived; the system must not label it an official report. VC actual starts at zero until an ADMIN supplies a current-month independent item report. Targets and configured position and individual goals persist under their effective-period rules.
 
-PROPOSAL:
-Allow one ordinary baseline submission per agency day. Later changes are explicit corrections with a reason and immutable before/after audit; typos are correctable. VC manual actuals and targets remain independent, with their own reporting cutoff and no inferred VC sales from Activity. A compact icon may explain on hover, focus, and tap when newer Allstate sales may not yet be reflected in the VC report. It is not a verbose disclaimer.
+SCOPED_RULE:
+Allow one ordinary submission per agency day per Allstate or VC report stream. Later changes to that stream and day are explicit audited corrections with a reason; typos remain correctable. VC manual actuals and monthly targets are item counts, independent of Allstate, with an independently entered reporting coverage date and no inferred VC sales from Activity. A compact icon explains on hover, focus, and tap when newer Allstate sales may not yet be reflected in the VC report. Do not add a verbose disclaimer.
 
-SOURCE_HANDOFF:
-Current OUTPUT-003 is a displayed agency Sold Allstate Items floor, not an official manual report plus Activity reconciliation. The owner must decide whether to amend, supersede, or explicitly isolate that existing output. Activity metric/catalog and correction source must define qualifying current saved rows and edits. Time source must define coverage-date and month boundaries. Goals source must approve VC target semantics. Truth, output, and computation source must approve officiality, freshness, aggregation and agency actuals shown on every Rep Home. Competition source must preserve Leaderboard separation.
+SCOPED_AMENDMENT:
+OUTPUT-003's existing display floor remains available only to separately labeled, explicitly approved legacy agency operating outputs with its provenance. It is not the official report baseline and must never feed or floor the new agency Allstate actual or its derived new progress. Where a Home surface shows the new agency actual, B064 consumes this dated reconciliation rather than presenting the old floor as that actual. ACTIVITY-006 defines Sold Allstate Items classification; ACTIVITY-004 current saved row correction and supersession govern eligible additions. TIME-001 governs coverage-date and month boundaries. TRUTH-001 and COMP-002 govern officiality, freshness, and recomputation. Every tracked Rep Home shows agency Allstate and VC actuals in the agency section. An ADMIN who is also a tracked Rep sees the same agency update controls; a non-Rep ADMIN sees agency controls without irrelevant personal widgets. Competition setup remains separate and no new Leaderboard feed, ranking, scoring input, or production consumption is authorized.
 
-PROPOSAL:
-Every setup, goal, position assignment, holiday, and standings mutation would require server actor, server time, agency, entity, period, reason where relevant, immutable before/after history, atomicity with the authoritative write, and optimistic concurrency. An audit UI is not requested. A failed or conflicting save must leave both value and history unchanged. This is proposed scope, not a grant to alter current audit or persistence behavior.
+SCOPED_RULE:
+Every goal, performance position, position assignment, holiday, and agency actual mutation added by this target requires server actor, server time, agency, entity, period, reason where relevant, immutable before/after history, atomicity with the authoritative write, and optimistic concurrency. Existing People mutations retain B077 and B084 audit protections. An audit UI is not required; authorized backend inspection must be possible. A failed or conflicting save leaves both value and history unchanged. All writes require standard-role same-agency server authorization; a Rep without ADMIN authority cannot mutate agency setup or actuals.
+
+---
+
+SECTION_ID: B087_PERMISSION_CATALOG_AND_SERVER_AUTHORITY
+SECTION_TYPE: CONTRACT
+SECTION_SCOPE:
+- LOCKED_ADMIN_TEMPLATE_ADDITIONS
+- AGENCY_SETUP_MUTATION_PERMISSION_MAPPING
+
+SCOPED_RULE:
+For this target, ACTIVE B087 satisfies AUTH-004's future-source prerequisite for `EDIT_OFFICIAL_REP_GOALS` with `ALL_REPS` scope and `MANAGE_AGENCY_GOALS` with `AGENCY_AGGREGATE` scope. Include both and their AUTH-004 view prerequisites in the locked ADMIN template; they do not enter the REP or MANAGER templates. `EDIT_OFFICIAL_REP_GOALS` covers individual monthly baseline and daily pyramid exceptions, while `MANAGE_AGENCY_GOALS` covers Allstate and VC monthly targets. The existing `SET_AGENCY_ITEM_OVERRIDE` is the separate OUTPUT-003 display floor and never authorizes dated report submission.
+
+SCOPED_RULE:
+Add `MANAGE_PERFORMANCE_POSITIONS` at `SYSTEM` scope for same-agency position definitions and monthly/daily defaults, requiring `VIEW_AGENCY_SETUP`; `ASSIGN_PERFORMANCE_POSITION_TO_REP` at `ALL_REPS` scope for same-agency Rep assignments, requiring `VIEW_REP_PROFILE` at `ALL_REPS` and `VIEW_AGENCY_SETUP`; `MANAGE_AGENCY_HOLIDAY_LIST` at `SYSTEM` scope for informational named dates, requiring `VIEW_AGENCY_SETUP`; `SUBMIT_AGENCY_ALLSTATE_REPORT` and `SUBMIT_AGENCY_VC_REPORT` at `AGENCY_AGGREGATE` scope for each stream's dated ordinary submissions and reasoned corrections, requiring `VIEW_AGENCY_SETUP` and `VIEW_AGENCY_ITEM_TOTAL` at `AGENCY_AGGREGATE`. These five named actions are distinct AUTH-004 catalog entries for this target and belong only to the locked ADMIN template with the stated scopes. They grant no role-template editor, direct permission builder, cross-agency write, old display-floor mutation, Leaderboard feed, or general agency true-up.
+
+SCOPED_RULE:
+The B077 composite Save rule applies to each changed People, goal, or assignment facet. Resolve current active user, locked role template, permission, compatible scope, prerequisite, agency membership, entity eligibility, and expected version on the server for each write, including corrections. ADMIN title, page visibility, Rep participation, and position name alone grant no mutation. Reject unauthorized or conflicting writes before authoritative value and immutable audit history change.
 
 ---
 
 SECTION_ID: B087_SOURCE_ADOPTION_DEPENDENCIES
 SECTION_TYPE: CHECKLIST
 SECTION_SCOPE:
-- SOURCE_GAP_CLASSIFICATION
-- REQUIRED_OWNER_DECISIONS
+- ADOPTED_SCOPE_CLASSIFICATION
+- IMPLEMENTATION_PREREQUISITES
 
-ADOPTION_DEPENDENCY:
-- Owner decision requested for a scoped B065/B077 successor or amendment covering the three Setup pages. This DRAFT does not grant ADMIN agency actions or implementation artifact classes; B077's existing user setup authority remains intact.
-- Adopt goals-domain source for position baselines, persistent individual values, 40-item defaults, effective timing, historical goals, VC target meaning, and daily pyramid values.
-- Adopt truth/output/computation source for official Allstate and VC report state, separate cutoffs, baseline plus saved Activity reconciliation, correction semantics, freshness indication, and Home consumption; resolve OUTPUT-003 overlap explicitly.
-- Adopt authorization/identity/lifecycle source handoffs for ADMIN mutations, tracked ADMIN dual context, position-versus-role separation, offboarding, and historical attribution.
-- Adopt calendar and audit/consistency handoffs for named annual holidays, period keys, immutable mutation history, and optimistic concurrency without changing deferred scoring rules.
-- Route every adopted source through its domain index, behavior-topic and authority-lane routes, build-readiness index, build-target route, and applicable dependency map before implementation planning or execution.
+IMPLEMENTATION_PREREQUISITE:
+- Human-reviewed source merge, exact-head governance validation, and explicit human invocation of the bounded implementation target are required.
+- Implement only the enumerated three Setup pages, goals, holidays, agency actuals, audit, concurrency, and Home consumption. Preserve B077 identity and access safety, existing records, Activity history, and historical attribution.
+- Recheck current owning source, domain indexes, behavior-topic and authority-lane routes, build-readiness route, dependency map, and implementation evidence from current main before coding.
+- Use synthetic records for tests and do not perform production migration, live writes, deployment, IAM or credential changes.
 
-ADOPTION_NOTE:
-The owner may narrow or split these source decisions. This DRAFT does not preapprove one combined implementation tranche. Domain owners retain current control until corresponding scoped source is ACTIVE and routed.
+TARGET_ID: AGENCY_SETUP_POSITIONS_GOALS_AND_STANDINGS_TRANCHE
+TARGET_STATE: AUTHORIZED_FOR_FUTURE_HUMAN_INVOKED_IMPLEMENTATION_ONLY_AFTER_HUMAN_REVIEWED_MERGE
+TARGET_ARTIFACTS: Bounded frontend pages, server-authorized agency commands and reads, compatible persistence, audit, tests, and a separate draft implementation PR. No deployment, runtime merge, production migration or data write, IAM, credential, or security-rule change is authorized.
 
 ---
 
@@ -216,47 +259,47 @@ SECTION_ID: B087_REVIEW_AND_IMPLEMENTATION_GATE
 SECTION_TYPE: INVARIANT
 SECTION_SCOPE:
 - HUMAN_SOURCE_ADOPTION
-- FUTURE_IMPLEMENTATION_BOUNDARY
+- BOUNDED_IMPLEMENTATION_BOUNDARY
 
 RULE_TYPE: REQUIREMENT
-RULE_ID: B087_DRAFT_CANNOT_AUTHORIZE_IMPLEMENTATION
+RULE_ID: B087_SOURCE_PR_CANNOT_CONTAIN_IMPLEMENTATION
 APPLIES_TO:
-- AGENCY_SETUP_POSITIONS_GOALS_AND_STANDINGS_CANDIDATE
-STATEMENT: Runtime implementation for the proposed three-page Setup, new goals, holiday mutation, and manual standings must wait for the directly owning source decisions to be adopted, routed, and separately invoked for a defined implementation target.
-RATIONALE: The current ACTIVE B077 target excludes these features and a DRAFT cannot change current truth.
-ENFORCEMENT: Stop at source review while these gaps remain; validation, a draft PR, and this candidate do not supply adoption, implementation authority, merge, deployment, or production-data approval.
+- AGENCY_SETUP_POSITIONS_GOALS_AND_STANDINGS_TRANCHE
+STATEMENT: This source PR contains no runtime implementation. Runtime work starts only after this scoped source amendment is human-reviewed, merged, routed, and the exact target is human-invoked.
+RATIONALE: Source approval, execution, runtime merge and deployment are separate decisions.
+ENFORCEMENT: Do not mix runtime artifacts into the source PR or treat CI as human review, merge, deployment, or production-data approval.
 
 REVIEW_CHECK:
-Owner review must explicitly decide position baseline effective timing, persistent individual value classification, VC target/actual meaning, OUTPUT-003 relationship, and the qualifying saved Allstate Activity reconciliation rule before implementation of those behaviors.
+Owner approved next-month/no-proration position timing, persistent rep baseline classification, VC item units and independent cutoff, OUTPUT-003 separation, and qualifying saved Allstate Activity reconciliation. Independent read-only exact-head review must verify that the adopted text and routes reflect those decisions.
 
 VALIDATION_NOTE:
-No production migration, live write, preview data, deployment, IAM, credential change, Activity row visibility change, or deferred pyramid/pace calculation change is proposed in this source candidate.
+No production migration, live write, fake preview data, deployment, IAM, credential change, Activity row visibility change, Leaderboard feed, or deferred pyramid/pace calculation change is authorized.
 
 ---
 
 SECTION_ID: ACCEPTANCE_CHECK
 SECTION_TYPE: VALIDATION
 SECTION_SCOPE:
-- DRAFT_SOURCE_REVIEW
+- SCOPED_SOURCE_REVIEW
 
 ACCEPTANCE_CRITERIA:
-- The candidate remains DRAFT and non-controlling until an explicit owner source decision and repository promotion.
-- Directly owning domain source retains goal, calendar, output, truth, computation, Activity, authorization, and Competition authority.
-- The candidate names the current B077 exclusions and GOALS-001 and OUTPUT-003 conflicts without claiming implementation permission.
-- Its routing entries identify candidate status and the exact source decisions needed before any implementation target is selected.
-- No application code, production data, deployment, IAM, credential, or deferred calculation change accompanies this source draft.
+- The ACTIVE scoped CHANGE names its exact amendments and leaves unlisted authority unchanged.
+- The one-workspace and goal-editing exclusions are replaced only for this bounded target.
+- The new dated agency actual is distinct from OUTPUT-003's display floor; no Leaderboard feed is added.
+- Routes name this target and preserve implementation, merge, deployment, and production-data gates.
+- No application code, production data, deployment, IAM, credential, or deferred calculation change accompanies this source PR.
 
 ---
 
 SECTION_ID: FINAL_RULE
 SECTION_TYPE: INVARIANT
 SECTION_SCOPE:
-- SOURCE_ADOPTION_BOUNDARY
+- SCOPED_AMENDMENT_BOUNDARY
 
 RULE_TYPE: INVARIANT
-RULE_ID: B087_REMAINS_NONCONTROLLING_UNTIL_ADOPTION
+RULE_ID: B087_CONTROLS_ONLY_DECLARED_AMENDMENTS_AFTER_MERGE
 APPLIES_TO:
-- AGENCY_SETUP_POSITIONS_GOALS_AND_STANDINGS_CANDIDATE
-STATEMENT: B087 remains non-controlling DRAFT source and cannot displace an ACTIVE owner or supply implementation authority.
-RATIONALE: Proposed behavior and owner approval are separate from current source truth.
-ENFORCEMENT: Read ACTIVE owning source and obtain an explicit adopted target decision before any implementation use.
+- AGENCY_SETUP_POSITIONS_GOALS_AND_STANDINGS_TRANCHE
+STATEMENT: After human-reviewed source merge, B087 controls only the exact listed amendment scope and bounded future implementation target.
+RATIONALE: Unlisted owner rules and source-only versus runtime boundaries must remain clear.
+ENFORCEMENT: Read B087 with current owning sources and later amendments. Do not infer broader access, Competition, deferred calculations, runtime merge, or deployment authority.

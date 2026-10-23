@@ -1066,11 +1066,11 @@ PRIMARY_ROUTING_USE: Read with AUTH-001/002/004, ACTIVITY-001/004/005, B062, B07
 
 INDEX_ENTRY:
 ENTRY_DOC_ID: ZPE-BUILD-087
-ENTRY_DOC_TITLE: Agency Setup Positions Goals and Standings Source Candidate
+ENTRY_DOC_TITLE: Agency Setup Positions Goals and Standings Scoped Amendment
 CURRENT_PATH: 20-build-readiness/ZPE-BUILD-087_AGENCY_SETUP_POSITIONS_GOALS_AND_STANDINGS_SOURCE_CANDIDATE.md
-ENTRY_STATUS: DRAFT
-OWNERSHIP_SUMMARY: Review candidate documenting the source and adoption gaps for three Setup pages, configurable positions, persistent individual values, agency targets and holiday dates, and manual Allstate/VC standings.
-PRIMARY_ROUTING_USE: Read for the proposed Agency Setup expansion and its exact owner decisions. B087 is non-controlling while DRAFT and does not authorize planning, implementation, source promotion, merge, deployment, or live writes.
+ENTRY_STATUS: ACTIVE
+OWNERSHIP_SUMMARY: Scoped amendment for three Setup pages, performance positions, official goal baselines, holidays, dated agency Allstate actuals, independent VC item actuals, and audited agency changes.
+PRIMARY_ROUTING_USE: Read with its exact owning sources after human-reviewed source merge. B087 establishes a bounded future human-invoked implementation target but does not authorize runtime merge, deployment, or live writes.
 
 ---
 
@@ -1500,7 +1500,7 @@ NOTES: Active exact PR #249 source-only warning-evidence route. Future B004/B005
 
 NUMBERING_STATUS:
 NUMBERING_DOC_ID: ZPE-BUILD-082
-NUMBERING_STATE: ASSIGNED_DRAFT
+NUMBERING_STATE: ASSIGNED_ACTIVE
 PATH: 20-build-readiness/ZPE-BUILD-082_B078_RUNTIME_FIREBASE_AUTHENTICATION_IAM_SCOPE_AMENDMENT.md
 NOTES: Draft scoped B078 runtime Firebase Auth IAM amendment for a two-permission project role; no source promotion, app artifact, IAM, Firebase Auth, build, deployment, or merge authority.
 
@@ -1532,7 +1532,7 @@ NUMBERING_STATUS:
 NUMBERING_DOC_ID: ZPE-BUILD-087
 NUMBERING_STATE: ASSIGNED_DRAFT
 PATH: 20-build-readiness/ZPE-BUILD-087_AGENCY_SETUP_POSITIONS_GOALS_AND_STANDINGS_SOURCE_CANDIDATE.md
-NOTES: Non-controlling Agency Setup expansion review candidate; next unassigned build number is ZPE-BUILD-088.
+NOTES: Scoped Agency Setup amendment after human-reviewed source merge; next unassigned build number is ZPE-BUILD-088.
 
 ---
 

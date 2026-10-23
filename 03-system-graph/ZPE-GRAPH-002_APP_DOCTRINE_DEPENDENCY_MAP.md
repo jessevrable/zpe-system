@@ -2,9 +2,9 @@ DOC_ID: ZPE-GRAPH-002
 DOC_TITLE: Application Doctrine Dependency Map
 DOC_TYPE: SYSTEM_GRAPH
 STATUS: ACTIVE
-VERSION: 2.80
+VERSION: 2.81
 CREATED_DATE: 2026-05-18
-LAST_UPDATED: 2026-10-22
+LAST_UPDATED: 2026-10-23
 LAST_APPROVED: PENDING
 OWNER: Zimmerman Performance Engine
 
@@ -1295,6 +1295,11 @@ BUILD_ROUTE:
 ROUTE_DOC_ID: ZPE-BUILD-086
 CURRENT_PATH: 20-build-readiness/ZPE-BUILD-086_AGENCY_ADMIN_ACTIVITY_REVIEW_AND_AMENDMENT.md
 OWNS_ROUTING_FOR: ACTIVE scoped amendment to AUTH-004, B062, B073 and B077 for separate server-authorized same-agency ADMIN selected-rep Activity visibility and audited existing-row amendment once merged to main. AUTH-001/002, ACTIVITY-004/005 and all unrelated owner rules remain controlling; no live cross-rep grant or implementation authority follows from status.
+
+BUILD_ROUTE:
+ROUTE_DOC_ID: ZPE-BUILD-087
+CURRENT_PATH: 20-build-readiness/ZPE-BUILD-087_AGENCY_SETUP_POSITIONS_GOALS_AND_STANDINGS_SOURCE_CANDIDATE.md
+OWNS_ROUTING_FOR: ACTIVE scoped amendment after human-reviewed source merge for three-page Agency Setup, position and rep monthly baselines, daily pyramid thresholds, named holidays without scoring changes, dated official Allstate baseline plus later saved Activity, independent VC item actuals, and same-agency ADMIN mutation audit. Read with B065/B077, GOALS-001, OUTPUT-003, TIME-001, AUTH-002/003/004, ACTIVITY-004/006, TRUTH-001, COMP-002 and B064; no Leaderboard feed, runtime merge, deployment, or production-data grant.
 
 BUILD_ROUTE:
 ROUTE_DOC_ID: ZPE-BUILD-051

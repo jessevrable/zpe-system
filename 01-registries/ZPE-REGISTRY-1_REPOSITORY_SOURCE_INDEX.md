@@ -1059,9 +1059,9 @@ CONTROLS_SUMMARY: Revised ACTIVE B086 amends only its declared AUTH-004, B062, B
 DOES_NOT_CONTROL_SUMMARY: B086 does not grant live permissions by status alone, permit bulk backfill, future dates, inactive or TEST targets, cross-agency access, custom roles, unrelated shared feeds, or approve merge or deployment.
 
 SOURCE_FAMILY_ROUTE:
-ROUTE_ID: AGENCY_SETUP_POSITIONS_GOALS_STANDINGS_SOURCE_CANDIDATE
+ROUTE_ID: AGENCY_SETUP_POSITIONS_GOALS_STANDINGS_SCOPED_AMENDMENT
 ROUTING_FAMILY: BUILD_READINESS
-MIGRATION_STATUS: CREATED_DRAFT
+MIGRATION_STATUS: CREATED_ACTIVE_SCOPED_AMENDMENT
 CURRENT_PATHS:
 - 20-build-readiness/ZPE-BUILD-087_AGENCY_SETUP_POSITIONS_GOALS_AND_STANDINGS_SOURCE_CANDIDATE.md
 READ_FIRST:
@@ -1071,8 +1071,8 @@ READ_FIRST:
 - 10-domains/outputs/ZPE-OUTPUT-003_AGENCY_ALLSTATE_ITEM_OVERRIDE_OUTPUT_AUTHORITY_CONTRACT.md
 READ_NEXT:
 - 20-build-readiness/ZPE-BUILD-087_AGENCY_SETUP_POSITIONS_GOALS_AND_STANDINGS_SOURCE_CANDIDATE.md
-CONTROLS_SUMMARY: B087 is DRAFT and controls no current product or implementation truth.
-DOES_NOT_CONTROL_SUMMARY: B087 does not amend the ACTIVE owners, approve source adoption, or authorize runtime implementation, merge, deployment, or production-data writes.
+CONTROLS_SUMMARY: After human-reviewed merge, ACTIVE B087 amends only its exact listed Setup, goals, output, time, authorization, Activity, truth, computation, and Home sections for the bounded three-page Agency Setup and dated agency actuals target.
+DOES_NOT_CONTROL_SUMMARY: B087 does not change unlisted owners, Competition or Leaderboard behavior, deferred calendar scoring, runtime merge, deployment, or production data.
 
 ---
 

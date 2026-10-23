@@ -2,7 +2,7 @@ DOC_ID: ZPE-REGISTRY-2
 DOC_TITLE: Work Type Routing Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 1.5
+VERSION: 1.6
 CREATED_DATE: 2026-05-18
 LAST_UPDATED: 2026-10-23
 LAST_APPROVED: PENDING
@@ -538,6 +538,7 @@ CONDITIONAL_REQUIRED_READING:
 - 20-build-readiness/ZPE-BUILD-082_B078_RUNTIME_FIREBASE_AUTHENTICATION_IAM_SCOPE_AMENDMENT.md for any runtime Firebase Auth IAM execution proposal under that target, as DRAFT non-controlling review context until separately promoted; no IAM action is authorized by this route.
 - 20-build-readiness/ZPE-BUILD-085_ACTIVITY_ENTRY_SEMANTICS_AND_AUTOSAVE_AMENDMENT.md for zero-as-blank and autosave work, as an ACTIVE scoped amendment to ACTIVITY-001/003 and B073 once merged to main; read with TIME-001. This route grants no implementation, migration or production-write authority by itself.
 - 20-build-readiness/ZPE-BUILD-086_AGENCY_ADMIN_ACTIVITY_REVIEW_AND_AMENDMENT.md for ADMIN selected-rep Activity reads, existing-row amendment or bounded absent-day create, as an ACTIVE scoped amendment to AUTH-004, B062, B073 and B077 once its revised source is adopted and merged to main; read with AUTH-001/002, ACTIVITY-001/004/005, B083 and B085. This route grants no live cross-rep permission or implementation authority by itself; an otherwise eligible ADMIN create has no extra historical cutoff, and future dates remain blocked.
+- 20-build-readiness/ZPE-BUILD-087_AGENCY_SETUP_POSITIONS_GOALS_AND_STANDINGS_SOURCE_CANDIDATE.md for the bounded three-page Agency Setup, position and rep baselines, daily pyramid defaults, annual named holiday dates, and dated Allstate plus independent VC item actuals after human-reviewed source merge; read with B065/B077, GOALS-001, OUTPUT-003, TIME-001, AUTH-002/003/004, ACTIVITY-004/006, TRUTH-001, COMP-002, B064 and B083. Its target still requires exact human implementation invocation and grants no Leaderboard feed, deferred calculation change, runtime merge, deployment, or production-data authority.
 RESPONSE_RULE:
 Implementation execution requires explicit approval. Source approval and target routing alone are not implementation approval.
 
