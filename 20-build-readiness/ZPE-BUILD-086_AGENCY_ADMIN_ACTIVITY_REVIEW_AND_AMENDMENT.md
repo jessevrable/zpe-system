@@ -5,7 +5,7 @@ STATUS: ACTIVE
 VERSION: 0.3
 CREATED_DATE: 2026-10-22
 LAST_UPDATED: 2026-10-23
-LAST_APPROVED: PENDING
+LAST_APPROVED: 2026-10-23
 OWNER: Zimmerman Performance Engine
 
 PRIMARY_SCOPE:
@@ -122,7 +122,15 @@ SKELETON_CHECKPOINT:
 The adoption retains B086's DOC_ID, CHANGE type, build-readiness path, owner, declared scope, dependencies, non-owned areas and implementation test gates. It changes DRAFT to ACTIVE, records the separate owner decision, updates the affected B073/B062/B077/AUTH-004 amendment pointers and retrieval routes, and preserves server-verified role, agency, target, revision and audit safeguards. The earlier candidate approval remains historical. No application code, live grant, data or merge is changed by this checkpoint.
 
 2026-10-23_CANDIDATE_EXPANSION:
-Jesse approved preparing a source and implementation draft for same-agency ADMIN creation on an absent nonfuture Activity day, including older locked months, through the verified parent task on 2026-10-23; owner message Sentinel_6a661c15751c81919a216a7f16c38c74. Jesse subsequently chose no extra historical cutoff for ADMIN creation on a valid past or current day, while future dates stay blocked; owner message Sentinel_c10d283c9dcc8191a60f5c413f4f9149 on 2026-10-23. These decisions do not approve this source revision's merge, a live grant, deployment, or production-data entry. The earlier 2026-10-22 source-adoption limit above remains a historical record of version 0.2 and is not retroactively rewritten.
+Jesse approved preparing a source and implementation draft for same-agency ADMIN creation on an absent nonfuture Activity day, including older locked months, through the verified parent task on 2026-10-23; owner message Sentinel_6a661c15751c81919a216a7f16c38c74. Jesse subsequently chose no extra historical cutoff for ADMIN creation on a valid past or current day, while future dates stay blocked; owner message Sentinel_c10d283c9dcc8191a60f5c413f4f9149 on 2026-10-23. These candidate and date decisions alone did not approve this source revision's merge, a live grant, deployment, or production-data entry. The earlier 2026-10-22 source-adoption limit above remains a historical record of version 0.2 and is not retroactively rewritten.
+
+V0_3_SOURCE_ADOPTION_DECISION:
+Jesse separately approved updating draft PR280, formally adopting the reviewed no-extra-historical-cutoff rule, and merging that source-only PR after final review on 2026-10-23 through the verified parent task; owner message Sentinel_bdcf1cbfa2e08191861d9ad29799e983. This is an explicit source-adoption and source-only merge decision, subject to exact-head governance, independent review, repository merge requirements and verification that merge cannot trigger an unapproved deployment.
+V0_3_SOURCE_ADOPTION_SCOPE: Only the individually selected, eligible same-agency ADMIN expected-absent CREATE of a valid past or current Activity day, including older locked months without an additional historical cutoff, with the existing permission, actor/target, audit, conflict, zero/detail and recovery boundaries declared here and in the affected source pointers.
+V0_3_SOURCE_ADOPTION_LIMIT: This decision does not approve PR279 merge, deployment, live role or permission changes, production-data entry, migration, deletion, bulk backfill, custom roles, cross-agency access or future-date creation. Application implementation remains a separately approved, isolated draft candidate under this adopted source once merged to main.
+
+V0_3_SKELETON_CHECKPOINT:
+This adoption retains B086's DOC_ID, CHANGE type, build-readiness path, owner, dependencies and non-owned boundaries. It confirms ACTIVE version 0.3 and its source pointers for the bounded expected-absent CREATE without altering version 0.2's historical adoption record. The server authorization, transaction, audit and validation requirements remain mandatory; source adoption alone does not grant live capability or alter data.
 
 ---
 
