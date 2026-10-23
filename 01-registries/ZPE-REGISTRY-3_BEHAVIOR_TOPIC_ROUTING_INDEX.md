@@ -2,9 +2,9 @@ DOC_ID: ZPE-REGISTRY-3
 DOC_TITLE: Behavior Topic Routing Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 1.13
+VERSION: 1.14
 CREATED_DATE: 2026-05-18
-LAST_UPDATED: 2026-10-22
+LAST_UPDATED: 2026-10-23
 LAST_APPROVED: PENDING
 OWNER: Zimmerman Performance Engine
 
@@ -709,6 +709,7 @@ ROUTE_ID: BTR_AGENCY_ADMIN_ACTIVITY_AMENDMENT
 QUESTION_PATTERNS:
 - can an Admin view or amend another rep's Activity
 - can an Admin correct an older locked Activity month
+- can an Admin create an absent older Activity day for an eligible rep
 - how should actor and affected rep appear in an Activity amendment
 WORK_TYPE_ROUTE:
 - WT_BEHAVIOR_QUESTION
@@ -719,9 +720,11 @@ READ_CONTROLLING_SOURCE:
 - 20-build-readiness/ZPE-BUILD-073_PRODUCTION_ACTIVITY_TRUTH_IMPLEMENTATION_AUTHORIZATION_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-086_AGENCY_ADMIN_ACTIVITY_REVIEW_AND_AMENDMENT.md as ACTIVE scoped amendment once merged to main
 READ_VERIFY_WITH:
+- 10-domains/activity/ZPE-ACTIVITY-001_ACTIVITY_ENTRY_WORKFLOW_CONTRACT.md
 - 10-domains/activity/ZPE-ACTIVITY-004_ACTIVITY_CORRECTION_AND_SUPERSESSION_WORKFLOW_CONTRACT.md
 - 10-domains/activity/ZPE-ACTIVITY-005_ACTIVITY_AUDIT_AND_TRACE_BOUNDARY_CONTRACT.md
-ANSWER_LIMIT: B086 allows only a separate server-authorized same-agency ADMIN review and audited amendment of an eligible existing row, including older dates, after merge and required implementation. REP self-only and B073 personal paths remain unchanged. Source status does not grant live permission, implementation or merge authority.
+- 20-build-readiness/ZPE-BUILD-085_ACTIVITY_ENTRY_SEMANTICS_AND_AUTOSAVE_AMENDMENT.md
+ANSWER_LIMIT: Revised B086 allows separate server-authorized same-agency ADMIN review, audited amendment of an eligible existing row and bounded expected-absent creation of one selected nonfuture day, including any valid older date without an extra historical cutoff only after source adoption and required implementation. REP self-only and B073 personal paths remain unchanged. Source status does not grant live permission, implementation or merge authority.
 
 ---
 

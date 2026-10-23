@@ -2,9 +2,9 @@ DOC_ID: ZPE-REGISTRY-2
 DOC_TITLE: Work Type Routing Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 1.4
+VERSION: 1.5
 CREATED_DATE: 2026-05-18
-LAST_UPDATED: 2026-10-22
+LAST_UPDATED: 2026-10-23
 LAST_APPROVED: PENDING
 OWNER: Zimmerman Performance Engine
 
@@ -537,7 +537,7 @@ CONDITIONAL_REQUIRED_READING:
 - 20-build-readiness/ZPE-BUILD-078_CURRENT_MAIN_CLOUD_RUN_CONTINUOUS_HOSTING_IMPLEMENTATION_AUTHORIZATION_CONTRACT.md for `CURRENT_MAIN_CLOUD_RUN_CONTINUOUS_HOSTING`, including explicit manual and trigger build identity and exact regional source transport.
 - 20-build-readiness/ZPE-BUILD-082_B078_RUNTIME_FIREBASE_AUTHENTICATION_IAM_SCOPE_AMENDMENT.md for any runtime Firebase Auth IAM execution proposal under that target, as DRAFT non-controlling review context until separately promoted; no IAM action is authorized by this route.
 - 20-build-readiness/ZPE-BUILD-085_ACTIVITY_ENTRY_SEMANTICS_AND_AUTOSAVE_AMENDMENT.md for zero-as-blank and autosave work, as an ACTIVE scoped amendment to ACTIVITY-001/003 and B073 once merged to main; read with TIME-001. This route grants no implementation, migration or production-write authority by itself.
-- 20-build-readiness/ZPE-BUILD-086_AGENCY_ADMIN_ACTIVITY_REVIEW_AND_AMENDMENT.md for ADMIN selected-rep Activity reads or amendment, as an ACTIVE scoped amendment to AUTH-004, B062, B073 and B077 once merged to main; read with AUTH-001/002, ACTIVITY-004/005 and B083. This route grants no live cross-rep permission or implementation authority by itself.
+- 20-build-readiness/ZPE-BUILD-086_AGENCY_ADMIN_ACTIVITY_REVIEW_AND_AMENDMENT.md for ADMIN selected-rep Activity reads, existing-row amendment or bounded absent-day create, as an ACTIVE scoped amendment to AUTH-004, B062, B073 and B077 once its revised source is adopted and merged to main; read with AUTH-001/002, ACTIVITY-001/004/005, B083 and B085. This route grants no live cross-rep permission or implementation authority by itself; an otherwise eligible ADMIN create has no extra historical cutoff, and future dates remain blocked.
 RESPONSE_RULE:
 Implementation execution requires explicit approval. Source approval and target routing alone are not implementation approval.
 

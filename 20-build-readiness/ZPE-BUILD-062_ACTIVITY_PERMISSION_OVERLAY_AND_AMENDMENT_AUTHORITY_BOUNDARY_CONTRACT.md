@@ -2,9 +2,9 @@ DOC_ID: ZPE-BUILD-062
 DOC_TITLE: Activity Permission Overlay and Amendment Authority Boundary Contract
 DOC_TYPE: CONTRACT
 STATUS: ACTIVE
-VERSION: 0.2
+VERSION: 0.3
 CREATED_DATE: 2026-06-25
-LAST_UPDATED: 2026-10-22
+LAST_UPDATED: 2026-10-23
 LAST_APPROVED: PENDING
 OWNER: Zimmerman Performance Engine
 
@@ -446,7 +446,7 @@ SECTION_SCOPE:
 - OPERATIONAL_ACTION_AUTHORIZATION
 
 ACTIVE_SCOPED_AMENDMENT:
-ZPE-BUILD-086 supplies only the separately authorized ADMIN correction of an eligible selected rep's existing present or past row, including older locked months, with expected revision and actor-versus-owner trace. It does not authorize missing-day creation, future dates, cross-agency targets, MANAGER or VIEWER expansion, or a live grant by source status alone.
+ZPE-BUILD-086 supplies separately authorized ADMIN correction of an eligible selected rep's existing row and bounded expected-absent creation of one selected nonfuture day, including older locked months without an extra historical cutoff once the revised source is adopted. Both actions require actor-versus-owner trace. It does not authorize bulk backfill, future dates, cross-agency targets, MANAGER or VIEWER expansion, or a live grant by source status alone.
 
 SELF_EDIT_RULE:
 Recent own-row self-edit remains bounded by B061's current month plus previous two calendar months where permission and validation allow.
@@ -455,7 +455,7 @@ OLDER_ROW_RULE:
 Rows older than the current month plus previous two calendar months require elevated amendment authority.
 
 AMENDMENT_RULE:
-Admin-like row changes must be treated as amendment or correction actions, not silent overwrites.
+Changes to an existing Activity row by an elevated actor are amendments or corrections, never silent overwrites. B086's bounded creation of a genuinely absent day is a separate elevated CREATE under the same explicit ADMIN action authorization; it requires an expected-absent transactional precondition and immutable ABSENT-to-created audit trace. An existing saved zero-only row is still a present row and follows amendment rules.
 
 AMENDMENT_RULE:
 Amendment authority requires explicit action authorization.
@@ -473,7 +473,7 @@ OFFICIALITY_RULE:
 Official completion remains owned by Activity workflow source.
 
 OFFICIALITY_RULE:
-An elevated amendment request must satisfy Activity workflow, correction, validation, authorization, and trace requirements before it may become official activity state.
+An elevated amendment or B086 expected-absent CREATE must satisfy the applicable Activity workflow, validation, authorization, and trace requirements before it may become official activity state. A note-only created record remains non-active under B085; an empty or zero-only form does not create a record.
 
 AUTHORIZATION_HANDOFF:
 ZPE-AUTH-002 owns operational action authorization, mutation authority, and workflow execution authority boundaries. B062 depends on and defers to ZPE-AUTH-002 for Activity amendment and mutation authority.
