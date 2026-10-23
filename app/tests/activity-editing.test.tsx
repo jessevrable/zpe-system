@@ -7,6 +7,7 @@ import {
   ActivityChangeReview,
   ActivityTableView,
   buildActivityDays,
+  getTodayEntryFocusKind,
   isUnusedWeekendDay,
   type ActivityDay,
 } from "../src/august-mvp-shell/activity/activity-entry-client";
@@ -217,6 +218,16 @@ test("zero-only saved weekends hide without deleting saved data; content, drafts
   assert.equal(isUnusedWeekendDay(day(zero.date, {}, row(zero.date, { calls: 2 })), []), false);
   assert.equal(isUnusedWeekendDay(day(zero.date, {}, row(zero.date, {}, "Saved detail")), []), false);
   assert.equal(isUnusedWeekendDay({ ...zeroDay, readBlocked: true }, []), false);
+});
+
+test("today focus uses Calls only for an editable visible day", () => {
+  const weekday = day(today);
+  const weekend = day("2026-10-10");
+  assert.equal(getTodayEntryFocusKind(weekday, []), "calls");
+  assert.equal(getTodayEntryFocusKind(weekend, []), "weekend-action");
+  assert.equal(getTodayEntryFocusKind(weekend, [weekend.dateKey]), "calls");
+  assert.equal(getTodayEntryFocusKind({ ...weekday, isEditable: false }, []), "month");
+  assert.equal(getTodayEntryFocusKind({ ...weekend, isEditable: false, readBlocked: true }, []), "month");
 });
 
 test("review includes all changed dates with their own baselines", () => {
