@@ -8,7 +8,7 @@ import { AppAdmissionError } from "../../../../server/auth/app-admission";
 import { getSessionFailureHttpStatus, SessionVerificationError, ZPE_SESSION_COOKIE_NAME } from "../../../../server/auth/session";
 import { hasTrustedMutationOrigin } from "../../../../server/security/mutation-origin";
 import { getFirebaseAdminFirestore } from "../../../../server/firebase/admin";
-import { ActivityTruthWriteError, AdminActivityTargetError, parseStoredRow, persistAdminActivityAmendment } from "../../../../server/activity/activity-truth-write";
+import { ActivityTruthWriteError, AdminActivityTargetError, parseStoredRow, persistAdminActivityAmendment, persistAdminActivityCreation } from "../../../../server/activity/activity-truth-write";
 import { assertActorInTransaction } from "../../../../server/agency-setup/firestore-service";
 import { activityMetricFields, getTodayDateValue, validateActivityEntryForm } from "../../../../august-mvp-shell/activity/validation";
 import type { ActivityEntryFormValues, ActivityOfficialRow } from "../../../../august-mvp-shell/activity/types";
@@ -115,32 +115,38 @@ export async function POST(request: NextRequest) {
     "MUTATION_ORIGIN_DENIED");
   try {
     const body = await request.json().catch(() => undefined) as unknown;
-    if (!body || typeof body !== "object" || Array.isArray(body)) return deny("Invalid amendment request.", 400);
+    if (!body || typeof body !== "object" || Array.isArray(body)) return deny("Invalid Admin Activity request.", 400);
     const input = body as Record<string, unknown>;
-    if (Object.keys(input).some((key) => !["targetRepId", "rowId", "expectedRevision", "formValues"].includes(key)) ||
+    const creating = input.expectedAbsent === true;
+    if (Object.keys(input).some((key) => !["targetRepId", "rowId", "expectedRevision", "expectedAbsent", "formValues"].includes(key)) ||
       typeof input.targetRepId !== "string" || !idPattern.test(input.targetRepId) ||
-      typeof input.rowId !== "string" || !input.rowId ||
-      !input.expectedRevision || typeof input.expectedRevision !== "object" ||
+      (creating ? (input.rowId !== undefined || input.expectedRevision !== undefined) :
+        (input.expectedAbsent !== undefined || typeof input.rowId !== "string" || !input.rowId ||
+          !input.expectedRevision || typeof input.expectedRevision !== "object")) ||
       !input.formValues || typeof input.formValues !== "object" || Array.isArray(input.formValues)) {
-      return deny("Invalid amendment request.", 400);
+      return deny("Invalid Admin Activity request.", 400);
     }
-    const revision = input.expectedRevision as Record<string, unknown>;
     const values = input.formValues as Record<string, unknown>;
-    if (Object.keys(revision).some((key) => !["updatedAt", "editCount"].includes(key)) ||
-      typeof revision.updatedAt !== "string" || typeof revision.editCount !== "number" ||
-      !Number.isInteger(revision.editCount) || revision.editCount < 0 ||
+    const revision = creating ? undefined : input.expectedRevision as Record<string, unknown>;
+    if ((!creating && (Object.keys(revision!).some((key) => !["updatedAt", "editCount"].includes(key)) ||
+      typeof revision!.updatedAt !== "string" || typeof revision!.editCount !== "number" ||
+      !Number.isInteger(revision!.editCount) || revision!.editCount < 0)) ||
       Object.keys(values).some((key) => !formKeys.includes(key as typeof formKeys[number])) ||
-      formKeys.some((key) => typeof values[key] !== "string")) return deny("Invalid amendment request.", 400);
+      formKeys.some((key) => typeof values[key] !== "string")) return deny("Invalid Admin Activity request.", 400);
     const actor = await currentAdmin(request, ["VIEW_REP_ACTIVITY", "AMEND_ACTIVITY"]);
     const parsed = validateActivityEntryForm(values as ActivityEntryFormValues, new Date(),
       { allowOlderExistingRowAmendment: true });
     if (!parsed.valid || parsed.parsed.date > getTodayDateValue()) {
-      return deny(parsed.issues.map((issue) => issue.message).join(" ") || "Future dates cannot be amended.", 400);
+      return deny(parsed.issues.map((issue) => issue.message).join(" ") || "Future dates cannot be changed.", 400);
     }
-    const result = await persistAdminActivityAmendment({
-      store: getFirebaseAdminFirestore(), actor, targetRepId: input.targetRepId,
-      parsed: parsed.parsed, expectedRevision: { updatedAt: revision.updatedAt, editCount: revision.editCount },
-      rowId: input.rowId, timestamp: new Date().toISOString(),
+    const store = getFirebaseAdminFirestore();
+    const result = creating ? await persistAdminActivityCreation({
+      store, actor, targetRepId: input.targetRepId, parsed: parsed.parsed,
+      timestamp: new Date().toISOString(),
+    }) : await persistAdminActivityAmendment({
+      store, actor, targetRepId: input.targetRepId,
+      parsed: parsed.parsed, expectedRevision: { updatedAt: revision!.updatedAt as string, editCount: revision!.editCount as number },
+      rowId: input.rowId as string, timestamp: new Date().toISOString(),
     });
     return NextResponse.json({ ok: true, ...result });
   } catch (error) { return failure(error); }

@@ -654,7 +654,7 @@ test("mounted Admin Activity keeps actor and target separate while serializing n
   await editCalls("25");
   assert.equal(await evaluate('document.querySelector(".activity-admin-fields input").value'), "25");
   assert.equal(await evaluate(`([...document.querySelectorAll('button')].find(b=>b.textContent==='Discard pending changes')).disabled`), true);
-  assert.match(await evaluate('document.body.innerText'), /earlier amendment is still saving/);
+   assert.match(await evaluate('document.body.innerText'), /earlier change is still saving/);
   await evaluate('window.__qa.release();true');
   await waitFor(evaluate, 'window.__qa.saves.length===2', "newer edit saved after first reply");
   assert.deepEqual(await evaluate('window.__qa.saves.map(x=>({rep:x.targetRepId,calls:x.formValues.calls,revision:x.expectedRevision.editCount}))'),
@@ -863,6 +863,69 @@ test("mounted Admin reports unavailable device recovery and accepted-save cleanu
   assert.deepEqual(await evaluate('window.__qaRuntimeErrors'), []);
 });
 
+test("mounted Admin creates a genuinely blank older day with an expected-absent request", browserTestOptions, async (t) => {
+  if (!browserPath || typeof WebSocket === "undefined") return t.skip("Requires local Edge/Chrome and Node WebSocket support.");
+  const { evaluate } = await launch(await getAdminFixture(), "/", t,
+    'Boolean(document.querySelector(".activity-controls select option[value=rep-one]"))');
+  await evaluate(`(() => { window.__qa.saveMode="success";
+    const select=document.querySelector('.activity-controls select');
+    Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,'value').set.call(select,'rep-one');
+    select.dispatchEvent(new Event('change',{bubbles:true})); return true; })()`);
+  await waitFor(evaluate, 'Boolean(document.querySelector("input[type=date]:not(:disabled)"))', "verified Admin target");
+  await evaluate(`(() => { const date=document.querySelector('input[type=date]');
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(date,'2026-06-17');
+    date.dispatchEvent(new Event('input',{bubbles:true})); return true; })()`);
+  await waitFor(evaluate, 'document.body.innerText.includes("No saved Activity day yet.")', "blank older day editor");
+  await evaluate(`(() => { const input=document.querySelector('.activity-admin-fields input');
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(input,'20');
+    input.dispatchEvent(new Event('input',{bubbles:true})); return true; })()`);
+  await waitFor(evaluate, 'window.__qa.saves.length===1 && document.body.innerText.includes("Saved new Activity day")', "confirmed Admin creation");
+  assert.deepEqual(await evaluate('({expectedAbsent:window.__qa.saves[0].expectedAbsent,rowId:window.__qa.saves[0].rowId,revision:window.__qa.saves[0].expectedRevision,date:window.__qa.saves[0].formValues.date})'),
+    { expectedAbsent: true, date: "2026-06-17" });
+  assert.equal(await evaluate('localStorage.length'), 0);
+  assert.deepEqual(await evaluate('window.__qaRuntimeErrors'), []);
+});
+
+test("mounted Admin create conflict persists selected amendment origin through uncertain save and remount", browserTestOptions, async (t) => {
+  if (!browserPath || typeof WebSocket === "undefined") return t.skip("Requires local Edge/Chrome and Node WebSocket support.");
+  const { evaluate } = await launch(await getAdminFixture(), "/", t,
+    'Boolean(document.querySelector(".activity-controls select option[value=rep-one]"))');
+  await evaluate(`(() => { window.__qa.saveMode="createConflict";
+    const select=document.querySelector('.activity-controls select');
+    Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,'value').set.call(select,'rep-one');
+    select.dispatchEvent(new Event('change',{bubbles:true})); return true; })()`);
+  await waitFor(evaluate, 'Boolean(document.querySelector("input[type=date]:not(:disabled)"))', "verified Admin target");
+  await evaluate(`(() => { const date=document.querySelector('input[type=date]');
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(date,'2026-06-17');
+    date.dispatchEvent(new Event('input',{bubbles:true})); return true; })()`);
+  await waitFor(evaluate, 'document.body.innerText.includes("No saved Activity day yet.")', "blank day");
+  await evaluate(`(() => { const input=document.querySelector('.activity-admin-fields input');
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(input,'20');
+    input.dispatchEvent(new Event('input',{bubbles:true})); return true; })()`);
+  await waitFor(evaluate, 'window.__qa.saves.length===1 && !document.querySelector(".activity-admin-fields")', "create collision hides stale day");
+  await evaluate(`([...document.querySelectorAll('button')].find(b=>b.textContent==='Refresh saved Activity')).click();true`);
+  await waitFor(evaluate, 'Boolean([...document.querySelectorAll("button")].find(b=>b.textContent.includes("Apply pending values")))', "conflicting saved day read");
+  await evaluate(`(() => { window.__qa.saveMode="offline";
+    [...document.querySelectorAll('button')].find(b=>b.textContent.includes('Apply pending values')).click();return true; })()`);
+  await waitFor(evaluate, 'window.__qa.saves.length===2 && document.body.innerText.includes("Save outcome is uncertain")', "uncertain amendment");
+  assert.deepEqual(await evaluate('({origin:JSON.parse(localStorage.getItem(localStorage.key(0))).origin,request:window.__qa.saves[1].expectedRevision})'),
+    { origin: { expectedAbsent: false, id: "production-activity-rep-one-2026-06-17",
+      updatedAt: "2026-10-22T17:00:00Z", editCount: 0 },
+    request: { updatedAt: "2026-10-22T17:00:00Z", editCount: 0 } });
+  await evaluate('window.__qa.saveMode="hold";window.__qa.remount();true');
+  await waitFor(evaluate, 'Boolean(document.querySelector(".activity-controls select option[value=rep-one]"))', "Admin remount");
+  await evaluate(`(() => { const select=document.querySelector('.activity-controls select');
+    Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,'value').set.call(select,'rep-one');
+    select.dispatchEvent(new Event('change',{bubbles:true})); return true; })()`);
+  await waitFor(evaluate, 'Boolean(document.querySelector("input[type=date]:not(:disabled)"))', "verified target after remount");
+  await evaluate(`(() => { const date=document.querySelector('input[type=date]');
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(date,'2026-06-17');
+    date.dispatchEvent(new Event('input',{bubbles:true})); return true; })()`);
+  await waitFor(evaluate, '/Pending amendment: (pending|saving)/.test(document.body.innerText)', "recovered amendment rather than stale create");
+  assert.equal(await evaluate('JSON.parse(localStorage.getItem(localStorage.key(0))).origin.expectedAbsent'), false);
+  assert.deepEqual(await evaluate('window.__qaRuntimeErrors'), []);
+});
+
 const entry = String.raw`
 import React from "react";
 import { createRoot } from "react-dom/client";
@@ -903,6 +966,7 @@ let row={id:"production-activity-rep-one-2026-06-15",date:"2026-06-15",updatedAt
   soldNonAllstatePremiumProvided:false,householdDetailProvided:false},activityOwnerRep:{repId:"rep-one",displayName:"Rep One"},
   actingUser:{userId:"rep-user",displayName:"Rep One"},userRepMappingStatus:"RESOLVED_SELF_ENTRY"};
 let secondRow={...row,id:"production-activity-rep-one-2026-06-16",date:"2026-06-16"};
+let thirdRow;
 window.__qa={adminMode:true,userId:"admin-one",reads:0,saves:[],release:null,routerPaths:[],saveMode:"defer",readMode:"success"};
 window.fetch=async(input,init={})=>{
   const url=String(input);
@@ -911,7 +975,7 @@ window.fetch=async(input,init={})=>{
     return json({ok:true,targets:[{id:"rep-one",displayName:"Rep One"}]});
   if(url.includes("?repId=rep-one")){window.__qa.reads++;
     if(window.__qa.readMode==="deniedTarget") return json({ok:false,detail:"Target access denied",protectedReason:"TARGET_INELIGIBLE"},403);
-    return json({ok:true,target:{id:"rep-one",displayName:"Rep One"},rows:[row,secondRow]});}
+    return json({ok:true,target:{id:"rep-one",displayName:"Rep One"},rows:[row,secondRow,...(thirdRow?[thirdRow]:[])]});}
   if(init.method==="POST"){
     const body=JSON.parse(init.body);window.__qa.saves.push(body);
     if(window.__qa.saveMode==="offline") throw new Error("synthetic offline");
@@ -923,12 +987,26 @@ window.fetch=async(input,init={})=>{
       window.__qa.saveMode="success";
       return json({ok:false,detail:"Saved row changed"},409);
     }
+    if(window.__qa.saveMode==="createConflict" && body.expectedAbsent===true) {
+      thirdRow={...secondRow,id:"production-activity-rep-one-"+body.formValues.date,date:body.formValues.date,
+        values:{...secondRow.values,calls:17},updatedAt:"2026-10-22T17:00:00Z",editCount:0};
+      window.__qa.saveMode="success";
+      return json({ok:false,detail:"Rep saved this day first"},409);
+    }
     const complete=()=>{
-      const current=body.formValues.date===row.date?row:secondRow;
+      const current=body.formValues.date===row.date?row:
+        body.formValues.date===secondRow.date?secondRow:thirdRow;
+      if(body.expectedAbsent===true){
+        thirdRow={...secondRow,id:"production-activity-rep-one-"+body.formValues.date,
+          date:body.formValues.date,values:{...secondRow.values,calls:Number(body.formValues.calls)},
+          actingUser:{userId:window.__qa.userId,displayName:"Admin One"},userRepMappingStatus:"ADMIN_CREATE",
+          updatedAt:"2026-10-22T18:00:00.000Z",editCount:0};
+        return json({ok:true,row:thirdRow});
+      }
       const updated={...current,values:{...current.values,calls:Number(body.formValues.calls)},
         actingUser:{userId:window.__qa.userId,displayName:"Admin One"},userRepMappingStatus:"ADMIN_AMENDMENT",
         updatedAt:"2026-10-22T18:00:00."+window.__qa.saves.length+"Z",editCount:current.editCount+1};
-      if(body.formValues.date===row.date)row=updated;else secondRow=updated;
+      if(body.formValues.date===row.date)row=updated;else if(body.formValues.date===secondRow.date)secondRow=updated;else thirdRow=updated;
       return json({ok:true,row:updated});};
     if(window.__qa.saveMode==="defer" && window.__qa.saves.length===1)
       return new Promise(resolve=>{window.__qa.release=()=>resolve(complete());});

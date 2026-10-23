@@ -163,13 +163,13 @@ export type ActivityOfficialRow = {
   date: string;
   actingUser: ActivityActorContext;
   activityOwnerRep: ActivityOwnerRepContext;
-  userRepMappingStatus: "RESOLVED_SELF_ENTRY" | "ADMIN_AMENDMENT";
+  userRepMappingStatus: "RESOLVED_SELF_ENTRY" | "ADMIN_AMENDMENT" | "ADMIN_CREATE";
   selfEntry: boolean;
   status: ActivityOfficialRowStatus;
   createdAt: string;
   updatedAt: string;
   editCount: number;
-  editReviewState: "INSIDE_SELF_EDIT_WINDOW" | "ADMIN_EXISTING_ROW_AMENDMENT";
+  editReviewState: "INSIDE_SELF_EDIT_WINDOW" | "ADMIN_EXISTING_ROW_AMENDMENT" | "ADMIN_ABSENT_DAY_CREATION";
   values: ActivityRowValues;
   householdDetail: string;
   detailCompletion: ActivityDetailCompletion;
@@ -220,6 +220,20 @@ export type ActivityTraceEntry = {
     submittedHouseholdDetail: string;
     resultingHouseholdDetail: string;
     priorDetailCompletion: ActivityDetailCompletion;
+    submittedDetailCompletion: ActivityDetailCompletion;
+    resultingDetailCompletion: ActivityDetailCompletion;
+    outcome: "ACCEPTED";
+  };
+  adminCreation?: {
+    agencyId: string;
+    actorRole: "ADMIN";
+    capabilities: readonly ["VIEW_REP_ACTIVITY", "AMEND_ACTIVITY"];
+    priorState: "ABSENT";
+    resultingRevision: { updatedAt: string; editCount: number };
+    submittedValues: ActivityRowValues;
+    resultingValues: ActivityRowValues;
+    submittedHouseholdDetail: string;
+    resultingHouseholdDetail: string;
     submittedDetailCompletion: ActivityDetailCompletion;
     resultingDetailCompletion: ActivityDetailCompletion;
     outcome: "ACCEPTED";

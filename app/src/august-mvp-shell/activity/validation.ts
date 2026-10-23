@@ -181,6 +181,7 @@ export function activityRowToFormValues(row: {
 }
 
 export function parseDateInput(value: string): Date | undefined {
+  if (!isCalendarDateKey(value)) return undefined;
   const parts = value.split("-").map((part) => Number(part));
 
   if (parts.length !== 3 || parts.some((part) => !Number.isInteger(part))) {

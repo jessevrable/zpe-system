@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { clearAdminPending, listAdminPending, purgeAdminPendingForActor, purgeAdminPendingOnConfirmedForbidden, removeMatchingAdminPending,
+import { clearAdminPending, listAdminPending, purgeAdminPendingForActor, purgeAdminPendingOnConfirmedForbidden, removeMatchingAdminPending, replaceMatchingAdminPending,
   removeOtherActorAdminPending,
   writeAdminPending, type AdminRecoveryRecord } from "../src/august-mvp-shell/activity/admin-activity-recovery";
 import { createInitialActivityFormValues } from "../src/august-mvp-shell/activity/validation";
@@ -44,6 +44,33 @@ test("confirmed cleanup never removes a newer local edit and sign-out clears Adm
   clearAdminPending(store as Storage);
   assert.equal(store.length, 0);
   assert.equal(removeMatchingAdminPending(store as Storage, original), true, "an already cleared receipt needs no second cleanup");
+});
+
+test("expected-absent pending edits retain a distinct create origin for the same actor and Rep", () => {
+  const store = new StorageFixture();
+  const absent: AdminRecoveryRecord = { ...record(), updatedAt: Date.now(), origin: { expectedAbsent: true } };
+  writeAdminPending(store as Storage, absent);
+  assert.deepEqual(listAdminPending(store as Storage,
+    { agencyId: "agency-one", userId: "admin-one", repId: "rep-one" })[0]?.origin,
+    { expectedAbsent: true });
+  assert.equal(listAdminPending(store as Storage,
+    { agencyId: "agency-one", userId: "admin-two", repId: "rep-one" }).length, 0);
+  assert.equal(removeMatchingAdminPending(store as Storage, absent), true);
+  assert.equal(store.length, 0);
+});
+
+test("create conflict becomes a durable revision amendment without replacing another tab's pending edit", () => {
+  const store = new StorageFixture();
+  const pending: AdminRecoveryRecord = { ...record(), updatedAt: Date.now(), origin: { expectedAbsent: true } };
+  const amended: AdminRecoveryRecord = { ...pending, updatedAt: pending.updatedAt + 1,
+    origin: { expectedAbsent: false, id: "saved-row", updatedAt: "2026-10-23T12:00:00Z", editCount: 0 } };
+  writeAdminPending(store as Storage, pending);
+  assert.equal(replaceMatchingAdminPending(store as Storage, pending, amended), true);
+  assert.deepEqual(listAdminPending(store as Storage,
+    { agencyId: "agency-one", userId: "admin-one", repId: "rep-one" }, amended.updatedAt)[0]?.origin,
+    amended.origin, "reload retains the amendment revision, not an expected-absent create");
+  assert.equal(replaceMatchingAdminPending(store as Storage, pending, amended), false,
+    "stale tabs cannot replace the later recovery record");
 });
 
 test("confirmed authority loss purges only the denied actor or selected Rep's device drafts", () => {

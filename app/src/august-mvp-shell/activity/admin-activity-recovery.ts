@@ -6,7 +6,8 @@ const retentionMs = 7 * 24 * 60 * 60 * 1000;
 export type AdminRecoveryScope = { agencyId: string; userId: string; repId: string; date: string };
 export type AdminRecoveryRecord = {
   scope: AdminRecoveryScope;
-  origin: Pick<ActivityOfficialRow, "id" | "updatedAt" | "editCount">;
+  origin: { expectedAbsent: true } |
+    ({ expectedAbsent?: false } & Pick<ActivityOfficialRow, "id" | "updatedAt" | "editCount">);
   values: ActivityEntryFormValues;
   updatedAt: number;
 };
@@ -21,8 +22,9 @@ function parse(raw: string | null, now: number): AdminRecoveryRecord | undefined
     if (!value || !value.scope || typeof value.scope.agencyId !== "string" ||
       typeof value.scope.userId !== "string" || typeof value.scope.repId !== "string" ||
       !/^\d{4}-\d{2}-\d{2}$/.test(value.scope.date) ||
-      !value.origin || typeof value.origin.id !== "string" ||
-      typeof value.origin.updatedAt !== "string" || !Number.isSafeInteger(value.origin.editCount) ||
+      !value.origin || (value.origin.expectedAbsent !== true &&
+        (typeof value.origin.id !== "string" || typeof value.origin.updatedAt !== "string" ||
+          !Number.isSafeInteger(value.origin.editCount))) ||
       !value.values || value.values.date !== value.scope.date ||
       Object.keys(createInitialActivityFormValues()).some((field) =>
         typeof value.values[field as keyof ActivityEntryFormValues] !== "string") ||
@@ -46,6 +48,14 @@ export function listAdminPending(storage: Storage, scope: Omit<AdminRecoveryScop
 }
 export function writeAdminPending(storage: Storage, record: AdminRecoveryRecord) {
   storage.setItem(key(record.scope), JSON.stringify(record));
+}
+export function replaceMatchingAdminPending(storage: Storage, expected: AdminRecoveryRecord,
+  replacement: AdminRecoveryRecord): boolean {
+  if (key(expected.scope) !== key(replacement.scope)) return false;
+  const current = parse(storage.getItem(key(expected.scope)), Date.now());
+  if (!current || JSON.stringify(current) !== JSON.stringify(expected)) return false;
+  storage.setItem(key(expected.scope), JSON.stringify(replacement));
+  return true;
 }
 export function removeMatchingAdminPending(storage: Storage, record: AdminRecoveryRecord): boolean {
   const itemKey = key(record.scope);

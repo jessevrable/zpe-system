@@ -125,6 +125,10 @@ async function fixture() {
     { agencyId: actor.agencyId, userId: actor.userId, canonicalEmail: "admin@example.com", status: "RESERVED" });
   store.put("zpeOperationalReps/rep-one", { agencyId: actor.agencyId, displayName: "Rep One",
     lifecycleStatus: "ACTIVE", operationalStatus: "OPERATIONAL" });
+  store.put("zpeOperationalUsers/user-rep", { agencyId: actor.agencyId, repId: "rep-one",
+    mappingId: "mapping-rep-one", displayName: "Rep One", role: "REP", status: "ACTIVE" });
+  store.put("zpeOperationalUserRepMappings/mapping-rep-one", { agencyId: actor.agencyId,
+    userId: "user-rep", repId: "rep-one", active: true, primary: true, status: "ACTIVE" });
   store.put(rowPath, { rowJson: JSON.stringify(originalRow()) });
   return store;
 }
@@ -261,4 +265,136 @@ test("row revision race and transaction-time role revocation cannot overwrite th
     await assert.rejects(() => amend(store));
     assert.equal([...store.records.keys()].filter((path) => path.includes("/activityTrace/")).length, 0);
   }
+});
+
+async function createOnAbsent(store: MemoryStore, calls = "20", householdDetail = "") {
+  const result = validateActivityEntryForm({ ...createInitialActivityFormValues(date), calls, householdDetail },
+    new Date("2026-10-22T18:00:00Z"), { allowOlderExistingRowAmendment: true });
+  assert.equal(result.valid, true);
+  if (!result.valid) throw new Error("invalid synthetic Admin creation");
+  return (await writer).persistAdminActivityCreation({ store: store as unknown as Firestore, actor,
+    targetRepId: "rep-one", parsed: result.parsed, timestamp: "2026-10-22T18:00:00.000Z" });
+}
+
+test("Admin creates an absent older day with immutable absent-state CREATE lineage and safe receipt retry", async () => {
+  const store = await fixture();
+  store.remove(rowPath);
+  const { row, trace } = await createOnAbsent(store);
+  assert.equal(row.userRepMappingStatus, "ADMIN_CREATE");
+  assert.equal(row.selfEntry, false);
+  assert.equal(row.editCount, 0);
+  assert.equal(row.actingUser.userId, actor.userId);
+  assert.equal(row.activityOwnerRep.repId, "rep-one");
+  assert.equal(trace.actionType, "CREATE");
+  assert.equal(trace.statusTransition?.from, "NO_PRIOR_ROW");
+  assert.equal(trace.adminCreation?.priorState, "ABSENT");
+  assert.equal(trace.adminCreation?.agencyId, actor.agencyId);
+  assert.deepEqual(trace.adminCreation?.submittedValues, row.values);
+  assert.equal(store.records.get("zpeOperationalReps/rep-one")?.hasOperationalActivity, true);
+  assert.equal(store.records.get("zpeOperationalUsers/user-rep")?.hasOperationalActivity, true);
+  assert.equal((await createOnAbsent(store)).trace.id, trace.id, "uncertain retry confirms exact CREATE receipt");
+  const parsed = (await writer).parseStoredRow({ fields: {
+    rowJson: { stringValue: store.records.get(rowPath)?.rowJson as string },
+  } });
+  assert.equal(parsed.userRepMappingStatus, "ADMIN_CREATE");
+  const changed = await (await writer).persistAdminActivityAmendment({
+    store: store as unknown as Firestore, actor, targetRepId: "rep-one", parsed: amendment("24"),
+    rowId: row.id, expectedRevision: { updatedAt: row.updatedAt, editCount: row.editCount },
+    timestamp: "2026-10-22T18:00:01.000Z",
+  });
+  assert.equal(changed.row.editCount, 1);
+  assert.equal(changed.trace.amendment?.priorValues.calls, 20);
+});
+
+test("empty and zero-only Admin create leaves the day absent; meaningful note-only stays non-active", async () => {
+  const store = await fixture();
+  store.remove(rowPath);
+  await assert.rejects(() => createOnAbsent(store, "0"), (error: unknown) =>
+    (error as { status?: number }).status === 400);
+  assert.equal(store.records.has(rowPath), false);
+  const { row, trace } = await createOnAbsent(store, "", "Customer follow-up note");
+  assert.equal(row.values.calls, 0);
+  assert.equal(row.householdDetail, "Customer follow-up note");
+  assert.equal(trace.adminCreation?.priorState, "ABSENT");
+  assert.equal(sumActivityRows([row]).calls, 0);
+  assert.equal(store.records.get("zpeOperationalReps/rep-one")?.hasOperationalActivity, true);
+  assert.equal(store.records.get("zpeOperationalUsers/user-rep")?.hasOperationalActivity, true);
+});
+
+test("concurrent Rep creation conflicts with an Admin expected-absent create without overwrite", async () => {
+  const store = await fixture();
+  store.remove(rowPath);
+  store.beforeCommit = () => store.put(rowPath, { rowJson: JSON.stringify(originalRow()) });
+  await assert.rejects(() => createOnAbsent(store), (error: unknown) =>
+    (error as { protectedReason?: string }).protectedReason === "ACTIVITY_ROW_CONFLICT");
+  assert.equal(JSON.parse(store.records.get(rowPath)?.rowJson as string).values.calls, 12);
+  assert.equal([...store.records.keys()].filter((path) => path.includes("/activityTrace/")).length, 0);
+});
+
+test("Admin create rejects a stale owner mapping without writing Activity or history markers", async () => {
+  const store = await fixture();
+  store.remove(rowPath);
+  store.put("zpeOperationalUsers/user-rep", { ...store.records.get("zpeOperationalUsers/user-rep"),
+    mappingId: "other-mapping" });
+  await assert.rejects(() => createOnAbsent(store), (error: unknown) =>
+    (error as { protectedReason?: string }).protectedReason === "SCHEMA_OR_VERSION_MISMATCH");
+  assert.equal(store.records.has(rowPath), false);
+  assert.equal(store.records.get("zpeOperationalReps/rep-one")?.hasOperationalActivity, undefined);
+  assert.equal(store.records.get("zpeOperationalUsers/user-rep")?.hasOperationalActivity, undefined);
+});
+
+test("Admin create denies cross-agency, TEST, deleted target and transaction-time role revocation", async () => {
+  const guard = await deletion;
+  for (const mutate of [
+    (store: MemoryStore) => store.put("zpeOperationalReps/rep-one", { agencyId: "other-agency",
+      displayName: "Rep One", lifecycleStatus: "ACTIVE", operationalStatus: "OPERATIONAL" }),
+    (store: MemoryStore) => store.put("zpeOperationalReps/rep-one", { agencyId: actor.agencyId,
+      displayName: "Rep One", lifecycleStatus: "TEST", operationalStatus: "TEST" }),
+    (store: MemoryStore) => store.put(`${guard.DELETED_REP_IDS}/rep-one`, { userId: "old-user" }),
+    (store: MemoryStore) => { store.beforeCommit = () => store.put("zpeAgencySetupRoleAssignments/admin-one",
+      { agencyId: actor.agencyId, userId: actor.userId, roleId: "ADMIN", status: "INACTIVE", templateVersion: 2 }); },
+  ]) {
+    const store = await fixture();
+    store.remove(rowPath);
+    mutate(store);
+    await assert.rejects(() => createOnAbsent(store));
+    assert.equal(store.records.has(rowPath), false);
+  }
+});
+
+test("Admin create rejects a corrupt CREATE receipt and a future effective date", async () => {
+  const store = await fixture();
+  store.remove(rowPath);
+  const { trace } = await createOnAbsent(store);
+  const tracePath = `${rowPath}/activityTrace/${trace.id}`;
+  const stored = store.records.get(tracePath)!;
+  const altered = JSON.parse(stored.traceJson as string);
+  altered.adminCreation.priorState = "PRESENT";
+  store.put(tracePath, { ...stored, traceJson: JSON.stringify(altered) });
+  await assert.rejects(() => createOnAbsent(store), (error: unknown) =>
+    (error as { protectedReason?: string }).protectedReason === "SCHEMA_OR_VERSION_MISMATCH");
+  const parsed = amendment("20");
+  const write = await writer;
+  await assert.rejects(() => write.persistAdminActivityCreation({
+    store: store as unknown as Firestore, actor, targetRepId: "rep-one",
+    parsed: { ...parsed, date: "2999-01-01" }, timestamp: "2026-10-22T18:00:00.000Z",
+  }), (error: unknown) => (error as { status?: number }).status === 400);
+});
+
+test("Admin create rejects noncanonical duplicate date keys before any row write", async () => {
+  const store = await fixture();
+  store.remove(rowPath);
+  const write = await writer;
+  for (const invalidDate of ["2026-06-17 ", "2026-6-17", "2026-06-32"]) {
+    const validated = validateActivityEntryForm({ ...createInitialActivityFormValues(date),
+      date: invalidDate, calls: "20" }, new Date("2026-10-22T18:00:00Z"),
+    { allowOlderExistingRowAmendment: true });
+    assert.equal(validated.valid, false);
+    await assert.rejects(() => write.persistAdminActivityCreation({
+      store: store as unknown as Firestore, actor, targetRepId: "rep-one",
+      parsed: { ...amendment("20"), date: invalidDate }, timestamp: "2026-10-22T18:00:00.000Z",
+    }), (error: unknown) => (error as { status?: number }).status === 400);
+  }
+  assert.equal(store.records.has(rowPath), false);
+  assert.equal([...store.records.keys()].filter((path) => path.includes("/activityRows/")).length, 0);
 });

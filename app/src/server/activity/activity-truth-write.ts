@@ -9,7 +9,8 @@ import type {
   ParsedActivityEntry,
 } from "../../august-mvp-shell/activity/types";
 import { PRODUCTION_ACTIVITY_TRUTH_SLICE_BOUNDARY } from "../../august-mvp-shell/activity/types";
-import { activityMetricFields, parseDateInput } from "../../august-mvp-shell/activity/validation";
+import { activityMetricFields, getTodayDateValue, parseDateInput } from "../../august-mvp-shell/activity/validation";
+import { isCalendarDateKey } from "../../august-mvp-shell/activity/agency-calendar";
 import { canonicalizeApprovedEmail, isCompatibleRoleTemplateVersion } from "../agency-setup/domain";
 import { DELETED_EMAIL_CUTOFFS, DELETED_PROVIDER_CUTOFFS, DELETED_REP_IDS, deletedEmailCutoffDocumentId, deletedProviderCutoffDocumentId } from "../agency-setup/deletion-guard";
 
@@ -343,6 +344,8 @@ export function parseStoredRow(document: FirestoreDocument): ActivityOfficialRow
   });
   const validEntryLineage = record(parsed) &&
     ((parsed.userRepMappingStatus === "RESOLVED_SELF_ENTRY" && parsed.selfEntry === true) ||
+      (parsed.userRepMappingStatus === "ADMIN_CREATE" && parsed.selfEntry === false &&
+        parsed.status === "PRODUCTION_OFFICIAL_ACCEPTED" && parsed.editCount === 0) ||
       (parsed.userRepMappingStatus === "ADMIN_AMENDMENT" && parsed.selfEntry === false &&
         parsed.status === "PRODUCTION_OFFICIAL_UPDATED" && Number.isSafeInteger(parsed.editCount) &&
         parsed.editCount > 0));
@@ -617,6 +620,126 @@ export async function persistAdminActivityAmendment({
       resultingDetailCompletion: row.detailCompletion,
       outcome: "ACCEPTED",
     };
+    transaction.set(rowRef, storedData(rowToDocument(row)));
+    transaction.set(rowRef.collection("activityTrace").doc(trace.id), storedData(traceToDocument(trace)));
+    return { row, trace };
+  });
+}
+
+/** A missing Admin day has a separate expected-absent transaction and CREATE lineage. */
+export async function persistAdminActivityCreation({
+  store, actor, targetRepId, parsed, timestamp,
+}: {
+  store: Firestore;
+  actor: AgencySetupActor;
+  targetRepId: string;
+  parsed: ParsedActivityEntry;
+  timestamp: string;
+}): Promise<{ row: ActivityOfficialRow; trace: ActivityTraceEntry }> {
+  if (!activityMetricFields.some((field) => parsed.values[field.key] > 0) &&
+      !parsed.householdDetail.trim()) {
+    throw new ActivityTruthWriteError("ACTIVITY_ROW_CONFLICT", "Enter Activity or a meaningful note before creating this day.", 400);
+  }
+  return store.runTransaction(async (transaction) => {
+    if (!isCalendarDateKey(parsed.date) || parsed.date > getTodayDateValue()) {
+      throw new ActivityTruthWriteError("ACTIVITY_ROW_CONFLICT", "Future or invalid Activity dates cannot be created.", 400);
+    }
+    const currentActor = await assertActorInTransaction(transaction, store, actor,
+      ["VIEW_REP_ACTIVITY", "AMEND_ACTIVITY"]);
+    const targetRef = store.collection("zpeOperationalReps").doc(targetRepId);
+    const deletedRef = store.collection(DELETED_REP_IDS).doc(targetRepId);
+    const mappingsQuery = store.collection("zpeOperationalUserRepMappings").where("repId", "==", targetRepId);
+    const rowRef = store.collection("zpeFirstActivityTruthSliceReps").doc(targetRepId)
+      .collection("activityRows").doc(parsed.date);
+    const [targetSnapshot, deletedSnapshot, rowSnapshot, mappingsSnapshot] = await Promise.all([
+      transaction.get(targetRef), transaction.get(deletedRef), transaction.get(rowRef),
+      transaction.get(mappingsQuery),
+    ]);
+    const target = targetSnapshot.data();
+    if (!targetSnapshot.exists || deletedSnapshot.exists || target?.agencyId !== currentActor.agencyId ||
+      target.lifecycleStatus !== "ACTIVE" || target.operationalStatus !== "OPERATIONAL" ||
+      typeof target.displayName !== "string" || !target.displayName.trim()) {
+      throw new AdminActivityTargetError("The selected Rep is no longer eligible for Admin Activity creation.");
+    }
+    const activeMappings = mappingsSnapshot.docs.filter((item) => {
+      const mapping = item.data();
+      return mapping?.active === true && mapping.primary === true && mapping.status === "ACTIVE";
+    });
+    if (activeMappings.length > 1 || activeMappings.some((item) =>
+      item.data()?.agencyId !== currentActor.agencyId ||
+      typeof item.data()?.userId !== "string" || !/^[A-Za-z0-9_-]{1,128}$/.test(item.data()!.userId))) {
+      throw new ActivityTruthWriteError("SCHEMA_OR_VERSION_MISMATCH", "Selected Rep ownership mapping is inconsistent.");
+    }
+    const ownerUserRef = activeMappings.length === 1
+      ? store.collection("zpeOperationalUsers").doc(activeMappings[0].data()!.userId as string) : undefined;
+    if (ownerUserRef) {
+      const ownerUser = (await transaction.get(ownerUserRef)).data();
+      if (!ownerUser || ownerUser.agencyId !== currentActor.agencyId || ownerUser.repId !== targetRepId ||
+        ownerUser.mappingId !== activeMappings[0].id) {
+        throw new ActivityTruthWriteError("SCHEMA_OR_VERSION_MISMATCH", "Selected Rep owner is inconsistent.");
+      }
+    }
+    if (rowSnapshot.exists) {
+      const prior = parseStoredRow({ fields: { rowJson: stringField(rowSnapshot.data()?.rowJson ?? "") } });
+      if (prior.activityOwnerRep.repId !== targetRepId || prior.date !== parsed.date) {
+        throw new ActivityTruthWriteError("SCHEMA_OR_VERSION_MISMATCH", "Stored Activity owner or date is inconsistent.");
+      }
+      if (prior.userRepMappingStatus === "ADMIN_CREATE" && prior.editCount === 0 &&
+        matchesSubmission(prior, parsed, currentActor.id)) {
+        const traceRef = rowRef.collection("activityTrace").doc(traceIdForRow(prior));
+        const receiptSnapshot = await transaction.get(traceRef);
+        if (receiptSnapshot.exists) {
+          let receipt: ActivityTraceEntry;
+          try { receipt = JSON.parse(receiptSnapshot.data()?.traceJson ?? "") as ActivityTraceEntry; }
+          catch { throw new ActivityTruthWriteError("SCHEMA_OR_VERSION_MISMATCH", "Admin creation receipt is unreadable."); }
+          if (receipt.id === traceRef.id && receipt.actionType === "CREATE" &&
+            receipt.actor?.userId === currentActor.id && receipt.ownerRep?.repId === targetRepId &&
+            receipt.rowId === prior.id && receipt.rowDate === parsed.date &&
+            receipt.timestamp === prior.updatedAt && receipt.boundary === PRODUCTION_ACTIVITY_TRUTH_SLICE_BOUNDARY &&
+            receipt.productionAuditStorage === true && receipt.validationResult === "ACCEPTED" &&
+            receipt.adminCreation?.priorState === "ABSENT" &&
+            receipt.adminCreation.agencyId === currentActor.agencyId &&
+            receipt.adminCreation.actorRole === "ADMIN" && receipt.adminCreation.outcome === "ACCEPTED" &&
+            JSON.stringify(receipt.adminCreation.capabilities) === JSON.stringify(["VIEW_REP_ACTIVITY", "AMEND_ACTIVITY"]) &&
+            JSON.stringify(receipt.adminCreation.submittedValues) === JSON.stringify(parsed.values) &&
+            JSON.stringify(receipt.adminCreation.resultingValues) === JSON.stringify(prior.values) &&
+            receipt.adminCreation.submittedHouseholdDetail === parsed.householdDetail &&
+            receipt.adminCreation.resultingHouseholdDetail === prior.householdDetail &&
+            JSON.stringify(receipt.adminCreation.submittedDetailCompletion) === JSON.stringify(parsed.detailCompletion) &&
+            JSON.stringify(receipt.adminCreation.resultingDetailCompletion) === JSON.stringify(prior.detailCompletion) &&
+            receipt.adminCreation.resultingRevision.updatedAt === prior.updatedAt &&
+            receipt.adminCreation.resultingRevision.editCount === prior.editCount) return { row: prior, trace: receipt };
+          throw new ActivityTruthWriteError("SCHEMA_OR_VERSION_MISMATCH", "Admin creation receipt is inconsistent.");
+        }
+      }
+      throw new ActivityTruthWriteError("ACTIVITY_ROW_CONFLICT", "This day was saved by someone else or has changed. Review the saved row before trying again.", 409);
+    }
+    const ownerRep = { id: targetRepId as Rep["id"], displayName: target.displayName.trim() };
+    const row: ActivityOfficialRow = {
+      ...buildProductionRow({ actor: { id: currentActor.id as User["id"], displayName: currentActor.displayName },
+        ownerRep, parsed, timestamp }),
+      userRepMappingStatus: "ADMIN_CREATE", selfEntry: false,
+      editReviewState: "ADMIN_ABSENT_DAY_CREATION",
+      sourceProvenance: { sourceChannel: "ACTIVITY_PAGE_FORM", sourceDocuments: [...sourceDocuments,
+        "20-build-readiness/ZPE-BUILD-086_AGENCY_ADMIN_ACTIVITY_REVIEW_AND_AMENDMENT.md"],
+        productionPersistence: true, officialProductionPersistence: true, appLocalOnly: false,
+        dogfoodMigrated: false, boundary: PRODUCTION_ACTIVITY_TRUTH_SLICE_BOUNDARY },
+    };
+    const trace = createTrace({ actionType: "CREATE", actor: { id: currentActor.id as User["id"],
+      displayName: currentActor.displayName }, ownerRep, result: "ACCEPTED", rowDate: row.date,
+      rowId: row.id, timestamp, newValueSummary: summarizeValues(parsed),
+      validationMessages: ["Agency Admin created one absent Activity day."] });
+    trace.id = traceIdForRow(row);
+    trace.adminCreation = {
+      agencyId: currentActor.agencyId, actorRole: "ADMIN", capabilities: ["VIEW_REP_ACTIVITY", "AMEND_ACTIVITY"],
+      priorState: "ABSENT", resultingRevision: { updatedAt: row.updatedAt, editCount: row.editCount },
+      submittedValues: parsed.values, resultingValues: row.values,
+      submittedHouseholdDetail: parsed.householdDetail, resultingHouseholdDetail: row.householdDetail,
+      submittedDetailCompletion: parsed.detailCompletion, resultingDetailCompletion: row.detailCompletion,
+      outcome: "ACCEPTED",
+    };
+    transaction.update(targetRef, { hasOperationalActivity: true });
+    if (ownerUserRef) transaction.update(ownerUserRef, { hasOperationalActivity: true });
     transaction.set(rowRef, storedData(rowToDocument(row)));
     transaction.set(rowRef.collection("activityTrace").doc(trace.id), storedData(traceToDocument(trace)));
     return { row, trace };
