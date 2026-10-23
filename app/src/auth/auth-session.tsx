@@ -24,6 +24,7 @@ import { performConfirmedSignOut } from "./confirmed-sign-out";
 import { clearAdminPending, purgeAdminPendingForActor, purgeAdminPendingOnConfirmedForbidden,
   removeOtherActorAdminPending } from "../august-mvp-shell/activity/admin-activity-recovery";
 import { requestActivityDeparture } from "./activity-leave-request";
+import { requestPerformanceDeparture } from "./performance-leave-request";
 import { getFirebaseClientAuth } from "./firebase-client";
 import { readSessionRefreshResult } from "./session-refresh-result";
 import { resolveAuthenticatedPersonalRepContext } from "./personal-rep-context";
@@ -339,7 +340,7 @@ export function AuthControls({
       onSignOutRequest(signOut);
       return;
     }
-    if (requestActivityDeparture(() => void signOut())) void signOut();
+    if (requestPerformanceDeparture() && requestActivityDeparture(() => void signOut())) void signOut();
   }
 
   if (state.kind === "loading") {

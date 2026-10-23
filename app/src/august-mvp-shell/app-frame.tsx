@@ -4,7 +4,7 @@ import {
   ProtectedPersonalAccess,
 } from "../auth";
 import { ActivityAccessPanel } from "./activity/activity-access-panel";
-import { HomeActivityRepositoryStatus } from "./activity/home-activity-status";
+import { HomeAgencySection } from "./home-agency-section";
 import { surfaces, type CardTone, type SurfaceCard, type SurfaceId } from "./content";
 import { GoalsPanel } from "./goals";
 import { mvpSetupSurfaceSections, type MvpSetupSurfaceCard } from "./mvp-setup";
@@ -196,9 +196,7 @@ export function AugustMvpSurfacePage({ surfaceId }: AugustMvpSurfacePageProps) {
         {surfaceId === "activity" ? (
           <ActivityAccessPanel />
         ) : surfaceId === "home" ? (
-          <ProtectedPersonalAccess surfaceName="Home">
-            <HomeActivityRepositoryStatus />
-          </ProtectedPersonalAccess>
+          <HomeAgencySection />
         ) : surfaceId === "goals" ? (
           <ProtectedPersonalAccess surfaceName="Goals">
             <GoalsPanel />

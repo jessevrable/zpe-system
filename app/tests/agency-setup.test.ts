@@ -49,6 +49,7 @@ type FakeSeed = Record<string, Record<string, FakeDocument>>;
 type FakeFilter = { field: string; value: unknown };
 type FakeWrite =
   | { kind: "set"; reference: FakeDocumentReference; data: FakeDocument; merge: boolean }
+  | { kind: "create"; reference: FakeDocumentReference; data: FakeDocument }
   | { kind: "update"; reference: FakeDocumentReference; data: FakeDocument }
   | { kind: "delete"; reference: FakeDocumentReference };
 
@@ -121,6 +122,10 @@ class FakeDocumentReference {
   get() {
     return Promise.resolve(this.firestore.read(this.collectionName, this.id));
   }
+
+  collection(name: string) {
+    return new FakeCollectionReference(this.firestore, `${this.collectionName}/${this.id}/${name}`);
+  }
 }
 
 class FakeTransaction {
@@ -141,6 +146,13 @@ class FakeTransaction {
     this.writeStarted = true;
     this.firestore.attemptedMutations += 1;
     this.writes.push({ kind: "set", reference, data: { ...data }, merge: options?.merge === true });
+    return this;
+  }
+
+  create(reference: FakeDocumentReference, data: FakeDocument) {
+    this.writeStarted = true;
+    this.firestore.attemptedMutations += 1;
+    this.writes.push({ kind: "create", reference, data: { ...data } });
     return this;
   }
 
@@ -258,6 +270,11 @@ class FakeFirestore {
       return;
     }
     const prior = this.collections.get(collectionName)?.get(id);
+    if (write.kind === "create") {
+      assert.equal(prior, undefined, `Cannot create existing fake document ${collectionName}/${id}`);
+      this.put(collectionName, id, write.data);
+      return;
+    }
     const merged = { ...prior, ...write.data };
     for (const [field, value] of Object.entries(write.data)) {
       if (value instanceof FieldValue && value.isEqual(FieldValue.delete())) delete merged[field];
@@ -1895,6 +1912,8 @@ test("Admin personal session DTO stays separately scoped and resets repositories
   assert.equal(context.capabilities.includes("VIEW_ADMIN_TOOLS"), true);
   assert.equal(context.capabilities.includes("VIEW_REP_ACTIVITY"), true);
   assert.equal(context.capabilities.includes("AMEND_ACTIVITY"), true);
+  assert.equal(context.capabilities.includes("MANAGE_PERFORMANCE_POSITIONS"), true);
+  assert.equal(context.capabilities.includes("SUBMIT_AGENCY_ALLSTATE_REPORT"), true);
   assert.equal(context.capabilities.includes("VIEW_OWN_ACTIVITY"), false);
   assert.equal(context.personalRep.capabilities.includes("MANAGE_USERS"), false);
   firestore.patch(AGENCY_SETUP_COLLECTIONS.roleAssignments, "admin-one", { templateVersion: 1 });
@@ -1904,6 +1923,8 @@ test("Admin personal session DTO stays separately scoped and resets repositories
   assert.equal(legacyContext.capabilities.includes("VIEW_ADMIN_TOOLS"), true);
   assert.equal(legacyContext.capabilities.includes("VIEW_REP_ACTIVITY"), false);
   assert.equal(legacyContext.capabilities.includes("AMEND_ACTIVITY"), false);
+  assert.equal(legacyContext.capabilities.includes("MANAGE_PERFORMANCE_POSITIONS"), false);
+  assert.equal(legacyContext.capabilities.includes("SUBMIT_AGENCY_ALLSTATE_REPORT"), false);
   firestore.patch(AGENCY_SETUP_COLLECTIONS.roleAssignments, "admin-one", { templateVersion: LOCKED_ROLE_TEMPLATE_VERSION });
   assert.equal(isAuthenticatedPayload({ ok: true, context }), true);
   assert.equal(isAuthenticatedPayload({ ok: true, context: { ...context, personalRep: { ...context.personalRep, scope: "AGENCY" } } }), false);
@@ -2045,4 +2066,53 @@ test("Setup PATCH rejects malformed participation and asserted scope before acce
     const response = await PATCH(new NextRequest("https://fixture.invalid/api/agency-setup", { method: "PATCH", headers: { origin: ZPE_CLOUD_RUN_ORIGIN, "content-type": "application/json" }, body: JSON.stringify({ ...saveAdminRepInput, ...patch }) }));
     assert.equal(response.status, 400);
   }
+});
+
+test("Agency performance writes are audited atomically, versioned, and limited to admitted Admins", async () => {
+  const { writeAgencyPerformance } = await import("../src/server/agency-setup/performance-service");
+  const firestore = agencySetupStore();
+  const db = firestore as unknown as Firestore;
+  const now = new Date("2026-10-23T12:00:00Z");
+  const target = { action: "TARGETS" as const, expectedVersion: 0,
+    effectiveMonth: "2026-11", allstateItems: 400, vcItems: 30 };
+  await assert.rejects(() => writeAgencyPerformance({
+    agencyId: "agency-one", userId: "user-one", providerUid: "rep-provider-uid",
+  }, target, db, now));
+  assert.equal(firestore.documents("zpeAgencies/agency-one/performanceTargets").length, 0);
+  assert.equal(firestore.documents(AGENCY_SETUP_COLLECTIONS.auditEvents).length, 0);
+
+  await writeAgencyPerformance(agencySetupActor, target, db, now);
+  assert.equal(firestore.documents("zpeAgencies/agency-one/performanceTargets")[0].version, 1);
+  assert.equal(firestore.documents(AGENCY_SETUP_COLLECTIONS.auditEvents).length, 1);
+  const beforeConflict = firestore.snapshot();
+  await assert.rejects(() => writeAgencyPerformance(agencySetupActor, target, db, now),
+    (error: unknown) => (error as { reason?: string }).reason === "CONFLICT");
+  assert.deepEqual(firestore.snapshot(), beforeConflict);
+
+  await writeAgencyPerformance(agencySetupActor, {
+    action: "ASSIGN_POSITION", repId: "rep-one", positionId: "executive-service-manager",
+    expectedVersion: 0, effectiveMonth: "2026-11",
+  }, db, now);
+  await writeAgencyPerformance(agencySetupActor, {
+    action: "REP_GOAL", repId: "rep-one", expectedVersion: 0, effectiveMonth: "2026-11",
+    monthlyItems: 52, daily: null,
+  }, db, now);
+  assert.equal(firestore.documents(AGENCY_SETUP_COLLECTIONS.auditEvents).length, 3);
+
+  const submitted = await writeAgencyPerformance(agencySetupActor, {
+    action: "REPORT", stream: "ALLSTATE", items: 90, expectedVersion: 0,
+  }, db, now);
+  assert.equal("coverageDate" in submitted && submitted.coverageDate, "2026-10-22");
+  assert.equal(submitted.version, 1);
+  await assert.rejects(() => writeAgencyPerformance(agencySetupActor, {
+    action: "REPORT", stream: "ALLSTATE", items: 91, expectedVersion: 1,
+  }, db, now), (error: unknown) => (error as { reason?: string }).reason === "CORRECTION_REQUIRED");
+  const corrected = await writeAgencyPerformance(agencySetupActor, {
+    action: "REPORT", stream: "ALLSTATE", items: 91, expectedVersion: 1, reason: "Corrected typo",
+  }, db, now);
+  assert.equal("correctionCount" in corrected && corrected.correctionCount, 1);
+  const audit = firestore.documents(AGENCY_SETUP_COLLECTIONS.auditEvents);
+  assert.equal(audit.length, 5);
+  assert.equal(audit.at(-1)?.reason, "Corrected typo");
+  assert.equal(audit.at(-1)?.period, "2026-10");
 });

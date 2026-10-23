@@ -45,30 +45,40 @@ export type AgencySetupPermission =
   | "VIEW_GOOGLE_ACCOUNT_LINK" | "MANAGE_GOOGLE_ACCOUNT_LINK"
   | "VIEW_OWN_ACTIVITY" | "EDIT_OWN_RECENT_ACTIVITY" | "VIEW_HOME_REP_MODE"
   | "VIEW_OWN_GOALS" | "VIEW_OWN_STATS" | "VIEW_PRIVATE_PLANNING" | "EDIT_OWN_PRIVATE_PLANNING"
-  | "VIEW_REP_ACTIVITY" | "AMEND_ACTIVITY";
+  | "VIEW_REP_ACTIVITY" | "AMEND_ACTIVITY"
+  | "VIEW_REP_OFFICIAL_GOALS" | "EDIT_OFFICIAL_REP_GOALS"
+  | "VIEW_AGENCY_GOALS" | "MANAGE_AGENCY_GOALS" | "VIEW_AGENCY_ITEM_TOTAL"
+  | "MANAGE_PERFORMANCE_POSITIONS" | "ASSIGN_PERFORMANCE_POSITION_TO_REP"
+  | "MANAGE_AGENCY_HOLIDAY_LIST" | "SUBMIT_AGENCY_ALLSTATE_REPORT" | "SUBMIT_AGENCY_VC_REPORT";
 
 export type LockedRoleTemplate = {
   id: AgencySetupRole;
   label: string;
   description: string;
   permissions: readonly AgencySetupPermission[];
-  permissionScopes: Readonly<Partial<Record<AgencySetupPermission, "SYSTEM" | "ALL_REPS" | "OWN_REP">>>;
+  permissionScopes: Readonly<Partial<Record<AgencySetupPermission, "SYSTEM" | "ALL_REPS" | "OWN_REP" | "AGENCY_AGGREGATE">>>;
 };
 
 const ADMIN_ALL_REPS_PERMISSIONS = [
   "VIEW_REP_LIST", "VIEW_REP_PROFILE", "VIEW_REP_SETUP", "CREATE_REP",
   "EDIT_REP_DETAILS", "MANAGE_REP_STATUS", "VIEW_REP_ACTIVITY", "AMEND_ACTIVITY",
+  "VIEW_REP_OFFICIAL_GOALS", "EDIT_OFFICIAL_REP_GOALS", "ASSIGN_PERFORMANCE_POSITION_TO_REP",
 ] as const satisfies readonly AgencySetupPermission[];
 const ADMIN_SYSTEM_PERMISSIONS = [
   "VIEW_ADMIN_TOOLS", "VIEW_AGENCY_SETUP", "VIEW_USERS", "VIEW_ROLES",
   "MANAGE_USERS", "ASSIGN_ROLE_TO_USER", "VIEW_GOOGLE_ACCOUNT_LINK",
   "MANAGE_GOOGLE_ACCOUNT_LINK",
+  "MANAGE_PERFORMANCE_POSITIONS", "MANAGE_AGENCY_HOLIDAY_LIST",
+] as const satisfies readonly AgencySetupPermission[];
+const ADMIN_AGENCY_PERMISSIONS = [
+  "VIEW_AGENCY_GOALS", "MANAGE_AGENCY_GOALS", "VIEW_AGENCY_ITEM_TOTAL",
+  "SUBMIT_AGENCY_ALLSTATE_REPORT", "SUBMIT_AGENCY_VC_REPORT",
 ] as const satisfies readonly AgencySetupPermission[];
 const REP_OWN_PERMISSIONS = PERSONAL_REP_CAPABILITIES;
 
 function mapPermissionScopes(
   permissions: readonly AgencySetupPermission[],
-  scope: "SYSTEM" | "ALL_REPS" | "OWN_REP",
+  scope: "SYSTEM" | "ALL_REPS" | "OWN_REP" | "AGENCY_AGGREGATE",
 ) {
   return Object.fromEntries(permissions.map((permission) => [permission, scope])) as
     Partial<Record<AgencySetupPermission, typeof scope>>;
@@ -93,10 +103,11 @@ export const LOCKED_ROLE_TEMPLATES: Readonly<Record<AgencySetupRole, LockedRoleT
     id: "ADMIN",
     label: "Admin",
     description: "Agency Setup administration, with optional own-Rep participation after explicit setup.",
-    permissions: [...ADMIN_SYSTEM_PERMISSIONS, ...ADMIN_ALL_REPS_PERMISSIONS, ...REP_OWN_PERMISSIONS],
+    permissions: [...ADMIN_SYSTEM_PERMISSIONS, ...ADMIN_ALL_REPS_PERMISSIONS, ...ADMIN_AGENCY_PERMISSIONS, ...REP_OWN_PERMISSIONS],
     permissionScopes: {
       ...mapPermissionScopes(ADMIN_SYSTEM_PERMISSIONS, "SYSTEM"),
       ...mapPermissionScopes(ADMIN_ALL_REPS_PERMISSIONS, "ALL_REPS"),
+      ...mapPermissionScopes(ADMIN_AGENCY_PERMISSIONS, "AGENCY_AGGREGATE"),
       ...mapPermissionScopes(REP_OWN_PERMISSIONS, "OWN_REP"),
     },
   },
@@ -304,14 +315,19 @@ export function roleHasPermissions(
 ): boolean {
   if (!isCompatibleRoleTemplateVersion(templateVersion)) return false;
   if (templateVersion === LEGACY_ROLE_TEMPLATE_VERSION &&
-    required.some((permission) => permission === "VIEW_REP_ACTIVITY" || permission === "AMEND_ACTIVITY")) return false;
+    required.some((permission) => permission === "VIEW_REP_ACTIVITY" || permission === "AMEND_ACTIVITY" ||
+      ADMIN_AGENCY_PERMISSIONS.includes(permission as (typeof ADMIN_AGENCY_PERMISSIONS)[number]) ||
+      ["VIEW_REP_OFFICIAL_GOALS", "EDIT_OFFICIAL_REP_GOALS", "MANAGE_PERFORMANCE_POSITIONS",
+        "ASSIGN_PERFORMANCE_POSITION_TO_REP", "MANAGE_AGENCY_HOLIDAY_LIST"].includes(permission))) return false;
   const template = LOCKED_ROLE_TEMPLATES[role];
   return required.every((permission) => {
     const expectedScope = REP_OWN_PERMISSIONS.includes(permission as (typeof REP_OWN_PERMISSIONS)[number])
       ? "OWN_REP"
       : ADMIN_ALL_REPS_PERMISSIONS.includes(permission as (typeof ADMIN_ALL_REPS_PERMISSIONS)[number])
         ? "ALL_REPS"
-        : "SYSTEM";
+        : ADMIN_AGENCY_PERMISSIONS.includes(permission as (typeof ADMIN_AGENCY_PERMISSIONS)[number])
+          ? "AGENCY_AGGREGATE"
+          : "SYSTEM";
     return template.permissions.includes(permission) && template.permissionScopes[permission] === expectedScope;
   });
 }

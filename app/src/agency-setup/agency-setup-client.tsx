@@ -13,6 +13,7 @@ import {
 import { AuthControls, useAuthSession } from "../auth";
 import { SurfaceBrand, SurfaceNavigation } from "../august-mvp-shell/shell-navigation";
 import { hasRepParticipation } from "../auth/rep-participation";
+import { PersonGoalsPanel } from "./person-goals-panel";
 import {
   AgencySetupApiError,
   createAgencyUser,
@@ -506,6 +507,8 @@ export function AgencySetupClient() {
         setAnnouncement("Finish or review the pending Add User form before leaving.");
         return;
       }
+      if (document.querySelector('[data-performance-dirty="true"]') &&
+        !window.confirm("Leave with unsaved position or goal changes?")) return;
       if (editorNeedsGuard) {
         pendingActionRef.current = { action, nativeNavigation };
         setGuardOpen(true);
@@ -1011,11 +1014,12 @@ export function AgencySetupClient() {
 
       <section className={styles.hero} aria-labelledby="agency-setup-title">
         <div>
-          <p className={styles.eyebrow}>Agency settings</p>
-          <h1 id="agency-setup-title">Agency Setup</h1>
+          <p className={styles.eyebrow}>Setup</p>
+          <h1 id="agency-setup-title">People</h1>
           <p className={styles.heroSummary}>
             Create each person once, set their access, and let ZPE connect the approved Google account automatically.
           </p>
+          <p className={styles.heroSummary}><a href="/agency-setup/positions" onClick={(event) => navigate(event, "/agency-setup/positions")}>Positions &amp; goals</a> · <a href="/agency-setup/settings" onClick={(event) => navigate(event, "/agency-setup/settings")}>Agency settings</a></p>
         </div>
         <button className={styles.primaryButton} onClick={openAddUser} type="button">
           <span aria-hidden="true">＋</span> {addUncertain ? "Review create request" : "Add User"}
@@ -1402,6 +1406,9 @@ export function AgencySetupClient() {
                     )}
                   </div>
                 </section>
+                {selectedUser.repProfile?.id && hasRepParticipation(selectedUser) ? (
+                  <PersonGoalsPanel key={selectedUser.repProfile.id} repId={selectedUser.repProfile.id} />
+                ) : null}
               </article>
             ) : (
               <section className={styles.emptyEditor}>

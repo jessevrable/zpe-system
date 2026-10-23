@@ -1,0 +1,113 @@
+"use client";
+
+import Link from "next/link";
+import { useCallback, useEffect, useState } from "react";
+import { resolveAuthenticatedPersonalRepContext, useAuthSession } from "../auth";
+import { requestPerformanceDeparture } from "../auth/performance-leave-request";
+import { ActualsCard, ReportEditor } from "../agency-setup/performance-setup-client";
+import { loadPerformance, savePerformance, type AgencyActuals, type SetupPerformance } from "../agency-setup/performance-api";
+import { HomeActivityRepositoryStatus } from "./activity/home-activity-status";
+import { getAgencyCalendarDate } from "./activity/agency-calendar";
+import { useAgencyDateClock } from "./stats/agency-date-clock";
+import styles from "../agency-setup/performance.module.css";
+
+export function HomeAgencySection() {
+  const now = useAgencyDateClock();
+  const agencyDay = getAgencyCalendarDate(now);
+  const { state } = useAuthSession();
+  const role = state.kind === "authenticated" ? state.context.role : null;
+  const canReport = state.kind === "authenticated" && state.context.role === "ADMIN" &&
+    state.context.capabilities.includes("SUBMIT_AGENCY_ALLSTATE_REPORT") &&
+    state.context.capabilities.includes("SUBMIT_AGENCY_VC_REPORT");
+  const identityKey = state.kind === "authenticated"
+    ? `${state.context.user.agencyId}:${state.context.user.id}:${state.context.role}` : null;
+  const fetchKey = identityKey ? `${identityKey}:${agencyDay}` : null;
+  const personal = resolveAuthenticatedPersonalRepContext(state);
+  const [actuals, setActuals] = useState<AgencyActuals | null>(null);
+  const [setup, setSetup] = useState<SetupPerformance | null>(null);
+  const [loadedKey, setLoadedKey] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+  useEffect(() => {
+    function dirtyReport() { return Boolean(document.querySelector('[data-report-editor="true"][data-performance-dirty="true"]')); }
+    function beforeLeave(event: Event) {
+      if (busy || (dirtyReport() && !window.confirm("Leave with unsaved report changes?"))) event.preventDefault();
+    }
+    function beforeUnload(event: BeforeUnloadEvent) {
+      if (busy || dirtyReport()) { event.preventDefault(); event.returnValue = ""; }
+    }
+    window.addEventListener("zpe:performance-before-leave", beforeLeave);
+    window.addEventListener("beforeunload", beforeUnload);
+    return () => {
+      window.removeEventListener("zpe:performance-before-leave", beforeLeave);
+      window.removeEventListener("beforeunload", beforeUnload);
+    };
+  }, [busy]);
+  const load = useCallback(async (signal?: AbortSignal) => {
+    if (role === "ADMIN") {
+      const result = await loadPerformance("setup", signal);
+      setSetup(result);
+      setActuals(result.actuals);
+      setLoadedKey(fetchKey);
+    } else if (role === "REP") {
+      const result = await loadPerformance("summary", signal);
+      setSetup(null);
+      setActuals(result);
+      setLoadedKey(fetchKey);
+    }
+  }, [role, fetchKey]);
+  useEffect(() => {
+    if (!role) return;
+    const controller = new AbortController();
+    Promise.resolve().then(() => load(controller.signal)).catch((failure) => {
+      if (!controller.signal.aborted) setError(failure instanceof Error ? failure.message : "Agency actuals unavailable.");
+    });
+    return () => controller.abort();
+  }, [load, role]);
+  async function save(command: Parameters<typeof savePerformance>[0]): Promise<boolean> {
+    if (busy) return false;
+    setBusy(true); setError(""); setNotice("");
+    try {
+      await savePerformance(command);
+      setNotice("Reported actuals saved with history.");
+      await load();
+      return true;
+    } catch (failure) {
+      setError(failure instanceof Error ? `Save could not be confirmed: ${failure.message}. Your entries remain for review.` : "Save failed.");
+      return false;
+    } finally { setBusy(false); }
+  }
+  if (!role) return <section className="august-section"><p role="status">Sign in to see agency progress.</p></section>;
+  const shownActuals = loadedKey === fetchKey ? actuals : null;
+  const shownSetup = loadedKey === fetchKey ? setup : null;
+  return <>
+    <section aria-label="Agency progress" className="august-section">
+      <div className="section-heading"><p className="section-heading__eyebrow">Agency progress</p>
+        <h2>Agency actuals</h2></div>
+      {error ? <p className={styles.error} role="alert">{error} <button onClick={() => { setError(""); void load().catch(() => setError("Agency actuals unavailable.")); }} type="button">Try again</button></p> : null}
+      {notice ? <p className={styles.notice} role="status">{notice}</p> : null}
+      {shownActuals ? <>
+        <ActualsCard actuals={shownActuals} />
+        <p>Monthly targets: Allstate {shownActuals.targets.allstateItems ?? "not set"} items · VC {shownActuals.targets.vcItems ?? "not set"} items.</p>
+      </> : <p role="status">Loading agency actuals.</p>}
+      {role === "ADMIN" && shownSetup ? <div className={styles.stack}>
+        {canReport ? <ReportEditor busy={busy} data={shownSetup} key={shownSetup.reports.map((report) => `${report.stream}:${report.submissionDay}:${report.version}`).join("|")} onSave={save} /> :
+          <p>This Admin account can view agency actuals, but its current role assignment does not authorize report updates.</p>}
+        <p><Link href="/agency-setup/settings" onClick={(event) => {
+          if (!requestPerformanceDeparture()) event.preventDefault();
+        }}>Agency settings and targets</Link></p>
+      </div> : null}
+    </section>
+    {personal.kind === "resolved" && shownActuals?.ownGoal ? <section aria-label="Individual official goals" className="august-section">
+      <div className="section-heading"><p className="section-heading__eyebrow">Individual goals</p>
+        <h2>Official goals for {personal.context.rep.displayName}</h2></div>
+      <div className={styles.card}>
+        <p>Monthly Sold Allstate Items: <strong>{shownActuals.ownGoal.monthlyItems ?? "Not configured"}</strong>
+          {shownActuals.ownGoal.positionName ? ` · ${shownActuals.ownGoal.positionName}` : ""}</p>
+        {shownActuals.ownGoal.daily ? <p>Daily pyramid: {shownActuals.ownGoal.daily.calls} calls, or {shownActuals.ownGoal.daily.policyQuotes} policy quotes, or {shownActuals.ownGoal.daily.soldPolicies} sold policies, or {shownActuals.ownGoal.daily.talkMinutes} minutes talk.</p> : null}
+      </div>
+    </section> : null}
+    {personal.kind === "resolved" ? <HomeActivityRepositoryStatus /> : null}
+  </>;
+}

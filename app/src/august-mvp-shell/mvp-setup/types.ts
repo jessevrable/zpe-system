@@ -81,7 +81,7 @@ export type RepGoal = {
   unit: "items";
   official: true;
   repEditable: false;
-  mutationConnected: false;
+  mutationConnected: boolean;
   boundary: string;
 };
 
@@ -104,7 +104,7 @@ export type DailyActivityGoal = {
   unit: "count" | "minutes";
   official: true;
   period: "DAILY";
-  mutationConnected: false;
+  mutationConnected: boolean;
   boundary: string;
 };
 
