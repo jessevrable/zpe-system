@@ -4,11 +4,13 @@ import {
   createFirestoreAgencySetupService,
 } from "../../../server/agency-setup/firestore-service";
 import {
+  ADMIN_TEMPLATE_UPGRADE_CONFIRMATION,
   isAgencySetupAccessSetting,
   isAgencySetupRole,
   isCreateRequestId,
   type AgencySetupCreateInput,
   type AgencySetupSaveInput,
+  type AdminTemplateUpgradeInput,
 } from "../../../server/agency-setup/domain";
 import {
   getSessionFailureHttpStatus,
@@ -80,6 +82,7 @@ function mappedError(error: unknown) {
     if (error.reason === "CREATE_ALREADY_REMOVED") return failure(409, "CREATE_ALREADY_REMOVED");
     if (error.reason === "SAVE_REQUEST_CONFLICT") return failure(409, "SAVE_RETRY_CONFLICT");
     if (error.reason === "SAVE_ALREADY_REMOVED") return failure(409, "SAVE_ALREADY_REMOVED");
+    if (error.reason === "TEMPLATE_UPGRADE_REQUEST_CONFLICT") return failure(409, "TEMPLATE_UPGRADE_RETRY_CONFLICT");
     if (error.reason === "SESSION_PREDATES_ACCOUNT_RECREATION") {
       return failure(403, "SESSION_PREDATES_ACCOUNT_RECREATION");
     }
@@ -155,6 +158,29 @@ export async function POST(request: NextRequest) {
 export async function PATCH(request: NextRequest) {
   if (!hasTrustedMutationOrigin(request)) return failure(403, "REQUEST_NOT_ALLOWED");
   const body = await readBody(request);
+  if (body?.operation === "UPGRADE_ADMIN_TEMPLATE") {
+    if (!hasOnlyKeys(body, ["operation", "userId", "setupVersion", "templateVersion", "requestId", "confirmation"]) ||
+      typeof body.userId !== "string" || !body.userId.trim() || body.userId.includes("/") ||
+      !Number.isInteger(body.setupVersion) || (body.setupVersion as number) < 0 ||
+      (body.templateVersion !== 1 && body.templateVersion !== 2) ||
+      !isCreateRequestId(body.requestId) || body.confirmation !== ADMIN_TEMPLATE_UPGRADE_CONFIRMATION) {
+      return failure(400, "INVALID_TEMPLATE_UPGRADE_REQUEST");
+    }
+    const input: AdminTemplateUpgradeInput = {
+      confirmation: ADMIN_TEMPLATE_UPGRADE_CONFIRMATION,
+      requestId: body.requestId,
+      setupVersion: body.setupVersion as number,
+      templateVersion: body.templateVersion,
+      userId: body.userId,
+    };
+    try {
+      const { actor, service } = await authenticatedService(request);
+      const result = await service.upgradeAdminTemplate(actor, input);
+      return response({ ok: true, ...result });
+    } catch (error) {
+      return mappedError(error);
+    }
+  }
   const allowed = [
     "userId", "setupVersion", "requestId", "displayName", "approvedGoogleEmail",
     "role", "accessSetting", "repProfile", "repParticipation",

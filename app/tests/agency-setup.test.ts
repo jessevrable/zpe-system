@@ -8,6 +8,8 @@ import type { Firestore } from "firebase-admin/firestore";
 import { FieldValue } from "firebase-admin/firestore";
 import {
   AGENCY_SETUP_COLLECTIONS,
+  ADMIN_TEMPLATE_UPGRADE_CONFIRMATION,
+  ADMIN_TEMPLATE_UPGRADE_GRANTS,
   LOCKED_ROLE_TEMPLATES,
   LOCKED_ROLE_TEMPLATE_VERSION,
   activationAuthorizationId,
@@ -143,6 +145,9 @@ class FakeTransaction {
   }
 
   set(reference: FakeDocumentReference, data: FakeDocument, options?: { merge?: boolean }) {
+    if (this.firestore.failAuditSet && reference.collectionName === AGENCY_SETUP_COLLECTIONS.auditEvents) {
+      throw new Error("SYNTHETIC_AUDIT_WRITE_FAILURE");
+    }
     this.writeStarted = true;
     this.firestore.attemptedMutations += 1;
     this.writes.push({ kind: "set", reference, data: { ...data }, merge: options?.merge === true });
@@ -172,6 +177,7 @@ class FakeTransaction {
 }
 
 class FakeFirestore {
+  failAuditSet = false;
   attemptedMutations = 0;
   committedMutations = 0;
   readonly transactionMutationAttempts: number[] = [];
@@ -407,8 +413,165 @@ async function agencySetupService(firestore: FakeFirestore) {
     resolveActor: service.resolveActor.bind(service),
     save: (actor: AgencySetupActor, input: Omit<AgencySetupSaveInput, "requestId"> & { requestId?: string }) =>
       service.save(actor, { ...input, requestId: input.requestId ?? randomUUID() }),
+    upgradeAdminTemplate: service.upgradeAdminTemplate.bind(service),
   };
 }
+
+function seedLegacyAdmin(firestore: FakeFirestore, agencyId = "agency-one") {
+  const userId = "legacy-admin";
+  const providerUid = "legacy-admin-uid";
+  const email = "legacy-admin@example.com";
+  firestore.put(AGENCY_SETUP_COLLECTIONS.users, userId, {
+    accessSetting: "READY_FOR_FIRST_SIGN_IN", agencyId, approvedEmail: email,
+    displayName: "Legacy Admin", draft: false, emailVerified: true,
+    operationalStatus: "OPERATIONAL", providerUid, role: "ADMIN",
+    setupVersion: 3, status: "ACTIVE", verifiedEmail: email,
+  });
+  firestore.put(AGENCY_SETUP_COLLECTIONS.roleAssignments, userId, {
+    agencyId, roleId: "ADMIN", status: "ACTIVE", templateVersion: 1, userId,
+  });
+  firestore.put(AGENCY_SETUP_COLLECTIONS.providerBindings, providerBindingDocumentId(providerUid), {
+    agencyId, canonicalEmail: email, providerUid, userId,
+  });
+  firestore.put(AGENCY_SETUP_COLLECTIONS.emailReservations, reservationDocumentId(email), {
+    agencyId, canonicalEmail: email, status: "RESERVED", userId,
+  });
+}
+
+function legacyUpgradeInput(requestId = randomUUID()) {
+  return {
+    confirmation: ADMIN_TEMPLATE_UPGRADE_CONFIRMATION,
+    requestId, setupVersion: 3, templateVersion: 1 as const, userId: "legacy-admin",
+  };
+}
+
+test("explicit peer Admin upgrade grants exactly the locked v2 delta with one atomic audit", async () => {
+  const firestore = agencySetupStore();
+  seedLegacyAdmin(firestore);
+  const service = await agencySetupService(firestore);
+  const input = legacyUpgradeInput();
+  const before = firestore.read(AGENCY_SETUP_COLLECTIONS.roleAssignments, input.userId).data();
+  const result = await service.upgradeAdminTemplate(agencySetupActor, input);
+  assert.deepEqual(result, { changed: true, setupVersion: 4, templateVersion: 2, userId: input.userId });
+  const after = firestore.read(AGENCY_SETUP_COLLECTIONS.roleAssignments, input.userId).data();
+  assert.equal(after?.templateVersion, 2);
+  for (const field of ["agencyId", "roleId", "status", "userId"]) assert.equal(after?.[field], before?.[field]);
+  assert.ok(after?.updatedAt);
+  assert.equal(firestore.read(AGENCY_SETUP_COLLECTIONS.users, input.userId).data()?.setupVersion, 4);
+  const audit = firestore.documents(AGENCY_SETUP_COLLECTIONS.auditEvents);
+  assert.equal(audit.length, 1);
+  assert.equal(audit[0].eventType, "ADMIN_TEMPLATE_UPGRADED");
+  assert.equal(audit[0].actorUserId, agencySetupActor.userId);
+  assert.equal(audit[0].priorTemplateVersion, 1);
+  assert.equal(audit[0].resultingTemplateVersion, 2);
+  assert.equal(audit[0].requestId, input.requestId);
+  assert.deepEqual(audit[0].grantedPermissions, ADMIN_TEMPLATE_UPGRADE_GRANTS);
+  assert.deepEqual(ADMIN_TEMPLATE_UPGRADE_GRANTS.map((entry) => entry.permission).sort(), [
+    "AMEND_ACTIVITY", "ASSIGN_PERFORMANCE_POSITION_TO_REP", "EDIT_OFFICIAL_REP_GOALS",
+    "MANAGE_AGENCY_GOALS", "MANAGE_AGENCY_HOLIDAY_LIST", "MANAGE_PERFORMANCE_POSITIONS",
+    "SUBMIT_AGENCY_ALLSTATE_REPORT", "SUBMIT_AGENCY_VC_REPORT", "VIEW_AGENCY_GOALS",
+    "VIEW_AGENCY_ITEM_TOTAL", "VIEW_REP_ACTIVITY", "VIEW_REP_OFFICIAL_GOALS",
+  ].sort());
+  assert.deepEqual(await service.upgradeAdminTemplate(agencySetupActor, input), result);
+  assert.equal(firestore.documents(AGENCY_SETUP_COLLECTIONS.auditEvents).length, 1);
+  assert.equal(firestore.documents(AGENCY_SETUP_COLLECTIONS.templateUpgradeRequests).length, 1);
+});
+
+test("legacy v1 Admin can explicitly upgrade a peer but cannot gain permissions through a profile save", async () => {
+  const firestore = agencySetupStore();
+  seedLegacyAdmin(firestore);
+  firestore.patch(AGENCY_SETUP_COLLECTIONS.roleAssignments, "admin-one", { templateVersion: 1 });
+  const service = await agencySetupService(firestore);
+  const saved = await service.save(agencySetupActor, {
+    accessSetting: "READY_FOR_FIRST_SIGN_IN", approvedGoogleEmail: "admin@example.com",
+    displayName: "Admin One Edited", role: "ADMIN", setupVersion: 1,
+    userId: "admin-one", requestId: randomUUID(), repParticipation: false,
+  });
+  assert.equal(saved.templateVersion, 1);
+  const result = await service.upgradeAdminTemplate(agencySetupActor, legacyUpgradeInput());
+  assert.equal(result.templateVersion, 2);
+  assert.equal(firestore.read(AGENCY_SETUP_COLLECTIONS.roleAssignments, "admin-one").data()?.templateVersion, 1);
+});
+
+test("concurrent Admin upgrade requests permit one transition", async () => {
+  const firestore = agencySetupStore();
+  seedLegacyAdmin(firestore);
+  const service = await agencySetupService(firestore);
+  const results = await Promise.allSettled([
+    service.upgradeAdminTemplate(agencySetupActor, legacyUpgradeInput()),
+    service.upgradeAdminTemplate(agencySetupActor, legacyUpgradeInput()),
+  ]);
+  assert.equal(results.filter((result) => result.status === "fulfilled").length, 1);
+  assert.equal(results.filter((result) => result.status === "rejected" &&
+    (result.reason as { reason?: string }).reason === "VERSION_CONFLICT").length, 1);
+  assert.equal(firestore.documents(AGENCY_SETUP_COLLECTIONS.auditEvents).length, 1);
+});
+
+test("template upgrade denies self, Rep actor, and cross-agency targets without writes", async () => {
+  for (const [actor, targetAgency] of [
+    [{ agencyId: "agency-one", providerUid: "legacy-admin-uid", userId: "legacy-admin" }, "agency-one"],
+    [{ agencyId: "agency-one", providerUid: "rep-uid", userId: "user-one" }, "agency-one"],
+    [agencySetupActor, "agency-two"],
+  ] as const) {
+    const firestore = agencySetupStore();
+    seedLegacyAdmin(firestore, targetAgency);
+    const before = firestore.snapshot();
+    const service = await agencySetupService(firestore);
+    await assert.rejects(
+      () => service.upgradeAdminTemplate(actor, legacyUpgradeInput()),
+      (error: unknown) => ["FORBIDDEN", "NOT_FOUND"].includes((error as { reason?: string })?.reason ?? ""),
+    );
+    assert.deepEqual(firestore.snapshot(), before);
+    assert.equal(firestore.committedMutations, 0);
+  }
+});
+
+test("template upgrade rejects stale and altered retry, and current v2 is a no-op", async () => {
+  const firestore = agencySetupStore();
+  seedLegacyAdmin(firestore);
+  const service = await agencySetupService(firestore);
+  const input = legacyUpgradeInput();
+  await assert.rejects(() => service.upgradeAdminTemplate(agencySetupActor, { ...input, setupVersion: 2 }),
+    (error: unknown) => (error as { reason?: string })?.reason === "VERSION_CONFLICT");
+  await service.upgradeAdminTemplate(agencySetupActor, input);
+  await assert.rejects(() => service.upgradeAdminTemplate(agencySetupActor, { ...input, setupVersion: 4 }),
+    (error: unknown) => (error as { reason?: string })?.reason === "TEMPLATE_UPGRADE_REQUEST_CONFLICT");
+  await assert.rejects(() => service.upgradeAdminTemplate(agencySetupActor, legacyUpgradeInput()),
+    (error: unknown) => (error as { reason?: string })?.reason === "VERSION_CONFLICT");
+  const writes = firestore.committedMutations;
+  assert.deepEqual(await service.upgradeAdminTemplate(agencySetupActor, {
+    ...legacyUpgradeInput(), setupVersion: 4, templateVersion: 2,
+  }), { changed: false, setupVersion: 4, templateVersion: 2, userId: "legacy-admin" });
+  assert.equal(firestore.committedMutations, writes);
+});
+
+test("audit failure rolls back the entire template upgrade transaction", async () => {
+  const firestore = agencySetupStore();
+  seedLegacyAdmin(firestore);
+  const before = firestore.snapshot();
+  firestore.failAuditSet = true;
+  const service = await agencySetupService(firestore);
+  await assert.rejects(() => service.upgradeAdminTemplate(agencySetupActor, legacyUpgradeInput()),
+    /SYNTHETIC_AUDIT_WRITE_FAILURE/);
+  assert.deepEqual(firestore.snapshot(), before);
+  assert.equal(firestore.committedMutations, 0);
+});
+
+test("ordinary People save preserves an existing Admin template version", async () => {
+  const firestore = agencySetupStore();
+  seedLegacyAdmin(firestore);
+  const service = await agencySetupService(firestore);
+  const saved = await service.save(agencySetupActor, {
+    accessSetting: "READY_FOR_FIRST_SIGN_IN", approvedGoogleEmail: "legacy-admin@example.com",
+    displayName: "Legacy Admin Edited", role: "ADMIN", setupVersion: 3,
+    userId: "legacy-admin", requestId: randomUUID(), repParticipation: false,
+  });
+  assert.equal(saved.templateVersion, 1);
+  assert.equal(firestore.read(AGENCY_SETUP_COLLECTIONS.roleAssignments, "legacy-admin").data()?.templateVersion, 1);
+  const audit = firestore.documents(AGENCY_SETUP_COLLECTIONS.auditEvents);
+  assert.equal(audit.find((entry) => entry.eventType === "ADMIN_TEMPLATE_UPGRADED"), undefined);
+  assert.equal(audit.find((entry) => entry.eventType === "USER_SETUP_UPDATED")?.resultingTemplateVersion, 1);
+});
 
 async function assertSaveIntegrityConflict(
   mutate: (firestore: FakeFirestore) => void,
@@ -2065,6 +2228,25 @@ test("Setup PATCH rejects malformed participation and asserted scope before acce
   for (const patch of [{ repParticipation: "true" }, { role: "VIEWER", repParticipation: true }, { repId: "another-rep" }, { agencyId: "another-agency" }, { role: ["ADMIN", "REP"] }]) {
     const response = await PATCH(new NextRequest("https://fixture.invalid/api/agency-setup", { method: "PATCH", headers: { origin: ZPE_CLOUD_RUN_ORIGIN, "content-type": "application/json" }, body: JSON.stringify({ ...saveAdminRepInput, ...patch }) }));
     assert.equal(response.status, 400);
+  }
+});
+
+test("Setup PATCH upgrade requires exact confirmation and excludes asserted authority", async () => {
+  const { PATCH } = testRequire("../src/app/api/agency-setup/route") as typeof import("../src/app/api/agency-setup/route");
+  const { NextRequest } = testRequire("next/server") as typeof import("next/server");
+  const { ZPE_CLOUD_RUN_ORIGIN } = testRequire("../src/server/security/mutation-origin") as typeof import("../src/server/security/mutation-origin");
+  const valid = { operation: "UPGRADE_ADMIN_TEMPLATE", userId: "legacy-admin",
+    setupVersion: 3, templateVersion: 1, requestId: randomUUID(),
+    confirmation: ADMIN_TEMPLATE_UPGRADE_CONFIRMATION };
+  for (const patch of [{ confirmation: "yes" }, { agencyId: "agency-two" },
+    { grantedPermissions: ["ASSIGN_ROLE_TO_USER"] }, { templateVersion: 3 },
+    { setupVersion: "3" }, { userId: "agency-two/legacy-admin" }]) {
+    const response = await PATCH(new NextRequest("https://fixture.invalid/api/agency-setup", {
+      method: "PATCH", headers: { origin: ZPE_CLOUD_RUN_ORIGIN, "content-type": "application/json" },
+      body: JSON.stringify({ ...valid, ...patch }),
+    }));
+    assert.equal(response.status, 400);
+    assert.equal((await response.json()).reason, "INVALID_TEMPLATE_UPGRADE_REQUEST");
   }
 });
 

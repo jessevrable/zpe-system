@@ -41,6 +41,8 @@ const ERROR_MESSAGES: Record<string, string> = {
   CHECK_REQUIRED_FIELDS: "Check the highlighted fields and try again.",
   INVALID_CREATE_REQUEST: "Check the required fields and try again.",
   INVALID_SAVE_REQUEST: "Check the required fields and try again.",
+  INVALID_TEMPLATE_UPGRADE_REQUEST: "Review the Admin template upgrade and try again.",
+  TEMPLATE_UPGRADE_RETRY_CONFLICT: "This upgrade attempt changed. Reload People before trying again.",
   EMAIL_ALREADY_ASSIGNED: "This Google email is already assigned to another user.",
   CREATE_RETRY_CONFLICT: "This create attempt changed. Review the form and try again.",
   CREATE_ALREADY_REMOVED: "This create attempt belongs to a user who was later removed. Start a new setup after reviewing the current People list.",
@@ -141,4 +143,17 @@ export async function saveAgencyUser(input: SaveUserInput, saved: EditableUser |
     }),
   });
   return unwrapUser(body);
+}
+
+export async function upgradeAgencyAdminTemplate(input: {
+  userId: string; setupVersion: number; templateVersion: 1 | 2; requestId: string;
+}): Promise<{ changed: boolean; setupVersion: number; templateVersion: 2; userId: string }> {
+  return request({
+    method: "PATCH",
+    body: JSON.stringify({
+      operation: "UPGRADE_ADMIN_TEMPLATE",
+      ...input,
+      confirmation: "GRANT_LOCKED_ADMIN_TEMPLATE_V2",
+    }),
+  });
 }

@@ -14,6 +14,7 @@ import { AuthControls, useAuthSession } from "../auth";
 import { SurfaceBrand, SurfaceNavigation } from "../august-mvp-shell/shell-navigation";
 import { hasRepParticipation } from "../auth/rep-participation";
 import { PersonGoalsPanel } from "./person-goals-panel";
+import { AdminTemplateUpgradePanel } from "./admin-template-upgrade-panel";
 import {
   AgencySetupApiError,
   createAgencyUser,
@@ -394,7 +395,7 @@ export function AgencySetupClient() {
         setRemovedUser(selectedUserRef.current);
         setPayload(next);
         setSaveError("This user is no longer in the latest People list. Your unsaved entries remain here for review.");
-        return;
+        return true;
       }
       setRemovedUser(null);
       setPayload(next);
@@ -414,13 +415,15 @@ export function AgencySetupClient() {
         draftRef.current = nextSaved;
         setDraft(nextSaved);
       }
+      return true;
     } catch (error) {
-      if (error instanceof DOMException && error.name === "AbortError") return;
+      if (error instanceof DOMException && error.name === "AbortError") return false;
       setLoadError(
         error instanceof AgencySetupApiError
           ? error
           : new AgencySetupApiError("Agency Setup is temporarily unavailable. Try again.", 503),
       );
+      return false;
     } finally {
       setLoading(false);
     }
@@ -1159,6 +1162,17 @@ export function AgencySetupClient() {
                   <div><dt>Google account</dt><dd>{providerLabel(selectedUser)}</dd></div>
                   <div><dt>Rep Profile</dt><dd>{repProfileLabel(selectedUser)}</dd></div>
                 </dl>
+
+                {sessionState.kind === "authenticated" ? (
+                  <AdminTemplateUpgradePanel
+                    key={`${selectedUser.id}:${selectedUser.setupVersion}:${selectedUser.templateVersion}`}
+                    actorUserId={sessionState.context.user.id}
+                    disabled={dirty || saving || saveUncertain || Boolean(saveConflict) || adding || addUncertain}
+                    grants={payload.adminTemplateUpgrade.grants}
+                    onComplete={() => fetchSetup()}
+                    user={selectedUser}
+                  />
+                ) : null}
 
                 {removedUser ? (
                   <div className={styles.removedNotice} role="alert">

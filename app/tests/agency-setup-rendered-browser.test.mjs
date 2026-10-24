@@ -41,9 +41,11 @@ import { createRoot } from "react-dom/client";
 import { AgencySetupClient } from "./src/agency-setup/agency-setup-client";
 const admin = {id:"qa-admin",setupVersion:1,displayName:"Sample Admin",approvedGoogleEmail:"admin@example.com",role:"ADMIN",repParticipation:false,accessSetting:"READY_FOR_FIRST_SIGN_IN",state:"ACTIVE",provider:{linked:true,status:"LINKED"},repProfile:null,validationIssues:[]};
 const manager = {id:"qa-manager",setupVersion:1,displayName:"Sample Manager",approvedGoogleEmail:"manager@example.com",role:"MANAGER",repParticipation:false,accessSetting:"READY_FOR_FIRST_SIGN_IN",state:"AWAITING_FIRST_SIGN_IN",provider:{linked:false,status:"UNLINKED"},repProfile:null,validationIssues:[]};
-const payload = {users:[admin,manager],roles:[],summary:{activeUsers:1,awaitingFirstSignIn:1,inactiveUsers:0,setupIssues:0,activeRepProfiles:0,missingRepSetup:0}};
+const upgradeGrants=["VIEW_REP_ACTIVITY","AMEND_ACTIVITY","VIEW_REP_OFFICIAL_GOALS","EDIT_OFFICIAL_REP_GOALS","VIEW_AGENCY_GOALS","MANAGE_AGENCY_GOALS","VIEW_AGENCY_ITEM_TOTAL","MANAGE_PERFORMANCE_POSITIONS","ASSIGN_PERFORMANCE_POSITION_TO_REP","MANAGE_AGENCY_HOLIDAY_LIST","SUBMIT_AGENCY_ALLSTATE_REPORT","SUBMIT_AGENCY_VC_REPORT"].map(permission=>({permission,scope:"ALL_REPS"}));
+const legacy={...admin,id:"qa-legacy",displayName:"Legacy Admin",approvedGoogleEmail:"legacy@example.com",setupVersion:3,templateVersion:1};
+const payload = {users:location.search.includes("upgrade=1")?[admin,manager,legacy]:[admin,manager],adminTemplateUpgrade:{fromVersion:1,toVersion:2,grants:upgradeGrants},roles:[],summary:{activeUsers:1,awaitingFirstSignIn:1,inactiveUsers:0,setupIssues:0,activeRepProfiles:0,missingRepSetup:0}};
 const hasPersonalRep = location.search.includes("personal=1");
-window.__qa = {requests:[],routerPaths:[],patchAttempts:0,postMode:"duplicate",postAttempts:0,hasPersonalRep};
+window.__qa = {requests:[],routerPaths:[],patchAttempts:0,upgradeAttempts:0,postMode:"duplicate",postAttempts:0,hasPersonalRep};
 if(location.pathname==="/" && !location.search.includes("direct=1")) { history.replaceState({page:"before"},"","/before"); history.pushState({page:"setup"},"","/agency-setup"); }
 window.addEventListener("popstate",()=>window.__qa.routerPaths.push(location.pathname));
 window.fetch = async (input,init={}) => {
@@ -52,9 +54,15 @@ window.fetch = async (input,init={}) => {
   const json = (body,status) => new Response(JSON.stringify(body),{status,headers:{"content-type":"application/json"}});
   if(method==="GET" && String(input)==="/api/agency-setup") return json(payload,200);
   if(method==="PATCH") {
+    const input=JSON.parse(init.body);
+    if(input.operation==="UPGRADE_ADMIN_TEMPLATE") {
+      window.__qa.upgradeAttempts++;
+      if(window.__qa.upgradeAttempts===1) return json({reason:"AGENCY_SETUP_UNAVAILABLE"},503);
+      payload.users[2]={...legacy,setupVersion:4,templateVersion:2};
+      return json({ok:true,changed:true,setupVersion:4,templateVersion:2,userId:legacy.id},200);
+    }
     window.__qa.patchAttempts++;
     if(window.__qa.patchAttempts===1) return json({reason:"AGENCY_SETUP_UNAVAILABLE"},503);
-    const input=JSON.parse(init.body);
     const saved={...admin,...input,id:admin.id,setupVersion:2,provider:admin.provider,repProfile:null,validationIssues:[],state:"ACTIVE"};
     payload.users[0]=saved;
     return json({user:saved},200);
@@ -375,6 +383,31 @@ test("rendered Positions supports mobile Setup menu, persistent draft after fail
   assert.equal(await evaluate('document.querySelector("form[data-position-id=executive-service-manager] button[type=submit]").disabled'), true);
   await evaluate('window.confirm=()=>true;[...document.querySelectorAll("button")].find(x=>x.innerText==="Refresh Setup").click();true');
   await waitFor(evaluate, 'document.querySelector("form[data-position-id=executive-service-manager] select")?.value==="2026-12"', "positions advance after refresh");
+});
+
+test("rendered People requires explicit peer Admin grant confirmation and retries one request on mobile", browserTestOptions, async (t) => {
+  if (!browserPath || typeof WebSocket === "undefined") return t.skip("Requires local Edge/Chrome and Node WebSocket support.");
+  const { cdp, evaluate } = await launch(await getFixture(), "/?upgrade=1", t,
+    'document.querySelectorAll(".userRow").length===3');
+  await cdp("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
+  await evaluate('[...document.querySelectorAll(".userRow")].find(x=>x.innerText.includes("Legacy Admin")).click();true');
+  await waitFor(evaluate, 'document.querySelector("[aria-label=\\"Admin permission template upgrade\\"]")!==null', "legacy Admin upgrade panel");
+  assert.equal(await evaluate('document.documentElement.scrollWidth<=document.documentElement.clientWidth'), true);
+  assert.equal(await evaluate('document.querySelectorAll("[aria-label=\\"Admin permission template upgrade\\"] li").length'), 12);
+  const button = '[aria-label="Admin permission template upgrade"] button';
+  assert.equal(await evaluate(`document.querySelector(${JSON.stringify(button)}).disabled`), true);
+  await evaluate('document.querySelector("[aria-label=\\"Admin permission template upgrade\\"] input[type=checkbox]").click();true');
+  await evaluate(`document.querySelector(${JSON.stringify(button)}).click();true`);
+  await waitFor(evaluate, 'window.__qa.upgradeAttempts===1 && document.querySelector("[aria-label=\\"Admin permission template upgrade\\"] [role=alert]")!==null', "uncertain upgrade feedback");
+  await evaluate(`document.querySelector(${JSON.stringify(button)}).click();true`);
+  await waitFor(evaluate, 'window.__qa.upgradeAttempts===2 && document.querySelector("[aria-label=\\"Admin permission template upgrade\\"]")===null', "confirmed upgrade and fresh People list");
+  const result = await evaluate('window.__qa.requests.filter(x=>x.method==="PATCH").map(x=>JSON.parse(x.body))');
+  assert.equal(result.length, 2);
+  assert.equal(result[0].requestId, result[1].requestId);
+  assert.equal(result[0].confirmation, "GRANT_LOCKED_ADMIN_TEMPLATE_V2");
+  assert.equal(result[0].userId, "qa-legacy");
+  assert.equal(result[0].operation, "UPGRADE_ADMIN_TEMPLATE");
+  assert.equal(await evaluate('window.__qaRuntimeErrors.length'), 0);
 });
 
 test("rendered Agency settings supports dated report correction and compact VC freshness text", browserTestOptions, async (t) => {

@@ -11,13 +11,15 @@ export const AGENCY_SETUP_COLLECTIONS = {
   providerBindings: "zpeAgencySetupProviderBindings",
   reps: "zpeOperationalReps",
   roleAssignments: "zpeAgencySetupRoleAssignments",
+  templateUpgradeRequests: "zpeAgencySetupTemplateUpgradeRequests",
   saveRequests: "zpeAgencySetupSaveRequests",
   users: "zpeOperationalUsers",
 } as const;
 
 export const GLOBAL_BOOTSTRAP_MARKER_ID = "GLOBAL";
-export const LOCKED_ROLE_TEMPLATE_VERSION = 2;
-export const LEGACY_ROLE_TEMPLATE_VERSION = 1;
+export const LOCKED_ROLE_TEMPLATE_VERSION = 2 as const;
+export const LEGACY_ROLE_TEMPLATE_VERSION = 1 as const;
+export const ADMIN_TEMPLATE_UPGRADE_CONFIRMATION = "GRANT_LOCKED_ADMIN_TEMPLATE_V2" as const;
 export function isCompatibleRoleTemplateVersion(value: unknown): value is 1 | 2 {
   return value === LEGACY_ROLE_TEMPLATE_VERSION || value === LOCKED_ROLE_TEMPLATE_VERSION;
 }
@@ -173,6 +175,7 @@ export type AgencySetupUserDto = {
   provider: { linked: boolean; status: AgencySetupProviderStatus; verifiedEmail?: string };
   repProfile?: { id: string; displayName: string; hireDate: string; lifecycleStatus: AgencySetupRepProfileRecord["lifecycleStatus"] };
   role: AgencySetupRole;
+  templateVersion?: 1 | 2;
   repParticipation?: boolean;
   repSetupIssue?: string;
   setupVersion: number;
@@ -211,6 +214,14 @@ export type AgencySetupSaveInput = {
   userId: string;
 };
 
+export type AdminTemplateUpgradeInput = {
+  confirmation: typeof ADMIN_TEMPLATE_UPGRADE_CONFIRMATION;
+  requestId: string;
+  setupVersion: number;
+  templateVersion: 1 | 2;
+  userId: string;
+};
+
 export type AgencySetupFieldErrors = Partial<Record<
   "displayName" | "approvedGoogleEmail" | "role" | "accessSetting" | "repParticipation" |
   "repProfile.displayName" | "repProfile.hireDate",
@@ -243,6 +254,10 @@ export function createRequestDocumentId(agencyId: string, requestId: string): st
 
 export function saveRequestDocumentId(agencyId: string, requestId: string): string {
   return stableDocumentId("agency-setup-save-request", `${agencyId}:${requestId.toLowerCase()}`);
+}
+
+export function templateUpgradeRequestDocumentId(agencyId: string, requestId: string): string {
+  return stableDocumentId("agency-setup-template-upgrade-request", `${agencyId}:${requestId.toLowerCase()}`);
 }
 
 export function providerBindingDocumentId(providerUid: string): string {
@@ -332,6 +347,13 @@ export function roleHasPermissions(
   });
 }
 
+export const ADMIN_TEMPLATE_UPGRADE_GRANTS = LOCKED_ROLE_TEMPLATES.ADMIN.permissions
+  .filter((permission) => !roleHasPermissions("ADMIN", [permission], LEGACY_ROLE_TEMPLATE_VERSION))
+  .map((permission) => ({
+    permission,
+    scope: LOCKED_ROLE_TEMPLATES.ADMIN.permissionScopes[permission]!,
+  }));
+
 function validateUserFields(input: Pick<AgencySetupCreateInput, "displayName" | "approvedGoogleEmail" | "role" | "accessSetting">): AgencySetupFieldErrors {
   const errors: AgencySetupFieldErrors = {};
   const email = canonicalizeApprovedEmail(input.approvedGoogleEmail);
@@ -417,7 +439,7 @@ export function validationIssuesForUser(user: AgencySetupUserRecord, rep?: Agenc
   return issues;
 }
 
-export function toAgencySetupUserDto(user: AgencySetupUserRecord, rep?: AgencySetupRepProfileRecord, repSetupIssue?: string): AgencySetupUserDto {
+export function toAgencySetupUserDto(user: AgencySetupUserRecord, rep?: AgencySetupRepProfileRecord, repSetupIssue?: string, templateVersion?: 1 | 2): AgencySetupUserDto {
   if (user.repParticipationRecoveryRequired) repSetupIssue = "Personal Rep setup needs an identity review before participation can be enabled. Admin access remains available.";
   const trustedRep = rep?.agencyId === user.agencyId && rep.id === user.repId ? rep : undefined;
   const repIncomplete = user.role === "REP" && (
@@ -450,6 +472,7 @@ export function toAgencySetupUserDto(user: AgencySetupUserRecord, rep?: AgencySe
       },
     } : {}),
     role: user.role,
+    ...(templateVersion ? { templateVersion } : {}),
     setupVersion: user.setupVersion,
     state: deriveAgencySetupState(normalizedUser),
     validationIssues: validationIssuesForUser(normalizedUser, trustedRep),
