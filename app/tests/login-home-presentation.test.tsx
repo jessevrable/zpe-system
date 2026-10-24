@@ -5,7 +5,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { LoginScreen } from "../src/auth/login-screen";
 import { AccountMenu } from "../src/auth/account-menu";
 import { HomeProgressOverview } from "../src/august-mvp-shell/activity/home-activity-status";
-import { homeFixture } from "./fixtures/login-home-fixtures";
+import { homeFixture, homeFixtureActivityRow } from "./fixtures/login-home-fixtures";
 import type { AuthSessionState } from "../src/auth/auth-session";
 
 const actions = { busy: false, onSignIn() {}, onSignOut() {}, onRetry() {} };
@@ -37,18 +37,26 @@ test("account trigger uses stored display name and exposes no profile/email edit
   assert.match(html, /aria-haspopup="menu"/);
   assert.doesNotMatch(html, /<input|<select|contenteditable|Edit profile/);
 });
-test("full clean Home preserves loading, failed, missing and saved zero display states", () => {
+test("full clean Home preserves loading, failed, missing, zero-only, and recorded zero-field states", () => {
   const loading = renderToStaticMarkup(createElement(HomeProgressOverview, homeFixture("checking", true)));
   const failed = renderToStaticMarkup(createElement(HomeProgressOverview, homeFixture("protected", true)));
   const missing = renderToStaticMarkup(createElement(HomeProgressOverview, homeFixture("available")));
-  const zero = renderToStaticMarkup(createElement(HomeProgressOverview, homeFixture("available", true)));
+  const zeroOnly = renderToStaticMarkup(createElement(HomeProgressOverview, homeFixture("available", true)));
+  const recorded = renderToStaticMarkup(createElement(HomeProgressOverview, homeFixture("available", true, {
+    ...homeFixtureActivityRow,
+    values: { ...homeFixtureActivityRow.values, policyQuotes: 1 },
+  })));
   assert.match(loading, /Loading saved Activity/);
   assert.match(failed, /Activity unavailable/);
   assert.match(missing, /Not entered/);
-  assert.match(zero, /home-execution-metric--recorded/);
-  assert.match(zero, /<strong>0 min<\/strong>/);
-  assert.match(zero, /Daily goals not configured/);
-  for (const html of [loading, failed, missing, zero]) {
+  assert.match(zeroOnly, /home-execution-metric--not-entered/);
+  assert.doesNotMatch(zeroOnly, /home-execution-metric--recorded/);
+  assert.match(recorded, /home-execution-metric--recorded/);
+  assert.match(recorded, /<span>Quotes<\/span><\/dt><dd><strong>1<\/strong>/);
+  assert.match(recorded, /<span>Calls<\/span><\/dt><dd><strong>Not entered<\/strong>/);
+  assert.match(recorded, /<span>Talk Time<\/span><\/dt><dd><strong>Not entered<\/strong>/);
+  assert.match(recorded, /Daily goals not configured/);
+  for (const html of [loading, failed, missing, zeroOnly, recorded]) {
     assert.match(html, /No official target/);
     assert.match(html, /Daily target not configured/);
     assert.match(html, /Standings unavailable/);

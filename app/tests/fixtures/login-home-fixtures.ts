@@ -23,9 +23,9 @@ export const homeFixtureActivityRow: ActivityOfficialRow = {
   feedsCompensation: false, feedsCrmOrAllstate: false,
 };
 
-export function homeFixture(kind: "checking" | "protected" | "available", entered = false) {
+export function homeFixture(kind: "checking" | "protected" | "available", entered = false, row = homeFixtureActivityRow) {
   return {
     displayName: "Synthetic Rep", storageKind: kind, targetValue: undefined,
-    progressModel: buildPersonalProgressModel({ activityReadState: { kind }, dailyGoals: [], goal: undefined, now, repId, rows: entered ? [homeFixtureActivityRow] : [] }),
+    progressModel: buildPersonalProgressModel({ activityReadState: { kind }, dailyGoals: [], goal: undefined, now, repId, rows: entered ? [row] : [] }),
   };
 }
