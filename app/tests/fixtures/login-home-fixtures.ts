@@ -5,7 +5,7 @@ import type { RepId, UserId } from "../../src/august-mvp-shell/mvp-setup/types";
 // In-memory source fixtures only. These are never written to an Activity service.
 const repId = "rep-login-home-fixture" as RepId;
 const now = new Date("2026-10-14T17:00:00Z");
-const zero: ActivityOfficialRow = {
+export const homeFixtureActivityRow: ActivityOfficialRow = {
   id: "synthetic-zero", date: "2026-10-14",
   actingUser: { userId: "user-login-home-fixture" as UserId, displayName: "Synthetic User" },
   activityOwnerRep: { repId, displayName: "Synthetic Rep" },
@@ -26,6 +26,6 @@ const zero: ActivityOfficialRow = {
 export function homeFixture(kind: "checking" | "protected" | "available", entered = false) {
   return {
     displayName: "Synthetic Rep", storageKind: kind, targetValue: undefined,
-    progressModel: buildPersonalProgressModel({ activityReadState: { kind }, dailyGoals: [], goal: undefined, now, repId, rows: entered ? [zero] : [] }),
+    progressModel: buildPersonalProgressModel({ activityReadState: { kind }, dailyGoals: [], goal: undefined, now, repId, rows: entered ? [homeFixtureActivityRow] : [] }),
   };
 }
