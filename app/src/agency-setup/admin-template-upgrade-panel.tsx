@@ -44,7 +44,7 @@ export function AdminTemplateUpgradePanel({
       setRetrying(false);
     } catch (cause) {
       const known = cause instanceof AgencySetupApiError ? cause : null;
-      if (known?.status !== 503) requestId.current = null;
+      if (known && known.status !== 503) requestId.current = null;
       if (known?.status === 409) await onComplete();
       setRetrying(known?.status === 503 || !known);
       setError(known?.message ?? "The upgrade result could not be confirmed. Retry the same request.");

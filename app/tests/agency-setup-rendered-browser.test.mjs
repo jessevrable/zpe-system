@@ -39,13 +39,15 @@ const entry = String.raw`
 import React from "react";
 import { createRoot } from "react-dom/client";
 import { AgencySetupClient } from "./src/agency-setup/agency-setup-client";
+import { AdminTemplateUpgradePanel } from "./src/agency-setup/admin-template-upgrade-panel";
 const admin = {id:"qa-admin",setupVersion:1,displayName:"Sample Admin",approvedGoogleEmail:"admin@example.com",role:"ADMIN",repParticipation:false,accessSetting:"READY_FOR_FIRST_SIGN_IN",state:"ACTIVE",provider:{linked:true,status:"LINKED"},repProfile:null,validationIssues:[]};
 const manager = {id:"qa-manager",setupVersion:1,displayName:"Sample Manager",approvedGoogleEmail:"manager@example.com",role:"MANAGER",repParticipation:false,accessSetting:"READY_FOR_FIRST_SIGN_IN",state:"AWAITING_FIRST_SIGN_IN",provider:{linked:false,status:"UNLINKED"},repProfile:null,validationIssues:[]};
 const upgradeGrants=["VIEW_REP_ACTIVITY","AMEND_ACTIVITY","VIEW_REP_OFFICIAL_GOALS","EDIT_OFFICIAL_REP_GOALS","VIEW_AGENCY_GOALS","MANAGE_AGENCY_GOALS","VIEW_AGENCY_ITEM_TOTAL","MANAGE_PERFORMANCE_POSITIONS","ASSIGN_PERFORMANCE_POSITION_TO_REP","MANAGE_AGENCY_HOLIDAY_LIST","SUBMIT_AGENCY_ALLSTATE_REPORT","SUBMIT_AGENCY_VC_REPORT"].map(permission=>({permission,scope:"ALL_REPS"}));
 const legacy={...admin,id:"qa-legacy",displayName:"Legacy Admin",approvedGoogleEmail:"legacy@example.com",setupVersion:3,templateVersion:1};
 const payload = {users:location.search.includes("upgrade=1")?[admin,manager,legacy]:[admin,manager],adminTemplateUpgrade:{fromVersion:1,toVersion:2,grants:upgradeGrants},roles:[],summary:{activeUsers:1,awaitingFirstSignIn:1,inactiveUsers:0,setupIssues:0,activeRepProfiles:0,missingRepSetup:0}};
 const hasPersonalRep = location.search.includes("personal=1");
-window.__qa = {requests:[],routerPaths:[],patchAttempts:0,upgradeAttempts:0,postMode:"duplicate",postAttempts:0,hasPersonalRep};
+const panelOnly=location.search.includes("panelonly=1");
+window.__qa = {requests:[],routerPaths:[],patchAttempts:0,upgradeAttempts:0,refreshAttempts:0,postMode:"duplicate",postAttempts:0,hasPersonalRep};
 if(location.pathname==="/" && !location.search.includes("direct=1")) { history.replaceState({page:"before"},"","/before"); history.pushState({page:"setup"},"","/agency-setup"); }
 window.addEventListener("popstate",()=>window.__qa.routerPaths.push(location.pathname));
 window.fetch = async (input,init={}) => {
@@ -57,6 +59,7 @@ window.fetch = async (input,init={}) => {
     const input=JSON.parse(init.body);
     if(input.operation==="UPGRADE_ADMIN_TEMPLATE") {
       window.__qa.upgradeAttempts++;
+      if(panelOnly) return json({ok:true,changed:true,setupVersion:4,templateVersion:2,userId:legacy.id},200);
       if(window.__qa.upgradeAttempts===1) return json({reason:"AGENCY_SETUP_UNAVAILABLE"},503);
       payload.users[2]={...legacy,setupVersion:4,templateVersion:2};
       return json({ok:true,changed:true,setupVersion:4,templateVersion:2,userId:legacy.id},200);
@@ -80,7 +83,10 @@ window.fetch = async (input,init={}) => {
   }
   return json({reason:"AGENCY_SETUP_UNAVAILABLE"},503);
 };
-createRoot(document.getElementById("root")).render(React.createElement(AgencySetupClient));
+createRoot(document.getElementById("root")).render(panelOnly
+  ?React.createElement(AdminTemplateUpgradePanel,{actorUserId:"qa-admin",disabled:false,grants:upgradeGrants,user:legacy,
+    onComplete:async()=>{window.__qa.refreshAttempts++;return window.__qa.refreshAttempts>1;}})
+  :React.createElement(AgencySetupClient));
 `;
 
 const performanceEntry = String.raw`
@@ -407,6 +413,21 @@ test("rendered People requires explicit peer Admin grant confirmation and retrie
   assert.equal(result[0].confirmation, "GRANT_LOCKED_ADMIN_TEMPLATE_V2");
   assert.equal(result[0].userId, "qa-legacy");
   assert.equal(result[0].operation, "UPGRADE_ADMIN_TEMPLATE");
+  assert.equal(await evaluate('window.__qaRuntimeErrors.length'), 0);
+});
+
+test("a successful Admin upgrade with failed refresh retries the same request ID", browserTestOptions, async (t) => {
+  if (!browserPath || typeof WebSocket === "undefined") return t.skip("Requires local Edge/Chrome and Node WebSocket support.");
+  const { evaluate } = await launch(await getFixture(), "/?panelonly=1", t,
+    'document.querySelector("[aria-label=\\"Admin permission template upgrade\\"]")!==null');
+  await evaluate('document.querySelector("input[type=checkbox]").click();document.querySelector("[aria-label=\\"Admin permission template upgrade\\"] button").click();true');
+  await waitFor(evaluate, 'window.__qa.refreshAttempts===1 && document.querySelector("[role=alert]")!==null', "failed post-upgrade refresh");
+  assert.equal(await evaluate('document.querySelector("[aria-label=\\"Admin permission template upgrade\\"] button").textContent'), "Confirm prior upgrade request");
+  await evaluate('document.querySelector("[aria-label=\\"Admin permission template upgrade\\"] button").click();true');
+  await waitFor(evaluate, 'window.__qa.refreshAttempts===2', "successful prior-request confirmation");
+  const requests = await evaluate('window.__qa.requests.filter(x=>x.method==="PATCH").map(x=>JSON.parse(x.body))');
+  assert.equal(requests.length, 2);
+  assert.equal(requests[0].requestId, requests[1].requestId);
   assert.equal(await evaluate('window.__qaRuntimeErrors.length'), 0);
 });
 
