@@ -27,6 +27,7 @@ export type ProviderConnection = {
 export type AgencySetupUser = {
   id: string;
   setupVersion: number;
+  templateVersion?: 1 | 2;
   displayName: string;
   approvedGoogleEmail: string;
   role: AgencyRole;
@@ -56,6 +57,11 @@ export type AgencyRoleTemplate = {
 };
 
 export type AgencySetupPayload = {
+  adminTemplateUpgrade: {
+    fromVersion: 1;
+    toVersion: 2;
+    grants: { permission: string; scope: string }[];
+  };
   summary: AgencySetupOverview;
   roles: AgencyRoleTemplate[];
   users: AgencySetupUser[];

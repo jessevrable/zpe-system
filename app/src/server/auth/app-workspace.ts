@@ -1,7 +1,7 @@
 import "server-only";
 import type { AuthenticatedOperationalContext } from "../../auth/auth-session";
 import { AgencySetupError, createFirestoreAgencySetupService } from "../agency-setup/firestore-service";
-import { LOCKED_ROLE_TEMPLATES, LOCKED_ROLE_TEMPLATE_VERSION } from "../agency-setup/domain";
+import { LOCKED_ROLE_TEMPLATES, roleHasPermissions } from "../agency-setup/domain";
 import { createFirestoreOperationalIdentityStore } from "./firestore-identity-store";
 import { REP_CAPABILITIES, resolveOperationalIdentity, type OperationalIdentityStore } from "./operational-identity";
 import { AppAdmissionError, type AppAdmissionResult } from "./app-admission";
@@ -49,9 +49,9 @@ export async function resolveAppWorkspace(
     const actor = await dependencies.setupService().resolveActor(admission.providerUid);
     const assignment = await dependencies.identityStore().findRoleAssignmentByUserId?.(actor.userId)
       .catch(() => undefined);
-    const hasAdminActivityScope = assignment?.userId === actor.userId &&
+    const hasValidAssignment = assignment?.userId === actor.userId &&
       assignment.agencyId === actor.agencyId && assignment.roleId === "ADMIN" &&
-      assignment.status === "ACTIVE" && assignment.templateVersion === LOCKED_ROLE_TEMPLATE_VERSION;
+      assignment.status === "ACTIVE";
     let personalRep: Extract<AuthenticatedOperationalContext, { role: "ADMIN" }>["personalRep"];
     if (admission.user.repParticipation === true) {
       try {
@@ -68,8 +68,7 @@ export async function resolveAppWorkspace(
     return {
       capabilities: LOCKED_ROLE_TEMPLATES.ADMIN.permissions.filter((permission) =>
         LOCKED_ROLE_TEMPLATES.ADMIN.permissionScopes[permission] !== "OWN_REP" &&
-        (hasAdminActivityScope ||
-          (permission !== "VIEW_REP_ACTIVITY" && permission !== "AMEND_ACTIVITY"))),
+        hasValidAssignment && roleHasPermissions("ADMIN", [permission], assignment.templateVersion)),
       role: "ADMIN", scope: "AGENCY",
       repParticipation: admission.user.repParticipation === true,
       ...(personalRep ? { personalRep } : {}),

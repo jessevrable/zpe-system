@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { AuthSessionProvider } from "../auth";
 import { AppAccessBoundary } from "../auth/app-access-boundary";
+import { PerformanceDraftProvider } from "../auth/performance-drafts";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -18,9 +19,11 @@ export default function RootLayout({
     <html lang="en">
       <body>
         <AuthSessionProvider>
-          <AppAccessBoundary>
-            {children}
-          </AppAccessBoundary>
+          <PerformanceDraftProvider>
+            <AppAccessBoundary>
+              {children}
+            </AppAccessBoundary>
+          </PerformanceDraftProvider>
         </AuthSessionProvider>
       </body>
     </html>

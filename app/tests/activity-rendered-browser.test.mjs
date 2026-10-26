@@ -1341,10 +1341,12 @@ import React from "react";
 import { createRoot } from "react-dom/client";
 import { AugustMvpSurfacePage } from "./src/august-mvp-shell/app-frame";
 import { PrivatePlanningSessionProvider } from "./src/august-mvp-shell/goals/private-planning-session-state";
+import { PerformanceDraftProvider } from "./src/auth/performance-drafts";
 window.__qa = {routerPaths:[],saves:[],saveMode:"success"};
 const root = createRoot(document.getElementById("root"));
-window.__qa.renderSurface = (surfaceId) => root.render(React.createElement(PrivatePlanningSessionProvider,null,
-  React.createElement(AugustMvpSurfacePage,{surfaceId})));
+window.__qa.renderSurface = (surfaceId) => root.render(React.createElement(PerformanceDraftProvider,null,
+  React.createElement(PrivatePlanningSessionProvider,null,
+    React.createElement(AugustMvpSurfacePage,{surfaceId}))));
 window.__qa.renderSurface("home");
 `;
 

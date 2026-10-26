@@ -2,8 +2,9 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import type { MouseEvent, ReactNode } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from "react";
 import { requestActivityDeparture } from "../auth/activity-leave-request";
+import { requestPerformanceDeparture } from "../auth/performance-leave-request";
 import { resolveAuthenticatedPersonalRepContext, useAuthSession } from "../auth";
 import { activityFocusTodayEvent } from "./activity/activity-editing";
 import { surfaces, visibleNavItems, type SurfaceId } from "./content";
@@ -31,7 +32,7 @@ function GuardedLink({ children, className, href, onNavigate, ...props }: {
       window.dispatchEvent(new Event(activityFocusTodayEvent));
       return;
     }
-    if (!requestActivityDeparture(() => router.push(href))) event.preventDefault();
+    if (!requestPerformanceDeparture() || !requestActivityDeparture(() => router.push(href))) event.preventDefault();
   }
   return <Link className={className} href={href} onClick={onClick} {...props}>{children}</Link>;
 }
@@ -50,12 +51,58 @@ export function SurfaceBrand({ onNavigate }: { onNavigate?: NavigationHandler } 
 
 export function SurfaceNavigation({ activeId, onNavigate }: { activeId: SurfaceId; onNavigate?: NavigationHandler }) {
   const { state } = useAuthSession();
+  const [setupOpen, setSetupOpen] = useState(false);
+  const setupDismissedRef = useRef(false);
+  const setupRef = useRef<HTMLDivElement>(null);
+  const pointerIntentRef = useRef(false);
+  useEffect(() => {
+    function closeOnOutside(event: PointerEvent) {
+      if (event.target instanceof Node && !setupRef.current?.contains(event.target)) setSetupOpen(false);
+    }
+    document.addEventListener("pointerdown", closeOnOutside);
+    return () => document.removeEventListener("pointerdown", closeOnOutside);
+  }, []);
   if (state.kind !== "authenticated") return null;
   const hasPersonalRep = resolveAuthenticatedPersonalRepContext(state).kind === "resolved";
   return (
     <nav className="august-nav" aria-label="Primary navigation">
       {visibleNavItems(hasPersonalRep, state.context.role === "ADMIN",
-        state.context.role === "ADMIN" && state.context.capabilities.includes("VIEW_REP_ACTIVITY")).map((item) => (
+        state.context.role === "ADMIN" && state.context.capabilities?.includes("VIEW_REP_ACTIVITY") === true).map((item) => (
+        item.id === "agencySetup" ? (
+          <div className={`august-setup-menu${setupOpen ? " august-setup-menu--open" : ""}`} key={item.id} ref={setupRef}
+            onPointerEnter={(event) => { if (event.pointerType === "mouse" && !setupDismissedRef.current) setSetupOpen(true); }}
+            onPointerLeave={() => { if (!setupRef.current?.contains(document.activeElement)) setSetupOpen(false); }}
+            onPointerDown={() => { pointerIntentRef.current = true; }}
+            onFocus={() => { if (!pointerIntentRef.current && !setupDismissedRef.current) setSetupOpen(true); }}
+            onBlur={(event) => {
+              if (!event.currentTarget.contains(event.relatedTarget)) {
+                setSetupOpen(false); setupDismissedRef.current = false; pointerIntentRef.current = false;
+              }
+            }}
+            onKeyDown={(event: KeyboardEvent<HTMLDivElement>) => {
+              if (event.key === "Escape") {
+                event.stopPropagation(); setupDismissedRef.current = true; setSetupOpen(false);
+                setupRef.current?.querySelector("button")?.focus();
+              }
+            }}>
+            <button aria-controls="agency-setup-menu" aria-expanded={setupOpen}
+              className="august-nav__link august-setup-menu__trigger" type="button"
+              onClick={(event) => {
+                pointerIntentRef.current = false; setupDismissedRef.current = false;
+                setSetupOpen((open) => event.detail === 0 ? true : !open);
+              }}>Setup <span aria-hidden="true">▾</span></button>
+            <div className="august-setup-menu__items" id="agency-setup-menu">
+              {[
+                { label: "People", href: "/agency-setup" },
+                { label: "Positions & goals", href: "/agency-setup/positions" },
+                { label: "Agency settings", href: "/agency-setup/settings" },
+              ].map((link) => (
+                <GuardedLink className="august-setup-menu__item" href={link.href} key={link.href}
+                  onNavigate={onNavigate}>{link.label}</GuardedLink>
+              ))}
+            </div>
+          </div>
+        ) : (
         <GuardedLink
           aria-current={item.id === activeId ? "page" : undefined}
           className="august-nav__link"
@@ -64,6 +111,7 @@ export function SurfaceNavigation({ activeId, onNavigate }: { activeId: SurfaceI
           key={item.id}
           onNavigate={onNavigate}
         >{item.label}</GuardedLink>
+        )
       ))}
     </nav>
   );

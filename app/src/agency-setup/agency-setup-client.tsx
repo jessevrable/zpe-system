@@ -13,6 +13,8 @@ import {
 import { AuthControls, useAuthSession } from "../auth";
 import { SurfaceBrand, SurfaceNavigation } from "../august-mvp-shell/shell-navigation";
 import { hasRepParticipation } from "../auth/rep-participation";
+import { PersonGoalsPanel } from "./person-goals-panel";
+import { AdminTemplateUpgradePanel } from "./admin-template-upgrade-panel";
 import {
   AgencySetupApiError,
   createAgencyUser,
@@ -393,7 +395,7 @@ export function AgencySetupClient() {
         setRemovedUser(selectedUserRef.current);
         setPayload(next);
         setSaveError("This user is no longer in the latest People list. Your unsaved entries remain here for review.");
-        return;
+        return true;
       }
       setRemovedUser(null);
       setPayload(next);
@@ -413,13 +415,15 @@ export function AgencySetupClient() {
         draftRef.current = nextSaved;
         setDraft(nextSaved);
       }
+      return true;
     } catch (error) {
-      if (error instanceof DOMException && error.name === "AbortError") return;
+      if (error instanceof DOMException && error.name === "AbortError") return false;
       setLoadError(
         error instanceof AgencySetupApiError
           ? error
           : new AgencySetupApiError("Agency Setup is temporarily unavailable. Try again.", 503),
       );
+      return false;
     } finally {
       setLoading(false);
     }
@@ -506,6 +510,8 @@ export function AgencySetupClient() {
         setAnnouncement("Finish or review the pending Add User form before leaving.");
         return;
       }
+      if (document.querySelector('[data-performance-dirty="true"]') &&
+        !window.confirm("Leave with unsaved position or goal changes?")) return;
       if (editorNeedsGuard) {
         pendingActionRef.current = { action, nativeNavigation };
         setGuardOpen(true);
@@ -1011,11 +1017,12 @@ export function AgencySetupClient() {
 
       <section className={styles.hero} aria-labelledby="agency-setup-title">
         <div>
-          <p className={styles.eyebrow}>Agency settings</p>
-          <h1 id="agency-setup-title">Agency Setup</h1>
+          <p className={styles.eyebrow}>Setup</p>
+          <h1 id="agency-setup-title">People</h1>
           <p className={styles.heroSummary}>
             Create each person once, set their access, and let ZPE connect the approved Google account automatically.
           </p>
+          <p className={styles.heroSummary}><a href="/agency-setup/positions" onClick={(event) => navigate(event, "/agency-setup/positions")}>Positions &amp; goals</a> · <a href="/agency-setup/settings" onClick={(event) => navigate(event, "/agency-setup/settings")}>Agency settings</a></p>
         </div>
         <button className={styles.primaryButton} onClick={openAddUser} type="button">
           <span aria-hidden="true">＋</span> {addUncertain ? "Review create request" : "Add User"}
@@ -1155,6 +1162,17 @@ export function AgencySetupClient() {
                   <div><dt>Google account</dt><dd>{providerLabel(selectedUser)}</dd></div>
                   <div><dt>Rep Profile</dt><dd>{repProfileLabel(selectedUser)}</dd></div>
                 </dl>
+
+                {sessionState.kind === "authenticated" ? (
+                  <AdminTemplateUpgradePanel
+                    key={`${selectedUser.id}:${selectedUser.setupVersion}:${selectedUser.templateVersion}`}
+                    actorUserId={sessionState.context.user.id}
+                    disabled={dirty || saving || saveUncertain || Boolean(saveConflict) || adding || addUncertain}
+                    grants={payload.adminTemplateUpgrade.grants}
+                    onComplete={() => fetchSetup()}
+                    user={selectedUser}
+                  />
+                ) : null}
 
                 {removedUser ? (
                   <div className={styles.removedNotice} role="alert">
@@ -1402,6 +1420,9 @@ export function AgencySetupClient() {
                     )}
                   </div>
                 </section>
+                {selectedUser.repProfile?.id && hasRepParticipation(selectedUser) ? (
+                  <PersonGoalsPanel key={selectedUser.repProfile.id} repId={selectedUser.repProfile.id} />
+                ) : null}
               </article>
             ) : (
               <section className={styles.emptyEditor}>

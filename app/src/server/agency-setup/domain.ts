@@ -11,13 +11,15 @@ export const AGENCY_SETUP_COLLECTIONS = {
   providerBindings: "zpeAgencySetupProviderBindings",
   reps: "zpeOperationalReps",
   roleAssignments: "zpeAgencySetupRoleAssignments",
+  templateUpgradeRequests: "zpeAgencySetupTemplateUpgradeRequests",
   saveRequests: "zpeAgencySetupSaveRequests",
   users: "zpeOperationalUsers",
 } as const;
 
 export const GLOBAL_BOOTSTRAP_MARKER_ID = "GLOBAL";
-export const LOCKED_ROLE_TEMPLATE_VERSION = 2;
-export const LEGACY_ROLE_TEMPLATE_VERSION = 1;
+export const LOCKED_ROLE_TEMPLATE_VERSION = 2 as const;
+export const LEGACY_ROLE_TEMPLATE_VERSION = 1 as const;
+export const ADMIN_TEMPLATE_UPGRADE_CONFIRMATION = "GRANT_LOCKED_ADMIN_TEMPLATE_V2" as const;
 export function isCompatibleRoleTemplateVersion(value: unknown): value is 1 | 2 {
   return value === LEGACY_ROLE_TEMPLATE_VERSION || value === LOCKED_ROLE_TEMPLATE_VERSION;
 }
@@ -45,30 +47,40 @@ export type AgencySetupPermission =
   | "VIEW_GOOGLE_ACCOUNT_LINK" | "MANAGE_GOOGLE_ACCOUNT_LINK"
   | "VIEW_OWN_ACTIVITY" | "EDIT_OWN_RECENT_ACTIVITY" | "VIEW_HOME_REP_MODE"
   | "VIEW_OWN_GOALS" | "VIEW_OWN_STATS" | "VIEW_PRIVATE_PLANNING" | "EDIT_OWN_PRIVATE_PLANNING"
-  | "VIEW_REP_ACTIVITY" | "AMEND_ACTIVITY";
+  | "VIEW_REP_ACTIVITY" | "AMEND_ACTIVITY"
+  | "VIEW_REP_OFFICIAL_GOALS" | "EDIT_OFFICIAL_REP_GOALS"
+  | "VIEW_AGENCY_GOALS" | "MANAGE_AGENCY_GOALS" | "VIEW_AGENCY_ITEM_TOTAL"
+  | "MANAGE_PERFORMANCE_POSITIONS" | "ASSIGN_PERFORMANCE_POSITION_TO_REP"
+  | "MANAGE_AGENCY_HOLIDAY_LIST" | "SUBMIT_AGENCY_ALLSTATE_REPORT" | "SUBMIT_AGENCY_VC_REPORT";
 
 export type LockedRoleTemplate = {
   id: AgencySetupRole;
   label: string;
   description: string;
   permissions: readonly AgencySetupPermission[];
-  permissionScopes: Readonly<Partial<Record<AgencySetupPermission, "SYSTEM" | "ALL_REPS" | "OWN_REP">>>;
+  permissionScopes: Readonly<Partial<Record<AgencySetupPermission, "SYSTEM" | "ALL_REPS" | "OWN_REP" | "AGENCY_AGGREGATE">>>;
 };
 
 const ADMIN_ALL_REPS_PERMISSIONS = [
   "VIEW_REP_LIST", "VIEW_REP_PROFILE", "VIEW_REP_SETUP", "CREATE_REP",
   "EDIT_REP_DETAILS", "MANAGE_REP_STATUS", "VIEW_REP_ACTIVITY", "AMEND_ACTIVITY",
+  "VIEW_REP_OFFICIAL_GOALS", "EDIT_OFFICIAL_REP_GOALS", "ASSIGN_PERFORMANCE_POSITION_TO_REP",
 ] as const satisfies readonly AgencySetupPermission[];
 const ADMIN_SYSTEM_PERMISSIONS = [
   "VIEW_ADMIN_TOOLS", "VIEW_AGENCY_SETUP", "VIEW_USERS", "VIEW_ROLES",
   "MANAGE_USERS", "ASSIGN_ROLE_TO_USER", "VIEW_GOOGLE_ACCOUNT_LINK",
   "MANAGE_GOOGLE_ACCOUNT_LINK",
+  "MANAGE_PERFORMANCE_POSITIONS", "MANAGE_AGENCY_HOLIDAY_LIST",
+] as const satisfies readonly AgencySetupPermission[];
+const ADMIN_AGENCY_PERMISSIONS = [
+  "VIEW_AGENCY_GOALS", "MANAGE_AGENCY_GOALS", "VIEW_AGENCY_ITEM_TOTAL",
+  "SUBMIT_AGENCY_ALLSTATE_REPORT", "SUBMIT_AGENCY_VC_REPORT",
 ] as const satisfies readonly AgencySetupPermission[];
 const REP_OWN_PERMISSIONS = PERSONAL_REP_CAPABILITIES;
 
 function mapPermissionScopes(
   permissions: readonly AgencySetupPermission[],
-  scope: "SYSTEM" | "ALL_REPS" | "OWN_REP",
+  scope: "SYSTEM" | "ALL_REPS" | "OWN_REP" | "AGENCY_AGGREGATE",
 ) {
   return Object.fromEntries(permissions.map((permission) => [permission, scope])) as
     Partial<Record<AgencySetupPermission, typeof scope>>;
@@ -93,10 +105,11 @@ export const LOCKED_ROLE_TEMPLATES: Readonly<Record<AgencySetupRole, LockedRoleT
     id: "ADMIN",
     label: "Admin",
     description: "Agency Setup administration, with optional own-Rep participation after explicit setup.",
-    permissions: [...ADMIN_SYSTEM_PERMISSIONS, ...ADMIN_ALL_REPS_PERMISSIONS, ...REP_OWN_PERMISSIONS],
+    permissions: [...ADMIN_SYSTEM_PERMISSIONS, ...ADMIN_ALL_REPS_PERMISSIONS, ...ADMIN_AGENCY_PERMISSIONS, ...REP_OWN_PERMISSIONS],
     permissionScopes: {
       ...mapPermissionScopes(ADMIN_SYSTEM_PERMISSIONS, "SYSTEM"),
       ...mapPermissionScopes(ADMIN_ALL_REPS_PERMISSIONS, "ALL_REPS"),
+      ...mapPermissionScopes(ADMIN_AGENCY_PERMISSIONS, "AGENCY_AGGREGATE"),
       ...mapPermissionScopes(REP_OWN_PERMISSIONS, "OWN_REP"),
     },
   },
@@ -162,6 +175,7 @@ export type AgencySetupUserDto = {
   provider: { linked: boolean; status: AgencySetupProviderStatus; verifiedEmail?: string };
   repProfile?: { id: string; displayName: string; hireDate: string; lifecycleStatus: AgencySetupRepProfileRecord["lifecycleStatus"] };
   role: AgencySetupRole;
+  templateVersion?: 1 | 2;
   repParticipation?: boolean;
   repSetupIssue?: string;
   setupVersion: number;
@@ -200,6 +214,14 @@ export type AgencySetupSaveInput = {
   userId: string;
 };
 
+export type AdminTemplateUpgradeInput = {
+  confirmation: typeof ADMIN_TEMPLATE_UPGRADE_CONFIRMATION;
+  requestId: string;
+  setupVersion: number;
+  templateVersion: 1 | 2;
+  userId: string;
+};
+
 export type AgencySetupFieldErrors = Partial<Record<
   "displayName" | "approvedGoogleEmail" | "role" | "accessSetting" | "repParticipation" |
   "repProfile.displayName" | "repProfile.hireDate",
@@ -232,6 +254,10 @@ export function createRequestDocumentId(agencyId: string, requestId: string): st
 
 export function saveRequestDocumentId(agencyId: string, requestId: string): string {
   return stableDocumentId("agency-setup-save-request", `${agencyId}:${requestId.toLowerCase()}`);
+}
+
+export function templateUpgradeRequestDocumentId(agencyId: string, requestId: string): string {
+  return stableDocumentId("agency-setup-template-upgrade-request", `${agencyId}:${requestId.toLowerCase()}`);
 }
 
 export function providerBindingDocumentId(providerUid: string): string {
@@ -304,17 +330,29 @@ export function roleHasPermissions(
 ): boolean {
   if (!isCompatibleRoleTemplateVersion(templateVersion)) return false;
   if (templateVersion === LEGACY_ROLE_TEMPLATE_VERSION &&
-    required.some((permission) => permission === "VIEW_REP_ACTIVITY" || permission === "AMEND_ACTIVITY")) return false;
+    required.some((permission) => permission === "VIEW_REP_ACTIVITY" || permission === "AMEND_ACTIVITY" ||
+      ["EDIT_OFFICIAL_REP_GOALS", "MANAGE_AGENCY_GOALS", "MANAGE_PERFORMANCE_POSITIONS",
+        "SUBMIT_AGENCY_ALLSTATE_REPORT", "SUBMIT_AGENCY_VC_REPORT",
+        "ASSIGN_PERFORMANCE_POSITION_TO_REP", "MANAGE_AGENCY_HOLIDAY_LIST"].includes(permission))) return false;
   const template = LOCKED_ROLE_TEMPLATES[role];
   return required.every((permission) => {
     const expectedScope = REP_OWN_PERMISSIONS.includes(permission as (typeof REP_OWN_PERMISSIONS)[number])
       ? "OWN_REP"
       : ADMIN_ALL_REPS_PERMISSIONS.includes(permission as (typeof ADMIN_ALL_REPS_PERMISSIONS)[number])
         ? "ALL_REPS"
-        : "SYSTEM";
+        : ADMIN_AGENCY_PERMISSIONS.includes(permission as (typeof ADMIN_AGENCY_PERMISSIONS)[number])
+          ? "AGENCY_AGGREGATE"
+          : "SYSTEM";
     return template.permissions.includes(permission) && template.permissionScopes[permission] === expectedScope;
   });
 }
+
+export const ADMIN_TEMPLATE_UPGRADE_GRANTS = LOCKED_ROLE_TEMPLATES.ADMIN.permissions
+  .filter((permission) => !roleHasPermissions("ADMIN", [permission], LEGACY_ROLE_TEMPLATE_VERSION))
+  .map((permission) => ({
+    permission,
+    scope: LOCKED_ROLE_TEMPLATES.ADMIN.permissionScopes[permission]!,
+  }));
 
 function validateUserFields(input: Pick<AgencySetupCreateInput, "displayName" | "approvedGoogleEmail" | "role" | "accessSetting">): AgencySetupFieldErrors {
   const errors: AgencySetupFieldErrors = {};
@@ -401,7 +439,7 @@ export function validationIssuesForUser(user: AgencySetupUserRecord, rep?: Agenc
   return issues;
 }
 
-export function toAgencySetupUserDto(user: AgencySetupUserRecord, rep?: AgencySetupRepProfileRecord, repSetupIssue?: string): AgencySetupUserDto {
+export function toAgencySetupUserDto(user: AgencySetupUserRecord, rep?: AgencySetupRepProfileRecord, repSetupIssue?: string, templateVersion?: 1 | 2): AgencySetupUserDto {
   if (user.repParticipationRecoveryRequired) repSetupIssue = "Personal Rep setup needs an identity review before participation can be enabled. Admin access remains available.";
   const trustedRep = rep?.agencyId === user.agencyId && rep.id === user.repId ? rep : undefined;
   const repIncomplete = user.role === "REP" && (
@@ -434,6 +472,7 @@ export function toAgencySetupUserDto(user: AgencySetupUserRecord, rep?: AgencySe
       },
     } : {}),
     role: user.role,
+    ...(templateVersion ? { templateVersion } : {}),
     setupVersion: user.setupVersion,
     state: deriveAgencySetupState(normalizedUser),
     validationIssues: validationIssuesForUser(normalizedUser, trustedRep),

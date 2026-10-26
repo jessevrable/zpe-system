@@ -7,7 +7,7 @@ import { resolveAuthenticatedPersonalRepContext } from "../src/auth/personal-rep
 import type { AuthSessionState } from "../src/auth/auth-session";
 import { getActivityRepositorySessionKey } from "../src/august-mvp-shell/activity/activity-request-lifetime";
 import { buildPersonalProgressModel } from "../src/august-mvp-shell/stats/personal-progress";
-import { homeFixture } from "./fixtures/login-home-fixtures";
+import { homeFixtureActivityRow } from "./fixtures/login-home-fixtures";
 import { REP_CAPABILITIES, type OperationalIdentityStore, type OperationalUser, type OperationalRep, type OperationalUserRepMapping } from "../src/server/auth/operational-identity";
 import type { FirebaseSessionAuth } from "../src/server/auth/session";
 
@@ -141,7 +141,7 @@ test("changed current mapping selects the new opaque identity without carrying t
 });
 
 test("opaque personal identity reads only its own Activity rows and preserves missing versus zero", () => {
-  const zero = homeFixture("available", true).progressModel.todayRow!;
+  const zero = { ...homeFixtureActivityRow, values: { ...homeFixtureActivityRow.values, policyQuotes: 1 } };
   const own = { ...zero, id: "opaque-own-row", activityOwnerRep: { repId: firstRepId, displayName: rep.displayName } };
   const other = { ...zero, id: "opaque-other-row", activityOwnerRep: { repId: secondRepId, displayName: "Other Fixture" }, values: { ...zero.values, calls: 999 } };
   const input = { now: new Date("2026-10-14T17:00:00Z"), dailyGoals: [], goal: undefined, activityReadState: { kind: "available" as const }, repId: firstRepId };

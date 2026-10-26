@@ -24,6 +24,7 @@ import { performConfirmedSignOut } from "./confirmed-sign-out";
 import { clearAdminPending, purgeAdminPendingForActor, purgeAdminPendingOnConfirmedForbidden,
   removeOtherActorAdminPending } from "../august-mvp-shell/activity/admin-activity-recovery";
 import { requestActivityDeparture } from "./activity-leave-request";
+import { requestPerformanceDeparture } from "./performance-leave-request";
 import { getFirebaseClientAuth } from "./firebase-client";
 import { readSessionRefreshResult } from "./session-refresh-result";
 import { resolveAuthenticatedPersonalRepContext } from "./personal-rep-context";
@@ -271,6 +272,7 @@ export function AuthSessionProvider({ children }: { children: ReactNode }) {
     if (generation !== sessionGeneration.current) return;
 
     if (result.kind === "success") {
+      window.dispatchEvent(new Event("zpe:performance-drafts-clear"));
       window.location.reload();
       return;
     }
@@ -301,6 +303,7 @@ export function AuthSessionProvider({ children }: { children: ReactNode }) {
         },
         storage: window.localStorage,
       });
+      window.dispatchEvent(new Event("zpe:performance-drafts-clear"));
       commitState({ kind: "anonymous" });
       window.location.replace("/login");
     } catch {
@@ -339,7 +342,7 @@ export function AuthControls({
       onSignOutRequest(signOut);
       return;
     }
-    if (requestActivityDeparture(() => void signOut())) void signOut();
+    if (requestPerformanceDeparture() && requestActivityDeparture(() => void signOut())) void signOut();
   }
 
   if (state.kind === "loading") {

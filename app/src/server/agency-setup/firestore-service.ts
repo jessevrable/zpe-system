@@ -24,6 +24,9 @@ import {
 } from "./deletion-guard";
 import {
   AGENCY_SETUP_COLLECTIONS,
+  ADMIN_TEMPLATE_UPGRADE_CONFIRMATION,
+  ADMIN_TEMPLATE_UPGRADE_GRANTS,
+  LEGACY_ROLE_TEMPLATE_VERSION,
   LOCKED_ROLE_TEMPLATES,
   LOCKED_ROLE_TEMPLATE_VERSION,
   activationAuthorizationId,
@@ -42,6 +45,7 @@ import {
   roleHasPermissions,
   saveRequestDocumentId,
   summarizeAgencySetupUsers,
+  templateUpgradeRequestDocumentId,
   toAgencySetupUserDto,
   validateCreateInput,
   validateSaveInput,
@@ -53,6 +57,7 @@ import {
   type AgencySetupSaveInput,
   type AgencySetupUserDto,
   type AgencySetupUserRecord,
+  type AdminTemplateUpgradeInput,
 } from "./domain";
 
 export type AgencySetupActor = {
@@ -95,6 +100,7 @@ export type AgencySetupErrorReason =
   | "CREATE_ALREADY_REMOVED"
   | "SAVE_REQUEST_CONFLICT"
   | "SAVE_ALREADY_REMOVED"
+  | "TEMPLATE_UPGRADE_REQUEST_CONFLICT"
   | "SESSION_PREDATES_ACCOUNT_RECREATION";
 
 export class AgencySetupError extends Error {
@@ -109,12 +115,16 @@ export class AgencySetupError extends Error {
 export interface AgencySetupService {
   resolveActor(providerUid: string): Promise<AgencySetupActor>;
   list(actor: AgencySetupActor): Promise<{
+    adminTemplateUpgrade: { fromVersion: 1; toVersion: 2; grants: typeof ADMIN_TEMPLATE_UPGRADE_GRANTS };
     roles: (typeof LOCKED_ROLE_TEMPLATES)[keyof typeof LOCKED_ROLE_TEMPLATES][];
     summary: ReturnType<typeof summarizeAgencySetupUsers>;
     users: AgencySetupUserDto[];
   }>;
   create(actor: AgencySetupActor, input: AgencySetupCreateInput): Promise<AgencySetupUserDto>;
   save(actor: AgencySetupActor, input: AgencySetupSaveInput): Promise<AgencySetupUserDto>;
+  upgradeAdminTemplate(actor: AgencySetupActor, input: AdminTemplateUpgradeInput): Promise<{
+    changed: boolean; setupVersion: number; templateVersion: 2; userId: string;
+  }>;
   bindFirstSignIn(identity: FirstSignInIdentity): Promise<FirstSignInLinkResult>;
 }
 
@@ -133,6 +143,9 @@ const SAVE_PERMISSIONS = [
   "CREATE_REP",
   "EDIT_REP_DETAILS",
   "MANAGE_REP_STATUS",
+] as const;
+const TEMPLATE_UPGRADE_PERMISSIONS = [
+  ...PAGE_PERMISSIONS, "MANAGE_USERS", "ASSIGN_ROLE_TO_USER",
 ] as const;
 
 function requiredString(data: DocumentData, field: string): string {
@@ -452,7 +465,9 @@ async function replayUserDto(
   if (hasRepParticipation(user) && !rep && user.role === "ADMIN") {
     repSetupIssue = "Personal Rep access is unavailable. Review the Rep profile and mapping; Admin access is separate.";
   }
-  return toAgencySetupUserDto(user, rep, repSetupIssue);
+  const assignment = await transaction.get(firestore.collection(AGENCY_SETUP_COLLECTIONS.roleAssignments).doc(user.id));
+  assertRoleAssignment(assignment.data(), user, []);
+  return toAgencySetupUserDto(user, rep, repSetupIssue, assignment.data()!.templateVersion);
 }
 
 export function assertRoleAssignment(
@@ -753,12 +768,16 @@ class FirestoreAgencySetupService implements AgencySetupService {
           repSetupIssue = "Personal Rep access is unavailable. Review the Rep profile and mapping; Admin access is separate.";
         }
       }
-      return { rep: safeRep, repSetupIssue, user: { ...user, draft, ...(setupIssue ? { setupIssue } : {}) } };
+      return { rep: safeRep, repSetupIssue, templateVersion: isCompatibleRoleTemplateVersion(assignmentData?.templateVersion)
+        ? assignmentData.templateVersion : undefined,
+        user: { ...user, draft, ...(setupIssue ? { setupIssue } : {}) } };
     });
     const users = validatedRecords
-      .map(({ rep, repSetupIssue, user }) => toAgencySetupUserDto(user, rep, repSetupIssue))
+      .map(({ rep, repSetupIssue, templateVersion, user }) => toAgencySetupUserDto(user, rep, repSetupIssue, templateVersion))
       .sort((left, right) => left.displayName.localeCompare(right.displayName) || left.id.localeCompare(right.id));
     return {
+      adminTemplateUpgrade: { fromVersion: LEGACY_ROLE_TEMPLATE_VERSION, toVersion: LOCKED_ROLE_TEMPLATE_VERSION,
+        grants: ADMIN_TEMPLATE_UPGRADE_GRANTS },
       roles: [LOCKED_ROLE_TEMPLATES.REP, LOCKED_ROLE_TEMPLATES.MANAGER, LOCKED_ROLE_TEMPLATES.ADMIN, LOCKED_ROLE_TEMPLATES.VIEWER],
       summary: summarizeAgencySetupUsers(users),
       users,
@@ -968,7 +987,7 @@ class FirestoreAgencySetupService implements AgencySetupService {
       transaction.update(this.firestore.collection(AGENCY_SETUP_COLLECTIONS.users).doc(actor.userId), {
         hasAdministrativeHistory: true,
       });
-      return toAgencySetupUserDto(user, rep);
+      return toAgencySetupUserDto(user, rep, undefined, LOCKED_ROLE_TEMPLATE_VERSION);
     });
   }
 
@@ -1066,6 +1085,8 @@ class FirestoreAgencySetupService implements AgencySetupService {
           : Promise.resolve(undefined),
       ]);
       assertRoleAssignment(assignmentSnapshot.data(), current, []);
+      const priorTemplateVersion = assignmentSnapshot.data()!.templateVersion as 1 | 2;
+      const resultingTemplateVersion = input.role === current.role ? priorTemplateVersion : LOCKED_ROLE_TEMPLATE_VERSION;
       const legacyEmailOwnerIds = [
         ...approvedEmailUsers.docs.map((document) => document.id),
         ...verifiedEmailUsers.docs.map((document) => document.id),
@@ -1309,7 +1330,7 @@ class FirestoreAgencySetupService implements AgencySetupService {
         agencyId: actor.agencyId,
         roleId: input.role,
         status: "ACTIVE",
-        templateVersion: LOCKED_ROLE_TEMPLATE_VERSION,
+        templateVersion: resultingTemplateVersion,
         updatedAt: now,
         userId: current.id,
       }, { merge: true });
@@ -1324,6 +1345,8 @@ class FirestoreAgencySetupService implements AgencySetupService {
         transaction.delete(oldReservationRef);
       }
       setAudit(transaction, this.firestore, actor, "USER_SETUP_UPDATED", current.id, nextVersion, now, {
+        priorTemplateVersion,
+        resultingTemplateVersion,
         priorAccess: current.accessSetting,
         priorApprovedEmail: current.approvedEmail,
         priorProviderLink: current.providerUid ? "LINKED" : "NOT_LINKED",
@@ -1425,7 +1448,88 @@ class FirestoreAgencySetupService implements AgencySetupService {
         setupVersion: nextVersion,
         status,
       };
-      return toAgencySetupUserDto(updated, rep ?? (input.role === "ADMIN" ? currentRep : undefined));
+      return toAgencySetupUserDto(updated, rep ?? (input.role === "ADMIN" ? currentRep : undefined), undefined, resultingTemplateVersion);
+    });
+  }
+
+  async upgradeAdminTemplate(actor: AgencySetupActor, input: AdminTemplateUpgradeInput) {
+    if (!isCreateRequestId(input.requestId) ||
+      typeof input.userId !== "string" || !input.userId.trim() || input.userId.includes("/") ||
+      !Number.isInteger(input.setupVersion) || input.setupVersion < 0 ||
+      (input.templateVersion !== LEGACY_ROLE_TEMPLATE_VERSION && input.templateVersion !== LOCKED_ROLE_TEMPLATE_VERSION) ||
+      input.confirmation !== ADMIN_TEMPLATE_UPGRADE_CONFIRMATION) {
+      throw new AgencySetupError("VALIDATION_FAILED");
+    }
+    if (actor.userId === input.userId) throw new AgencySetupError("FORBIDDEN");
+
+    const users = this.firestore.collection(AGENCY_SETUP_COLLECTIONS.users);
+    const targetRef = users.doc(input.userId);
+    const assignmentRef = this.firestore.collection(AGENCY_SETUP_COLLECTIONS.roleAssignments).doc(input.userId);
+    const requestRef = this.firestore.collection(AGENCY_SETUP_COLLECTIONS.templateUpgradeRequests)
+      .doc(templateUpgradeRequestDocumentId(actor.agencyId, input.requestId));
+
+    return this.firestore.runTransaction(async (transaction) => {
+      await assertActorInTransaction(transaction, this.firestore, actor, TEMPLATE_UPGRADE_PERMISSIONS);
+      const [requestSnapshot, targetSnapshot, assignmentSnapshot] = await Promise.all([
+        transaction.get(requestRef), transaction.get(targetRef), transaction.get(assignmentRef),
+      ]);
+      const target = parseUser(targetSnapshot);
+      if (target.agencyId !== actor.agencyId) throw new AgencySetupError("NOT_FOUND");
+      if (!target.providerUid) throw new AgencySetupError("FORBIDDEN");
+      const [binding, reservation, providerUsers] = await Promise.all([
+        transaction.get(this.firestore.collection(AGENCY_SETUP_COLLECTIONS.providerBindings)
+          .doc(providerBindingDocumentId(target.providerUid))),
+        transaction.get(this.firestore.collection(AGENCY_SETUP_COLLECTIONS.emailReservations)
+          .doc(reservationDocumentId(target.approvedEmail))),
+        transaction.get(users.where("providerUid", "==", target.providerUid).limit(2)),
+      ]);
+      assertActorContext(target, {
+        agencyId: target.agencyId, providerUid: target.providerUid, userId: target.id,
+      }, assignmentSnapshot, binding, reservation, providerUsers, []);
+      if (target.activationAuthorization && !target.activationAuthorization.consumedAt) {
+        throw new AgencySetupError("SETUP_INTEGRITY_CONFLICT");
+      }
+      const assignment = assignmentSnapshot.data()!;
+      const marker = requestSnapshot.data();
+      if (requestSnapshot.exists) {
+        if (marker?.agencyId !== actor.agencyId || marker.actorUserId !== actor.userId ||
+          marker.userId !== input.userId || marker.baseVersion !== input.setupVersion ||
+          marker.baseTemplateVersion !== input.templateVersion || marker.resultTemplateVersion !== LOCKED_ROLE_TEMPLATE_VERSION) {
+          throw new AgencySetupError("TEMPLATE_UPGRADE_REQUEST_CONFLICT");
+        }
+        if (target.setupVersion !== marker.resultVersion || assignment.templateVersion !== LOCKED_ROLE_TEMPLATE_VERSION) {
+          throw new AgencySetupError("VERSION_CONFLICT");
+        }
+        return { changed: true, setupVersion: target.setupVersion, templateVersion: LOCKED_ROLE_TEMPLATE_VERSION, userId: target.id };
+      }
+      if (target.setupVersion !== input.setupVersion || assignment.templateVersion !== input.templateVersion) {
+        throw new AgencySetupError("VERSION_CONFLICT");
+      }
+      if (input.templateVersion === LOCKED_ROLE_TEMPLATE_VERSION) {
+        return { changed: false, setupVersion: target.setupVersion, templateVersion: LOCKED_ROLE_TEMPLATE_VERSION, userId: target.id };
+      }
+
+      const now = Timestamp.now();
+      const nextVersion = target.setupVersion + 1;
+      transaction.update(targetRef, { setupVersion: nextVersion, updatedAt: now });
+      transaction.update(assignmentRef, { templateVersion: LOCKED_ROLE_TEMPLATE_VERSION, updatedAt: now });
+      transaction.create(requestRef, {
+        actorUserId: actor.userId, agencyId: actor.agencyId,
+        baseTemplateVersion: LEGACY_ROLE_TEMPLATE_VERSION, baseVersion: input.setupVersion,
+        createdAt: now, requestId: input.requestId,
+        resultTemplateVersion: LOCKED_ROLE_TEMPLATE_VERSION, resultVersion: nextVersion,
+        userId: target.id,
+      });
+      setAudit(transaction, this.firestore, actor, "ADMIN_TEMPLATE_UPGRADED", target.id, nextVersion, now, {
+        grantedPermissions: ADMIN_TEMPLATE_UPGRADE_GRANTS,
+        priorRole: target.role, resultingRole: target.role,
+        priorTemplateVersion: LEGACY_ROLE_TEMPLATE_VERSION,
+        resultingTemplateVersion: LOCKED_ROLE_TEMPLATE_VERSION,
+        priorSetupVersion: input.setupVersion,
+        reason: "EXPLICIT_LOCKED_ADMIN_TEMPLATE_UPGRADE",
+        requestId: input.requestId,
+      });
+      return { changed: true, setupVersion: nextVersion, templateVersion: LOCKED_ROLE_TEMPLATE_VERSION, userId: target.id };
     });
   }
 

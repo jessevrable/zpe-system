@@ -1,17 +1,19 @@
 "use client";
 
-import { useMemo } from "react";
+import { useEffect, useState } from "react";
 import {
   resolveAuthenticatedPersonalRepContext,
   useAuthSession,
 } from "../../auth";
 import { useActivityRepository } from "../activity";
-import type { DailyActivityGoal } from "../mvp-setup/types";
+import type { DailyActivityGoal, RepGoal } from "../mvp-setup/types";
+import { getAgencyCalendarDate } from "../activity/agency-calendar";
 import { buildPersonalProgressModel } from "../stats/personal-progress";
 import { useAgencyDateClock } from "../stats/agency-date-clock";
 import { getPersonalValueLabel } from "../stats/activity-read-state";
 import type { GoalProgressResult, PeriodMetricRollup } from "../stats/types";
 import { usePrivatePlanningSession } from "./private-planning-session-state";
+import { loadPerformance, type AgencyActuals } from "../../agency-setup/performance-api";
 
 const wholeFormatter = new Intl.NumberFormat("en-US", {
   maximumFractionDigits: 0,
@@ -20,8 +22,6 @@ const oneDecimalFormatter = new Intl.NumberFormat("en-US", {
   maximumFractionDigits: 1,
   minimumFractionDigits: 0,
 });
-
-const noConfiguredDailyGoals: readonly DailyActivityGoal[] = [];
 
 function formatWhole(value: number): string {
   return wholeFormatter.format(value);
@@ -227,23 +227,44 @@ export function GoalsPanel() {
   } = usePrivatePlanningSession();
   const currentRep = personalRep.kind === "resolved" ? personalRep.context.rep : undefined;
   const currentRepId = currentRep?.id;
-  const rows = useMemo(
-    () => (currentRepId ? listActivityRowsForRep(currentRepId) : []),
-    [currentRepId, listActivityRowsForRep],
-  );
-  const progressModel = useMemo(
-    () =>
-      buildPersonalProgressModel({
+  const month = getAgencyCalendarDate(now).slice(0, 7);
+  const [goalState, setGoalState] = useState<{ repId: string; month: string; goal: AgencyActuals["ownGoal"] } | null>(null);
+  const [goalError, setGoalError] = useState(false);
+  useEffect(() => {
+    if (!currentRepId) return;
+    const controller = new AbortController();
+    loadPerformance("summary", controller.signal).then((result) => {
+      setGoalState({ repId: currentRepId, month, goal: result.ownGoal }); setGoalError(false);
+    }).catch(() => { if (!controller.signal.aborted) setGoalError(true); });
+    return () => controller.abort();
+  }, [currentRepId, month]);
+  const officialGoal = goalState && goalState.repId === currentRepId && goalState.month === month ? goalState.goal : undefined;
+  const resolvedGoal: RepGoal | undefined = currentRepId && officialGoal?.monthlyItems != null ? {
+    id: `rep-goal-${currentRepId}-${month}`, repId: currentRepId, periodKey: month,
+    metric: "SOLD_ALLSTATE_ITEMS", targetValue: officialGoal.monthlyItems, unit: "items",
+    official: true, repEditable: false, mutationConnected: true, boundary: "AGENCY_SETUP_OFFICIAL_GOAL",
+  } : undefined;
+  const daily = officialGoal?.daily;
+  const dailyGoals: readonly DailyActivityGoal[] = daily ? [
+    { id: "daily-goal-calls", metric: "CALLS", targetValue: daily.calls, unit: "count",
+      official: true, period: "DAILY", mutationConnected: true, boundary: "AGENCY_SETUP_PYRAMID" },
+    { id: "daily-goal-quotes", metric: "POLICY_QUOTES", targetValue: daily.policyQuotes, unit: "count",
+      official: true, period: "DAILY", mutationConnected: true, boundary: "AGENCY_SETUP_PYRAMID" },
+    { id: "daily-goal-policies", metric: "SOLD_POLICIES", targetValue: daily.soldPolicies, unit: "count",
+      official: true, period: "DAILY", mutationConnected: true, boundary: "AGENCY_SETUP_PYRAMID" },
+    { id: "daily-goal-talk", metric: "TALK_TIME_MINUTES", targetValue: daily.talkMinutes, unit: "minutes",
+      official: true, period: "DAILY", mutationConnected: true, boundary: "AGENCY_SETUP_PYRAMID" },
+  ] : [];
+  const rows = currentRepId ? listActivityRowsForRep(currentRepId) : [];
+  const progressModel = buildPersonalProgressModel({
         activityReadState: { kind: durableStorageStatus.kind },
-        dailyGoals: noConfiguredDailyGoals,
-        goal: undefined,
+        dailyGoals,
+        goal: resolvedGoal,
         now,
         privatePlanningTarget: { periodKey, targetValue },
         repId: currentRepId,
         rows,
-      }),
-    [currentRepId, durableStorageStatus.kind, now, periodKey, rows, targetValue],
-  );
+      });
   const privatePlanningProgress = progressModel.privatePlanningProgress;
   const targetInputValue = targetValue === undefined ? "" : String(targetValue);
 
@@ -271,14 +292,16 @@ export function GoalsPanel() {
         <div className="section-heading">
           <h2 id="goals-panel-title">Official goal and private target</h2>
           <p className="section-heading__summary">
-            The official goal is not configured. Your private target is for planning during this session.
+            Your official monthly goal and private session target are separate.
           </p>
         </div>
 
         <div className="goals-context-strip">
           <div>
             <span>Official rep goal</span>
-            <strong>Not configured</strong>
+            <strong>{goalError ? "Unavailable" : officialGoal === undefined ? "Loading" :
+              officialGoal?.monthlyItems == null ? "Not configured" : `${officialGoal.monthlyItems} SAI`}</strong>
+            {officialGoal?.positionName ? <small>{officialGoal.positionName}</small> : null}
           </div>
           <ActivityRowCountCard
             monthRollup={progressModel.monthRollup}
@@ -307,16 +330,18 @@ export function GoalsPanel() {
         </form>
       </section>
 
+      {resolvedGoal ? <section className="august-section" aria-labelledby="official-progress-title">
+        <div className="section-heading"><h2 id="official-progress-title">Official monthly progress</h2></div>
+        <div className="august-grid"><ProgressCard
+          eyebrow="Official goal" progress={progressModel.goalProgress} title="Official SAI Progress" />
+        </div>
+      </section> : null}
+
       <section className="august-section" aria-labelledby="goals-progress-title">
         <div className="section-heading">
           <h2 id="goals-progress-title">Private planning progress</h2>
         </div>
-        {targetValue === undefined ? <p className="goals-empty-note">Enter a private target to see progress and what it takes.</p> : <div className="august-grid">
-          {progressModel.goalProgress.kind === "computed" ? <ProgressCard
-            eyebrow="Official goal"
-            progress={progressModel.goalProgress}
-            title="Official SAI Progress"
-          /> : null}
+        {targetValue === undefined ? <p className="goals-empty-note">Enter a private target to see private planning progress and what it takes.</p> : <div className="august-grid">
           <ProgressCard
             eyebrow="Private planning"
             missingGoalDetail="Private target not entered"
