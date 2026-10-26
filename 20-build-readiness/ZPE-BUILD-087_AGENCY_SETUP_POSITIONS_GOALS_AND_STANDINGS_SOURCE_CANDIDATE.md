@@ -2,7 +2,7 @@ DOC_ID: ZPE-BUILD-087
 DOC_TITLE: Agency Setup Positions Goals and Standings Scoped Amendment
 DOC_TYPE: CHANGE
 STATUS: ACTIVE
-VERSION: 1.1
+VERSION: 1.2
 CREATED_DATE: 2026-10-23
 LAST_UPDATED: 2026-10-26
 LAST_APPROVED: PENDING
@@ -174,6 +174,12 @@ Present a compact top-navigation Setup dropdown usable by hover, click, tap, and
 SCOPED_RULE:
 Preserve the existing locked security-role model and server-side agency authorization. A tracked ADMIN can also be a Rep under B083, but ADMIN agency controls remain available in the same agency section; a non-Rep ADMIN does not receive irrelevant personal widgets. Offboarding access does not erase Rep participation or historical attribution.
 
+SCOPED_RULE:
+Unfinished Positions & goals, Agency settings, and ADMIN Home report form values remain editor-only drafts during client-side navigation in the same open tab. A cancelable navigation may offer Stay, which keeps the page and draft in place. When the browser requires traversal, retain the draft for the same ADMIN to review on return without claiming that the current URL can be held. This draft continuity creates no official goal, report, holiday, authorization, or audit event and never submits automatically.
+
+SCOPED_RULE:
+Keep those performance drafts only in tab memory, scoped to the currently verified agency and ADMIN user, form and entity, effective month or report period, and originating saved version. On return, load current authoritative state and recheck the ADMIN's current edit permission before restoring a matching draft. If the saved version or period has changed, keep the draft separate for explicit conflict review or discard; never silently overwrite current source. A pending, failed, or uncertain save retains the draft. A confirmed save clears only the submitted draft, preserving newer edits, and an explicit Discard clears the selected draft. Clear drafts on confirmed sign-out, account or agency change, or lost edit permission. No device storage, server-side draft record, or recovery on another tab or device is adopted. Full-document exit, reload, and tab close remain subject to browser leave warnings and are outside this in-memory continuity guarantee. B077/B084 People drafts and existing Activity recovery behavior remain unchanged.
+
 SCOPED_AMENDMENT:
 This section replaces B065's earlier single-area page presentation and B077's one-workspace restriction only for this target. B077's identity, access, first-sign-in, audit, and consistency protections remain. AUTH-002/AUTH-003 and AUTH-004 apply standard-role same-agency ADMIN authorization to the new mutations. Position names cannot be substituted for access roles or security permissions. B083's tracked ADMIN personal Rep context remains separate.
 
@@ -267,7 +273,7 @@ SECTION_SCOPE:
 
 IMPLEMENTATION_PREREQUISITE:
 - Human-reviewed source merge, exact-head governance validation, and explicit human invocation of the bounded implementation target are required.
-- Implement only the enumerated three Setup pages, goals, holidays, agency actuals, audit, concurrency, and Home consumption. Preserve B077 identity and access safety, existing records, Activity history, and historical attribution.
+- Implement only the enumerated three Setup pages, goals, holidays, agency actuals, audit, concurrency, Home consumption, and tab-only performance-editor draft continuity adopted here. Preserve B077 identity and access safety, existing records, Activity history, and historical attribution.
 - Recheck current owning source, domain indexes, behavior-topic and authority-lane routes, build-readiness route, dependency map, and implementation evidence from current main before coding.
 - Use synthetic records for tests and do not perform production migration, live writes, deployment, IAM or credential changes.
 
@@ -310,6 +316,7 @@ ACCEPTANCE_CRITERIA:
 - The new dated agency actual is distinct from OUTPUT-003's display floor; no Leaderboard feed is added.
 - Routes name this target and preserve implementation, merge, deployment, and production-data gates.
 - Existing valid same-agency version 1 ADMIN assignments receive only the three named B087 read capabilities without a stored assignment migration; writes and B086 Activity remain version gated, and Home payloads stay bounded.
+- Performance editor drafts remain tab-only, actor-scoped and non-authoritative; stale versions require explicit review, and browser-mandated navigation does not falsely promise a Stay outcome. People and Activity recovery remain unchanged.
 - No application code, production data, deployment, IAM, credential, or deferred calculation change accompanies this source PR.
 
 ---
