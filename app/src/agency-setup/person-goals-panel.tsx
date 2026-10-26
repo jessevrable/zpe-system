@@ -6,6 +6,7 @@ import { getAgencyCalendarDate } from "../august-mvp-shell/activity/agency-calen
 import { useAgencyDateClock } from "../august-mvp-shell/stats/agency-date-clock";
 import { nextMonth, resolveRepGoals, selectDated, type DailyThresholds } from "../server/agency-setup/performance-domain";
 import { loadPerformance, savePerformance, type SetupPerformance } from "./performance-api";
+import { formatAgencyMonth, formatEffectiveMonth } from "./month-label";
 import styles from "./performance.module.css";
 
 function PersonEditors({ repId, data, refresh, stale }: {
@@ -88,8 +89,8 @@ function PersonEditors({ repId, data, refresh, stale }: {
     </div>
     <div className={styles.actions}><label className={styles.field}>Apply change
       <select onChange={(event) => changeMonth(event.target.value)} value={month}>
-        <option value={initialMonth}>Next month ({initialMonth})</option>
-        <option value={current}>Current month ({current})</option>
+        <option value={initialMonth}>Next month ({formatAgencyMonth(initialMonth)})</option>
+        <option value={current}>Current month ({formatAgencyMonth(current)})</option>
       </select></label></div>
     {notice ? <p className={styles.notice} role="status">{notice}</p> : null}
     {error ? <p className={styles.error} role="alert">{error}</p> : null}
@@ -118,6 +119,32 @@ function PersonEditors({ repId, data, refresh, stale }: {
       </form>
     </div>
     <p><a href="/agency-setup/positions">Edit position defaults</a> · <a href="/agency-setup/settings">Agency targets</a></p>
+  </section>;
+}
+
+function PersonReadOnly({ data, repId }: { data: SetupPerformance; repId: string }) {
+  const current = data.actuals.month;
+  const following = nextMonth(current);
+  const assignment = data.assignments[repId];
+  const individual = data.repGoals[repId];
+  const goals = [current, following].map((month) => ({
+    month, resolved: resolveRepGoals(month, data.positions, assignment, individual),
+  }));
+  return <section className={styles.card} aria-label="Performance goals">
+    <h3>Position &amp; individual goals</h3>
+    {goals.map(({ month, resolved }) => <p key={month}>{formatAgencyMonth(month)}: {resolved.positionName ?? "No position"};
+      monthly Sold Allstate Items <strong>{resolved.monthlyItems ?? "Not configured"}</strong> ({resolved.monthlySource.toLowerCase()}).
+      {resolved.daily ? ` Daily pyramid: ${resolved.daily.calls} calls, or ${resolved.daily.policyQuotes} quotes, or ${resolved.daily.soldPolicies} sold policies, or ${resolved.daily.talkMinutes} talk minutes.` : ""}</p>)}
+    <h4>Saved position history</h4>
+    {assignment?.history.length ? <ul className={styles.list}>{assignment.history.map((entry) =>
+      <li key={entry.effectiveMonth}>{formatEffectiveMonth(entry.effectiveMonth)}: {data.positions.find((position) => position.id === entry.value)?.name ?? "No position"}.</li>)}</ul> :
+      <p>No position assignment saved.</p>}
+    <h4>Saved individual goal history</h4>
+    {individual?.history.length ? <ul className={styles.list}>{individual.history.map((entry) =>
+      <li key={entry.effectiveMonth}>{formatEffectiveMonth(entry.effectiveMonth)}: monthly goal {entry.value.monthlyItems ?? "position fallback"};
+        {entry.value.daily ? `; daily ${entry.value.daily.calls} calls, ${entry.value.daily.policyQuotes} quotes, ${entry.value.daily.soldPolicies} sold policies, ${entry.value.daily.talkMinutes} talk minutes` : "; daily position fallback"}.</li>)}</ul> :
+      <p>No individual overrides saved.</p>}
+    <p>This Admin account can view Setup, but its current role assignment does not authorize goal or position changes.</p>
   </section>;
 }
 
@@ -165,10 +192,7 @@ export function PersonGoalsPanel({ repId }: { repId: string }) {
     <button className={styles.button} onClick={() => { setError(""); void refresh().catch(() => setError("Goals unavailable.")); }} type="button">Try again</button></section>;
   if (!data) return <p role="status">Loading position and goal settings…</p>;
   if (loadedRepId !== repId) return <p role="status">Loading position and goal settings.</p>;
-  if (!canEdit) return <section className={styles.card} aria-label="Performance goals">
-    <h3>Position &amp; individual goals</h3>
-    <p>This Admin account can view Setup, but its current role assignment does not authorize goal or position changes.</p>
-  </section>;
+  if (!canEdit) return <PersonReadOnly data={data} repId={repId} />;
   const editor = <PersonEditors data={data} key={repId + ":" + data.actuals.today + ":" +
     (data.assignments[repId]?.version ?? 0) + ":" + (data.repGoals[repId]?.version ?? 0)}
     refresh={() => refresh()} repId={repId} stale={stale} />;

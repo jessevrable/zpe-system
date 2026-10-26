@@ -817,6 +817,36 @@ test("using saved values clears stale recovery before immediate unmount", browse
   assert.deepEqual(await evaluate('window.__qaRuntimeErrors'), []);
 });
 
+test("Activity metric definitions appear on hover and keyboard focus within the scrolling table", browserTestOptions, async (t) => {
+  if (!browserPath || typeof WebSocket === "undefined") return t.skip("Requires local Edge/Chrome and Node WebSocket support.");
+  const { cdp, evaluate } = await launch(await getFixture(), "/", t);
+  await waitFor(evaluate, 'Boolean(document.querySelector(".activity-metric-help"))', "metric definition trigger");
+  const center = await evaluate(`(() => { const trigger=document.querySelector(".activity-metric-help");
+    trigger.scrollIntoView({block:"nearest",inline:"nearest"});const r=trigger.getBoundingClientRect();
+    return {x:r.left+r.width/2,y:r.top+r.height/2}; })()`);
+  await cdp("Input.dispatchMouseEvent", { type: "mouseMoved", x: center.x, y: center.y });
+  await waitFor(evaluate, 'Boolean(document.querySelector(".activity-metric-tooltip"))', "hover definition");
+  const hovered = await evaluate(`(() => { const popup=document.querySelector(".activity-metric-tooltip"),r=popup.getBoundingClientRect();
+    return {parent:popup.parentElement.tagName,shown:getComputedStyle(popup).display!=="none",
+      z:getComputedStyle(popup).zIndex,inView:r.top>=0&&r.left>=0&&r.right<=innerWidth&&r.bottom<=innerHeight,
+      text:popup.textContent}; })()`);
+  assert.deepEqual(hovered,{parent:"BODY",shown:true,z:"1000",inView:true,
+    text:"Activity calls recorded for this rep and date."});
+  await cdp("Input.dispatchMouseEvent", { type: "mouseMoved", x: 0, y: 0 });
+  await evaluate('document.querySelector(".activity-metric-help").focus();true');
+  await waitFor(evaluate, 'Boolean(document.querySelector(".activity-metric-tooltip"))', "keyboard definition");
+  assert.equal(await evaluate('document.querySelector(".activity-metric-help").getAttribute("aria-describedby")==="activity-metric-tooltip-calls"'),true);
+  assert.equal(await evaluate(`document.querySelector('[aria-label="Definition of Quotes"]')===null`),true);
+  await evaluate('document.activeElement.blur();true');
+  await cdp("Emulation.setTouchEmulationEnabled", { enabled: true, maxTouchPoints: 1 });
+  await cdp("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: center.x, y: center.y }] });
+  await cdp("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+  await waitFor(evaluate, 'Boolean(document.querySelector(".activity-metric-tooltip"))', "tapped definition");
+  await cdp("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: 5, y: 5 }] });
+  await cdp("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+  await waitFor(evaluate, '!document.querySelector(".activity-metric-tooltip")', "tap outside closes definition");
+});
+
 test("rendered Activity reveals an unused weekend and exposes readable metric help", browserTestOptions, async (t) => {
   if (!browserPath || typeof WebSocket === "undefined") return t.skip("Requires local Edge/Chrome and Node WebSocket support.");
   const { evaluate } = await launch(await getFixture(), "/", t);
@@ -837,14 +867,14 @@ test("rendered Activity reveals an unused weekend and exposes readable metric he
   assert.equal(await evaluate('document.querySelector(".activity-actions-popover").getAttribute("role")'), "group");
   await evaluate('document.querySelector(".activity-actions-trigger").click(); true');
   await waitFor(evaluate, '!document.querySelector(".activity-actions-popover")', "actions popover closed before metric help");
-  const help = await evaluate(`(() => { const metric = document.querySelector('.activity-month-table thead th.activity-month-table__metric');
-    const details = metric.querySelector('.activity-metric-help'); details.querySelector('summary').click();
-    document.activeElement.blur();
-    const popup = details.querySelector('span'); const rect = popup.getBoundingClientRect();
-    const top = document.elementFromPoint(rect.left + Math.min(100, rect.width - 8), rect.top + 8);
-    return { open: details.open, visible: getComputedStyle(popup).display !== 'none', topIsPopup: top === popup || popup.contains(top),
+  await evaluate('document.querySelector(".activity-month-table thead .activity-metric-help").click();true');
+  await waitFor(evaluate, 'Boolean(document.querySelector(".activity-metric-tooltip"))', "tapped metric definition");
+  const help = await evaluate(`(() => { const popup=document.querySelector('.activity-metric-tooltip');
+    const rect=popup.getBoundingClientRect();
+    return { visible: getComputedStyle(popup).display !== 'none', parent:popup.parentElement.tagName,
+      inView:rect.left>=0&&rect.top>=0&&rect.right<=innerWidth&&rect.bottom<=innerHeight,
       rowOpacity: getComputedStyle(document.querySelector('.activity-month-table tbody tr')).opacity }; })()`);
-  assert.deepEqual(help, { open: true, visible: true, topIsPopup: true, rowOpacity: "1" });
+  assert.deepEqual(help, { visible: true, parent: "BODY", inView: true, rowOpacity: "1" });
   await evaluate('document.querySelector(".activity-actions-trigger").click();true');
   await waitFor(evaluate, 'Boolean(document.querySelector(".activity-actions-popover"))', "actions popover reopened");
   await evaluate('[...document.querySelectorAll(".activity-actions-popover button")].find(item=>item.textContent==="Add weekend day").click(); true');
@@ -907,6 +937,43 @@ test("Calendar day opens an accessible editor and keeps autosave across close", 
   }
   await evaluate('[...document.querySelectorAll(".activity-view-toggle button")].find(item=>item.textContent==="Table").click();true');
   assert.equal(await evaluate('document.querySelector(".activity-month-row--today input[aria-label^=Calls]").value'), "6");
+  assert.deepEqual(await evaluate('window.__qaRuntimeErrors'), []);
+});
+
+test("Calendar priority metrics fit desktop and narrow day cards while detail retains other entries", browserTestOptions, async (t) => {
+  if (!browserPath || typeof WebSocket === "undefined") return t.skip("Requires local Edge/Chrome and Node WebSocket support.");
+  const { cdp, evaluate } = await launch(await getFixture(), "/", t);
+  await waitFor(evaluate, 'Boolean(document.querySelector(".activity-month-row--today"))', "today row");
+  await evaluate(`(() => {
+    const setter=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,"value").set;
+    for (const [label,value] of [["Calls","12345"],["Policy Quotes","5"],["Talk Time","180"],["Sold Allstate Items","12"],["Sold Policies","2"]]) {
+      const input=[...document.querySelectorAll('.activity-month-row--today input')].find(item=>item.getAttribute('aria-label')?.startsWith(label));
+      setter.call(input,value); input.dispatchEvent(new Event('input',{bubbles:true}));
+    }
+    return true;
+  })()`);
+  await evaluate('[...document.querySelectorAll(".activity-view-toggle button")].find(item=>item.textContent==="Calendar").click();true');
+  await waitFor(evaluate, 'document.querySelector(".activity-day-card--today .activity-day-card__metrics")?.textContent.includes("180 min")', "four Calendar metrics");
+  const summary = await evaluate('document.querySelector(".activity-day-card--today .activity-day-card__metrics").innerText');
+  for (const value of ["Calls", "12,345", "Quotes", "Talk", "180 min", "SAI"]) assert.ok(summary.includes(value), summary);
+  assert.equal(summary.includes("Sold Policies"), false);
+  for (const width of [1440, 390]) {
+    await cdp("Emulation.setDeviceMetricsOverride", { width, height: 900, deviceScaleFactor: 1, mobile: width < 600 });
+    const layout = await evaluate(`(() => { const card=document.querySelector('.activity-day-card--today');
+      const metrics=card.querySelector('.activity-day-card__metrics'); const rect=card.getBoundingClientRect();
+      return { cardWidth:rect.width, cardHeight:rect.height, metricsWidth:metrics.clientWidth,
+        metricsScrollWidth:metrics.scrollWidth, pageWidth:document.documentElement.scrollWidth,
+        viewportWidth:document.documentElement.clientWidth, columns:getComputedStyle(metrics).gridTemplateColumns.split(' ').length }; })()`);
+    assert.ok(layout.metricsScrollWidth <= layout.metricsWidth + 1 && layout.pageWidth <= layout.viewportWidth,
+      `Calendar values must not clip or widen page at ${width}px: ${JSON.stringify(layout)}`);
+    assert.ok(layout.cardHeight <= (width === 1440 ? 160 : 190),
+      `Four priority metrics should keep a near-current day-card footprint at ${width}px: ${JSON.stringify(layout)}`);
+    assert.equal(layout.columns, width === 1440 ? 2 : 1, `Calendar columns at ${width}px`);
+  }
+  await cdp("Emulation.clearDeviceMetricsOverride");
+  await evaluate('document.querySelector(".activity-day-card--today").click();true');
+  await waitFor(evaluate, 'Boolean(document.querySelector(".activity-calendar-dialog"))', "Calendar detail");
+  assert.equal(await evaluate('[...document.querySelectorAll(".activity-calendar-dialog input")].find(input=>input.closest("label")?.textContent?.includes("Sold Policies"))?.value'), "2");
   assert.deepEqual(await evaluate('window.__qaRuntimeErrors'), []);
 });
 

@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
+import { createPortal } from "react-dom";
 import { useAuthSession } from "../../auth";
 import { resolveAuthenticatedPersonalRepContext } from "../../auth/personal-rep-context";
 import { getPersonalValueLabel } from "../stats/activity-read-state";
@@ -191,6 +192,49 @@ const metricDescriptions: Partial<Record<ActivityNumericFieldKey, string>> = {
   bundledHouseholds: "Households recorded as bundled; qualification rules are not defined here.",
   financialServicesReferrals: "Financial services referrals recorded for this rep and date.",
 };
+
+function MetricHelp({ fieldKey, label, description }: {
+  fieldKey: ActivityNumericFieldKey; label: string; description: string;
+}) {
+  const trigger = useRef<HTMLButtonElement>(null);
+  const [location, setLocation] = useState<{ top: number; left: number } | null>(null);
+  const tooltipId = `activity-metric-tooltip-${fieldKey}`;
+  const show = useCallback(() => {
+    const rect = trigger.current?.getBoundingClientRect();
+    if (!rect) return;
+    setLocation({
+      top: rect.bottom + 8 + 86 < window.innerHeight ? rect.bottom + 8 : Math.max(8, rect.top - 86),
+      left: Math.max(8, Math.min(rect.left, window.innerWidth - 228)),
+    });
+  }, []);
+  useEffect(() => {
+    if (!location) return;
+    function closeOutside(event: PointerEvent) {
+      if (!trigger.current?.contains(event.target as Node)) setLocation(null);
+    }
+    function closeOnEscape(event: globalThis.KeyboardEvent) {
+      if (event.key === "Escape") setLocation(null);
+    }
+    function closeOnScroll() { setLocation(null); }
+    document.addEventListener("pointerdown", closeOutside);
+    document.addEventListener("keydown", closeOnEscape);
+    window.addEventListener("scroll", closeOnScroll, true);
+    return () => {
+      document.removeEventListener("pointerdown", closeOutside);
+      document.removeEventListener("keydown", closeOnEscape);
+      window.removeEventListener("scroll", closeOnScroll, true);
+    };
+  }, [location]);
+  return <>
+    <button aria-describedby={location ? tooltipId : undefined} aria-label={`Definition of ${getActivityFieldLabel(fieldKey)}`}
+      className="activity-metric-help" onBlur={() => setLocation(null)} onClick={show}
+      onFocus={show} onMouseEnter={show}
+      onMouseLeave={() => { if (document.activeElement !== trigger.current) setLocation(null); }}
+      ref={trigger} type="button">{label}</button>
+    {location ? createPortal(<span className="activity-metric-tooltip" id={tooltipId} role="tooltip"
+      style={{ top: location.top, left: location.left }}>{description}</span>, document.body) : null}
+  </>;
+}
 
 const summaryFieldLabels: Partial<Record<ActivityNumericFieldKey, string>> = {
   talkTimeMinutes: "Talk",
@@ -403,29 +447,23 @@ function detailStatusLabel(day: ActivityDay): string {
   return day.detailStatus === "complete" ? "Complete" : "Not needed";
 }
 
-function calendarMetricSummaries(day: ActivityDay): readonly string[] {
-  const metricSummaryFields: readonly ActivityNumericFieldKey[] = [
-    "calls",
-    "policyQuotes",
-    "soldAllstateItems",
-  ];
+function calendarMetricSummaries(day: ActivityDay): readonly { key: ActivityNumericFieldKey; label: string; value: string }[] {
+  const metricSummaryFields = [
+    { key: "calls", label: "Calls" },
+    { key: "policyQuotes", label: "Quotes" },
+    { key: "talkTimeMinutes", label: "Talk" },
+    { key: "soldAllstateItems", label: "SAI" },
+  ] as const;
 
-  return metricSummaryFields.flatMap((fieldKey) => {
-    const rawValue = day.metrics[fieldKey].trim();
+  return metricSummaryFields.flatMap(({ key, label }) => {
+    const rawValue = day.metrics[key].trim();
     const value = Number(rawValue);
 
     if (!rawValue || !Number.isFinite(value) || value <= 0) {
       return [];
     }
 
-    const label =
-      fieldKey === "calls"
-        ? "calls"
-        : fieldKey === "policyQuotes"
-          ? "quotes"
-          : "SAI";
-
-    return [`${formatWhole(value)} ${label}`];
+    return [{ key, label, value: `${formatWhole(value)}${key === "talkTimeMinutes" ? " min" : ""}` }];
   });
 }
 
@@ -712,12 +750,10 @@ export function ActivityTableView({
                 className={`activity-month-table__metric activity-month-table__metric--${field.key}`}
                 key={field.key}
               >
-                {metricDescriptions[field.key] ? (
-                  <details className="activity-metric-help">
-                    <summary aria-label={`Definition of ${field.label}`}>{tableFieldLabels[field.key]}</summary>
-                    <span>{metricDescriptions[field.key]}</span>
-                  </details>
-                ) : <span>{tableFieldLabels[field.key]}</span>}
+                {metricDescriptions[field.key] ?
+                  <MetricHelp description={metricDescriptions[field.key]!} fieldKey={field.key}
+                    label={tableFieldLabels[field.key]} /> :
+                  <span>{tableFieldLabels[field.key]}</span>}
               </th>
             ))}
             <th>Details</th>
@@ -892,7 +928,9 @@ export function ActivityCalendarView({
             {metricSummaries.length > 0 ? (
               <span className="activity-day-card__metrics">
                 {metricSummaries.map((summary) => (
-                  <span key={`${day.dateKey}-${summary}`}>{summary}</span>
+                  <span className="activity-day-card__metric" key={`${day.dateKey}-${summary.key}`}>
+                    <span>{summary.label}</span><strong>{summary.value}</strong>
+                  </span>
                 ))}
               </span>
             ) : null}

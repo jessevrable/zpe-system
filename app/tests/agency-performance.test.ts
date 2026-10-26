@@ -8,7 +8,7 @@ import {
 import { LOCKED_ROLE_TEMPLATES, roleHasPermissions } from "../src/server/agency-setup/domain";
 import { canReadAgencyPerformance } from "../src/server/agency-setup/performance-read-access";
 
-test("current Admin permissions allow legacy reads without granting performance or Activity writes", () => {
+test("legacy Admin can read and submit agency reports without gaining other performance or Activity writes", () => {
   const legacy = { role: "ADMIN", capabilities: LOCKED_ROLE_TEMPLATES.ADMIN.permissions
     .filter((permission) => roleHasPermissions("ADMIN", [permission], 1)) };
   const current = { role: "ADMIN", capabilities: LOCKED_ROLE_TEMPLATES.ADMIN.permissions
@@ -19,9 +19,12 @@ test("current Admin permissions allow legacy reads without granting performance 
   }
   for (const permission of ["VIEW_REP_OFFICIAL_GOALS", "VIEW_AGENCY_GOALS", "VIEW_AGENCY_ITEM_TOTAL"] as const)
     assert.equal(roleHasPermissions("ADMIN", [permission], 1), true, permission);
+  for (const permission of ["SUBMIT_AGENCY_ALLSTATE_REPORT", "SUBMIT_AGENCY_VC_REPORT"] as const) {
+    assert.equal(roleHasPermissions("ADMIN", [permission], 1), true, permission);
+    assert.equal(roleHasPermissions("REP", [permission], 1), false, permission);
+  }
   for (const permission of ["EDIT_OFFICIAL_REP_GOALS", "MANAGE_AGENCY_GOALS", "MANAGE_PERFORMANCE_POSITIONS",
-    "ASSIGN_PERFORMANCE_POSITION_TO_REP", "MANAGE_AGENCY_HOLIDAY_LIST", "SUBMIT_AGENCY_ALLSTATE_REPORT",
-    "SUBMIT_AGENCY_VC_REPORT", "VIEW_REP_ACTIVITY", "AMEND_ACTIVITY"] as const) {
+    "ASSIGN_PERFORMANCE_POSITION_TO_REP", "MANAGE_AGENCY_HOLIDAY_LIST", "VIEW_REP_ACTIVITY", "AMEND_ACTIVITY"] as const) {
     assert.equal(roleHasPermissions("ADMIN", [permission], 1), false, permission);
     assert.equal(roleHasPermissions("ADMIN", [permission], 2), true, permission);
   }
