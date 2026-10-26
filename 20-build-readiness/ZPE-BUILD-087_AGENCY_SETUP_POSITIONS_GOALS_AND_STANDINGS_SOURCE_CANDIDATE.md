@@ -2,7 +2,7 @@ DOC_ID: ZPE-BUILD-087
 DOC_TITLE: Agency Setup Positions Goals and Standings Scoped Amendment
 DOC_TYPE: CHANGE
 STATUS: ACTIVE
-VERSION: 1.2
+VERSION: 1.3
 CREATED_DATE: 2026-10-23
 LAST_UPDATED: 2026-10-26
 LAST_APPROVED: PENDING
@@ -22,6 +22,7 @@ OWNS:
 - B087_AGENCY_ACTUALS_AMENDMENT
 - B087_PERMISSION_CATALOG_AND_SERVER_AUTHORITY
 - B087_LEGACY_ADMIN_READ_COMPATIBILITY_AMENDMENT
+- B087_LEGACY_ADMIN_REPORT_SUBMISSION_COMPATIBILITY_AMENDMENT
 - B087_SOURCE_ADOPTION_DEPENDENCIES
 - B087_REVIEW_AND_IMPLEMENTATION_GATE
 
@@ -255,13 +256,34 @@ SCOPED_RULE:
 Every currently valid, active, same-agency locked ADMIN assignment, including an existing version 1 assignment, may resolve `VIEW_REP_OFFICIAL_GOALS` with `ALL_REPS` scope and `VIEW_AGENCY_GOALS` and `VIEW_AGENCY_ITEM_TOTAL` with `AGENCY_AGGREGATE` scope for the B087 Setup and agency-performance reads. The server must verify the current user access state, identity, assignment, permission scopes, and agency context on each protected read. The ADMIN title or client-visible capability list alone is insufficient. REP access remains limited to the source-authorized agency Home summary and the Rep's own goal; neither this rule nor a performance position grants REP, MANAGER, or VIEWER access to ADMIN Setup or report detail.
 
 SCOPED_RULE:
-This version 1 compatibility applies only to the three named read permissions. New performance writes, report submissions and corrections, and the B086 `VIEW_REP_ACTIVITY` and `AMEND_ACTIVITY` authority remain behind their separately required versioned ADMIN assignment transition and server authorization. No existing assignment is rewritten to version 2 by an unrelated People edit or by a read. Any later explicit version transition must audit only the permissions actually added at that transition.
+This version 1 read compatibility applies to the three named read permissions. The two agency-report permissions have the separate, narrow version 1 rule below. Other new performance writes and the B086 `VIEW_REP_ACTIVITY` and `AMEND_ACTIVITY` authority remain behind their separately required versioned ADMIN assignment transition and server authorization. No existing assignment is rewritten to version 2 by an unrelated People edit or by a read. Any later explicit version transition must audit only the permissions actually added at that transition.
 
 SCOPED_RULE:
 Home requests only the agency actuals, targets, and eligible own-Rep goal needed for its compact read presentation. An ADMIN report editor may additionally request the current-period report summaries it needs for submission or correction, without loading position definitions, all-Rep assignments, individual goal histories, or holidays into Home. The fuller same-agency Setup read remains available for ADMIN Setup pages. Dedicated immutable audit-event history is not included in those Home or Setup response payloads merely because an ADMIN can view performance configuration.
 
 ADOPTION_BOUNDARY:
 This version 1 read compatibility changes effective read access when an approved runtime release is deployed, without a stored assignment migration. This source-only amendment does not grant live access, approve deployment, change any assignment, or authorize runtime implementation before its separately reviewed source merge. The prior B087 adoption decision does not approve this later compatibility change.
+
+---
+
+SECTION_ID: B087_LEGACY_ADMIN_REPORT_SUBMISSION_COMPATIBILITY_AMENDMENT
+SECTION_TYPE: CONTRACT
+SECTION_SCOPE:
+- SAME_AGENCY_ADMIN_AGENCY_REPORT_SUBMISSION
+- LEGACY_LOCKED_ADMIN_ASSIGNMENT_BOUNDARY
+- VERSION_TRANSITION_PERMISSION_DELTA
+
+SCOPED_RULE:
+Every currently valid, active, same-agency locked ADMIN assignment, including an existing version 1 assignment, may resolve `SUBMIT_AGENCY_ALLSTATE_REPORT` and `SUBMIT_AGENCY_VC_REPORT` at `AGENCY_AGGREGATE` scope. The server must verify current user access state, identity, assignment, locked role, compatible scope, `VIEW_AGENCY_SETUP`, `VIEW_AGENCY_ITEM_TOTAL`, and agency context for each report write. ADMIN title or client-visible capabilities alone do not authorize a write. REP, MANAGER, and VIEWER assignments gain neither permission.
+
+SCOPED_RULE:
+This compatibility covers only dated ordinary submissions and reasoned corrections of agency Allstate and VC actuals. It preserves the B087 previous-day Allstate baseline, subsequent qualifying saved Activity additions, independent manual VC value and cutoff, expected-version concurrency, and atomic immutable before/after audit with actor, server time, entity, period, and correction reason. It grants no agency target, holiday, position, Rep-goal, People, Activity amendment, role-template, or cross-agency write authority.
+
+SCOPED_RULE:
+This compatibility does not rewrite a stored version 1 assignment. A later explicit version 1-to-version 2 ADMIN transition must audit only permissions newly effective at that transition; the two agency-report permissions already effective under this rule are excluded from its granted-permission delta.
+
+ADOPTION_BOUNDARY:
+This source amendment does not grant live report-editing access, approve deployment, change an assignment or actual, or authorize runtime implementation before its separately reviewed source merge. An approved runtime release would expand effective report-editing access for existing valid version 1 ADMIN assignments without a stored migration; that release requires its own explicit decision.
 
 ---
 
