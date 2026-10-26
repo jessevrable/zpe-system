@@ -204,7 +204,11 @@ Keep those performance drafts only in tab memory, scoped to the currently verifi
 SCOPED_AMENDMENT:
 This section replaces B065's earlier single-area page presentation and B077's one-workspace restriction only for this target. B077's identity, access, first-sign-in, audit, and consistency protections remain. AUTH-002/AUTH-003 and AUTH-004 apply standard-role same-agency ADMIN authorization to the new mutations. Position names cannot be substituted for access roles or security permissions. B083's tracked ADMIN personal Rep context remains separate.
 
-FIRST_PACKAGE_GOALS_SURFACE:
+RULE_TYPE: CONTRACT
+RULE_ID: B087_ROLE_AWARE_OFFICIAL_GOALS
+APPLIES_TO:
+- AGENCY_SETUP_POSITIONS_GOALS_AND_STANDINGS_TRANCHE
+STATEMENT:
 Use the existing Goals destination as one role-aware surface. A currently verified same-agency ADMIN may manage eligible Reps' official monthly and daily goals, performance-position assignment and individual exceptions without personal Rep participation. Reuse the existing goal history, resolution and authorized commands. People and Positions retain contextual links into this workflow rather than separate conflicting official goal truth. The non-Rep ADMIN landing remains Agency Setup, with an obvious Goals entry; this package creates no new Admin Home mode.
 
 FIRST_PACKAGE_PERSONAL_BOUNDARY:
@@ -212,6 +216,9 @@ Ordinary Reps retain own-only official goal viewing. An eligible participating A
 
 FIRST_PACKAGE_EDITOR_LIFETIME:
 Administrative goal drafts follow verified account, agency and ADMIN role independently of optional personal Rep availability. Losing personal eligibility resets only the personal repositories and planner, not same-account management edits. Actual account, agency or role changes, lost management authority and confirmed sign-out clear the affected administrative context. Preserve originating versions, effective month, explicit discard, uncertain-save retention and conflict review from the existing tab-only performance draft contract; no new draft persistence or automatic submission is introduced.
+
+RATIONALE: One official management destination must preserve the separate personal and private context.
+ENFORCEMENT: Review role-aware navigation and synthetic editor-lifetime cases; a personal-context failure must not grant personal access or discard same-account management edits.
 
 ---
 
@@ -234,11 +241,18 @@ Daily pyramid thresholds are Executive Service Manager 100 calls and Executive A
 SCOPED_AMENDMENT:
 This section amends only GOALS-001's stated baseline, resolution, monthly goal, pyramid, and coverage sections. Agency monthly VC goals are item counts and are distinct from Sold Allstate Items. Standard-role same-agency ADMIN writes are server authorized under AUTH-002. No holiday, OOO, weekend, half-day, or pacing calculation changes are adopted; weekend half-day scoring and holiday/PTO impact remain deferred.
 
-FIRST_PACKAGE_SHARED_CONSUMPTION:
+RULE_TYPE: CONTRACT
+RULE_ID: B087_SHARED_PERSONAL_OFFICIAL_GOAL_INPUTS
+APPLIES_TO:
+- AGENCY_SETUP_POSITIONS_GOALS_AND_STANDINGS_TRANCHE
+STATEMENT:
 Personal Home, Goals and Stats consume the same server-resolved official monthly and daily goal for the verified own Rep and agency month, using the existing individual-over-position hierarchy and reset semantics. Supply that resolved daily goal to both Home progress and daily target plans, and supply the same monthly/daily inputs to Stats. A shared scoped read-state and mapping boundary must distinguish loading, read failure, unconfigured goal, explicit zero and resolved value; failure must not masquerade as unconfigured or zero. Ignore obsolete responses after account, agency, Rep or month changes and refresh consumers after confirmed relevant saves and month rollover. Home and Stats do not receive the full ADMIN setup payload or another Rep's private data.
 
 FIRST_PACKAGE_CALCULATION_BOUNDARY:
 Reuse existing personal calculation functions and Activity populations unchanged. This package supplies missing inputs; it changes no pace, projection, workday, holiday, OOO, weekend, half-day, pyramid scoring or rounding formula. Monthly/current-next-month behavior, daily OR alternatives, historical reconstructability, null reset and intentional zero remain as defined above. Stats remains personal and official-goal benchmark-oriented under B058/B060; no new ratio, analytics family or agency projection is adopted. Existing optional private planning remains session-only and separate.
+
+RATIONALE: Supplying consistent official inputs repairs the disconnected personal surfaces without redefining calculations.
+ENFORCEMENT: Verify matching own-Rep/month inputs and protected read states across Home, Goals and Stats; reject stale context responses and preserve the current arithmetic.
 
 ---
 
@@ -278,7 +292,11 @@ Add `MANAGE_PERFORMANCE_POSITIONS` at `SYSTEM` scope for same-agency position de
 SCOPED_RULE:
 The B077 composite Save rule applies to each changed People, goal, or assignment facet. Resolve current active user, locked role template, permission, compatible scope, prerequisite, agency membership, entity eligibility, and expected version on the server for each write, including corrections. ADMIN title, page visibility, Rep participation, and position name alone grant no mutation. Reject unauthorized or conflicting writes before authoritative value and immutable audit history change.
 
-FIRST_PACKAGE_STANDARD_ADMIN_COMPATIBILITY:
+RULE_TYPE: CONTRACT
+RULE_ID: B087_STANDARD_ADMIN_MANAGEMENT_COMPATIBILITY
+APPLIES_TO:
+- AGENCY_SETUP_POSITIONS_GOALS_AND_STANDINGS_TRANCHE
+STATEMENT:
 Every currently valid active same-agency locked ADMIN assignment, including existing compatible version 1 and version 2 assignments, resolves the existing standard ADMIN management capabilities without assignment-version capability tiers. The seven newly effective version 1 actions are VIEW_REP_ACTIVITY, AMEND_ACTIVITY, EDIT_OFFICIAL_REP_GOALS and ASSIGN_PERFORMANCE_POSITION_TO_REP at ALL_REPS scope within the actor's agency; MANAGE_AGENCY_GOALS at AGENCY_AGGREGATE scope; and MANAGE_PERFORMANCE_POSITIONS and MANAGE_AGENCY_HOLIDAY_LIST at SYSTEM scope for actor-agency configuration only. Report and relevant read compatibility already defined here remain. No new permission name, custom grant, second role or cross-agency authority is created. Future competition management remains dependent on its separately implemented owning source and is not implemented or pre-granted by this package.
 
 FIRST_PACKAGE_SAFEGUARDS:
@@ -289,6 +307,9 @@ Normal standard-role resolution requires no stored assignment rewrite or migrati
 
 FIRST_PACKAGE_RELEASE_EFFECT:
 An eventual approved runtime release makes the seven existing actions effective for valid legacy ADMINs without a stored migration. Source-candidate publication and source adoption do not themselves change effective production access. Release-time confirmation must explicitly include that application access expansion; cloud IAM, secrets, live assignments and records remain excluded.
+
+RATIONALE: Standard ADMIN authority must not depend on a user-facing legacy upgrade ceremony while existing safeguards remain authoritative.
+ENFORCEMENT: Verify all seven named compatibility effects and feature-specific denials, no assignment migration or empty grant audit, preserved history and separate release confirmation.
 
 ---
 
@@ -372,9 +393,16 @@ REVIEW_CHECK:
 Owner approved next-month/no-proration position timing, persistent rep baseline classification, VC item units and independent cutoff, OUTPUT-003 separation, and qualifying saved Allstate Activity reconciliation. Independent read-only exact-head review must verify that the adopted text and routes reflect those decisions.
 
 VALIDATION_NOTE:
-No production migration, live write, fake preview data, deployment, IAM, credential change, Activity row visibility change, Leaderboard feed, or deferred pyramid/pace calculation change is authorized.
+No production migration, live write, fake preview data, deployment, IAM, credential change, new Activity target/row semantics, Leaderboard feed or deferred pyramid/pace calculation change is authorized. Existing B086 eligibility and overlay remain; the proposed seven-right ADMIN compatibility has only its explicitly gated effective-access consequence.
 
-FIRST_PACKAGE_GATE: The verified owner product direction is not source adoption, merge, runtime invocation or release approval. This revised source candidate stops at draft source PR and exact-head evidence until separately adopted and merged. Runtime work then requires the parent's bounded first-package instruction. No actual user testing, production seeding, live assignment/report write, migration or deployment follows automatically. An eventual release confirmation must name the seven-right legacy ADMIN effective-access expansion.
+RULE_TYPE: INVARIANT
+RULE_ID: B087_FIRST_PACKAGE_SOURCE_RUNTIME_RELEASE_GATE
+APPLIES_TO:
+- AGENCY_SETUP_POSITIONS_GOALS_AND_STANDINGS_TRANCHE
+STATEMENT: The verified owner product direction is not source adoption, merge, runtime invocation or release approval. This revised source candidate stops at draft source PR and exact-head evidence until separately adopted and merged. Runtime work then requires the parent's bounded first-package instruction. No actual user testing, production seeding, live assignment/report write, migration or deployment follows automatically. An eventual release confirmation must name the seven-right legacy ADMIN effective-access expansion.
+
+RATIONALE: The resolved product decision and candidate evidence cannot supply source promotion or production authority.
+ENFORCEMENT: Stop this source candidate at draft PR until separate human adoption and merge; require bounded runtime invocation and separate release confirmation before effective production expansion.
 
 ---
 
