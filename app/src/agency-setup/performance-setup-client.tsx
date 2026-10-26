@@ -9,7 +9,8 @@ import {
   nextMonth, previousDay, selectDated, type AgencyReport, type DailyThresholds,
   type PerformancePosition,
 } from "../server/agency-setup/performance-domain";
-import { loadAgencyReport, loadPerformance, savePerformance, type AgencyActuals, type SetupPerformance } from "./performance-api";
+import { loadAgencyReport, loadPerformance, savePerformance, type AgencyActuals,
+  type ReportingPerformance, type SetupPerformance } from "./performance-api";
 import styles from "./performance.module.css";
 
 type SaveCommand = Parameters<typeof savePerformance>[0];
@@ -144,7 +145,7 @@ export function ActualsCard({ actuals }: { actuals: AgencyActuals }) {
     </div> : null}
   </section>;
 }
-export function ReportEditor({ data, onSave, busy }: { data: SetupPerformance; onSave: Save; busy: boolean }) {
+export function ReportEditor({ data, onSave, busy }: { data: ReportingPerformance; onSave: Save; busy: boolean }) {
   const [stream, setStream] = useState<"ALLSTATE" | "VC">("ALLSTATE");
   const [report, setReport] = useState<AgencyReport | null>(null);
   const [items, setItems] = useState("");

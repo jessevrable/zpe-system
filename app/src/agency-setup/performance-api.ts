@@ -24,6 +24,7 @@ export type SetupPerformance = {
   reports: AgencyReport[];
   actuals: AgencyActuals;
 };
+export type ReportingPerformance = Pick<SetupPerformance, "reports" | "actuals">;
 export class PerformanceApiError extends Error {
   constructor(readonly status: number, readonly reason: string) { super(reason); }
 }
@@ -33,13 +34,15 @@ async function parseResponse<T>(response: Response): Promise<T> {
   return body as T;
 }
 export function loadPerformance(view: "setup", signal?: AbortSignal): Promise<{ ok: true } & SetupPerformance>;
+export function loadPerformance(view: "reporting", signal?: AbortSignal): Promise<{ ok: true } & ReportingPerformance>;
 export function loadPerformance(view: "summary", signal?: AbortSignal): Promise<{ ok: true } & AgencyActuals>;
-export async function loadPerformance(view: "setup" | "summary", signal?: AbortSignal) {
+export async function loadPerformance(view: "setup" | "reporting" | "summary", signal?: AbortSignal) {
   const response = await fetch(`/api/agency-performance?view=${view}`, {
     cache: "no-store", credentials: "same-origin", signal,
   });
-  return view === "setup" ? parseResponse<{ ok: true } & SetupPerformance>(response) :
-    parseResponse<{ ok: true } & AgencyActuals>(response);
+  if (view === "setup") return parseResponse<{ ok: true } & SetupPerformance>(response);
+  if (view === "reporting") return parseResponse<{ ok: true } & ReportingPerformance>(response);
+  return parseResponse<{ ok: true } & AgencyActuals>(response);
 }
 export async function savePerformance(command: PerformanceCommand) {
   return parseResponse<{ ok: true; result: unknown }>(await fetch("/api/agency-performance", {

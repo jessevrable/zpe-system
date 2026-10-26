@@ -5,7 +5,7 @@ import { delimiter, resolve } from "node:path";
 import test from "node:test";
 import type { DecodedIdToken } from "firebase-admin/auth";
 import type { Firestore } from "firebase-admin/firestore";
-import { FieldValue } from "firebase-admin/firestore";
+import { FieldPath, FieldValue } from "firebase-admin/firestore";
 import {
   AGENCY_SETUP_COLLECTIONS,
   ADMIN_TEMPLATE_UPGRADE_CONFIRMATION,
@@ -48,7 +48,7 @@ import {
 
 type FakeDocument = Record<string, unknown>;
 type FakeSeed = Record<string, Record<string, FakeDocument>>;
-type FakeFilter = { field: string; value: unknown };
+type FakeFilter = { field: string | FieldPath; operator: "==" | ">=" | "<="; value: unknown };
 type FakeWrite =
   | { kind: "set"; reference: FakeDocumentReference; data: FakeDocument; merge: boolean }
   | { kind: "create"; reference: FakeDocumentReference; data: FakeDocument }
@@ -90,9 +90,10 @@ class FakeQuery {
     readonly maximum?: number,
   ) {}
 
-  where(field: string, operator: string, value: unknown) {
-    assert.equal(operator, "==");
-    return new FakeQuery(this.firestore, this.collectionName, [...this.filters, { field, value }], this.maximum);
+  where(field: string | FieldPath, operator: string, value: unknown) {
+    assert.ok(["==", ">=", "<="].includes(operator));
+    return new FakeQuery(this.firestore, this.collectionName,
+      [...this.filters, { field, operator: operator as FakeFilter["operator"], value }], this.maximum);
   }
 
   limit(maximum: number) {
@@ -208,7 +209,12 @@ class FakeFirestore {
 
   query(collectionName: string, filters: readonly FakeFilter[], maximum?: number) {
     const matches = [...(this.collections.get(collectionName)?.entries() ?? [])]
-      .filter(([, document]) => filters.every(({ field, value }) => document[field] === value))
+      .filter(([id, document]) => filters.every(({ field, operator, value }) => {
+        const candidate = typeof field === "string" ? document[field] : id;
+        if (operator === "==") return candidate === value;
+        if (typeof candidate !== "string" || typeof value !== "string") return false;
+        return operator === ">=" ? candidate >= value : candidate <= value;
+      }))
       .sort(([left], [right]) => left.localeCompare(right));
     const documents = (maximum === undefined ? matches : matches.slice(0, maximum))
       .map(([id, document]) => new FakeDocumentSnapshot(id, { ...document }));
@@ -469,8 +475,7 @@ test("explicit peer Admin upgrade grants exactly the locked v2 delta with one at
   assert.deepEqual(ADMIN_TEMPLATE_UPGRADE_GRANTS.map((entry) => entry.permission).sort(), [
     "AMEND_ACTIVITY", "ASSIGN_PERFORMANCE_POSITION_TO_REP", "EDIT_OFFICIAL_REP_GOALS",
     "MANAGE_AGENCY_GOALS", "MANAGE_AGENCY_HOLIDAY_LIST", "MANAGE_PERFORMANCE_POSITIONS",
-    "SUBMIT_AGENCY_ALLSTATE_REPORT", "SUBMIT_AGENCY_VC_REPORT", "VIEW_AGENCY_GOALS",
-    "VIEW_AGENCY_ITEM_TOTAL", "VIEW_REP_ACTIVITY", "VIEW_REP_OFFICIAL_GOALS",
+    "SUBMIT_AGENCY_ALLSTATE_REPORT", "SUBMIT_AGENCY_VC_REPORT", "VIEW_REP_ACTIVITY",
   ].sort());
   assert.deepEqual(await service.upgradeAdminTemplate(agencySetupActor, input), result);
   assert.equal(firestore.documents(AGENCY_SETUP_COLLECTIONS.auditEvents).length, 1);
@@ -1796,8 +1801,8 @@ test("new complete Rep with generated opaque IDs survives first sign-in and pers
   assert.equal(await service.bindFirstSignIn(facts), "LINKED");
   assert.equal(firestore.read(AGENCY_SETUP_COLLECTIONS.reps, repId).data()?.lifecycleStatus, "ACTIVE");
   const store: OperationalIdentityStore = {
-    async findUsersByProviderUid(uid) { return firestore.query(AGENCY_SETUP_COLLECTIONS.users, [{ field: "providerUid", value: uid }]).docs.map((doc) => ({ ...doc.data(), id: doc.id }) as OperationalUser); },
-    async findMappingsByUserId(id) { return firestore.query(AGENCY_SETUP_COLLECTIONS.mappings, [{ field: "userId", value: id }]).docs.map((doc) => ({ ...doc.data(), id: doc.id }) as OperationalUserRepMapping); },
+    async findUsersByProviderUid(uid) { return firestore.query(AGENCY_SETUP_COLLECTIONS.users, [{ field: "providerUid", operator: "==", value: uid }]).docs.map((doc) => ({ ...doc.data(), id: doc.id }) as OperationalUser); },
+    async findMappingsByUserId(id) { return firestore.query(AGENCY_SETUP_COLLECTIONS.mappings, [{ field: "userId", operator: "==", value: id }]).docs.map((doc) => ({ ...doc.data(), id: doc.id }) as OperationalUserRepMapping); },
     async findRepById(id) { const doc = firestore.read(AGENCY_SETUP_COLLECTIONS.reps, id); return doc.exists ? { ...doc.data(), id: doc.id } as OperationalRep : undefined; },
   };
   const { verifyAdmittedServerSession } = await import("../src/server/auth/admitted-session");
@@ -2084,10 +2089,21 @@ test("Admin personal session DTO stays separately scoped and resets repositories
     providerUid: "admin-provider-uid" }, { identityStore: () => store, setupService: () => service });
   assert.equal(legacyContext.role, "ADMIN");
   assert.equal(legacyContext.capabilities.includes("VIEW_ADMIN_TOOLS"), true);
+  assert.equal(legacyContext.capabilities.includes("VIEW_REP_OFFICIAL_GOALS"), true);
+  assert.equal(legacyContext.capabilities.includes("VIEW_AGENCY_GOALS"), true);
+  assert.equal(legacyContext.capabilities.includes("VIEW_AGENCY_ITEM_TOTAL"), true);
   assert.equal(legacyContext.capabilities.includes("VIEW_REP_ACTIVITY"), false);
   assert.equal(legacyContext.capabilities.includes("AMEND_ACTIVITY"), false);
   assert.equal(legacyContext.capabilities.includes("MANAGE_PERFORMANCE_POSITIONS"), false);
   assert.equal(legacyContext.capabilities.includes("SUBMIT_AGENCY_ALLSTATE_REPORT"), false);
+  assert.equal(legacyContext.capabilities.includes("MANAGE_AGENCY_GOALS"), false);
+  firestore.patch(AGENCY_SETUP_COLLECTIONS.roleAssignments, "admin-one", { status: "INACTIVE" });
+  await assert.rejects(() => resolveAppWorkspace({ ok: true, user, email: "admin@example.com",
+    providerUid: "admin-provider-uid" }, { identityStore: () => store, setupService: () => service }));
+  firestore.patch(AGENCY_SETUP_COLLECTIONS.roleAssignments, "admin-one", { status: "ACTIVE", agencyId: "other-agency" });
+  await assert.rejects(() => resolveAppWorkspace({ ok: true, user, email: "admin@example.com",
+    providerUid: "admin-provider-uid" }, { identityStore: () => store, setupService: () => service }));
+  firestore.patch(AGENCY_SETUP_COLLECTIONS.roleAssignments, "admin-one", { agencyId: "agency-one" });
   firestore.patch(AGENCY_SETUP_COLLECTIONS.roleAssignments, "admin-one", { templateVersion: LOCKED_ROLE_TEMPLATE_VERSION });
   assert.equal(isAuthenticatedPayload({ ok: true, context }), true);
   assert.equal(isAuthenticatedPayload({ ok: true, context: { ...context, personalRep: { ...context.personalRep, scope: "AGENCY" } } }), false);
@@ -2251,7 +2267,7 @@ test("Setup PATCH upgrade requires exact confirmation and excludes asserted auth
 });
 
 test("Agency performance writes are audited atomically, versioned, and limited to admitted Admins", async () => {
-  const { writeAgencyPerformance } = await import("../src/server/agency-setup/performance-service");
+  const { readAgencyReportingPerformance, writeAgencyPerformance } = await import("../src/server/agency-setup/performance-service");
   const firestore = agencySetupStore();
   const db = firestore as unknown as Firestore;
   const now = new Date("2026-10-23T12:00:00Z");
@@ -2297,4 +2313,11 @@ test("Agency performance writes are audited atomically, versioned, and limited t
   assert.equal(audit.length, 5);
   assert.equal(audit.at(-1)?.reason, "Corrected typo");
   assert.equal(audit.at(-1)?.period, "2026-10");
+  const reporting = await readAgencyReportingPerformance({ agencyId: "agency-one" }, db, now);
+  assert.deepEqual(Object.keys(reporting).sort(), ["actuals", "reports"]);
+  assert.equal(reporting.reports.length, 1);
+  assert.equal(reporting.reports[0].items, 91);
+  const otherAgency = await readAgencyReportingPerformance({ agencyId: "other-agency" }, db, now);
+  assert.equal(otherAgency.reports.length, 0);
+  assert.equal(otherAgency.actuals.allstate.items, 0);
 });

@@ -42,7 +42,7 @@ import { AgencySetupClient } from "./src/agency-setup/agency-setup-client";
 import { AdminTemplateUpgradePanel } from "./src/agency-setup/admin-template-upgrade-panel";
 const admin = {id:"qa-admin",setupVersion:1,displayName:"Sample Admin",approvedGoogleEmail:"admin@example.com",role:"ADMIN",repParticipation:false,accessSetting:"READY_FOR_FIRST_SIGN_IN",state:"ACTIVE",provider:{linked:true,status:"LINKED"},repProfile:null,validationIssues:[]};
 const manager = {id:"qa-manager",setupVersion:1,displayName:"Sample Manager",approvedGoogleEmail:"manager@example.com",role:"MANAGER",repParticipation:false,accessSetting:"READY_FOR_FIRST_SIGN_IN",state:"AWAITING_FIRST_SIGN_IN",provider:{linked:false,status:"UNLINKED"},repProfile:null,validationIssues:[]};
-const upgradeGrants=["VIEW_REP_ACTIVITY","AMEND_ACTIVITY","VIEW_REP_OFFICIAL_GOALS","EDIT_OFFICIAL_REP_GOALS","VIEW_AGENCY_GOALS","MANAGE_AGENCY_GOALS","VIEW_AGENCY_ITEM_TOTAL","MANAGE_PERFORMANCE_POSITIONS","ASSIGN_PERFORMANCE_POSITION_TO_REP","MANAGE_AGENCY_HOLIDAY_LIST","SUBMIT_AGENCY_ALLSTATE_REPORT","SUBMIT_AGENCY_VC_REPORT"].map(permission=>({permission,scope:"ALL_REPS"}));
+const upgradeGrants=["VIEW_REP_ACTIVITY","AMEND_ACTIVITY","EDIT_OFFICIAL_REP_GOALS","MANAGE_AGENCY_GOALS","MANAGE_PERFORMANCE_POSITIONS","ASSIGN_PERFORMANCE_POSITION_TO_REP","MANAGE_AGENCY_HOLIDAY_LIST","SUBMIT_AGENCY_ALLSTATE_REPORT","SUBMIT_AGENCY_VC_REPORT"].map(permission=>({permission,scope:"ALL_REPS"}));
 const legacy={...admin,id:"qa-legacy",displayName:"Legacy Admin",approvedGoogleEmail:"legacy@example.com",setupVersion:3,templateVersion:1};
 const payload = {users:location.search.includes("upgrade=1")?[admin,manager,legacy]:[admin,manager],adminTemplateUpgrade:{fromVersion:1,toVersion:2,grants:upgradeGrants},roles:[],summary:{activeUsers:1,awaitingFirstSignIn:1,inactiveUsers:0,setupIssues:0,activeRepProfiles:0,missingRepSetup:0}};
 const hasPersonalRep = location.search.includes("personal=1");
@@ -115,13 +115,17 @@ window.fetch=async(input,init={})=>{
   const method=init.method||"GET";
   window.__qa.requests.push({method,url:String(input),body:init.body});
   const json=(body,status)=>new Response(JSON.stringify(body),{status,headers:{"content-type":"application/json"}});
-  if(String(input).includes("view=report")&&method==="GET"){
+  const performanceView=String(input).startsWith("/api/agency-performance")
+    ?new URL(String(input),location.origin).searchParams.get("view"):null;
+  if(performanceView==="report"&&method==="GET"){
     const stream=new URL(String(input),location.origin).searchParams.get("stream");
     return json({ok:true,report:{stream,submissionDay:"2026-09-15",coverageDate:"2026-09-14",
       periodMonth:"2026-09",items:stream==="VC"?20:80,version:2,correctionCount:1}},200);
   }
   if(String(input).startsWith("/api/agency-performance")&&method==="GET"){
-    return json(String(input).includes("view=setup")?{ok:true,...window.__qa.performance}:{ok:true,...window.__qa.performance.actuals},200);
+    if(performanceView==="setup") return json({ok:true,...window.__qa.performance},200);
+    if(performanceView==="reporting") return json({ok:true,reports:window.__qa.performance.reports,actuals:window.__qa.performance.actuals},200);
+    return json({ok:true,...window.__qa.performance.actuals},200);
   }
   if(String(input)==="/api/agency-performance"&&method==="POST"){
     if(window.__qa.role!=="ADMIN") return json({ok:false,reason:"ADMIN_ACCESS_REQUIRED"},403);
@@ -186,7 +190,7 @@ async function prepareFixture(outDir, source = entry) {
             : name === "navigation"
               ? 'export function useRouter(){return {push(href){window.__qa.routerPaths.push(href);history.pushState({},"",href);}}}'
             : name === "auth"
-              ? 'import React from "react"; export function useAuthSession(){const role=window.__qa.role||"ADMIN";const capabilities=window.__qa.legacyAdmin?["VIEW_REP_ACTIVITY"]:["VIEW_REP_ACTIVITY","MANAGE_PERFORMANCE_POSITIONS","MANAGE_AGENCY_GOALS","EDIT_OFFICIAL_REP_GOALS","ASSIGN_PERFORMANCE_POSITION_TO_REP","SUBMIT_AGENCY_ALLSTATE_REPORT","SUBMIT_AGENCY_VC_REPORT"];return {state:{kind:"authenticated",context:{role,capabilities,user:{id:"qa-admin",agencyId:"qa-agency"},...(role==="REP"?{rep:{id:"rep-qa",displayName:"Sample Rep"}}:{})}},refreshSession:async()=>{}}}; export function resolveAuthenticatedPersonalRepContext(){return window.__qa.hasPersonalRep?{kind:"resolved",context:{rep:{id:"rep-qa",displayName:"Sample Rep"}}}:{kind:"protected"};} export function AuthControls({onSignOutRequest}){return React.createElement("button",{type:"button",onClick:()=>onSignOutRequest?.(async()=>{window.__qa.signOutCalls=(window.__qa.signOutCalls||0)+1;await new Promise(resolve=>setTimeout(resolve,30));const event=new Event("beforeunload",{cancelable:true});window.dispatchEvent(event);window.__qa.signOutPrevented=event.defaultPrevented;})},"Sign out");}'
+              ? 'import React from "react"; export function useAuthSession(){const role=window.__qa.role||"ADMIN";const reads=["VIEW_AGENCY_SETUP","VIEW_REP_PROFILE","VIEW_REP_OFFICIAL_GOALS","VIEW_AGENCY_GOALS","VIEW_AGENCY_ITEM_TOTAL"];const capabilities=role==="REP"?["VIEW_HOME_REP_MODE","VIEW_OWN_GOALS"]:window.__qa.legacyAdmin?reads:[...reads,"VIEW_REP_ACTIVITY","MANAGE_PERFORMANCE_POSITIONS","MANAGE_AGENCY_GOALS","EDIT_OFFICIAL_REP_GOALS","ASSIGN_PERFORMANCE_POSITION_TO_REP","SUBMIT_AGENCY_ALLSTATE_REPORT","SUBMIT_AGENCY_VC_REPORT"];return {state:{kind:"authenticated",context:{role,capabilities,user:{id:"qa-admin",agencyId:"qa-agency"},...(role==="REP"?{rep:{id:"rep-qa",displayName:"Sample Rep"}}:{})}},refreshSession:async()=>{}}}; export function resolveAuthenticatedPersonalRepContext(){return window.__qa.hasPersonalRep?{kind:"resolved",context:{rep:{id:"rep-qa",displayName:"Sample Rep"}}}:{kind:"protected"};} export function AuthControls({onSignOutRequest}){return React.createElement("button",{type:"button",onClick:()=>onSignOutRequest?.(async()=>{window.__qa.signOutCalls=(window.__qa.signOutCalls||0)+1;await new Promise(resolve=>setTimeout(resolve,30));const event=new Event("beforeunload",{cancelable:true});window.dispatchEvent(event);window.__qa.signOutPrevented=event.defaultPrevented;})},"Sign out");}'
               : name === "agency-clock"
                 ? 'import {useEffect,useState} from "react";export function useAgencyDateClock(){const [now,setNow]=useState(()=>new Date(window.__qa.agencyNow||"2026-10-23T12:00:00Z"));useEffect(()=>{const refresh=()=>setNow(new Date(window.__qa.agencyNow));window.addEventListener("qa:daychange",refresh);return()=>window.removeEventListener("qa:daychange",refresh)},[]);return now;}'
               : name === "personal-home"
@@ -399,7 +403,7 @@ test("rendered People requires explicit peer Admin grant confirmation and retrie
   await evaluate('[...document.querySelectorAll(".userRow")].find(x=>x.innerText.includes("Legacy Admin")).click();true');
   await waitFor(evaluate, 'document.querySelector("[aria-label=\\"Admin permission template upgrade\\"]")!==null', "legacy Admin upgrade panel");
   assert.equal(await evaluate('document.documentElement.scrollWidth<=document.documentElement.clientWidth'), true);
-  assert.equal(await evaluate('document.querySelectorAll("[aria-label=\\"Admin permission template upgrade\\"] li").length'), 12);
+  assert.equal(await evaluate('document.querySelectorAll("[aria-label=\\"Admin permission template upgrade\\"] li").length'), 9);
   const button = '[aria-label="Admin permission template upgrade"] button';
   assert.equal(await evaluate(`document.querySelector(${JSON.stringify(button)}).disabled`), true);
   await evaluate('document.querySelector("[aria-label=\\"Admin permission template upgrade\\"] input[type=checkbox]").click();true');
@@ -473,10 +477,14 @@ test("rendered Home shows agency actuals for Rep and Admin without non-rep perso
   await waitFor(rep.evaluate, 'document.body.innerText.includes("Official goals for Sample Rep")', "Rep official goals");
   assert.equal(await rep.evaluate('document.querySelector("[data-personal-home]")!==null'), true);
   assert.equal(await rep.evaluate('document.body.innerText.includes("Update reported actuals")'), false);
+  assert.deepEqual(await rep.evaluate('window.__qa.requests.filter(x=>x.method==="GET").map(x=>x.url)'),
+    ["/api/agency-performance?view=summary"]);
   const admin = await launch(await getPerformanceFixture(), "/?role=admin", t,
     'document.body?.innerText.includes("Update reported actuals")');
   assert.equal(await admin.evaluate('document.querySelector("[data-personal-home]")===null'), true);
   assert.equal(await admin.evaluate('document.body.innerText.includes("Agency actuals")'), true);
+  assert.deepEqual(await admin.evaluate('window.__qa.requests.filter(x=>x.method==="GET").map(x=>x.url)'),
+    ["/api/agency-performance?view=reporting"]);
 });
 
 test("legacy Admin sees agency actuals without unavailable save controls", browserTestOptions, async (t) => {
@@ -485,6 +493,11 @@ test("legacy Admin sees agency actuals without unavailable save controls", brows
     'document.body?.innerText.includes("current role assignment does not authorize performance changes")');
   assert.equal(await evaluate('document.body.innerText.includes("Agency actuals")'), true);
   assert.equal(await evaluate('document.querySelector("form[data-report-editor]")===null'), true);
+  const home = await launch(await getPerformanceFixture(), "/?legacy=1", t,
+    'document.body?.innerText.includes("current role assignment does not authorize report updates")');
+  assert.deepEqual(await home.evaluate('window.__qa.requests.filter(x=>x.method==="GET").map(x=>x.url)'),
+    ["/api/agency-performance?view=summary"]);
+  assert.equal(await home.evaluate('document.querySelector("form[data-report-editor]")===null'), true);
 });
 
 test("StrictMode effect replay reloads Setup and People after the first request is canceled", browserTestOptions, async (t) => {

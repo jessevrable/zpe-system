@@ -5,7 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 import { resolveAuthenticatedPersonalRepContext, useAuthSession } from "../auth";
 import { requestPerformanceDeparture } from "../auth/performance-leave-request";
 import { ActualsCard, ReportEditor } from "../agency-setup/performance-setup-client";
-import { loadPerformance, savePerformance, type AgencyActuals, type SetupPerformance } from "../agency-setup/performance-api";
+import { loadPerformance, savePerformance, type AgencyActuals, type ReportingPerformance } from "../agency-setup/performance-api";
 import { HomeActivityRepositoryStatus } from "./activity/home-activity-status";
 import { getAgencyCalendarDate } from "./activity/agency-calendar";
 import { useAgencyDateClock } from "./stats/agency-date-clock";
@@ -21,10 +21,10 @@ export function HomeAgencySection() {
     state.context.capabilities.includes("SUBMIT_AGENCY_VC_REPORT");
   const identityKey = state.kind === "authenticated"
     ? `${state.context.user.agencyId}:${state.context.user.id}:${state.context.role}` : null;
-  const fetchKey = identityKey ? `${identityKey}:${agencyDay}` : null;
+  const fetchKey = identityKey ? `${identityKey}:${agencyDay}:${canReport ? "report-editor" : "summary"}` : null;
   const personal = resolveAuthenticatedPersonalRepContext(state);
   const [actuals, setActuals] = useState<AgencyActuals | null>(null);
-  const [setup, setSetup] = useState<SetupPerformance | null>(null);
+  const [reporting, setReporting] = useState<ReportingPerformance | null>(null);
   const [loadedKey, setLoadedKey] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -45,18 +45,18 @@ export function HomeAgencySection() {
     };
   }, [busy]);
   const load = useCallback(async (signal?: AbortSignal) => {
-    if (role === "ADMIN") {
-      const result = await loadPerformance("setup", signal);
-      setSetup(result);
+    if (role === "ADMIN" && canReport) {
+      const result = await loadPerformance("reporting", signal);
+      setReporting(result);
       setActuals(result.actuals);
       setLoadedKey(fetchKey);
-    } else if (role === "REP") {
+    } else if (role === "ADMIN" || role === "REP") {
       const result = await loadPerformance("summary", signal);
-      setSetup(null);
+      setReporting(null);
       setActuals(result);
       setLoadedKey(fetchKey);
     }
-  }, [role, fetchKey]);
+  }, [role, canReport, fetchKey]);
   useEffect(() => {
     if (!role) return;
     const controller = new AbortController();
@@ -80,7 +80,7 @@ export function HomeAgencySection() {
   }
   if (!role) return <section className="august-section"><p role="status">Sign in to see agency progress.</p></section>;
   const shownActuals = loadedKey === fetchKey ? actuals : null;
-  const shownSetup = loadedKey === fetchKey ? setup : null;
+  const shownReporting = loadedKey === fetchKey ? reporting : null;
   return <>
     <section aria-label="Agency progress" className="august-section">
       <div className="section-heading"><p className="section-heading__eyebrow">Agency progress</p>
@@ -91,9 +91,9 @@ export function HomeAgencySection() {
         <ActualsCard actuals={shownActuals} />
         <p>Monthly targets: Allstate {shownActuals.targets.allstateItems ?? "not set"} items · VC {shownActuals.targets.vcItems ?? "not set"} items.</p>
       </> : <p role="status">Loading agency actuals.</p>}
-      {role === "ADMIN" && shownSetup ? <div className={styles.stack}>
-        {canReport ? <ReportEditor busy={busy} data={shownSetup} key={shownSetup.reports.map((report) => `${report.stream}:${report.submissionDay}:${report.version}`).join("|")} onSave={save} /> :
-          <p>This Admin account can view agency actuals, but its current role assignment does not authorize report updates.</p>}
+      {role === "ADMIN" ? <div className={styles.stack}>
+        {canReport && shownReporting ? <ReportEditor busy={busy} data={shownReporting} key={shownReporting.reports.map((report) => `${report.stream}:${report.submissionDay}:${report.version}`).join("|")} onSave={save} /> :
+          !canReport ? <p>This Admin account can view agency actuals, but its current role assignment does not authorize report updates.</p> : null}
         <p><Link href="/agency-setup/settings" onClick={(event) => {
           if (!requestPerformanceDeparture()) event.preventDefault();
         }}>Agency settings and targets</Link></p>

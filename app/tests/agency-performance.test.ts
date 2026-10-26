@@ -5,7 +5,35 @@ import {
   selectDated, upsertDated, type AgencyReport, type QualifyingActivity,
   type RepGoalValue,
 } from "../src/server/agency-setup/performance-domain";
-import { roleHasPermissions } from "../src/server/agency-setup/domain";
+import { LOCKED_ROLE_TEMPLATES, roleHasPermissions } from "../src/server/agency-setup/domain";
+import { canReadAgencyPerformance } from "../src/server/agency-setup/performance-read-access";
+
+test("current Admin permissions allow legacy reads without granting performance or Activity writes", () => {
+  const legacy = { role: "ADMIN", capabilities: LOCKED_ROLE_TEMPLATES.ADMIN.permissions
+    .filter((permission) => roleHasPermissions("ADMIN", [permission], 1)) };
+  const current = { role: "ADMIN", capabilities: LOCKED_ROLE_TEMPLATES.ADMIN.permissions
+    .filter((permission) => roleHasPermissions("ADMIN", [permission], 2)) };
+  for (const view of ["setup", "reporting", "report", "summary"] as const) {
+    assert.equal(canReadAgencyPerformance(legacy, view), true, view);
+    assert.equal(canReadAgencyPerformance(current, view), true, view);
+  }
+  for (const permission of ["VIEW_REP_OFFICIAL_GOALS", "VIEW_AGENCY_GOALS", "VIEW_AGENCY_ITEM_TOTAL"] as const)
+    assert.equal(roleHasPermissions("ADMIN", [permission], 1), true, permission);
+  for (const permission of ["EDIT_OFFICIAL_REP_GOALS", "MANAGE_AGENCY_GOALS", "MANAGE_PERFORMANCE_POSITIONS",
+    "ASSIGN_PERFORMANCE_POSITION_TO_REP", "MANAGE_AGENCY_HOLIDAY_LIST", "SUBMIT_AGENCY_ALLSTATE_REPORT",
+    "SUBMIT_AGENCY_VC_REPORT", "VIEW_REP_ACTIVITY", "AMEND_ACTIVITY"] as const) {
+    assert.equal(roleHasPermissions("ADMIN", [permission], 1), false, permission);
+    assert.equal(roleHasPermissions("ADMIN", [permission], 2), true, permission);
+  }
+  const missing = { ...legacy, capabilities: legacy.capabilities.filter((permission) => permission !== "VIEW_AGENCY_ITEM_TOTAL") };
+  for (const view of ["setup", "reporting", "report", "summary"] as const)
+    assert.equal(canReadAgencyPerformance(missing, view), false, view);
+  const rep = { role: "REP", capabilities: ["VIEW_HOME_REP_MODE", "VIEW_OWN_GOALS"] };
+  assert.equal(canReadAgencyPerformance(rep, "summary"), true);
+  for (const view of ["setup", "reporting", "report"] as const)
+    assert.equal(canReadAgencyPerformance(rep, view), false, view);
+  assert.equal(canReadAgencyPerformance({ role: "MANAGER", capabilities: current.capabilities }, "setup"), false);
+});
 
 test("position defaults and persistent individual values resolve independently of security roles", () => {
   const assignment = { version: 1, history: [{ effectiveMonth: "2026-10", value: "executive-service-manager" }] };

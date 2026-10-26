@@ -3,8 +3,10 @@ import { readAppWorkspaceSession } from "../../../server/auth/app-workspace";
 import { ZPE_SESSION_COOKIE_NAME } from "../../../server/auth/session";
 import { hasTrustedMutationOrigin } from "../../../server/security/mutation-origin";
 import { AgencySetupError } from "../../../server/agency-setup/firestore-service";
+import { canReadAgencyPerformance } from "../../../server/agency-setup/performance-read-access";
 import {
-  PerformanceError, readAgencyActuals, readAgencyReport, readAgencySetupPerformance, readPersonalOfficialGoal, writeAgencyPerformance,
+  PerformanceError, readAgencyActuals, readAgencyReport, readAgencyReportingPerformance,
+  readAgencySetupPerformance, readPersonalOfficialGoal, writeAgencyPerformance,
   type PerformanceCommand,
 } from "../../../server/agency-setup/performance-service";
 
@@ -36,8 +38,9 @@ export async function GET(request: NextRequest) {
   const access = await workspace(request);
   if (!access.ok) return response({ ok: false, reason: access.reason }, access.status);
   try {
-    if (request.nextUrl.searchParams.get("view") === "report") {
-      if (access.context.role !== "ADMIN") return response({ ok: false, reason: "ADMIN_ACCESS_REQUIRED" }, 403);
+    const view = request.nextUrl.searchParams.get("view");
+    if (view === "report") {
+      if (!canReadAgencyPerformance(access.context, view)) return response({ ok: false, reason: "ADMIN_ACCESS_REQUIRED" }, 403);
       const stream = request.nextUrl.searchParams.get("stream");
       const submissionDay = request.nextUrl.searchParams.get("submissionDay");
       if ((stream !== "ALLSTATE" && stream !== "VC") || !submissionDay)
@@ -45,8 +48,9 @@ export async function GET(request: NextRequest) {
       const report = await readAgencyReport({ agencyId: access.context.user.agencyId }, stream, submissionDay);
       return response({ ok: true, report });
     }
-    if (request.nextUrl.searchParams.get("view") === "setup") {
-      if (access.context.role !== "ADMIN") return response({ ok: false, reason: "ADMIN_ACCESS_REQUIRED" }, 403);
+    if (view === "setup") {
+      if (access.context.role !== "ADMIN" || !canReadAgencyPerformance(access.context, view))
+        return response({ ok: false, reason: "ADMIN_ACCESS_REQUIRED" }, 403);
       const agencyId = access.context.user.agencyId;
       const [setup, ownGoal] = await Promise.all([
         readAgencySetupPerformance({ agencyId }),
@@ -55,7 +59,20 @@ export async function GET(request: NextRequest) {
       ]);
       return response({ ok: true, ...setup, actuals: { ...setup.actuals, ownGoal } });
     }
-    if (request.nextUrl.searchParams.get("view") !== "summary") return response({ ok: false, reason: "INVALID_VIEW" }, 400);
+    if (view === "reporting") {
+      if (access.context.role !== "ADMIN" || !canReadAgencyPerformance(access.context, view))
+        return response({ ok: false, reason: "ADMIN_ACCESS_REQUIRED" }, 403);
+      const agencyId = access.context.user.agencyId;
+      const [reporting, ownGoal] = await Promise.all([
+        readAgencyReportingPerformance({ agencyId }),
+        access.context.repParticipation === true && access.context.personalRep
+          ? readPersonalOfficialGoal({ agencyId, repId: access.context.personalRep.rep.id }) : Promise.resolve(null),
+      ]);
+      return response({ ok: true, ...reporting, actuals: { ...reporting.actuals, ownGoal } });
+    }
+    if (view !== "summary") return response({ ok: false, reason: "INVALID_VIEW" }, 400);
+    if (!canReadAgencyPerformance(access.context, view))
+      return response({ ok: false, reason: "PERFORMANCE_READ_NOT_ALLOWED" }, 403);
     const agencyId = access.context.user.agencyId;
     const repId = access.context.role === "REP" ? access.context.rep.id :
       access.context.repParticipation === true ? access.context.personalRep?.rep.id : undefined;

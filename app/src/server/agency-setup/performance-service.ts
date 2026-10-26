@@ -159,6 +159,18 @@ export async function readAgencyReport(scope: Scope, stream: ReportStream, submi
   if (!snapshot.exists) throw new PerformanceError("NOT_FOUND");
   return reportFromData(snapshot.id, snapshot.data()!, scope.agencyId);
 }
+export async function readAgencyReportingPerformance(scope: Scope, db = getFirebaseAdminFirestore(),
+  now = new Date()) {
+  const c = collections(db, scope.agencyId);
+  const [reportDocs, actuals] = await Promise.all([
+    c.reports.where("periodMonth", "==", agencyMonth(now)).get(), readAgencyActuals(scope, db, now),
+  ]);
+  return {
+    reports: reportDocs.docs.map((doc) => reportFromData(doc.id, doc.data(), scope.agencyId))
+      .sort((a, b) => b.coverageDate.localeCompare(a.coverageDate)),
+    actuals,
+  };
+}
 export async function readAgencySetupPerformance(scope: Scope, db = getFirebaseAdminFirestore()) {
   const c = collections(db, scope.agencyId);
   const month = agencyMonth();
