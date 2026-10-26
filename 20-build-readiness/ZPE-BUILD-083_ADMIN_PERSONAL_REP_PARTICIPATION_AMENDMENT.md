@@ -2,10 +2,10 @@ DOC_ID: ZPE-BUILD-083
 DOC_TITLE: Admin Personal Rep Participation Amendment
 DOC_TYPE: CHANGE
 STATUS: ACTIVE
-VERSION: 0.2
+VERSION: 0.3
 CREATED_DATE: 2026-10-15
-LAST_UPDATED: 2026-10-20
-LAST_APPROVED: 2026-10-16
+LAST_UPDATED: 2026-10-26
+LAST_APPROVED: PENDING
 OWNER: Zimmerman Performance Engine
 
 PRIMARY_SCOPE:
@@ -41,6 +41,7 @@ DEPENDS_ON:
 - ZPE-BUILD-077
 
 RELATED_DOCS:
+- 20-build-readiness/ZPE-BUILD-087_AGENCY_SETUP_POSITIONS_GOALS_AND_STANDINGS_SOURCE_CANDIDATE.md
 - 10-domains/identity/ZPE-IDENTITY-001_USER_AND_REP_MAPPING_BOUNDARY_CONTRACT.md
 - 10-domains/authorization/ZPE-AUTH-001_OPERATIONAL_VISIBILITY_AUTHORIZATION_CONTRACT.md
 - 10-domains/authorization/ZPE-AUTH-002_OPERATIONAL_ACTION_AUTHORIZATION_CONTRACT.md
@@ -50,13 +51,14 @@ RELATED_DOCS:
 - 20-build-readiness/ZPE-BUILD-073_PRODUCTION_ACTIVITY_TRUTH_IMPLEMENTATION_AUTHORIZATION_CONTRACT.md
 
 SUPERSEDES:
-- SAME_DOC_ID_VERSION_0.1
+- SAME_DOC_ID_VERSION_0.2
 
 SUPERSEDED_BY:
 - NONE
 
 ACTIVE_AMENDMENTS:
 - ZPE-BUILD-084
+- ZPE-BUILD-087
 
 TAGS:
 - SCOPED_CHANGE
@@ -204,13 +206,16 @@ CONTEXT_RULE:
 An ADMIN session keeps its ADMIN access role and Agency Setup scope/capabilities. Eligible personal participation is returned as a separate OWN_REP context with the fixed seven capabilities and resolved Rep identity. An agency capability list must not substitute for that context. Server action checks remain authoritative on every request.
 
 HOME_RULE:
-An eligible participating ADMIN may use the existing Home Rep Mode and existing own Activity, Goals and Stats surfaces for that personal context, retaining Agency Setup navigation. An Admin without eligible participation receives the existing protected personal state and Agency Setup entry. This defines no Operating Overview implementation, Home mode switcher, extra Home/Activity identity or new aggregate data.
+An eligible participating ADMIN may use the existing Home Rep Mode and existing own Activity, personal Goals and Stats surfaces for that personal context, retaining Agency Setup navigation. An ADMIN without eligible participation receives the existing protected personal state for those OWN_REP facets. B087_SETUP_SURFACE_AMENDMENT separately defines ADMIN access to the official-goal management facet of the role-aware Goals destination without personal Rep participation; the ADMIN management facet must remain available independently of the personal facet. This creates no fallback personal identity, cross-Rep private planning, Operating Overview implementation, Home mode switcher or extra Home/Activity identity.
 
 PRIVATE_PLANNING_RULE:
 VIEW_OWN_GOALS alone grants no planning edit. The separately named OWN_REP private-planning permissions cover only the existing session-local personal target controls and readback; they grant no official-goal editing, cross-Rep planning, shared visibility or new persistence. Ordinary REP behavior is preserved while its fixed permission representation explicitly includes those existing source-defined controls.
 
 CLIENT_RULE:
-After confirmed self-setup Save, refresh the session. Identity or participation changes reset personal repositories, pending-response ownership and private-planning state so stale rows or drafts cannot cross contexts. Agency Setup editor lifetime follows the actual account/agency/access role, independently of optional personal eligibility, so background personal-context loss cannot discard an unsaved administrative edit. A session refresh does not manufacture own access from browser state.
+After confirmed self-setup Save, refresh the session. Identity or participation changes reset personal repositories, pending-response ownership and private-planning state so stale rows or drafts cannot cross contexts. Agency Setup and B087 official Goals management editor lifetime follows the actual account, agency and access role, independently of optional personal eligibility, so background personal-context loss cannot discard an unsaved administrative edit. Only the personal facet resets with personal eligibility; administrative drafts retain their existing actor, entity, period, saved-version and current-permission protections and never submit automatically. A session refresh does not manufacture own access from browser state.
+
+SOURCE_BOUNDARY:
+B087 controls only its declared role-aware official-goal management amendment. This pointer does not adopt candidate source, authorize runtime implementation, change a live assignment or approve deployment; the applicable human source and runtime decisions remain separate.
 
 ---
 
@@ -229,7 +234,9 @@ ACCEPTANCE_CRITERIA:
 - First-sign-in activation is role/participation/version-bound and atomic.
 - Inactive/TEST users, inactive/archived/TEST Reps, duplicate/foreign mappings, stale versions, invalid role assignments and invalid email/provider context remain denied.
 - Last-Admin, global uniqueness, linked-email immutability, ordinary REP behavior, self-edit dates and actor/owner attribution remain protected.
-- Session DTO, Home/Activity/Goals/Stats, repository lifetime and Setup Save agree on the same confirmed personal context.
+- Session DTO, Home/Activity/personal Goals/Stats, personal repository lifetime and Setup Save agree on the same confirmed personal context.
+- B087 official Goals management remains available to an otherwise valid same-agency ADMIN without personal participation or after optional personal-context loss; personal data remains separately protected.
+- Same-account administrative edits survive personal-context refresh, while account, agency, access-role or edit-authority changes apply the existing administrative draft protections.
 - No custom editor, permission catalog expansion beyond the fixed mapping, migration, live provisioning, cloud write, deployment or shared-output authority is included.
 
 ---

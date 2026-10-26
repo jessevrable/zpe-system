@@ -2,9 +2,9 @@ DOC_ID: ZPE-BUILD-000
 DOC_TITLE: Build Readiness Source Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 3.56
+VERSION: 3.57
 CREATED_DATE: 2026-05-20
-LAST_UPDATED: 2026-10-23
+LAST_UPDATED: 2026-10-26
 LAST_APPROVED: PENDING
 OWNER: Zimmerman Performance Engine
 
@@ -1069,7 +1069,7 @@ ENTRY_DOC_ID: ZPE-BUILD-087
 ENTRY_DOC_TITLE: Agency Setup Positions Goals and Standings Scoped Amendment
 CURRENT_PATH: 20-build-readiness/ZPE-BUILD-087_AGENCY_SETUP_POSITIONS_GOALS_AND_STANDINGS_SOURCE_CANDIDATE.md
 ENTRY_STATUS: ACTIVE
-OWNERSHIP_SUMMARY: Scoped amendment for three Setup pages, performance positions, official goal baselines, holidays, dated agency Allstate actuals, independent VC item actuals, and audited agency changes.
+OWNERSHIP_SUMMARY: Scoped Setup/goals/actuals amendment, with a proposed first-package extension for standard same-agency ADMIN compatibility, role-aware official Goals, shared own-goal inputs to personal Home/Goals/Stats, scoped management drafts and obsolete-upgrade retirement. The new extension requires separate human source adoption and merge; existing formulas, records and private boundaries remain.
 PRIMARY_ROUTING_USE: Read with its exact owning sources after human-reviewed source merge. B087 establishes a bounded future human-invoked implementation target but does not authorize runtime merge, deployment, or live writes.
 
 ---

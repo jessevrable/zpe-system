@@ -2,9 +2,9 @@ DOC_ID: ZPE-REGISTRY-4
 DOC_TITLE: Authority Lane Routing Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 1.15
+VERSION: 1.16
 CREATED_DATE: 2026-05-18
-LAST_UPDATED: 2026-10-23
+LAST_UPDATED: 2026-10-26
 LAST_APPROVED: PENDING
 OWNER: Zimmerman Performance Engine
 
@@ -528,7 +528,7 @@ READ_VERIFY_WITH:
 - 20-build-readiness/ZPE-BUILD-083_ADMIN_PERSONAL_REP_PARTICIPATION_AMENDMENT.md
 - 10-domains/goals/ZPE-GOALS-001_GOALS_AND_TARGETS_BOUNDARY_CONTRACT.md
 - 10-domains/identity/ZPE-IDENTITY-001_USER_AND_REP_MAPPING_BOUNDARY_CONTRACT.md
-ANSWER_LIMIT: After human-reviewed B087 source merge, standard-role same-agency ADMIN server authority covers only enumerated Setup and agency actual mutations. Positions, Rep participation, and visible controls do not grant access; no custom permission builder, Leaderboard feed, runtime merge, deployment, or production-data permission follows.
+ANSWER_LIMIT: B087_PERMISSION_CATALOG_AND_SERVER_AUTHORITY proposes all seven existing standard ADMIN management actions for currently valid active same-agency compatible assignments without stored version upgrades. Read B086/AUTH-004 for unchanged Activity scope and B059/B083 for official Goals versus personal/private context. Separate source adoption, merge, bounded runtime invocation and release confirmation precede effective production expansion. Current identity, agency, entity, prerequisites, audit, concurrency and last-ADMIN checks remain; no custom grant, cross-agency, Leaderboard or live-data authority follows.
 
 AUTHORITY_LANE_ROUTE:
 ROUTE_ID: ALR_OPERATIONAL_TRUTH_AUTHORITY
