@@ -95,6 +95,7 @@ import { createRoot } from "react-dom/client";
 import { PerformanceSetupClient } from "./src/agency-setup/performance-setup-client";
 import { PersonGoalsPanel } from "./src/agency-setup/person-goals-panel";
 import { HomeAgencySection } from "./src/august-mvp-shell/home-agency-section";
+import { PerformanceDraftProvider } from "./src/auth/performance-drafts";
 const month="2026-10";
 const defaults=(calls)=>({monthlyItems:40,daily:{calls,policyQuotes:5,soldPolicies:2,talkMinutes:180}});
 const positions=[
@@ -111,6 +112,7 @@ window.__qa={requests:[],role:location.search.includes("role=rep")?"REP":"ADMIN"
   hasPersonalRep:location.search.includes("role=rep")||location.search.includes("personal=1"),
   legacyAdmin:location.search.includes("legacy=1"),postMode:"fail",
   performance:{positions,assignments:{},repGoals:{},targets:{version:0,history:[]},holidays:[],reports:[],actuals}};
+window.__qa.navigate=(href)=>{history.pushState({},"",href);window.dispatchEvent(new Event("qa:navigate"));};
 window.fetch=async(input,init={})=>{
   const method=init.method||"GET";
   window.__qa.requests.push({method,url:String(input),body:init.body});
@@ -119,16 +121,28 @@ window.fetch=async(input,init={})=>{
     ?new URL(String(input),location.origin).searchParams.get("view"):null;
   if(performanceView==="report"&&method==="GET"){
     const stream=new URL(String(input),location.origin).searchParams.get("stream");
-    return json({ok:true,report:{stream,submissionDay:"2026-09-15",coverageDate:"2026-09-14",
+    const result=()=>json({ok:true,report:{stream,submissionDay:"2026-09-15",coverageDate:"2026-09-14",
       periodMonth:"2026-09",items:stream==="VC"?20:80,version:2,correctionCount:1}},200);
+    if(window.__qa.historyMode==="fail") return json({ok:false,reason:"AGENCY_PERFORMANCE_UNAVAILABLE"},503);
+    if(window.__qa.historyMode==="pending") return new Promise(resolve=>{window.__qa.finishHistory=()=>resolve(result());});
+    return result();
   }
   if(String(input).startsWith("/api/agency-performance")&&method==="GET"){
-    if(performanceView==="setup") return json({ok:true,...window.__qa.performance},200);
-    if(performanceView==="reporting") return json({ok:true,reports:window.__qa.performance.reports,actuals:window.__qa.performance.actuals},200);
+    if(window.__qa.serverDenied) return json({ok:false,reason:"ADMIN_ACCESS_REQUIRED"},403);
+    if(window.__qa.failNextPerformanceGet){window.__qa.failNextPerformanceGet=false;
+      return json({ok:false,reason:"AGENCY_PERFORMANCE_UNAVAILABLE"},503);}
+    const canEdit=!(window.__qa.legacyAdmin||window.__qa.serverEditRevoked);
+    const editorAccess={positions:canEdit,targets:canEdit,holidays:canEdit,reports:canEdit};
+    if(performanceView==="setup") return json({ok:true,...window.__qa.performance,editorAccess},200);
+    if(performanceView==="reporting") return json({ok:true,reports:window.__qa.performance.reports,actuals:window.__qa.performance.actuals,editorAccess},200);
     return json({ok:true,...window.__qa.performance.actuals},200);
   }
   if(String(input)==="/api/agency-performance"&&method==="POST"){
     if(window.__qa.role!=="ADMIN") return json({ok:false,reason:"ADMIN_ACCESS_REQUIRED"},403);
+    if(window.__qa.postMode==="pending"){
+      const succeeds=await new Promise(resolve=>{window.__qa.finishPerformancePost=resolve;});
+      if(!succeeds) return json({ok:false,reason:"AGENCY_PERFORMANCE_UNAVAILABLE"},503);
+    }
     if(window.__qa.postMode==="fail") return json({ok:false,reason:"AGENCY_PERFORMANCE_UNAVAILABLE"},503);
     if(window.__qa.postMode==="conflict") return json({ok:false,reason:"CONFLICT"},409);
     const command=JSON.parse(init.body);
@@ -139,6 +153,15 @@ window.fetch=async(input,init={})=>{
       position.name=command.name;
       position.history=[...position.history.filter(item=>item.effectiveMonth!==command.effectiveMonth),
         {effectiveMonth:command.effectiveMonth,value:{monthlyItems:command.monthlyItems,daily:command.daily}}];
+    }
+    if(command.action==="TARGETS"){
+      data.targets.version++;
+      data.targets.history=[...data.targets.history.filter(item=>item.effectiveMonth!==command.effectiveMonth),
+        {effectiveMonth:command.effectiveMonth,value:{allstateItems:command.allstateItems,vcItems:command.vcItems}}];
+    }
+    if(command.action==="HOLIDAY_SAVE"){
+      data.holidays=[...data.holidays.filter(item=>item.date!==command.date),
+        {date:command.date,name:command.name,version:(data.holidays.find(item=>item.date===command.date)?.version||0)+1}];
     }
     if(command.action==="ASSIGN_POSITION"||command.action==="REP_GOAL"){
       const bucket=command.action==="ASSIGN_POSITION"?data.assignments:data.repGoals;
@@ -159,14 +182,21 @@ window.fetch=async(input,init={})=>{
   }
   return json({ok:false,reason:"UNAVAILABLE"},503);
 };
-const view=location.search.includes("view=positions")?"positions":location.search.includes("view=settings")?"settings":
-  location.search.includes("view=person")?"person":"home";
-const surface=view==="home"
-  ?React.createElement(HomeAgencySection)
-  :view==="person"?React.createElement(PersonGoalsPanel,{repId:"rep-qa"})
-  :React.createElement(PerformanceSetupClient,{mode:view});
+function currentView(){return location.pathname.endsWith("/positions")||location.search.includes("view=positions")?"positions":
+  location.pathname.endsWith("/settings")||location.search.includes("view=settings")?"settings":
+  location.search.includes("view=person")?"person":"home";}
+function FixtureApp(){
+  const [view,setView]=React.useState(currentView);
+  React.useEffect(()=>{const update=()=>setView(currentView());window.addEventListener("popstate",update);
+    window.addEventListener("qa:navigate",update);return()=>{window.removeEventListener("popstate",update);
+      window.removeEventListener("qa:navigate",update);};},[]);
+  const surface=view==="home"?React.createElement(HomeAgencySection):view==="person"
+    ?React.createElement(PersonGoalsPanel,{repId:"rep-qa"})
+    :React.createElement(PerformanceSetupClient,{mode:view,key:view});
+  return React.createElement(PerformanceDraftProvider,null,surface);
+}
 createRoot(document.getElementById("root")).render(location.search.includes("strict=1")
-  ?React.createElement(React.StrictMode,null,surface):surface);
+  ?React.createElement(React.StrictMode,null,React.createElement(FixtureApp)):React.createElement(FixtureApp));
 `;
 
 async function prepareFixture(outDir, source = entry) {
@@ -186,11 +216,11 @@ async function prepareFixture(outDir, source = entry) {
         build.onResolve({ filter: /\.module\.css$/ }, () => ({ path: "styles", namespace: "qa" }));
         build.onLoad({ filter: /.*/, namespace: "qa" }, ({ path: name }) => ({
           contents: name === "link"
-            ? 'import React from "react"; export default function Link({href,children,...props}) { return React.createElement("a",{...props,href},children); }'
+             ? 'import React from "react"; export default function Link({href,children,onClick,...props}) { return React.createElement("a",{...props,href,onClick:(event)=>{onClick?.(event);if(window.__qa?.performance&&!event.defaultPrevented&&href.startsWith("/")){event.preventDefault();window.__qa.navigate(href);}}},children); }'
             : name === "navigation"
-              ? 'export function useRouter(){return {push(href){window.__qa.routerPaths.push(href);history.pushState({},"",href);}}}'
+               ? 'export function useRouter(){return {push(href){window.__qa.routerPaths.push(href);history.pushState({},"",href);window.dispatchEvent(new Event("qa:navigate"));}}}'
             : name === "auth"
-              ? 'import React from "react"; export function useAuthSession(){const role=window.__qa.role||"ADMIN";const reads=["VIEW_AGENCY_SETUP","VIEW_REP_PROFILE","VIEW_REP_OFFICIAL_GOALS","VIEW_AGENCY_GOALS","VIEW_AGENCY_ITEM_TOTAL"];const capabilities=role==="REP"?["VIEW_HOME_REP_MODE","VIEW_OWN_GOALS"]:window.__qa.legacyAdmin?reads:[...reads,"VIEW_REP_ACTIVITY","MANAGE_PERFORMANCE_POSITIONS","MANAGE_AGENCY_GOALS","EDIT_OFFICIAL_REP_GOALS","ASSIGN_PERFORMANCE_POSITION_TO_REP","SUBMIT_AGENCY_ALLSTATE_REPORT","SUBMIT_AGENCY_VC_REPORT"];return {state:{kind:"authenticated",context:{role,capabilities,user:{id:"qa-admin",agencyId:"qa-agency"},...(role==="REP"?{rep:{id:"rep-qa",displayName:"Sample Rep"}}:{})}},refreshSession:async()=>{}}}; export function resolveAuthenticatedPersonalRepContext(){return window.__qa.hasPersonalRep?{kind:"resolved",context:{rep:{id:"rep-qa",displayName:"Sample Rep"}}}:{kind:"protected"};} export function AuthControls({onSignOutRequest}){return React.createElement("button",{type:"button",onClick:()=>onSignOutRequest?.(async()=>{window.__qa.signOutCalls=(window.__qa.signOutCalls||0)+1;await new Promise(resolve=>setTimeout(resolve,30));const event=new Event("beforeunload",{cancelable:true});window.dispatchEvent(event);window.__qa.signOutPrevented=event.defaultPrevented;})},"Sign out");}'
+              ? 'import React from "react"; export function useAuthSession(){const role=window.__qa.role||"ADMIN";const reads=["VIEW_AGENCY_SETUP","VIEW_REP_PROFILE","VIEW_REP_OFFICIAL_GOALS","VIEW_AGENCY_GOALS","VIEW_AGENCY_ITEM_TOTAL"];const capabilities=role==="REP"?["VIEW_HOME_REP_MODE","VIEW_OWN_GOALS"]:window.__qa.legacyAdmin?reads:[...reads,"VIEW_REP_ACTIVITY","MANAGE_PERFORMANCE_POSITIONS","MANAGE_AGENCY_GOALS","EDIT_OFFICIAL_REP_GOALS","ASSIGN_PERFORMANCE_POSITION_TO_REP","SUBMIT_AGENCY_ALLSTATE_REPORT","SUBMIT_AGENCY_VC_REPORT"];return {state:{kind:"authenticated",context:{role,capabilities,user:{id:"qa-admin",agencyId:"qa-agency"},...(role==="REP"?{rep:{id:"rep-qa",displayName:"Sample Rep"}}:{})}},refreshSession:async()=>{}}}; export function resolveAuthenticatedPersonalRepContext(){return window.__qa.hasPersonalRep?{kind:"resolved",context:{rep:{id:"rep-qa",displayName:"Sample Rep"}}}:{kind:"protected"};} export function AuthControls({onSignOutRequest}){return React.createElement("button",{type:"button",onClick:()=>onSignOutRequest?.(async()=>{window.__qa.signOutCalls=(window.__qa.signOutCalls||0)+1;await new Promise(resolve=>setTimeout(resolve,30));window.dispatchEvent(new Event("zpe:performance-drafts-clear"));const event=new Event("beforeunload",{cancelable:true});window.dispatchEvent(event);window.__qa.signOutPrevented=event.defaultPrevented;})},"Sign out");}'
               : name === "agency-clock"
                 ? 'import {useEffect,useState} from "react";export function useAgencyDateClock(){const [now,setNow]=useState(()=>new Date(window.__qa.agencyNow||"2026-10-23T12:00:00Z"));useEffect(()=>{const refresh=()=>setNow(new Date(window.__qa.agencyNow));window.addEventListener("qa:daychange",refresh);return()=>window.removeEventListener("qa:daychange",refresh)},[]);return now;}'
               : name === "personal-home"
@@ -378,8 +408,11 @@ test("rendered Positions supports mobile Setup menu, persistent draft after fail
   const serviceForm = 'form[data-position-id="executive-service-manager"]';
   await setSelectorValue(evaluate, `${serviceForm} input[type=number]`, "55");
   assert.equal(await evaluate('document.querySelector("form[data-position-id=executive-service-manager]").dataset.performanceDirty'), "true");
-  await evaluate('window.confirm=()=>false;document.querySelector(".links a").click();true');
-  assert.equal(await evaluate('location.pathname'), "/");
+  await evaluate('window.__qa.confirmCalls=0;window.confirm=()=>{window.__qa.confirmCalls++;return false};document.querySelectorAll(".links a")[1].click();true');
+  await waitFor(evaluate, 'location.pathname==="/agency-setup/settings"', "client navigation to settings");
+  await evaluate('history.back();true');
+  await waitFor(evaluate, 'document.querySelector("form[data-position-id=executive-service-manager] input[type=number]")?.value==="55"', "position draft returns after Back");
+  assert.equal(await evaluate('window.__qa.confirmCalls'), 0);
   await evaluate('document.querySelector("form[data-position-id=executive-service-manager] button[type=submit]").click();true');
   await waitFor(evaluate, 'document.querySelector("[role=alert]")?.innerText?.includes("Save could not be confirmed")', "failed save feedback");
   assert.equal(await evaluate('document.querySelector("form[data-position-id=executive-service-manager] input[type=number]").value'), "55");
@@ -390,9 +423,263 @@ test("rendered Positions supports mobile Setup menu, persistent draft after fail
   await evaluate('window.__qa.performance.actuals.today="2026-11-01";window.__qa.performance.actuals.month="2026-11";window.__qa.agencyNow="2026-11-01T12:00:00Z";window.dispatchEvent(new Event("qa:daychange"));true');
   await waitFor(evaluate, 'document.body.innerText.includes("agency date changed")', "stale position draft warning");
   assert.equal(await evaluate('document.querySelector("form[data-position-id=executive-service-manager] input[type=number]").value'), "61");
-  assert.equal(await evaluate('document.querySelector("form[data-position-id=executive-service-manager] button[type=submit]").disabled'), true);
-  await evaluate('window.confirm=()=>true;[...document.querySelectorAll("button")].find(x=>x.innerText==="Refresh Setup").click();true');
+  assert.equal(await evaluate('document.querySelector("form[data-position-id=executive-service-manager] button[type=submit]").closest("fieldset").disabled'), true);
+  await evaluate('[...document.querySelectorAll("button")].find(x=>x.innerText==="Refresh saved Setup").click();true');
   await waitFor(evaluate, 'document.querySelector("form[data-position-id=executive-service-manager] select")?.value==="2026-12"', "positions advance after refresh");
+  assert.match(await evaluate('document.body.innerText'), /Saved information changed while this draft was open/);
+});
+
+test("tab-only targets draft survives repeated Back and Forward, failed save, and explicit discard", browserTestOptions, async (t) => {
+  if (!browserPath || typeof WebSocket === "undefined") return t.skip("Requires local Edge/Chrome and Node WebSocket support.");
+  const { evaluate } = await launch(await getPerformanceFixture(), "/?view=settings", t,
+    'document.body?.innerText.includes("Agency monthly targets")');
+  const target = 'document.querySelectorAll("form")[0].querySelector("input[type=number]")';
+  await setSelectorValue(evaluate, 'form input[type=number]', "490");
+  assert.equal(await evaluate('localStorage.length'), 0);
+  await evaluate('document.querySelectorAll(".links a")[1].click();true');
+  await waitFor(evaluate, 'location.pathname==="/agency-setup/positions"', "positions navigation");
+  await evaluate('history.back();true');
+  await waitFor(evaluate, `${target}?.value==="490"`, "target draft after Back");
+  await evaluate('history.forward();true');
+  await waitFor(evaluate, 'location.pathname==="/agency-setup/positions"', "Forward navigation");
+  await evaluate('history.back();true');
+  await waitFor(evaluate, `${target}?.value==="490"`, "target draft after second Back");
+  await evaluate('document.querySelectorAll("form")[0].querySelector("button[type=submit]").click();true');
+  await waitFor(evaluate, 'document.body.innerText.includes("Save could not be confirmed")', "failed target save");
+  assert.equal(await evaluate(`${target}.value`), "490");
+  await evaluate('[...document.querySelectorAll("button")].find(x=>x.innerText==="Discard unsaved target changes").click();true');
+  assert.equal(await evaluate(`${target}.value`), "");
+  await evaluate('document.querySelectorAll(".links a")[1].click();true');
+  await waitFor(evaluate, 'location.pathname==="/agency-setup/positions"', "second positions navigation");
+  await evaluate('history.back();true');
+  await waitFor(evaluate, `${target}?.value===""`, "discarded target stays cleared");
+});
+
+test("prior-current-month position and target drafts require explicit rollover mapping", browserTestOptions, async (t) => {
+  if (!browserPath || typeof WebSocket === "undefined") return t.skip("Requires local Edge/Chrome and Node WebSocket support.");
+  const positions = await launch(await getPerformanceFixture(), "/?view=positions", t,
+    'document.querySelector("form[data-position-id=executive-service-manager]")!==null');
+  const positionForm = 'form[data-position-id=executive-service-manager]';
+  await setSelectorValue(positions.evaluate, `${positionForm} select`, "2026-10");
+  await setSelectorValue(positions.evaluate, `${positionForm} input[type=number]`, "55");
+  await positions.evaluate('window.__qa.performance.actuals.today="2026-11-01";window.__qa.performance.actuals.month="2026-11";window.__qa.agencyNow="2026-11-01T12:00:00Z";window.dispatchEvent(new Event("qa:daychange"));true');
+  await waitFor(positions.evaluate, 'document.body.innerText.includes("agency date changed")', "position rollover warning");
+  await positions.evaluate('[...document.querySelectorAll("button")].find(x=>x.innerText==="Refresh saved Setup").click();true');
+  await waitFor(positions.evaluate, 'document.body.innerText.includes("Saved information changed while this draft was open")', "position rollover review");
+  await positions.evaluate('[...document.querySelectorAll("button")].find(x=>x.innerText==="Restore draft for review").click();true');
+  await waitFor(positions.evaluate, 'document.querySelector("form[data-position-id=executive-service-manager] select")?.value==="2026-10"', "expired position month shown honestly");
+  assert.equal(await positions.evaluate('document.querySelector("form[data-position-id=executive-service-manager] button[type=submit]").disabled'), true);
+  await setSelectorValue(positions.evaluate, `${positionForm} select`, "2026-11");
+  assert.equal(await positions.evaluate('document.querySelector("form[data-position-id=executive-service-manager] input[type=number]").value'), "55");
+  await positions.evaluate('window.__qa.postMode="success";document.querySelector("form[data-position-id=executive-service-manager] button[type=submit]").click();true');
+  await waitFor(positions.evaluate, 'window.__qa.performance.positions[0].version===1', "remapped position save");
+  assert.equal(await positions.evaluate('JSON.parse(window.__qa.requests.filter(x=>x.method==="POST").at(-1).body).effectiveMonth'), "2026-11");
+
+  const settings = await launch(await getPerformanceFixture(), "/?view=settings", t,
+    'document.body?.innerText.includes("Agency monthly targets")');
+  await setSelectorValue(settings.evaluate, 'form select', "2026-10");
+  await setSelectorValue(settings.evaluate, 'form input[type=number]', "490");
+  await settings.evaluate('window.__qa.performance.actuals.today="2026-11-01";window.__qa.performance.actuals.month="2026-11";window.__qa.agencyNow="2026-11-01T12:00:00Z";window.dispatchEvent(new Event("qa:daychange"));true');
+  await waitFor(settings.evaluate, 'document.body.innerText.includes("agency date changed")', "target rollover warning");
+  await settings.evaluate('[...document.querySelectorAll("button")].find(x=>x.innerText==="Refresh saved Setup").click();true');
+  await waitFor(settings.evaluate, 'document.body.innerText.includes("Saved information changed while this draft was open")', "target rollover review");
+  await settings.evaluate('[...document.querySelectorAll("button")].find(x=>x.innerText==="Restore draft for review").click();true');
+  await waitFor(settings.evaluate, 'document.querySelector("form select")?.value==="2026-10"', "expired target month shown honestly");
+  assert.equal(await settings.evaluate('document.querySelector("form button[type=submit]").disabled'), true);
+  await setSelectorValue(settings.evaluate, 'form select', "2026-11");
+  assert.equal(await settings.evaluate('document.querySelector("form input[type=number]").value'), "490");
+  await settings.evaluate('window.__qa.postMode="success";document.querySelector("form button[type=submit]").click();true');
+  await waitFor(settings.evaluate, 'window.__qa.performance.targets.version===1', "remapped target save");
+  assert.equal(await settings.evaluate('JSON.parse(window.__qa.requests.filter(x=>x.method==="POST").at(-1).body).effectiveMonth'), "2026-11");
+});
+
+test("Home report draft survives Setup navigation and failed save, then clears on confirmed save", browserTestOptions, async (t) => {
+  if (!browserPath || typeof WebSocket === "undefined") return t.skip("Requires local Edge/Chrome and Node WebSocket support.");
+  const { evaluate } = await launch(await getPerformanceFixture(), "/?view=home&personal=1", t,
+    'document.querySelector("form[data-report-editor]")!==null');
+  const items = 'document.querySelector("form[data-report-editor] input[type=number]")';
+  await setSelectorValue(evaluate, 'form[data-report-editor] input[type=number]', "95");
+  await evaluate('[...document.querySelectorAll("a")].find(x=>x.innerText==="Agency settings and targets").click();true');
+  await waitFor(evaluate, 'location.pathname==="/agency-setup/settings"', "settings navigation from Home");
+  await waitFor(evaluate, `${items}?.value==="95"`, "report draft in settings");
+  await evaluate('history.back();true');
+  await waitFor(evaluate, `${items}?.value==="95"`, "report draft back on Home");
+  await evaluate('document.querySelector("form[data-report-editor] button[type=submit]").click();true');
+  await waitFor(evaluate, 'document.body.innerText.includes("Save could not be confirmed")', "failed Home report save");
+  assert.equal(await evaluate(`${items}.value`), "95");
+  await evaluate('window.__qa.postMode="success";document.querySelector("form[data-report-editor] button[type=submit]").click();true');
+  await waitFor(evaluate, 'window.__qa.performance.reports.length===1', "confirmed report save");
+  await waitFor(evaluate, `${items}?.value===""`, "submitted report draft cleared");
+});
+
+test("failed verification of a retained historical correction permits retry or discard", browserTestOptions, async (t) => {
+  if (!browserPath || typeof WebSocket === "undefined") return t.skip("Requires local Edge/Chrome and Node WebSocket support.");
+  const { evaluate } = await launch(await getPerformanceFixture(), "/?view=settings", t,
+    'document.querySelector("form[data-report-editor]")!==null');
+  await setSelectorValue(evaluate, 'form[data-report-editor] input[type=date]', "2026-09-15");
+  await evaluate('[...document.querySelectorAll("form[data-report-editor] button")].find(x=>x.innerText==="Find report").click();true');
+  await waitFor(evaluate, 'document.querySelector("form[data-report-editor] input[type=number]")?.value==="80"', "historical report draft");
+  await evaluate('window.__qa.navigate("/agency-setup/positions");true');
+  await waitFor(evaluate, 'location.pathname==="/agency-setup/positions"', "positions between historical reports");
+  await evaluate('window.__qa.historyMode="fail";history.back();true');
+  await waitFor(evaluate, 'document.body.innerText.includes("Retry report verification")', "recoverable verification failure");
+  assert.equal(await evaluate('document.querySelector("form[data-report-editor] fieldset").disabled'), true);
+  await evaluate('[...document.querySelectorAll("button")].find(x=>x.innerText==="Discard unverified report draft").click();true');
+  await waitFor(evaluate, 'document.querySelector("form[data-report-editor] input[type=number]")?.value===""', "historical draft discarded");
+});
+
+test("late historical lookup cannot overwrite newer edits after navigation", browserTestOptions, async (t) => {
+  if (!browserPath || typeof WebSocket === "undefined") return t.skip("Requires local Edge/Chrome and Node WebSocket support.");
+  const { evaluate } = await launch(await getPerformanceFixture(), "/?view=settings", t,
+    'document.querySelector("form[data-report-editor]")!==null');
+  await setSelectorValue(evaluate, 'form[data-report-editor] input[type=date]', "2026-09-15");
+  await evaluate('window.__qa.historyMode="pending";[...document.querySelectorAll("form[data-report-editor] button")].find(x=>x.innerText==="Find report").click();true');
+  await waitFor(evaluate, 'typeof window.__qa.finishHistory==="function"', "pending historical lookup");
+  await evaluate('window.__qa.navigate("/");true');
+  await waitFor(evaluate, 'document.querySelector("form[data-report-editor] input[type=number]")!==null', "Home report after navigation");
+  await setSelectorValue(evaluate, 'form[data-report-editor] input[type=number]', "95");
+  await evaluate('window.__qa.finishHistory();true');
+  assert.equal(await evaluate('document.querySelector("form[data-report-editor] input[type=number]").value'), "95");
+  await evaluate('history.back();true');
+  await waitFor(evaluate, 'document.querySelector("form[data-report-editor] input[type=number]")?.value==="95"', "newer draft wins over late lookup");
+});
+
+test("confirmed Setup save with failed refresh reports success and reloads before editing", browserTestOptions, async (t) => {
+  if (!browserPath || typeof WebSocket === "undefined") return t.skip("Requires local Edge/Chrome and Node WebSocket support.");
+  const { evaluate } = await launch(await getPerformanceFixture(), "/?view=settings", t,
+    'document.body?.innerText.includes("Agency monthly targets")');
+  await setSelectorValue(evaluate, 'form input[type=number]', "490");
+  await evaluate('window.__qa.postMode="success";window.__qa.failNextPerformanceGet=true;document.querySelector("form button[type=submit]").click();true');
+  await waitFor(evaluate, 'document.body.innerText.includes("Saved, but the latest Setup could not be loaded")', "confirmed Setup save with failed refresh");
+  assert.equal(await evaluate('window.__qa.performance.targets.version'), 1);
+  assert.equal(await evaluate('document.querySelector("form")===null'), true);
+  assert.equal(await evaluate('document.body.innerText.includes("Save could not be confirmed")'), false);
+  await evaluate('[...document.querySelectorAll("button")].find(x=>x.innerText==="Try again").click();true');
+  await waitFor(evaluate, 'document.querySelector("form input[type=number]")?.value==="490"', "fresh saved targets after retry");
+});
+
+test("confirmed Home report save with failed refresh never presents an uncertain write", browserTestOptions, async (t) => {
+  if (!browserPath || typeof WebSocket === "undefined") return t.skip("Requires local Edge/Chrome and Node WebSocket support.");
+  const { evaluate } = await launch(await getPerformanceFixture(), "/?view=home&personal=1", t,
+    'document.querySelector("form[data-report-editor]")!==null');
+  await setSelectorValue(evaluate, 'form[data-report-editor] input[type=number]', "95");
+  await evaluate('window.__qa.postMode="success";window.__qa.failNextPerformanceGet=true;document.querySelector("form[data-report-editor] button[type=submit]").click();true');
+  await waitFor(evaluate, 'document.body.innerText.includes("Saved, but the latest agency actuals could not be loaded")', "confirmed Home save with failed refresh");
+  assert.equal(await evaluate('window.__qa.performance.reports.length'), 1);
+  assert.equal(await evaluate('document.querySelector("form[data-report-editor]")===null'), true);
+  assert.equal(await evaluate('document.body.innerText.includes("Save could not be confirmed")'), false);
+  await evaluate('[...document.querySelectorAll("button")].find(x=>x.innerText==="Try again").click();true');
+  await waitFor(evaluate, 'document.querySelector("form[data-report-editor] input[type=number]")?.value===""', "fresh Home report editor after retry");
+});
+
+test("changed saved position requires explicit draft review before submission", browserTestOptions, async (t) => {
+  if (!browserPath || typeof WebSocket === "undefined") return t.skip("Requires local Edge/Chrome and Node WebSocket support.");
+  const { evaluate } = await launch(await getPerformanceFixture(), "/?view=positions", t,
+    'document.querySelector("form[data-position-id=executive-service-manager]")!==null');
+  const input = 'document.querySelector("form[data-position-id=executive-service-manager] input[type=number]")';
+  await setSelectorValue(evaluate, 'form[data-position-id=executive-service-manager] input[type=number]', "55");
+  await evaluate('document.querySelectorAll(".links a")[1].click();true');
+  await waitFor(evaluate, 'location.pathname==="/agency-setup/settings"', "settings navigation before conflict");
+  await evaluate('window.__qa.performance.positions[0].version=2;window.__qa.performance.positions[0].name="Updated elsewhere";history.back();true');
+  await waitFor(evaluate, 'document.body.innerText.includes("Saved information changed while this draft was open")', "position conflict review");
+  assert.equal(await evaluate(`${input}?.value`), "40");
+  assert.equal(await evaluate('document.querySelector("form[data-position-id=executive-service-manager] button[type=submit]").closest("fieldset").disabled'), true);
+  await evaluate('[...document.querySelectorAll("button")].find(x=>x.innerText==="Restore draft for review").click();true');
+  await waitFor(evaluate, `${input}?.value==="55"`, "explicit position draft restore");
+  await evaluate('window.__qa.postMode="success";document.querySelector("form[data-position-id=executive-service-manager] button[type=submit]").click();true');
+  await waitFor(evaluate, 'window.__qa.performance.positions[0].version===3', "reviewed position save");
+  assert.equal(await evaluate('JSON.parse(window.__qa.requests.filter(x=>x.method==="POST").at(-1).body).expectedVersion'), 2);
+});
+
+test("a verified change away from Admin clears tab-only performance drafts", browserTestOptions, async (t) => {
+  if (!browserPath || typeof WebSocket === "undefined") return t.skip("Requires local Edge/Chrome and Node WebSocket support.");
+  const { evaluate } = await launch(await getPerformanceFixture(), "/?view=positions", t,
+    'document.querySelector("form[data-position-id=executive-service-manager]")!==null');
+  await setSelectorValue(evaluate, 'form[data-position-id=executive-service-manager] input[type=number]', "55");
+  await evaluate('window.__qa.role="REP";window.__qa.navigate("/");true');
+  await waitFor(evaluate, 'document.body.innerText.includes("Agency actuals")', "Rep Home after role change");
+  await evaluate('window.__qa.role="ADMIN";window.__qa.navigate("/agency-setup/positions");true');
+  await waitFor(evaluate, 'document.querySelector("form[data-position-id=executive-service-manager] input[type=number]")?.value==="40"', "draft cleared after role change");
+});
+
+test("loss of Admin edit permission clears the affected tab draft", browserTestOptions, async (t) => {
+  if (!browserPath || typeof WebSocket === "undefined") return t.skip("Requires local Edge/Chrome and Node WebSocket support.");
+  const { evaluate } = await launch(await getPerformanceFixture(), "/?view=positions", t,
+    'document.querySelector("form[data-position-id=executive-service-manager]")!==null');
+  await setSelectorValue(evaluate, 'form[data-position-id=executive-service-manager] input[type=number]', "55");
+  await evaluate('window.__qa.legacyAdmin=true;window.__qa.navigate("/agency-setup/settings");true');
+  await waitFor(evaluate, 'document.body.innerText.includes("does not authorize performance changes")', "read-only Admin view");
+  await evaluate('window.__qa.legacyAdmin=false;window.__qa.navigate("/agency-setup/positions");true');
+  await waitFor(evaluate, 'document.querySelector("form[data-position-id=executive-service-manager] input[type=number]")?.value==="40"', "draft cleared after edit permission loss");
+});
+
+test("a fresh server read blocks stale-client draft restoration after edit grant revocation", browserTestOptions, async (t) => {
+  if (!browserPath || typeof WebSocket === "undefined") return t.skip("Requires local Edge/Chrome and Node WebSocket support.");
+  const { evaluate } = await launch(await getPerformanceFixture(), "/?view=positions", t,
+    'document.querySelector("form[data-position-id=executive-service-manager]")!==null');
+  await setSelectorValue(evaluate, 'form[data-position-id=executive-service-manager] input[type=number]', "55");
+  await evaluate('document.querySelectorAll(".links a")[1].click();true');
+  await waitFor(evaluate, 'location.pathname==="/agency-setup/settings"', "settings route before server revocation");
+  await evaluate('window.__qa.serverEditRevoked=true;history.back();true');
+  await waitFor(evaluate, 'document.body.innerText.includes("does not authorize performance changes")', "fresh server edit denial");
+  assert.equal(await evaluate('document.querySelector("form[data-position-id=executive-service-manager]")===null'), true);
+  await evaluate('window.__qa.serverEditRevoked=false;window.__qa.navigate("/agency-setup/settings");true');
+  await waitFor(evaluate, 'location.pathname==="/agency-setup/settings"', "settings after restored server grant");
+  await evaluate('history.back();true');
+  await waitFor(evaluate, 'document.querySelector("form[data-position-id=executive-service-manager] input[type=number]")?.value==="40"', "revoked draft was cleared");
+});
+
+test("confirmed server denial purges drafts while a temporary read failure retains them", browserTestOptions, async (t) => {
+  if (!browserPath || typeof WebSocket === "undefined") return t.skip("Requires local Edge/Chrome and Node WebSocket support.");
+  const { evaluate } = await launch(await getPerformanceFixture(), "/?view=positions", t,
+    'document.querySelector("form[data-position-id=executive-service-manager]")!==null');
+  const input = 'document.querySelector("form[data-position-id=executive-service-manager] input[type=number]")';
+  await setSelectorValue(evaluate, 'form[data-position-id=executive-service-manager] input[type=number]', "55");
+  await evaluate('window.__qa.navigate("/agency-setup/settings");true');
+  await waitFor(evaluate, 'location.pathname==="/agency-setup/settings"', "settings before temporary failure");
+  await evaluate('window.__qa.failNextPerformanceGet=true;history.back();true');
+  await waitFor(evaluate, 'document.body.innerText.includes("AGENCY_PERFORMANCE_UNAVAILABLE")', "temporary Setup read failure");
+  await waitFor(evaluate, '[...document.querySelectorAll("button")].some(x=>x.innerText==="Try again")', "temporary read retry control");
+  await evaluate('[...document.querySelectorAll("button")].find(x=>x.innerText==="Try again").click();true');
+  await waitFor(evaluate, `${input}?.value==="55"`, "draft retained after temporary read failure");
+  await evaluate('window.__qa.navigate("/agency-setup/settings");true');
+  await waitFor(evaluate, 'location.pathname==="/agency-setup/settings"', "settings before confirmed denial");
+  await evaluate('window.__qa.serverDenied=true;history.back();true');
+  await waitFor(evaluate, 'document.body.innerText.includes("ADMIN_ACCESS_REQUIRED")', "confirmed Setup denial");
+  await waitFor(evaluate, '[...document.querySelectorAll("button")].some(x=>x.innerText==="Try again")', "confirmed denial retry control");
+  assert.equal(await evaluate('document.querySelector("form[data-position-id=executive-service-manager]")===null'), true);
+  await evaluate('window.__qa.serverDenied=false;[...document.querySelectorAll("button")].find(x=>x.innerText==="Try again").click();true');
+  await waitFor(evaluate, `${input}?.value==="40"`, "draft purged after confirmed denial");
+});
+
+test("interrupted pending save keeps its draft until a failed outcome is known", browserTestOptions, async (t) => {
+  if (!browserPath || typeof WebSocket === "undefined") return t.skip("Requires local Edge/Chrome and Node WebSocket support.");
+  const { evaluate } = await launch(await getPerformanceFixture(), "/?view=positions", t,
+    'document.querySelector("form[data-position-id=executive-service-manager]")!==null');
+  const input = 'document.querySelector("form[data-position-id=executive-service-manager] input[type=number]")';
+  await setSelectorValue(evaluate, 'form[data-position-id=executive-service-manager] input[type=number]', "55");
+  await evaluate('window.__qa.postMode="pending";document.querySelector("form[data-position-id=executive-service-manager] button[type=submit]").click();true');
+  await waitFor(evaluate, 'typeof window.__qa.finishPerformancePost==="function"', "pending position save");
+  assert.equal(await evaluate('[...document.querySelectorAll("button")].find(x=>x.innerText==="Discard unsaved position changes").disabled'), true);
+  await evaluate('window.__qa.navigate("/agency-setup/settings");true');
+  await waitFor(evaluate, 'location.pathname==="/agency-setup/settings"', "browser-mandated navigation during save");
+  await evaluate('window.__qa.finishPerformancePost(false);true');
+  await evaluate('history.back();true');
+  await waitFor(evaluate, `${input}?.value==="55"`, "failed pending save draft returned");
+  assert.equal(await evaluate('window.__qa.performance.positions[0].version'), 0);
+});
+
+test("confirmed sign-out clears the in-memory draft before document departure", browserTestOptions, async (t) => {
+  if (!browserPath || typeof WebSocket === "undefined") return t.skip("Requires local Edge/Chrome and Node WebSocket support.");
+  const { evaluate } = await launch(await getPerformanceFixture(), "/?view=positions", t,
+    'document.querySelector("form[data-position-id=executive-service-manager]")!==null');
+  await setSelectorValue(evaluate, 'form[data-position-id=executive-service-manager] input[type=number]', "55");
+  await evaluate('window.confirm=()=>true;[...document.querySelectorAll("button")].find(x=>x.innerText==="Sign out").click();true');
+  await waitFor(evaluate, 'window.__qa.signOutCalls===1 && window.__qa.signOutPrevented===false', "confirmed sign-out without second leave warning");
+  await evaluate('window.__qa.navigate("/agency-setup/settings");true');
+  await waitFor(evaluate, 'location.pathname==="/agency-setup/settings"', "post-sign-out test route");
+  await evaluate('history.back();true');
+  await waitFor(evaluate, 'document.querySelector("form[data-position-id=executive-service-manager] input[type=number]")?.value==="40"', "signed-out draft removed");
 });
 
 test("rendered People requires explicit peer Admin grant confirmation and retries one request on mobile", browserTestOptions, async (t) => {

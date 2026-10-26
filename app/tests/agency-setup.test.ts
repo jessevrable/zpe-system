@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import { createRequire } from "node:module";
 import { delimiter, resolve } from "node:path";
 import test from "node:test";
+import { currentPerformanceEditorAccess } from "../src/server/agency-setup/performance-read-access";
 import type { DecodedIdToken } from "firebase-admin/auth";
 import type { Firestore } from "firebase-admin/firestore";
 import { FieldPath, FieldValue } from "firebase-admin/firestore";
@@ -480,6 +481,24 @@ test("explicit peer Admin upgrade grants exactly the locked v2 delta with one at
   assert.deepEqual(await service.upgradeAdminTemplate(agencySetupActor, input), result);
   assert.equal(firestore.documents(AGENCY_SETUP_COLLECTIONS.auditEvents).length, 1);
   assert.equal(firestore.documents(AGENCY_SETUP_COLLECTIONS.templateUpgradeRequests).length, 1);
+});
+
+test("fresh server-resolved capabilities fence performance draft restoration", () => {
+  const readOnly = currentPerformanceEditorAccess({ role: "ADMIN",
+    capabilities: ["VIEW_AGENCY_SETUP", "VIEW_AGENCY_GOALS", "VIEW_AGENCY_ITEM_TOTAL"] });
+  assert.deepEqual(readOnly, { positions: false, targets: false, holidays: false, reports: false });
+  const current = currentPerformanceEditorAccess({ role: "ADMIN", capabilities: [
+    "MANAGE_PERFORMANCE_POSITIONS", "MANAGE_AGENCY_GOALS", "MANAGE_AGENCY_HOLIDAY_LIST",
+    "SUBMIT_AGENCY_ALLSTATE_REPORT", "SUBMIT_AGENCY_VC_REPORT",
+  ] });
+  assert.deepEqual(current, { positions: true, targets: true, holidays: true, reports: true });
+  assert.equal(currentPerformanceEditorAccess({ role: "ADMIN", capabilities: [
+    "SUBMIT_AGENCY_ALLSTATE_REPORT",
+  ] }).reports, false);
+  assert.equal(currentPerformanceEditorAccess({ role: "REP", capabilities: [
+    "MANAGE_PERFORMANCE_POSITIONS", "MANAGE_AGENCY_GOALS", "MANAGE_AGENCY_HOLIDAY_LIST",
+    "SUBMIT_AGENCY_ALLSTATE_REPORT", "SUBMIT_AGENCY_VC_REPORT",
+  ] }).positions, false);
 });
 
 test("legacy v1 Admin can explicitly upgrade a peer but cannot gain permissions through a profile save", async () => {

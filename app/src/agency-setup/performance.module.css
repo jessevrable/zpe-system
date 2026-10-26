@@ -9,6 +9,8 @@
 .stack { display: grid; gap: 16px; }
 .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
 .card { padding: 18px; border: 1px solid var(--ui-line); border-radius: 12px; background: #fff; box-shadow: 0 1px 4px rgb(16 60 42 / 4%); }
+.card fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
+.card pre { max-width: 100%; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; font-size: .78rem; }
 .card h2, .card h3 { margin: 0 0 10px; font: 500 1.32rem Georgia, serif; }
 .card p { margin: 5px 0 14px; color: var(--ui-muted); font-size: .88rem; line-height: 1.45; }
 .fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }

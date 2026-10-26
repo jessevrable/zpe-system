@@ -21,3 +21,15 @@ export function canReadAgencyPerformance(context: ReadContext, view: Performance
   return context.role === "REP" && view === "summary" &&
     context.capabilities.includes("VIEW_HOME_REP_MODE") && context.capabilities.includes("VIEW_OWN_GOALS");
 }
+
+/** Derived from the current server-resolved assignment on each authoritative read. */
+export function currentPerformanceEditorAccess(context: ReadContext) {
+  const allowed = (permission: string) => context.role === "ADMIN" &&
+    context.capabilities.includes(permission);
+  return {
+    positions: allowed("MANAGE_PERFORMANCE_POSITIONS"),
+    targets: allowed("MANAGE_AGENCY_GOALS"),
+    holidays: allowed("MANAGE_AGENCY_HOLIDAY_LIST"),
+    reports: allowed("SUBMIT_AGENCY_ALLSTATE_REPORT") && allowed("SUBMIT_AGENCY_VC_REPORT"),
+  };
+}

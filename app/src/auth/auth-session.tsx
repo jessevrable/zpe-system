@@ -272,6 +272,7 @@ export function AuthSessionProvider({ children }: { children: ReactNode }) {
     if (generation !== sessionGeneration.current) return;
 
     if (result.kind === "success") {
+      window.dispatchEvent(new Event("zpe:performance-drafts-clear"));
       window.location.reload();
       return;
     }
@@ -302,6 +303,7 @@ export function AuthSessionProvider({ children }: { children: ReactNode }) {
         },
         storage: window.localStorage,
       });
+      window.dispatchEvent(new Event("zpe:performance-drafts-clear"));
       commitState({ kind: "anonymous" });
       window.location.replace("/login");
     } catch {

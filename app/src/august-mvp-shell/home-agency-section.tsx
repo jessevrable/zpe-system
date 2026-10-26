@@ -1,11 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { resolveAuthenticatedPersonalRepContext, useAuthSession } from "../auth";
 import { requestPerformanceDeparture } from "../auth/performance-leave-request";
+import { usePerformanceDraftStore } from "../auth/performance-drafts";
 import { ActualsCard, ReportEditor } from "../agency-setup/performance-setup-client";
-import { loadPerformance, savePerformance, type AgencyActuals, type ReportingPerformance } from "../agency-setup/performance-api";
+import { loadPerformance, savePerformance, PerformanceApiError, type AgencyActuals, type ReportingPerformance } from "../agency-setup/performance-api";
 import { HomeActivityRepositoryStatus } from "./activity/home-activity-status";
 import { getAgencyCalendarDate } from "./activity/agency-calendar";
 import { useAgencyDateClock } from "./stats/agency-date-clock";
@@ -15,48 +16,64 @@ export function HomeAgencySection() {
   const now = useAgencyDateClock();
   const agencyDay = getAgencyCalendarDate(now);
   const { state } = useAuthSession();
+  const drafts = usePerformanceDraftStore();
   const role = state.kind === "authenticated" ? state.context.role : null;
-  const canReport = state.kind === "authenticated" && state.context.role === "ADMIN" &&
+  const clientCanReport = state.kind === "authenticated" && state.context.role === "ADMIN" &&
     state.context.capabilities.includes("SUBMIT_AGENCY_ALLSTATE_REPORT") &&
     state.context.capabilities.includes("SUBMIT_AGENCY_VC_REPORT");
   const identityKey = state.kind === "authenticated"
     ? `${state.context.user.agencyId}:${state.context.user.id}:${state.context.role}` : null;
-  const fetchKey = identityKey ? `${identityKey}:${agencyDay}:${canReport ? "report-editor" : "summary"}` : null;
+  const fetchKey = identityKey ? `${identityKey}:${agencyDay}:${clientCanReport ? "report-editor" : "summary"}` : null;
   const personal = resolveAuthenticatedPersonalRepContext(state);
   const [actuals, setActuals] = useState<AgencyActuals | null>(null);
   const [reporting, setReporting] = useState<ReportingPerformance | null>(null);
   const [loadedKey, setLoadedKey] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const confirmedExit = useRef(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   useEffect(() => {
     function dirtyReport() { return Boolean(document.querySelector('[data-report-editor="true"][data-performance-dirty="true"]')); }
     function beforeLeave(event: Event) {
-      if (busy || (dirtyReport() && !window.confirm("Leave with unsaved report changes?"))) event.preventDefault();
+      if (busy) event.preventDefault();
     }
     function beforeUnload(event: BeforeUnloadEvent) {
-      if (busy || dirtyReport()) { event.preventDefault(); event.returnValue = ""; }
+      if (!confirmedExit.current && (busy || dirtyReport())) { event.preventDefault(); event.returnValue = ""; }
     }
+    function clearOnConfirmedSessionExit() { confirmedExit.current = true; }
     window.addEventListener("zpe:performance-before-leave", beforeLeave);
     window.addEventListener("beforeunload", beforeUnload);
+    window.addEventListener("zpe:performance-drafts-clear", clearOnConfirmedSessionExit);
     return () => {
       window.removeEventListener("zpe:performance-before-leave", beforeLeave);
       window.removeEventListener("beforeunload", beforeUnload);
+      window.removeEventListener("zpe:performance-drafts-clear", clearOnConfirmedSessionExit);
     };
   }, [busy]);
   const load = useCallback(async (signal?: AbortSignal) => {
-    if (role === "ADMIN" && canReport) {
-      const result = await loadPerformance("reporting", signal);
-      setReporting(result);
-      setActuals(result.actuals);
-      setLoadedKey(fetchKey);
-    } else if (role === "ADMIN" || role === "REP") {
-      const result = await loadPerformance("summary", signal);
-      setReporting(null);
-      setActuals(result);
-      setLoadedKey(fetchKey);
+    try {
+      if (role === "ADMIN" && clientCanReport) {
+        const result = await loadPerformance("reporting", signal);
+        if (signal?.aborted) return;
+        if (!result.editorAccess.reports) drafts.revoke("reports");
+        setReporting(result);
+        setActuals(result.actuals);
+        setLoadedKey(fetchKey);
+      } else if (role === "ADMIN" || role === "REP") {
+        const result = await loadPerformance("summary", signal);
+        if (signal?.aborted) return;
+        setReporting(null);
+        setActuals(result);
+        setLoadedKey(fetchKey);
+      }
+    } catch (failure) {
+      if (failure instanceof PerformanceApiError && failure.status === 403) {
+        drafts.revoke("reports");
+        setReporting(null); setActuals(null); setLoadedKey(null);
+      }
+      throw failure;
     }
-  }, [role, canReport, fetchKey]);
+  }, [role, clientCanReport, drafts, fetchKey]);
   useEffect(() => {
     if (!role) return;
     const controller = new AbortController();
@@ -65,22 +82,30 @@ export function HomeAgencySection() {
     });
     return () => controller.abort();
   }, [load, role]);
-  async function save(command: Parameters<typeof savePerformance>[0]): Promise<boolean> {
+  async function save(command: Parameters<typeof savePerformance>[0], onConfirmed?: () => void): Promise<boolean> {
     if (busy) return false;
     setBusy(true); setError(""); setNotice("");
     try {
       await savePerformance(command);
-      setNotice("Reported actuals saved with history.");
-      await load();
-      return true;
     } catch (failure) {
       setError(failure instanceof Error ? `Save could not be confirmed: ${failure.message}. Your entries remain for review.` : "Save failed.");
+      setBusy(false);
       return false;
+    }
+    onConfirmed?.();
+    setNotice("Reported actuals saved with history.");
+    try {
+      await load();
+    } catch {
+      setReporting(null); setActuals(null); setLoadedKey(null);
+      setError("Saved, but the latest agency actuals could not be loaded. Use Try again before editing.");
     } finally { setBusy(false); }
+    return true;
   }
   if (!role) return <section className="august-section"><p role="status">Sign in to see agency progress.</p></section>;
   const shownActuals = loadedKey === fetchKey ? actuals : null;
   const shownReporting = loadedKey === fetchKey ? reporting : null;
+  const canReport = clientCanReport && shownReporting?.editorAccess.reports === true;
   return <>
     <section aria-label="Agency progress" className="august-section">
       <div className="section-heading"><p className="section-heading__eyebrow">Agency progress</p>
@@ -92,8 +117,9 @@ export function HomeAgencySection() {
         <p>Monthly targets: Allstate {shownActuals.targets.allstateItems ?? "not set"} items · VC {shownActuals.targets.vcItems ?? "not set"} items.</p>
       </> : <p role="status">Loading agency actuals.</p>}
       {role === "ADMIN" ? <div className={styles.stack}>
-        {canReport && shownReporting ? <ReportEditor busy={busy} data={shownReporting} key={shownReporting.reports.map((report) => `${report.stream}:${report.submissionDay}:${report.version}`).join("|")} onSave={save} /> :
-          !canReport ? <p>This Admin account can view agency actuals, but its current role assignment does not authorize report updates.</p> : null}
+        {canReport && shownReporting ? <ReportEditor busy={busy} data={shownReporting} key={shownReporting.actuals.today + ":" + shownReporting.reports.map((report) => `${report.stream}:${report.submissionDay}:${report.version}`).join("|")} onSave={save} /> :
+          (!clientCanReport || shownReporting && !shownReporting.editorAccess.reports) ?
+            <p>This Admin account can view agency actuals, but its current role assignment does not authorize report updates.</p> : null}
         <p><Link href="/agency-setup/settings" onClick={(event) => {
           if (!requestPerformanceDeparture()) event.preventDefault();
         }}>Agency settings and targets</Link></p>

@@ -16,6 +16,7 @@ export type AgencyActuals = {
   } | null;
 };
 export type SetupPerformance = {
+  editorAccess: { positions: boolean; targets: boolean; holidays: boolean; reports: boolean };
   positions: PerformancePosition[];
   assignments: Record<string, VersionedHistory<string | null>>;
   repGoals: Record<string, VersionedHistory<RepGoalValue>>;
@@ -24,7 +25,7 @@ export type SetupPerformance = {
   reports: AgencyReport[];
   actuals: AgencyActuals;
 };
-export type ReportingPerformance = Pick<SetupPerformance, "reports" | "actuals">;
+export type ReportingPerformance = Pick<SetupPerformance, "reports" | "actuals" | "editorAccess">;
 export class PerformanceApiError extends Error {
   constructor(readonly status: number, readonly reason: string) { super(reason); }
 }

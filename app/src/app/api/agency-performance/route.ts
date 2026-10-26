@@ -3,7 +3,7 @@ import { readAppWorkspaceSession } from "../../../server/auth/app-workspace";
 import { ZPE_SESSION_COOKIE_NAME } from "../../../server/auth/session";
 import { hasTrustedMutationOrigin } from "../../../server/security/mutation-origin";
 import { AgencySetupError } from "../../../server/agency-setup/firestore-service";
-import { canReadAgencyPerformance } from "../../../server/agency-setup/performance-read-access";
+import { canReadAgencyPerformance, currentPerformanceEditorAccess } from "../../../server/agency-setup/performance-read-access";
 import {
   PerformanceError, readAgencyActuals, readAgencyReport, readAgencyReportingPerformance,
   readAgencySetupPerformance, readPersonalOfficialGoal, writeAgencyPerformance,
@@ -57,7 +57,8 @@ export async function GET(request: NextRequest) {
         access.context.repParticipation === true && access.context.personalRep
           ? readPersonalOfficialGoal({ agencyId, repId: access.context.personalRep.rep.id }) : Promise.resolve(null),
       ]);
-      return response({ ok: true, ...setup, actuals: { ...setup.actuals, ownGoal } });
+      return response({ ok: true, ...setup, editorAccess: currentPerformanceEditorAccess(access.context),
+        actuals: { ...setup.actuals, ownGoal } });
     }
     if (view === "reporting") {
       if (access.context.role !== "ADMIN" || !canReadAgencyPerformance(access.context, view))
@@ -68,7 +69,8 @@ export async function GET(request: NextRequest) {
         access.context.repParticipation === true && access.context.personalRep
           ? readPersonalOfficialGoal({ agencyId, repId: access.context.personalRep.rep.id }) : Promise.resolve(null),
       ]);
-      return response({ ok: true, ...reporting, actuals: { ...reporting.actuals, ownGoal } });
+      return response({ ok: true, ...reporting, editorAccess: currentPerformanceEditorAccess(access.context),
+        actuals: { ...reporting.actuals, ownGoal } });
     }
     if (view !== "summary") return response({ ok: false, reason: "INVALID_VIEW" }, 400);
     if (!canReadAgencyPerformance(access.context, view))
