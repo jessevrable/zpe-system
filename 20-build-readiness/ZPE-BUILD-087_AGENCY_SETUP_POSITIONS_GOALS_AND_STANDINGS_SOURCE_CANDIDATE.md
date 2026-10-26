@@ -2,9 +2,9 @@ DOC_ID: ZPE-BUILD-087
 DOC_TITLE: Agency Setup Positions Goals and Standings Scoped Amendment
 DOC_TYPE: CHANGE
 STATUS: ACTIVE
-VERSION: 1.0
+VERSION: 1.1
 CREATED_DATE: 2026-10-23
-LAST_UPDATED: 2026-10-23
+LAST_UPDATED: 2026-10-26
 LAST_APPROVED: PENDING
 OWNER: Zimmerman Performance Engine
 
@@ -21,6 +21,7 @@ OWNS:
 - B087_GOAL_AND_POSITION_AMENDMENT
 - B087_AGENCY_ACTUALS_AMENDMENT
 - B087_PERMISSION_CATALOG_AND_SERVER_AUTHORITY
+- B087_LEGACY_ADMIN_READ_COMPATIBILITY_AMENDMENT
 - B087_SOURCE_ADOPTION_DEPENDENCIES
 - B087_REVIEW_AND_IMPLEMENTATION_GATE
 
@@ -237,6 +238,27 @@ The B077 composite Save rule applies to each changed People, goal, or assignment
 
 ---
 
+SECTION_ID: B087_LEGACY_ADMIN_READ_COMPATIBILITY_AMENDMENT
+SECTION_TYPE: CONTRACT
+SECTION_SCOPE:
+- SAME_AGENCY_ADMIN_PERFORMANCE_READ_COMPATIBILITY
+- LEGACY_LOCKED_ADMIN_ASSIGNMENT_BOUNDARY
+- HOME_AGENCY_PAYLOAD_BOUNDARY
+
+SCOPED_RULE:
+Every currently valid, active, same-agency locked ADMIN assignment, including an existing version 1 assignment, may resolve `VIEW_REP_OFFICIAL_GOALS` with `ALL_REPS` scope and `VIEW_AGENCY_GOALS` and `VIEW_AGENCY_ITEM_TOTAL` with `AGENCY_AGGREGATE` scope for the B087 Setup and agency-performance reads. The server must verify the current user access state, identity, assignment, permission scopes, and agency context on each protected read. The ADMIN title or client-visible capability list alone is insufficient. REP access remains limited to the source-authorized agency Home summary and the Rep's own goal; neither this rule nor a performance position grants REP, MANAGER, or VIEWER access to ADMIN Setup or report detail.
+
+SCOPED_RULE:
+This version 1 compatibility applies only to the three named read permissions. New performance writes, report submissions and corrections, and the B086 `VIEW_REP_ACTIVITY` and `AMEND_ACTIVITY` authority remain behind their separately required versioned ADMIN assignment transition and server authorization. No existing assignment is rewritten to version 2 by an unrelated People edit or by a read. Any later explicit version transition must audit only the permissions actually added at that transition.
+
+SCOPED_RULE:
+Home requests only the agency actuals, targets, and eligible own-Rep goal needed for its compact read presentation. An ADMIN report editor may additionally request the current-period report summaries it needs for submission or correction, without loading position definitions, all-Rep assignments, individual goal histories, or holidays into Home. The fuller same-agency Setup read remains available for ADMIN Setup pages. Dedicated immutable audit-event history is not included in those Home or Setup response payloads merely because an ADMIN can view performance configuration.
+
+ADOPTION_BOUNDARY:
+This version 1 read compatibility changes effective read access when an approved runtime release is deployed, without a stored assignment migration. This source-only amendment does not grant live access, approve deployment, change any assignment, or authorize runtime implementation before its separately reviewed source merge. The prior B087 adoption decision does not approve this later compatibility change.
+
+---
+
 SECTION_ID: B087_SOURCE_ADOPTION_DEPENDENCIES
 SECTION_TYPE: CHECKLIST
 SECTION_SCOPE:
@@ -287,6 +309,7 @@ ACCEPTANCE_CRITERIA:
 - The one-workspace and goal-editing exclusions are replaced only for this bounded target.
 - The new dated agency actual is distinct from OUTPUT-003's display floor; no Leaderboard feed is added.
 - Routes name this target and preserve implementation, merge, deployment, and production-data gates.
+- Existing valid same-agency version 1 ADMIN assignments receive only the three named B087 read capabilities without a stored assignment migration; writes and B086 Activity remain version gated, and Home payloads stay bounded.
 - No application code, production data, deployment, IAM, credential, or deferred calculation change accompanies this source PR.
 
 ---
