@@ -107,13 +107,22 @@ export function HomeAgencySection() {
   const shownReporting = loadedKey === fetchKey ? reporting : null;
   const canReport = clientCanReport && shownReporting?.editorAccess.reports === true;
   return <>
-    <section aria-label="Agency progress" className="august-section">
-      <div className="section-heading"><p className="section-heading__eyebrow">Agency progress</p>
-        <h2>Agency actuals</h2></div>
+    {personal.kind === "resolved" ? <HomeActivityRepositoryStatus /> : null}
+    {role === "REP" && personal.kind === "resolved" && shownActuals?.ownGoal ?
+      <section aria-label="Individual official goals" className="august-section">
+        <div className="section-heading"><h2>Official goals for {personal.context.rep.displayName}</h2></div>
+        <div className={styles.card}>
+          <p>Monthly Sold Allstate Items: <strong>{shownActuals.ownGoal.monthlyItems ?? "Not configured"}</strong>
+            {shownActuals.ownGoal.positionName ? ` · ${shownActuals.ownGoal.positionName}` : ""}</p>
+          {shownActuals.ownGoal.daily ? <p>Daily pyramid: {shownActuals.ownGoal.daily.calls} calls, or {shownActuals.ownGoal.daily.policyQuotes} policy quotes, or {shownActuals.ownGoal.daily.soldPolicies} sold policies, or {shownActuals.ownGoal.daily.talkMinutes} minutes talk.</p> : null}
+        </div>
+      </section> : null}
+    <section aria-label="Agency progress" className={`august-section ${role === "REP" ? "home-agency-section--rep" : ""}`}>
+      {role === "REP" ? null : <div className="section-heading"><h2>Agency actuals</h2></div>}
       {error ? <p className={styles.error} role="alert">{error} <button onClick={() => { setError(""); void load().catch(() => setError("Agency actuals unavailable.")); }} type="button">Try again</button></p> : null}
       {notice ? <p className={styles.notice} role="status">{notice}</p> : null}
       {shownActuals ? <>
-        <ActualsCard actuals={shownActuals} />
+        <ActualsCard actuals={shownActuals} compact={role === "REP"} />
         <p>Monthly targets: Allstate {shownActuals.targets.allstateItems ?? "not set"} items · VC {shownActuals.targets.vcItems ?? "not set"} items.</p>
       </> : <p role="status">Loading agency actuals.</p>}
       {role === "ADMIN" ? <div className={styles.stack}>
@@ -125,7 +134,7 @@ export function HomeAgencySection() {
         }}>Agency settings and targets</Link></p>
       </div> : null}
     </section>
-    {personal.kind === "resolved" && shownActuals?.ownGoal ? <section aria-label="Individual official goals" className="august-section">
+    {role !== "REP" && personal.kind === "resolved" && shownActuals?.ownGoal ? <section aria-label="Individual official goals" className="august-section">
       <div className="section-heading"><p className="section-heading__eyebrow">Individual goals</p>
         <h2>Official goals for {personal.context.rep.displayName}</h2></div>
       <div className={styles.card}>
@@ -134,6 +143,5 @@ export function HomeAgencySection() {
         {shownActuals.ownGoal.daily ? <p>Daily pyramid: {shownActuals.ownGoal.daily.calls} calls, or {shownActuals.ownGoal.daily.policyQuotes} policy quotes, or {shownActuals.ownGoal.daily.soldPolicies} sold policies, or {shownActuals.ownGoal.daily.talkMinutes} minutes talk.</p> : null}
       </div>
     </section> : null}
-    {personal.kind === "resolved" ? <HomeActivityRepositoryStatus /> : null}
   </>;
 }

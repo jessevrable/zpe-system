@@ -75,7 +75,7 @@ export function PeriodSummaryCard({ rollup }: { rollup: PeriodMetricRollup }) {
   const totals = rollup.totals;
 
   return (
-    <article className={`august-card stats-period-card ${totals.kind === "computed" ? "august-card--safe" : "august-card--info"}`}>
+    <article className={`august-card stats-period-card ${rollup.rows.length === 0 ? "stats-period-card--empty" : ""} ${totals.kind === "computed" ? "august-card--safe" : "august-card--info"}`}>
       <div className="august-card__head">
         <div>
           <span className="august-card__eyebrow">{rollup.period.label}</span>

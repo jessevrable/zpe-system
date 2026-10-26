@@ -13,6 +13,7 @@ import {
 } from "../server/agency-setup/performance-domain";
 import { loadAgencyReport, loadPerformance, savePerformance, PerformanceApiError, type AgencyActuals,
   type ReportingPerformance, type SetupPerformance } from "./performance-api";
+import { formatAgencyMonth, formatEffectiveMonth } from "./month-label";
 import styles from "./performance.module.css";
 
 type SaveCommand = Parameters<typeof savePerformance>[0];
@@ -28,8 +29,8 @@ function MonthSelect({ current, value, onChange }: { current: string; value: str
   return <label className={styles.field}>Apply goal change
     <select onChange={(event) => onChange(event.target.value)} value={value}>
       {!choices.some((choice) => choice.value === value) ?
-        <option disabled value={value}>Earlier draft period ({value}) - choose a new month</option> : null}
-      {choices.map((choice) => <option key={choice.value} value={choice.value}>{choice.label} ({choice.value})</option>)}
+        <option disabled value={value}>Earlier draft period ({formatAgencyMonth(value)}) - choose a new month</option> : null}
+      {choices.map((choice) => <option key={choice.value} value={choice.value}>{choice.label} ({formatAgencyMonth(choice.value)})</option>)}
     </select>
   </label>;
 }
@@ -157,15 +158,15 @@ function TargetsEditor({ data, onSave, busy }: { data: SetupPerformance; onSave:
     {dirty && !draft.conflict ? <button disabled={busy} onClick={draft.discard} type="button">Discard unsaved target changes</button> : null}
   </form>;
 }
-export function ActualsCard({ actuals }: { actuals: AgencyActuals }) {
+export function ActualsCard({ actuals, compact = false }: { actuals: AgencyActuals; compact?: boolean }) {
   const [showWarning, setShowWarning] = useState(false);
-  return <section className={styles.card}>
-    <h2>Agency actuals · {actuals.month}</h2>
+  return <section className={`${styles.card} ${compact ? styles.compactActuals : ""}`}>
+    <h2>Agency actuals · {formatAgencyMonth(actuals.month)}</h2>
     <div className={styles.metricRow}>
       <div className={styles.metric}><span>Allstate items</span><strong>{actuals.allstate.items}</strong>
         <span>{actuals.allstate.officialReport ? `Official through ${actuals.allstate.coverageDate} + ${actuals.allstate.additions} saved since` : "Saved Activity only; no official report yet"}</span></div>
-      <div className={styles.metric}><span>VC items</span><strong>{actuals.vc.items}</strong>
-        <span>{actuals.vc.officialReport ? `Reported through ${actuals.vc.coverageDate}` : "No VC report yet"}</span></div>
+      <div className={styles.metric}><span>VC items</span><strong>{actuals.vc.officialReport ? actuals.vc.items : "—"}</strong>
+        <span>{actuals.vc.officialReport ? `Reported through ${actuals.vc.coverageDate}` : "Not reported"}</span></div>
     </div>
     {actuals.vc.mayLagAllstate ? <div className={styles.actions}>
       <button aria-describedby="vc-freshness-note" aria-label="VC reporting freshness" className={styles.lagButton}
@@ -333,6 +334,59 @@ function HolidaysEditor({ data, onSave, busy }: { data: SetupPerformance; onSave
     ))}</ul>
   </section>;
 }
+function PositionReadOnly({ data }: { data: SetupPerformance }) {
+  const current = data.actuals.month;
+  const following = nextMonth(current);
+  return <div className={styles.stack}>
+    {data.positions.map((position) => {
+      const now = selectDated(position.history, current);
+      const next = selectDated(position.history, following);
+      return <section className={styles.card} key={position.id}>
+        <h2>{position.name}</h2>
+        <p>Performance position only; security access is separate.</p>
+        <p>{formatAgencyMonth(current)}: <strong>{now?.monthlyItems ?? "Not configured"}</strong> monthly Sold Allstate Items.</p>
+        <p>{formatAgencyMonth(following)}: <strong>{next?.monthlyItems ?? "Not configured"}</strong> monthly Sold Allstate Items.</p>
+        {now ? <p>Daily pyramid: {now.daily.calls} calls, or {now.daily.policyQuotes} quotes, or {now.daily.soldPolicies} sold policies, or {now.daily.talkMinutes} talk minutes.</p> : null}
+        <h3>Saved defaults history</h3>
+        <ul className={styles.list}>{position.history.map((entry) =>
+          <li key={entry.effectiveMonth}>{formatEffectiveMonth(entry.effectiveMonth)}: {entry.value.monthlyItems} monthly items;
+            {entry.value.daily.calls} calls, {entry.value.daily.policyQuotes} quotes, {entry.value.daily.soldPolicies} sold policies,
+            {entry.value.daily.talkMinutes} talk minutes daily.</li>)}</ul>
+      </section>;
+    })}
+  </div>;
+}
+function SettingsReadOnly({ data }: { data: SetupPerformance }) {
+  const current = data.actuals.month;
+  const following = nextMonth(current);
+  const targets = selectDated(data.targets.history, current);
+  const nextTargets = selectDated(data.targets.history, following);
+  return <div className={styles.stack}>
+    <ActualsCard actuals={data.actuals} />
+    <section className={styles.card}>
+      <h2>Agency monthly targets</h2>
+      <p>{formatAgencyMonth(current)}: Allstate {targets?.allstateItems ?? "not set"} items; VC {targets?.vcItems ?? "not set"} items.</p>
+      <p>{formatAgencyMonth(following)}: Allstate {nextTargets?.allstateItems ?? "not set"} items; VC {nextTargets?.vcItems ?? "not set"} items.</p>
+      <h3>Saved target history</h3>
+      <ul className={styles.list}>{data.targets.history.map((entry) =>
+        <li key={entry.effectiveMonth}>{formatEffectiveMonth(entry.effectiveMonth)}: Allstate {entry.value.allstateItems ?? "not set"} items;
+          VC {entry.value.vcItems ?? "not set"} items.</li>)}</ul>
+    </section>
+    <section className={styles.card}>
+      <h2>Current month report history</h2>
+      {data.reports.length ? <ul className={styles.list}>{data.reports.map((report) =>
+        <li key={report.stream + report.submissionDay}>{report.stream}: {report.items} items through {report.coverageDate};
+          submitted {report.submissionDay}{report.correctionCount ? `; ${report.correctionCount} correction(s)` : ""}.</li>)}</ul> :
+        <p>No agency reports saved for this month.</p>}
+    </section>
+    <section className={styles.card}>
+      <h2>Named holidays</h2>
+      <p>These dates do not change pyramid or pacing calculations.</p>
+      {data.holidays.length ? <ul className={styles.list}>{[...data.holidays].sort((a, b) => a.date.localeCompare(b.date)).map((holiday) =>
+        <li key={holiday.date}>{holiday.date}: {holiday.name}</li>)}</ul> : <p>No named holidays saved.</p>}
+    </section>
+  </div>;
+}
 export function PerformanceSetupClient({ mode }: { mode: "positions" | "settings" }) {
   const agencyDay = getAgencyCalendarDate(useAgencyDateClock());
   const { state } = useAuthSession();
@@ -346,6 +400,10 @@ export function PerformanceSetupClient({ mode }: { mode: "positions" | "settings
     data?.editorAccess.targets && data?.editorAccess.holidays && data?.editorAccess.reports;
   const canEdit = serverCanEdit === true && state.kind === "authenticated" && state.context.role === "ADMIN" &&
     state.context.capabilities.includes(mode === "positions" ? "MANAGE_PERFORMANCE_POSITIONS" : "MANAGE_AGENCY_GOALS");
+  const canReport = mode === "settings" && data?.editorAccess.reports === true &&
+    state.kind === "authenticated" && state.context.role === "ADMIN" &&
+    state.context.capabilities.includes("SUBMIT_AGENCY_ALLSTATE_REPORT") &&
+    state.context.capabilities.includes("SUBMIT_AGENCY_VC_REPORT");
   const [loading, setLoading] = useState(true);
   const [refreshRequired, setRefreshRequired] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -436,7 +494,7 @@ export function PerformanceSetupClient({ mode }: { mode: "positions" | "settings
     return true;
   }
   return <main className={styles.root}>
-    <header className={styles.topbar}>
+    <header className={`${styles.topbar} agency-topbar`}>
       <SurfaceBrand onNavigate={navigate} /><SurfaceNavigation activeId="agencySetup" onNavigate={navigate} />
       <AuthControls onSignOutRequest={requestSignOut} />
     </header>
@@ -457,9 +515,9 @@ export function PerformanceSetupClient({ mode }: { mode: "positions" | "settings
         loading ? <p role="status">Loading saved setup…</p> : !data ?
           <button className={styles.button} onClick={() => void load().catch(() => setError("Setup unavailable."))} type="button">Try again</button> :
         !canEdit ? <div className={styles.stack}>
-          {mode === "settings" ? <ActualsCard actuals={data.actuals} /> :
-            <p>{data.positions.map((position) => position.name).join(", ")}</p>}
-          <p role="status">This Admin account can view Setup, but its current role assignment does not authorize performance changes. An authorized Admin must update the role assignment in People before these controls are available.</p>
+          {mode === "settings" ? <SettingsReadOnly data={data} /> : <PositionReadOnly data={data} />}
+          {canReport ? <ReportEditor busy={busy || stale} data={data} key={"reports:" + data.actuals.today + ":" + data.reports.map((item) => item.version).join(",")} onSave={save} /> : null}
+          <p role="status">This Admin account can view Setup, but its current role assignment does not authorize {canReport ? "target, holiday, or position changes" : "performance changes"}. An authorized Admin must update the role assignment in People before those controls are available.</p>
         </div> : mode === "positions" ? <div className={styles.stack}>
           <p>Initial positions: Executive Service Manager and Executive Account Manager. Both start at 40 monthly items.</p>
           <div className={styles.grid}>{data.positions.map((position) => <PositionEditor busy={busy || stale}

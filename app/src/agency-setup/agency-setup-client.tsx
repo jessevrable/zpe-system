@@ -1183,8 +1183,9 @@ export function AgencySetupClient() {
                 ) : null}
 
                 <div className={styles.formIntro}>
-                  <strong>Complete this user&apos;s setup</strong>
-                  <p>Fields marked <span className={styles.requiredMark}>Required</span> must be filled before saving. Rep fields are required for Reps and for Admins who turn on Rep participation.</p>
+                   <strong>{selectedUser.state === "ACTIVE" && !selectedUser.repSetupIssue ?
+                     "Review this user's setup" : "Complete this user's setup"}</strong>
+                   <p>Fields marked <span className={styles.requiredMark}>Required</span> must be filled before saving. Rep fields are required for Reps and for Admins who turn on Rep participation.</p>
                 </div>
                 <ValidationSummary className={styles.validationSummary} errors={fieldErrors} fields={EDITOR_FIELDS} title="Check the fields below" />
                 {saveError ? <div className={styles.saveError} role="alert">{saveError}</div> : null}

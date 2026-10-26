@@ -26,7 +26,6 @@ function UnavailableDataSection({ id, title, body }: { id: string; title: string
   return (
     <section className="august-section" aria-labelledby={`${id}-unavailable-title`}>
       <div className="section-heading">
-        <p className="section-heading__eyebrow">Source unavailable</p>
         <h2 id={`${id}-unavailable-title`}>{title}</h2>
         <p className="section-heading__summary">{body}</p>
       </div>
@@ -206,9 +205,9 @@ export function AugustMvpSurfacePage({ surfaceId }: AugustMvpSurfacePageProps) {
             <RepStatsPanel />
           </ProtectedPersonalAccess>
         ) : surfaceId === "leaderboard" ? (
-          <UnavailableDataSection id="leaderboard" title="Standings unavailable" body="There is no connected, authorized source for the current competition, eligible participants, scores, or standings. No rank is shown until those inputs are configured and verified." />
+          <UnavailableDataSection id="leaderboard" title="Standings unavailable" body="Competition standings are not available yet." />
         ) : surfaceId === "operatingOverview" ? (
-          <UnavailableDataSection id="operating-overview" title="Operating figures unavailable" body="There is no connected, authorized agency progress or assigned-team source for this view. Agency totals, support metrics, and the competition podium cannot be shown yet." />
+          <UnavailableDataSection id="operating-overview" title="Operating figures unavailable" body="Operating figures are not available yet." />
         ) : (
           <>
             <SurfaceSnapshotSection surfaceId={surfaceId} />

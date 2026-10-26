@@ -42,7 +42,10 @@ import { AgencySetupClient } from "./src/agency-setup/agency-setup-client";
 import { AdminTemplateUpgradePanel } from "./src/agency-setup/admin-template-upgrade-panel";
 const admin = {id:"qa-admin",setupVersion:1,displayName:"Sample Admin",approvedGoogleEmail:"admin@example.com",role:"ADMIN",repParticipation:false,accessSetting:"READY_FOR_FIRST_SIGN_IN",state:"ACTIVE",provider:{linked:true,status:"LINKED"},repProfile:null,validationIssues:[]};
 const manager = {id:"qa-manager",setupVersion:1,displayName:"Sample Manager",approvedGoogleEmail:"manager@example.com",role:"MANAGER",repParticipation:false,accessSetting:"READY_FOR_FIRST_SIGN_IN",state:"AWAITING_FIRST_SIGN_IN",provider:{linked:false,status:"UNLINKED"},repProfile:null,validationIssues:[]};
-const upgradeGrants=["VIEW_REP_ACTIVITY","AMEND_ACTIVITY","EDIT_OFFICIAL_REP_GOALS","MANAGE_AGENCY_GOALS","MANAGE_PERFORMANCE_POSITIONS","ASSIGN_PERFORMANCE_POSITION_TO_REP","MANAGE_AGENCY_HOLIDAY_LIST","SUBMIT_AGENCY_ALLSTATE_REPORT","SUBMIT_AGENCY_VC_REPORT"].map(permission=>({permission,scope:"ALL_REPS"}));
+const upgradeGrants=["VIEW_REP_ACTIVITY","AMEND_ACTIVITY","EDIT_OFFICIAL_REP_GOALS","MANAGE_AGENCY_GOALS","MANAGE_PERFORMANCE_POSITIONS","ASSIGN_PERFORMANCE_POSITION_TO_REP","MANAGE_AGENCY_HOLIDAY_LIST"].map(permission=>({
+  permission,scope:permission==="MANAGE_AGENCY_GOALS"?"AGENCY_AGGREGATE":
+    ["MANAGE_PERFORMANCE_POSITIONS","MANAGE_AGENCY_HOLIDAY_LIST"].includes(permission)?"SYSTEM":"ALL_REPS",
+}));
 const legacy={...admin,id:"qa-legacy",displayName:"Legacy Admin",approvedGoogleEmail:"legacy@example.com",setupVersion:3,templateVersion:1};
 const payload = {users:location.search.includes("upgrade=1")?[admin,manager,legacy]:[admin,manager],adminTemplateUpgrade:{fromVersion:1,toVersion:2,grants:upgradeGrants},roles:[],summary:{activeUsers:1,awaitingFirstSignIn:1,inactiveUsers:0,setupIssues:0,activeRepProfiles:0,missingRepSetup:0}};
 const hasPersonalRep = location.search.includes("personal=1");
@@ -112,6 +115,15 @@ window.__qa={requests:[],role:location.search.includes("role=rep")?"REP":"ADMIN"
   hasPersonalRep:location.search.includes("role=rep")||location.search.includes("personal=1"),
   legacyAdmin:location.search.includes("legacy=1"),postMode:"fail",
   performance:{positions,assignments:{},repGoals:{},targets:{version:0,history:[]},holidays:[],reports:[],actuals}};
+if(location.search.includes("read=1")){
+  window.__qa.performance.assignments["rep-qa"]={version:1,history:[{effectiveMonth:"2026-09",value:"executive-account-manager"}]};
+  window.__qa.performance.repGoals["rep-qa"]={version:1,history:[{effectiveMonth:"2026-10",value:{monthlyItems:52,daily:null}}]};
+  window.__qa.performance.targets={version:1,history:[{effectiveMonth:"2026-10",value:{allstateItems:400,vcItems:30}}]};
+  window.__qa.performance.holidays=[{date:"2026-12-25",name:"Christmas",active:true,version:1}];
+  window.__qa.performance.reports=[{stream:"VC",items:0,submissionDay:"2026-10-22",coverageDate:"2026-10-21",periodMonth:"2026-10",version:1,correctionCount:0}];
+}
+if(location.search.includes("vcMissing=1")) window.__qa.performance.actuals.vc={items:0,coverageDate:null,officialReport:false,mayLagAllstate:true};
+if(location.search.includes("vcZero=1")) window.__qa.performance.actuals.vc={items:0,coverageDate:"2026-10-21",officialReport:true,mayLagAllstate:false};
 window.__qa.navigate=(href)=>{history.pushState({},"",href);window.dispatchEvent(new Event("qa:navigate"));};
 window.fetch=async(input,init={})=>{
   const method=init.method||"GET";
@@ -132,7 +144,7 @@ window.fetch=async(input,init={})=>{
     if(window.__qa.failNextPerformanceGet){window.__qa.failNextPerformanceGet=false;
       return json({ok:false,reason:"AGENCY_PERFORMANCE_UNAVAILABLE"},503);}
     const canEdit=!(window.__qa.legacyAdmin||window.__qa.serverEditRevoked);
-    const editorAccess={positions:canEdit,targets:canEdit,holidays:canEdit,reports:canEdit};
+    const editorAccess={positions:canEdit,targets:canEdit,holidays:canEdit,reports:!window.__qa.serverEditRevoked};
     if(performanceView==="setup") return json({ok:true,...window.__qa.performance,editorAccess},200);
     if(performanceView==="reporting") return json({ok:true,reports:window.__qa.performance.reports,actuals:window.__qa.performance.actuals,editorAccess},200);
     return json({ok:true,...window.__qa.performance.actuals},200);
@@ -220,7 +232,7 @@ async function prepareFixture(outDir, source = entry) {
             : name === "navigation"
                ? 'export function useRouter(){return {push(href){window.__qa.routerPaths.push(href);history.pushState({},"",href);window.dispatchEvent(new Event("qa:navigate"));}}}'
             : name === "auth"
-              ? 'import React from "react"; export function useAuthSession(){const role=window.__qa.role||"ADMIN";const reads=["VIEW_AGENCY_SETUP","VIEW_REP_PROFILE","VIEW_REP_OFFICIAL_GOALS","VIEW_AGENCY_GOALS","VIEW_AGENCY_ITEM_TOTAL"];const capabilities=role==="REP"?["VIEW_HOME_REP_MODE","VIEW_OWN_GOALS"]:window.__qa.legacyAdmin?reads:[...reads,"VIEW_REP_ACTIVITY","MANAGE_PERFORMANCE_POSITIONS","MANAGE_AGENCY_GOALS","EDIT_OFFICIAL_REP_GOALS","ASSIGN_PERFORMANCE_POSITION_TO_REP","SUBMIT_AGENCY_ALLSTATE_REPORT","SUBMIT_AGENCY_VC_REPORT"];return {state:{kind:"authenticated",context:{role,capabilities,user:{id:"qa-admin",agencyId:"qa-agency"},...(role==="REP"?{rep:{id:"rep-qa",displayName:"Sample Rep"}}:{})}},refreshSession:async()=>{}}}; export function resolveAuthenticatedPersonalRepContext(){return window.__qa.hasPersonalRep?{kind:"resolved",context:{rep:{id:"rep-qa",displayName:"Sample Rep"}}}:{kind:"protected"};} export function AuthControls({onSignOutRequest}){return React.createElement("button",{type:"button",onClick:()=>onSignOutRequest?.(async()=>{window.__qa.signOutCalls=(window.__qa.signOutCalls||0)+1;await new Promise(resolve=>setTimeout(resolve,30));window.dispatchEvent(new Event("zpe:performance-drafts-clear"));const event=new Event("beforeunload",{cancelable:true});window.dispatchEvent(event);window.__qa.signOutPrevented=event.defaultPrevented;})},"Sign out");}'
+              ? 'import React from "react"; export function useAuthSession(){const role=window.__qa.role||"ADMIN";const reads=["VIEW_AGENCY_SETUP","VIEW_REP_PROFILE","VIEW_REP_OFFICIAL_GOALS","VIEW_AGENCY_GOALS","VIEW_AGENCY_ITEM_TOTAL"];const reports=["SUBMIT_AGENCY_ALLSTATE_REPORT","SUBMIT_AGENCY_VC_REPORT"];const capabilities=role==="REP"?["VIEW_HOME_REP_MODE","VIEW_OWN_GOALS"]:window.__qa.legacyAdmin?[...reads,...reports]:[...reads,...reports,"VIEW_REP_ACTIVITY","MANAGE_PERFORMANCE_POSITIONS","MANAGE_AGENCY_GOALS","EDIT_OFFICIAL_REP_GOALS","ASSIGN_PERFORMANCE_POSITION_TO_REP"];return {state:{kind:"authenticated",context:{role,capabilities,user:{id:"qa-admin",agencyId:"qa-agency"},...(role==="REP"?{rep:{id:"rep-qa",displayName:"Sample Rep"}}:{})}},refreshSession:async()=>{}}}; export function resolveAuthenticatedPersonalRepContext(){return window.__qa.hasPersonalRep?{kind:"resolved",context:{rep:{id:"rep-qa",displayName:"Sample Rep"}}}:{kind:"protected"};} export function AuthControls({onSignOutRequest}){return React.createElement("button",{type:"button",onClick:()=>onSignOutRequest?.(async()=>{window.__qa.signOutCalls=(window.__qa.signOutCalls||0)+1;await new Promise(resolve=>setTimeout(resolve,30));window.dispatchEvent(new Event("zpe:performance-drafts-clear"));const event=new Event("beforeunload",{cancelable:true});window.dispatchEvent(event);window.__qa.signOutPrevented=event.defaultPrevented;})},"Sign out");}'
               : name === "agency-clock"
                 ? 'import {useEffect,useState} from "react";export function useAgencyDateClock(){const [now,setNow]=useState(()=>new Date(window.__qa.agencyNow||"2026-10-23T12:00:00Z"));useEffect(()=>{const refresh=()=>setNow(new Date(window.__qa.agencyNow));window.addEventListener("qa:daychange",refresh);return()=>window.removeEventListener("qa:daychange",refresh)},[]);return now;}'
               : name === "personal-home"
@@ -608,7 +620,7 @@ test("loss of Admin edit permission clears the affected tab draft", browserTestO
     'document.querySelector("form[data-position-id=executive-service-manager]")!==null');
   await setSelectorValue(evaluate, 'form[data-position-id=executive-service-manager] input[type=number]', "55");
   await evaluate('window.__qa.legacyAdmin=true;window.__qa.navigate("/agency-setup/settings");true');
-  await waitFor(evaluate, 'document.body.innerText.includes("does not authorize performance changes")', "read-only Admin view");
+  await waitFor(evaluate, 'document.body.innerText.includes("does not authorize target, holiday, or position changes")', "read-only Admin view");
   await evaluate('window.__qa.legacyAdmin=false;window.__qa.navigate("/agency-setup/positions");true');
   await waitFor(evaluate, 'document.querySelector("form[data-position-id=executive-service-manager] input[type=number]")?.value==="40"', "draft cleared after edit permission loss");
 });
@@ -690,7 +702,7 @@ test("rendered People requires explicit peer Admin grant confirmation and retrie
   await evaluate('[...document.querySelectorAll(".userRow")].find(x=>x.innerText.includes("Legacy Admin")).click();true');
   await waitFor(evaluate, 'document.querySelector("[aria-label=\\"Admin permission template upgrade\\"]")!==null', "legacy Admin upgrade panel");
   assert.equal(await evaluate('document.documentElement.scrollWidth<=document.documentElement.clientWidth'), true);
-  assert.equal(await evaluate('document.querySelectorAll("[aria-label=\\"Admin permission template upgrade\\"] li").length'), 9);
+  assert.equal(await evaluate('document.querySelectorAll("[aria-label=\\"Admin permission template upgrade\\"] li").length'), 7);
   const button = '[aria-label="Admin permission template upgrade"] button';
   assert.equal(await evaluate(`document.querySelector(${JSON.stringify(button)}).disabled`), true);
   await evaluate('document.querySelector("[aria-label=\\"Admin permission template upgrade\\"] input[type=checkbox]").click();true');
@@ -762,6 +774,9 @@ test("rendered Home shows agency actuals for Rep and Admin without non-rep perso
   const rep = await launch(await getPerformanceFixture(), "/?role=rep", t,
     'document.body?.innerText.includes("Agency actuals")');
   await waitFor(rep.evaluate, 'document.body.innerText.includes("Official goals for Sample Rep")', "Rep official goals");
+  assert.equal(await rep.evaluate(`document.querySelector('[data-personal-home]').compareDocumentPosition(document.querySelector('section[aria-label="Agency progress"]')) & Node.DOCUMENT_POSITION_FOLLOWING`), 4);
+  assert.equal(await rep.evaluate(`document.querySelector('section[aria-label="Individual official goals"]').compareDocumentPosition(document.querySelector('section[aria-label="Agency progress"]')) & Node.DOCUMENT_POSITION_FOLLOWING`), 4);
+  assert.equal(await rep.evaluate(`document.querySelectorAll('section[aria-label="Agency progress"] .section-heading').length`), 0);
   assert.equal(await rep.evaluate('document.querySelector("[data-personal-home]")!==null'), true);
   assert.equal(await rep.evaluate('document.body.innerText.includes("Update reported actuals")'), false);
   assert.deepEqual(await rep.evaluate('window.__qa.requests.filter(x=>x.method==="GET").map(x=>x.url)'),
@@ -774,17 +789,89 @@ test("rendered Home shows agency actuals for Rep and Admin without non-rep perso
     ["/api/agency-performance?view=reporting"]);
 });
 
-test("legacy Admin sees agency actuals without unavailable save controls", browserTestOptions, async (t) => {
+test("legacy Admin can update agency actuals while other Setup controls remain read-only", browserTestOptions, async (t) => {
   if (!browserPath || typeof WebSocket === "undefined") return t.skip("Requires local Edge/Chrome and Node WebSocket support.");
   const { evaluate } = await launch(await getPerformanceFixture(), "/?view=settings&legacy=1", t,
-    'document.body?.innerText.includes("current role assignment does not authorize performance changes")');
+    'document.body?.innerText.includes("current role assignment does not authorize target, holiday, or position changes")');
   assert.equal(await evaluate('document.body.innerText.includes("Agency actuals")'), true);
-  assert.equal(await evaluate('document.querySelector("form[data-report-editor]")===null'), true);
+  assert.equal(await evaluate('document.querySelector("form[data-report-editor]")!==null'), true);
+  assert.equal(await evaluate('document.querySelector("form[data-target-editor]")===null'), true);
   const home = await launch(await getPerformanceFixture(), "/?legacy=1", t,
-    'document.body?.innerText.includes("current role assignment does not authorize report updates")');
+    'document.body?.innerText.includes("Update reported actuals")');
   assert.deepEqual(await home.evaluate('window.__qa.requests.filter(x=>x.method==="GET").map(x=>x.url)'),
-    ["/api/agency-performance?view=summary"]);
-  assert.equal(await home.evaluate('document.querySelector("form[data-report-editor]")===null'), true);
+    ["/api/agency-performance?view=reporting"]);
+  assert.equal(await home.evaluate('document.querySelector("form[data-report-editor]")!==null'), true);
+});
+
+test("legacy Admin sees saved position, goals and history without edit controls", browserTestOptions, async (t) => {
+  if (!browserPath || typeof WebSocket === "undefined") return t.skip("Requires local Edge/Chrome and Node WebSocket support.");
+  const positions = await launch(await getPerformanceFixture(), "/?view=positions&legacy=1&read=1", t,
+    'document.body?.innerText.includes("Saved defaults history")');
+  const positionText = await positions.evaluate('document.body.innerText');
+  assert.match(positionText, /Executive Account Manager/);
+  assert.match(positionText, /October, 2026/);
+  assert.match(positionText, /250 calls/);
+  assert.equal(await positions.evaluate('document.querySelector("form[data-position-id]")===null'), true);
+  const settings = await launch(await getPerformanceFixture(), "/?view=settings&legacy=1&read=1", t,
+    'document.body?.innerText.includes("Saved target history")');
+  const settingsText = await settings.evaluate('document.body.innerText');
+  assert.match(settingsText, /Allstate 400 items; VC 30 items/);
+  assert.match(settingsText, /Christmas/);
+  assert.match(settingsText, /VC: 0 items through 2026-10-21/);
+  assert.equal(await settings.evaluate('document.querySelector("form[data-report-editor]")!==null'), true);
+  const person = await launch(await getPerformanceFixture(), "/?view=person&legacy=1&read=1", t,
+    'document.body?.innerText.includes("Saved individual goal history")');
+  const personText = await person.evaluate('document.body.innerText');
+  assert.match(personText, /Executive Account Manager/);
+  assert.match(personText, /monthly Sold Allstate Items 52/);
+  assert.equal(await person.evaluate('document.querySelector("form[data-person-goal]")===null'), true);
+});
+
+test("People setup guidance follows saved completion while Save and Discard follow draft state", browserTestOptions, async (t) => {
+  if (!browserPath || typeof WebSocket === "undefined") return t.skip("Requires local Edge/Chrome and Node WebSocket support.");
+  const { evaluate } = await launch(await getFixture(), "/?direct=1", t,
+    'Boolean(document.getElementById("setup-name"))');
+  assert.match(await evaluate('document.querySelector(".formIntro strong")?.textContent'), /Review this user's setup/);
+  assert.equal(await evaluate('document.querySelector(".saveBar")===null'), true);
+  await setField(evaluate, "setup-name", "Edited Admin");
+  await waitFor(evaluate, 'Boolean(document.querySelector(".saveBar"))', "dirty People draft actions");
+  assert.equal(await evaluate('[...document.querySelectorAll(".saveBar button")].some(x=>x.textContent==="Save changes")'), true);
+  await evaluate('[...document.querySelectorAll(".saveBar button")].find(x=>x.textContent==="Discard").click();true');
+  await waitFor(evaluate, '!document.querySelector(".saveBar")', "discarded People draft");
+  await evaluate('document.querySelectorAll(".userRow")[1].click();true');
+  await waitFor(evaluate, 'document.getElementById("selected-user-title")?.textContent==="Sample Manager"', "incomplete user selection");
+  assert.match(await evaluate('document.querySelector(".formIntro strong")?.textContent'), /Complete this user's setup/);
+});
+
+test("shared navigation aligns across both Setup shells at desktop and narrow widths", browserTestOptions, async (t) => {
+  if (!browserPath || typeof WebSocket === "undefined") return t.skip("Requires local Edge/Chrome and Node WebSocket support.");
+  const people = await launch(await getFixture(), "/?direct=1", t, 'Boolean(document.querySelector(".agency-topbar"))');
+  const positions = await launch(await getPerformanceFixture(), "/?view=positions", t, 'Boolean(document.querySelector(".agency-topbar"))');
+  for (const width of [1440, 390]) {
+    const bars = [];
+    for (const surface of [people, positions]) {
+      await surface.cdp("Emulation.setDeviceMetricsOverride", { width, height: 900, deviceScaleFactor: 1, mobile: width < 600 });
+      bars.push(await surface.evaluate(`(() => { const bar=document.querySelector('.agency-topbar,.august-topbar').getBoundingClientRect();
+        return {left:bar.left,right:bar.right,page:document.documentElement.scrollWidth,viewport:document.documentElement.clientWidth}; })()`));
+    }
+    for (const bar of bars) assert.ok(bar.page <= bar.viewport, `Navigation must not widen ${width}px page: ${JSON.stringify(bars)}`);
+    assert.ok(bars.every((bar) => Math.abs(bar.left - bars[0].left) <= 1 && Math.abs(bar.right - bars[0].right) <= 1),
+      `Navigation alignment differs at ${width}px: ${JSON.stringify(bars)}`);
+  }
+});
+
+test("VC not reported is distinct from a saved zero report on Home and Settings", browserTestOptions, async (t) => {
+  if (!browserPath || typeof WebSocket === "undefined") return t.skip("Requires local Edge/Chrome and Node WebSocket support.");
+  for (const view of ["home", "settings"]) {
+    const path = view === "home" ? "/" : "/?view=settings";
+    const separator = path.includes("?") ? "&" : "?";
+    const missing = await launch(await getPerformanceFixture(), path + separator + "vcMissing=1", t,
+      'document.body?.innerText.includes("Not reported")');
+    assert.match(await missing.evaluate('document.body.innerText'), /VC items\s+—\s+Not reported/);
+    const savedZero = await launch(await getPerformanceFixture(), path + separator + "vcZero=1", t,
+      'document.body?.innerText.includes("Reported through 2026-10-21")');
+    assert.match(await savedZero.evaluate('document.body.innerText'), /VC items\s+0\s+Reported through 2026-10-21/);
+  }
 });
 
 test("StrictMode effect replay reloads Setup and People after the first request is canceled", browserTestOptions, async (t) => {

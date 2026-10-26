@@ -332,7 +332,6 @@ export function roleHasPermissions(
   if (templateVersion === LEGACY_ROLE_TEMPLATE_VERSION &&
     required.some((permission) => permission === "VIEW_REP_ACTIVITY" || permission === "AMEND_ACTIVITY" ||
       ["EDIT_OFFICIAL_REP_GOALS", "MANAGE_AGENCY_GOALS", "MANAGE_PERFORMANCE_POSITIONS",
-        "SUBMIT_AGENCY_ALLSTATE_REPORT", "SUBMIT_AGENCY_VC_REPORT",
         "ASSIGN_PERFORMANCE_POSITION_TO_REP", "MANAGE_AGENCY_HOLIDAY_LIST"].includes(permission))) return false;
   const template = LOCKED_ROLE_TEMPLATES[role];
   return required.every((permission) => {

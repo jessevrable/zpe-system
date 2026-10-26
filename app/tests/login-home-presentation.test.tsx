@@ -60,7 +60,7 @@ test("full clean Home preserves loading, failed, missing, zero-only, and recorde
     assert.match(html, /No official target/);
     assert.match(html, /Daily target not configured/);
     assert.match(html, /Standings unavailable/);
-    assert.match(html, /Approved competition standings are not connected yet/);
+    assert.match(html, /Competition standings are not available yet/);
     assert.doesNotMatch(html, /Sample standings only|Current operational week/);
     assert.doesNotMatch(html, /hero-mountain|<img/);
   }

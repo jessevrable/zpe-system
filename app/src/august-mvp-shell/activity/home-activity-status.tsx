@@ -678,19 +678,16 @@ function GoalsSnapshotCard({
   );
 }
 
-function LeaderboardSnapshotCard({ focus }: { focus: ReturnType<typeof getFocus> }) {
+function LeaderboardSnapshotCard() {
   return (
-    <article className="home-mini-card home-mini-card--secondary">
+    <article className="home-mini-card home-mini-card--secondary home-mini-card--leaderboard">
       <div className="home-card-heading--row">
         <div>
           <span className="home-section-kicker">Leaderboard Snapshot</span>
           <h3>Standings unavailable</h3>
         </div>
       </div>
-      <p>
-        Approved competition standings are not connected yet.
-      </p>
-      <span className={`home-status-pill home-status-pill--${focus.tone}`}>Focus remains personal</span>
+      <p>Competition standings are not available yet.</p>
       <Link className="home-text-link" href="/leaderboard">
         Open Leaderboard
       </Link>
@@ -782,7 +779,7 @@ export function HomeProgressOverview({ displayName, progressModel, storageKind, 
           planningProgress={privatePlanningProgress}
           targetValue={targetValue}
         />
-        <LeaderboardSnapshotCard focus={focus} />
+        <LeaderboardSnapshotCard />
       </div>
     </section>
   );

@@ -90,7 +90,7 @@ test("table date is pointer-accessible but Tab starts with editable values", () 
   const html = renderToStaticMarkup(table([selected]));
   assert.match(html, /class="activity-date-button"[^>]*tabindex="-1"/);
   assert.match(html, /aria-label="Calls for Oct 14"[^>]*type="text"/);
-  assert.match(html, /<summary aria-label="Definition of Calls">Calls<\/summary>/);
+  assert.match(html, /aria-label="Definition of Calls"/);
   assert.doesNotMatch(html, /Definition of Policy Quotes/);
 });
 
@@ -188,6 +188,23 @@ test("calendar day click retains drafts for its editor", () => {
   elements(tree).find((element) => element.type === "button" && text(element.props.children).startsWith("Oct 13"))?.props.onClick?.();
   assert.deepEqual(events, ["2026-10-13"]);
   assert.equal(JSON.stringify(days), before);
+});
+
+test("calendar cards prioritize four entered metrics and keep other values in day detail", () => {
+  const selected = day("2026-10-13", {
+    calls: "12345", policyQuotes: "5", talkTimeMinutes: "180",
+    soldAllstateItems: "12", soldPolicies: "2", financialServicesReferrals: "3",
+  });
+  const html = renderToStaticMarkup(calendar([selected], selected.dateKey));
+  assert.match(html, /Calls<\/span><strong>12,345/);
+  assert.match(html, /Quotes<\/span><strong>5/);
+  assert.match(html, /Talk<\/span><strong>180 min/);
+  assert.match(html, /SAI<\/span><strong>12/);
+  assert.doesNotMatch(html, /<span>Sold<\/span>|<span>FS<\/span>/);
+  assert.equal(selected.metrics.soldPolicies, "2");
+  assert.equal(selected.metrics.financialServicesReferrals, "3");
+  const blank = renderToStaticMarkup(calendar([day(today, { calls: "0", policyQuotes: "0", talkTimeMinutes: "0", soldAllstateItems: "0" })], today));
+  assert.doesNotMatch(blank, /activity-day-card__metrics/);
 });
 
 test("future calendar dates remain review-only and table values stay disabled", () => {

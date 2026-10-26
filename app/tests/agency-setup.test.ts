@@ -4,6 +4,7 @@ import { createRequire } from "node:module";
 import { delimiter, resolve } from "node:path";
 import test from "node:test";
 import { currentPerformanceEditorAccess } from "../src/server/agency-setup/performance-read-access";
+import { formatAgencyMonth, formatEffectiveMonth } from "../src/agency-setup/month-label";
 import type { DecodedIdToken } from "firebase-admin/auth";
 import type { Firestore } from "firebase-admin/firestore";
 import { FieldPath, FieldValue } from "firebase-admin/firestore";
@@ -452,6 +453,13 @@ function legacyUpgradeInput(requestId = randomUUID()) {
   };
 }
 
+test("agency month labels are display-only and retain valid period keys", () => {
+  assert.equal(formatAgencyMonth("2026-10"), "October, 2026");
+  assert.equal(formatAgencyMonth("2027-01"), "January, 2027");
+  assert.equal(formatAgencyMonth("invalid"), "invalid");
+  assert.equal(formatEffectiveMonth("0000-01"), "Initial default");
+});
+
 test("explicit peer Admin upgrade grants exactly the locked v2 delta with one atomic audit", async () => {
   const firestore = agencySetupStore();
   seedLegacyAdmin(firestore);
@@ -476,7 +484,7 @@ test("explicit peer Admin upgrade grants exactly the locked v2 delta with one at
   assert.deepEqual(ADMIN_TEMPLATE_UPGRADE_GRANTS.map((entry) => entry.permission).sort(), [
     "AMEND_ACTIVITY", "ASSIGN_PERFORMANCE_POSITION_TO_REP", "EDIT_OFFICIAL_REP_GOALS",
     "MANAGE_AGENCY_GOALS", "MANAGE_AGENCY_HOLIDAY_LIST", "MANAGE_PERFORMANCE_POSITIONS",
-    "SUBMIT_AGENCY_ALLSTATE_REPORT", "SUBMIT_AGENCY_VC_REPORT", "VIEW_REP_ACTIVITY",
+    "VIEW_REP_ACTIVITY",
   ].sort());
   assert.deepEqual(await service.upgradeAdminTemplate(agencySetupActor, input), result);
   assert.equal(firestore.documents(AGENCY_SETUP_COLLECTIONS.auditEvents).length, 1);
@@ -2114,7 +2122,8 @@ test("Admin personal session DTO stays separately scoped and resets repositories
   assert.equal(legacyContext.capabilities.includes("VIEW_REP_ACTIVITY"), false);
   assert.equal(legacyContext.capabilities.includes("AMEND_ACTIVITY"), false);
   assert.equal(legacyContext.capabilities.includes("MANAGE_PERFORMANCE_POSITIONS"), false);
-  assert.equal(legacyContext.capabilities.includes("SUBMIT_AGENCY_ALLSTATE_REPORT"), false);
+  assert.equal(legacyContext.capabilities.includes("SUBMIT_AGENCY_ALLSTATE_REPORT"), true);
+  assert.equal(legacyContext.capabilities.includes("SUBMIT_AGENCY_VC_REPORT"), true);
   assert.equal(legacyContext.capabilities.includes("MANAGE_AGENCY_GOALS"), false);
   firestore.patch(AGENCY_SETUP_COLLECTIONS.roleAssignments, "admin-one", { status: "INACTIVE" });
   await assert.rejects(() => resolveAppWorkspace({ ok: true, user, email: "admin@example.com",
@@ -2339,4 +2348,42 @@ test("Agency performance writes are audited atomically, versioned, and limited t
   const otherAgency = await readAgencyReportingPerformance({ agencyId: "other-agency" }, db, now);
   assert.equal(otherAgency.reports.length, 0);
   assert.equal(otherAgency.actuals.allstate.items, 0);
+});
+
+test("legacy Admin can submit only agency reports with the existing audit and version rules", async () => {
+  const { writeAgencyPerformance } = await import("../src/server/agency-setup/performance-service");
+  const firestore = agencySetupStore();
+  const db = firestore as unknown as Firestore;
+  firestore.patch(AGENCY_SETUP_COLLECTIONS.roleAssignments, "admin-one", { templateVersion: 1 });
+  const now = new Date("2026-10-23T12:00:00Z");
+  const allstate = await writeAgencyPerformance(agencySetupActor, {
+    action: "REPORT", stream: "ALLSTATE", items: 90, expectedVersion: 0,
+  }, db, now);
+  const vc = await writeAgencyPerformance(agencySetupActor, {
+    action: "REPORT", stream: "VC", items: 18, coverageDate: "2026-10-20", expectedVersion: 0,
+  }, db, now);
+  assert.equal("coverageDate" in allstate && allstate.coverageDate, "2026-10-22");
+  assert.equal("coverageDate" in vc && vc.coverageDate, "2026-10-20");
+  const beforeDenied = firestore.snapshot();
+  await assert.rejects(() => writeAgencyPerformance(agencySetupActor, {
+    action: "TARGETS", expectedVersion: 0, effectiveMonth: "2026-11", allstateItems: 400, vcItems: 30,
+  }, db, now));
+  await assert.rejects(() => writeAgencyPerformance({
+    agencyId: "agency-one", userId: "user-one", providerUid: "rep-provider-uid",
+  }, { action: "REPORT", stream: "VC", items: 19, coverageDate: "2026-10-20", expectedVersion: 1,
+    reason: "Corrected count" }, db, now));
+  await assert.rejects(() => writeAgencyPerformance({ ...agencySetupActor, agencyId: "other-agency" }, {
+    action: "REPORT", stream: "VC", items: 19, coverageDate: "2026-10-20", expectedVersion: 1,
+    reason: "Corrected count" }, db, now));
+  assert.deepEqual(firestore.snapshot(), beforeDenied);
+  await assert.rejects(() => writeAgencyPerformance(agencySetupActor, {
+    action: "REPORT", stream: "ALLSTATE", items: 91, expectedVersion: 1,
+  }, db, now), (error: unknown) => (error as { reason?: string }).reason === "CORRECTION_REQUIRED");
+  const corrected = await writeAgencyPerformance(agencySetupActor, {
+    action: "REPORT", stream: "ALLSTATE", items: 91, expectedVersion: 1, reason: "Corrected count",
+  }, db, now);
+  assert.equal("correctionCount" in corrected && corrected.correctionCount, 1);
+  assert.equal(firestore.documents(AGENCY_SETUP_COLLECTIONS.auditEvents).length, 3);
+  assert.equal(firestore.documents(AGENCY_SETUP_COLLECTIONS.auditEvents).at(-1)?.reason, "Corrected count");
+  assert.equal(firestore.documents(AGENCY_SETUP_COLLECTIONS.roleAssignments)[0].templateVersion, 1);
 });
