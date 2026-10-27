@@ -39,7 +39,6 @@ const entry = String.raw`
 import React from "react";
 import { createRoot } from "react-dom/client";
 import { AgencySetupClient } from "./src/agency-setup/agency-setup-client";
-import { AdminTemplateUpgradePanel } from "./src/agency-setup/admin-template-upgrade-panel";
 const admin = {id:"qa-admin",setupVersion:1,displayName:"Sample Admin",approvedGoogleEmail:"admin@example.com",role:"ADMIN",repParticipation:false,accessSetting:"READY_FOR_FIRST_SIGN_IN",state:"ACTIVE",provider:{linked:true,status:"LINKED"},repProfile:null,validationIssues:[]};
 const manager = {id:"qa-manager",setupVersion:1,displayName:"Sample Manager",approvedGoogleEmail:"manager@example.com",role:"MANAGER",repParticipation:false,accessSetting:"READY_FOR_FIRST_SIGN_IN",state:"AWAITING_FIRST_SIGN_IN",provider:{linked:false,status:"UNLINKED"},repProfile:null,validationIssues:[]};
 const upgradeGrants=["VIEW_REP_ACTIVITY","AMEND_ACTIVITY","EDIT_OFFICIAL_REP_GOALS","MANAGE_AGENCY_GOALS","MANAGE_PERFORMANCE_POSITIONS","ASSIGN_PERFORMANCE_POSITION_TO_REP","MANAGE_AGENCY_HOLIDAY_LIST"].map(permission=>({
@@ -49,8 +48,7 @@ const upgradeGrants=["VIEW_REP_ACTIVITY","AMEND_ACTIVITY","EDIT_OFFICIAL_REP_GOA
 const legacy={...admin,id:"qa-legacy",displayName:"Legacy Admin",approvedGoogleEmail:"legacy@example.com",setupVersion:3,templateVersion:1};
 const payload = {users:location.search.includes("upgrade=1")?[admin,manager,legacy]:[admin,manager],adminTemplateUpgrade:{fromVersion:1,toVersion:2,grants:upgradeGrants},roles:[],summary:{activeUsers:1,awaitingFirstSignIn:1,inactiveUsers:0,setupIssues:0,activeRepProfiles:0,missingRepSetup:0}};
 const hasPersonalRep = location.search.includes("personal=1");
-const panelOnly=location.search.includes("panelonly=1");
-window.__qa = {requests:[],routerPaths:[],patchAttempts:0,upgradeAttempts:0,refreshAttempts:0,postMode:"duplicate",postAttempts:0,hasPersonalRep};
+window.__qa = {requests:[],routerPaths:[],patchAttempts:0,postMode:"duplicate",postAttempts:0,hasPersonalRep};
 if(location.pathname==="/" && !location.search.includes("direct=1")) { history.replaceState({page:"before"},"","/before"); history.pushState({page:"setup"},"","/agency-setup"); }
 window.addEventListener("popstate",()=>window.__qa.routerPaths.push(location.pathname));
 window.fetch = async (input,init={}) => {
@@ -60,13 +58,6 @@ window.fetch = async (input,init={}) => {
   if(method==="GET" && String(input)==="/api/agency-setup") return json(payload,200);
   if(method==="PATCH") {
     const input=JSON.parse(init.body);
-    if(input.operation==="UPGRADE_ADMIN_TEMPLATE") {
-      window.__qa.upgradeAttempts++;
-      if(panelOnly) return json({ok:true,changed:true,setupVersion:4,templateVersion:2,userId:legacy.id},200);
-      if(window.__qa.upgradeAttempts===1) return json({reason:"AGENCY_SETUP_UNAVAILABLE"},503);
-      payload.users[2]={...legacy,setupVersion:4,templateVersion:2};
-      return json({ok:true,changed:true,setupVersion:4,templateVersion:2,userId:legacy.id},200);
-    }
     window.__qa.patchAttempts++;
     if(window.__qa.patchAttempts===1) return json({reason:"AGENCY_SETUP_UNAVAILABLE"},503);
     const saved={...admin,...input,id:admin.id,setupVersion:2,provider:admin.provider,repProfile:null,validationIssues:[],state:"ACTIVE"};
@@ -86,10 +77,7 @@ window.fetch = async (input,init={}) => {
   }
   return json({reason:"AGENCY_SETUP_UNAVAILABLE"},503);
 };
-createRoot(document.getElementById("root")).render(panelOnly
-  ?React.createElement(AdminTemplateUpgradePanel,{actorUserId:"qa-admin",disabled:false,grants:upgradeGrants,user:legacy,
-    onComplete:async()=>{window.__qa.refreshAttempts++;return window.__qa.refreshAttempts>1;}})
-  :React.createElement(AgencySetupClient));
+createRoot(document.getElementById("root")).render(React.createElement(AgencySetupClient));
 `;
 
 const performanceEntry = String.raw`
@@ -113,7 +101,7 @@ const actuals={month,today:"2026-10-23",targets:{allstateItems:400,vcItems:30},
 window.__qa={requests:[],role:location.search.includes("role=rep")?"REP":"ADMIN",
   agencyNow:"2026-10-23T12:00:00Z",
   hasPersonalRep:location.search.includes("role=rep")||location.search.includes("personal=1"),
-  legacyAdmin:location.search.includes("legacy=1"),postMode:"fail",
+  legacyAdmin:location.search.includes("legacy=1"),serverEditRevoked:location.search.includes("denied=1"),postMode:"fail",
   performance:{positions,assignments:{},repGoals:{},targets:{version:0,history:[]},holidays:[],reports:[],actuals}};
 if(location.search.includes("read=1")){
   window.__qa.performance.assignments["rep-qa"]={version:1,history:[{effectiveMonth:"2026-09",value:"executive-account-manager"}]};
@@ -143,7 +131,7 @@ window.fetch=async(input,init={})=>{
     if(window.__qa.serverDenied) return json({ok:false,reason:"ADMIN_ACCESS_REQUIRED"},403);
     if(window.__qa.failNextPerformanceGet){window.__qa.failNextPerformanceGet=false;
       return json({ok:false,reason:"AGENCY_PERFORMANCE_UNAVAILABLE"},503);}
-    const canEdit=!(window.__qa.legacyAdmin||window.__qa.serverEditRevoked);
+    const canEdit=!window.__qa.serverEditRevoked;
     const editorAccess={positions:canEdit,targets:canEdit,holidays:canEdit,reports:!window.__qa.serverEditRevoked};
     if(performanceView==="setup") return json({ok:true,...window.__qa.performance,editorAccess},200);
     if(performanceView==="reporting") return json({ok:true,reports:window.__qa.performance.reports,actuals:window.__qa.performance.actuals,editorAccess},200);
@@ -223,6 +211,7 @@ async function prepareFixture(outDir, source = entry) {
         build.onResolve({ filter: /^next\/link$/ }, () => ({ path: "link", namespace: "qa" }));
         build.onResolve({ filter: /^next\/navigation$/ }, () => ({ path: "navigation", namespace: "qa" }));
         build.onResolve({ filter: /^\.\.\/(\.\.\/)?auth$/ }, () => ({ path: "auth", namespace: "qa" }));
+        build.onResolve({ filter: /official-goals$/ }, () => ({ path: "official-goals", namespace: "qa" }));
         build.onResolve({ filter: /activity\/home-activity-status$/ }, () => ({ path: "personal-home", namespace: "qa" }));
         build.onResolve({ filter: /stats\/agency-date-clock$/ }, () => ({ path: "agency-clock", namespace: "qa" }));
         build.onResolve({ filter: /\.module\.css$/ }, () => ({ path: "styles", namespace: "qa" }));
@@ -232,7 +221,9 @@ async function prepareFixture(outDir, source = entry) {
             : name === "navigation"
                ? 'export function useRouter(){return {push(href){window.__qa.routerPaths.push(href);history.pushState({},"",href);window.dispatchEvent(new Event("qa:navigate"));}}}'
             : name === "auth"
-              ? 'import React from "react"; export function useAuthSession(){const role=window.__qa.role||"ADMIN";const reads=["VIEW_AGENCY_SETUP","VIEW_REP_PROFILE","VIEW_REP_OFFICIAL_GOALS","VIEW_AGENCY_GOALS","VIEW_AGENCY_ITEM_TOTAL"];const reports=["SUBMIT_AGENCY_ALLSTATE_REPORT","SUBMIT_AGENCY_VC_REPORT"];const capabilities=role==="REP"?["VIEW_HOME_REP_MODE","VIEW_OWN_GOALS"]:window.__qa.legacyAdmin?[...reads,...reports]:[...reads,...reports,"VIEW_REP_ACTIVITY","MANAGE_PERFORMANCE_POSITIONS","MANAGE_AGENCY_GOALS","EDIT_OFFICIAL_REP_GOALS","ASSIGN_PERFORMANCE_POSITION_TO_REP"];return {state:{kind:"authenticated",context:{role,capabilities,user:{id:"qa-admin",agencyId:"qa-agency"},...(role==="REP"?{rep:{id:"rep-qa",displayName:"Sample Rep"}}:{})}},refreshSession:async()=>{}}}; export function resolveAuthenticatedPersonalRepContext(){return window.__qa.hasPersonalRep?{kind:"resolved",context:{rep:{id:"rep-qa",displayName:"Sample Rep"}}}:{kind:"protected"};} export function AuthControls({onSignOutRequest}){return React.createElement("button",{type:"button",onClick:()=>onSignOutRequest?.(async()=>{window.__qa.signOutCalls=(window.__qa.signOutCalls||0)+1;await new Promise(resolve=>setTimeout(resolve,30));window.dispatchEvent(new Event("zpe:performance-drafts-clear"));const event=new Event("beforeunload",{cancelable:true});window.dispatchEvent(event);window.__qa.signOutPrevented=event.defaultPrevented;})},"Sign out");}'
+              ? 'import React from "react"; export function useAuthSession(){const role=window.__qa.role||"ADMIN";const reads=["VIEW_AGENCY_SETUP","VIEW_REP_PROFILE","VIEW_REP_OFFICIAL_GOALS","VIEW_AGENCY_GOALS","VIEW_AGENCY_ITEM_TOTAL"];const reports=["SUBMIT_AGENCY_ALLSTATE_REPORT","SUBMIT_AGENCY_VC_REPORT"];const capabilities=role==="REP"?["VIEW_HOME_REP_MODE","VIEW_OWN_GOALS"]:window.__qa.serverEditRevoked?[...reads,...reports]:[...reads,...reports,"VIEW_REP_ACTIVITY","AMEND_ACTIVITY","MANAGE_PERFORMANCE_POSITIONS","MANAGE_AGENCY_GOALS","MANAGE_AGENCY_HOLIDAY_LIST","EDIT_OFFICIAL_REP_GOALS","ASSIGN_PERFORMANCE_POSITION_TO_REP"];return {state:{kind:"authenticated",context:{role,capabilities,user:{id:"qa-admin",agencyId:"qa-agency"},...(role==="REP"?{rep:{id:"rep-qa",displayName:"Sample Rep"}}:{})}},refreshSession:async()=>{}}}; export function resolveAuthenticatedPersonalRepContext(){return window.__qa.hasPersonalRep?{kind:"resolved",context:{rep:{id:"rep-qa",displayName:"Sample Rep"}}}:{kind:"protected"};} export function AuthControls({onSignOutRequest}){return React.createElement("button",{type:"button",onClick:()=>onSignOutRequest?.(async()=>{window.__qa.signOutCalls=(window.__qa.signOutCalls||0)+1;await new Promise(resolve=>setTimeout(resolve,30));window.dispatchEvent(new Event("zpe:performance-drafts-clear"));const event=new Event("beforeunload",{cancelable:true});window.dispatchEvent(event);window.__qa.signOutPrevented=event.defaultPrevented;})},"Sign out");}'
+              : name === "official-goals"
+                ? 'export function useOwnOfficialGoal(){return {officialGoal:window.__qa.performance?.actuals?.ownGoal??null};}'
               : name === "agency-clock"
                 ? 'import {useEffect,useState} from "react";export function useAgencyDateClock(){const [now,setNow]=useState(()=>new Date(window.__qa.agencyNow||"2026-10-23T12:00:00Z"));useEffect(()=>{const refresh=()=>setNow(new Date(window.__qa.agencyNow));window.addEventListener("qa:daychange",refresh);return()=>window.removeEventListener("qa:daychange",refresh)},[]);return now;}'
               : name === "personal-home"
@@ -619,9 +610,9 @@ test("loss of Admin edit permission clears the affected tab draft", browserTestO
   const { evaluate } = await launch(await getPerformanceFixture(), "/?view=positions", t,
     'document.querySelector("form[data-position-id=executive-service-manager]")!==null');
   await setSelectorValue(evaluate, 'form[data-position-id=executive-service-manager] input[type=number]', "55");
-  await evaluate('window.__qa.legacyAdmin=true;window.__qa.navigate("/agency-setup/settings");true');
-  await waitFor(evaluate, 'document.body.innerText.includes("does not authorize target, holiday, or position changes")', "read-only Admin view");
-  await evaluate('window.__qa.legacyAdmin=false;window.__qa.navigate("/agency-setup/positions");true');
+  await evaluate('window.__qa.serverEditRevoked=true;window.__qa.navigate("/agency-setup/settings");true');
+  await waitFor(evaluate, 'document.body.innerText.includes("Saved target history")', "read-only Admin view");
+  await evaluate('window.__qa.serverEditRevoked=false;window.__qa.navigate("/agency-setup/positions");true');
   await waitFor(evaluate, 'document.querySelector("form[data-position-id=executive-service-manager] input[type=number]")?.value==="40"', "draft cleared after edit permission loss");
 });
 
@@ -633,7 +624,7 @@ test("a fresh server read blocks stale-client draft restoration after edit grant
   await evaluate('document.querySelectorAll(".links a")[1].click();true');
   await waitFor(evaluate, 'location.pathname==="/agency-setup/settings"', "settings route before server revocation");
   await evaluate('window.__qa.serverEditRevoked=true;history.back();true');
-  await waitFor(evaluate, 'document.body.innerText.includes("does not authorize performance changes")', "fresh server edit denial");
+  await waitFor(evaluate, 'document.body.innerText.includes("Saved defaults history")', "fresh server edit denial");
   assert.equal(await evaluate('document.querySelector("form[data-position-id=executive-service-manager]")===null'), true);
   await evaluate('window.__qa.serverEditRevoked=false;window.__qa.navigate("/agency-setup/settings");true');
   await waitFor(evaluate, 'location.pathname==="/agency-setup/settings"', "settings after restored server grant");
@@ -694,43 +685,17 @@ test("confirmed sign-out clears the in-memory draft before document departure", 
   await waitFor(evaluate, 'document.querySelector("form[data-position-id=executive-service-manager] input[type=number]")?.value==="40"', "signed-out draft removed");
 });
 
-test("rendered People requires explicit peer Admin grant confirmation and retries one request on mobile", browserTestOptions, async (t) => {
+test("rendered People has no obsolete upgrade ceremony or request for a legacy Admin", browserTestOptions, async (t) => {
   if (!browserPath || typeof WebSocket === "undefined") return t.skip("Requires local Edge/Chrome and Node WebSocket support.");
   const { cdp, evaluate } = await launch(await getFixture(), "/?upgrade=1", t,
     'document.querySelectorAll(".userRow").length===3');
   await cdp("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
   await evaluate('[...document.querySelectorAll(".userRow")].find(x=>x.innerText.includes("Legacy Admin")).click();true');
-  await waitFor(evaluate, 'document.querySelector("[aria-label=\\"Admin permission template upgrade\\"]")!==null', "legacy Admin upgrade panel");
+  await waitFor(evaluate, 'document.getElementById("selected-user-title")?.textContent==="Legacy Admin"', "legacy Admin selected");
+  assert.equal(await evaluate('document.querySelector("[aria-label=\\"Admin permission template upgrade\\"]")===null'), true);
+  assert.equal(await evaluate('document.body.innerText.includes("Upgrade Admin")'), false);
   assert.equal(await evaluate('document.documentElement.scrollWidth<=document.documentElement.clientWidth'), true);
-  assert.equal(await evaluate('document.querySelectorAll("[aria-label=\\"Admin permission template upgrade\\"] li").length'), 7);
-  const button = '[aria-label="Admin permission template upgrade"] button';
-  assert.equal(await evaluate(`document.querySelector(${JSON.stringify(button)}).disabled`), true);
-  await evaluate('document.querySelector("[aria-label=\\"Admin permission template upgrade\\"] input[type=checkbox]").click();true');
-  await evaluate(`document.querySelector(${JSON.stringify(button)}).click();true`);
-  await waitFor(evaluate, 'window.__qa.upgradeAttempts===1 && document.querySelector("[aria-label=\\"Admin permission template upgrade\\"] [role=alert]")!==null', "uncertain upgrade feedback");
-  await evaluate(`document.querySelector(${JSON.stringify(button)}).click();true`);
-  await waitFor(evaluate, 'window.__qa.upgradeAttempts===2 && document.querySelector("[aria-label=\\"Admin permission template upgrade\\"]")===null', "confirmed upgrade and fresh People list");
-  const result = await evaluate('window.__qa.requests.filter(x=>x.method==="PATCH").map(x=>JSON.parse(x.body))');
-  assert.equal(result.length, 2);
-  assert.equal(result[0].requestId, result[1].requestId);
-  assert.equal(result[0].confirmation, "GRANT_LOCKED_ADMIN_TEMPLATE_V2");
-  assert.equal(result[0].userId, "qa-legacy");
-  assert.equal(result[0].operation, "UPGRADE_ADMIN_TEMPLATE");
-  assert.equal(await evaluate('window.__qaRuntimeErrors.length'), 0);
-});
-
-test("a successful Admin upgrade with failed refresh retries the same request ID", browserTestOptions, async (t) => {
-  if (!browserPath || typeof WebSocket === "undefined") return t.skip("Requires local Edge/Chrome and Node WebSocket support.");
-  const { evaluate } = await launch(await getFixture(), "/?panelonly=1", t,
-    'document.querySelector("[aria-label=\\"Admin permission template upgrade\\"]")!==null');
-  await evaluate('document.querySelector("input[type=checkbox]").click();document.querySelector("[aria-label=\\"Admin permission template upgrade\\"] button").click();true');
-  await waitFor(evaluate, 'window.__qa.refreshAttempts===1 && document.querySelector("[role=alert]")!==null', "failed post-upgrade refresh");
-  assert.equal(await evaluate('document.querySelector("[aria-label=\\"Admin permission template upgrade\\"] button").textContent'), "Confirm prior upgrade request");
-  await evaluate('document.querySelector("[aria-label=\\"Admin permission template upgrade\\"] button").click();true');
-  await waitFor(evaluate, 'window.__qa.refreshAttempts===2', "successful prior-request confirmation");
-  const requests = await evaluate('window.__qa.requests.filter(x=>x.method==="PATCH").map(x=>JSON.parse(x.body))');
-  assert.equal(requests.length, 2);
-  assert.equal(requests[0].requestId, requests[1].requestId);
+  assert.deepEqual(await evaluate('window.__qa.requests.filter(x=>x.method==="PATCH")'), []);
   assert.equal(await evaluate('window.__qaRuntimeErrors.length'), 0);
 });
 
@@ -789,13 +754,13 @@ test("rendered Home shows agency actuals for Rep and Admin without non-rep perso
     ["/api/agency-performance?view=reporting"]);
 });
 
-test("legacy Admin can update agency actuals while other Setup controls remain read-only", browserTestOptions, async (t) => {
+test("legacy Admin has the same agency settings and report editors", browserTestOptions, async (t) => {
   if (!browserPath || typeof WebSocket === "undefined") return t.skip("Requires local Edge/Chrome and Node WebSocket support.");
   const { evaluate } = await launch(await getPerformanceFixture(), "/?view=settings&legacy=1", t,
-    'document.body?.innerText.includes("current role assignment does not authorize target, holiday, or position changes")');
+    '[...document.querySelectorAll("form")].some(form=>form.querySelector("h2")?.textContent==="Agency monthly targets")');
   assert.equal(await evaluate('document.body.innerText.includes("Agency actuals")'), true);
   assert.equal(await evaluate('document.querySelector("form[data-report-editor]")!==null'), true);
-  assert.equal(await evaluate('document.querySelector("form[data-target-editor]")===null'), true);
+  assert.equal(await evaluate('[...document.querySelectorAll("form")].some(form=>form.querySelector("h2")?.textContent==="Agency monthly targets")'), true);
   const home = await launch(await getPerformanceFixture(), "/?legacy=1", t,
     'document.body?.innerText.includes("Update reported actuals")');
   assert.deepEqual(await home.evaluate('window.__qa.requests.filter(x=>x.method==="GET").map(x=>x.url)'),
@@ -803,27 +768,29 @@ test("legacy Admin can update agency actuals while other Setup controls remain r
   assert.equal(await home.evaluate('document.querySelector("form[data-report-editor]")!==null'), true);
 });
 
-test("legacy Admin sees saved position, goals and history without edit controls", browserTestOptions, async (t) => {
+test("unavailable edit authority retains saved position, goals and history without edit controls", browserTestOptions, async (t) => {
   if (!browserPath || typeof WebSocket === "undefined") return t.skip("Requires local Edge/Chrome and Node WebSocket support.");
-  const positions = await launch(await getPerformanceFixture(), "/?view=positions&legacy=1&read=1", t,
+  const positions = await launch(await getPerformanceFixture(), "/?view=positions&denied=1&read=1", t,
     'document.body?.innerText.includes("Saved defaults history")');
   const positionText = await positions.evaluate('document.body.innerText');
   assert.match(positionText, /Executive Account Manager/);
   assert.match(positionText, /October, 2026/);
   assert.match(positionText, /250 calls/);
   assert.equal(await positions.evaluate('document.querySelector("form[data-position-id]")===null'), true);
-  const settings = await launch(await getPerformanceFixture(), "/?view=settings&legacy=1&read=1", t,
+  const settings = await launch(await getPerformanceFixture(), "/?view=settings&denied=1&read=1", t,
     'document.body?.innerText.includes("Saved target history")');
   const settingsText = await settings.evaluate('document.body.innerText');
   assert.match(settingsText, /Allstate 400 items; VC 30 items/);
   assert.match(settingsText, /Christmas/);
   assert.match(settingsText, /VC: 0 items through 2026-10-21/);
-  assert.equal(await settings.evaluate('document.querySelector("form[data-report-editor]")!==null'), true);
-  const person = await launch(await getPerformanceFixture(), "/?view=person&legacy=1&read=1", t,
-    'document.body?.innerText.includes("Saved individual goal history")');
+  assert.equal(await settings.evaluate('document.querySelector("form[data-report-editor]")===null'), true);
+  const person = await launch(await getPerformanceFixture(), "/?view=person&denied=1&read=1", t,
+    'document.body?.innerText.includes("goal editing is unavailable")');
+  await person.evaluate('document.querySelector("details").open=true;true');
   const personText = await person.evaluate('document.body.innerText');
   assert.match(personText, /Executive Account Manager/);
-  assert.match(personText, /monthly Sold Allstate Items 52/);
+  assert.match(personText, /52 SAI/);
+  assert.match(personText, /Saved individual goal history/);
   assert.equal(await person.evaluate('document.querySelector("form[data-person-goal]")===null'), true);
 });
 
@@ -903,6 +870,8 @@ test("rendered People position and individual goal edits keep history and reset 
   assert.equal(await evaluate('window.__qa.performance.repGoals["rep-qa"].history[0].value.monthlyItems'), null);
   assert.equal(await evaluate('document.body.innerText.includes("Next month")&&document.body.innerText.includes("40")'), true);
   await evaluate('window.__qa.performance.actuals.today="2026-11-01";window.__qa.performance.actuals.month="2026-11";window.__qa.agencyNow="2026-11-01T12:00:00Z";window.dispatchEvent(new Event("qa:daychange"));true');
+  await waitFor(evaluate, 'document.body.innerText.includes("agency date changed")', "People goal editor marks retained context stale");
+  await evaluate('[...document.querySelectorAll("button")].find(button=>button.innerText==="Refresh goals").click();true');
   await waitFor(evaluate, 'document.querySelector("section[aria-label=\\"Performance goals\\"] select")?.value==="2026-12"', "People goal editor advances month");
 });
 

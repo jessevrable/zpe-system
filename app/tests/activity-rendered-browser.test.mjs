@@ -1494,6 +1494,9 @@ async function prepareFixture(outDir, source = entry) {
       setup(build) {
         build.onResolve({ filter: /^next\/link$/ }, () => ({ path: "link", namespace: "qa" }));
         build.onResolve({ filter: /^next\/navigation$/ }, () => ({ path: "navigation", namespace: "qa" }));
+        // This existing presentation fixture intentionally has confirmed missing
+        // goals. The dedicated official-goals workflow fixture tests real reads.
+        build.onResolve({ filter: /(?:^|\/)official-goals$/ }, () => ({ path: "official-goals", namespace: "qa" }));
         build.onResolve({ filter: /^\.\.\/\.\.\/auth$/ }, () => ({ path: "auth", namespace: "qa" }));
         build.onResolve({ filter: /^\.\.\/auth$/ }, () => ({ path: "auth", namespace: "qa" }));
         build.onResolve({ filter: /^\.\.\/auth\/personal-rep-context$/ }, () => ({ path: "personal", namespace: "qa" }));
@@ -1505,7 +1508,9 @@ async function prepareFixture(outDir, source = entry) {
           contents: name === "link"
             ? 'import React from "react"; export default function Link({href,children,...props}) { return React.createElement("a",{...props,href},children); }'
             : name === "navigation"
-              ? 'export function useRouter(){return {push(href){window.__qa.routerPaths.push(href);history.pushState({},"",href);window.__qa.unmountOnNavigate?.();}}}'
+              ? 'export function usePathname(){return location.pathname;} export function useRouter(){return {push(href){window.__qa.routerPaths.push(href);history.pushState({},"",href);window.__qa.unmountOnNavigate?.();}}}'
+            : name === "official-goals"
+              ? 'export function useOwnOfficialGoal(){return {state:{kind:"available"},officialGoal:{positionId:null,positionName:null,monthlyItems:null,daily:null,monthlySource:"UNCONFIGURED"},goal:undefined,dailyGoals:[],refresh:async()=>{}};} export function guardOwnOfficialGoalResult(_state,result){return result;} export function OwnOfficialGoalReadNotice(){return null;}'
             : name === "auth"
               ? 'import React from "react";const repState={kind:"authenticated",context:{user:{id:"qa-user",agencyId:"qa-agency",displayName:"Synthetic User"},role:"REP"}};const adminState={kind:"authenticated",context:{user:{id:"admin-one",agencyId:"agency-one",displayName:"Admin One"},role:"ADMIN",capabilities:["VIEW_REP_ACTIVITY","AMEND_ACTIVITY"]}};export function useAuthSession(){React.useSyncExternalStore((notify)=>{window.addEventListener("qa-rep-change",notify);return ()=>window.removeEventListener("qa-rep-change",notify)},()=>window.__qa?.repId??"qa-rep");if(window.__qa?.adminMode)adminState.context.user.id=window.__qa.userId||"admin-one";return {state:window.__qa?.adminMode?adminState:repState};}export function resolveAuthenticatedPersonalRepContext(){return window.__qa?.adminMode?{kind:"protected"}:{kind:"resolved",context:{rep:{id:window.__qa?.repId??"qa-rep",displayName:"Synthetic Rep"}}};}export function AuthControls(){return React.createElement("button",{type:"button"},"Sign out");}export function ProtectedActivityAccess({children}){return children;}export function ProtectedPersonalAccess({children}){return children;}'
             : name === "personal"

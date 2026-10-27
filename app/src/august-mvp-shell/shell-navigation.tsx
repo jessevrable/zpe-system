@@ -122,7 +122,8 @@ export function ActionRow({ surfaceId }: { surfaceId: SurfaceId }) {
   const surface = surfaces[surfaceId];
   const hasPersonalRep = resolveAuthenticatedPersonalRepContext(state).kind === "resolved";
   const actions = surface.actions.filter((action) => {
-    if (["/", "/activity", "/goals", "/rep-stats"].includes(action.href.split("?")[0])) return hasPersonalRep;
+    if (action.href === "/goals") return hasPersonalRep || state.kind === "authenticated" && state.context.role === "ADMIN";
+    if (["/", "/activity", "/rep-stats"].includes(action.href.split("?")[0])) return hasPersonalRep;
     if (["/agency-setup", "/operating-overview"].includes(action.href)) return state.kind === "authenticated" && state.context.role === "ADMIN";
     return true;
   });

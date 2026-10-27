@@ -7,18 +7,19 @@ import { LoginScreen } from "./login-screen";
 import { defaultAppPath, loginPath, safeReturnPath } from "./return-path";
 import { ActivityRepositoryProvider } from "../august-mvp-shell/activity/activity-repository";
 import { ActivityDogfoodProvider } from "../august-mvp-shell/activity/activity-session-state";
-import { PrivatePlanningSessionProvider } from "../august-mvp-shell/goals";
-import { getActivityRepositorySessionKey } from "../august-mvp-shell/activity/activity-request-lifetime";
+import { PrivatePlanningSessionProvider } from "../august-mvp-shell/goals/private-planning-session-state";
+import { OwnOfficialGoalProvider } from "../official-goals";
 import { getAdministrativeWorkspaceKey } from "./workspace-scope";
 import { resolveAuthenticatedPersonalRepContext } from "./personal-rep-context";
 
-const personalPaths = new Set(["/", "/activity", "/goals", "/rep-stats"]);
+const personalPaths = new Set(["/", "/rep-stats"]);
 
 export function AppAccessBoundary({ children }: { children: ReactNode }) {
   const { state, busy, verificationUnavailable, signInWithGoogle, signOut, refreshSession } = useAuthSession();
   const pathname = usePathname();
   const needsAgencySetup = state.kind === "authenticated" && state.context.role === "ADMIN" &&
-    personalPaths.has(pathname) && resolveAuthenticatedPersonalRepContext(state).kind !== "resolved";
+    (personalPaths.has(pathname) || pathname === "/activity" && !state.context.capabilities.includes("VIEW_REP_ACTIVITY")) &&
+    resolveAuthenticatedPersonalRepContext(state).kind !== "resolved";
   const needsRepHome = state.kind === "authenticated" && state.context.role === "REP" && pathname === "/operating-overview";
   useEffect(() => {
     if (needsRepHome) {
@@ -42,7 +43,9 @@ export function AppAccessBoundary({ children }: { children: ReactNode }) {
     <main className="auth-protected"><p>Opening Agency Setup for this administrator account.</p></main>
   );
   if (state.kind === "authenticated") {
-    const workspace = pathname === "/agency-setup" ? (
+    const administrativePage = pathname.startsWith("/agency-setup") ||
+      pathname === "/goals" && state.context.role === "ADMIN";
+    const workspace = administrativePage ? (
       <Fragment key={getAdministrativeWorkspaceKey(state.context)}>{children}</Fragment>
     ) : (
       <ActivityDogfoodProvider>
@@ -50,7 +53,9 @@ export function AppAccessBoundary({ children }: { children: ReactNode }) {
       </ActivityDogfoodProvider>
     );
     return (
-      <PrivatePlanningSessionProvider key={getActivityRepositorySessionKey(state)}>
+      <Fragment key={getAdministrativeWorkspaceKey(state.context)}>
+      <OwnOfficialGoalProvider>
+      <PrivatePlanningSessionProvider>
         <div hidden={verificationUnavailable} inert={verificationUnavailable} aria-hidden={verificationUnavailable ? true : undefined}>
           {workspace}
         </div>
@@ -62,6 +67,8 @@ export function AppAccessBoundary({ children }: { children: ReactNode }) {
           </main>
         ) : null}
       </PrivatePlanningSessionProvider>
+      </OwnOfficialGoalProvider>
+      </Fragment>
     );
   }
   return <LoginScreen state={state} busy={busy} onSignIn={signInWithGoogle} onSignOut={signOut} onRetry={refreshSession} />;

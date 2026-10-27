@@ -48,6 +48,30 @@ function endpoint(overrides: Parameters<typeof createSessionEndpoint>[0] = {}) {
   });
 }
 
+test("a malformed second assignment read cannot regain Admin capabilities through a default version", async () => {
+  const rights = ["VIEW_REP_ACTIVITY", "AMEND_ACTIVITY", "EDIT_OFFICIAL_REP_GOALS",
+    "ASSIGN_PERFORMANCE_POSITION_TO_REP", "MANAGE_AGENCY_GOALS", "MANAGE_PERFORMANCE_POSITIONS",
+    "MANAGE_AGENCY_HOLIDAY_LIST"];
+  for (const templateVersion of [undefined, null, 0, 3, "1", 1, 2]) {
+    // The first actor check succeeded; the later projection read must validate
+    // its own version rather than accepting the resolver's omitted default.
+    const result = await readAppWorkspaceSession("fixture-cookie", {
+      verifySession: async () => ({ ok: true, user, email: facts.verifiedEmail, providerUid: facts.providerUid }),
+      setupService: () => ({ async resolveActor() {
+        return { agencyId: user.agencyId, providerUid: facts.providerUid, userId: user.id };
+      } }),
+      identityStore: () => ({ ...store(), async findRoleAssignmentByUserId() {
+        return { userId: user.id, agencyId: user.agencyId, roleId: "ADMIN", status: "ACTIVE", templateVersion } as never;
+      } }),
+    });
+    assert.ok(result.ok);
+    const capabilities = result.context.capabilities;
+    if (templateVersion === 1 || templateVersion === 2)
+      assert.ok(rights.every((right) => capabilities.includes(right)), `compatible version ${templateVersion}`);
+    else assert.deepEqual(capabilities, [], `invalid version ${String(templateVersion)}`);
+  }
+});
+
 test("absent session fails before any provider/store initialization", async () => {
   await assert.rejects(() => verifyAdmittedServerSession(undefined), (error) => error instanceof SessionVerificationError && error.reason === "MISSING_SESSION");
 });

@@ -14,7 +14,6 @@ import { AuthControls, useAuthSession } from "../auth";
 import { SurfaceBrand, SurfaceNavigation } from "../august-mvp-shell/shell-navigation";
 import { hasRepParticipation } from "../auth/rep-participation";
 import { PersonGoalsPanel } from "./person-goals-panel";
-import { AdminTemplateUpgradePanel } from "./admin-template-upgrade-panel";
 import {
   AgencySetupApiError,
   createAgencyUser,
@@ -1162,17 +1161,6 @@ export function AgencySetupClient() {
                   <div><dt>Google account</dt><dd>{providerLabel(selectedUser)}</dd></div>
                   <div><dt>Rep Profile</dt><dd>{repProfileLabel(selectedUser)}</dd></div>
                 </dl>
-
-                {sessionState.kind === "authenticated" ? (
-                  <AdminTemplateUpgradePanel
-                    key={`${selectedUser.id}:${selectedUser.setupVersion}:${selectedUser.templateVersion}`}
-                    actorUserId={sessionState.context.user.id}
-                    disabled={dirty || saving || saveUncertain || Boolean(saveConflict) || adding || addUncertain}
-                    grants={payload.adminTemplateUpgrade.grants}
-                    onComplete={() => fetchSetup()}
-                    user={selectedUser}
-                  />
-                ) : null}
 
                 {removedUser ? (
                   <div className={styles.removedNotice} role="alert">

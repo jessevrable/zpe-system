@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createFirestoreAgencySetupService, AgencySetupError, type AgencySetupActor } from "../../../../server/agency-setup/firestore-service";
-import { LOCKED_ROLE_TEMPLATE_VERSION, roleHasPermissions } from "../../../../server/agency-setup/domain";
+import { isCompatibleRoleTemplateVersion, roleHasPermissions } from "../../../../server/agency-setup/domain";
 import { DELETED_REP_IDS } from "../../../../server/agency-setup/deletion-guard";
 import { createFirestoreOperationalIdentityStore } from "../../../../server/auth/firestore-identity-store";
 import { verifyAdmittedServerSession } from "../../../../server/auth/admitted-session";
@@ -27,7 +27,7 @@ async function currentAdmin(request: NextRequest, required: readonly ("VIEW_REP_
   const assignment = await createFirestoreOperationalIdentityStore().findRoleAssignmentByUserId?.(actor.userId);
   if (!assignment || assignment.userId !== actor.userId || assignment.agencyId !== actor.agencyId ||
     assignment.roleId !== "ADMIN" || assignment.status !== "ACTIVE" ||
-    assignment.templateVersion !== LOCKED_ROLE_TEMPLATE_VERSION ||
+    !isCompatibleRoleTemplateVersion(assignment.templateVersion) ||
     !roleHasPermissions("ADMIN", required, assignment.templateVersion)) {
     throw new AgencySetupError("FORBIDDEN");
   }

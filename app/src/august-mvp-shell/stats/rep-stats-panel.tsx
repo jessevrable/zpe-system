@@ -7,7 +7,7 @@ import {
   useAuthSession,
 } from "../../auth";
 import { useActivityRepository } from "../activity";
-import type { DailyActivityGoal } from "../mvp-setup/types";
+import { guardOwnOfficialGoalResult, OwnOfficialGoalReadNotice, useOwnOfficialGoal } from "../../official-goals";
 import { repStatsMetricCatalog } from "./metrics";
 import { useAgencyDateClock } from "./agency-date-clock";
 import { getPersonalValueLabel } from "./activity-read-state";
@@ -33,7 +33,6 @@ const currencyFormatter = new Intl.NumberFormat("en-US", {
   style: "currency",
 });
 
-const noConfiguredDailyGoals: readonly DailyActivityGoal[] = [];
 
 function formatWhole(value: number): string {
   return wholeFormatter.format(value);
@@ -332,6 +331,7 @@ export function RepStatsPanel() {
   const now = useAgencyDateClock();
   const { state } = useAuthSession();
   const personalRep = resolveAuthenticatedPersonalRepContext(state);
+  const official = useOwnOfficialGoal();
   const { durableStorageStatus, listActivityRowsForRep } = useActivityRepository();
   const currentRep = personalRep.kind === "resolved" ? personalRep.context.rep : undefined;
   const currentRepId = currentRep?.id;
@@ -340,16 +340,19 @@ export function RepStatsPanel() {
     [currentRepId, listActivityRowsForRep],
   );
   const progressModel = useMemo(
-    () =>
-      buildPersonalProgressModel({
+    () => {
+      const model = buildPersonalProgressModel({
         activityReadState: { kind: durableStorageStatus.kind },
-        dailyGoals: noConfiguredDailyGoals,
-        goal: undefined,
+        dailyGoals: official.dailyGoals,
+        goal: official.goal,
         now,
         repId: currentRepId,
         rows,
-      }),
-    [currentRepId, durableStorageStatus.kind, now, rows],
+      });
+      return { ...model, goalProgress: guardOwnOfficialGoalResult(official.state, model.goalProgress),
+        pyramidProgress: guardOwnOfficialGoalResult(official.state, model.pyramidProgress) };
+    },
+    [currentRepId, durableStorageStatus.kind, now, official, rows],
   );
   const { goalProgress, monthRollup, pyramidProgress, rollups } = progressModel;
   const monthContext = monthRollup?.period.rangeLabel ?? "Current month";
@@ -414,6 +417,7 @@ export function RepStatsPanel() {
       </section>
 
       <section className="august-section" aria-labelledby="rep-stats-goal-title">
+        <OwnOfficialGoalReadNotice />
         <div className="section-heading">
             <h2 id="rep-stats-goal-title">Goals and pace</h2>
         </div>

@@ -2,6 +2,7 @@ import type {
   AgencyReport, AgencyTargetValue, PerformancePosition, RepGoalValue, VersionedHistory,
 } from "../server/agency-setup/performance-domain";
 import type { PerformanceCommand } from "../server/agency-setup/performance-service";
+import { OWN_OFFICIAL_GOALS_CHANGED, type OwnOfficialGoal } from "../official-goals/own-goal-state";
 
 export type AgencyActuals = {
   month: string;
@@ -9,11 +10,7 @@ export type AgencyActuals = {
   targets: AgencyTargetValue;
   allstate: { items: number; baselineItems: number | null; coverageDate: string | null; additions: number; officialReport: boolean };
   vc: { items: number; coverageDate: string | null; officialReport: boolean; mayLagAllstate: boolean };
-  ownGoal?: {
-    positionId: string | null; positionName: string | null; monthlyItems: number | null;
-    daily: { calls: number; policyQuotes: number; soldPolicies: number; talkMinutes: number } | null;
-    monthlySource: string;
-  } | null;
+  ownGoal?: OwnOfficialGoal | null;
 };
 export type SetupPerformance = {
   editorAccess: { positions: boolean; targets: boolean; holidays: boolean; reports: boolean };
@@ -46,11 +43,15 @@ export async function loadPerformance(view: "setup" | "reporting" | "summary", s
   return parseResponse<{ ok: true } & AgencyActuals>(response);
 }
 export async function savePerformance(command: PerformanceCommand) {
-  return parseResponse<{ ok: true; result: unknown }>(await fetch("/api/agency-performance", {
+  const result = await parseResponse<{ ok: true; result: unknown }>(await fetch("/api/agency-performance", {
     method: "POST", credentials: "same-origin", cache: "no-store",
     headers: { "content-type": "application/json" },
     body: JSON.stringify(command),
   }));
+  if (typeof window !== "undefined" && ["REP_GOAL", "ASSIGN_POSITION", "POSITION_CREATE", "POSITION_UPDATE"].includes(command.action)) {
+    window.dispatchEvent(new Event(OWN_OFFICIAL_GOALS_CHANGED));
+  }
+  return result;
 }
 export async function loadAgencyReport(stream: "ALLSTATE" | "VC", submissionDay: string) {
   const params = new URLSearchParams({ view: "report", stream, submissionDay });

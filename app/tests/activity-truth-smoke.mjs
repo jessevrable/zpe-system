@@ -393,7 +393,7 @@ const authSessionRoute = read("src/app/api/auth/session/route.ts") + read("src/s
 const serverSession = read("src/server/auth/session.ts");
 const operationalIdentity = read("src/server/auth/operational-identity.ts");
 const firebaseClient = read("src/auth/firebase-client.ts");
-const authSessionClient = read("src/auth/auth-session.tsx");
+const authSessionClient = read("src/auth/auth-session.tsx") + read("src/auth/session-refresh-result.ts");
 const personalRepContext = read("src/auth/personal-rep-context.ts");
 const appFrame = read("src/august-mvp-shell/app-frame.tsx");
 const metrics = read("src/august-mvp-shell/stats/metrics.ts");
@@ -530,7 +530,7 @@ check(
   ]) &&
     hasAll(authSessionClient, [
       "response.status === 401",
-      "setState({ kind: \"anonymous\" })",
+      'state: { kind: "anonymous" }',
     ]) &&
     hasAll(activityRoute, [
       "status: getSessionFailureHttpStatus(sessionError.reason)",
@@ -565,29 +565,32 @@ const goalsPersonalBranch = appFrame.slice(
   appFrame.indexOf('surfaceId === "goals"'),
   appFrame.indexOf('surfaceId === "repStats"'),
 );
+const goalsAccessPanel = read("src/august-mvp-shell/goals/goals-access-panel.tsx");
+const ownGoalState = read("src/official-goals/own-goal-state.ts");
 const authenticatedPersonalConsumers = `${homeActivityStatus}\n${goalsPanel}\n${repStatsPanel}`;
 
 check(
   "authenticated personal surface identity",
   hasAll(personalRepContext, [
     "resolveAuthenticatedPersonalRepContext",
-    'state.context?.role !== "REP"',
-    'state.context.scope !== "OWN_REP"',
+    'state.context.role !== "REP" && state.context.role !== "ADMIN"',
+    'own.scope !== "OWN_REP"',
     'typeof repId !== "string"',
     'repId.trim().length === 0',
     'kind: "protected"',
   ]) &&
     hasAll(appFrame, [
-      '<ProtectedPersonalAccess surfaceName="Home">',
-      '<ProtectedPersonalAccess surfaceName="Goals">',
+      '<GoalsAccessPanel />',
       '<ProtectedPersonalAccess surfaceName="Rep Stats">',
     ]) &&
+    goalsAccessPanel.includes('<ProtectedPersonalAccess surfaceName="Goals">') &&
     !goalsPersonalBranch.includes("MvpSetupFoundationSections") &&
     [homeActivityStatus, goalsPanel, repStatsPanel].every((source) =>
       hasAll(source, [
         "resolveAuthenticatedPersonalRepContext(state)",
         "listActivityRowsForRep(currentRepId)",
-        "goal: undefined",
+        "useOwnOfficialGoal()",
+        "guardOwnOfficialGoalResult",
       ]),
     ) &&
     hasNone(authenticatedPersonalConsumers, [
@@ -604,9 +607,9 @@ check(
   "private planning account isolation",
   hasAll(privatePlanningSession, [
     "resolveAuthenticatedPersonalRepContext(state)",
-    "currentRepId={currentRepId}",
-    "key={currentRepId ?? state.kind}",
-    "setTargetValue(undefined)",
+    "getActivityRepositorySessionKey(state)",
+    "planning.scope !== scope",
+    "setPlanning({ scope, targetValue: undefined })",
     "officialBaselineValue: undefined",
     "seedTargetValue: undefined",
   ]) &&
@@ -623,7 +626,7 @@ check(
 check(
   "unconfigured goal context stays explicit",
   hasAll(goalsPanel, [
-    "The official goal is not configured.",
+    "Official goal not configured",
     "Official rep goal",
     "Not configured",
     "Private target not entered",
@@ -635,10 +638,10 @@ check(
       "Daily goals not configured",
     ]) &&
     hasAll(repStatsPanel, [
-      "Official goal not configured",
+      "Official goals are not configured",
       "Daily goals not configured",
-    ]),
-  "missing authenticated goal data must display as not configured instead of using synthetic or zero values",
+    ]) && hasAll(ownGoalState, ['state.kind === "available"', "PROTECTED_UNAVAILABLE", "Official goals unavailable."]),
+  "a confirmed missing goal stays not configured while failed reads remain protected",
 );
 
 check(
