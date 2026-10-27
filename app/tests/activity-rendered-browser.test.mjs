@@ -370,12 +370,11 @@ test("denser today cells contain readable focus borders and preserve pointer and
     const r=input.getBoundingClientRect(), c=cell.getBoundingClientRect(), styles=getComputedStyle(input), rowStyle=getComputedStyle(cell);
     return {height:row.getBoundingClientRect().height,inputHeight:r.height,inside:r.left>=c.left&&r.right<=c.right&&r.top>=c.top&&r.bottom<=c.bottom,
       outlineOffset:styles.outlineOffset,outlineWidth:styles.outlineWidth,rowOutline:rowStyle.outlineStyle,background:rowStyle.backgroundColor,
-      minWidth:getComputedStyle(document.querySelector('.activity-month-table')).minWidth,fontSize:styles.fontSize};})()`);
-  assert.ok(layout.height < 90 && layout.inputHeight >= 36 && layout.inputHeight <= 40 && layout.inside, JSON.stringify(layout));
+      fontSize:styles.fontSize};})()`);
+  assert.ok(layout.height <= 50 && layout.inputHeight >= 32 && layout.inputHeight <= 36 && layout.inside, JSON.stringify(layout));
   assert.equal(layout.rowOutline, "none");
   assert.equal(layout.outlineOffset, "-2px");
   assert.equal(layout.outlineWidth, "2px");
-  assert.equal(layout.minWidth, "860px");
   assert.equal(layout.background, "rgb(240, 251, 246)");
   await enterCalls(evaluate, "12345");
   const text = await evaluate(`(() => {const input=document.querySelector('.activity-month-row--today input[aria-label^=Calls]');const styles=getComputedStyle(input);
@@ -1597,6 +1596,90 @@ test("mounted Admin create conflict persists selected amendment origin through u
     date.dispatchEvent(new Event('input',{bubbles:true})); return true; })()`);
   await waitFor(evaluate, '/Pending amendment: (pending|saving)/.test(document.body.innerText)', "recovered amendment rather than stale create");
   assert.equal(await evaluate('JSON.parse(localStorage.getItem(localStorage.key(0))).origin.expectedAbsent'), false);
+  assert.deepEqual(await evaluate('window.__qaRuntimeErrors'), []);
+});
+
+test("full Activity table keeps compact populated rows and uses the desktop scroll pane", browserTestOptions, async (t) => {
+  if (!browserPath || typeof WebSocket === "undefined") return t.skip("Requires local Edge/Chrome and Node WebSocket support.");
+  const { cdp, evaluate } = await launch(await getSurfaceFixture(), "/?qaLateMonthToday", t,
+    'document.querySelector("h1")?.textContent === "Home"');
+  await evaluate('window.__qa.renderSurface("activity"); true');
+  await waitFor(evaluate, 'Boolean(document.querySelector(".activity-month-row--today input"))', "Activity table");
+  await enterCalls(evaluate, "12");
+  await waitFor(evaluate, 'JSON.parse(localStorage.getItem("__qa_rows")||"[]").length === 1', "accepted synthetic row prototype");
+  // Keep the same accepted-row metadata as a confirmed save. Vary only the
+  // synthetic dates and values, so both populated cells and saved totals render.
+  await evaluate(`(() => {
+    const prototype=JSON.parse(localStorage.getItem('__qa_rows'))[0];
+    const values={...prototype.values,calls:12345,talkTimeMinutes:480,policyQuotes:32,soldPolicies:8,
+      soldAllstateItems:12,soldNonAllstateItems:3,soldAllstatePremium:123457,soldNonAllstatePremium:987654,
+      totalHouseholdsSold:4,bundledHouseholds:2,financialServicesReferrals:1};
+    const rows=['2026-10-27','2026-10-29','2026-10-30'].map(date=>({...prototype,id:'qa-row-'+date,date,values,
+      householdDetail:'Synthetic household details retained',detailCompletion:{soldAllstatePremiumProvided:true,
+        soldNonAllstatePremiumProvided:true,householdDetailProvided:true}}));
+    localStorage.setItem('__qa_rows',JSON.stringify(rows)); return true;
+  })()`);
+  await cdp("Page.reload", { ignoreCache: true });
+  await waitFor(evaluate, 'document.querySelector("h1")?.textContent === "Home"', "synthetic reload");
+  await evaluate('window.__qa.renderSurface("activity"); true');
+  await waitFor(evaluate, 'document.querySelector(".activity-month-row--today input[aria-label^=Calls]")?.value === "12345"',
+    "populated accepted Activity rows");
+  assert.equal(await evaluate('document.querySelector(".activity-month-summary strong").textContent'), "37,035");
+  const savedRows = await evaluate('localStorage.getItem("__qa_rows")');
+  const layouts = [];
+  for (const width of [1728, 1440, 1100]) {
+    await cdp("Emulation.setDeviceMetricsOverride", { width, height: 950, deviceScaleFactor: 1, mobile: false });
+    await evaluate(`(() => { const input=document.querySelector('.activity-month-row--today input[aria-label^=Calls]');
+      input.focus(); input.scrollIntoView({block:'center',inline:'nearest'}); window.scrollTo(0,0); return true; })()`);
+    const layout = await evaluate(`(() => {
+      const box=e=>{const r=e.getBoundingClientRect();return {left:r.left,right:r.right,top:r.top,bottom:r.bottom,width:r.width,height:r.height}};
+      const wrap=document.querySelector('.activity-month-table-wrap'),table=wrap.querySelector('table'),head=table.querySelector('thead th');
+      const frame=box(wrap),heading=box(head),rows=[...table.querySelectorAll('tbody tr')];
+      const canvas=document.createElement('canvas').getContext('2d');
+      return {width:innerWidth,page:document.documentElement.scrollWidth,frame,clientWidth:wrap.clientWidth,table:box(table),
+        rows:rows.map(row=>({date:row.dataset.activityDate,...box(row),populated:Boolean(row.querySelector('input[value="12345"]'))})),
+        visibleRows:rows.filter(row=>{const r=box(row);return r.top>=Math.max(frame.top,heading.bottom)-1&&
+          r.bottom<=Math.min(frame.bottom,innerHeight)+1}).length,
+        date:box(document.querySelector('.activity-month-row--today .activity-date-button')),
+        details:box(document.querySelector('.activity-month-row--today .activity-details-cell')),
+        populatedInputs:[...table.querySelectorAll('tbody input')].filter(input=>input.value).map(input=>{
+          const style=getComputedStyle(input);canvas.font=style.font;
+          return {label:input.getAttribute('aria-label'),value:input.value,contentWidth:input.clientWidth,
+            needed:canvas.measureText(input.value).width+parseFloat(style.paddingLeft)+parseFloat(style.paddingRight),...box(input)};
+        }),focus:{offset:getComputedStyle(document.activeElement).outlineOffset,
+          outline:getComputedStyle(document.activeElement).outlineStyle},
+        todayBackground:getComputedStyle(document.querySelector('.activity-month-row--today td')).backgroundColor};
+    })()`);
+    layouts.push(layout);
+    if (process.env.ZPE_ACTIVITY_SCREENSHOT_DIR) {
+      mkdirSync(process.env.ZPE_ACTIVITY_SCREENSHOT_DIR, { recursive: true });
+      const shot = await cdp("Page.captureScreenshot", { format: "png", captureBeyondViewport: false });
+      writeFileSync(path.join(process.env.ZPE_ACTIVITY_SCREENSHOT_DIR, `activity-compact-populated-${width}.png`), Buffer.from(shot.data, "base64"));
+    }
+    assert.ok(layout.page <= width, `Page overflow at ${width}: ${JSON.stringify(layout)}`);
+    assert.ok(Math.abs(layout.table.width - layout.clientWidth) <= 1,
+      `The table must fill its scroll pane at ${width}, without an empty right band: ${JSON.stringify(layout)}`);
+    assert.ok(layout.rows.every(row => row.height <= 54), `Date/detail controls made rows tall at ${width}: ${JSON.stringify(layout.rows)}`);
+    assert.ok(layout.visibleRows >= (width >= 1440 ? 10 : 8),
+      `Too few complete dates fit the desktop viewport at ${width}: ${JSON.stringify(layout)}`);
+    assert.ok(layout.populatedInputs.every(input => input.needed <= input.contentWidth),
+      `A populated numeric value is clipped at ${width}: ${JSON.stringify(layout.populatedInputs)}`);
+    assert.equal(layout.focus.offset, "-2px");
+    assert.equal(layout.focus.outline, "solid");
+    assert.equal(layout.todayBackground, "rgb(240, 251, 246)");
+  }
+  if (process.env.ZPE_ACTIVITY_SCREENSHOT_DIR) writeFileSync(
+    path.join(process.env.ZPE_ACTIVITY_SCREENSHOT_DIR, "activity-compact-populated-geometry.json"), JSON.stringify(layouts, null, 2));
+  await cdp("Input.dispatchKeyEvent", { type: "rawKeyDown", key: "Tab", code: "Tab", windowsVirtualKeyCode: 9 });
+  await cdp("Input.dispatchKeyEvent", { type: "keyUp", key: "Tab", code: "Tab", windowsVirtualKeyCode: 9 });
+  assert.match(await evaluate('document.activeElement.getAttribute("aria-label")'), /^Talk Time \(Minutes\)/);
+  await evaluate(`document.querySelector('.activity-month-row--today .activity-household-detail-button').click();true`);
+  await waitFor(evaluate, 'Boolean(document.querySelector(".activity-detail-modal textarea"))', "household detail editor");
+  assert.equal(await evaluate('document.querySelector(".activity-detail-modal textarea").value'), "Synthetic household details retained");
+  await evaluate(`document.querySelector('.activity-detail-modal__heading button').click();true`);
+  await waitFor(evaluate, '!document.querySelector(".activity-detail-modal")', "household detail closes");
+  assert.equal(await evaluate('localStorage.getItem("__qa_rows")'), savedRows, "layout and detail review preserve saved Activity");
+  assert.equal(await evaluate('window.__qa.saves.length'), 0, "reviewing the compact table must not submit edits");
   assert.deepEqual(await evaluate('window.__qaRuntimeErrors'), []);
 });
 
