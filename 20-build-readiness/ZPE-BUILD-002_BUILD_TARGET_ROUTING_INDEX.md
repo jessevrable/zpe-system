@@ -2,9 +2,9 @@ DOC_ID: ZPE-BUILD-002
 DOC_TITLE: Build Target Routing Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 2.43
+VERSION: 2.44
 CREATED_DATE: 2026-05-20
-LAST_UPDATED: 2026-10-26
+LAST_UPDATED: 2026-10-27
 LAST_APPROVED: PENDING
 OWNER: Zimmerman Performance Engine
 
@@ -1403,8 +1403,12 @@ IMPLEMENTATION_EXECUTION_BLOCKERS:
 SELECTED_TARGET_ROUTE:
 TARGET_ID: AGENCY_SETUP_POSITIONS_GOALS_AND_STANDINGS_TRANCHE
 TARGET_STATE: AUTHORIZED_FOR_FUTURE_HUMAN_INVOKED_IMPLEMENTATION_ONLY_AFTER_HUMAN_REVIEWED_MERGE
-TARGET_SUMMARY: B087 retains the bounded Setup/goals/actuals target and proposes a first-package subset for standard ADMIN compatibility, role-aware official Goals, shared own-goal inputs to personal Home/Goals/Stats, scoped administrative draft lifetime and obsolete-upgrade retirement. The new extension requires separate source adoption and merge, followed by explicit bounded runtime invocation. Reuse existing stores/history/editors and unchanged calculation/calendar semantics; no assignment migration or other backlog feature is included.
+TARGET_SUMMARY: B087 retains the existing Setup/goals/actuals target and proposes two separately invoked runtime slices after source adoption and merge: compact read-only near-top agency Home results for admitted Admin/Rep, Setup-only actuals editing, shared People presentation and holiday/weekend Activity visibility; then durable per-Rep added-working-date intent for Rep projection counts. Reuse existing stores, reports, history and safeguards. Preserve Rep numerator, elapsed-through-today policy and arithmetic, historical pyramid weights and OOO. No numeric agency projection or other backlog feature is included.
 REQUIRED_SOURCE_READS:
+- 20-build-readiness/ZPE-BUILD-053_REP_HOME_PAGE_DEFINITION_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-061_ACTIVITY_PAGE_DEFINITION_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-063_HOME_SURFACE_IDENTITY_AND_ROLE_CAPABILITY_MODE_BOUNDARY_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-085_ACTIVITY_ENTRY_SEMANTICS_AND_AUTOSAVE_AMENDMENT.md
 - 20-build-readiness/ZPE-BUILD-065_AGENCY_SETUP_PAGE_DEFINITION_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-077_AGENCY_SETUP_UNIFIED_USER_SETUP_AND_FIRST_SIGN_IN_IMPLEMENTATION_AUTHORIZATION_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-083_ADMIN_PERSONAL_REP_PARTICIPATION_AMENDMENT.md
@@ -1424,11 +1428,11 @@ REQUIRED_SOURCE_READS:
 - 20-build-readiness/ZPE-BUILD-059_GOALS_PAGE_DEFINITION_CONTRACT.md for the preserved personal/private Goals facet
 - 20-build-readiness/ZPE-BUILD-060_REP_STATS_ANALYTICS_CLARIFICATION_AMENDMENT.md for unchanged personal goal-benchmark consumption
 - 20-build-readiness/ZPE-BUILD-086_AGENCY_ADMIN_ACTIVITY_REVIEW_AND_AMENDMENT.md for unchanged eligible Activity workflow
-- 20-build-readiness/ZPE-BUILD-087_AGENCY_SETUP_POSITIONS_GOALS_AND_STANDINGS_SOURCE_CANDIDATE.md after separate human adoption and merge of the proposed first-package extension
+- 20-build-readiness/ZPE-BUILD-087_AGENCY_SETUP_POSITIONS_GOALS_AND_STANDINGS_SOURCE_CANDIDATE.md after separate human adoption and merge of the proposed Home/calendar extension
 OUTPUT_LIMIT: Bounded frontend, server-authorized reads/writes, compatible persistence, audit, synthetic tests, and a separate draft implementation PR after exact human invocation; no security-rule change, deployment, production migration, live records, runtime merge, or IAM/credential change.
 IMPLEMENTATION_EXECUTION_BLOCKERS:
 - B087 must be human-reviewed and merged as ACTIVE source before implementation starts.
-- The exact target must be invoked by a human and current main, current owner source, and implementation evidence refreshed.
+- Invoke each runtime slice separately; source adoption does not authorize either invocation. Refresh current main, exact owning source and implementation evidence before each slice.
 - Actual source drift, missing source authority, or failed validation stops the affected runtime slice.
 
 ---

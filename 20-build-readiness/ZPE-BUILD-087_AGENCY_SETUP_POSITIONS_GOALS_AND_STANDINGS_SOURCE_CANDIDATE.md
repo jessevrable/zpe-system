@@ -2,9 +2,9 @@ DOC_ID: ZPE-BUILD-087
 DOC_TITLE: Agency Setup Positions Goals and Standings Scoped Amendment
 DOC_TYPE: CHANGE
 STATUS: ACTIVE
-VERSION: 1.4
+VERSION: 1.5
 CREATED_DATE: 2026-10-23
-LAST_UPDATED: 2026-10-26
+LAST_UPDATED: 2026-10-27
 LAST_APPROVED: PENDING
 OWNER: Zimmerman Performance Engine
 
@@ -37,6 +37,9 @@ DOES_NOT_OWN:
 - DEPLOYMENT_OR_MERGE_APPROVAL
 
 DEPENDS_ON:
+- ZPE-BUILD-053
+- ZPE-BUILD-061
+- ZPE-BUILD-063
 - ZPE-002
 - ZPE-004
 - ZPE-BUILD-001
@@ -60,6 +63,9 @@ DEPENDS_ON:
 - ZPE-BUILD-086
 
 RELATED_DOCS:
+- 20-build-readiness/ZPE-BUILD-053_REP_HOME_PAGE_DEFINITION_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-061_ACTIVITY_PAGE_DEFINITION_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-063_HOME_SURFACE_IDENTITY_AND_ROLE_CAPABILITY_MODE_BOUNDARY_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-059_GOALS_PAGE_DEFINITION_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-064_HOME_OPERATING_OVERVIEW_MODE_RESPONSIBILITY_BOUNDARY_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-083_ADMIN_PERSONAL_REP_PARTICIPATION_AMENDMENT.md
@@ -107,6 +113,8 @@ CHECKPOINT_ROUTING: B000 numbering, ZPE-REGISTRY-1, and B002 must identify this 
 FIRST_PACKAGE_CHECKPOINT: Source document modification of existing B087 and its directly affected owners and routes for standard same-agency ADMIN compatibility, role-aware official Goals management, and shared own-goal consumption by personal Home, Goals and Stats. The preserved owner direction on 2026-10-26 selects the product rule and authorizes source-candidate preparation; the revised source requires separate human adoption and merge before its bounded runtime implementation is invoked. This checkpoint does not approve its own adoption.
 FIRST_PACKAGE_NON_GOALS: No new permission vocabulary, custom grants, assignment migration, new storage model, calendar or calculation semantics, agency projection, new Stats ratios, competition implementation, private planner redesign, new Admin Home mode, live data, deployment, IAM or credentials.
 
+FOLLOWUP_CHECKPOINT: The 2026-10-27 owner-requested tweaks extend this same bounded target through source document modification. The read set includes B053/B060/B061/B063/B064/B083/B086, TIME-001, GOALS-001 and AUTH-004. The first delivery step is compact shared Home results, Setup-only reporting, shared header consistency and optional non-working Activity date visibility. A separate runtime delivery step adds durable per-Rep projection working-date choices. Agency forecast numerator and cutoff remain unresolved. This candidate writes no application, storage schema, production data, IAM or deployment artifact and requires separate human source adoption and merge.
+
 ---
 
 SECTION_ID: B087_AMENDMENT_CHANGE_CONTROL
@@ -118,6 +126,15 @@ SECTION_SCOPE:
 WORK_TYPE: SOURCE_DOCUMENT_MODIFICATION
 PRIMARY_CHANGE_CLASSIFICATION: SCOPED_CHANGE_DOCUMENT
 AMENDS:
+- ZPE-BUILD-053.REP_HOME_DISPLAY_COMPOSITION
+- ZPE-BUILD-060.CALCULATION_METHODOLOGY_BOUNDARY
+- ZPE-BUILD-061.DAILY_ACTIVITY_ROW_MODEL
+- ZPE-BUILD-061.CLEAN_OFFICIAL_ROW_DEFAULT_BEHAVIOR
+- ZPE-BUILD-061.ROW_STATE_AND_PROTECTED_STATE_BEHAVIOR
+- ZPE-BUILD-063.DEFAULT_HOME_MODE_AND_RESOLUTION_BOUNDARY
+- ZPE-TIME-001.AGENCY_WORKDAY_AND_NON_WORKING_DAY_SEMANTICS
+- ZPE-TIME-001.TEMPORAL_HANDOFF_BOUNDARIES
+- ZPE-GOALS-001.WEIGHTED_WORKDAY_RULES
 - ZPE-BUILD-059.RELATIONSHIP_TO_OFFICIAL_GOALS
 - ZPE-BUILD-059.FUTURE_MANAGER_ADMIN_GOAL_SETUP_NON_OWNERSHIP_BOUNDARY
 - ZPE-BUILD-083.B083_CLIENT_CONTEXT_AND_HOME_BOUNDARY
@@ -158,6 +175,8 @@ EXPIRATION_CONDITION: This scoped amendment controls its exact AMENDS scope only
 FIRST_PACKAGE_AMENDMENT_SCOPE: The proposed extension supersedes only the former assignment-version capability tiers for the seven existing standard ADMIN actions named in B087_PERMISSION_CATALOG_AND_SERVER_AUTHORITY, B059's exclusion of the separately sourced ADMIN official-management facet, and B083's personal-only interpretation of the Goals destination. B059's Rep/private facet, B083's OWN_REP safeguards, B086's feature-specific target and mutation rules, and all existing goal formulas, history and effective-month meanings remain unchanged. Compatible assignment versions remain valid historical representations; unknown or invalid assignments are not accepted.
 FIRST_PACKAGE_ADOPTION_STATE: PENDING human source adoption and source merge. This branch proposes the extension to the existing ACTIVE amendment; historical adoption records do not approve this revision or its runtime release.
 
+FOLLOWUP_AMENDMENT_SCOPE: The new clauses below replace only Home report editing and the restriction against the declared shared agency-only Home summary; the named holiday list's informational-only restriction for the specified Activity visibility and projection calendar consumers; and the default zero projection weight of an explicitly selected weekend or holiday for that Rep only. Earlier FIRST_PACKAGE fields describe the preceding package and do not prohibit this separately adopted followup. B053 protected states, B083 personal eligibility, all agency boundaries, Activity rows and history, OOO semantics and historical pyramid eligibility, weighting, hits and streaks remain unchanged. This is not Operating Overview implementation, a general calendar framework or agency forecast formula adoption.
+
 ---
 
 SECTION_ID: B087_ADOPTED_SCOPE_AND_STATUS
@@ -181,6 +200,8 @@ After human-reviewed source merge, this ACTIVE document amends only the listed s
 FIRST_PACKAGE_OWNER_DIRECTION: On 2026-10-26 at 22:24:26 UTC Jesse directed starting the accepted backlog progressively; at 22:25:36 UTC Jesse confirmed that Admins should be able to do anything after being asked about same-agency management without the version-upgrade process. The verified parent task 01a173bb-a619-7048-809d-a0826a5b50e1 bounds this to existing application-level management within the actor's agency, including the existing B086 Activity overlay. It does not approve live records, cloud IAM, migration, deployment, cross-agency access or bypass of destructive-action safeguards.
 FIRST_PACKAGE_APPROVAL_BOUNDARY: Product policy is resolved and source-candidate preparation, validation, independent review, commits, push and draft source PR are authorized through the verified parent task. Source adoption and merge, bounded runtime invocation, runtime merge and effective production access expansion remain separate decisions. No historical source decision is retroactively expanded.
 
+FOLLOWUP_OWNER_DIRECTION: In the verified parent task 01a173bb-a619-7048-809d-a0826a5b50e1, Jesse requested the agreed tweaks on 2026-10-27. Home agency results are compact and read-only for admitted same-agency users; actuals editing stays in Agency Setup. Agency holidays are distinct from Rep OOO and behave like weekends for optional Activity table visibility. Weekends and agency holidays are excluded from default projection workdays; worked Activity still counts in actuals. Explicit Rep-added working dates affect only that Rep's projection calendar, never the agency calendar, even when all Reps select a holiday. The parent authorizes this bounded source candidate and later runtime work only after source adoption. Agency forecast numerator/cutoff remains unanswered; source adoption, merge and release decisions remain separate.
+
 ---
 
 SECTION_ID: B087_SETUP_SURFACE_AMENDMENT
@@ -190,13 +211,13 @@ SECTION_SCOPE:
 - ADOPTED_POSITION_AND_ACCESS_SEPARATION
 
 SCOPED_RULE:
-Present a compact top-navigation Setup dropdown usable by hover, click, tap, and keyboard, linking distinct People, Positions & goals, and Agency settings pages. Provide contextual cross-links and no Setup sidebar. People keeps identity/access configuration and Rep participation independent, allows position assignment and individual official-goal configuration, and preserves existing accounts and history. Positions are editable ADMIN agency configuration and never grant access. Agency settings contains agency monthly targets, a simple annual named holiday date list, and agency standings updates, without a calendar UI or PTO management. The named holiday list is informational; saving a date does not change TIME-001 workday classification, GOALS-001 pyramid eligibility, pacing, weekend scoring, or other calculations until a separately adopted source defines that effect. Competition setup remains separate; individual standings remain on Leaderboard.
+Present a compact top-navigation Setup dropdown usable by hover, click, tap, and keyboard, linking distinct People, Positions & goals, and Agency settings pages. Provide contextual cross-links and no Setup sidebar. People keeps identity/access configuration and Rep participation independent, allows position assignment and individual official-goal configuration, and preserves existing accounts and history. Positions are editable ADMIN agency configuration and never grant access. Agency settings contains agency monthly targets, a simple annual named holiday date list, and agency standings updates, without a calendar UI or PTO management. Active named holiday dates supply only the Activity visibility and projection-calendar effects explicitly adopted below. Saving a holiday does not alter OOO, historical pyramid eligibility, weekend scoring, unrelated pace calculations, or Activity truth. Competition setup remains separate; individual standings remain on Leaderboard.
 
 SCOPED_RULE:
 Preserve the existing locked security-role model and server-side agency authorization. A tracked ADMIN can also be a Rep under B083, but ADMIN agency controls remain available in the same agency section; a non-Rep ADMIN does not receive irrelevant personal widgets. Offboarding access does not erase Rep participation or historical attribution.
 
 SCOPED_RULE:
-Unfinished Positions & goals, Agency settings, and ADMIN Home report form values remain editor-only drafts during client-side navigation in the same open tab. A cancelable navigation may offer Stay, which keeps the page and draft in place. When the browser requires traversal, retain the draft for the same ADMIN to review on return without claiming that the current URL can be held. This draft continuity creates no official goal, report, holiday, authorization, or audit event and never submits automatically.
+Unfinished Positions & goals and Agency settings form values remain editor-only drafts during client-side navigation in the same open tab. A cancelable navigation may offer Stay, which keeps the page and draft in place. When the browser requires traversal, retain the draft for the same ADMIN to review on return without claiming that the current URL can be held. This draft continuity creates no official goal, report, holiday, authorization, or audit event and never submits automatically.
 
 SCOPED_RULE:
 Keep those performance drafts only in tab memory, scoped to the currently verified agency and ADMIN user, form and entity, effective month or report period, and originating saved version. On return, load current authoritative state and recheck the ADMIN's current edit permission before restoring a matching draft. If the saved version or period has changed, keep the draft separate for explicit conflict review or discard; never silently overwrite current source. A pending, failed, or uncertain save retains the draft. A confirmed save clears only the submitted draft, preserving newer edits, and an explicit Discard clears the selected draft. Clear drafts on confirmed sign-out, account or agency change, or lost edit permission. No device storage, server-side draft record, or recovery on another tab or device is adopted. Full-document exit, reload, and tab close remain subject to browser leave warnings and are outside this in-memory continuity guarantee. B077/B084 People drafts and existing Activity recovery behavior remain unchanged.
@@ -219,6 +240,27 @@ Administrative goal drafts follow verified account, agency and ADMIN role indepe
 RATIONALE: One official management destination must preserve the separate personal and private context.
 ENFORCEMENT: Review role-aware navigation and synthetic editor-lifetime cases; a personal-context failure must not grant personal access or discard same-account management edits.
 
+RULE_TYPE: CONTRACT
+RULE_ID: B087_COMPACT_SHARED_HOME_RESULTS
+APPLIES_TO:
+- AGENCY_SETUP_POSITIONS_GOALS_AND_STANDINGS_TRANCHE
+STATEMENT: Immediately below the Home heading/context and before the personal pyramid and cards, show one compact read-only agency section containing only current-month Sold Allstate Items actual, its month projection, VC actual and its month projection. Remove the Home report editor, report-history/editor payload and monthly-target display. Agency Setup's Agency settings page remains the reporting and correction destination with existing version, audit and draft protections. Preserve concise accessible cutoff/provenance, unavailable, unreported and retry distinctions; do not replace missing data with zero. While agency projection numerator/cutoff policy is unresolved, its projection cells explicitly remain unavailable rather than showing a fabricated forecast, target or zero.
+
+HOME_ACCESS_BOUNDARY: Every currently valid admitted same-agency ADMIN or REP may see this agency summary. A non-participating ADMIN receives only shared agency content on Home, with a discoverable Home entry and existing Agency Setup landing; personal Home widgets, Activity, Stats and private planning still require separately resolved OWN_REP eligibility. This is not a new elevated Home mode, a mode switcher, Manager/Viewer activation or cross-agency access. Home uses a narrow server-resolved summary, never the full Setup, selected-Rep goal, report editor or private-planning payload. Retain context fencing and refresh current summary on route entry, visible return, relevant confirmed saves and agency-month rollover.
+
+HEADER_PRESENTATION_RULE: People, Positions & goals and Agency settings use consistent shared header alignment, navigation baselines and typography. Preserve responsive wrapping, focus, keyboard/dropdown behavior, sign-out and unsaved-work guards. Do not compensate for divergent header layout with a page-specific positional offset.
+
+ACTIVITY_TABLE_PRESENTATION: Keep today's row highlight. Modestly reduce table column widths and row height so editable cells fit cleanly, and separate focused/editing-cell borders from the today-row highlight without overlapping outlines. Desktop is the priority. Preserve readable complete values, hover/focus states, visible keyboard focus, Tab/arrow navigation, existing metrics, autosave and row inclusion. Verify the layout in local synthetic rendering and screenshots rather than assuming fixed pixel offsets solve it.
+
+ACTIVITY_VISIBILITY_RULE: Keep weekend and agency-holiday classification separate. In the Activity table, an otherwise unused weekend or active agency holiday is hidden by default. Reuse existing safeguards: incomplete Activity reads, saved positive metrics, saved household detail, dirty drafts and explicit reveals keep the date reachable. A saved zero-only empty row may remain hidden like today's weekend behavior, but its identity, revision and history remain stored and Add day restores that same row. Preserve invalid, conflicted, pending, failed and unconfirmed work through calendar refreshes. Table filtering never filters authoritative Activity, actuals, save/recovery processing or totals.
+
+ADD_DAY_PRESENTATION: Use one Add day path for optional non-working dates, deduplicating a holiday that falls on a weekend. Keep calendar date cells in place; an unused non-working cell may use the same compact opt-in presentation. Today navigation targets Add day when its unused date is not displayed and does not silently reveal or select it. Existing nonfuture/self-edit/Admin target restrictions still apply. The first delivery step may reuse temporary visibility reveals; it must not claim these are durable working-day choices or change projections. The later durable step below replaces that limitation explicitly.
+
+HOLIDAY_READ_BOUNDARY: Activity receives only validated active agency/month holiday dates and names through its authorized server context, not the full Admin Setup payload. Use exact dated records and the agency calendar, without annual recurrence or inferred observed dates. Fence old responses across account, agency, target Rep and month changes. An unavailable calendar is not an empty calendar: retain saved/pending work and safe visibility, expose retry/status concisely, and withhold dependent projections rather than silently assuming weekday-only capacity. Holiday add, rename, removal or refresh never deletes Activity or discards a draft.
+
+RATIONALE: Compact shared results and consistent editing presentation reduce clutter while calendar visibility remains separate from saved Activity and personal access.
+ENFORCEMENT: Verify narrow role-aware Home payloads, Setup-only reporting, protected Activity visibility, complete readable cells, keyboard focus/navigation and shared header baselines with synthetic desktop fixtures.
+
 ---
 
 SECTION_ID: B087_GOAL_AND_POSITION_AMENDMENT
@@ -238,7 +280,7 @@ SCOPED_RULE:
 Daily pyramid thresholds are Executive Service Manager 100 calls and Executive Account Manager 250 calls, with either position also able to hit 5 policy quotes OR 2 sold policies OR 180 talk-time minutes. Per-person exceptions follow GOALS-001's rep baseline pyramid override resolution. These are daily pyramid goals, distinct from monthly Sold Allstate Items targets. No quote-definition tooltip is added.
 
 SCOPED_AMENDMENT:
-This section amends only GOALS-001's stated baseline, resolution, monthly goal, pyramid, and coverage sections. Agency monthly VC goals are item counts and are distinct from Sold Allstate Items. Standard-role same-agency ADMIN writes are server authorized under AUTH-002. No holiday, OOO, weekend, half-day, or pacing calculation changes are adopted; weekend half-day scoring and holiday/PTO impact remain deferred.
+This section amends only GOALS-001's stated baseline, resolution, monthly goal, pyramid, and coverage sections. Agency monthly VC goals are item counts and are distinct from Sold Allstate Items. Standard-role same-agency ADMIN writes are server authorized under AUTH-002. The preceding goal/position package adopted no holiday, OOO, weekend, half-day or pacing change. The followup adopts only the projection-calendar inputs below; historical pyramid behavior, OOO and half-day semantics remain unchanged.
 
 RULE_TYPE: CONTRACT
 RULE_ID: B087_SHARED_PERSONAL_OFFICIAL_GOAL_INPUTS
@@ -251,6 +293,18 @@ Reuse existing personal calculation functions and Activity populations unchanged
 
 RATIONALE: Supplying consistent official inputs repairs the disconnected personal surfaces without redefining calculations.
 ENFORCEMENT: Verify matching own-Rep/month inputs and protected read states across Home, Goals and Stats; reject stale context responses and preserve the current arithmetic.
+
+FOLLOWUP_PROJECTION_CALENDAR: Default agency projection workdays are Monday through Friday excluding active dated agency holidays. Count a calendar date once, not once per Rep. A Rep's explicit added weekend/holiday date never changes agency workdays, even when every Rep selects it. The Rep projection calendar uses those default dates plus that Rep's confirmed active added non-working dates, each with full-day projection weight 1.0 and no duplicate for a weekend holiday. A blank selected elapsed day counts as elapsed capacity; missing Activity must not improve a projection by removing that day from its denominator. Worked accepted Activity always remains in actuals, whether its date is selected or non-working.
+
+REP_SELECTION_LIFETIME: Treat a working-date selection as durable, versioned per-Rep agency/date intent, separate from Activity rows, Activity drafts, UI visibility, holiday configuration and OOO. Blank Add creates or restores only that calendar intent and may reveal the date; it must not create a zero Activity row or claim entered/complete Activity. Confirmed selections survive navigation and reload and are not cleared by Activity Discard or pending-edit recovery expiry. Pending or failed selection writes remain distinguishable from confirmed calendar state. Saved positive metrics never infer a selection, and historical Activity never triggers a backfill or migration of missing intent.
+
+REP_SELECTION_REMOVAL: An authorized selection/removal action remains available for an already-visible saved non-working date. Removal changes only that Rep's projection calendar: preserve Activity values, detail, saved zero rows, revisions, audit/history, actuals and saved-content visibility. Activity must not silently reselect the date. Repeated identical requests must not duplicate a date or audit a fictional transition; concurrent changes require expected-version conflict handling and review. Keep calendar intent history independently reconstructable with actor, agency, Rep, date, server time and before/after state.
+
+REP_SELECTION_DATE_BOUNDARY: Reuse the existing nonfuture Add/date boundary and current plus previous two calendar-month own-edit window. Authorized same-agency ADMIN management follows the B086 eligible-target and nonfuture boundary without an additional historical cutoff. Future working-date planning is deferred and no selection enables future Activity. A selection on a date that later becomes an ordinary agency workday is redundant, never a second day. Agency holiday changes do not fabricate per-Rep selections or erase prior intent.
+
+REP_PROJECTION_CONSUMPTION: In the later durable delivery step, official personal Home and Stats projected finish and their displayed projection workday context consume the same confirmed Rep calendar. Preserve the existing qualifying own-Rep saved-Activity numerator, current-month window, inclusive-through-today cutoff, goal prerequisites and run-rate arithmetic; supply only the new total/elapsed projection-date counts. A valid zero remains zero; absent rows, missing goal, failed calendar read and zero elapsed capacity remain distinct protected/not-computable states. Keep intermediate arithmetic unrounded and retain the existing output formatting. Isolate this input from other monthly pace/needed-rate outputs, private planning, pyramid day eligibility/weights/hits/streaks and daily target thresholds. A global helper edit must not silently change those consumers. No new ratio or private-planner behavior is adopted.
+
+AGENCY_PROJECTION_DEFERRED: The agency workday set is resolved, but the agency numerator and data cutoff are not. The live reconciled Allstate actual and independently dated manual VC actual cannot be divided by an invented common elapsed-today denominator. This source adopts no report-only forecast, intraday fraction, completion assumption, stale-after-N-days threshold, projection floor or numeric agency formula. Keep agency projection unavailable pending that separate owner/source decision; all actuals and report reconciliation remain unchanged.
 
 ---
 
@@ -268,10 +322,12 @@ SCOPED_RULE:
 Allow one ordinary submission per agency day per Allstate or VC report stream. Later changes to that stream and day are explicit audited corrections with a reason; typos remain correctable. VC manual actuals and monthly targets are item counts, independent of Allstate, with an independently entered reporting coverage date and no inferred VC sales from Activity. A compact icon explains on hover, focus, and tap when newer Allstate sales may not yet be reflected in the VC report. Do not add a verbose disclaimer.
 
 SCOPED_AMENDMENT:
-OUTPUT-003's existing display floor remains available only to separately labeled, explicitly approved legacy agency operating outputs with its provenance. It is not the official report baseline and must never feed or floor the new agency Allstate actual or its derived new progress. Where a Home surface shows the new agency actual, B064 consumes this dated reconciliation rather than presenting the old floor as that actual. ACTIVITY-006 defines Sold Allstate Items classification; ACTIVITY-004 current saved row correction and supersession govern eligible additions. TIME-001 governs coverage-date and month boundaries. TRUTH-001 and COMP-002 govern officiality, freshness, and recomputation. Every tracked Rep Home shows agency Allstate and VC actuals in the agency section. An ADMIN who is also a tracked Rep sees the same agency update controls; a non-Rep ADMIN sees agency controls without irrelevant personal widgets. Competition setup remains separate and no new Leaderboard feed, ranking, scoring input, or production consumption is authorized.
+OUTPUT-003's existing display floor remains available only to separately labeled, explicitly approved legacy agency operating outputs with its provenance. It is not the official report baseline and must never feed or floor the new agency Allstate actual or its derived new progress. Where a Home surface shows the new agency actual, B064 consumes this dated reconciliation rather than presenting the old floor as that actual. ACTIVITY-006 defines Sold Allstate Items classification; ACTIVITY-004 current saved row correction and supersession govern eligible additions. TIME-001 governs coverage-date and month boundaries. TRUTH-001 and COMP-002 govern officiality, freshness, and recomputation. Every admitted same-agency ADMIN or REP Home shows only the compact shared read-only agency results defined above. Actuals editing and corrections are in Agency Setup only; a non-Rep ADMIN gains no personal widgets. Competition setup remains separate and no new Leaderboard feed, ranking, scoring input, or production consumption is authorized.
 
 SCOPED_RULE:
 Every goal, performance position, position assignment, holiday, and agency actual mutation added by this target requires server actor, server time, agency, entity, period, reason where relevant, immutable before/after history, atomicity with the authoritative write, and optimistic concurrency. Existing People mutations retain B077 and B084 audit protections. An audit UI is not required; authorized backend inspection must be possible. A failed or conflicting save leaves both value and history unchanged. All writes require standard-role same-agency server authorization; a Rep without ADMIN authority cannot mutate agency setup or actuals.
+
+NON_WORKING_DATE_ACTUALS: Accepted qualifying weekend or holiday Activity remains included in its existing personal and reconciled agency actuals populations regardless of table visibility or working-date selection. Preserve coverage-date baseline selection, post-baseline additions, no double counting, independent VC reporting, new-month reset and immutable correction history exactly. Calendar classification and projection availability cannot suppress actuals or fabricate an official report.
 
 ---
 
@@ -308,6 +364,10 @@ An eventual approved runtime release makes the seven existing actions effective 
 RATIONALE: Standard ADMIN authority must not depend on a user-facing legacy upgrade ceremony while existing safeguards remain authoritative.
 ENFORCEMENT: Verify all seven named compatibility effects and feature-specific denials, no assignment migration or empty grant audit, preserved history and separate release confirmation.
 
+FOLLOWUP_CALENDAR_AUTHORITY: The existing Activity permission names cover only the following separately adopted working-date intent exception. A verified OWN_REP actor requires VIEW_OWN_ACTIVITY and EDIT_OWN_RECENT_ACTIVITY, its current mapped Rep and agency, the existing self-edit window and a nonfuture date for Add/remove. A valid active same-agency ADMIN requires VIEW_REP_ACTIVITY and AMEND_ACTIVITY, current compatible scope and the B086 active operational non-test selected target and nonfuture date. VIEW alone never writes; optional personal participation never supplies selected-Rep authority. Manager/Viewer, cross-agency, stale identity/assignment and ineligible targets gain no authority. Every calendar mutation rechecks actor, role, prerequisites, agency, target/date and expected version on the server and atomically records calendar state with distinct calendar set/remove trace. It is not Activity create/amend, does not alter Activity history, and creates no permission name, assignment migration, custom grant or live grant from source adoption.
+
+FOLLOWUP_CALENDAR_READ: VIEW_OWN_ACTIVITY permits only the verified actor's current mapped OWN_REP calendar intent and its agency's relevant holiday dates. VIEW_REP_ACTIVITY permits the same narrow calendar read for a currently authorized B086 same-agency ADMIN selected eligible Rep. Resolve actor, assignment, scope, agency and target on each read; browser agency/Rep identifiers and cached capabilities are not authority. Return only the scoped date selections, necessary versions/read state and active agency holiday dates/names, not another Rep's calendar, private planner, full Setup, report history or unrelated configuration. Read capability never authorizes calendar SET/REMOVE.
+
 ---
 
 SECTION_ID: B087_LEGACY_ADMIN_READ_COMPATIBILITY_AMENDMENT
@@ -324,7 +384,7 @@ SCOPED_RULE:
 This read compatibility preserves the three named read permissions and the agency-report compatibility below. The proposed first-package standard ADMIN compatibility in B087_PERMISSION_CATALOG_AND_SERVER_AUTHORITY replaces the former capability tiers only after its separate human source adoption and merge and bounded runtime implementation. No existing assignment is rewritten by a read or unrelated People edit. Server authorization and the declared data scopes remain required.
 
 SCOPED_RULE:
-Home requests only the agency actuals, targets, and eligible own-Rep goal needed for its compact read presentation. An ADMIN report editor may additionally request the current-period report summaries it needs for submission or correction, without loading position definitions, all-Rep assignments, individual goal histories, or holidays into Home. The fuller same-agency Setup read remains available for ADMIN Setup pages. Dedicated immutable audit-event history is not included in those Home or Setup response payloads merely because an ADMIN can view performance configuration.
+Home agency reads remain a narrow same-agency summary for currently admitted ADMIN and REP users under B087_SETUP_SURFACE_AMENDMENT. Home receives no report editor/history or full Setup payload. Setup-only authorized report reads and writes retain their existing server prerequisites; this read boundary never substitutes a selected Rep or agency for OWN_REP personal access.
 
 ADOPTION_BOUNDARY:
 This version 1 read compatibility changes effective read access when an approved runtime release is deployed, without a stored assignment migration. This source-only amendment does not grant live access, approve deployment, change any assignment, or authorize runtime implementation before its separately reviewed source merge. The prior B087 adoption decision does not approve this later compatibility change.
@@ -370,6 +430,10 @@ TARGET_ARTIFACTS: Bounded frontend pages, server-authorized agency commands and 
 
 FIRST_PACKAGE_DELIVERY_ORDER: After separate source adoption and human-reviewed merge, explicitly invoke the first package under this target. Align standard ADMIN resolution and obsolete-upgrade handling; compose the role-aware official Goals workflow using existing editors/history; connect shared own-goal read states and unchanged calculations; validate synthetic acceptance and independent exact-head review; then stop for runtime merge and release decisions. These are cohesive implementation phases, not authority to execute from this source candidate.
 
+FOLLOWUP_DELIVERY_ORDER: After separate human source adoption and merge, implement two reviewable runtime steps under the verified owner request. First deliver compact shared Home/Setup-only reporting, header consistency and safe holiday/weekend Activity visibility using existing report and Activity truth. Then deliver durable Rep working-date intent, explicit scoped server actions/history and official Rep projection calendar consumption. The second step is persistence/authorization integration, not a CSS tweak, and must not be represented as complete by temporary reveal state. Each runtime candidate receives exact-head validation/review and separate merge/release decisions. No agency numeric forecast is a prerequisite to the first step, and neither step supplies its unresolved formula.
+
+FOLLOWUP_ARTIFACT_BOUNDARY: Permit only the bounded shared Home/header/Activity visibility and calendar read plumbing, and the separate compatible server-side per-Rep working-date persistence/actions/read states, projection input mapping and synthetic tests. Storage representation remains an implementation detail under existing server-only data boundaries; this source defines no collection schema or security-rule change. No real records, historical backfill, stored assignments, cloud IAM, credentials, deployment or migration are authorized by this source candidate.
+
 ---
 
 SECTION_ID: B087_REVIEW_AND_IMPLEMENTATION_GATE
@@ -401,6 +465,8 @@ STATEMENT: The verified owner product direction is not source adoption, merge, r
 RATIONALE: The resolved product decision and candidate evidence cannot supply source promotion or production authority.
 ENFORCEMENT: Stop this source candidate at draft PR until separate human adoption and merge; require bounded runtime invocation and separate release confirmation before effective production expansion.
 
+FOLLOWUP_GATE: The 2026-10-27 quick-tweaks instruction permits bounded source preparation, validation, independent exact-head review and a draft source PR. It does not adopt or merge this amendment. The already requested runtime work may proceed only after the necessary source has been separately adopted and merged; stop each runtime candidate before merge or deployment. Preserve unresolved agency projection cells and never imply that workflow success, a source pointer or this record supplies owner approval.
+
 ---
 
 SECTION_ID: ACCEPTANCE_CHECK
@@ -423,6 +489,16 @@ FIRST_PACKAGE_SYNTHETIC_ACCEPTANCE:
 - Known accepted Activity produces matching official goals, unchanged pace/remaining calculations and daily OR-pyramid outcomes across personal Home/Goals/Stats. Read failure differs from unconfigured; no Activity differs from zero. Slow old responses cannot replace newer identity/month state; confirmed save refreshes consumers and uncertain/conflicting save retains reviewable edits.
 - Personal eligibility loss clears only personal context and does not discard same-account administrative goal edits. Account/agency/role changes clear affected contexts. Existing authorized ADMIN Activity review/amendment and bounded absent-day creation retain B086's date, entity, expected-version/absence and trace requirements.
 - Source grammar, routing, language/vocabulary, complexity and independent exact-head review cover every changed formal source. Later implementation validation covers agency-performance/setup/auth/Activity regressions, rendered role navigation/goal propagation, lint and build using isolated synthetic data; no production-write smoke test is required or authorized.
+
+FOLLOWUP_SYNTHETIC_ACCEPTANCE:
+- Admitted REP, tracked ADMIN and non-Rep ADMIN receive the same own-agency compact actuals summary; only eligible personal contexts mount personal widgets. Non-Rep ADMIN keeps Setup landing and has a usable Home entry. Invalid assignment, unavailable verification, unsupported role and cross-agency requests fail closed. Home sends no report command and receives no full Setup/report-editor payload; Setup reporting/history/conflicts remain usable.
+- Only SAI actual/projection and VC actual/projection occupy the compact agency strip near Home's top. Missing VC/report, saved zero, Activity-derived SAI, read failure and projection-unavailable states remain distinct. Existing reconciliation gives identical actuals before and after layout/calendar changes, including worked holidays/weekends and report catch-up/corrections.
+- People/Positions/Settings share navigation vertical centers, header/type metrics and responsive behavior, including the prior breakpoint region; dropdown hover, click, tap, keyboard, focus, sign-out and dirty navigation remain intact. No page-specific positional offset hides the layout cause.
+- Activity's today highlight and editing/focus boundary remain distinct at the denser desktop row/column sizes. Local computed layout and screenshots confirm no clipped values, text loss or overlap, with preserved hover, Tab/arrow navigation, metric fields, row inclusion, autosave and pending edits.
+- Empty weekday holidays hide like unused weekends; ordinary weekdays remain visible; weekend holidays appear once. Saved positive content/detail, dirty/invalid drafts, conflicts and pending/unconfirmed work remain reachable. Zero-only saved history survives hiding/reveal. Read failure never silently empties the calendar or hides retained work. Today focus, month/year/agency rollover and late responses preserve correct context.
+- Temporary reveal alone never persists a working date or changes a forecast. In the durable step, blank Add survives reload as calendar intent without Activity; Activity Discard leaves confirmed intent intact. Already-visible saved dates support explicit selection/removal; removal preserves Activity/history and never reselects from metrics. Concurrent/repeated/failed calendar actions preserve versions and truthful audit.
+- Default weekends and agency holidays do not count for agency projections even when every Rep selects them. Each selected non-working date counts once only in its Rep projection, including blank elapsed dates; worked Activity remains in all actuals. Future selection/Activity and unauthorized actor/target/date changes are rejected. No historical row backfill or inferred selections occur.
+- Official personal projection uses the verified Rep calendar with unchanged accepted-Activity numerator, today-inclusive cutoff, target prerequisites and run-rate arithmetic. Unknown calendar and zero elapsed dates are not fabricated zeros. Historical pyramid behavior, daily thresholds, OOO, private planning and unlisted monthly pace/needed-rate outputs remain unchanged. Agency numeric forecasts stay unavailable until their separate cutoff/numerator policy is adopted.
 
 ---
 

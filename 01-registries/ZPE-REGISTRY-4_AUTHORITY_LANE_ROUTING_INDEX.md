@@ -2,9 +2,9 @@ DOC_ID: ZPE-REGISTRY-4
 DOC_TITLE: Authority Lane Routing Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 1.16
+VERSION: 1.17
 CREATED_DATE: 2026-05-18
-LAST_UPDATED: 2026-10-26
+LAST_UPDATED: 2026-10-27
 LAST_APPROVED: PENDING
 OWNER: Zimmerman Performance Engine
 
@@ -512,6 +512,7 @@ AUTHORITY_LANE: AGENCY_SETUP_GOALS_AND_ACTUALS
 QUESTION_PATTERNS:
 - who may assign positions and persistent individual monthly goals
 - who may edit agency Allstate or VC item targets and dated actuals
+- why does an admitted non-Rep Admin see only agency Home results
 - who may correct an agency report and inspect audit history
 - does a position or tracked Admin Rep context grant access
 WORK_TYPE_ROUTE:
@@ -528,7 +529,7 @@ READ_VERIFY_WITH:
 - 20-build-readiness/ZPE-BUILD-083_ADMIN_PERSONAL_REP_PARTICIPATION_AMENDMENT.md
 - 10-domains/goals/ZPE-GOALS-001_GOALS_AND_TARGETS_BOUNDARY_CONTRACT.md
 - 10-domains/identity/ZPE-IDENTITY-001_USER_AND_REP_MAPPING_BOUNDARY_CONTRACT.md
-ANSWER_LIMIT: B087_PERMISSION_CATALOG_AND_SERVER_AUTHORITY proposes all seven existing standard ADMIN management actions for currently valid active same-agency compatible assignments without stored version upgrades. Read B086/AUTH-004 for unchanged Activity scope and B059/B083 for official Goals versus personal/private context. Separate source adoption, merge, bounded runtime invocation and release confirmation precede effective production expansion. Current identity, agency, entity, prerequisites, audit, concurrency and last-ADMIN checks remain; no custom grant, cross-agency, Leaderboard or live-data authority follows.
+ANSWER_LIMIT: Read existing B087 standard ADMIN management compatibility and its proposed Home/calendar extension with AUTH-004, B083 and B086. Agency Home results are a bounded read-only summary; Setup report writes retain existing permissions, agency scope and audited concurrency. A non-Rep Admin receives no fallback personal identity. Calendar Add/remove uses only B087's explicitly mapped existing own-Activity or same-agency Admin permissions after separate adoption, merge and bounded invocation. Preserve identity, entity, prerequisites, audit, versions and last-ADMIN safeguards; no custom grant, cross-agency, Leaderboard or live-data authority follows.
 
 AUTHORITY_LANE_ROUTE:
 ROUTE_ID: ALR_OPERATIONAL_TRUTH_AUTHORITY
@@ -751,6 +752,7 @@ QUESTION_PATTERNS:
 - who can reset period-scoped state
 - who can change calendar configuration
 - who can override a holiday or workday
+- who may add or remove a Rep projection working date
 WORK_TYPE_ROUTE:
 - WT_AUTHORIZATION_REVIEW
 - WT_WORKFLOW_REVIEW
@@ -759,6 +761,8 @@ READ_CONTROLLING_SOURCE:
 - 10-domains/authorization/ZPE-AUTH-002_OPERATIONAL_ACTION_AUTHORIZATION_CONTRACT.md
 - 10-domains/authorization/ZPE-AUTH-003_OPERATIONAL_ROLE_AND_SCOPE_BOUNDARY_CONTRACT.md
 READ_VERIFY_WITH:
+- 20-build-readiness/ZPE-BUILD-087_AGENCY_SETUP_POSITIONS_GOALS_AND_STANDINGS_SOURCE_CANDIDATE.md for the proposed explicit existing-permission mapping to durable Rep added-working-date intent after separate source adoption and merge.
+- 10-domains/authorization/ZPE-AUTH-004_ROLE_TEMPLATE_CUSTOM_ROLE_PERMISSION_SCOPE_AND_DEPENDENCY_BOUNDARY_CONTRACT.md for the exact OWN_REP and same-agency ADMIN action scopes and prerequisites.
 - 10-domains/time/ZPE-TIME-000_TIME_DOMAIN_SOURCE_INDEX.md
 - 10-domains/identity/ZPE-IDENTITY-001_USER_AND_REP_MAPPING_BOUNDARY_CONTRACT.md when actor identity, rep mapping, or audit actor attribution affects temporal action interpretation.
 - 10-domains/lifecycle/ZPE-LIFECYCLE-001_ROSTER_AND_REP_STATUS_BOUNDARY_CONTRACT.md when roster/rep status affects historical temporal interpretation.
@@ -766,7 +770,7 @@ READ_VERIFY_WITH:
 - 10-domains/goals/ZPE-GOALS-001_GOALS_AND_TARGETS_BOUNDARY_CONTRACT.md when goal-specific weighted workday use, eligible pyramid day logic, or period-goal behavior is affected.
 - 02-vocabulary/ZPE-VOCAB-2_OPERATIONAL_STATE_AND_AUTHORITY_VOCABULARY.md
 ANSWER_LIMIT:
-Explain temporal classification separately from action authority. Time source defines calendar, OOO, close-window, late-entry-window, reset-boundary, and temporal handoff semantics. Authorization source controls who may act. Do not treat OOO as HR approval, PTO approval, payroll approval, attendance tracking, or manager approval.
+Explain temporal classification separately from action authority. Time source defines calendar, OOO, close-window, late-entry-window, reset-boundary, and temporal handoff semantics. Authorization source controls who may act. Do not treat OOO as HR approval, PTO approval, payroll approval, attendance tracking, or manager approval. After separate adoption and merge, B087 explicitly maps own nonfuture recent calendar Add/remove to EDIT_OWN_RECENT_ACTIVITY with VIEW_OWN_ACTIVITY and eligible selected-Rep nonfuture calendar Add/remove to same-agency ADMIN AMEND_ACTIVITY with VIEW_REP_ACTIVITY. Calendar intent is separate from Activity creation/amendment and requires its own versioned audit; no Manager expansion, future Activity or implementation authority follows.
 
 AUTHORITY_LANE_ROUTE:
 ROUTE_ID: ALR_GOAL_MUTATION_AND_PLANNING_TARGET_AUTHORITY

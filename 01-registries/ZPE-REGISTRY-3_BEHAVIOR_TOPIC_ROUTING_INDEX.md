@@ -2,9 +2,9 @@ DOC_ID: ZPE-REGISTRY-3
 DOC_TITLE: Behavior Topic Routing Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 1.16
+VERSION: 1.17
 CREATED_DATE: 2026-05-18
-LAST_UPDATED: 2026-10-26
+LAST_UPDATED: 2026-10-27
 LAST_APPROVED: PENDING
 OWNER: Zimmerman Performance Engine
 
@@ -516,6 +516,8 @@ QUESTION_PATTERNS:
 - why is this a workday
 - why is this not a workday
 - why did this holiday count as non-working
+- why is a holiday or weekend Activity date hidden by default
+- why did an added Rep working date not change the agency calendar
 - why did OOO change calendar interpretation
 - why did this period key reset
 - why did this weekly period start here
@@ -530,6 +532,7 @@ WORK_TYPE_ROUTE:
 READ_CONTROLLING_SOURCE:
 - 10-domains/time/ZPE-TIME-001_OPERATIONAL_CALENDAR_PERIOD_AND_WORKDAY_BOUNDARY_CONTRACT.md
 READ_VERIFY_WITH:
+- 20-build-readiness/ZPE-BUILD-087_AGENCY_SETUP_POSITIONS_GOALS_AND_STANDINGS_SOURCE_CANDIDATE.md for the proposed scoped holiday/weekend visibility and Rep projection-calendar exception after separate source adoption and merge.
 - 10-domains/time/ZPE-TIME-000_TIME_DOMAIN_SOURCE_INDEX.md
 - 10-domains/time/ZPE-TIME-002_CENTRAL_AGENCY_CALENDAR_AMENDMENT.md for non-controlling integration trace only.
 - 10-domains/activity/ZPE-ACTIVITY-001_ACTIVITY_ENTRY_WORKFLOW_CONTRACT.md when activity entry, effective-date, late-entry, or close-window workflow consequences are affected.
@@ -538,7 +541,7 @@ READ_VERIFY_WITH:
 - 10-domains/authorization/ZPE-AUTH-002_OPERATIONAL_ACTION_AUTHORIZATION_CONTRACT.md when actor action authority is affected.
 - 10-domains/truth/ZPE-TRUTH-001_OPERATIONAL_TRUTH_AND_FRESHNESS_SEMANTICS_CONTRACT.md when officiality, freshness, or trust semantics are affected.
 ANSWER_LIMIT:
-Explain underlying calendar, period-key, workday-state, OOO marker, close-window, late-entry-window, and reset-boundary semantics separately from goals interpretation, activity workflow outcomes, authorization, truth semantics, formulas, schema, or implementation.
+Explain underlying calendar, period-key, workday-state, OOO marker, close-window, late-entry-window, and reset-boundary semantics separately from goals interpretation, activity workflow outcomes, authorization, truth semantics, formulas, schema, or implementation. Read the proposed B087 holiday/weekend visibility and Rep projection-calendar exception only after separate adoption and merge; Rep selections do not change agency default days, pyramid eligibility, OOO or future Activity restrictions.
 
 BEHAVIOR_TOPIC_ROUTE:
 ROUTE_ID: BTR_GOAL_RESOLUTION_AND_TARGET_VALUE
@@ -573,19 +576,21 @@ QUESTION_PATTERNS:
 - why does a half day still require full pyramid production
 - why did OOO change the workday count
 - why are weighted workdays used
+- why did a saved added working date change only the Rep projection count
 WORK_TYPE_ROUTE:
 - WT_BEHAVIOR_QUESTION
 - WT_COMPUTATION_REVIEW
 READ_CONTROLLING_SOURCE:
 - 10-domains/goals/ZPE-GOALS-001_GOALS_AND_TARGETS_BOUNDARY_CONTRACT.md
 READ_VERIFY_WITH:
+- 20-build-readiness/ZPE-BUILD-087_AGENCY_SETUP_POSITIONS_GOALS_AND_STANDINGS_SOURCE_CANDIDATE.md for the proposed Rep projection-only added-working-date exception after separate source adoption and merge.
 - 10-domains/time/ZPE-TIME-001_OPERATIONAL_CALENDAR_PERIOD_AND_WORKDAY_BOUNDARY_CONTRACT.md
 - 10-domains/activity/ZPE-ACTIVITY-002_ACTIVITY_METRIC_BOUNDARY_CONTRACT.md
 - 10-domains/lifecycle/ZPE-LIFECYCLE-001_ROSTER_AND_REP_STATUS_BOUNDARY_CONTRACT.md
 - 10-domains/computation/ZPE-COMP-001_DERIVED_STATE_AND_COMPUTATIONAL_AUTHORITY_TOPOLOGY_CONTRACT.md when derived state authority or aggregation topology is affected.
 - 10-domains/computation/ZPE-COMP-002_OPERATIONAL_FORMULA_AND_DERIVED_METRIC_CALCULATION_CONTRACT.md when pace, projection, needed-per-day, or what-it-takes formula semantics are affected.
 ANSWER_LIMIT:
-Explain eligible pyramid day separately from weighted workday. Do not reduce pyramid targets for half days. Do not treat OOO as HR approval.
+Explain eligible pyramid day separately from weighted workday. Do not reduce pyramid targets for half days. Do not treat OOO as HR approval. The proposed B087 exception separates Rep projection working-date selections from agency default capacity and entered Activity; preserve existing numerator, elapsed-through-today policy, arithmetic, historical pyramid weights and OOO. Numeric agency forecasts remain deferred.
 
 BEHAVIOR_TOPIC_ROUTE:
 ROUTE_ID: BTR_PLANNING_TARGET_AND_WHAT_IF_NOT_OFFICIAL
@@ -669,6 +674,7 @@ QUESTION_PATTERNS:
 - how do persistent individual goals, position defaults, and current-month edits resolve
 - how does a dated official Allstate report combine with later saved Activity
 - why are VC item actuals independent of Allstate and its reporting cutoff
+- why are agency Home results read-only and actuals edited in Setup
 WORK_TYPE_ROUTE:
 - WT_BEHAVIOR_QUESTION
 - WT_WORKFLOW_REVIEW
@@ -685,7 +691,7 @@ READ_VERIFY_WITH:
 - 10-domains/time/ZPE-TIME-001_OPERATIONAL_CALENDAR_PERIOD_AND_WORKDAY_BOUNDARY_CONTRACT.md
 - 10-domains/truth/ZPE-TRUTH-001_OPERATIONAL_TRUTH_AND_FRESHNESS_SEMANTICS_CONTRACT.md
 - 10-domains/computation/ZPE-COMP-002_OPERATIONAL_FORMULA_AND_DERIVED_METRIC_CALCULATION_CONTRACT.md
-ANSWER_LIMIT: Read B087 with B059/B083/B086 for the proposed role-aware official Goals and standard ADMIN compatibility package, including shared own-goal inputs for personal Home/Goals/Stats and separate administrative draft lifetime. The extension requires separate source adoption and merge; prior adoption records do not approve it. Preserve the distinct old display floor and all existing calculation/calendar/private-planning meanings; no Leaderboard change or live authority follows.
+ANSWER_LIMIT: Read existing B087 Setup/goals/actuals rules and its proposed two-slice Home/calendar extension with B053/B061/B063/B064/B083/B085/B086, Time, Goals and authorization owners. Compact agency-only Home content does not activate Operating Overview or personal Rep access; the old display floor remains distinct. Durable added working dates are separate from Activity rows and affect only the adopted Rep projection counts. Source adoption and merge precede separate bounded runtime invocations; agency forecast numerator/cutoff, numeric agency projections, historical pyramid/OOO changes, Leaderboard and live authority remain excluded.
 
 BEHAVIOR_TOPIC_ROUTE:
 ROUTE_ID: BTR_AGENCY_SETUP_RELIABILITY_AND_NO_HISTORY_DELETION_CANDIDATE

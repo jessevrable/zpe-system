@@ -2,9 +2,9 @@ DOC_ID: ZPE-GRAPH-002
 DOC_TITLE: Application Doctrine Dependency Map
 DOC_TYPE: SYSTEM_GRAPH
 STATUS: ACTIVE
-VERSION: 2.82
+VERSION: 2.83
 CREATED_DATE: 2026-05-18
-LAST_UPDATED: 2026-10-26
+LAST_UPDATED: 2026-10-27
 LAST_APPROVED: PENDING
 OWNER: Zimmerman Performance Engine
 
@@ -1299,7 +1299,7 @@ OWNS_ROUTING_FOR: ACTIVE scoped amendment to AUTH-004, B062, B073 and B077 for s
 BUILD_ROUTE:
 ROUTE_DOC_ID: ZPE-BUILD-087
 CURRENT_PATH: 20-build-readiness/ZPE-BUILD-087_AGENCY_SETUP_POSITIONS_GOALS_AND_STANDINGS_SOURCE_CANDIDATE.md
-OWNS_ROUTING_FOR: Existing scoped Setup/goals/actuals amendment and proposed first-package standard ADMIN compatibility, role-aware official Goals, shared own-goal consumption by personal Home/Goals/Stats, scoped management draft lifetime and obsolete-upgrade retirement. Read with B059/B060/B065/B077/B083/B086, GOALS-001 and the existing authorization/Activity/output/time owners. New scope requires separate source adoption and merge then bounded runtime invocation; no formula/calendar, private-planning, Leaderboard, migration, runtime merge, deployment or live-data authority follows.
+OWNS_ROUTING_FOR: Existing scoped Setup/goals/actuals amendment and proposed Home/calendar extension: compact read-only agency Home, Setup-only report editing, shared People presentation and holiday/weekend Activity visibility, then durable Rep projection working-date intent. Read with B053/B061/B063/B064/B077/B083/B085/B086, TIME-001, GOALS-001 and AUTH-004. Separate source adoption and merge precede separately invoked runtime slices. No numeric agency forecast, historical pyramid/OOO change, Activity-history inference, Leaderboard, migration, runtime merge, deployment or live-data authority follows.
 
 BUILD_ROUTE:
 ROUTE_DOC_ID: ZPE-BUILD-051
@@ -1477,6 +1477,7 @@ CLUSTER_ID: TIME_CALENDAR_PERIODS_WORKDAYS
 MANDATORY_DOCS:
 - ZPE-TIME-001
 CONDITIONAL_DOCS:
+- ZPE-BUILD-087 for the proposed scoped holiday/weekend Activity visibility and durable Rep projection working-date exception, only after separate source adoption and merge; preserve pyramid/OOO and nonfuture Activity boundaries.
 - ZPE-TIME-000 when time-domain source-family discovery, numbering, or routing is affected.
 - ZPE-ACTIVITY-001 when effective-date, close-window, late-entry-window, OOO marker, or workday-state semantics affect activity entry/edit workflow.
 - ZPE-GOALS-001 when period keys, weighted workdays, eligible pyramid days, OOO calculation interpretation, period-goal behavior, projection reset behavior, or what-it-takes interpretation are goals-specific.
@@ -1495,6 +1496,7 @@ CLUSTER_ID: GOALS_AND_TARGETS
 MANDATORY_DOCS:
 - ZPE-GOALS-001
 CONDITIONAL_DOCS:
+- ZPE-BUILD-087 for the proposed projection-only Rep workday-count exception and agency default calendar separation, only after separate source adoption and merge; no numeric agency forecast or new formula follows.
 - ZPE-GOALS-000 when goals-domain source-family discovery, numbering, or routing is affected.
 - ZPE-IDENTITY-001 when goal attachment depends on user-to-rep mapping, rep identity, actor attribution, or audit actor context.
 - ZPE-LIFECYCLE-001 when roster/rep status, active/inactive/archive/test status, start context, role-effective context, or historical preservation affects goal interpretation.

@@ -2,9 +2,9 @@ DOC_ID: ZPE-TIME-001
 DOC_TITLE: Operational Calendar, Period, and Workday Boundary Contract
 DOC_TYPE: CONTRACT
 STATUS: ACTIVE
-VERSION: 1.1
+VERSION: 1.2
 CREATED_DATE: 2026-06-03
-LAST_UPDATED: 2026-10-14
+LAST_UPDATED: 2026-10-27
 LAST_APPROVED: PENDING
 OWNER: Zimmerman Performance Engine
 
@@ -76,7 +76,7 @@ SUPERSEDED_BY:
 - NONE
 
 ACTIVE_AMENDMENTS:
-- NONE
+- ZPE-BUILD-087
 
 TAGS:
 - TIME_DOMAIN
@@ -229,6 +229,9 @@ Absent a future ACTIVE source amendment, Saturday and Sunday are default non-wor
 RULE:
 Holiday and OOO classifications may alter workday-state interpretation, but they do not define formulas, action authority, goal values, or official output state.
 
+SCOPED_AMENDMENT:
+For the bounded official projection calendar, B087_GOAL_AND_POSITION_AMENDMENT controls the Monday-Friday default minus active agency holidays and the explicit Rep-specific added-date exception. A Rep's selection never reclassifies the agency calendar. Read that section for projection-date inclusion; OOO, half-day and eligible-pyramid interpretation remain outside this exception.
+
 ---
 
 SECTION_ID: PERIOD_KEY_SEMANTICS
@@ -324,6 +327,9 @@ Output source consumes time primitives when dashboards, shared outputs, reports,
 
 HANDOFF_RULE:
 Lifecycle source consumes time primitives only when roster/rep status and time interpretation must be compared; lifecycle source owns roster/rep status and time source owns calendar/workday primitives.
+
+SCOPED_HANDOFF:
+B087_GOAL_AND_POSITION_AMENDMENT owns the bounded official projection-calendar interpretation and its separation from Activity actuals. B087_PERMISSION_CATALOG_AND_SERVER_AUTHORITY owns the existing-permission read and calendar SET/REMOVE exception, including distinct calendar version, audit and idempotency state. These handoffs create no Activity row and do not change Activity correction/history, OOO, pyramid or private-planning authority.
 
 ---
 

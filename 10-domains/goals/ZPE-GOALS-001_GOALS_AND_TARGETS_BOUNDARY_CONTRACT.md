@@ -1,11 +1,11 @@
-﻿DOC_ID: ZPE-GOALS-001
+DOC_ID: ZPE-GOALS-001
 DOC_TITLE: Goals and Targets Boundary Contract
 DOC_TYPE: CONTRACT
 STATUS: ACTIVE
-VERSION: 1.1
+VERSION: 1.2
 CREATED_DATE: 2026-05-21
-LAST_UPDATED: 2026-10-23
-LAST_APPROVED: 2026-05-21
+LAST_UPDATED: 2026-10-27
+LAST_APPROVED: PENDING
 OWNER: Zimmerman Performance Engine
 
 PRIMARY_SCOPE:
@@ -572,6 +572,9 @@ APPLIES_TO:
 STATEMENT: A half day remains fully pyramid-eligible and does not reduce pyramid item target values.
 RATIONALE: Half-day designation affects projection capacity, not daily pyramid expectation.
 ENFORCEMENT: Future pyramid computation must require full pyramid item target values on eligible half days.
+
+SCOPED_AMENDMENT:
+B087_GOAL_AND_POSITION_AMENDMENT supplies the bounded official projection-calendar exception to the default weekend and agency-holiday weights above. It defines separate agency and Rep projection-date populations and explicit Rep added-date inclusion. Follow that owning section without changing this document's ELIGIBLE_PYRAMID_DAY_RULES, OOO or half-day interpretation, official goal values, historical pyramid behavior or private planning. Calendar selection and removal do not determine which accepted Activity contributes to actuals.
 
 ---
 

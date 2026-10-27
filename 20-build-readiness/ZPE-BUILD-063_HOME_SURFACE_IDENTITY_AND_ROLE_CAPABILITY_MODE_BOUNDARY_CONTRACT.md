@@ -2,9 +2,9 @@ DOC_ID: ZPE-BUILD-063
 DOC_TITLE: Home Surface Identity and Role/Capability Mode Boundary Contract
 DOC_TYPE: CONTRACT
 STATUS: ACTIVE
-VERSION: 0.2
+VERSION: 0.3
 CREATED_DATE: 2026-06-25
-LAST_UPDATED: 2026-10-16
+LAST_UPDATED: 2026-10-27
 LAST_APPROVED: PENDING
 OWNER: Zimmerman Performance Engine
 
@@ -142,6 +142,7 @@ DEPENDS_ON:
 - ZPE-OUTPUT-002
 
 RELATED_DOCS:
+- 20-build-readiness/ZPE-BUILD-087_AGENCY_SETUP_POSITIONS_GOALS_AND_STANDINGS_SOURCE_CANDIDATE.md
 - README.md
 - 00-source-control/ZPE-SPEC-1_AI_OPTIMIZED_SOURCE_DOCUMENT_GRAMMAR.md
 - 00-source-control/ZPE-001_SOURCE_REGISTRY_DOCTRINE.md
@@ -190,13 +191,14 @@ RELATED_DOCS:
 - 10-domains/outputs/ZPE-OUTPUT-002_DERIVED_VALUE_SHARED_OUTPUT_CONSUMPTION_CONTRACT.md
 
 SUPERSEDES:
-- NONE
+- SAME_DOC_ID_VERSION_0.2
 
 SUPERSEDED_BY:
 - NONE
 
 ACTIVE_AMENDMENTS:
 - ZPE-BUILD-083
+- ZPE-BUILD-087
 
 TAGS:
 - BUILD_READINESS
@@ -636,7 +638,7 @@ DEFAULT_RULE:
 B063 does not define how a future app determines default Home mode, resolves multiple possible modes, prioritizes modes, persists user preference, exposes switching, handles ambiguous mappings, or handles missing authorization.
 
 DEFAULT_RULE:
-Multi-mode users, delegated contexts, manager acting-on-own-rep contexts, admin acting-on-own-rep contexts, diagnostic/support contexts, and cross-rep contexts require future source before mode resolution can be treated as product behavior.
+Except for the exact B083 and B087 handoffs below, unlisted multi-mode users, delegated contexts, manager acting-on-own-rep contexts, diagnostic/support contexts and cross-rep contexts require future source before mode resolution can be treated as product behavior.
 
 DEFAULT_RULE:
 Ambiguous Home context must not default to elevated visibility, elevated action authority, cross-rep access, admin mode, manager mode, support mode, export/report access, or implementation behavior.
@@ -649,6 +651,9 @@ APPLIES_TO:
 STATEMENT: Ambiguous Home context must not default to elevated Home mode, broader visibility, cross-rep access, action authority, export authority, admin capability, manager capability, support capability, or implementation approval.
 RATIONALE: Ambiguity in identity, role, scope, or capability can create unauthorized visibility or action drift.
 ENFORCEMENT: Route ambiguity to identity source, authorization source, B063, and future mode-owning source before making authority or implementation claims.
+
+AMENDMENT_HANDOFF:
+B083 controls eligible ADMIN personal Rep participation. Read B087_SETUP_SURFACE_AMENDMENT and B087_AGENCY_ACTUALS_AMENDMENT for the narrow agency-only Home presentation and Home navigation available to a currently admitted valid ADMIN without personal Rep participation, alongside the authorized ADMIN and REP agency summary. The existing non-Rep ADMIN default landing remains Agency Setup. This agency presentation does not resolve a personal Rep identity or create another Home mode, cross-Rep personal context or Operating Overview implementation.
 
 ---
 

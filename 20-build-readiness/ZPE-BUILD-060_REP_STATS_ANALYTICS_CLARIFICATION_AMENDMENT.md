@@ -2,9 +2,9 @@ DOC_ID: ZPE-BUILD-060
 DOC_TITLE: Rep Stats Analytics Clarification Amendment
 DOC_TYPE: CHANGE
 STATUS: ACTIVE
-VERSION: 0.1
+VERSION: 0.2
 CREATED_DATE: 2026-06-25
-LAST_UPDATED: 2026-06-25
+LAST_UPDATED: 2026-10-27
 LAST_APPROVED: PENDING
 OWNER: Zimmerman Performance Engine
 
@@ -147,6 +147,7 @@ DEPENDS_ON:
 - ZPE-AUTH-003
 
 RELATED_DOCS:
+- 20-build-readiness/ZPE-BUILD-087_AGENCY_SETUP_POSITIONS_GOALS_AND_STANDINGS_SOURCE_CANDIDATE.md
 - README.md
 - 00-source-control/ZPE-SPEC-1_AI_OPTIMIZED_SOURCE_DOCUMENT_GRAMMAR.md
 - 00-source-control/ZPE-001_SOURCE_REGISTRY_DOCTRINE.md
@@ -193,13 +194,13 @@ RELATED_DOCS:
 - app/src/roster-rep-status/daily-action-control.module.css
 
 SUPERSEDES:
-- NONE
+- SAME_DOC_ID_VERSION_0.1
 
 SUPERSEDED_BY:
 - NONE
 
 ACTIVE_AMENDMENTS:
-- NONE
+- ZPE-BUILD-087
 
 TAGS:
 - BUILD_READINESS
@@ -670,6 +671,9 @@ Rep Stats may require future calculation-method transparency or traceability for
 
 CALCULATION_RULE:
 Rep Stats does not define formulas, algorithms, denominators, smoothing, weighting, rounding, conversion rates, close-ratio math, correlation math, volatility math, or executable calculations.
+
+AMENDMENT_HANDOFF:
+Read B087_GOAL_AND_POSITION_AMENDMENT for the bounded saved Rep projection-calendar handoff and its explicitly affected monthly projection output. Unlisted monthly pace outputs retain their existing methodology; this pointer changes no OOO handling, historical pyramid treatment, private-planner calculation, other denominator or rounding rule. Agency projection availability remains separately controlled by B087_AGENCY_ACTUALS_AMENDMENT and is not supplied by the Rep calendar.
 
 ---
 
