@@ -11,6 +11,7 @@ import {
   resolvePyramidProgress,
 } from "./metrics";
 import { getCurrentRepStatsPeriods } from "./periods";
+import type { RepProjectionCalendarInput } from "./projection-calendar";
 import type {
   GoalProgressComputed,
   GoalProgressResult,
@@ -74,6 +75,7 @@ export function buildPersonalProgressModel({
   activityRowsProtected = false,
   now,
   privatePlanningTarget,
+  projectionCalendar,
   repId,
   rows,
 }: {
@@ -83,6 +85,7 @@ export function buildPersonalProgressModel({
   activityRowsProtected?: boolean;
   now: Date;
   privatePlanningTarget?: PersonalProgressPlanningTarget;
+  projectionCalendar?: RepProjectionCalendarInput;
   repId: RepId | undefined;
   rows: readonly ActivityOfficialRow[];
 }): PersonalProgressModel {
@@ -107,6 +110,7 @@ export function buildPersonalProgressModel({
         monthPeriod: monthRollup?.period,
         monthRows: monthRollup?.rows ?? [],
         now,
+        projectionCalendar,
       });
   const privatePlanningProtection = privatePlanningTarget?.targetValue !== undefined
     && privatePlanningTarget.periodKey !== undefined

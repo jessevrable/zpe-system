@@ -8,6 +8,7 @@ import {
   ActivityTableView,
   buildActivityDays,
   getTodayEntryFocusKind,
+  isUnusedNonWorkingDay,
   isUnusedWeekendDay,
   type ActivityDay,
 } from "../src/august-mvp-shell/activity/activity-entry-client";
@@ -245,6 +246,41 @@ test("today focus uses Calls only for an editable visible day", () => {
   assert.equal(getTodayEntryFocusKind(weekend, [weekend.dateKey]), "calls");
   assert.equal(getTodayEntryFocusKind({ ...weekday, isEditable: false }, []), "month");
   assert.equal(getTodayEntryFocusKind({ ...weekend, isEditable: false, readBlocked: true }, []), "month");
+});
+
+test("holiday visibility preserves saved work, zero history, confirmed selections and protected drafts", () => {
+  const date = "2026-10-14";
+  const zero = row(date);
+  const make = (options: Partial<Parameters<typeof buildActivityDays>[0]> = {}) => buildActivityDays({
+    drafts: {}, monthDate: parseDateInput("2026-10-01")!, rows: [zero],
+    saveFailedDateKeys: [], unconfirmedDateKeys: [], selectedRepId: repId, todayDate: today,
+    holidays: [{ dateKey: date, name: "Agency holiday" }], ...options,
+  }).find((item) => item.dateKey === date)!;
+  const hidden = make();
+  assert.equal(hidden.isWeekend, false);
+  assert.equal(hidden.isHoliday, true);
+  assert.equal(isUnusedNonWorkingDay(hidden, []), true);
+  assert.equal(hidden.existingRepositoryRow, zero, "filtering retains the zero row identity and history");
+  assert.equal(isUnusedNonWorkingDay(hidden, [date]), false);
+  assert.equal(isUnusedNonWorkingDay(make({ selectedWorkingDateKeys: [date] }), []), false);
+  assert.equal(isUnusedNonWorkingDay(make({ rows: [row(date, { calls: 2 })] }), []), false);
+  assert.equal(isUnusedNonWorkingDay(make({ rows: [row(date, {}, "Saved detail")] }), []), false);
+  assert.equal(isUnusedNonWorkingDay(make({ drafts: { [date]: { ...createInitialActivityFormValues(date), calls: "-2" } } }), []), false);
+  assert.equal(isUnusedNonWorkingDay(make({ saveFailedDateKeys: [date] }), []), false);
+  assert.equal(isUnusedNonWorkingDay(make({ unconfirmedDateKeys: [date] }), []), false);
+  assert.equal(isUnusedNonWorkingDay(make({ protectedDateKeys: [date] }), []), false);
+  assert.equal(isUnusedNonWorkingDay(make({ calendarAvailable: false }), []), false);
+  assert.equal(isUnusedNonWorkingDay(make({ readAvailable: false }), []), false);
+});
+
+test("weekday holidays use Add day focus and weekend holidays remain one calendar date", () => {
+  const holidays = [{ dateKey: today, name: "Weekday holiday" }, { dateKey: "2026-10-10", name: "Weekend holiday" }];
+  const days = buildActivityDays({ drafts: {}, monthDate: parseDateInput("2026-10-01")!, rows: [],
+    saveFailedDateKeys: [], unconfirmedDateKeys: [], selectedRepId: repId, todayDate: today, holidays });
+  assert.equal(getTodayEntryFocusKind(days.find((item) => item.dateKey === today)!, []), "weekend-action");
+  assert.equal(days.filter((item) => item.dateKey === "2026-10-10").length, 1);
+  const html = renderToStaticMarkup(calendar([...days], today));
+  assert.equal((html.match(/data-activity-calendar-date="2026-10-10"/g) ?? []).length, 1);
 });
 
 test("review includes all changed dates with their own baselines", () => {

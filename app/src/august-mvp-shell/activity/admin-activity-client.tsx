@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useAuthSession } from "../../auth";
+import { useWorkingCalendar } from "../../working-calendar/use-working-calendar";
 import { activityRowToFormValues, activityMetricFields, createInitialActivityFormValues, getTodayDateValue, parseDateInput, validateActivityEntryForm } from "./validation";
 import type { ActivityEntryFormValues, ActivityOfficialRow } from "./types";
 import { listAdminPending, purgeAdminPendingForActor, removeMatchingAdminPending, replaceMatchingAdminPending, writeAdminPending,
@@ -57,6 +58,8 @@ export function AdminActivityClient() {
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState("Choose a Rep to review saved Activity.");
   const savingRef = useRef(false);
+  const workingCalendar = useWorkingCalendar({ monthKey: month, repId: targetId,
+    enabled: Boolean(user && targetId && verifiedTargetId === targetId && !loading) });
   const requestGeneration = useRef(0);
   const historyGuard = useRef<{ marker: string; state: object; url: string } | undefined>(undefined);
   const storageWarning = "Device recovery is unavailable. Keep this page open until the latest change is confirmed saved.";
@@ -347,6 +350,11 @@ export function AdminActivityClient() {
   const draft = editorDate ? drafts[editorDate] : undefined;
   const values = editorDate ? draft?.record.values ?? (row ? projectedForm(row) : createInitialActivityFormValues(editorDate)) : undefined;
 
+  const editorCalendarDate = parseDateInput(editorDate);
+  const editorIsNonWorking = Boolean(editorCalendarDate && (editorCalendarDate.getDay() === 0 ||
+    editorCalendarDate.getDay() === 6 || workingCalendar.snapshot?.holidays.some((item) => item.dateKey === editorDate)));
+  const editorWorkingDateSelected = workingCalendar.snapshot?.selections.some((item) => item.dateKey === editorDate && item.selected) ?? false;
+
   function discardAllPending() {
     if (saving) return;
     try {
@@ -382,6 +390,13 @@ export function AdminActivityClient() {
       <button type="button" disabled={!targetId || loading || saving} onClick={() => void loadRows(targetId, true)}>Refresh saved Activity</button>
     </div>
     <p role="status">{loading ? "Loading saved Activity…" : message}</p>
+    {targetId && verifiedTargetId === targetId && (workingCalendar.status !== "ready" || workingCalendar.error || workingCalendar.pendingDate) ?
+      <p className="activity-calendar-state" role="status">
+        <span>{workingCalendar.pendingDate ? "Saving working day…" : workingCalendar.error ??
+          (workingCalendar.status === "loading" ? "Checking workdays…" : "Workdays unavailable.")}</span>
+        {workingCalendar.status !== "loading" ? <button disabled={Boolean(workingCalendar.pendingDate)}
+          onClick={() => void workingCalendar.refresh()} type="button">Retry workdays</button> : null}
+      </p> : null}
     {pending && !row ? <button type="button" disabled={saving} onClick={discardAllPending}>
       Discard pending edits on this device
     </button> : null}
@@ -393,6 +408,15 @@ export function AdminActivityClient() {
     </div> : null}
     {editorDate && values ? <div className="activity-admin-editor" key={`${targetId}:${editorDate}`}>
       <h3>{editorDate} · {targets.find((target) => target.id === targetId)?.displayName}</h3>
+      {editorIsNonWorking && canAmend ? <span className="activity-working-day-control">
+        <span>Rep projection day</span>
+        <button aria-pressed={editorWorkingDateSelected}
+          aria-label={`${editorWorkingDateSelected ? "Stop counting" : "Count"} ${editorDate} as a Rep projection workday`}
+          disabled={workingCalendar.status !== "ready" || Boolean(workingCalendar.pendingDate)}
+          onClick={() => void workingCalendar.setWorkingDate(editorDate, !editorWorkingDateSelected)} type="button">
+          {workingCalendar.pendingDate ? "Saving day…" : editorWorkingDateSelected ? "Stop counting" : "Count day"}
+        </button>
+      </span> : null}
       <p>{row ? `Saved revision ${row.editCount}.` : "No saved Activity day yet."}
         {draft ? ` Pending ${row ? "amendment" : "creation"}: ${draft.phase}.` : row ? " Saved values are current." : " Enter Activity or a meaningful note to create this day."}
         {saving ? " An earlier change is still saving; wait for confirmation before discarding." : ""}</p>

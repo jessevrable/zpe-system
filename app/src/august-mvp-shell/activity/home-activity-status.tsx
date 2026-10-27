@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useMemo } from "react";
+import { useWorkingCalendar } from "../../working-calendar/use-working-calendar";
 import {
   resolveAuthenticatedPersonalRepContext,
   useAuthSession,
@@ -12,6 +13,8 @@ import type { DailyActivityGoal } from "../mvp-setup/types";
 import { useAgencyDateClock } from "../stats/agency-date-clock";
 import { buildPersonalProgressModel } from "../stats/personal-progress";
 import { getPersonalValueLabel } from "../stats/activity-read-state";
+import { projectionCalendarInputFromRead } from "../stats/projection-calendar";
+import { getAgencyCalendarDate } from "./agency-calendar";
 import { getDailyExecutionMetricPresentation } from "./daily-execution";
 import type {
   GoalProgressResult,
@@ -335,6 +338,13 @@ function MonthlySnapshotStrip({
   officialTarget?: number;
   storageKind: StorageKind;
 }) {
+  const projection = goalProgress.officialProjection;
+  const projectionValue = projection
+    ? projection.kind === "computed" ? formatDecimal(projection.value.projectedFinish) : projection.label
+    : goalProgress.kind === "computed" ? formatDecimal(goalProgress.value.projectedFinish) : goalProgress.label;
+  const projectionNote = projection?.kind === "computed"
+    ? `${projection.value.workdays.elapsedWorkdays}/${projection.value.workdays.totalWorkdays} workdays`
+    : projection?.kind === "protected" && projection.detail !== projection.label ? projection.detail : undefined;
   if (storageKind !== "available") {
     return (
       <section className="home-monthly-strip home-monthly-strip--protected" aria-label="Monthly snapshot">
@@ -374,6 +384,7 @@ function MonthlySnapshotStrip({
             value={monthTotals ? formatWhole(monthTotals.soldAllstateItems) : "Not entered"}
           />
           <MetricTile icon="target" label="Target" tone="neutral" value={officialTarget !== undefined ? formatWhole(officialTarget) : goalProgress.reason === "NO_GOAL_CONFIGURED" ? "Not configured" : goalProgress.label} />
+          {projection ? <MetricTile icon="flag" label="Projected Finish" value={projectionValue} note={projectionNote} /> : null}
         </dl>
       </section>
     );
@@ -406,7 +417,7 @@ function MonthlySnapshotStrip({
         <MetricTile icon="shield" label="Current SAI" tone="healthy" value={formatWhole(progress.actual)} />
         <MetricTile icon="target" label="Target" value={formatWhole(progress.target)} />
         <MetricTile icon="calendar" label="Needed / Day" tone={progress.remaining > 0 ? "action" : "healthy"} value={progress.neededPerRemainingWorkday === undefined ? "No workdays remain" : formatDecimal(progress.neededPerRemainingWorkday)} />
-        <MetricTile icon="flag" label="Projected Finish" value={formatDecimal(progress.projectedFinish)} />
+        <MetricTile icon="flag" label="Projected Finish" value={projectionValue} note={projectionNote} />
       </dl>
     </section>
   );
@@ -713,6 +724,11 @@ export function HomeActivityRepositoryStatus() {
   const official = useOwnOfficialGoal();
   const currentRep = personalRep.kind === "resolved" ? personalRep.context.rep : undefined;
   const currentRepId = currentRep?.id;
+  const calendar = useWorkingCalendar({
+    monthKey: getAgencyCalendarDate(now).slice(0, 7), enabled: Boolean(currentRepId),
+  });
+  const projectionCalendar = useMemo(() => projectionCalendarInputFromRead({ status: calendar.status, snapshot: calendar.snapshot }),
+    [calendar.status, calendar.snapshot]);
   const rows = useMemo(
     () => (currentRepId ? listActivityRowsForRep(currentRepId) : []),
     [currentRepId, listActivityRowsForRep],
@@ -723,6 +739,7 @@ export function HomeActivityRepositoryStatus() {
         activityReadState: { kind: durableStorageStatus.kind },
         dailyGoals: official.dailyGoals,
         goal: official.goal,
+        projectionCalendar,
         now,
         privatePlanningTarget: { periodKey, targetValue },
         repId: currentRepId,
@@ -731,7 +748,7 @@ export function HomeActivityRepositoryStatus() {
       return { ...model, goalProgress: guardOwnOfficialGoalResult(official.state, model.goalProgress),
         pyramidProgress: guardOwnOfficialGoalResult(official.state, model.pyramidProgress) };
     },
-    [currentRepId, durableStorageStatus.kind, now, official, periodKey, rows, targetValue],
+    [currentRepId, durableStorageStatus.kind, now, official, periodKey, projectionCalendar, rows, targetValue],
   );
   if (!currentRep) {
     return (

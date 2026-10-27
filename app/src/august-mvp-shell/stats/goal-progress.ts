@@ -2,7 +2,8 @@ import type { ActivityOfficialRow } from "../activity/types";
 import type { RepGoal } from "../mvp-setup";
 import { getWorkdayContext } from "./periods";
 import { computedRepStatsValue, protectedRepStatsValue, sumActivityRows } from "./metrics";
-import type { GoalProgressResult, RepStatsPeriod } from "./types";
+import { resolveRepProjectionWorkdays, type RepProjectionCalendarInput } from "./projection-calendar";
+import type { GoalProgressResult, OfficialProjectionComputed, RepStatsPeriod, RepStatsValue } from "./types";
 
 type SaiTarget = {
   metric: "SOLD_ALLSTATE_ITEMS";
@@ -163,14 +164,16 @@ export function resolveSaiGoalProgress({
   monthPeriod,
   monthRows,
   now,
+  projectionCalendar,
 }: {
   goal: RepGoal | undefined;
   activityRowsProtected?: boolean;
   monthPeriod: RepStatsPeriod | undefined;
   monthRows: readonly ActivityOfficialRow[];
   now: Date;
+  projectionCalendar?: RepProjectionCalendarInput;
 }): GoalProgressResult {
-  return resolveSaiTargetProgress({
+  const progress = resolveSaiTargetProgress({
     activityRowsProtected,
     copy: officialGoalCopy,
     monthPeriod,
@@ -178,6 +181,44 @@ export function resolveSaiGoalProgress({
     now,
     target: goal,
   });
+  if (!projectionCalendar) return progress;
+
+  // Keep legacy pace/needed-rate/private planning protection and workdays intact.
+  // The separate forecast can still resolve on an explicitly added first weekend.
+  return { ...progress, officialProjection: resolveOfficialProjection({
+    goal, activityRowsProtected, monthPeriod, monthRows, now, calendar: projectionCalendar,
+  }) };
+}
+
+function resolveOfficialProjection({ goal, activityRowsProtected, monthPeriod, monthRows, now, calendar }: {
+  goal: RepGoal | undefined;
+  activityRowsProtected?: boolean;
+  monthPeriod: RepStatsPeriod | undefined;
+  monthRows: readonly ActivityOfficialRow[];
+  now: Date;
+  calendar: RepProjectionCalendarInput;
+}): RepStatsValue<OfficialProjectionComputed> {
+  if (activityRowsProtected) return protectedRepStatsValue("PROTECTED_UNAVAILABLE", "Protected", "Protected");
+  if (!goal || goal.metric !== "SOLD_ALLSTATE_ITEMS") {
+    return protectedRepStatsValue("NO_GOAL_CONFIGURED", "Not configured", "Official goal not configured");
+  }
+  if (!monthPeriod) return protectedRepStatsValue("PROTECTED_UNAVAILABLE", "Protected", "Protected");
+  if (monthRows.length === 0) return protectedRepStatsValue("NO_DATA", "NA", "Not entered", true);
+  const workdays = resolveRepProjectionWorkdays({ period: monthPeriod, now, calendar });
+  if (workdays.kind === "protected") return workdays;
+  if (workdays.value.totalWorkdays <= 0 || workdays.value.elapsedWorkdays <= 0) {
+    return protectedRepStatsValue("NOT_COMPUTABLE", "Unavailable", "No elapsed projection workdays");
+  }
+  const actual = sumActivityRows(monthRows).soldAllstateItems;
+  const projectedFinish = (actual / workdays.value.elapsedWorkdays) * workdays.value.totalWorkdays;
+  const productionActivityTruthSlice = monthRows.every((row) =>
+    row.storageMode === "FIRESTORE_FIRST_ACTIVITY_TRUTH_SLICE"
+    && row.productionPersistence === true && row.officialProductionPersistence === true);
+  return computedRepStatsValue({
+    projectedFinish,
+    projectedGapOrSurplus: projectedFinish - goal.targetValue,
+    workdays: workdays.value,
+  }, "Computed from saved Activity and confirmed Rep projection workdays", productionActivityTruthSlice);
 }
 
 export function resolveSaiPlanningTargetProgress({

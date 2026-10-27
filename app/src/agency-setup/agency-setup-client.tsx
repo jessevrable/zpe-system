@@ -11,7 +11,7 @@ import {
   useState,
 } from "react";
 import { AuthControls, useAuthSession } from "../auth";
-import { SurfaceBrand, SurfaceNavigation } from "../august-mvp-shell/shell-navigation";
+import { SetupHeader } from "./setup-header";
 import { hasRepParticipation } from "../auth/rep-participation";
 import { PersonGoalsPanel } from "./person-goals-panel";
 import {
@@ -1004,15 +1004,8 @@ export function AgencySetupClient() {
 
   return (
     <main className={`${styles.root} ${editorNeedsGuard ? styles.rootDirty : ""}`}>
-      <header className={`${styles.topbar} agency-topbar`}>
-        <SurfaceBrand onNavigate={navigate} />
-        <SurfaceNavigation activeId="agencySetup" onNavigate={navigate} />
-        <div className={styles.auth}>
-          <AuthControls
-            onSignOutRequest={(performSignOut) => requestAction(() => void runConfirmedSignOut(performSignOut), true)}
-          />
-        </div>
-      </header>
+      <SetupHeader onNavigate={navigate}
+        onSignOutRequest={(performSignOut) => requestAction(() => void runConfirmedSignOut(performSignOut), true)} />
 
       <section className={styles.hero} aria-labelledby="agency-setup-title">
         <div>

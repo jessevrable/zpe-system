@@ -7,10 +7,13 @@ import {
   useAuthSession,
 } from "../../auth";
 import { useActivityRepository } from "../activity";
+import { useWorkingCalendar } from "../../working-calendar/use-working-calendar";
+import { getAgencyCalendarDate } from "../activity/agency-calendar";
 import { guardOwnOfficialGoalResult, OwnOfficialGoalReadNotice, useOwnOfficialGoal } from "../../official-goals";
 import { repStatsMetricCatalog } from "./metrics";
 import { useAgencyDateClock } from "./agency-date-clock";
 import { getPersonalValueLabel } from "./activity-read-state";
+import { projectionCalendarInputFromRead } from "./projection-calendar";
 import {
   buildPersonalProgressModel,
   type PersonalProgressModel,
@@ -223,6 +226,7 @@ function PaceCard({
           <strong>{goalProgress.label}</strong>
         </div>
         <p>{detail}</p>
+        {goalProgress.officialProjection ? <ProjectionDetails goalProgress={goalProgress} /> : null}
       </article>
     );
   }
@@ -249,11 +253,19 @@ function PaceCard({
         </div>
         <div>
           <dt>Projected</dt>
-          <dd>{oneDecimalFormatter.format(progress.projectedFinish)}</dd>
+          <dd>{goalProgress.officialProjection
+            ? goalProgress.officialProjection.kind === "computed"
+              ? oneDecimalFormatter.format(goalProgress.officialProjection.value.projectedFinish)
+              : goalProgress.officialProjection.label
+            : oneDecimalFormatter.format(progress.projectedFinish)}</dd>
         </div>
         <div>
           <dt>Projection gap</dt>
-          <dd>{formatSigned(progress.projectedGapOrSurplus)}</dd>
+          <dd>{goalProgress.officialProjection
+            ? goalProgress.officialProjection.kind === "computed"
+              ? formatSigned(goalProgress.officialProjection.value.projectedGapOrSurplus)
+              : goalProgress.officialProjection.label
+            : formatSigned(progress.projectedGapOrSurplus)}</dd>
         </div>
         <div>
           <dt>Needed/workday</dt>
@@ -262,15 +274,33 @@ function PaceCard({
             : oneDecimalFormatter.format(progress.neededPerRemainingWorkday)}</dd>
         </div>
         <div>
-          <dt>Workdays</dt>
+          <dt>{goalProgress.officialProjection ? "Pace workdays" : "Workdays"}</dt>
           <dd>
             {progress.workdays.elapsedWorkdays}/{progress.workdays.totalWorkdays} elapsed,
             {` ${progress.workdays.remainingWorkdaysIncludingToday}`} remaining
           </dd>
         </div>
       </dl>
+      {goalProgress.officialProjection ? <ProjectionDetails goalProgress={goalProgress} countsOnly /> : null}
     </article>
   );
+}
+
+function ProjectionDetails({ goalProgress, countsOnly = false }: {
+  goalProgress: PersonalProgressModel["goalProgress"];
+  countsOnly?: boolean;
+}) {
+  const projection = goalProgress.officialProjection;
+  if (!projection) return null;
+  if (projection.kind === "protected") {
+    return <p role="status">{projection.detail}</p>;
+  }
+  return <dl className="august-detail-list">
+    {!countsOnly ? <div><dt>Projected</dt><dd>{oneDecimalFormatter.format(projection.value.projectedFinish)}</dd></div> : null}
+    <div><dt>Projection workdays</dt><dd>
+      {projection.value.workdays.elapsedWorkdays}/{projection.value.workdays.totalWorkdays} elapsed
+    </dd></div>
+  </dl>;
 }
 
 function PyramidCard({
@@ -335,6 +365,11 @@ export function RepStatsPanel() {
   const { durableStorageStatus, listActivityRowsForRep } = useActivityRepository();
   const currentRep = personalRep.kind === "resolved" ? personalRep.context.rep : undefined;
   const currentRepId = currentRep?.id;
+  const calendar = useWorkingCalendar({
+    monthKey: getAgencyCalendarDate(now).slice(0, 7), enabled: Boolean(currentRepId),
+  });
+  const projectionCalendar = useMemo(() => projectionCalendarInputFromRead({ status: calendar.status, snapshot: calendar.snapshot }),
+    [calendar.status, calendar.snapshot]);
   const rows = useMemo(
     () => (currentRepId ? listActivityRowsForRep(currentRepId) : []),
     [currentRepId, listActivityRowsForRep],
@@ -345,6 +380,7 @@ export function RepStatsPanel() {
         activityReadState: { kind: durableStorageStatus.kind },
         dailyGoals: official.dailyGoals,
         goal: official.goal,
+        projectionCalendar,
         now,
         repId: currentRepId,
         rows,
@@ -352,7 +388,7 @@ export function RepStatsPanel() {
       return { ...model, goalProgress: guardOwnOfficialGoalResult(official.state, model.goalProgress),
         pyramidProgress: guardOwnOfficialGoalResult(official.state, model.pyramidProgress) };
     },
-    [currentRepId, durableStorageStatus.kind, now, official, rows],
+    [currentRepId, durableStorageStatus.kind, now, official, projectionCalendar, rows],
   );
   const { goalProgress, monthRollup, pyramidProgress, rollups } = progressModel;
   const monthContext = monthRollup?.period.rangeLabel ?? "Current month";

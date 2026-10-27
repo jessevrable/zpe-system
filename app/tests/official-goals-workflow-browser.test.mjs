@@ -52,6 +52,10 @@ function session({role="ADMIN",personal=false,repId="rep-a",userId,agencyId="age
 }
 const qa=window.__qa={requests:[],commands:[],pendingOwn:[],unexpected:[],ownMode:query.get("ownFail")==="1"?"fail":"ok",
   activityMode:query.get("activityFail")==="1"?"fail":"ok",postMode:"ok",now:"2026-10-14T17:00:00Z",
+  calendarMode:query.get("calendarFail")==="1"?"fail":"ok",
+  calendarHolidays:query.get("calendarVariant")==="selected"?[{dateKey:"2026-10-12",name:"Synthetic agency holiday"}]:[],
+  calendarSelections:query.get("calendarVariant")==="selected"?[
+    {dateKey:"2026-10-03",selected:true,version:1},{dateKey:"2026-10-12",selected:true,version:1}]:[],
   session:session({role:query.get("role")||"ADMIN",personal:query.get("personal")==="1"}),
   positions:structuredClone(DEFAULT_POSITIONS),assignments:{
     "rep-a":{version:1,history:[{effectiveMonth:"2026-10",value:"executive-service-manager"}]},
@@ -103,6 +107,15 @@ window.fetch=async(input,init={})=>{
   if(url==="/api/august-mvp/activity-truth"&&method==="GET")return qa.activityMode==="fail"
     ?json({ok:false,protectedReason:"READ_FAILURE",detail:"Synthetic Activity unavailable"},503)
     :json({ok:true,rows:rows(),trace:[],detail:"Synthetic authoritative rows"});
+  if(url.startsWith("/api/august-mvp/working-calendar?")&&method==="GET"){
+    const c=qa.session.context,rep=ownRep(),today=getAgencyCalendarDate(new Date(qa.now));
+    const monthKey=new URL(url,location.origin).searchParams.get("monthKey");
+    if(!rep)return json({ok:false,reason:"OWN_REP_REQUIRED"},403);
+    if(qa.calendarMode==="fail")return json({ok:false,reason:"UNAVAILABLE",message:"Synthetic calendar unavailable"},503);
+    return json({ok:true,snapshot:{userId:c.user.id,agencyId:c.user.agencyId,repId:rep.id,monthKey,today,
+      holidays:qa.calendarHolidays.filter(day=>day.dateKey.startsWith(monthKey+"-")),
+      selections:qa.calendarSelections.filter(day=>day.dateKey.startsWith(monthKey+"-"))}});
+  }
   if(url.startsWith("/api/agency-performance")&&method==="GET"){
     const view=new URL(url,location.origin).searchParams.get("view");
     if(view==="own-goal"){
@@ -116,7 +129,11 @@ window.fetch=async(input,init={})=>{
     }
     if(view==="setup")return json({ok:true,...performance()});
     if(view==="reporting")return json({ok:true,reports:[],actuals:actuals(),editorAccess:performance().editorAccess});
-    if(view==="summary")return json({ok:true,...actuals()});
+    if(view==="summary"){
+      const c=qa.session.context,source=actuals();
+      return json({ok:true,scope:{userId:c.user.id,agencyId:c.user.agencyId,date:source.today,month:source.month},
+        month:source.month,today:source.today,allstate:source.allstate,vc:source.vc});
+    }
   }
   if(url==="/api/agency-performance"&&method==="POST"){
     const c=JSON.parse(init.body);qa.commands.push(c);
@@ -185,7 +202,8 @@ function getFixture() {
         }));
       }}],
     });
-    const styles = ["src/app/globals.css", "src/agency-setup/agency-setup.module.css", "src/agency-setup/performance.module.css"];
+    const styles = ["src/app/globals.css", "src/agency-setup/agency-setup.module.css", "src/agency-setup/performance.module.css",
+      "src/august-mvp-shell/home-agency-section.module.css"];
     writeFileSync(path.join(outDir, "style.css"), styles.map((p) => readFileSync(path.join(appDir, p), "utf8")).join("\n"));
     writeFileSync(path.join(outDir, "index.html"), '<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/style.css"></head><body style="margin:0"><div id="root"></div><script>window.__qaRuntimeErrors=[];window.addEventListener("error",e=>window.__qaRuntimeErrors.push(e.message));window.addEventListener("unhandledrejection",e=>window.__qaRuntimeErrors.push(String(e.reason)));</script><script src="/bundle.js"></script></body></html>');
     return outDir;
@@ -343,7 +361,7 @@ test("saved current official goals drive real Home daily plans, pyramid and Stat
   await saveGoal(evaluate, "60");
   await waitFor(evaluate, `${probe}.kind==="available"&&${probe}.target===60`, "shared provider refreshed after actual save");
   await click(evaluate, 'a[data-nav-item="home"]');
-  await waitFor(evaluate, 'document.querySelector("[aria-label=\\"Monthly snapshot\\"] [role=\\"progressbar\\"]")!==null', "real Home computed model");
+  await waitFor(evaluate, `${homeMetrics}["Projected Finish"]==="26.4"&&document.querySelector("[aria-label=\\"Monthly snapshot\\"] [role=\\"progressbar\\"]")!==null`, "real Home computed model and confirmed calendar");
   assert.deepEqual(await evaluate(homeMetrics), { "Current SAI": "12", Target: "60", "Needed / Day": "3.7", "Projected Finish": "26.4" });
   assert.match(await evaluate('document.querySelector(".home-execution-metrics").innerText'), /200/);
   assert.match(await evaluate('document.querySelector(".home-execution-summary").innerText'), /Open/);
@@ -422,7 +440,7 @@ test("Admin management draft survives personal eligibility loss and clears on ac
 test("external official-goal changes refresh on personal route entry and visible focus", browserOptions, async (t) => {
   if (!browserPath || typeof WebSocket === "undefined") return t.skip("Requires installed Edge/Chrome and Node WebSocket.");
   const { evaluate } = await launch("/?role=REP", t);
-  await waitFor(evaluate, 'document.querySelector("[aria-label=\\"Monthly snapshot\\"] [role=\\"progressbar\\"]")!==null', "initial personal Home");
+  await waitFor(evaluate, `${homeMetrics}["Projected Finish"]==="26.4"&&document.querySelector("[aria-label=\\"Monthly snapshot\\"] [role=\\"progressbar\\"]")!==null`, "initial personal Home and confirmed calendar");
   // Independent oracle: October 14 has 22 weekdays, 10 elapsed and 13 remaining including today.
   assert.deepEqual(await evaluate(homeMetrics), { "Current SAI": "12", Target: "40", "Needed / Day": "2.2", "Projected Finish": "26.4" });
   assert.equal(await evaluate('document.querySelector("[aria-label=\\"Monthly SAI progress\\"]").getAttribute("aria-valuenow")'), "30");
@@ -453,4 +471,40 @@ test("Admin My goals facet revalidates external changes without changing pathnam
   assert.equal(await evaluate('document.querySelector("[aria-label=\\"Goals view\\"] button:nth-of-type(2)").getAttribute("aria-pressed")'), "true");
   assert.ok(await evaluate('window.__qa.requests.filter(x=>x.url.includes("view=own-goal")).length') > reads);
   assert.equal(await evaluate("window.__qa.commands.length"), 0, "Facet freshness must not depend on a same-tab goal save");
+});
+
+test("confirmed Rep calendar changes only official Home and Stats forecast, leaving pace and actuals intact", browserOptions, async (t) => {
+  if (!browserPath || typeof WebSocket === "undefined") return t.skip("Requires installed Edge/Chrome and Node WebSocket.");
+  const { evaluate } = await launch("/?role=REP&calendarVariant=selected", t);
+  // October has 22 weekdays. Remove one agency holiday, then add that holiday
+  // and one blank Saturday for this Rep: 23 total, 11 elapsed, 12 saved SAI.
+  await waitFor(evaluate, `${homeMetrics}["Projected Finish"]==="25.1"`, "confirmed Rep forecast on Home");
+  assert.deepEqual(await evaluate(homeMetrics), {
+    "Current SAI": "12", Target: "40", "Needed / Day": "2.2", "Projected Finish": "25.1",
+  });
+  assert.match(await evaluate('document.querySelector("[aria-label=\\"Monthly snapshot\\"]").innerText'), /11\/23 workdays/);
+  await click(evaluate, 'a[data-nav-item="repStats"]');
+  const pace = 'Object.fromEntries([...document.querySelectorAll(".stats-pace-card dl > div")].map(x=>[x.querySelector("dt").textContent,x.querySelector("dd").textContent.trim()]))';
+  await waitFor(evaluate, `${pace}.Projected==="25.1"`, "same confirmed Rep forecast on Stats");
+  const values = await evaluate(pace);
+  assert.equal(values.Expected, "18.2");
+  assert.equal(values["Gap/Surplus"], "-6.2");
+  assert.equal(values["Needed/workday"], "2.2");
+  assert.equal(values["Projection gap"], "-14.9");
+  assert.match(values["Pace workdays"], /10\/22 elapsed/);
+  assert.match(values["Projection workdays"], /11\/23 elapsed/);
+  assert.equal(await evaluate('window.__qa.requests.filter(x=>x.method==="POST").length'), 0);
+});
+
+test("calendar read failure withholds official forecast, then visible refresh uses confirmed holiday dates", browserOptions, async (t) => {
+  if (!browserPath || typeof WebSocket === "undefined") return t.skip("Requires installed Edge/Chrome and Node WebSocket.");
+  const { evaluate } = await launch("/?role=REP&calendarFail=1", t);
+  await waitFor(evaluate, `${homeMetrics}["Projected Finish"]==="Unavailable"&&${homeMetrics}["Current SAI"]==="12"`, "calendar unavailable with known actuals");
+  assert.equal((await evaluate(homeMetrics))["Needed / Day"], "2.2");
+  assert.match(await evaluate('document.querySelector("[aria-label=\\"Monthly snapshot\\"]").innerText'), /Workdays unavailable/);
+  await evaluate('window.__qa.calendarMode="ok";window.__qa.calendarHolidays=[{dateKey:"2026-10-12",name:"Synthetic holiday"}];window.dispatchEvent(new Event("focus"));true');
+  // Same 12 saved SAI, 21 agency weekdays minus holiday, nine elapsed dates.
+  await waitFor(evaluate, `${homeMetrics}["Projected Finish"]==="28"`, "fresh calendar replaces unavailable forecast");
+  assert.equal((await evaluate(homeMetrics))["Needed / Day"], "2.2");
+  assert.equal(await evaluate('window.__qa.commands.length'), 0);
 });

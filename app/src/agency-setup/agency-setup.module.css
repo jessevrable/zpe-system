@@ -22,20 +22,6 @@
   padding-bottom: 116px;
 }
 
-.topbar {
-  position: sticky;
-  top: 0;
-  z-index: 20;
-  display: grid;
-  grid-template-columns: minmax(210px, auto) minmax(0, 1fr) auto;
-  align-items: stretch;
-  min-height: 62px;
-  border-bottom: 1px solid var(--line);
-  background: rgb(255 255 255 / 96%);
-  box-shadow: 0 1px 8px rgb(23 78 58 / 5%);
-  backdrop-filter: blur(10px);
-}
-
 .brand {
   display: flex;
   align-items: center;
@@ -125,14 +111,6 @@
   content: "";
 }
 
-.auth {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  min-width: 0;
-  padding: 10px 22px;
-}
-
 .hero {
   display: flex;
   width: min(1480px, 100%);
@@ -162,14 +140,16 @@
 .dialog h2,
 .messagePanel h2 {
   margin: 0;
-  font-family: Georgia, "Times New Roman", serif;
+  font-family: inherit;
   font-weight: 500;
   letter-spacing: -0.02em;
 }
 
 .hero h1 {
+  font-family: Arial, Helvetica, sans-serif;
+  font-weight: 700;
   font-size: clamp(1.65rem, 2.4vw, 2.15rem);
-  line-height: 1;
+  line-height: 1.15;
 }
 
 .heroSummary {
@@ -325,7 +305,7 @@
 .summaryCard strong {
   margin: 10px 0 5px;
   color: var(--green);
-  font-family: Georgia, "Times New Roman", serif;
+  font-family: inherit;
   font-size: 1.5rem;
   font-weight: 500;
 }
@@ -565,7 +545,7 @@
 
 .emptyList strong {
   color: var(--ink);
-  font-family: Georgia, "Times New Roman", serif;
+  font-family: inherit;
 }
 
 .emptyList p {
@@ -820,7 +800,7 @@
 }
 
 .roleCardTitle strong {
-  font-family: Georgia, "Times New Roman", serif;
+  font-family: inherit;
   font-size: 0.92rem;
 }
 
@@ -892,7 +872,7 @@
 
 .permissionsPanel h4 {
   margin: 0;
-  font-family: Georgia, "Times New Roman", serif;
+  font-family: inherit;
   font-size: 1rem;
 }
 
@@ -1060,7 +1040,7 @@
 
 .setupStatus h4 {
   margin: 13px 0 6px;
-  font-family: Georgia, "Times New Roman", serif;
+  font-family: inherit;
   font-size: 1rem;
   line-height: 1.35;
 }
@@ -1254,7 +1234,7 @@
 }
 
 .saveBar strong {
-  font-family: Georgia, "Times New Roman", serif;
+  font-family: inherit;
   font-size: 0.95rem;
 }
 
@@ -1365,25 +1345,12 @@
 }
 
 @media (max-width: 1180px) {
-  .topbar {
-    grid-template-columns: minmax(0, 1fr) auto;
-  }
-
-  .topbar :global(.august-nav) {
-    grid-row: 2;
-    grid-column: 1 / -1;
-  }
-
   .nav {
     grid-row: 2;
     grid-column: 1 / -1;
     min-height: 44px;
     border-top: 1px solid var(--line);
     justify-content: center;
-  }
-
-  .auth {
-    grid-column: 2;
   }
 
   .summaryGrid {
@@ -1455,25 +1422,12 @@
     padding-bottom: 170px;
   }
 
-  .topbar {
-    grid-template-columns: minmax(0, 1fr) auto;
-  }
-
-  .topbar :global(.august-nav) {
-    grid-row: 2;
-    grid-column: 1 / -1;
-  }
-
   .brand {
     padding-left: 16px;
   }
 
   .brand strong {
     font-size: 0.72rem;
-  }
-
-  .auth {
-    padding-right: 12px;
   }
 
   .nav {

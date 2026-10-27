@@ -3,6 +3,9 @@ import type {
 } from "../server/agency-setup/performance-domain";
 import type { PerformanceCommand } from "../server/agency-setup/performance-service";
 import { OWN_OFFICIAL_GOALS_CHANGED, type OwnOfficialGoal } from "../official-goals/own-goal-state";
+import type { HomeAgencySummary } from "../august-mvp-shell/home-agency-state";
+
+export const AGENCY_PERFORMANCE_CHANGED = "zpe:agency-performance-changed";
 
 export type AgencyActuals = {
   month: string;
@@ -33,14 +36,14 @@ async function parseResponse<T>(response: Response): Promise<T> {
 }
 export function loadPerformance(view: "setup", signal?: AbortSignal): Promise<{ ok: true } & SetupPerformance>;
 export function loadPerformance(view: "reporting", signal?: AbortSignal): Promise<{ ok: true } & ReportingPerformance>;
-export function loadPerformance(view: "summary", signal?: AbortSignal): Promise<{ ok: true } & AgencyActuals>;
+export function loadPerformance(view: "summary", signal?: AbortSignal): Promise<HomeAgencySummary>;
 export async function loadPerformance(view: "setup" | "reporting" | "summary", signal?: AbortSignal) {
   const response = await fetch(`/api/agency-performance?view=${view}`, {
     cache: "no-store", credentials: "same-origin", signal,
   });
   if (view === "setup") return parseResponse<{ ok: true } & SetupPerformance>(response);
   if (view === "reporting") return parseResponse<{ ok: true } & ReportingPerformance>(response);
-  return parseResponse<{ ok: true } & AgencyActuals>(response);
+  return parseResponse<HomeAgencySummary>(response);
 }
 export async function savePerformance(command: PerformanceCommand) {
   const result = await parseResponse<{ ok: true; result: unknown }>(await fetch("/api/agency-performance", {
@@ -51,6 +54,7 @@ export async function savePerformance(command: PerformanceCommand) {
   if (typeof window !== "undefined" && ["REP_GOAL", "ASSIGN_POSITION", "POSITION_CREATE", "POSITION_UPDATE"].includes(command.action)) {
     window.dispatchEvent(new Event(OWN_OFFICIAL_GOALS_CHANGED));
   }
+  if (typeof window !== "undefined") window.dispatchEvent(new Event(AGENCY_PERFORMANCE_CHANGED));
   return result;
 }
 export async function loadAgencyReport(stream: "ALLSTATE" | "VC", submissionDay: string) {

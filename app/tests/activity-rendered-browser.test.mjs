@@ -5,7 +5,7 @@ import http from "node:http";
 import { createRequire } from "node:module";
 import os from "node:os";
 import path from "node:path";
-import { test } from "node:test";
+import { after, test } from "node:test";
 import { fileURLToPath } from "node:url";
 
 const appDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -19,6 +19,7 @@ const browserPath = [
 ].find((candidate) => candidate && existsSync(candidate));
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const browserTestOptions = { timeout: 120000 };
+after(() => esbuild.stop());
 
 async function waitFor(evaluate, expression, description, timeoutMs = 8000) {
   const started = performance.now();
@@ -61,6 +62,7 @@ test("rendered Activity focuses today and guards links, Back, and reload with a 
   await cdp("Emulation.clearDeviceMetricsOverride");
   assert.equal(await evaluate('document.querySelector("#activity-month-select").value'),
     await evaluate('new Intl.DateTimeFormat("en-CA",{timeZone:"America/Chicago",year:"numeric",month:"2-digit"}).format(new Date())'));
+  await evaluate('window.__qa.saveMode="failure";true');
   await enterCalls(evaluate, "12");
   await evaluate('[...document.querySelectorAll(".august-nav a")].find(a=>a.getAttribute("href")==="/rep-stats").click(); true');
   await waitFor(evaluate, 'Boolean(document.querySelector("[role=dialog]"))', "link departure dialog");
@@ -272,6 +274,191 @@ test("today navigation keeps an unused weekend hidden until Add weekend day", br
   await waitFor(evaluate, 'document.activeElement?.matches(".activity-month-row--today input[aria-label^=Calls]")',
     "explicit Add reveals today's first editable input");
   assert.equal(await evaluate('window.__qa.saves.length'), 0, "revealing a day must not create a saved row");
+  assert.deepEqual(await evaluate('window.__qaRuntimeErrors'), []);
+});
+
+test("blank holiday working-day intent survives reload and removal never creates Activity", browserTestOptions, async (t) => {
+  if (!browserPath || typeof WebSocket === "undefined") return t.skip("Requires local Edge/Chrome and Node WebSocket support.");
+  const { cdp, evaluate } = await launch(await getFixture(), "/?qaHolidayToday=1", t,
+    'document.activeElement?.getAttribute("aria-label") === "Activity actions"');
+  assert.equal(await evaluate('Boolean(document.querySelector(".activity-month-row--today"))'), false);
+  await evaluate('document.querySelector(".activity-actions-trigger").click();true');
+  await waitFor(evaluate, 'document.querySelector("#activity-weekend-select")?.value === "2026-10-21"', "holiday Add day picker");
+  await evaluate('document.querySelector(".activity-actions-popover__add button").click();true');
+  await waitFor(evaluate, 'document.activeElement?.matches(".activity-month-row--today input[aria-label^=Calls]")', "confirmed blank holiday date");
+  assert.deepEqual(await evaluate('({writes:window.__qaCalendar.requests.map(x=>x.action),activity:window.__qa.saves.length,rows:localStorage.getItem("__qa_rows")})'),
+    { writes: ["SET"], activity: 0, rows: null });
+  const previousBoot = await evaluate('window.__qaCalendar.bootId');
+  await cdp("Page.reload", { ignoreCache: true });
+  await waitFor(evaluate, `window.__qaCalendar?.bootId !== ${JSON.stringify(previousBoot)} && document.activeElement?.matches('.activity-month-row--today input[aria-label^=Calls]')`, "confirmed blank working date after reload");
+  await evaluate('document.querySelector(".activity-actions-trigger").click();true');
+  await waitFor(evaluate, `Boolean(document.querySelector('button[aria-label^="Stop counting Oct 21"]'))`, "explicit projection removal");
+  await evaluate(`document.querySelector('button[aria-label^="Stop counting Oct 21"]').click();true`);
+  await waitFor(evaluate, '!document.querySelector(".activity-month-row--today") && window.__qaCalendar.requests[0]?.action === "REMOVE"', "blank holiday removed only from Rep calendar");
+  assert.equal(await evaluate('localStorage.getItem("__qa_rows")'), null);
+  assert.equal(await evaluate('window.__qa.saves.length'), 0);
+  assert.deepEqual(await evaluate('window.__qaRuntimeErrors'), []);
+});
+
+test("holiday Add failure stays unconfirmed and retry reuses the same calendar request", browserTestOptions, async (t) => {
+  if (!browserPath || typeof WebSocket === "undefined") return t.skip("Requires local Edge/Chrome and Node WebSocket support.");
+  const { evaluate } = await launch(await getFixture(), "/?qaHolidayToday=1", t,
+    'document.activeElement?.getAttribute("aria-label") === "Activity actions"');
+  await evaluate('window.__qaCalendar.writeMode="failed";document.querySelector(".activity-actions-trigger").click();true');
+  await evaluate('document.querySelector(".activity-actions-popover__add button").click();true');
+  await waitFor(evaluate, 'document.body.innerText.includes("save is unconfirmed")', "unconfirmed calendar selection");
+  assert.equal(await evaluate('Boolean(document.querySelector(".activity-month-row--today"))'), false);
+  assert.equal(await evaluate('window.__qa.saves.length'), 0);
+  await evaluate('window.__qaCalendar.writeMode="ready";document.querySelector(".activity-actions-popover__add button").click();true');
+  await waitFor(evaluate, 'Boolean(document.querySelector(".activity-month-row--today")) && window.__qaCalendar.requests.length === 2', "retried confirmed selection");
+  assert.equal(await evaluate('window.__qaCalendar.requests[0].commandId === window.__qaCalendar.requests[1].commandId'), true);
+  assert.equal(await evaluate('Object.values(window.__qaCalendar.selections)[0].version'), 1);
+  assert.deepEqual(await evaluate('window.__qaRuntimeErrors'), []);
+});
+
+test("a lost SET response followed by refresh, REMOVE and SET creates a new intent version", browserTestOptions, async (t) => {
+  if (!browserPath || typeof WebSocket === "undefined") return t.skip("Requires local Edge/Chrome and Node WebSocket support.");
+  const { evaluate } = await launch(await getFixture(), "/?qaHolidayToday=1", t,
+    'document.activeElement?.getAttribute("aria-label") === "Activity actions"');
+  await evaluate('window.__qaCalendar.writeMode="lost";document.querySelector(".activity-actions-trigger").click();true');
+  await waitFor(evaluate, 'Boolean(document.querySelector(".activity-actions-popover__add button"))', "initial SET control");
+  await evaluate('document.querySelector(".activity-actions-popover__add button").click();true');
+  await waitFor(evaluate, 'document.body.innerText.includes("save is unconfirmed")', "lost SET response");
+  assert.equal(await evaluate('Object.values(window.__qaCalendar.selections)[0].version'), 1);
+  await evaluate('[...document.querySelectorAll("button")].find(x=>x.textContent==="Retry workdays").click();window.__qaCalendar.writeMode="ready";true');
+  await waitFor(evaluate, `document.querySelector('button[aria-label^="Stop counting Oct 21"]')?.disabled === false`, "GET confirms SET version one");
+  await evaluate(`document.querySelector('button[aria-label^="Stop counting Oct 21"]').click();true`);
+  await waitFor(evaluate, `document.querySelector('button[aria-label^="Count Oct 21"]')?.disabled === false && Object.values(window.__qaCalendar.selections)[0].version === 2`, "REMOVE version two");
+  await evaluate(`document.querySelector('button[aria-label^="Count Oct 21"]').click();true`);
+  await waitFor(evaluate, 'Object.values(window.__qaCalendar.selections)[0].version === 3 && Object.values(window.__qaCalendar.selections)[0].selected === true', "new SET version three");
+  assert.deepEqual(await evaluate('window.__qaCalendar.requests.map(x=>({action:x.action,expectedVersion:x.expectedVersion}))'),
+    [{ action: "SET", expectedVersion: null }, { action: "REMOVE", expectedVersion: 1 }, { action: "SET", expectedVersion: 2 }]);
+  assert.equal(await evaluate('window.__qaCalendar.requests[0].commandId !== window.__qaCalendar.requests[2].commandId'), true);
+  assert.equal(await evaluate('window.__qa.saves.length'), 0);
+  assert.deepEqual(await evaluate('window.__qaRuntimeErrors'), []);
+});
+
+test("holiday calendar failure preserves visibility and worked Activity survives projection removal", browserTestOptions, async (t) => {
+  if (!browserPath || typeof WebSocket === "undefined") return t.skip("Requires local Edge/Chrome and Node WebSocket support.");
+  const { evaluate } = await launch(await getFixture(), "/?qaHolidayToday=1", t,
+    'document.activeElement?.getAttribute("aria-label") === "Activity actions"');
+  await evaluate('document.querySelector(".activity-actions-trigger").click();true');
+  await waitFor(evaluate, 'Boolean(document.querySelector(".activity-actions-popover__add button"))', "holiday Add control");
+  await evaluate('document.querySelector(".activity-actions-popover__add button").click();true');
+  await waitFor(evaluate, 'document.activeElement?.matches(".activity-month-row--today input[aria-label^=Calls]")', "holiday Calls");
+  await enterCalls(evaluate, "9");
+  await waitFor(evaluate, 'window.__qa.saves.length === 1 && !document.querySelector(".activity-month-row--today").classList.contains("activity-month-row--changed")', "worked holiday saved");
+  await evaluate('document.querySelector(".activity-actions-trigger").click();true');
+  await waitFor(evaluate, `Boolean(document.querySelector('button[aria-label^="Stop counting Oct 21"]'))`, "worked projection removal control");
+  await evaluate(`document.querySelector('button[aria-label^="Stop counting Oct 21"]').click();true`);
+  await waitFor(evaluate, `window.__qaCalendar.requests.at(-1)?.action === "REMOVE" && document.querySelector('button[aria-label^="Count Oct 21"]')?.disabled === false`, "worked holiday removed from projection calendar");
+  assert.equal(await evaluate('document.querySelector(".activity-month-row--today input[aria-label^=Calls]").value'), "9");
+  assert.equal(await evaluate('JSON.parse(localStorage.getItem("__qa_rows"))[0].values.calls'), 9);
+  await evaluate('window.__qaCalendar.readMode="failed";window.dispatchEvent(new Event("focus"));true');
+  await waitFor(evaluate, 'document.body.innerText.includes("Workdays unavailable")', "calendar failure status");
+  assert.equal(await evaluate('document.querySelector(".activity-month-row--today input[aria-label^=Calls]").value'), "9");
+  assert.equal(await evaluate('window.__qa.saves.length'), 1);
+  assert.deepEqual(await evaluate('window.__qaRuntimeErrors'), []);
+});
+
+test("denser today cells contain readable focus borders and preserve pointer and keyboard editing", browserTestOptions, async (t) => {
+  if (!browserPath || typeof WebSocket === "undefined") return t.skip("Requires local Edge/Chrome and Node WebSocket support.");
+  const { cdp, evaluate } = await launch(await getFixture(), "/", t);
+  await cdp("Emulation.setDeviceMetricsOverride", { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false });
+  await waitFor(evaluate, 'document.activeElement?.matches(".activity-month-row--today input[aria-label^=Calls]")', "today focus");
+  const layout = await evaluate(`(() => {const input=document.activeElement;const cell=input.closest('td');const row=cell.closest('tr');
+    const r=input.getBoundingClientRect(), c=cell.getBoundingClientRect(), styles=getComputedStyle(input), rowStyle=getComputedStyle(cell);
+    return {height:row.getBoundingClientRect().height,inputHeight:r.height,inside:r.left>=c.left&&r.right<=c.right&&r.top>=c.top&&r.bottom<=c.bottom,
+      outlineOffset:styles.outlineOffset,outlineWidth:styles.outlineWidth,rowOutline:rowStyle.outlineStyle,background:rowStyle.backgroundColor,
+      minWidth:getComputedStyle(document.querySelector('.activity-month-table')).minWidth,fontSize:styles.fontSize};})()`);
+  assert.ok(layout.height < 90 && layout.inputHeight >= 36 && layout.inputHeight <= 40 && layout.inside, JSON.stringify(layout));
+  assert.equal(layout.rowOutline, "none");
+  assert.equal(layout.outlineOffset, "-2px");
+  assert.equal(layout.outlineWidth, "2px");
+  assert.equal(layout.minWidth, "860px");
+  assert.equal(layout.background, "rgb(240, 251, 246)");
+  await enterCalls(evaluate, "12345");
+  const text = await evaluate(`(() => {const input=document.querySelector('.activity-month-row--today input[aria-label^=Calls]');const styles=getComputedStyle(input);
+    const canvas=document.createElement('canvas');const ctx=canvas.getContext('2d');ctx.font=styles.font;
+    return {value:input.value,needed:ctx.measureText(input.value).width+parseFloat(styles.paddingLeft)+parseFloat(styles.paddingRight),width:input.clientWidth};})()`);
+  assert.ok(text.needed <= text.width && text.value === "12345", JSON.stringify(text));
+  const ids = await evaluate('[...document.querySelectorAll(".activity-month-row--today .activity-grid-input")].map(x=>x.id)');
+  await cdp("Input.dispatchKeyEvent", { type: "rawKeyDown", key: "Tab", code: "Tab", windowsVirtualKeyCode: 9 });
+  await cdp("Input.dispatchKeyEvent", { type: "keyUp", key: "Tab", code: "Tab", windowsVirtualKeyCode: 9 });
+  assert.equal(await evaluate('document.activeElement.id'), ids[1]);
+  await cdp("Input.dispatchKeyEvent", { type: "rawKeyDown", key: "ArrowRight", code: "ArrowRight", windowsVirtualKeyCode: 39 });
+  await cdp("Input.dispatchKeyEvent", { type: "keyUp", key: "ArrowRight", code: "ArrowRight", windowsVirtualKeyCode: 39 });
+  assert.equal(await evaluate('document.activeElement.id'), ids[2]);
+  const hoverPoint = await evaluate(`(() => { const r=document.getElementById(${JSON.stringify(ids[3])}).getBoundingClientRect();return {x:r.left+r.width/2,y:r.top+r.height/2};})()`);
+  await cdp("Input.dispatchMouseEvent", { type: "mouseMoved", x: hoverPoint.x, y: hoverPoint.y });
+  assert.equal(await evaluate(`getComputedStyle(document.getElementById(${JSON.stringify(ids[3])})).borderTopColor`), "rgb(131, 170, 150)");
+  assert.equal(await evaluate('document.activeElement.id'), ids[2], "hover leaves the editing cell focused");
+  if (process.env.ZPE_ACTIVITY_SCREENSHOT_DIR) {
+    mkdirSync(process.env.ZPE_ACTIVITY_SCREENSHOT_DIR, { recursive: true });
+    const shot = await cdp("Page.captureScreenshot", { format: "png", captureBeyondViewport: false });
+    writeFileSync(path.join(process.env.ZPE_ACTIVITY_SCREENSHOT_DIR, "activity-today-focus-desktop.png"), Buffer.from(shot.data, "base64"));
+    writeFileSync(path.join(process.env.ZPE_ACTIVITY_SCREENSHOT_DIR, "activity-today-layout.json"), JSON.stringify({
+      viewport: { width: 1440, height: 900 }, layout, completeValue: text,
+      tabAndArrowNavigation: "passed", hoverKeepsFocus: "passed", todayHighlightPreserved: true,
+    }, null, 2) + "\n");
+  }
+  assert.deepEqual(await evaluate('window.__qaRuntimeErrors'), []);
+});
+
+test("late working-day confirmation cannot reveal a prior Rep's blank date", browserTestOptions, async (t) => {
+  if (!browserPath || typeof WebSocket === "undefined") return t.skip("Requires local Edge/Chrome and Node WebSocket support.");
+  const { evaluate } = await launch(await getFixture(), "/?qaHolidayToday=1", t,
+    'document.activeElement?.getAttribute("aria-label") === "Activity actions"');
+  await evaluate('window.__qaCalendar.writeMode="hold";document.querySelector(".activity-actions-trigger").click();true');
+  await waitFor(evaluate, 'Boolean(document.querySelector(".activity-actions-popover__add button"))', "Add day before Rep switch");
+  await evaluate('document.querySelector(".activity-actions-popover__add button").click();true');
+  await waitFor(evaluate, 'typeof window.__qaCalendar.releaseWrite === "function"', "held calendar command");
+  await evaluate('window.__qa.setRep("qa-rep-two");true');
+  await waitFor(evaluate, '!document.querySelector(".activity-month-row--today") && !document.body.innerText.includes("Checking workdays")', "new Rep calendar");
+  await evaluate('window.__qaCalendar.releaseWrite();true');
+  await waitFor(evaluate, 'Object.keys(window.__qaCalendar.selections).some(key=>key.includes(":qa-rep:"))', "prior Rep command confirmed at synthetic server");
+  assert.equal(await evaluate('Boolean(document.querySelector(".activity-month-row--today"))'), false);
+  assert.equal(await evaluate('window.__qa.saves.length'), 0);
+  assert.deepEqual(await evaluate('window.__qaRuntimeErrors'), []);
+});
+
+test("working-day confirmation preserves a deliberate switch away from Calendar", browserTestOptions, async (t) => {
+  if (!browserPath || typeof WebSocket === "undefined") return t.skip("Requires local Edge/Chrome and Node WebSocket support.");
+  const { evaluate } = await launch(await getFixture(), "/?qaHolidayToday=1", t,
+    'document.activeElement?.getAttribute("aria-label") === "Activity actions"');
+  await evaluate('[...document.querySelectorAll(".activity-view-toggle button")].find(x=>x.textContent==="Calendar").click();true');
+  await waitFor(evaluate, 'Boolean(document.querySelector(".activity-day-card--unused-weekend button"))', "Calendar Add day");
+  await evaluate('window.__qaCalendar.writeMode="hold";document.querySelector(".activity-day-card--unused-weekend button").click();true');
+  await waitFor(evaluate, 'typeof window.__qaCalendar.releaseWrite === "function"', "pending Calendar Add day");
+  await evaluate('[...document.querySelectorAll(".activity-view-toggle button")].find(x=>x.textContent==="Table").click();true');
+  await waitFor(evaluate, 'Boolean(document.querySelector(".activity-month-table"))', "deliberate Table switch");
+  await evaluate('window.__qaCalendar.releaseWrite();true');
+  await waitFor(evaluate, 'Object.values(window.__qaCalendar.selections).some(x=>x.selected) && !document.body.innerText.includes("Saving working day") && !document.body.innerText.includes("Checking workdays")', "calendar confirmation after view switch");
+  assert.equal(await evaluate('Boolean(document.querySelector(".activity-calendar-dialog"))'), false);
+  assert.equal(await evaluate('Boolean(document.querySelector(".activity-month-table"))'), true);
+  assert.equal(await evaluate('window.__qa.saves.length'), 0);
+  assert.deepEqual(await evaluate('window.__qaRuntimeErrors'), []);
+});
+
+test("Admin can select and remove an older weekend for the chosen Rep without creating Activity", browserTestOptions, async (t) => {
+  if (!browserPath || typeof WebSocket === "undefined") return t.skip("Requires local Edge/Chrome and Node WebSocket support.");
+  const { evaluate } = await launch(await getAdminFixture(), "/", t,
+    'Boolean(document.querySelector(".activity-controls select option[value=rep-one]"))');
+  await evaluate(`(() => { const el=document.querySelector('.activity-controls select');
+    Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,'value').set.call(el,'rep-one');
+    el.dispatchEvent(new Event('change',{bubbles:true}));return true;})()`);
+  await waitFor(evaluate, 'Boolean(document.querySelector("input[type=date]:not(:disabled)"))', "verified selected Rep");
+  await evaluate(`(() => {const el=document.querySelector('input[type=date]');
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(el,'2026-06-14');
+    el.dispatchEvent(new Event('input',{bubbles:true}));return true;})()`);
+  await waitFor(evaluate, `document.querySelector('button[aria-label="Count 2026-06-14 as a Rep projection workday"]')?.disabled === false`, "older Admin working-date choice");
+  await evaluate(`document.querySelector('button[aria-label="Count 2026-06-14 as a Rep projection workday"]').click();true`);
+  await waitFor(evaluate, `document.querySelector('button[aria-label="Stop counting 2026-06-14 as a Rep projection workday"]')?.disabled === false`, "selected Admin working date");
+  assert.equal(await evaluate('window.__qaCalendar.requests[0].repId'), "rep-one");
+  assert.equal(await evaluate('window.__qa.saves.length'), 0);
+  await evaluate(`document.querySelector('button[aria-label="Stop counting 2026-06-14 as a Rep projection workday"]').click();true`);
+  await waitFor(evaluate, 'window.__qaCalendar.requests[1]?.action === "REMOVE"', "Admin calendar removal");
+  assert.equal(await evaluate('window.__qa.saves.length'), 0);
   assert.deepEqual(await evaluate('window.__qaRuntimeErrors'), []);
 });
 
@@ -704,6 +891,32 @@ test("a sub-half-dollar premium alone does not create a zero-only row before blu
   assert.deepEqual(await evaluate('window.__qaRuntimeErrors'), []);
 });
 
+test("a late initial calendar read preserves active premium editing while explicit Today still focuses Calls", browserTestOptions, async (t) => {
+  if (!browserPath || typeof WebSocket === "undefined") return t.skip("Requires local Edge/Chrome and Node WebSocket support.");
+  const { evaluate } = await launch(await getFixture(), "/?qaHoldInitialCalendar=1", t);
+  await waitFor(evaluate, 'typeof window.__qaCalendar.releaseRead === "function"', "held initial workday read");
+  await evaluate(`(() => { const input=document.querySelector('.activity-month-row--today input[aria-label^="Sold Allstate Items"]');
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(input,'1');
+    input.dispatchEvent(new Event('input',{bubbles:true})); return true; })()`);
+  await waitFor(evaluate, '!!document.querySelector(".activity-month-row--today input[aria-label^=\\"SAI premium\\"]")', "premium editor before workday read");
+  await evaluate(`(() => { const premium=document.querySelector('.activity-month-row--today input[aria-label^="SAI premium"]');
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(premium,'0.4');
+    premium.dispatchEvent(new Event('input',{bubbles:true})); premium.focus();
+    const count=document.querySelector('.activity-month-row--today input[aria-label^="Sold Allstate Items"]');
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(count,'');
+    count.dispatchEvent(new Event('input',{bubbles:true})); return true; })()`);
+  assert.equal(await evaluate('document.activeElement?.getAttribute("aria-label")?.startsWith("SAI premium")'), true);
+  await evaluate('window.__qaCalendar.readMode="ready";window.__qaCalendar.releaseRead();true');
+  await waitFor(evaluate, '!document.body.innerText.includes("Checking workdays")', "completed initial workday read");
+  await sleep(1250);
+  assert.equal(await evaluate('document.activeElement?.getAttribute("aria-label")?.startsWith("SAI premium")'), true);
+  assert.equal(await evaluate('document.activeElement?.value'), "0.4");
+  assert.equal(await evaluate('window.__qa.saves.length'), 0);
+  await evaluate('document.querySelector("[data-nav-item=activity]").click();true');
+  await waitFor(evaluate, 'document.activeElement?.matches(".activity-month-row--today input[aria-label^=Calls]")', "explicit Activity navigation still focuses Calls");
+  assert.deepEqual(await evaluate('window.__qaRuntimeErrors'), []);
+});
+
 test("pending same-account edit survives a synthetic reload and saves only after recovery", browserTestOptions, async (t) => {
   if (!browserPath || typeof WebSocket === "undefined") return t.skip("Requires local Edge/Chrome and Node WebSocket support.");
   const { cdp, evaluate, notifications } = await launch(await getFixture(), "/", t);
@@ -820,6 +1033,7 @@ test("using saved values clears stale recovery before immediate unmount", browse
 test("Activity metric definitions appear on hover and keyboard focus within the scrolling table", browserTestOptions, async (t) => {
   if (!browserPath || typeof WebSocket === "undefined") return t.skip("Requires local Edge/Chrome and Node WebSocket support.");
   const { cdp, evaluate } = await launch(await getFixture(), "/", t);
+  await waitFor(evaluate, 'document.activeElement?.matches(".activity-month-row--today input[aria-label^=Calls]")', "calendar read and initial focus settle before hover geometry");
   await waitFor(evaluate, 'Boolean(document.querySelector(".activity-metric-help"))', "metric definition trigger");
   const center = await evaluate(`(() => { const trigger=document.querySelector(".activity-metric-help");
     trigger.scrollIntoView({block:"nearest",inline:"nearest"});const r=trigger.getBoundingClientRect();
@@ -877,8 +1091,8 @@ test("rendered Activity reveals an unused weekend and exposes readable metric he
   assert.deepEqual(help, { visible: true, parent: "BODY", inView: true, rowOpacity: "1" });
   await evaluate('document.querySelector(".activity-actions-trigger").click();true');
   await waitFor(evaluate, 'Boolean(document.querySelector(".activity-actions-popover"))', "actions popover reopened");
-  await evaluate('[...document.querySelectorAll(".activity-actions-popover button")].find(item=>item.textContent==="Add weekend day").click(); true');
-  await waitFor(evaluate, `Boolean(${weekendRow})`, "added weekend row");
+  await evaluate('[...document.querySelectorAll(".activity-actions-popover button")].find(item=>item.textContent==="Add day").click(); true');
+  await waitFor(evaluate, `Boolean(${weekendRow}) && document.activeElement === ${weekendRow}?.querySelector('input[aria-label^="Calls"]')`, "confirmed added weekend row and focus");
   const weekendInput = await evaluate(`(() => { const row = ${weekendRow};
     const input = row?.querySelector('input[aria-label^="Calls"]'); return { enabled: !!input && !input.disabled, focused: document.activeElement === input }; })()`);
   assert.deepEqual(weekendInput, { enabled: true, focused: true });
@@ -1391,8 +1605,10 @@ import React from "react";
 import { createRoot } from "react-dom/client";
 import { ActivityEntryClient } from "./src/august-mvp-shell/activity/activity-entry-client";
 import { SurfaceNavigation } from "./src/august-mvp-shell/shell-navigation";
+const fixtureQuery = new URLSearchParams(location.search);
+fixtureQuery.set("focus", "today");
 history.replaceState({page:"home"}, "", "/home");
-history.pushState({page:"activity"}, "", "/activity?focus=today");
+history.pushState({page:"activity"}, "", "/activity?" + fixtureQuery.toString());
 window.__qa = {routerPaths:[], saves:[], saveMode:"success", repId:"qa-rep"};
 window.__qa.setRep = (repId) => { window.__qa.repId = repId; window.dispatchEvent(new Event("qa-rep-change")); };
 window.addEventListener("popstate", () => window.__qa.routerPaths.push(location.pathname));
@@ -1482,6 +1698,50 @@ window.__qa.remount=()=>{root.render(null);setTimeout(()=>root.render(React.crea
 root.render(React.createElement(ActivityAccessPanel));
 `;
 
+// Synthetic server boundary for the real working-calendar client hook. No
+// Activity row is created by these requests; backend persistence is tested separately.
+const calendarBoundary = String.raw`
+(() => {
+  const today=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'America/Chicago',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+  const storeKey='__qa_calendar_selections';
+  const calendar=window.__qaCalendar={bootId:crypto.randomUUID(),requests:[],selections:JSON.parse(sessionStorage.getItem(storeKey)||'{}'),
+    holidays:new URLSearchParams(location.search).has('qaHolidayToday')?[{dateKey:today(),name:'Synthetic agency holiday'}]:[],
+    readMode:new URLSearchParams(location.search).has('qaHoldInitialCalendar')?'hold':'ready',writeMode:'ready',receipts:{}};
+  let otherFetch=window.fetch.bind(window);
+  const json=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{'content-type':'application/json'}});
+  const fetchCalendar=async(input,init={})=>{
+    const url=new URL(String(input),location.href);
+    if(url.pathname!=='/api/august-mvp/working-calendar')return otherFetch(input,init);
+    const qa=window.__qa||{};const repId=url.searchParams.get('repId')||qa.repId||'qa-rep';
+    const userId=qa.adminMode?(qa.userId||'admin-one'):'qa-user';const agencyId=qa.adminMode?'agency-one':'qa-agency';
+    if(!init.method||init.method==='GET'){
+      if(calendar.readMode==='failed')return json({ok:false,reason:'UNAVAILABLE',message:'Synthetic calendar unavailable'},503);
+      const monthKey=url.searchParams.get('monthKey');
+      const read=()=>json({ok:true,snapshot:{userId,agencyId,repId,monthKey,today:today(),holidays:calendar.holidays.filter(h=>h.dateKey.startsWith(monthKey)),
+        selections:Object.entries(calendar.selections).filter(([key])=>key.startsWith(agencyId+':'+repId+':'+monthKey)).map(([,value])=>value)}});
+      if(calendar.readMode==='hold')return new Promise(resolve=>{calendar.releaseRead=()=>resolve(read());});
+      return read();
+    }
+    const command=JSON.parse(init.body);calendar.requests.push(command);
+    const targetRep=command.repId||repId;const key=agencyId+':'+targetRep+':'+command.dateKey;
+    const apply=()=>{
+      if(calendar.receipts[command.commandId])return json(calendar.receipts[command.commandId]);
+      const existing=calendar.selections[key];
+      if((existing?.version??null)!==command.expectedVersion)return json({ok:false,reason:'CONFLICT',message:'Synthetic calendar changed'},409);
+      const selection={dateKey:command.dateKey,selected:command.action==='SET',version:(existing?.version??0)+1};
+      calendar.selections[key]=selection;sessionStorage.setItem(storeKey,JSON.stringify(calendar.selections));
+      const response={ok:true,selection,changed:true,replayed:false};calendar.receipts[command.commandId]=response;return json(response);
+    };
+    if(calendar.writeMode==='failed')throw new Error('Synthetic calendar offline');
+    if(calendar.writeMode==='lost'){apply();throw new Error('Synthetic response lost after commit');}
+    if(calendar.writeMode==='conflict')return json({ok:false,reason:'CONFLICT',message:'Synthetic calendar conflict'},409);
+    if(calendar.writeMode==='hold')return new Promise(resolve=>{calendar.releaseWrite=()=>resolve(apply());});
+    return apply();
+  };
+  Object.defineProperty(window,'fetch',{configurable:true,get:()=>fetchCalendar,set:(next)=>{otherFetch=next;}});
+})();
+`;
+
 async function prepareFixture(outDir, source = entry) {
   await esbuild.build({
     stdin: { contents: source, resolveDir: appDir, sourcefile: "activity-qa-entry.tsx", loader: "tsx" },
@@ -1512,7 +1772,7 @@ async function prepareFixture(outDir, source = entry) {
             : name === "official-goals"
               ? 'export function useOwnOfficialGoal(){return {state:{kind:"available"},officialGoal:{positionId:null,positionName:null,monthlyItems:null,daily:null,monthlySource:"UNCONFIGURED"},goal:undefined,dailyGoals:[],refresh:async()=>{}};} export function guardOwnOfficialGoalResult(_state,result){return result;} export function OwnOfficialGoalReadNotice(){return null;}'
             : name === "auth"
-              ? 'import React from "react";const repState={kind:"authenticated",context:{user:{id:"qa-user",agencyId:"qa-agency",displayName:"Synthetic User"},role:"REP"}};const adminState={kind:"authenticated",context:{user:{id:"admin-one",agencyId:"agency-one",displayName:"Admin One"},role:"ADMIN",capabilities:["VIEW_REP_ACTIVITY","AMEND_ACTIVITY"]}};export function useAuthSession(){React.useSyncExternalStore((notify)=>{window.addEventListener("qa-rep-change",notify);return ()=>window.removeEventListener("qa-rep-change",notify)},()=>window.__qa?.repId??"qa-rep");if(window.__qa?.adminMode)adminState.context.user.id=window.__qa.userId||"admin-one";return {state:window.__qa?.adminMode?adminState:repState};}export function resolveAuthenticatedPersonalRepContext(){return window.__qa?.adminMode?{kind:"protected"}:{kind:"resolved",context:{rep:{id:window.__qa?.repId??"qa-rep",displayName:"Synthetic Rep"}}};}export function AuthControls(){return React.createElement("button",{type:"button"},"Sign out");}export function ProtectedActivityAccess({children}){return children;}export function ProtectedPersonalAccess({children}){return children;}'
+              ? 'import React from "react";const repState={kind:"authenticated",context:{user:{id:"qa-user",agencyId:"qa-agency",displayName:"Synthetic User"},role:"REP",capabilities:["VIEW_OWN_ACTIVITY","EDIT_OWN_RECENT_ACTIVITY"]}};const adminState={kind:"authenticated",context:{user:{id:"admin-one",agencyId:"agency-one",displayName:"Admin One"},role:"ADMIN",capabilities:["VIEW_REP_ACTIVITY","AMEND_ACTIVITY"]}};export function useAuthSession(){React.useSyncExternalStore((notify)=>{window.addEventListener("qa-rep-change",notify);return ()=>window.removeEventListener("qa-rep-change",notify)},()=>window.__qa?.repId??"qa-rep");if(window.__qa?.adminMode)adminState.context.user.id=window.__qa.userId||"admin-one";return {state:window.__qa?.adminMode?adminState:repState};}export function resolveAuthenticatedPersonalRepContext(){return window.__qa?.adminMode?{kind:"protected"}:{kind:"resolved",context:{rep:{id:window.__qa?.repId??"qa-rep",displayName:"Synthetic Rep"}}};}export function AuthControls(){return React.createElement("button",{type:"button"},"Sign out");}export function ProtectedActivityAccess({children}){return children;}export function ProtectedPersonalAccess({children}){return children;}'
             : name === "personal"
               ? 'export function resolveAuthenticatedPersonalRepContext(){return window.__qa?.adminMode?{kind:"protected"}:{kind:"resolved",context:{rep:{id:window.__qa?.repId??"qa-rep",displayName:"Synthetic Rep"}}};}'
             : name === "mvp"
@@ -1527,8 +1787,9 @@ async function prepareFixture(outDir, source = entry) {
   });
   writeFileSync(path.join(outDir, "style.css"), readFileSync(path.join(appDir, "src/app/globals.css")));
   const weekendClock = 'if(new URLSearchParams(location.search).has("qaWeekendToday")){const NativeDate=Date;const fixed=Date.parse("2026-10-24T17:00:00Z");window.Date=class extends NativeDate{constructor(...args){super(...(args.length?args:[fixed]));}static now(){return fixed;}}}';
+  const holidayClock = 'if(new URLSearchParams(location.search).has("qaHolidayToday")){const NativeDate=Date;const fixed=Date.parse("2026-10-21T17:00:00Z");window.Date=class extends NativeDate{constructor(...args){super(...(args.length?args:[fixed]));}static now(){return fixed;}}}';
   const lateMonthClock = 'if(new URLSearchParams(location.search).has("qaLateMonthToday")){const NativeDate=Date;const fixed=Date.parse("2026-10-30T17:00:00Z");window.Date=class extends NativeDate{constructor(...args){super(...(args.length?args:[fixed]));}static now(){return fixed;}}}';
-  writeFileSync(path.join(outDir, "index.html"), '<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/style.css"></head><body style="margin:0"><div id="root"></div><script>window.__qaRuntimeErrors=[];window.addEventListener("error",event=>window.__qaRuntimeErrors.push(event.message));window.addEventListener("unhandledrejection",event=>window.__qaRuntimeErrors.push(String(event.reason)));</script><script>' + weekendClock + lateMonthClock + '</script><script src="/bundle.js"></script></body></html>');
+  writeFileSync(path.join(outDir, "index.html"), '<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/style.css"></head><body style="margin:0"><div id="root"></div><script>window.__qaRuntimeErrors=[];window.addEventListener("error",event=>window.__qaRuntimeErrors.push(event.message));window.addEventListener("unhandledrejection",event=>window.__qaRuntimeErrors.push(String(event.reason)));</script><script>' + weekendClock + holidayClock + lateMonthClock + calendarBoundary + '</script><script src="/bundle.js"></script></body></html>');
 }
 
 let fixturePromise;
@@ -1576,10 +1837,14 @@ async function launch(outDir, url, t, readyExpression = 'document.querySelectorA
     `http://127.0.0.1:${port}${url}`,
   ], { windowsHide: true, stdio: "ignore" });
   let ws;
+  let closeBrowserProtocol;
   let closed = false;
   const close = async () => {
     if (closed) return;
     closed = true;
+    if (closeBrowserProtocol && ws?.readyState === WebSocket.OPEN) {
+      try { await Promise.race([closeBrowserProtocol(), sleep(1500)]); } catch { /* Shutdown may close CDP before its reply. */ }
+    }
     const socketClosed = new Promise((resolve) => {
       if (!ws || ws.readyState === WebSocket.CLOSED) return resolve();
       ws.addEventListener("close", resolve, { once: true });
@@ -1587,10 +1852,31 @@ async function launch(outDir, url, t, readyExpression = 'document.querySelectorA
     });
     // Let CDP finish its closing handshake before terminating this test's Edge.
     await Promise.race([socketClosed, sleep(500)]);
-    browser.kill();
+    function browserHasExited() {
+      if (browser.exitCode !== null || browser.signalCode !== null) return true;
+      // Windows can delay the ChildProcess exit event after protocol shutdown.
+      // Confirm OS absence before releasing that stale launcher handle.
+      try { process.kill(browser.pid, 0); return false; }
+      catch (error) { return error.code === "ESRCH"; }
+    }
+    function waitForBrowserExit(timeoutMs) {
+      if (browserHasExited()) return Promise.resolve(true);
+      return new Promise((resolve) => {
+        const exited = () => { clearTimeout(timer); resolve(true); };
+        const timer = setTimeout(() => { browser.off("exit", exited); resolve(browserHasExited()); }, timeoutMs);
+        browser.once("exit", exited);
+      });
+    }
+    let browserExited = await waitForBrowserExit(1000);
+    if (!browserExited) { browser.kill(); browserExited = await waitForBrowserExit(3000); }
     const serverClosed = new Promise((resolve) => server.close(resolve));
     server.closeAllConnections();
     await Promise.race([serverClosed, sleep(1000)]);
+    if (!browserExited) {
+      browser.unref();
+      throw new Error(`Synthetic browser ${browser.pid} did not exit after protocol close and termination.`);
+    }
+    browser.unref();
   };
   // Register cleanup before waiting for Edge/CDP, including launch failures.
   t.after(close);
@@ -1658,6 +1944,7 @@ async function launch(outDir, url, t, readyExpression = 'document.querySelectorA
     try { ws.send(JSON.stringify({ id, method, params })); }
     catch (error) { clearTimeout(timer); pending.delete(id); reject(error); }
   });
+  closeBrowserProtocol = () => cdp("Browser.close");
   const evaluate = async (expression) => {
     const result = await cdp("Runtime.evaluate", { expression, awaitPromise: true, returnByValue: true });
     if (result.exceptionDetails) throw new Error(JSON.stringify(result.exceptionDetails));

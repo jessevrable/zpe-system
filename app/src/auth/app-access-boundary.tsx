@@ -12,7 +12,7 @@ import { OwnOfficialGoalProvider } from "../official-goals";
 import { getAdministrativeWorkspaceKey } from "./workspace-scope";
 import { resolveAuthenticatedPersonalRepContext } from "./personal-rep-context";
 
-const personalPaths = new Set(["/", "/rep-stats"]);
+const personalPaths = new Set(["/rep-stats"]);
 
 export function AppAccessBoundary({ children }: { children: ReactNode }) {
   const { state, busy, verificationUnavailable, signInWithGoogle, signOut, refreshSession } = useAuthSession();
