@@ -2,9 +2,9 @@ DOC_ID: ZPE-AUTH-004
 DOC_TITLE: Role Template, Custom Role, Permission Scope, and Dependency Boundary Contract
 DOC_TYPE: CONTRACT
 STATUS: ACTIVE
-VERSION: 0.9
+VERSION: 0.10
 CREATED_DATE: 2026-06-26
-LAST_UPDATED: 2026-10-23
+LAST_UPDATED: 2026-10-26
 LAST_APPROVED: PENDING
 OWNER: Zimmerman Performance Engine
 
@@ -210,6 +210,7 @@ RELATED_DOCS:
 - 20-build-readiness/ZPE-BUILD-063_HOME_SURFACE_IDENTITY_AND_ROLE_CAPABILITY_MODE_BOUNDARY_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-064_HOME_OPERATING_OVERVIEW_MODE_RESPONSIBILITY_BOUNDARY_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-065_AGENCY_SETUP_PAGE_DEFINITION_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-087_AGENCY_SETUP_POSITIONS_GOALS_AND_STANDINGS_SOURCE_CANDIDATE.md
 
 SUPERSEDES:
 - SAME_DOC_ID_VERSION_0.4
@@ -801,7 +802,7 @@ STARTING_PERMISSIONS:
 - `VIEW_AGENCY_STATS` with `AGENCY_AGGREGATE`
 - `VIEW_STATS_TRENDS` with compatible all-rep or agency scope
 - `VIEW_REP_ACTIVITY` with `ALL_REPS`
-- `AMEND_ACTIVITY` with `ALL_REPS` only for the same-agency ADMIN overlay in ACTIVE B086: revision-checked existing-row amendment and, after B086's separately reviewed source expansion is adopted, expected-absent creation of one eligible nonfuture day. Its required versioned template and assignment-compatibility transition still precedes any live grant; this source entry does not change live assignments.
+- `AMEND_ACTIVITY` with `ALL_REPS` only for the same-agency ADMIN overlay in ACTIVE B086: revision-checked existing-row amendment and, after B086's separately reviewed source expansion is adopted, expected-absent creation of one eligible nonfuture day. B087_PERMISSION_CATALOG_AND_SERVER_AUTHORITY proposes compatibility for every currently valid, active, same-agency locked ADMIN assignment, including compatible legacy assignments, without a stored template-version upgrade. That proposal replaces the former versioned assignment-transition prerequisite only after separate source adoption and bounded runtime authorization; this source entry changes no live assignment or permission and preserves B086's actor, target, date, conflict and trace boundaries.
 - `VIEW_ACTIVITY_AUDIT` with `ALL_REPS` if future source allows
 - `VIEW_LEADERBOARD` with agency/source-defined scope
 - `VIEW_LEADERBOARD_PREVIEW` with compatible scope
@@ -1501,7 +1502,7 @@ REQUIRES:
 - VIEW_REP_ACTIVITY
 HIGH_RISK: YES
 DEFAULT_ROLE_INCLUSION:
-- ADMIN with ALL_REPS only for the ACTIVE B086 same-agency overlay after the required versioned template and assignment-compatibility transition; no live grant follows from source adoption
+- ADMIN with ALL_REPS only for the ACTIVE B086 same-agency overlay; B087_PERMISSION_CATALOG_AND_SERVER_AUTHORITY proposes compatibility for valid active same-agency locked ADMIN assignments, including compatible legacy assignments, without a stored template-version upgrade, subject to separate source adoption and bounded runtime authorization; no live grant follows from this candidate or source adoption alone
 FUTURE_SOURCE_REQUIRED_BEFORE_IMPLEMENTATION: YES
 B086_SCOPED_SOURCE_EXCEPTION: ACTIVE B086 supplies the source only for its stated ADMIN overlay: revision-checked amendment of a saved row and, once B086's reviewed absent-day expansion is adopted, expected-absent creation of one eligible nonfuture same-agency Rep Activity day without an extra historical cutoff. Any MANAGER, other-scope, bulk backfill or broader correction use still requires later ACTIVE source and a separate human implementation decision. This pointer does not activate a live permission or authorize implementation against an unmerged source candidate.
 

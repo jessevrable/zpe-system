@@ -2,9 +2,9 @@ DOC_ID: ZPE-REGISTRY-1
 DOC_TITLE: Repository Source Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 5.51
+VERSION: 5.52
 CREATED_DATE: 2026-05-18
-LAST_UPDATED: 2026-10-23
+LAST_UPDATED: 2026-10-26
 LAST_APPROVED: PENDING
 OWNER: Zimmerman Performance Engine
 
@@ -1071,7 +1071,7 @@ READ_FIRST:
 - 10-domains/outputs/ZPE-OUTPUT-003_AGENCY_ALLSTATE_ITEM_OVERRIDE_OUTPUT_AUTHORITY_CONTRACT.md
 READ_NEXT:
 - 20-build-readiness/ZPE-BUILD-087_AGENCY_SETUP_POSITIONS_GOALS_AND_STANDINGS_SOURCE_CANDIDATE.md
-CONTROLS_SUMMARY: After human-reviewed merge, ACTIVE B087 amends only its exact listed Setup, goals, output, time, authorization, Activity, truth, computation, and Home sections for the bounded three-page Agency Setup and dated agency actuals target.
+CONTROLS_SUMMARY: Read B087 for its exact scoped Setup/goals/actuals boundaries and proposed first-package extension: standard same-agency ADMIN compatibility without capability tiers, role-aware official Goals management independent of personal participation, shared own-goal consumption by personal Home/Goals/Stats, scoped management draft lifetime and obsolete-upgrade retirement. The extension requires separate human source adoption and merge, then bounded runtime invocation. Read with B059/B083/B086 and their existing owners; historical source decisions do not adopt the new extension.
 DOES_NOT_CONTROL_SUMMARY: B087 does not change unlisted owners, Competition or Leaderboard behavior, deferred calendar scoring, runtime merge, deployment, or production data.
 
 ---

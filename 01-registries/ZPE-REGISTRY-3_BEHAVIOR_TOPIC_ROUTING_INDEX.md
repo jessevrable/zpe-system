@@ -2,9 +2,9 @@ DOC_ID: ZPE-REGISTRY-3
 DOC_TITLE: Behavior Topic Routing Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 1.15
+VERSION: 1.16
 CREATED_DATE: 2026-05-18
-LAST_UPDATED: 2026-10-23
+LAST_UPDATED: 2026-10-26
 LAST_APPROVED: PENDING
 OWNER: Zimmerman Performance Engine
 
@@ -685,7 +685,7 @@ READ_VERIFY_WITH:
 - 10-domains/time/ZPE-TIME-001_OPERATIONAL_CALENDAR_PERIOD_AND_WORKDAY_BOUNDARY_CONTRACT.md
 - 10-domains/truth/ZPE-TRUTH-001_OPERATIONAL_TRUTH_AND_FRESHNESS_SEMANTICS_CONTRACT.md
 - 10-domains/computation/ZPE-COMP-002_OPERATIONAL_FORMULA_AND_DERIVED_METRIC_CALCULATION_CONTRACT.md
-ANSWER_LIMIT: Read B087 only after its human-reviewed source merge. Preserve the old display floor as a distinct labeled operating output, keep Leaderboard competition behavior unchanged, and do not infer deferred holiday, PTO, weekend, or pace calculations.
+ANSWER_LIMIT: Read B087 with B059/B083/B086 for the proposed role-aware official Goals and standard ADMIN compatibility package, including shared own-goal inputs for personal Home/Goals/Stats and separate administrative draft lifetime. The extension requires separate source adoption and merge; prior adoption records do not approve it. Preserve the distinct old display floor and all existing calculation/calendar/private-planning meanings; no Leaderboard change or live authority follows.
 
 BEHAVIOR_TOPIC_ROUTE:
 ROUTE_ID: BTR_AGENCY_SETUP_RELIABILITY_AND_NO_HISTORY_DELETION_CANDIDATE

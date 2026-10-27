@@ -2,10 +2,10 @@ DOC_ID: ZPE-BUILD-086
 DOC_TITLE: Agency Admin Activity Review and Amendment
 DOC_TYPE: CHANGE
 STATUS: ACTIVE
-VERSION: 0.3
+VERSION: 0.4
 CREATED_DATE: 2026-10-22
-LAST_UPDATED: 2026-10-23
-LAST_APPROVED: 2026-10-23
+LAST_UPDATED: 2026-10-26
+LAST_APPROVED: PENDING
 OWNER: Zimmerman Performance Engine
 
 PRIMARY_SCOPE:
@@ -53,6 +53,7 @@ RELATED_DOCS:
 - 20-build-readiness/ZPE-BUILD-077_AGENCY_SETUP_UNIFIED_USER_SETUP_AND_FIRST_SIGN_IN_IMPLEMENTATION_AUTHORIZATION_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-083_ADMIN_PERSONAL_REP_PARTICIPATION_AMENDMENT.md
 - 20-build-readiness/ZPE-BUILD-085_ACTIVITY_ENTRY_SEMANTICS_AND_AUTOSAVE_AMENDMENT.md
+- 20-build-readiness/ZPE-BUILD-087_AGENCY_SETUP_POSITIONS_GOALS_AND_STANDINGS_SOURCE_CANDIDATE.md
 
 SUPERSEDES:
 - SAME_DOC_ID_VERSION_0.2
@@ -96,7 +97,7 @@ AMENDS:
 OVERRIDE_TYPE: EXTEND
 CONFLICTS_WITH: B073's first-slice own-rep-only read/write exclusion and the absence of AMEND_ACTIVITY from the locked ADMIN template are extended only for the explicit agency ADMIN overlay defined here. This candidate also extends B073's missing-day creation exclusion only for an individually selected, eligible, nonfuture ADMIN create after an expected-absent check. B083's personal participation and OWN_REP separation remain intact.
 SUPERSEDES: Only B073's own-rep exclusivity, its missing-day exclusion for the bounded ADMIN create, and AUTH-004's ADMIN default omission of AMEND_ACTIVITY for the explicit same-agency ADMIN overlay once this ACTIVE amendment is merged to main. No B083 personal-context invariant or unrelated authority is superseded.
-MIGRATION_REQUIRED: NO for existing Activity rows, trace or Rep IDs. Adding AMEND_ACTIVITY to the locked ADMIN template requires an explicit versioned template and assignment-compatibility transition before any live grant; adoption alone does not mutate an assignment or confer permission.
+MIGRATION_REQUIRED: NO for existing Activity rows, trace, Rep IDs or stored ADMIN assignments. B087_PERMISSION_CATALOG_AND_SERVER_AUTHORITY proposes standard ADMIN compatibility for the existing VIEW_REP_ACTIVITY and AMEND_ACTIVITY capabilities without a stored template-version upgrade. That compatibility replaces the former versioned template and assignment-transition prerequisite only after its separate source adoption and bounded runtime authorization. This candidate alone changes no assignment or live capability.
 VALIDATION_REQUIRED: Source grammar, routing, governance, complexity and exact-head independent review; synthetic cross-agency, Rep self-only, target eligibility, older-date, concurrent Rep/Admin creation, audit, session-revocation, uncertain-save and browser tests before implementation publication.
 ACCEPTANCE_CRITERIA: Only a currently authorized ADMIN may select an ACTIVE OPERATIONAL non-TEST rep in the same agency; view and action permissions are checked separately on every server request; older dates use explicit ADMIN authority; an absent-day creation requires an expected-absent precondition and distinct CREATE audit lineage; all accepted changes preserve actor, affected rep, before/after and conflict-safe lineage.
 INTEGRATION_TARGET: ZPE-AUTH-004 default ADMIN Activity permissions, ZPE-BUILD-062 elevated overlay, ZPE-BUILD-073 production Activity read/write authorization, and Activity correction/audit source.
@@ -104,6 +105,9 @@ EXPIRATION_CONDITION: This ACTIVE scoped amendment controls only its declared AM
 
 SOURCE_STATUS_BOUNDARY:
 This ACTIVE scoped amendment controls only its declared AMENDS scope once merged to main. It does not activate a runtime grant, approve implementation against unmerged source, or authorize merge, deployment or production-data mutation.
+
+COMPATIBILITY_CANDIDATE_BOUNDARY:
+The proposed B087 standard ADMIN compatibility rule remains pending separate source adoption. Earlier B086 adoption and merge decisions are preserved as historical records and do not adopt this later compatibility change. Any future approved release must preserve current actor, assignment, scope, agency, target, date, revision, expected-absent and audit checks; source validation does not activate live permissions.
 
 HISTORICAL_CANDIDATE_APPROVAL:
 APPROVAL_SCOPE: Owner-requested source candidate and implementation planning for standard-role agency ADMIN Activity review and amendment of existing rows, including older locked months.
@@ -141,7 +145,7 @@ SECTION_SCOPE:
 - AGENCY_ADMIN_SELECTED_REP_ACTIVITY_VISIBILITY
 
 ROLE_RULE:
-The existing locked REP role retains only current mapped own-Rep Activity read and recent self-edit authority. MANAGER and VIEWER receive no new Activity permission. The locked ADMIN role may receive VIEW_REP_ACTIVITY and AMEND_ACTIVITY with ALL_REPS scope within the actor's agency only after the required versioned template and assignment-compatibility transition is explicitly implemented and verified. ACTIVE source adoption alone grants no live permission. No per-user custom grant, custom-role editor or second assigned role is created.
+The existing locked REP role retains only current mapped own-Rep Activity read and recent self-edit authority. MANAGER and VIEWER receive no new Activity permission. Once the proposed B087_PERMISSION_CATALOG_AND_SERVER_AUTHORITY compatibility rule is separately adopted and its bounded runtime implementation is authorized, every currently valid, active, same-agency locked ADMIN assignment, including a compatible legacy assignment, may resolve the existing VIEW_REP_ACTIVITY and AMEND_ACTIVITY capabilities with ALL_REPS scope within the actor's agency without a stored template-version upgrade. Current actor admission, assignment, permission prerequisites and scope must still be verified on every protected server request and authoritative mutation. The compatibility changes no target eligibility or read, amendment, absent-day create, date, conflict or trace boundary below. This candidate supplies no live permission; bounded runtime authorization and release approval remain separate. No per-user custom grant, custom-role editor or second assigned role is created.
 
 PARTICIPATION_RULE:
 Agency ADMIN review, amendment and bounded absent-day creation do not require the ADMIN to participate as a personal Rep. Optional ADMIN own-Rep participation remains a separate OWN_REP context and must never be substituted for selected-rep agency authority.

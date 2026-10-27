@@ -2,9 +2,9 @@ DOC_ID: ZPE-BUILD-002
 DOC_TITLE: Build Target Routing Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 2.42
+VERSION: 2.43
 CREATED_DATE: 2026-05-20
-LAST_UPDATED: 2026-10-23
+LAST_UPDATED: 2026-10-26
 LAST_APPROVED: PENDING
 OWNER: Zimmerman Performance Engine
 
@@ -1403,7 +1403,7 @@ IMPLEMENTATION_EXECUTION_BLOCKERS:
 SELECTED_TARGET_ROUTE:
 TARGET_ID: AGENCY_SETUP_POSITIONS_GOALS_AND_STANDINGS_TRANCHE
 TARGET_STATE: AUTHORIZED_FOR_FUTURE_HUMAN_INVOKED_IMPLEMENTATION_ONLY_AFTER_HUMAN_REVIEWED_MERGE
-TARGET_SUMMARY: ACTIVE B087 is a scoped amendment for the three-page Setup, positions and goals, agency settings, and dated manual Allstate/VC item actuals. It replaces B077's workspace and goals exclusion only for this bounded target.
+TARGET_SUMMARY: B087 retains the bounded Setup/goals/actuals target and proposes a first-package subset for standard ADMIN compatibility, role-aware official Goals, shared own-goal inputs to personal Home/Goals/Stats, scoped administrative draft lifetime and obsolete-upgrade retirement. The new extension requires separate source adoption and merge, followed by explicit bounded runtime invocation. Reuse existing stores/history/editors and unchanged calculation/calendar semantics; no assignment migration or other backlog feature is included.
 REQUIRED_SOURCE_READS:
 - 20-build-readiness/ZPE-BUILD-065_AGENCY_SETUP_PAGE_DEFINITION_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-077_AGENCY_SETUP_UNIFIED_USER_SETUP_AND_FIRST_SIGN_IN_IMPLEMENTATION_AUTHORIZATION_CONTRACT.md
@@ -1421,7 +1421,10 @@ REQUIRED_SOURCE_READS:
 - 10-domains/computation/ZPE-COMP-002_OPERATIONAL_FORMULA_AND_DERIVED_METRIC_CALCULATION_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-064_HOME_OPERATING_OVERVIEW_MODE_RESPONSIBILITY_BOUNDARY_CONTRACT.md
 - 10-domains/competition/ZPE-COMPETITION-001_COMPETITION_AND_LEADERBOARD_AUTHORITY_CONTRACT.md
-- 20-build-readiness/ZPE-BUILD-087_AGENCY_SETUP_POSITIONS_GOALS_AND_STANDINGS_SOURCE_CANDIDATE.md as ACTIVE scoped amendment after human-reviewed source merge
+- 20-build-readiness/ZPE-BUILD-059_GOALS_PAGE_DEFINITION_CONTRACT.md for the preserved personal/private Goals facet
+- 20-build-readiness/ZPE-BUILD-060_REP_STATS_ANALYTICS_CLARIFICATION_AMENDMENT.md for unchanged personal goal-benchmark consumption
+- 20-build-readiness/ZPE-BUILD-086_AGENCY_ADMIN_ACTIVITY_REVIEW_AND_AMENDMENT.md for unchanged eligible Activity workflow
+- 20-build-readiness/ZPE-BUILD-087_AGENCY_SETUP_POSITIONS_GOALS_AND_STANDINGS_SOURCE_CANDIDATE.md after separate human adoption and merge of the proposed first-package extension
 OUTPUT_LIMIT: Bounded frontend, server-authorized reads/writes, compatible persistence, audit, synthetic tests, and a separate draft implementation PR after exact human invocation; no security-rule change, deployment, production migration, live records, runtime merge, or IAM/credential change.
 IMPLEMENTATION_EXECUTION_BLOCKERS:
 - B087 must be human-reviewed and merged as ACTIVE source before implementation starts.

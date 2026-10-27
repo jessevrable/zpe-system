@@ -2,9 +2,9 @@ DOC_ID: ZPE-BUILD-059
 DOC_TITLE: Goals Page Definition Contract
 DOC_TYPE: CONTRACT
 STATUS: ACTIVE
-VERSION: 0.1
+VERSION: 0.2
 CREATED_DATE: 2026-06-24
-LAST_UPDATED: 2026-06-24
+LAST_UPDATED: 2026-10-26
 LAST_APPROVED: PENDING
 OWNER: Zimmerman Performance Engine
 
@@ -135,6 +135,7 @@ DEPENDS_ON:
 - ZPE-AUTH-003
 
 RELATED_DOCS:
+- 20-build-readiness/ZPE-BUILD-087_AGENCY_SETUP_POSITIONS_GOALS_AND_STANDINGS_SOURCE_CANDIDATE.md
 - README.md
 - 00-source-control/ZPE-SPEC-1_AI_OPTIMIZED_SOURCE_DOCUMENT_GRAMMAR.md
 - 00-source-control/ZPE-001_SOURCE_REGISTRY_DOCTRINE.md
@@ -180,13 +181,13 @@ RELATED_DOCS:
 - app/src/roster-rep-status/daily-action-control.module.css
 
 SUPERSEDES:
-- NONE
+- SAME_DOC_ID_VERSION_0.1
 
 SUPERSEDED_BY:
 - NONE
 
 ACTIVE_AMENDMENTS:
-- NONE
+- ZPE-BUILD-087
 
 TAGS:
 - BUILD_READINESS
@@ -337,7 +338,7 @@ RELATIONSHIP_RULE:
 Goals page may display official goal values for the rep when visibility and data-source authority are later defined, but this page definition does not grant reps official goal mutation authority.
 
 RELATIONSHIP_RULE:
-Manager/admin official goal setup is a future separate source and surface concern. This contract does not define the setup page, setup workflow, setup permissions, setup schema, setup audit, or setup implementation.
+B087_SETUP_SURFACE_AMENDMENT separately defines the bounded same-agency ADMIN official-goal management facet reached through the role-aware Goals destination, including ADMIN accounts without eligible personal Rep participation. This B059 rep-facing contract does not define that management workflow, setup permissions, schema, audit, or implementation. Official management and personal Goals remain separately authorized facets; sharing a destination does not grant a Rep permission to edit official goals or an ADMIN access to another Rep's private planning.
 
 ---
 
@@ -589,13 +590,13 @@ SECTION_SCOPE:
 - FUTURE_SOURCE_GAP
 
 FUTURE_SURFACE_NOTE:
-Future manager/admin official goal setup may require a separate page, surface, or workflow such as Admin Goals, Goal Setup, Manager Goal Setup, or another source-defined name.
+Read B087_SETUP_SURFACE_AMENDMENT for the bounded same-agency ADMIN official-goal management workflow and its role-aware Goals destination. This facet reuses the existing official position, individual-goal and effective-month boundaries; it is distinct from the personal official-goal display and private-planning facet defined here.
 
 NON_OWNERSHIP_RULE:
 B059 does not define that page identity, setup workflow, permission model, edit authority, approval workflow, schema, audit behavior, route, component, backend service, security rule, or deployment path.
 
 NON_OWNERSHIP_RULE:
-Goals is rep-facing. Any manager/admin official goal setup behavior must be separately sourced before planning or implementation.
+B059 continues to own only the rep-facing Goals definition. B087 supplies the separately sourced ADMIN facet without requiring personal Rep participation; an ADMIN's own personal facet still requires its eligible OWN_REP context. Unlisted manager or other management behavior remains outside this handoff. Candidate source changes do not establish adoption, merge, runtime implementation or live access; those require their applicable separate human decisions.
 
 ---
 
@@ -790,7 +791,7 @@ ACCEPTANCE_CRITERIA:
 - The contract preserves one active planning assumption at a time.
 - The contract allows Rep Home to consume compact private planning context only within source-defined boundaries.
 - The contract defines Today's Pyramid Goals as lightweight display context without scoring, ranking, competition, compensation, or validation authority.
-- The contract names future manager/admin official goal setup as a separate non-owned source and surface.
+- The contract routes the separately owned role-aware ADMIN official-goal management facet to B087, while preserving personal Rep eligibility and private-planning privacy.
 - The contract preserves private planning as private by default and routes admin diagnostic/support visibility to future source.
 - The contract preserves protected states and simple status labels without collapsing unknown/unavailable/unresolved states into zero.
 - The contract names future computation, data, auth, output, activity, and manager/admin setup source needs without turning them into implementation tasks.
