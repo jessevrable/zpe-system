@@ -308,10 +308,16 @@ async function launch(outDir, url, t, readiness = 'document.querySelectorAll(".u
     `http://127.0.0.1:${port}${url}`,
   ], { windowsHide: true, stdio: "ignore" });
   let ws;
+  let closeBrowserProtocol;
   let closed = false;
   const close = async () => {
     if (closed) return;
     closed = true;
+    // Close this isolated browser through its own protocol before dropping the
+    // socket. On Windows, terminating only the launcher can retain child handles.
+    if (closeBrowserProtocol && ws?.readyState === WebSocket.OPEN) {
+      try { await Promise.race([closeBrowserProtocol(), sleep(1500)]); } catch { /* Browser shutdown may close CDP before its reply. */ }
+    }
     const socketClosed = new Promise((resolve) => {
       if (!ws || ws.readyState === WebSocket.CLOSED) return resolve();
       ws.addEventListener("close", resolve, { once: true });
@@ -319,10 +325,24 @@ async function launch(outDir, url, t, readiness = 'document.querySelectorAll(".u
     });
     // Let CDP finish its closing handshake before terminating this test's Edge.
     await Promise.race([socketClosed, sleep(500)]);
-    browser.kill();
+    function waitForBrowserExit(timeoutMs) {
+      if (browser.exitCode !== null || browser.signalCode !== null) return Promise.resolve(true);
+      return new Promise((resolve) => {
+        const exited = () => { clearTimeout(timer); resolve(true); };
+        const timer = setTimeout(() => { browser.off("exit", exited); resolve(false); }, timeoutMs);
+        browser.once("exit", exited);
+      });
+    }
+    let browserExited = await waitForBrowserExit(1000);
+    if (!browserExited) { browser.kill(); browserExited = await waitForBrowserExit(3000); }
     const serverClosed = new Promise((resolve) => server.close(resolve));
     server.closeAllConnections();
     await Promise.race([serverClosed, sleep(1000)]);
+    if (!browserExited) {
+      // A cleanup failure is a test failure, not a reason to hang the runner.
+      browser.unref();
+      throw new Error(`Synthetic browser ${browser.pid} did not exit after protocol close and termination.`);
+    }
   };
   // Register cleanup before waiting for Edge/CDP, including launch failures.
   t.after(close);
@@ -388,6 +408,7 @@ async function launch(outDir, url, t, readiness = 'document.querySelectorAll(".u
     try { ws.send(JSON.stringify({ id, method, params })); }
     catch (error) { clearTimeout(timer); pending.delete(id); reject(error); }
   });
+  closeBrowserProtocol = () => cdp("Browser.close");
   const evaluate = async (expression) => {
     const result = await cdp("Runtime.evaluate", { expression, awaitPromise: true, returnByValue: true });
     if (result.exceptionDetails) throw new Error(JSON.stringify(result.exceptionDetails));

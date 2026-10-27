@@ -6,7 +6,7 @@ import { useAuthSession } from "../auth";
 import { resolveAuthenticatedPersonalRepContext } from "../auth/personal-rep-context";
 import { getAgencyCalendarDate, isCalendarDateKey } from "../august-mvp-shell/activity/agency-calendar";
 import { useAgencyDateClock } from "../august-mvp-shell/stats/agency-date-clock";
-import { matchesWorkingCalendarSnapshot, workingCalendarScopeKey, WORKING_CALENDAR_CHANGED,
+import { matchesWorkingCalendarSnapshot, matchesWorkingCalendarWriteResult, workingCalendarScopeKey, WORKING_CALENDAR_CHANGED,
   type WorkingCalendarReadScope } from "./client-state";
 import type { WorkingCalendarSnapshot } from "./types";
 
@@ -140,6 +140,11 @@ export function useWorkingCalendar({ monthKey, repId, enabled = true }: {
       });
       const result = await response.json().catch(() => null);
       if (!stillCurrent()) return false;
+      if (response.ok && !matchesWorkingCalendarWriteResult(result, dateKey, selected)) {
+        setWriteError({ key: request.key, reason: "UNCONFIRMED",
+          message: "Working-day save is unconfirmed. Retry to check the same request." });
+        return false;
+      }
       if (!response.ok || result?.ok !== true) {
         const reason = typeof result?.reason === "string" ? result.reason : "UNAVAILABLE";
         if (response.status >= 400 && response.status < 500) retryCommands.current.delete(retryKey);

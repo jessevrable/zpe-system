@@ -1,5 +1,5 @@
 import { isCalendarDateKey } from "../august-mvp-shell/activity/agency-calendar";
-import type { WorkingCalendarSnapshot } from "./types";
+import type { WorkingCalendarSnapshot, WorkingCalendarWriteResult } from "./types";
 
 export type WorkingCalendarReadScope = {
   userId: string;
@@ -38,3 +38,14 @@ export function matchesWorkingCalendarSnapshot(value: unknown, scope: WorkingCal
 }
 
 export const WORKING_CALENDAR_CHANGED = "zpe:working-calendar-changed";
+
+/** An incomplete success body is an uncertain write, never a confirmation. */
+export function matchesWorkingCalendarWriteResult(value: unknown, dateKey: string, selected: boolean):
+  value is Extract<WorkingCalendarWriteResult, { ok: true }> {
+  if (!value || typeof value !== "object") return false;
+  const result = value as Partial<Extract<WorkingCalendarWriteResult, { ok: true }>>;
+  if (result.ok !== true || typeof result.changed !== "boolean" || typeof result.replayed !== "boolean") return false;
+  if (result.selection === null) return !selected && result.changed === false;
+  return Boolean(result.selection && result.selection.dateKey === dateKey && result.selection.selected === selected &&
+    Number.isSafeInteger(result.selection.version) && result.selection.version >= 1);
+}

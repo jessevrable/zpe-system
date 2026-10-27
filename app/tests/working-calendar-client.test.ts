@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { matchesWorkingCalendarSnapshot, workingCalendarScopeKey } from "../src/working-calendar/client-state";
+import { matchesWorkingCalendarSnapshot, matchesWorkingCalendarWriteResult, workingCalendarScopeKey } from "../src/working-calendar/client-state";
 
 const scope = { userId: "user-a", agencyId: "agency-a", repId: "rep-a", monthKey: "2026-10", today: "2026-10-27" };
 const snapshot = { ...scope, holidays: [{ dateKey: "2026-10-12", name: "Agency holiday" }],
@@ -27,4 +27,17 @@ test("missing, malformed, duplicate and future intent cannot masquerade as a com
     assert.equal(matchesWorkingCalendarSnapshot(invalid, scope), false);
   }
   assert.equal(matchesWorkingCalendarSnapshot({ ...scope, holidays: [], selections: [] }, scope), true);
+});
+
+test("malformed successful calendar replies remain unconfirmed rather than claiming a durable Add", () => {
+  const selection = { dateKey: "2026-10-17", selected: true, version: 1 };
+  const success = { ok: true, changed: true, replayed: false, selection };
+  assert.equal(matchesWorkingCalendarWriteResult(success, selection.dateKey, true), true);
+  for (const invalid of [{ ok: true }, { ...success, selection: null }, { ...success, changed: "true" },
+    { ...success, replayed: undefined }, { ...success, selection: { ...selection, selected: false } },
+    { ...success, selection: { ...selection, dateKey: "2026-10-18" } },
+    { ...success, selection: { ...selection, version: 0 } }]) {
+    assert.equal(matchesWorkingCalendarWriteResult(invalid, selection.dateKey, true), false);
+  }
+  assert.equal(matchesWorkingCalendarWriteResult({ ok: true, changed: false, replayed: false, selection: null }, selection.dateKey, false), true);
 });
