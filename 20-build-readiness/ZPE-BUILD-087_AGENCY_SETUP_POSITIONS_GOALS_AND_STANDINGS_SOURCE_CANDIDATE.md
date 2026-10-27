@@ -258,6 +258,9 @@ ADD_DAY_PRESENTATION: Use one Add day path for optional non-working dates, dedup
 
 HOLIDAY_READ_BOUNDARY: Activity receives only validated active agency/month holiday dates and names through its authorized server context, not the full Admin Setup payload. Use exact dated records and the agency calendar, without annual recurrence or inferred observed dates. Fence old responses across account, agency, target Rep and month changes. An unavailable calendar is not an empty calendar: retain saved/pending work and safe visibility, expose retry/status concisely, and withhold dependent projections rather than silently assuming weekday-only capacity. Holiday add, rename, removal or refresh never deletes Activity or discards a draft.
 
+RATIONALE: Compact shared results and consistent editing presentation reduce clutter while calendar visibility remains separate from saved Activity and personal access.
+ENFORCEMENT: Verify narrow role-aware Home payloads, Setup-only reporting, protected Activity visibility, complete readable cells, keyboard focus/navigation and shared header baselines with synthetic desktop fixtures.
+
 ---
 
 SECTION_ID: B087_GOAL_AND_POSITION_AMENDMENT
@@ -375,7 +378,7 @@ SECTION_SCOPE:
 - HOME_AGENCY_PAYLOAD_BOUNDARY
 
 SCOPED_RULE:
-Home agency reads remain a narrow same-agency summary for currently admitted ADMIN and REP users under B087_SETUP_SURFACE_AMENDMENT. Home receives no report editor/history or full Setup payload. Setup-only authorized report reads and writes retain their existing server prerequisites; this read boundary never substitutes a selected Rep or agency for OWN_REP personal access.
+Every currently valid, active, same-agency locked ADMIN assignment, including an existing version 1 assignment, may resolve `VIEW_REP_OFFICIAL_GOALS` with `ALL_REPS` scope and `VIEW_AGENCY_GOALS` and `VIEW_AGENCY_ITEM_TOTAL` with `AGENCY_AGGREGATE` scope for the B087 Setup and agency-performance reads. The server must verify the current user access state, identity, assignment, permission scopes, and agency context on each protected read. The ADMIN title or client-visible capability list alone is insufficient. REP access remains limited to the source-authorized agency Home summary and the Rep's own goal; neither this rule nor a performance position grants REP, MANAGER, or VIEWER access to ADMIN Setup or report detail.
 
 SCOPED_RULE:
 This read compatibility preserves the three named read permissions and the agency-report compatibility below. The proposed first-package standard ADMIN compatibility in B087_PERMISSION_CATALOG_AND_SERVER_AUTHORITY replaces the former capability tiers only after its separate human source adoption and merge and bounded runtime implementation. No existing assignment is rewritten by a read or unrelated People edit. Server authorization and the declared data scopes remain required.
