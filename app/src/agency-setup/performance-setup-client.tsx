@@ -2,10 +2,10 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, type FormEvent, type MouseEvent } from "react";
-import { AuthControls, useAuthSession } from "../auth";
+import { useAuthSession } from "../auth";
 import { DraftConflictNotice, usePerformanceDraft, usePerformanceDraftStore } from "../auth/performance-drafts";
 import { getAgencyCalendarDate } from "../august-mvp-shell/activity/agency-calendar";
-import { SurfaceBrand, SurfaceNavigation } from "../august-mvp-shell/shell-navigation";
+import { SetupHeader } from "./setup-header";
 import { useAgencyDateClock } from "../august-mvp-shell/stats/agency-date-clock";
 import {
   nextMonth, previousDay, selectDated, type AgencyReport, type DailyThresholds,
@@ -494,10 +494,7 @@ export function PerformanceSetupClient({ mode }: { mode: "positions" | "settings
     return true;
   }
   return <main className={styles.root}>
-    <header className={`${styles.topbar} agency-topbar`}>
-      <SurfaceBrand onNavigate={navigate} /><SurfaceNavigation activeId="agencySetup" onNavigate={navigate} />
-      <AuthControls onSignOutRequest={requestSignOut} />
-    </header>
+    <SetupHeader onNavigate={navigate} onSignOutRequest={requestSignOut} />
     <div className={styles.content}>
       <div className={styles.heading}><div><h1>{mode === "positions" ? "Positions & goals" : "Agency settings"}</h1>
         <p>{mode === "positions" ? "Configure performance expectations separately from access." : "Set agency targets, reported actuals, and named holiday dates."}</p></div>

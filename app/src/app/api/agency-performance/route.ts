@@ -76,8 +76,9 @@ export async function GET(request: NextRequest) {
     if (!canReadAgencyPerformance(access.context, view))
       return response({ ok: false, reason: "PERFORMANCE_READ_NOT_ALLOWED" }, 403);
     const agencyId = access.context.user.agencyId;
-    const actuals = await readAgencyActuals({ agencyId });
-    return response({ ok: true, ...actuals });
+    const { month, today, allstate, vc } = await readAgencyActuals({ agencyId });
+    return response({ ok: true, scope: { userId: access.context.user.id, agencyId, date: today, month },
+      month, today, allstate, vc });
   } catch (error) { return mappedError(error); }
 }
 export async function POST(request: NextRequest) {

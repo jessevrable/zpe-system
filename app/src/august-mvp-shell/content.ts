@@ -76,7 +76,8 @@ export function visibleNavItems(hasPersonalRep: boolean, isAdmin: boolean, hasAd
   return navItems.filter((item) => {
     if (item.id === "activity") return hasPersonalRep || hasAdminActivity;
     if (item.id === "goals") return hasPersonalRep || isAdmin;
-    if (["home", "repStats"].includes(item.id)) return hasPersonalRep;
+    if (item.id === "home") return hasPersonalRep || isAdmin;
+    if (item.id === "repStats") return hasPersonalRep;
     if (item.id === "agencySetup" || item.id === "operatingOverview") return isAdmin;
     return true;
   });

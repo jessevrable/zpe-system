@@ -1,0 +1,5 @@
+.header :global(.august-nav) {
+  align-items: center;
+  font-size: 0.9rem;
+  line-height: 1.2;
+}

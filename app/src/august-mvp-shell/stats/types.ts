@@ -90,7 +90,16 @@ export type GoalProgressComputed = {
   workdays: WorkdayContext;
 };
 
-export type GoalProgressResult = RepStatsValue<GoalProgressComputed>;
+export type OfficialProjectionComputed = {
+  projectedFinish: number;
+  projectedGapOrSurplus: number;
+  workdays: WorkdayContext;
+};
+
+export type GoalProgressResult = RepStatsValue<GoalProgressComputed> & {
+  /** Present only when the official projection calendar is explicitly supplied. */
+  officialProjection?: RepStatsValue<OfficialProjectionComputed>;
+};
 
 export type PyramidGoalProgress = {
   hit: boolean;
