@@ -1885,6 +1885,18 @@ export function ActivityEntryClient() {
     if (PRODUCTION_ACTIVITY_TRUTH_MODE && (durableStorageStatus.kind !== "available" || refreshing) &&
         protectedTodayFocusRequest.current === todayFocusRequest &&
         protectedTodayFocusScope.current === focusScopeKey) return;
+    const preserveInitialEditor = () => {
+      const active = document.activeElement;
+      if (todayFocusRequest !== 0 ||
+          (!(active instanceof HTMLInputElement) && !(active instanceof HTMLTextAreaElement)) ||
+          active.disabled || active.readOnly) return false;
+      // The initial URL request can outlive calendar loading. Once editing has
+      // begun, completing that read must not blur or normalize the user's field.
+      handledTodayFocusRequest.current = todayFocusRequest;
+      handledTodayFocusScope.current = focusScopeKey;
+      return true;
+    };
+    if (preserveInitialEditor()) return;
     if (viewMode !== "table") {
       const frame = window.requestAnimationFrame(() => {
         setCalendarDialogDayKey(undefined);
@@ -1905,6 +1917,7 @@ export function ActivityEntryClient() {
     const todayDay = days.find((day) => day.dateKey === todayDate);
     if (!todayDay) return;
     const frame = window.requestAnimationFrame(() => {
+      if (preserveInitialEditor()) return;
       const focusKind = getTodayEntryFocusKind(todayDay, revealedWeekendDateKeys);
       const calls = document.getElementById(getActivityFieldTargetId(todayDay.repDateKey, "calls"));
       const target = focusKind === "calls" && calls instanceof HTMLInputElement && !calls.disabled

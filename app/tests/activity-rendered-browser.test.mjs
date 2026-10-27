@@ -5,7 +5,7 @@ import http from "node:http";
 import { createRequire } from "node:module";
 import os from "node:os";
 import path from "node:path";
-import { test } from "node:test";
+import { after, test } from "node:test";
 import { fileURLToPath } from "node:url";
 
 const appDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -19,6 +19,7 @@ const browserPath = [
 ].find((candidate) => candidate && existsSync(candidate));
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const browserTestOptions = { timeout: 120000 };
+after(() => esbuild.stop());
 
 async function waitFor(evaluate, expression, description, timeoutMs = 8000) {
   const started = performance.now();
@@ -890,6 +891,32 @@ test("a sub-half-dollar premium alone does not create a zero-only row before blu
   assert.deepEqual(await evaluate('window.__qaRuntimeErrors'), []);
 });
 
+test("a late initial calendar read preserves active premium editing while explicit Today still focuses Calls", browserTestOptions, async (t) => {
+  if (!browserPath || typeof WebSocket === "undefined") return t.skip("Requires local Edge/Chrome and Node WebSocket support.");
+  const { evaluate } = await launch(await getFixture(), "/?qaHoldInitialCalendar=1", t);
+  await waitFor(evaluate, 'typeof window.__qaCalendar.releaseRead === "function"', "held initial workday read");
+  await evaluate(`(() => { const input=document.querySelector('.activity-month-row--today input[aria-label^="Sold Allstate Items"]');
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(input,'1');
+    input.dispatchEvent(new Event('input',{bubbles:true})); return true; })()`);
+  await waitFor(evaluate, '!!document.querySelector(".activity-month-row--today input[aria-label^=\\"SAI premium\\"]")', "premium editor before workday read");
+  await evaluate(`(() => { const premium=document.querySelector('.activity-month-row--today input[aria-label^="SAI premium"]');
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(premium,'0.4');
+    premium.dispatchEvent(new Event('input',{bubbles:true})); premium.focus();
+    const count=document.querySelector('.activity-month-row--today input[aria-label^="Sold Allstate Items"]');
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(count,'');
+    count.dispatchEvent(new Event('input',{bubbles:true})); return true; })()`);
+  assert.equal(await evaluate('document.activeElement?.getAttribute("aria-label")?.startsWith("SAI premium")'), true);
+  await evaluate('window.__qaCalendar.readMode="ready";window.__qaCalendar.releaseRead();true');
+  await waitFor(evaluate, '!document.body.innerText.includes("Checking workdays")', "completed initial workday read");
+  await sleep(1250);
+  assert.equal(await evaluate('document.activeElement?.getAttribute("aria-label")?.startsWith("SAI premium")'), true);
+  assert.equal(await evaluate('document.activeElement?.value'), "0.4");
+  assert.equal(await evaluate('window.__qa.saves.length'), 0);
+  await evaluate('document.querySelector("[data-nav-item=activity]").click();true');
+  await waitFor(evaluate, 'document.activeElement?.matches(".activity-month-row--today input[aria-label^=Calls]")', "explicit Activity navigation still focuses Calls");
+  assert.deepEqual(await evaluate('window.__qaRuntimeErrors'), []);
+});
+
 test("pending same-account edit survives a synthetic reload and saves only after recovery", browserTestOptions, async (t) => {
   if (!browserPath || typeof WebSocket === "undefined") return t.skip("Requires local Edge/Chrome and Node WebSocket support.");
   const { cdp, evaluate, notifications } = await launch(await getFixture(), "/", t);
@@ -1679,7 +1706,7 @@ const calendarBoundary = String.raw`
   const storeKey='__qa_calendar_selections';
   const calendar=window.__qaCalendar={bootId:crypto.randomUUID(),requests:[],selections:JSON.parse(sessionStorage.getItem(storeKey)||'{}'),
     holidays:new URLSearchParams(location.search).has('qaHolidayToday')?[{dateKey:today(),name:'Synthetic agency holiday'}]:[],
-    readMode:'ready',writeMode:'ready',receipts:{}};
+    readMode:new URLSearchParams(location.search).has('qaHoldInitialCalendar')?'hold':'ready',writeMode:'ready',receipts:{}};
   let otherFetch=window.fetch.bind(window);
   const json=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{'content-type':'application/json'}});
   const fetchCalendar=async(input,init={})=>{
@@ -1810,10 +1837,14 @@ async function launch(outDir, url, t, readyExpression = 'document.querySelectorA
     `http://127.0.0.1:${port}${url}`,
   ], { windowsHide: true, stdio: "ignore" });
   let ws;
+  let closeBrowserProtocol;
   let closed = false;
   const close = async () => {
     if (closed) return;
     closed = true;
+    if (closeBrowserProtocol && ws?.readyState === WebSocket.OPEN) {
+      try { await Promise.race([closeBrowserProtocol(), sleep(1500)]); } catch { /* Shutdown may close CDP before its reply. */ }
+    }
     const socketClosed = new Promise((resolve) => {
       if (!ws || ws.readyState === WebSocket.CLOSED) return resolve();
       ws.addEventListener("close", resolve, { once: true });
@@ -1821,10 +1852,31 @@ async function launch(outDir, url, t, readyExpression = 'document.querySelectorA
     });
     // Let CDP finish its closing handshake before terminating this test's Edge.
     await Promise.race([socketClosed, sleep(500)]);
-    browser.kill();
+    function browserHasExited() {
+      if (browser.exitCode !== null || browser.signalCode !== null) return true;
+      // Windows can delay the ChildProcess exit event after protocol shutdown.
+      // Confirm OS absence before releasing that stale launcher handle.
+      try { process.kill(browser.pid, 0); return false; }
+      catch (error) { return error.code === "ESRCH"; }
+    }
+    function waitForBrowserExit(timeoutMs) {
+      if (browserHasExited()) return Promise.resolve(true);
+      return new Promise((resolve) => {
+        const exited = () => { clearTimeout(timer); resolve(true); };
+        const timer = setTimeout(() => { browser.off("exit", exited); resolve(browserHasExited()); }, timeoutMs);
+        browser.once("exit", exited);
+      });
+    }
+    let browserExited = await waitForBrowserExit(1000);
+    if (!browserExited) { browser.kill(); browserExited = await waitForBrowserExit(3000); }
     const serverClosed = new Promise((resolve) => server.close(resolve));
     server.closeAllConnections();
     await Promise.race([serverClosed, sleep(1000)]);
+    if (!browserExited) {
+      browser.unref();
+      throw new Error(`Synthetic browser ${browser.pid} did not exit after protocol close and termination.`);
+    }
+    browser.unref();
   };
   // Register cleanup before waiting for Edge/CDP, including launch failures.
   t.after(close);
@@ -1892,6 +1944,7 @@ async function launch(outDir, url, t, readyExpression = 'document.querySelectorA
     try { ws.send(JSON.stringify({ id, method, params })); }
     catch (error) { clearTimeout(timer); pending.delete(id); reject(error); }
   });
+  closeBrowserProtocol = () => cdp("Browser.close");
   const evaluate = async (expression) => {
     const result = await cdp("Runtime.evaluate", { expression, awaitPromise: true, returnByValue: true });
     if (result.exceptionDetails) throw new Error(JSON.stringify(result.exceptionDetails));
