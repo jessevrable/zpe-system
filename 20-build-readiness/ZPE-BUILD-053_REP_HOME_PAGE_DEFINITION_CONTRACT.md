@@ -2,9 +2,9 @@ DOC_ID: ZPE-BUILD-053
 DOC_TITLE: Rep Home Page Definition Contract
 DOC_TYPE: CONTRACT
 STATUS: ACTIVE
-VERSION: 1.0
+VERSION: 1.1
 CREATED_DATE: 2026-06-22
-LAST_UPDATED: 2026-06-22
+LAST_UPDATED: 2026-10-27
 LAST_APPROVED: PENDING
 OWNER: Zimmerman Performance Engine
 
@@ -132,6 +132,7 @@ DEPENDS_ON:
 - ZPE-AUTH-003
 
 RELATED_DOCS:
+- 20-build-readiness/ZPE-BUILD-087_AGENCY_SETUP_POSITIONS_GOALS_AND_STANDINGS_SOURCE_CANDIDATE.md
 - README.md
 - 00-source-control/ZPE-SPEC-1_AI_OPTIMIZED_SOURCE_DOCUMENT_GRAMMAR.md
 - 00-source-control/ZPE-001_SOURCE_REGISTRY_DOCTRINE.md
@@ -171,13 +172,13 @@ RELATED_DOCS:
 - app/src/roster-rep-status/daily-action.ts
 
 SUPERSEDES:
-- NONE
+- SAME_DOC_ID_VERSION_1.0
 
 SUPERSEDED_BY:
 - NONE
 
 ACTIVE_AMENDMENTS:
-- NONE
+- ZPE-BUILD-087
 
 TAGS:
 - BUILD_READINESS
@@ -377,6 +378,9 @@ Rep Home should privilege fast rep interpretation over exhaustive detail.
 
 DISPLAY_PRIORITY_RULE:
 Deep diagnostic details, source trace, admin review details, manager comparison analytics, and report/export concerns must route away from Rep Home unless later source explicitly changes the page responsibility.
+
+AMENDMENT_HANDOFF:
+Read B087_SETUP_SURFACE_AMENDMENT and B087_AGENCY_ACTUALS_AMENDMENT for the compact read-only agency context near the top of Home, its bounded display inventory, Setup editor handoff and protected projection availability. Shared header and navigation presentation also routes to B087_SETUP_SURFACE_AMENDMENT. These handoffs do not widen the personal Rep widgets or transfer detailed agency reporting into Rep Home.
 
 ---
 

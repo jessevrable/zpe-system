@@ -2,9 +2,9 @@ DOC_ID: ZPE-BUILD-061
 DOC_TITLE: Activity Page Definition Contract
 DOC_TYPE: CONTRACT
 STATUS: ACTIVE
-VERSION: 0.1
+VERSION: 0.2
 CREATED_DATE: 2026-06-25
-LAST_UPDATED: 2026-06-25
+LAST_UPDATED: 2026-10-27
 LAST_APPROVED: PENDING
 OWNER: Zimmerman Performance Engine
 
@@ -165,6 +165,7 @@ DEPENDS_ON:
 - ZPE-OUTPUT-002
 
 RELATED_DOCS:
+- 20-build-readiness/ZPE-BUILD-087_AGENCY_SETUP_POSITIONS_GOALS_AND_STANDINGS_SOURCE_CANDIDATE.md
 - README.md
 - 00-source-control/ZPE-SPEC-1_AI_OPTIMIZED_SOURCE_DOCUMENT_GRAMMAR.md
 - 00-source-control/ZPE-001_SOURCE_REGISTRY_DOCTRINE.md
@@ -212,13 +213,13 @@ RELATED_DOCS:
 - app/src/roster-rep-status/daily-action-control.module.css
 
 SUPERSEDES:
-- NONE
+- SAME_DOC_ID_VERSION_0.1
 
 SUPERSEDED_BY:
 - NONE
 
 ACTIVE_AMENDMENTS:
-- NONE
+- ZPE-BUILD-087
 
 TAGS:
 - BUILD_READINESS
@@ -495,6 +496,9 @@ One visible Activity row should represent one affected rep and one effective act
 ROW_VALUE_RULE:
 Displayed row values are source-defined row values. UI display alone does not make values official, editable, completed, report-ready, export-ready, compensation-ready, CRM-ready, Allstate-ready, or production-ingested.
 
+AMENDMENT_HANDOFF:
+Read B087_SETUP_SURFACE_AMENDMENT for the bounded table presentation that hides unused weekend and named-holiday dates. This visibility handoff does not remove saved records, merge row identities, clear drafts or change Activity officiality and eligibility.
+
 ---
 
 SECTION_ID: REQUIRED_ROW_METRIC_FIELDS
@@ -621,6 +625,9 @@ Clean official row means the row is source-defined as official, complete, curren
 
 CLEAN_ROW_RULE:
 Quiet default behavior does not hide required row values, trace availability, protected state, or required review context when owning source says a row needs attention.
+
+AMENDMENT_HANDOFF:
+B087_SETUP_SURFACE_AMENDMENT controls the bounded unused-date table visibility rule. Quiet presentation alone does not authorize hiding saved content, draft or recovery context, or a row needing attention; preserve the owning rule's distinctions between explicit saved zero, not entered and unavailable.
 
 ---
 
@@ -809,6 +816,9 @@ Refresh does not make activity official.
 
 OFFICIALITY_RULE:
 Official completion requires owning workflow authority.
+
+AMENDMENT_HANDOFF:
+Apply the unused-weekend and named-holiday table visibility rule only within B087_SETUP_SURFACE_AMENDMENT. A failed, pending or incomplete read does not establish an unused date; saved content, drafts and required review or recovery states retain the visibility required by that owner. Hiding a date does not convert missing or unavailable values to zero or change authoritative row state.
 
 ---
 

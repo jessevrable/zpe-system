@@ -2,9 +2,9 @@ DOC_ID: ZPE-BUILD-064
 DOC_TITLE: Home Operating Overview Mode Responsibility Boundary Contract
 DOC_TYPE: CONTRACT
 STATUS: ACTIVE
-VERSION: 0.2
+VERSION: 0.3
 CREATED_DATE: 2026-06-30
-LAST_UPDATED: 2026-10-23
+LAST_UPDATED: 2026-10-27
 LAST_APPROVED: PENDING
 OWNER: Zimmerman Performance Engine
 
@@ -142,6 +142,7 @@ DEPENDS_ON:
 - ZPE-OUTPUT-002
 
 RELATED_DOCS:
+- 20-build-readiness/ZPE-BUILD-087_AGENCY_SETUP_POSITIONS_GOALS_AND_STANDINGS_SOURCE_CANDIDATE.md
 - README.md
 - 00-source-control/ZPE-SPEC-1_AI_OPTIMIZED_SOURCE_DOCUMENT_GRAMMAR.md
 - 00-source-control/ZPE-001_SOURCE_REGISTRY_DOCTRINE.md
@@ -188,7 +189,7 @@ RELATED_DOCS:
 - 10-domains/outputs/ZPE-OUTPUT-002_DERIVED_VALUE_SHARED_OUTPUT_CONSUMPTION_CONTRACT.md
 
 SUPERSEDES:
-- NONE
+- SAME_DOC_ID_VERSION_0.2
 
 SUPERSEDED_BY:
 - NONE
@@ -538,6 +539,9 @@ Goal progress, gap, surplus, pace, projection, and needed-per-day semantics rout
 
 NON_OWNERSHIP_RULE:
 B064 does not define agency item aggregation math, goal target values, goal mutation, weighted workday math, rounding, projection algorithms, formula code, or authoritative derived state implementation.
+
+AMENDMENT_HANDOFF:
+B087_AGENCY_ACTUALS_AMENDMENT controls the separate compact read-only agency block on the current Home surface, including its bounded inventory, unavailable projections pending the agency numerator policy and Setup-only report editing. That compact block does not inherit this Operating Overview section's broader goal-progress display inventory or authorize another aggregate mode. Read B087_SETUP_SURFACE_AMENDMENT for its admitted-role and navigation boundary.
 
 ---
 

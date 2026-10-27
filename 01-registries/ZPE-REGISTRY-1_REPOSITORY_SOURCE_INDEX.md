@@ -2,9 +2,9 @@ DOC_ID: ZPE-REGISTRY-1
 DOC_TITLE: Repository Source Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 5.52
+VERSION: 5.53
 CREATED_DATE: 2026-05-18
-LAST_UPDATED: 2026-10-26
+LAST_UPDATED: 2026-10-27
 LAST_APPROVED: PENDING
 OWNER: Zimmerman Performance Engine
 
@@ -1068,11 +1068,12 @@ READ_FIRST:
 - 20-build-readiness/ZPE-BUILD-065_AGENCY_SETUP_PAGE_DEFINITION_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-077_AGENCY_SETUP_UNIFIED_USER_SETUP_AND_FIRST_SIGN_IN_IMPLEMENTATION_AUTHORIZATION_CONTRACT.md
 - 10-domains/goals/ZPE-GOALS-001_GOALS_AND_TARGETS_BOUNDARY_CONTRACT.md
+- 10-domains/time/ZPE-TIME-001_OPERATIONAL_CALENDAR_PERIOD_AND_WORKDAY_BOUNDARY_CONTRACT.md
 - 10-domains/outputs/ZPE-OUTPUT-003_AGENCY_ALLSTATE_ITEM_OVERRIDE_OUTPUT_AUTHORITY_CONTRACT.md
 READ_NEXT:
 - 20-build-readiness/ZPE-BUILD-087_AGENCY_SETUP_POSITIONS_GOALS_AND_STANDINGS_SOURCE_CANDIDATE.md
-CONTROLS_SUMMARY: Read B087 for its exact scoped Setup/goals/actuals boundaries and proposed first-package extension: standard same-agency ADMIN compatibility without capability tiers, role-aware official Goals management independent of personal participation, shared own-goal consumption by personal Home/Goals/Stats, scoped management draft lifetime and obsolete-upgrade retirement. The extension requires separate human source adoption and merge, then bounded runtime invocation. Read with B059/B083/B086 and their existing owners; historical source decisions do not adopt the new extension.
-DOES_NOT_CONTROL_SUMMARY: B087 does not change unlisted owners, Competition or Leaderboard behavior, deferred calendar scoring, runtime merge, deployment, or production data.
+CONTROLS_SUMMARY: Read B087 for its existing Setup/goals/actuals boundaries and proposed Home/calendar extension. After separate source adoption and merge, invoke two bounded runtime slices separately: compact read-only agency results near Home's top, Setup-only actuals editing, shared People presentation and holiday/weekend Activity visibility; then durable per-Rep added-working-date intent for Rep projection counts. Read with B053/B061/B063/B064/B083/B085/B086 and the Time, Goals and authorization owners. Earlier standard ADMIN compatibility, official Goals and shared own-goal rules remain; historical decisions do not adopt this extension.
+DOES_NOT_CONTROL_SUMMARY: B087 does not change unlisted owners, activate Home Operating Overview, invent numeric agency forecasts, change historical pyramid weights or OOO, infer working-date selections from Activity history, implement Competition/Leaderboard, or authorize runtime merge, deployment or production data.
 
 ---
 

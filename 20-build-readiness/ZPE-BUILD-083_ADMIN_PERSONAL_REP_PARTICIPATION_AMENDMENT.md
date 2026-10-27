@@ -2,9 +2,9 @@ DOC_ID: ZPE-BUILD-083
 DOC_TITLE: Admin Personal Rep Participation Amendment
 DOC_TYPE: CHANGE
 STATUS: ACTIVE
-VERSION: 0.3
+VERSION: 0.4
 CREATED_DATE: 2026-10-15
-LAST_UPDATED: 2026-10-26
+LAST_UPDATED: 2026-10-27
 LAST_APPROVED: PENDING
 OWNER: Zimmerman Performance Engine
 
@@ -51,7 +51,7 @@ RELATED_DOCS:
 - 20-build-readiness/ZPE-BUILD-073_PRODUCTION_ACTIVITY_TRUTH_IMPLEMENTATION_AUTHORIZATION_CONTRACT.md
 
 SUPERSEDES:
-- SAME_DOC_ID_VERSION_0.2
+- SAME_DOC_ID_VERSION_0.3
 
 SUPERSEDED_BY:
 - NONE
@@ -206,7 +206,7 @@ CONTEXT_RULE:
 An ADMIN session keeps its ADMIN access role and Agency Setup scope/capabilities. Eligible personal participation is returned as a separate OWN_REP context with the fixed seven capabilities and resolved Rep identity. An agency capability list must not substitute for that context. Server action checks remain authoritative on every request.
 
 HOME_RULE:
-An eligible participating ADMIN may use the existing Home Rep Mode and existing own Activity, personal Goals and Stats surfaces for that personal context, retaining Agency Setup navigation. An ADMIN without eligible participation receives the existing protected personal state for those OWN_REP facets. B087_SETUP_SURFACE_AMENDMENT separately defines ADMIN access to the official-goal management facet of the role-aware Goals destination without personal Rep participation; the ADMIN management facet must remain available independently of the personal facet. This creates no fallback personal identity, cross-Rep private planning, Operating Overview implementation, Home mode switcher or extra Home/Activity identity.
+An eligible participating ADMIN may use the existing Home Rep Mode and existing own Activity, personal Goals and Stats surfaces for that personal context, retaining Agency Setup navigation. An ADMIN without eligible participation receives no personal Home widgets; B087_SETUP_SURFACE_AMENDMENT and B087_AGENCY_ACTUALS_AMENDMENT control its narrow read-only agency Home presentation and Home navigation; its default landing remains Agency Setup. B087_SETUP_SURFACE_AMENDMENT also defines the separate ADMIN official-goal management facet without personal Rep participation. Agency Home and official management visibility do not supply OWN_REP identity, another Rep's private planning, an Operating Overview implementation or a Home mode switcher.
 
 PRIVATE_PLANNING_RULE:
 VIEW_OWN_GOALS alone grants no planning edit. The separately named OWN_REP private-planning permissions cover only the existing session-local personal target controls and readback; they grant no official-goal editing, cross-Rep planning, shared visibility or new persistence. Ordinary REP behavior is preserved while its fixed permission representation explicitly includes those existing source-defined controls.
@@ -215,7 +215,7 @@ CLIENT_RULE:
 After confirmed self-setup Save, refresh the session. Identity or participation changes reset personal repositories, pending-response ownership and private-planning state so stale rows or drafts cannot cross contexts. Agency Setup and B087 official Goals management editor lifetime follows the actual account, agency and access role, independently of optional personal eligibility, so background personal-context loss cannot discard an unsaved administrative edit. Only the personal facet resets with personal eligibility; administrative drafts retain their existing actor, entity, period, saved-version and current-permission protections and never submit automatically. A session refresh does not manufacture own access from browser state.
 
 SOURCE_BOUNDARY:
-B087 controls only its declared role-aware official-goal management amendment. This pointer does not adopt candidate source, authorize runtime implementation, change a live assignment or approve deployment; the applicable human source and runtime decisions remain separate.
+B087 controls only its declared official-goal management and compact agency Home amendments. This pointer does not adopt candidate source, authorize runtime implementation, change a live assignment or approve deployment; the applicable human source and runtime decisions remain separate.
 
 ---
 
