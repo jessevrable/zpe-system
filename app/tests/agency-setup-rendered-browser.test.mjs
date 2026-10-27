@@ -11,14 +11,22 @@ import { fileURLToPath } from "node:url";
 const appDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const appRequire = createRequire(path.join(appDir, "package.json"));
 const esbuild = createRequire(appRequire.resolve("tsx"))("esbuild");
+const fixtureCleanups = new Set();
 after(async () => {
-  const before = process.getActiveResourcesInfo();
-  esbuild.stop();
-  await new Promise((done) => setTimeout(done, 100));
-  if (process.env.ZPE_BROWSER_ARTIFACT_DIR) {
-    mkdirSync(process.env.ZPE_BROWSER_ARTIFACT_DIR, { recursive: true });
-    writeFileSync(path.join(process.env.ZPE_BROWSER_ARTIFACT_DIR, "home-browser-cleanup.json"),
-      JSON.stringify({ beforeCompilerStop: before, afterCompilerStop: process.getActiveResourcesInfo() }, null, 2));
+  try {
+    // Each launch owns its browser/server. Await any outstanding per-test cleanup
+    // as well, including tests which open several independent browser fixtures.
+    await Promise.all([...fixtureCleanups].map((close) => close()));
+  } finally {
+    const before = process.getActiveResourcesInfo();
+    esbuild.stop();
+    await new Promise((done) => setTimeout(done, 100));
+    if (process.env.ZPE_BROWSER_ARTIFACT_DIR) {
+      mkdirSync(process.env.ZPE_BROWSER_ARTIFACT_DIR, { recursive: true });
+      writeFileSync(path.join(process.env.ZPE_BROWSER_ARTIFACT_DIR, "home-browser-cleanup.json"),
+        JSON.stringify({ beforeCompilerStop: before, afterCompilerStop: process.getActiveResourcesInfo(),
+          outstandingFixtures: fixtureCleanups.size }, null, 2));
+    }
   }
 });
 const browserPath = [
@@ -309,10 +317,15 @@ async function launch(outDir, url, t, readiness = 'document.querySelectorAll(".u
   ], { windowsHide: true, stdio: "ignore" });
   let ws;
   let closeBrowserProtocol;
-  let closed = false;
-  const close = async () => {
-    if (closed) return;
-    closed = true;
+  let closePromise;
+  const browserHasExited = () => {
+    if (browser.exitCode != null || browser.signalCode != null) return true;
+    try { process.kill(browser.pid, 0); return false; }
+    catch (error) { return error.code === "ESRCH"; }
+  };
+  const close = () => {
+    if (closePromise) return closePromise;
+    closePromise = (async () => {
     // Close this isolated browser through its own protocol before dropping the
     // socket. On Windows, terminating only the launcher can retain child handles.
     if (closeBrowserProtocol && ws?.readyState === WebSocket.OPEN) {
@@ -326,16 +339,17 @@ async function launch(outDir, url, t, readiness = 'document.querySelectorAll(".u
     // Let CDP finish its closing handshake before terminating this test's Edge.
     await Promise.race([socketClosed, sleep(500)]);
     function waitForBrowserExit(timeoutMs) {
-      if (browser.exitCode !== null || browser.signalCode !== null) return Promise.resolve(true);
+      if (browserHasExited()) return Promise.resolve(true);
       return new Promise((resolve) => {
         const exited = () => { clearTimeout(timer); resolve(true); };
-        const timer = setTimeout(() => { browser.off("exit", exited); resolve(false); }, timeoutMs);
+        const timer = setTimeout(() => { browser.off("exit", exited); resolve(browserHasExited()); }, timeoutMs);
         browser.once("exit", exited);
       });
     }
     let browserExited = await waitForBrowserExit(1000);
     if (!browserExited) { browser.kill(); browserExited = await waitForBrowserExit(3000); }
-    const serverClosed = new Promise((resolve) => server.close(resolve));
+    let serverExited = false;
+    const serverClosed = new Promise((resolve) => server.close(() => { serverExited = true; resolve(); }));
     server.closeAllConnections();
     await Promise.race([serverClosed, sleep(1000)]);
     if (!browserExited) {
@@ -343,8 +357,17 @@ async function launch(outDir, url, t, readiness = 'document.querySelectorAll(".u
       browser.unref();
       throw new Error(`Synthetic browser ${browser.pid} did not exit after protocol close and termination.`);
     }
+    browser.unref(); // The isolated process is confirmed gone, not abandoned.
+    if (!serverExited) {
+      server.unref();
+      throw new Error(`Synthetic server on port ${port} did not close.`);
+    }
+    fixtureCleanups.delete(close);
+    })();
+    return closePromise;
   };
   // Register cleanup before waiting for Edge/CDP, including launch failures.
+  fixtureCleanups.add(close);
   t.after(close);
   try {
   let debugPort;
@@ -1156,7 +1179,7 @@ test("confirmed sign-out and in-app navigation avoid a second unload prompt", br
   const browser = await launch(outDir, "/?direct=1&personal=1", t);
   const { evaluate } = browser;
   await setField(evaluate, "setup-name", "Unsaved for sign-out");
-  await evaluate('[...document.querySelectorAll(".auth button")].find(x=>x.textContent==="Sign out").click();true');
+  await evaluate('[...document.querySelectorAll(".agency-topbar button")].find(x=>x.textContent==="Sign out").click();true');
   await waitFor(evaluate, 'document.querySelector("[role=dialog]")?.getAttribute("aria-labelledby")==="unsaved-user-title"', "sign-out leave guard");
   assert.equal(await evaluate('document.querySelector("[role=dialog]")?.getAttribute("aria-labelledby")'), "unsaved-user-title");
   await evaluate('[...document.querySelectorAll("[role=dialog] button")].find(x=>x.textContent==="Discard changes").click();true');
