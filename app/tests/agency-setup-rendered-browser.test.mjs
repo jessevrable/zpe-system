@@ -869,9 +869,8 @@ test("rendered People position and individual goal edits keep history and reset 
   await waitFor(evaluate, 'window.__qa.performance.repGoals["rep-qa"]?.version===2', "individual reset");
   assert.equal(await evaluate('window.__qa.performance.repGoals["rep-qa"].history[0].value.monthlyItems'), null);
   assert.equal(await evaluate('document.body.innerText.includes("Next month")&&document.body.innerText.includes("40")'), true);
+  await waitFor(evaluate, '!document.querySelector("[data-performance-dirty=true]")', "confirmed reset clears this editor draft");
   await evaluate('window.__qa.performance.actuals.today="2026-11-01";window.__qa.performance.actuals.month="2026-11";window.__qa.agencyNow="2026-11-01T12:00:00Z";window.dispatchEvent(new Event("qa:daychange"));true');
-  await waitFor(evaluate, 'document.body.innerText.includes("agency date changed")', "People goal editor marks retained context stale");
-  await evaluate('[...document.querySelectorAll("button")].find(button=>button.innerText==="Refresh goals").click();true');
   await waitFor(evaluate, 'document.querySelector("section[aria-label=\\"Performance goals\\"] select")?.value==="2026-12"', "People goal editor advances month");
 });
 
