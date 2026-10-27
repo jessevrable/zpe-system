@@ -23,6 +23,8 @@ import {createRoot} from "react-dom/client";
 import {AgencySetupClient} from "./src/agency-setup/agency-setup-client";
 import {PerformanceSetupClient} from "./src/agency-setup/performance-setup-client";
 import {PerformanceDraftProvider} from "./src/auth/performance-drafts";
+import {SurfaceBrand,SurfaceNavigation} from "./src/august-mvp-shell/shell-navigation";
+import {AccountMenu} from "./src/auth/account-menu";
 window.__headerQA={navigation:[],signOutRequests:0,signOuts:0,errors:[]};
 const person={id:"qa-admin",setupVersion:1,displayName:"Sample Admin",approvedGoogleEmail:"admin@example.com",
   role:"ADMIN",repParticipation:false,accessSetting:"READY_FOR_FIRST_SIGN_IN",state:"ACTIVE",
@@ -37,7 +39,12 @@ window.fetch=async(input)=>new Response(JSON.stringify(String(input)==="/api/age
   {status:200,headers:{"content-type":"application/json"}});
 const view=new URLSearchParams(location.search).get("view")||"people";
 createRoot(document.getElementById("root")).render(React.createElement(PerformanceDraftProvider,null,
-  view==="people"?React.createElement(AgencySetupClient):React.createElement(PerformanceSetupClient,{mode:view})));
+  ["home","stats"].includes(view)?React.createElement(React.Fragment,null,
+    React.createElement("header",{className:"august-topbar"},React.createElement(SurfaceBrand),
+      React.createElement(SurfaceNavigation,{activeId:view==="home"?"home":"repStats"}),
+      React.createElement(AccountMenu,{name:"Sample Admin",email:"admin@example.com",busy:false,onSignOut:()=>{}})),
+    React.createElement("main",null,React.createElement("h1",null,view==="home"?"Home":"Stats"))):
+    view==="people"?React.createElement(AgencySetupClient):React.createElement(PerformanceSetupClient,{mode:view})));
 `;
 
 let fixturePromise;
@@ -142,7 +149,7 @@ async function launch(view, t) {
     return result.result.value;
   };
   for (let attempt = 0; attempt < 200; attempt++) {
-    if (await evaluate('Boolean(document.querySelector(".agency-topbar .account-menu__trigger")&&document.querySelector("h1"))')) return { evaluate, cdp };
+    if (await evaluate('Boolean(document.querySelector("header .account-menu__trigger")&&document.querySelector("h1"))')) return { evaluate, cdp };
     await sleep(50);
   }
   throw new Error(`Header did not mount: ${await evaluate('document.body.innerText')}`);
@@ -160,11 +167,11 @@ const geometry = `(() => {
     page:document.documentElement.scrollWidth,viewport:document.documentElement.clientWidth};
 })()`;
 
-async function screenshot(cdp, name) {
+async function screenshot(cdp, name, clip) {
   const dir = process.env.ZPE_SETUP_HEADER_SCREENSHOT_DIR;
   if (!dir) return;
   mkdirSync(dir, { recursive: true });
-  const image = await cdp("Page.captureScreenshot", { format: "png", captureBeyondViewport: false });
+  const image = await cdp("Page.captureScreenshot", { format: "png", captureBeyondViewport: false, ...(clip ? { clip } : {}) });
   writeFileSync(path.join(dir, name), Buffer.from(image.data, "base64"));
 }
 
@@ -229,4 +236,67 @@ test("shared Setup header keeps hover, touch, keyboard, account and navigation h
     assert.equal(await evaluate('window.__headerQA.signOuts'), 1);
     assert.deepEqual(await evaluate('window.__headerQA.errors'), []);
   }
+});
+
+test("Setup has no arrow or native grey, and pointer hover then click keeps its menu usable", { timeout: 120000 }, async (t) => {
+  if (!browserPath || typeof WebSocket === "undefined") return t.skip("Requires local Edge/Chrome and Node WebSocket support.");
+  const results = [];
+  for (const view of ["home", "people", "stats"]) {
+    const { evaluate, cdp } = await launch(view, t);
+    await cdp("Emulation.setDeviceMetricsOverride", { width: 1440, height: 950, deviceScaleFactor: 1, mobile: false });
+    await cdp("Input.dispatchMouseEvent", { type: "mouseMoved", x: 1400, y: 300 });
+    await evaluate(`document.querySelector('h1').tabIndex=-1;document.querySelector('h1').focus();true`);
+    const readState = `(() => {const button=document.querySelector('.august-setup-menu__trigger'),style=getComputedStyle(button),
+      panel=document.querySelector('.august-setup-menu__items'),rect=button.getBoundingClientRect();return {
+      text:button.textContent,childElements:button.children.length,disabled:button.disabled,current:button.getAttribute('aria-current'),
+      background:style.backgroundColor,appearance:style.appearance,outline:style.outlineStyle,focusVisible:button.matches(':focus-visible'),
+      expanded:button.getAttribute('aria-expanded'),panel:getComputedStyle(panel).display,
+      x:rect.left+rect.width/2,y:rect.top+rect.height/2};})()`;
+    const idle = await evaluate(readState);
+    assert.equal(idle.text, "Setup");
+    assert.equal(idle.childElements, 0, "Setup has an unwanted arrow/icon");
+    assert.equal(idle.disabled, false);
+    assert.equal(idle.appearance, "none");
+    assert.equal(idle.background, view === "people" ? "rgb(232, 242, 237)" : "rgba(0, 0, 0, 0)");
+    assert.equal(idle.current, view === "people" ? "page" : null);
+    await screenshot(cdp, `${view}-setup-idle-desktop.png`, { x: 0, y: 0, width: 1440, height: 72, scale: 1 });
+    await cdp("Input.dispatchMouseEvent", { type: "mouseMoved", x: idle.x, y: idle.y });
+    assert.equal((await evaluate(readState)).expanded, "true", "Hover must open Setup");
+    for (const type of ["mousePressed", "mouseReleased"]) {
+      await cdp("Input.dispatchMouseEvent", { type, x: idle.x, y: idle.y, button: "left", clickCount: 1 });
+    }
+    assert.equal((await evaluate(readState)).expanded, "true", "Click after hover must leave Setup open");
+    const item = await evaluate(`(()=>{const r=document.querySelector('.august-setup-menu__item').getBoundingClientRect();return {x:r.left+r.width/2,y:r.top+r.height/2}})()`);
+    await cdp("Input.dispatchMouseEvent", { type: "mouseMoved", x: item.x, y: item.y });
+    assert.equal((await evaluate(readState)).panel, "grid", "Pointer transit into menu must keep it open");
+    await screenshot(cdp, `${view}-setup-menu-pointer-desktop.png`);
+    await cdp("Input.dispatchKeyEvent", { type: "keyDown", key: "Escape", code: "Escape", windowsVirtualKeyCode: 27 });
+    await cdp("Input.dispatchKeyEvent", { type: "keyUp", key: "Escape", code: "Escape", windowsVirtualKeyCode: 27 });
+    assert.equal((await evaluate(readState)).expanded, "false");
+    assert.equal(await evaluate(`document.activeElement.matches('.august-setup-menu__trigger')`), true);
+    await cdp("Input.dispatchMouseEvent", { type: "mouseMoved", x: 1400, y: 300 });
+    await cdp("Input.dispatchMouseEvent", { type: "mouseMoved", x: idle.x, y: idle.y });
+    assert.equal((await evaluate(readState)).expanded, "true", "A new hover after Escape must reopen Setup");
+    for (const type of ["mousePressed", "mouseReleased"]) {
+      await cdp("Input.dispatchMouseEvent", { type, x: 1400, y: 300, button: "left", clickCount: 1 });
+    }
+    assert.equal((await evaluate(readState)).expanded, "false", "Outside click must close Setup");
+    await evaluate(`document.querySelector('.august-nav a[href="/leaderboard"]').focus();true`);
+    await cdp("Input.dispatchKeyEvent", { type: "keyDown", key: "Tab", code: "Tab", windowsVirtualKeyCode: 9 });
+    await cdp("Input.dispatchKeyEvent", { type: "keyUp", key: "Tab", code: "Tab", windowsVirtualKeyCode: 9 });
+    assert.equal(await evaluate(`document.activeElement.matches('.august-setup-menu__trigger')`), true,
+      "Tab from the preceding navigation link must enter Setup");
+    const keyboard = await evaluate(readState);
+    assert.equal(keyboard.expanded, "true");
+    assert.equal(keyboard.background, "rgb(232, 242, 237)");
+    assert.equal(keyboard.focusVisible, true);
+    assert.notEqual(keyboard.outline, "none");
+    await cdp("Input.dispatchKeyEvent", { type: "keyDown", key: "Tab", code: "Tab", windowsVirtualKeyCode: 9 });
+    await cdp("Input.dispatchKeyEvent", { type: "keyUp", key: "Tab", code: "Tab", windowsVirtualKeyCode: 9 });
+    assert.equal(await evaluate('document.activeElement.textContent'), "People");
+    assert.deepEqual(await evaluate('window.__headerQA.errors'), []);
+    results.push({ view, idle, keyboard });
+  }
+  if (process.env.ZPE_SETUP_HEADER_SCREENSHOT_DIR) writeFileSync(
+    path.join(process.env.ZPE_SETUP_HEADER_SCREENSHOT_DIR, "setup-dropdown-states.json"), JSON.stringify(results, null, 2));
 });

@@ -70,7 +70,12 @@ export function SurfaceNavigation({ activeId, onNavigate }: { activeId: SurfaceI
         state.context.role === "ADMIN" && state.context.capabilities?.includes("VIEW_REP_ACTIVITY") === true).map((item) => (
         item.id === "agencySetup" ? (
           <div className={`august-setup-menu${setupOpen ? " august-setup-menu--open" : ""}`} key={item.id} ref={setupRef}
-            onPointerEnter={(event) => { if (event.pointerType === "mouse" && !setupDismissedRef.current) setSetupOpen(true); }}
+            onPointerEnter={(event) => {
+              if (event.pointerType === "mouse") {
+                setupDismissedRef.current = false;
+                setSetupOpen(true);
+              }
+            }}
             onPointerLeave={() => { if (!setupRef.current?.contains(document.activeElement)) setSetupOpen(false); }}
             onPointerDown={() => { pointerIntentRef.current = true; }}
             onFocus={() => { if (!pointerIntentRef.current && !setupDismissedRef.current) setSetupOpen(true); }}
@@ -86,11 +91,12 @@ export function SurfaceNavigation({ activeId, onNavigate }: { activeId: SurfaceI
               }
             }}>
             <button aria-controls="agency-setup-menu" aria-expanded={setupOpen}
+              aria-current={activeId === "agencySetup" ? "page" : undefined}
               className="august-nav__link august-setup-menu__trigger" type="button"
-              onClick={(event) => {
+              onClick={() => {
                 pointerIntentRef.current = false; setupDismissedRef.current = false;
-                setSetupOpen((open) => event.detail === 0 ? true : !open);
-              }}>Setup <span aria-hidden="true">▾</span></button>
+                setSetupOpen(true);
+              }}>Setup</button>
             <div className="august-setup-menu__items" id="agency-setup-menu">
               {[
                 { label: "People", href: "/agency-setup" },
