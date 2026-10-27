@@ -329,10 +329,7 @@ export function roleHasPermissions(
   templateVersion: unknown = LOCKED_ROLE_TEMPLATE_VERSION,
 ): boolean {
   if (!isCompatibleRoleTemplateVersion(templateVersion)) return false;
-  if (templateVersion === LEGACY_ROLE_TEMPLATE_VERSION &&
-    required.some((permission) => permission === "VIEW_REP_ACTIVITY" || permission === "AMEND_ACTIVITY" ||
-      ["EDIT_OFFICIAL_REP_GOALS", "MANAGE_AGENCY_GOALS", "MANAGE_PERFORMANCE_POSITIONS",
-        "ASSIGN_PERFORMANCE_POSITION_TO_REP", "MANAGE_AGENCY_HOLIDAY_LIST"].includes(permission))) return false;
+  // Compatible stored versions describe history, not different standard Admin rights.
   const template = LOCKED_ROLE_TEMPLATES[role];
   return required.every((permission) => {
     const expectedScope = REP_OWN_PERMISSIONS.includes(permission as (typeof REP_OWN_PERMISSIONS)[number])

@@ -12,9 +12,9 @@ import {
   resolveAuthenticatedPersonalRepContext,
   useAuthSession,
 } from "../../auth";
-import type { RepId } from "../mvp-setup/types";
 import { useAgencyDateClock } from "../stats/agency-date-clock";
 import { getCurrentRepStatsPeriods } from "../stats/periods";
+import { getActivityRepositorySessionKey } from "../activity/activity-request-lifetime";
 
 type PrivatePlanningSessionContextValue = {
   officialBaselineValue: number | undefined;
@@ -46,38 +46,26 @@ export function PrivatePlanningSessionProvider({
   const personalRep = resolveAuthenticatedPersonalRepContext(state);
   const currentRepId = personalRep.kind === "resolved" ? personalRep.context.rep.id : undefined;
 
-  return (
-    <PrivatePlanningSessionScope
-      currentRepId={currentRepId}
-      key={currentRepId ?? state.kind}
-    >
-      {children}
-    </PrivatePlanningSessionScope>
-  );
-}
-
-function PrivatePlanningSessionScope({
-  children,
-  currentRepId,
-}: {
-  children: ReactNode;
-  currentRepId: RepId | undefined;
-}) {
+  const scope = getActivityRepositorySessionKey(state);
   const now = useAgencyDateClock();
   const currentPeriodKey = useMemo(
     () => getCurrentRepStatsPeriods(now).find((period) => period.kind === "month")?.key,
     [now],
   );
-  const [targetValue, setTargetValue] = useState<number | undefined>();
+  // Reset only private state when personal identity changes; never remount
+  // administrative children because optional Rep participation changed.
+  const [planning, setPlanning] = useState<{ scope: string; targetValue: number | undefined }>(() => ({ scope, targetValue: undefined }));
+  if (planning.scope !== scope) setPlanning({ scope, targetValue: undefined });
+  const targetValue = planning.scope === scope ? planning.targetValue : undefined;
 
   const setSessionTargetValue = useCallback((value: number | undefined) => {
     if (!currentRepId) {
-      setTargetValue(undefined);
+      setPlanning({ scope, targetValue: undefined });
       return;
     }
 
-    setTargetValue(normalizePlanningValue(value));
-  }, [currentRepId]);
+    setPlanning({ scope, targetValue: normalizePlanningValue(value) });
+  }, [currentRepId, scope]);
   const value = useMemo(
     () => ({
       officialBaselineValue: undefined,

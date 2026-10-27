@@ -6,7 +6,7 @@ import {
 import { ActivityAccessPanel } from "./activity/activity-access-panel";
 import { HomeAgencySection } from "./home-agency-section";
 import { surfaces, type CardTone, type SurfaceCard, type SurfaceId } from "./content";
-import { GoalsPanel } from "./goals";
+import { GoalsAccessPanel } from "./goals";
 import { mvpSetupSurfaceSections, type MvpSetupSurfaceCard } from "./mvp-setup";
 import { SurfaceBrand, SurfaceNavigation } from "./shell-navigation";
 import { RepStatsPanel } from "./stats";
@@ -188,7 +188,7 @@ export function AugustMvpSurfacePage({ surfaceId }: AugustMvpSurfacePageProps) {
         <section className="august-hero" aria-labelledby={`${surface.id}-title`}>
           <div className="august-hero__copy">
             <h1 id={`${surface.id}-title`}>{surface.title}</h1>
-            {["activity", "home", "leaderboard", "operatingOverview"].includes(surfaceId) ? null : <p className="shell__summary">{surface.summary}</p>}
+            {["activity", "home", "goals", "leaderboard", "operatingOverview"].includes(surfaceId) ? null : <p className="shell__summary">{surface.summary}</p>}
           </div>
         </section>
 
@@ -197,9 +197,7 @@ export function AugustMvpSurfacePage({ surfaceId }: AugustMvpSurfacePageProps) {
         ) : surfaceId === "home" ? (
           <HomeAgencySection />
         ) : surfaceId === "goals" ? (
-          <ProtectedPersonalAccess surfaceName="Goals">
-            <GoalsPanel />
-          </ProtectedPersonalAccess>
+          <GoalsAccessPanel />
         ) : surfaceId === "repStats" ? (
           <ProtectedPersonalAccess surfaceName="Rep Stats">
             <RepStatsPanel />

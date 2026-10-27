@@ -8,11 +8,12 @@ import {
 import { LOCKED_ROLE_TEMPLATES, roleHasPermissions } from "../src/server/agency-setup/domain";
 import { canReadAgencyPerformance } from "../src/server/agency-setup/performance-read-access";
 
-test("legacy Admin can read and submit agency reports without gaining other performance or Activity writes", () => {
+test("compatible legacy and current Admin templates expose the same standard agency capabilities", () => {
   const legacy = { role: "ADMIN", capabilities: LOCKED_ROLE_TEMPLATES.ADMIN.permissions
     .filter((permission) => roleHasPermissions("ADMIN", [permission], 1)) };
   const current = { role: "ADMIN", capabilities: LOCKED_ROLE_TEMPLATES.ADMIN.permissions
     .filter((permission) => roleHasPermissions("ADMIN", [permission], 2)) };
+  assert.deepEqual(legacy.capabilities, current.capabilities);
   for (const view of ["setup", "reporting", "report", "summary"] as const) {
     assert.equal(canReadAgencyPerformance(legacy, view), true, view);
     assert.equal(canReadAgencyPerformance(current, view), true, view);
@@ -25,8 +26,11 @@ test("legacy Admin can read and submit agency reports without gaining other perf
   }
   for (const permission of ["EDIT_OFFICIAL_REP_GOALS", "MANAGE_AGENCY_GOALS", "MANAGE_PERFORMANCE_POSITIONS",
     "ASSIGN_PERFORMANCE_POSITION_TO_REP", "MANAGE_AGENCY_HOLIDAY_LIST", "VIEW_REP_ACTIVITY", "AMEND_ACTIVITY"] as const) {
-    assert.equal(roleHasPermissions("ADMIN", [permission], 1), false, permission);
+    assert.equal(roleHasPermissions("ADMIN", [permission], 1), true, permission);
     assert.equal(roleHasPermissions("ADMIN", [permission], 2), true, permission);
+    assert.equal(roleHasPermissions("REP", [permission], 1), false, permission);
+    for (const invalidVersion of [0, 3, "1", null])
+      assert.equal(roleHasPermissions("ADMIN", [permission], invalidVersion), false, `${permission}: ${invalidVersion}`);
   }
   const missing = { ...legacy, capabilities: legacy.capabilities.filter((permission) => permission !== "VIEW_AGENCY_ITEM_TOTAL") };
   for (const view of ["setup", "reporting", "report", "summary"] as const)
@@ -53,7 +57,7 @@ test("position defaults and persistent individual values resolve independently o
   assert.equal(december.monthlyItems, 40);
   assert.equal(roleHasPermissions("REP", ["MANAGE_PERFORMANCE_POSITIONS"]), false);
   assert.equal(roleHasPermissions("ADMIN", ["MANAGE_PERFORMANCE_POSITIONS"], 2), true);
-  assert.equal(roleHasPermissions("ADMIN", ["MANAGE_PERFORMANCE_POSITIONS"], 1), false);
+  assert.equal(roleHasPermissions("ADMIN", ["MANAGE_PERFORMANCE_POSITIONS"], 1), true);
 });
 
 test("default position edits next month preserve the current and past month", () => {

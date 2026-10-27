@@ -1,19 +1,16 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import {
   resolveAuthenticatedPersonalRepContext,
   useAuthSession,
 } from "../../auth";
 import { useActivityRepository } from "../activity";
-import type { DailyActivityGoal, RepGoal } from "../mvp-setup/types";
-import { getAgencyCalendarDate } from "../activity/agency-calendar";
 import { buildPersonalProgressModel } from "../stats/personal-progress";
 import { useAgencyDateClock } from "../stats/agency-date-clock";
 import { getPersonalValueLabel } from "../stats/activity-read-state";
 import type { GoalProgressResult, PeriodMetricRollup } from "../stats/types";
 import { usePrivatePlanningSession } from "./private-planning-session-state";
-import { loadPerformance, type AgencyActuals } from "../../agency-setup/performance-api";
+import { guardOwnOfficialGoalResult, OwnOfficialGoalReadNotice, useOwnOfficialGoal } from "../../official-goals";
 
 const wholeFormatter = new Intl.NumberFormat("en-US", {
   maximumFractionDigits: 0,
@@ -227,34 +224,7 @@ export function GoalsPanel() {
   } = usePrivatePlanningSession();
   const currentRep = personalRep.kind === "resolved" ? personalRep.context.rep : undefined;
   const currentRepId = currentRep?.id;
-  const month = getAgencyCalendarDate(now).slice(0, 7);
-  const [goalState, setGoalState] = useState<{ repId: string; month: string; goal: AgencyActuals["ownGoal"] } | null>(null);
-  const [goalError, setGoalError] = useState(false);
-  useEffect(() => {
-    if (!currentRepId) return;
-    const controller = new AbortController();
-    loadPerformance("summary", controller.signal).then((result) => {
-      setGoalState({ repId: currentRepId, month, goal: result.ownGoal }); setGoalError(false);
-    }).catch(() => { if (!controller.signal.aborted) setGoalError(true); });
-    return () => controller.abort();
-  }, [currentRepId, month]);
-  const officialGoal = goalState && goalState.repId === currentRepId && goalState.month === month ? goalState.goal : undefined;
-  const resolvedGoal: RepGoal | undefined = currentRepId && officialGoal?.monthlyItems != null ? {
-    id: `rep-goal-${currentRepId}-${month}`, repId: currentRepId, periodKey: month,
-    metric: "SOLD_ALLSTATE_ITEMS", targetValue: officialGoal.monthlyItems, unit: "items",
-    official: true, repEditable: false, mutationConnected: true, boundary: "AGENCY_SETUP_OFFICIAL_GOAL",
-  } : undefined;
-  const daily = officialGoal?.daily;
-  const dailyGoals: readonly DailyActivityGoal[] = daily ? [
-    { id: "daily-goal-calls", metric: "CALLS", targetValue: daily.calls, unit: "count",
-      official: true, period: "DAILY", mutationConnected: true, boundary: "AGENCY_SETUP_PYRAMID" },
-    { id: "daily-goal-quotes", metric: "POLICY_QUOTES", targetValue: daily.policyQuotes, unit: "count",
-      official: true, period: "DAILY", mutationConnected: true, boundary: "AGENCY_SETUP_PYRAMID" },
-    { id: "daily-goal-policies", metric: "SOLD_POLICIES", targetValue: daily.soldPolicies, unit: "count",
-      official: true, period: "DAILY", mutationConnected: true, boundary: "AGENCY_SETUP_PYRAMID" },
-    { id: "daily-goal-talk", metric: "TALK_TIME_MINUTES", targetValue: daily.talkMinutes, unit: "minutes",
-      official: true, period: "DAILY", mutationConnected: true, boundary: "AGENCY_SETUP_PYRAMID" },
-  ] : [];
+  const { state: goalState, officialGoal, goal: resolvedGoal, dailyGoals } = useOwnOfficialGoal();
   const rows = currentRepId ? listActivityRowsForRep(currentRepId) : [];
   const progressModel = buildPersonalProgressModel({
         activityReadState: { kind: durableStorageStatus.kind },
@@ -266,6 +236,7 @@ export function GoalsPanel() {
         rows,
       });
   const privatePlanningProgress = progressModel.privatePlanningProgress;
+  const pyramidProgress = guardOwnOfficialGoalResult(goalState, progressModel.pyramidProgress);
   const targetInputValue = targetValue === undefined ? "" : String(targetValue);
 
   function updatePrivateTarget(value: string) {
@@ -299,7 +270,7 @@ export function GoalsPanel() {
         <div className="goals-context-strip">
           <div>
             <span>Official rep goal</span>
-            <strong>{goalError ? "Unavailable" : officialGoal === undefined ? "Loading" :
+            <strong>{goalState.kind === "loading" ? "Loading" : goalState.kind !== "available" ? "Unavailable" :
               officialGoal?.monthlyItems == null ? "Not configured" : `${officialGoal.monthlyItems} SAI`}</strong>
             {officialGoal?.positionName ? <small>{officialGoal.positionName}</small> : null}
           </div>
@@ -308,6 +279,7 @@ export function GoalsPanel() {
             repDisplayName={currentRep.displayName}
           />
         </div>
+        <OwnOfficialGoalReadNotice />
 
         <form
           className="private-planning-control"
@@ -333,7 +305,7 @@ export function GoalsPanel() {
       {resolvedGoal ? <section className="august-section" aria-labelledby="official-progress-title">
         <div className="section-heading"><h2 id="official-progress-title">Official monthly progress</h2></div>
         <div className="august-grid"><ProgressCard
-          eyebrow="Official goal" progress={progressModel.goalProgress} title="Official SAI Progress" />
+          eyebrow="Official goal" progress={guardOwnOfficialGoalResult(goalState, progressModel.goalProgress)} title="Official SAI Progress" />
         </div>
       </section> : null}
 
@@ -359,9 +331,9 @@ export function GoalsPanel() {
         <div className="august-grid">
           <article
             className={`august-card ${
-              progressModel.pyramidProgress.kind === "computed"
+              pyramidProgress.kind === "computed"
                 ? "august-card--info"
-                : progressModel.pyramidProgress.reason === "NO_GOAL_CONFIGURED" || progressModel.pyramidProgress.reason === "NO_DATA"
+                : pyramidProgress.reason === "NO_GOAL_CONFIGURED" || pyramidProgress.reason === "NO_DATA"
                   ? "august-card--info" : "august-card--blocked"
             }`}
           >
@@ -370,37 +342,37 @@ export function GoalsPanel() {
                 <h3>Today&apos;s result</h3>
               </div>
               <strong>
-                {progressModel.pyramidProgress.kind === "computed"
-                  ? progressModel.pyramidProgress.value.hit
+                {pyramidProgress.kind === "computed"
+                  ? pyramidProgress.value.hit
                     ? "Hit"
                     : "Not hit"
-                  : progressModel.pyramidProgress.label}
+                  : pyramidProgress.label}
               </strong>
             </div>
-            {progressModel.pyramidProgress.kind === "computed" ? (
+            {pyramidProgress.kind === "computed" ? (
               <dl className="august-detail-list">
                 <div>
                   <dt>Matched</dt>
                   <dd>
-                    {progressModel.pyramidProgress.value.matchedGoals.length > 0
-                      ? progressModel.pyramidProgress.value.matchedGoals.join(" / ")
+                    {pyramidProgress.value.matchedGoals.length > 0
+                      ? pyramidProgress.value.matchedGoals.join(" / ")
                       : "None"}
                   </dd>
                 </div>
                 <div>
                   <dt>Evaluated</dt>
                   <dd>
-                    {progressModel.pyramidProgress.value.evaluatedGoals.join(" / ")}
+                    {pyramidProgress.value.evaluatedGoals.join(" / ")}
                   </dd>
                 </div>
               </dl>
             ) : (
               <p>
-                {progressModel.pyramidProgress.reason === "NO_DATA"
+                {pyramidProgress.reason === "NO_DATA"
                   ? "Not entered"
-                  : progressModel.pyramidProgress.reason === "NO_GOAL_CONFIGURED"
+                  : pyramidProgress.reason === "NO_GOAL_CONFIGURED"
                     ? "Daily goals not configured"
-                  : progressModel.pyramidProgress.detail}
+                  : pyramidProgress.detail}
               </p>
             )}
           </article>

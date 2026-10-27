@@ -4,6 +4,7 @@ import { ZPE_SESSION_COOKIE_NAME } from "../../../server/auth/session";
 import { hasTrustedMutationOrigin } from "../../../server/security/mutation-origin";
 import { AgencySetupError } from "../../../server/agency-setup/firestore-service";
 import { canReadAgencyPerformance, currentPerformanceEditorAccess } from "../../../server/agency-setup/performance-read-access";
+import { ownOfficialGoalReadScope } from "../../../server/agency-setup/personal-goal-read-access";
 import {
   PerformanceError, readAgencyActuals, readAgencyReport, readAgencyReportingPerformance,
   readAgencySetupPerformance, readPersonalOfficialGoal, writeAgencyPerformance,
@@ -39,6 +40,13 @@ export async function GET(request: NextRequest) {
   if (!access.ok) return response({ ok: false, reason: access.reason }, access.status);
   try {
     const view = request.nextUrl.searchParams.get("view");
+    if (view === "own-goal") {
+      const now = new Date();
+      const scope = ownOfficialGoalReadScope(access.context, now);
+      if (!scope) return response({ ok: false, reason: "OWN_GOAL_READ_NOT_ALLOWED" }, 403);
+      const ownGoal = await readPersonalOfficialGoal({ agencyId: scope.agencyId, repId: scope.repId }, undefined, now);
+      return response({ ok: true, scope, ownGoal });
+    }
     if (view === "report") {
       if (!canReadAgencyPerformance(access.context, view)) return response({ ok: false, reason: "ADMIN_ACCESS_REQUIRED" }, 403);
       const stream = request.nextUrl.searchParams.get("stream");
@@ -52,37 +60,24 @@ export async function GET(request: NextRequest) {
       if (access.context.role !== "ADMIN" || !canReadAgencyPerformance(access.context, view))
         return response({ ok: false, reason: "ADMIN_ACCESS_REQUIRED" }, 403);
       const agencyId = access.context.user.agencyId;
-      const [setup, ownGoal] = await Promise.all([
-        readAgencySetupPerformance({ agencyId }),
-        access.context.repParticipation === true && access.context.personalRep
-          ? readPersonalOfficialGoal({ agencyId, repId: access.context.personalRep.rep.id }) : Promise.resolve(null),
-      ]);
+      const setup = await readAgencySetupPerformance({ agencyId });
       return response({ ok: true, ...setup, editorAccess: currentPerformanceEditorAccess(access.context),
-        actuals: { ...setup.actuals, ownGoal } });
+        actuals: setup.actuals });
     }
     if (view === "reporting") {
       if (access.context.role !== "ADMIN" || !canReadAgencyPerformance(access.context, view))
         return response({ ok: false, reason: "ADMIN_ACCESS_REQUIRED" }, 403);
       const agencyId = access.context.user.agencyId;
-      const [reporting, ownGoal] = await Promise.all([
-        readAgencyReportingPerformance({ agencyId }),
-        access.context.repParticipation === true && access.context.personalRep
-          ? readPersonalOfficialGoal({ agencyId, repId: access.context.personalRep.rep.id }) : Promise.resolve(null),
-      ]);
+      const reporting = await readAgencyReportingPerformance({ agencyId });
       return response({ ok: true, ...reporting, editorAccess: currentPerformanceEditorAccess(access.context),
-        actuals: { ...reporting.actuals, ownGoal } });
+        actuals: reporting.actuals });
     }
     if (view !== "summary") return response({ ok: false, reason: "INVALID_VIEW" }, 400);
     if (!canReadAgencyPerformance(access.context, view))
       return response({ ok: false, reason: "PERFORMANCE_READ_NOT_ALLOWED" }, 403);
     const agencyId = access.context.user.agencyId;
-    const repId = access.context.role === "REP" ? access.context.rep.id :
-      access.context.repParticipation === true ? access.context.personalRep?.rep.id : undefined;
-    const [actuals, ownGoal] = await Promise.all([
-      readAgencyActuals({ agencyId }),
-      repId ? readPersonalOfficialGoal({ agencyId, repId }) : Promise.resolve(null),
-    ]);
-    return response({ ok: true, ...actuals, ownGoal });
+    const actuals = await readAgencyActuals({ agencyId });
+    return response({ ok: true, ...actuals });
   } catch (error) { return mappedError(error); }
 }
 export async function POST(request: NextRequest) {

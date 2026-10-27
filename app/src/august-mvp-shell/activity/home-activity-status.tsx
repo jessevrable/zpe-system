@@ -6,7 +6,8 @@ import {
   resolveAuthenticatedPersonalRepContext,
   useAuthSession,
 } from "../../auth";
-import { usePrivatePlanningSession } from "../goals";
+import { usePrivatePlanningSession } from "../goals/private-planning-session-state";
+import { guardOwnOfficialGoalResult, OwnOfficialGoalReadNotice, useOwnOfficialGoal } from "../../official-goals";
 import type { DailyActivityGoal } from "../mvp-setup/types";
 import { useAgencyDateClock } from "../stats/agency-date-clock";
 import { buildPersonalProgressModel } from "../stats/personal-progress";
@@ -46,6 +47,7 @@ type DailyTargetPlan = {
   label: string;
   metric: DailyTargetMetric;
   targetValue: number | undefined;
+  targetStatus?: string;
   unitLabel?: string;
 };
 
@@ -96,9 +98,11 @@ function formatDailyValue(value: number | undefined, unitLabel?: string): string
 function buildDailyTargetPlans({
   dailyGoals,
   todayRow,
+  targetStatus,
 }: {
   dailyGoals: readonly DailyActivityGoal[];
   todayRow: ActivityOfficialRow | undefined;
+  targetStatus?: string;
 }): readonly DailyTargetPlan[] {
   return dailyTargetConfig.map((config) => {
     const goal = dailyGoals.find((dailyGoal) => dailyGoal.metric === config.metric);
@@ -107,6 +111,7 @@ function buildDailyTargetPlans({
       ...config,
       currentValue: todayRow?.values[config.field],
       targetValue: goal?.targetValue,
+      targetStatus,
     };
   });
 }
@@ -125,7 +130,7 @@ function getPlanningLabel(targetValue: number | undefined): string {
 
 function getDailyRemaining(plan: DailyTargetPlan): string {
   if (plan.targetValue === undefined) {
-    return "No daily target";
+    return plan.targetStatus ?? "No daily target";
   }
 
   const current = plan.currentValue ?? 0;
@@ -213,8 +218,8 @@ function getFocus({
 
   if (dailyPlans.every((plan) => plan.targetValue === undefined)) {
     return {
-      title: "Daily goals not configured",
-      detail: "Activity is available, but no supported daily goal context is configured for this rep.",
+      title: dailyPlans[0]?.targetStatus ?? "Daily goals not configured",
+      detail: pyramidProgress.kind === "protected" ? pyramidProgress.detail : "No supported daily goal is configured for this rep.",
       tone: "neutral",
     };
   }
@@ -322,10 +327,12 @@ function SnapshotMetricIcon({ icon }: { icon: SnapshotMetricIconKind }) {
 function MonthlySnapshotStrip({
   goalProgress,
   monthRollup,
+  officialTarget,
   storageKind,
 }: {
   goalProgress: GoalProgressResult;
   monthRollup: PeriodMetricRollup | undefined;
+  officialTarget?: number;
   storageKind: StorageKind;
 }) {
   if (storageKind !== "available") {
@@ -337,7 +344,7 @@ function MonthlySnapshotStrip({
         </div>
         <dl className="home-monthly-strip__metrics">
           <MetricTile icon="shield" label="Current SAI" tone="neutral" value={getStorageStateLabel(storageKind)} />
-          <MetricTile icon="target" label="Target" tone="neutral" value={goalProgress.kind === "protected" && goalProgress.reason === "NO_GOAL_CONFIGURED" ? "Not configured" : getStorageStateLabel(storageKind)} />
+          <MetricTile icon="target" label="Target" tone="neutral" value={officialTarget !== undefined ? formatWhole(officialTarget) : goalProgress.kind === "protected" && goalProgress.reason === "NO_GOAL_CONFIGURED" ? "Not configured" : getStorageStateLabel(storageKind)} />
           <MetricTile icon="calendar" label="Needed / Day" tone="neutral" value={getStorageStateLabel(storageKind)} />
           <MetricTile icon="flag" label="Projected Finish" tone="neutral" value={getStorageStateLabel(storageKind)} />
         </dl>
@@ -366,7 +373,7 @@ function MonthlySnapshotStrip({
             tone="healthy"
             value={monthTotals ? formatWhole(monthTotals.soldAllstateItems) : "Not entered"}
           />
-          <MetricTile icon="target" label="Target" tone="neutral" value="Not configured" />
+          <MetricTile icon="target" label="Target" tone="neutral" value={officialTarget !== undefined ? formatWhole(officialTarget) : goalProgress.reason === "NO_GOAL_CONFIGURED" ? "Not configured" : goalProgress.label} />
         </dl>
       </section>
     );
@@ -473,7 +480,7 @@ export function ExecutionMetricsList({
           </dt>
           <dd>
             <strong>{valueLabel}</strong>
-            <small>{targetLabel}</small>
+            <small>{plan.targetStatus ?? targetLabel}</small>
           </dd>
         </div>
       ))}
@@ -549,15 +556,17 @@ function ExecutionMetricsSection({
 function SaiTrendCard({
   goalProgress,
   monthRows,
+  officialTarget,
   storageKind,
 }: {
   goalProgress: GoalProgressResult;
   monthRows: readonly ActivityOfficialRow[];
+  officialTarget?: number;
   storageKind: StorageKind;
 }) {
   const chart = buildTrendPoints(monthRows);
   const hasRows = storageKind === "available" && chart.points.length > 0;
-  const targetValue = goalProgress.kind === "computed" ? goalProgress.value.target : undefined;
+  const targetValue = officialTarget ?? (goalProgress.kind === "computed" ? goalProgress.value.target : undefined);
 
   return (
     <article className="home-command-card home-command-card--feature home-command-card--trend">
@@ -565,7 +574,7 @@ function SaiTrendCard({
         <div>
           <h2>Daily SAI Trend</h2>
         </div>
-        <span className="home-preview-pill">{targetValue !== undefined ? `${formatWhole(targetValue)} target` : "No official target"}</span>
+        <span className="home-preview-pill">{targetValue !== undefined ? `${formatWhole(targetValue)} target` : goalProgress.kind === "protected" && goalProgress.reason !== "NO_GOAL_CONFIGURED" ? goalProgress.label : "No official target"}</span>
       </div>
       {hasRows ? <div className="home-trend-chart">
         <svg aria-label="Current month daily SAI trend" role="img" viewBox={`0 0 ${chart.width} ${chart.height}`}>
@@ -701,6 +710,7 @@ export function HomeActivityRepositoryStatus() {
   const personalRep = resolveAuthenticatedPersonalRepContext(state);
   const { durableStorageStatus, listActivityRowsForRep } = useActivityRepository();
   const { periodKey, targetValue } = usePrivatePlanningSession();
+  const official = useOwnOfficialGoal();
   const currentRep = personalRep.kind === "resolved" ? personalRep.context.rep : undefined;
   const currentRepId = currentRep?.id;
   const rows = useMemo(
@@ -708,17 +718,20 @@ export function HomeActivityRepositoryStatus() {
     [currentRepId, listActivityRowsForRep],
   );
   const progressModel = useMemo(
-    () =>
-      buildPersonalProgressModel({
+    () => {
+      const model = buildPersonalProgressModel({
         activityReadState: { kind: durableStorageStatus.kind },
-        dailyGoals: noConfiguredDailyGoals,
-        goal: undefined,
+        dailyGoals: official.dailyGoals,
+        goal: official.goal,
         now,
         privatePlanningTarget: { periodKey, targetValue },
         repId: currentRepId,
         rows,
-      }),
-    [currentRepId, durableStorageStatus.kind, now, periodKey, rows, targetValue],
+      });
+      return { ...model, goalProgress: guardOwnOfficialGoalResult(official.state, model.goalProgress),
+        pyramidProgress: guardOwnOfficialGoalResult(official.state, model.pyramidProgress) };
+    },
+    [currentRepId, durableStorageStatus.kind, now, official, periodKey, rows, targetValue],
   );
   if (!currentRep) {
     return (
@@ -731,10 +744,15 @@ export function HomeActivityRepositoryStatus() {
     );
   }
 
-  return <HomeProgressOverview displayName={currentRep.displayName} progressModel={progressModel} storageKind={durableStorageStatus.kind} targetValue={targetValue} />;
+  return <><OwnOfficialGoalReadNotice /><HomeProgressOverview dailyGoals={official.dailyGoals}
+    dailyGoalStatus={official.state.kind === "available" ? undefined : official.state.kind === "loading" ? "Loading goals" : "Goals unavailable"}
+    displayName={currentRep.displayName} officialTarget={official.goal?.targetValue} progressModel={progressModel} storageKind={durableStorageStatus.kind} targetValue={targetValue} /></>;
 }
 
-export function HomeProgressOverview({ displayName, progressModel, storageKind, targetValue }: {
+export function HomeProgressOverview({ dailyGoals = noConfiguredDailyGoals, dailyGoalStatus, displayName, officialTarget, progressModel, storageKind, targetValue }: {
+  dailyGoals?: readonly DailyActivityGoal[];
+  dailyGoalStatus?: string;
+  officialTarget?: number;
   displayName: string;
   progressModel: ReturnType<typeof buildPersonalProgressModel>;
   storageKind: Parameters<typeof getFocus>[0]["storageKind"];
@@ -743,7 +761,7 @@ export function HomeProgressOverview({ displayName, progressModel, storageKind, 
   const todayRow = progressModel.todayRow;
   const monthRows = progressModel.monthRows;
   const privatePlanningProgress = progressModel.privatePlanningProgress;
-  const dailyPlans = buildDailyTargetPlans({ dailyGoals: noConfiguredDailyGoals, todayRow });
+  const dailyPlans = buildDailyTargetPlans({ dailyGoals, todayRow, targetStatus: dailyGoalStatus });
   const focus = getFocus({ dailyPlans, goalProgress: progressModel.goalProgress, pyramidProgress: progressModel.pyramidProgress, storageKind, todayRow });
   return (
     <section
@@ -753,6 +771,7 @@ export function HomeProgressOverview({ displayName, progressModel, storageKind, 
       <MonthlySnapshotStrip
         goalProgress={progressModel.goalProgress}
         monthRollup={progressModel.monthRollup}
+        officialTarget={officialTarget}
         storageKind={storageKind}
       />
 
@@ -767,6 +786,7 @@ export function HomeProgressOverview({ displayName, progressModel, storageKind, 
         <SaiTrendCard
           goalProgress={progressModel.goalProgress}
           monthRows={monthRows}
+          officialTarget={officialTarget}
           storageKind={storageKind}
         />
       </div>

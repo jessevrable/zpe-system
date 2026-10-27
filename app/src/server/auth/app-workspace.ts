@@ -1,7 +1,7 @@
 import "server-only";
 import type { AuthenticatedOperationalContext } from "../../auth/auth-session";
 import { AgencySetupError, createFirestoreAgencySetupService } from "../agency-setup/firestore-service";
-import { LOCKED_ROLE_TEMPLATES, roleHasPermissions } from "../agency-setup/domain";
+import { isCompatibleRoleTemplateVersion, LOCKED_ROLE_TEMPLATES, roleHasPermissions } from "../agency-setup/domain";
 import { createFirestoreOperationalIdentityStore } from "./firestore-identity-store";
 import { REP_CAPABILITIES, resolveOperationalIdentity, type OperationalIdentityStore } from "./operational-identity";
 import { AppAdmissionError, type AppAdmissionResult } from "./app-admission";
@@ -51,7 +51,7 @@ export async function resolveAppWorkspace(
       .catch(() => undefined);
     const hasValidAssignment = assignment?.userId === actor.userId &&
       assignment.agencyId === actor.agencyId && assignment.roleId === "ADMIN" &&
-      assignment.status === "ACTIVE";
+      assignment.status === "ACTIVE" && isCompatibleRoleTemplateVersion(assignment.templateVersion);
     let personalRep: Extract<AuthenticatedOperationalContext, { role: "ADMIN" }>["personalRep"];
     if (admission.user.repParticipation === true) {
       try {

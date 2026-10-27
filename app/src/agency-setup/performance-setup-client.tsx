@@ -517,7 +517,7 @@ export function PerformanceSetupClient({ mode }: { mode: "positions" | "settings
         !canEdit ? <div className={styles.stack}>
           {mode === "settings" ? <SettingsReadOnly data={data} /> : <PositionReadOnly data={data} />}
           {canReport ? <ReportEditor busy={busy || stale} data={data} key={"reports:" + data.actuals.today + ":" + data.reports.map((item) => item.version).join(",")} onSave={save} /> : null}
-          <p role="status">This Admin account can view Setup, but its current role assignment does not authorize {canReport ? "target, holiday, or position changes" : "performance changes"}. An authorized Admin must update the role assignment in People before those controls are available.</p>
+          <p role="status">Your current access could not authorize {canReport ? "target, holiday, or position changes" : "performance changes"}. Refresh your session to verify Admin access before editing.</p>
         </div> : mode === "positions" ? <div className={styles.stack}>
           <p>Initial positions: Executive Service Manager and Executive Account Manager. Both start at 40 monthly items.</p>
           <div className={styles.grid}>{data.positions.map((position) => <PositionEditor busy={busy || stale}

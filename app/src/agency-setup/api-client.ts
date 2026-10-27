@@ -144,16 +144,3 @@ export async function saveAgencyUser(input: SaveUserInput, saved: EditableUser |
   });
   return unwrapUser(body);
 }
-
-export async function upgradeAgencyAdminTemplate(input: {
-  userId: string; setupVersion: number; templateVersion: 1 | 2; requestId: string;
-}): Promise<{ changed: boolean; setupVersion: number; templateVersion: 2; userId: string }> {
-  return request({
-    method: "PATCH",
-    body: JSON.stringify({
-      operation: "UPGRADE_ADMIN_TEMPLATE",
-      ...input,
-      confirmation: "GRANT_LOCKED_ADMIN_TEMPLATE_V2",
-    }),
-  });
-}

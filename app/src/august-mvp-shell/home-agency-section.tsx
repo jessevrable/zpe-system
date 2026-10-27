@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useOwnOfficialGoal } from "../official-goals";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { resolveAuthenticatedPersonalRepContext, useAuthSession } from "../auth";
 import { requestPerformanceDeparture } from "../auth/performance-leave-request";
@@ -25,6 +26,7 @@ export function HomeAgencySection() {
     ? `${state.context.user.agencyId}:${state.context.user.id}:${state.context.role}` : null;
   const fetchKey = identityKey ? `${identityKey}:${agencyDay}:${clientCanReport ? "report-editor" : "summary"}` : null;
   const personal = resolveAuthenticatedPersonalRepContext(state);
+  const official = useOwnOfficialGoal();
   const [actuals, setActuals] = useState<AgencyActuals | null>(null);
   const [reporting, setReporting] = useState<ReportingPerformance | null>(null);
   const [loadedKey, setLoadedKey] = useState<string | null>(null);
@@ -108,13 +110,13 @@ export function HomeAgencySection() {
   const canReport = clientCanReport && shownReporting?.editorAccess.reports === true;
   return <>
     {personal.kind === "resolved" ? <HomeActivityRepositoryStatus /> : null}
-    {role === "REP" && personal.kind === "resolved" && shownActuals?.ownGoal ?
+    {role === "REP" && personal.kind === "resolved" && official.officialGoal ?
       <section aria-label="Individual official goals" className="august-section">
         <div className="section-heading"><h2>Official goals for {personal.context.rep.displayName}</h2></div>
         <div className={styles.card}>
-          <p>Monthly Sold Allstate Items: <strong>{shownActuals.ownGoal.monthlyItems ?? "Not configured"}</strong>
-            {shownActuals.ownGoal.positionName ? ` · ${shownActuals.ownGoal.positionName}` : ""}</p>
-          {shownActuals.ownGoal.daily ? <p>Daily pyramid: {shownActuals.ownGoal.daily.calls} calls, or {shownActuals.ownGoal.daily.policyQuotes} policy quotes, or {shownActuals.ownGoal.daily.soldPolicies} sold policies, or {shownActuals.ownGoal.daily.talkMinutes} minutes talk.</p> : null}
+          <p>Monthly Sold Allstate Items: <strong>{official.officialGoal.monthlyItems ?? "Not configured"}</strong>
+            {official.officialGoal.positionName ? ` · ${official.officialGoal.positionName}` : ""}</p>
+          {official.officialGoal.daily ? <p>Daily pyramid: {official.officialGoal.daily.calls} calls, or {official.officialGoal.daily.policyQuotes} policy quotes, or {official.officialGoal.daily.soldPolicies} sold policies, or {official.officialGoal.daily.talkMinutes} minutes talk.</p> : null}
         </div>
       </section> : null}
     <section aria-label="Agency progress" className={`august-section ${role === "REP" ? "home-agency-section--rep" : ""}`}>
@@ -134,13 +136,13 @@ export function HomeAgencySection() {
         }}>Agency settings and targets</Link></p>
       </div> : null}
     </section>
-    {role !== "REP" && personal.kind === "resolved" && shownActuals?.ownGoal ? <section aria-label="Individual official goals" className="august-section">
+    {role !== "REP" && personal.kind === "resolved" && official.officialGoal ? <section aria-label="Individual official goals" className="august-section">
       <div className="section-heading"><p className="section-heading__eyebrow">Individual goals</p>
         <h2>Official goals for {personal.context.rep.displayName}</h2></div>
       <div className={styles.card}>
-        <p>Monthly Sold Allstate Items: <strong>{shownActuals.ownGoal.monthlyItems ?? "Not configured"}</strong>
-          {shownActuals.ownGoal.positionName ? ` · ${shownActuals.ownGoal.positionName}` : ""}</p>
-        {shownActuals.ownGoal.daily ? <p>Daily pyramid: {shownActuals.ownGoal.daily.calls} calls, or {shownActuals.ownGoal.daily.policyQuotes} policy quotes, or {shownActuals.ownGoal.daily.soldPolicies} sold policies, or {shownActuals.ownGoal.daily.talkMinutes} minutes talk.</p> : null}
+        <p>Monthly Sold Allstate Items: <strong>{official.officialGoal.monthlyItems ?? "Not configured"}</strong>
+          {official.officialGoal.positionName ? ` · ${official.officialGoal.positionName}` : ""}</p>
+        {official.officialGoal.daily ? <p>Daily pyramid: {official.officialGoal.daily.calls} calls, or {official.officialGoal.daily.policyQuotes} policy quotes, or {official.officialGoal.daily.soldPolicies} sold policies, or {official.officialGoal.daily.talkMinutes} minutes talk.</p> : null}
       </div>
     </section> : null}
   </>;

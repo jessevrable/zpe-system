@@ -234,11 +234,16 @@ test("an unchanged Admin submission does not manufacture an amendment and a corr
   assert.equal(JSON.parse(store.records.get(rowPath)!.rowJson as string).editCount, 1);
 });
 
-test("Admin amendment rejects legacy capability, cross-agency, TEST, missing and deleted targets", async () => {
+test("Admin amendment rejects invalid or inactive assignments, cross-agency, TEST, missing and deleted targets", async () => {
   const guard = await deletion;
   for (const mutate of [
     (s: MemoryStore) => s.put("zpeAgencySetupRoleAssignments/admin-one", { agencyId: actor.agencyId,
-      userId: actor.userId, roleId: "ADMIN", status: "ACTIVE", templateVersion: 1 }),
+      userId: actor.userId, roleId: "ADMIN", status: "ACTIVE", templateVersion: 3 }),
+    (s: MemoryStore) => s.put("zpeAgencySetupRoleAssignments/admin-one", { agencyId: actor.agencyId,
+      userId: actor.userId, roleId: "ADMIN", status: "ACTIVE", templateVersion: "1" }),
+    (s: MemoryStore) => s.put("zpeAgencySetupRoleAssignments/admin-one", { agencyId: actor.agencyId,
+      userId: actor.userId, roleId: "ADMIN", status: "INACTIVE", templateVersion: 1 }),
+    (s: MemoryStore) => s.remove("zpeAgencySetupRoleAssignments/admin-one"),
     (s: MemoryStore) => s.put("zpeOperationalReps/rep-one", { agencyId: "another-agency",
       displayName: "Rep One", lifecycleStatus: "ACTIVE", operationalStatus: "OPERATIONAL" }),
     (s: MemoryStore) => s.put("zpeOperationalReps/rep-one", { agencyId: actor.agencyId,
@@ -248,7 +253,9 @@ test("Admin amendment rejects legacy capability, cross-agency, TEST, missing and
   ]) {
     const store = await fixture();
     mutate(store);
+    const before = structuredClone([...store.records]);
     await assert.rejects(() => amend(store));
+    assert.deepEqual([...store.records], before, "denial must not write Activity, traces or history markers");
     assert.equal(JSON.parse(store.records.get(rowPath)?.rowJson as string || "null")?.values.calls ?? 12, 12);
   }
 });
@@ -275,6 +282,34 @@ async function createOnAbsent(store: MemoryStore, calls = "20", householdDetail 
   return (await writer).persistAdminActivityCreation({ store: store as unknown as Firestore, actor,
     targetRepId: "rep-one", parsed: result.parsed, timestamp: "2026-10-22T18:00:00.000Z" });
 }
+
+test("legacy and current Admin assignments can amend and create with the same audit protections and no migration", async () => {
+  const assignmentPath = "zpeAgencySetupRoleAssignments/admin-one";
+  for (const templateVersion of [1, 2]) {
+    const amendmentStore = await fixture();
+    amendmentStore.put(assignmentPath, { ...amendmentStore.records.get(assignmentPath), templateVersion });
+    const priorAssignment = structuredClone(amendmentStore.records.get(assignmentPath));
+    const amended = await amend(amendmentStore);
+    assert.equal(amended.row.values.calls, 20);
+    assert.equal(amended.trace.actionType, "AMEND");
+    assert.equal(amended.row.actingUser.userId, actor.userId);
+    assert.equal(amended.row.activityOwnerRep.repId, "rep-one");
+    assert.equal(amended.trace.amendment?.priorRevision.editCount, 0);
+    assert.equal(amended.trace.amendment?.resultingRevision.editCount, 1);
+    assert.deepEqual(amendmentStore.records.get(assignmentPath), priorAssignment);
+
+    const creationStore = await fixture();
+    creationStore.put(assignmentPath, { ...creationStore.records.get(assignmentPath), templateVersion });
+    creationStore.remove(rowPath);
+    const creationAssignment = structuredClone(creationStore.records.get(assignmentPath));
+    const created = await createOnAbsent(creationStore);
+    assert.equal(created.trace.actionType, "CREATE");
+    assert.equal(created.trace.adminCreation?.priorState, "ABSENT");
+    assert.equal(created.row.actingUser.userId, actor.userId);
+    assert.equal(created.row.activityOwnerRep.repId, "rep-one");
+    assert.deepEqual(creationStore.records.get(assignmentPath), creationAssignment);
+  }
+});
 
 test("Admin creates an absent older day with immutable absent-state CREATE lineage and safe receipt retry", async () => {
   const store = await fixture();

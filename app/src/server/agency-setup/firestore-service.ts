@@ -122,8 +122,9 @@ export interface AgencySetupService {
   }>;
   create(actor: AgencySetupActor, input: AgencySetupCreateInput): Promise<AgencySetupUserDto>;
   save(actor: AgencySetupActor, input: AgencySetupSaveInput): Promise<AgencySetupUserDto>;
+  /** Deprecated command: authenticated historical receipts or a write-free current-state response. */
   upgradeAdminTemplate(actor: AgencySetupActor, input: AdminTemplateUpgradeInput): Promise<{
-    changed: boolean; setupVersion: number; templateVersion: 2; userId: string;
+    changed: boolean; setupVersion: number; templateVersion: 1 | 2; userId: string;
   }>;
   bindFirstSignIn(identity: FirstSignInIdentity): Promise<FirstSignInLinkResult>;
 }
@@ -1505,31 +1506,10 @@ class FirestoreAgencySetupService implements AgencySetupService {
       if (target.setupVersion !== input.setupVersion || assignment.templateVersion !== input.templateVersion) {
         throw new AgencySetupError("VERSION_CONFLICT");
       }
-      if (input.templateVersion === LOCKED_ROLE_TEMPLATE_VERSION) {
-        return { changed: false, setupVersion: target.setupVersion, templateVersion: LOCKED_ROLE_TEMPLATE_VERSION, userId: target.id };
-      }
-
-      const now = Timestamp.now();
-      const nextVersion = target.setupVersion + 1;
-      transaction.update(targetRef, { setupVersion: nextVersion, updatedAt: now });
-      transaction.update(assignmentRef, { templateVersion: LOCKED_ROLE_TEMPLATE_VERSION, updatedAt: now });
-      transaction.create(requestRef, {
-        actorUserId: actor.userId, agencyId: actor.agencyId,
-        baseTemplateVersion: LEGACY_ROLE_TEMPLATE_VERSION, baseVersion: input.setupVersion,
-        createdAt: now, requestId: input.requestId,
-        resultTemplateVersion: LOCKED_ROLE_TEMPLATE_VERSION, resultVersion: nextVersion,
-        userId: target.id,
-      });
-      setAudit(transaction, this.firestore, actor, "ADMIN_TEMPLATE_UPGRADED", target.id, nextVersion, now, {
-        grantedPermissions: ADMIN_TEMPLATE_UPGRADE_GRANTS,
-        priorRole: target.role, resultingRole: target.role,
-        priorTemplateVersion: LEGACY_ROLE_TEMPLATE_VERSION,
-        resultingTemplateVersion: LOCKED_ROLE_TEMPLATE_VERSION,
-        priorSetupVersion: input.setupVersion,
-        reason: "EXPLICIT_LOCKED_ADMIN_TEMPLATE_UPGRADE",
-        requestId: input.requestId,
-      });
-      return { changed: true, setupVersion: nextVersion, templateVersion: LOCKED_ROLE_TEMPLATE_VERSION, userId: target.id };
+      // Standard Admin rights no longer need an assignment transition. Keep the
+      // historical receipt branch above, but never create another upgrade or audit.
+      return { changed: false, setupVersion: target.setupVersion,
+        templateVersion: input.templateVersion, userId: target.id };
     });
   }
 
