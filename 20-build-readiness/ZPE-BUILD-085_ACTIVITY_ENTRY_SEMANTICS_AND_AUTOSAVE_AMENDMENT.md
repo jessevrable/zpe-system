@@ -2,10 +2,10 @@ DOC_ID: ZPE-BUILD-085
 DOC_TITLE: Activity Entered-Day Semantics and Autosave Amendment
 DOC_TYPE: CHANGE
 STATUS: ACTIVE
-VERSION: 0.2
+VERSION: 0.3
 CREATED_DATE: 2026-10-22
-LAST_UPDATED: 2026-10-22
-LAST_APPROVED: 2026-10-22
+LAST_UPDATED: 2026-10-28
+LAST_APPROVED: PENDING
 OWNER: Zimmerman Performance Engine
 
 PRIMARY_SCOPE:
@@ -39,6 +39,8 @@ DEPENDS_ON:
 - ZPE-TIME-001
 
 RELATED_DOCS:
+- 10-domains/computation/ZPE-COMP-002_OPERATIONAL_FORMULA_AND_DERIVED_METRIC_CALCULATION_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-060_REP_STATS_ANALYTICS_CLARIFICATION_AMENDMENT.md
 - 10-domains/activity/ZPE-ACTIVITY-004_ACTIVITY_CORRECTION_AND_SUPERSESSION_WORKFLOW_CONTRACT.md
 - 10-domains/activity/ZPE-ACTIVITY-005_ACTIVITY_AUDIT_AND_TRACE_BOUNDARY_CONTRACT.md
 - 10-domains/activity/ZPE-ACTIVITY-006_ACTIVITY_BUSINESS_METRIC_CATALOG_CONTRACT.md
@@ -134,6 +136,9 @@ Personal Activity, Home, Goals and Stats must apply the same entered-day predica
 PROTECTED_STATE_RULE:
 Unavailable, incomplete, unauthorized, stale or failed reads remain protected. Zero-as-blank must never turn a failed read into a successful empty month or an editable blank day.
 
+SCOPED_AMENDMENT:
+The B060 report-aligned Stats and COMP-002 consumption exception does not change this entered-day or Activity input predicate. Successful missing/unentered Activity contributes zero to those statistical outputs, while reporting coverage and explicitly labelled entered-day samples still require a positive accepted metric. B087 applies the same confirmed-empty zero numerator only to shared current-month official Home/Stats projected finish with valid required inputs and positive elapsed capacity. Neither exception makes a missing date entered, creates an Activity row, clears an action-needed detail or turns a failed read into zero. Personal Activity day/saved-row presentation, unlisted Home pace, private planning and historical pyramid behavior remain unchanged. No field-presence metadata or historical backfill is introduced.
+
 ---
 
 SECTION_ID: B085_AUTOSAVE_COMPLETION_AND_FAILURE_BOUNDARY
@@ -183,7 +188,7 @@ ACCEPTANCE_CRITERIA:
 - Mixed positive and zero values retain the positive Activity, with zero fields blank-equivalent.
 - Clearing the last positive value uses revision-checked update and preserves notes, detail, trace and operational-history markers.
 - A zero required premium remains action-needed; detail-only rows remain inspectable and non-active.
-- Personal period totals, row counts, Home today state, Goals/Stats no-data state and chart points share the entered-day predicate without changing scheduled-workday denominators.
+- Activity row counts, Home today state and entered-day samples share the positive-metric predicate. B060/COMP-002 report-aligned Stats uses zero-filled totals and daily averages after a confirmed empty read, preserving a zero entered-date coverage count and all elapsed weighted scheduled capacity. B087 shared current-month official Home/Stats projected finish uses that zero numerator with valid goal/calendar inputs and positive elapsed capacity. Failed reads, missing required context and zero denominators remain protected; unlisted Goals/Home/private-planning and historical pyramid behavior are unchanged.
 - Rapid edits, edits during an in-flight write, offline failure, uncertain outcome, stale revision, partial multi-day progress, Back and reload never produce a false Saved claim.
 - Recovery is bounded to the same reauthorized user, agency, rep and date; sign-out and confirmed save purge pending records; stale or changed account/target context cannot restore.
 - Tests use synthetic or isolated nonproduction data only.

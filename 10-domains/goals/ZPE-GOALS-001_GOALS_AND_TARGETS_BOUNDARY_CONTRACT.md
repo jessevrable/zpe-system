@@ -2,7 +2,7 @@ DOC_ID: ZPE-GOALS-001
 DOC_TITLE: Goals and Targets Boundary Contract
 DOC_TYPE: CONTRACT
 STATUS: ACTIVE
-VERSION: 1.3
+VERSION: 1.4
 CREATED_DATE: 2026-05-21
 LAST_UPDATED: 2026-10-28
 LAST_APPROVED: PENDING
@@ -96,6 +96,7 @@ DEPENDS_ON:
 - ZPE-AUTH-003
 
 RELATED_DOCS:
+- 20-build-readiness/ZPE-BUILD-060_REP_STATS_ANALYTICS_CLARIFICATION_AMENDMENT.md
 - README.md
 - 10-domains/goals/ZPE-GOALS-000_GOALS_DOMAIN_SOURCE_INDEX.md
 - 10-domains/activity/ZPE-ACTIVITY-002_ACTIVITY_METRIC_BOUNDARY_CONTRACT.md
@@ -387,6 +388,9 @@ APPLIES_TO:
 STATEMENT: An intentionally zero-valued goal is a resolved goal and must not fall through to default goals.
 RATIONALE: Unconfigured state and intentional zero are materially different.
 ENFORCEMENT: Goal resolution must preserve unresolved vs zero state.
+
+SCOPED_AMENDMENT:
+For B060 report-aligned personal Stats, resolve the selected current or historical report month's official own-Rep goal through this hierarchy and existing dated goal/position history. The month is read context, not authority: recheck the current authenticated identity, agency, personal Rep mapping and existing own-goal read capability on the server, bind the result to that exact month, and fence obsolete-context responses. A month selection cannot select another Rep, grant management rights, change a goal or retroactively apply today's goal to an earlier period. No historical report target for total items, including a 45-total-item target, may be reclassified as an official Sold Allstate Items goal.
 
 ---
 
@@ -765,6 +769,9 @@ STATEMENT: Planning targets must not be consumed by shared operational outputs b
 RATIONALE: Private what-if values are not official expectations or commitments.
 ENFORCEMENT: Future output source must explicitly authorize any shared visibility of planning targets.
 
+SCOPED_AMENDMENT:
+B060/COMP-002 define the report-aligned personal Stats monthly actual, official-goal, attainment and remaining display using the selected month's dated goal. Confirmed empty Activity contributes zero to those Stats inputs; missing official goal and failed Activity/goal reads remain distinct protected states. Shared official Home/Stats projected finish remains current-month only and uses zero after a successful confirmed-empty Activity read when the goal context and positive elapsed capacity are valid. Missing/unreadable calendar or goal context and zero elapsed capacity protect that projection. A historical month's actual, goal, attainment and remaining must not carry the current month's projection or an invented historical forecast. This changes no target values, expected-pace/needed-rate helper, private planner or historical pyramid eligibility, weighting, target, hit or streak. COMP-002 owns the formulas and final display precision.
+
 ---
 
 SECTION_ID: UNRESOLVED_VS_ZERO_GOAL_RULES
@@ -785,7 +792,7 @@ ZERO_VALUE_RULE:
 Zero-valued goals must stop fallback resolution.
 
 DISPLAY_RULE:
-User-facing UI may display unresolved goals as zero or blank when appropriate.
+User-facing UI may display unresolved goals as zero or blank only where the consuming source expressly permits that presentation. B060 report-aligned Stats and shared official Home/Stats goal progress must distinguish missing configuration from a configured zero; the zero-filled Activity policy never fabricates an official goal.
 
 DISPLAY_RULE:
 Calculation, audit, admin, and debug logic must preserve unresolved vs zero distinction.
@@ -984,6 +991,9 @@ ACCEPTANCE_CRITERIA:
 
 VALIDATION_STATEMENT:
 This document is valid when future AI sessions can distinguish official goals, target values, baseline goals, period goals, pyramid goals, planning targets, unresolved goal state, zero-valued goals, weighted workdays, and goal consumption boundaries without relying on conversational memory or implementation assumptions.
+
+VALIDATION_STATEMENT:
+Selected historical report months resolve their dated official Sold Allstate Items goal without applying a later baseline retroactively. A confirmed empty Stats month with goal 40 shows actual 0, attainment 0% and remaining 40; goal 0 remains configured with unavailable attainment percentage. Shared current-month Home/Stats projected finish is 0 with successful empty Activity and valid goal/calendar inputs and positive elapsed capacity, while missing goals, failed reads and zero elapsed capacity stay protected. Historical report months show no current-month or invented historical forecast. Existing pyramid and private planning fixtures remain unchanged.
 
 ---
 
