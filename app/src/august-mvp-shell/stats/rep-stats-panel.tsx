@@ -1,11 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo } from "react";
-import {
-  resolveAuthenticatedPersonalRepContext,
-  useAuthSession,
-} from "../../auth";
+import { useId, useMemo, useState } from "react";
+import { resolveAuthenticatedPersonalRepContext, useAuthSession } from "../../auth";
 import { useActivityRepository } from "../activity";
 import { useWorkingCalendar } from "../../working-calendar/use-working-calendar";
 import { getAgencyCalendarDate } from "../activity/agency-calendar";
@@ -13,66 +10,24 @@ import { guardOwnOfficialGoalResult, OwnOfficialGoalReadNotice, useOwnOfficialGo
 import { repStatsMetricCatalog } from "./metrics";
 import { useAgencyDateClock } from "./agency-date-clock";
 import { getPersonalValueLabel } from "./activity-read-state";
-import { projectionCalendarInputFromRead } from "./projection-calendar";
-import {
-  buildPersonalProgressModel,
-  type PersonalProgressModel,
-} from "./personal-progress";
-import {
-  type PeriodMetricRollup,
-  type RepStatsMetricDefinition,
-} from "./types";
+import { combineRepCalendarMonths, projectionCalendarInputFromRead } from "./projection-calendar";
+import { buildPersonalActivityPeriodRollup, buildPersonalProgressModel } from "./personal-progress";
+import { getCurrentRepStatsPeriods, getDateKey } from "./periods";
+import { buildCalculatedStats, elapsedStatsPeriod, type CalculatedStat } from "./calculated-stats";
+import { calculateSaiBenchmark } from "./goal-progress";
+import type { PeriodMetricRollup, RepStatsMetricDefinition, RepStatsValue } from "./types";
 
-const wholeFormatter = new Intl.NumberFormat("en-US", {
-  maximumFractionDigits: 0,
-});
-const oneDecimalFormatter = new Intl.NumberFormat("en-US", {
-  maximumFractionDigits: 1,
-  minimumFractionDigits: 0,
-});
-const currencyFormatter = new Intl.NumberFormat("en-US", {
-  currency: "USD",
-  maximumFractionDigits: 0,
-  style: "currency",
-});
-
-
-function formatWhole(value: number): string {
-  return wholeFormatter.format(value);
-}
-
-function formatSigned(value: number, suffix = ""): string {
-  const sign = value > 0 ? "+" : "";
-
-  return `${sign}${oneDecimalFormatter.format(value)}${suffix}`;
-}
-
+const wholeFormatter = new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 });
+const oneDecimalFormatter = new Intl.NumberFormat("en-US", { maximumFractionDigits: 1 });
+const rateFormatter = new Intl.NumberFormat("en-US", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+const currencyFormatter = new Intl.NumberFormat("en-US", { currency: "USD", maximumFractionDigits: 0, style: "currency" });
+const premiumFormatter = new Intl.NumberFormat("en-US", { currency: "USD", minimumFractionDigits: 2, maximumFractionDigits: 2, style: "currency" });
+const capacityFormatter = new Intl.NumberFormat("en-US", { maximumFractionDigits: 5 });
+const formatWhole = (value: number) => wholeFormatter.format(value);
 function formatMetricValue(value: number, metric: RepStatsMetricDefinition): string {
-  if (metric.kind === "currency") {
-    return currencyFormatter.format(value);
-  }
-
-  if (metric.kind === "minutes") {
-    return `${formatWhole(value)} min`;
-  }
-
-  return formatWhole(value);
+  return metric.kind === "currency" ? currencyFormatter.format(value)
+    : metric.kind === "minutes" ? formatWhole(value) + " min" : formatWhole(value);
 }
-
-function formatPercent(
-  goalProgress: PersonalProgressModel["goalProgress"],
-): string {
-  if (goalProgress.kind === "protected") {
-    return goalProgress.label;
-  }
-
-  if (goalProgress.value.percentToGoal === undefined) {
-    return "NA";
-  }
-
-  return `${oneDecimalFormatter.format(goalProgress.value.percentToGoal * 100)}%`;
-}
-
 export function PeriodSummaryCard({ rollup }: { rollup: PeriodMetricRollup }) {
   const totals = rollup.totals;
 
@@ -129,232 +84,29 @@ export function MetricCard({
   );
 }
 
-function GoalProgressCard({
-  goalProgress,
-}: {
-  goalProgress: PersonalProgressModel["goalProgress"];
-}) {
-  if (goalProgress.kind === "protected") {
-    const detail =
-      goalProgress.reason === "NO_DATA"
-        ? "Not entered"
-        : goalProgress.reason === "NO_GOAL_CONFIGURED"
-          ? "Official goal not configured"
-          : goalProgress.detail;
 
-    return (
-      <article className="august-card august-card--info">
-        <div className="august-card__head">
-          <div>
-            <span className="august-card__eyebrow">Official goal</span>
-            <h3>SAI Goal Progress</h3>
-          </div>
-          <strong>{goalProgress.label}</strong>
-        </div>
-        <p>{detail}</p>
-      </article>
-    );
-  }
-
-  const progress = goalProgress.value;
-  const progressWidth = Math.max(
-    0,
-    Math.min(100, (progress.percentToGoal ?? 0) * 100),
-  );
-
-  return (
-    <article className="august-card august-card--safe rep-stats-goal-card">
-      <div className="august-card__head">
-        <div>
-          <span className="august-card__eyebrow">Monthly SAI</span>
-          <h3>SAI Goal Progress</h3>
-        </div>
-        <strong>{formatPercent(goalProgress)}</strong>
-      </div>
-      <div
-        aria-label="SAI progress"
-        aria-valuemax={100}
-        aria-valuemin={0}
-        aria-valuenow={progressWidth}
-        className="rep-stats-progress"
-        role="progressbar"
-      >
-        <span style={{ width: `${progressWidth}%` }} />
-      </div>
-      <dl className="august-detail-list">
-        <div>
-          <dt>Current SAI</dt>
-          <dd>{formatWhole(progress.actual)}</dd>
-        </div>
-        <div>
-          <dt>Official goal</dt>
-          <dd>{formatWhole(progress.target)}</dd>
-        </div>
-        <div>
-          <dt>Remaining</dt>
-          <dd>{formatWhole(progress.remaining)}</dd>
-        </div>
-        <div>
-          <dt>Period match</dt>
-          <dd>{progress.samePeriod ? "Same period" : "Setup benchmark"}</dd>
-        </div>
-      </dl>
-    </article>
-  );
+function StatTooltip({ label, children }: { label: string; children: string }) {
+  const id = useId();
+  const [open, setOpen] = useState(false);
+  return <span className="calculated-stats-tip" onMouseEnter={() => setOpen(true)}
+    onMouseLeave={(event) => { if (!event.currentTarget.contains(document.activeElement)) setOpen(false); }}>
+    <button type="button" aria-label={label + " calculation"} aria-describedby={open ? id : undefined}
+      onFocus={() => setOpen(true)} onBlur={() => setOpen(false)}
+      onClick={() => setOpen(true)} onKeyDown={(event) => { if (event.key === "Escape") setOpen(false); }}>i</button>
+    {open ? <span id={id} role="tooltip">{children}</span> : null}
+  </span>;
 }
-
-function PaceCard({
-  goalProgress,
-}: {
-  goalProgress: PersonalProgressModel["goalProgress"];
-}) {
-  if (goalProgress.kind === "protected") {
-    const detail =
-      goalProgress.reason === "NO_DATA"
-        ? "Not entered"
-        : goalProgress.reason === "NO_GOAL_CONFIGURED"
-          ? "Official goal not configured"
-          : goalProgress.detail;
-
-    return (
-      <article className="august-card august-card--info">
-        <div className="august-card__head">
-          <div>
-            <span className="august-card__eyebrow">Pace</span>
-            <h3>Pace / Gap / Needed</h3>
-          </div>
-          <strong>{goalProgress.label}</strong>
-        </div>
-        <p>{detail}</p>
-        {goalProgress.officialProjection ? <ProjectionDetails goalProgress={goalProgress} /> : null}
-      </article>
-    );
-  }
-
-  const progress = goalProgress.value;
-
-  return (
-    <article className="august-card august-card--warning stats-pace-card">
-      <div className="august-card__head">
-        <div>
-          <span className="august-card__eyebrow">Pace values</span>
-          <h3>Pace / Gap / Needed</h3>
-        </div>
-        <strong>{formatSigned(progress.gapOrSurplus)}</strong>
-      </div>
-      <dl className="august-detail-list">
-        <div>
-          <dt>Expected</dt>
-          <dd>{oneDecimalFormatter.format(progress.expectedThroughToday)}</dd>
-        </div>
-        <div>
-          <dt>Gap/Surplus</dt>
-          <dd>{formatSigned(progress.gapOrSurplus)}</dd>
-        </div>
-        <div>
-          <dt>Projected</dt>
-          <dd>{goalProgress.officialProjection
-            ? goalProgress.officialProjection.kind === "computed"
-              ? oneDecimalFormatter.format(goalProgress.officialProjection.value.projectedFinish)
-              : goalProgress.officialProjection.label
-            : oneDecimalFormatter.format(progress.projectedFinish)}</dd>
-        </div>
-        <div>
-          <dt>Projection gap</dt>
-          <dd>{goalProgress.officialProjection
-            ? goalProgress.officialProjection.kind === "computed"
-              ? formatSigned(goalProgress.officialProjection.value.projectedGapOrSurplus)
-              : goalProgress.officialProjection.label
-            : formatSigned(progress.projectedGapOrSurplus)}</dd>
-        </div>
-        <div>
-          <dt>Needed/workday</dt>
-          <dd>{progress.neededPerRemainingWorkday === undefined
-            ? "No workdays remain"
-            : oneDecimalFormatter.format(progress.neededPerRemainingWorkday)}</dd>
-        </div>
-        <div>
-          <dt>{goalProgress.officialProjection ? "Pace workdays" : "Workdays"}</dt>
-          <dd>
-            {progress.workdays.elapsedWorkdays}/{progress.workdays.totalWorkdays} elapsed,
-            {` ${progress.workdays.remainingWorkdaysIncludingToday}`} remaining
-          </dd>
-        </div>
-      </dl>
-      {goalProgress.officialProjection ? <ProjectionDetails goalProgress={goalProgress} countsOnly /> : null}
-    </article>
-  );
+function statValue(value: RepStatsValue<number>, format: CalculatedStat["format"]) {
+  if (value.kind === "protected") return getPersonalValueLabel(value);
+  return format === "currency" ? premiumFormatter.format(value.value)
+    : rateFormatter.format(value.value) + (format === "percent" ? "%" : "");
 }
-
-function ProjectionDetails({ goalProgress, countsOnly = false }: {
-  goalProgress: PersonalProgressModel["goalProgress"];
-  countsOnly?: boolean;
-}) {
-  const projection = goalProgress.officialProjection;
-  if (!projection) return null;
-  if (projection.kind === "protected") {
-    return <p role="status">{projection.detail}</p>;
-  }
-  return <dl className="august-detail-list">
-    {!countsOnly ? <div><dt>Projected</dt><dd>{oneDecimalFormatter.format(projection.value.projectedFinish)}</dd></div> : null}
-    <div><dt>Projection workdays</dt><dd>
-      {projection.value.workdays.elapsedWorkdays}/{projection.value.workdays.totalWorkdays} elapsed
-    </dd></div>
-  </dl>;
-}
-
-function PyramidCard({
-  pyramidProgress,
-}: {
-  pyramidProgress: PersonalProgressModel["pyramidProgress"];
-}) {
-  if (pyramidProgress.kind === "protected") {
-    const detail =
-      pyramidProgress.reason === "NO_DATA"
-        ? "Not entered"
-        : pyramidProgress.reason === "NO_GOAL_CONFIGURED"
-          ? "Daily goals not configured"
-          : pyramidProgress.detail;
-
-    return (
-      <article className="august-card august-card--info">
-        <div className="august-card__head">
-          <div>
-            <span className="august-card__eyebrow">Daily goals</span>
-            <h3>Daily Activity Goal</h3>
-          </div>
-          <strong>{pyramidProgress.label}</strong>
-        </div>
-        <p>{detail}</p>
-      </article>
-    );
-  }
-
-  return (
-    <article className="august-card august-card--info stats-pyramid-card">
-      <div className="august-card__head">
-        <div>
-          <span className="august-card__eyebrow">Daily activity goals</span>
-          <h3>Daily Activity Goal</h3>
-        </div>
-        <strong>{pyramidProgress.value.hit ? "Hit" : "Not hit"}</strong>
-      </div>
-      <dl className="august-detail-list">
-        <div>
-          <dt>Matched</dt>
-          <dd>
-            {pyramidProgress.value.matchedGoals.length > 0
-              ? pyramidProgress.value.matchedGoals.join(" / ")
-              : "None"}
-          </dd>
-        </div>
-        <div>
-          <dt>Evaluated</dt>
-          <dd>{pyramidProgress.value.evaluatedGoals.join(" / ")}</dd>
-        </div>
-      </dl>
-    </article>
-  );
+function CalculatedCard({ stat, window }: { stat: CalculatedStat; window: string }) {
+  return <article className="calculated-stats-card" data-stat={stat.id}>
+    <div className="calculated-stats-label"><h3>{stat.label}</h3>
+      <StatTooltip label={stat.label}>{stat.formula + " " + window + ". " + stat.value.detail}</StatTooltip></div>
+    <strong>{statValue(stat.value, stat.format)}</strong>
+  </article>;
 }
 
 export function RepStatsPanel() {
@@ -365,108 +117,92 @@ export function RepStatsPanel() {
   const { durableStorageStatus, listActivityRowsForRep } = useActivityRepository();
   const currentRep = personalRep.kind === "resolved" ? personalRep.context.rep : undefined;
   const currentRepId = currentRep?.id;
-  const calendar = useWorkingCalendar({
-    monthKey: getAgencyCalendarDate(now).slice(0, 7), enabled: Boolean(currentRepId),
-  });
-  const projectionCalendar = useMemo(() => projectionCalendarInputFromRead({ status: calendar.status, snapshot: calendar.snapshot }),
-    [calendar.status, calendar.snapshot]);
-  const rows = useMemo(
-    () => (currentRepId ? listActivityRowsForRep(currentRepId) : []),
-    [currentRepId, listActivityRowsForRep],
-  );
-  const progressModel = useMemo(
-    () => {
-      const model = buildPersonalProgressModel({
-        activityReadState: { kind: durableStorageStatus.kind },
-        dailyGoals: official.dailyGoals,
-        goal: official.goal,
-        projectionCalendar,
-        now,
-        repId: currentRepId,
-        rows,
-      });
-      return { ...model, goalProgress: guardOwnOfficialGoalResult(official.state, model.goalProgress),
-        pyramidProgress: guardOwnOfficialGoalResult(official.state, model.pyramidProgress) };
-    },
-    [currentRepId, durableStorageStatus.kind, now, official, projectionCalendar, rows],
-  );
-  const { goalProgress, monthRollup, pyramidProgress, rollups } = progressModel;
-  const monthContext = monthRollup?.period.rangeLabel ?? "Current month";
+  const [selectedPeriod, setSelectedPeriod] = useState<"day" | "week" | "month">("month");
+  const [segment, setSegment] = useState<"activity" | "production">("activity");
+  const today = getAgencyCalendarDate(now), monthKey = today.slice(0, 7);
+  const periods = getCurrentRepStatsPeriods(now);
+  const weekMonth = getDateKey(periods.find((period) => period.kind === "week")!.startsAt).slice(0, 7);
+  const calendar = useWorkingCalendar({ monthKey, enabled: Boolean(currentRepId) });
+  const priorCalendar = useWorkingCalendar({ monthKey: weekMonth, enabled: Boolean(currentRepId) && weekMonth !== monthKey });
+  const projectionCalendar = projectionCalendarInputFromRead(calendar);
+  const priorInput = projectionCalendarInputFromRead(priorCalendar);
+  const capacityCalendar = combineRepCalendarMonths(selectedPeriod === "week" && weekMonth !== monthKey
+    ? [projectionCalendar, priorInput] : [projectionCalendar]);
+  const rows = useMemo(() => currentRepId ? listActivityRowsForRep(currentRepId).filter((row) => row.date <= today) : [],
+    [currentRepId, listActivityRowsForRep, today]);
+  const period = elapsedStatsPeriod(periods.find((item) => item.kind === selectedPeriod)!, now);
+  const rollup = buildPersonalActivityPeriodRollup({ activityReadState: { kind: durableStorageStatus.kind },
+    period, repId: currentRepId, rows });
+  const calculated = buildCalculatedStats({ rollup, calendar: capacityCalendar, now });
+  const model = buildPersonalProgressModel({ activityReadState: { kind: durableStorageStatus.kind },
+    dailyGoals: official.dailyGoals, goal: official.goal, projectionCalendar, now, repId: currentRepId, rows });
+  const goalProgress = guardOwnOfficialGoalResult(official.state, model.goalProgress);
+  const monthTotals = model.monthRollup?.totals;
+  const benchmark = official.goal && monthTotals?.kind === "computed"
+    ? calculateSaiBenchmark(monthTotals.value.soldAllstateItems, official.goal.targetValue) : undefined;
+  const goalState = getPersonalValueLabel(goalProgress);
+  const projection = official.state.kind === "available" ? model.goalProgress.officialProjection : undefined;
+  const metricFields = segment === "activity"
+    ? ["calls", "policyQuotes", "talkTimeMinutes", "financialServicesReferrals"]
+    : ["soldPolicies", "soldAllstateItems", "soldNonAllstateItems", "soldAllstatePremium", "soldNonAllstatePremium", "totalHouseholdsSold", "bundledHouseholds"];
+  const ratios = calculated.ratios.filter((stat) => segment === "activity"
+    ? ["talkPerCall", "callsPerPolicy"].includes(stat.id) : !["talkPerCall", "callsPerPolicy"].includes(stat.id));
+  const window = period.rangeLabel + ", through " + today + " (agency calendar)";
+  const capacityContext = calculated.capacity.kind === "computed"
+    ? " Elapsed capacity: " + capacityFormatter.format(calculated.capacity.value.elapsedWorkdays) + " scheduled days (8-hour equivalents)."
+    : " " + calculated.capacity.detail;
+  const projectionContext = projection?.kind === "computed"
+    ? " Elapsed capacity: " + capacityFormatter.format(projection.value.workdays.elapsedWorkdays)
+      + "; planned monthly capacity: " + capacityFormatter.format(projection.value.workdays.totalWorkdays) + " (8-hour days)."
+    : projection ? " " + projection.detail : "";
+  if (!currentRep) return <section className="august-section"><h2>Stats unavailable</h2><p role="status">Current Rep context is unavailable.</p></section>;
 
-  if (!currentRep) {
-    return (
-      <section className="august-section" aria-labelledby="rep-stats-engine-title">
-        <div className="section-heading">
-          <p className="section-heading__eyebrow">Personal Rep Stats</p>
-          <h2 id="rep-stats-engine-title">Unavailable Current Rep Context</h2>
-          <p className="section-heading__summary">
-            Rep Stats needs a current rep before personal analytics can be shown.
-          </p>
-        </div>
-      </section>
-    );
-  }
-
-  return (
-    <>
-      <div className="stats-dashboard-header">
-          <span>{currentRep.displayName} · {monthContext}</span>
-          <Link className="august-button august-button--primary" href="/activity?focus=today">
-            Enter Activity
-          </Link>
+  return <div className="calculated-stats">
+    <div className="stats-dashboard-header"><span>{currentRep.displayName}</span>
+      <Link className="august-button august-button--primary" href="/activity?focus=today">Enter Activity</Link></div>
+    <div className="calculated-stats-toolbar">
+      <div className="calculated-stats-segments" role="group" aria-label="Stats period">
+        {(["day", "week", "month"] as const).map((kind, index) => <button key={kind} type="button"
+          aria-pressed={selectedPeriod === kind} onClick={() => setSelectedPeriod(kind)}>{["Today", "WTD", "MTD"][index]}</button>)}
       </div>
-
-      <section className="august-section" aria-labelledby="rep-stats-period-title">
-        <div className="section-heading">
-          <h2 id="rep-stats-period-title">Day / Week / Month</h2>
-        </div>
-        <div className="august-grid">
-          {rollups.map((rollup) => (
-            <PeriodSummaryCard key={rollup.period.kind} rollup={rollup} />
-          ))}
-        </div>
-      </section>
-
-      <section className="august-section" aria-labelledby="rep-stats-metrics-title">
-        <div className="section-heading">
-          <h2 id="rep-stats-metrics-title">Month-To-Date Totals</h2>
-        </div>
-        <div className="august-grid august-grid--four">
-          {repStatsMetricCatalog.map((metric) => (
-            <MetricCard
-              key={metric.sourceMetricId}
-              metric={metric}
-              totals={
-                monthRollup?.totals ?? {
-                  kind: "protected",
-                  reason: "PROTECTED_UNAVAILABLE",
-                  label: "Protected",
-                  detail: "Protected",
-                  appLocalOnly: true,
-                  productionActivityTruthSlice: false,
-                  officialSharedTruth: false,
-                }
-              }
-            />
-          ))}
-        </div>
-      </section>
-
-      <section className="august-section" aria-labelledby="rep-stats-goal-title">
-        <OwnOfficialGoalReadNotice />
-        <div className="section-heading">
-            <h2 id="rep-stats-goal-title">Goals and pace</h2>
-        </div>
-        {goalProgress.kind === "protected" && goalProgress.reason === "NO_GOAL_CONFIGURED" ? (
-          <p className="stats-goal-note">Official goals are not configured. Saved Activity totals above remain available.</p>
-        ) : <div className="august-grid">
-          <GoalProgressCard goalProgress={goalProgress} />
-          <PaceCard goalProgress={goalProgress} />
-        </div>}
-        {pyramidProgress.kind === "protected" && pyramidProgress.reason === "NO_GOAL_CONFIGURED" ? null : (
-          <div className="august-grid"><PyramidCard pyramidProgress={pyramidProgress} /></div>
-        )}
-      </section>
-    </>
-  );
+      <span className="calculated-stats-window">{period.rangeLabel}</span>
+      <span className="calculated-stats-coverage">{calculated.coverage.label}
+        <StatTooltip label="Reporting coverage">{calculated.coverage.detail + capacityContext}</StatTooltip></span>
+    </div>
+    <div className="calculated-stats-segments calculated-stats-views" role="group" aria-label="Stats view">
+      <button type="button" aria-pressed={segment === "activity"} onClick={() => setSegment("activity")}>Activity</button>
+      <button type="button" aria-pressed={segment === "production"} onClick={() => setSegment("production")}>Production</button>
+    </div>
+    <section aria-label={segment === "activity" ? "Activity stats" : "Production stats"} className="calculated-stats-grid">
+      {repStatsMetricCatalog.filter((metric) => metricFields.includes(metric.field)).map((metric) => {
+        const daily = calculated.dailyRates.find((stat) => stat.id === metric.field);
+        return <article className="calculated-stats-card" key={metric.field} data-total={metric.field}>
+          <div className="calculated-stats-label"><h3>{metric.shortLabel}</h3>
+            <StatTooltip label={metric.shortLabel}>{window + ". Recorded accepted Activity only. " + (daily ? daily.formula + capacityContext : "Recorded period total.")}</StatTooltip></div>
+          <strong>{rollup.totals.kind === "computed" ? formatMetricValue(rollup.totals.value[metric.field], metric) : getPersonalValueLabel(rollup.totals)}</strong>
+          {daily ? <div className="calculated-stats-rate" data-rate={metric.field}>
+            <b>{statValue(daily.value, daily.format)}</b><span>/ scheduled day</span></div> : null}
+        </article>;
+      })}
+    </section>
+    <section aria-label="Calculated relationships" className="calculated-stats-grid calculated-stats-ratios">
+      {ratios.map((stat) => <CalculatedCard key={stat.id} stat={stat} window={window} />)}
+    </section>
+    {calculated.capacity.kind === "protected" ? <p className="calculated-stats-status" role="status">
+      Calendar capacity {calculated.capacity.label.toLowerCase()}.
+      <button type="button" className="calculated-stats-retry" onClick={() => { void calendar.refresh(); if (weekMonth !== monthKey) void priorCalendar.refresh(); }}>Retry</button>
+    </p> : null}
+    <section aria-labelledby="rep-stats-goal-title" className="calculated-stats-monthly">
+      <div className="calculated-stats-section-title"><h2 id="rep-stats-goal-title">Monthly SAI</h2><span>{monthKey}</span>
+        <StatTooltip label="Monthly SAI benchmark">{"Monthly official goal and month-to-date saved SAI, regardless of the period selected above. Attainment = SAI / positive goal; remaining = max(goal - SAI, 0). Projected finish = SAI / elapsed working-hour capacity × planned monthly capacity. Future plans affect planned capacity only." + projectionContext}</StatTooltip></div>
+      <OwnOfficialGoalReadNotice />
+      <dl className="calculated-stats-benchmark" data-monthly-benchmark>
+        <div><dt>Official goal</dt><dd>{official.goal ? formatWhole(official.goal.targetValue) : goalState}</dd></div>
+        <div><dt>Current SAI</dt><dd>{monthTotals?.kind === "computed" ? formatWhole(monthTotals.value.soldAllstateItems) : monthTotals ? getPersonalValueLabel(monthTotals) : "Unavailable"}</dd></div>
+        <div><dt>Attainment</dt><dd>{benchmark ? benchmark.percentToGoal === undefined ? "Unavailable" : oneDecimalFormatter.format(benchmark.percentToGoal * 100) + "%" : goalState}</dd></div>
+        <div><dt>Remaining</dt><dd>{benchmark ? formatWhole(benchmark.remaining) : goalState}</dd></div>
+        <div><dt>Projected finish</dt><dd>{projection ? projection.kind === "computed" ? oneDecimalFormatter.format(projection.value.projectedFinish) : getPersonalValueLabel(projection) : goalState}</dd></div>
+      </dl>
+    </section>
+  </div>;
 }

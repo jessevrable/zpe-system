@@ -5,6 +5,7 @@ import { createPortal } from "react-dom";
 import { useAuthSession } from "../../auth";
 import { resolveAuthenticatedPersonalRepContext } from "../../auth/personal-rep-context";
 import { useWorkingCalendar } from "../../working-calendar/use-working-calendar";
+import { ActivityCalendarPlanningDialog, type CalendarPlanningMode } from "../../working-calendar/activity-calendar-planning-dialog";
 import { getPersonalValueLabel } from "../stats/activity-read-state";
 import type { PersonalActivityReadState } from "../stats/activity-read-state";
 import { canLeaveAfterActivitySave, clearConfirmedActivityDrafts, createActivitySaveGate, getActivityEditableMonthKeys, getActivityRolloverSelection, getActivityBatchSaveMessage, getActivityDirtyFields as getDirtyFields, getActivityRepositorySessionKey } from "./activity-request-lifetime";
@@ -1490,7 +1491,7 @@ export function ActivityEntryClient() {
   const [todayFocusRequest, setTodayFocusRequest] = useState(0);
   const [selectedDayKey, setSelectedDayKey] = useState(todayDate);
   const [revealedWeekendDateKeys, setRevealedWeekendDateKeys] = useState<readonly string[]>([]);
-  const [weekendToAdd, setWeekendToAdd] = useState("");
+  const [planningDialog, setPlanningDialog] = useState<{ mode: CalendarPlanningMode; scope: string } | null>(null);
   const [calendarDialogDayKey, setCalendarDialogDayKey] = useState<string | undefined>();
   const [actionsOpen, setActionsOpen] = useState(false);
   const actionsAnchor = useRef<HTMLDivElement>(null);
@@ -1675,7 +1676,7 @@ export function ActivityEntryClient() {
             draftOrigins,
             holidays: workingCalendar.snapshot?.holidays,
             selectedWorkingDateKeys: workingCalendar.snapshot?.selections.filter((item) => item.selected).map((item) => item.dateKey),
-            protectedDateKeys: [...conflictedDateKeys, ...(workingCalendar.pendingDate ? [workingCalendar.pendingDate] : [])],
+            protectedDateKeys: [...conflictedDateKeys, ...workingCalendar.pendingDates, ...(workingCalendar.pendingDate ? [workingCalendar.pendingDate] : [])],
             calendarAvailable: calendarReady,
             monthDate: selectedMonth,
             readAvailable: !PRODUCTION_ACTIVITY_TRUTH_MODE ||
@@ -1688,13 +1689,9 @@ export function ActivityEntryClient() {
           })
         : [],
     [currentRepId, currentRepRows, drafts, draftOrigins, durableStorageStatus.kind, refreshing, saveFailedDateKeys, unconfirmedDateKeys, selectedMonth, todayDate,
-      workingCalendar.snapshot, workingCalendar.pendingDate, conflictedDateKeys, calendarReady],
+      workingCalendar.snapshot, workingCalendar.pendingDate, workingCalendar.pendingDates, conflictedDateKeys, calendarReady],
   );
   const visibleTableDays = days.filter((day) => !isUnusedNonWorkingDay(day, revealedWeekendDateKeys));
-  const addableWeekendDays = days.filter((day) => day.isEditable && isNonWorkingActivityDay(day) &&
-    !day.workingDateSelected && !day.visibilityProtected && isUnusedNonWorkingDay(day, revealedWeekendDateKeys));
-  const selectedWeekendToAdd = addableWeekendDays.some((day) => day.dateKey === weekendToAdd)
-    ? weekendToAdd : addableWeekendDays[0]?.dateKey ?? "";
   const selectableMonths = [...new Set([
     selectedMonthKey, ...editableMonthKeys, ...currentRepRows.map((row) => row.date.slice(0, 7)),
   ])].sort().reverse();
@@ -1856,6 +1853,7 @@ export function ActivityEntryClient() {
     if (dialogScopeKey.current === activityScopeKey) return;
     dialogScopeKey.current = activityScopeKey;
     setCalendarDialogDayKey(undefined);
+    setPlanningDialog(null);
     setActionsOpen(false);
     setRevealedWeekendDateKeys([]);
   }, [activityScopeKey]);
@@ -1925,7 +1923,6 @@ export function ActivityEntryClient() {
       if (!target) return;
       setActionsOpen(false);
       setSelectedDayKey(todayDate);
-      if (focusKind === "weekend-action") setWeekendToAdd(todayDate);
       target.scrollIntoView({ block: "nearest", inline: "nearest" });
       if (focusKind === "calls") {
         const row = target.closest("tr");
@@ -2023,6 +2020,19 @@ export function ActivityEntryClient() {
         replacementDay?.matches("button, [tabindex]") ? replacementDay : actionsTrigger.current;
       target?.focus({ preventScroll: true });
     });
+  }
+
+  function openPlanningDialog(mode: CalendarPlanningMode) {
+    setActionsOpen(false);
+    setCalendarDialogDayKey(undefined);
+    setHouseholdDetailDayKey(undefined);
+    setPlanningDialog({ mode, scope: JSON.stringify([activityScopeKey, selectedMonthKey]) });
+    void workingCalendar.preparePlanning();
+  }
+
+  function closePlanningDialog() {
+    setPlanningDialog(null);
+    window.requestAnimationFrame(() => actionsTrigger.current?.focus({ preventScroll: true }));
   }
 
   function openHouseholdDetail(dateKey: string) {
@@ -2425,28 +2435,22 @@ export function ActivityEntryClient() {
             ref={actionsTrigger} title="Activity actions" type="button">⚙</button>
           {actionsOpen ? (
             <div aria-label="Activity actions" className="activity-actions-popover" id="activity-actions-popover" role="group">
-              {addableWeekendDays.length > 0 ? <>
-                <label htmlFor="activity-weekend-select">Add day</label>
-                <div className="activity-actions-popover__add">
-                  <select id="activity-weekend-select" onChange={(event) => setWeekendToAdd(event.target.value)} value={selectedWeekendToAdd}>
-                    {addableWeekendDays.map((day) => <option key={day.dateKey} value={day.dateKey}>{day.dateLabel}</option>)}
-                  </select>
-                  <button className="august-button august-button--primary" disabled={!selectedWeekendToAdd || !calendarReady || Boolean(workingCalendar.pendingDate)}
-                    onClick={() => void addWeekendDay(selectedWeekendToAdd)} type="button">Add day</button>
-                </div>
-              </> : <p>No unused editable non-working days in this month.</p>}
+              <button className="activity-secondary-button" disabled={workingCalendar.pending}
+                onClick={() => openPlanningDialog("availability")} type="button">Add OOO</button>
+              <button className="activity-secondary-button" disabled={workingCalendar.pending}
+                onClick={() => openPlanningDialog("working-days")} type="button">Add weekend day</button>
               {PRODUCTION_ACTIVITY_TRUTH_MODE && selectedDay ? <WorkingDateControl day={selectedDay}
-                disabled={!calendarReady} pending={Boolean(workingCalendar.pendingDate)}
+                disabled={!calendarReady} pending={workingCalendar.pending}
                 onSetWorkingDate={(dateKey, selected) => void setWorkingDateSelection(dateKey, selected)} /> : null}
             </div>
           ) : null}
         </div>
       </div>
-      {PRODUCTION_ACTIVITY_TRUTH_MODE && (workingCalendar.status !== "ready" || workingCalendar.error || workingCalendar.pendingDate) ?
+      {PRODUCTION_ACTIVITY_TRUTH_MODE && (workingCalendar.status !== "ready" || workingCalendar.error || workingCalendar.pending) ?
         <p className="activity-calendar-state" role="status">
-          <span>{workingCalendar.pendingDate ? "Saving working day…" : workingCalendar.error ??
+          <span>{workingCalendar.pending ? "Saving calendar…" : workingCalendar.error ??
             (workingCalendar.status === "loading" ? "Checking workdays…" : "Workdays unavailable.")}</span>
-          {workingCalendar.status !== "loading" ? <button disabled={Boolean(workingCalendar.pendingDate)}
+          {workingCalendar.status !== "loading" ? <button disabled={workingCalendar.pending}
             onClick={() => void workingCalendar.refresh()} type="button">Retry workdays</button> : null}
         </p> : null}
       {!days.some((day) => day.isEditable) ? <p className="activity-edit-window-note" role="note">This month is read-only.</p> : null}
@@ -2565,6 +2569,14 @@ export function ActivityEntryClient() {
 
       </div>
 
+      {planningDialog?.scope === JSON.stringify([activityScopeKey, selectedMonthKey]) ? <ActivityCalendarPlanningDialog
+        key={JSON.stringify([planningDialog.scope, planningDialog.mode])} mode={planningDialog.mode}
+        snapshot={workingCalendar.snapshot} ready={workingCalendar.status === "ready"} canWrite={workingCalendar.canWrite}
+        pending={workingCalendar.pending} error={workingCalendar.error} errorReason={workingCalendar.errorReason}
+        suspended={Boolean(pendingDeparture)} onClose={closePlanningDialog} onSwitchMode={openPlanningDialog}
+        onRefresh={() => void workingCalendar.preparePlanning()} onAddWorkingDates={workingCalendar.addWorkingDates}
+        onSetAvailability={workingCalendar.setAvailability} /> : null}
+
       {calendarDialogDayKey ? (() => {
         const day = days.find((candidate) => candidate.dateKey === calendarDialogDayKey);
         return day ? <ActivityCalendarDayDialog day={day} key={day.dateKey} onChange={updateDayField}
@@ -2575,7 +2587,7 @@ export function ActivityEntryClient() {
           }} saveNeedsReview={Boolean(saveNeedsReview)} saveStatusLabel={saveStatusLabel}
           onSetWorkingDate={PRODUCTION_ACTIVITY_TRUTH_MODE ?
             (dateKey, selected) => void setWorkingDateSelection(dateKey, selected) : undefined}
-          workingDateDisabled={!calendarReady} workingDatePending={Boolean(workingCalendar.pendingDate)} /> : null;
+          workingDateDisabled={!calendarReady} workingDatePending={workingCalendar.pending} /> : null;
       })() : null}
 
       {householdDetailDay ? (
