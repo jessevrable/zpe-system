@@ -7,17 +7,17 @@ import { getAgencyCalendarDate } from "../august-mvp-shell/activity/agency-calen
 import { useAgencyDateClock } from "../august-mvp-shell/stats/agency-date-clock";
 import {
   adaptOwnOfficialGoal, createOwnOfficialGoalReader, currentOwnOfficialGoalReadState, ownOfficialGoalReadKey,
-  observeOwnOfficialGoalRevalidation,
+  observeOwnOfficialGoalRevalidation, selectOwnOfficialGoalMonth,
   OWN_OFFICIAL_GOALS_CHANGED, type OwnOfficialGoalReadState, type OwnOfficialGoalScope,
 } from "./own-goal-state";
 
-type OwnOfficialGoalContextValue = ReturnType<typeof adaptOwnOfficialGoal> & {
+export type OwnOfficialGoalContextValue = ReturnType<typeof adaptOwnOfficialGoal> & {
   state: OwnOfficialGoalReadState;
   refresh: () => Promise<void>;
 };
 const OwnOfficialGoalContext = createContext<OwnOfficialGoalContextValue | null>(null);
 
-export function OwnOfficialGoalProvider({ children }: { children: ReactNode }) {
+function useScopedOwnOfficialGoal(month?: string, enabled = true): OwnOfficialGoalContextValue {
   const { state: session, verificationUnavailable } = useAuthSession();
   const pathname = usePathname();
   const now = useAgencyDateClock();
@@ -30,9 +30,11 @@ export function OwnOfficialGoalProvider({ children }: { children: ReactNode }) {
   const canRead = session.kind === "authenticated" && (session.context.role === "REP"
     ? session.context.capabilities.includes("VIEW_OWN_GOALS")
     : session.context.personalRep?.capabilities.includes("VIEW_OWN_GOALS"));
-  const scope = useMemo<OwnOfficialGoalScope | undefined>(() => userId && agencyId && repId && canRead && !verificationUnavailable ? {
-    userId, agencyId, repId, date, month: date.slice(0, 7),
-  } : undefined, [userId, agencyId, repId, date, canRead, verificationUnavailable]);
+  const scope = useMemo<OwnOfficialGoalScope | undefined>(() => {
+    if (!enabled || !userId || !agencyId || !repId || !canRead || verificationUnavailable) return;
+    const current = { userId, agencyId, repId, date, month: date.slice(0, 7) };
+    return month === undefined ? current : selectOwnOfficialGoalMonth(current, month);
+  }, [enabled, userId, agencyId, repId, date, month, canRead, verificationUnavailable]);
   // Capabilities are part of the lifetime, including changes that retain the same identity.
   const accessKey = session.kind === "authenticated" ? JSON.stringify([
     session.context.role, [...session.context.capabilities].sort(),
@@ -47,13 +49,14 @@ export function OwnOfficialGoalProvider({ children }: { children: ReactNode }) {
       reader.cancel(); setSnapshot({ kind: "loading", key }); return;
     }
     await reader.read(scope, key, async (signal) => {
-      const response = await fetch("/api/agency-performance?view=own-goal", {
+      const response = await fetch("/api/agency-performance?view=own-goal"
+        + (month === undefined ? "" : "&month=" + encodeURIComponent(scope.month)), {
         cache: "no-store", credentials: "same-origin", signal,
       });
       if (!response.ok) throw new Error("OWN_GOAL_UNAVAILABLE");
       return response.json();
     }, setSnapshot);
-  }, [key, reader, scope]);
+  }, [key, month, reader, scope]);
   useEffect(() => {
     let canceled = false;
     void Promise.resolve().then(() => { if (!canceled) return refresh(); });
@@ -75,7 +78,11 @@ export function OwnOfficialGoalProvider({ children }: { children: ReactNode }) {
   }, [key, reader, refresh]);
   // A render after route/access/identity/date change cannot expose the prior snapshot while effects wait.
   const state = currentOwnOfficialGoalReadState(snapshot, key);
-  const value = useMemo(() => ({ state, ...adaptOwnOfficialGoal(state), refresh }), [state, refresh]);
+  return useMemo(() => ({ state, ...adaptOwnOfficialGoal(state), refresh }), [state, refresh]);
+}
+
+export function OwnOfficialGoalProvider({ children }: { children: ReactNode }) {
+  const value = useScopedOwnOfficialGoal();
   return <OwnOfficialGoalContext.Provider value={value}>{children}</OwnOfficialGoalContext.Provider>;
 }
 
@@ -85,8 +92,17 @@ export function useOwnOfficialGoal(): OwnOfficialGoalContextValue {
   return context;
 }
 
-export function OwnOfficialGoalReadNotice() {
-  const { state, refresh } = useOwnOfficialGoal();
+/** Current month shares the existing read; historical reads have their own fenced lifetime. */
+export function useOwnOfficialGoalForMonth(monthKey: string): OwnOfficialGoalContextValue {
+  const current = useOwnOfficialGoal();
+  const currentMonth = getAgencyCalendarDate(useAgencyDateClock()).slice(0, 7);
+  const selected = useScopedOwnOfficialGoal(monthKey, monthKey !== currentMonth);
+  return monthKey === currentMonth ? current : selected;
+}
+
+export function OwnOfficialGoalReadNotice({ read }: { read?: OwnOfficialGoalContextValue } = {}) {
+  const current = useOwnOfficialGoal();
+  const { state, refresh } = read ?? current;
   if (state.kind === "available") return null;
   if (state.kind === "loading") return <p role="status">Loading official goals.</p>;
   return <p role="status">Official goals unavailable.{state.kind === "unavailable"

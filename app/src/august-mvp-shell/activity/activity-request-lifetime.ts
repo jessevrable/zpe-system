@@ -9,8 +9,8 @@ export function getActivityDirtyFields(values: ActivityEntryFormValues, baseline
   return (Object.keys(values) as ActivityFieldKey[]).filter((field) => {
     if (values[field] === baseline[field]) return false;
     const metric = activityMetricFields.find((candidate) => candidate.key === field);
-    // Currency is stored as rounded whole dollars. Compare the accepted value
-    // while typing, so a fractional input cannot trigger the same save forever.
+    // Compare accepted cents, so formatting-only edits do not repeatedly save,
+    // while a real cent change and invalid excess precision remain visible.
     if (metric?.kind === "currency" &&
         normalizePremiumInput(values[field]) === normalizePremiumInput(baseline[field])) return false;
     return !metric || !(

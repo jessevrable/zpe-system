@@ -172,6 +172,8 @@ export function resolveSaiGoalProgress({
   monthRows,
   now,
   projectionCalendar,
+  activityReadConfirmed = false,
+  productionActivityTruthSlice = false,
 }: {
   goal: RepGoal | undefined;
   activityRowsProtected?: boolean;
@@ -179,6 +181,8 @@ export function resolveSaiGoalProgress({
   monthRows: readonly ActivityOfficialRow[];
   now: Date;
   projectionCalendar?: RepProjectionCalendarInput;
+  activityReadConfirmed?: boolean;
+  productionActivityTruthSlice?: boolean;
 }): GoalProgressResult {
   const progress = resolveSaiTargetProgress({
     activityRowsProtected,
@@ -194,16 +198,20 @@ export function resolveSaiGoalProgress({
   // The separate forecast can still resolve on an explicitly added first weekend.
   return { ...progress, officialProjection: resolveOfficialProjection({
     goal, activityRowsProtected, monthPeriod, monthRows, now, calendar: projectionCalendar,
+    activityReadConfirmed, productionActivityTruthSlice,
   }) };
 }
 
-function resolveOfficialProjection({ goal, activityRowsProtected, monthPeriod, monthRows, now, calendar }: {
+function resolveOfficialProjection({ goal, activityRowsProtected, monthPeriod, monthRows, now, calendar,
+  activityReadConfirmed, productionActivityTruthSlice: confirmedReadIsProduction }: {
   goal: RepGoal | undefined;
   activityRowsProtected?: boolean;
   monthPeriod: RepStatsPeriod | undefined;
   monthRows: readonly ActivityOfficialRow[];
   now: Date;
   calendar: RepProjectionCalendarInput;
+  activityReadConfirmed: boolean;
+  productionActivityTruthSlice: boolean;
 }): RepStatsValue<OfficialProjectionComputed> {
   if (activityRowsProtected) return protectedRepStatsValue("PROTECTED_UNAVAILABLE", "Protected", "Protected");
   if (!goal || goal.metric !== "SOLD_ALLSTATE_ITEMS") {
@@ -211,8 +219,14 @@ function resolveOfficialProjection({ goal, activityRowsProtected, monthPeriod, m
   }
   if (!monthPeriod) return protectedRepStatsValue("PROTECTED_UNAVAILABLE", "Protected", "Protected");
   const today = getAgencyCalendarDate(now);
+  if (monthPeriod.key !== today.slice(0, 7) || goal.periodKey !== monthPeriod.key
+    || !Number.isFinite(goal.targetValue) || goal.targetValue < 0) {
+    return protectedRepStatsValue("NOT_COMPUTABLE", "Unavailable", "Current-month official goal required for a projection");
+  }
   const confirmedRows = monthRows.filter((row) => row.date <= today && row.date.slice(0, 7) === monthPeriod.key);
-  if (confirmedRows.length === 0) return protectedRepStatsValue("NO_DATA", "NA", "Not entered", true);
+  if (confirmedRows.length === 0 && !activityReadConfirmed) {
+    return protectedRepStatsValue("NO_DATA", "NA", "A successful saved Activity read is required");
+  }
   const workdays = resolveRepProjectionWorkdays({ period: monthPeriod, now, calendar });
   if (workdays.kind === "protected") return workdays;
   if (workdays.value.totalWorkdays <= 0 || workdays.value.elapsedWorkdays <= 0) {
@@ -220,14 +234,14 @@ function resolveOfficialProjection({ goal, activityRowsProtected, monthPeriod, m
   }
   const actual = sumActivityRows(confirmedRows).soldAllstateItems;
   const projectedFinish = (actual / workdays.value.elapsedWorkdays) * workdays.value.totalWorkdays;
-  const productionActivityTruthSlice = confirmedRows.every((row) =>
+  const productionActivityTruthSlice = confirmedRows.length === 0 ? confirmedReadIsProduction : confirmedRows.every((row) =>
     row.storageMode === "FIRESTORE_FIRST_ACTIVITY_TRUTH_SLICE"
     && row.productionPersistence === true && row.officialProductionPersistence === true);
   return computedRepStatsValue({
     projectedFinish,
     projectedGapOrSurplus: projectedFinish - goal.targetValue,
     workdays: workdays.value,
-  }, "Computed from saved Activity and confirmed Rep projection workdays", productionActivityTruthSlice);
+  }, "Computed from successfully read Activity and confirmed Rep projection workdays; unentered Activity counts as zero", productionActivityTruthSlice);
 }
 
 export function resolveSaiPlanningTargetProgress({

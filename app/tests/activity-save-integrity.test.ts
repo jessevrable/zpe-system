@@ -77,17 +77,17 @@ class MemoryStore {
 }
 
 const now = new Date("2026-10-13T17:00:00.000Z");
-function parsed(calls = "12", sai = "2") {
+function parsed(calls = "12", sai = "2", premium = "200") {
   const result = validateActivityEntryForm({
     ...createInitialActivityFormValues("2026-10-13"), calls, soldAllstateItems: sai,
-    talkTimeMinutes: "20", soldAllstatePremium: "200",
+    talkTimeMinutes: "20", soldAllstatePremium: premium,
   }, now);
   assert.equal(result.valid, true);
   if (!result.valid) throw new Error("Invalid synthetic fixture");
   return result.parsed;
 }
 async function save(store: MemoryStore, repId: RepId = "rep-jordan", options: {
-  calls?: string; sai?: string; actionType?: "CREATE" | "UPDATE"; timestamp?: string;
+  calls?: string; sai?: string; premium?: string; actionType?: "CREATE" | "UPDATE"; timestamp?: string;
   expectedRevision?: Pick<ActivityOfficialRow, "updatedAt" | "editCount">;
 } = {}) {
   const rowPath = `zpeFirstActivityTruthSliceReps/${repId}/activityRows/2026-10-13`;
@@ -100,7 +100,7 @@ async function save(store: MemoryStore, repId: RepId = "rep-jordan", options: {
     actor: { id: repId === "rep-jordan" ? "user-jordan" : "user-taylor", displayName: repId },
     ownerRep: { id: repId, displayName: repId },
     identity: { kind: "B075_SMOKE" },
-    parsed: parsed(options.calls, options.sai),
+    parsed: parsed(options.calls, options.sai, options.premium),
     actionType: options.actionType ?? "CREATE",
     expectedRevision: options.actionType === "UPDATE"
       ? options.expectedRevision ?? (currentRow && { updatedAt: currentRow.updatedAt, editCount: currentRow.editCount })
@@ -136,6 +136,32 @@ test("row and accepted trace commit together with unchanged downstream exclusion
     assert.equal(row[key], false, key);
   }
   assert.equal(JSON.stringify(getActiveCompetitionStandingsModel()), standings);
+});
+
+test("premium cents survive persistence, retry, cent-only update and reconstructable audit", async () => {
+  const store = new MemoryStore();
+  const first = await save(store, "rep-jordan", { premium: "100.25" });
+  const rowPath = "zpeFirstActivityTruthSliceReps/rep-jordan/activityRows/2026-10-13";
+  const reloaded = (await writer).parseStoredRow({ fields: {
+    rowJson: { stringValue: String(store.data.get(rowPath)?.rowJson) },
+  } });
+  assert.equal(reloaded.values.soldAllstatePremium, 100.25);
+  assert.equal(activityRowToFormValues(reloaded).soldAllstatePremium, "100.25");
+  const originalTrace = JSON.stringify(first.trace);
+  assert.match(first.trace.newValueSummary ?? "", /Allstate premium 100\.25/);
+  const writes = store.committed;
+  const retry = await save(store, "rep-jordan", { premium: "100.2500", timestamp: "2026-10-13T12:01:00.000Z" });
+  assert.equal(retry.trace.id, first.trace.id);
+  assert.equal(store.committed, writes);
+  const edited = await save(store, "rep-jordan", { premium: "100.26", actionType: "UPDATE",
+    timestamp: "2026-10-13T12:02:00.000Z" });
+  assert.equal(edited.row.values.soldAllstatePremium, 100.26);
+  assert.equal(edited.row.editCount, 1);
+  assert.match(edited.trace.priorValueSummary ?? "", /Allstate premium 100\.25/);
+  assert.match(edited.trace.newValueSummary ?? "", /Allstate premium 100\.26/);
+  assert.equal(JSON.stringify(first.trace), originalTrace);
+  assert.equal(first.row.values.soldAllstatePremium, 100.25);
+  assert.equal(store.data.size, 3);
 });
 
 for (const fail of ["second-set", "before-commit"] as const) {
@@ -369,6 +395,17 @@ test("actual Activity routes preserve opaque REP and explicit Admin own identiti
         body: JSON.stringify({ actionType: "CREATE",
           formValues: { ...createInitialActivityFormValues(formDate), calls: suffix === "jordan" ? "12" : "30" }, ...extra }),
       }));
+    for (const premium of ["soldAllstatePremium", "soldNonAllstatePremium"]) {
+      const before = store.snapshot();
+      const rejected = await send("jordan", "2026-10-13", {
+        formValues: { ...createInitialActivityFormValues("2026-10-13"), [premium]: "100.251" },
+      });
+      assert.equal(rejected.status, 400);
+      const payload = await rejected.json();
+      assert.equal(payload.protectedReason, "INVALID_ACTIVITY_ROW");
+      assert.ok(payload.issues.some((issue: { field: string }) => issue.field === premium));
+      assert.equal(store.snapshot(), before, "invalid precision cannot persist an Activity row or audit trace");
+    }
     for (const suffix of ["jordan", "taylor", "opaque", "admin"]) {
       const response = await send(suffix);
       assert.equal(response.status, 200);

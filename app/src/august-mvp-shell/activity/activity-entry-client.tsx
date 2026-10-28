@@ -158,16 +158,19 @@ const premiumDetailFields = [
     key: "soldAllstatePremium",
     label: "SAI premium",
     placeholder: "SAI premium",
+    step: "0.01",
   },
   {
     key: "soldNonAllstatePremium",
     label: "Non-SAI premium",
     placeholder: "SNAI premium",
+    step: "0.01",
   },
 ] as const satisfies readonly {
   key: Extract<ActivityDetailFieldKey, "soldAllstatePremium" | "soldNonAllstatePremium">;
   label: string;
   placeholder: string;
+  step: "0.01";
 }[];
 
 const tableFieldLabels: Record<ActivityNumericFieldKey, string> = {
@@ -256,7 +259,8 @@ const wholeFormatter = new Intl.NumberFormat("en-US", {
 });
 
 const currencyFormatter = new Intl.NumberFormat("en-US", {
-  maximumFractionDigits: 0,
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
 });
 
 function formatMonthLabel(date: Date): string {
@@ -1071,7 +1075,7 @@ function ActivityCalendarDayDialog({ day, onChange, onClose, onNormalizePremium,
             <label className="activity-calendar-dialog__field" key={field.key}>
               <span>{field.label}</span>
               <input aria-describedby={issues[field.key] ? getActivityFieldIssueId(day.repDateKey, field.key) : undefined}
-                aria-invalid={issues[field.key] ? "true" : undefined} disabled={!day.isEditable} inputMode="decimal"
+                aria-invalid={issues[field.key] ? "true" : undefined} disabled={!day.isEditable} inputMode="decimal" step={field.step}
                 onBlur={(event) => onNormalizePremium(day.dateKey, field.key, event.target.value)}
                 onChange={(event) => onChange(day.dateKey, field.key, event.target.value)} type="text" value={day.metrics[field.key]} />
               {issues[field.key] ? <small className="activity-calendar-dialog__error" id={getActivityFieldIssueId(day.repDateKey, field.key)}>{issues[field.key]}</small> : null}
@@ -1163,6 +1167,7 @@ function ActivityDetailsCell({
                     .join(" ")}
                   disabled={!day.isEditable}
                   inputMode="decimal"
+                  step={field.step}
                   onBlur={(event) =>
                     onNormalizePremium(day.dateKey, field.key, event.target.value)
                   }

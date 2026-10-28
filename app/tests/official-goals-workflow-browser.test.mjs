@@ -52,7 +52,7 @@ function session({role="ADMIN",personal=false,repId="rep-a",userId,agencyId="age
 }
 const qa=window.__qa={requests:[],commands:[],pendingOwn:[],unexpected:[],ownMode:query.get("ownFail")==="1"?"fail":"ok",
   activityMode:query.get("activityFail")==="1"?"fail":"ok",postMode:"ok",now:query.get("qaDate")||"2026-10-14T17:00:00Z",
-  calendarMode:query.get("calendarFail")==="1"?"fail":"ok",calendarAvailability:[],calendarFailures:query.get("priorCalendarFail")==="1"?["2026-09"]:[],
+  calendarMode:query.get("calendarFail")==="1"?"fail":"ok",pendingCalendar:[],calendarAvailability:[],calendarFailures:query.get("priorCalendarFail")==="1"?["2026-09"]:[],
   calendarHolidays:query.get("calendarVariant")==="selected"?[{dateKey:"2026-10-12",name:"Synthetic agency holiday"}]:[],
   calendarSelections:query.get("calendarVariant")==="selected"?[
     {dateKey:"2026-10-03",selected:true,version:1},{dateKey:"2026-10-12",selected:true,version:1}]:[],
@@ -101,15 +101,24 @@ function rows(){const id=ownRep()?.id;if(qa.activityRowsOverride)return qa.activ
   row(id,"2026-10-14",{calls:id==="rep-a"?100:10})];}
 if(query.get("statsFixture")==="1"){
  qa.activityRowsOverride=[
-  {date:"2026-10-12",values:{calls:500,talkTimeMinutes:180,policyQuotes:20,soldPolicies:10,soldAllstateItems:50,soldNonAllstateItems:5,soldAllstatePremium:50000,soldNonAllstatePremium:2500,totalHouseholdsSold:30,bundledHouseholds:10,financialServicesReferrals:2}},
-  {date:"2026-10-14",values:{calls:250,talkTimeMinutes:120,policyQuotes:10,soldPolicies:5,soldAllstateItems:25,soldNonAllstateItems:2,soldAllstatePremium:25000,soldNonAllstatePremium:1000,totalHouseholdsSold:15,bundledHouseholds:5,financialServicesReferrals:1}}
+  {date:"2026-09-12",values:{calls:100,talkTimeMinutes:60,policyQuotes:5,soldPolicies:1,soldAllstateItems:4,soldNonAllstateItems:1,soldAllstatePremium:4000.10,soldNonAllstatePremium:800.05,totalHouseholdsSold:2,bundledHouseholds:1,financialServicesReferrals:1}},
+  {date:"2026-09-14",values:{calls:50,talkTimeMinutes:30,policyQuotes:5,soldPolicies:1,soldAllstateItems:2,soldNonAllstateItems:0,soldAllstatePremium:2000.20,totalHouseholdsSold:1}},
+  {date:"2026-10-12",values:{calls:500,talkTimeMinutes:180,policyQuotes:20,soldPolicies:10,soldAllstateItems:50,soldNonAllstateItems:5,soldAllstatePremium:50000.25,soldNonAllstatePremium:2500.10,totalHouseholdsSold:30,bundledHouseholds:10,financialServicesReferrals:2}},
+  {date:"2026-10-14",values:{calls:250,talkTimeMinutes:120,policyQuotes:10,soldPolicies:5,soldAllstateItems:25,soldNonAllstateItems:2,soldAllstatePremium:25000.05,soldNonAllstatePremium:1000.20,totalHouseholdsSold:15,bundledHouseholds:5,financialServicesReferrals:1}}
  ];
+ qa.assignments["rep-a"]={version:1,history:[{effectiveMonth:"2026-09",value:"executive-service-manager"}]};
+ qa.repGoals["rep-a"]={version:2,history:[{effectiveMonth:"2026-09",value:{monthlyItems:30,daily:null}},{effectiveMonth:"2026-10",value:{monthlyItems:40,daily:null}}]};
  qa.calendarAvailability=[{dateKey:"2026-10-14",workingHours:2,standardHours:8,version:1},
   {dateKey:"2026-10-16",workingHours:0,standardHours:8,version:1}];
  qa.calendarSelections=[{dateKey:"2026-10-17",selected:true,version:1}];
 }
 if(query.get("crossMonth")==="1")qa.activityRowsOverride=[
  {date:"2026-09-28",values:{calls:60,talkTimeMinutes:180}},{date:"2026-10-01",values:{calls:60}}];
+if(query.get("pooledFixture")==="1")qa.activityRowsOverride=[
+ {date:"2026-10-12",values:{calls:100,policyQuotes:1,soldPolicies:1}},
+ {date:"2026-10-14",values:{calls:100,policyQuotes:9,soldPolicies:1}}];
+if(query.get("over100Fixture")==="1")qa.activityRowsOverride=[
+ {date:"2026-10-14",values:{calls:20,policyQuotes:2,soldPolicies:3,soldAllstateItems:3,totalHouseholdsSold:1}}];
 function json(body,status=200){return new Response(JSON.stringify(body),{status,headers:{"content-type":"application/json"}});}
 window.fetch=async(input,init={})=>{
   const url=String(input),method=init.method||"GET";
@@ -123,18 +132,21 @@ window.fetch=async(input,init={})=>{
     const monthKey=new URL(url,location.origin).searchParams.get("monthKey");
     if(!rep)return json({ok:false,reason:"OWN_REP_REQUIRED"},403);
     if(qa.calendarMode==="fail"||qa.calendarFailures.includes(monthKey))return json({ok:false,reason:"UNAVAILABLE",message:"Synthetic calendar unavailable"},503);
-    return json({ok:true,snapshot:{userId:c.user.id,agencyId:c.user.agencyId,repId:rep.id,monthKey,today,
+    const response={ok:true,snapshot:{userId:c.user.id,agencyId:c.user.agencyId,repId:rep.id,monthKey,today,
       holidays:qa.calendarHolidays.filter(day=>day.dateKey.startsWith(monthKey+"-")),
       selections:qa.calendarSelections.filter(day=>day.dateKey.startsWith(monthKey+"-")),
-      availability:qa.calendarAvailability.filter(day=>day.dateKey.startsWith(monthKey+"-"))}});
+      availability:qa.calendarAvailability.filter(day=>day.dateKey.startsWith(monthKey+"-"))}};
+    if(qa.calendarMode==="pending")return new Promise(resolve=>qa.pendingCalendar.push({monthKey,finish:()=>resolve(json(response))}));
+    return json(response);
   }
   if(url.startsWith("/api/agency-performance")&&method==="GET"){
     const view=new URL(url,location.origin).searchParams.get("view");
     if(view==="own-goal"){
       const rep=ownRep(),c=qa.session.context,today=getAgencyCalendarDate(new Date(qa.now));
       if(!rep)return json({ok:false,reason:"OWN_GOAL_ACCESS_REQUIRED"},403);
-      const response={ok:true,scope:{userId:c.user.id,agencyId:c.user.agencyId,repId:rep.id,date:today,month:today.slice(0,7)},
-        ownGoal:goalFor(rep.id,today.slice(0,7))};
+      const month=new URL(url,location.origin).searchParams.get("month")||today.slice(0,7);
+      const response={ok:true,scope:{userId:c.user.id,agencyId:c.user.agencyId,repId:rep.id,date:today,month},
+        ownGoal:goalFor(rep.id,month)};
       if(qa.ownMode==="fail")return json({ok:false,reason:"SYNTHETIC_GOAL_FAILURE"},503);
       if(qa.ownMode==="pending")return new Promise(resolve=>qa.pendingOwn.push(()=>resolve(json(response))));
       return json(response);
@@ -215,7 +227,7 @@ function getFixture() {
       }}],
     });
     const styles = ["src/app/globals.css", "src/agency-setup/agency-setup.module.css", "src/agency-setup/performance.module.css",
-      "src/august-mvp-shell/home-agency-section.module.css"];
+      "src/august-mvp-shell/home-agency-section.module.css", "src/august-mvp-shell/stats/report-stats.css"];
     writeFileSync(path.join(outDir, "style.css"), styles.map((p) => readFileSync(path.join(appDir, p), "utf8")).join("\n"));
     writeFileSync(path.join(outDir, "index.html"), '<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/style.css"></head><body style="margin:0"><div id="root"></div><script>window.__qaRuntimeErrors=[];window.addEventListener("error",e=>window.__qaRuntimeErrors.push(e.message));window.addEventListener("unhandledrejection",e=>window.__qaRuntimeErrors.push(String(e.reason)));</script><script src="/bundle.js"></script></body></html>');
     return outDir;
@@ -264,8 +276,21 @@ async function launch(url, t) {
         const closing = new Promise((resolve) => ws.addEventListener("close", resolve, { once: true }));
         ws.close(); await Promise.race([closing, sleep(500)]);
       }
-      browser.kill(); browser.unref(); server.closeAllConnections();
-      await new Promise((resolve) => server.close(resolve));
+      const hasExited=()=>{
+        if(browser.exitCode!==null||browser.signalCode!==null)return true;
+        try{process.kill(browser.pid,0);return false;}catch(error){return error.code==="ESRCH";}
+      };
+      const waitForExit=async(timeout)=>{
+        const until=Date.now()+timeout;
+        while(!hasExited()&&Date.now()<until)await sleep(60);
+        return hasExited();
+      };
+      if(!await waitForExit(1000)){browser.kill();await waitForExit(3000);}
+      const serverClosed=new Promise((resolve)=>server.close(resolve));
+      server.closeAllConnections();
+      await Promise.race([serverClosed,sleep(1000)]);
+      browser.unref();
+      assert.equal(hasExited(),true,"Isolated synthetic browser exits after protocol close/termination");
     }
   });
   let debugPort;
@@ -291,6 +316,12 @@ async function launch(url, t) {
     pending.delete(message.id); clearTimeout(request.timer);
     if (message.error) request.reject(new Error(JSON.stringify(message.error))); else request.resolve(message.result);
   };
+  ws.onclose=()=>{
+    for(const request of pending.values()){
+      clearTimeout(request.timer);request.reject(new Error("Synthetic browser transport closed during a command."));
+    }
+    pending.clear();
+  };
   const cdp = (method, params = {}) => new Promise((resolve, reject) => {
     const id = ++serial;
     const timer = setTimeout(() => { pending.delete(id); reject(new Error(`CDP ${method} timed out.`)); }, 25000);
@@ -306,12 +337,20 @@ async function launch(url, t) {
   return { cdp, evaluate };
 }
 
-async function captureDesktop(cdp, name) {
+async function captureDesktop(cdp, name, { width = 1440, fullPage = false } = {}) {
   if (!process.env.ZPE_GOALS_SCREENSHOT_DIR) return;
   mkdirSync(process.env.ZPE_GOALS_SCREENSHOT_DIR, { recursive: true });
-  await cdp("Emulation.setDeviceMetricsOverride", { width: 1440, height: 1050, deviceScaleFactor: 1, mobile: false });
-  const shot = await cdp("Page.captureScreenshot", { format: "png", captureBeyondViewport: false });
+  await cdp("Emulation.setDeviceMetricsOverride", { width, height: 1050, deviceScaleFactor: 1, mobile: false });
+  const dimensions = fullPage ? (await cdp("Page.getLayoutMetrics")).cssContentSize : null;
+  const shot = await cdp("Page.captureScreenshot", { format: "png", captureBeyondViewport: fullPage,
+    ...(dimensions ? { clip: { x: 0, y: 0, width: dimensions.width, height: dimensions.height, scale: 1 } } : {}) });
   writeFileSync(path.join(process.env.ZPE_GOALS_SCREENSHOT_DIR, name), Buffer.from(shot.data, "base64"));
+  if(fullPage&&dimensions){
+    for(const [part,y] of [["top",0],["middle",Math.floor(dimensions.height/2)],["bottom",Math.max(0,dimensions.height-1050)]]){
+      const image=await cdp("Page.captureScreenshot",{format:"png",captureBeyondViewport:true,clip:{x:0,y,width:dimensions.width,height:Math.min(1050,dimensions.height-y),scale:1}});
+      writeFileSync(path.join(process.env.ZPE_GOALS_SCREENSHOT_DIR,name.replace(/\.png$/,"-"+part+".png")),Buffer.from(image.data,"base64"));
+    }
+  }
 }
 
 async function setField(evaluate, selector, value) {
@@ -319,6 +358,12 @@ async function setField(evaluate, selector, value) {
 }
 async function click(evaluate, selector) {
   await evaluate(`(()=>{const el=document.querySelector(${JSON.stringify(selector)});if(!el)throw new Error("Missing action "+${JSON.stringify(selector)});el.click();return true})()`);
+}
+async function clickPointer(cdp, evaluate, selector) {
+  const point=await evaluate(`(()=>{const el=document.querySelector(${JSON.stringify(selector)});if(!el)throw new Error('Missing pointer action');el.scrollIntoView({block:'center'});const r=el.getBoundingClientRect();return{x:r.x+r.width/2,y:r.y+r.height/2}})()`);
+  await cdp("Input.dispatchMouseEvent",{type:"mouseMoved",...point});
+  await cdp("Input.dispatchMouseEvent",{type:"mousePressed",...point,button:"left",clickCount:1});
+  await cdp("Input.dispatchMouseEvent",{type:"mouseReleased",...point,button:"left",clickCount:1});
 }
 const repSelect = '[aria-label="Official goal management"] > label select';
 const monthSelect = '[aria-label="Performance goals"] > .actions select';
@@ -388,9 +433,9 @@ test("saved current official goals drive real Home daily plans, pyramid and Stat
   await click(evaluate, 'a[data-nav-item="repStats"]');
   await waitFor(evaluate, 'document.querySelector("[data-monthly-benchmark]")!==null', "real Stats official benchmark");
   const stats = await evaluate('Object.fromEntries([...document.querySelectorAll("[data-monthly-benchmark] > div")].map(x=>[x.querySelector("dt").textContent,x.querySelector("dd").textContent]))');
-  assert.deepEqual(stats, { "Current SAI": "12", "Official goal": "60", Remaining: "48", Attainment: "20%", "Projected finish": "26.4" });
-  assert.equal(await evaluate('document.querySelector("[data-monthly-benchmark]").innerText.includes("20%")'), true);
-  assert.equal(await evaluate('document.querySelectorAll("[aria-label=\\"Stats period\\"] button").length'), 3);
+  assert.deepEqual(stats, { "Current SAI": "12", "Official goal": "60", Remaining: "48", Attainment: "20.0%", "Projected finish": "26.4" });
+  assert.equal(await evaluate('document.querySelector("[data-monthly-benchmark]").innerText.includes("20.0%")'), true);
+  assert.equal(await evaluate('document.querySelectorAll("[aria-label=\\"Report month\\"]").length'), 1);
   assert.equal(await evaluate('window.__qa.requests.filter(x=>x.url.includes("view=own-goal")).length>=2'), true);
 });
 
@@ -420,7 +465,7 @@ test("failed own-goal transport remains unavailable across Home and Stats while 
   assert.match(stats, /unavailable/i); assert.doesNotMatch(stats, /not configured/i);
   await evaluate('window.__qa.ownMode="ok";window.__qa.refreshGoal();true');
   await waitFor(evaluate, 'document.querySelector("[data-monthly-benchmark]")!==null', "retry returns official benchmark");
-  assert.equal(await evaluate('document.querySelector("[data-monthly-benchmark]").innerText.includes("30%")'), true);
+  assert.equal(await evaluate('document.querySelector("[data-monthly-benchmark]").innerText.includes("30.0%")'), true);
 });
 
 test("late goal response cannot replace a new own-Rep context", browserOptions, async (t) => {
@@ -505,7 +550,7 @@ test("confirmed Rep calendar changes only official Home and Stats forecast, leav
   await click(evaluate, 'a[data-nav-item="repStats"]');
   const benchmark = 'Object.fromEntries([...document.querySelectorAll("[data-monthly-benchmark] > div")].map(x=>[x.querySelector("dt").textContent,x.querySelector("dd").textContent.trim()]))';
   await waitFor(evaluate, `${benchmark}["Projected finish"]==="25.1"`, "same confirmed Rep forecast on Stats");
-  assert.deepEqual(await evaluate(benchmark), { "Official goal": "40", "Current SAI": "12", Attainment: "30%", Remaining: "28", "Projected finish": "25.1" });
+  assert.deepEqual(await evaluate(benchmark), { "Official goal": "40", "Current SAI": "12", Attainment: "30.0%", Remaining: "28", "Projected finish": "25.1" });
   assert.equal(await evaluate('window.__qa.requests.filter(x=>x.method==="POST").length'), 0);
 });
 
@@ -524,85 +569,209 @@ test("calendar read failure withholds official forecast, then visible refresh us
 
 const statsBenchmark = 'Object.fromEntries([...document.querySelectorAll("[data-monthly-benchmark] > div")].map(x=>[x.querySelector("dt").textContent,x.querySelector("dd").textContent.trim()]))';
 
-test("calculated Stats renders populated desktop layouts with one period selector, precise partial capacity and working tooltips", browserOptions, async (t) => {
+const reportMonth = '[aria-label="Report month"]';
+const reportAverage = (field) => 'document.querySelector(' + JSON.stringify('[data-report-primary="' + field + '"] > strong') + ')?.textContent';
+const reportTotal = (field) => 'document.querySelector(' + JSON.stringify('[data-report-primary="' + field + '"] .report-primary-total b') + ')?.textContent';
+const reportStat = (id) => 'document.querySelector(' + JSON.stringify('[data-report-stat="' + id + '"] dd') + ')?.textContent';
+async function clickText(evaluate, label) {
+  await evaluate(`(()=>{const button=[...document.querySelectorAll('button')].find(x=>x.textContent.trim()===${JSON.stringify(label)});if(!button)throw new Error('Missing '+${JSON.stringify(label)});button.click();return true})()`);
+}
+
+test("report Stats exposes full useful report sections, pooled relationships, cents and populated desktop layouts", browserOptions, async (t) => {
   if (!browserPath || typeof WebSocket === "undefined") return t.skip("Requires installed Edge/Chrome and Node WebSocket.");
   const { cdp, evaluate } = await launch("/rep-stats?role=REP&statsFixture=1", t);
-  await waitFor(evaluate, 'document.querySelector("[data-rate=calls] b")?.textContent==="81.1"', "confirmed weighted daily rate");
-  assert.equal(await evaluate('document.querySelector("[data-total=calls] > strong").textContent'), "750");
-  assert.equal(await evaluate('document.querySelector(".calculated-stats-coverage").textContent.startsWith("2/10 scheduled dates entered")'), true);
-  const monthly = await evaluate(statsBenchmark);
-  assert.deepEqual(monthly, { "Official goal": "40", "Current SAI": "75", Attainment: "187.5%", Remaining: "0", "Projected finish": "172.3" });
-  await click(evaluate, '[aria-label="Stats period"] button:first-child');
-  await waitFor(evaluate, 'document.querySelector("[data-rate=calls] b")?.textContent==="1,000.0"', "two-hour Today denominator");
-  assert.deepEqual(await evaluate(statsBenchmark), monthly, "Monthly goal context must not turn into a daily goal");
-  await click(evaluate, '[aria-label="Stats period"] button:nth-child(2)');
-  await waitFor(evaluate, 'document.querySelector("[data-rate=calls] b")?.textContent==="333.3"', "WTD weighted scheduled capacity");
-  const tooltip = 'button[aria-label="Calls calculation"]';
-  await click(evaluate, tooltip);
-  await waitFor(evaluate, 'document.querySelector("[role=tooltip]")?.innerText.includes("Working hours / 8")', "first click opens the tooltip");
-  assert.match(await evaluate('document.querySelector("[role=tooltip]").innerText'), /Elapsed capacity: 2\.25/);
+  await waitFor(evaluate, reportAverage("calls") + '==="81.1"', "750 calls / 9.25 elapsed day equivalents");
+  assert.deepEqual(await evaluate('[...document.querySelectorAll("[data-report-section]")].map(x=>x.dataset.reportSection)'),
+    ["primary", "conversion", "talk", "household", "premium", "daily", "patterns", "evidence"]);
+  assert.equal(await evaluate(reportTotal("calls")), "750");
+  assert.match(await evaluate('document.querySelector(".report-coverage").textContent'), /2\/10/);
+  assert.deepEqual(await evaluate(statsBenchmark), { "Official goal": "40", "Current SAI": "75", Attainment: "187.5%", Remaining: "0", "Projected finish": "172.3" });
+  const expected = { policyToQuote: "50.0%", callsPerPolicy: "50.0", quotesPerTalkHour: "6.0", callsPerTalkHour: "150.0",
+    bundleRatio: "33.3%", premiumPerTalkHour: "$15,700.12", totalPremium: "$78,500.60", allstatePremiumPerItem: "$1,000.00",
+    nonAllstatePremiumPerItem: "$500.04", premiumPer100Calls: "$10,466.75", saiShare: "91.5%" };
+  for (const [id, value] of Object.entries(expected)) assert.equal(await evaluate(reportStat(id)), value, id);
+  assert.equal(await evaluate('document.querySelectorAll("[aria-label=\\"Report month\\"]").length'), 1);
+  assert.equal(await evaluate('document.querySelector("[aria-label=\\"Stats view\\"]")'), null, "No activity/production segment hides useful report families");
+  assert.equal(await evaluate('document.querySelector("[aria-label=Threshold]").value'), "", "Historical personalized thresholds are not assigned by default");
+  assert.equal(await evaluate('document.querySelector("[aria-label=\\"Interval start\\"]").value'), "");
+  assert.equal(await evaluate('document.querySelectorAll("[data-report-chart] .report-chart-day").length'), 14);
+  const distribution = await evaluate('(()=>{const row=[...document.querySelectorAll(".report-distribution-table tbody tr")].find(x=>x.querySelector("th").textContent==="Calls");return [...row.querySelectorAll("td")].map(x=>x.textContent)})()');
+  assert.deepEqual(distribution.slice(0, 3), ["81.1", "375.0", "500"]);
+  assert.match(distribution[3], /Oct 12/);
+  const weeks = await evaluate('[...document.querySelectorAll(".report-weekly-table tbody tr")].map(x=>[...x.querySelectorAll("td")].map(c=>c.querySelector("strong")?.textContent??c.textContent))');
+  assert.equal(weeks.length, 3);
+  assert.equal(weeks.reduce((sum, row) => sum + Number(row[0].replaceAll(",", "")), 0), 750);
+  assert.match(await evaluate('document.querySelectorAll("[data-weekly-metric=calls] .report-week-average")[2].textContent'), /333\.3/);
+  const callsComparison = await evaluate('(()=>{const row=[...document.querySelectorAll(".report-comparison-table tbody tr")].find(x=>x.querySelector("th").textContent==="Calls");return [...row.querySelectorAll("td")].map(x=>x.textContent)})()');
+  assert.ok(callsComparison.includes("750") && callsComparison.includes("150") && callsComparison.includes("400.0%"), JSON.stringify(callsComparison));
+  assert.match(await evaluate('document.querySelector(".report-comparison-windows").textContent'), /2026-09-01 to 2026-09-14/);
+  assert.doesNotMatch(await evaluate('document.querySelector("[data-report-section=patterns]").textContent'), /2026-10-16 to 2026-10-14/, "Unarrived halves must not display reversed ranges");
+  await setField(evaluate,reportMonth,"0001-01");
+  assert.equal(await evaluate('document.querySelector("[aria-label=\\"Report month\\"]").value'),"2026-10","Unsupported low-year month is safely rejected");
+  assert.equal(await evaluate(reportTotal("calls")),"750");
+  const tooltip = 'button[aria-label="Calls daily average calculation"]';
+  await clickPointer(cdp, evaluate, tooltip);
+  await waitFor(evaluate, 'document.querySelector("[role=tooltip]")?.innerText.includes("Working hours / 8")', "physical first-click calculation tooltip");
   await evaluate('document.querySelector(' + JSON.stringify(tooltip) + ').focus();true');
   await cdp("Input.dispatchKeyEvent", { type: "keyDown", key: "Escape", code: "Escape", windowsVirtualKeyCode: 27 });
   await cdp("Input.dispatchKeyEvent", { type: "keyUp", key: "Escape", code: "Escape", windowsVirtualKeyCode: 27 });
-  await waitFor(evaluate, '!document.querySelector("[role=tooltip]")', "Escape dismisses the tooltip");
+  await waitFor(evaluate, '!document.querySelector("[role=tooltip]")', "Escape closes calculation tooltip");
   await click(evaluate, tooltip);
-  assert.equal(await evaluate('document.querySelector("[role=tooltip]")!==null'), true, "Click on already-focused control must reopen");
-  await evaluate('document.activeElement.blur();true');
-
-  for (const width of [1728, 1100]) {
+  assert.equal(await evaluate('document.querySelector("[role=tooltip]")!==null'), true, "Click while already focused reopens");
+  await evaluate('window.scrollBy(0,80);true');
+  await waitFor(evaluate,'!document.querySelector("[role=tooltip]")',"Scrolling closes a displaced calculation tooltip");
+  await evaluate('document.activeElement?.blur();true');
+  await cdp("Input.dispatchMouseEvent", { type:"mouseMoved",x:5,y:5 });
+  await evaluate('window.scrollTo(0,0);true');
+  for (const width of [1440, 1280]) {
     await cdp("Emulation.setDeviceMetricsOverride", { width, height: 1050, deviceScaleFactor: 1, mobile: false });
-    const layout = await evaluate('({page:document.documentElement.scrollWidth,viewport:document.documentElement.clientWidth,cards:[...document.querySelectorAll(".calculated-stats-card")].map(el=>({width:el.clientWidth,scroll:el.scrollWidth,height:el.getBoundingClientRect().height})),selectors:document.querySelectorAll("[aria-label=\\\"Stats period\\\"]").length})');
-    assert.ok(layout.page <= layout.viewport, JSON.stringify(layout));
-    assert.equal(layout.selectors, 1);
-    assert.ok(layout.cards.every(card=>card.scroll<=card.width && card.height<180 && card.width>180), JSON.stringify(layout));
-    if(process.env.ZPE_GOALS_SCREENSHOT_DIR){
-      mkdirSync(process.env.ZPE_GOALS_SCREENSHOT_DIR,{recursive:true});
-      const shot=await cdp("Page.captureScreenshot",{format:"png",captureBeyondViewport:false});
-      writeFileSync(path.join(process.env.ZPE_GOALS_SCREENSHOT_DIR,"stats-activity-"+width+".png"),Buffer.from(shot.data,"base64"));
-    }
-    await click(evaluate, '[aria-label="Stats view"] button:nth-child(2)');
-    await waitFor(evaluate, 'document.querySelector("[data-stat=allstatePremiumPerItem] > strong")?.textContent==="$1,000.00"', "pooled premium per item");
-    assert.equal(await evaluate('document.querySelector("[data-stat=saiShare] > strong").textContent'), "91.5%");
-    assert.equal(await evaluate('document.documentElement.scrollWidth<=document.documentElement.clientWidth'), true);
-    if(process.env.ZPE_GOALS_SCREENSHOT_DIR){
-      const shot=await cdp("Page.captureScreenshot",{format:"png",captureBeyondViewport:false});
-      writeFileSync(path.join(process.env.ZPE_GOALS_SCREENSHOT_DIR,"stats-production-"+width+".png"),Buffer.from(shot.data,"base64"));
-    }
-    await click(evaluate, '[aria-label="Stats view"] button:first-child');
+    const layout=await evaluate('({page:document.documentElement.scrollWidth,viewport:document.documentElement.clientWidth,cards:[...document.querySelectorAll(".report-primary-card")].map(x=>({width:x.clientWidth,scroll:x.scrollWidth})),sections:[...document.querySelectorAll("[data-report-section]")].map(x=>({id:x.dataset.reportSection,width:x.clientWidth,scroll:x.scrollWidth}))})');
+    assert.ok(layout.page<=layout.viewport, JSON.stringify(layout));
+    assert.ok(layout.cards.every(x=>x.scroll<=x.width), JSON.stringify(layout));
+    assert.ok(layout.sections.every(x=>x.scroll<=x.width), JSON.stringify(layout));
+    await captureDesktop(cdp, `report-stats-full-${width}.png`, { width, fullPage:true });
   }
   assert.equal(await evaluate('window.__qa.requests.filter(x=>x.method==="POST").length'), 0);
-  assert.deepEqual(await evaluate("window.__qa.unexpected"), []);
 });
 
-test("Stats calendar failure protects rates only, and retry refreshes without manufacturing zero", browserOptions, async (t) => {
+test("report ratios pool periods, may exceed 100 percent and apply the explicit unentered-zero rule",browserOptions,async(t)=>{
   if (!browserPath || typeof WebSocket === "undefined") return t.skip("Requires installed Edge/Chrome and Node WebSocket.");
-  const { cdp, evaluate } = await launch("/rep-stats?role=REP&calendarFail=1", t);
-  await waitFor(evaluate, 'document.querySelector("[data-rate=calls] b")?.textContent==="Unavailable"', "protected capacity-dependent rate");
-  assert.equal(await evaluate('document.querySelector("[data-total=calls] > strong").textContent'), "100");
-  assert.equal(await evaluate('document.querySelector("[data-stat=callsPerPolicy] > strong").textContent'), "50.0");
-  assert.equal((await evaluate(statsBenchmark))["Projected finish"], "Unavailable");
-  if(process.env.ZPE_GOALS_SCREENSHOT_DIR) await captureDesktop(cdp,"stats-calendar-unavailable.png");
+  const pooled=await launch("/rep-stats?role=REP&pooledFixture=1",t);
+  await waitFor(pooled.evaluate,reportStat("policyToQuote")+'==="20.0%"',"two policies / ten pooled quotes");
+  assert.notEqual(await pooled.evaluate(reportStat("policyToQuote")),"55.6%","Do not average daily 100% and 11.1% ratios");
+  const over=await launch("/rep-stats?role=REP&over100Fixture=1",t);
+  await waitFor(over.evaluate,reportStat("policyToQuote")+'==="150.0%"',"three recorded policies / two quotes");
+  assert.equal(await over.evaluate(reportStat("saiShare")),"100.0%","Unentered non-Allstate items contribute zero");
+  assert.equal(await over.evaluate(reportStat("bundleRatio")),"0.0%","Unentered bundled households contribute zero");
+  assert.equal(await over.evaluate(reportStat("allstatePremiumPerItem")),"$0.00","Unentered premium contributes zero with a positive item denominator");
+  assert.equal(await over.evaluate(reportStat("nonAllstatePremiumPerItem")),"Unavailable","Zero denominator remains unavailable");
+  await click(over.evaluate,'button[aria-label="Policy-to-quote ratio calculation"]');
+  await waitFor(over.evaluate,'document.querySelector("[role=tooltip]")?.textContent.includes("not matched-customer probability")',"ratio business meaning available on demand");
+});
+
+test("report analysis uses explicit user controls, zero-inclusive samples and manual production intervals", browserOptions, async (t) => {
+  if (!browserPath || typeof WebSocket === "undefined") return t.skip("Requires installed Edge/Chrome and Node WebSocket.");
+  const { cdp, evaluate }=await launch("/rep-stats?role=REP&statsFixture=1", t);
+  await waitFor(evaluate, reportAverage("calls")+'==="81.1"', "report ready");
+  await setField(evaluate,'[aria-label="Threshold"]',"300");
+  await waitFor(evaluate,'document.querySelectorAll(".report-analysis-results dl > div").length===2',"explicit comparison computed");
+  const groups=await evaluate('[...document.querySelectorAll(".report-analysis-results dl > div")].map(x=>({label:x.querySelector("dt").textContent,value:x.querySelector("dd").textContent,sample:x.querySelector("span").textContent}))');
+  assert.deepEqual(groups.map(x=>x.value),["4.0","4.0"]);
+  assert.match(groups[0].sample,/1 sampled dates/);
+  assert.match(groups[1].sample,/9 sampled dates/);
+  assert.match(groups[1].sample,/1 entered/);
+  await setField(evaluate,'[aria-label="Comparison outcome"]',"productionIncidence");
+  await waitFor(evaluate,'document.querySelector(".report-analysis-results dd")?.textContent==="100.0%"',"production incidence is a percentage");
+  assert.equal(await evaluate('document.querySelectorAll(".report-analysis-results dd")[1].textContent'),"11.1%");
+  await setField(evaluate,'[aria-label="Interval start"]',"2026-10-14");
+  await setField(evaluate,'[aria-label="Interval end"]',"2026-10-14");
+  await waitFor(evaluate,reportStat("concentration")+'==="33.3%"',"manually selected 25 of 75 SAI");
+  await captureDesktop(cdp,"report-stats-selected-analysis-1440.png",{width:1440,fullPage:true});
+  await setField(evaluate,'[aria-label="Threshold"]',"");
+  await waitFor(evaluate,'document.querySelector(".report-analysis-results")===null',"cleared threshold is unset, not zero");
+  await setField(evaluate,'[aria-label="Threshold"]',"0");
+  await waitFor(evaluate,'document.querySelectorAll(".report-analysis-results dd").length===2',"explicit threshold zero accepted");
+  assert.equal(await evaluate('document.querySelectorAll(".report-analysis-results dd")[1].textContent'),"Unavailable");
+  const next='[...document.querySelectorAll(".report-checkbox input")][0]';
+  await evaluate(next+'.click();true');
+  await waitFor(evaluate,'document.querySelector(".report-analysis-results small").textContent.includes("outside-period pairs excluded")',"next-weekday analysis shows excluded boundary pairs");
+  await setField(evaluate,reportMonth,"2026-09");
+  await waitFor(evaluate,'document.querySelector("[aria-label=Threshold]").value===""',"new report context clears comparison draft");
+  assert.equal(await evaluate('document.querySelector("[aria-label=\\"Interval start\\"]").value'),"");
+  assert.equal(await evaluate('window.__qa.commands.length'),0);
+});
+
+test("historical report uses dated goals, full selected/prior months and never a retrospective projection", browserOptions, async (t) => {
+  if (!browserPath || typeof WebSocket === "undefined") return t.skip("Requires installed Edge/Chrome and Node WebSocket.");
+  const { cdp,evaluate }=await launch("/rep-stats?role=REP&statsFixture=1",t);
+  await waitFor(evaluate,reportAverage("calls")+'==="81.1"',"current report");
+  await setField(evaluate,reportMonth,"2026-09");
+  await waitFor(evaluate,`${statsBenchmark}["Official goal"]==="30"&&${reportTotal("calls")}==="150"`,"dated September goal and accepted September actuals");
+  assert.deepEqual(await evaluate(statsBenchmark),{"Official goal":"30","Current SAI":"6",Attainment:"20.0%",Remaining:"24"});
+  assert.equal(await evaluate('document.querySelectorAll("[data-report-chart] .report-chart-day").length'),30);
+  assert.match(await evaluate('document.querySelector(".report-comparison-windows").textContent'),/2026-08-01 to 2026-08-31/);
+  assert.equal(await evaluate('window.__qa.requests.some(x=>x.url.includes("view=own-goal&month=2026-09"))'),true);
+  assert.equal(await evaluate('window.__qa.requests.some(x=>x.url.includes("working-calendar?monthKey=2026-08"))'),true);
+  assert.equal(await evaluate('document.querySelector("[aria-label=\\"Report month\\"]").max'),"2026-10");
+  await captureDesktop(cdp,"report-stats-historical-1440.png",{width:1440,fullPage:true});
+  await setField(evaluate,reportMonth,"2026-10");
+  await evaluate('window.__qa.ownMode="fail";true');
+  await setField(evaluate,reportMonth,"2026-09");
+  await waitFor(evaluate,`${statsBenchmark}["Official goal"]==="Unavailable"&&${reportTotal("calls")}==="150"`,"historical goal failure protects only dependent benchmarks");
+  assert.equal(await evaluate(reportStat("policyToQuote")),"20.0%");
+  await evaluate('window.__qa.ownMode="ok";true');
+  await clickText(evaluate,"Try again");
+  await waitFor(evaluate,`${statsBenchmark}["Official goal"]==="30"`,"historical goal retry stays in selected month");
+  await setField(evaluate,reportMonth,"2026-10");
+  await waitFor(evaluate,`${statsBenchmark}["Official goal"]==="40"&&${statsBenchmark}["Projected finish"]==="172.3"`,"return to current dated goal and planned projection");
+});
+
+test("report calendar failures protect dependent rates without hiding totals or ratios, and retry is read-only", browserOptions, async(t)=>{
+  if (!browserPath || typeof WebSocket === "undefined") return t.skip("Requires installed Edge/Chrome and Node WebSocket.");
+  const {evaluate}=await launch("/rep-stats?role=REP&calendarFail=1",t);
+  await waitFor(evaluate,reportAverage("calls")+'==="Unavailable"',"calendar dependent average protected");
+  assert.equal(await evaluate(reportTotal("calls")),"100");
+  assert.equal(await evaluate(reportStat("callsPerPolicy")),"50.0");
+  assert.equal((await evaluate(statsBenchmark))["Projected finish"],"Unavailable");
   await evaluate('window.__qa.calendarMode="ok";true');
-  await click(evaluate, ".calculated-stats-retry");
-  await waitFor(evaluate, 'document.querySelector("[data-rate=calls] b")?.textContent==="10.0"', "authoritative retry");
-  assert.equal((await evaluate(statsBenchmark))["Projected finish"], "26.4");
-  assert.equal(await evaluate('window.__qa.requests.filter(x=>x.method==="POST").length'), 0);
+  await clickText(evaluate,"Retry calendar");
+  await waitFor(evaluate,reportAverage("calls")+'==="10.0"',"complete calendar retry");
+  assert.equal((await evaluate(statsBenchmark))["Projected finish"],"26.4");
+  const prior=await launch("/rep-stats?role=REP&statsFixture=1&priorCalendarFail=1",t);
+  await waitFor(prior.evaluate,reportAverage("calls")+'==="81.1"',"current denominator independent of prior calendar failure");
+  assert.equal(await prior.evaluate(reportStat("policyToQuote")),"50.0%");
+  assert.equal(await prior.evaluate('window.__qa.requests.some(x=>x.url.includes("working-calendar?monthKey=2026-09"))'),true);
+  assert.equal(await evaluate('window.__qa.requests.filter(x=>x.method==="POST").length'),0);
 });
 
-test("WTD reads the prior month and Activity read failure preserves unknown reporting", browserOptions, async (t) => {
+test("successful empty Activity is zero in report Stats while failed reads, missing goals and zero denominators stay distinct",browserOptions,async(t)=>{
   if (!browserPath || typeof WebSocket === "undefined") return t.skip("Requires installed Edge/Chrome and Node WebSocket.");
-  const { evaluate } = await launch("/rep-stats?role=REP&crossMonth=1&priorCalendarFail=1&qaDate=2026-10-01T17:00:00Z", t);
-  await click(evaluate, '[aria-label="Stats period"] button:nth-child(2)');
-  await waitFor(evaluate, 'document.querySelector("[data-total=calls] > strong")?.textContent==="120"&&document.querySelector("[data-rate=calls] b")?.textContent==="Unavailable"', "failed prior calendar protects only denominator");
-  assert.equal(await evaluate('document.querySelector("[data-stat=talkPerCall] > strong").textContent'), "1.5");
-  assert.ok(await evaluate('window.__qa.requests.some(x=>x.url.includes("working-calendar?monthKey=2026-09"))'));
-  await evaluate('window.__qa.calendarFailures=[];true');
-  await click(evaluate, ".calculated-stats-retry");
-  await waitFor(evaluate, 'document.querySelector("[data-rate=calls] b")?.textContent==="30.0"', "complete four-date WTD");
-  const unknown = await launch("/rep-stats?role=REP&activityFail=1", t);
-  await waitFor(unknown.evaluate, 'document.querySelector("[data-total=calls] > strong")?.textContent==="Unavailable"', "unknown Activity population");
-  const reporting = await unknown.evaluate('document.querySelector(".calculated-stats-coverage").textContent');
-  assert.match(reporting, /Unavailable/);
-  assert.doesNotMatch(reporting, /0\/|dates entered/);
-  assert.equal(await evaluate('window.__qa.requests.filter(x=>x.method==="POST").length'), 0);
+  const empty=await launch("/rep-stats?role=REP&noActivity=1",t);
+  await waitFor(empty.evaluate,reportAverage("calls")+'==="0.0"',"successful empty scheduled average zero");
+  assert.equal(await empty.evaluate(reportTotal("calls")),"0");
+  assert.equal(await empty.evaluate(reportStat("policyToQuote")),"Unavailable");
+  assert.deepEqual(await empty.evaluate(statsBenchmark),{"Official goal":"40","Current SAI":"0",Attainment:"0.0%",Remaining:"40","Projected finish":"0.0"});
+  assert.match(await empty.evaluate('document.querySelector(".report-coverage").textContent'),/0\/10/);
+  const failed=await launch("/rep-stats?role=REP&activityFail=1",t);
+  await waitFor(failed.evaluate,reportTotal("calls")+'==="Unavailable"',"failed read is unavailable, not zero");
+  assert.equal(await failed.evaluate(reportAverage("calls")),"Unavailable");
+  assert.doesNotMatch(await failed.evaluate('document.querySelector(".report-coverage").textContent'),/0\/|dates entered/);
+  await failed.evaluate('window.__qa.activityMode="ok";true');
+  await clickText(failed.evaluate,"Retry Activity");
+  await waitFor(failed.evaluate,reportTotal("calls")+'==="100"&&'+reportAverage("calls")+'==="10.0"',"explicit Activity retry returns known reporting");
+  const zeroGoal=await launch("/rep-stats?role=REP&target=0&noActivity=1",t);
+  await waitFor(zeroGoal.evaluate,`${statsBenchmark}["Official goal"]==="0"&&${statsBenchmark}["Current SAI"]==="0"`,"configured goal zero");
+  assert.equal((await zeroGoal.evaluate(statsBenchmark)).Attainment,"Unavailable");
+  await zeroGoal.evaluate('window.__qa.setSession({role:"REP",repId:"rep-c"});true');
+  await waitFor(zeroGoal.evaluate,`${statsBenchmark}["Official goal"]==="Not configured"`,"missing own goal distinct from configured zero");
+  assert.equal((await zeroGoal.evaluate(statsBenchmark))["Current SAI"],"0");
+  await zeroGoal.evaluate('window.__qa.setSession({role:"ADMIN",personal:false});true');
+  await waitFor(zeroGoal.evaluate,'document.querySelector(".report-stats")===null',"non-Rep Admin receives no personal report widgets");
+  assert.equal(await empty.evaluate('window.__qa.requests.filter(x=>x.method==="POST").length'),0);
+});
+
+test("late historical goal and calendar responses cannot replace a newer selected month or identity",browserOptions,async(t)=>{
+  if (!browserPath || typeof WebSocket === "undefined") return t.skip("Requires installed Edge/Chrome and Node WebSocket.");
+  const {evaluate}=await launch("/rep-stats?role=REP&statsFixture=1",t);
+  await waitFor(evaluate,reportAverage("calls")+'==="81.1"',"initial report");
+  await evaluate('window.__qa.ownMode="pending";window.__qa.calendarMode="pending";true');
+  await setField(evaluate,reportMonth,"2026-09");
+  await waitFor(evaluate,'window.__qa.pendingOwn.length>=1&&window.__qa.pendingCalendar.some(x=>x.monthKey==="2026-09")',"historical responses held despite abort");
+  await evaluate('window.__qa.ownMode="ok";window.__qa.calendarMode="ok";true');
+  await setField(evaluate,reportMonth,"2026-10");
+  await waitFor(evaluate,`${statsBenchmark}["Official goal"]==="40"&&${reportAverage("calls")}==="81.1"`,"current context restored");
+  await evaluate('window.__qa.pendingOwn.splice(0).forEach(finish=>finish());window.__qa.pendingCalendar.splice(0).forEach(item=>item.finish());true');
+  await sleep(100);
+  assert.equal((await evaluate(statsBenchmark))["Official goal"],"40");
+  assert.equal(await evaluate('document.querySelector("[aria-label=\\"Report month\\"]").value'),"2026-10");
+  assert.equal(await evaluate(reportTotal("calls")),"750");
+  await setField(evaluate,'[aria-label="Threshold"]',"300");
+  await setField(evaluate,'[aria-label="Interval start"]',"2026-10-14");
+  await setField(evaluate,'[aria-label="Interval end"]',"2026-10-14");
+  await evaluate('window.__qa.setSession({role:"REP",repId:"rep-b"});true');
+  await waitFor(evaluate,`${statsBenchmark}["Official goal"]==="65"`,"new own-Rep history");
+  assert.equal(await evaluate('document.querySelector("[aria-label=Threshold]").value'),"");
+  assert.equal(await evaluate('document.querySelector("[aria-label=\\"Interval start\\"]").value'),"");
+  assert.equal(await evaluate('document.querySelector(".stats-dashboard-header").textContent.includes("Alpha Rep")'),false);
+  assert.equal(await evaluate('window.__qa.requests.some(x=>x.url.includes("repId="))'),false,"Personal Stats does not select another Rep via browser parameters");
 });

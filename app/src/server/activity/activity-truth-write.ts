@@ -156,12 +156,18 @@ function createTraceId(): string {
 function summarizeValues(
   parsed: Pick<ParsedActivityEntry, "date" | "values">,
 ): string {
+  const premium = (value: number) => {
+    const cents = value.toFixed(2);
+    return Number(cents) === value ? cents : String(value);
+  };
   return [
     `date ${parsed.date}`,
     `calls ${parsed.values.calls}`,
     `talk ${parsed.values.talkTimeMinutes}`,
     `quotes ${parsed.values.policyQuotes}`,
     `SAI ${parsed.values.soldAllstateItems}`,
+    `Allstate premium ${premium(parsed.values.soldAllstatePremium)}`,
+    `Non-Allstate premium ${premium(parsed.values.soldNonAllstatePremium)}`,
     `households ${parsed.values.totalHouseholdsSold}`,
   ].join(" / ");
 }

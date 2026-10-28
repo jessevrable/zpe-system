@@ -52,6 +52,7 @@ async function openPlanning(evaluate, label) {
   if (!await evaluate('Boolean(document.querySelector(".activity-actions-popover"))')) {
     await evaluate('document.querySelector(".activity-actions-trigger").click();true');
   }
+  await waitFor(evaluate, `Boolean([...document.querySelectorAll('.activity-actions-popover button')].find(x=>x.textContent.trim()===${JSON.stringify(label)}))`, `${label} action is rendered`);
   await evaluate(`(()=>{[...document.querySelectorAll('.activity-actions-popover button')].find(x=>x.textContent.trim()===${JSON.stringify(label)}).click();return true;})()`);
   await waitFor(evaluate, 'Boolean(document.querySelector(".activity-planning-dialog .activity-planning-dates"))', `${label} complete calendar`);
 }
@@ -909,7 +910,7 @@ test("rendered zero-only input does not create an entered day or a saved row", b
   assert.deepEqual(await evaluate('window.__qaRuntimeErrors'), []);
 });
 
-test("a sub-half-dollar premium alone does not create a zero-only row before blur", browserTestOptions, async (t) => {
+test("a cent-precision premium remains positive Activity when its item field is cleared", browserTestOptions, async (t) => {
   if (!browserPath || typeof WebSocket === "undefined") return t.skip("Requires local Edge/Chrome and Node WebSocket support.");
   const { evaluate } = await launch(await getFixture(), "/", t);
   await evaluate(`(() => { const input=document.querySelector('.activity-month-row--today input[aria-label^="Sold Allstate Items"]');
@@ -923,8 +924,37 @@ test("a sub-half-dollar premium alone does not create a zero-only row before blu
     Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(input,'');
     input.dispatchEvent(new Event('input',{bubbles:true})); return true; })()`);
   await sleep(1250);
-  assert.equal(await evaluate('window.__qa.saves.length'), 0);
-  assert.equal(await evaluate('document.querySelector(".activity-month-row--today input[aria-label^=\\"SAI premium\\"]")?.value'), "0.4");
+  assert.ok(await evaluate('window.__qa.saves.length >= 1'));
+  assert.equal(await evaluate('Number(window.__qa.saves.at(-1).soldAllstatePremium)'), 0.4);
+  assert.equal(await evaluate('JSON.parse(localStorage.getItem("__qa_rows"))[0].values.soldAllstatePremium'), 0.4);
+  assert.deepEqual(await evaluate('window.__qaRuntimeErrors'), []);
+});
+
+test("premium cents survive autosave and reload, reject excess precision and recognize a cent-only amendment", browserTestOptions, async (t) => {
+  if (!browserPath || typeof WebSocket === "undefined") return t.skip("Requires local Edge/Chrome and Node WebSocket support.");
+  const { cdp, evaluate } = await launch(await getFixture(), "/", t);
+  await evaluate(`(() => { const input=document.querySelector('.activity-month-row--today input[aria-label^="Sold Allstate Items"]');
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(input,'1');
+    input.dispatchEvent(new Event('input',{bubbles:true}));return true;})()`);
+  const premium = '.activity-month-row--today input[aria-label^="SAI premium"]';
+  await waitFor(evaluate, `Boolean(document.querySelector(${JSON.stringify(premium)}))`, "premium detail field");
+  assert.equal(await evaluate(`document.querySelector(${JSON.stringify(premium)}).step`), "0.01");
+  const setPremium = async (value) => evaluate(`(() => { const input=document.querySelector(${JSON.stringify(premium)});
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(input,${JSON.stringify(value)});
+    input.dispatchEvent(new Event('input',{bubbles:true}));return true;})()`);
+  await setPremium("100.25");
+  await waitFor(evaluate, 'Number(window.__qa.saves.at(-1)?.soldAllstatePremium)===100.25', "cent value autosaved");
+  const savedCount = await evaluate('window.__qa.saves.length');
+  await setPremium("100.251");
+  await sleep(1200);
+  assert.equal(await evaluate('window.__qa.saves.length'), savedCount, "excess precision must not reach persistence");
+  assert.equal(await evaluate(`document.querySelector(${JSON.stringify(premium)}).value`), "100.251", "invalid input stays visible for correction");
+  await setPremium("100.26");
+  await waitFor(evaluate, 'Number(window.__qa.saves.at(-1)?.soldAllstatePremium)===100.26', "cent-only change saved");
+  await waitFor(evaluate, 'document.querySelector(".activity-save-dock span")?.textContent === "Saved"', "cent amendment settled");
+  await cdp("Page.reload", { ignoreCache: true });
+  await waitFor(evaluate, `document.querySelector(${JSON.stringify(premium)})?.value === "100.26"`, "cent value restored after reload");
+  assert.equal(await evaluate('JSON.parse(localStorage.getItem("__qa_rows"))[0].values.soldAllstatePremium'), 100.26);
   assert.deepEqual(await evaluate('window.__qaRuntimeErrors'), []);
 });
 
@@ -948,7 +978,8 @@ test("a late initial calendar read preserves active premium editing while explic
   await sleep(1250);
   assert.equal(await evaluate('document.activeElement?.getAttribute("aria-label")?.startsWith("SAI premium")'), true);
   assert.equal(await evaluate('document.activeElement?.value'), "0.4");
-  assert.equal(await evaluate('window.__qa.saves.length'), 0);
+  assert.ok(await evaluate('window.__qa.saves.length >= 1'));
+  assert.equal(await evaluate('Number(window.__qa.saves.at(-1).soldAllstatePremium)'), 0.4);
   await evaluate('document.querySelector("[data-nav-item=activity]").click();true');
   await waitFor(evaluate, 'document.activeElement?.matches(".activity-month-row--today input[aria-label^=Calls]")', "explicit Activity navigation still focuses Calls");
   assert.deepEqual(await evaluate('window.__qaRuntimeErrors'), []);
@@ -1715,6 +1746,11 @@ test("full Activity table keeps compact populated rows and uses the desktop scro
   assert.equal(await evaluate('localStorage.getItem("__qa_rows")'), savedRows, "layout and detail review preserve saved Activity");
   assert.equal(await evaluate('window.__qa.saves.length'), 0, "reviewing the compact table must not submit edits");
   await openPlanning(evaluate, "Add OOO");
+  assert.deepEqual(await evaluate('[...document.querySelectorAll(".activity-planning-options input[type=radio]")].map(x=>x.closest("label").textContent.trim())'),
+    ["Out all day", "Half day", "Partial day"]);
+  assert.equal(await evaluate('[...document.querySelectorAll(".activity-planning-dialog button")].some(x=>x.textContent === "Restore full day")'), false);
+  await evaluate('document.querySelector(\'.activity-planning-dialog input[type=radio][value="custom"]\').click();true');
+  assert.equal(await evaluate('document.querySelector(".activity-planning-dialog input[type=number]").value'), "");
   await choosePlanningDates(evaluate, ["2026-10-30"]);
   await setPlanningHours(evaluate, "2");
   for (const width of [1440, 1100]) {
@@ -1767,16 +1803,44 @@ test("availability popup validates two-hour days, cancel, future planning and du
   assert.equal(await evaluate('Object.values(window.__qaCalendar.availability)[0].workingHours'), 2);
   const boot = await evaluate('window.__qaCalendar.bootId');
   await cdp("Page.reload", { ignoreCache: true });
-  await waitFor(evaluate, `window.__qaCalendar?.bootId !== ${JSON.stringify(boot)} && Boolean(document.querySelector('.activity-actions-trigger'))`, "availability reload");
+  await waitFor(evaluate, `Boolean(window.__qaCalendar?.bootId) && window.__qaCalendar.bootId !== ${JSON.stringify(boot)} && document.readyState === "complete" && Boolean(document.querySelector('.activity-actions-trigger'))`, "availability reload");
   await openPlanning(evaluate, "Add OOO");
   assert.match(await evaluate(`document.querySelector('.activity-planning-dialog input[value="2026-10-20"]').closest('label').textContent`), /2 working hours/);
   await choosePlanningDates(evaluate, ["2026-10-20"]);
-  await evaluate('document.querySelector(\'.activity-planning-dialog input[type=radio][value="full"]\').click();true');
+  await clickDialog(evaluate, "Restore full day");
   await submitPlanning(evaluate, "Save availability");
   await waitFor(evaluate, 'Object.values(window.__qaCalendar.availability).find(x=>x.dateKey==="2026-10-20")?.version === 2', "explicit full-day restoration");
   assert.equal(await evaluate('Object.values(window.__qaCalendar.availability).find(x=>x.dateKey==="2026-10-20").workingHours'), 8);
   await closePlanning(evaluate);
   assert.ok(await evaluate(`document.querySelector('tr[data-activity-date="2026-10-22"] input').disabled`), "future Activity remains disabled");
+  assert.equal(await evaluate('window.__qa.saves.length'), 0);
+  assert.deepEqual(await evaluate('window.__qaRuntimeErrors'), []);
+});
+
+test("full-day restoration remains retryable after a lost response and authoritative refresh", browserTestOptions, async (t) => {
+  if (!browserPath || typeof WebSocket === "undefined") return t.skip("Requires local Edge/Chrome and Node WebSocket support.");
+  const { evaluate } = await launch(await getFixture(), "/?qaHolidayToday=1", t,
+    'document.activeElement?.getAttribute("aria-label") === "Activity actions"');
+  await openPlanning(evaluate, "Add OOO");
+  await choosePlanningDates(evaluate, ["2026-10-20"]);
+  await setPlanningHours(evaluate, "2");
+  await submitPlanning(evaluate, "Save availability");
+  await waitFor(evaluate, 'Boolean(document.querySelector(".activity-planning-success"))', "initial partial date saved");
+  await closePlanning(evaluate);
+  await openPlanning(evaluate, "Add OOO");
+  await choosePlanningDates(evaluate, ["2026-10-20"]);
+  await clickDialog(evaluate, "Restore full day");
+  await evaluate('window.__qaCalendar.writeMode="lost";true');
+  await submitPlanning(evaluate, "Save availability");
+  await waitFor(evaluate, 'document.querySelector(".activity-planning-error")?.textContent.includes("unconfirmed")', "lost restoration response");
+  await evaluate('window.dispatchEvent(new Event("focus"));true');
+  await waitFor(evaluate, 'document.querySelector(".activity-planning-dialog input[value=\\"2026-10-20\\"]")?.closest("label").textContent.includes("8 working hours")', "refresh observes restored hours");
+  assert.equal(await evaluate('document.querySelector(".activity-planning-dialog .august-button--primary").disabled'), false);
+  await evaluate('window.__qaCalendar.writeMode="ready";true');
+  await submitPlanning(evaluate, "Retry same request");
+  await waitFor(evaluate, 'Boolean(document.querySelector(".activity-planning-success"))', "same restoration acknowledged");
+  assert.equal(await evaluate('window.__qaCalendar.requests.at(-1).commandId===window.__qaCalendar.requests.at(-2).commandId'), true);
+  assert.equal(await evaluate('Object.values(window.__qaCalendar.availability)[0].version'), 2);
   assert.equal(await evaluate('window.__qa.saves.length'), 0);
   assert.deepEqual(await evaluate('window.__qaRuntimeErrors'), []);
 });
@@ -2084,7 +2148,7 @@ async function prepareFixture(outDir, source = entry) {
             : name === "navigation"
               ? 'export function usePathname(){return location.pathname;} export function useRouter(){return {push(href){window.__qa.routerPaths.push(href);history.pushState({},"",href);window.__qa.unmountOnNavigate?.();}}}'
             : name === "official-goals"
-              ? 'export function useOwnOfficialGoal(){return {state:{kind:"available"},officialGoal:{positionId:null,positionName:null,monthlyItems:null,daily:null,monthlySource:"UNCONFIGURED"},goal:undefined,dailyGoals:[],refresh:async()=>{}};} export function guardOwnOfficialGoalResult(_state,result){return result;} export function OwnOfficialGoalReadNotice(){return null;}'
+              ? 'export function useOwnOfficialGoal(){return {state:{kind:"available"},officialGoal:{positionId:null,positionName:null,monthlyItems:null,daily:null,monthlySource:"UNCONFIGURED"},goal:undefined,dailyGoals:[],refresh:async()=>{}};} export function useOwnOfficialGoalForMonth(month){const value=useOwnOfficialGoal();return {...value,state:{kind:"available",scope:{userId:"qa-user",agencyId:"qa-agency",repId:"qa-rep",date:new Date().toISOString().slice(0,10),month},ownGoal:value.officialGoal}};} export function guardOwnOfficialGoalResult(_state,result){return result;} export function OwnOfficialGoalReadNotice(){return null;}'
             : name === "auth"
               ? 'import React from "react";const repState={kind:"authenticated",context:{user:{id:"qa-user",agencyId:"qa-agency",displayName:"Synthetic User"},role:"REP",capabilities:["VIEW_OWN_ACTIVITY","EDIT_OWN_RECENT_ACTIVITY"]}};const adminState={kind:"authenticated",context:{user:{id:"admin-one",agencyId:"agency-one",displayName:"Admin One"},role:"ADMIN",capabilities:["VIEW_REP_ACTIVITY","AMEND_ACTIVITY"]}};export function useAuthSession(){React.useSyncExternalStore((notify)=>{window.addEventListener("qa-rep-change",notify);return ()=>window.removeEventListener("qa-rep-change",notify)},()=>window.__qa?.repId??"qa-rep");if(window.__qa?.adminMode)adminState.context.user.id=window.__qa.userId||"admin-one";return {state:window.__qa?.adminMode?adminState:repState};}export function resolveAuthenticatedPersonalRepContext(){return window.__qa?.adminMode?{kind:"protected"}:{kind:"resolved",context:{rep:{id:window.__qa?.repId??"qa-rep",displayName:"Synthetic Rep"}}};}export function AuthControls(){return React.createElement("button",{type:"button"},"Sign out");}export function ProtectedActivityAccess({children}){return children;}export function ProtectedPersonalAccess({children}){return children;}'
             : name === "personal"
@@ -2092,14 +2156,14 @@ async function prepareFixture(outDir, source = entry) {
             : name === "mvp"
               ? 'export const currentRep={id:"qa-rep",displayName:"Synthetic Rep"};export const currentRepMapping={id:"qa-mapping"};export const currentUser={id:"qa-user",displayName:"Synthetic User",assignedRoleKey:"REP"};export function getRoleByKey(){return {label:"Rep"}};export function getTeamForRep(){return {name:"Synthetic Team"}};'
             : name === "repository"
-              ? 'import {PRODUCTION_ACTIVITY_TRUTH_SLICE_BOUNDARY} from "./src/august-mvp-shell/activity/types";import {activityRowToFormValues} from "./src/august-mvp-shell/activity/validation";const rows=JSON.parse(localStorage.getItem("__qa_rows")||"[]");const available={kind:"available",detail:"Synthetic local read available."};const readStatus=/qaReadUnavailable/.test(location.search)?{kind:"protected",reason:"READ_FAILURE",detail:"Synthetic saved read unavailable."}:available;window.__qaReadStatus=readStatus;const repRows=()=>rows;export function officialActivityRowToFormValues(row){return activityRowToFormValues(row);}export function useActivityRepository(){return {durableStorageStatus:readStatus,listActivityRowsForRep:repRows,refreshActivityRows:async()=>({ok:true,rows}),createActivityRow:async({formValues})=>{window.__qa.saves.push(formValues);if(window.__qa.saveMode==="failure") return {ok:false,protectedReason:"WRITE_FAILURE",issues:[],message:"Synthetic failure"};if(window.__qa.saveMode==="delay") await new Promise(resolve=>window.__qa.finishSave=resolve);const values=Object.fromEntries(Object.entries(formValues).filter(([key])=>key!=="date"&&key!=="householdDetail").map(([key,value])=>[key,Number(value||0)]));const row={id:"qa-row-"+formValues.date,date:formValues.date,activityOwnerRep:{repId:"qa-rep",displayName:"Synthetic Rep"},actingUser:{userId:"qa-user",displayName:"Synthetic User"},values,householdDetail:formValues.householdDetail,detailCompletion:{soldAllstatePremiumProvided:false,soldNonAllstatePremiumProvided:false,householdDetailProvided:false},status:"PRODUCTION_OFFICIAL_ACCEPTED",storageMode:"FIRESTORE_FIRST_ACTIVITY_TRUTH_SLICE",productionPersistence:true,officialProductionPersistence:true,officialActivityState:true,sharedVisibleActivityState:false,feedsPersonalRepStats:true,feedsOfficialStats:false,feedsLeaderboard:false,feedsCompetitionStandings:false,feedsOperatingOverviewOfficialMetrics:false,feedsReportsOrExports:false,feedsCompensation:false,feedsCrmOrAllstate:false,sourceProvenance:{appLocalOnly:false,dogfoodMigrated:false},boundary:PRODUCTION_ACTIVITY_TRUTH_SLICE_BOUNDARY,updatedAt:new Date().toISOString(),createdAt:new Date().toISOString(),editCount:0};rows.push(row);localStorage.setItem("__qa_rows",JSON.stringify(rows));return {ok:true,row,trace:{},message:"Saved"};},updateActivityRow:async(_id,{formValues})=>{window.__qa.saves.push(formValues);const row=rows.find(item=>item.date===formValues.date);if(!row)return {ok:false,protectedReason:"MISSING_ACTIVITY_ROW",issues:[],message:"Missing"};if(window.__qa.saveMode==="failure")return {ok:false,protectedReason:"WRITE_FAILURE",issues:[],message:"Synthetic failure"};if(window.__qa.saveMode==="conflict")return {ok:false,protectedReason:"ACTIVITY_ROW_CONFLICT",issues:[],message:"Synthetic row conflict"};if(window.__qa.saveMode==="delay") await new Promise(resolve=>window.__qa.finishSave=resolve);row.values=Object.fromEntries(Object.entries(formValues).filter(([key])=>key!=="date"&&key!=="householdDetail").map(([key,value])=>[key,Number(value||0)]));row.householdDetail=formValues.householdDetail;row.editCount++;row.updatedAt=new Date().toISOString();localStorage.setItem("__qa_rows",JSON.stringify(rows));return {ok:true,row:{...row},trace:{},message:"Saved"};}};}'
+              ? 'import {PRODUCTION_ACTIVITY_TRUTH_SLICE_BOUNDARY} from "./src/august-mvp-shell/activity/types";import {activityRowToFormValues} from "./src/august-mvp-shell/activity/validation";const rows=JSON.parse(localStorage.getItem("__qa_rows")||"[]");const available={kind:"available",detail:"Synthetic local read available."};const readStatus=/qaReadUnavailable/.test(location.search)?{kind:"protected",reason:"READ_FAILURE",detail:"Synthetic saved read unavailable."}:available;window.__qaReadStatus=readStatus;const repRows=()=>rows;export function officialActivityRowToFormValues(row){return activityRowToFormValues(row);}export function useActivityRepository(){return {durableStorageStatus:readStatus,listActivityRowsForRep:repRows,refreshActivityRows:async()=>({ok:true,rows}),createActivityRow:async({formValues})=>{window.__qa.saves.push(formValues);if(window.__qa.saveMode==="failure") return {ok:false,protectedReason:"WRITE_FAILURE",issues:[],message:"Synthetic failure"};if(window.__qa.saveMode==="delay") await new Promise(resolve=>window.__qa.finishSave=resolve);const values=Object.fromEntries(Object.entries(formValues).filter(([key])=>key!=="date"&&key!=="householdDetail").map(([key,value])=>[key,Number(value||0)]));const row={id:"qa-row-"+formValues.date,date:formValues.date,activityOwnerRep:{repId:"qa-rep",displayName:"Synthetic Rep"},actingUser:{userId:"qa-user",displayName:"Synthetic User"},values,householdDetail:formValues.householdDetail,detailCompletion:{soldAllstatePremiumProvided:values.soldAllstatePremium>0,soldNonAllstatePremiumProvided:values.soldNonAllstatePremium>0,householdDetailProvided:formValues.householdDetail.trim().length>0},status:"PRODUCTION_OFFICIAL_ACCEPTED",storageMode:"FIRESTORE_FIRST_ACTIVITY_TRUTH_SLICE",productionPersistence:true,officialProductionPersistence:true,officialActivityState:true,sharedVisibleActivityState:false,feedsPersonalRepStats:true,feedsOfficialStats:false,feedsLeaderboard:false,feedsCompetitionStandings:false,feedsOperatingOverviewOfficialMetrics:false,feedsReportsOrExports:false,feedsCompensation:false,feedsCrmOrAllstate:false,sourceProvenance:{appLocalOnly:false,dogfoodMigrated:false},boundary:PRODUCTION_ACTIVITY_TRUTH_SLICE_BOUNDARY,updatedAt:new Date().toISOString(),createdAt:new Date().toISOString(),editCount:0};rows.push(row);localStorage.setItem("__qa_rows",JSON.stringify(rows));return {ok:true,row,trace:{},message:"Saved"};},updateActivityRow:async(_id,{formValues})=>{window.__qa.saves.push(formValues);const row=rows.find(item=>item.date===formValues.date);if(!row)return {ok:false,protectedReason:"MISSING_ACTIVITY_ROW",issues:[],message:"Missing"};if(window.__qa.saveMode==="failure")return {ok:false,protectedReason:"WRITE_FAILURE",issues:[],message:"Synthetic failure"};if(window.__qa.saveMode==="conflict")return {ok:false,protectedReason:"ACTIVITY_ROW_CONFLICT",issues:[],message:"Synthetic row conflict"};if(window.__qa.saveMode==="delay") await new Promise(resolve=>window.__qa.finishSave=resolve);row.values=Object.fromEntries(Object.entries(formValues).filter(([key])=>key!=="date"&&key!=="householdDetail").map(([key,value])=>[key,Number(value||0)]));row.householdDetail=formValues.householdDetail;row.detailCompletion={soldAllstatePremiumProvided:row.values.soldAllstatePremium>0,soldNonAllstatePremiumProvided:row.values.soldNonAllstatePremium>0,householdDetailProvided:formValues.householdDetail.trim().length>0};row.editCount++;row.updatedAt=new Date().toISOString();localStorage.setItem("__qa_rows",JSON.stringify(rows));return {ok:true,row:{...row},trace:{},message:"Saved"};}};}'
               : 'export default new Proxy({}, { get: (_target,key) => String(key) });',
           loader: "js", resolveDir: appDir,
         }));
       },
     }],
   });
-  writeFileSync(path.join(outDir, "style.css"), readFileSync(path.join(appDir, "src/app/globals.css")));
+  writeFileSync(path.join(outDir, "style.css"), readFileSync(path.join(appDir, "src/app/globals.css"), "utf8") + "\n" + readFileSync(path.join(appDir, "src/august-mvp-shell/stats/report-stats.css"), "utf8"));
   const weekendClock = 'if(new URLSearchParams(location.search).has("qaWeekendToday")){const NativeDate=Date;const fixed=Date.parse("2026-10-24T17:00:00Z");window.Date=class extends NativeDate{constructor(...args){super(...(args.length?args:[fixed]));}static now(){return fixed;}}}';
   const holidayClock = 'if(new URLSearchParams(location.search).has("qaHolidayToday")){const NativeDate=Date;const fixed=Date.parse("2026-10-21T17:00:00Z");window.Date=class extends NativeDate{constructor(...args){super(...(args.length?args:[fixed]));}static now(){return fixed;}}}';
   const lateMonthClock = 'if(new URLSearchParams(location.search).has("qaLateMonthToday")){const NativeDate=Date;const fixed=Date.parse("2026-10-30T17:00:00Z");window.Date=class extends NativeDate{constructor(...args){super(...(args.length?args:[fixed]));}static now(){return fixed;}}}';

@@ -1,9 +1,12 @@
 import { getActivityDirtyFields } from "./activity-request-lifetime";
 import type { PersonalActivityReadState } from "../stats/activity-read-state";
 import type { ActivityEntryFormValues, ActivityFieldKey, ActivityNumericFieldKey, ActivityValidationResult } from "./types";
-import { activityMetricFields, getFieldIssueMap, isBlankEquivalentNumericInput, normalizePremiumInput } from "./validation";
+import { activityMetricFields, getFieldIssueMap, hasCompletedPremiumInput, isBlankEquivalentNumericInput, normalizePremiumInput } from "./validation";
 
 const formatter = new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 });
+const premiumFormatter = new Intl.NumberFormat("en-US", {
+  style: "currency", currency: "USD", minimumFractionDigits: 2, maximumFractionDigits: 2,
+});
 
 export const activityFocusTodayEvent = "zpe:activity-focus-today";
 
@@ -71,7 +74,12 @@ function reviewValue(field: ActivityFieldKey, raw: string, invalid: boolean): st
   if (field === "date" || field === "householdDetail") return value;
   const numeric = Number(metric?.kind === "currency" ? normalizePremiumInput(value) : value);
   if (!Number.isFinite(numeric)) return value;
-  return `${metric?.kind === "currency" ? "$" : ""}${formatter.format(numeric)}`;
+  if (metric?.kind === "currency") {
+    // Existing stored precision is read as-is; only a new accepted input has
+    // the cents rule. A correction review must not round its prior value.
+    return hasCompletedPremiumInput(value) ? premiumFormatter.format(numeric) : `$${value}`;
+  }
+  return formatter.format(numeric);
 }
 
 export function getActivityReviewChanges({

@@ -40,14 +40,14 @@ test("clearing a positive count reviews it as blank", () => {
   assert.equal(change.after, "Not entered");
 });
 
-test("premium review uses the same whole-dollar normalization as submission", () => {
+test("premium review preserves the same cents as submission", () => {
   const baseline = { ...blank(), soldAllstatePremium: "15" };
   const values = { ...baseline, soldAllstatePremium: "1500.6" };
   const [change] = changes(baseline, values);
   const validation = validateActivityEntryForm(values, date);
-  assert.equal(change.before, "$15");
-  assert.equal(change.after, "$1,501");
-  assert.equal(validation.valid && validation.parsed.values.soldAllstatePremium, 1501);
+  assert.equal(change.before, "$15.00");
+  assert.equal(change.after, "$1,500.60");
+  assert.equal(validation.valid && validation.parsed.values.soldAllstatePremium, 1500.6);
 });
 
 test("a legacy zero premium is blank-equivalent rather than a new edit", () => {
@@ -74,7 +74,7 @@ test("negative and fractional counts retain the real explanatory validator messa
 test("an invalid premium is not rounded into a valid-looking review value", () => {
   const [change] = changes(blank(), { ...blank(), soldAllstatePremium: "-15.5" });
   assert.equal(change.after, "-15.5 (invalid)");
-  assert.equal(change.issue, "Sold Allstate Premium must be a non-negative whole-dollar amount.");
+  assert.equal(change.issue, "Sold Allstate Premium must be a non-negative amount with at most two decimal places.");
 });
 
 test("correcting a value clears its message without changing validation rules", () => {

@@ -22,11 +22,13 @@ test("zero-only input is not an entered draft, but clearing a saved positive val
   assert.deepEqual(getActivityDirtyFields({ ...empty, calls: "0", householdDetail: "Follow up" }, empty), ["householdDetail"]);
 });
 
-test("fractional premium uses its accepted whole-dollar value for dirty comparison", () => {
+test("premium dirty comparison preserves real cents and ignores equivalent formatting", () => {
   const empty = request.formValues;
-  assert.deepEqual(getActivityDirtyFields({ ...empty, soldAllstatePremium: "0.4" }, empty), []);
+  assert.deepEqual(getActivityDirtyFields({ ...empty, soldAllstatePremium: "0.4" }, empty), ["soldAllstatePremium"]);
   assert.deepEqual(getActivityDirtyFields({ ...empty, soldAllstatePremium: "1.4" },
-    { ...empty, soldAllstatePremium: "1" }), []);
+    { ...empty, soldAllstatePremium: "1" }), ["soldAllstatePremium"]);
+  assert.deepEqual(getActivityDirtyFields({ ...empty, soldAllstatePremium: "1.4000" },
+    { ...empty, soldAllstatePremium: "1.4" }), []);
   assert.deepEqual(getActivityDirtyFields({ ...empty, soldAllstatePremium: "1.6" },
     { ...empty, soldAllstatePremium: "1" }), ["soldAllstatePremium"]);
   assert.deepEqual(getActivityDirtyFields({ ...empty, soldAllstatePremium: "1.x" }, empty),

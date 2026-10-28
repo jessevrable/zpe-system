@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { selectOwnOfficialGoalMonth } from "../src/official-goals/own-goal-state";
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { resolve } from "node:path";
@@ -88,6 +89,7 @@ function routeFixture(context: AuthenticatedOperationalContext) {
     "../../../server/agency-setup/firestore-service": { AgencySetupError },
     "../../../server/agency-setup/performance-read-access": { canReadAgencyPerformance, currentPerformanceEditorAccess },
     "../../../server/agency-setup/personal-goal-read-access": {},
+    "../../../official-goals/own-goal-state": { selectOwnOfficialGoalMonth },
     "../../../server/agency-setup/performance-service": { PerformanceError,
       readAgencyActuals: async (requested: { agencyId: string }) => {
         calls.push(requested);

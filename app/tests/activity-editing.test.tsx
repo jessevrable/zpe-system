@@ -99,7 +99,7 @@ test("fractional counts and invalid premiums render their actual validator messa
   const selected = day(today, { calls: "1.5", soldAllstatePremium: "-15.5" });
   const html = renderToStaticMarkup(table([selected]));
   assert.ok(html.includes("Calls must be a whole non-negative number."));
-  assert.ok(html.includes("Sold Allstate Premium must be a non-negative whole-dollar amount."));
+  assert.ok(html.includes("Sold Allstate Premium must be a non-negative amount with at most two decimal places."));
   assert.ok(html.includes(`aria-describedby="${getActivityFieldIssueId(selected.repDateKey, "soldAllstatePremium")}"`));
 });
 
@@ -137,7 +137,7 @@ test("review treats clearing a positive value to zero as blank and retains other
   const html = renderToStaticMarkup(review([selected]));
   assert.ok(html.includes("Before: 12"));
   assert.ok(html.includes("After: Not entered"));
-  assert.ok(html.includes("After: $101"));
+  assert.ok(html.includes("After: $100.60"));
   assert.ok(html.includes("After: Synthetic household"));
 });
 
