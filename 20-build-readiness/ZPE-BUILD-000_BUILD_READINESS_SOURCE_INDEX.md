@@ -2,9 +2,9 @@ DOC_ID: ZPE-BUILD-000
 DOC_TITLE: Build Readiness Source Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 3.58
+VERSION: 3.59
 CREATED_DATE: 2026-05-20
-LAST_UPDATED: 2026-10-27
+LAST_UPDATED: 2026-10-28
 LAST_APPROVED: PENDING
 OWNER: Zimmerman Performance Engine
 
@@ -1071,6 +1071,9 @@ CURRENT_PATH: 20-build-readiness/ZPE-BUILD-087_AGENCY_SETUP_POSITIONS_GOALS_AND_
 ENTRY_STATUS: ACTIVE
 OWNERSHIP_SUMMARY: Existing scoped Setup/goals/actuals amendment with a proposed Home/calendar extension: compact read-only agency Home results, Setup-only actuals editing, shared People presentation and holiday/weekend Activity visibility, followed by separately invoked durable Rep projection working-date intent. Existing standard ADMIN, official Goals and shared own-goal rules remain. The extension requires separate source adoption and merge; agency numeric projections and historical pyramid/OOO changes remain excluded.
 PRIMARY_ROUTING_USE: Read B087 and its exact Time, Goals, authorization and page owners. After human-reviewed source merge, invoke each bounded runtime slice separately; this entry does not authorize runtime merge, deployment, migration or live writes. B087 retains its existing DOC_ID and implementation target.
+
+ROUTING_NOTE:
+For B060's proposed first calculated Stats package, read its exact bounded metric/display scope with COMP-002.DERIVED_METRIC_CALCULATION_SEMANTICS, the B087 Activity gear popups, availability lifetime/authority and atomic batch candidate, TIME-001 and GOALS-001. The owner resolved the standard as 8 working hours with proportional partial days; input precision/range and lifecycle safeguards are explicit candidate details for review. This local source proposal is not an adopted runtime target or permission to publish, merge, deploy or handle production data. Existing B060 future analytics and B087 preceding-package exclusions remain outside the expressly proposed extension.
 
 ---
 

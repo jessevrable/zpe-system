@@ -2,9 +2,9 @@ DOC_ID: ZPE-TIME-001
 DOC_TITLE: Operational Calendar, Period, and Workday Boundary Contract
 DOC_TYPE: CONTRACT
 STATUS: ACTIVE
-VERSION: 1.2
+VERSION: 1.3
 CREATED_DATE: 2026-06-03
-LAST_UPDATED: 2026-10-27
+LAST_UPDATED: 2026-10-28
 LAST_APPROVED: PENDING
 OWNER: Zimmerman Performance Engine
 
@@ -330,6 +330,9 @@ Lifecycle source consumes time primitives only when roster/rep status and time i
 
 SCOPED_HANDOFF:
 B087_GOAL_AND_POSITION_AMENDMENT owns the bounded official projection-calendar interpretation and its separation from Activity actuals. B087_PERMISSION_CATALOG_AND_SERVER_AUTHORITY owns the existing-permission read and calendar SET/REMOVE exception, including distinct calendar version, audit and idempotency state. These handoffs create no Activity row and do not change Activity correction/history, OOO, pyramid or private-planning authority.
+
+PROPOSED_STATS_AVAILABILITY_HANDOFF:
+Read the proposed B060 calculated Stats candidate and B087 availability extension for durable per-Rep date availability, scoped action authority and limited consumers; COMP-002 owns formulas and GOALS-001 owns full/half/OOO and the expressly proposed working-hours/8 capacity weights. This extension does not change agency holiday classification, automatically add a Rep working date or alter Activity truth. The eight-hour baseline is explicit owner direction, not a universal work schedule inferred by Time source. Existing historical pyramid and unlisted calendar consumers remain unchanged. Adoption and runtime invocation remain separate.
 
 ---
 

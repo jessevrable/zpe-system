@@ -2,9 +2,9 @@ DOC_ID: ZPE-GRAPH-002
 DOC_TITLE: Application Doctrine Dependency Map
 DOC_TYPE: SYSTEM_GRAPH
 STATUS: ACTIVE
-VERSION: 2.83
+VERSION: 2.84
 CREATED_DATE: 2026-05-18
-LAST_UPDATED: 2026-10-27
+LAST_UPDATED: 2026-10-28
 LAST_APPROVED: PENDING
 OWNER: Zimmerman Performance Engine
 
@@ -1329,6 +1329,9 @@ READ_FIRST:
 READ_NEXT:
 - 20-build-readiness/ZPE-BUILD-084_AGENCY_SETUP_RELIABLE_SETUP_AND_NO_HISTORY_DELETION_AMENDMENT.md as the ACTIVE scoped amendment to the preceding owners
 DESCRIPTION: Read the ACTIVE owners together with B084 for its declared complete-create, Save, workspace, safe-deactivation and default-closed command-only no-history deletion precedence. Its Activity user/Rep evidence and deletion fence preserve B073 normal writes and B075 smoke isolation. The critical topology below keeps current B077 workflows ACTIVE and models B084 atomic complete create and replay, versioned Save recovery, restricted command, and shared Activity/session fences as PLANNED until separately released. Source adoption supplies no independent implementation, merge, deployment, owner configuration or live-deletion approval.
+
+ROUTING_NOTE:
+Proposed calculated personal Stats routes from B060 to COMP-002 for formulas, OUTPUT-002 for protected output states, and the B087 candidate for Activity popups, atomic batches, durable scoped availability and current identity/agency authority. TIME-001 supplies date classification and GOALS-001 supplies the explicit working-hours/8 capacity contract alongside full/half/OOO meaning. Source adoption and separate implementation invocation remain required. No agency forecast, historical pyramid, broad authorization or runtime authority is inferred from this route.
 
 ---
 
