@@ -5,8 +5,8 @@ import test from "node:test";
 import type { Firestore } from "firebase-admin/firestore";
 import { NextRequest } from "next/server";
 import { providerBindingDocumentId, reservationDocumentId } from "../src/server/agency-setup/domain";
-import { parseWorkingCalendarCommand } from "../src/server/working-calendar/domain";
-import { isWorkingCalendarNonWorkingDate } from "../src/working-calendar/types";
+import { parseWorkingCalendarBatchCommand, parseWorkingCalendarCommand, WORKING_AVAILABILITY_POLICY } from "../src/server/working-calendar/domain";
+import { isWorkingCalendarHours, isWorkingCalendarNonWorkingDate } from "../src/working-calendar/types";
 import type { WorkingCalendarActor } from "../src/server/working-calendar/authority";
 
 const testRequire = createRequire(import.meta.url);
@@ -153,7 +153,7 @@ test("blank Add persists only separate calendar intent, exact-date holiday names
   assert.equal([...store.data.keys()].filter((path) => path.startsWith("zpeFirstActivityTruthSliceReps/")).length, 1);
   const snapshot = await read(store);
   assert.deepEqual(snapshot, { userId: "user-a", agencyId: "agency-a", repId: "rep-a", monthKey: "2026-10", today: "2026-10-27",
-    holidays: [{ dateKey: "2026-10-26", name: "Agency day" }], selections: [{ dateKey: "2026-10-24", selected: true, version: 1 }] });
+    holidays: [{ dateKey: "2026-10-26", name: "Agency day" }], selections: [{ dateKey: "2026-10-24", selected: true, version: 1 }], availability: [] });
   assert.equal(traceCount(store), 1);
 });
 
@@ -314,7 +314,7 @@ test("own mapping changes and malformed calendar data are protected, never empty
   const futureIntent = fixture();
   futureIntent.data.set(datePath("2026-10-31"), { agencyId: "agency-a", repId: "rep-a", dateKey: "2026-10-31",
     version: 1, selected: true, updatedAt: now.toISOString(), updatedByUserId: "user-a" });
-  await assert.rejects(() => read(futureIntent), /DATA_INVALID/);
+  assert.equal((await read(futureIntent)).selections[0].dateKey, "2026-10-31");
 });
 
 test("calendar own-Rep reads and writes require a current compatible locked assignment", async () => {
@@ -388,4 +388,179 @@ test("route rejects anonymous requests and untrusted mutations without provider 
     method: "POST", headers: { origin: "https://zpe-system-ajuiplwb6q-uc.a.run.app" }, body: JSON.stringify(command()),
   }));
   assert.equal(signedOut.status, 401);
+});
+
+const workingBatch = (overrides: Record<string, unknown> = {}) => ({ commandId: "batch-a", action: "SET_WORKING_DATES",
+  monthKey: "2026-10", entries: [{ dateKey: "2026-10-24", expectedVersion: null }, { dateKey: "2026-10-25", expectedVersion: null }], ...overrides });
+const availabilityBatch = (overrides: Record<string, unknown> = {}) => ({ commandId: "availability-a", action: "SET_AVAILABILITY",
+  monthKey: "2026-10", entries: [{ dateKey: "2026-10-27", expectedVersion: null, workingHours: 2 },
+    { dateKey: "2026-10-28", expectedVersion: null, workingHours: 4 }], ...overrides });
+const batchWrite = async (store: MemoryFirestore, input: unknown = workingBatch(), actor = rep, clock = now) =>
+  (await service).writeWorkingCalendarBatch(actor, input, store.asFirestore(), clock);
+const availabilityPath = (date = "2026-10-27", repId = "rep-a") => `${root}/repWorkingCalendars/${repId}/availabilityDates/${date}`;
+const availabilityTraces = (store: MemoryFirestore) => [...store.data.keys()].filter((key) => key.includes("/availabilityTrace/")).length;
+
+test("batch parser bounds one month, unique dates, expected absence and canonical hours without coercion", () => {
+  for (const hours of [0, 2, 4, 8, 0.01, 1.1, 7.99]) assert.equal(isWorkingCalendarHours(hours), true);
+  for (const hours of ["", "2", null, undefined, NaN, Infinity, -1, 8.01, 2.001, 0.1 + 0.2]) {
+    assert.equal(isWorkingCalendarHours(hours), false);
+    assert.throws(() => parseWorkingCalendarBatchCommand(availabilityBatch({ entries: [
+      { dateKey: "2026-10-27", expectedVersion: null, workingHours: hours }] })), /INVALID/);
+  }
+  for (const input of [workingBatch({ entries: [] }), workingBatch({ monthKey: "2026-13" }),
+    workingBatch({ entries: [{ dateKey: "2026-10-24", expectedVersion: undefined }] }),
+    workingBatch({ entries: [{ dateKey: "2026-10-24", expectedVersion: 0 }] }),
+    workingBatch({ entries: [{ dateKey: "2026-10-24", expectedVersion: null, workingHours: 2 }] }),
+    workingBatch({ entries: [{ dateKey: "2026-11-01", expectedVersion: null }] }),
+    workingBatch({ entries: [{ dateKey: "2026-10-24", expectedVersion: null }, { dateKey: "2026-10-24", expectedVersion: null }] }),
+    workingBatch({ monthKey: "2026-02", entries: [{ dateKey: "2026-02-30", expectedVersion: null }] }),
+    workingBatch({ agencyId: "agency-b" }), workingBatch({ repId: "../rep" })])
+    assert.throws(() => parseWorkingCalendarBatchCommand(input), /INVALID/);
+  assert.deepEqual(parseWorkingCalendarBatchCommand(workingBatch({ entries: [
+    { dateKey: "2026-10-25", expectedVersion: null }, { dateKey: "2026-10-24", expectedVersion: null }] })).entries.map((entry) => entry.dateKey),
+  ["2026-10-24", "2026-10-25"]);
+});
+
+test("monthly mixed changed/no-op batch is atomic and replay never repeats transitions", async () => {
+  const store = fixture(); await write(store);
+  const input = workingBatch({ entries: [{ dateKey: "2026-10-24", expectedVersion: 1 }, { dateKey: "2026-10-25", expectedVersion: null }] });
+  const result = await batchWrite(store, input);
+  assert.deepEqual(result, { ok: true, action: "SET_WORKING_DATES", monthKey: "2026-10", selections: [
+    { dateKey: "2026-10-24", selected: true, version: 1 }, { dateKey: "2026-10-25", selected: true, version: 1 }],
+  availability: [], changed: true, replayed: false });
+  assert.equal(traceCount(store), 2);
+  assert.deepEqual(await batchWrite(store, input), { ...result, changed: false, replayed: true });
+  const noOp = await batchWrite(store, workingBatch({ commandId: "all-noops", entries: [
+    { dateKey: "2026-10-24", expectedVersion: 1 }, { dateKey: "2026-10-25", expectedVersion: 1 }] }));
+  assert.equal(noOp.changed, false); assert.equal(traceCount(store), 2);
+});
+
+test("last-date version conflict or new ineligibility leaves all batch state, receipts and trace unchanged", async () => {
+  for (const last of [{ dateKey: "2026-10-25", expectedVersion: 1 }, { dateKey: "2026-10-27", expectedVersion: null }]) {
+    const store = fixture(); const before = store.snapshot();
+    await assert.rejects(() => batchWrite(store, workingBatch({ entries: [
+      { dateKey: "2026-10-24", expectedVersion: null }, last] })), /CONFLICT|INVALID/);
+    assert.equal(store.snapshot(), before);
+  }
+  for (const failure of ["before-commit", "second-write"] as const) {
+    const store = fixture(); const before = store.snapshot(); store.fail = failure;
+    await assert.rejects(() => batchWrite(store)); assert.equal(store.snapshot(), before);
+  }
+});
+
+test("lost batch response retries the whole immutable intent and command reuse with changed payload conflicts", async () => {
+  const store = fixture(); store.fail = "lost-response";
+  await assert.rejects(() => batchWrite(store)); assert.equal(traceCount(store), 2);
+  store.fail = undefined;
+  assert.equal((await batchWrite(store)).replayed, true); assert.equal(traceCount(store), 2);
+  const before = store.snapshot();
+  await assert.rejects(() => batchWrite(store, workingBatch({ entries: [{ dateKey: "2026-10-31", expectedVersion: null }] })), /CONFLICT/);
+  await assert.rejects(() => batchWrite(store, availabilityBatch({ commandId: "batch-a" })), /CONFLICT/);
+  assert.equal(store.snapshot(), before);
+});
+
+test("two-hour and future availability persist baseline/policy and restore Full day with distinct immutable history", async () => {
+  const store = fixture(); const activityBefore = store.data.get("zpeFirstActivityTruthSliceReps/rep-a/activityRows/2026-10-24");
+  await batchWrite(store, availabilityBatch());
+  assert.deepEqual((await read(store)).availability, [
+    { dateKey: "2026-10-27", workingHours: 2, standardHours: 8, version: 1 },
+    { dateKey: "2026-10-28", workingHours: 4, standardHours: 8, version: 1 }]);
+  assert.equal(store.data.get(availabilityPath())!.normalizationPolicy, WORKING_AVAILABILITY_POLICY);
+  const restore = availabilityBatch({ commandId: "restore", entries: [{ dateKey: "2026-10-27", expectedVersion: 1, workingHours: 8 }] });
+  await batchWrite(store, restore); assert.equal(availabilityTraces(store), 3);
+  assert.equal(store.data.get(availabilityPath() + "/availabilityTrace/2")!.eventType, "AVAILABILITY_SET");
+  assert.equal(((store.data.get(availabilityPath() + "/availabilityTrace/2")!.before) as Data).workingHours, 2);
+  await batchWrite(store, availabilityBatch({ commandId: "already-full", entries: [{ dateKey: "2026-10-27", expectedVersion: 2, workingHours: 8 }] }));
+  assert.equal(availabilityTraces(store), 3);
+  assert.deepEqual(store.data.get("zpeFirstActivityTruthSliceReps/rep-a/activityRows/2026-10-24"), activityBefore);
+});
+
+test("availability batch conflict saves none, missing markers read as empty, malformed normalization is protected", async () => {
+  const store = fixture(); assert.deepEqual((await read(store)).availability, []);
+  const before = store.snapshot();
+  await assert.rejects(() => batchWrite(store, availabilityBatch({ entries: [
+    { dateKey: "2026-10-27", expectedVersion: null, workingHours: 0 },
+    { dateKey: "2026-10-28", expectedVersion: 1, workingHours: 2 }] })), /CONFLICT/);
+  assert.equal(store.snapshot(), before);
+  await batchWrite(store, availabilityBatch());
+  for (const change of [{ standardHours: 10 }, { normalizationPolicy: "other" }, { workingHours: 2.001 }, { agencyId: "agency-b" }]) {
+    const value = store.data.get(availabilityPath())!; const original = structuredClone(value); Object.assign(value, change);
+    await assert.rejects(() => read(store), /DATA_INVALID/); store.data.set(availabilityPath(), original);
+  }
+});
+
+test("future calendar month is independently bounded and remove/re-add preserves saved availability and Activity", async () => {
+  const store = fixture();
+  await batchWrite(store, workingBatch({ entries: [{ dateKey: "2026-10-31", expectedVersion: null }] }));
+  await batchWrite(store, availabilityBatch({ entries: [{ dateKey: "2026-10-31", expectedVersion: null, workingHours: 2 }] }));
+  const availabilityBefore = structuredClone(store.data.get(availabilityPath("2026-10-31")));
+  await write(store, command({ action: "REMOVE", commandId: "remove-planned", dateKey: "2026-10-31", monthKey: "2026-10", expectedVersion: 1 }));
+  assert.deepEqual(store.data.get(availabilityPath("2026-10-31")), availabilityBefore);
+  await batchWrite(store, workingBatch({ commandId: "re-add-planned", entries: [{ dateKey: "2026-10-31", expectedVersion: 2 }] }));
+  assert.deepEqual(store.data.get(availabilityPath("2026-10-31")), availabilityBefore);
+  assert.equal((await read(store)).selections[0].version, 3);
+  const before = store.snapshot();
+  for (const input of [workingBatch({ monthKey: "2026-11", entries: [{ dateKey: "2026-11-01", expectedVersion: null }] }),
+    availabilityBatch({ monthKey: "2026-07", entries: [{ dateKey: "2026-07-27", expectedVersion: null, workingHours: 2 }] })])
+    await assert.rejects(() => batchWrite(store, input), /INVALID|FORBIDDEN/);
+  await assert.rejects(() => write(store, command({ dateKey: "2026-10-31", monthKey: "2026-09" })), /INVALID/);
+  assert.equal(store.snapshot(), before);
+  assert.ok(store.data.has("zpeFirstActivityTruthSliceReps/rep-a/activityRows/2026-10-24"));
+});
+
+test("availability never adds an unselected nonworking day; holiday eligibility changes abort the full add batch", async () => {
+  const store = fixture(); const before = store.snapshot();
+  await assert.rejects(() => batchWrite(store, availabilityBatch({ entries: [{ dateKey: "2026-10-26", expectedVersion: null, workingHours: 2 }] })), /INVALID/);
+  assert.equal(store.snapshot(), before);
+  store.data.get(root + "/performanceHolidays/2026-10-26")!.active = false;
+  const changed = store.snapshot();
+  await assert.rejects(() => batchWrite(store, workingBatch({ entries: [
+    { dateKey: "2026-10-24", expectedVersion: null }, { dateKey: "2026-10-26", expectedVersion: null }] })), /INVALID/);
+  assert.equal(store.snapshot(), changed);
+});
+
+test("batch authority rechecks legacy/current Admin, target agency/status and Rep own boundary", async () => {
+  for (const version of [1, 2]) {
+    const store = fixture(); store.data.get(`zpeAgencySetupRoleAssignments/${admin.userId}`)!.templateVersion = version;
+    await batchWrite(store, availabilityBatch({ repId: "rep-b" }), admin);
+    assert.equal((await read(store, admin, "rep-b")).availability.length, 2);
+    assert.equal(store.data.get(`zpeAgencySetupRoleAssignments/${admin.userId}`)!.templateVersion, version);
+    await assert.rejects(() => batchWrite(store, availabilityBatch({ commandId: "admin-no-personal" }), admin), /FORBIDDEN/);
+  }
+  for (const change of [{ agencyId: "agency-b" }, { operationalStatus: "TEST" }, { lifecycleStatus: "INACTIVE" }]) {
+    const store = fixture(); Object.assign(store.data.get("zpeOperationalReps/rep-b")!, change); const before = store.snapshot();
+    await assert.rejects(() => batchWrite(store, availabilityBatch({ repId: "rep-b" }), admin), /FORBIDDEN/);
+    assert.equal(store.snapshot(), before);
+  }
+  const store = fixture(); const before = store.snapshot();
+  await assert.rejects(() => batchWrite(store, availabilityBatch({ repId: "rep-b" })), /FORBIDDEN/);
+  store.data.get(`zpeAgencySetupRoleAssignments/${rep.userId}`)!.status = "INACTIVE";
+  await assert.rejects(() => batchWrite(store, availabilityBatch()), /FORBIDDEN/);
+  assert.equal(availabilityTraces(store), 0); assert.ok(before);
+});
+
+test("availability lost-response replay is narrow and mixed full/no-op changes create only real traces", async () => {
+  const store = fixture(); store.fail = "lost-response";
+  await assert.rejects(() => batchWrite(store, availabilityBatch())); store.fail = undefined;
+  const receipt = [...store.data].find(([path]) => path.startsWith(root + "/workingCalendarRequests/"))![1];
+  (receipt.result as Data).extra = "not public";
+  ((receipt.result as Data).availability as Data[])[0].extra = "not public";
+  const result = await batchWrite(store, availabilityBatch());
+  assert.equal(result.replayed, true); assert.equal("extra" in result, false);
+  assert.equal("extra" in result.availability[0], false); assert.equal(availabilityTraces(store), 2);
+  await batchWrite(store, availabilityBatch({ commandId: "mixed", entries: [
+    { dateKey: "2026-10-27", expectedVersion: 1, workingHours: 2 }, { dateKey: "2026-10-28", expectedVersion: 1, workingHours: 0 }] }));
+  assert.equal(availabilityTraces(store), 3);
+  const before = store.snapshot();
+  await assert.rejects(() => batchWrite(store, availabilityBatch({ entries: [{ dateKey: "2026-10-27", expectedVersion: 1, workingHours: 4 }] })), /CONFLICT/);
+  assert.equal(store.snapshot(), before);
+});
+
+test("calendar version exhaustion cannot commit an unsafe next version", async () => {
+  const store = fixture(); await batchWrite(store, availabilityBatch());
+  store.data.get(availabilityPath())!.version = Number.MAX_SAFE_INTEGER;
+  const before = store.snapshot();
+  await assert.rejects(() => batchWrite(store, availabilityBatch({ commandId: "overflow", entries: [
+    { dateKey: "2026-10-27", expectedVersion: Number.MAX_SAFE_INTEGER, workingHours: 4 }] })), /DATA_INVALID/);
+  assert.equal(store.snapshot(), before);
 });

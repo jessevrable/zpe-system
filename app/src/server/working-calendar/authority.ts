@@ -10,6 +10,7 @@ import { resolveAppAdmission } from "../auth/app-admission";
 import { resolveOperationalIdentity, type OperationalIdentityStore, type OperationalUser,
   type OperationalRep, type OperationalUserRepMapping } from "../auth/operational-identity";
 import { WorkingCalendarError, validCalendarId, validCalendarIdentityId } from "./domain";
+import { isWorkingCalendarMonthKey } from "../../working-calendar/types";
 
 export type WorkingCalendarActor = AgencySetupActor & { approvedEmail: string; role: "REP" | "ADMIN" };
 
@@ -70,11 +71,15 @@ function identityStore(tx: Transaction, db: Firestore): OperationalIdentityStore
 
 export async function assertWorkingCalendarAuthority(tx: Transaction, db: Firestore,
   actor: WorkingCalendarActor, targetRepId: string | undefined, writing: boolean, dateKey: string | undefined, now: Date,
+  selectedMonth?: string,
 ): Promise<string> {
   if (!validCalendarIdentityId(actor.userId) || !validCalendarIdentityId(actor.agencyId) || !actor.providerUid ||
     !actor.approvedEmail || (actor.role !== "REP" && actor.role !== "ADMIN")) throw new WorkingCalendarError("FORBIDDEN");
   const window = getActivityEditWindow(now);
-  if (!window || (writing && (!dateKey || !isCalendarDateKey(dateKey) || dateKey > window.today)))
+  if (!window || (writing && (!dateKey || !isCalendarDateKey(dateKey) ||
+    (selectedMonth === undefined ? dateKey > window.today :
+      !isWorkingCalendarMonthKey(selectedMonth) || selectedMonth > window.today.slice(0, 7) ||
+      dateKey.slice(0, 7) !== selectedMonth))))
     throw new WorkingCalendarError("INVALID");
   const deletedUser = await tx.get(db.collection(DELETED_USER_IDS).doc(actor.userId));
   if (deletedUser.exists) throw new WorkingCalendarError("FORBIDDEN");

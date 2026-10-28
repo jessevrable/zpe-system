@@ -24,7 +24,7 @@ const goal: RepGoal = {
   targetValue: 40, unit: "items", official: true, repEditable: false, mutationConnected: true, boundary: "synthetic",
 };
 const calendar: Extract<RepProjectionCalendarInput, { kind: "ready" }> = {
-  kind: "ready", monthKey: "2026-10", holidays: [{ dateKey: "2026-10-12" }], selections: [],
+  kind: "ready", availability: [], monthKey: "2026-10", holidays: [{ dateKey: "2026-10-12" }], selections: [],
 };
 function row(date: string, sai: number): ActivityOfficialRow {
   return { ...homeFixtureActivityRow, id: `projection-${date}`, date,
@@ -140,8 +140,8 @@ test("selected first weekend can project while unchanged weekday pace has no ela
   const month = getCurrentRepStatsPeriods(sunday).find((period) => period.kind === "month")!;
   const monthRows = [row("2026-11-01", 2)];
   const input = { goal: { ...goal, periodKey: "2026-11" }, monthPeriod: month, monthRows, now: sunday };
-  const noSelection = resolveSaiGoalProgress({ ...input, projectionCalendar: { kind: "ready", monthKey: "2026-11", holidays: [], selections: [] } });
-  const result = resolveSaiGoalProgress({ ...input, projectionCalendar: { kind: "ready", monthKey: "2026-11", holidays: [], selections: [{ dateKey: "2026-11-01", selected: true }] } });
+  const noSelection = resolveSaiGoalProgress({ ...input, projectionCalendar: { kind: "ready", availability: [], monthKey: "2026-11", holidays: [], selections: [] } });
+  const result = resolveSaiGoalProgress({ ...input, projectionCalendar: { kind: "ready", availability: [], monthKey: "2026-11", holidays: [], selections: [{ dateKey: "2026-11-01", selected: true }] } });
   assert.deepEqual(legacyOnly(result), resolveSaiGoalProgress(input));
   assert.equal(result.kind, "protected");
   if (noSelection.officialProjection?.kind === "protected") assert.equal(noSelection.officialProjection.reason, "NOT_COMPUTABLE");
@@ -153,11 +153,10 @@ test("selected first weekend can project while unchanged weekday pace has no ela
   }
 });
 
-test("cross-month, invalid dates and future intent cannot become ready projection counts", () => {
+test("cross-month and invalid dates cannot become ready projection counts", () => {
   const inputs = [
     { ...calendar, holidays: [{ dateKey: "2026-10-32" }] },
     { ...calendar, selections: [{ dateKey: "2026-09-30", selected: true }] },
-    { ...calendar, selections: [{ dateKey: "2026-10-17", selected: true }] },
   ];
   for (const input of inputs) {
     assert.equal(resolveRepProjectionWorkdays({ period: monthPeriod, now, calendar: input }).kind, "protected");
@@ -169,6 +168,15 @@ test("read mapping never reuses retained snapshots from failed or loading reads"
   assert.deepEqual(projectionCalendarInputFromRead({ status: "failed", snapshot }), { kind: "unavailable" });
   assert.deepEqual(projectionCalendarInputFromRead({ status: "loading", snapshot }), { kind: "loading" });
   assert.equal(projectionCalendarInputFromRead({ status: "ready", snapshot }).kind, "ready");
+});
+
+test("official projection excludes future and foreign-month actuals while retaining legacy arithmetic", () => {
+  const future = [...rows, row("2026-10-17", 500), row("2026-09-30", 500)];
+  const result = progress(calendar, future);
+  const baseline = progress(calendar);
+  assert.equal(result.officialProjection?.kind, "computed");
+  assert.deepEqual(result.officialProjection, baseline.officialProjection);
+  assert.deepEqual(legacyOnly(result), legacyOnly(progress(undefined, future)));
 });
 
 test("Home official projection displays calendar unavailability instead of the legacy forecast", () => {

@@ -1,5 +1,6 @@
 import type { ActivityOfficialRow } from "../activity/types";
 import type { RepGoal } from "../mvp-setup";
+import { getAgencyCalendarDate } from "../activity/agency-calendar";
 import { getWorkdayContext } from "./periods";
 import { computedRepStatsValue, protectedRepStatsValue, sumActivityRows } from "./metrics";
 import { resolveRepProjectionWorkdays, type RepProjectionCalendarInput } from "./projection-calendar";
@@ -10,6 +11,11 @@ type SaiTarget = {
   periodKey: string;
   targetValue: number;
 };
+
+export function calculateSaiBenchmark(actual: number, target: number) {
+  return { actual, target, remaining: Math.max(target - actual, 0),
+    percentToGoal: target > 0 ? actual / target : undefined };
+}
 
 type SaiTargetCopy = {
   missingLabel: string;
@@ -125,7 +131,8 @@ function resolveSaiTargetProgress({
         row.officialProductionPersistence === true,
     );
   const targetValue = target.targetValue;
-  const remaining = Math.max(targetValue - actual, 0);
+  const benchmark = calculateSaiBenchmark(actual, targetValue);
+  const remaining = benchmark.remaining;
 
   const expectedThroughToday =
     targetValue * (workdays.elapsedWorkdays / workdays.totalWorkdays);
@@ -139,7 +146,7 @@ function resolveSaiTargetProgress({
       samePeriod,
       target: targetValue,
       actual,
-      percentToGoal: targetValue > 0 ? actual / targetValue : undefined,
+      percentToGoal: benchmark.percentToGoal,
       remaining,
       expectedThroughToday,
       gapOrSurplus: actual - expectedThroughToday,
@@ -203,15 +210,17 @@ function resolveOfficialProjection({ goal, activityRowsProtected, monthPeriod, m
     return protectedRepStatsValue("NO_GOAL_CONFIGURED", "Not configured", "Official goal not configured");
   }
   if (!monthPeriod) return protectedRepStatsValue("PROTECTED_UNAVAILABLE", "Protected", "Protected");
-  if (monthRows.length === 0) return protectedRepStatsValue("NO_DATA", "NA", "Not entered", true);
+  const today = getAgencyCalendarDate(now);
+  const confirmedRows = monthRows.filter((row) => row.date <= today && row.date.slice(0, 7) === monthPeriod.key);
+  if (confirmedRows.length === 0) return protectedRepStatsValue("NO_DATA", "NA", "Not entered", true);
   const workdays = resolveRepProjectionWorkdays({ period: monthPeriod, now, calendar });
   if (workdays.kind === "protected") return workdays;
   if (workdays.value.totalWorkdays <= 0 || workdays.value.elapsedWorkdays <= 0) {
     return protectedRepStatsValue("NOT_COMPUTABLE", "Unavailable", "No elapsed projection workdays");
   }
-  const actual = sumActivityRows(monthRows).soldAllstateItems;
+  const actual = sumActivityRows(confirmedRows).soldAllstateItems;
   const projectedFinish = (actual / workdays.value.elapsedWorkdays) * workdays.value.totalWorkdays;
-  const productionActivityTruthSlice = monthRows.every((row) =>
+  const productionActivityTruthSlice = confirmedRows.every((row) =>
     row.storageMode === "FIRESTORE_FIRST_ACTIVITY_TRUTH_SLICE"
     && row.productionPersistence === true && row.officialProductionPersistence === true);
   return computedRepStatsValue({

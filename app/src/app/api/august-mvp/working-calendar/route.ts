@@ -4,7 +4,7 @@ import { AppAdmissionError } from "../../../../server/auth/app-admission";
 import { getSessionFailureHttpStatus, SessionVerificationError, ZPE_SESSION_COOKIE_NAME } from "../../../../server/auth/session";
 import { AgencySetupError } from "../../../../server/agency-setup/firestore-service";
 import { hasTrustedMutationOrigin } from "../../../../server/security/mutation-origin";
-import { readWorkingCalendar, writeWorkingCalendar } from "../../../../server/working-calendar/service";
+import { readWorkingCalendar, writeWorkingCalendar, writeWorkingCalendarBatch } from "../../../../server/working-calendar/service";
 import { WorkingCalendarError, validCalendarId } from "../../../../server/working-calendar/domain";
 import type { WorkingCalendarActor } from "../../../../server/working-calendar/authority";
 
@@ -48,6 +48,8 @@ export async function POST(request: NextRequest) {
   try {
     const context = await actor(request);
     const input: unknown = await request.json().catch(() => { throw new WorkingCalendarError("INVALID"); });
-    return response(await writeWorkingCalendar(context, input));
+    const action = input && typeof input === "object" && !Array.isArray(input) ? (input as { action?: unknown }).action : undefined;
+    return response(await (action === "SET_WORKING_DATES" || action === "SET_AVAILABILITY"
+      ? writeWorkingCalendarBatch(context, input) : writeWorkingCalendar(context, input)));
   } catch (error) { return failure(error); }
 }
