@@ -2,9 +2,9 @@ DOC_ID: ZPE-BUILD-086
 DOC_TITLE: Agency Admin Activity Review and Amendment
 DOC_TYPE: CHANGE
 STATUS: ACTIVE
-VERSION: 0.5
+VERSION: 0.6
 CREATED_DATE: 2026-10-22
-LAST_UPDATED: 2026-10-27
+LAST_UPDATED: 2026-10-28
 LAST_APPROVED: PENDING
 OWNER: Zimmerman Performance Engine
 
@@ -154,7 +154,7 @@ TARGET_RULE:
 Every selected affected rep must be resolved by the server as an ACTIVE OPERATIONAL non-TEST Rep in the ADMIN actor's agency. An inactive, test, missing, ambiguous, cross-agency or unauthorized target fails closed. A selected name, client rep ID, route, query string, cached session or visible row does not confer permission.
 
 SCOPED_HANDOFF:
-For the separate official projection-calendar read and SET/REMOVE exception, follow B087_PERMISSION_CATALOG_AND_SERVER_AUTHORITY with the current ADMIN actor, compatible scope, eligible same-agency target and nonfuture-date limits here. B087_GOAL_AND_POSITION_AMENDMENT controls calendar intent and projection effects. This pointer does not redefine calendar actions as Activity CREATE/AMEND, widen B086's Activity workflow or grant broader access.
+For the separate working-date and availability read/write exceptions, follow B087_PERMISSION_CATALOG_AND_SERVER_AUTHORITY with the current ADMIN actor, compatible scope and eligible same-agency target. B087's proposed bounded selected-month planning exception permits future calendar declarations only; it does not change the nonfuture Activity creation/amendment limits here. B087_GOAL_AND_POSITION_AMENDMENT controls calendar intent, availability and projection effects. This pointer does not redefine calendar actions as Activity CREATE/AMEND, widen B086's Activity workflow or grant broader access.
 
 ---
 

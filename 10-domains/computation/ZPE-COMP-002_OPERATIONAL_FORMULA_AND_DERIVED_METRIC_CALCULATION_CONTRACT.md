@@ -2,9 +2,9 @@ DOC_ID: ZPE-COMP-002
 DOC_TITLE: Operational Formula and Derived Metric Calculation Contract
 DOC_TYPE: CONTRACT
 STATUS: ACTIVE
-VERSION: 1.1
+VERSION: 1.2
 CREATED_DATE: 2026-06-04
-LAST_UPDATED: 2026-10-23
+LAST_UPDATED: 2026-10-28
 LAST_APPROVED: PENDING
 OWNER: Zimmerman Performance Engine
 
@@ -178,6 +178,30 @@ APPLIES_TO:
 STATEMENT: A derived metric must declare the business interpretation it represents before downstream source or implementation treats it as authoritative.
 RATIONALE: Calculation names such as pace, projection, gap, and surplus are ambiguous without semantic boundaries.
 ENFORCEMENT: Derived metric work that cannot identify the intended operational meaning must stop and request source clarification.
+
+REP_STATS_RECORDED_ANALYTICS_CANDIDATE:
+The following bounded formula proposal serves B060's first calculated Stats package after source adoption and a separate implementation invocation. It applies only to the same verified own Rep, agency, accepted Activity population and selected period. It does not adopt matched-sale conversion, shared official output, compensation, ranking, agency forecasts or new Activity metric meanings. The eight-hour standard and working-hours normalization are explicit owner direction, consumed from GOALS-001 rather than inferred from runtime or historical pyramid weights.
+
+RECORDED_PERIOD_POPULATION:
+Use the current accepted personal Activity population defined by B085 and the existing personal Stats source boundary, within Today, the current Monday-based week to date, or the current month to date, through the agency's current calendar date inclusively. Exclude drafts, optimistic/unconfirmed values, superseded or voided records and foreign Rep/agency contexts. Calendar eligibility and availability never remove accepted worked Activity from actuals. No entered Activity in a period stays Not entered, including preserved zero-only historical rows; do not create observed zero days from missing entries.
+
+ELAPSED_REP_AVAILABILITY:
+For every elapsed date in the selected period, resolve the scheduled Rep workdate population from B087: Monday-Friday excluding active dated agency holidays, plus that Rep's confirmed added non-working dates, deduplicated by date. Only an otherwise eligible date receives its goals-owned availability weight: declared working hours divided by the recorded standard of 8 hours. Normal full day is 8 hours/1.0, the Half day shortcut is 4 hours/0.5, full-day OOO is 0 hours/0.0, and a 2-hour day is 0.25. This is working-hour capacity, not historical weekend pyramid weighting. An availability marker never adds an unselected weekend or holiday or changes the agency calendar. Sum these date weights for the denominator. A successfully verified availability read with no marker means normal scheduled capacity; a failed, invalid, incomplete-range or unresolved read is not an empty marker list and protects dependent calculations. Missing Activity does not remove the date or imply OOO, no work or an observed zero. WTD across months requires the complete calendar and availability range, not only the current month's snapshot. Preserve the declaration's recorded normalization context; do not reinterpret historical values through a future baseline change.
+
+RECORDED_DAILY_RATES:
+For Calls, Policy Quotes, Talk Time Minutes, Sold Policies, Sold Allstate Items and Sold Non-Allstate Items separately, recorded daily rate equals the recorded period metric total divided by elapsed Rep availability. With entered Activity and positive capacity, a target metric recorded as zero may yield a recorded zero. With no entered Activity preserve Not entered; with zero capacity preserve not computable, even when actuals exist. Availability uncertainty protects only capacity-dependent outputs, not separately verified raw actual totals or unrelated ratios.
+
+RECORDED_EFFICIENCY_AND_MIX:
+Talk minutes per call equals total Talk Time Minutes divided by total Calls. Calls per sold policy equals total Calls divided by total Sold Policies. SAI item share equals 100 times total Sold Allstate Items divided by the sum of total Sold Allstate Items and total Sold Non-Allstate Items. Each uses pooled period totals before division and requires a positive denominator. These are recorded period relationships or item mix, not matched opportunity conversion, contact duration, quote close rate, bundle qualification or causal attribution. Do not relabel items as policies or households.
+
+RECORDED_PREMIUM_PER_ITEM:
+Compute Allstate premium per Allstate item and Non-Allstate premium per Non-Allstate item independently. The numerator is the sum of the corresponding recorded premium and the denominator is the corresponding item total for the same accepted period rows. Before pooling, any row with positive corresponding items but missing/unprovided premium detail, or positive corresponding premium with zero corresponding items, makes that lane's period ratio Incomplete. Do not silently omit unmatched rows, treat absent premium as zero, merge lanes or infer annualization. For a verified complete lane, require a positive item denominator; a zero denominator is unavailable. This introduces no new manual Activity field or completion claim.
+
+MONTHLY_OFFICIAL_SAI_BENCHMARK:
+Reuse the server-resolved own-Rep monthly SAI goal, current monthly accepted SAI actual and existing target/no-data protections. Attainment equals 100 times actual divided by goal only when the goal is positive. Remaining equals max(goal minus actual, 0). An explicit zero goal is resolved and distinct from missing; its percentage remains unavailable. The proposed B087 availability extension feeds the same official Home/Stats projected finish: actual divided by elapsed Rep availability times total planned monthly Rep availability, with the existing current-month, today-inclusive cutoff, goal prerequisite and output formatting. Total planned capacity includes confirmed future calendar declarations; elapsed capacity includes only arrived eligible dates through agency today, and future Activity never contributes. Retain full intermediate precision. This explicit consumer extension does not change legacy expected pace, needed-rate, private planning, daily pyramid targets or historical pyramid eligibility, weights, hits or streaks. No day/week goal is invented from a monthly target.
+
+RECORDED_ANALYTICS_PRECISION_AND_COVERAGE:
+Never average daily ratios or percentages. New rates and percentages display one decimal and currency per item two decimals, rounding only the final display to nearest with halves away from zero. Existing goal-output formatting remains unchanged. Use accessible tooltips for formula, window/cutoff, weighted capacity, entered-date coverage and incomplete premium details. Label missing entered dates as missing reporting, never verified no activity. Entered-date coverage is a reporting signal only: even an entered row for every date cannot prove that every metric was fully reported. No current Activity input distinguishes every omitted metric from a deliberately entered zero. A stale, unavailable or unauthorized source protects the affected value; display formatting must not fabricate a number.
 
 ---
 

@@ -2,9 +2,9 @@ DOC_ID: ZPE-GOALS-001
 DOC_TITLE: Goals and Targets Boundary Contract
 DOC_TYPE: CONTRACT
 STATUS: ACTIVE
-VERSION: 1.2
+VERSION: 1.3
 CREATED_DATE: 2026-05-21
-LAST_UPDATED: 2026-10-27
+LAST_UPDATED: 2026-10-28
 LAST_APPROVED: PENDING
 OWNER: Zimmerman Performance Engine
 
@@ -575,6 +575,9 @@ ENFORCEMENT: Future pyramid computation must require full pyramid item target va
 
 SCOPED_AMENDMENT:
 B087_GOAL_AND_POSITION_AMENDMENT supplies the bounded official projection-calendar exception to the default weekend and agency-holiday weights above. It defines separate agency and Rep projection-date populations and explicit Rep added-date inclusion. Follow that owning section without changing this document's ELIGIBLE_PYRAMID_DAY_RULES, OOO or half-day interpretation, official goal values, historical pyramid behavior or private planning. Calendar selection and removal do not determine which accepted Activity contributes to actuals.
+
+PROPOSED_STATS_AVAILABILITY_HANDOFF:
+The separately reviewed B060/B087 calculated Stats candidate proposes consuming full-day, partial-day and OOO capacity for recorded daily rates and shared official projected finish. Jesse explicitly chose 8 working hours as the standard full day and proportional partial availability, including common 2-hour days. For these named consumers only, weight equals declared working hours divided by the recorded standard of 8: full day 8/1.0, Half day shortcut 4/0.5, OOO 0/0.0 and 2 hours/0.25. B087 defines the proposed 0-8 input range, precision and durable declaration safeguards. Apply availability only to otherwise eligible Rep dates, preserving agency-versus-Rep calendar separation, official goals and full daily pyramid target values. Do not backfill declarations from Activity, rewrite existing selections or reinterpret historical values through a later normalization baseline. No historical pyramid eligibility, weighting, hit or streak implementation change follows from this proposal.
 
 ---
 

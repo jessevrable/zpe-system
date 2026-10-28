@@ -2,9 +2,9 @@ DOC_ID: ZPE-REGISTRY-4
 DOC_TITLE: Authority Lane Routing Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 1.17
+VERSION: 1.18
 CREATED_DATE: 2026-05-18
-LAST_UPDATED: 2026-10-27
+LAST_UPDATED: 2026-10-28
 LAST_APPROVED: PENDING
 OWNER: Zimmerman Performance Engine
 
@@ -770,7 +770,7 @@ READ_VERIFY_WITH:
 - 10-domains/goals/ZPE-GOALS-001_GOALS_AND_TARGETS_BOUNDARY_CONTRACT.md when goal-specific weighted workday use, eligible pyramid day logic, or period-goal behavior is affected.
 - 02-vocabulary/ZPE-VOCAB-2_OPERATIONAL_STATE_AND_AUTHORITY_VOCABULARY.md
 ANSWER_LIMIT:
-Explain temporal classification separately from action authority. Time source defines calendar, OOO, close-window, late-entry-window, reset-boundary, and temporal handoff semantics. Authorization source controls who may act. Do not treat OOO as HR approval, PTO approval, payroll approval, attendance tracking, or manager approval. After separate adoption and merge, B087 explicitly maps own nonfuture recent calendar Add/remove to EDIT_OWN_RECENT_ACTIVITY with VIEW_OWN_ACTIVITY and eligible selected-Rep nonfuture calendar Add/remove to same-agency ADMIN AMEND_ACTIVITY with VIEW_REP_ACTIVITY. Calendar intent is separate from Activity creation/amendment and requires its own versioned audit; no Manager expansion, future Activity or implementation authority follows.
+Explain temporal classification separately from action authority. Time source defines calendar, OOO, close-window, late-entry-window, reset-boundary, and temporal handoff semantics. Authorization source controls who may act. Do not treat OOO as HR approval, PTO approval, payroll approval, attendance tracking, or manager approval. After separate adoption and merge, B087 explicitly maps own working-date/availability writes to EDIT_OWN_RECENT_ACTIVITY with VIEW_OWN_ACTIVITY and eligible selected-Rep writes to same-agency ADMIN AMEND_ACTIVITY with VIEW_REP_ACTIVITY; scoped reads require only the applicable VIEW right. Its proposed selected-month planning exception permits future calendar declarations, while retaining the own past-edit cutoff and current ADMIN target boundaries. Calendar intent and availability remain separate from Activity creation/amendment and require their own versioned audit. No Manager expansion, future Activity or implementation authority follows.
 
 AUTHORITY_LANE_ROUTE:
 ROUTE_ID: ALR_GOAL_MUTATION_AND_PLANNING_TARGET_AUTHORITY

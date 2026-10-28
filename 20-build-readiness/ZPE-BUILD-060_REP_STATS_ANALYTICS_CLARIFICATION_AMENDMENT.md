@@ -2,9 +2,9 @@ DOC_ID: ZPE-BUILD-060
 DOC_TITLE: Rep Stats Analytics Clarification Amendment
 DOC_TYPE: CHANGE
 STATUS: ACTIVE
-VERSION: 0.2
+VERSION: 0.3
 CREATED_DATE: 2026-06-25
-LAST_UPDATED: 2026-10-27
+LAST_UPDATED: 2026-10-28
 LAST_APPROVED: PENDING
 OWNER: Zimmerman Performance Engine
 
@@ -626,6 +626,21 @@ Computation/output source owns formulas, windows, denominators, rounding, freshn
 COMPLEX_OUTPUT_RULE:
 B060 does not define executable formulas, official formula engines, chart formulas, trend formulas, conversion formulas, close-ratio formulas, advanced analytics algorithms, projection engines, coaching recommendations, or next-action recommendations.
 
+FIRST_CALCULATED_STATS_SOURCE_CANDIDATE:
+In the verified parent task 01a173bb-a619-7048-809d-a0826a5b50e1, Jesse selected recorded output per elapsed scheduled Rep workday, then explicitly set 8 hours as standard and requested partial days including 2 working hours. Missing Activity dates remain scheduled capacity; full-day OOO removes that capacity and declared working hours reduce it proportionally. This local source proposal is not adopted source, implementation execution or publication permission. Formula ownership stays in COMP-002; calendar and availability lifetime/authority hand off to the proposed bounded B087 extension, using TIME-001 and GOALS-001 primitives.
+
+FIRST_CALCULATED_STATS_DISPLAY:
+The proposed first package shows recorded daily rates for Calls, Quotes, Talk Minutes, Sold Policies, SAI and Non-SAI; recorded talk minutes per call and calls per sold policy; separate Allstate and Non-Allstate premium per item; SAI item share; and the existing monthly official SAI goal attainment, remaining and projected finish. Reuse raw totals and official goal resolution rather than rebuilding either store. One Today / WTD / MTD selector and Activity / Production grouping organize this desktop-first surface. These controls are proposed changes, not a claim that current runtime already has them. The monthly goal context remains explicitly monthly when another period is selected. Formula, cutoff and coverage belong in concise accessible tooltips, not repeated page prose. Stats does not edit official goals or the private planner and gains no selected-Rep or cross-agency analytics scope.
+
+AVAILABILITY_PREREQUISITE_AND_RESOLVED_OWNER_DIRECTION:
+Current runtime has no OOO/partial-day editor or durable availability input; its saved working-date intent is not an availability record. The proposed package therefore needs usable, confirmed, durable availability entry and readback before it can claim availability-adjusted rates. Jesse resolved the previous product choice: standard full day 8 working hours, proportional partial days, OOO 0, and a Half day shortcut of 4 hours. The resulting weight is working hours divided by 8. The bounded candidate proposes validated working hours from 0 through 8 inclusive, up to two decimal places, no silent rounding or clipping and no capacity above 1.0. Full-day restoration is explicit and auditable. These precision/range bounds are reviewable source proposals, not pre-existing runtime rules. Agency forecast cutoff remains a separate unresolved policy.
+
+FIRST_PACKAGE_EXCLUSIONS:
+Quote close rates, items-per-quote close-rate labels, bundle percentage, household matching/deduplication, referral conversion, new manual production tracking, YTD/history expansion, charts/achievements, agency forecasts, scoring and compensation remain deferred. Agency forecast numerator/cutoff is separate and does not block personal Stats. Availability entry is a personal calendar declaration, not HR/PTO/payroll/attendance approval. Source adoption, runtime invocation, PR publication, merge, live access and release retain their separate required decisions.
+
+RESOLVED_FUTURE_CALENDAR_PLANNING_DIRECTION:
+Jesse explicitly confirmed advance OOO, partial-day and working weekend/holiday declarations within the selected month in verified parent task 01a173bb-a619-7048-809d-a0826a5b50e1, owner message Sentinel_731d427a64148191a1cb045a7cd95473. The requested popup displays the complete selected-month weekend/holiday candidate list and allows future calendar declarations under the bounded B087 exception. Confirmed future selections and availability contribute to total planned monthly Rep capacity; elapsed capacity includes only arrived dates through agency today. Future calendar records never create Activity rows, add future actuals to a numerator or enable future calls/production entry. This product answer does not authorize source publication, adoption/merge, runtime execution or release.
+
 ---
 
 SECTION_ID: TRUSTED_NUMBERS_SURFACE_BOUNDARY
@@ -674,6 +689,9 @@ Rep Stats does not define formulas, algorithms, denominators, smoothing, weighti
 
 AMENDMENT_HANDOFF:
 Read B087_GOAL_AND_POSITION_AMENDMENT for the bounded saved Rep projection-calendar handoff and its explicitly affected monthly projection output. Unlisted monthly pace outputs retain their existing methodology; this pointer changes no OOO handling, historical pyramid treatment, private-planner calculation, other denominator or rounding rule. Agency projection availability remains separately controlled by B087_AGENCY_ACTUALS_AMENDMENT and is not supplied by the Rep calendar.
+
+CALCULATED_STATS_CANDIDATE_HANDOFF:
+For this proposed first calculated package, read COMP-002.DERIVED_METRIC_CALCULATION_SEMANTICS for the exact recorded-rate, efficiency, mix, premium, goal and missingness formulas, and B087_GOAL_AND_POSITION_AMENDMENT plus B087_PERMISSION_CATALOG_AND_SERVER_AUTHORITY for the proposed availability extension. The older B087 projection-only restriction describes its preceding delivery; this candidate expands only the explicitly listed new Stats rates and shared official projected finish after adoption. All unlisted consumers retain their current methods. Existing OUTPUT-002 protections remain authoritative; an entered date is not a complete metric report.
 
 ---
 
@@ -890,6 +908,20 @@ ACCEPTANCE_CRITERIA:
 
 VALIDATION_STATEMENT:
 This amendment is valid when future AI sessions route Rep Stats analytics claims through B058 plus B060, treat Goals planning work as B059-owned, and refuse to treat analytics clarification as implementation, formula, workflow, output, leaderboard, compensation, report/export, CRM, Allstate, approval, merge, or auto-merge authority.
+
+FIRST_CALCULATED_STATS_SYNTHETIC_ACCEPTANCE:
+- 120 recorded calls over three elapsed full scheduled dates, with Activity on two dates, yields 40.0 recorded calls per workday and truthful missing reporting; it does not yield 60.0 by dropping the missing date.
+- Two full dates, one explicit half date, one missing full date and one OOO date yield 3.5 elapsed weighted workdays. A failed availability read protects the rate; a confirmed empty marker set uses normal scheduled capacity.
+- Worked OOO/holiday/weekend Activity remains in actuals. An unselected non-working date contributes no capacity; a selected date contributes once and only to its Rep. All elapsed capacity zero preserves actuals but makes rates/projection not computable.
+- No entered rows remains Not entered. A positive entered metric with zero recorded Calls can yield 0.0 recorded calls per workday with positive capacity; zero-only stored history is not converted to entered Activity.
+- Missing premium for positive items, and premium without corresponding items, protect only the affected lane's premium/item ratio. The complete opposite lane remains calculable; pooled ratios are not averages of daily ratios.
+- WTD spanning two months reads both scoped calendar/availability ranges. Reload, month rollover, changed Rep/agency, stale response, concurrent edits, retry and failed reads preserve correct context and protected states.
+- Missing/zero/achieved goal, no Activity and zero capacity stay distinct. Goal stores, raw totals, historical pyramid, legacy pace/needed-rate, private planner and agency forecast behavior remain unchanged except for the expressly adopted availability input to shared official projected finish.
+- Full desktop renders verify readable totals/rates, one period selector, Activity/Production grouping, accessible tooltips and keyboard operation without unnecessary explanatory prose or production-data tests.
+- An explicit 2-hour day contributes 0.25 and the 4-hour shortcut contributes 0.5. Validate 0, 0.01, 2, 2.5, 4, 7.75 and 8; reject blank, nonfinite, negative, over-8 and excess-precision hours without silently changing input. A future normalization policy cannot reinterpret stored declaration context.
+- Activity gear contains only the two named entry items and no long date list. Both popups preserve keyboard/focus and correct month/Rep scope. Weekend/holiday checklist includes visible saved/draft dates, deduplicates weekend holidays and never infers selection from metrics.
+- Multi-date availability and working-date Add each save atomically for one verified Rep/month. One invalid or conflicted date saves none; lost-response retry replays the same whole batch; context changes cannot attach its result to another Rep/month. Activity, drafts and independent calendar declarations survive cancellation, reload, failed save, selection removal and re-add.
+- A future OOO/2-hour date and an added future weekend/holiday adjust only total planned monthly Rep capacity until their dates arrive. Elapsed daily-rate denominators and recorded actuals remain unchanged before arrival. At agency-date rollover the saved weight enters elapsed capacity exactly once; future calls/production saves remain rejected throughout. Future date visibility does not authorize Activity input, create a zero row or infer reporting completion.
 
 ---
 

@@ -2,9 +2,9 @@ DOC_ID: ZPE-AUTH-004
 DOC_TITLE: Role Template, Custom Role, Permission Scope, and Dependency Boundary Contract
 DOC_TYPE: CONTRACT
 STATUS: ACTIVE
-VERSION: 0.11
+VERSION: 0.12
 CREATED_DATE: 2026-06-26
-LAST_UPDATED: 2026-10-27
+LAST_UPDATED: 2026-10-28
 LAST_APPROVED: PENDING
 OWNER: Zimmerman Performance Engine
 
@@ -1448,7 +1448,7 @@ PERMISSION_ENTRY:
 PERMISSION_ID: VIEW_OWN_ACTIVITY
 LABEL: View Own Activity
 ACTION_TYPE: VIEW
-GRANTS: Allows viewing own Activity rows. B087_PERMISSION_CATALOG_AND_SERVER_AUTHORITY supplies the bounded own-Rep official projection-calendar read interpretation under this existing permission; read authority alone does not permit calendar SET/REMOVE.
+GRANTS: Allows viewing own Activity rows. B087_PERMISSION_CATALOG_AND_SERVER_AUTHORITY supplies the bounded own-Rep calendar/availability read interpretation, including authorized future calendar declarations inside the verified selected month. Read authority alone does not permit calendar or availability writes.
 DOES_NOT_GRANT: Other-rep Activity rows, Activity amendment, audit access, Household Detail elevated review, reports, or exports.
 ALLOWED_SCOPES:
 - OWN_REP
@@ -1462,7 +1462,7 @@ PERMISSION_ENTRY:
 PERMISSION_ID: VIEW_REP_ACTIVITY
 LABEL: View Rep Activity
 ACTION_TYPE: VIEW
-GRANTS: Allows viewing selected/scoped rep Activity rows. B087_PERMISSION_CATALOG_AND_SERVER_AUTHORITY supplies the bounded official projection-calendar read interpretation only for the B086 same-agency ADMIN overlay, without expanding MANAGER, VIEWER or custom-role access; read authority alone does not permit calendar SET/REMOVE.
+GRANTS: Allows viewing selected/scoped rep Activity rows. B087_PERMISSION_CATALOG_AND_SERVER_AUTHORITY supplies the bounded calendar/availability read interpretation only for the B086 same-agency ADMIN overlay, including authorized future calendar declarations inside the verified selected month, without expanding MANAGER, VIEWER or custom-role access. Read authority alone does not permit calendar or availability writes.
 DOES_NOT_GRANT: Activity amendment, correction management, audit access, exports, reports, or selected-rep permission scope.
 ALLOWED_SCOPES:
 - OWN_REP
@@ -1479,7 +1479,7 @@ PERMISSION_ENTRY:
 PERMISSION_ID: EDIT_OWN_RECENT_ACTIVITY
 LABEL: Edit Own Recent Activity
 ACTION_TYPE: EDIT
-GRANTS: Allows editing own current-month plus previous-two-calendar-month Activity rows where Activity source allows. B087_PERMISSION_CATALOG_AND_SERVER_AUTHORITY supplies the bounded own-Rep official projection-calendar SET/REMOVE exception within that existing recent self-edit window and nonfuture-date boundary. Calendar changes require distinct calendar version, audit and idempotency state and are not Activity CREATE/AMEND operations.
+GRANTS: Allows editing own current-month plus previous-two-calendar-month Activity rows where Activity source allows. B087_PERMISSION_CATALOG_AND_SERVER_AUTHORITY supplies the bounded own-Rep working-date SET/REMOVE and availability declaration exception, preserving the existing past self-edit cutoff while permitting advance calendar declarations only inside the verified selected month. This calendar-only exception never permits future Activity. Calendar and availability changes require distinct version, audit and idempotency state and are not Activity CREATE/AMEND operations.
 DOES_NOT_GRANT: Older Activity amendment, other-rep Activity edit, correction workflow management, audit access, reports, or exports.
 ALLOWED_SCOPES:
 - OWN_REP
@@ -1493,7 +1493,7 @@ PERMISSION_ENTRY:
 PERMISSION_ID: AMEND_ACTIVITY
 LABEL: Amend Activity
 ACTION_TYPE: AMEND
-GRANTS: Allows future amendment/correction of Activity rows beyond self-edit boundary where Activity source allows. B086's separately adopted scoped exception also permits an authorized ADMIN to create one expected-absent eligible nonfuture same-agency Rep day under the same high-risk permission, with distinct CREATE trace; the permission label and ACTION_TYPE do not redefine that CREATE as an amendment. B087_PERMISSION_CATALOG_AND_SERVER_AUTHORITY supplies a separate official projection-calendar SET/REMOVE exception only for a currently authorized B086 ADMIN with ALL_REPS scope within the actor's agency, preserving B086 target and nonfuture-date limits. Calendar changes require distinct calendar version, audit and idempotency state and are not Activity CREATE/AMEND operations.
+GRANTS: Allows future amendment/correction of Activity rows beyond self-edit boundary where Activity source allows. B086's separately adopted scoped exception also permits an authorized ADMIN to create one expected-absent eligible nonfuture same-agency Rep day under the same high-risk permission, with distinct CREATE trace; the permission label and ACTION_TYPE do not redefine that CREATE as an amendment. B087_PERMISSION_CATALOG_AND_SERVER_AUTHORITY supplies separate working-date SET/REMOVE and availability declaration exceptions only for a currently authorized B086 ADMIN with ALL_REPS scope within the actor's agency, preserving B086 target eligibility while permitting advance calendar declarations only inside the verified selected month. B086 Activity creation/amendment remains subject to its nonfuture limits. Calendar and availability changes require distinct version, audit and idempotency state and are not Activity CREATE/AMEND operations.
 DOES_NOT_GRANT: Correction or create workflow implementation, audit table implementation, official completion bypass, schema, reports, exports, bulk backfill, or unrestricted admin amendment or creation.
 ALLOWED_SCOPES:
 - ASSIGNED_TEAM
