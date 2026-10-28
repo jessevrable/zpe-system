@@ -2,7 +2,7 @@ DOC_ID: ZPE-BUILD-000
 DOC_TITLE: Build Readiness Source Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 3.59
+VERSION: 3.60
 CREATED_DATE: 2026-05-20
 LAST_UPDATED: 2026-10-28
 LAST_APPROVED: PENDING
@@ -1074,6 +1074,10 @@ PRIMARY_ROUTING_USE: Read B087 and its exact Time, Goals, authorization and page
 
 ROUTING_NOTE:
 For B060's proposed first calculated Stats package, read its exact bounded metric/display scope with COMP-002.DERIVED_METRIC_CALCULATION_SEMANTICS, the B087 Activity gear popups, availability lifetime/authority and atomic batch candidate, TIME-001 and GOALS-001. The owner resolved the standard as 8 working hours with proportional partial days; input precision/range and lifecycle safeguards are explicit candidate details for review. This local source proposal is not an adopted runtime target or permission to publish, merge, deploy or handle production data. Existing B060 future analytics and B087 preceding-package exclusions remain outside the expressly proposed extension.
+
+
+ROUTING_NOTE:
+For the bounded report-aligned personal Stats source candidate, route B060's visible team-report sections and statistical zero policy to COMP-002 for formulas/windows/samples/precision, ACTIVITY-006 for submitted household/bundle/native FS meanings, B073 for future premium cents, B085 for unchanged entered-day semantics, and GOALS-001/B087 for selected-month official goals, weighted capacity, shared empty-input projection and minimal OOO presentation. No runtime, publication, source promotion, new access or production mutation is authorized by this route. Earlier first-package exclusions are narrowed only by the expressly defined report extension.
 
 ---
 

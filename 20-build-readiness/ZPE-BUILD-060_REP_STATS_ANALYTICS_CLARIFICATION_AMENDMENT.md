@@ -2,7 +2,7 @@ DOC_ID: ZPE-BUILD-060
 DOC_TITLE: Rep Stats Analytics Clarification Amendment
 DOC_TYPE: CHANGE
 STATUS: ACTIVE
-VERSION: 0.3
+VERSION: 0.4
 CREATED_DATE: 2026-06-25
 LAST_UPDATED: 2026-10-28
 LAST_APPROVED: PENDING
@@ -626,20 +626,23 @@ Computation/output source owns formulas, windows, denominators, rounding, freshn
 COMPLEX_OUTPUT_RULE:
 B060 does not define executable formulas, official formula engines, chart formulas, trend formulas, conversion formulas, close-ratio formulas, advanced analytics algorithms, projection engines, coaching recommendations, or next-action recommendations.
 
-FIRST_CALCULATED_STATS_SOURCE_CANDIDATE:
-In the verified parent task 01a173bb-a619-7048-809d-a0826a5b50e1, Jesse selected recorded output per elapsed scheduled Rep workday, then explicitly set 8 hours as standard and requested partial days including 2 working hours. Missing Activity dates remain scheduled capacity; full-day OOO removes that capacity and declared working hours reduce it proportionally. This local source proposal is not adopted source, implementation execution or publication permission. Formula ownership stays in COMP-002; calendar and availability lifetime/authority hand off to the proposed bounded B087 extension, using TIME-001 and GOALS-001 primitives.
+REPORT_ALIGNED_STATS_SOURCE_CANDIDATE:
+This extension replaces the preceding first-package display/exclusion clauses after source adoption and a separate implementation invocation. The verified owner requested the actual Courtney/Sam August/September team-report statistics and explicitly directed unentered Activity to count as zero in Stats. Parent-verified report extraction supplies the reference structure and methods; this source does not claim that the drafting agent independently inspected the PDFs. COMP-002 owns exact formula/window/population semantics; ACTIVITY-006 owns metric meanings, and B073/B085/B087 plus GOALS-001/TIME-001 preserve input, calendar, goal and lifecycle boundaries. No conversation or source candidate itself approves runtime, publication, merge or deployment.
 
-FIRST_CALCULATED_STATS_DISPLAY:
-The proposed first package shows recorded daily rates for Calls, Quotes, Talk Minutes, Sold Policies, SAI and Non-SAI; recorded talk minutes per call and calls per sold policy; separate Allstate and Non-Allstate premium per item; SAI item share; and the existing monthly official SAI goal attainment, remaining and projected finish. Reuse raw totals and official goal resolution rather than rebuilding either store. One Today / WTD / MTD selector and Activity / Production grouping organize this desktop-first surface. These controls are proposed changes, not a claim that current runtime already has them. The monthly goal context remains explicitly monthly when another period is selected. Formula, cutoff and coverage belong in concise accessible tooltips, not repeated page prose. Stats does not edit official goals or the private planner and gains no selected-Rep or cross-agency analytics scope.
+REPORT_ALIGNED_DISPLAY:
+Expose primary activity/production, conversion/funnel, talk-time efficiency, reported households/bundles, premium/production value, daily performance, comparisons/patterns and expandable calculation/source evidence as visible personal Stats sections. Promote useful averages and relationships rather than hiding them under dominant totals or Activity/Production tabs. One coordinated selected month/period context governs all sections; current Today/WTD/MTD shortcuts, if retained, cannot drift independently. Historical selected months use their own dated goal and full relevant calendar ranges. Totals and legitimate calculation results remain concise and readable; use tooltips/expandable evidence for formulas, zero-input assumption, dates, capacity, samples and sources. Small reporting coverage remains visible. Stats edits neither official goals nor private planning and gains no selected-Rep or cross-agency analytics scope.
 
-AVAILABILITY_PREREQUISITE_AND_RESOLVED_OWNER_DIRECTION:
-Current runtime has no OOO/partial-day editor or durable availability input; its saved working-date intent is not an availability record. The proposed package therefore needs usable, confirmed, durable availability entry and readback before it can claim availability-adjusted rates. Jesse resolved the previous product choice: standard full day 8 working hours, proportional partial days, OOO 0, and a Half day shortcut of 4 hours. The resulting weight is working hours divided by 8. The bounded candidate proposes validated working hours from 0 through 8 inclusive, up to two decimal places, no silent rounding or clipping and no capacity above 1.0. Full-day restoration is explicit and auditable. These precision/range bounds are reviewable source proposals, not pre-existing runtime rules. Agency forecast cutoff remains a separate unresolved policy.
+REPORT_ZERO_POLICY_AND_ENTERED_DAYS:
+After a successful authoritative Activity read, missing dates and unentered fields contribute zero to Stats; confirmed empty periods display zero totals and zero averages with positive elapsed weighted scheduled capacity. Retain every elapsed eligible date at its working-hours/8 weight, including unentered dates. This statistical policy does not create Activity rows, prove no work/attendance, complete reporting, infer OOO, rewrite history or require explicit-zero/presence metadata. B085's positive-metric entered-day predicate remains unchanged for coverage and median/best-entered-day samples. Failed/loading/unauthorized/invalid or stale reads cannot become successful emptiness. Zero denominators remain not computable; missing official goals, configured zero and read failure stay distinct. The previously proposed field-presence redesign and inferred backfill are excluded.
 
-FIRST_PACKAGE_EXCLUSIONS:
-Quote close rates, items-per-quote close-rate labels, bundle percentage, household matching/deduplication, referral conversion, new manual production tracking, YTD/history expansion, charts/achievements, agency forecasts, scoring and compensation remain deferred. Agency forecast numerator/cutoff is separate and does not block personal Stats. Availability entry is a personal calendar declaration, not HR/PTO/payroll/attendance approval. Source adoption, runtime invocation, PR publication, merge, live access and release retain their separate required decisions.
+REPORT_RELATIONSHIPS_AND_COMPARISON_CONTROLS:
+Use COMP-002's pooled report relationships with distinct policies/items/households and correct currency/talk-hour units. Policy-to-quote is a recorded period ratio, not matched-customer probability, and may exceed 100%. H/B are submitted daily count sums, with no monthly deduplication or inferred bundle qualification; native FS referrals never alias historical Life Leads/Assets Uncovered. Generic halves are 1-15 / 16-end; prior-MTD/full-month windows are explicit. Concentration uses a user-selected interval/metric. High/low comparisons use user-selected thresholds and the declared zero-inclusive date population, not Courtney/Sam thresholds as universal goals. Historical missing-input samples differ from the app's new zero policy; do not claim identical historical results. Display sample sizes and coverage. No generated coaching, causal conclusion or predictive insight is adopted.
 
-RESOLVED_FUTURE_CALENDAR_PLANNING_DIRECTION:
-Jesse explicitly confirmed advance OOO, partial-day and working weekend/holiday declarations within the selected month in verified parent task 01a173bb-a619-7048-809d-a0826a5b50e1, owner message Sentinel_731d427a64148191a1cb045a7cd95473. The requested popup displays the complete selected-month weekend/holiday candidate list and allows future calendar declarations under the bounded B087 exception. Confirmed future selections and availability contribute to total planned monthly Rep capacity; elapsed capacity includes only arrived dates through agency today. Future calendar records never create Activity rows, add future actuals to a numerator or enable future calls/production entry. This product answer does not authorize source publication, adoption/merge, runtime execution or release.
+REPORT_PREMIUM_PRECISION_AND_GOAL_HANDOFF:
+The actual report precision requirement supports a bounded future-entry cents extension under B073 and COMP-002, through existing premium validation, normalization, review and persistence boundaries; it does not require a new field/store or reconstructed historical cents. Existing whole-dollar amounts and prior revisions remain unchanged by release. Selected-month official goal reads reuse dated histories and current own-Rep authority. The shared current-month Home/Stats projected finish expressly changes successful-empty Activity input to zero with valid required goal/calendar and positive capacity, preserving arithmetic and historical pyramid. Stats monthly Current SAI/attainment/remaining also use zero after confirmed empty reads. Unlisted Home pace/needed-rate and planner behavior remain unchanged.
+
+REPORT_SCOPE_LIMITS_AND_OOO_HANDOFF:
+This package includes report-style own-Rep month history, comparisons and the exact source-defined statistics, not Reports/Exports authority, customer matching, household identity deduplication, referral qualification, new manual production tracking, YTD expansion, achievements, automatic concentration, agency forecasts, scoring, compensation or security changes. Availability remains a personal calendar declaration, not HR/PTO/payroll approval. B087 separately supplies the minimal requested OOO usability correction with dates, Out all day, Half day, Partial day with blank working-hours input and contextual Full day restoration. The accepted Add weekend day checklist and underlying calendar/audit/conflict rules remain unchanged.
 
 ---
 
@@ -656,10 +659,10 @@ TRUSTED_NUMBERS_RULE:
 Every displayed value on Rep Stats is trust-sensitive and must behave with report-level accuracy discipline.
 
 TRUSTED_NUMBERS_RULE:
-If a number is wrong, stale, unresolved, unavailable, not entered, not updated, invalidated, recalculation pending, or not computable, Rep Stats must say so, suppress the value, or show a protected-state message.
+Wrong, stale, unresolved, unavailable, invalidated, recalculation-pending or not-computable inputs remain protected. The expressly scoped report zero policy supplies statistical zero for unentered Activity only after a successful current authoritative read; it does not convert failed reads or missing goals into zero.
 
 TRUSTED_NUMBERS_RULE:
-Rep Stats must not use placeholder, guessed, demo, fallback, stale, or zero-filled values as if they are real.
+Rep Stats must not present placeholders, demo/fallback or stale values as real. The report zero policy is an explicit statistical input assumption for successfully read unentered Activity, disclosed in calculation evidence, not a claim of saved source zeros, completed reporting or attendance.
 
 TRUSTED_NUMBERS_RULE:
 Rep Stats must preserve freshness, period, scope, and source context for trust-sensitive values.
@@ -691,7 +694,7 @@ AMENDMENT_HANDOFF:
 Read B087_GOAL_AND_POSITION_AMENDMENT for the bounded saved Rep projection-calendar handoff and its explicitly affected monthly projection output. Unlisted monthly pace outputs retain their existing methodology; this pointer changes no OOO handling, historical pyramid treatment, private-planner calculation, other denominator or rounding rule. Agency projection availability remains separately controlled by B087_AGENCY_ACTUALS_AMENDMENT and is not supplied by the Rep calendar.
 
 CALCULATED_STATS_CANDIDATE_HANDOFF:
-For this proposed first calculated package, read COMP-002.DERIVED_METRIC_CALCULATION_SEMANTICS for the exact recorded-rate, efficiency, mix, premium, goal and missingness formulas, and B087_GOAL_AND_POSITION_AMENDMENT plus B087_PERMISSION_CATALOG_AND_SERVER_AUTHORITY for the proposed availability extension. The older B087 projection-only restriction describes its preceding delivery; this candidate expands only the explicitly listed new Stats rates and shared official projected finish after adoption. All unlisted consumers retain their current methods. Existing OUTPUT-002 protections remain authoritative; an entered date is not a complete metric report.
+For the report-aligned candidate read COMP-002.DERIVED_METRIC_CALCULATION_SEMANTICS for formulas, zero policy, windows, distributions, samples and precision; ACTIVITY-006 for submitted metric meanings; B073 for future premium cents; and GOALS-001/B087 for selected-month goals, existing weighted calendar and shared official projection. Only the named Stats consumption and successful-empty shared-projection input exception changes; unlisted consumers retain their methods. OUTPUT-002 protections remain authoritative for actual failed/unavailable input and unresolved goals. No presence metadata or historical backfill is required.
 
 ---
 
@@ -769,7 +772,7 @@ PROTECTED_STATE_RULE:
 Rep Stats must preserve source-defined protected states and freshness behavior for all trust-sensitive values.
 
 PROTECTED_STATE_RULE:
-Zero means source-defined zero only. It must not replace unknown, unavailable, unresolved, ineligible, stale, not-entered, not-updated, invalidated, recalculation-pending, or not-computable state.
+Zero means source-defined zero only, including the express report statistical treatment of unentered Activity after a successful read. It never replaces unavailable, unauthorized, invalid, stale, ineligible, recalculation-pending or failed-read state, missing official goals, or zero denominators. Activity entered-day/history meaning remains B085-owned.
 
 PROTECTED_STATE_RULE:
 Freshness labels must preserve source, period, scope, and update context without implying synchronization completion, report readiness, export readiness, leaderboard readiness, compensation readiness, CRM readiness, Allstate readiness, visibility authorization, action authorization, or workflow completion.
@@ -913,15 +916,24 @@ FIRST_CALCULATED_STATS_SYNTHETIC_ACCEPTANCE:
 - 120 recorded calls over three elapsed full scheduled dates, with Activity on two dates, yields 40.0 recorded calls per workday and truthful missing reporting; it does not yield 60.0 by dropping the missing date.
 - Two full dates, one explicit half date, one missing full date and one OOO date yield 3.5 elapsed weighted workdays. A failed availability read protects the rate; a confirmed empty marker set uses normal scheduled capacity.
 - Worked OOO/holiday/weekend Activity remains in actuals. An unselected non-working date contributes no capacity; a selected date contributes once and only to its Rep. All elapsed capacity zero preserves actuals but makes rates/projection not computable.
-- No entered rows remains Not entered. A positive entered metric with zero recorded Calls can yield 0.0 recorded calls per workday with positive capacity; zero-only stored history is not converted to entered Activity.
-- Missing premium for positive items, and premium without corresponding items, protect only the affected lane's premium/item ratio. The complete opposite lane remains calculable; pooled ratios are not averages of daily ratios.
+- Confirmed empty Activity yields zero Stats totals and 0.0 daily rates with positive capacity, coverage 0/N, and zero shared current-month official projection with valid required inputs. It does not create rows or change B085 entered days. Failed reads and zero capacity remain protected.
+- Unentered premium counts as zero in Stats; positive item denominators may yield zero premium/item. Both carrier lanes remain distinct and zero denominators are unavailable. Activity required-detail feedback remains independent; pool sums before division.
 - WTD spanning two months reads both scoped calendar/availability ranges. Reload, month rollover, changed Rep/agency, stale response, concurrent edits, retry and failed reads preserve correct context and protected states.
-- Missing/zero/achieved goal, no Activity and zero capacity stay distinct. Goal stores, raw totals, historical pyramid, legacy pace/needed-rate, private planner and agency forecast behavior remain unchanged except for the expressly adopted availability input to shared official projected finish.
-- Full desktop renders verify readable totals/rates, one period selector, Activity/Production grouping, accessible tooltips and keyboard operation without unnecessary explanatory prose or production-data tests.
+- Selected-month official goals remain historical. Goal 40 and confirmed empty Stats Activity yield SAI 0, attainment 0%, remaining 40; goal 0 is configured with unavailable percentage. Missing goal/read failure stay distinct. Shared Home/Stats empty-input projection is 0 with valid required inputs/positive capacity; historical pyramid, other pace/needed-rate, planner and agency forecast remain unchanged.
+- Populated desktop walkthroughs verify all report sections and independently expected useful calculations, one coordinated period, accessible evidence and keyboard operation, rather than only layout fit or formulas present behind Activity/Production tabs. No production-data tests are implied.
 - An explicit 2-hour day contributes 0.25 and the 4-hour shortcut contributes 0.5. Validate 0, 0.01, 2, 2.5, 4, 7.75 and 8; reject blank, nonfinite, negative, over-8 and excess-precision hours without silently changing input. A future normalization policy cannot reinterpret stored declaration context.
 - Activity gear contains only the two named entry items and no long date list. Both popups preserve keyboard/focus and correct month/Rep scope. Weekend/holiday checklist includes visible saved/draft dates, deduplicates weekend holidays and never infers selection from metrics.
 - Multi-date availability and working-date Add each save atomically for one verified Rep/month. One invalid or conflicted date saves none; lost-response retry replays the same whole batch; context changes cannot attach its result to another Rep/month. Activity, drafts and independent calendar declarations survive cancellation, reload, failed save, selection removal and re-add.
 - A future OOO/2-hour date and an added future weekend/holiday adjust only total planned monthly Rep capacity until their dates arrive. Elapsed daily-rate denominators and recorded actuals remain unchanged before arrival. At agency-date rollover the saved weight enters elapsed capacity exactly once; future calls/production saves remain rejected throughout. Future date visibility does not authorize Activity input, create a zero row or infer reporting completion.
+
+
+REPORT_ALIGNED_ACCEPTANCE:
+- All eight report sections expose useful recorded calculations. Pooled policy-to-quote, talk-hour units, currency per 100 calls, H/B sum semantics and native FS labels match COMP-002 without customer matching or qualification claims.
+- Monthly/weekly/daily sums, median entered day, tie-aware best day and weekly capacity reconcile; the main average retains every elapsed weighted scheduled date. Empty entered samples have no invented best date.
+- Current versus prior MTD, complete-month comparisons and 1-15 / 16-end halves show exact windows, capacity and coverage. User-selected high/low thresholds and manual concentration are analysis controls, never goals or causal claims.
+- Future premium cents survive input, review, save and reload; edits 100.25 to 100.49 are real changes, excessive precision is rejected, and existing whole-dollar history remains intact without backfill.
+- Corrections and read refreshes update affected sections without stale account/Rep/month results. Optional failed comparisons do not hide confirmed current totals; failed current sources never become zero.
+- OOO date selection, Out all day, Half day and blank-input Partial day are understandable end to end, with contextual restoration and unchanged weekend flow. Existing conflict/retry/audit, keyboard, calendar separation and future-Activity denials remain.
 
 ---
 

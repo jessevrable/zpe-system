@@ -2,9 +2,9 @@ DOC_ID: ZPE-BUILD-073
 DOC_TITLE: Production Activity Truth Implementation Authorization Contract
 DOC_TYPE: BUILD_READINESS_CONTRACT
 STATUS: ACTIVE
-VERSION: 1.2
+VERSION: 1.3
 CREATED_DATE: 2026-07-06
-LAST_UPDATED: 2026-10-23
+LAST_UPDATED: 2026-10-28
 LAST_APPROVED: PENDING
 OWNER: Zimmerman Performance Engine
 
@@ -129,6 +129,7 @@ DEPENDS_ON:
 - ZPE-COMPETITION-001
 
 RELATED_DOCS:
+- 20-build-readiness/ZPE-BUILD-060_REP_STATS_ANALYTICS_CLARIFICATION_AMENDMENT.md
 - README.md
 - 00-source-control/ZPE-SPEC-1_AI_OPTIMIZED_SOURCE_DOCUMENT_GRAMMAR.md
 - 00-source-control/ZPE-001_SOURCE_REGISTRY_DOCTRINE.md
@@ -421,7 +422,7 @@ REQUIREMENTS:
 - Future dates and dates outside the editable window must be blocked or protected.
 - Activity metric values must be non-negative and match Activity metric meaning.
 - Whole-count Activity metrics must remain whole counts.
-- Premium values must remain currency-like non-negative values.
+- Premium values must remain currency-like non-negative values. For the B060 report-aligned extension after source adoption and separate implementation invocation, future premium entry preserves cents with at most two meaningful decimal places; reject excess precision rather than silently rounding. Preserve accepted cents through blur normalization, draft/change detection, save/readback, command equivalence and review/audit summaries. Existing stored whole-dollar values and prior revisions remain unchanged without inferred cents or migration; a later authorized correction may create a real new revision under the same write safeguards. COMP-002 owns exact monetary aggregation and final display rounding.
 - Household Detail must remain required when Total Households Sold is 3 or more.
 - Sold Allstate Premium and Sold Non-Allstate Premium detail completion must remain visible as completion/action-needed state rather than silently becoming final if missing.
 - Accepted writes must preserve actor, owner rep, mapping, date, values, validation result, trace/provenance, created/updated timing, and edit/update distinction sufficient for reconstruction.
@@ -429,7 +430,7 @@ REQUIREMENTS:
 - Rejected writes must produce protected or rejection state and must not be stored or presented as successful official production truth.
 
 DOCTRINE:
-Blank or missing fields may support action-needed or protected completion state only where active source permits. Missing or unavailable state is not zero unless an accepted official Activity row explicitly stores zero for that metric.
+Blank or missing fields may support action-needed or protected completion state only where active source permits. Activity completion, saved-row absence and failed reads remain distinct. The expressly bounded B060/COMP-002 personal Stats consumption and B087 shared current-month official Home/Stats projected finish may use zero for unentered Activity after a successful authoritative read, including a confirmed empty result. This computes a statistical input; it does not create a stored zero row, clear missing premium detail, claim completed Activity or convert an unavailable read to zero. Outside those named consumers, missing or unavailable state remains protected unless owning source expressly permits another interpretation.
 
 RULE_TYPE: INVARIANT
 RULE_ID: B073_WRITE_PATH_IS_CURRENT_REP_SELF_ENTRY_ONLY
@@ -457,7 +458,7 @@ The future production read path may read production Activity truth only for the 
 REQUIREMENTS:
 - Reads must resolve the authenticated actor and current rep context before returning production Activity rows.
 - Reads must return only Activity rows owned by the current mapped active non-test rep.
-- Missing, unavailable, unauthorized, stale, not-yet-loaded, invalid, not-computable, or blocked context must render protected state rather than zero, empty success, or fallback shared data.
+- Missing identity/authority context, unavailable, unauthorized, stale, not-yet-loaded, invalid, not-computable or blocked reads must render protected state rather than zero, empty success or fallback shared data. A successfully verified own-Rep read with absent Activity is a distinct result: only B060/COMP-002 Stats and B087 shared current-month official Home/Stats projected finish may consume unentered Activity as zero without inventing a saved row.
 - Activity readback may support Activity page saved-row display.
 - Personal Home may consume current-rep Activity rows for personal progress and pace display only.
 - Goals may consume current-rep Activity rows for official goal progress where official goal context is readable and for private planning display only where private planning remains private/non-shared.
@@ -512,6 +513,9 @@ STATEMENT: B073-authorized calculations must remain current-rep personal compute
 RATIONALE: B072 selected compute-on-read posture for the first production Activity truth slice.
 ENFORCEMENT: Any persisted derived output, cache, shared output, or downstream scoring use requires later source.
 
+SCOPED_AMENDMENT:
+The B060 report-aligned personal Stats extension and COMP-002 calculations may reuse the existing authorized own-Rep historical Activity read, selected-period calendar inputs and dated own-goal resolution. These remain personal compute-on-read outputs, not official Reports/Exports authority, cross-Rep analytics or persisted derived truth. B060/COMP-002 define zero-filled unentered statistical inputs and coverage, while B085 retains positive-only entered-day classification. Shared official Home/Stats projected finish remains current-month only; it uses zero after a successful confirmed-empty Activity read when required goal/calendar context and positive elapsed capacity are valid. Historical selected-month Stats may show actuals, the dated official goal, attainment and remaining, never a current-month forecast relabelled as historical. No new access right, presence metadata, backfill or history rewrite follows.
+
 ---
 
 SECTION_ID: PROTECTED_STATE_IMPLEMENTATION_REQUIREMENTS
@@ -521,7 +525,7 @@ SECTION_SCOPE:
 - FAILURE_BEHAVIOR
 
 STATEMENT:
-The future implementation must preserve protected states instead of converting unavailable, missing, unauthorized, invalid, or not-computable state into success or zero.
+The future implementation must preserve protected states instead of converting unavailable, unauthorized, invalid or not-computable state into success or zero. Confirmed missing Activity after a successful scoped read is zero only for the named B060/COMP-002 personal Stats consumption and B087 shared current-month official projected finish; it remains distinguishable from a saved zero row, failed read and missing required identity, goal or calendar context.
 
 REQUIRED_PROTECTED_STATES:
 - Firestore unavailable.
@@ -542,14 +546,14 @@ REQUIRED_PROTECTED_STATES:
 - Stale or not-yet-loaded provider state.
 - Missing lifecycle context.
 - Missing official goal context.
-- Missing Activity row where no accepted row exists.
+- Missing Activity row where no accepted row exists, except its expressly sourced zero-valued computational use by B060/COMP-002 Stats and B087 shared current-month official projected finish after a successful read.
 - Calculation not computable.
 - Schema or version mismatch.
 - Import, seed, or migration incomplete.
 - Downstream consumer blocked by source.
 
 DOCTRINE:
-Missing official Activity rows are not zero rows unless the future implementation can distinguish no accepted row from accepted row with zero metric values.
+A missing official Activity row is not a persisted zero row. The implementation must distinguish successful absence from an accepted zero-valued row and from a failed read. B060/COMP-002 and B087 may compute the named zero-filled personal outputs from successful absence without writing a row or claiming saved Activity.
 
 RULE_TYPE: INVARIANT
 RULE_ID: B073_PROTECTED_STATES_MUST_NOT_COLLAPSE_TO_ZERO
@@ -557,7 +561,7 @@ APPLIES_TO:
 - PRODUCTION_PROTECTED_STATE
 - PERSONAL_READBACK
 - PERSONAL_CALCULATIONS
-STATEMENT: Missing, unavailable, invalid, unauthorized, stale, or not-computable production state must remain protected or action-needed and must not silently become zero, success, fallback seed, or shared output.
+STATEMENT: Unavailable, invalid, unauthorized, stale or not-computable production state and missing required context must remain protected or action-needed, never zero, success, fallback seed or shared output. The only confirmed-absence exception here is the explicit B060/COMP-002 Stats and B087 shared current-month official projected-finish zero input after a successful authoritative Activity read; Activity record and completion semantics are unchanged.
 RATIONALE: Truth and freshness source requires protected-state preservation.
 ENFORCEMENT: Future implementation validation must cover protected states that could otherwise collapse to zero or success.
 
@@ -640,6 +644,9 @@ APPLIES_TO:
 STATEMENT: Future implementation must validate protected-state behavior, personal-only read/write boundaries, compute-on-read behavior, and downstream non-consumption.
 RATIONALE: The most likely failure mode is silent widening from personal Activity truth into shared or unavailable-as-zero behavior.
 ENFORCEMENT: Future implementation PR review must identify validation evidence or the exact blocker.
+
+VALIDATION_EXPECTATION:
+For the report-aligned extension, confirm zero-filled successful empty Stats versus failed-read protection, current-month Home/Stats projected-finish agreement, unchanged B085 entered-day coverage and unchanged cross-agency denials. Premium fixtures preserve 0.01, distinguish 100.25 from 100.49 through dirty/save/reload/review paths, reject excess precision without rounding, and retain original whole-dollar histories. Source and synthetic validation authorize no production test write.
 
 ---
 

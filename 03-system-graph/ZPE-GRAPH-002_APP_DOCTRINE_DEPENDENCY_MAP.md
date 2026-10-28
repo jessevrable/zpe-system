@@ -2,7 +2,7 @@ DOC_ID: ZPE-GRAPH-002
 DOC_TITLE: Application Doctrine Dependency Map
 DOC_TYPE: SYSTEM_GRAPH
 STATUS: ACTIVE
-VERSION: 2.84
+VERSION: 2.85
 CREATED_DATE: 2026-05-18
 LAST_UPDATED: 2026-10-28
 LAST_APPROVED: PENDING
@@ -1332,6 +1332,10 @@ DESCRIPTION: Read the ACTIVE owners together with B084 for its declared complete
 
 ROUTING_NOTE:
 Proposed calculated personal Stats routes from B060 to COMP-002 for formulas, OUTPUT-002 for protected output states, and the B087 candidate for Activity popups, atomic batches, durable scoped availability and current identity/agency authority. TIME-001 supplies date classification and GOALS-001 supplies the explicit working-hours/8 capacity contract alongside full/half/OOO meaning. Source adoption and separate implementation invocation remain required. No agency forecast, historical pyramid, broad authorization or runtime authority is inferred from this route.
+
+
+ROUTING_NOTE:
+The report-aligned own-Rep Stats candidate routes B060 display and scope to COMP-002 formula/window/sample/zero/precision semantics, ACTIVITY-006 submitted metric meaning, B073 currency validation and B085 entered-day state. GOALS-001/B087 supply dated own goals, unchanged weighted calendars, the expressly changed shared successful-empty official projection and minimal OOO presentation. Preserve OUTPUT-002 failed-read/unresolved-goal protection and all existing authority lanes. This dependency note defines no new permission, schema, migration, implementation, publication or deployment authority.
 
 ---
 

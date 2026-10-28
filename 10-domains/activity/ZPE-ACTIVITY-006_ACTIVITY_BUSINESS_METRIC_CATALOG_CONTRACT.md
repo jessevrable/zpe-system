@@ -2,9 +2,9 @@ DOC_ID: ZPE-ACTIVITY-006
 DOC_TITLE: Activity Business Metric Catalog Contract
 DOC_TYPE: CONTRACT
 STATUS: ACTIVE
-VERSION: 1.0
+VERSION: 1.1
 CREATED_DATE: 2026-06-03
-LAST_UPDATED: 2026-06-03
+LAST_UPDATED: 2026-10-28
 LAST_APPROVED: PENDING
 OWNER: Zimmerman Performance Engine
 
@@ -71,6 +71,8 @@ DEPENDS_ON:
 - ZPE-ACTIVITY-002
 
 RELATED_DOCS:
+- 10-domains/computation/ZPE-COMP-002_OPERATIONAL_FORMULA_AND_DERIVED_METRIC_CALCULATION_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-060_REP_STATS_ANALYTICS_CLARIFICATION_AMENDMENT.md
 - README.md
 - 00-source-control/ZPE-SPEC-1_AI_OPTIMIZED_SOURCE_DOCUMENT_GRAMMAR.md
 - 10-domains/activity/ZPE-ACTIVITY-000_ACTIVITY_DOMAIN_SOURCE_INDEX.md
@@ -220,7 +222,7 @@ Catalog classification values are routing and meaning aids only; they are not fo
 ---
 
 SECTION_ID: OFFICIAL_ACTIVITY_METRIC_IDENTITY_LIST
-SECTION_TYPE: REGISTRY
+SECTION_TYPE: VOCABULARY
 SECTION_SCOPE:
 - ACTIVITY_METRIC_IDENTITY_CATALOG
 
@@ -250,7 +252,7 @@ ENFORCEMENT: New or changed metric identities outside this list require catalog 
 ---
 
 SECTION_ID: ACTIVITY_METRIC_BUSINESS_MEANING_ENTRIES
-SECTION_TYPE: REGISTRY
+SECTION_TYPE: CONTRACT
 SECTION_SCOPE:
 - ACTIVITY_METRIC_BUSINESS_MEANING
 
@@ -363,7 +365,7 @@ EXCLUDED_USAGE_NOTES:
 
 METRIC_CATALOG_ENTRY:
 METRIC_IDENTITY: TOTAL_HOUSEHOLDS_SOLD
-BUSINESS_MEANING: Count of distinct household outcomes associated with sold activity for an affected rep and period.
+BUSINESS_MEANING: Count of reported household outcomes associated with sold activity for an affected rep and activity date. In B060 recorded personal Stats, period households are the sum of numeric daily household entries, not a claim of distinct household identities across that period.
 CLASSIFICATIONS:
 - DERIVED_METRIC
 - DISPLAY_METRIC
@@ -371,13 +373,13 @@ CLASSIFICATIONS:
 - SCORING_ADJACENT
 - REPORTING_ADJACENT
 ALLOWED_USAGE_NOTES:
-- May be referenced by computation source for household derivation authority and by output source for display or reporting consumption.
+- May be referenced by computation source for household derivation authority and by output source for display or reporting consumption. B060/COMP-002 may use submitted daily household counts and their period sum without customer matching or deduplication; this is no new manual metric or identity store.
 EXCLUDED_USAGE_NOTES:
 - Does not define household matching, household deduplication, bundling qualification, aggregation math, payout logic, scoring behavior, or implementation.
 
 METRIC_CATALOG_ENTRY:
 METRIC_IDENTITY: BUNDLED_HOUSEHOLDS
-BUSINESS_MEANING: Count of household outcomes that qualify as bundled under a future owning bundle/household qualification rule.
+BUSINESS_MEANING: Count of household outcomes reported as bundled for an affected rep and activity date. B060 recorded personal Stats uses the sum of numeric daily bundled-household entries. This does not establish independent bundle qualification, which remains with a future owning bundle/household rule.
 CLASSIFICATIONS:
 - DERIVED_METRIC
 - DISPLAY_METRIC
@@ -385,7 +387,7 @@ CLASSIFICATIONS:
 - SCORING_ADJACENT
 - REPORTING_ADJACENT
 ALLOWED_USAGE_NOTES:
-- May be referenced by future formula, compensation, scoring, or output source after those sources define their own authority boundaries.
+- May be referenced by formula, compensation, scoring or output source within their own authority boundaries. B060/COMP-002 may display the recorded bundled-household count and its pooled ratio to recorded households; neither policies per household nor another ratio determines bundle qualification.
 EXCLUDED_USAGE_NOTES:
 - Does not define bundle qualification formula, household grouping, payout logic, scoring behavior, report behavior, or implementation.
 
@@ -399,7 +401,7 @@ CLASSIFICATIONS:
 - SCORING_ADJACENT
 - REPORTING_ADJACENT
 ALLOWED_USAGE_NOTES:
-- May be referenced by goals, output, future compensation, or future scoring source as a referral activity metric identity.
+- May be referenced by goals, output, future compensation or future scoring source as a referral activity metric identity. B060/COMP-002 may consume the native recorded Financial Services Referrals field; historical Life Leads and Assets Uncovered are not aliases or inferred source inputs, and no independent confirmation status or downstream referral outcome is implied.
 EXCLUDED_USAGE_NOTES:
 - Does not define referral qualification, referral acceptance, payout logic, competition scoring, current official goal status, or implementation.
 
@@ -572,6 +574,9 @@ ACCEPTANCE_CRITERIA:
 
 VALIDATION_STATEMENT:
 This document is valid when future AI sessions can identify the official activity business metric catalog and metric meaning boundaries without turning the catalog into formula authority, goal authority, output behavior, compensation logic, scoring logic, schema, or implementation.
+
+VALIDATION_STATEMENT:
+Personal Stats household and bundle totals reconcile to submitted daily numeric entries without household-identity deduplication or inferred qualification. The native Financial Services Referrals field never becomes a historical Life Leads or Assets Uncovered value. Policies, items and households retain their distinct units; no equality between policies and items or automatic household/bundle rule is introduced.
 
 ---
 
