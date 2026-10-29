@@ -29,6 +29,12 @@ export type OwnOfficialGoalReadState =
 
 export const OWN_OFFICIAL_GOALS_CHANGED = "zpe:official-goals-changed";
 
+/** A report month changes only read context; the server still derives OWN_REP. */
+export function selectOwnOfficialGoalMonth(scope: OwnOfficialGoalScope, month: unknown): OwnOfficialGoalScope | undefined {
+  return typeof month === "string" && /^\d{4}-(?:0[1-9]|1[0-2])$/.test(month)
+    && month <= scope.date.slice(0, 7) ? { ...scope, month } : undefined;
+}
+
 export function ownOfficialGoalScopeKey(scope: OwnOfficialGoalScope): string {
   return JSON.stringify([scope.userId, scope.agencyId, scope.repId, scope.date, scope.month]);
 }
@@ -58,7 +64,7 @@ function validGoal(value: unknown): value is OwnOfficialGoal {
       validTarget(goal.daily.policyQuotes) && validTarget(goal.daily.soldPolicies) && validTarget(goal.daily.talkMinutes)));
 }
 
-/** The response can establish only the exact own identity and agency day requested. */
+/** The response can establish only the exact own identity, agency day and report month requested. */
 export function matchesOwnOfficialGoalResponse(value: unknown, scope: OwnOfficialGoalScope): value is OwnOfficialGoalResponse {
   if (!value || typeof value !== "object") return false;
   const response = value as Partial<OwnOfficialGoalResponse>;

@@ -76,6 +76,7 @@ export function buildPersonalProgressModel({
   now,
   privatePlanningTarget,
   projectionCalendar,
+  productionActivityTruthSlice = false,
   repId,
   rows,
 }: {
@@ -86,6 +87,7 @@ export function buildPersonalProgressModel({
   now: Date;
   privatePlanningTarget?: PersonalProgressPlanningTarget;
   projectionCalendar?: RepProjectionCalendarInput;
+  productionActivityTruthSlice?: boolean;
   repId: RepId | undefined;
   rows: readonly ActivityOfficialRow[];
 }): PersonalProgressModel {
@@ -111,6 +113,8 @@ export function buildPersonalProgressModel({
         monthRows: monthRollup?.rows ?? [],
         now,
         projectionCalendar,
+        activityReadConfirmed: Boolean(repId && activityReadState?.kind === "available"),
+        productionActivityTruthSlice,
       });
   const privatePlanningProtection = privatePlanningTarget?.targetValue !== undefined
     && privatePlanningTarget.periodKey !== undefined

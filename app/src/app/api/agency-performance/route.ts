@@ -5,6 +5,7 @@ import { hasTrustedMutationOrigin } from "../../../server/security/mutation-orig
 import { AgencySetupError } from "../../../server/agency-setup/firestore-service";
 import { canReadAgencyPerformance, currentPerformanceEditorAccess } from "../../../server/agency-setup/performance-read-access";
 import { ownOfficialGoalReadScope } from "../../../server/agency-setup/personal-goal-read-access";
+import { selectOwnOfficialGoalMonth } from "../../../official-goals/own-goal-state";
 import {
   PerformanceError, readAgencyActuals, readAgencyReport, readAgencyReportingPerformance,
   readAgencySetupPerformance, readPersonalOfficialGoal, writeAgencyPerformance,
@@ -42,9 +43,13 @@ export async function GET(request: NextRequest) {
     const view = request.nextUrl.searchParams.get("view");
     if (view === "own-goal") {
       const now = new Date();
-      const scope = ownOfficialGoalReadScope(access.context, now);
-      if (!scope) return response({ ok: false, reason: "OWN_GOAL_READ_NOT_ALLOWED" }, 403);
-      const ownGoal = await readPersonalOfficialGoal({ agencyId: scope.agencyId, repId: scope.repId }, undefined, now);
+      const currentScope = ownOfficialGoalReadScope(access.context, now);
+      if (!currentScope) return response({ ok: false, reason: "OWN_GOAL_READ_NOT_ALLOWED" }, 403);
+      const months = request.nextUrl.searchParams.getAll("month");
+      const scope = months.length === 0 ? currentScope : months.length === 1
+        ? selectOwnOfficialGoalMonth(currentScope, months[0]) : undefined;
+      if (!scope) return response({ ok: false, reason: "INVALID" }, 400);
+      const ownGoal = await readPersonalOfficialGoal({ agencyId: scope.agencyId, repId: scope.repId, month: scope.month }, undefined, now);
       return response({ ok: true, scope, ownGoal });
     }
     if (view === "report") {

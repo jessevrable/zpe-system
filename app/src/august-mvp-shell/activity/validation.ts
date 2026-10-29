@@ -66,7 +66,7 @@ export const activityMetricFields: readonly ActivityMetricField[] = [
     label: "Sold Allstate Premium",
     kind: "currency",
     inputMode: "decimal",
-    step: "1",
+    step: "0.01",
   },
   {
     key: "soldNonAllstatePremium",
@@ -74,7 +74,7 @@ export const activityMetricFields: readonly ActivityMetricField[] = [
     label: "Sold Non-Allstate Premium",
     kind: "currency",
     inputMode: "decimal",
-    step: "1",
+    step: "0.01",
   },
   {
     key: "totalHouseholdsSold",
@@ -114,13 +114,28 @@ export function isBlankEquivalentNumericInput(value: string, kind: ActivityMetri
 }
 
 export function hasCompletedPremiumInput(value: string): boolean {
-  const trimmed = value.trim();
-  return currencyPattern.test(trimmed) && Number.isFinite(Number(trimmed)) &&
-    Math.round(Number(trimmed)) > 0;
+  const parsed = parsePremiumValue(value.trim());
+  return parsed !== undefined && parsed > 0;
 }
 
 const wholeNumberPattern = /^\d+$/;
 const currencyPattern = /^\d+(?:\.\d+)?$/;
+
+function hasPremiumCentPrecision(value: string): boolean {
+  return currencyPattern.test(value) && (value.split(".")[1] ?? "").replace(/0+$/, "").length <= 2;
+}
+
+/** Accept cents as entered; extra trailing zeroes do not add meaningful precision. */
+function parsePremiumValue(value: string): number | undefined {
+  if (!hasPremiumCentPrecision(value)) return undefined;
+  const [whole, fraction = ""] = value.split(".");
+  const parsed = Number(value);
+  if (!Number.isFinite(parsed) || parsed < 0) return undefined;
+  const exact = `${whole.replace(/^0+(?=\d)/, "")}.${fraction.slice(0, 2).padEnd(2, "0")}`;
+  // The row stores a number. Reject input that number cannot retain rather than
+  // accepting an amount whose submitted cents change during serialization.
+  return parsed.toFixed(2) === exact ? parsed : undefined;
+}
 
 export function getTodayDateValue(date = new Date()): string {
   return getAgencyCalendarDate(date);
@@ -279,15 +294,20 @@ export function validateActivityEntryForm(
       continue;
     }
 
-    if (field.kind === "currency" && !currencyPattern.test(rawValue)) {
+    if (field.kind === "currency" && !hasPremiumCentPrecision(rawValue)) {
       issues.push({
         field: field.key,
-        message: `${field.label} must be a non-negative whole-dollar amount.`,
+        message: `${field.label} must be a non-negative amount with at most two decimal places.`,
       });
       continue;
     }
 
-    const parsed = Number(rawValue);
+    const parsed = field.kind === "currency" ? parsePremiumValue(rawValue) : Number(rawValue);
+
+    if (parsed === undefined) {
+      issues.push({ field: field.key, message: `${field.label} is too large to preserve cents.` });
+      continue;
+    }
 
     if (!Number.isFinite(parsed) || parsed < 0) {
       issues.push({
@@ -297,7 +317,7 @@ export function validateActivityEntryForm(
       continue;
     }
 
-    parsedValues[field.key] = field.kind === "currency" ? Math.round(parsed) : parsed;
+    parsedValues[field.key] = parsed;
   }
 
   if (issues.length > 0) {
@@ -331,7 +351,7 @@ export function getFieldIssueMap(
 }
 
 export function formatCurrencyInput(value: number): string {
-  return String(Math.round(value));
+  return String(value);
 }
 
 export function normalizePremiumInput(value: string): string {
@@ -341,16 +361,7 @@ export function normalizePremiumInput(value: string): string {
     return "";
   }
 
-  if (!currencyPattern.test(trimmed)) {
-    return trimmed;
-  }
-
-  const parsed = Number(trimmed);
-
-  if (!Number.isFinite(parsed) || parsed < 0) {
-    return trimmed;
-  }
-
-  if (Math.round(parsed) === 0) return "";
-  return String(Math.round(parsed));
+  const parsed = parsePremiumValue(trimmed);
+  if (parsed === undefined) return trimmed;
+  return parsed === 0 ? "" : String(parsed);
 }

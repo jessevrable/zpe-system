@@ -7,6 +7,7 @@ import ts from "typescript";
 import type { AuthenticatedOperationalContext } from "../src/auth/auth-session";
 import { PERSONAL_REP_CAPABILITIES } from "../src/auth/rep-participation";
 import { ownOfficialGoalReadScope } from "../src/server/agency-setup/personal-goal-read-access";
+import { selectOwnOfficialGoalMonth } from "../src/official-goals/own-goal-state";
 import { canReadAgencyPerformance, currentPerformanceEditorAccess } from "../src/server/agency-setup/performance-read-access";
 
 const user = { id: "synthetic-user", agencyId: "synthetic-agency", displayName: "Synthetic", email: "synthetic@example.test" };
@@ -37,6 +38,7 @@ function routeFixture(context: AuthenticatedOperationalContext, failPersonal = f
     "../../../server/agency-setup/firestore-service": { AgencySetupError },
     "../../../server/agency-setup/performance-read-access": { canReadAgencyPerformance, currentPerformanceEditorAccess },
     "../../../server/agency-setup/personal-goal-read-access": { ownOfficialGoalReadScope },
+    "../../../official-goals/own-goal-state": { selectOwnOfficialGoalMonth },
     "../../../server/agency-setup/performance-service": {
       PerformanceError,
       readPersonalOfficialGoal: async (scope: { agencyId: string; repId: string }) => {

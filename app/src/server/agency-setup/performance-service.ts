@@ -138,9 +138,10 @@ export async function readAgencyActuals(scope: Scope, db = getFirebaseAdminFires
     ...reconcileAgencyActuals(month, reports, activity, today),
   };
 }
-export async function readPersonalOfficialGoal(scope: Scope & { repId: string },
+export async function readPersonalOfficialGoal(scope: Scope & { repId: string; month?: string },
   db = getFirebaseAdminFirestore(), now = new Date()) {
-  if (!validId(scope.repId)) throw new PerformanceError("INVALID");
+  const month = scope.month ?? agencyMonth(now);
+  if (!validId(scope.repId) || !isMonthKey(month) || month > agencyMonth(now)) throw new PerformanceError("INVALID");
   const c = collections(db, scope.agencyId);
   const [rep, positions, assignment, individual] = await Promise.all([
     db.collection(AGENCY_SETUP_COLLECTIONS.reps).doc(scope.repId).get(),
@@ -149,7 +150,7 @@ export async function readPersonalOfficialGoal(scope: Scope & { repId: string },
   ]);
   if (!rep.exists || rep.data()?.agencyId !== scope.agencyId ||
     rep.data()?.operationalStatus !== "OPERATIONAL") throw new PerformanceError("NOT_FOUND");
-  return resolveRepGoals(agencyMonth(now), positions, assignment, individual);
+  return resolveRepGoals(month, positions, assignment, individual);
 }
 export async function readAgencyReport(scope: Scope, stream: ReportStream, submissionDay: string,
   db = getFirebaseAdminFirestore()) {

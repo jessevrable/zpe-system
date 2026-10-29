@@ -15,6 +15,7 @@ import { buildPersonalProgressModel } from "../stats/personal-progress";
 import { getPersonalValueLabel } from "../stats/activity-read-state";
 import { projectionCalendarInputFromRead } from "../stats/projection-calendar";
 import { getAgencyCalendarDate } from "./agency-calendar";
+import { PRODUCTION_ACTIVITY_TRUTH_MODE } from "./production-activity-truth-client";
 import { getDailyExecutionMetricPresentation } from "./daily-execution";
 import type {
   GoalProgressResult,
@@ -737,6 +738,7 @@ export function HomeActivityRepositoryStatus() {
     () => {
       const model = buildPersonalProgressModel({
         activityReadState: { kind: durableStorageStatus.kind },
+        productionActivityTruthSlice: PRODUCTION_ACTIVITY_TRUTH_MODE && durableStorageStatus.kind === "available",
         dailyGoals: official.dailyGoals,
         goal: official.goal,
         projectionCalendar,
