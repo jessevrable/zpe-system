@@ -3,11 +3,9 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import type { ActivityRowValues } from "../activity/types";
 import { getPersonalValueLabel } from "./activity-read-state";
-import { getDateKey } from "./periods";
 import { formatStatsDate, formatStatsDateText, formatStatsMonth, formatStatsRangeLabel, formatStatsSavedAt } from "./date-display";
 import type {
-  ReportAnalysisField, ReportComparison, ReportFormat, ReportOutcome,
-  ReportProductionField, ReportStat, ReportStats,
+  ReportComparison, ReportFormat, ReportStat, ReportStats,
 } from "./report-stats-types";
 import type { RepStatsValue } from "./types";
 
@@ -26,14 +24,6 @@ function WeeklyRangeLabel({ label }: { label: string }) {
   const [start, end] = formatStatsRangeLabel(label).split(" to ");
   return <><span style={{ whiteSpace: "nowrap" }}>{start}</span>{end && <> to <span style={{ whiteSpace: "nowrap" }}>{end}</span></>}</>;
 }
-export type ReportParameters = {
-  field: ReportAnalysisField; threshold: string; outcome: ReportOutcome; nextWeekday: boolean;
-  concentrationField: ReportProductionField; concentrationStart: string; concentrationEnd: string;
-};
-export const defaultReportParameters: ReportParameters = {
-  field: "calls", threshold: "", outcome: "quotesPer100Calls", nextWeekday: false,
-  concentrationField: "soldAllstateItems", concentrationStart: "", concentrationEnd: "",
-};
 export type ReportBenchmark = {
   goal: RepStatsValue<number>; actual: RepStatsValue<number>; attainment: RepStatsValue<number>;
   remaining: RepStatsValue<number>; projection?: RepStatsValue<number>;
@@ -145,19 +135,12 @@ function DailyPerformance({ report }: { report: ReportStats }) {
   </section>;
 }
 
-const outcomeOptions: readonly [ReportOutcome, string][] = [["quotesPer100Calls", "Quotes / 100 calls"], ["quotesPerDate", "Quotes / sampled date"],
-  ["policiesPerDate", "Policies / sampled date"], ["productionIncidence", "Dates with sold policies (%)"], ["saiPerDate", "SAI / sampled date"], ["premiumPerDate", "Premium / sampled date"]];
-const productionOptions: readonly [ReportProductionField, string][] = [["soldAllstateItems", "SAI"], ["soldNonAllstateItems", "Non-SAI"],
-  ["items", "Total items"], ["soldPolicies", "Sold policies"], ["premium", "Total premium"], ["soldAllstatePremium", "Allstate premium"],
-  ["soldNonAllstatePremium", "Non-Allstate premium"], ["totalHouseholdsSold", "Households"], ["bundledHouseholds", "Bundled households"]];
-function Patterns({ report, comparison, parameters, onParametersChange }: {
-  report: ReportStats; comparison: ReportComparison; parameters: ReportParameters; onParametersChange: (value: ReportParameters) => void;
+function PeriodComparisons({ report, comparison }: {
+  report: ReportStats; comparison: ReportComparison;
 }) {
-  const change = <K extends keyof ReportParameters>(key: K, value: ReportParameters[K]) => onParametersChange({ ...parameters, [key]: value });
-  const start = getDateKey(report.period.startsAt), end = getDateKey(report.period.endsAt);
   const halves = report.halves;
   return <section className="report-section report-section--full" aria-labelledby="report-pattern-title" data-report-section="patterns">
-    <div className="report-section-heading"><h2 id="report-pattern-title">Comparisons &amp; patterns</h2><span className="report-muted">Recorded relationships</span></div>
+    <div className="report-section-heading"><h2 id="report-pattern-title">Period comparisons</h2></div>
     <div className="report-comparison-windows"><strong>{formatStatsRangeLabel(comparison.current.period.rangeLabel)}</strong><span>compared with</span><strong>{formatStatsRangeLabel(comparison.prior.period.rangeLabel)}</strong>
       <CalculationTip label="Period comparison">{"Current unfinished months compare with the prior month through the matching day-of-month, capped at that month's end. Completed months compare full months. Percent change = 100 × (current − prior) / positive prior. " +
         comparison.current.coverage.label + "; prior: " + comparison.prior.coverage.label + ". Current capacity: " + (comparison.current.capacity.kind === "computed" ? capacity.format(comparison.current.capacity.value.elapsedWorkdays) : comparison.current.capacity.label) + "; prior capacity: " + (comparison.prior.capacity.kind === "computed" ? capacity.format(comparison.prior.capacity.value.elapsedWorkdays) : comparison.prior.capacity.label)}</CalculationTip>
@@ -181,46 +164,13 @@ function Patterns({ report, comparison, parameters, onParametersChange }: {
           average={avg ? formatReportValue(avg, item.format === "currency" ? "currency" : "rate") : "Unavailable"} />;
       })}</tr>)}</tbody>
     </table></div>
-    <div className="report-analysis-grid">
-      <div className="report-analysis-panel"><h3>High / low activity</h3>
-        <div className="report-analysis-controls">
-          <label>Activity metric<select aria-label="Comparison metric" value={parameters.field} onChange={(event) => change("field", event.target.value as ReportAnalysisField)}>
-            <option value="calls">Calls</option><option value="talkTimeMinutes">Talk minutes</option><option value="policyQuotes">Quotes</option></select></label>
-          <label>Threshold<input type="number" min="0" step="any" aria-label="Threshold" placeholder="Choose a value" value={parameters.threshold} onChange={(event) => change("threshold", event.target.value)} /></label>
-          <label className="report-control-wide">Outcome<select aria-label="Comparison outcome" value={parameters.outcome} onChange={(event) => change("outcome", event.target.value as ReportOutcome)}>
-            {outcomeOptions.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
-          <label className="report-checkbox"><input type="checkbox" checked={parameters.nextWeekday} onChange={(event) => change("nextWeekday", event.target.checked)} />Next weekday outcome</label>
-        </div>
-        {report.analysis?.kind === "computed" ? <div className="report-analysis-results">
-          <dl>{[report.analysis.high, report.analysis.low].map((group) => <div key={group.label}><dt>{group.label}</dt><dd>{formatReportValue(group.outcome.value, group.outcome.format)}</dd>
-            <span>{group.dateCount} sampled dates · {group.enteredCount} entered</span>
-            <CalculationTip label={group.label + " sample"}>{group.outcome.formula + ". " + group.outcome.inputs + ". Sample dates: " + group.dates.map(formatStatsDate).join("; ") + ". Outcome dates entered: " + group.outcomeEnteredCount + ". " + report.analysis!.detail}</CalculationTip>
-          </div>)}</dl>
-          <small>{report.analysis.sampleCount} {parameters.nextWeekday ? "included pairs" : "sampled dates"}{parameters.nextWeekday ? ` · ${report.analysis.excludedPairs} outside-period pairs excluded` : ""}</small>
-        </div> : <p className="report-control-note">{report.analysis?.kind === "protected" ? report.analysis.detail : "Choose a threshold to compare activity groups."}</p>}
-        <p className="report-footnote">Analysis control, not a goal. Associations do not establish cause.</p>
-      </div>
-      <div className="report-analysis-panel"><h3>Selected production window</h3>
-        <div className="report-analysis-controls">
-          <label className="report-control-wide">Production metric<select aria-label="Production metric" value={parameters.concentrationField} onChange={(event) => change("concentrationField", event.target.value as ReportProductionField)}>
-            {productionOptions.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
-          <label>From<input type="date" min={start} max={end} aria-label="Interval start" value={parameters.concentrationStart} onChange={(event) => change("concentrationStart", event.target.value)} /></label>
-          <label>Through<input type="date" min={start} max={end} aria-label="Interval end" value={parameters.concentrationEnd} onChange={(event) => change("concentrationEnd", event.target.value)} /></label>
-        </div>
-        {report.concentration ? <dl className="report-concentration-result"><ReportStatRow stat={report.concentration} window={report.period.rangeLabel} /></dl>
-          : <p className="report-control-note">Choose an interval to see its share of this period.</p>}
-        <p className="report-footnote">Manually selected dates; no automatic “best window.”</p>
-      </div>
-    </div>
   </section>;
 }
 function ColumnPair() { return <><th scope="col">Total</th><th scope="col">/ scheduled day</th></>; }
 function ValuePair({ total, average }: { total: string; average: string }) { return <><td>{total}</td><td>{average}</td></>; }
 
-export function ReportStatsView({ report, comparison, benchmark, monthKey, parameters = defaultReportParameters,
-  onParametersChange = () => {}, goalNotice, onRetryCalendar }: {
+export function ReportStatsView({ report, comparison, benchmark, monthKey, goalNotice, onRetryCalendar }: {
   report: ReportStats; comparison: ReportComparison; benchmark: ReportBenchmark; monthKey: string;
-  parameters?: ReportParameters; onParametersChange?: (value: ReportParameters) => void;
   goalNotice?: ReactNode; onRetryCalendar?: () => void;
 }) {
   const stats = report.sections.flatMap((section) => section.stats);
@@ -242,7 +192,7 @@ export function ReportStatsView({ report, comparison, benchmark, monthKey, param
       <dl className="report-stat-list">{section.stats.map((stat) => <ReportStatRow key={stat.id} stat={stat} window={report.period.rangeLabel} />)}</dl>
     </section>)}</div>
     <DailyPerformance report={report} />
-    <Patterns report={report} comparison={comparison} parameters={parameters} onParametersChange={onParametersChange} />
+    <PeriodComparisons report={report} comparison={comparison} />
     <section className="report-section report-section--full" aria-labelledby="report-evidence-title" data-report-section="evidence">
       <div className="report-section-heading"><h2 id="report-evidence-title">Calculations &amp; source evidence</h2></div>
       <dl className="report-evidence-summary"><div><dt>Window</dt><dd>{formatStatsRangeLabel(report.period.rangeLabel)}</dd></div><div><dt>Elapsed capacity</dt><dd>{report.capacity.kind === "computed" ? capacity.format(report.capacity.value.elapsedWorkdays) + " day equivalents" : report.capacity.label}</dd></div>
@@ -254,8 +204,6 @@ export function ReportStatsView({ report, comparison, benchmark, monthKey, param
           <div><dt>Median and best entered day</dt><dd>Use the {report.coverage.enteredDates ?? "unavailable number of"} positive-Activity dates, with a blank metric on those dates counted as zero. Sort for the median; use the middle value or mean of the two middle values. Best = the named metric&apos;s maximum; all tied dates appear below.</dd></div>
           <div><dt>Weekly and half-month windows</dt><dd>Monday–Sunday weeks are clipped to this report. Halves are dates 1–15 and 16–month-end, through arrived dates only. Every average uses that interval&apos;s own weighted capacity.</dd></div>
           <div><dt>Prior-period change</dt><dd>Change = this total − prior total. Percent change = 100 × change / positive prior total. Current MTD compares matching prior MTD; completed months compare full months. Unequal capacities remain visible through each period&apos;s daily average.</dd></div>
-          <div><dt>Exploratory date population</dt><dd>{report.analysis?.detail ?? "Arrived positive-capacity dates plus positive accepted Activity outside that schedule. Missing inputs within this population are zero. Unused weekends, holidays, full OOO and future dates do not become low samples."} High ≥ the selected threshold; low &lt; it. Group ratios pool sums; outcomes per sampled date divide by group date count, not weighted workdays.</dd></div>
-          <div><dt>Next weekday and selected interval</dt><dd>Next-weekday pairing is literal Monday–Friday, including Friday to Monday; an outcome outside the arrived report window is excluded. Selected-window share = 100 × the selected metric within chosen dates / its positive whole-period total.</dd></div>
         </dl>
         <div className="report-table-wrap"><table className="report-table report-evidence-table"><thead><tr><th scope="col">Metric</th><th scope="col">Formula</th><th scope="col">Inputs / protection</th></tr></thead>
           <tbody>{stats.map((stat) => <tr key={stat.id}><th scope="row">{stat.label}</th><td>{stat.formula}</td><td>{formatStatsDateText(stat.inputs)}. {formatStatsDateText(stat.value.detail)}</td></tr>)}</tbody>

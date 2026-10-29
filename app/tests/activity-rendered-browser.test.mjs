@@ -49,11 +49,11 @@ async function clickDialog(evaluate, label) {
 }
 
 async function openPlanning(evaluate, label) {
-  if (!await evaluate('Boolean(document.querySelector(".activity-actions-popover"))')) {
-    await evaluate('document.querySelector(".activity-actions-trigger").click();true');
+  if (!await evaluate('Boolean(document.querySelector(".activity-actions-popover,.activity-action-menu"))')) {
+    await evaluate('document.querySelector(".activity-actions-trigger,[aria-label=\\"Activity options\\"]").click();true');
   }
-  await waitFor(evaluate, `Boolean([...document.querySelectorAll('.activity-actions-popover button')].find(x=>x.textContent.trim()===${JSON.stringify(label)}))`, `${label} action is rendered`);
-  await evaluate(`(()=>{[...document.querySelectorAll('.activity-actions-popover button')].find(x=>x.textContent.trim()===${JSON.stringify(label)}).click();return true;})()`);
+  await waitFor(evaluate, `Boolean([...document.querySelectorAll('.activity-actions-popover button,.activity-action-menu button')].find(x=>x.textContent.trim()===${JSON.stringify(label)}))`, `${label} action is rendered`);
+  await evaluate(`(()=>{[...document.querySelectorAll('.activity-actions-popover button,.activity-action-menu button')].find(x=>x.textContent.trim()===${JSON.stringify(label)}).click();return true;})()`);
   await waitFor(evaluate, 'Boolean(document.querySelector(".activity-planning-dialog .activity-planning-dates"))', `${label} complete calendar`);
 }
 
@@ -66,7 +66,11 @@ async function submitPlanning(evaluate, label) { await clickDialog(evaluate, lab
 async function closePlanning(evaluate) {
   await evaluate('document.querySelector(".activity-planning-dialog button[aria-label=\\"Close calendar planning\\"]").click();true');
   await waitFor(evaluate, '!document.querySelector(".activity-planning-dialog")', "calendar popup closes");
-  await waitFor(evaluate, 'document.activeElement?.getAttribute("aria-label") === "Activity actions"', "popup returns focus to gear");
+  try {
+    await waitFor(evaluate, '["Activity actions","Activity options"].includes(document.activeElement?.getAttribute("aria-label"))', "popup returns focus to gear");
+  } catch (error) {
+    throw new Error(`${error.message}; focus: ${JSON.stringify(await evaluate('({tag:document.activeElement?.tagName,label:document.activeElement?.getAttribute("aria-label"),text:document.activeElement?.textContent?.slice(0,100)})'))}`, {cause:error});
+  }
 }
 
 async function setPlanningHours(evaluate, value) {
@@ -395,6 +399,7 @@ test("holiday calendar failure preserves visibility and worked Activity survives
   await evaluate('window.__qaCalendar.readMode="failed";window.dispatchEvent(new Event("focus"));true');
   await waitFor(evaluate, 'document.body.innerText.includes("Workdays unavailable")', "calendar failure");
   assert.equal(await evaluate('document.querySelector(".activity-month-row--today input[aria-label^=Calls]").value'), "9");
+  assert.equal(await evaluate('[...document.querySelectorAll(".activity-month-row--today input")].every(x=>x.disabled)'), true, "Saved values remain visible while failed availability protects further edits");
   assert.equal(await evaluate('window.__qa.saves.length'), 1);
   assert.deepEqual(await evaluate('window.__qaRuntimeErrors'), []);
 });
@@ -480,21 +485,16 @@ test("working-day confirmation preserves a deliberate switch away from Calendar"
 
 test("Admin can select and remove an older weekend for the chosen Rep without creating Activity", browserTestOptions, async (t) => {
   if (!browserPath || typeof WebSocket === "undefined") return t.skip("Requires local Edge/Chrome and Node WebSocket support.");
-  const { evaluate } = await launch(await getAdminFixture(), "/", t,
-    'Boolean(document.querySelector(".activity-controls select option[value=rep-one]"))');
-  await evaluate(`(() => { const el=document.querySelector('.activity-controls select');
-    Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,'value').set.call(el,'rep-one');
-    el.dispatchEvent(new Event('change',{bubbles:true}));return true;})()`);
-  await waitFor(evaluate, 'Boolean(document.querySelector("input[type=date]:not(:disabled)"))', "verified selected Rep");
-  await evaluate(`(() => {const el=document.querySelector('input[type=date]');
-    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(el,'2026-06-14');
-    el.dispatchEvent(new Event('input',{bubbles:true}));return true;})()`);
-  await waitFor(evaluate, `document.querySelector('button[aria-label="Count 2026-06-14 as a Rep projection workday"]')?.disabled === false`, "older Admin working-date choice");
-  await evaluate(`document.querySelector('button[aria-label="Count 2026-06-14 as a Rep projection workday"]').click();true`);
-  await waitFor(evaluate, `document.querySelector('button[aria-label="Stop counting 2026-06-14 as a Rep projection workday"]')?.disabled === false`, "selected Admin working date");
+  const { evaluate } = await launchAdmin(t);
+  await selectAdminRep(evaluate);
+  await addGearDate(evaluate, "2026-06-14");
   assert.equal(await evaluate('window.__qaCalendar.requests[0].repId'), "rep-one");
   assert.equal(await evaluate('window.__qa.saves.length'), 0);
-  await evaluate(`document.querySelector('button[aria-label="Stop counting 2026-06-14 as a Rep projection workday"]').click();true`);
+  await evaluate('[...document.querySelectorAll(".activity-view-toggle button")].find(x=>x.textContent==="Calendar").click();true');
+  await waitFor(evaluate, 'Boolean(document.querySelector(\'button[data-activity-calendar-date="2026-06-14"]\'))', "older selected weekend card");
+  await evaluate('document.querySelector(\'button[data-activity-calendar-date="2026-06-14"]\').click();true');
+  await waitFor(evaluate, `Boolean(document.querySelector('button[aria-label^="Stop counting Jun 14"]'))`, "selected Admin working date removal");
+  await evaluate(`document.querySelector('button[aria-label^="Stop counting Jun 14"]').click();true`);
   await waitFor(evaluate, 'window.__qaCalendar.requests[1]?.action === "REMOVE"', "Admin calendar removal");
   assert.equal(await evaluate('window.__qa.saves.length'), 0);
   assert.deepEqual(await evaluate('window.__qaRuntimeErrors'), []);
@@ -958,14 +958,19 @@ test("premium cents survive autosave and reload, reject excess precision and rec
   assert.deepEqual(await evaluate('window.__qaRuntimeErrors'), []);
 });
 
-test("a late initial calendar read preserves active premium editing while explicit Today still focuses Calls", browserTestOptions, async (t) => {
+test("an unknown initial calendar protects Activity writes before confirmed normal editing and Today focus", browserTestOptions, async (t) => {
   if (!browserPath || typeof WebSocket === "undefined") return t.skip("Requires local Edge/Chrome and Node WebSocket support.");
   const { evaluate } = await launch(await getFixture(), "/?qaHoldInitialCalendar=1", t);
   await waitFor(evaluate, 'typeof window.__qaCalendar.releaseRead === "function"', "held initial workday read");
+  assert.equal(await evaluate('[...document.querySelectorAll(".activity-month-row--today input")].every(x=>x.disabled)'), true, "Unconfirmed availability does not grant editing");
+  await sleep(1100);
+  assert.equal(await evaluate('window.__qa.saves.length'), 0);
+  await evaluate('window.__qaCalendar.readMode="ready";window.__qaCalendar.releaseRead();true');
+  await waitFor(evaluate, '!document.querySelector(".activity-month-row--today input[aria-label^=Calls]")?.disabled', "confirmed default full day enables editing");
   await evaluate(`(() => { const input=document.querySelector('.activity-month-row--today input[aria-label^="Sold Allstate Items"]');
     Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(input,'1');
     input.dispatchEvent(new Event('input',{bubbles:true})); return true; })()`);
-  await waitFor(evaluate, '!!document.querySelector(".activity-month-row--today input[aria-label^=\\"SAI premium\\"]")', "premium editor before workday read");
+  await waitFor(evaluate, '!!document.querySelector(".activity-month-row--today input[aria-label^=\\"SAI premium\\"]")', "premium editor after confirmed workday read");
   await evaluate(`(() => { const premium=document.querySelector('.activity-month-row--today input[aria-label^="SAI premium"]');
     Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(premium,'0.4');
     premium.dispatchEvent(new Event('input',{bubbles:true})); premium.focus();
@@ -973,8 +978,6 @@ test("a late initial calendar read preserves active premium editing while explic
     Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(count,'');
     count.dispatchEvent(new Event('input',{bubbles:true})); return true; })()`);
   assert.equal(await evaluate('document.activeElement?.getAttribute("aria-label")?.startsWith("SAI premium")'), true);
-  await evaluate('window.__qaCalendar.readMode="ready";window.__qaCalendar.releaseRead();true');
-  await waitFor(evaluate, '!document.body.innerText.includes("Checking workdays")', "completed initial workday read");
   await sleep(1250);
   assert.equal(await evaluate('document.activeElement?.getAttribute("aria-label")?.startsWith("SAI premium")'), true);
   assert.equal(await evaluate('document.activeElement?.value'), "0.4");
@@ -1367,300 +1370,427 @@ test("mounted personal and shared pages keep their source states and fit desktop
   assert.deepEqual(await evaluate('window.__qaRuntimeErrors'), []);
 });
 
-test("mounted Admin Activity keeps actor and target separate while serializing newer edits", browserTestOptions, async (t) => {
+const adminRepSelector = ".activity-controls select";
+const adminMonthSelector = "input[type=month]";
+const adminCell = (date, field = "Calls") => `tr[data-activity-date="${date}"] input[aria-label^="${field}"]`;
+const adminValue = (date, field = "Calls") => `document.querySelector(${JSON.stringify(adminCell(date, field))})?.value`;
+async function setBrowserField(evaluate, selector, value) {
+  await evaluate(`(()=>{const input=document.querySelector(${JSON.stringify(selector)});if(!input)throw new Error('Missing field '+${JSON.stringify(selector)});const proto=input.tagName==='SELECT'?HTMLSelectElement.prototype:HTMLInputElement.prototype;Object.getOwnPropertyDescriptor(proto,'value').set.call(input,${JSON.stringify(value)});input.dispatchEvent(new Event(input.tagName==='SELECT'?'change':'input',{bubbles:true}));return true;})()`);
+}
+async function selectAdminMonth(evaluate, month = "2026-06") {
+  await waitFor(evaluate, 'Boolean(document.querySelector("input[type=month]"))', "Admin month selector");
+  await setBrowserField(evaluate, adminMonthSelector, month);
+  await waitFor(evaluate, `document.querySelector('input[type=month]')?.value===${JSON.stringify(month)}&&Boolean(document.querySelector('tr[data-activity-date^="${month}"]'))`, "selected Admin month table");
+  await waitFor(evaluate, 'document.querySelector(".activity-month-table input[aria-label^=Calls]")?.disabled===false', "selected month calendar confirmed");
+}
+async function selectAdminRep(evaluate, rep = "rep-one", month = "2026-06") {
+  await waitFor(evaluate, `Boolean(document.querySelector('${adminRepSelector} option[value="${rep}"]'))`, "verified Admin Rep choices");
+  await setBrowserField(evaluate, adminRepSelector, rep);
+  await waitFor(evaluate, `document.querySelector('${adminRepSelector}')?.value===${JSON.stringify(rep)}&&document.querySelector('input[type=month]')?.value==='2026-10'&&Boolean(document.querySelector('.activity-month-table'))`, "Rep selection defaults current agency month");
+  if (month !== "2026-10") await selectAdminMonth(evaluate, month);
+  await waitFor(evaluate, '!document.querySelector(".activity-month-table input[aria-label^=Calls]")?.disabled', "confirmed target calendar permits eligible edits");
+}
+async function launchAdmin(t, url = "/") {
+  return launch(await getAdminFixture(), url, t, 'Boolean(document.querySelector(".activity-controls select option[value=rep-one]"))');
+}
+async function clickAdminAction(evaluate, label) {
+  await waitFor(evaluate, `(()=>{const x=[...document.querySelectorAll('button')].find(x=>x.textContent.trim()===${JSON.stringify(label)});return Boolean(x&&!x.disabled);})()`, `enabled ${label} action`);
+  await evaluate(`(()=>{const action=[...document.querySelectorAll('button')].find(x=>x.textContent.trim()===${JSON.stringify(label)});if(!action)throw new Error('Missing action '+${JSON.stringify(label)});action.click();return true;})()`);
+}
+
+test("unified Admin Activity requires a target, defaults each choice to current month and allows past history", browserTestOptions, async (t) => {
   if (!browserPath || typeof WebSocket === "undefined") return t.skip("Requires local Edge/Chrome and Node WebSocket support.");
-  const { cdp, evaluate } = await launch(await getAdminFixture(), "/", t,
-    'Boolean(document.querySelector(".activity-controls select option[value=rep-one]"))');
-  assert.match(await evaluate('document.body.innerText'), /Agency Rep Activity/);
-  assert.equal(await evaluate('Boolean(document.querySelector(".activity-month-table"))'), false);
-  await evaluate(`(() => { const el=document.querySelector('.activity-controls select');
-    Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,'value').set.call(el,'rep-one');
-    el.dispatchEvent(new Event('change',{bubbles:true})); return true; })()`);
-  await waitFor(evaluate, 'Boolean(document.querySelector("input[type=month]")) && window.__qa.reads===1', "selected Rep read");
-  await waitFor(evaluate, 'document.querySelector("input[type=month]")?.value==="2026-06" && Boolean(document.querySelector(".activity-admin-fields input"))', "older saved month opens automatically");
-  await evaluate(`(() => { const el=document.querySelector('input[type=month]');
-    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(el,'2026-06');
-    el.dispatchEvent(new Event('input',{bubbles:true})); return true; })()`);
-  await waitFor(evaluate, 'Boolean(document.querySelector(".activity-admin-fields input"))', "older saved day editor");
-  const editCalls = async (value) => evaluate(`(() => { const el=document.querySelector('.activity-admin-fields input');
-    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(el,${JSON.stringify(value)});
-    el.dispatchEvent(new Event('input',{bubbles:true})); return true; })()`);
-  await editCalls("20");
-  await waitFor(evaluate, 'document.querySelector(".activity-controls select").disabled && localStorage.length>0', "scoped pending amendment");
-  assert.equal(await evaluate('(() => { const event=new Event("beforeunload",{cancelable:true});window.dispatchEvent(event);return event.defaultPrevented; })()'), true);
-  await waitFor(evaluate, 'window.__qa.saves.length===1', "first debounced save");
-  await editCalls("25");
-  assert.equal(await evaluate('document.querySelector(".activity-admin-fields input").value'), "25");
-  assert.equal(await evaluate(`([...document.querySelectorAll('button')].find(b=>b.textContent==='Discard pending changes')).disabled`), true);
-   assert.match(await evaluate('document.body.innerText'), /earlier change is still saving/);
-  await evaluate('window.__qa.release();true');
-  await waitFor(evaluate, 'window.__qa.saves.length===2', "newer edit saved after first reply");
-  assert.deepEqual(await evaluate('window.__qa.saves.map(x=>({rep:x.targetRepId,calls:x.formValues.calls,revision:x.expectedRevision.editCount}))'),
-    [{ rep: "rep-one", calls: "20", revision: 0 }, { rep: "rep-one", calls: "25", revision: 1 }]);
-  await waitFor(evaluate, 'localStorage.length===0 && !document.querySelector(".activity-controls select").disabled', "confirmed latest save and cleanup");
-  for (const width of [1440, 390]) {
-    await cdp("Emulation.setDeviceMetricsOverride", { width, height: 844, deviceScaleFactor: 1, mobile: width < 600 });
-    const layout = await evaluate('({page:document.documentElement.scrollWidth,viewport:document.documentElement.clientWidth})');
-    assert.ok(layout.page <= layout.viewport, `Admin Activity clips at ${width}px: ${JSON.stringify(layout)}`);
+  const { cdp, evaluate } = await launchAdmin(t);
+  assert.equal(await evaluate('document.querySelector(".activity-month-table")'), null, "Non-Rep Admin has no arbitrary initial target");
+  assert.equal(await evaluate('window.__qa.reads'), 0);
+  assert.equal(await evaluate('document.querySelector(".activity-admin-fields")'), null);
+  assert.doesNotMatch(await evaluate('document.body.innerText'), /My Activity|Agency Rep Activity/);
+  await selectAdminRep(evaluate, "rep-one", "2026-10");
+  assert.equal(await evaluate(adminValue("2026-10-29")), "5", "A June saved row cannot select June implicitly");
+  await selectAdminMonth(evaluate, "2026-06");
+  assert.equal(await evaluate(adminValue("2026-06-15")), "12");
+  await setBrowserField(evaluate, adminRepSelector, "rep-two");
+  await waitFor(evaluate, 'document.querySelector("input[type=month]")?.value==="2026-10"&&window.__qa.readTargets.at(-1)==="rep-two"', "new target resets historical month");
+  await selectAdminMonth(evaluate, "2026-06");
+  assert.equal(await evaluate(adminValue("2026-06-15")), "70");
+  await selectAdminMonth(evaluate, "2025-01");
+  assert.equal(await evaluate('document.querySelector("input[type=month]").min'), "", "No artificial earliest history cutoff");
+  assert.equal(await evaluate('window.__qa.saves.length+window.__qa.ownSaves.length'), 0);
+  for (const width of [1440, 1280]) {
+    await cdp("Emulation.setDeviceMetricsOverride", { width, height: 950, deviceScaleFactor: 1, mobile: false });
+    const layout = await evaluate('({page:document.documentElement.scrollWidth,viewport:innerWidth,table:document.querySelector(".activity-month-table").getBoundingClientRect().width,pane:document.querySelector(".activity-month-table-wrap").clientWidth})');
+    assert.ok(layout.page <= layout.viewport && Math.abs(layout.table-layout.pane)<=1, JSON.stringify(layout));
   }
   assert.deepEqual(await evaluate('window.__qaRuntimeErrors'), []);
 });
 
-test("mounted Admin pending recovery requires the same signed-in actor and selected Rep", browserTestOptions, async (t) => {
+test("Admin personal Activity defaults self and routes recent versus historical writes without authority fallback", browserTestOptions, async (t) => {
   if (!browserPath || typeof WebSocket === "undefined") return t.skip("Requires local Edge/Chrome and Node WebSocket support.");
-  const { evaluate } = await launch(await getAdminFixture(), "/", t,
-    'Boolean(document.querySelector(".activity-controls select option[value=rep-one]"))');
-  const select = async () => {
-    await evaluate(`(() => { const el=document.querySelector('.activity-controls select');
-      Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,'value').set.call(el,'rep-one');
-      el.dispatchEvent(new Event('change',{bubbles:true})); return true; })()`);
-    await evaluate(`(() => { const el=document.querySelector('input[type=month]');
-      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(el,'2026-06');
-      el.dispatchEvent(new Event('input',{bubbles:true})); return true; })()`);
-    await waitFor(evaluate, 'Boolean(document.querySelector(".activity-admin-fields input"))', "authorized saved day");
-  };
-  await select();
-  await evaluate('window.__qa.saveMode="offline";true');
-  await evaluate(`(() => { const el=document.querySelector('.activity-admin-fields input');
-    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(el,'30');
-    el.dispatchEvent(new Event('input',{bubbles:true})); return true; })()`);
-  await waitFor(evaluate, 'window.__qa.saves.length>=1 && document.body.innerText.includes("Save outcome is uncertain")', "offline pending edit");
-  assert.equal(await evaluate('localStorage.length'), 1);
-  await evaluate('window.__qa.saveMode="hold";window.__qa.remount();true');
-  await sleep(150);
-  await waitFor(evaluate, 'Boolean(document.querySelector(".activity-controls select option[value=rep-one]"))', "same actor remount");
-  await select();
-  await waitFor(evaluate, 'document.querySelector(".activity-admin-fields input")?.value==="30"', "same actor recovered values");
-  await evaluate('window.__qa.userId="admin-two";window.__qa.remount();true');
-  await sleep(150);
-  await waitFor(evaluate, 'Boolean(document.querySelector(".activity-controls select option[value=rep-one]"))', "different actor remount");
-  await select();
-  assert.equal(await evaluate('document.querySelector(".activity-admin-fields input")?.value'), "12");
+  const { evaluate } = await launchAdmin(t, "/?qaAdminPersonal=1");
+  await waitFor(evaluate, adminValue("2026-10-29")+'==="5"', "eligible Admin defaults own current table");
+  assert.equal(await evaluate('document.querySelector(".activity-controls select").value'), "rep-one");
+  await setBrowserField(evaluate, adminCell("2026-10-29"), "6");
+  await waitFor(evaluate, 'window.__qa.ownSaves.length===1', "own recent command lane");
+  assert.equal(await evaluate('window.__qa.saves.length'), 0);
+  await selectAdminMonth(evaluate, "2026-06");
+  await evaluate('window.__qa.saveMode="success";true');
+  await setBrowserField(evaluate, adminCell("2026-06-15"), "13");
+  await waitFor(evaluate, 'window.__qa.saves.length===1', "own historical Admin amendment lane");
+  assert.equal(await evaluate('window.__qa.saves[0].targetRepId'), "rep-one");
+  await selectAdminRep(evaluate, "rep-two");
+  await setBrowserField(evaluate, adminCell("2026-06-15"), "71");
+  await waitFor(evaluate, 'window.__qa.saves.length===2', "other target uses Admin lane");
+  assert.equal(await evaluate('window.__qa.ownSaves.length'), 1);
+  await selectAdminRep(evaluate, "rep-one", "2026-10");
+  await evaluate('window.__qa.ownSaveMode="denied";true');
+  await setBrowserField(evaluate, adminCell("2026-10-29"), "7");
+  await waitFor(evaluate, 'window.__qa.ownSaves.length===2', "own rejection returned");
+  await sleep(1100);
+  assert.equal(await evaluate('window.__qa.saves.length'), 2, "Denied own write is not retried as an Admin write");
   assert.deepEqual(await evaluate('window.__qaRuntimeErrors'), []);
 });
 
-test("mounted Admin edit reversal clears pending work and an invalid day cannot starve another save", browserTestOptions, async (t) => {
+test("non-Rep Admin can mark and restore an older selected Rep date without personal participation", browserTestOptions, async (t) => {
   if (!browserPath || typeof WebSocket === "undefined") return t.skip("Requires local Edge/Chrome and Node WebSocket support.");
-  const { evaluate } = await launch(await getAdminFixture(), "/", t,
-    'Boolean(document.querySelector(".activity-controls select option[value=rep-one]"))');
-  await evaluate(`(() => { const el=document.querySelector('.activity-controls select');
-    Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,'value').set.call(el,'rep-one');
-    el.dispatchEvent(new Event('change',{bubbles:true})); return true; })()`);
-  await evaluate(`(() => { const el=document.querySelector('input[type=month]');
-    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(el,'2026-06');
-    el.dispatchEvent(new Event('input',{bubbles:true})); return true; })()`);
-  await waitFor(evaluate, 'Boolean(document.querySelector(".activity-admin-fields input"))', "Admin saved day editor");
-  const edit = async (value) => evaluate(`(() => { const el=document.querySelector('.activity-admin-fields input');
-    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(el,${JSON.stringify(value)});
-    el.dispatchEvent(new Event('input',{bubbles:true})); return true; })()`);
-  await edit("13");
-  await waitFor(evaluate, 'localStorage.length===1', "temporary draft after edit");
-  await edit("12");
-  await waitFor(evaluate, 'localStorage.length===0 && !document.querySelector(".activity-controls select").disabled', "reverted edit cleanup");
-  await evaluate(`(() => { const el=document.querySelectorAll('.activity-admin-fields input')[1];
-    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(el,'00');
-    el.dispatchEvent(new Event('input',{bubbles:true})); return true; })()`);
-  assert.equal(await evaluate('document.querySelectorAll(".activity-admin-fields input")[1].value'), "");
-  assert.equal(await evaluate('localStorage.length'), 0);
+  const { evaluate } = await launchAdmin(t);
+  await selectAdminRep(evaluate);
+  const before=await evaluate('JSON.stringify(window.__qa.rowsByRep["rep-one"])');
+  await openPlanning(evaluate, "Add OOO");
+  await choosePlanningDates(evaluate, ["2026-06-15"]);
+  await submitPlanning(evaluate, "Mark OOO");
+  await waitFor(evaluate, 'Boolean(document.querySelector(".activity-planning-success"))', "older selected Rep OOO confirmed");
+  await closePlanning(evaluate);
+  assert.equal(await evaluate(`document.querySelector(${JSON.stringify(adminCell("2026-06-15"))}).disabled`), true);
+  assert.equal(await evaluate(adminValue("2026-06-15")), "12");
+  await evaluate('document.querySelector(\'tr[data-activity-date="2026-06-15"] button[aria-label^="Change availability"]\').click();true');
+  await waitFor(evaluate, 'Boolean(document.querySelector(".activity-planning-dialog"))', "selected date availability restoration");
+  await setPlanningHours(evaluate, "2");
+  await submitPlanning(evaluate, "Save availability");
+  await waitFor(evaluate, 'Boolean(document.querySelector(".activity-planning-success"))', "older partial restoration confirmed");
+  await clickDialog(evaluate, "Close");
+  await waitFor(evaluate, `document.querySelector(${JSON.stringify(adminCell("2026-06-15"))})?.disabled===false`, "older Admin date editable under original authority");
+  assert.equal(await evaluate('document.querySelector(\'tr[data-activity-date="2026-06-15"] .activity-availability-badge\').textContent'), "2h");
+  assert.equal(await evaluate('JSON.stringify(window.__qa.rowsByRep["rep-one"])'),before);
+  assert.equal(await evaluate('window.__qa.saves.length+window.__qa.ownSaves.length'),0);
+  assert.equal(await evaluate('window.__qaCalendar.requests.every(x=>x.repId==="rep-one")'),true);
+  assert.deepEqual(await evaluate('window.__qaRuntimeErrors'), []);
+});
+
+test("Admin own recent editing waits for the authoritative personal repository", browserTestOptions, async (t) => {
+  if (!browserPath || typeof WebSocket === "undefined") return t.skip("Requires local Edge/Chrome and Node WebSocket support.");
+  const { evaluate } = await launchAdmin(t, "/?qaAdminPersonal=1&qaOwnReadPending=1");
+  await waitFor(evaluate, adminValue("2026-10-29")+'==="5"', "Admin target rows read independently");
+  assert.equal(await evaluate(`document.querySelector(${JSON.stringify(adminCell("2026-10-29"))}).disabled`), true);
+  await sleep(1100);
+  assert.equal(await evaluate('window.__qa.ownSaves.length+window.__qa.saves.length'), 0);
+  await evaluate('window.__qa.setOwnRead("available");true');
+  await waitFor(evaluate, `document.querySelector(${JSON.stringify(adminCell("2026-10-29"))})?.disabled===false`, "confirmed own repository permits own recent lane");
+  assert.equal(await evaluate(adminValue("2026-10-29")), "5");
+  assert.deepEqual(await evaluate('window.__qaRuntimeErrors'), []);
+});
+
+test("Admin own pending save guards a historical month switch and Stay retains its origin", browserTestOptions, async (t) => {
+  if (!browserPath || typeof WebSocket === "undefined") return t.skip("Requires local Edge/Chrome and Node WebSocket support.");
+  const { evaluate } = await launchAdmin(t, "/?qaAdminPersonal=1");
+  await waitFor(evaluate, adminValue("2026-10-29")+'==="5"', "own current table");
+  await evaluate('window.__qa.ownSaveMode="hold";true');
+  await setBrowserField(evaluate, adminCell("2026-10-29"), "6");
+  await waitFor(evaluate, 'window.__qa.ownSaves.length===1&&typeof window.__qa.releaseOwn==="function"', "own request in flight");
+  await setBrowserField(evaluate, adminMonthSelector, "2026-06");
+  await waitFor(evaluate, 'document.querySelector("[role=dialog]")?.textContent.includes("Change Activity view?")', "pending own month guard");
+  await clickDialog(evaluate, "Stay on Activity");
+  assert.equal(await evaluate('document.querySelector("input[type=month]").value'), "2026-10");
+  assert.equal(await evaluate(adminValue("2026-10-29")), "6");
+  assert.equal(await evaluate('window.__qa.saves.length'), 0);
+  await evaluate('window.__qa.releaseOwn();true');
+  await waitFor(evaluate, 'window.__qa.rowsByRep["rep-one"].find(x=>x.date==="2026-10-29").values.calls===6', "same own request confirms");
+  assert.equal(await evaluate('window.__qa.ownSaves.length'), 1);
+  assert.deepEqual(await evaluate('window.__qaRuntimeErrors'), []);
+});
+
+test("Admin own lost response confirms the original own receipt without rebasing or an Admin fallback", browserTestOptions, async (t) => {
+  if (!browserPath || typeof WebSocket === "undefined") return t.skip("Requires local Edge/Chrome and Node WebSocket support.");
+  for (const externalOOO of [false, true]) {
+  const { evaluate } = await launchAdmin(t, "/?qaAdminPersonal=1");
+  await waitFor(evaluate, adminValue("2026-10-29")+'==="5"', "own current table");
+  await evaluate('window.__qa.ownSaveMode="lost";true');
+  await setBrowserField(evaluate, adminCell("2026-10-29"), "6");
+  await waitFor(evaluate, 'window.__qa.ownSaves.length===1&&document.body.innerText.includes("Save outcome is uncertain")', "accepted own commit with lost reply");
+  assert.equal(await evaluate('window.__qa.rowsByRep["rep-one"].find(x=>x.date==="2026-10-29").editCount'), 1);
+  if (externalOOO) {
+    await evaluate('window.__qaCalendar.availability["agency-one:rep-one:2026-10-29"]={dateKey:"2026-10-29",workingHours:0,standardHours:8,version:1};sessionStorage.setItem("__qa_calendar_availability",JSON.stringify(window.__qaCalendar.availability));window.dispatchEvent(new Event("focus"));true');
+    await waitFor(evaluate, 'document.querySelector(\'tr[data-activity-date="2026-10-29"]\')?.classList.contains("activity-month-row--ooo")', "concurrent external OOO blocks new edits");
+  }
+  await clickAdminAction(evaluate, "Refresh saved Activity");
+  await waitFor(evaluate, 'window.__qa.reads>=2&&document.body.innerText.includes("Confirm prior save")', "fresh read recognizes a possible own receipt");
+  assert.equal(await evaluate('[...document.querySelectorAll("button")].some(x=>x.textContent.includes("Apply pending"))'), false, "Confirmed-looking own lineage does not require a manual conflict rebase");
+  await evaluate('window.__qa.ownSaveMode="success";true');
+  await clickAdminAction(evaluate, "Confirm prior save");
+  await waitFor(evaluate, 'window.__qa.ownSaves.length===2&&localStorage.length===0', "original own receipt confirmed");
+  assert.deepEqual(await evaluate('window.__qa.ownSaves.map(x=>x.expectedRevision)'), [{updatedAt:"2026-06-15T18:00:00Z",editCount:0},{updatedAt:"2026-06-15T18:00:00Z",editCount:0}]);
+  assert.equal(await evaluate('window.__qa.rowsByRep["rep-one"].find(x=>x.date==="2026-10-29").editCount'), 1, "Receipt confirmation does not write a second revision");
+  assert.equal(await evaluate('window.__qa.saves.length'), 0);
+  assert.deepEqual(await evaluate('window.__qaRuntimeErrors'), []);
+  }
+});
+
+test("historical recovery stays inactive until its month and calendar are selected", browserTestOptions, async (t) => {
+  if (!browserPath || typeof WebSocket === "undefined") return t.skip("Requires local Edge/Chrome and Node WebSocket support.");
+  const { evaluate } = await launchAdmin(t);
+  await selectAdminRep(evaluate);
+  await evaluate('window.__qa.saveMode="offline";true');
+  await setBrowserField(evaluate, adminCell("2026-06-15"), "30");
+  await waitFor(evaluate, 'window.__qa.saves.length===1&&document.body.innerText.includes("Save outcome is uncertain")', "historical recovery saved on device");
+  await evaluate('window.__qa.saveMode="success";window.__qa.remount();true');
+  await selectAdminRep(evaluate, "rep-one", "2026-10");
+  await sleep(1200);
+  assert.equal(await evaluate('window.__qa.saves.length'), 1, "June recovery cannot autosave under October calendar");
+  assert.equal(await evaluate('document.querySelector("input[type=month]").value'), "2026-10");
+  assert.equal(await evaluate('localStorage.length'), 1);
+  await selectAdminMonth(evaluate, "2026-06");
+  await waitFor(evaluate, adminValue("2026-06-15")+'==="30"', "recovery appears only in its selected historical month");
+  assert.deepEqual(await evaluate('window.__qaRuntimeErrors'), []);
+});
+
+test("unified Admin serializes newer edits and cancelled Rep change retains the historical draft", browserTestOptions, async (t) => {
+  if (!browserPath || typeof WebSocket === "undefined") return t.skip("Requires local Edge/Chrome and Node WebSocket support.");
+  const { evaluate } = await launchAdmin(t);
+  await selectAdminRep(evaluate);
+  await setBrowserField(evaluate, adminCell("2026-06-15"), "20");
+  await waitFor(evaluate, 'localStorage.length===1', "scoped pending amendment");
+  await setBrowserField(evaluate, adminRepSelector, "rep-two");
+  await waitFor(evaluate, 'document.querySelector("[role=dialog]")?.textContent.includes("Change Activity view?")', "Rep change draft guard");
+  await clickDialog(evaluate, "Stay on Activity");
+  assert.equal(await evaluate('document.querySelector(".activity-controls select").value'), "rep-one");
+  assert.equal(await evaluate('document.querySelector("input[type=month]").value'), "2026-06");
+  assert.equal(await evaluate(adminValue("2026-06-15")), "20");
+  assert.equal(await evaluate('(()=>{const e=new Event("beforeunload",{cancelable:true});window.dispatchEvent(e);return e.defaultPrevented;})()'), true);
+  await waitFor(evaluate, 'window.__qa.saves.length===1', "first debounced save");
+  await setBrowserField(evaluate, adminCell("2026-06-15"), "25");
+  assert.equal(await evaluate(adminValue("2026-06-15")), "25");
+  assert.equal(await evaluate('[...document.querySelectorAll("button")].find(x=>x.textContent==="Discard pending changes").disabled'), true);
+  await evaluate('window.__qa.release();true');
+  await waitFor(evaluate, 'window.__qa.saves.length===2&&localStorage.length===0', "latest serialized edit confirmed");
+  assert.deepEqual(await evaluate('window.__qa.saves.map(x=>({rep:x.targetRepId,calls:x.formValues.calls,revision:x.expectedRevision.editCount}))'),
+    [{rep:"rep-one",calls:"20",revision:0},{rep:"rep-one",calls:"25",revision:1}]);
+  assert.deepEqual(await evaluate('window.__qaRuntimeErrors'), []);
+});
+
+test("unified Admin recovery is fenced to the same actor and selected Rep", browserTestOptions, async (t) => {
+  if (!browserPath || typeof WebSocket === "undefined") return t.skip("Requires local Edge/Chrome and Node WebSocket support.");
+  const { evaluate } = await launchAdmin(t);
+  await selectAdminRep(evaluate);
+  await evaluate('window.__qa.saveMode="offline";true');
+  await setBrowserField(evaluate, adminCell("2026-06-15"), "30");
+  await waitFor(evaluate, 'document.body.innerText.includes("Save outcome is uncertain")', "uncertain pending edit");
+  assert.equal(await evaluate('localStorage.length'), 1);
+  await evaluate('window.__qa.saveMode="hold";window.__qa.remount();true');
+  await selectAdminRep(evaluate);
+  await waitFor(evaluate, adminValue("2026-06-15")+'==="30"', "same actor recovered values");
+  await evaluate('window.__qa.userId="admin-two";window.__qa.remount();true');
+  await selectAdminRep(evaluate);
+  assert.equal(await evaluate(adminValue("2026-06-15")), "12");
+  assert.deepEqual(await evaluate('window.__qaRuntimeErrors'), []);
+});
+
+test("unified Admin edit reversal clears recovery and an invalid date does not starve another save", browserTestOptions, async (t) => {
+  if (!browserPath || typeof WebSocket === "undefined") return t.skip("Requires local Edge/Chrome and Node WebSocket support.");
+  const { evaluate } = await launchAdmin(t);
+  await selectAdminRep(evaluate);
+  await setBrowserField(evaluate, adminCell("2026-06-15"), "13");
+  await waitFor(evaluate, 'localStorage.length===1', "temporary draft");
+  await setBrowserField(evaluate, adminCell("2026-06-15"), "12");
+  await waitFor(evaluate, 'localStorage.length===0', "reverted edit cleanup");
+  await setBrowserField(evaluate, adminCell("2026-06-15", "Talk Time"), "00");
+  assert.equal(await evaluate(adminValue("2026-06-15", "Talk Time")), "");
   await sleep(1000);
   assert.equal(await evaluate('window.__qa.saves.length'), 0);
   await evaluate('window.__qa.saveMode="success";true');
-  await edit("-1");
-  await waitFor(evaluate, 'document.body.innerText.includes("needs correction")', "invalid first day");
-  await evaluate(`([...document.querySelectorAll('[aria-label="Saved days"] button')].find(b=>b.textContent.includes('2026-06-16'))).click();true`);
-  await edit("9");
-  await waitFor(evaluate, 'window.__qa.saves.length===1', "valid second day saved despite invalid first day");
+  await setBrowserField(evaluate, adminCell("2026-06-15"), "-1");
+  await waitFor(evaluate, 'document.body.innerText.includes("needs correction")', "invalid first date");
+  await setBrowserField(evaluate, adminCell("2026-06-16"), "9");
+  await waitFor(evaluate, 'window.__qa.saves.length===1', "valid second date saves independently");
   assert.equal(await evaluate('window.__qa.saves[0].formValues.date'), "2026-06-16");
   assert.deepEqual(await evaluate('window.__qaRuntimeErrors'), []);
 });
 
-test("mounted Admin conflict needs a fresh saved read and session revocation hides rep rows", browserTestOptions, async (t) => {
+test("unified Admin conflict needs a fresh read and revocation protects selected rows", browserTestOptions, async (t) => {
   if (!browserPath || typeof WebSocket === "undefined") return t.skip("Requires local Edge/Chrome and Node WebSocket support.");
-  const { evaluate } = await launch(await getAdminFixture(), "/", t,
-    'Boolean(document.querySelector(".activity-controls select option[value=rep-one]"))');
-  await evaluate(`(() => { const el=document.querySelector('.activity-controls select');
-    Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,'value').set.call(el,'rep-one');
-    el.dispatchEvent(new Event('change',{bubbles:true})); return true; })()`);
-  await evaluate(`(() => { const el=document.querySelector('input[type=month]');
-    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(el,'2026-06');
-    el.dispatchEvent(new Event('input',{bubbles:true})); return true; })()`);
-  await waitFor(evaluate, 'Boolean(document.querySelector(".activity-admin-fields input"))', "Admin saved day editor");
-  const edit = async (value) => evaluate(`(() => { const el=document.querySelector('.activity-admin-fields input');
-    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(el,${JSON.stringify(value)});
-    el.dispatchEvent(new Event('input',{bubbles:true})); return true; })()`);
+  const { evaluate } = await launchAdmin(t);
+  await selectAdminRep(evaluate);
   await evaluate('window.__qa.saveMode="conflict";true');
-  await edit("20");
-  await waitFor(evaluate, 'window.__qa.saves.length===1 && !document.querySelector(".activity-admin-fields")', "conflict hides stale row");
-  assert.equal(await evaluate('Boolean([...document.querySelectorAll("button")].find(b=>b.textContent.includes("Apply pending")))'), false);
-  await waitFor(evaluate, `![...document.querySelectorAll('button')].find(b=>b.textContent==='Refresh saved Activity')?.disabled`, "refresh enabled after conflict");
-  await evaluate(`([...document.querySelectorAll('button')].find(b=>b.textContent==='Refresh saved Activity')).click();true`);
-  await waitFor(evaluate, 'window.__qa.reads>=2', "fresh Admin read request");
-  await sleep(250);
-  const afterRead = await evaluate('({text:document.body.innerText.slice(0,1000),month:document.querySelector("input[type=month]")?.value,reads:window.__qa.reads,selected:document.querySelector(".activity-admin-fields input")?.value})');
-  assert.ok(afterRead.selected, `fresh saved day editor: ${JSON.stringify(afterRead)}`);
-  const reviewText = await evaluate(`document.querySelector('[aria-label="Saved and pending value differences"]')?.innerText || document.body.innerText`);
-  assert.match(reviewText, /saved 17; pending 20/);
-  await evaluate(`([...document.querySelectorAll('button')].find(b=>b.textContent.includes('Apply pending values'))).click();true`);
-  await waitFor(evaluate, 'window.__qa.saves.length===2 && document.querySelector(".activity-admin-fields input")?.value==="20"', "approved latest revision amendment");
+  await setBrowserField(evaluate, adminCell("2026-06-15"), "20");
+  await waitFor(evaluate, 'window.__qa.saves.length===1&&document.body.innerText.includes("Refresh saved Activity")', "conflict requires fresh saved state");
+  assert.equal(await evaluate('[...document.querySelectorAll("button")].some(x=>x.textContent.includes("Apply pending"))'), false);
+  await clickAdminAction(evaluate, "Refresh saved Activity");
+  await waitFor(evaluate, 'window.__qa.reads>=2&&/Saved:\\s*17; pending:\\s*20/.test(document.body.innerText)', "fresh revision differences");
+  await clickAdminAction(evaluate, "Apply pending values to latest saved day");
+  await waitFor(evaluate, 'window.__qa.saves.length===2&&localStorage.length===0', "reviewed latest revision saved");
   assert.equal(await evaluate('window.__qa.saves[1].expectedRevision.editCount'), 1);
   await evaluate('window.__qa.saveMode="revoked";true');
-  await edit("21");
-  await waitFor(evaluate, 'window.__qa.saves.length===3 && !document.querySelector(".activity-admin-fields")', "revoked session hides rep rows");
+  await setBrowserField(evaluate, adminCell("2026-06-15"), "21");
+  await waitFor(evaluate, 'window.__qa.saves.length===3&&document.body.innerText.toLowerCase().includes("session could not be verified")', "session revocation protection");
+  assert.equal(await evaluate('document.querySelector(".activity-month-table input:not(:disabled)")'), null);
   assert.equal(await evaluate('localStorage.length'), 1);
-  assert.match(await evaluate('document.body.innerText'), /session could not be verified/i);
   assert.deepEqual(await evaluate('window.__qaRuntimeErrors'), []);
 });
 
-test("mounted Admin denial purges actor-wide drafts or only a denied target as appropriate", browserTestOptions, async (t) => {
+test("unified Admin authority and target denial preserve the existing scoped cleanup boundaries", browserTestOptions, async (t) => {
   if (!browserPath || typeof WebSocket === "undefined") return t.skip("Requires local Edge/Chrome and Node WebSocket support.");
-  const { evaluate } = await launch(await getAdminFixture(), "/", t,
-    'Boolean(document.querySelector(".activity-controls select option[value=rep-one]"))');
-  await evaluate(`(() => { const el=document.querySelector('.activity-controls select');
-    Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,'value').set.call(el,'rep-one');
-    el.dispatchEvent(new Event('change',{bubbles:true})); return true; })()`);
-  await waitFor(evaluate, 'Boolean(document.querySelector(".activity-admin-fields input"))', "saved Admin day");
-  const edit = async (value) => evaluate(`(() => { const el=document.querySelector('.activity-admin-fields input');
-    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(el,${JSON.stringify(value)});
-    el.dispatchEvent(new Event('input',{bubbles:true})); return true; })()`);
+  const { evaluate } = await launchAdmin(t);
+  await selectAdminRep(evaluate);
   await evaluate('window.__qa.saveMode="denied";true');
-  await edit("20");
-    await waitFor(evaluate, 'localStorage.length===1', "pending amendment draft");
-    await evaluate(`(() => { const key=localStorage.key(0), other=JSON.parse(localStorage.getItem(key));
-      other.scope.repId='rep-two';localStorage.setItem('zpe:admin-activity-pending:v1:'+
-      encodeURIComponent(JSON.stringify([other.scope.agencyId,other.scope.userId,other.scope.repId,other.scope.date])),
-      JSON.stringify(other)); return true; })()`);
-    await waitFor(evaluate, 'window.__qa.saves.length===1 && localStorage.length===0 && !document.querySelector(".activity-admin-fields")', "confirmed Admin authority denial purged all actor drafts");
+  await setBrowserField(evaluate, adminCell("2026-06-15"), "20");
+  await waitFor(evaluate, 'localStorage.length===1', "pending amendment before denial");
+  await evaluate(`(()=>{const x=JSON.parse(localStorage.getItem(localStorage.key(0)));x.scope.repId='rep-two';localStorage.setItem('zpe:admin-activity-pending:v1:'+encodeURIComponent(JSON.stringify([x.scope.agencyId,x.scope.userId,x.scope.repId,x.scope.date])),JSON.stringify(x));return true;})()`);
+  await waitFor(evaluate, 'window.__qa.saves.length===1&&localStorage.length===0', "authority denial purges actor-wide Admin drafts");
   assert.match(await evaluate('document.body.innerText'), /amendment authority was denied/i);
   await evaluate('window.__qa.saveMode="offline";true');
-  await waitFor(evaluate, `![...document.querySelectorAll('button')].find(b=>b.textContent==='Refresh saved Activity')?.disabled`, "refresh enabled after authority denial");
-  await evaluate(`([...document.querySelectorAll('button')].find(b=>b.textContent==='Refresh saved Activity')).click();true`);
-  await waitFor(evaluate, 'Boolean(document.querySelector(".activity-admin-fields input"))', "fresh authorized read");
-  await edit("21");
-  await waitFor(evaluate, 'window.__qa.saves.length===2 && localStorage.length===1', "uncertain pending draft before read denial");
-    await evaluate(`(() => { const key=localStorage.key(0), other=JSON.parse(localStorage.getItem(key));
-      other.scope.repId='rep-two';localStorage.setItem('zpe:admin-activity-pending:v1:'+
-      encodeURIComponent(JSON.stringify([other.scope.agencyId,other.scope.userId,other.scope.repId,other.scope.date])),
-      JSON.stringify(other));window.__qa.readMode='deniedTarget'; return true; })()`);
-  await waitFor(evaluate, `![...document.querySelectorAll('button')].find(b=>b.textContent==='Refresh saved Activity')?.disabled`, "refresh enabled after uncertain save");
-  await evaluate(`([...document.querySelectorAll('button')].find(b=>b.textContent==='Refresh saved Activity')).click();true`);
-    await waitFor(evaluate, 'localStorage.length===1 && !document.querySelector(".activity-admin-fields")', "confirmed target denial purged selected draft only");
-    assert.equal(await evaluate('JSON.parse(localStorage.getItem(localStorage.key(0))).scope.repId'), "rep-two");
+  await clickAdminAction(evaluate, "Refresh saved Activity");
+  await waitFor(evaluate, adminValue("2026-06-15")+'==="12"', "authorized read restored");
+  await setBrowserField(evaluate, adminCell("2026-06-15"), "21");
+  await waitFor(evaluate, 'window.__qa.saves.length===2&&localStorage.length===1', "uncertain selected target edit");
+  await evaluate(`(()=>{const x=JSON.parse(localStorage.getItem(localStorage.key(0)));x.scope.repId='rep-two';localStorage.setItem('zpe:admin-activity-pending:v1:'+encodeURIComponent(JSON.stringify([x.scope.agencyId,x.scope.userId,x.scope.repId,x.scope.date])),JSON.stringify(x));window.__qa.readMode='deniedTarget';return true;})()`);
+  await clickAdminAction(evaluate, "Refresh saved Activity");
+  await waitFor(evaluate, 'localStorage.length===1&&document.querySelector(".activity-month-table input:not(:disabled)")===null', "target denial purges only selected target draft");
+  assert.equal(await evaluate('JSON.parse(localStorage.getItem(localStorage.key(0))).scope.repId'), "rep-two");
   assert.deepEqual(await evaluate('window.__qaRuntimeErrors'), []);
 });
 
-test("mounted Admin keeps same-millisecond recovery and discards only this tab's draft", browserTestOptions, async (t) => {
+test("unified Admin keeps same-millisecond recovery and discards only this tab's draft", browserTestOptions, async (t) => {
   if (!browserPath || typeof WebSocket === "undefined") return t.skip("Requires local Edge/Chrome and Node WebSocket support.");
-  const { evaluate } = await launch(await getAdminFixture(), "/", t,
-    'Boolean(document.querySelector(".activity-controls select option[value=rep-one]"))');
-  await evaluate(`(() => { const el=document.querySelector('.activity-controls select');
-    Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,'value').set.call(el,'rep-one');
-    el.dispatchEvent(new Event('change',{bubbles:true})); return true; })()`);
-  await waitFor(evaluate, 'Boolean(document.querySelector(".activity-admin-fields input"))', "saved Admin day");
-  await evaluate(`(() => { window.__qa.now=Date.now; const fixed=Date.now();Date.now=()=>fixed;
-    const el=document.querySelector('.activity-admin-fields input');
-    const setter=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set;
-    setter.call(el,'13');el.dispatchEvent(new Event('input',{bubbles:true}));
-    setter.call(el,'14');el.dispatchEvent(new Event('input',{bubbles:true}));
-    Date.now=window.__qa.now;return true; })()`);
-  await waitFor(evaluate, 'localStorage.length===1 && document.querySelector(".activity-admin-fields input")?.value==="14"', "same-millisecond pending edits");
+  const { evaluate } = await launchAdmin(t);
+  await selectAdminRep(evaluate);
+  await evaluate(`(()=>{const now=Date.now,fixed=now();Date.now=()=>fixed;const x=document.querySelector(${JSON.stringify(adminCell("2026-06-15"))}),set=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set;for(const value of ['13','14']){set.call(x,value);x.dispatchEvent(new Event('input',{bubbles:true}));}Date.now=now;return true;})()`);
+  await waitFor(evaluate, 'localStorage.length===1&&'+adminValue("2026-06-15")+'==="14"', "same-millisecond latest draft");
   await evaluate('window.__qa.saveMode="hold";window.__qa.remount();true');
-  await waitFor(evaluate, 'Boolean(document.querySelector(".activity-controls select option[value=rep-one]"))', "Admin remount");
-  await evaluate(`(() => { const el=document.querySelector('.activity-controls select');
-    Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,'value').set.call(el,'rep-one');
-    el.dispatchEvent(new Event('change',{bubbles:true})); return true; })()`);
-  await waitFor(evaluate, 'document.querySelector(".activity-admin-fields input")?.value==="14"', "same actor recovered latest edit");
-  await evaluate(`(() => { const key=localStorage.key(0);const newer=JSON.parse(localStorage.getItem(key));
-    newer.updatedAt=Date.now()+1;newer.values.calls='22';localStorage.setItem(key,JSON.stringify(newer));
-    [...document.querySelectorAll('button')].find(b=>b.textContent==='Discard pending changes').click();return true; })()`);
-  await waitFor(evaluate, '!document.querySelector(".activity-controls select").disabled', "local draft discarded");
+  await selectAdminRep(evaluate);
+  await waitFor(evaluate, adminValue("2026-06-15")+'==="14"', "same actor recovered latest edit");
+  await evaluate(`(()=>{const key=localStorage.key(0),x=JSON.parse(localStorage.getItem(key));x.updatedAt=Date.now()+1;x.values.calls='22';localStorage.setItem(key,JSON.stringify(x));return true;})()`);
+  await clickAdminAction(evaluate, "Discard pending changes");
+  await waitFor(evaluate, adminValue("2026-06-15")+'==="12"', "this tab returns to saved values");
   assert.equal(await evaluate('JSON.parse(localStorage.getItem(localStorage.key(0))).values.calls'), "22");
   assert.deepEqual(await evaluate('window.__qaRuntimeErrors'), []);
 });
 
-test("mounted Admin reports unavailable device recovery and accepted-save cleanup failures", browserTestOptions, async (t) => {
+test("unified Admin reports unavailable recovery and accepted-save cleanup failures", browserTestOptions, async (t) => {
   if (!browserPath || typeof WebSocket === "undefined") return t.skip("Requires local Edge/Chrome and Node WebSocket support.");
-  const { evaluate } = await launch(await getAdminFixture(), "/", t,
-    'Boolean(document.querySelector(".activity-controls select option[value=rep-one]"))');
-  await evaluate(`(() => { localStorage.setItem('zpe:admin-activity-pending:v1:unreadable','{}');
-    window.__qa.getItem=Storage.prototype.getItem;
-    Storage.prototype.getItem=function(){throw new Error('synthetic read failure')};
-    const el=document.querySelector('.activity-controls select');
-    Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,'value').set.call(el,'rep-one');
-    el.dispatchEvent(new Event('change',{bubbles:true})); return true; })()`);
-  await waitFor(evaluate, 'document.body.innerText.includes("pending device edits could not be checked")', "unavailable device recovery warning");
+  const { evaluate } = await launchAdmin(t);
+  await evaluate('localStorage.setItem("zpe:admin-activity-pending:v1:unreadable","{}");window.__qa.getItem=Storage.prototype.getItem;Storage.prototype.getItem=function(){throw new Error("synthetic read failure")};true');
+  await selectAdminRep(evaluate);
+  await waitFor(evaluate, 'document.body.innerText.includes("pending device edits could not be checked")', "recovery unavailable warning");
   await evaluate('Storage.prototype.getItem=window.__qa.getItem;localStorage.clear();window.__qa.saveMode="success";true');
-  await waitFor(evaluate, 'Boolean(document.querySelector(".activity-admin-fields input"))', "verified saved Admin day");
-  await evaluate(`(() => {window.__qa.removeItem=Storage.prototype.removeItem;
-    Storage.prototype.removeItem=function(){throw new Error('synthetic cleanup failure')};
-    const el=document.querySelector('.activity-admin-fields input');
-    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(el,'20');
-    el.dispatchEvent(new Event('input',{bubbles:true})); return true; })()`);
-  await waitFor(evaluate, 'window.__qa.saves.length===1 && document.body.innerText.includes("device recovery cleanup failed")', "accepted save with visible cleanup failure");
-  assert.match(await evaluate('document.body.innerText'), /Pending amendment: uncertain/);
+  await evaluate('window.__qa.removeItem=Storage.prototype.removeItem;Storage.prototype.removeItem=function(){throw new Error("synthetic cleanup failure")};true');
+  await setBrowserField(evaluate, adminCell("2026-06-15"), "20");
+  await waitFor(evaluate, 'window.__qa.saves.length===1&&document.body.innerText.includes("device recovery cleanup failed")', "accepted save retains visible cleanup issue");
+  assert.match(await evaluate('document.body.innerText'), /Save outcome is uncertain/);
   await evaluate('Storage.prototype.removeItem=window.__qa.removeItem;true');
   assert.deepEqual(await evaluate('window.__qaRuntimeErrors'), []);
 });
 
-test("mounted Admin creates a genuinely blank older day with an expected-absent request", browserTestOptions, async (t) => {
+test("unified Admin creates a blank older table date with expected absence and preserves tiny premiums", browserTestOptions, async (t) => {
   if (!browserPath || typeof WebSocket === "undefined") return t.skip("Requires local Edge/Chrome and Node WebSocket support.");
-  const { evaluate } = await launch(await getAdminFixture(), "/", t,
-    'Boolean(document.querySelector(".activity-controls select option[value=rep-one]"))');
-  await evaluate(`(() => { window.__qa.saveMode="success";
-    const select=document.querySelector('.activity-controls select');
-    Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,'value').set.call(select,'rep-one');
-    select.dispatchEvent(new Event('change',{bubbles:true})); return true; })()`);
-  await waitFor(evaluate, 'Boolean(document.querySelector("input[type=date]:not(:disabled)"))', "verified Admin target");
-  await evaluate(`(() => { const date=document.querySelector('input[type=date]');
-    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(date,'2026-06-17');
-    date.dispatchEvent(new Event('input',{bubbles:true})); return true; })()`);
-  await waitFor(evaluate, 'document.body.innerText.includes("No saved Activity day yet.")', "blank older day editor");
-  await evaluate(`(() => { const input=document.querySelector('.activity-admin-fields input');
-    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(input,'20');
-    input.dispatchEvent(new Event('input',{bubbles:true})); return true; })()`);
-  await waitFor(evaluate, 'window.__qa.saves.length===1 && document.body.innerText.includes("Saved new Activity day")', "confirmed Admin creation");
-  assert.deepEqual(await evaluate('({expectedAbsent:window.__qa.saves[0].expectedAbsent,rowId:window.__qa.saves[0].rowId,revision:window.__qa.saves[0].expectedRevision,date:window.__qa.saves[0].formValues.date})'),
-    { expectedAbsent: true, date: "2026-06-17" });
-  assert.equal(await evaluate('localStorage.length'), 0);
+  const { evaluate } = await launchAdmin(t);
+  await selectAdminRep(evaluate);
+  await evaluate('window.__qa.saveMode="success";true');
+  await setBrowserField(evaluate, adminCell("2026-06-17"), "20");
+  await waitFor(evaluate, 'window.__qa.saves.length===1&&localStorage.length===0', "blank historical table date created");
+  assert.deepEqual(await evaluate('({expectedAbsent:window.__qa.saves[0].expectedAbsent,rowId:window.__qa.saves[0].rowId,revision:window.__qa.saves[0].expectedRevision,date:window.__qa.saves[0].formValues.date})'), {expectedAbsent:true,date:"2026-06-17"});
+  await setBrowserField(evaluate, adminCell("2026-06-17", "Sold Allstate Items"), "1");
+  await waitFor(evaluate, `Boolean(document.querySelector(${JSON.stringify(adminCell("2026-06-17", "SAI premium"))}))`, "historical premium editor");
+  await setBrowserField(evaluate, adminCell("2026-06-17", "SAI premium"), "0.01");
+  await waitFor(evaluate, 'window.__qa.saves.at(-1).formValues.soldAllstatePremium==="0.01"&&localStorage.length===0', "one-cent premium preserved");
+  await setBrowserField(evaluate, adminCell("2026-06-17", "SAI premium"), "0.49");
+  await waitFor(evaluate, 'window.__qa.saves.at(-1).formValues.soldAllstatePremium==="0.49"&&localStorage.length===0', "sub-dollar premium not normalized to blank");
+  assert.equal(await evaluate(adminValue("2026-06-17", "SAI premium")), "0.49");
   assert.deepEqual(await evaluate('window.__qaRuntimeErrors'), []);
 });
 
-test("mounted Admin create conflict persists selected amendment origin through uncertain save and remount", browserTestOptions, async (t) => {
+test("unified Admin create conflict preserves amendment origin through uncertain remount", browserTestOptions, async (t) => {
   if (!browserPath || typeof WebSocket === "undefined") return t.skip("Requires local Edge/Chrome and Node WebSocket support.");
-  const { evaluate } = await launch(await getAdminFixture(), "/", t,
-    'Boolean(document.querySelector(".activity-controls select option[value=rep-one]"))');
-  await evaluate(`(() => { window.__qa.saveMode="createConflict";
-    const select=document.querySelector('.activity-controls select');
-    Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,'value').set.call(select,'rep-one');
-    select.dispatchEvent(new Event('change',{bubbles:true})); return true; })()`);
-  await waitFor(evaluate, 'Boolean(document.querySelector("input[type=date]:not(:disabled)"))', "verified Admin target");
-  await evaluate(`(() => { const date=document.querySelector('input[type=date]');
-    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(date,'2026-06-17');
-    date.dispatchEvent(new Event('input',{bubbles:true})); return true; })()`);
-  await waitFor(evaluate, 'document.body.innerText.includes("No saved Activity day yet.")', "blank day");
-  await evaluate(`(() => { const input=document.querySelector('.activity-admin-fields input');
-    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(input,'20');
-    input.dispatchEvent(new Event('input',{bubbles:true})); return true; })()`);
-  await waitFor(evaluate, 'window.__qa.saves.length===1 && !document.querySelector(".activity-admin-fields")', "create collision hides stale day");
-  await evaluate(`([...document.querySelectorAll('button')].find(b=>b.textContent==='Refresh saved Activity')).click();true`);
-  await waitFor(evaluate, 'Boolean([...document.querySelectorAll("button")].find(b=>b.textContent.includes("Apply pending values")))', "conflicting saved day read");
-  await evaluate(`(() => { window.__qa.saveMode="offline";
-    [...document.querySelectorAll('button')].find(b=>b.textContent.includes('Apply pending values')).click();return true; })()`);
-  await waitFor(evaluate, 'window.__qa.saves.length===2 && document.body.innerText.includes("Save outcome is uncertain")', "uncertain amendment");
+  const { evaluate } = await launchAdmin(t);
+  await selectAdminRep(evaluate);
+  await evaluate('window.__qa.saveMode="createConflict";true');
+  await setBrowserField(evaluate, adminCell("2026-06-17"), "20");
+  await waitFor(evaluate, 'window.__qa.saves.length===1', "new day collision");
+  await clickAdminAction(evaluate, "Refresh saved Activity");
+  await waitFor(evaluate, 'document.body.innerText.includes("Apply pending values to latest saved day")', "collision saved state loaded");
+  await evaluate('window.__qa.saveMode="offline";true');
+  await clickAdminAction(evaluate, "Apply pending values to latest saved day");
+  await waitFor(evaluate, 'window.__qa.saves.length===2&&document.body.innerText.includes("Save outcome is uncertain")', "reviewed amendment outcome uncertain");
   assert.deepEqual(await evaluate('({origin:JSON.parse(localStorage.getItem(localStorage.key(0))).origin,request:window.__qa.saves[1].expectedRevision})'),
-    { origin: { expectedAbsent: false, id: "production-activity-rep-one-2026-06-17",
-      updatedAt: "2026-10-22T17:00:00Z", editCount: 0 },
-    request: { updatedAt: "2026-10-22T17:00:00Z", editCount: 0 } });
+    {origin:{expectedAbsent:false,id:"production-activity-rep-one-2026-06-17",updatedAt:"2026-10-22T17:00:00Z",editCount:0},request:{updatedAt:"2026-10-22T17:00:00Z",editCount:0}});
   await evaluate('window.__qa.saveMode="hold";window.__qa.remount();true');
-  await waitFor(evaluate, 'Boolean(document.querySelector(".activity-controls select option[value=rep-one]"))', "Admin remount");
-  await evaluate(`(() => { const select=document.querySelector('.activity-controls select');
-    Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,'value').set.call(select,'rep-one');
-    select.dispatchEvent(new Event('change',{bubbles:true})); return true; })()`);
-  await waitFor(evaluate, 'Boolean(document.querySelector("input[type=date]:not(:disabled)"))', "verified target after remount");
-  await evaluate(`(() => { const date=document.querySelector('input[type=date]');
-    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(date,'2026-06-17');
-    date.dispatchEvent(new Event('input',{bubbles:true})); return true; })()`);
-  await waitFor(evaluate, '/Pending amendment: (pending|saving)/.test(document.body.innerText)', "recovered amendment rather than stale create");
-  assert.equal(await evaluate('JSON.parse(localStorage.getItem(localStorage.key(0))).origin.expectedAbsent'), false);
+  await selectAdminRep(evaluate);
+  await waitFor(evaluate, '/Pending save|Saving\.|Save outcome is uncertain/.test(document.body.innerText)', "recovered correct operation origin");
+  assert.equal(await evaluate(adminValue("2026-06-17")), "20");
+  assert.deepEqual(await evaluate('window.__qaRuntimeErrors'), []);
+});
+
+test("unified Admin full page shows populated OOO and partial rows within the desktop workspace", browserTestOptions, async (t) => {
+  if (!browserPath || typeof WebSocket === "undefined") return t.skip("Requires local Edge/Chrome and Node WebSocket support.");
+  const { cdp, evaluate } = await launchAdmin(t, "/?qaAdminFullShell=1");
+  await selectAdminRep(evaluate, "rep-one", "2026-10");
+  await evaluate(`(()=>{const p=window.__qa.rowsByRep['rep-one'].find(x=>x.date==='2026-10-29');window.__qa.rowsByRep['rep-one']=['2026-10-27','2026-10-28','2026-10-29'].map(date=>({...p,id:'production-activity-rep-one-'+date,date,values:{...p.values,calls:12345,talkTimeMinutes:480,policyQuotes:32,soldPolicies:8,soldAllstateItems:12,soldNonAllstateItems:3,soldAllstatePremium:123457.25,soldNonAllstatePremium:987654.49,totalHouseholdsSold:4,bundledHouseholds:2,financialServicesReferrals:1},householdDetail:'Selected Rep household evidence',detailCompletion:{soldAllstatePremiumProvided:true,soldNonAllstatePremiumProvided:true,householdDetailProvided:true}}));return true;})()`);
+  await clickAdminAction(evaluate, "Refresh saved Activity");
+  await waitFor(evaluate, adminValue("2026-10-29")+'==="12345"', "populated selected Rep rows");
+  const saved=await evaluate('JSON.stringify(window.__qa.rowsByRep["rep-one"])');
+  await openPlanning(evaluate, "Add OOO");
+  await choosePlanningDates(evaluate, ["2026-10-28"]);
+  await submitPlanning(evaluate, "Mark OOO");
+  await waitFor(evaluate, 'Boolean(document.querySelector(".activity-planning-success"))', "Admin selected Rep OOO acknowledged");
+  await closePlanning(evaluate);
+  await openPlanning(evaluate, "Add OOO");
+  await choosePlanningDates(evaluate, ["2026-10-29"]);
+  await setPlanningHours(evaluate, "2");
+  await submitPlanning(evaluate, "Save availability");
+  await waitFor(evaluate, 'Boolean(document.querySelector(".activity-planning-success"))', "Admin selected Rep partial hours acknowledged");
+  await closePlanning(evaluate);
+  assert.equal(await evaluate('document.querySelector(".activity-controls select").value'), "rep-one");
+  assert.equal(await evaluate('document.querySelector("input[type=month]").value'), "2026-10");
+  assert.equal(await evaluate('document.querySelectorAll(".activity-month-table").length'), 1);
+  assert.equal(await evaluate('document.querySelector(".activity-admin-fields")'), null);
+  assert.equal(await evaluate('document.querySelector(\'tr[data-activity-date="2026-10-28"] input\').disabled'), true);
+  assert.equal(await evaluate('document.querySelector(".activity-month-row--today input").disabled'), false);
+  assert.equal(await evaluate('document.querySelector(".activity-month-summary strong").textContent'), "37,035");
+  const layouts=[];
+  for(const width of [1440,1280]){
+    await cdp("Emulation.setDeviceMetricsOverride",{width,height:950,deviceScaleFactor:1,mobile:false});
+    await evaluate('document.querySelector(".activity-month-row--today input[aria-label^=Calls]").focus();document.activeElement.scrollIntoView({block:"center",inline:"nearest"});window.scrollTo(0,0);true');
+    const layout=await evaluate(`(()=>{const p=document.querySelector('.activity-month-table-wrap'),t=p.querySelector('table'),c=document.createElement('canvas').getContext('2d');return {width:innerWidth,page:document.documentElement.scrollWidth,pane:p.clientWidth,table:t.getBoundingClientRect().width,rows:[...t.querySelectorAll('tbody tr')].map(r=>({date:r.dataset.activityDate,height:r.getBoundingClientRect().height})),inputs:[...t.querySelectorAll('input')].filter(x=>x.value).map(x=>{const s=getComputedStyle(x);c.font=s.font;return {value:x.value,width:x.clientWidth,needed:c.measureText(x.value).width+parseFloat(s.paddingLeft)+parseFloat(s.paddingRight)}})};})()`);
+    assert.ok(layout.page<=width&&Math.abs(layout.pane-layout.table)<=1,JSON.stringify(layout));
+    assert.ok(layout.inputs.every(x=>x.needed<=x.width),JSON.stringify(layout.inputs));
+    layouts.push(layout);
+    if(process.env.ZPE_ACTIVITY_SCREENSHOT_DIR){
+      mkdirSync(process.env.ZPE_ACTIVITY_SCREENSHOT_DIR,{recursive:true});
+      const shot=await cdp("Page.captureScreenshot",{format:"png",captureBeyondViewport:false});
+      writeFileSync(path.join(process.env.ZPE_ACTIVITY_SCREENSHOT_DIR,`activity-admin-populated-${width}.png`),Buffer.from(shot.data,"base64"));
+      const size=(await cdp("Page.getLayoutMetrics")).cssContentSize;
+      const full=await cdp("Page.captureScreenshot",{format:"png",captureBeyondViewport:true,clip:{x:0,y:0,width:size.width,height:size.height,scale:1}});
+      writeFileSync(path.join(process.env.ZPE_ACTIVITY_SCREENSHOT_DIR,`activity-admin-populated-${width}-full.png`),Buffer.from(full.data,"base64"));
+    }
+  }
+  if(process.env.ZPE_ACTIVITY_SCREENSHOT_DIR)writeFileSync(path.join(process.env.ZPE_ACTIVITY_SCREENSHOT_DIR,"activity-admin-populated-geometry.json"),JSON.stringify(layouts,null,2));
+  assert.equal(await evaluate('JSON.stringify(window.__qa.rowsByRep["rep-one"])'),saved);
+  assert.equal(await evaluate('window.__qa.saves.length+window.__qa.ownSaves.length'),0);
+  assert.equal(await evaluate('window.__qaCalendar.requests.every(x=>x.repId==="rep-one")'),true);
+  assert.deepEqual(await evaluate('window.__qaRuntimeErrors'), []);
+});
+
+test("late Admin saved rows cannot cross a newly selected Rep", browserTestOptions, async (t) => {
+  if (!browserPath || typeof WebSocket === "undefined") return t.skip("Requires local Edge/Chrome and Node WebSocket support.");
+  const { evaluate } = await launchAdmin(t);
+  await evaluate('window.__qa.readMode="hold";true');
+  await setBrowserField(evaluate, adminRepSelector, "rep-one");
+  await waitFor(evaluate, 'typeof window.__qa.releaseRead==="function"', "held first target read");
+  await evaluate('window.__qa.readMode="success";true');
+  await selectAdminRep(evaluate, "rep-two");
+  assert.equal(await evaluate(adminValue("2026-06-15")), "70");
+  await evaluate('window.__qa.releaseRead();true');
+  await sleep(250);
+  assert.equal(await evaluate('document.querySelector(".activity-controls select").value'), "rep-two");
+  assert.equal(await evaluate(adminValue("2026-06-15")), "70");
+  assert.equal(await evaluate('window.__qa.saves.length+window.__qa.ownSaves.length'), 0);
   assert.deepEqual(await evaluate('window.__qaRuntimeErrors'), []);
 });
 
@@ -1692,7 +1822,7 @@ test("full Activity table keeps compact populated rows and uses the desktop scro
   assert.equal(await evaluate('document.querySelector(".activity-month-summary strong").textContent'), "37,035");
   const savedRows = await evaluate('localStorage.getItem("__qa_rows")');
   const layouts = [];
-  for (const width of [1728, 1440, 1100]) {
+  for (const width of [1728, 1440, 1280, 1100]) {
     await cdp("Emulation.setDeviceMetricsOverride", { width, height: 950, deviceScaleFactor: 1, mobile: false });
     await evaluate(`(() => { const input=document.querySelector('.activity-month-row--today input[aria-label^=Calls]');
       input.focus(); input.scrollIntoView({block:'center',inline:'nearest'}); window.scrollTo(0,0); return true; })()`);
@@ -1772,6 +1902,118 @@ test("full Activity table keeps compact populated rows and uses the desktop scro
   }
   await closePlanning(evaluate);
   assert.equal(await evaluate('window.__qaCalendar.requests.length'), 0, "reviewing availability does not write a declaration");
+  assert.deepEqual(await evaluate('window.__qaRuntimeErrors'), []);
+});
+
+test("OOO and partial rows retain saved work, expose restoration and stay usable in the full desktop table", browserTestOptions, async (t) => {
+  if (!browserPath || typeof WebSocket === "undefined") return t.skip("Requires local Edge/Chrome and Node WebSocket support.");
+  const { cdp, evaluate } = await launch(await getSurfaceFixture(), "/?qaLateMonthToday", t,
+    'document.querySelector("h1")?.textContent === "Home"');
+  await evaluate('window.__qa.renderSurface("activity");true');
+  await waitFor(evaluate, '!document.querySelector(".activity-month-row--today input[aria-label^=Calls]")?.disabled', "confirmed normal table");
+  await enterCalls(evaluate, "12");
+  await waitFor(evaluate, 'JSON.parse(localStorage.getItem("__qa_rows")||"[]").length===1', "accepted row prototype");
+  await evaluate(`(()=>{const p=JSON.parse(localStorage.getItem('__qa_rows'))[0];const values={...p.values,calls:12345,talkTimeMinutes:480,policyQuotes:32,soldPolicies:8,soldAllstateItems:12,soldNonAllstateItems:3,soldAllstatePremium:123457.25,soldNonAllstatePremium:987654.49,totalHouseholdsSold:4,bundledHouseholds:2,financialServicesReferrals:1};localStorage.setItem('__qa_rows',JSON.stringify(['2026-10-27','2026-10-29','2026-10-30'].map(date=>({...p,id:'qa-row-'+date,date,values,householdDetail:'Saved household detail survives OOO',detailCompletion:{soldAllstatePremiumProvided:true,soldNonAllstatePremiumProvided:true,householdDetailProvided:true}}))));return true;})()`);
+  await cdp("Page.reload", {ignoreCache:true});
+  await waitFor(evaluate, 'document.querySelector("h1")?.textContent==="Home"', "populated reload");
+  await evaluate('window.__qa.renderSurface("activity");true');
+  await waitFor(evaluate, adminValue("2026-10-29")+'==="12345"', "populated prior date");
+  const saved = await evaluate('localStorage.getItem("__qa_rows")');
+  await openPlanning(evaluate, "Add OOO");
+  await choosePlanningDates(evaluate, ["2026-10-29"]);
+  assert.match(await evaluate('document.querySelector(".activity-planning-dialog").textContent'), /Saved Activity stays in totals\. Editing will be locked\./);
+  await submitPlanning(evaluate, "Cancel");
+  assert.equal(await evaluate('window.__qaCalendar.requests.length'), 0, "Cancel does not mark the saved date OOO");
+  await openPlanning(evaluate, "Add OOO");
+  await choosePlanningDates(evaluate, ["2026-10-29"]);
+  await submitPlanning(evaluate, "Mark OOO");
+  await waitFor(evaluate, 'Boolean(document.querySelector(".activity-planning-success"))', "OOO acknowledged");
+  await closePlanning(evaluate);
+  await waitFor(evaluate, 'document.querySelector(\'tr[data-activity-date="2026-10-29"]\')?.classList.contains("activity-month-row--ooo")', "explicit OOO row");
+  assert.equal(await evaluate('[...document.querySelectorAll(\'tr[data-activity-date="2026-10-29"] input\')].every(x=>x.disabled)'), true);
+  assert.equal(await evaluate('document.querySelector(\'tr[data-activity-date="2026-10-29"] .activity-availability-badge\').textContent'), "OOO");
+  assert.equal(await evaluate(adminValue("2026-10-29", "SAI premium")), "123457.25");
+  assert.equal(await evaluate('localStorage.getItem("__qa_rows")'), saved, "OOO preserves values, details and saved history");
+  assert.equal(await evaluate('document.querySelector(".activity-month-summary strong").textContent'), "37,035", "Saved OOO work remains in actuals");
+  await openPlanning(evaluate, "Add OOO");
+  await choosePlanningDates(evaluate, ["2026-10-30"]);
+  await setPlanningHours(evaluate, "2");
+  await submitPlanning(evaluate, "Save availability");
+  await waitFor(evaluate, 'Boolean(document.querySelector(".activity-planning-success"))', "two-hour declaration acknowledged");
+  await closePlanning(evaluate);
+  assert.equal(await evaluate('document.querySelector(".activity-month-row--today .activity-availability-badge").textContent'), "2h");
+  assert.equal(await evaluate('document.querySelector(".activity-month-row--today input[aria-label^=Calls]").disabled'), false);
+  await evaluate('document.querySelector(\'tr[data-activity-date="2026-10-28"] input[aria-label^=Calls]\').focus();true');
+  await cdp("Input.dispatchKeyEvent", {type:"rawKeyDown",key:"ArrowDown",code:"ArrowDown",windowsVirtualKeyCode:40});
+  await cdp("Input.dispatchKeyEvent", {type:"keyUp",key:"ArrowDown",code:"ArrowDown",windowsVirtualKeyCode:40});
+  assert.equal(await evaluate('document.activeElement?.closest("tr")?.dataset.activityDate'), "2026-10-30", "Arrow navigation skips locked OOO metrics");
+  const geometry=[];
+  for(const width of [1440,1280]){
+    await cdp("Emulation.setDeviceMetricsOverride", {width,height:950,deviceScaleFactor:1,mobile:false});
+    await evaluate('document.querySelector(".activity-month-row--today input[aria-label^=Calls]").focus();document.activeElement.scrollIntoView({block:"center"});window.scrollTo(0,0);true');
+    const layout=await evaluate(`(()=>{const pane=document.querySelector('.activity-month-table-wrap'),table=pane.querySelector('table');return {width:innerWidth,page:document.documentElement.scrollWidth,pane:pane.clientWidth,table:table.getBoundingClientRect().width,rows:[...table.querySelectorAll('tbody tr')].map(x=>({date:x.dataset.activityDate,height:x.getBoundingClientRect().height,ooo:x.classList.contains('activity-month-row--ooo'),disabled:[...x.querySelectorAll('input')].every(i=>i.disabled)})),oooBackground:getComputedStyle(table.querySelector('.activity-month-row--ooo td')).backgroundColor,todayBackground:getComputedStyle(table.querySelector('.activity-month-row--today td')).backgroundColor,inputs:[...table.querySelectorAll('input')].filter(x=>x.value).map(x=>({value:x.value,width:x.clientWidth,scroll:x.scrollWidth}))};})()`);
+    assert.ok(layout.page<=width&&Math.abs(layout.pane-layout.table)<=1,JSON.stringify(layout));
+    assert.notEqual(layout.oooBackground,layout.todayBackground,"OOO is distinct from today's highlight");
+    assert.ok(layout.inputs.every(x=>x.scroll<=x.width+1),JSON.stringify(layout.inputs));
+    geometry.push(layout);
+    if(process.env.ZPE_ACTIVITY_SCREENSHOT_DIR){mkdirSync(process.env.ZPE_ACTIVITY_SCREENSHOT_DIR,{recursive:true});const shot=await cdp("Page.captureScreenshot",{format:"png",captureBeyondViewport:false});writeFileSync(path.join(process.env.ZPE_ACTIVITY_SCREENSHOT_DIR,`activity-populated-ooo-partial-${width}.png`),Buffer.from(shot.data,"base64"));}
+  }
+  if(process.env.ZPE_ACTIVITY_SCREENSHOT_DIR)writeFileSync(path.join(process.env.ZPE_ACTIVITY_SCREENSHOT_DIR,"activity-ooo-partial-geometry.json"),JSON.stringify(geometry,null,2));
+  await evaluate('document.querySelector(\'tr[data-activity-date="2026-10-29"] .activity-household-detail-button\').click();true');
+  await waitFor(evaluate, 'Boolean(document.querySelector(".activity-detail-modal textarea"))', "saved OOO details readable");
+  assert.equal(await evaluate('document.querySelector(".activity-detail-modal textarea").value'), "Saved household detail survives OOO");
+  assert.equal(await evaluate('document.querySelector(".activity-detail-modal textarea").disabled'), true);
+  await evaluate('document.querySelector(".activity-detail-modal__heading button").click();true');
+  await waitFor(evaluate, '!document.querySelector(".activity-detail-modal")', "saved household detail closes");
+  await evaluate('new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))');
+  const restore='tr[data-activity-date="2026-10-29"] button[aria-label^="Change availability"]';
+  await evaluate(`document.querySelector(${JSON.stringify(restore)}).focus();true`);
+  assert.equal(await evaluate(`document.activeElement===document.querySelector(${JSON.stringify(restore)})`), true);
+  await cdp("Input.dispatchKeyEvent", {type:"keyDown",key:"Enter",code:"Enter",windowsVirtualKeyCode:13,text:"\r",unmodifiedText:"\r"});
+  await cdp("Input.dispatchKeyEvent", {type:"keyUp",key:"Enter",code:"Enter",windowsVirtualKeyCode:13});
+  await waitFor(evaluate, 'Boolean(document.querySelector(".activity-planning-dialog"))', "keyboard restoration entry");
+  assert.equal(await evaluate('document.querySelector(\'.activity-planning-dialog input[value="2026-10-29"]\').checked'), true);
+  await clickDialog(evaluate, "Restore full day");
+  await submitPlanning(evaluate, "Save availability");
+  await waitFor(evaluate, 'Boolean(document.querySelector(".activity-planning-success"))', "restoration acknowledged");
+  await clickDialog(evaluate, "Close");
+  await waitFor(evaluate, '!document.querySelector(".activity-planning-dialog")', "restoration closes");
+  assert.equal(await evaluate('document.querySelector(\'tr[data-activity-date="2026-10-29"] input\').disabled'), false);
+  assert.equal(await evaluate('document.querySelector(\'tr[data-activity-date="2026-10-29"] .activity-availability-badge\')'), null);
+  assert.equal(await evaluate('localStorage.getItem("__qa_rows")'), saved);
+  assert.equal(await evaluate('window.__qa.saves.length'), 0, "Availability changes never rewrite Activity");
+  assert.deepEqual(await evaluate('window.__qaRuntimeErrors'), []);
+});
+
+test("OOO selection protects invalid and unconfirmed drafts without blocking a different clean date", browserTestOptions, async (t) => {
+  if (!browserPath || typeof WebSocket === "undefined") return t.skip("Requires local Edge/Chrome and Node WebSocket support.");
+  const { evaluate } = await launch(await getFixture(), "/?qaLateMonthToday", t);
+  await waitFor(evaluate, '!document.querySelector(".activity-month-row--today input[aria-label^=Calls]")?.disabled', "confirmed current day");
+  await enterCalls(evaluate, "-1");
+  await openPlanning(evaluate, "Add OOO");
+  await choosePlanningDates(evaluate, ["2026-10-30"]);
+  assert.match(await evaluate('document.querySelector(".activity-planning-dialog").textContent'), /Resolve pending Activity for the selected dates/);
+  assert.equal(await evaluate('document.querySelector(".activity-planning-dialog .august-button--primary").disabled'), true);
+  assert.equal(await evaluate('window.__qaCalendar.requests.length'), 0);
+  await submitPlanning(evaluate, "Cancel");
+  assert.equal(await evaluate(adminValue("2026-10-30")), "-1", "Calendar review does not discard invalid Activity");
+  await evaluate('window.__qa.saveMode="failure";true');
+  await enterCalls(evaluate, "19");
+  await waitFor(evaluate, 'window.__qa.saves.length===1', "failed save remains pending");
+  await openPlanning(evaluate, "Add OOO");
+  await choosePlanningDates(evaluate, ["2026-10-30"]);
+  assert.equal(await evaluate('document.querySelector(".activity-planning-dialog .august-button--primary").disabled'), true);
+  await submitPlanning(evaluate, "Cancel");
+  await openPlanning(evaluate, "Add OOO");
+  await choosePlanningDates(evaluate, ["2026-10-29"]);
+  assert.equal(await evaluate('document.querySelector(".activity-planning-dialog .august-button--primary").disabled'), false, "A different clean date is not blocked by the current draft");
+  await submitPlanning(evaluate, "Mark OOO");
+  await waitFor(evaluate, 'Boolean(document.querySelector(".activity-planning-success"))', "clean selected date saved");
+  await closePlanning(evaluate);
+  assert.equal(await evaluate(adminValue("2026-10-30")), "19");
+  assert.equal(await evaluate('window.__qaCalendar.requests.length'), 1);
+  assert.equal(await evaluate('window.__qaCalendar.requests[0].entries[0].dateKey'), "2026-10-29");
+  assert.equal(await evaluate('JSON.parse(localStorage.getItem("__qa_rows")||"[]").length'), 0, "Failed Activity is not fabricated as saved by the calendar action");
   assert.deepEqual(await evaluate('window.__qaRuntimeErrors'), []);
 });
 
@@ -1980,69 +2222,122 @@ window.__qa.renderSurface = (surfaceId) => root.render(React.createElement(Perfo
 window.__qa.renderSurface("home");
 `;
 
+const personalFixtureModule = String.raw`
+export function resolveAuthenticatedPersonalRepContext(){
+  const qa=window.__qa;
+  if(qa?.adminMode&&!qa.adminPersonal)return {kind:"protected",reason:"NON_REP_ROLE"};
+  return {kind:"resolved",context:{agencyId:qa?.adminMode?"agency-one":"qa-agency",userId:qa?.adminMode?qa.userId:"qa-user",
+    rep:{id:qa?.repId??"qa-rep",displayName:qa?.adminMode?"Rep One":"Synthetic Rep"}}};
+}
+`;
+const authFixtureModule = String.raw`
+import React from "react";
+`+personalFixtureModule+String.raw`
+const repState={kind:"authenticated",context:{scope:"OWN_REP",user:{id:"qa-user",agencyId:"qa-agency",displayName:"Synthetic User"},
+  role:"REP",rep:{id:"qa-rep",displayName:"Synthetic Rep"},capabilities:["VIEW_OWN_ACTIVITY","EDIT_OWN_RECENT_ACTIVITY"]}};
+const adminState={kind:"authenticated",context:{scope:"AGENCY",user:{id:"admin-one",agencyId:"agency-one",displayName:"Admin One"},
+  role:"ADMIN",capabilities:["VIEW_AGENCY_SETUP","VIEW_REP_ACTIVITY","AMEND_ACTIVITY"]}};
+export function useAuthSession(){
+  React.useSyncExternalStore(notify=>{window.addEventListener("qa-rep-change",notify);return ()=>window.removeEventListener("qa-rep-change",notify)},
+    ()=>[window.__qa?.repId,window.__qa?.userId,window.__qa?.adminPersonal].join(":"));
+  const qa=window.__qa;
+  if(qa?.adminMode){adminState.context.user.id=qa.userId||"admin-one";adminState.context.repParticipation=qa.adminPersonal;
+    adminState.context.personalRep=qa.adminPersonal?{scope:"OWN_REP",rep:{id:"rep-one",displayName:"Rep One"},capabilities:["VIEW_OWN_ACTIVITY","EDIT_OWN_RECENT_ACTIVITY"]}:undefined;
+    return {state:adminState};}
+  return {state:repState};
+}
+export function AuthControls(){return React.createElement("button",{type:"button"},"Sign out");}
+export function ProtectedActivityAccess({children}){return children;}
+export function ProtectedPersonalAccess({children}){return children;}
+`;
+
 const adminEntry = String.raw`
 import React from "react";
 import { createRoot } from "react-dom/client";
 import { ActivityAccessPanel } from "./src/august-mvp-shell/activity/activity-access-panel";
+import { PRODUCTION_ACTIVITY_TRUTH_SLICE_BOUNDARY } from "./src/august-mvp-shell/activity/types";
+import { AugustMvpSurfacePage } from "./src/august-mvp-shell/app-frame";
+import { PerformanceDraftProvider } from "./src/auth/performance-drafts";
+import { PrivatePlanningSessionProvider } from "./src/august-mvp-shell/goals/private-planning-session-state";
+const NativeDate=globalThis.Date,fixed=NativeDate.parse("2026-10-29T17:00:00Z");
+globalThis.Date=class extends NativeDate{constructor(...args){super(...(args.length?args:[fixed]));}static now(){return fixed;}};
 const values={calls:12,talkTimeMinutes:0,policyQuotes:0,soldPolicies:0,soldAllstateItems:0,
   soldNonAllstateItems:0,soldAllstatePremium:0,soldNonAllstatePremium:0,totalHouseholdsSold:0,
   bundledHouseholds:0,financialServicesReferrals:0};
-let row={id:"production-activity-rep-one-2026-06-15",date:"2026-06-15",updatedAt:"2026-06-15T18:00:00Z",
-  editCount:0,values,householdDetail:"",detailCompletion:{soldAllstatePremiumProvided:false,
+function makeRow(repId,date,calls=12){return {id:"production-activity-"+repId+"-"+date,date,updatedAt:"2026-06-15T18:00:00Z",
+  createdAt:"2026-06-15T18:00:00Z",editCount:0,values:{...values,calls},householdDetail:"",detailCompletion:{soldAllstatePremiumProvided:false,
   soldNonAllstatePremiumProvided:false,householdDetailProvided:false},activityOwnerRep:{repId:"rep-one",displayName:"Rep One"},
-  actingUser:{userId:"rep-user",displayName:"Rep One"},userRepMappingStatus:"RESOLVED_SELF_ENTRY"};
-let secondRow={...row,id:"production-activity-rep-one-2026-06-16",date:"2026-06-16"};
-let thirdRow;
-window.__qa={adminMode:true,userId:"admin-one",reads:0,saves:[],release:null,routerPaths:[],saveMode:"defer",readMode:"success"};
+  actingUser:{userId:"rep-user",displayName:"Rep One"},userRepMappingStatus:"RESOLVED_SELF_ENTRY",selfEntry:true,
+  status:"PRODUCTION_OFFICIAL_ACCEPTED",storageMode:"FIRESTORE_FIRST_ACTIVITY_TRUTH_SLICE",productionPersistence:true,
+  officialActivityState:true,officialProductionPersistence:true,sharedVisibleActivityState:false,feedsPersonalRepStats:true,
+  feedsOfficialStats:false,feedsLeaderboard:false,feedsCompetitionStandings:false,feedsOperatingOverviewOfficialMetrics:false,
+  feedsReportsOrExports:false,feedsCompensation:false,feedsCrmOrAllstate:false,boundary:PRODUCTION_ACTIVITY_TRUTH_SLICE_BOUNDARY,
+  sourceProvenance:{appLocalOnly:false,dogfoodMigrated:false}};}
+const qa=window.__qa={adminMode:true,adminPersonal:new URLSearchParams(location.search).has("qaAdminPersonal"),
+  repId:"rep-one",userId:"admin-one",reads:0,readTargets:[],saves:[],ownSaves:[],release:null,routerPaths:[],
+  saveMode:"defer",readMode:"success",ownReceipts:{},rowsByRep:{"rep-one":[makeRow("rep-one","2026-06-15"),makeRow("rep-one","2026-06-16"),makeRow("rep-one","2026-10-29",5)],
+    "rep-two":[{...makeRow("rep-two","2026-06-15",70),activityOwnerRep:{repId:"rep-two",displayName:"Rep Two"}}]}};
+const rowAt=(repId,date)=>qa.rowsByRep[repId]?.find(x=>x.date===date);
+function writeRow(repId,formValues,origin){
+  const prior=rowAt(repId,formValues.date),saved={...(prior||makeRow(repId,formValues.date)),
+    values:Object.fromEntries(Object.keys(values).map(key=>[key,Number(formValues[key]||0)])),householdDetail:formValues.householdDetail||"",
+    activityOwnerRep:{repId,displayName:repId==="rep-one"?"Rep One":"Rep Two"},actingUser:{userId:qa.userId,displayName:"Admin One"},
+    userRepMappingStatus:origin,updatedAt:"2026-10-29T18:00:00."+(qa.saves.length+qa.ownSaves.length)+"Z",editCount:prior?prior.editCount+1:0};
+  saved.detailCompletion={soldAllstatePremiumProvided:saved.values.soldAllstatePremium>0,soldNonAllstatePremiumProvided:saved.values.soldNonAllstatePremium>0,householdDetailProvided:!!saved.householdDetail.trim()};
+  qa.rowsByRep[repId]=(qa.rowsByRep[repId]||[]).filter(x=>x.date!==saved.date).concat(saved);return saved;
+}
+qa.ownRepository={durableStorageStatus:new URLSearchParams(location.search).has("qaOwnReadPending")?{kind:"loading",detail:"Synthetic own read pending"}:{kind:"available",detail:"Synthetic own read"},
+  listActivityRowsForRep:(repId)=>qa.adminPersonal&&repId==="rep-one"?qa.rowsByRep[repId]:[],
+  refreshActivityRows:async()=>({ok:true,rows:qa.adminPersonal?qa.rowsByRep["rep-one"]:[]}),
+  createActivityRow:async({formValues})=>{qa.ownSaves.push({kind:"create",formValues});return {ok:true,row:writeRow("rep-one",formValues,"RESOLVED_SELF_ENTRY"),trace:{},message:"Saved own Activity"};},
+  updateActivityRow:async(id,{formValues,expectedRevision})=>{qa.ownSaves.push({kind:"update",id,formValues,expectedRevision});
+    const fingerprint=JSON.stringify({id,formValues,expectedRevision});
+    if(qa.ownReceipts[fingerprint])return {ok:true,row:qa.ownReceipts[fingerprint],trace:{},message:"Confirmed original own receipt"};
+    if(qa.ownSaveMode==="denied")return {ok:false,protectedReason:"EDIT_WINDOW_CLOSED",issues:[],message:"Own edit denied"};
+    if(qa.ownSaveMode==="hold")await new Promise(resolve=>qa.releaseOwn=resolve);
+    const saved=writeRow("rep-one",formValues,"RESOLVED_SELF_ENTRY");qa.ownReceipts[fingerprint]=saved;
+    if(qa.ownSaveMode==="lost")return {ok:false,protectedReason:"WRITE_OUTCOME_UNCONFIRMED",issues:[],message:"Synthetic reply lost after own commit"};
+    return {ok:true,row:saved,trace:{},message:"Saved own Activity"};}};
+qa.setOwnRead=(kind)=>{qa.ownRepository.durableStorageStatus={kind,detail:"Synthetic personal read"};qa.repositoryVersion=(qa.repositoryVersion||0)+1;window.dispatchEvent(new Event("qa-own-repository"));};
 window.fetch=async(input,init={})=>{
   const url=String(input);
   const json=(value,status=200)=>new Response(JSON.stringify(value),{status,headers:{"content-type":"application/json"}});
   if(url==="/api/august-mvp/admin-activity" && !init.method)
-    return json({ok:true,targets:[{id:"rep-one",displayName:"Rep One"}]});
-  if(url.includes("?repId=rep-one")){window.__qa.reads++;
-    if(window.__qa.readMode==="deniedTarget") return json({ok:false,detail:"Target access denied",protectedReason:"TARGET_INELIGIBLE"},403);
-    return json({ok:true,target:{id:"rep-one",displayName:"Rep One"},rows:[row,secondRow,...(thirdRow?[thirdRow]:[])]});}
+    return json({ok:true,targets:[{id:"rep-one",displayName:"Rep One"},{id:"rep-two",displayName:"Rep Two"}]});
+  if(url.startsWith("/api/august-mvp/admin-activity?")){
+    const repId=new URL(url,location.href).searchParams.get("repId");qa.reads++;qa.readTargets.push(repId);
+    if(qa.readMode==="deniedTarget") return json({ok:false,detail:"Target access denied",protectedReason:"TARGET_INELIGIBLE"},403);
+    const data={ok:true,target:{id:repId,displayName:repId==="rep-one"?"Rep One":"Rep Two"},rows:structuredClone(qa.rowsByRep[repId]||[])};
+    if(qa.readMode==="hold")return new Promise(resolve=>qa.releaseRead=()=>resolve(json(data)));
+    return json(data);}
   if(init.method==="POST"){
-    const body=JSON.parse(init.body);window.__qa.saves.push(body);
-    if(window.__qa.saveMode==="offline") throw new Error("synthetic offline");
-    if(window.__qa.saveMode==="hold") return new Promise(()=>{});
-    if(window.__qa.saveMode==="revoked") return json({ok:false,detail:"Session unavailable"},401);
-    if(window.__qa.saveMode==="denied") return json({ok:false,detail:"Admin Activity access is unavailable",protectedReason:"ADMIN_AUTHORITY_DENIED"},403);
-    if(window.__qa.saveMode==="conflict") {
-      row={...row,values:{...row.values,calls:17},updatedAt:"2026-10-22T17:00:00Z",editCount:row.editCount+1};
-      window.__qa.saveMode="success";
+    const body=JSON.parse(init.body);qa.saves.push(body);
+    if(qa.saveMode==="offline") throw new Error("synthetic offline");
+    if(qa.saveMode==="hold") return new Promise(()=>{});
+    if(qa.saveMode==="revoked") return json({ok:false,detail:"Session unavailable"},401);
+    if(qa.saveMode==="denied") return json({ok:false,detail:"Admin Activity access is unavailable",protectedReason:"ADMIN_AUTHORITY_DENIED"},403);
+    if(qa.saveMode==="conflict") {
+      const current=rowAt(body.targetRepId,body.formValues.date);current.values={...current.values,calls:17};current.updatedAt="2026-10-22T17:00:00Z";current.editCount++;
+      qa.saveMode="success";
       return json({ok:false,detail:"Saved row changed"},409);
     }
-    if(window.__qa.saveMode==="createConflict" && body.expectedAbsent===true) {
-      thirdRow={...secondRow,id:"production-activity-rep-one-"+body.formValues.date,date:body.formValues.date,
-        values:{...secondRow.values,calls:17},updatedAt:"2026-10-22T17:00:00Z",editCount:0};
-      window.__qa.saveMode="success";
+    if(qa.saveMode==="createConflict" && body.expectedAbsent===true) {
+      const collision={...makeRow(body.targetRepId,body.formValues.date,17),updatedAt:"2026-10-22T17:00:00Z"};
+      qa.rowsByRep[body.targetRepId].push(collision);qa.saveMode="success";
       return json({ok:false,detail:"Rep saved this day first"},409);
     }
-    const complete=()=>{
-      const current=body.formValues.date===row.date?row:
-        body.formValues.date===secondRow.date?secondRow:thirdRow;
-      if(body.expectedAbsent===true){
-        thirdRow={...secondRow,id:"production-activity-rep-one-"+body.formValues.date,
-          date:body.formValues.date,values:{...secondRow.values,calls:Number(body.formValues.calls)},
-          actingUser:{userId:window.__qa.userId,displayName:"Admin One"},userRepMappingStatus:"ADMIN_CREATE",
-          updatedAt:"2026-10-22T18:00:00.000Z",editCount:0};
-        return json({ok:true,row:thirdRow});
-      }
-      const updated={...current,values:{...current.values,calls:Number(body.formValues.calls)},
-        actingUser:{userId:window.__qa.userId,displayName:"Admin One"},userRepMappingStatus:"ADMIN_AMENDMENT",
-        updatedAt:"2026-10-22T18:00:00."+window.__qa.saves.length+"Z",editCount:current.editCount+1};
-      if(body.formValues.date===row.date)row=updated;else if(body.formValues.date===secondRow.date)secondRow=updated;else thirdRow=updated;
-      return json({ok:true,row:updated});};
-    if(window.__qa.saveMode==="defer" && window.__qa.saves.length===1)
-      return new Promise(resolve=>{window.__qa.release=()=>resolve(complete());});
+    const complete=()=>json({ok:true,row:writeRow(body.targetRepId,body.formValues,body.expectedAbsent?"ADMIN_CREATE":"ADMIN_AMENDMENT")});
+    if(qa.saveMode==="defer" && qa.saves.length===1)
+      return new Promise(resolve=>{qa.release=()=>resolve(complete());});
     return complete();
   }
   return json({ok:false,detail:"Unexpected synthetic request"},503);
 };
 const root=createRoot(document.getElementById("root"));
-window.__qa.remount=()=>{root.render(null);setTimeout(()=>root.render(React.createElement(ActivityAccessPanel)),20);};
-root.render(React.createElement(ActivityAccessPanel));
+const content=()=>new URLSearchParams(location.search).has("qaAdminFullShell")?React.createElement(PerformanceDraftProvider,null,
+  React.createElement(PrivatePlanningSessionProvider,null,React.createElement(AugustMvpSurfacePage,{surfaceId:"activity"}))):React.createElement(ActivityAccessPanel);
+window.__qa.remount=()=>{root.render(null);setTimeout(()=>root.render(content()),20);};
+root.render(content());
 `;
 
 // Synthetic server boundary for the real working-calendar client hook. No
@@ -2150,13 +2445,13 @@ async function prepareFixture(outDir, source = entry) {
             : name === "official-goals"
               ? 'export function useOwnOfficialGoal(){return {state:{kind:"available"},officialGoal:{positionId:null,positionName:null,monthlyItems:null,daily:null,monthlySource:"UNCONFIGURED"},goal:undefined,dailyGoals:[],refresh:async()=>{}};} export function useOwnOfficialGoalForMonth(month){const value=useOwnOfficialGoal();return {...value,state:{kind:"available",scope:{userId:"qa-user",agencyId:"qa-agency",repId:"qa-rep",date:new Date().toISOString().slice(0,10),month},ownGoal:value.officialGoal}};} export function guardOwnOfficialGoalResult(_state,result){return result;} export function OwnOfficialGoalReadNotice(){return null;}'
             : name === "auth"
-              ? 'import React from "react";const repState={kind:"authenticated",context:{user:{id:"qa-user",agencyId:"qa-agency",displayName:"Synthetic User"},role:"REP",capabilities:["VIEW_OWN_ACTIVITY","EDIT_OWN_RECENT_ACTIVITY"]}};const adminState={kind:"authenticated",context:{user:{id:"admin-one",agencyId:"agency-one",displayName:"Admin One"},role:"ADMIN",capabilities:["VIEW_REP_ACTIVITY","AMEND_ACTIVITY"]}};export function useAuthSession(){React.useSyncExternalStore((notify)=>{window.addEventListener("qa-rep-change",notify);return ()=>window.removeEventListener("qa-rep-change",notify)},()=>window.__qa?.repId??"qa-rep");if(window.__qa?.adminMode)adminState.context.user.id=window.__qa.userId||"admin-one";return {state:window.__qa?.adminMode?adminState:repState};}export function resolveAuthenticatedPersonalRepContext(){return window.__qa?.adminMode?{kind:"protected"}:{kind:"resolved",context:{rep:{id:window.__qa?.repId??"qa-rep",displayName:"Synthetic Rep"}}};}export function AuthControls(){return React.createElement("button",{type:"button"},"Sign out");}export function ProtectedActivityAccess({children}){return children;}export function ProtectedPersonalAccess({children}){return children;}'
+              ? authFixtureModule
             : name === "personal"
-              ? 'export function resolveAuthenticatedPersonalRepContext(){return window.__qa?.adminMode?{kind:"protected"}:{kind:"resolved",context:{rep:{id:window.__qa?.repId??"qa-rep",displayName:"Synthetic Rep"}}};}'
+              ? personalFixtureModule
             : name === "mvp"
               ? 'export const currentRep={id:"qa-rep",displayName:"Synthetic Rep"};export const currentRepMapping={id:"qa-mapping"};export const currentUser={id:"qa-user",displayName:"Synthetic User",assignedRoleKey:"REP"};export function getRoleByKey(){return {label:"Rep"}};export function getTeamForRep(){return {name:"Synthetic Team"}};'
             : name === "repository"
-              ? 'import {PRODUCTION_ACTIVITY_TRUTH_SLICE_BOUNDARY} from "./src/august-mvp-shell/activity/types";import {activityRowToFormValues} from "./src/august-mvp-shell/activity/validation";const rows=JSON.parse(localStorage.getItem("__qa_rows")||"[]");const available={kind:"available",detail:"Synthetic local read available."};const readStatus=/qaReadUnavailable/.test(location.search)?{kind:"protected",reason:"READ_FAILURE",detail:"Synthetic saved read unavailable."}:available;window.__qaReadStatus=readStatus;const repRows=()=>rows;export function officialActivityRowToFormValues(row){return activityRowToFormValues(row);}export function useActivityRepository(){return {durableStorageStatus:readStatus,listActivityRowsForRep:repRows,refreshActivityRows:async()=>({ok:true,rows}),createActivityRow:async({formValues})=>{window.__qa.saves.push(formValues);if(window.__qa.saveMode==="failure") return {ok:false,protectedReason:"WRITE_FAILURE",issues:[],message:"Synthetic failure"};if(window.__qa.saveMode==="delay") await new Promise(resolve=>window.__qa.finishSave=resolve);const values=Object.fromEntries(Object.entries(formValues).filter(([key])=>key!=="date"&&key!=="householdDetail").map(([key,value])=>[key,Number(value||0)]));const row={id:"qa-row-"+formValues.date,date:formValues.date,activityOwnerRep:{repId:"qa-rep",displayName:"Synthetic Rep"},actingUser:{userId:"qa-user",displayName:"Synthetic User"},values,householdDetail:formValues.householdDetail,detailCompletion:{soldAllstatePremiumProvided:values.soldAllstatePremium>0,soldNonAllstatePremiumProvided:values.soldNonAllstatePremium>0,householdDetailProvided:formValues.householdDetail.trim().length>0},status:"PRODUCTION_OFFICIAL_ACCEPTED",storageMode:"FIRESTORE_FIRST_ACTIVITY_TRUTH_SLICE",productionPersistence:true,officialProductionPersistence:true,officialActivityState:true,sharedVisibleActivityState:false,feedsPersonalRepStats:true,feedsOfficialStats:false,feedsLeaderboard:false,feedsCompetitionStandings:false,feedsOperatingOverviewOfficialMetrics:false,feedsReportsOrExports:false,feedsCompensation:false,feedsCrmOrAllstate:false,sourceProvenance:{appLocalOnly:false,dogfoodMigrated:false},boundary:PRODUCTION_ACTIVITY_TRUTH_SLICE_BOUNDARY,updatedAt:new Date().toISOString(),createdAt:new Date().toISOString(),editCount:0};rows.push(row);localStorage.setItem("__qa_rows",JSON.stringify(rows));return {ok:true,row,trace:{},message:"Saved"};},updateActivityRow:async(_id,{formValues})=>{window.__qa.saves.push(formValues);const row=rows.find(item=>item.date===formValues.date);if(!row)return {ok:false,protectedReason:"MISSING_ACTIVITY_ROW",issues:[],message:"Missing"};if(window.__qa.saveMode==="failure")return {ok:false,protectedReason:"WRITE_FAILURE",issues:[],message:"Synthetic failure"};if(window.__qa.saveMode==="conflict")return {ok:false,protectedReason:"ACTIVITY_ROW_CONFLICT",issues:[],message:"Synthetic row conflict"};if(window.__qa.saveMode==="delay") await new Promise(resolve=>window.__qa.finishSave=resolve);row.values=Object.fromEntries(Object.entries(formValues).filter(([key])=>key!=="date"&&key!=="householdDetail").map(([key,value])=>[key,Number(value||0)]));row.householdDetail=formValues.householdDetail;row.detailCompletion={soldAllstatePremiumProvided:row.values.soldAllstatePremium>0,soldNonAllstatePremiumProvided:row.values.soldNonAllstatePremium>0,householdDetailProvided:formValues.householdDetail.trim().length>0};row.editCount++;row.updatedAt=new Date().toISOString();localStorage.setItem("__qa_rows",JSON.stringify(rows));return {ok:true,row:{...row},trace:{},message:"Saved"};}};}'
+              ? 'import React from "react";import {PRODUCTION_ACTIVITY_TRUTH_SLICE_BOUNDARY} from "./src/august-mvp-shell/activity/types";import {activityRowToFormValues} from "./src/august-mvp-shell/activity/validation";const rows=JSON.parse(localStorage.getItem("__qa_rows")||"[]");const available={kind:"available",detail:"Synthetic local read available."};const readStatus=/qaReadUnavailable/.test(location.search)?{kind:"protected",reason:"READ_FAILURE",detail:"Synthetic saved read unavailable."}:available;window.__qaReadStatus=readStatus;const repRows=()=>rows;export function officialActivityRowToFormValues(row){return activityRowToFormValues(row);}export function useActivityRepository(){React.useSyncExternalStore(notify=>{window.addEventListener("qa-own-repository",notify);return ()=>window.removeEventListener("qa-own-repository",notify)},()=>window.__qa?.repositoryVersion||0);if(window.__qa?.adminMode)return window.__qa.ownRepository;return {durableStorageStatus:readStatus,listActivityRowsForRep:repRows,refreshActivityRows:async()=>({ok:true,rows}),createActivityRow:async({formValues})=>{window.__qa.saves.push(formValues);if(window.__qa.saveMode==="failure") return {ok:false,protectedReason:"WRITE_FAILURE",issues:[],message:"Synthetic failure"};if(window.__qa.saveMode==="delay") await new Promise(resolve=>window.__qa.finishSave=resolve);const values=Object.fromEntries(Object.entries(formValues).filter(([key])=>key!=="date"&&key!=="householdDetail").map(([key,value])=>[key,Number(value||0)]));const row={id:"qa-row-"+formValues.date,date:formValues.date,activityOwnerRep:{repId:"qa-rep",displayName:"Synthetic Rep"},actingUser:{userId:"qa-user",displayName:"Synthetic User"},values,householdDetail:formValues.householdDetail,detailCompletion:{soldAllstatePremiumProvided:values.soldAllstatePremium>0,soldNonAllstatePremiumProvided:values.soldNonAllstatePremium>0,householdDetailProvided:formValues.householdDetail.trim().length>0},status:"PRODUCTION_OFFICIAL_ACCEPTED",storageMode:"FIRESTORE_FIRST_ACTIVITY_TRUTH_SLICE",productionPersistence:true,officialProductionPersistence:true,officialActivityState:true,sharedVisibleActivityState:false,feedsPersonalRepStats:true,feedsOfficialStats:false,feedsLeaderboard:false,feedsCompetitionStandings:false,feedsOperatingOverviewOfficialMetrics:false,feedsReportsOrExports:false,feedsCompensation:false,feedsCrmOrAllstate:false,sourceProvenance:{appLocalOnly:false,dogfoodMigrated:false},boundary:PRODUCTION_ACTIVITY_TRUTH_SLICE_BOUNDARY,updatedAt:new Date().toISOString(),createdAt:new Date().toISOString(),editCount:0};rows.push(row);localStorage.setItem("__qa_rows",JSON.stringify(rows));return {ok:true,row,trace:{},message:"Saved"};},updateActivityRow:async(_id,{formValues})=>{window.__qa.saves.push(formValues);const row=rows.find(item=>item.date===formValues.date);if(!row)return {ok:false,protectedReason:"MISSING_ACTIVITY_ROW",issues:[],message:"Missing"};if(window.__qa.saveMode==="failure")return {ok:false,protectedReason:"WRITE_FAILURE",issues:[],message:"Synthetic failure"};if(window.__qa.saveMode==="conflict")return {ok:false,protectedReason:"ACTIVITY_ROW_CONFLICT",issues:[],message:"Synthetic row conflict"};if(window.__qa.saveMode==="delay") await new Promise(resolve=>window.__qa.finishSave=resolve);row.values=Object.fromEntries(Object.entries(formValues).filter(([key])=>key!=="date"&&key!=="householdDetail").map(([key,value])=>[key,Number(value||0)]));row.householdDetail=formValues.householdDetail;row.detailCompletion={soldAllstatePremiumProvided:row.values.soldAllstatePremium>0,soldNonAllstatePremiumProvided:row.values.soldNonAllstatePremium>0,householdDetailProvided:formValues.householdDetail.trim().length>0};row.editCount++;row.updatedAt=new Date().toISOString();localStorage.setItem("__qa_rows",JSON.stringify(rows));return {ok:true,row:{...row},trace:{},message:"Saved"};}};}'
               : 'export default new Proxy({}, { get: (_target,key) => String(key) });',
           loader: "js", resolveDir: appDir,
         }));

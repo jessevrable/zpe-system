@@ -67,6 +67,10 @@ export function parseWorkingCalendarBatchCommand(value: unknown): WorkingCalenda
 }
 
 export const WORKING_AVAILABILITY_POLICY = "WORKING_HOURS_8_V1";
+export const WORKING_CALENDAR_COLLECTIONS = {
+  calendars: "repWorkingCalendars", dates: "workingDates", requests: "workingCalendarRequests", trace: "calendarTrace",
+  availability: "availabilityDates", availabilityTrace: "availabilityTrace",
+} as const;
 export function parseStoredCalendarAvailability(
   id: string, data: Record<string, unknown> | undefined, agencyId: string, repId: string,
 ): WorkingCalendarAvailability {

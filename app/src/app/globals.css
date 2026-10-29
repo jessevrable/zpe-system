@@ -4991,3 +4991,12 @@ html { scrollbar-gutter: stable; }
   .calculated-stats-coverage { margin-left: 0; }
   .calculated-stats-benchmark { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
 }
+/* Availability is a declared business state; saved Activity remains readable. */
+.activity-month-row--ooo > td { background: #f0f3f6; }
+.activity-month-row--ooo input:disabled { color: #4b5563; -webkit-text-fill-color: #4b5563; opacity: 1; }
+.activity-availability-badge { display: inline-flex; width: fit-content; border-radius: 4px; padding: 1px 4px; font-size: .66rem; line-height: 1.25; font-weight: 650; background: #e1e6ec; color: #374151; }
+.activity-availability-change { border: 0; padding: 2px 0; background: transparent; color: #24598a; font-size: .64rem; line-height: 1.2; text-align: left; cursor: pointer; }
+.activity-availability-change:focus-visible { outline: 2px solid #3273a8; outline-offset: 2px; }
+.activity-admin-context { display: flex; align-items: center; flex-wrap: wrap; gap: .65rem; }
+.activity-admin-context label { display: inline-flex; align-items: center; gap: .4rem; }
+.activity-admin-context select { max-width: 16rem; }

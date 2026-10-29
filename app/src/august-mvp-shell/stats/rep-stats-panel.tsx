@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { resolveAuthenticatedPersonalRepContext, useAuthSession } from "../../auth";
 import { useActivityRepository } from "../activity";
 import { getAgencyCalendarDate } from "../activity/agency-calendar";
@@ -15,7 +15,7 @@ import { formatStatsRangeLabel } from "./date-display";
 import { combineRepCalendarMonths, projectionCalendarInputFromRead } from "./projection-calendar";
 import { buildPersonalProgressModel } from "./personal-progress";
 import { buildReportStats, buildReportComparison, reportMonthPeriod, priorReportPeriod } from "./report-stats";
-import { defaultReportParameters, ReportStatsView, type ReportBenchmark, type ReportParameters } from "./report-stats-view";
+import { ReportStatsView, type ReportBenchmark } from "./report-stats-view";
 import { computedRepStatsValue, protectedRepStatsValue } from "./metrics";
 import type { RepGoal } from "../mvp-setup/types";
 import type { ReportStats } from "./report-stats-types";
@@ -121,11 +121,9 @@ export function RepStatsPanel() {
   const currentRep = personal.kind === "resolved" ? personal.context.rep : undefined;
   const currentRepId = currentRep?.id;
   // An empty month follows the agency's current month; an explicit historical month keeps tab memory.
-  const [selection, setSelection] = useState<{ month: string; parameters: { scope: string; value: ReportParameters } }>(() => ({
-    month: "", parameters: { scope: "", value: { ...defaultReportParameters } },
-  }));
-  const selectedMonth = selection.month && selection.month <= currentMonth ? selection.month : currentMonth;
-  const parameterScope = JSON.stringify([personal.kind === "resolved" ? personal.context.userId : null,
+  const [monthSelection, setMonthSelection] = useState("");
+  const selectedMonth = monthSelection && monthSelection <= currentMonth ? monthSelection : currentMonth;
+  const reportScope = JSON.stringify([personal.kind === "resolved" ? personal.context.userId : null,
     personal.kind === "resolved" ? personal.context.agencyId : null, currentRepId, selectedMonth]);
   const period = reportMonthPeriod(selectedMonth, now);
   const previous = priorReportPeriod(period, now) ?? period;
@@ -136,21 +134,11 @@ export function RepStatsPanel() {
   const projectionCalendar = projectionCalendarInputFromRead(calendar);
   const calendarInput = combineRepCalendarMonths([projectionCalendar]);
   const priorInput = combineRepCalendarMonths([previous.key === selectedMonth ? projectionCalendar : projectionCalendarInputFromRead(priorCalendar)]);
-  const rows = useMemo(() => currentRepId ? listActivityRowsForRep(currentRepId).filter((row) => row.date <= today) : [],
-    [currentRepId, listActivityRowsForRep, today]);
+  const rows = currentRepId ? listActivityRowsForRep(currentRepId).filter((row) => row.date <= today) : [];
   const readState = { kind: durableStorageStatus.kind };
   const productionActivityTruthSlice = PRODUCTION_ACTIVITY_TRUTH_MODE && durableStorageStatus.kind === "available";
-  // Never render a previous Rep's analysis controls while effects or reads catch up.
-  const parameters = selection.parameters.scope === parameterScope ? selection.parameters.value : defaultReportParameters;
-  const threshold = parameters.threshold.trim() === "" ? undefined : Number(parameters.threshold);
-  const analysis = threshold !== undefined && Number.isFinite(threshold) && threshold >= 0 ? {
-    field: parameters.field, threshold, outcome: parameters.outcome, nextWeekday: parameters.nextWeekday,
-  } : undefined;
-  const concentration = parameters.concentrationStart && parameters.concentrationEnd ? {
-    field: parameters.concentrationField, start: parameters.concentrationStart, end: parameters.concentrationEnd,
-  } : undefined;
   const report = buildReportStats({ rows, repId: currentRepId, readState, period, calendar: calendarInput, now,
-    productionActivityTruthSlice, analysis, concentration });
+    productionActivityTruthSlice });
   const priorReport = buildReportStats({ rows, repId: currentRepId, readState, period: previous, calendar: priorInput, now, productionActivityTruthSlice });
   const comparison = buildReportComparison(report, priorReport);
   const model = selectedMonth === currentMonth ? buildPersonalProgressModel({ activityReadState: readState,
@@ -164,13 +152,12 @@ export function RepStatsPanel() {
     <div className="report-toolbar"><label>Report month<input type="month" aria-label="Report month" max={currentMonth} value={selectedMonth}
       onChange={(event) => { const month = event.target.value; if (/^\d{4}-(0[1-9]|1[0-2])$/.test(month) && month <= currentMonth) {
         try { reportMonthPeriod(month, now); } catch { return; }
-        setSelection({ month: month === currentMonth ? "" : month, parameters: { scope: "", value: { ...defaultReportParameters } } });
+        setMonthSelection(month === currentMonth ? "" : month);
       } }} /></label>
       <span>{selectedMonth === currentMonth ? "Month to date" : "Complete month"}</span>
       {report.totals.kind === "protected" ? <button type="button" onClick={() => void refreshActivityRows()}>Retry Activity</button> : null}
     </div>
-    <ReportStatsView key={parameterScope} report={report} comparison={comparison} benchmark={benchmark} monthKey={selectedMonth}
-      parameters={parameters} onParametersChange={(next) => setSelection({ month: selection.month, parameters: { scope: parameterScope, value: next } })}
+    <ReportStatsView key={reportScope} report={report} comparison={comparison} benchmark={benchmark} monthKey={selectedMonth}
       onRetryCalendar={() => { void calendar.refresh(); void priorCalendar.refresh(); }} goalNotice={<OwnOfficialGoalReadNotice read={official} />} />
   </div>;
 }

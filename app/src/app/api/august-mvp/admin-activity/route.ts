@@ -16,7 +16,8 @@ import type { ActivityEntryFormValues, ActivityOfficialRow } from "../../../../a
 export const runtime = "nodejs";
 const idPattern = /^[A-Za-z0-9_-]{1,128}$/;
 const formKeys = ["date", ...activityMetricFields.map((field) => field.key), "householdDetail"] as const;
-type Failure = { ok: false; detail: string; protectedReason?: "MUTATION_ORIGIN_DENIED" | "ADMIN_AUTHORITY_DENIED" | "TARGET_INELIGIBLE" };
+type Failure = { ok: false; detail: string; protectedReason?: "MUTATION_ORIGIN_DENIED" | "ADMIN_AUTHORITY_DENIED" | "TARGET_INELIGIBLE" |
+  "ACTIVITY_DAY_OOO" | "ACTIVITY_AVAILABILITY_UNAVAILABLE" };
 const deny = (detail: string, status = 403, protectedReason?: Failure["protectedReason"]) =>
   NextResponse.json<Failure>({ ok: false, detail, ...(protectedReason ? { protectedReason } : {}) }, { status });
 
@@ -53,7 +54,7 @@ function assertReadableAdminRow(row: ActivityOfficialRow, documentId: string, re
       row.detailCompletion.soldNonAllstatePremiumProvided,
       row.detailCompletion.householdDetailProvided].some((value) => typeof value !== "boolean") ||
     activityMetricFields.some((field) => !Number.isFinite(row.values[field.key]) ||
-      row.values[field.key] < 0 || !Number.isInteger(row.values[field.key]))) {
+      row.values[field.key] < 0 || (field.kind === "whole" && !Number.isSafeInteger(row.values[field.key])))) {
     throw new ActivityTruthWriteError("SCHEMA_OR_VERSION_MISMATCH", "Stored Activity day is incomplete or inconsistent.");
   }
 }
@@ -61,7 +62,8 @@ function assertReadableAdminRow(row: ActivityOfficialRow, documentId: string, re
 function failure(error: unknown) {
   if (error instanceof AdminActivityTargetError) return deny(error.message, 403, "TARGET_INELIGIBLE");
   if (error instanceof ActivityTruthWriteError) return deny(error.message, error.status,
-    error.status === 403 ? "ADMIN_AUTHORITY_DENIED" : undefined);
+    error.protectedReason === "ACTIVITY_DAY_OOO" || error.protectedReason === "ACTIVITY_AVAILABILITY_UNAVAILABLE"
+      ? error.protectedReason : error.status === 403 ? "ADMIN_AUTHORITY_DENIED" : undefined);
   if (error instanceof AgencySetupError || error instanceof AppAdmissionError) return deny("Admin Activity access is unavailable.", 403,
     "ADMIN_AUTHORITY_DENIED");
   if (error instanceof SessionVerificationError) return deny("A valid session is required.",

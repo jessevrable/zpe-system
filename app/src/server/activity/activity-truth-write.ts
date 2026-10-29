@@ -11,15 +11,17 @@ import type {
 import { PRODUCTION_ACTIVITY_TRUTH_SLICE_BOUNDARY } from "../../august-mvp-shell/activity/types";
 import { activityMetricFields, getTodayDateValue, parseDateInput } from "../../august-mvp-shell/activity/validation";
 import { isCalendarDateKey } from "../../august-mvp-shell/activity/agency-calendar";
-import { canonicalizeApprovedEmail, isCompatibleRoleTemplateVersion } from "../agency-setup/domain";
+import { AGENCY_SETUP_COLLECTIONS, canonicalizeApprovedEmail, isCompatibleRoleTemplateVersion } from "../agency-setup/domain";
 import { DELETED_EMAIL_CUTOFFS, DELETED_PROVIDER_CUTOFFS, DELETED_REP_IDS, deletedEmailCutoffDocumentId, deletedProviderCutoffDocumentId } from "../agency-setup/deletion-guard";
+import { parseStoredCalendarAvailability, WORKING_CALENDAR_COLLECTIONS } from "../working-calendar/domain";
 
 type FirestoreValue = { stringValue: string } | { integerValue: string } | { booleanValue: boolean };
 type FirestoreDocument = { fields?: Record<string, FirestoreValue> };
 
 export class ActivityTruthWriteError extends Error {
   constructor(
-    readonly protectedReason: "ACTIVITY_ROW_CONFLICT" | "MISSING_ACTIVITY_ROW" | "SCHEMA_OR_VERSION_MISMATCH" | "UNAUTHORIZED_ACTOR",
+    readonly protectedReason: "ACTIVITY_ROW_CONFLICT" | "MISSING_ACTIVITY_ROW" | "SCHEMA_OR_VERSION_MISMATCH" | "UNAUTHORIZED_ACTOR" |
+      "ACTIVITY_DAY_OOO" | "ACTIVITY_AVAILABILITY_UNAVAILABLE",
     detail: string,
     readonly status = 502,
   ) { super(detail); }
@@ -423,6 +425,29 @@ function matchesValues(row: ActivityOfficialRow, parsed: ParsedActivityEntry): b
     row.detailCompletion.householdDetailProvided === parsed.detailCompletion.householdDetailProvided;
 }
 
+/** Read the same document that availability batches write so Firestore retries either race ordering. */
+async function assertActivityAvailabilityInTransaction(
+  transaction: Transaction, store: Pick<Firestore, "doc">,
+  agencyId: string, repId: string, date: string,
+): Promise<void> {
+  let workingHours: number | undefined;
+  try {
+    const ref = store.doc(`${AGENCY_SETUP_COLLECTIONS.agencies}/${agencyId}/` +
+      `${WORKING_CALENDAR_COLLECTIONS.calendars}/${repId}/${WORKING_CALENDAR_COLLECTIONS.availability}/${date}`);
+    const snapshot = await transaction.get(ref);
+    // Successful authoritative absence is normal capacity; no Activity/attendance is inferred.
+    if (!snapshot.exists) return;
+    workingHours = parseStoredCalendarAvailability(snapshot.id, snapshot.data(), agencyId, repId).workingHours;
+  } catch {
+    throw new ActivityTruthWriteError("ACTIVITY_AVAILABILITY_UNAVAILABLE",
+      "Availability could not be confirmed for this day. Keep your entries and refresh availability before saving.", 503);
+  }
+  if (workingHours === 0) {
+    throw new ActivityTruthWriteError("ACTIVITY_DAY_OOO",
+      "This day is marked OOO. Saved Activity stays in totals. Change availability before editing.", 409);
+  }
+}
+
 /** Both existing documents are written atomically; retries never manufacture a second accepted edit. */
 export async function persistActivityTruthWrite({
   store, rowPath, tracePath, actor, ownerRep, identity, parsed, actionType, expectedRevision, rowId, timestamp,
@@ -490,6 +515,10 @@ export async function persistActivityTruthWrite({
         expectedRevision.updatedAt !== existingRow?.updatedAt ||
         expectedRevision.editCount !== existingRow?.editCount)) {
       throw new ActivityTruthWriteError("ACTIVITY_ROW_CONFLICT", "This Activity day changed since it was loaded. Your entries were not saved; review the latest saved row before trying again.", 409);
+    }
+
+    if (identity.kind === "PRODUCTION") {
+      await assertActivityAvailabilityInTransaction(transaction, store, identity.agencyId, currentOwnerRep.id, parsed.date);
     }
 
     const row = buildProductionRow({ actor: currentActor, ownerRep: currentOwnerRep, existingRow, parsed, timestamp });
@@ -586,6 +615,7 @@ export async function persistAdminActivityAmendment({
     if (matchesValues(prior, parsed)) {
       throw new ActivityTruthWriteError("ACTIVITY_ROW_CONFLICT", "There is no new Activity change to amend.", 409);
     }
+    await assertActivityAvailabilityInTransaction(transaction, store, currentActor.agencyId, targetRepId, parsed.date);
     const row: ActivityOfficialRow = {
       ...prior,
       actingUser: actorContext({ id: currentActor.id as User["id"], displayName: currentActor.displayName }),
@@ -720,6 +750,7 @@ export async function persistAdminActivityCreation({
       }
       throw new ActivityTruthWriteError("ACTIVITY_ROW_CONFLICT", "This day was saved by someone else or has changed. Review the saved row before trying again.", 409);
     }
+    await assertActivityAvailabilityInTransaction(transaction, store, currentActor.agencyId, targetRepId, parsed.date);
     const ownerRep = { id: targetRepId as Rep["id"], displayName: target.displayName.trim() };
     const row: ActivityOfficialRow = {
       ...buildProductionRow({ actor: { id: currentActor.id as User["id"], displayName: currentActor.displayName },

@@ -610,8 +610,8 @@ test("report Stats exposes full useful report sections, pooled relationships, ce
   for (const [id, value] of Object.entries(expected)) assert.equal(await evaluate(reportStat(id)), value, id);
   assert.equal(await evaluate('document.querySelectorAll("[aria-label=\\"Report month\\"]").length'), 1);
   assert.equal(await evaluate('document.querySelector("[aria-label=\\"Stats view\\"]")'), null, "No activity/production segment hides useful report families");
-  assert.equal(await evaluate('document.querySelector("[aria-label=Threshold]").value'), "", "Historical personalized thresholds are not assigned by default");
-  assert.equal(await evaluate('document.querySelector("[aria-label=\\"Interval start\\"]").value'), "");
+  assert.equal(await evaluate('document.querySelector(".report-analysis-controls")'), null, "Deferred analysis controls are absent");
+  assert.equal(await evaluate('document.querySelector("[aria-label=\\"Interval start\\"]")'), null);
   assert.equal(await evaluate('document.querySelectorAll("[data-report-chart] .report-chart-day").length'), 14);
   const distribution = await evaluate('(()=>{const row=[...document.querySelectorAll(".report-distribution-table tbody tr")].find(x=>x.querySelector("th").textContent==="Calls");return [...row.querySelectorAll("td")].map(x=>x.textContent)})()');
   assert.deepEqual(distribution.slice(0, 3), ["81.1", "375.0", "500"]);
@@ -667,36 +667,26 @@ test("report ratios pool periods, may exceed 100 percent and apply the explicit 
   await waitFor(over.evaluate,'document.querySelector("[role=tooltip]")?.textContent.includes("not matched-customer probability")',"ratio business meaning available on demand");
 });
 
-test("report analysis uses explicit user controls, zero-inclusive samples and manual production intervals", browserOptions, async (t) => {
+test("team Stats defers both interactive analyses for Reps and Admins while retaining ordinary comparisons", browserOptions, async (t) => {
   if (!browserPath || typeof WebSocket === "undefined") return t.skip("Requires installed Edge/Chrome and Node WebSocket.");
-  const { cdp, evaluate }=await launch("/rep-stats?role=REP&statsFixture=1", t);
-  await waitFor(evaluate, reportAverage("calls")+'==="81.1"', "report ready");
-  await setField(evaluate,'[aria-label="Threshold"]',"300");
-  await waitFor(evaluate,'document.querySelectorAll(".report-analysis-results dl > div").length===2',"explicit comparison computed");
-  const groups=await evaluate('[...document.querySelectorAll(".report-analysis-results dl > div")].map(x=>({label:x.querySelector("dt").textContent,value:x.querySelector("dd").textContent,sample:x.querySelector("span").textContent}))');
-  assert.deepEqual(groups.map(x=>x.value),["4.0","4.0"]);
-  assert.match(groups[0].sample,/1 sampled dates/);
-  assert.match(groups[1].sample,/9 sampled dates/);
-  assert.match(groups[1].sample,/1 entered/);
-  await setField(evaluate,'[aria-label="Comparison outcome"]',"productionIncidence");
-  await waitFor(evaluate,'document.querySelector(".report-analysis-results dd")?.textContent==="100.0%"',"production incidence is a percentage");
-  assert.equal(await evaluate('document.querySelectorAll(".report-analysis-results dd")[1].textContent'),"11.1%");
-  await setField(evaluate,'[aria-label="Interval start"]',"2026-10-14");
-  await setField(evaluate,'[aria-label="Interval end"]',"2026-10-14");
-  await waitFor(evaluate,reportStat("concentration")+'==="33.3%"',"manually selected 25 of 75 SAI");
-  await captureDesktop(cdp,"report-stats-selected-analysis-1440.png",{width:1440,fullPage:true});
-  await setField(evaluate,'[aria-label="Threshold"]',"");
-  await waitFor(evaluate,'document.querySelector(".report-analysis-results")===null',"cleared threshold is unset, not zero");
-  await setField(evaluate,'[aria-label="Threshold"]',"0");
-  await waitFor(evaluate,'document.querySelectorAll(".report-analysis-results dd").length===2',"explicit threshold zero accepted");
-  assert.equal(await evaluate('document.querySelectorAll(".report-analysis-results dd")[1].textContent'),"Unavailable");
-  const next='[...document.querySelectorAll(".report-checkbox input")][0]';
-  await evaluate(next+'.click();true');
-  await waitFor(evaluate,'document.querySelector(".report-analysis-results small").textContent.includes("outside-period pairs excluded")',"next-weekday analysis shows excluded boundary pairs");
-  await setField(evaluate,reportMonth,"2026-09");
-  await waitFor(evaluate,'document.querySelector("[aria-label=Threshold]").value===""',"new report context clears comparison draft");
-  assert.equal(await evaluate('document.querySelector("[aria-label=\\"Interval start\\"]").value'),"");
-  assert.equal(await evaluate('window.__qa.commands.length'),0);
+  for (const role of ["REP", "ADMIN"]) {
+    const { cdp, evaluate }=await launch(`/rep-stats?role=${role}&personal=1&statsFixture=1&threshold=300&intervalStart=2026-10-12&intervalEnd=2026-10-14`, t);
+    await waitFor(evaluate, reportAverage("calls")+'==="81.1"', `${role} report ready`);
+    const deferred = await evaluate('({controls:document.querySelectorAll(".report-analysis-controls,.report-analysis-results,[aria-label=Threshold],[aria-label=\\"Interval start\\"],[aria-label=\\"Interval end\\"],[data-report-stat=concentration]").length,text:document.querySelector("[data-report-section=patterns]").textContent})');
+    assert.equal(deferred.controls, 0, `${role} has no interactive analysis surface or result`);
+    assert.doesNotMatch(deferred.text, /High\s*\/\s*low activity|Selected production window|sampled dates|At or above threshold/i);
+    assert.match(deferred.text, /Period comparisons/);
+    assert.equal(await evaluate(reportTotal("calls")), "750");
+    assert.equal(await evaluate(reportStat("policyToQuote")), "50.0%");
+    assert.equal(await evaluate('document.querySelectorAll(".report-weekly-table tbody tr").length'), 3);
+    assert.match(await evaluate('document.querySelector(".report-comparison-windows").textContent'), /Sep 1, 2026 to Sep 14, 2026/);
+    await setField(evaluate, reportMonth, "2026-09");
+    await waitFor(evaluate, reportTotal("calls")+'==="150"', `${role} completed month still computes`);
+    assert.equal(await evaluate('document.querySelector(".report-analysis-controls,.report-analysis-results,[data-report-stat=concentration]")'), null);
+    assert.match(await evaluate('document.querySelector(".report-comparison-windows").textContent'), /Sep 1, 2026 to Sep 30, 2026/);
+    assert.equal(await evaluate('window.__qa.requests.filter(x=>x.method==="POST").length'), 0, "Viewing comparisons does not write Activity or configuration");
+    await captureDesktop(cdp,`report-stats-deferred-panels-${role.toLowerCase()}-1440.png`,{width:1440,fullPage:true});
+  }
 });
 
 test("historical report uses dated goals, full selected/prior months and never a retrospective projection", browserOptions, async (t) => {
@@ -807,27 +797,17 @@ test("readable Stats dates cover report windows, tooltips and source evidence wi
   assert.equal(await evaluate('document.querySelector(".report-evidence-summary dd").textContent'),currentRange);
   assert.match(await evaluate('document.querySelector(".report-chart-bar").title'),/^Oct 1, 2026:/);
   assert.equal(await evaluate('document.querySelector(".report-chart-date").textContent'),"1");
-  const isoInputs=await evaluate('({month:document.querySelector("[aria-label=\\"Report month\\"]").value,monthMax:document.querySelector("[aria-label=\\"Report month\\"]").max,dates:[...document.querySelectorAll(".report-analysis-controls input[type=date]")].map(x=>({min:x.min,max:x.max,value:x.value}))})');
-  assert.deepEqual(isoInputs,{month:"2026-10",monthMax:"2026-10",dates:[{min:"2026-10-01",max:"2026-10-14",value:""},{min:"2026-10-01",max:"2026-10-14",value:""}]});
+  const isoInputs=await evaluate('({month:document.querySelector("[aria-label=\\"Report month\\"]").value,monthMax:document.querySelector("[aria-label=\\"Report month\\"]").max,dates:document.querySelectorAll(".report-analysis-controls input[type=date]").length})');
+  assert.deepEqual(isoInputs,{month:"2026-10",monthMax:"2026-10",dates:0});
   await evaluate('document.querySelectorAll(".report-details").forEach(x=>x.open=true);true');
   assert.equal(await evaluate('document.querySelector(".report-daily-table tbody th").textContent'),"Oct 1, 2026");
   assert.deepEqual(await evaluate('[...document.querySelectorAll(".report-source-dates time")].map(x=>x.textContent)'),["Oct 14, 2026","Oct 12, 2026"]);
   assert.match(await evaluate('document.querySelector(".report-source-dates span").textContent'),/Oct 14, 2026.*CDT/);
   assert.equal(await evaluate('document.querySelector(".report-source-dates time").getAttribute("datetime")'),"2026-10-14");
-  await setField(evaluate,'[aria-label="Interval start"]',"2026-10-12");
-  await setField(evaluate,'[aria-label="Interval end"]',"2026-10-14");
-  await waitFor(evaluate,reportStat("concentration")+'==="100.0%"',"same selected production interval arithmetic");
-  assert.equal(await evaluate('document.querySelector("[aria-label=\\"Interval start\\"]").value'),"2026-10-12");
-  await click(evaluate,'button[aria-label="Selected-window concentration calculation"]');
-  await waitFor(evaluate,'document.querySelector("[role=tooltip]")?.textContent.includes("Oct 12, 2026 to Oct 14, 2026")',"chosen interval tooltip uses readable dates");
-  assert.doesNotMatch(await evaluate('document.querySelector("[role=tooltip]").textContent'),/2026-10-12|2026-10-14/);
-  await evaluate('document.querySelector("button[aria-label=\\"Selected-window concentration calculation\\"]").dispatchEvent(new KeyboardEvent("keydown",{key:"Escape",bubbles:true}));true');
-  await setField(evaluate,'[aria-label="Threshold"]',"300");
-  await waitFor(evaluate,'document.querySelectorAll(".report-analysis-results dd").length===2',"sample date evidence ready");
-  await click(evaluate,'button[aria-label="At or above threshold sample calculation"]');
-  await waitFor(evaluate,'document.querySelector("[role=tooltip]")?.textContent.includes("Oct 12, 2026")',"sample tooltip uses readable full date");
-  assert.doesNotMatch(await evaluate('document.querySelector("[role=tooltip]").textContent'),/2026-10-12/);
-  await evaluate('document.querySelector("button[aria-label=\\"At or above threshold sample calculation\\"]").dispatchEvent(new KeyboardEvent("keydown",{key:"Escape",bubbles:true}));true');
+  await click(evaluate,'button[aria-label="Calls / policy calculation"]');
+  await waitFor(evaluate,'document.querySelector("[role=tooltip]")?.textContent.includes("Oct 1, 2026 to Oct 14, 2026")',"retained metric tooltip uses readable report window");
+  assert.doesNotMatch(await evaluate('document.querySelector("[role=tooltip]").textContent'),/2026-10-01|2026-10-14/);
+  await evaluate('document.querySelector("button[aria-label=\\"Calls / policy calculation\\"]").dispatchEvent(new KeyboardEvent("keydown",{key:"Escape",bubbles:true}));true');
   await waitFor(evaluate,'!document.querySelector("[role=tooltip]")',"tooltip dismissed before desktop capture");
   await evaluate('document.activeElement?.blur();window.scrollTo(0,0);true');
   for(const width of [1440,1280]){

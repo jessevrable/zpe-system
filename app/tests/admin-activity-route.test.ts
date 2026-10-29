@@ -33,6 +33,8 @@ type FixtureOptions = {
   transactionDenied?: boolean;
   trustedOrigin?: boolean;
   target?: Record<string, unknown>;
+  storedValues?: Record<string, unknown>;
+  writeFailure?: { protectedReason: string; status: number };
 };
 
 /** Executes real GET/POST code with real permission/validation helpers and no live dependencies. */
@@ -43,7 +45,7 @@ function routeFixture(options: FixtureOptions = {}) {
   class AppAdmissionError extends Error {}
   class SessionVerificationError extends Error { constructor(readonly reason: string) { super(reason); } }
   class ActivityTruthWriteError extends Error {
-    constructor(readonly reason: string, message: string, readonly status = 409) { super(message); }
+    constructor(readonly protectedReason: string, message: string, readonly status = 409) { super(message); }
   }
   class AdminActivityTargetError extends Error {}
   const targetData = options.target ?? target;
@@ -63,13 +65,17 @@ function routeFixture(options: FixtureOptions = {}) {
     async runTransaction<T>(operation: (transaction: unknown) => Promise<T>) {
       return operation({ async get(ref: { path: string }) {
         if (ref.path === "zpeOperationalReps/target-one") return { exists: true, data: () => targetData };
-        if (ref.path.endsWith("/activityRows")) return { docs: [{ id: date, data: () => ({ rowJson: JSON.stringify(row) }) }] };
+        if (ref.path.endsWith("/activityRows")) return { docs: [{ id: date, data: () => ({
+          rowJson: JSON.stringify({ ...row, values: { ...row.values, ...options.storedValues } }),
+        }) }] };
         return { exists: false, data: () => undefined };
       } });
     },
   };
   const persist = (kind: string) => async (input: { actor: typeof actor; targetRepId: string }) => {
     calls.push({ kind, actor: JSON.parse(JSON.stringify(input.actor)), targetRepId: input.targetRepId });
+    if (options.writeFailure) throw new ActivityTruthWriteError(options.writeFailure.protectedReason,
+      "Synthetic business-state protection", options.writeFailure.status);
     return { row, outcome: "saved" };
   };
   const modules: Record<string, unknown> = {
@@ -142,6 +148,34 @@ test("real Admin Activity GET and POST accept both compatible versions using ser
       assert.equal(action.targetRepId, "target-one");
     }
     assert.equal(fixture.calls.filter(({ kind }) => kind === "transactionAuthority").length, 1);
+  }
+});
+
+test("Admin readback preserves cents and legacy premium precision but keeps whole-count and numeric guards", async () => {
+  for (const premium of [0.01, 0.49, 100, 100.25, 100.123]) {
+    const fixture = routeFixture({ storedValues: { soldAllstatePremium: premium, soldNonAllstatePremium: premium } });
+    const response = await fixture.get("?repId=target-one");
+    assert.equal(response.status, 200, String(premium));
+    const loaded = (await response.json()).rows[0];
+    assert.equal(loaded.values.soldAllstatePremium, premium);
+    assert.equal(loaded.values.soldNonAllstatePremium, premium);
+  }
+  for (const storedValues of [
+    { calls: 0.5 }, { soldPolicies: Number.MAX_SAFE_INTEGER + 1 },
+    { soldAllstatePremium: -0.01 }, { soldNonAllstatePremium: Number.NaN },
+    { soldAllstatePremium: Number.POSITIVE_INFINITY }, { soldAllstatePremium: "1.25" },
+  ]) {
+    assert.notEqual((await routeFixture({ storedValues }).get("?repId=target-one")).status, 200);
+  }
+});
+
+test("Admin POST preserves distinct OOO and unavailable protections instead of reporting authority revocation", async () => {
+  for (const [protectedReason, status] of [["ACTIVITY_DAY_OOO", 409], ["ACTIVITY_AVAILABILITY_UNAVAILABLE", 503]] as const) {
+    for (const body of [creation, amendment]) {
+      const response = await routeFixture({ writeFailure: { protectedReason, status } }).post(body);
+      assert.equal(response.status, status);
+      assert.equal((await response.json()).protectedReason, protectedReason);
+    }
   }
 });
 

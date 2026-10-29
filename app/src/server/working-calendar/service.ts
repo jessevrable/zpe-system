@@ -9,12 +9,10 @@ import { isWorkingCalendarMonthKey, isWorkingCalendarNonWorkingDate,
   type WorkingCalendarSnapshot, type WorkingCalendarWriteResult } from "../../working-calendar/types";
 import { assertWorkingCalendarAuthority, type WorkingCalendarActor } from "./authority";
 import { nextCalendarVersion, parseCalendarHoliday, parseStoredCalendarAvailability, parseStoredCalendarSelection,
-  parseWorkingCalendarBatchCommand, parseWorkingCalendarCommand, WORKING_AVAILABILITY_POLICY, WorkingCalendarError } from "./domain";
+  parseWorkingCalendarBatchCommand, parseWorkingCalendarCommand, WORKING_AVAILABILITY_POLICY,
+  WORKING_CALENDAR_COLLECTIONS, WorkingCalendarError } from "./domain";
 
-export const WORKING_CALENDAR_COLLECTIONS = {
-  calendars: "repWorkingCalendars", dates: "workingDates", requests: "workingCalendarRequests", trace: "calendarTrace",
-  availability: "availabilityDates", availabilityTrace: "availabilityTrace",
-} as const;
+export { WORKING_CALENDAR_COLLECTIONS } from "./domain";
 const refs = (db: Firestore, agencyId: string, repId: string) => {
   const agency = db.collection(AGENCY_SETUP_COLLECTIONS.agencies).doc(agencyId);
   const calendar = agency.collection(WORKING_CALENDAR_COLLECTIONS.calendars).doc(repId);
