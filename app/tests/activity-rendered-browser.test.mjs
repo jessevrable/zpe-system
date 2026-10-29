@@ -37,6 +37,7 @@ async function waitFor(evaluate, expression, description, timeoutMs = 8000) {
 }
 
 async function enterCalls(evaluate, value) {
+  await waitFor(evaluate, 'document.querySelector(".activity-month-row--today input[aria-label^=Calls]")?.disabled===false', "confirmed calendar allows Calls editing");
   await evaluate(`(() => { const input = document.querySelector('.activity-month-row--today input[aria-label^="Calls"]');
     const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set;
     setter.call(input, ${JSON.stringify(value)});
@@ -913,6 +914,7 @@ test("rendered zero-only input does not create an entered day or a saved row", b
 test("a cent-precision premium remains positive Activity when its item field is cleared", browserTestOptions, async (t) => {
   if (!browserPath || typeof WebSocket === "undefined") return t.skip("Requires local Edge/Chrome and Node WebSocket support.");
   const { evaluate } = await launch(await getFixture(), "/", t);
+  await waitFor(evaluate, 'document.querySelector(".activity-month-row--today input[aria-label^=\\"Sold Allstate Items\\"]")?.disabled===false', "confirmed calendar allows item and premium editing");
   await evaluate(`(() => { const input=document.querySelector('.activity-month-row--today input[aria-label^="Sold Allstate Items"]');
     Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(input,'1');
     input.dispatchEvent(new Event('input',{bubbles:true})); return true; })()`);
@@ -933,6 +935,7 @@ test("a cent-precision premium remains positive Activity when its item field is 
 test("premium cents survive autosave and reload, reject excess precision and recognize a cent-only amendment", browserTestOptions, async (t) => {
   if (!browserPath || typeof WebSocket === "undefined") return t.skip("Requires local Edge/Chrome and Node WebSocket support.");
   const { cdp, evaluate } = await launch(await getFixture(), "/", t);
+  await waitFor(evaluate, 'document.querySelector(".activity-month-row--today input[aria-label^=\\"Sold Allstate Items\\"]")?.disabled===false', "confirmed calendar allows premium test entry");
   await evaluate(`(() => { const input=document.querySelector('.activity-month-row--today input[aria-label^="Sold Allstate Items"]');
     Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(input,'1');
     input.dispatchEvent(new Event('input',{bubbles:true}));return true;})()`);
@@ -986,6 +989,49 @@ test("an unknown initial calendar protects Activity writes before confirmed norm
   await evaluate('document.querySelector("[data-nav-item=activity]").click();true');
   await waitFor(evaluate, 'document.activeElement?.matches(".activity-month-row--today input[aria-label^=Calls]")', "explicit Activity navigation still focuses Calls");
   assert.deepEqual(await evaluate('window.__qaRuntimeErrors'), []);
+});
+
+test("ordinary Rep recovery waits for its own month calendar and retains an OOO draft until restoration", browserTestOptions, async (t) => {
+  if (!browserPath || typeof WebSocket === "undefined") return t.skip("Requires local Edge/Chrome and Node WebSocket support.");
+  const { cdp, evaluate } = await launch(await getFixture(), "/?qaLateMonthToday", t);
+  await waitFor(evaluate, 'document.querySelector(".activity-month-row--today input[aria-label^=Calls]")?.disabled===false', "current October calendar ready");
+  await setBrowserField(evaluate, "#activity-month-select", "2026-09");
+  await waitFor(evaluate, `document.querySelector(${JSON.stringify(adminCell("2026-09-30"))})?.disabled===false`, "September's normal calendar verified");
+  await evaluate('window.__qa.saveMode="failure";true');
+  await setBrowserField(evaluate, adminCell("2026-09-30"), "19");
+  await waitFor(evaluate, 'window.__qa.saves.length===1', "September draft remains unconfirmed");
+  const boot=await evaluate('window.__qaCalendar.bootId');
+  await evaluate('window.__qaCalendar.availability["qa-agency:qa-rep:2026-09-30"]={dateKey:"2026-09-30",workingHours:0,standardHours:8,version:1};sessionStorage.setItem("__qa_calendar_availability",JSON.stringify(window.__qaCalendar.availability));true');
+  await cdp("Page.reload",{ignoreCache:true});
+  await waitFor(evaluate, `window.__qaCalendar?.bootId&&window.__qaCalendar.bootId!==${JSON.stringify(boot)}&&document.querySelector('#activity-month-select')?.value==='2026-10'&&document.querySelector('.activity-month-row--today input[aria-label^=Calls]')?.disabled===false`, "reload stays on verified current October");
+  await sleep(1200);
+  assert.equal(await evaluate('window.__qa.saves.length'),0,"An off-month September draft cannot autosave using October availability");
+  assert.equal(await evaluate('Boolean(document.querySelector(\'#activity-month-select option[value="2026-09"]\'))'),true,"A draft-only month remains reachable without saved rows");
+  assert.equal(await evaluate('JSON.parse(localStorage.getItem("__qa_rows")||"[]").length'),0);
+  await evaluate('window.__qaCalendar.readMode="hold";true');
+  await setBrowserField(evaluate,"#activity-month-select","2026-09");
+  await waitFor(evaluate, 'document.querySelector("#activity-month-select").value==="2026-09"&&typeof window.__qaCalendar.releaseRead==="function"', "explicit review opens September without save or discard");
+  assert.equal(await evaluate('document.querySelector("#activity-leave-title")'),null,"Reviewing an off-month draft does not deadlock on saving it first");
+  assert.equal(await evaluate(adminValue("2026-09-30")),"19");
+  assert.equal(await evaluate(`document.querySelector(${JSON.stringify(adminCell("2026-09-30"))}).disabled`),true,"Unknown September availability protects the retained draft");
+  assert.equal(await evaluate('window.__qa.saves.length'),0);
+  await evaluate('window.__qaCalendar.readMode="ready";window.__qaCalendar.releaseRead();true');
+  await waitFor(evaluate,'document.querySelector(\'tr[data-activity-date="2026-09-30"]\')?.classList.contains("activity-month-row--ooo")',"September OOO is authoritative");
+  assert.equal(await evaluate(adminValue("2026-09-30")),"19");
+  assert.equal(await evaluate(`document.querySelector(${JSON.stringify(adminCell("2026-09-30"))}).disabled`),true);
+  await sleep(1100);
+  assert.equal(await evaluate('window.__qa.saves.length'),0,"Confirmed OOO does not submit or delete the draft");
+  await evaluate('document.querySelector(\'tr[data-activity-date="2026-09-30"] button[aria-label^="Change availability"]\').click();true');
+  await waitFor(evaluate,'Boolean(document.querySelector(".activity-planning-dialog"))',"scoped September restoration");
+  await setPlanningHours(evaluate,"2");
+  await submitPlanning(evaluate,"Save availability");
+  await waitFor(evaluate,'Boolean(document.querySelector(".activity-planning-success"))',"September two-hour declaration confirmed");
+  await clickDialog(evaluate,"Close");
+  await waitFor(evaluate,'window.__qa.saves.length===1&&JSON.parse(localStorage.getItem("__qa_rows")||"[]")[0]?.values.calls===19',"original own September draft resumes after verified restoration");
+  assert.equal(await evaluate('window.__qa.saves[0].date'),"2026-09-30");
+  assert.equal(await evaluate('Object.values(window.__qaCalendar.availability).find(x=>x.dateKey==="2026-09-30").workingHours'),2);
+  assert.equal(await evaluate('document.querySelector("#activity-month-select").value'),"2026-09");
+  assert.deepEqual(await evaluate('window.__qaRuntimeErrors'),[]);
 });
 
 test("pending same-account edit survives a synthetic reload and saves only after recovery", browserTestOptions, async (t) => {

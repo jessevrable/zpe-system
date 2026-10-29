@@ -7,7 +7,7 @@ import { activityOperationOrigin, listWorkspacePending, normalizeActivityWorkspa
   type WorkspaceRecoveryRecord } from "../src/august-mvp-shell/activity/activity-workspace-recovery";
 import { createInitialActivityFormValues, parseDateInput } from "../src/august-mvp-shell/activity/validation";
 import { writePendingActivity } from "../src/august-mvp-shell/activity/activity-pending-recovery";
-import { ActivityTableView, buildActivityDays } from "../src/august-mvp-shell/activity/activity-entry-client";
+import { ActivityTableView, buildActivityChangedDays, buildActivityDays } from "../src/august-mvp-shell/activity/activity-entry-client";
 import { getActivityGridArrowTarget } from "../src/august-mvp-shell/activity/activity-editing";
 import type { ActivityOfficialRow } from "../src/august-mvp-shell/activity/types";
 
@@ -133,4 +133,37 @@ test("Admin historical eligibility is explicit and cannot enable future dates", 
   const future = buildActivityDays({ administrative: true, drafts: {}, rows: [], selectedRepId: "rep-one", saveFailedDateKeys: [], unconfirmedDateKeys: [],
     monthDate: parseDateInput("2026-11-01")!, todayDate: "2026-10-29" });
   assert.equal(future[0].isEditable, false);
+});
+
+test("ordinary Rep off-month recovery has unknown availability and cannot autosave using the visible month's calendar", () => {
+  const date = "2026-09-29";
+  const draft = { ...createInitialActivityFormValues(date), calls: "12", soldAllstateItems: "1", soldAllstatePremium: "0.49" };
+  const input = { drafts: { [date]: draft }, rows: [], selectedRepId: "rep-one", todayDate: "2026-10-29",
+    saveFailedDateKeys: [], unconfirmedDateKeys: [] };
+  const october = buildActivityDays({ ...input, monthDate: parseDateInput("2026-10-01")!, calendarAvailable: true });
+  const review = buildActivityChangedDays({ ...input, selectedMonthKey: "2026-10", selectedDays: october });
+  assert.equal(review.length, 1);
+  assert.equal(review[0].dateKey, date);
+  assert.equal(review[0].isEditable, false);
+  assert.equal(review[0].availabilityBlocked, true);
+  assert.equal(review[0].workingHours, undefined);
+  assert.equal(review[0].isOOO, false, "unknown availability is not an inferred OOO declaration");
+  assert.deepEqual(review[0].metrics, draft, "review preserves the original recovery values");
+  assert.equal(review.filter((day) => day.isEditable && day.validation.valid).length, 0, "the autosave population excludes unverified off-month recovery");
+});
+
+test("selecting the pending month reuses that month's verified OOO/partial/normal capacity without deleting recovery", () => {
+  const date = "2026-09-29";
+  const draft = { ...createInitialActivityFormValues(date), calls: "12" };
+  const input = { drafts: { [date]: draft }, rows: [], selectedRepId: "rep-one", todayDate: "2026-10-29",
+    saveFailedDateKeys: [], unconfirmedDateKeys: [] };
+  for (const hours of [undefined, 0, 2, 8]) {
+    const selectedDays = buildActivityDays({ ...input, monthDate: parseDateInput("2026-09-01")!,
+      calendarAvailable: hours !== undefined, availability: hours === undefined ? [] : [{ dateKey: date, workingHours: hours }] });
+    const review = buildActivityChangedDays({ ...input, selectedMonthKey: "2026-09", selectedDays });
+    assert.equal(review[0], selectedDays.find((day) => day.dateKey === date));
+    assert.equal(review[0].isEditable, hours !== undefined && hours > 0);
+    assert.equal(review[0].isOOO, hours === 0);
+    assert.deepEqual(review[0].metrics, draft);
+  }
 });

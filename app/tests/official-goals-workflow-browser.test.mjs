@@ -773,13 +773,10 @@ test("late historical goal and calendar responses cannot replace a newer selecte
   assert.equal((await evaluate(statsBenchmark))["Official goal"],"40");
   assert.equal(await evaluate('document.querySelector("[aria-label=\\"Report month\\"]").value'),"2026-10");
   assert.equal(await evaluate(reportTotal("calls")),"750");
-  await setField(evaluate,'[aria-label="Threshold"]',"300");
-  await setField(evaluate,'[aria-label="Interval start"]',"2026-10-14");
-  await setField(evaluate,'[aria-label="Interval end"]',"2026-10-14");
   await evaluate('window.__qa.setSession({role:"REP",repId:"rep-b"});true');
   await waitFor(evaluate,`${statsBenchmark}["Official goal"]==="65"`,"new own-Rep history");
-  assert.equal(await evaluate('document.querySelector("[aria-label=Threshold]").value'),"");
-  assert.equal(await evaluate('document.querySelector("[aria-label=\\"Interval start\\"]").value'),"");
+  assert.equal(await evaluate('document.querySelector("[aria-label=Threshold],[aria-label=\\"Interval start\\"],.report-analysis-controls")'),null,"Deferred controls remain absent after an identity change");
+  assert.equal(await evaluate('document.querySelector("[aria-label=\\"Report month\\"]").value'),"2026-10");
   assert.equal(await evaluate('document.querySelector(".stats-dashboard-header").textContent.includes("Alpha Rep")'),false);
   assert.equal(await evaluate('window.__qa.requests.some(x=>x.url.includes("repId="))'),false,"Personal Stats does not select another Rep via browser parameters");
 });

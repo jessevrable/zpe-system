@@ -648,6 +648,19 @@ export function buildActivityDays({
   });
 }
 
+/** Off-month recovery is reviewable, but its calendar has not been verified by this workspace. */
+export function buildActivityChangedDays({ selectedMonthKey, selectedDays, ...input }: {
+  selectedMonthKey: string;
+  selectedDays: readonly ActivityDay[];
+} & Omit<Parameters<typeof buildActivityDays>[0], "monthDate" | "calendarAvailable" | "availability" | "holidays" | "selectedWorkingDateKeys">): readonly ActivityDay[] {
+  const months = [...new Set([selectedMonthKey, ...Object.keys(input.drafts).map((date) => date.slice(0, 7))])];
+  return months.flatMap((monthKey) => {
+    if (monthKey === selectedMonthKey) return selectedDays;
+    const monthDate = parseDateInput(`${monthKey}-01`);
+    return monthDate ? buildActivityDays({ ...input, monthDate, calendarAvailable: false }) : [];
+  }).filter((day) => day.dirtyState.dirty);
+}
+
 export function isUnusedWeekendDay(day: ActivityDay, revealedWeekendDateKeys: readonly string[]): boolean {
   return day.isWeekend && isUnusedNonWorkingDay(day, revealedWeekendDateKeys);
 }
@@ -1779,22 +1792,18 @@ export function ActivityEntryClient() {
   const visibleTableDays = days.filter((day) => !isUnusedNonWorkingDay(day, revealedWeekendDateKeys));
   const selectableMonths = [...new Set([
     selectedMonthKey, ...editableMonthKeys, ...currentRepRows.map((row) => row.date.slice(0, 7)),
+    ...Object.keys(drafts).map((date) => date.slice(0, 7)),
   ])].sort().reverse();
   const selectedDay = days.find((day) => day.dateKey === selectedDayKey) ??
     days.find((day) => day.dateKey === todayDate) ?? days[0];
   const householdDetailDay = householdDetailDayKey
     ? days.find((day) => day.dateKey === householdDetailDayKey)
     : undefined;
-  const pendingMonthKeys = [...new Set([selectedMonthKey, ...Object.keys(drafts).map((date) => date.slice(0, 7))])];
-  const changedDays = pendingMonthKeys.flatMap((monthKey) =>
-    monthKey === selectedMonthKey ? days : currentRepId ? buildActivityDays({
-      drafts, draftOrigins, monthDate: parseDateInput(`${monthKey}-01`) ?? selectedMonth,
-      readAvailable: !PRODUCTION_ACTIVITY_TRUTH_MODE ||
-        (durableStorageStatus.kind === "available" && !refreshing),
-      rows: currentRepRows, saveFailedDateKeys, unconfirmedDateKeys,
-      selectedRepId: currentRepId, todayDate,
-    }) : [],
-  ).filter((day) => day.dirtyState.dirty);
+  const changedDays = currentRepId ? buildActivityChangedDays({
+    selectedMonthKey, selectedDays: days, drafts, draftOrigins,
+    readAvailable: !PRODUCTION_ACTIVITY_TRUTH_MODE || (durableStorageStatus.kind === "available" && !refreshing),
+    rows: currentRepRows, saveFailedDateKeys, unconfirmedDateKeys, selectedRepId: currentRepId, todayDate,
+  }) : [];
   useEffect(() => {
     if (!recoveryScope || recoveryReadyScope !== recoveryScopeKey) return;
     let warningTimer: number | undefined;
