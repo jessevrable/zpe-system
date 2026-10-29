@@ -1559,7 +1559,7 @@ NUMBERING_STATUS:
 NUMBERING_DOC_ID: ZPE-BUILD-088
 NUMBERING_STATE: ASSIGNED_DRAFT
 PATH: 20-build-readiness/ZPE-BUILD-088_COMPETITION_SETUP_SCORING_AND_RESULTS_IMPLEMENTATION_SCOPE_AMENDMENT.md
-NOTES: DRAFT local competition workflow review; no source adoption or runtime authority. Next unassigned build number is ZPE-BUILD-089.
+NOTES: DRAFT local competition workflow review. This draft does not authorize source adoption or runtime work. Next unassigned build number is ZPE-BUILD-089.
 
 ---
 

@@ -153,7 +153,7 @@ CONFLICTS_WITH: The listed owners leave exact competition scoring, custom-count 
 OVERRIDE_TYPE: EXTEND; scoped proposed exceptions only, with no whole-document supersession and no controlling effect while DRAFT.
 MIGRATION_REQUIRED: No production migration, stored assignment rewrite, Activity backfill or historical reclassification is authorized. Future implementation must preserve existing records, receipts, history and original consumer provenance.
 VALIDATION_REQUIRED: Strict source grammar, discovery/routing consistency, ownership/conflict and vocabulary review, exact numerical fixtures, raw base/head governance comparison and independent exact-head review. Later runtime checks use isolated synthetic data.
-ACCEPTANCE_CRITERIA: The B088_ACCEPTANCE_AND_ADOPTION_GATES section.
+ACCEPTANCE_CRITERIA: The ACCEPTANCE_CHECK section.
 INTEGRATION_TARGET: Competition-001 for the chosen contest behavior; COMP-002 for only this exact scorer; Activity/B073/B085/B086 for bounded contest facts and acceptance; AUTH-004 for existing competition permission conditions. B087 and unlisted domain rules remain unchanged.
 EXPIRATION_CONDITION: No proposed exception controls current truth until separately adopted into ACTIVE source. Material source drift requires renewed containment and review.
 
@@ -193,6 +193,7 @@ SECTION_SCOPE:
 
 SETUP_RULE: Competition Setup is a distinct competition surface, not an additional Agency Setup responsibility. A verified same-agency Admin can configure a draft without personal Rep participation.
 SETUP_RULE: A reviewable draft includes a name, inclusive agency-date window, eligible participant selection, enabled scoring metrics, each metric's scoring mode and rate, explicit multiplier/factor values if used, daily bonus setting and selected board columns.
+SETUP_RULE: The permitted built-in direct-scoring inputs are CALLS, TALK_TIME_MINUTES, POLICY_QUOTES, SOLD_POLICIES, SOLD_ALLSTATE_ITEMS, SOLD_NON_ALLSTATE_ITEMS, TOTAL_HOUSEHOLDS_SOLD, BUNDLED_HOUSEHOLDS and FINANCIAL_SERVICES_REFERRALS, retaining their current owning definitions. The separate four-goal bonus is not another raw metric or duplicate direct scoring lane. Premium metrics, including SOLD_ALLSTATE_PREMIUM and SOLD_NON_ALLSTATE_PREMIUM, and other unlisted standard or derived metrics remain excluded pending separate explicit source and owner approval.
 SETUP_RULE: Standard metric identities and meanings come from ACTIVITY-006. A contest-local count definition adds a stable contest/field identity, human name, concise business definition, quantity unit of count and unit-point configuration; it does not become a new global official goal or standard Activity metric.
 SETUP_RULE: Metric activation controls scoring. Board visibility controls presentation only. Hiding a metric column must not remove its accepted quantities or contribution; the scoring rules and exact breakdown remain accessible.
 SETUP_RULE: The setup review must show effective point rates and distinguish points per unit from points at 100 percent of a daily goal. It must not label the new mode merely GOAL or copy the old Calls threshold meaning.
@@ -254,7 +255,7 @@ SECTION_SCOPE:
 
 GOAL_RULE: Performance position is distinct from ADMIN/REP access role. The relevant goal is the Rep's resolved official daily goal, including the applicable individual override over position defaults and its effective-month context.
 GOAL_RULE: Currently supported daily goal-progress metrics are Calls, Talk Minutes, Policy Quotes and Sold Policies. SAI has a separate monthly goal; Non-Allstate Items and contest-local counts have no applicable official daily goal in this target.
-GOAL_RULE: Unsupported daily-goal metrics remain unit-point metrics. This contract does not create custom official goals or divide a monthly goal into daily targets.
+GOAL_RULE: Otherwise explicitly permitted scoring metrics without a supported applicable daily goal may use unit points only. This does not admit premiums or other unlisted inputs. This contract does not create custom official goals or divide a monthly goal into daily targets.
 GOAL_RULE: Activation captures the resolved daily targets and their provenance/version for each enrolled Rep and applicable contest-date month. A cross-month contest preserves the applicable already-resolved context for each month rather than assuming the first month's target throughout.
 GOAL_RULE: Resolve required targets with the current owning resolver and preserve configured zero, unresolved, failed-read and positive-target distinctions. Do not fall through from a configured zero to a convenient position target.
 GOAL_RULE: A direct goal-progress metric requires a positive target for every applicable participant/date context. Missing, zero, invalid or unavailable required targets prevent that scoring definition from being activated; the Admin may correct the draft, select unit mode or change the proposed participant selection through existing authorized setup paths.
@@ -424,7 +425,7 @@ NOT_OPEN_DECISIONS: Exact arithmetic, truthful protected reads, durable count hi
 
 ---
 
-SECTION_ID: B088_ACCEPTANCE_AND_ADOPTION_GATES
+SECTION_ID: ACCEPTANCE_CHECK
 SECTION_TYPE: VALIDATION
 SECTION_SCOPE:
 - SOURCE_CANDIDATE_ACCEPTANCE
@@ -440,7 +441,7 @@ SOURCE_ACCEPTANCE_CRITERIA:
 NUMERIC_FIXTURES:
 - Unit mode: q=12, u=1/4, m=2, f=3/2 gives exactly 9 points, with each factor visible.
 - Goal mode: with illustrative p=50 and neutral factors, q/g=100/100 and 250/250 each gives 50; q/g=50/100 gives 25; q/g=150/100 gives 75 without a cap. These fixture rates are not selected product defaults.
-- Cross-date goal mode sums each date's applicable preserved target; it never divides monthly SAI by workdays or normalizes by partial hours.
+- Cross-date goal mode sums each date's point contribution using that date's applicable preserved target; it never divides monthly SAI by workdays or normalizes by partial hours.
 - Distinct qualifying goal counts 0,1,2,3,4 give exactly 0,150,200,250,300 once per date. Disabled direct policy points do not remove a qualifying policy goal.
 - 1/3 and 2/6 are exactly tied; 1/3 and 333333/1000000 are unequal. Near-equal rows remain distinguishable and use no floating tolerance.
 - Exact totals 10,10,9 rank 1,1,3 without policy/quote/Pyramid/name tie-breakers. Display formatting changes no rank.
@@ -468,7 +469,7 @@ RELEASE_GATE: App publication, normal merge, live effective capability changes a
 RULE_TYPE: INVARIANT
 RULE_ID: B088_COMPLETE_WORKFLOW_REQUIRES_COMPLETE_AUTHORITY
 APPLIES_TO:
-- B088_ACCEPTANCE_AND_ADOPTION_GATES
+- ACCEPTANCE_CHECK
 STATEMENT: Competition Setup, custom Activity facts, exact live scoring and preserved Results form one bounded future workflow, and no partial UI, draft document or successful check may be presented as that workflow being implemented or approved.
 RATIONALE: The first competition must have coherent inputs, rules, authority and final outcomes before pretesting claims are made.
 ENFORCEMENT: Report source, policy, implementation and release state separately, preserve unresolved cases and stop the affected boundary until its actual requirement is met.
