@@ -1,10 +1,10 @@
-ROUTED_DOC_ID: ZPE-COMPETITION-000
-ROUTED_DOC_TITLE: Competition Domain Source Index
+DOC_ID: ZPE-COMPETITION-000
+DOC_TITLE: Competition Domain Source Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 0.1
+VERSION: 0.2
 CREATED_DATE: 2026-06-30
-LAST_UPDATED: 2026-06-30
+LAST_UPDATED: 2026-10-29
 LAST_APPROVED: PENDING
 OWNER: Zimmerman Performance Engine
 
@@ -118,7 +118,7 @@ ENFORCEMENT: If this index is stale, missing, or contradictory, stop and repair 
 ---
 
 SECTION_ID: COMPETITION_DOMAIN_DISCOVERY_ROUTING
-SECTION_TYPE: REGISTRY
+SECTION_TYPE: REFERENCE
 SECTION_SCOPE:
 - COMPETITION_DOMAIN_SOURCE_DISCOVERY
 - COMPETITION_CONTRACT_ROUTING
@@ -162,14 +162,14 @@ ENFORCEMENT: Binding competition behavior claims must cite or rely on the direct
 ---
 
 SECTION_ID: COMPETITION_DOMAIN_CONTRACT_INDEX_ENTRIES
-SECTION_TYPE: REGISTRY
+SECTION_TYPE: REFERENCE
 SECTION_SCOPE:
 - COMPETITION_DOMAIN_CONTRACT_INDEX_ENTRIES
 - COMPETITION_DOC_ID_FAMILY_CONTROL
 
 CONTRACT_ENTRY:
-DOC_ID: ZPE-COMPETITION-000
-DOC_TITLE: Competition Domain Source Index
+ROUTED_DOC_ID: ZPE-COMPETITION-000
+ROUTED_DOC_TITLE: Competition Domain Source Index
 CURRENT_PATH: 10-domains/competition/ZPE-COMPETITION-000_COMPETITION_DOMAIN_SOURCE_INDEX.md
 HISTORICAL_OLD_PATH: NONE
 ROUTED_STATUS: CURRENT_ACTIVE_INDEX
@@ -185,10 +185,17 @@ ROUTED_STATUS: CURRENT_ACTIVE
 OWNERSHIP_SUMMARY: Defines source-only competition engine, leaderboard, standings, Home podium preview, Hall of Fame, participant eligibility, scoring input, scoring model family, ranking/tie, finalization/lock, setup, and audit/history authority boundaries.
 PRIMARY_ROUTING_USE: Read before defining or interpreting competition behavior, leaderboard behavior, competition setup, competition visibility, participant eligibility, scoring inputs, scoring model families, standings, podium previews, Hall of Fame results, finalization locks, or competition audit/history future source needs.
 
+DRAFT_AMENDMENT_CONTEXT:
+ROUTED_DOC_ID: ZPE-BUILD-088
+CURRENT_PATH: 20-build-readiness/ZPE-BUILD-088_COMPETITION_SETUP_SCORING_AND_RESULTS_IMPLEMENTATION_SCOPE_AMENDMENT.md
+ROUTED_STATUS: DRAFT_NON_CONTROLLING_REVIEW_CONTEXT
+OWNERSHIP_SUMMARY: Proposed bounded Setup, contest-local count entry, exact unit/goal-progress points, four-goal bonus, activation snapshots, cutoff, live Leaderboard and separate finalized Results contract. This BUILD-family candidate does not allocate a Competition-domain DOC_ID or amend current truth while DRAFT.
+PRIMARY_ROUTING_USE: Read for local source preparation and review only within its explicit planning-use approval. COMPETITION-001 and current adjacent owners remain controlling; pending product policies, separate adoption and future human runtime invocation remain required.
+
 ---
 
 SECTION_ID: COMPETITION_DOMAIN_NUMBERING_STATUS_ENTRIES
-SECTION_TYPE: REGISTRY
+SECTION_TYPE: REFERENCE
 SECTION_SCOPE:
 - COMPETITION_DOC_ID_FAMILY_CONTROL
 
@@ -223,7 +230,7 @@ ENFORCEMENT: Source changes that affect competition-domain routing are incomplet
 ---
 
 SECTION_ID: COMPETITION_DOMAIN_INDEX_MAINTENANCE_RULES
-SECTION_TYPE: GOVERNANCE
+SECTION_TYPE: CONTRACT
 SECTION_SCOPE:
 - COMPETITION_DOMAIN_SOURCE_INDEX
 - SOURCE_CHANGE_CONTROL

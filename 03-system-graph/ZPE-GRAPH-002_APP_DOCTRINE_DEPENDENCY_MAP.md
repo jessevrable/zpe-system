@@ -2,7 +2,7 @@ DOC_ID: ZPE-GRAPH-002
 DOC_TITLE: Application Doctrine Dependency Map
 DOC_TYPE: SYSTEM_GRAPH
 STATUS: ACTIVE
-VERSION: 2.86
+VERSION: 2.87
 CREATED_DATE: 2026-05-18
 LAST_UPDATED: 2026-10-29
 LAST_APPROVED: PENDING
@@ -1342,6 +1342,12 @@ For the bounded current Stats interactive-analysis deferral and Activity full-da
 
 ROUTING_NOTE:
 The same local correction candidate routes the unified Activity month-table/ADMIN selector and current-month-on-Rep-change presentation through B087, B062's one-page overlay and unchanged B083/B086 authority contexts. B073 supplies existing command/audit and currency-aware readback boundaries; B085 supplies pending/context recovery; B087 supplies selected Rep/month calendar and OOO restoration. This is a common UI over existing own/admin operation lanes, not a new permission, selected-Rep Stats surface or bespoke ADMIN viewer. Separate source adoption and runtime invocation remain required; no publication, merge, deployment or production-data authority is supplied by this route.
+
+BUILD_ROUTE:
+ROUTE_DOC_ID: ZPE-BUILD-088
+CURRENT_PATH: 20-build-readiness/ZPE-BUILD-088_COMPETITION_SETUP_SCORING_AND_RESULTS_IMPLEMENTATION_SCOPE_AMENDMENT.md
+OWNS_ROUTING_FOR: DRAFT non-controlling planning context for the proposed custom competition first workflow. Competition owns entrants, contest configuration, live standings and finalized-result responsibility; COMP-002 owns exact proposed score calculation; Goals supplies resolved official targets; Time supplies unchanged agency date primitives; Activity supplies accepted facts/corrections/history; AUTH-004 supplies existing future-dependent competition vocabulary. B088 proposes only its enumerated handoffs after separate adoption, never current authority.
+DRAFT_REVIEW_BOUNDARY: Read B088 with B066/B073/B085/B086/B087 and the current Identity, Lifecycle, Truth and Output owners. Open lifecycle-placement and zero-target Pyramid decisions prevent treating the target as implementation ready. No current dependency edge, authorization grant, schema, runtime invocation, production write, merge or deployment follows from this discovery route.
 
 ---
 

@@ -2,9 +2,9 @@ DOC_ID: ZPE-BUILD-002
 DOC_TITLE: Build Target Routing Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 2.44
+VERSION: 2.45
 CREATED_DATE: 2026-05-20
-LAST_UPDATED: 2026-10-27
+LAST_UPDATED: 2026-10-29
 LAST_APPROVED: PENDING
 OWNER: Zimmerman Performance Engine
 
@@ -1434,6 +1434,26 @@ IMPLEMENTATION_EXECUTION_BLOCKERS:
 - B087 must be human-reviewed and merged as ACTIVE source before implementation starts.
 - Invoke each runtime slice separately; source adoption does not authorize either invocation. Refresh current main, exact owning source and implementation evidence before each slice.
 - Actual source drift, missing source authority, or failed validation stops the affected runtime slice.
+
+CANDIDATE_TARGET_ROUTE:
+TARGET_ID: CUSTOM_COMPETITION_SETUP_ACTIVITY_STANDINGS_AND_RESULTS
+TARGET_STATE: CANDIDATE_TARGET
+TARGET_SUMMARY: B088 is DRAFT planning context for one complete configurable points contest: Setup, contest-local Activity counts, goal-progress and unit scoring, live Leaderboard, authoritative cutoff and separate finalized Results. It does not select or approve runtime execution.
+REQUIRED_SOURCE_READS:
+- 20-build-readiness/ZPE-BUILD-088_COMPETITION_SETUP_SCORING_AND_RESULTS_IMPLEMENTATION_SCOPE_AMENDMENT.md as DRAFT non-controlling review context within its explicit planning-use limit
+- 10-domains/competition/ZPE-COMPETITION-001_COMPETITION_AND_LEADERBOARD_AUTHORITY_CONTRACT.md
+- 10-domains/computation/ZPE-COMP-002_OPERATIONAL_FORMULA_AND_DERIVED_METRIC_CALCULATION_CONTRACT.md
+- 10-domains/goals/ZPE-GOALS-001_GOALS_AND_TARGETS_BOUNDARY_CONTRACT.md
+- 10-domains/time/ZPE-TIME-001_OPERATIONAL_CALENDAR_PERIOD_AND_WORKDAY_BOUNDARY_CONTRACT.md
+- 10-domains/authorization/ZPE-AUTH-004_ROLE_TEMPLATE_CUSTOM_ROLE_PERMISSION_SCOPE_AND_DEPENDENCY_BOUNDARY_CONTRACT.md with AUTH-001/002/003
+- 10-domains/activity/ZPE-ACTIVITY-006_ACTIVITY_BUSINESS_METRIC_CATALOG_CONTRACT.md with Activity entry, correction and audit owners
+- 20-build-readiness/ZPE-BUILD-066_AUGUST_MVP_IMPLEMENTATION_SCOPE_AND_ROLLOUT_TARGET_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-073_PRODUCTION_ACTIVITY_TRUTH_IMPLEMENTATION_AUTHORIZATION_CONTRACT.md with B085/B086/B087
+OUTPUT_LIMIT: Local source candidate, dry runs, validation and independent review only. Existing production rows, schemas, runtime, permission assignments, IAM, secrets, merge and deployment remain unchanged.
+IMPLEMENTATION_EXECUTION_BLOCKERS:
+- Resolve B088's explicit material product decisions without inferring disqualification or zero-goal rewards.
+- Complete source review and separate human adoption/merge of exact owning amendments and routing.
+- Obtain a separate bounded runtime invocation; workflow success and this candidate route are not approval.
 
 ---
 

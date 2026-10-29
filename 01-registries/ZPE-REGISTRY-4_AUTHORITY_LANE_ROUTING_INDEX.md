@@ -2,9 +2,9 @@ DOC_ID: ZPE-REGISTRY-4
 DOC_TITLE: Authority Lane Routing Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 1.18
+VERSION: 1.19
 CREATED_DATE: 2026-05-18
-LAST_UPDATED: 2026-10-28
+LAST_UPDATED: 2026-10-29
 LAST_APPROVED: PENDING
 OWNER: Zimmerman Performance Engine
 
@@ -675,6 +675,8 @@ READ_VERIFY_WITH:
 - 20-build-readiness/ZPE-BUILD-065_AGENCY_SETUP_PAGE_DEFINITION_CONTRACT.md when Agency Setup non-ownership of competition setup is affected.
 ANSWER_LIMIT:
 Separate competition engine authority, leaderboard visibility, standings visibility, Home podium preview, Hall of Fame preservation, participant eligibility, scoring input authority, setup/manage/finalization action authority, permission vocabulary, Activity truth, Time periods, Goals, computation formulas, output consumption, Agency Allstate Item Override, reports/exports, compensation, schema, UI, security, route guards, and implementation approval.
+
+DRAFT_PLANNING_CONTEXT: 20-build-readiness/ZPE-BUILD-088_COMPETITION_SETUP_SCORING_AND_RESULTS_IMPLEMENTATION_SCOPE_AMENDMENT.md proposes the first bounded competition capability mapping and contest-local Activity consumer. It is DRAFT and non-controlling. Current identity, agency, entity, lifecycle and role checks remain; no archived user is reauthorized, no disqualification or reward is inferred, and no live capability, custom grant, schema, runtime, merge or deployment is authorized. Resolve explicit product-policy questions and separately adopt the exact source before a future bounded runtime invocation.
 
 AUTHORITY_LANE_ROUTE:
 ROUTE_ID: ALR_SYNCHRONIZATION_AND_PROPAGATION_RESPONSIBILITY
