@@ -2,7 +2,7 @@ DOC_ID: ZPE-COMPETITION-000
 DOC_TITLE: Competition Domain Source Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 0.2
+VERSION: 0.3
 CREATED_DATE: 2026-06-30
 LAST_UPDATED: 2026-10-29
 LAST_APPROVED: PENDING
@@ -185,12 +185,12 @@ ROUTED_STATUS: CURRENT_ACTIVE
 OWNERSHIP_SUMMARY: Defines source-only competition engine, leaderboard, standings, Home podium preview, Hall of Fame, participant eligibility, scoring input, scoring model family, ranking/tie, finalization/lock, setup, and audit/history authority boundaries.
 PRIMARY_ROUTING_USE: Read before defining or interpreting competition behavior, leaderboard behavior, competition setup, competition visibility, participant eligibility, scoring inputs, scoring model families, standings, podium previews, Hall of Fame results, finalization locks, or competition audit/history future source needs.
 
-DRAFT_AMENDMENT_CONTEXT:
+ACTIVE_AMENDMENT_CONTEXT:
 ROUTED_DOC_ID: ZPE-BUILD-088
 CURRENT_PATH: 20-build-readiness/ZPE-BUILD-088_COMPETITION_SETUP_SCORING_AND_RESULTS_IMPLEMENTATION_SCOPE_AMENDMENT.md
-ROUTED_STATUS: DRAFT_NON_CONTROLLING_REVIEW_CONTEXT
-OWNERSHIP_SUMMARY: Proposed bounded Setup, contest-local count entry, exact unit/goal-progress points, four-goal bonus, activation snapshots, cutoff, live Leaderboard and separate finalized Results contract. This BUILD-family candidate does not allocate a Competition-domain DOC_ID or amend current truth while DRAFT.
-PRIMARY_ROUTING_USE: Read for local source preparation and review only within its explicit planning-use approval. COMPETITION-001 and current adjacent owners remain controlling; the draft records resolved product policies, while separate adoption and a future human runtime invocation remain required.
+ROUTED_STATUS: CURRENT_ACTIVE_SCOPED_AMENDMENT
+OWNERSHIP_SUMMARY: Adopted bounded Setup, contest-local count entry, exact unit/goal-progress points, four-goal bonus, activation snapshots, cutoff, live Leaderboard and separate finalized Results amendment. This BUILD-family source retains its existing DOC_ID/path and controls only its enumerated exceptions after the approved activation merge.
+PRIMARY_ROUTING_USE: Read with COMPETITION-001 and named adjacent owners for the active scoped first-workflow contract. Source activation completes on the approved promotion merge; a separate human runtime invocation is still required, and unlisted owning scope remains unchanged.
 
 ---
 

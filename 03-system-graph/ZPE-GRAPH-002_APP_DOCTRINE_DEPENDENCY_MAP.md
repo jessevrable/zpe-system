@@ -2,7 +2,7 @@ DOC_ID: ZPE-GRAPH-002
 DOC_TITLE: Application Doctrine Dependency Map
 DOC_TYPE: SYSTEM_GRAPH
 STATUS: ACTIVE
-VERSION: 2.87
+VERSION: 2.88
 CREATED_DATE: 2026-05-18
 LAST_UPDATED: 2026-10-29
 LAST_APPROVED: PENDING
@@ -1346,8 +1346,8 @@ The same local correction candidate routes the unified Activity month-table/ADMI
 BUILD_ROUTE:
 ROUTE_DOC_ID: ZPE-BUILD-088
 CURRENT_PATH: 20-build-readiness/ZPE-BUILD-088_COMPETITION_SETUP_SCORING_AND_RESULTS_IMPLEMENTATION_SCOPE_AMENDMENT.md
-OWNS_ROUTING_FOR: DRAFT non-controlling planning context for the proposed custom competition first workflow. Competition owns entrants, contest configuration, live standings and finalized-result responsibility; COMP-002 owns exact proposed score calculation; Goals supplies resolved official targets; Time supplies unchanged agency date primitives; Activity supplies accepted facts/corrections/history; AUTH-004 supplies existing future-dependent competition vocabulary. B088 proposes only its enumerated handoffs after separate adoption, never current authority.
-DRAFT_REVIEW_BOUNDARY: Read B088 with B066/B073/B085/B086/B087 and the current Identity, Lifecycle, Truth and Output owners. The enrolled-Rep retention and positive-goal Pyramid policies are owner-resolved in this draft; separate source adoption and a bounded runtime invocation remain required before implementation. No current dependency edge, authorization grant, schema, runtime invocation, production write, merge or deployment follows from this discovery route.
+OWNS_ROUTING_FOR: ACTIVE scoped source for the approved custom competition first workflow after its activation merge. Competition owns entrants, contest configuration, live standings and finalized-result responsibility; COMP-002 supplies exact score-calculation ownership under B088's enumerated amendment; Goals supplies resolved official targets; Time supplies unchanged agency date primitives; Activity supplies accepted facts/corrections/history; AUTH-004 supplies existing competition vocabulary. B088 controls only its declared handoffs and leaves unlisted scope unchanged.
+ACTIVE_SOURCE_BOUNDARY: Read B088 with B066/B073/B085/B086/B087 and the current Identity, Lifecycle, Truth and Output owners. The unchanged enrolled-Rep retention and positive-goal Pyramid policies are adopted through the approved activation merge; no second source-promotion step is implied. A separate bounded runtime invocation remains required. This discovery route grants no live permission, schema, production write or deployment authority.
 
 ---
 
