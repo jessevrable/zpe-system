@@ -2,9 +2,9 @@ DOC_ID: ZPE-BUILD-073
 DOC_TITLE: Production Activity Truth Implementation Authorization Contract
 DOC_TYPE: BUILD_READINESS_CONTRACT
 STATUS: ACTIVE
-VERSION: 1.3
+VERSION: 1.4
 CREATED_DATE: 2026-07-06
-LAST_UPDATED: 2026-10-28
+LAST_UPDATED: 2026-10-29
 LAST_APPROVED: PENDING
 OWNER: Zimmerman Performance Engine
 
@@ -129,6 +129,7 @@ DEPENDS_ON:
 - ZPE-COMPETITION-001
 
 RELATED_DOCS:
+- 20-build-readiness/ZPE-BUILD-087_AGENCY_SETUP_POSITIONS_GOALS_AND_STANDINGS_SOURCE_CANDIDATE.md
 - 20-build-readiness/ZPE-BUILD-060_REP_STATS_ANALYTICS_CLARIFICATION_AMENDMENT.md
 - README.md
 - 00-source-control/ZPE-SPEC-1_AI_OPTIMIZED_SOURCE_DOCUMENT_GRAMMAR.md
@@ -187,6 +188,7 @@ SUPERSEDED_BY:
 - NONE
 
 ACTIVE_AMENDMENTS:
+- ZPE-BUILD-087
 - ZPE-BUILD-084
 - ZPE-BUILD-085
 - ZPE-BUILD-086
@@ -441,6 +443,9 @@ STATEMENT: The first production Activity truth write path must be current-rep se
 RATIONALE: B072 permits only current-rep self-entry for the first write class.
 ENFORCEMENT: Manager-assisted entry, admin amendment, older-row amendment, bulk entry, import, backfill, correction, supersession, or non-current-rep writes require later source.
 
+SCOPED_AMENDMENT:
+The B087 full-day OOO Activity editing candidate, only after separate adoption and bounded implementation invocation, adds a current scoped availability check inside the same authoritative own-Rep Activity write transaction. Exactly 0 working hours rejects creation or update as a business-state lock; positive hours or successful authoritative absence leave all ordinary write safeguards applicable. Failed, malformed, stale or foreign availability cannot become permission to write. Preserve accepted values, detail, revision, trace and operational history on rejection. B087 applies this same business condition to B086's separate ADMIN creation/amendment transactions without widening the own-Rep path or adding a permission. Availability restoration uses its existing authorized action, not an Activity write or a row rewrite.
+
 ---
 
 SECTION_ID: CURRENT_REP_PERSONAL_READ_REQUIREMENTS
@@ -565,6 +570,9 @@ STATEMENT: Unavailable, invalid, unauthorized, stale or not-computable productio
 RATIONALE: Truth and freshness source requires protected-state preservation.
 ENFORCEMENT: Future implementation validation must cover protected states that could otherwise collapse to zero or success.
 
+SCOPED_AMENDMENT:
+After adoption of B087's OOO editing consumer, distinguish a confirmed full-day OOO write lock from unknown required availability and from ordinary identity or permission denial. None becomes a successful Activity write or stored zero. A locked date remains readable under existing visibility authority, and its accepted Activity remains included in unchanged actuals and other authorized read consumers. Changing availability never erases the saved row or resolves an uncertain Activity write by assumption.
+
 ---
 
 SECTION_ID: DOWNSTREAM_NON_CONSUMPTION_REQUIREMENTS
@@ -648,6 +656,9 @@ ENFORCEMENT: Future implementation PR review must identify validation evidence o
 VALIDATION_EXPECTATION:
 For the report-aligned extension, confirm zero-filled successful empty Stats versus failed-read protection, current-month Home/Stats projected-finish agreement, unchanged B085 entered-day coverage and unchanged cross-agency denials. Premium fixtures preserve 0.01, distinguish 100.25 from 100.49 through dirty/save/reload/review paths, reject excess precision without rounding, and retain original whole-dollar histories. Source and synthetic validation authorize no production test write.
 
+SCOPED_AMENDMENT:
+For the separately adopted B087 editing consumer, validate current per-date availability reads inside own and ADMIN Activity transactions, unchanged identity/date/row-revision guards, both ordering outcomes of concurrent OOO and Activity commits, read failure versus authoritative absence, rejected-write non-mutation, saved actuals retention, and restoration through existing availability rights. These tests use isolated synthetic records; they do not authorize production writes or any new permission, schema or migration.
+
 ---
 
 SECTION_ID: B073_SOURCE_PR_CONTAINMENT
@@ -711,6 +722,10 @@ ACCEPTANCE_CRITERIA:
 - ZPE-GRAPH-002 routes B073.
 - Changed files are read back after editing.
 - Source validation is run on changed source files before PR.
+
+UNIFIED_ACTIVITY_READBACK_ACCEPTANCE:
+- The common Activity table uses the existing verified own/admin read and write lanes without personal-session spoofing or fallback from a denied own command. ADMIN historical/other-target corrections retain exact version/absence and actor-versus-owner trace.
+- ADMIN readback accepts legitimate premium cents and existing preserved historical premium precision under the already adopted currency contract. Count/integer validation must not be applied indiscriminately to premium fields. A valid historical or saved 100.25 premium is not rejected merely for being fractional; invalid/nonfinite/negative inputs remain protected. No currency rewrite, inferred cents, schema or backfill is introduced.
 
 ---
 

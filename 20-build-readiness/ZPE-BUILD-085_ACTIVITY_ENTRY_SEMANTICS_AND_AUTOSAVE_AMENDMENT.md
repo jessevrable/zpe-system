@@ -2,9 +2,9 @@ DOC_ID: ZPE-BUILD-085
 DOC_TITLE: Activity Entered-Day Semantics and Autosave Amendment
 DOC_TYPE: CHANGE
 STATUS: ACTIVE
-VERSION: 0.3
+VERSION: 0.4
 CREATED_DATE: 2026-10-22
-LAST_UPDATED: 2026-10-28
+LAST_UPDATED: 2026-10-29
 LAST_APPROVED: PENDING
 OWNER: Zimmerman Performance Engine
 
@@ -39,6 +39,7 @@ DEPENDS_ON:
 - ZPE-TIME-001
 
 RELATED_DOCS:
+- 20-build-readiness/ZPE-BUILD-087_AGENCY_SETUP_POSITIONS_GOALS_AND_STANDINGS_SOURCE_CANDIDATE.md
 - 10-domains/computation/ZPE-COMP-002_OPERATIONAL_FORMULA_AND_DERIVED_METRIC_CALCULATION_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-060_REP_STATS_ANALYTICS_CLARIFICATION_AMENDMENT.md
 - 10-domains/activity/ZPE-ACTIVITY-004_ACTIVITY_CORRECTION_AND_SUPERSESSION_WORKFLOW_CONTRACT.md
@@ -54,7 +55,7 @@ SUPERSEDED_BY:
 - NONE
 
 ACTIVE_AMENDMENTS:
-- NONE
+- ZPE-BUILD-087
 
 TAGS:
 - SCOPED_CHANGE
@@ -110,6 +111,9 @@ SOURCE_ADOPTION_LIMIT: No merge, deployment, live permission or data change, mig
 SKELETON_CHECKPOINT:
 The adoption retains B085's DOC_ID, CHANGE type, build-readiness path, owner, declared scope, dependencies, non-owned areas and implementation test gates. It changes DRAFT to ACTIVE, records the separate owner decision, updates affected Activity/B073 amendment pointers and retrieval routes, and preserves accepted-row history and official confirmation safeguards. The earlier candidate approval remains historical. No application code, live state or merge is changed by this checkpoint.
 
+SCOPED_AMENDMENT:
+The separately gated B087 full-day OOO editing candidate extends only autosave eligibility and paused pending-edit handling in B085_AUTOSAVE_COMPLETION_AND_FAILURE_BOUNDARY and B085_PENDING_EDIT_RECOVERY_BOUNDARY. It does not redefine entered days, zero-as-blank, stored zero rows, positive accepted Activity, actuals, recovery ownership, expiry, or source promotion. The new business-state lock requires separate source adoption and runtime invocation.
+
 ---
 
 SECTION_ID: B085_ENTERED_DAY_AND_ZERO_BOUNDARY
@@ -159,6 +163,9 @@ Failed or uncertain writes retain the pending values and show an actionable stat
 OFFICIALITY_RULE:
 Debounce timers, local persistence, optimistic display, blur, navigation, client validation and a sent request are not official completion. Actor, affected rep, effective date, accepted values, revision and trace remain bound to the confirmed mutation.
 
+SCOPED_AMENDMENT:
+After adoption of B087's OOO editing consumer, do not submit a pending row while its current verified date is full-day OOO or its required availability cannot be confirmed. Keep the draft and existing saved values, display the paused reason and preserve ordinary save/conflict/uncertain/departure protection; a disabled input, changed availability or confirmed calendar response is not Activity completion. For dates selected for OOO, settle pending, invalid, saving, uncertain or conflicted Activity through its existing explicit flow before applying availability. Do not silently save, clear, discard or relabel those values as Saved. A response from a prior account, agency, Rep, month or date cannot unlock or confirm the new context. Once availability is restored, recheck authoritative Activity revision and all normal write conditions before autosave or explicit save can resume.
+
 ---
 
 SECTION_ID: B085_PENDING_EDIT_RECOVERY_BOUNDARY
@@ -174,6 +181,12 @@ After reload or a new session, recovery is not displayed or applied until the sa
 
 DEVICE_LIMIT:
 Temporary local recovery does not protect pending values from another local device user, browser-profile access, private-mode clearing, storage eviction, or a crash before the recovery write completes. The interface must not promise guaranteed abrupt-close or offline saving.
+
+SCOPED_AMENDMENT:
+A confirmed OOO business-state lock alone is not identity or role revocation and must not purge legitimate pending edits. Within the existing reauthorized user/agency/Rep/date scope and seven-day limit, retain them for review without submitting while OOO; preserve an explicit safe discard path and availability-restoration path. Actual ownership/authority loss, sign-out and expiry retain their existing purge boundaries. On restoration or return to another pending month, verify that date's current scoped availability and authoritative Activity revision, not the currently visible month's calendar, before a recovered edit becomes eligible to save. If availability changes in another tab or during an in-flight write, reconcile the official outcome and retain any newer draft instead of manufacturing confirmation or deleting it.
+
+UNIFIED_ACTIVITY_CONTEXT_SWITCH_RECOVERY:
+The common ADMIN/own-Rep table must preserve existing recovery boundaries across Rep selection and historical month changes. Do not switch target or reset its month until the existing pending-change guard permits departure. Never auto-save, discard, purge or reclassify a pending edit merely to change Rep/month. A cancelled switch preserves prior context and work. Save/readback/uncertain/conflict state remains fenced by actor, agency, affected Rep, month/date and own/admin operation origin; a stale completion cannot become the new context's saved state. After an accepted Rep change, display the current agency month rather than carrying a previous target's historical month. OOO locking/restoration does not weaken these boundaries.
 
 ---
 
@@ -192,6 +205,15 @@ ACCEPTANCE_CRITERIA:
 - Rapid edits, edits during an in-flight write, offline failure, uncertain outcome, stale revision, partial multi-day progress, Back and reload never produce a false Saved claim.
 - Recovery is bounded to the same reauthorized user, agency, rep and date; sign-out and confirmed save purge pending records; stale or changed account/target context cannot restore.
 - Tests use synthetic or isolated nonproduction data only.
+
+SCOPED_AMENDMENT:
+- Marking OOO never creates, deletes or zeros Activity, removes retained detail, or purges a legitimate pending draft solely because of the lock.
+- OOO selected-date review settles pending/invalid/in-flight/unconfirmed/conflicted work without implicit save or discard; other dates remain independently usable.
+- Cross-tab and concurrent calendar/Activity results retain truthful official confirmation, revision conflict handling and newer drafts. Restoring full or partial availability rechecks current scope, date, calendar and row revision before submission, including pending dates outside the visible month.
+- Keyboard and read-only presentation expose the OOO state and restoration path without erasing Today, pending, error or conflict distinctions.
+
+UNIFIED_ACTIVITY_RECOVERY_ACCEPTANCE:
+- Dirty, invalid, saving, uncertain and conflicted selected-target edits survive declined navigation and remain recoverable under their original origin. Confirmed context switches reset only the new target to current agency month; late responses, reload and repeated commands cannot cross target/month or own/admin lanes.
 
 ---
 

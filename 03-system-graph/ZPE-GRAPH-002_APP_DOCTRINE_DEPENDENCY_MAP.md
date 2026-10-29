@@ -2,9 +2,9 @@ DOC_ID: ZPE-GRAPH-002
 DOC_TITLE: Application Doctrine Dependency Map
 DOC_TYPE: SYSTEM_GRAPH
 STATUS: ACTIVE
-VERSION: 2.85
+VERSION: 2.86
 CREATED_DATE: 2026-05-18
-LAST_UPDATED: 2026-10-28
+LAST_UPDATED: 2026-10-29
 LAST_APPROVED: PENDING
 OWNER: Zimmerman Performance Engine
 
@@ -1336,6 +1336,12 @@ Proposed calculated personal Stats routes from B060 to COMP-002 for formulas, OU
 
 ROUTING_NOTE:
 The report-aligned own-Rep Stats candidate routes B060 display and scope to COMP-002 formula/window/sample/zero/precision semantics, ACTIVITY-006 submitted metric meaning, B073 currency validation and B085 entered-day state. GOALS-001/B087 supply dated own goals, unchanged weighted calendars, the expressly changed shared successful-empty official projection and minimal OOO presentation. Preserve OUTPUT-002 failed-read/unresolved-goal protection and all existing authority lanes. This dependency note defines no new permission, schema, migration, implementation, publication or deployment authority.
+
+ROUTING_NOTE:
+For the bounded current Stats interactive-analysis deferral and Activity full-day OOO edit-eligibility candidate, read B060 for removal of only the two team-facing analysis panels, B087 for authoritative availability and restoration, B073 for Activity transaction guards, and B085 for retained drafts/save recovery. COMP-002's pure analysis definitions may remain dormant; ordinary metrics and period comparisons remain. This expressly narrows preceding display/OOO-consumer exclusions only for the named candidate. Existing calendar weights, actuals populations, historical pyramid and authority lanes remain unchanged. It creates no monitoring, generated insight, permission grant, schema, migration, runtime invocation, source promotion, publication, merge or deployment authority.
+
+ROUTING_NOTE:
+The same local correction candidate routes the unified Activity month-table/ADMIN selector and current-month-on-Rep-change presentation through B087, B062's one-page overlay and unchanged B083/B086 authority contexts. B073 supplies existing command/audit and currency-aware readback boundaries; B085 supplies pending/context recovery; B087 supplies selected Rep/month calendar and OOO restoration. This is a common UI over existing own/admin operation lanes, not a new permission, selected-Rep Stats surface or bespoke ADMIN viewer. Separate source adoption and runtime invocation remain required; no publication, merge, deployment or production-data authority is supplied by this route.
 
 ---
 
