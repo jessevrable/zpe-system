@@ -2,9 +2,9 @@ DOC_ID: ZPE-REGISTRY-3
 DOC_TITLE: Behavior Topic Routing Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 1.17
+VERSION: 1.18
 CREATED_DATE: 2026-05-18
-LAST_UPDATED: 2026-10-27
+LAST_UPDATED: 2026-10-29
 LAST_APPROVED: PENDING
 OWNER: Zimmerman Performance Engine
 
@@ -432,6 +432,7 @@ READ_VERIFY_WITH:
 - 20-build-readiness/ZPE-BUILD-065_AGENCY_SETUP_PAGE_DEFINITION_CONTRACT.md when Agency Setup non-ownership of competition setup is affected.
 ANSWER_LIMIT:
 Explain competition behavior from competition source and separate it from Activity metric truth, Activity corrections, Time periods, Goals, private planning, computation formulas, output consumption, Agency Allstate Item Override, authorization, Home page context, Agency Setup, reports/exports, compensation, schema, UI, or implementation.
+DRAFT_PLANNING_CONTEXT: 20-build-readiness/ZPE-BUILD-088_COMPETITION_SETUP_SCORING_AND_RESULTS_IMPLEMENTATION_SCOPE_AMENDMENT.md is a non-controlling local first-workflow proposal. Read it only within its planning-use limit for exact proposed points, custom counts, snapshots and Results. Current ACTIVE owners remain controlling. The draft records the resolved product policies; source adoption and a separate runtime invocation cannot be inferred from this route.
 
 BEHAVIOR_TOPIC_ROUTE:
 ROUTE_ID: BTR_USER_CAN_SEE_BUT_NOT_ACT

@@ -2,9 +2,9 @@ DOC_ID: ZPE-REGISTRY-1
 DOC_TITLE: Repository Source Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 5.53
+VERSION: 5.54
 CREATED_DATE: 2026-05-18
-LAST_UPDATED: 2026-10-27
+LAST_UPDATED: 2026-10-29
 LAST_APPROVED: PENDING
 OWNER: Zimmerman Performance Engine
 
@@ -398,6 +398,7 @@ READ_FIRST:
 - 10-domains/competition/ZPE-COMPETITION-000_COMPETITION_DOMAIN_SOURCE_INDEX.md
 READ_NEXT:
 - 10-domains/competition/ZPE-COMPETITION-001_COMPETITION_AND_LEADERBOARD_AUTHORITY_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-088_COMPETITION_SETUP_SCORING_AND_RESULTS_IMPLEMENTATION_SCOPE_AMENDMENT.md only as DRAFT local planning/review context; it does not control current truth or authorize runtime
 CONTROLS_SUMMARY:
 Competition-domain source controls source-only competition engine authority, leaderboard and standings boundaries, participant eligibility, approved scoring input categories, scoring model family boundaries, ranking and tie boundaries, Home competition podium preview boundaries, Hall of Fame finalized result boundaries, weekly finalization lock behavior, competition setup authority boundaries, and competition audit/history future source needs.
 DOES_NOT_CONTROL_SUMMARY:
@@ -547,6 +548,7 @@ CURRENT_PATHS:
 - 20-build-readiness/ZPE-BUILD-080_B079_ACTIVATION_REPAIR_AUTHORIZATION_AMENDMENT.md
 - 20-build-readiness/ZPE-BUILD-081_B078_BUILD_IDENTITY_SOURCE_AMENDMENT_WARNING_ACCEPTANCE_ROUTING_CLARIFICATION_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-082_B078_RUNTIME_FIREBASE_AUTHENTICATION_IAM_SCOPE_AMENDMENT.md
+- 20-build-readiness/ZPE-BUILD-088_COMPETITION_SETUP_SCORING_AND_RESULTS_IMPLEMENTATION_SCOPE_AMENDMENT.md
 HISTORICAL_CONTEXT_PATHS:
 - 20-build-readiness/ZPE-BUILD-051_SOURCE_READ_EVIDENCE_INTEGRITY_REPAIR_CONTRACT.md
 READ_WHEN:

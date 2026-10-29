@@ -2,7 +2,7 @@ DOC_ID: ZPE-BUILD-000
 DOC_TITLE: Build Readiness Source Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 3.61
+VERSION: 3.62
 CREATED_DATE: 2026-05-20
 LAST_UPDATED: 2026-10-29
 LAST_APPROVED: PENDING
@@ -1085,6 +1085,14 @@ For the bounded current Stats interactive-analysis deferral and Activity full-da
 ROUTING_NOTE:
 The same local correction candidate routes the unified Activity month-table/ADMIN selector and current-month-on-Rep-change presentation through B087, B062's one-page overlay and unchanged B083/B086 authority contexts. B073 supplies existing command/audit and currency-aware readback boundaries; B085 supplies pending/context recovery; B087 supplies selected Rep/month calendar and OOO restoration. This is a common UI over existing own/admin operation lanes, not a new permission, selected-Rep Stats surface or bespoke ADMIN viewer. Separate source adoption and runtime invocation remain required; no publication, merge, deployment or production-data authority is supplied by this route.
 
+INDEX_ENTRY:
+ENTRY_DOC_ID: ZPE-BUILD-088
+ENTRY_DOC_TITLE: Competition Setup Scoring and Results Implementation Scope Amendment
+CURRENT_PATH: 20-build-readiness/ZPE-BUILD-088_COMPETITION_SETUP_SCORING_AND_RESULTS_IMPLEMENTATION_SCOPE_AMENDMENT.md
+ENTRY_STATUS: DRAFT
+OWNERSHIP_SUMMARY: Non-controlling local proposal for one custom multi-metric competition workflow, contest-local count entry, exact scoring, activation snapshots, live standings and preserved Results. The owner-resolved enrolled-Rep retention and positive-goal Pyramid policies are explicit proposed exceptions; separate source adoption remains required.
+PRIMARY_ROUTING_USE: Planning and source review only under the B088 planning-use limit. Existing ACTIVE owners remain controlling. DRAFT discovery does not authorize publication, source adoption, runtime implementation, merge, deployment, permissions or production data.
+
 ---
 
 SECTION_ID: BUILD_READINESS_NUMBERING_STATUS_ENTRIES
@@ -1545,7 +1553,13 @@ NUMBERING_STATUS:
 NUMBERING_DOC_ID: ZPE-BUILD-087
 NUMBERING_STATE: ASSIGNED_DRAFT
 PATH: 20-build-readiness/ZPE-BUILD-087_AGENCY_SETUP_POSITIONS_GOALS_AND_STANDINGS_SOURCE_CANDIDATE.md
-NOTES: Scoped Agency Setup amendment after human-reviewed source merge; next unassigned build number is ZPE-BUILD-088.
+NOTES: Scoped Agency Setup amendment after human-reviewed source merge; next unassigned build number is ZPE-BUILD-089; B088 is reserved only for its DRAFT competition candidate.
+
+NUMBERING_STATUS:
+NUMBERING_DOC_ID: ZPE-BUILD-088
+NUMBERING_STATE: ASSIGNED_DRAFT
+PATH: 20-build-readiness/ZPE-BUILD-088_COMPETITION_SETUP_SCORING_AND_RESULTS_IMPLEMENTATION_SCOPE_AMENDMENT.md
+NOTES: DRAFT local competition workflow review. This draft does not authorize source adoption or runtime work. Next unassigned build number is ZPE-BUILD-089.
 
 ---
 
