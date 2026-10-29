@@ -1090,7 +1090,7 @@ ENTRY_DOC_ID: ZPE-BUILD-088
 ENTRY_DOC_TITLE: Competition Setup Scoring and Results Implementation Scope Amendment
 CURRENT_PATH: 20-build-readiness/ZPE-BUILD-088_COMPETITION_SETUP_SCORING_AND_RESULTS_IMPLEMENTATION_SCOPE_AMENDMENT.md
 ENTRY_STATUS: DRAFT
-OWNERSHIP_SUMMARY: Non-controlling local proposal for one custom multi-metric competition workflow, contest-local count entry, exact scoring, activation snapshots, live standings and preserved Results. Mid-contest lifecycle outcome and zero-target Pyramid qualification remain explicit product decisions.
+OWNERSHIP_SUMMARY: Non-controlling local proposal for one custom multi-metric competition workflow, contest-local count entry, exact scoring, activation snapshots, live standings and preserved Results. The owner-resolved enrolled-Rep retention and positive-goal Pyramid policies are explicit proposed exceptions; separate source adoption remains required.
 PRIMARY_ROUTING_USE: Planning and source review only under the B088 planning-use limit. Existing ACTIVE owners remain controlling. DRAFT discovery does not authorize publication, source adoption, runtime implementation, merge, deployment, permissions or production data.
 
 ---

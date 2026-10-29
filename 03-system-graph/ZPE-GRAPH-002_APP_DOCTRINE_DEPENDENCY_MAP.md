@@ -1347,7 +1347,7 @@ BUILD_ROUTE:
 ROUTE_DOC_ID: ZPE-BUILD-088
 CURRENT_PATH: 20-build-readiness/ZPE-BUILD-088_COMPETITION_SETUP_SCORING_AND_RESULTS_IMPLEMENTATION_SCOPE_AMENDMENT.md
 OWNS_ROUTING_FOR: DRAFT non-controlling planning context for the proposed custom competition first workflow. Competition owns entrants, contest configuration, live standings and finalized-result responsibility; COMP-002 owns exact proposed score calculation; Goals supplies resolved official targets; Time supplies unchanged agency date primitives; Activity supplies accepted facts/corrections/history; AUTH-004 supplies existing future-dependent competition vocabulary. B088 proposes only its enumerated handoffs after separate adoption, never current authority.
-DRAFT_REVIEW_BOUNDARY: Read B088 with B066/B073/B085/B086/B087 and the current Identity, Lifecycle, Truth and Output owners. Open lifecycle-placement and zero-target Pyramid decisions prevent treating the target as implementation ready. No current dependency edge, authorization grant, schema, runtime invocation, production write, merge or deployment follows from this discovery route.
+DRAFT_REVIEW_BOUNDARY: Read B088 with B066/B073/B085/B086/B087 and the current Identity, Lifecycle, Truth and Output owners. The enrolled-Rep retention and positive-goal Pyramid policies are owner-resolved in this draft; separate source adoption and a bounded runtime invocation remain required before implementation. No current dependency edge, authorization grant, schema, runtime invocation, production write, merge or deployment follows from this discovery route.
 
 ---
 

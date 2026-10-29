@@ -1451,7 +1451,7 @@ REQUIRED_SOURCE_READS:
 - 20-build-readiness/ZPE-BUILD-073_PRODUCTION_ACTIVITY_TRUTH_IMPLEMENTATION_AUTHORIZATION_CONTRACT.md with B085/B086/B087
 OUTPUT_LIMIT: Local source candidate, dry runs, validation and independent review only. Existing production rows, schemas, runtime, permission assignments, IAM, secrets, merge and deployment remain unchanged.
 IMPLEMENTATION_EXECUTION_BLOCKERS:
-- Resolve B088's explicit material product decisions without inferring disqualification or zero-goal rewards.
+- Preserve B088's resolved enrolled-Rep retention and positive-goal bonus policies; separate human adoption remains required before runtime use.
 - Complete source review and separate human adoption/merge of exact owning amendments and routing.
 - Obtain a separate bounded runtime invocation; workflow success and this candidate route are not approval.
 
