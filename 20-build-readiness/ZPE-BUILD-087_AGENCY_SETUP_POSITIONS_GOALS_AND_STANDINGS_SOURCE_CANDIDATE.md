@@ -2,9 +2,9 @@ DOC_ID: ZPE-BUILD-087
 DOC_TITLE: Agency Setup Positions Goals and Standings Scoped Amendment
 DOC_TYPE: CHANGE
 STATUS: ACTIVE
-VERSION: 1.7
+VERSION: 1.8
 CREATED_DATE: 2026-10-23
-LAST_UPDATED: 2026-10-28
+LAST_UPDATED: 2026-10-29
 LAST_APPROVED: PENDING
 OWNER: Zimmerman Performance Engine
 
@@ -63,6 +63,9 @@ DEPENDS_ON:
 - ZPE-BUILD-086
 
 RELATED_DOCS:
+- 20-build-readiness/ZPE-BUILD-062_ACTIVITY_PERMISSION_OVERLAY_AND_AMENDMENT_AUTHORITY_BOUNDARY_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-073_PRODUCTION_ACTIVITY_TRUTH_IMPLEMENTATION_AUTHORIZATION_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-085_ACTIVITY_ENTRY_SEMANTICS_AND_AUTOSAVE_AMENDMENT.md
 - 10-domains/computation/ZPE-COMP-002_OPERATIONAL_FORMULA_AND_DERIVED_METRIC_CALCULATION_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-053_REP_HOME_PAGE_DEFINITION_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-061_ACTIVITY_PAGE_DEFINITION_CONTRACT.md
@@ -178,6 +181,9 @@ FIRST_PACKAGE_ADOPTION_STATE: PENDING human source adoption and source merge. Th
 
 FOLLOWUP_AMENDMENT_SCOPE: The new clauses below replace only Home report editing and the restriction against the declared shared agency-only Home summary; the named holiday list's informational-only restriction for the specified Activity visibility and projection calendar consumers; and the default zero projection weight of an explicitly selected weekend or holiday for that Rep only. Earlier FIRST_PACKAGE fields describe the preceding package and do not prohibit this separately adopted followup. B053 protected states, B083 personal eligibility, all agency boundaries, Activity rows and history, OOO semantics and historical pyramid eligibility, weighting, hits and streaks remain unchanged. This is not Operating Overview implementation, a general calendar framework or agency forecast formula adoption.
 
+SCOPED_AMENDMENT:
+The 2026-10-29 full-day OOO Activity correction extends only the existing per-Rep availability consumer into Activity editing eligibility and its presentation. It amends this document's B087_SETUP_SURFACE_AMENDMENT, B087_GOAL_AND_POSITION_AMENDMENT and B087_PERMISSION_CATALOG_AND_SERVER_AUTHORITY; B073.CURRENT_REP_SELF_ENTRY_WRITE_REQUIREMENTS and PROTECTED_STATE_IMPLEMENTATION_REQUIREMENTS; and B085's autosave and pending-edit recovery boundaries. The same business condition applies to B086's existing ADMIN creation and amendment actions without replacing B086 identity, target, date, revision or audit requirements. It changes no Activity values, actuals population, permission name, role assignment, calendar weight, historical pyramid calculation, schema or stored history. Existing DOC_IDs, paths, status and authority lanes remain unchanged; related-source and active-amendment pointers must expose the owning clauses. This local source candidate requires independent review and separate adoption before runtime work.
+
 ---
 
 SECTION_ID: B087_ADOPTED_SCOPE_AND_STATUS
@@ -271,6 +277,29 @@ Add weekend day opens a checklist displaying all weekend dates and active dated 
 PROPOSED_POPUP_INTERACTION_BOUNDARY:
 Keep the popup tied to the opening account, agency, Rep and selected month. Provide a labelled dialog, accessible date controls, initial focus, keyboard/Escape behavior and return focus to the gear trigger. Cancel before submission changes nothing. Pending submission cannot be duplicated; closing or navigating after submission must not claim the request was cancelled or undone. Preserve dirty-Activity navigation safeguards and tab memory. Scope changes fence old results and clear only the affected popup draft; reopening/reloading reconciles authoritative state before creating a replacement request. A concise success state appears only after the whole batch is confirmed; conflict, failed read and uncertain save remain distinguishable.
 
+SCOPED_AMENDMENT:
+After separate adoption and implementation invocation, show a confirmed full-day OOO date as a muted Activity row with an explicit OOO badge and read-only metric, premium and household-detail editors. Retain visible saved values and a usable read-only detail view. A confirmed partial day remains editable only under its ordinary Activity eligibility and displays its declared working hours, including 2-hour days; normal full capacity need not add another badge. Color alone cannot identify OOO, and muting must not conceal Today, validation, pending, failure, conflict or unconfirmed states. No absent Activity, blank field, holiday, weekend or unknown availability may infer an OOO declaration.
+
+SCOPED_AMENDMENT:
+Provide a keyboard-accessible Change availability action for the affected date, reusing Add OOO and its current date/hour review and Full day restoration. Preserve native Tab behavior, arrow navigation across editable dates, focus trapping, Escape, opener return and safe focus relocation when a focused editor becomes locked. The same restoration path must be usable for an eligible selected Rep in ADMIN Activity, including a non-Rep ADMIN; existing VIEW_REP_ACTIVITY and AMEND_ACTIVITY authority already governs that target's availability API. Do not impose personal Rep participation or the own-Rep past cutoff on that ADMIN path. Restoring full or partial hours does not bypass any remaining Activity date, identity, agency, target, validation or revision condition.
+
+SCOPED_AMENDMENT:
+When reviewing Out all day, state concisely that saved Activity stays in totals and editing will be locked; the final action explicitly confirms marking the selected dates OOO. Existing Activity or detail must never be deleted, zeroed, hidden as missing or silently rewritten. Before applying OOO to a selected date with pending, invalid, saving, uncertain or conflicted Activity, settle that date through its existing save, explicit discard, refresh or conflict-review flow. Do not automatically save or discard drafts to mark OOO, and do not block unrelated dates merely because another date has a pending edit. Keep the existing atomic availability batch, expected versions, immutable request identity, retry/readback and account/agency/Rep/month response fencing.
+
+UNIFIED_ACTIVITY_ADMIN_PRESENTATION_CANDIDATE:
+After source adoption and a separate runtime invocation, use one standard Activity page and month table, with its normal metric/detail editors, rather than separate My Activity and Agency Rep Activity tabs or a bespoke ADMIN single-day form. B062's same-page permission overlay and B086's same-page interface already permit this presentation. B083/B086 continue to own separate personal and administrative authority contexts; one visual page does not merge those contexts or confer authority through a selector.
+
+ADMIN_ACTIVITY_SELECTION_AND_MONTH_DEFAULTS:
+Show the Rep selector only to a currently verified ADMIN under existing agency/visibility authority. An ADMIN with an eligible own personal Rep defaults to that Rep and the current agency month. An ADMIN without an eligible own Rep must choose a verified same-agency target before Activity rows are shown; do not choose the first Rep, a cached different target or the newest saved row automatically. Every successful Rep selection change starts at the current agency month, even when the preceding target was displaying a past month. Apply the existing pending-change guard before changing target or resetting the month; a cancelled switch preserves the old target, month and legitimate work. A standard REP retains only their existing own-Rep view and no ADMIN selector.
+
+HISTORICAL_ACTIVITY_VIEW_AND_OPERATION_LANES:
+The ADMIN month selector permits any valid past month and the current agency month under existing read, lifecycle and retention boundaries, without a new arbitrary lookback cutoff. Future Activity/month entry remains rejected. Do not reset the selected month to a saved row's date. Reuse existing verified ADMIN reads and filter/display the selected month through the standard table; do not inject selected-target records into the personal Activity repository, session identity, Home, Goals or Stats.
+Own recent eligible entry keeps its existing OWN_REP autosave path. Other-Rep edits and older own dates use the existing authorized ADMIN create/amend path, including expected absence/revision, actor-versus-owner trace, conflict handling and protected rejection. The affected Rep and administrative action remain concise and explicit on the common surface. No new correction-reason field or mandatory submit workflow is introduced. Never promote a failed or denied own save into an ADMIN retry automatically, and never infer an administrative capability from the dropdown or personal Rep mapping.
+
+SELECTED_ACTIVITY_CONTEXT_AND_CALENDAR_HANDOFF:
+Fence rows, drafts, in-flight commands, uncertain results, conflicts and readback by actor, agency, affected Rep, month/date and operation origin. Only accepted context transitions reset the month. Late responses cannot populate another target or attach an amendment to personal self-entry. Preserve current confirmed-save refresh/navigation behavior and legitimate recovery across interruption.
+Calendar/availability/OOO commands use the same verified selected Rep and month. Existing selected-target ADMIN availability authority, including selected self and non-Rep ADMIN, supplies historical restoration where currently allowed; ordinary own-Rep calendar commands retain their own date restrictions. No calendar, Activity or identity grant is added. Full-day OOO locking and restoration apply through the separately named candidate clauses without changing workday weights, actuals or historical pyramid rules.
+
 ---
 
 SECTION_ID: B087_GOAL_AND_POSITION_AMENDMENT
@@ -333,6 +362,9 @@ Each popup submission addresses one verified agency/Rep and selected month, with
 
 PROPOSED_BATCH_RETRY_AND_RECONCILIATION:
 Use one immutable request identity and fingerprint for the complete action, verified target/month, ordered unique dates, requested values and expected versions. The response confirms all per-date results together. Retry an uncertain outcome with the identical request identity and payload; replay must not repeat transitions or audit. After a definitive conflict, refresh and show changed dates while preserving reviewable selections/hours; a revised intent after review uses a new request. If a reload loses the retry identity, first read authoritative state rather than blindly recreating the old batch. A response from an obsolete account/agency/Rep/month must never confirm the new context. Adding or removing working-date intent never clears an existing availability declaration: removed eligibility gives the date no capacity, and a later explicit re-add uses its then-current saved availability. Activity values, premium/household detail, drafts, correction/history and agency holidays are untouched throughout.
+
+SCOPED_AMENDMENT:
+The full-day OOO editing consumer uses the same confirmed per-Rep agency/date availability declaration: exactly 0 working hours locks Activity editing; positive hours up to 8 retain ordinary eligibility. Successful authoritative absence is normal capacity, while failed, malformed, stale or foreign-context availability cannot authorize an editable blank day or a write. The declaration is a business-state condition, not a new permission or evidence of attendance. Actuals and existing saved work remain included under their unchanged qualifying populations regardless of the editing lock. No capacity, hours/8, projection, entered-day, weekend/holiday, private-planning or historical pyramid arithmetic changes. Restoring availability alone creates no Activity row, working-date selection or historical backfill.
 
 ---
 
@@ -398,6 +430,9 @@ FOLLOWUP_CALENDAR_READ: VIEW_OWN_ACTIVITY permits only the verified actor's curr
 
 PROPOSED_STATS_AVAILABILITY_AUTHORITY:
 Only after separate source adoption and implementation invocation, extend the narrow calendar exception to scoped availability set/change/clear and readback. A read requires VIEW_OWN_ACTIVITY for the current verified personal Rep and mapped agency, or VIEW_REP_ACTIVITY for a currently valid same-agency ADMIN's B086 eligible selected target. Reads do not require the corresponding write permission. An OWN_REP availability write additionally requires EDIT_OWN_RECENT_ACTIVITY and the existing current-plus-previous-two-month past-edit cutoff; an ADMIN selected-Rep availability write additionally requires AMEND_ACTIVITY and B086's active operational non-test same-agency target. Both calendar contexts may plan ahead only within the verified selected month under PROPOSED_SELECTED_MONTH_CALENDAR_PLANNING_EXCEPTION; this exception also applies to the separately versioned working-date SET/REMOVE operation, never to Activity entry. Recheck current identity, assignment, capability, agency and target on every read; additionally recheck date/month and expected version in the authoritative write transaction. Preserve invalid-assignment, cross-agency and ineligible-target denials. VIEW alone cannot write. Return only relevant scoped availability, necessary versions/read states and the existing scoped selections/holiday inputs, including authorized future calendar dates. Availability transitions require their own versioned immutable audit and replay semantics, independent of Activity and selection transitions. This proposal adds no permission name, role, custom grant, stored assignment migration, live grant or access to another Rep's private planner. It is an explicit proposed exception, not a claim that existing Add/remove authority already permits availability writes.
+
+SCOPED_AMENDMENT:
+After this correction's separate source adoption, each own-Rep Activity create/update and each B086 ADMIN selected-Rep create/amend transaction must read and validate the current scoped availability for that effective date before accepting the Activity mutation. Reject a full-day OOO mutation without changing its saved row, values, revision, operational-history markers or audit. Protect unavailable or invalid required availability separately from successful absence. Client disabling alone is insufficient: concurrent Activity and availability transactions must serialize through the same authoritative availability state. A write committed before OOO may remain accepted and visible; an OOO commit first prevents the later Activity write until availability is restored. Existing identity, role, agency, target, deletion, mapping, date and expected-row revision/absence checks remain in force, as do confirmed-write and replay safeguards. Use existing scoped availability and Activity stores/audits; add no Activity-version acknowledgement store, permanent override, new capability, migration or live grant. Existing own recent-write and selected ADMIN target rights continue to govern availability restoration.
 
 ---
 
@@ -504,6 +539,9 @@ The B060 calculated Stats and availability extension is a local source candidate
 SCOPED_AMENDMENT:
 The report-aligned personal Stats source correction includes selected-month dated own-goal reads, confirmed-empty statistical inputs and shared current-month official projected finish, cent-preserving future premium entry, and the narrow Add OOO presentation cleanup. The currently verified instruction covers local source candidate preparation, validation and independent review only. It grants no publication, source adoption/merge, runtime implementation, deployment, new permission, production-record change, history backfill or presence-metadata redesign. Existing weekend popup behavior, agency calendar, agency forecast deferral and historical pyramid remain unchanged; older package approval records do not supply this candidate's later gates.
 
+SCOPED_AMENDMENT:
+The owner requested the full-day OOO Activity row flag and editing lock through verified parent task 01a173bb-a619-7048-809d-a0826a5b50e1 on 2026-10-29. The present bounded instruction covers only local preparation, governed source writes, validation and independent review of B087 with its narrowly affected B073/B085 clauses and necessary pointers. It does not adopt this new consumer, authorize runtime OOO locking, commit or publish this source candidate, merge, deploy, change production records, or widen access. Prior source and release approvals remain scoped to their completed deliveries. The pending date-display correction is separable, and no unlisted Stats analysis, automatic insight or monitoring feature follows from this amendment.
+
 ---
 
 SECTION_ID: ACCEPTANCE_CHECK
@@ -539,6 +577,15 @@ FOLLOWUP_SYNTHETIC_ACCEPTANCE:
 
 VALIDATION_STATEMENT:
 Add OOO presents dates and Out all day, Half day or initially blank Partial day working hours; 2 hours and explicit eight-hour restoration work with unchanged authoritative versions, multi-date review, atomic saves, cancel, retry and conflict handling. Ordinary weekday absence does not require an unrelated weekend detour. The accepted Add weekend day checklist, complete selected-month candidates and additive Add to calendar behavior remain unchanged. Confirmed Activity, availability or goal updates refresh the relevant scoped Stats sections without mixing identity/month state or permitting production test writes.
+
+VALIDATION_STATEMENT:
+Synthetic validation of the OOO editing correction covers confirmed 0, 2, 4 and 8 hours, verified absence and failed/malformed availability; OOO and partial badges; retained saved metrics/premiums/household detail and unchanged actuals; pending/invalid/in-flight/unconfirmed/conflicting edits and recovery; repeated, canceled, uncertain and stale-context calendar actions; own and selected ADMIN transaction guards and their races; restoration by a participating or non-Rep ADMIN under existing same-agency target authority; role/date/agency/identity denials; and Tab, arrows, modal focus and read-only detail access. A future calendar plan never enables future Activity, and restoration never removes other write safeguards. Existing calendar weights, formulas, historical pyramid results, working-date intent and agency calendar remain unchanged. Source checks and independent review precede adoption; runtime and release decisions remain separate.
+
+UNIFIED_ACTIVITY_ADMIN_ACCEPTANCE:
+- ADMIN with own Rep opens the standard table for self/current agency month with the selector available. Non-Rep ADMIN sees an explicit unselected state without arbitrary Rep data. REP sees no administrative selector.
+- Choose another Rep, inspect a past month, then choose a third Rep: the third target starts in the current agency month. Cancel a dirty/conflicted context switch: retain the previous target/month/draft. Late responses and lost-save recovery cannot cross those contexts.
+- Current and arbitrary valid historical months display through the same table; empty confirmed months do not force selection to the newest row. Future entry and existing lifecycle/agency protections remain. Own recent and administrative older/other-target commands retain their distinct expected revision/absence and audit attribution.
+- Selected ADMIN calendars and OOO restoration target the displayed Rep/month, including non-Rep ADMIN and selected self. Read-only/cross-agency/invalid-assignment contexts cannot write. No target selection changes personal Home/Goals/Stats identity.
 
 ---
 

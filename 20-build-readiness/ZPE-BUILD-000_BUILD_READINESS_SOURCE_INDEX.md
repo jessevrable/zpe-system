@@ -2,9 +2,9 @@ DOC_ID: ZPE-BUILD-000
 DOC_TITLE: Build Readiness Source Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 3.60
+VERSION: 3.61
 CREATED_DATE: 2026-05-20
-LAST_UPDATED: 2026-10-28
+LAST_UPDATED: 2026-10-29
 LAST_APPROVED: PENDING
 OWNER: Zimmerman Performance Engine
 
@@ -1078,6 +1078,12 @@ For B060's proposed first calculated Stats package, read its exact bounded metri
 
 ROUTING_NOTE:
 For the bounded report-aligned personal Stats source candidate, route B060's visible team-report sections and statistical zero policy to COMP-002 for formulas/windows/samples/precision, ACTIVITY-006 for submitted household/bundle/native FS meanings, B073 for future premium cents, B085 for unchanged entered-day semantics, and GOALS-001/B087 for selected-month official goals, weighted capacity, shared empty-input projection and minimal OOO presentation. No runtime, publication, source promotion, new access or production mutation is authorized by this route. Earlier first-package exclusions are narrowed only by the expressly defined report extension.
+
+ROUTING_NOTE:
+For the bounded current Stats interactive-analysis deferral and Activity full-day OOO edit-eligibility candidate, read B060 for removal of only the two team-facing analysis panels, B087 for authoritative availability and restoration, B073 for Activity transaction guards, and B085 for retained drafts/save recovery. COMP-002's pure analysis definitions may remain dormant; ordinary metrics and period comparisons remain. This expressly narrows preceding display/OOO-consumer exclusions only for the named candidate. Existing calendar weights, actuals populations, historical pyramid and authority lanes remain unchanged. It creates no monitoring, generated insight, permission grant, schema, migration, runtime invocation, source promotion, publication, merge or deployment authority.
+
+ROUTING_NOTE:
+The same local correction candidate routes the unified Activity month-table/ADMIN selector and current-month-on-Rep-change presentation through B087, B062's one-page overlay and unchanged B083/B086 authority contexts. B073 supplies existing command/audit and currency-aware readback boundaries; B085 supplies pending/context recovery; B087 supplies selected Rep/month calendar and OOO restoration. This is a common UI over existing own/admin operation lanes, not a new permission, selected-Rep Stats surface or bespoke ADMIN viewer. Separate source adoption and runtime invocation remain required; no publication, merge, deployment or production-data authority is supplied by this route.
 
 ---
 
