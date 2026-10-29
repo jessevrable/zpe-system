@@ -190,7 +190,7 @@ ROUTED_DOC_ID: ZPE-BUILD-088
 CURRENT_PATH: 20-build-readiness/ZPE-BUILD-088_COMPETITION_SETUP_SCORING_AND_RESULTS_IMPLEMENTATION_SCOPE_AMENDMENT.md
 ROUTED_STATUS: DRAFT_NON_CONTROLLING_REVIEW_CONTEXT
 OWNERSHIP_SUMMARY: Proposed bounded Setup, contest-local count entry, exact unit/goal-progress points, four-goal bonus, activation snapshots, cutoff, live Leaderboard and separate finalized Results contract. This BUILD-family candidate does not allocate a Competition-domain DOC_ID or amend current truth while DRAFT.
-PRIMARY_ROUTING_USE: Read for local source preparation and review only within its explicit planning-use approval. COMPETITION-001 and current adjacent owners remain controlling; pending product policies, separate adoption and future human runtime invocation remain required.
+PRIMARY_ROUTING_USE: Read for local source preparation and review only within its explicit planning-use approval. COMPETITION-001 and current adjacent owners remain controlling; the draft records resolved product policies, while separate adoption and a future human runtime invocation remain required.
 
 ---
 
