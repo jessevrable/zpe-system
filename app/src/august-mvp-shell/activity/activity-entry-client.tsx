@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useAuthSession } from "../../auth";
 import { resolveAuthenticatedPersonalRepContext } from "../../auth/personal-rep-context";
@@ -93,6 +93,9 @@ export type ActivityDay = {
   isHoliday?: boolean;
   holidayName?: string;
   workingDateSelected?: boolean;
+  workingHours?: number;
+  isOOO?: boolean;
+  availabilityBlocked?: boolean;
   visibilityProtected?: boolean;
   isEditable: boolean;
   readBlocked?: boolean;
@@ -530,6 +533,9 @@ export function buildActivityDays({
   draftOrigins = {},
   holidays = [],
   selectedWorkingDateKeys = [],
+  availability = [],
+  administrative = false,
+  dateEditable = () => true,
   protectedDateKeys = [],
   calendarAvailable = true,
   monthDate,
@@ -544,6 +550,9 @@ export function buildActivityDays({
   draftOrigins?: Record<string, ActivityDraftOrigin>;
   holidays?: readonly { dateKey: string; name: string }[];
   selectedWorkingDateKeys?: readonly string[];
+  availability?: readonly { dateKey: string; workingHours: number }[];
+  administrative?: boolean;
+  dateEditable?: (date: string) => boolean;
   protectedDateKeys?: readonly string[];
   calendarAvailable?: boolean;
   monthDate: Date;
@@ -559,6 +568,7 @@ export function buildActivityDays({
   const unconfirmedDateKeySet = new Set(unconfirmedDateKeys);
   const holidaysByDate = new Map(holidays.map((holiday) => [holiday.dateKey, holiday.name]));
   const selectedWorkingDates = new Set(selectedWorkingDateKeys);
+  const hoursByDate = new Map(availability.map((item) => [item.dateKey, item.workingHours]));
   const protectedDates = new Set([...protectedDateKeys, ...saveFailedDateKeys, ...unconfirmedDateKeys]);
   const today = todayDate;
   const todayKey = todayDate;
@@ -572,8 +582,13 @@ export function buildActivityDays({
     const dirtyFields = getDirtyFields(values, baseline);
     const dirty = dirtyFields.length > 0;
     const isFuture = dateKey > todayKey;
-    const isEditable = readAvailable && !isFuture && isActivityDateInsideSelfEditWindow(dateKey, today);
-    const validation = validateActivityEntryForm(values, today);
+    const workingHours = hoursByDate.get(dateKey) ?? 8;
+    const dateCalendarAvailable = calendarAvailable && Number.isFinite(workingHours) && workingHours >= 0 && workingHours <= 8;
+    const isOOO = dateCalendarAvailable && workingHours === 0;
+    const dateAllowed = dateEditable(dateKey);
+    const isEditable = readAvailable && dateAllowed && dateCalendarAvailable && !isOOO && !isFuture &&
+      (administrative || isActivityDateInsideSelfEditWindow(dateKey, today));
+    const validation = validateActivityEntryForm(values, today, { allowOlderExistingRowAmendment: administrative });
     const missingDetails = getMissingDetails(values);
     const detailRequired =
       shouldRequireSoldAllstatePremium(values) ||
@@ -604,9 +619,12 @@ export function buildActivityDays({
       isHoliday: holidaysByDate.has(dateKey),
       holidayName: holidaysByDate.get(dateKey),
       workingDateSelected: selectedWorkingDates.has(dateKey),
-      visibilityProtected: !calendarAvailable || protectedDates.has(dateKey),
+      workingHours: dateCalendarAvailable ? workingHours : undefined,
+      isOOO,
+      availabilityBlocked: !dateCalendarAvailable,
+      visibilityProtected: !dateCalendarAvailable || protectedDates.has(dateKey),
       isEditable,
-      readBlocked: !readAvailable,
+      readBlocked: !readAvailable || !dateAllowed,
       editState: !isEditable
         ? "review-only"
         : dirty
@@ -628,6 +646,19 @@ export function buildActivityDays({
       existingRepositoryRow,
     };
   });
+}
+
+/** Off-month recovery is reviewable, but its calendar has not been verified by this workspace. */
+export function buildActivityChangedDays({ selectedMonthKey, selectedDays, ...input }: {
+  selectedMonthKey: string;
+  selectedDays: readonly ActivityDay[];
+} & Omit<Parameters<typeof buildActivityDays>[0], "monthDate" | "calendarAvailable" | "availability" | "holidays" | "selectedWorkingDateKeys">): readonly ActivityDay[] {
+  const months = [...new Set([selectedMonthKey, ...Object.keys(input.drafts).map((date) => date.slice(0, 7))])];
+  return months.flatMap((monthKey) => {
+    if (monthKey === selectedMonthKey) return selectedDays;
+    const monthDate = parseDateInput(`${monthKey}-01`);
+    return monthDate ? buildActivityDays({ ...input, monthDate, calendarAvailable: false }) : [];
+  }).filter((day) => day.dirtyState.dirty);
 }
 
 export function isUnusedWeekendDay(day: ActivityDay, revealedWeekendDateKeys: readonly string[]): boolean {
@@ -682,6 +713,8 @@ function readOnlyMessage(day: ActivityDay): string | undefined {
   }
 
   if (day.readBlocked) return "Editing is paused while saved Activity is being verified.";
+  if (day.availabilityBlocked) return "Editing is paused while availability is being verified.";
+  if (day.isOOO) return "Out all day. Saved Activity stays in totals. Change availability to edit.";
 
   if (day.isFuture) {
     return "Future days cannot be edited yet.";
@@ -733,6 +766,39 @@ export function ActivityMonthSummary({
   );
 }
 
+function ActivityTableFocusBoundary({ days, children }: { days: readonly ActivityDay[]; children: ReactNode }) {
+  const table = useRef<HTMLDivElement>(null);
+  const focusedEditor = useRef<{ date: string; element: HTMLInputElement } | null>(null);
+  useLayoutEffect(() => {
+    const prior = focusedEditor.current;
+    if (!prior || !prior.element.disabled || !days.some((day) => day.dateKey === prior.date && !day.isEditable) ||
+      (document.activeElement !== prior.element && document.activeElement !== document.body)) return;
+    const row = [...(table.current?.querySelectorAll<HTMLElement>("tr[data-activity-date]") ?? [])]
+      .find((element) => element.dataset.activityDate === prior.date);
+    (row?.querySelector<HTMLElement>(".activity-availability-change") ?? row?.querySelector<HTMLElement>(".activity-date-button"))?.focus();
+    focusedEditor.current = null;
+  }, [days]);
+  useEffect(() => {
+    const clearOutside = (event: PointerEvent) => {
+      if (event.target instanceof Node && !table.current?.contains(event.target)) focusedEditor.current = null;
+    };
+    document.addEventListener("pointerdown", clearOutside);
+    return () => document.removeEventListener("pointerdown", clearOutside);
+  }, []);
+  return (
+    <div className="activity-table-wrap activity-month-table-wrap" ref={table} onFocusCapture={(event) => {
+      if (event.target instanceof HTMLInputElement) {
+        const row = event.target.closest<HTMLElement>("tr[data-activity-date]");
+        if (row?.dataset.activityDate) focusedEditor.current = { date: row.dataset.activityDate, element: event.target };
+      } else focusedEditor.current = null;
+    }} onBlurCapture={(event) => {
+      if (event.relatedTarget instanceof Node && !event.currentTarget.contains(event.relatedTarget)) focusedEditor.current = null;
+    }}>
+      {children}
+    </div>
+  );
+}
+
 export function ActivityTableView({
   days,
   onChange,
@@ -740,6 +806,7 @@ export function ActivityTableView({
   onOpenHouseholdDetail,
   onSelectDay,
   selectedDayKey,
+  onChangeAvailability,
 }: {
   days: readonly ActivityDay[];
   onChange: (dateKey: string, field: ActivityFieldKey, value: string) => void;
@@ -751,6 +818,7 @@ export function ActivityTableView({
   onOpenHouseholdDetail: (dateKey: string) => void;
   onSelectDay: (dateKey: string) => void;
   selectedDayKey: string;
+  onChangeAvailability?: (dateKey: string) => void;
 }) {
   function onGridArrow(
     event: KeyboardEvent<HTMLInputElement>, day: ActivityDay, field: ActivityNumericFieldKey,
@@ -775,7 +843,7 @@ export function ActivityTableView({
   }
 
   return (
-    <div className="activity-table-wrap activity-month-table-wrap">
+    <ActivityTableFocusBoundary days={days}>
       <table className="activity-table activity-month-table">
         <thead>
           <tr>
@@ -806,6 +874,7 @@ export function ActivityTableView({
                   day.isToday ? "activity-month-row--today" : "",
                   day.isWeekend ? "activity-month-row--weekend" : "",
                   day.isHoliday ? "activity-month-row--holiday" : "",
+                  day.isOOO ? "activity-month-row--ooo" : "",
                   day.isFuture || !day.isEditable ? "activity-month-row--muted" : "",
                   day.dirtyState.dirty ? "activity-month-row--changed" : "",
                   selectedDayKey === day.dateKey ? "activity-month-row--selected" : "",
@@ -830,7 +899,14 @@ export function ActivityTableView({
                     {day.rowStatus ? (
                       <span className={statusClassName(day)}>{day.rowStatus}</span>
                     ) : null}
+                    {day.isOOO ? <span className="activity-availability-badge">OOO</span> :
+                      day.workingHours !== undefined && day.workingHours < 8 ?
+                        <span className="activity-availability-badge">{day.workingHours}h</span> : null}
                   </button>
+                  {onChangeAvailability && (day.isOOO || (day.workingHours !== undefined && day.workingHours < 8)) ?
+                    <button className="activity-availability-change" type="button"
+                      aria-label={`Change availability for ${day.dateLabel}`}
+                      onClick={() => onChangeAvailability(day.dateKey)}>Change availability</button> : null}
                   {issueMap.date ? (
                     <small className="activity-field-error" id={getActivityFieldIssueId(day.repDateKey, "date")}>
                       {issueMap.date}
@@ -886,7 +962,7 @@ export function ActivityTableView({
           })}
         </tbody>
       </table>
-    </div>
+    </ActivityTableFocusBoundary>
   );
 }
 
@@ -964,6 +1040,9 @@ export function ActivityCalendarView({
             {day.rowStatus ? (
               <span className={statusClassName(day)}>{day.rowStatus}</span>
             ) : null}
+            {day.isOOO ? <span className="activity-availability-badge">OOO</span> :
+              day.workingHours !== undefined && day.workingHours < 8 ?
+                <span className="activity-availability-badge">{day.workingHours}h working</span> : null}
             {metricSummaries.length > 0 ? (
               <span className="activity-day-card__metrics">
                 {metricSummaries.map((summary) => (
@@ -1022,8 +1101,8 @@ function WorkingDateControl({ day, disabled, pending, onSetWorkingDate }: {
   </span>;
 }
 
-function ActivityCalendarDayDialog({ day, onChange, onClose, onNormalizePremium, onReviewSave, saveNeedsReview, saveStatusLabel,
-  onSetWorkingDate, workingDateDisabled = true, workingDatePending = false }: {
+export function ActivityCalendarDayDialog({ day, onChange, onClose, onNormalizePremium, onReviewSave, saveNeedsReview, saveStatusLabel,
+  onSetWorkingDate, onChangeAvailability, workingDateDisabled = true, workingDatePending = false }: {
   day: ActivityDay;
   onChange: (dateKey: string, field: ActivityFieldKey, value: string) => void;
   onClose: () => void;
@@ -1032,6 +1111,7 @@ function ActivityCalendarDayDialog({ day, onChange, onClose, onNormalizePremium,
   saveNeedsReview: boolean;
   saveStatusLabel: string;
   onSetWorkingDate?: (dateKey: string, selected: boolean) => void;
+  onChangeAvailability?: (dateKey: string) => void;
   workingDateDisabled?: boolean;
   workingDatePending?: boolean;
 }) {
@@ -1040,7 +1120,7 @@ function ActivityCalendarDayDialog({ day, onChange, onClose, onNormalizePremium,
     const first = dialog.current?.querySelector<HTMLElement>("input:not(:disabled)") ??
       dialog.current?.querySelector<HTMLElement>("button");
     first?.focus({ preventScroll: true });
-  }, [day.dateKey]);
+  }, [day.dateKey, day.isEditable]);
   useEffect(() => {
     if (!day.isEditable && dialog.current &&
         (!dialog.current.contains(document.activeElement) || document.activeElement?.matches(":disabled"))) {
@@ -1058,6 +1138,8 @@ function ActivityCalendarDayDialog({ day, onChange, onClose, onNormalizePremium,
           <button className="activity-secondary-button" onClick={onClose} type="button">Close</button>
         </div>
         {locked ? <p className="activity-read-only-note" role="note">{locked}</p> : null}
+        {onChangeAvailability && (day.isOOO || (day.workingHours !== undefined && day.workingHours < 8)) ?
+          <button className="activity-secondary-button" onClick={() => onChangeAvailability(day.dateKey)} type="button">Change availability</button> : null}
         <div className="activity-calendar-dialog__fields">
           {tableFields.map((field) => (
             <label className="activity-calendar-dialog__field" key={field.key}>
@@ -1206,7 +1288,7 @@ function ActivityDetailsCell({
   );
 }
 
-function HouseholdDetailDialog({
+export function HouseholdDetailDialog({
   day,
   onChange,
   onClose,
@@ -1218,6 +1300,14 @@ function HouseholdDetailDialog({
   const [value, setValue] = useState(day.householdDetail);
   const originalValue = useRef(day.householdDetail);
   const selectedReadOnlyMessage = readOnlyMessage(day);
+  const panel = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    return () => { window.requestAnimationFrame(() => { if (opener?.isConnected) opener.focus({ preventScroll: true }); }); };
+  }, [day.repDateKey]);
+  useEffect(() => {
+    panel.current?.querySelector<HTMLElement>("textarea:not(:disabled), button")?.focus({ preventScroll: true });
+  }, [day.repDateKey, day.isEditable]);
 
   function saveHouseholdDetail() {
     onClose();
@@ -1235,6 +1325,8 @@ function HouseholdDetailDialog({
         aria-modal="true"
         className="activity-detail-modal__panel"
         role="dialog"
+        ref={panel}
+        onKeyDown={(event) => keepFocusInActivityDialog(event, cancelHouseholdDetail)}
       >
         <div className="activity-detail-modal__heading">
           <div>
@@ -1496,7 +1588,7 @@ export function ActivityEntryClient() {
   const [todayFocusRequest, setTodayFocusRequest] = useState(0);
   const [selectedDayKey, setSelectedDayKey] = useState(todayDate);
   const [revealedWeekendDateKeys, setRevealedWeekendDateKeys] = useState<readonly string[]>([]);
-  const [planningDialog, setPlanningDialog] = useState<{ mode: CalendarPlanningMode; scope: string } | null>(null);
+  const [planningDialog, setPlanningDialog] = useState<{ mode: CalendarPlanningMode; scope: string; dates?: string[] } | null>(null);
   const [calendarDialogDayKey, setCalendarDialogDayKey] = useState<string | undefined>();
   const [actionsOpen, setActionsOpen] = useState(false);
   const actionsAnchor = useRef<HTMLDivElement>(null);
@@ -1680,6 +1772,7 @@ export function ActivityEntryClient() {
             drafts,
             draftOrigins,
             holidays: workingCalendar.snapshot?.holidays,
+            availability: workingCalendar.snapshot?.availability,
             selectedWorkingDateKeys: workingCalendar.snapshot?.selections.filter((item) => item.selected).map((item) => item.dateKey),
             protectedDateKeys: [...conflictedDateKeys, ...workingCalendar.pendingDates, ...(workingCalendar.pendingDate ? [workingCalendar.pendingDate] : [])],
             calendarAvailable: calendarReady,
@@ -1699,22 +1792,18 @@ export function ActivityEntryClient() {
   const visibleTableDays = days.filter((day) => !isUnusedNonWorkingDay(day, revealedWeekendDateKeys));
   const selectableMonths = [...new Set([
     selectedMonthKey, ...editableMonthKeys, ...currentRepRows.map((row) => row.date.slice(0, 7)),
+    ...Object.keys(drafts).map((date) => date.slice(0, 7)),
   ])].sort().reverse();
   const selectedDay = days.find((day) => day.dateKey === selectedDayKey) ??
     days.find((day) => day.dateKey === todayDate) ?? days[0];
   const householdDetailDay = householdDetailDayKey
     ? days.find((day) => day.dateKey === householdDetailDayKey)
     : undefined;
-  const pendingMonthKeys = [...new Set([selectedMonthKey, ...Object.keys(drafts).map((date) => date.slice(0, 7))])];
-  const changedDays = pendingMonthKeys.flatMap((monthKey) =>
-    monthKey === selectedMonthKey ? days : currentRepId ? buildActivityDays({
-      drafts, draftOrigins, monthDate: parseDateInput(`${monthKey}-01`) ?? selectedMonth,
-      readAvailable: !PRODUCTION_ACTIVITY_TRUTH_MODE ||
-        (durableStorageStatus.kind === "available" && !refreshing),
-      rows: currentRepRows, saveFailedDateKeys, unconfirmedDateKeys,
-      selectedRepId: currentRepId, todayDate,
-    }) : [],
-  ).filter((day) => day.dirtyState.dirty);
+  const changedDays = currentRepId ? buildActivityChangedDays({
+    selectedMonthKey, selectedDays: days, drafts, draftOrigins,
+    readAvailable: !PRODUCTION_ACTIVITY_TRUTH_MODE || (durableStorageStatus.kind === "available" && !refreshing),
+    rows: currentRepRows, saveFailedDateKeys, unconfirmedDateKeys, selectedRepId: currentRepId, todayDate,
+  }) : [];
   useEffect(() => {
     if (!recoveryScope || recoveryReadyScope !== recoveryScopeKey) return;
     let warningTimer: number | undefined;
@@ -2027,17 +2116,24 @@ export function ActivityEntryClient() {
     });
   }
 
-  function openPlanningDialog(mode: CalendarPlanningMode) {
+  function openPlanningDialog(mode: CalendarPlanningMode, dates?: string[]) {
+    dialogReturnFocus.current = dates && document.activeElement instanceof HTMLElement ? document.activeElement : actionsTrigger.current;
     setActionsOpen(false);
     setCalendarDialogDayKey(undefined);
     setHouseholdDetailDayKey(undefined);
-    setPlanningDialog({ mode, scope: JSON.stringify([activityScopeKey, selectedMonthKey]) });
+    setPlanningDialog({ mode, scope: JSON.stringify([activityScopeKey, selectedMonthKey]), dates });
     void workingCalendar.preparePlanning();
   }
 
   function closePlanningDialog() {
+    const date = planningDialog?.dates?.[0];
     setPlanningDialog(null);
-    window.requestAnimationFrame(() => actionsTrigger.current?.focus({ preventScroll: true }));
+    window.requestAnimationFrame(() => {
+      const opener = dialogReturnFocus.current;
+      const usable = opener?.isConnected && !(opener instanceof HTMLInputElement && opener.disabled);
+      const row = date ? document.querySelector<HTMLElement>(`tr[data-activity-date="${date}"]`) : null;
+      (usable ? opener : row?.querySelector<HTMLElement>(".activity-availability-change, .activity-date-button") ?? actionsTrigger.current)?.focus({ preventScroll: true });
+    });
   }
 
   function openHouseholdDetail(dateKey: string) {
@@ -2047,6 +2143,7 @@ export function ActivityEntryClient() {
 
   function updateDayField(dateKey: string, field: ActivityFieldKey, value: string) {
     if (PRODUCTION_ACTIVITY_TRUTH_MODE && (durableStorageStatus.kind !== "available" || refreshing)) return;
+    if (!days.find((day) => day.dateKey === dateKey)?.isEditable) return;
     editRevisionRef.current += 1;
     setLastEditedAtByDate((current) => ({ ...current, [dateKey]: Date.now() }));
     const row = currentRepRows.find((candidate) => candidate.date === dateKey);
@@ -2468,6 +2565,7 @@ export function ActivityEntryClient() {
             onOpenHouseholdDetail={openHouseholdDetail}
             onSelectDay={setSelectedDayKey}
             selectedDayKey={selectedDay.dateKey}
+            onChangeAvailability={(date) => openPlanningDialog("availability", [date])}
           />
           <ActivityMonthSummary monthDate={selectedMonth} repId={currentRepId} rows={currentRepRows} status={durableStorageStatus} />
         </div>
@@ -2577,6 +2675,9 @@ export function ActivityEntryClient() {
       {planningDialog?.scope === JSON.stringify([activityScopeKey, selectedMonthKey]) ? <ActivityCalendarPlanningDialog
         key={JSON.stringify([planningDialog.scope, planningDialog.mode])} mode={planningDialog.mode}
         snapshot={workingCalendar.snapshot} ready={workingCalendar.status === "ready"} canWrite={workingCalendar.canWrite}
+        initialDates={planningDialog.dates}
+        activityBlockedDates={[...changedDays.map((day) => day.dateKey), ...unconfirmedDateKeys, ...conflictedDateKeys]}
+        savedActivityDates={currentRepRows.map((row) => row.date)}
         pending={workingCalendar.pending} error={workingCalendar.error} errorReason={workingCalendar.errorReason}
         suspended={Boolean(pendingDeparture)} onClose={closePlanningDialog} onSwitchMode={openPlanningDialog}
         onRefresh={() => void workingCalendar.preparePlanning()} onAddWorkingDates={workingCalendar.addWorkingDates}
@@ -2590,6 +2691,7 @@ export function ActivityEntryClient() {
             setCalendarDialogDayKey(undefined);
             window.requestAnimationFrame(openSaveReview);
           }} saveNeedsReview={Boolean(saveNeedsReview)} saveStatusLabel={saveStatusLabel}
+          onChangeAvailability={(date) => openPlanningDialog("availability", [date])}
           onSetWorkingDate={PRODUCTION_ACTIVITY_TRUTH_MODE ?
             (dateKey, selected) => void setWorkingDateSelection(dateKey, selected) : undefined}
           workingDateDisabled={!calendarReady} workingDatePending={workingCalendar.pending} /> : null;

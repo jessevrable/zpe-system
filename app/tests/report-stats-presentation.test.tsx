@@ -4,7 +4,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { buildReportBenchmark } from "../src/august-mvp-shell/stats/rep-stats-panel";
 import { buildReportStats, buildReportComparison, reportMonthPeriod, priorReportPeriod } from "../src/august-mvp-shell/stats/report-stats";
-import { defaultReportParameters, ReportStatsView, formatReportNumber, type ReportParameters } from "../src/august-mvp-shell/stats/report-stats-view";
+import { ReportStatsView, formatReportNumber } from "../src/august-mvp-shell/stats/report-stats-view";
 import { computedRepStatsValue } from "../src/august-mvp-shell/stats/metrics";
 import type { RepCapacityCalendarInput } from "../src/august-mvp-shell/stats/projection-calendar";
 import type { ActivityOfficialRow } from "../src/august-mvp-shell/activity/types";
@@ -32,23 +32,19 @@ function goalState(target: number | null = 40, month = "2026-10"): OwnOfficialGo
   return { kind: "available", key: month, scope: { userId: "user-fixture", agencyId: "agency-fixture", repId, date: "2026-10-28", month },
     ownGoal: { positionId: null, positionName: null, monthlyItems: target, monthlySource: "REP_OVERRIDE", daily: null } };
 }
-function view({ data = rows, read = "available", month = "2026-10", goal = goalState(), input = calendar, parameters = defaultReportParameters }: {
+function view({ data = rows, read = "available", month = "2026-10", goal = goalState(), input = calendar }: {
   data?: ActivityOfficialRow[]; read?: "available" | "checking" | "protected"; month?: string; goal?: OwnOfficialGoalReadState;
-  input?: RepCapacityCalendarInput; parameters?: ReportParameters;
+  input?: RepCapacityCalendarInput;
 } = {}) {
   const period = reportMonthPeriod(month, now), previous = priorReportPeriod(period, now)!;
-  const selection = parameters.threshold === "" ? undefined : { field: parameters.field, threshold: Number(parameters.threshold), outcome: parameters.outcome, nextWeekday: parameters.nextWeekday };
-  const concentration = !parameters.concentrationStart || !parameters.concentrationEnd ? undefined : {
-    field: parameters.concentrationField, start: parameters.concentrationStart, end: parameters.concentrationEnd,
-  };
   const report = buildReportStats({ rows: data, repId, readState: { kind: read }, period, calendar: input, now,
-    productionActivityTruthSlice: read === "available", analysis: selection, concentration });
+    productionActivityTruthSlice: read === "available" });
   const prior = buildReportStats({ rows: data, repId, readState: { kind: read }, period: previous, calendar: input, now });
   const projection = computedRepStatsValue({ projectedFinish: 11, projectedGapOrSurplus: -29,
     workdays: { totalWorkdays: 22, elapsedWorkdays: 20, remainingWorkdaysIncludingToday: 3, limitation: "Synthetic confirmed calendar" } }, "Synthetic current-month projection");
   const benchmark = buildReportBenchmark({ report, state: goal, goal: adaptOwnOfficialGoal(goal).goal, projection, currentMonth: month === "2026-10" });
   return { report, benchmark, html: renderToStaticMarkup(createElement(ReportStatsView, {
-    report, comparison: buildReportComparison(report, prior), benchmark, monthKey: month, parameters,
+    report, comparison: buildReportComparison(report, prior), benchmark, monthKey: month,
   })) };
 }
 function ratio(html: string, id: string): string {
@@ -69,8 +65,10 @@ test("full report renders all eight sections with informative pooled values rath
   assert.match(html, /data-report-primary="calls"[\s\S]*?<strong>15\.0<\/strong>/);
   assert.match(html, /Median entered day/);
   assert.match(html, /150\.0/);
-  assert.match(html, /2026-10-01 to 2026-10-28/);
-  assert.match(html, /2026-09-01 to 2026-09-28/);
+  assert.match(html, /Oct 1, 2026 to Oct 28, 2026/);
+  assert.match(html, /Sep 1, 2026 to Sep 28, 2026/);
+  assert.match(html, /Monthly SAI<\/h3><span>October 2026<\/span>/);
+  assert.equal(view().report.period.rangeLabel, "2026-10-01 to 2026-10-28");
   assert.match(html, /This \/ day/);
   assert.match(html, /Prior \/ day/);
   assert.match(html, /data-weekly-metric="calls"[\s\S]*?<strong>300<\/strong><span class="report-week-average">150\.0 \/ day<\/span>/);
@@ -127,7 +125,7 @@ test("historical benchmark uses the selected month's goal and omits current-mont
   assert.equal(benchmark.actual.kind === "computed" && benchmark.actual.value, 3);
   assert.equal(benchmark.projection, undefined);
   assert.doesNotMatch(html, /<dt>Projected finish<\/dt>/);
-  assert.match(html, /2026-09-01 to 2026-09-30/);
+  assert.match(html, /Sep 1, 2026 to Sep 30, 2026/);
 });
 
 test("a stale goal from another month is unavailable rather than reused as the selected goal", () => {
@@ -139,16 +137,50 @@ test("a stale goal from another month is unavailable rather than reused as the s
   assert.equal(benchmark.actual.kind === "computed" && benchmark.actual.value, 10);
 });
 
-test("exploratory controls start unset and selected analysis exposes samples plus manual concentration", () => {
-  const initial = view();
-  assert.match(initial.html, /Choose a threshold to compare activity groups/);
-  assert.match(initial.html, /aria-label="Threshold"[^>]*value=""/);
-  assert.match(initial.html, /Choose an interval to see its share/);
-  const selected = view({ parameters: { ...defaultReportParameters, threshold: "150", concentrationStart: "2026-10-01", concentrationEnd: "2026-10-01" } });
-  assert.equal(ratio(selected.html, "concentration"), "40.0%");
-  assert.match(selected.html, /1 sampled dates/);
-  assert.match(selected.html, /19 sampled dates/);
-  assert.match(selected.html, /Analysis control, not a goal/);
+test("current report has no deferred panels, controls, instructions or hidden selected analyses", () => {
+  const { html, report } = view();
+  assert.doesNotMatch(html, /High \/ low activity|Selected production window|Comparison metric|Threshold|Comparison outcome|Next weekday outcome|Production metric|Interval start|Interval end/);
+  assert.doesNotMatch(html, /report-analysis-|report-concentration-|Exploratory date population|Next weekday and selected interval|Choose a threshold|Choose an interval|Analysis control, not a goal/);
+  assert.equal(report.analysis, undefined);
+  assert.equal(report.concentration, undefined);
+  assert.match(html, /Period comparisons/);
+  assert.match(html, /First half \/ second half/);
+  assert.match(html, /Prior-period change/);
+  assert.match(html, /Median and best entered day/);
+});
+
+test("ordinary prior-period and half-month comparisons keep exact totals, windows and capacities", () => {
+  const { report, html } = view();
+  const prior = buildReportStats({ rows, repId, readState: { kind: "available" }, period: priorReportPeriod(report.period, now)!, calendar, now });
+  const calls = buildReportComparison(report, prior).metrics.find((item) => item.field === "calls")!;
+  assert.equal(calls.current.kind === "computed" && calls.current.value, 300);
+  assert.equal(calls.prior.kind === "computed" && calls.prior.value, 150);
+  assert.equal(calls.delta.kind === "computed" && calls.delta.value, 150);
+  assert.equal(calls.percentChange.kind === "computed" && calls.percentChange.value, 100);
+  assert.equal(prior.period.rangeLabel, "2026-09-01 to 2026-09-28");
+  assert.deepEqual(report.halves.map((half) => half.totals.kind === "computed" && half.totals.value.calls), [300, 0]);
+  assert.deepEqual(report.halves.map((half) => half.capacity.kind === "computed" && half.capacity.value.elapsedWorkdays), [11, 9]);
+  assert.match(html, /Sep 1, 2026 to Sep 28, 2026/);
+  assert.match(html, /Oct 1, 2026 to Oct 15, 2026/);
+  assert.match(html, /Oct 16, 2026 to Oct 28, 2026/);
+});
+
+test("the shared personal report view ignores even a legacy deferred-analysis payload", () => {
+  const { report, benchmark } = view();
+  const legacy = buildReportStats({ rows, repId, readState: { kind: "available" }, period: report.period, calendar, now,
+    analysis: { field: "calls", threshold: 150, outcome: "quotesPer100Calls" },
+    concentration: { field: "soldAllstateItems", start: "2026-10-01", end: "2026-10-01" } });
+  assert.equal(legacy.analysis?.kind, "computed");
+  assert.equal(legacy.concentration?.value.kind === "computed" && legacy.concentration.value.value, 40);
+  Object.defineProperties(legacy, {
+    analysis: { get() { throw new Error("The current report must not consume deferred analysis"); } },
+    concentration: { get() { throw new Error("The current report must not consume deferred concentration"); } },
+  });
+  const html = renderToStaticMarkup(createElement(ReportStatsView, {
+    report: legacy, comparison: buildReportComparison(report, report), benchmark, monthKey: "2026-10",
+  }));
+  assert.doesNotMatch(html, /High \/ low activity|Selected production window|data-report-stat="concentration"/);
+  assert.equal(ratio(html, "policyToQuote"), "40.0%");
 });
 
 test("display precision retains cents and uses half-away final rounding for signed changes", () => {
@@ -156,4 +188,15 @@ test("display precision retains cents and uses half-away final rounding for sign
   assert.equal(formatReportNumber(-10.025, "currency"), "-$10.03");
   assert.equal(formatReportNumber(1.25, "rate"), "1.3");
   assert.equal(formatReportNumber(-1.25, "rate"), "-1.3");
+});
+
+test("report dates stay readable across tables and source evidence while model dates stay ISO", () => {
+  const { html, report } = view();
+  assert.match(html.replace(/<[^>]*>/g, ""), /Oct 1, 2026 to Oct 4, 2026/);
+  assert.match(html, /<time datetime="2026-10-01">Oct 1, 2026<\/time>/i);
+  assert.match(html, /title="Oct 1, 2026: 100/);
+  assert.match(html, /<span class="report-chart-date">1<\/span>/);
+  assert.doesNotMatch(html.replace(/<[^>]*>/g, ""), /\b\d{4}-\d{2}-\d{2}\b/);
+  assert.equal(report.period.rangeLabel, "2026-10-01 to 2026-10-28");
+  assert.equal(report.rows[0].date, "2026-10-01");
 });

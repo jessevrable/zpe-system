@@ -26,6 +26,7 @@ class MemoryStore {
   records = new Map<string, Data>();
   versions = new Map<string, number>();
   beforeCommit?: () => void;
+  failReadPath?: string;
   doc(path: string): Ref { return this.collection(path.slice(0, path.lastIndexOf("/"))).doc(path.slice(path.lastIndexOf("/") + 1)); }
   collection(path: string): Collection {
     return {
@@ -52,6 +53,7 @@ class MemoryStore {
       const writes: { path: string; data: Data; update: boolean }[] = [];
       const value = await callback({
         get: async (ref) => {
+          if (ref.path === this.failReadPath) throw new Error("synthetic availability read failure");
           if ("field" in ref) {
             const docs = [...this.records.entries()]
               .filter(([path, data]) => path.startsWith(`${ref.path}/`) &&
@@ -177,6 +179,130 @@ test("older saved row is amended with Admin actor, target owner and full revisio
   const repRows = filterRowsForRepAndPeriod([persisted], "rep-one", repPeriod);
   assert.equal(repRows.length, 1, "the owning Rep's personal metrics retain the Admin-amended row");
   assert.equal(sumActivityRows(repRows).calls, 23);
+});
+
+const availabilityPath = `zpeAgencies/${actor.agencyId}/repWorkingCalendars/rep-one/availabilityDates/${date}`;
+function availability(workingHours: number, patch: Data = {}): Data {
+  return { agencyId: actor.agencyId, repId: "rep-one", dateKey: date, workingHours,
+    standardHours: 8, normalizationPolicy: "WORKING_HOURS_8_V1", version: 1,
+    updatedAt: "2026-10-22T17:00:00.000Z", updatedByUserId: actor.userId, ...patch };
+}
+
+async function ownFixture() {
+  const store = await fixture();
+  store.put("zpeOperationalUsers/user-rep", { agencyId: actor.agencyId, providerUid: "provider-rep",
+    approvedEmail: "rep@example.com", displayName: "Rep One", role: "REP", status: "ACTIVE",
+    accessSetting: "READY_FOR_FIRST_SIGN_IN", operationalStatus: "OPERATIONAL", draft: false,
+    repId: "rep-one", mappingId: "mapping-rep-one" });
+  return store;
+}
+
+async function ownWrite(store: MemoryStore, calls = "20", prior?: ActivityOfficialRow) {
+  return (await writer).persistActivityTruthWrite({ store: store as unknown as Firestore, rowPath,
+    tracePath: (id) => `${rowPath}/activityTrace/${id}`,
+    actor: { id: "user-rep", displayName: "Rep One" }, ownerRep: { id: "rep-one", displayName: "Rep One" },
+    identity: { kind: "PRODUCTION", agencyId: actor.agencyId, providerUid: "provider-rep",
+      approvedEmail: "rep@example.com", userId: "user-rep", repId: "rep-one", mappingId: "mapping-rep-one", role: "REP" },
+    parsed: amendment(calls), actionType: prior ? "UPDATE" : "CREATE",
+    ...(prior ? { rowId: prior.id, expectedRevision: { updatedAt: prior.updatedAt, editCount: prior.editCount } } : {}),
+    timestamp: "2026-10-22T18:00:00.000Z" });
+}
+
+test("full-day OOO locks own and Admin create/amend without changing saved values or audit", async () => {
+  for (const lane of ["own-create", "own-update", "admin-create", "admin-amend"] as const) {
+    const store = lane.startsWith("own") ? await ownFixture() : await fixture();
+    if (lane.endsWith("create")) store.remove(rowPath);
+    store.put(availabilityPath, availability(0));
+    const before = structuredClone([...store.records]);
+    const write = lane === "own-create" ? () => ownWrite(store) : lane === "own-update"
+      ? () => ownWrite(store, "20", originalRow()) : lane === "admin-create"
+        ? () => createOnAbsent(store) : () => amend(store);
+    await assert.rejects(write, (error: unknown) =>
+      (error as { protectedReason?: string; status?: number }).protectedReason === "ACTIVITY_DAY_OOO" &&
+      (error as { status?: number }).status === 409);
+    assert.deepEqual([...store.records], before, lane);
+  }
+});
+
+test("normal absence, two-hour/half/full declarations and restoration retain ordinary write lanes", async () => {
+  for (const hours of [undefined, 2, 4, 8]) {
+    for (const lane of ["own-create", "own-update", "admin-create", "admin-amend"] as const) {
+      const store = lane.startsWith("own") ? await ownFixture() : await fixture();
+      if (lane.endsWith("create")) store.remove(rowPath);
+      if (hours !== undefined) store.put(availabilityPath, availability(hours));
+      const result = lane === "own-create" ? await ownWrite(store) : lane === "own-update"
+        ? await ownWrite(store, "20", originalRow()) : lane === "admin-create"
+          ? await createOnAbsent(store) : await amend(store);
+      assert.equal(result.row.values.calls, 20, `${lane}:${hours}`);
+      assert.equal(result.row.activityOwnerRep.repId, "rep-one");
+    }
+  }
+  const store = await ownFixture();
+  store.remove(rowPath);
+  store.put(availabilityPath, availability(0));
+  await assert.rejects(() => ownWrite(store));
+  store.put(availabilityPath, availability(2, { version: 2 }));
+  assert.equal((await ownWrite(store)).row.values.calls, 20);
+});
+
+test("failed, foreign, malformed or invalid availability cannot become normal capacity", async () => {
+  for (const lane of ["own", "admin"] as const) {
+    for (const patch of [
+      { agencyId: "foreign-agency" }, { repId: "foreign-rep" }, { dateKey: "2026-06-16" },
+      { workingHours: -1 }, { workingHours: 9 }, { workingHours: 2.001 }, { workingHours: "2" },
+      { standardHours: 7 }, { version: 0 }, { normalizationPolicy: "UNKNOWN" },
+      { updatedAt: "invalid" }, { updatedByUserId: "" },
+    ]) {
+      const store = lane === "own" ? await ownFixture() : await fixture();
+      store.put(availabilityPath, availability(2, patch));
+      const before = structuredClone([...store.records]);
+      await assert.rejects(() => lane === "own" ? ownWrite(store, "20", originalRow()) : amend(store),
+        (error: unknown) => (error as { protectedReason?: string }).protectedReason === "ACTIVITY_AVAILABILITY_UNAVAILABLE");
+      assert.deepEqual([...store.records], before);
+    }
+    const store = lane === "own" ? await ownFixture() : await fixture();
+    store.failReadPath = availabilityPath;
+    const before = structuredClone([...store.records]);
+    await assert.rejects(() => lane === "own" ? ownWrite(store, "20", originalRow()) : amend(store),
+      (error: unknown) => (error as { protectedReason?: string }).protectedReason === "ACTIVITY_AVAILABILITY_UNAVAILABLE");
+    assert.deepEqual([...store.records], before);
+  }
+});
+
+test("concurrent OOO commit wins against uncommitted own/Admin Activity via the shared read fence", async () => {
+  for (const lane of ["own-create", "own-update", "admin-create", "admin-amend"] as const) {
+    const store = lane.startsWith("own") ? await ownFixture() : await fixture();
+    if (lane.endsWith("create")) store.remove(rowPath);
+    const original = store.records.get(rowPath);
+    store.beforeCommit = () => store.put(availabilityPath, availability(0));
+    const write = lane === "own-create" ? () => ownWrite(store) : lane === "own-update"
+      ? () => ownWrite(store, "20", originalRow()) : lane === "admin-create"
+        ? () => createOnAbsent(store) : () => amend(store);
+    await assert.rejects(write, (error: unknown) =>
+      (error as { protectedReason?: string }).protectedReason === "ACTIVITY_DAY_OOO");
+    assert.deepEqual(store.records.get(rowPath), original, lane);
+    assert.equal([...store.records.keys()].some((path) => path.includes("/activityTrace/")), false);
+  }
+});
+
+test("Activity committed before OOO remains in actuals and genuine own/Admin receipt replay stays read-only", async () => {
+  for (const lane of ["own-create", "own-update", "admin-create", "admin-amend"] as const) {
+    const store = lane.startsWith("own") ? await ownFixture() : await fixture();
+    if (lane.endsWith("create")) store.remove(rowPath);
+    const write = lane === "own-create" ? () => ownWrite(store) : lane === "own-update"
+      ? () => ownWrite(store, "20", originalRow()) : lane === "admin-create"
+        ? () => createOnAbsent(store) : () => amend(store);
+    const first = await write();
+    store.put(availabilityPath, availability(0));
+    const before = structuredClone([...store.records]);
+    const replayed = await write();
+    assert.equal(replayed.trace.id, first.trace.id, lane);
+    assert.deepEqual([...store.records], before, lane);
+    const official = (await writer).parseStoredRow({ fields: {
+      rowJson: { stringValue: String(store.records.get(rowPath)?.rowJson) },
+    } });
+    assert.equal(sumActivityRows([official]).calls, 20, "OOO does not filter saved Activity actuals");
+  }
 });
 
 test("stored Admin rows with an invalid amendment lineage still fail closed", async () => {
