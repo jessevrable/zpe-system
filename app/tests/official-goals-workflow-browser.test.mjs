@@ -50,7 +50,7 @@ function session({role="ADMIN",personal=false,repId="rep-a",userId,agencyId="age
     capabilities:role==="ADMIN"?[...adminCapabilities]:[...PERSONAL_REP_CAPABILITIES],
     ...(role==="ADMIN"?{repParticipation:personal,...(personal?{personalRep:own}:{})}:{rep:own.rep})}};
 }
-const qa=window.__qa={requests:[],commands:[],pendingOwn:[],unexpected:[],ownMode:query.get("ownFail")==="1"?"fail":"ok",
+const qa=window.__qa={requests:[],commands:[],activitySaves:[],savedActivityRows:{},pendingOwn:[],unexpected:[],ownMode:query.get("ownFail")==="1"?"fail":"ok",
   activityMode:query.get("activityFail")==="1"?"fail":"ok",postMode:"ok",now:query.get("qaDate")||"2026-10-14T17:00:00Z",
   calendarMode:query.get("calendarFail")==="1"?"fail":"ok",pendingCalendar:[],calendarAvailability:[],calendarFailures:query.get("priorCalendarFail")==="1"?["2026-09"]:[],
   calendarHolidays:query.get("calendarVariant")==="selected"?[{dateKey:"2026-10-12",name:"Synthetic agency holiday"}]:[],
@@ -61,6 +61,13 @@ const qa=window.__qa={requests:[],commands:[],pendingOwn:[],unexpected:[],ownMod
     "rep-a":{version:1,history:[{effectiveMonth:"2026-10",value:"executive-service-manager"}]},
     "rep-b":{version:1,history:[{effectiveMonth:"2026-10",value:"executive-account-manager"}]},
   },repGoals:{"rep-b":{version:1,history:[{effectiveMonth:"2026-10",value:{monthlyItems:65,daily:null}}]}}};
+if(query.get("fixedClock")==="1"){
+  const NativeDate=globalThis.Date;
+  globalThis.Date=class extends NativeDate{
+    constructor(...args){super(...(args.length?args:[qa.now]));}
+    static now(){return new NativeDate(qa.now).getTime();}
+  };
+}
 if(query.has("target"))qa.repGoals["rep-a"]={version:1,history:[{effectiveMonth:"2026-10",value:{monthlyItems:Number(query.get("target")),daily:null}}]};
 qa.setSession=(options)=>{qa.session=session(options);window.dispatchEvent(new Event("qa:session"));};
 qa.navigate=(href)=>{history.pushState({},"",href);window.dispatchEvent(new Event("qa:navigate"));};
@@ -96,9 +103,10 @@ function row(repId,date,values){return {id:"production-activity-"+repId+"-"+date
   productionPersistence:true,officialActivityState:true,officialProductionPersistence:true,sharedVisibleActivityState:false,
   feedsPersonalRepStats:true,feedsOfficialStats:false,feedsLeaderboard:false,feedsCompetitionStandings:false,
   feedsOperatingOverviewOfficialMetrics:false,feedsReportsOrExports:false,feedsCompensation:false,feedsCrmOrAllstate:false};}
-function rows(){const id=ownRep()?.id;if(qa.activityRowsOverride)return qa.activityRowsOverride.map(item=>row(id,item.date,item.values));if(!id||id==="rep-c"||query.get("noActivity")==="1")return [];return [
+function baseRows(){const id=ownRep()?.id;if(qa.activityRowsOverride)return qa.activityRowsOverride.map(item=>row(id,item.date,item.values));if(!id||id==="rep-c"||query.get("noActivity")==="1")return [];return [
   row(id,"2026-10-13",{soldAllstateItems:id==="rep-a"?12:3,soldPolicies:2,soldAllstatePremium:1200,totalHouseholdsSold:2}),
   row(id,"2026-10-14",{calls:id==="rep-a"?100:10})];}
+function rows(){return baseRows().map(item=>qa.savedActivityRows[item.date]||item);}
 if(query.get("statsFixture")==="1"){
  qa.activityRowsOverride=[
   {date:"2026-09-12",values:{calls:100,talkTimeMinutes:60,policyQuotes:5,soldPolicies:1,soldAllstateItems:4,soldNonAllstateItems:1,soldAllstatePremium:4000.10,soldNonAllstatePremium:800.05,totalHouseholdsSold:2,bundledHouseholds:1,financialServicesReferrals:1}},
@@ -127,6 +135,16 @@ window.fetch=async(input,init={})=>{
   if(url==="/api/august-mvp/activity-truth"&&method==="GET")return qa.activityMode==="fail"
     ?json({ok:false,protectedReason:"READ_FAILURE",detail:"Synthetic Activity unavailable"},503)
     :json({ok:true,rows:rows(),trace:[],detail:"Synthetic authoritative rows"});
+  if(url==="/api/august-mvp/activity-truth"&&method==="POST"){
+    const body=JSON.parse(init.body);qa.activitySaves.push(body);
+    const current=rows().find(item=>item.date===body.formValues.date);
+    if(!current)return json({ok:false,protectedReason:"MISSING_ACTIVITY_ROW",issues:[],message:"Synthetic row missing"},409);
+    const values=Object.fromEntries(Object.keys(zero).map(field=>[field,Number(body.formValues[field]||0)]));
+    const saved={...current,values,householdDetail:body.formValues.householdDetail,
+      updatedAt:"2026-10-14T17:01:00.000Z",editCount:current.editCount+1};
+    qa.savedActivityRows[saved.date]=saved;
+    return json({ok:true,row:saved,trace:{},message:"Saved synthetic Activity"});
+  }
   if(url.startsWith("/api/august-mvp/working-calendar?")&&method==="GET"){
     const c=qa.session.context,rep=ownRep(),today=getAgencyCalendarDate(new Date(qa.now));
     const monthKey=new URL(url,location.origin).searchParams.get("monthKey");
@@ -178,7 +196,7 @@ function Probe(){const goal=useOwnOfficialGoal();return <output hidden data-goal
   daily:goal.dailyGoals.map(g=>({metric:g.metric,target:g.targetValue}))})}</output>;}
 function Routes(){const pathname=usePathname();return <><Probe />{pathname.startsWith("/agency-setup")
   ?<main><header className="august-topbar"><SurfaceBrand/><SurfaceNavigation activeId="agencySetup"/></header><h1>Synthetic Setup landing</h1></main>
-  :<AugustMvpSurfacePage surfaceId={pathname==="/goals"?"goals":pathname==="/rep-stats"?"repStats":"home"}/>}</>;}
+  :<AugustMvpSurfacePage surfaceId={pathname==="/activity"?"activity":pathname==="/goals"?"goals":pathname==="/rep-stats"?"repStats":"home"}/>}</>;}
 createRoot(document.getElementById("root")).render(<PerformanceDraftProvider><AppAccessBoundary><Routes/></AppAccessBoundary></PerformanceDraftProvider>);
 `;
 
@@ -604,8 +622,8 @@ test("report Stats exposes full useful report sections, pooled relationships, ce
   assert.match(await evaluate('document.querySelectorAll("[data-weekly-metric=calls] .report-week-average")[2].textContent'), /333\.3/);
   const callsComparison = await evaluate('(()=>{const row=[...document.querySelectorAll(".report-comparison-table tbody tr")].find(x=>x.querySelector("th").textContent==="Calls");return [...row.querySelectorAll("td")].map(x=>x.textContent)})()');
   assert.ok(callsComparison.includes("750") && callsComparison.includes("150") && callsComparison.includes("400.0%"), JSON.stringify(callsComparison));
-  assert.match(await evaluate('document.querySelector(".report-comparison-windows").textContent'), /2026-09-01 to 2026-09-14/);
-  assert.doesNotMatch(await evaluate('document.querySelector("[data-report-section=patterns]").textContent'), /2026-10-16 to 2026-10-14/, "Unarrived halves must not display reversed ranges");
+  assert.match(await evaluate('document.querySelector(".report-comparison-windows").textContent'), /Sep 1, 2026 to Sep 14, 2026/);
+  assert.doesNotMatch(await evaluate('document.querySelector("[data-report-section=patterns]").textContent'), /Oct 16, 2026 to Oct 14, 2026/, "Unarrived halves must not display reversed ranges");
   await setField(evaluate,reportMonth,"0001-01");
   assert.equal(await evaluate('document.querySelector("[aria-label=\\"Report month\\"]").value'),"2026-10","Unsupported low-year month is safely rejected");
   assert.equal(await evaluate(reportTotal("calls")),"750");
@@ -689,7 +707,7 @@ test("historical report uses dated goals, full selected/prior months and never a
   await waitFor(evaluate,`${statsBenchmark}["Official goal"]==="30"&&${reportTotal("calls")}==="150"`,"dated September goal and accepted September actuals");
   assert.deepEqual(await evaluate(statsBenchmark),{"Official goal":"30","Current SAI":"6",Attainment:"20.0%",Remaining:"24"});
   assert.equal(await evaluate('document.querySelectorAll("[data-report-chart] .report-chart-day").length'),30);
-  assert.match(await evaluate('document.querySelector(".report-comparison-windows").textContent'),/2026-08-01 to 2026-08-31/);
+  assert.match(await evaluate('document.querySelector(".report-comparison-windows").textContent'),/Aug 1, 2026 to Aug 31, 2026/);
   assert.equal(await evaluate('window.__qa.requests.some(x=>x.url.includes("view=own-goal&month=2026-09"))'),true);
   assert.equal(await evaluate('window.__qa.requests.some(x=>x.url.includes("working-calendar?monthKey=2026-08"))'),true);
   assert.equal(await evaluate('document.querySelector("[aria-label=\\"Report month\\"]").max'),"2026-10");
@@ -774,4 +792,100 @@ test("late historical goal and calendar responses cannot replace a newer selecte
   assert.equal(await evaluate('document.querySelector("[aria-label=\\"Interval start\\"]").value'),"");
   assert.equal(await evaluate('document.querySelector(".stats-dashboard-header").textContent.includes("Alpha Rep")'),false);
   assert.equal(await evaluate('window.__qa.requests.some(x=>x.url.includes("repId="))'),false,"Personal Stats does not select another Rep via browser parameters");
+});
+
+test("readable Stats dates cover report windows, tooltips and source evidence without changing ISO inputs",browserOptions,async(t)=>{
+  if (!browserPath || typeof WebSocket === "undefined") return t.skip("Requires installed Edge/Chrome and Node WebSocket.");
+  const {cdp,evaluate}=await launch("/rep-stats?role=REP&statsFixture=1",t);
+  await waitFor(evaluate,reportAverage("calls")+'==="81.1"',"unchanged populated report calculations");
+  const currentRange="Oct 1, 2026 to Oct 14, 2026";
+  assert.ok((await evaluate('document.querySelector(".stats-dashboard-header").textContent')).includes(currentRange));
+  assert.equal(await evaluate('document.querySelector(".report-goal .report-subheading > span").textContent'),"October 2026");
+  assert.equal(await evaluate('document.querySelector(".report-weekly-table tbody th").textContent'),"Oct 1, 2026 to Oct 4, 2026");
+  assert.match(await evaluate('document.querySelector(".report-comparison-windows").textContent'),/Sep 1, 2026 to Sep 14, 2026/);
+  assert.match(await evaluate('document.querySelector("[data-report-section=patterns]").textContent'),/Oct 16, 2026 to Oct 31, 2026 \(not arrived\)/);
+  assert.equal(await evaluate('document.querySelector(".report-evidence-summary dd").textContent'),currentRange);
+  assert.match(await evaluate('document.querySelector(".report-chart-bar").title'),/^Oct 1, 2026:/);
+  assert.equal(await evaluate('document.querySelector(".report-chart-date").textContent'),"1");
+  const isoInputs=await evaluate('({month:document.querySelector("[aria-label=\\"Report month\\"]").value,monthMax:document.querySelector("[aria-label=\\"Report month\\"]").max,dates:[...document.querySelectorAll(".report-analysis-controls input[type=date]")].map(x=>({min:x.min,max:x.max,value:x.value}))})');
+  assert.deepEqual(isoInputs,{month:"2026-10",monthMax:"2026-10",dates:[{min:"2026-10-01",max:"2026-10-14",value:""},{min:"2026-10-01",max:"2026-10-14",value:""}]});
+  await evaluate('document.querySelectorAll(".report-details").forEach(x=>x.open=true);true');
+  assert.equal(await evaluate('document.querySelector(".report-daily-table tbody th").textContent'),"Oct 1, 2026");
+  assert.deepEqual(await evaluate('[...document.querySelectorAll(".report-source-dates time")].map(x=>x.textContent)'),["Oct 14, 2026","Oct 12, 2026"]);
+  assert.match(await evaluate('document.querySelector(".report-source-dates span").textContent'),/Oct 14, 2026.*CDT/);
+  assert.equal(await evaluate('document.querySelector(".report-source-dates time").getAttribute("datetime")'),"2026-10-14");
+  await setField(evaluate,'[aria-label="Interval start"]',"2026-10-12");
+  await setField(evaluate,'[aria-label="Interval end"]',"2026-10-14");
+  await waitFor(evaluate,reportStat("concentration")+'==="100.0%"',"same selected production interval arithmetic");
+  assert.equal(await evaluate('document.querySelector("[aria-label=\\"Interval start\\"]").value'),"2026-10-12");
+  await click(evaluate,'button[aria-label="Selected-window concentration calculation"]');
+  await waitFor(evaluate,'document.querySelector("[role=tooltip]")?.textContent.includes("Oct 12, 2026 to Oct 14, 2026")',"chosen interval tooltip uses readable dates");
+  assert.doesNotMatch(await evaluate('document.querySelector("[role=tooltip]").textContent'),/2026-10-12|2026-10-14/);
+  await evaluate('document.querySelector("button[aria-label=\\"Selected-window concentration calculation\\"]").dispatchEvent(new KeyboardEvent("keydown",{key:"Escape",bubbles:true}));true');
+  await setField(evaluate,'[aria-label="Threshold"]',"300");
+  await waitFor(evaluate,'document.querySelectorAll(".report-analysis-results dd").length===2',"sample date evidence ready");
+  await click(evaluate,'button[aria-label="At or above threshold sample calculation"]');
+  await waitFor(evaluate,'document.querySelector("[role=tooltip]")?.textContent.includes("Oct 12, 2026")',"sample tooltip uses readable full date");
+  assert.doesNotMatch(await evaluate('document.querySelector("[role=tooltip]").textContent'),/2026-10-12/);
+  await evaluate('document.querySelector("button[aria-label=\\"At or above threshold sample calculation\\"]").dispatchEvent(new KeyboardEvent("keydown",{key:"Escape",bubbles:true}));true');
+  await waitFor(evaluate,'!document.querySelector("[role=tooltip]")',"tooltip dismissed before desktop capture");
+  await evaluate('document.activeElement?.blur();window.scrollTo(0,0);true');
+  for(const width of [1440,1280]){
+    await cdp("Emulation.setDeviceMetricsOverride",{width,height:1050,deviceScaleFactor:1,mobile:false});
+    const layout=await evaluate('({page:document.documentElement.scrollWidth,viewport:document.documentElement.clientWidth,wraps:[...document.querySelectorAll(".report-table-wrap")].map(x=>({width:x.clientWidth,scroll:x.scrollWidth})),weeks:[...document.querySelectorAll(".report-weekly-table tbody th")].map(x=>({text:x.textContent,width:x.getBoundingClientRect().width,height:x.getBoundingClientRect().height,scroll:x.scrollWidth,client:x.clientWidth,whiteSpace:getComputedStyle(x).whiteSpace,overflowWrap:getComputedStyle(x).overflowWrap}))})');
+    assert.ok(layout.page<=layout.viewport,JSON.stringify(layout));
+    assert.ok(layout.wraps.every(x=>x.scroll<=x.width),JSON.stringify(layout));
+    assert.ok(layout.weeks.every(x=>x.scroll<=x.client),JSON.stringify(layout));
+    const endpoints=await evaluate('[...document.querySelectorAll(".report-weekly-table tbody th > span")].map(x=>{const r=x.getBoundingClientRect(),cell=x.parentElement.getBoundingClientRect();return {text:x.textContent,whiteSpace:getComputedStyle(x).whiteSpace,lineBoxes:x.getClientRects().length,fitsCell:r.left>=cell.left-1&&r.right<=cell.right+1}})');
+    assert.equal(endpoints.length,6,"Three weekly ranges retain both whole date endpoints");
+    assert.ok(endpoints.every(x=>x.whiteSpace==="nowrap"&&x.lineBoxes===1&&x.fitsCell),JSON.stringify(endpoints));
+    if(process.env.ZPE_GOALS_SCREENSHOT_DIR)writeFileSync(path.join(process.env.ZPE_GOALS_SCREENSHOT_DIR,`readable-dates-layout-${width}.json`),JSON.stringify({...layout,endpoints},null,2));
+    await evaluate('window.scrollTo(0,0);true');
+    await captureDesktop(cdp,`readable-dates-top-${width}.png`,{width});
+    await evaluate('window.scrollTo(0,document.querySelector(".report-weekly-table").getBoundingClientRect().top+scrollY-84);true');
+    await captureDesktop(cdp,`readable-dates-weekly-${width}.png`,{width});
+    await evaluate('window.scrollTo(0,document.querySelector(".report-comparison-windows").getBoundingClientRect().top+scrollY-84);true');
+    await captureDesktop(cdp,`readable-dates-comparison-${width}.png`,{width});
+    await evaluate('document.querySelector(".report-source-dates").scrollIntoView({block:"center"});true');
+    await captureDesktop(cdp,`readable-dates-source-${width}.png`,{width});
+  }
+  assert.equal(await evaluate('window.__qa.requests.filter(x=>x.method==="POST").length'),0);
+});
+
+test("readable Stats dates preserve year boundaries and are independent of the browser timezone",browserOptions,async(t)=>{
+  if (!browserPath || typeof WebSocket === "undefined") return t.skip("Requires installed Edge/Chrome and Node WebSocket.");
+  const {cdp,evaluate}=await launch("/rep-stats?role=REP&qaDate=2027-01-04T17:00:00Z",t);
+  await waitFor(evaluate,'document.querySelector(".report-comparison-windows")?.textContent.includes("Jan 1, 2027 to Jan 4, 2027")',"January report boundary");
+  assert.match(await evaluate('document.querySelector(".report-comparison-windows").textContent'),/Dec 1, 2026 to Dec 4, 2026/);
+  for(const timezoneId of ["America/Los_Angeles","Pacific/Kiritimati"]){
+    await cdp("Emulation.setTimezoneOverride",{timezoneId});
+    await evaluate('window.__qa.setDate("2027-01-05T17:00:00Z");true');
+    await waitFor(evaluate,'document.querySelector(".stats-dashboard-header").textContent.includes("Jan 1, 2027 to Jan 5, 2027")',"date labels rerender after timezone override");
+    await evaluate('window.__qa.setDate("2027-01-04T17:00:00Z");true');
+    await waitFor(evaluate,'document.querySelector(".stats-dashboard-header").textContent.includes("Jan 1, 2027 to Jan 4, 2027")',"same agency date across browser timezones");
+    assert.equal(await evaluate('document.querySelector(".report-weekly-table tbody th").textContent'),"Jan 1, 2027 to Jan 3, 2027");
+    assert.equal(await evaluate('document.querySelector("[aria-label=\\"Report month\\"]").value'),"2027-01");
+  }
+  assert.equal(await evaluate('window.__qa.requests.filter(x=>x.method==="POST").length'),0);
+});
+
+test("Activity autosave then Stats return still refreshes totals while displaying readable tied dates",browserOptions,async(t)=>{
+  if (!browserPath || typeof WebSocket === "undefined") return t.skip("Requires installed Edge/Chrome and Node WebSocket.");
+  const {evaluate}=await launch("/rep-stats?role=REP&statsFixture=1&fixedClock=1",t);
+  await waitFor(evaluate,reportTotal("calls")+'==="750"',"initial Stats total");
+  await click(evaluate,'a[data-nav-item="activity"]');
+  const todayCalls='.activity-month-row--today input[aria-label^="Calls"]';
+  await waitFor(evaluate,`document.querySelector(${JSON.stringify(todayCalls)})?.value==="250"`,"real Activity current-day input");
+  await setField(evaluate,todayCalls,"500");
+  await evaluate('document.activeElement?.blur();true');
+  await waitFor(evaluate,'window.__qa.activitySaves.length===1&&window.__qa.savedActivityRows["2026-10-14"]?.values.calls===500',"actual Activity autosave transport confirmed");
+  await waitFor(evaluate,'!document.querySelector(".activity-month-row--today")?.classList.contains("activity-month-row--changed")',"confirmed save leaves no unsaved row");
+  await click(evaluate,'a[data-nav-item="repStats"]');
+  await waitFor(evaluate,reportTotal("calls")+'==="1,000"&&'+reportAverage("calls")+'==="108.1"',"Stats immediately reads the recent saved input");
+  assert.equal(await evaluate('window.__qa.activitySaves.length'),1,"Stats consumes the confirmed shared-store update without another write");
+  const best=await evaluate('(()=>{const row=[...document.querySelectorAll(".report-distribution-table tbody tr")].find(x=>x.querySelector("th").textContent==="Calls");return row.querySelector("td:last-child span").title})()');
+  assert.match(best,/Oct 12, 2026/);assert.match(best,/Oct 14, 2026/);assert.doesNotMatch(best,/2026-10-/);
+  assert.equal(await evaluate('window.__qa.activitySaves[0].formValues.date'),"2026-10-14");
+  assert.equal(await evaluate('window.__qa.activitySaves[0].formValues.calls'),"500");
+  assert.match(await evaluate('document.querySelector(".stats-dashboard-header").textContent'),/Oct 1, 2026 to Oct 14, 2026/);
 });

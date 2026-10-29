@@ -69,8 +69,10 @@ test("full report renders all eight sections with informative pooled values rath
   assert.match(html, /data-report-primary="calls"[\s\S]*?<strong>15\.0<\/strong>/);
   assert.match(html, /Median entered day/);
   assert.match(html, /150\.0/);
-  assert.match(html, /2026-10-01 to 2026-10-28/);
-  assert.match(html, /2026-09-01 to 2026-09-28/);
+  assert.match(html, /Oct 1, 2026 to Oct 28, 2026/);
+  assert.match(html, /Sep 1, 2026 to Sep 28, 2026/);
+  assert.match(html, /Monthly SAI<\/h3><span>October 2026<\/span>/);
+  assert.equal(view().report.period.rangeLabel, "2026-10-01 to 2026-10-28");
   assert.match(html, /This \/ day/);
   assert.match(html, /Prior \/ day/);
   assert.match(html, /data-weekly-metric="calls"[\s\S]*?<strong>300<\/strong><span class="report-week-average">150\.0 \/ day<\/span>/);
@@ -127,7 +129,7 @@ test("historical benchmark uses the selected month's goal and omits current-mont
   assert.equal(benchmark.actual.kind === "computed" && benchmark.actual.value, 3);
   assert.equal(benchmark.projection, undefined);
   assert.doesNotMatch(html, /<dt>Projected finish<\/dt>/);
-  assert.match(html, /2026-09-01 to 2026-09-30/);
+  assert.match(html, /Sep 1, 2026 to Sep 30, 2026/);
 });
 
 test("a stale goal from another month is unavailable rather than reused as the selected goal", () => {
@@ -156,4 +158,20 @@ test("display precision retains cents and uses half-away final rounding for sign
   assert.equal(formatReportNumber(-10.025, "currency"), "-$10.03");
   assert.equal(formatReportNumber(1.25, "rate"), "1.3");
   assert.equal(formatReportNumber(-1.25, "rate"), "-1.3");
+});
+
+test("report dates stay readable across tables and source evidence while input/model dates stay ISO", () => {
+  const parameters = { ...defaultReportParameters, threshold: "150", concentrationStart: "2026-10-01", concentrationEnd: "2026-10-02" };
+  const { html, report } = view({ parameters });
+  assert.match(html.replace(/<[^>]*>/g, ""), /Oct 1, 2026 to Oct 4, 2026/);
+  assert.match(html, /<time datetime="2026-10-01">Oct 1, 2026<\/time>/i);
+  assert.match(html, /title="Oct 1, 2026: 100/);
+  assert.match(html, /<span class="report-chart-date">1<\/span>/);
+  assert.match(html, /aria-label="Interval start"[^>]*value="2026-10-01"/);
+  assert.match(html, /aria-label="Interval end"[^>]*value="2026-10-02"/);
+  assert.doesNotMatch(html.replace(/<[^>]*>/g, ""), /\b\d{4}-\d{2}-\d{2}\b/);
+  assert.equal(report.period.rangeLabel, "2026-10-01 to 2026-10-28");
+  assert.equal(report.rows[0].date, "2026-10-01");
+  assert.match(report.concentration?.inputs ?? "", /2026-10-01 to 2026-10-02/);
+  assert.equal(report.concentration?.numerator, 10);
 });

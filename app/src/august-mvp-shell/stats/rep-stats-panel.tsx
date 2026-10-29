@@ -11,6 +11,7 @@ import type { OwnOfficialGoalReadState } from "../../official-goals/own-goal-sta
 import { useWorkingCalendar } from "../../working-calendar/use-working-calendar";
 import { useAgencyDateClock } from "./agency-date-clock";
 import { getPersonalValueLabel } from "./activity-read-state";
+import { formatStatsRangeLabel } from "./date-display";
 import { combineRepCalendarMonths, projectionCalendarInputFromRead } from "./projection-calendar";
 import { buildPersonalProgressModel } from "./personal-progress";
 import { buildReportStats, buildReportComparison, reportMonthPeriod, priorReportPeriod } from "./report-stats";
@@ -35,7 +36,7 @@ export function PeriodSummaryCard({ rollup }: { rollup: PeriodMetricRollup }) {
       <div className="august-card__head">
         <div>
           <span className="august-card__eyebrow">{rollup.period.label}</span>
-          <h3>{rollup.period.rangeLabel}</h3>
+          <h3>{formatStatsRangeLabel(rollup.period.rangeLabel)}</h3>
         </div>
         <strong>{totals.kind === "computed" ? `${rollup.rows.length} saved day${rollup.rows.length === 1 ? "" : "s"}` : getPersonalValueLabel(totals)}</strong>
       </div>
@@ -158,7 +159,7 @@ export function RepStatsPanel() {
     projection: model?.goalProgress.officialProjection, currentMonth: selectedMonth === currentMonth });
   if (!currentRep) return <section className="august-section"><h2>Stats unavailable</h2><p role="status">Current Rep context is unavailable.</p></section>;
   return <div className="report-stats">
-    <div className="stats-dashboard-header report-dashboard-header"><div><span>{currentRep.displayName}</span><p>{period.label} · {period.rangeLabel}</p></div>
+    <div className="stats-dashboard-header report-dashboard-header"><div><span>{currentRep.displayName}</span><p>{period.label} · {formatStatsRangeLabel(period.rangeLabel)}</p></div>
       <Link className="august-button august-button--primary" href="/activity?focus=today">Enter Activity</Link></div>
     <div className="report-toolbar"><label>Report month<input type="month" aria-label="Report month" max={currentMonth} value={selectedMonth}
       onChange={(event) => { const month = event.target.value; if (/^\d{4}-(0[1-9]|1[0-2])$/.test(month) && month <= currentMonth) {
