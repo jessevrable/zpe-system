@@ -2,10 +2,10 @@ DOC_ID: ZPE-BUILD-088
 DOC_TITLE: Competition Setup Scoring and Results Implementation Scope Amendment
 DOC_TYPE: CHANGE
 STATUS: ACTIVE
-VERSION: 1.0
+VERSION: 1.1
 CREATED_DATE: 2026-10-29
-LAST_UPDATED: 2026-10-29
-LAST_APPROVED: 2026-10-29
+LAST_UPDATED: 2026-10-30
+LAST_APPROVED: PENDING
 OWNER: Zimmerman Performance Engine
 
 PRIMARY_SCOPE:
@@ -90,35 +90,35 @@ SECTION_SCOPE:
 - SOURCE_CREATION_CHECKPOINT
 - SOURCE_ADOPTION_AND_RUNTIME_SEPARATION
 
-CHECKPOINT_WORK_TYPE: Mechanical activation of the owner-approved scoped CHANGE and its existing discovery, target and amendment pointers; no application change.
+CHECKPOINT_WORK_TYPE: Local scoped revision of this existing CHANGE for owner-directed active scoring edits, whole-period recalculation and Deactivate cancellation; no runtime or live change.
 CHECKPOINT_PATH: 20-build-readiness/ZPE-BUILD-088_COMPETITION_SETUP_SCORING_AND_RESULTS_IMPLEMENTATION_SCOPE_AMENDMENT.md
 CHECKPOINT_DOC_ID_FAMILY: ZPE-BUILD; B088 was assigned and its reviewed specification merged in PR #301 at 82d2944d0a235a1e062dd8d3473f17e8af56758c. Activation retains the existing DOC_ID and path.
-CHECKPOINT_SCOPE: One complete same-agency configurable competition: Setup, contest count entry in Activity, live Leaderboard and preserved Results. Existing owning domains retain unlisted scope.
+CHECKPOINT_SCOPE: Extend the existing same-agency competition with versioned Active scoring edits and cancellation of ongoing activated contests. Existing dates, entrants, field meaning, frozen goals and finalized Results remain unchanged; unlisted scope stays with its owners.
 CHECKPOINT_ROUTING: B000, B002, the Competition domain index, repository/behavior/authority routes and Graph002 identify this ACTIVE scoped amendment and retain the separate runtime invocation gate.
 
 APPROVAL_SCOPE: Owner-approved source adoption of the bounded competition specification, followed by mechanical ACTIVE promotion and routing/amendment closure under verified parent task 01a173bb-a619-7048-809d-a0826a5b50e1. Jesse Vrable accepted the PR #301 source-adoption request on 2026-10-29 in reply Sentinel_ab36bc2bbea88191a0d20d9892d70f5f; the reviewed specification merged at 82d2944d0a235a1e062dd8d3473f17e8af56758c. Runtime implementation and deployment remain separately excluded.
 APPROVED_BY: Human repository owner Jesse Vrable through the verified parent task; this records the supplied scoped instruction, not authentication by this document, a tool flag or an agent-written reference.
 APPROVED_DATE: 2026-10-29
-PLANNING_USE_LIMIT: This source defines the adopted bounded competition contract. Its current activation-candidate preparation is local only; publication and merge require their normal authorized workflow. Source adoption does not execute or approve runtime implementation, deployment, live grants or production changes.
-CURRENT_TRUTH_LIMIT: Once this approved activation is normally merged, STATUS ACTIVE controls only the declared scope and enumerated AMENDS handoffs. A local branch is a review candidate rather than current main. This source creates no implemented capability, live permission grant or production consumer by itself.
+REVISION_DIRECTION: The verified parent supplied owner replies Sentinel_be9084fc2ff08191b92a9b03118ea6f9 on 2026-10-30 approving rules/scoring edits that recalculate the entire competition period, and Sentinel_5d7f00538c8c8191bf7d245d60fe0d14 with the clarified Deactivate outcome: stop the contest and free its slot without a winner, saved Results or standings snapshot. The version 1.0 adoption record above remains historical; this local version 1.1 candidate is not yet adopted.
+PLANNING_USE_LIMIT: This branch prepares the bounded revision for normal source review/adoption only. Publication and merge require their current action-specific authority; source adoption does not approve runtime implementation, deployment, live grants or production changes.
+CURRENT_TRUTH_LIMIT: Current main controls until this exact revision is normally owner-approved and merged. ACTIVE status on a local candidate does not adopt its changes; the reviewed source merge adopts this version without a separate mechanical activation step. Only the declared scope and enumerated AMENDS handoffs change; this source creates no implemented capability or live grant.
 EXPIRATION_CONDITION: The scoped amendment controls after its normal approved activation merge until explicitly integrated, superseded, rejected or replaced for the affected scope. Material source or authority drift requires containment and review; later runtime and release permissions remain separate.
 
 RULE_TYPE: INVARIANT
 RULE_ID: B088_SOURCE_ADOPTION_HAS_NO_RUNTIME_EFFECT
 APPLIES_TO:
 - B088_SOURCE_AMENDMENT
-STATEMENT: This ACTIVE scoped amendment becomes controlling on its normal owner-approved activation merge; no further DRAFT promotion or second source-adoption decision is required for the unchanged approved scope. Runtime implementation still requires a separate bounded human invocation.
+STATEMENT: An owner-approved normal merge adopts the exact reviewed ACTIVE revision of this scoped amendment; local preparation does not adopt it and no second mechanical activation is required after that merge. Runtime implementation still requires a separate bounded human invocation.
 RATIONALE: Adopted source authority defines the permitted target; source preparation and validation do not implement behavior or supply operational authority.
 ENFORCEMENT: Preserve the adopted product rules, ACTIVE source status and scoped routing; require normal review/merge of the activation candidate and a separate bounded instruction before runtime work.
 
 ---
-
 SECTION_ID: B088_PROPOSED_AMENDMENT_CONTROL
 SECTION_TYPE: AMENDMENT
 SECTION_SCOPE:
 - ADOPTED_SCOPED_SOURCE_HANDOFFS
 
-WORK_TYPE: Source-status promotion and scoped amendment activation with required index, route, map and owning amendment links.
+WORK_TYPE: Scoped revision of the existing adopted CHANGE, with existing owning amendment links retained and the bounded build-target route updated.
 AMENDS:
 - ZPE-COMPETITION-001.COMPETITION_SCORING_MODEL_FAMILY_BOUNDARY
 - ZPE-COMPETITION-001.COMPETITION_PARTICIPANT_ELIGIBILITY_RULES
@@ -149,7 +149,7 @@ AMENDS:
 - ZPE-AUTH-004.INITIAL_PERMISSION_CATALOG
 - ZPE-GOALS-001.GOAL_CONSUMPTION_RULES
 - ZPE-GOALS-001.UNRESOLVED_VS_ZERO_GOAL_RULES
-CONFLICTS_WITH: The listed owners leave exact competition scoring, custom-count entry, setup execution, finalization and result consumption future-source-required or excluded from earlier implementation targets. This ACTIVE amendment closes only the enumerated source gaps through the unchanged approved exceptions below, including entrant retention and positive-goal bonus safeguards. It does not implement those exceptions in the app.
+CONFLICTS_WITH: The named owners leave exact competition behavior future-source-required or excluded from earlier targets. Version 1.1 narrowly replaces this amendment's previous no-active-editor/no-cancellation exclusions with the rules below; entrant retention, positive goals, existing formulas and final-result preservation remain. This source changes no runtime behavior by itself.
 OVERRIDE_TYPE: EXTEND; adopted scoped exceptions only, with no whole-document supersession. Controlling effect begins with the approved activation merge and does not itself authorize runtime execution.
 MIGRATION_REQUIRED: No production migration, stored assignment rewrite, Activity backfill or historical reclassification is authorized. Future implementation must preserve existing records, receipts, history and original consumer provenance.
 VALIDATION_REQUIRED: Strict source grammar, discovery/routing consistency, ownership/conflict and vocabulary review, exact numerical fixtures, raw base/head governance comparison and independent exact-head review. Later runtime checks use isolated synthetic data.
@@ -160,7 +160,6 @@ EXPIRATION_CONDITION: The enumerated exceptions control within this ACTIVE amend
 NON_OWNERSHIP_NOTE: TIME-001 continues to own operating dates, periods and Chicago/DST interpretation. GOALS-001 continues to own official targets, resolution, operational Pyramid hits and eligible-day rules. Identity, lifecycle, correction, audit and truth owners remain controlling outside the exact bounded consumer.
 
 ---
-
 SECTION_ID: B088_CONFIRMED_PRODUCT_DECISIONS
 SECTION_TYPE: CONTRACT
 SECTION_SCOPE:
@@ -173,7 +172,8 @@ CONFIRMED_DIRECTION:
 - A competition combines multiple configured metrics; each uses unit points or daily goal-progress points where an applicable goal exists.
 - Goal-progress points continue proportionally above goal without a cap.
 - Equal exact total points remain tied, using competition ranks 1, 1, 3.
-- Rules, applicable resolved official goals and the enrolled participant list are preserved when the contest is activated.
+- Activation preserves the original definition, applicable resolved official goals and enrolled participant list. Explicitly confirmed Active scoring revisions recalculate the whole inclusive period; earlier rule versions remain available for reconstruction.
+- Deactivate cancels an ongoing activated contest and frees its slot without a winner, finalized Results or a standings snapshot. Normal completion still preserves Results.
 - An enrolled Rep who becomes inactive, archived or deactivated after that competition has begun retains earned contributions and final-placement eligibility for that competition; current access restrictions still apply. Future-starting competitions exclude that Rep while ineligible, including already activated Upcoming contests without deleting their original roster history.
 - A zero goal never earns an automatic competition Pyramid achievement. Enabling the four-goal bonus requires positive resolved targets for all four goals, for every enrolled Rep and applicable contest-date month, before activation.
 - Admins choose the point values during setup; this document invents no common reward budget.
@@ -187,7 +187,6 @@ WORKBOOK_REFERENCE: The supplied read-only inspection of Competition Engine Admi
 WORKBOOK_BOUNDARY: Ordinary workbook metric scoring uses quantity, points, multiplier and factor. Its special Calls RAW behavior and GOAL extra-call threshold are not this amendment's daily goal-progress mode. No unseen multiplier/factor value, inconsistent Pyramid formula, inactive roster entry or workbook script is adopted.
 
 ---
-
 SECTION_ID: B088_CUSTOM_COMPETITION_DEFINITION
 SECTION_TYPE: CONTRACT
 SECTION_SCOPE:
@@ -201,8 +200,13 @@ SETUP_RULE: Metric activation controls scoring. Board visibility controls presen
 SETUP_RULE: The setup review must show effective point rates and distinguish points per unit from points at 100 percent of a daily goal. It must not label the new mode merely GOAL or copy the old Calls threshold meaning.
 SETUP_RULE: A neutral unused multiplier or factor is explicitly represented as 1 in the reviewed definition. Missing configuration is not silently replaced with an inferred workbook value.
 SETUP_RULE: Draft save, reload and correction are version-aware and audited. Activation validates the complete definition, participants, required goals and input availability before any official active state or standings is published.
-SETUP_RULE: Activation preserves the reviewed definition and its identity/version. Later edits to position defaults, individual goals, metric labels or point settings do not silently mutate that activated definition.
-SETUP_RULE: This first target does not include an in-place active-rule editor, pause/resume, reopen/refinalize, manual bonus, prize, payout, template builder, generic formula editor or arbitrary scripted scoring.
+SETUP_RULE: Activation preserves the reviewed original definition and identity/version. External position/default/goal edits do not silently change it. A same-agency Admin may explicitly revise scoring only while the contest is Active, using the existing setup authority without personal Rep participation.
+SETUP_RULE: This bounded editor permits scoring enablement, supported unit/daily-goal mode, points, multiplier, factor, selected board columns and the existing four-goal bonus setting. It does not change dates, entrants, custom field identities/names/business definitions, add/remove custom fields, or replace captured goals. Disabling an existing custom metric's scoring stops its contribution without deleting its quantities or meaning. These are first-version scope limits, not owner decisions against future extensions.
+SETUP_RULE: Before a scoring revision is confirmed, show the affected enrolled participants, entire unchanged period, changed rules and the recalculated effect on totals/ranks when inputs are complete. Distinguish failure from zero, retain the draft, and require explicit confirmation that prior in-period Activity will be rescored. A partial or stale required preview must not become a complete saved outcome.
+SETUP_RULE: Save an immutable scoring revision with original/current/expected versions, actor and authoritative acceptance provenance. Validate the complete definition, unchanged identities/window, preserved required goals and current authority atomically against concurrent setup/lifecycle/finalization changes. Known rejection retains the draft; unknown outcome reconciles the original command before retry. A stale competing edit conflicts instead of silently overwriting.
+SETUP_RULE: The latest eligible accepted scoring revision applies uniformly to all accepted in-period quantities, including dates before that revision. Do not mix old points before the edit with new points afterward. Original activation, prior rules, original quantities and receipts remain reconstructable; saving a rule never creates or rewrites Activity facts.
+SETUP_RULE: Existing captured goals remain the only goal context for a rule revision. Newly enabling goal-progress scoring or the bonus requires the applicable preserved targets to be positive and complete for every affected entrant/month; otherwise reject the whole revision clearly. Do not silently resolve later personal goals, invent a fallback or mutate the original target snapshot.
+SETUP_RULE: This target still excludes scoring edits to Upcoming or ended/finalized contests, date/roster/field-meaning editors, pause/resume, reopen/refinalize, manual bonus, prize, payout, template builder, generic formula editor and scripted scoring. Deactivate is only the explicit cancellation described in the lifecycle section.
 
 RULE_TYPE: INVARIANT
 RULE_ID: B088_SCORING_CONFIGURATION_IS_INSPECTABLE
@@ -213,7 +217,6 @@ RATIONALE: Multi-metric scoring must not hide a penalty, threshold, extra bonus 
 ENFORCEMENT: Reject unsupported or incomplete configuration before activation and preserve its saved draft for correction.
 
 ---
-
 SECTION_ID: B088_EXACT_POINTS_AND_RANKING
 SECTION_TYPE: CONTRACT
 SECTION_SCOPE:
@@ -281,11 +284,10 @@ BONUS_RULE: GOALS-001 retains eligible Pyramid day semantics: ordinary weekdays 
 BONUS_RULE: Existing operational Pyramid hits, streaks, historical weekend weights, Home/Goals/Stats arithmetic and payout boundaries remain unchanged. The new four-goal bonus is a competition consumer, not a redefinition of a Pyramid hit or the earlier three-level cumulative scoring family.
 BONUS_RULE: Do not copy the current runtime's Boolean OR-hit helper, its incomplete calendar check or a zero-threshold comparison as this points engine.
 BONUS_ZERO_POLICY: A target must be strictly positive to qualify; zero actuals meeting a zero target never count as a hit. When the four-goal bonus is enabled, activation visibly identifies any missing, failed, zero or invalid target and requires all four resolved daily goals to be positive for every enrolled Rep and applicable contest-date month, even when that metric has no direct points. Preserve the draft for correction through existing authorized goal/setup paths; never silently substitute a target, exclude a participant or reduce the four-goal set.
-BONUS_ZERO_POLICY: Later official-goal edits, including a new zero value, do not alter the activated contest's frozen targets. If a required frozen target is itself zero, invalid or unavailable, it never qualifies automatically; mark the affected bonus and complete official score not computable, preserve known accepted contributions and trace, and prevent official finalization until a separately authorized correction resolves the invalid input. This target adds no active-rule mutation, fallback goal or reopened result.
+BONUS_ZERO_POLICY: Later official-goal edits, including a new zero value, do not alter the activated contest's frozen targets. If a required frozen target is itself zero, invalid or unavailable, it never qualifies automatically; mark the affected bonus and complete official score not computable, preserve known accepted contributions and trace, and prevent official finalization until a separately authorized correction resolves the invalid input. The bounded scoring editor cannot repair or replace a captured goal; it adds no fallback target or reopened result.
 BONUS_RULE: When required bonus goal/eligibility inputs are unavailable or invalid for an applicable participant, preserve a not-computable configuration/result state rather than publishing a partial official score. A zero target never earns a hit even if other quantities or targets are valid.
 
 ---
-
 SECTION_ID: B088_CONTEST_COUNT_ACTIVITY_CONTRACT
 SECTION_TYPE: CONTRACT
 SECTION_SCOPE:
@@ -308,10 +310,12 @@ COUNT_RULE: Expected-version/absence checks preserve concurrent saves. New edits
 COUNT_RULE: A multi-field save or date batch exposes its actual atomicity. Never report a partially accepted set as wholly Saved or blindly repeat successful elements after a partial/unknown outcome.
 COUNT_RULE: Confirmed complete absence of an applicable custom quantity scores zero under this selected competition rule. Read failure, inaccessible history, a stale definition or partial response is not absence.
 COUNT_RULE: Custom-only operational history participates in existing history/deletion safeguards. Ending a contest cannot make a Rep appear to have no operational history merely because ordinary metrics are empty.
+COUNT_RULE: A scoring-rule revision is distinct from stable field identity and the historical definition that gives a quantity meaning. A rates-only revision must not invalidate existing count rows, hide their history or make an original accepted receipt unreadable merely because its scoring version is older. Current writes still validate their explicit field/context version; unknown, incompatible or genuinely obsolete field meanings reject rather than disappear.
+COUNT_RULE: Deactivation removes the cancelled contest's live entry fields and stops new contest quantities. Existing native Activity and accepted custom facts remain intact. Historical custom values/definitions stay readable and correctable only under the existing own/Admin date, entity and history authority for those facts; this does not reactivate scoring, allow a new cancelled-contest day/field, or create Results.
+COUNT_RULE: A custom request accepted before cancellation retains its original accepted outcome on replay. If acceptance is absent or uncertain, preserve recovery until authoritative receipt/readback establishes rejection or acceptance; never clear a pending draft merely because fields disappeared. Changes accepted after cancellation cannot create new live contest quantities. A replacement competition never inherits cancelled custom counts through matching names or dates.
 COUNT_RULE: This source defines semantic durability and acceptance, not collection paths, physical schema, API code or a second generic metric platform. No historical custom entries are invented or backfilled.
 
 ---
-
 SECTION_ID: B088_PARTICIPANT_AND_AUTHORITY_HANDOFF
 SECTION_TYPE: CONTRACT
 SECTION_SCOPE:
@@ -345,18 +349,20 @@ SECTION_SCOPE:
 - SINGLE_ACTIVE_COMPETITION
 - AGENCY_DATE_WINDOWS
 
-LIFECYCLE_TERMS: Draft is editable configuration without official standings. Upcoming is an activated future-window contest with preserved rules. Active is the contest whose current agency date is inside its activated scoring window. Awaiting finalization means the window ended and its defined correction cutoff has not yet been safely finalized. Finalized means an immutable official result was preserved.
+LIFECYCLE_TERMS: Draft is editable configuration without official standings. Upcoming is an activated future-window contest with preserved rules. Active is inside its unchanged inclusive scoring window. Awaiting finalization means the window ended and its defined correction cutoff has not yet been safely finalized. Finalized means an immutable official result was preserved. Deactivated means the whole ongoing contest was cancelled without a winner or official result; it is terminal, not a paused contest.
 LIFECYCLE_RULE: Interpret start/end dates inclusively in America/Chicago, including DST. Future calendar planning does not authorize future Activity quantities or move existing effective-date keys.
 LIFECYCLE_RULE: For a custom contest, the correction cutoff is noon America/Chicago on the calendar day following the inclusive end date. A Monday-Sunday weekly contest uses the same Monday-noon boundary. Do not use a fixed UTC offset or assume an elapsed 24 hours across DST.
-LIFECYCLE_RULE: At most one current Active competition exists per agency. Activation is race-safe and rejects overlapping activated scoring windows in this first target; calling a still-running competition a different state must not evade the rule.
+LIFECYCLE_RULE: At most one current Active competition exists per agency. Activation is race-safe and rejects overlapping non-cancelled activated windows. Only a successfully accepted Deactivate releases that contest's reserved dates/active slot; pending, rejected or unknown cancellation does not. Renaming a state or changing an end date is not a cancellation shortcut.
 LIFECYCLE_RULE: Draft preparation and future Upcoming contexts may coexist with the current contest. An ended prior period's correction grace may coexist with the next Active period when their Activity dates differ; this does not create two current scoring competitions for one date.
 LIFECYCLE_RULE: Resolve state from authoritative agency time and the preserved definition, not browser clock or an untrusted client status. A delayed view must not extend the scoring window or correction cutoff.
 LIFECYCLE_RULE: Activation is one verifiable boundary: validate configuration, current eligible entrants, applicable resolved goals, required existing input coverage and source versions, then preserve the complete activation context. Partial reads or concurrent changes must not leave a partially activated competition.
 LIFECYCLE_RULE: Existing accepted dates inside the chosen window may be included only when their complete effective values are captured consistently at activation. This must not claim a reconstructed past cutoff from latest data or create historical Activity rows.
-LIFECYCLE_RULE: This target has no silent auto-enrollment, active scoring-definition mutation, arbitrary early end, pause, resume, reopen, refinalize, recurring-template engine or concurrent-contest mode.
+LIFECYCLE_RULE: A currently valid same-agency Admin may choose Deactivate for an Upcoming or Active contest through existing setup management authority and meaningful confirmation. Preserve only the cancellation status/version, actor, authoritative acceptance and original-command/audit trace needed for safe retries in addition to already required fact/definition history. Do not compute or store a cancellation standings snapshot, winner, final score result or result chunks.
+LIFECYCLE_RULE: Accepted cancellation excludes the contest from default live/upcoming selection, overlap reservation, scoring, ranking, finalization and Results. A retained direct context reports Deactivated rather than cached standings or a misleading zero board. It must not delete native Activity, custom quantities, field definitions, prior rule revisions, original receipts or existing history/deletion safeguards; no general purge or cancelled-results browser is added.
+LIFECYCLE_RULE: Deactivate is not available to Awaiting-finalization or Finalized contests and cannot delete or replace saved Results. Ordinary time-based completion keeps its existing correction cutoff and finalization/Results workflow. Individual entrant retention remains unchanged while a contest continues; cancelling the whole contest creates no selective forfeiture, winner or replacement entrant.
+LIFECYCLE_RULE: This target still has no silent auto-enrollment, date/roster editor, arbitrary early-end rewrite, pause, resume, reopen, refinalize, recurring-template engine or concurrent-contest mode.
 
 ---
-
 SECTION_ID: B088_ACCEPTANCE_ORDER_AND_FINALIZATION
 SECTION_TYPE: CONTRACT
 SECTION_SCOPE:
@@ -366,15 +372,18 @@ SECTION_SCOPE:
 FEED_RULE: Standard and contest-local scoring quantities come only from currently effective accepted authoritative facts for enrolled Reps and in-window agency dates. Drafts, debounce state, local previews, synthetic standings, private planner values and agency-report/override totals are not scoring facts.
 FEED_RULE: B073's non-consumption boundary is extended in source only for this bounded competition consumer; operational consumption still requires the separately authorized and verified runtime implementation. Do not broadly enable every downstream consumer, rewrite historical flags or treat a personal Activity accumulator/Admin detail API as the Rep shared standings source.
 FEED_RULE: Preserve complete relevant input versions or an equivalent authoritative snapshot boundary from consistent activation through lock. Ordinary summary-only audit text and a latest-row read are insufficient to reconstruct every correction.
-FEED_RULE: The cutoff boundary covers every mutable score-affecting input, including applicable Pyramid-day availability and agency holiday classifications, the competition-specific retained-entrant policy context, and standard/custom quantities. Preserve coherent authoritative accepted-before-lock versions or equivalent snapshots for those inputs; later OOO, holiday or lifecycle changes must not silently rewrite a finalized bonus or placement. Rules and applicable goal baselines are already preserved at activation. This requirement adds no calendar weight or eligibility exception.
+FEED_RULE: The cutoff boundary covers every mutable score-affecting input, including applicable Pyramid-day availability and agency holiday classifications, the competition-specific retained-entrant policy context, and standard/custom quantities. Preserve coherent authoritative accepted-before-lock versions or equivalent snapshots for those inputs; later OOO, holiday or lifecycle changes must not silently rewrite a finalized bonus or placement. Original rules and goal baselines are preserved at activation; eligible explicit rule revisions are preserved separately and apply to the whole period. This requirement adds no calendar weight or eligibility exception.
 FEED_RULE: Acceptance before the cutoff is determined by authoritative ordering shared by the fact write and the finalization boundary. Client time, request arrival/start time, an existing pre-transaction updatedAt value or delayed worker time cannot prove that a mutation committed before lock.
 FEED_RULE: A pre-cutoff accepted correction replaces the effective contribution exactly once while retaining prior trace. An operation accepted after cutoff may correct operational Activity under its existing authority but cannot change the frozen competition result.
 FEED_RULE: A request started before noon but accepted after the lock boundary must not enter the result merely because its request timestamp is earlier. A genuine original accepted receipt replay changes no contribution or acceptance order.
 FEED_RULE: Delayed finalization must produce the same result as finalization at the authoritative cutoff. Never filter only latest rows by updatedAt: that can omit a legitimate older value after a later edit.
+FEED_RULE: Scoring revisions and cancellation use the same coherent authoritative ordering/fences as activation, accepted quantities and finalization. Their eligible phase is determined by authoritative acceptance, not request/read time. An Active scoring edit or Deactivate accepted at or after 00:00 America/Chicago on the calendar day following the inclusive end date is ineligible, even though noon correction grace remains; it must not change or cancel the completed period. Preserve late/nonapplied attempts and truthful rejection/readback rather than reporting Saved while ignoring them.
+FEED_RULE: Preserve immutable provider acceptance metadata or a proven equivalent shared boundary. A REQUEST_TIME diagnostic, browser clock, earlier transaction read, mutable latest-rule pointer or arbitrary precision assumption does not establish acceptance before a phase/cutoff boundary. Unknown outcomes remain reconcilable by their original command.
+FEED_RULE: Reconstruct the last eligible accepted scoring revision and effective facts at the cutoff, regardless of delayed finalization or later reads. Serialize edit/cancellation/activation/fact/finalization races so a cancelled contest cannot also publish Results, a late revision cannot enter them, and an accepted pre-boundary revision uniformly rescales all in-period facts exactly once.
 FINALIZATION_RULE: Preserve contest definition/version, enrolled identities, applicable goal/eligibility context, accepted input versions and acceptance ordering, exact contributions, tie groups/ranks, cutoff, finalization actor/service context and finalization time.
 FINALIZATION_RULE: Finalization is idempotent and concurrency-safe. Repeated attempts read or confirm the same preserved result; they do not add points, create duplicate winners or silently choose a new rule version.
 FINALIZATION_RULE: Incomplete reads, missing required versions, invalid goals, inconsistent activation state or failed persistence prevent publication of an official result. Show unavailable/pending resolution and retain enough trace for a safe retry.
-FINALIZATION_RULE: Later Activity, goal, position, lifecycle, display or configuration changes do not automatically rewrite finalized Results. This target includes no reopen/refinalize action.
+FINALIZATION_RULE: Finalization preserves the selected eligible scoring revision, original activation/goal context and accepted-before-cutoff facts. A deactivated contest has no finalization or result. Later Activity, goal, position, lifecycle, display or configuration changes cannot rewrite finalized Results; no edit, Deactivate, reopen or refinalize path operates on them.
 FINALIZATION_RULE: Required trusted cutoff handling is part of the future bounded competition engine. This amendment chooses no generic scheduler, recurring agent, cloud resource, credential, IAM permission or external automation mechanism.
 
 RULE_TYPE: INVARIANT
@@ -386,13 +395,14 @@ RATIONALE: Activity remains correctable after a competition closes, while recogn
 ENFORCEMENT: Reject any proposed runtime design that relies only on request timestamps, latest rows or a delayed snapshot contaminated by post-lock writes.
 
 ---
-
 SECTION_ID: B088_SETUP_LEADERBOARD_AND_RESULTS_SURFACES
 SECTION_TYPE: CONTRACT
 SECTION_SCOPE:
 - DESKTOP_FIRST_MINIMAL_COMPETITION_SURFACES
 
-SURFACE_RULE: Setup uses concise labels and a scoring review organized by date, participants and metric rules. Explain through placement and units first; retain necessary validation, goal provenance, conflict and saved-state distinctions.
+SURFACE_RULE: Keep competition status and dates visible beside a concise action area: Edit competition, Deactivate and View leaderboard when each action is applicable and authorized. Do not render a nonworking placeholder or expose an unadopted action. An overlapping activation rejection identifies the blocking competition and links its context only when the actor is authorized for that same-agency destination; retain the draft and visible error.
+SURFACE_RULE: Active scoring changes preview the whole-period effect and say Saving will recalculate points for the entire competition before confirmation, then refresh the authoritative standings after confirmed acceptance. Deactivate clearly states that no winner/Results will be saved. Explain through placement and units first, retaining frozen-goal, conflict, original-request and saved-state distinctions.
+SURFACE_RULE: Use Points at goal for the daily-goal reward alongside clear daily-goal context, distinct from Points per unit. Normalize harmless leading-zero display such as 01 to 1 without changing the exact configured decimal value. A complete empty score names its exact date window; an Activity context link appears only under existing own/Admin authorization and context-switch draft guards.
 SURFACE_RULE: The live Leaderboard shows the current contest name/window, total points, ranks/ties, selected metric columns, current Rep context and concise freshness. It consumes the same authoritative scorer as its breakdown, not a second browser formula or static seed.
 SURFACE_RULE: Upcoming, no active competition, no eligible entrants, no accepted quantities yet, unavailable input, stale output, not-computable score and unauthorized visibility are distinct states. A valid zero score must not be confused with failed input or a fabricated participant.
 SURFACE_RULE: Finalized Results is a small separate read-only detail in the finalized-result/Hall-of-Fame responsibility family, linked from competition context. It shows final scores/ties, period, rule summary, target context and finalization time. It does not place historical ranking rows inside the live Leaderboard contract.
@@ -402,20 +412,18 @@ SURFACE_RULE: Current and historical custom Activity fields keep explicit contes
 SURFACE_RULE: This target does not add a Home podium. A future shallow Home consumer must use the same authorized standings result and its own adopted Home boundary; it must not be inferred from this amendment.
 
 ---
-
 SECTION_ID: B088_AUDIT_AND_RECONSTRUCTION
 SECTION_TYPE: CONTRACT
 SECTION_SCOPE:
 - MINIMUM_COMPETITION_TRACE
 
 AUDIT_RULE: Preserve actor attribution, affected agency/contest/Rep/date, definition and expected/current versions, accepted change or rejected/unknown outcome, authoritative acceptance ordering and the bounded action's result.
-AUDIT_RULE: Setup/activation, custom count changes, effective scoring-input corrections, eligibility changes, finalization and failed/unknown attempts must be explainable without replacing existing Activity audit or identity authority.
+AUDIT_RULE: Setup/activation, scoring revisions, Deactivate cancellation, custom changes, input corrections, eligibility and finalization retain their actor, versions, effective full-period behavior and accepted/rejected/unknown outcome without replacing existing Activity audit or identity authority. Cancellation adds only the minimum lifecycle/receipt trace, not a standings/result snapshot.
 AUDIT_RULE: Keep the activated names/definitions, goal provenance and enrolled identity context needed to interpret historical points. Current display-name or lifecycle changes must not erase that meaning or grant renewed access.
 AUDIT_RULE: Minimum Admin reconstruction is necessary; a general competition audit dashboard, data export, report, compensation ledger or broad history browser is not part of this target.
 AUDIT_RULE: Review evidence is not proof of owner approval. Retain raw governance warnings, failed attempts and limitations separately from source decisions and successful checks.
 
 ---
-
 SECTION_ID: B088_OPEN_PRODUCT_DECISIONS
 SECTION_TYPE: CONTRACT
 SECTION_SCOPE:
@@ -423,13 +431,12 @@ SECTION_SCOPE:
 
 RESOLVED_POLICY: An enrolled Rep who becomes inactive/archived/deactivated after a competition has begun retains earned points, daily bonuses and final-placement eligibility in that competition while current access restrictions apply. Future activation excludes currently ineligible Reps; a future-starting Upcoming contest also excludes them from participation/placement while preserving its original roster history. The participant and finalization sections preserve those distinct boundaries.
 RESOLVED_POLICY: Zero daily targets never qualify automatically for the competition four-goal bonus. Activation with that bonus requires all four applicable positive frozen goals; invalid frozen inputs protect the complete official score and finalization rather than awarding a free hit or inventing a fallback.
-POLICY_STATUS: Both material product decisions identified in the initial draft are resolved by the supplied owner reply. This stable section identifier is retained for review continuity; there is no remaining open product choice within the defined first-version scope.
+POLICY_STATUS: The initial entrant/zero-goal decisions and the 2026-10-30 whole-period rescoring/Deactivate directions are resolved. This candidate limits scoring edits to Active and cancellation to Upcoming/Active; ended/finalized contests, date/entrant/field-meaning changes and goal resnapshotting remain outside this extension. No additional owner choice is required for this bounded candidate; broader editing needs its own explicit direction.
 POLICY_BOUNDARY: No disqualification, forfeiture, prize/reward, automatic readmission, replacement entrant, free zero-threshold achievement, fallback target or different maximum bonus is implied.
-POLICY_GATE: These decisions are the adopted bounded source policies under the recorded owner approval. This mechanical activation and its normal merge complete source promotion for the unchanged scope; separate runtime, app publication and release authority are still required.
+POLICY_GATE: The version 1.0 policy adoption remains recorded. Version 1.1 is a local review candidate until its exact normal owner-approved source merge; that merge adopts the revision without another status-promotion PR. Separate runtime, app publication and release authority remain required.
 NOT_OPEN_DECISIONS: Exact arithmetic, truthful protected reads, durable count history, current permission checks, context fencing, idempotency and accepted-before-lock ordering are necessary correctness requirements, not new business-policy questions.
 
 ---
-
 SECTION_ID: ACCEPTANCE_CHECK
 SECTION_TYPE: VALIDATION
 SECTION_SCOPE:
@@ -439,7 +446,7 @@ SECTION_SCOPE:
 SOURCE_ACCEPTANCE_CRITERIA:
 - This file declares ACTIVE with a truthful owner-adoption record; existing source routes and directly amended owning links identify the bounded active amendment. The reviewed activation still uses normal publication/merge and supplies no runtime or release approval.
 - Exact adopted amendment scope and unlisted owners are preserved; no application, schema, security, deployment or production artifact changes accompany the source activation.
-- Both resolved owner policies are explicit in their owning sections and acceptance fixtures, with no remaining product-decision placeholder or claim of implemented behavior.
+- The bounded whole-period editing/cancellation rules, unchanged goal/entrant protections and excluded broader edits are explicit, with no claim that a local source branch implements or adopts them.
 - Strict grammar, source/discovery routing, ownership, language/vocabulary and independent material-claim review pass; raw base/head governance results and limitations remain intact.
 - Numerical fixtures are independent calculations rather than assertions copied from a future implementation.
 
@@ -450,6 +457,7 @@ NUMERIC_FIXTURES:
 - Distinct qualifying goal counts 0,1,2,3,4 give exactly 0,150,200,250,300 once per date. Disabled direct policy points do not remove a qualifying policy goal.
 - 1/3 and 2/6 are exactly tied; 1/3 and 333333/1000000 are unequal. Near-equal rows remain distinguishable and use no floating tolerance.
 - Exact totals 10,10,9 rank 1,1,3 without policy/quote/Pyramid/name tie-breakers. Display formatting changes no rank.
+- Whole-period rescore: accepted quantities of 100 and 50 on two contest dates score 150 at unit rate 1; a later eligible rate 2 revision yields 300 for the same facts, never the mixed-rate 200. Disabling that metric yields zero contribution without changing either quantity; re-enabling it at rate 2 restores 300 once.
 
 FUTURE_WORKFLOW_ACCEPTANCE_CRITERIA:
 - A non-Rep Admin can save/reload/review/activate a valid same-agency contest; an Admin+Rep can participate only through an eligible enrolled Rep context. A Rep cannot manage setup or read protected raw Activity through standings.
@@ -459,6 +467,11 @@ FUTURE_WORKFLOW_ACCEPTANCE_CRITERIA:
 - Custom count changes preserve own/Admin scope, full OOO rejection, partial-day editability, prior saved work and exact actor attribution; no future Activity is accepted.
 - Repeat, cancel, navigation, interrupted batch, stale response, conflict, lost acknowledgement and original receipt replay retain the right contest/definition/Rep/date and never duplicate points.
 - One-active activation races are serialized; overlapping scoring windows are rejected. Previous-period grace and the next nonoverlapping period coexist without mixing custom fields or dates.
+- Active scoring revisions preserve original/previous rule versions and frozen goals, preview affected participants/full-period outcomes, require confirmation, revalidate atomically and update all prior in-period contributions/ties uniformly. Stale versions, incomplete previews, missing/nonpositive preserved targets and unsupported date/entrant/field changes reject without partial saves or fresh-goal substitution.
+- Rates-only changes leave saved custom facts, field meanings, original receipts and in-flight recovery valid. Replaying an accepted old command after an edit/deactivation returns its original outcome; an unresolved or incompatible command stays recoverable or truthfully rejects, never silently vanishes or duplicates a quantity.
+- Deactivate of an Upcoming/Active contest is version-aware, confirmed, idempotent and serialized with edits, quantities, activation and finalization. Success frees its slot/overlap reservation without a winner, finalized Results or standings snapshot; failed/pending cancellation does not. Native/custom facts and their definitions/history remain intact, historical corrections retain existing authority, and a new contest cannot inherit old custom quantities.
+- Direct/live/default selections distinguish cancelled from zero/unavailable; no cancelled context exposes a cached official ranking or enters finalization/Results. Ordinary completed contests still finalize; a finalized result cannot be deactivated, deleted or rescored.
+- Requests just before, exactly at and after 00:00 America/Chicago on the calendar day following the inclusive end date, and the later noon cutoff, prove eligible accepted revision selection from immutable authoritative metadata, not request/read clocks or a latest pointer. Late edit/cancellation attempts remain traceable and nonapplied, unknown results reconcile, and delayed finalization preserves the same eligible rules/facts.
 - Chicago midnight, DST, week/month/year boundaries and noon cutoffs use the same agency calendar across Setup, Activity, scoring and Results.
 - Before-lock accepted corrections replace the effective score once. A pre-noon request accepted after lock cannot affect the result. Delayed/repeated finalization produces the same preserved exact result.
 - After-lock standard/custom Activity corrections preserve frozen Results while retaining their operational history. No reopened result is implied.
@@ -467,7 +480,7 @@ FUTURE_WORKFLOW_ACCEPTANCE_CRITERIA:
 - No active contest, no entrants, successful empty data, failed/partial/stale input and absent finalized result render honest distinct states with no synthetic fallback.
 - Populated desktop rendering proves visible point units, exact ties/near-scores, custom columns/details, saved states, keyboard access and concise error/freshness context. No new real users or production seeding are required.
 
-REVIEW_GATE: Dry run, readback, source validation and independent exact-head review prepare the mechanical activation candidate. Publication and normal merge retain their current action-specific authorization. On that approved merge, this ACTIVE source and its scoped routing are adopted without another source-promotion step. The product policies remain unchanged and resolved.
+REVIEW_GATE: Dry run, readback, source validation and independent exact-head review prepare this bounded version 1.1 candidate. Publication and normal merge retain their current action-specific authorization. Its exact owner-approved normal merge adopts the ACTIVE revision and target route without a second mechanical activation step; it supplies no runtime or release approval.
 IMPLEMENTATION_GATE: Only an adopted, routed ACTIVE version and a separate bounded human runtime instruction can authorize implementation. Future runtime validation must prove the complete isolated workflow, not just a leaderboard layout or seeded score table.
 RELEASE_GATE: App publication, normal merge, live effective capability changes and deployment retain their required later decisions. No current source step authorizes actual user testing, production facts, IAM, secrets or assignment changes.
 

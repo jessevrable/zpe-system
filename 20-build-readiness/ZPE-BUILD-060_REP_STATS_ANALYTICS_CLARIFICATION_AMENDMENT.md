@@ -2,9 +2,9 @@ DOC_ID: ZPE-BUILD-060
 DOC_TITLE: Rep Stats Analytics Clarification Amendment
 DOC_TYPE: CHANGE
 STATUS: ACTIVE
-VERSION: 0.5
+VERSION: 0.6
 CREATED_DATE: 2026-06-25
-LAST_UPDATED: 2026-10-29
+LAST_UPDATED: 2026-10-30
 LAST_APPROVED: PENDING
 OWNER: Zimmerman Performance Engine
 
@@ -359,8 +359,9 @@ Rep Stats may be detail-rich and analytics-heavy, but it must remain organized, 
 IDENTITY_RULE:
 Rep Stats must not become Rep Home, Goals, Activity Review, Leaderboard, Reports, Exports, Manager Home, Admin Home, CRM, Allstate integration, formula authority, workflow authority, shared output authority, or implementation authority.
 
----
+SELECTED_ADMIN_STATS_EXCEPTION: After separate adoption and bounded implementation invocation, the existing Stats page also permits a currently verified same-agency ADMIN to select one eligible Rep and consume that Rep's source-defined Stats. Every valid ADMIN sees the selector. An ADMIN with an eligible mapped personal Rep defaults to self; a non-participating ADMIN must explicitly select a verified target before any personal statistics appear. An ordinary REP remains own-only and receives no administrative selector. This is one standard Stats page, not an impersonated session, new Admin dashboard, aggregate view or private-planning consumer.
 
+---
 SECTION_ID: B059_GOALS_PAGE_SEPARATION
 SECTION_TYPE: CONTRACT
 SECTION_SCOPE:
@@ -630,7 +631,7 @@ REPORT_ALIGNED_STATS_SOURCE_CANDIDATE:
 This extension replaces the preceding first-package display/exclusion clauses after source adoption and a separate implementation invocation. The verified owner requested the actual Courtney/Sam August/September team-report statistics and explicitly directed unentered Activity to count as zero in Stats. Parent-verified report extraction supplies the reference structure and methods; this source does not claim that the drafting agent independently inspected the PDFs. COMP-002 owns exact formula/window/population semantics; ACTIVITY-006 owns metric meanings, and B073/B085/B087 plus GOALS-001/TIME-001 preserve input, calendar, goal and lifecycle boundaries. No conversation or source candidate itself approves runtime, publication, merge or deployment.
 
 REPORT_ALIGNED_DISPLAY:
-Expose primary activity/production, conversion/funnel, talk-time efficiency, reported households/bundles, premium/production value, daily performance, ordinary period comparisons and expandable calculation/source evidence as visible personal Stats sections. Promote useful averages and relationships rather than hiding them under dominant totals or Activity/Production tabs. One coordinated selected month/period context governs all sections; current Today/WTD/MTD shortcuts, if retained, cannot drift independently. Historical selected months use their own dated goal and full relevant calendar ranges. Totals and legitimate calculation results remain concise and readable; use tooltips/expandable evidence for formulas, zero-input assumption, dates, capacity, samples and sources. Small reporting coverage remains visible. Stats edits neither official goals nor private planning and gains no selected-Rep or cross-agency analytics scope.
+Expose primary activity/production, conversion/funnel, talk-time efficiency, reported households/bundles, premium/production value, daily performance, ordinary period comparisons and expandable calculation/source evidence as visible personal Stats sections. Promote useful averages and relationships rather than hiding them under dominant totals or Activity/Production tabs. One coordinated selected month/period context governs all sections; current Today/WTD/MTD shortcuts, if retained, cannot drift independently. Historical selected months use their own dated goal and full relevant calendar ranges. Totals and legitimate calculation results remain concise and readable; use tooltips/expandable evidence for formulas, zero-input assumption, dates, capacity, samples and sources. Small reporting coverage remains visible. Stats edits neither official goals nor private planning. The report/formula extension itself grants no selected-Rep authority; the separately adopted selected-ADMIN exception governs only its bounded same-agency consumer, never cross-agency analytics.
 
 REPORT_ZERO_POLICY_AND_ENTERED_DAYS:
 After a successful authoritative Activity read, missing dates and unentered fields contribute zero to Stats; confirmed empty periods display zero totals and zero averages with positive elapsed weighted scheduled capacity. Retain every elapsed eligible date at its working-hours/8 weight, including unentered dates. This statistical policy does not create Activity rows, prove no work/attendance, complete reporting, infer OOO, rewrite history or require explicit-zero/presence metadata. B085's positive-metric entered-day predicate remains unchanged for coverage and median/best-entered-day samples. Failed/loading/unauthorized/invalid or stale reads cannot become successful emptiness. Zero denominators remain not computable; missing official goals, configured zero and read failure stay distinct. The previously proposed field-presence redesign and inferred backfill are excluded.
@@ -639,7 +640,7 @@ REPORT_RELATIONSHIPS_AND_COMPARISON_CONTROLS:
 Use COMP-002's pooled report relationships with distinct policies/items/households and correct currency/talk-hour units. Policy-to-quote is a recorded period ratio, not matched-customer probability, and may exceed 100%. H/B are submitted daily count sums, with no monthly deduplication or inferred bundle qualification; native FS referrals never alias historical Life Leads/Assets Uncovered. Generic halves are 1-15 / 16-end; prior-MTD/full-month windows are explicit. The current team-facing surface defers interactive high/low activity and selected-window concentration. Their COMP-002 pure formulas and tests may remain dormant; they do not require current controls or outputs. No Courtney/Sam threshold becomes a universal goal. Historical missing-input samples differ from the app's new zero policy; do not claim identical historical results. Display sample sizes and coverage. No generated coaching, causal conclusion or predictive insight is adopted.
 
 REPORT_PREMIUM_PRECISION_AND_GOAL_HANDOFF:
-The actual report precision requirement supports a bounded future-entry cents extension under B073 and COMP-002, through existing premium validation, normalization, review and persistence boundaries; it does not require a new field/store or reconstructed historical cents. Existing whole-dollar amounts and prior revisions remain unchanged by release. Selected-month official goal reads reuse dated histories and current own-Rep authority. The shared current-month Home/Stats projected finish expressly changes successful-empty Activity input to zero with valid required goal/calendar and positive capacity, preserving arithmetic and historical pyramid. Stats monthly Current SAI/attainment/remaining also use zero after confirmed empty reads. Unlisted Home pace/needed-rate and planner behavior remain unchanged.
+The actual report precision requirement supports a bounded future-entry cents extension under B073 and COMP-002, through existing premium validation, normalization, review and persistence boundaries; it does not require a new field/store or reconstructed historical cents. Existing whole-dollar amounts and prior revisions remain unchanged by release. Selected-month official goal reads reuse dated histories under current own-Rep authority for personal Stats or the separately adopted B087 selected-ADMIN boundary for its explicit report target; the own-only endpoint/provider remains unchanged. The shared current-month Home/Stats projected finish expressly changes successful-empty Activity input to zero with valid required goal/calendar and positive capacity, preserving arithmetic and historical pyramid. Stats monthly Current SAI/attainment/remaining also use zero after confirmed empty reads. Unlisted Home pace/needed-rate and planner behavior remain unchanged.
 
 REPORT_SCOPE_LIMITS_AND_OOO_HANDOFF:
 This package includes report-style own-Rep month history, comparisons and the exact source-defined statistics, not Reports/Exports authority, customer matching, household identity deduplication, referral qualification, new manual production tracking, YTD expansion, achievements, automatic concentration, agency forecasts, scoring, compensation or security changes. Availability remains a personal calendar declaration, not HR/PTO/payroll approval. B087 separately supplies the minimal requested OOO usability correction with dates, Out all day, Half day, Partial day with blank working-hours input and contextual Full day restoration. The accepted Add weekend day checklist and underlying calendar/audit/conflict rules remain unchanged.
@@ -648,13 +649,12 @@ CURRENT_INTERACTIVE_ANALYSIS_DEFERRAL:
 After adoption of this bounded source amendment and a separate runtime invocation, omit both High / low activity and Selected production window from current team-facing Rep Stats, including an ADMIN's personal Stats. This narrows only the preceding report extension's interactive threshold, outcome-timing and selected-production-window surface. Do not retain those controls, results or dedicated instructions in an ADMIN-only playground, alternate tab, query flag or replacement route. Pure analysis helpers, calculation definitions and isolated tests may remain for later work, without a current UI or new API consumer. Unused control state must not continue supplying hidden user-selected analysis to the page.
 
 PRESERVED_PERSONAL_STATS_SURFACE:
-Retain primary and calculated metrics, daily and clipped weekly breakdowns, median/best-day evidence, official goal benchmarks, ordinary current/prior MTD or full-month comparisons, and first-half/second-half comparisons. Preserve report month selection, readable date context, confirmed Activity refresh/navigation behavior, source evidence, zero/missing-input protections and every existing formula/population. Remove only evidence or guidance dedicated to the deferred interactive panels; do not hide unrelated calculation methods or failure/freshness distinctions. This introduces no selected-Rep or cross-agency Stats authority.
+Retain primary and calculated metrics, daily and clipped weekly breakdowns, median/best-day evidence, official goal benchmarks, ordinary current/prior MTD or full-month comparisons, and first-half/second-half comparisons. Preserve report month selection, readable date context, confirmed Activity refresh/navigation behavior, source evidence, zero/missing-input protections and every existing formula/population. Remove only evidence or guidance dedicated to the deferred interactive panels; do not hide unrelated calculation methods or failure/freshness distinctions. The interactive-analysis deferral itself introduces no selected-Rep authority. The separately adopted SELECTED_ADMIN_STATS_EXCEPTION permits only its explicitly bounded same-agency administrative consumer; no cross-agency authority follows.
 
 FUTURE_ANALYSIS_CONCEPT_ONLY:
 System-observed analysis or reporting is a future product concept requiring its own definition and invocation. This amendment adopts no monitoring, scheduled job, generated insight, notification, automated concentration, coaching, causal conclusion or forecast. It does not replace the removed panels with an automatically running analysis feature.
 
 ---
-
 SECTION_ID: TRUSTED_NUMBERS_SURFACE_BOUNDARY
 SECTION_TYPE: CONTRACT
 SECTION_SCOPE:
@@ -786,8 +786,9 @@ Zero means source-defined zero only, including the express report statistical tr
 PROTECTED_STATE_RULE:
 Freshness labels must preserve source, period, scope, and update context without implying synchronization completion, report readiness, export readiness, leaderboard readiness, compensation readiness, CRM readiness, Allstate readiness, visibility authorization, action authorization, or workflow completion.
 
----
+SELECTED_STATS_CONTEXT: Bind roster eligibility, Activity inputs, dated official goals, selected and comparison calendars/availability/holidays, cached results and asynchronous reads to actor, agency, current capability context, selected Rep and report period. Reject stale or mismatched responses before rendering; an unselected target or failed/denied/incomplete read is not an empty zero report. Preserve the existing period selector, tab memory, formulas, rounding, confirmed-empty zero policy, missing-goal distinction and Activity-to-Stats refresh on route entry and visible return. A Rep selection introduces no new period-reset rule and changes no global personal Home/Goals/planner identity.
 
+---
 SECTION_ID: ADJACENT_PAGE_HANDOFF_BOUNDARY
 SECTION_TYPE: CONTRACT
 SECTION_SCOPE:
@@ -822,13 +823,12 @@ BOUNDARY: Rep Stats is not a Reports/Exports authority source.
 HANDOFF:
 TARGET: Manager or Admin Surfaces
 USE: Future supervisory or administrative context after owning page and authorization source exist.
-BOUNDARY: Rep Stats does not create manager/admin views, cross-rep access, elevated visibility, or elevated action authority.
+BOUNDARY: Except for the separately adopted SELECTED_ADMIN_STATS_EXCEPTION and its existing catalogued, server-verified authority under B087, Rep Stats creates no manager/admin view, cross-rep access or elevated action. The exception supplies read-only selected-Rep analytics, never aggregate Stats, Activity mutation, private planning, report/export or cross-agency authority.
 
 HANDOFF_RULE:
 Handoff labels are source-definition relationships, not implementation navigation, routes, menus, buttons, tabs, links, UI controls, or permissions.
 
 ---
-
 SECTION_ID: EXPLICIT_BLOCKED_BEHAVIOR
 SECTION_TYPE: ANTI_PATTERN
 SECTION_SCOPE:
