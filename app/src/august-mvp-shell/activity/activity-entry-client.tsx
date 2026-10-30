@@ -545,6 +545,7 @@ export function buildActivityDays({
   calendarPresentationAvailable = calendarAvailable,
   monthDate,
   readAvailable = true,
+  readVerificationPending = false,
   rows,
   saveFailedDateKeys,
   unconfirmedDateKeys,
@@ -563,6 +564,7 @@ export function buildActivityDays({
   calendarPresentationAvailable?: boolean;
   monthDate: Date;
   readAvailable?: boolean;
+  readVerificationPending?: boolean;
   rows: readonly ActivityOfficialRow[];
   saveFailedDateKeys: readonly string[];
   unconfirmedDateKeys: readonly string[];
@@ -629,7 +631,7 @@ export function buildActivityDays({
       workingHours: knownCalendarPresentation ? workingHours : undefined,
       isOOO,
       availabilityBlocked: !dateCalendarAvailable,
-      verificationPaused: (!readAvailable || !dateCalendarAvailable) && knownCalendarPresentation && dateAllowed &&
+      verificationPaused: (readAvailable || readVerificationPending) && (!readAvailable || !dateCalendarAvailable) && knownCalendarPresentation && dateAllowed &&
         !isOOO && !isFuture && (administrative || isActivityDateInsideSelfEditWindow(dateKey, today)),
       visibilityProtected: !knownCalendarPresentation || protectedDates.has(dateKey),
       isEditable,
@@ -1851,6 +1853,7 @@ export function ActivityEntryClient() {
             monthDate: selectedMonth,
             readAvailable: !PRODUCTION_ACTIVITY_TRUTH_MODE ||
               (durableStorageStatus.kind === "available" && !refreshing),
+            readVerificationPending: PRODUCTION_ACTIVITY_TRUTH_MODE && durableStorageStatus.kind === "available" && refreshing,
             rows: currentRepRows,
             saveFailedDateKeys,
             unconfirmedDateKeys,

@@ -462,10 +462,11 @@ export function AdminActivityClient() {
       ((drafts[date]?.record.operationOrigin ?? activityOperationOrigin(ownRepId, targetId, date, today)) !== "OWN_REP" ||
         (ownRepository.durableStorageStatus.kind === "available" && isActivityDateInsideSelfEditWindow(date, today))),
     readAvailable: ready && canAmend, calendarAvailable: workingCalendar.status === "ready",
+    readVerificationPending: showVerifiedTarget && loading && canAmend,
     calendarPresentationAvailable: Boolean(workingCalendar.snapshot),
     availability: workingCalendar.snapshot?.availability, holidays: workingCalendar.snapshot?.holidays,
     selectedWorkingDateKeys: workingCalendar.snapshot?.selections.filter((item) => item.selected).map((item) => item.dateKey),
-  }), [monthDate, today, targetId, rows, drafts, recoveryCollisions, ready, canAmend, ownRepId,
+  }), [monthDate, today, targetId, rows, drafts, recoveryCollisions, ready, showVerifiedTarget, loading, canAmend, ownRepId,
     ownRepository.durableStorageStatus.kind, workingCalendar.status, workingCalendar.snapshot, competitionCounts.protectedDates]);
   const selectedDay = days.find((day) => day.dateKey === selectedDate) ?? days.find((day) => day.dateKey === today) ?? days[0];
   const calendarDay = days.find((day) => day.dateKey === calendarDate);
