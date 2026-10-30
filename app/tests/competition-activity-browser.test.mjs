@@ -101,6 +101,24 @@ test("held and lost acknowledgements preserve newer edits and replay the origina
   assert.equal(await evaluate('window.__qa.saves.length'), 0);
   assert.deepEqual(await evaluate('window.__qaRuntimeErrors'), []);
 });
+test("device recovery failure keeps the original uncertain custom save reachable", browserTestOptions, async (t) => {
+  if (!browserPath || typeof WebSocket === "undefined") return t.skip("Requires local browser and Node WebSocket.");
+  const { evaluate } = await launch(await getFixture(), "/?qaLateMonthToday=1", t);
+  await countsReady(evaluate, "2026-10-30");
+  await evaluate(`(()=>{const original=Storage.prototype.setItem;window.__qaRestoreStorage=()=>{Storage.prototype.setItem=original};Storage.prototype.setItem=function(key,value){if(String(key).startsWith("zpe:competition-count-pending:v1:"))throw new DOMException("Synthetic device quota failure","QuotaExceededError");return original.call(this,key,value)};window.__qaCounts.mode="lost-ack";return true;})()`);
+  await setText(evaluate, countSelector("2026-10-30"), "6");
+  await waitFor(evaluate, 'document.querySelector(".activity-calendar-state")?.textContent.includes("recovery is unavailable")&&document.querySelector(".competition-count-recovery")?.textContent.includes("Save unconfirmed")', "storage warning and uncertain command remain visible together");
+  assert.equal(await evaluate('document.querySelector(".competition-count-recovery")?.textContent.includes("Confirm original save")'), true);
+  await evaluate('[...document.querySelectorAll(".competition-count-recovery button")].find(x=>x.textContent==="Confirm original save").click();true');
+  await waitFor(evaluate, '!document.querySelector(".competition-count-recovery")&&document.querySelector(".activity-save-hint")?.textContent.includes("Competition counts saved")', "original receipt confirms despite unavailable device storage");
+  assert.equal(await evaluate('window.__qaCounts.saves.length'), 2);
+  assert.equal(await evaluate('window.__qaCounts.saves[0].commandId===window.__qaCounts.saves[1].commandId'), true);
+  assert.equal(await evaluate('Object.values(window.__qaCounts.rows)[0].version'), 1);
+  assert.equal(await evaluate('window.__qa.saves.length'), 0);
+  assert.deepEqual(await evaluate('window.__qaRuntimeErrors'), []);
+  await evaluate('window.__qaRestoreStorage();true');
+});
+
 test("populated standard Activity keeps OOO custom work locked, partial days editable and keyboard navigation usable", browserTestOptions, async (t) => {
   if (!browserPath || typeof WebSocket === "undefined") return t.skip("Requires local browser and Node WebSocket.");
   const { cdp, evaluate } = await launch(await getFixture(), "/?qaLateMonthToday=1", t);

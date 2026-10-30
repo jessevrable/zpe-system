@@ -380,6 +380,19 @@ test("coverage cannot authorize a different actual Firestore client identity", a
   }
 });
 
+test("the pre-competition B084 coverage cannot certify the extended retained competition stores", async () => {
+  // Exact descriptor digest before B088's new nested stores/writers. Matching
+  // project/database, VERIFIED status and the release pin do not renew coverage.
+  const preCompetitionDigest = "b90cfee347dde69baafda3af53cd31b7fac1a23fe8a73e2a2f00c502e04e4b9a";
+  const current = (await deletionModule).AGENCY_SETUP_DELETION_PROOF_MANIFEST;
+  assert.notEqual(current.descendantManifestDigest, preCompetitionDigest);
+  const store = seed();
+  store.put(PROOF_COVERAGE_PATH, { ...VERIFIED_SYNTHETIC_COVERAGE,
+    descendantManifestDigest: preCompetitionDigest });
+  await assert.rejects(() => (async () => (await service(store)).preview(actor, "user-one", cookie))(),
+    (error: unknown) => (error as { reason?: string }).reason === "PROOF_UNAVAILABLE");
+});
+
 test("missing, duplicate or malformed prelaunch setup audit lineage blocks deletion", async () => {
   for (const alter of [
     (store: FakeStore) => { store.data.delete(at(AGENCY_SETUP_COLLECTIONS.auditEvents, "target-update-3")); },

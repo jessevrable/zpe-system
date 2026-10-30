@@ -350,6 +350,27 @@ test("zero or malformed required official goals block actual activation and reta
   }
 });
 
+test("stored position identity cannot bypass an intentional zero goal through built-in fallback", async () => {
+  const actual = await service;
+  for (const corruptId of [false, true]) {
+    const db = fixture(), positionId = "executive-service-manager";
+    db.put(`${agencyPath}/performancePositions/${positionId}`, { id: corruptId ? "other-position" : positionId,
+      agencyId, name: "Saved zero-goal role", version: 1,
+      history: [{ effectiveMonth: "2026-10", value: { monthlyItems: 40,
+        daily: { calls: 0, talkMinutes: 180, policyQuotes: 5, soldPolicies: 2 } } }] });
+    const id = corruptId ? "corrupt-position-identity" : "canonical-position-zero";
+    const config = definition({ pyramidBonusEnabled: true });
+    await actual.mutateCompetition(admin, { action: "SAVE_DRAFT", contestId: id, commandId: id + "-draft",
+      expectedVersion: null, definition: config }, db.firestore, db.time.toDate());
+    await assert.rejects(actual.mutateCompetition(admin, { action: "ACTIVATE", contestId: id, commandId: id + "-activate",
+      expectedVersion: 1 }, db.firestore, db.time.toDate()), (error: unknown) => Boolean(error && typeof error === "object" &&
+        "reason" in error && error.reason === (corruptId ? "DATA_INVALID" : "GOALS_REQUIRED")));
+    const draft = db.getDocument(`${agencyPath}/competitions/${id}`)!;
+    assert.equal(draft.version, 1); assert.equal(draft.activation, null); assert.deepEqual(draft.definition, config);
+    assert.deepEqual(db.documents(`${agencyPath}/competitions/${id}/baselines`), []);
+  }
+});
+
 test("actual Rep board reads keep daily goals private and reject another Rep or agency context", async () => {
   const db = fixture(), actual = await service;
   // Valid legacy Rep identities may resolve through mappings without optional pointers.

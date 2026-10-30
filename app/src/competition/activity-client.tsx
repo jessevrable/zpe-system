@@ -295,11 +295,13 @@ export function CompetitionCountCell({ model, column, dateKey, editable }: {
 }
 export function CompetitionCountStatus({ model }: { model: CompetitionActivityModel }) {
   if (model.status === "idle") return null;
-  if (model.status !== "ready" || model.message) return <p className="activity-calendar-state" role="status">
+  if (model.status !== "ready") return <p className="activity-calendar-state" role="status">
     <span>{model.message || "Checking competition fields."}</span>{model.status !== "loading" ?
       <button type="button" onClick={() => void model.refresh()}>Refresh competition fields</button> : null}</p>;
-  if (!model.hasPending) return model.lastSaved ? <p className="activity-save-hint" role="status">{model.lastSaved}</p> : null;
-  return <section className="competition-count-recovery" aria-label="Competition count save status">
+  const recoveryWarning = model.message ? <p className="activity-calendar-state" role="status">
+    <span>{model.message}</span><button type="button" onClick={() => void model.refresh()}>Refresh competition fields</button></p> : null;
+  if (!model.hasPending) return <>{recoveryWarning}{model.lastSaved ? <p className="activity-save-hint" role="status">{model.lastSaved}</p> : null}</>;
+  return <>{recoveryWarning}<section className="competition-count-recovery" aria-label="Competition count save status">
     {Object.entries(model.drafts).map(([id, draft]) => <div key={id}>
       <strong>{draft.scope.dateKey}</strong><span role="status">{draft.message ?? (draft.phase === "saving" ? "Saving competition counts…" : "Competition counts pending save")}</span>
       {draft.phase === "uncertain" || draft.phase === "failed" ? <button type="button" onClick={() => void model.retry(id)}>
@@ -309,7 +311,7 @@ export function CompetitionCountStatus({ model }: { model: CompetitionActivityMo
         <button type="button" disabled={model.status !== "ready"} onClick={() => model.resolve(id, "draft")}>Replace with my counts</button></> : null}
       {draft.phase !== "saving" && draft.phase !== "uncertain" ? <button type="button" onClick={() => model.discard(id)}>Discard count changes</button> : null}
     </div>)}
-  </section>;
+  </section></>;
 }
 export function CompetitionCountDayFields({ model, dateKey, editable }: { model: CompetitionActivityModel; dateKey: string; editable: boolean }) {
   const contests = model.snapshot?.contests.filter((c) => dateKey >= c.startDate && dateKey <= c.endDate && c.fields.length);

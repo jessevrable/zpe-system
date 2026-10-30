@@ -18,8 +18,12 @@ export function competitionTechnicalEstimate(definition:CompetitionDefinition) {
   const exact={numerator:"9",denominator:"9"};
   const contributions=rules.map(r=>({metricRuleId:r.id,name:r.name,quantity:Number.MAX_SAFE_INTEGER,mode:r.mode,points:r.points,multiplier:r.multiplier,factor:r.factor,goal:1_000_000,contribution:exact}));
   const dayBytes=bytes({dateKey:"9999-12-31",contributions,bonusEligible:true,goalsHit:4,bonus:exact,total:exact})+2*(exactDigits-1)*(rules.length+2);
-  const metricTotals=Object.fromEntries(rules.map(r=>[r.id,Number.MAX_SAFE_INTEGER]));
-  const personBytes=definition.participantRepIds.reduce((n,id)=>n+bytes({repId:id,displayName:"",rank:1,total:exact,metricTotals,days:[]})+bytes({repId:id,displayName:"",rank:1,total:exact,metricTotals})+4*(exactDigits-1)+days*(dayBytes+2)+256,0);
+  // The scorer retains every configured identity in private period totals,
+  // including disabled/hidden rules. Shared totals retain selected board rules,
+  // independently of whether those rules currently award points.
+  const privateMetricTotals=Object.fromEntries(definition.metrics.map(r=>[r.id,Number.MAX_SAFE_INTEGER]));
+  const sharedMetricTotals=Object.fromEntries(definition.metrics.filter(r=>r.showOnBoard).map(r=>[r.id,Number.MAX_SAFE_INTEGER]));
+  const personBytes=definition.participantRepIds.reduce((n,id)=>n+bytes({repId:id,displayName:"",rank:1,total:exact,metricTotals:privateMetricTotals,days:[]})+bytes({repId:id,displayName:"",rank:1,total:exact,metricTotals:sharedMetricTotals})+4*(exactDigits-1)+days*(dayBytes+2)+256,0);
   return {days,months,estimatedResultBytes:personBytes+bytes(definition.participantRepIds)+4096,activationWrites:definition.participantRepIds.length*3+6};
 }
 export function assertCompetitionTechnicalBudget(definition:CompetitionDefinition,activation?:CompetitionActivation,baselines:CompetitionBaseline[]=[]) {

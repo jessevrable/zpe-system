@@ -105,8 +105,8 @@ async function captureActivation(tx:Transaction,db:Firestore,actor:CompetitionAc
   const selected=definition.participantRepIds.map(id=>eligible.find(r=>r.id===id));if(selected.some(r=>!r))throw new CompetitionError("INVALID",["Refresh participants: one or more Reps are no longer eligible."]);
   if(definition.pyramidBonusEnabled&&selected.some(r=>!r||!isCalendarDateKey(r.hireDate)))throw new CompetitionError("INVALID",["A valid Rep start date is required for Pyramid eligibility."]);
   const positionDocs=await tx.get(c.positions);
-  for(const doc of positionDocs.docs){const p=doc.data();if(p.agencyId!==actor.agencyId||typeof p.name!=="string"||!p.name.trim()||!Array.isArray(p.history)||p.history.some((entry:unknown)=>!object(entry)||typeof entry.effectiveMonth!=="string"||!isMonthKey(entry.effectiveMonth)||!object(entry.value)||!nonNegativeItems(entry.value.monthlyItems)||!validDaily(entry.value.daily)))throw new CompetitionError("DATA_INVALID");}
-  const saved=positionDocs.docs.map(doc=>({id:doc.id,...doc.data()} as PerformancePosition));
+  for(const doc of positionDocs.docs){const p=doc.data();if((p.id!==undefined&&p.id!==doc.id)||p.agencyId!==actor.agencyId||typeof p.name!=="string"||!p.name.trim()||!Array.isArray(p.history)||p.history.some((entry:unknown)=>!object(entry)||typeof entry.effectiveMonth!=="string"||!isMonthKey(entry.effectiveMonth)||!object(entry.value)||!nonNegativeItems(entry.value.monthlyItems)||!validDaily(entry.value.daily)))throw new CompetitionError("DATA_INVALID");}
+  const saved=positionDocs.docs.map(doc=>({...doc.data(),id:doc.id} as PerformancePosition));
   for(const p of saved)if(!Number.isSafeInteger(p.version)||!Array.isArray(p.history))throw new CompetitionError("DATA_INVALID");
   const positions=[...DEFAULT_POSITIONS.filter(p=>!saved.some(s=>s.id===p.id)),...saved];
   const holidaysSnapshot=await tx.get(c.holidays.where(FieldPath.documentId(),">=",definition.startDate).where(FieldPath.documentId(),"<=",definition.endDate));

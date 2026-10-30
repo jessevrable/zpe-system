@@ -217,6 +217,8 @@ function CompetitionWorkspace({ mode, actor }: { mode: Mode; actor: { agencyId: 
     typeof window === "undefined" ? undefined : new URLSearchParams(window.location.search).get("contestId") ?? undefined);
   const [repId, setRepId] = useState<string | undefined>(), [loading, setLoading] = useState(true), [error, setError] = useState<string | null>(null);
   const [managementPending, setManagementPending] = useState(false);
+  const [detailRecovery, setDetailRecovery] = useState(false);
+  const [accessDenied, setAccessDenied] = useState(false);
   const generation = useRef(0), mounted = useRef(true);
   const refresh = useCallback(async () => {
     const request = ++generation.current; setLoading(true);
@@ -224,9 +226,15 @@ function CompetitionWorkspace({ mode, actor }: { mode: Mode; actor: { agencyId: 
       const next = await loadCompetition(selection === "new" ? undefined : selection, repId);
       if (!mounted.current || generation.current !== request) return;
       if (next.agencyId !== actor.agencyId || next.userId !== actor.id) throw new Error("Competition context changed. Reload the page.");
-      setSnapshot(next); setError(null);
+      setSnapshot(next); setError(null); setAccessDenied(false);
     } catch (failure) { if (mounted.current && generation.current === request) {
       if (failure instanceof CompetitionApiError && ["FORBIDDEN", "NOT_FOUND"].includes(failure.reason)) setSnapshot(null);
+      if (failure instanceof CompetitionApiError && failure.reason === "FORBIDDEN" && repId) {
+        // A selected Rep may lose eligibility between the chooser and the protected read.
+        // Retry the base board once, with no selected target; a base denial never loops.
+        setDetailRecovery(true); setRepId(undefined);
+      }
+      if (failure instanceof CompetitionApiError && failure.reason === "FORBIDDEN" && !repId) setAccessDenied(true);
       setError(message(failure));
     } }
     finally { if (mounted.current && generation.current === request) setLoading(false); }
@@ -234,19 +242,19 @@ function CompetitionWorkspace({ mode, actor }: { mode: Mode; actor: { agencyId: 
   const invalidate = useCallback(() => { mounted.current = false; generation.current++; }, []);
   useEffect(() => { mounted.current = true; queueMicrotask(() => { if (mounted.current) void refresh(); }); return invalidate; }, [invalidate, refresh]);
   useEffect(() => {
-    function focus() { if (!managementPending && document.visibilityState !== "hidden") void refresh(); }
+    function focus() { if (!managementPending && !accessDenied && document.visibilityState !== "hidden") void refresh(); }
     window.addEventListener("focus", focus); window.addEventListener(COMPETITION_CHANGED, focus);
     const timer = mode === "leaderboard" ? window.setInterval(focus, 30000) : undefined;
     return () => { window.removeEventListener("focus", focus); window.removeEventListener(COMPETITION_CHANGED, focus); if (timer) window.clearInterval(timer); };
-  }, [managementPending, mode, refresh]);
+  }, [accessDenied, managementPending, mode, refresh]);
   function choose(id: string) {
     if (!requestPerformanceDeparture()) return;
     if (id !== selection) { setSnapshot(null); setLoading(true); }
-    setRepId(undefined); setSelection(id);
+    setDetailRecovery(false); setRepId(undefined); setSelection(id);
   }
   function confirmed(id: string) {
     // An accepted write invalidates the old saved version. Never relabel that old form as the new saved truth.
-    setSnapshot(null); setLoading(true); setRepId(undefined); setSelection(id);
+    setSnapshot(null); setLoading(true); setDetailRecovery(false); setRepId(undefined); setSelection(id);
     if (id === selection) void refresh();
   }
   const detail = snapshot?.selected ?? null;
@@ -254,6 +262,7 @@ function CompetitionWorkspace({ mode, actor }: { mode: Mode; actor: { agencyId: 
   const finalized = snapshot?.contests.filter((contest) => contest.state === "FINALIZED") ?? [];
   const selectedIsFinalized = detail?.summary.state === "FINALIZED";
   const displayDetail = mode === "results" ? selectedIsFinalized ? detail : null : mode === "leaderboard" && (selectedIsFinalized || detail?.summary.state === "DRAFT") ? null : detail;
+  const privateRows = displayDetail?.board.rows.filter((row) => snapshot?.eligibleReps.some((rep) => rep.id === row.repId)) ?? [];
   const showNew = mode === "setup" && (selection === "new" || snapshot && !snapshot.contests.length);
   return <div className="competition" aria-busy={loading}>
     <div className="competition__toolbar"><label>Competition<select aria-label="Competition" disabled={managementPending || loading && !snapshot} value={showNew ? "new" : displayDetail?.summary.id ?? ""} onChange={(event) => choose(event.target.value)}>
@@ -263,6 +272,7 @@ function CompetitionWorkspace({ mode, actor }: { mode: Mode; actor: { agencyId: 
         {mode !== "setup" && snapshot?.isAdmin ? <CompetitionLink className="competition__button" href="/competition-setup">Competition Setup</CompetitionLink> : null}
         {mode !== "leaderboard" ? <CompetitionLink className="competition__button" href="/leaderboard">Live Leaderboard</CompetitionLink> : null}</div></div>
     {error ? <Notice error><p>{snapshot ? "Previously loaded scores may be stale. " : ""}{error}</p><Button onClick={() => void refresh()} type="button">Try again</Button></Notice> : null}
+    {detailRecovery && !repId && snapshot?.isAdmin ? <Notice>The selected Rep’s daily detail is unavailable. Standings remain available.</Notice> : null}
     {!snapshot ? !error ? <p role="status">Loading competition…</p> : null : <>
       {mode === "setup" && !snapshot.isAdmin ? <Notice error>Admin access is required for Competition Setup.</Notice> : showNew || mode === "setup" && displayDetail?.summary.state === "DRAFT" ?
         <CompetitionEditor key={`${actor.id}:${showNew ? "new" : displayDetail?.summary.id}:${showNew ? 0 : displayDetail?.summary.version}`} snapshot={snapshot} detail={showNew ? null : displayDetail} onConfirmed={confirmed} onPending={setManagementPending} /> : displayDetail ? <>
@@ -280,7 +290,10 @@ function CompetitionWorkspace({ mode, actor }: { mode: Mode; actor: { agencyId: 
                 {displayDetail.excludedParticipantRepIds.includes(participant.repId) ? " · excluded before start" : ""}</li>)}</ul></details>
           </section>
           {snapshot.isAdmin && mode === "setup" && displayDetail.summary.state === "AWAITING_FINALIZATION" ? <FinalizeAction detail={displayDetail} onConfirmed={confirmed} onPending={setManagementPending} /> : null}
-          {snapshot.isAdmin && displayDetail.board.rows.length ? <label>Score detail for<select value={repId ?? snapshot.ownRepId ?? ""} onChange={(event) => { setSnapshot(null); setLoading(true); setRepId(event.target.value || undefined); }}><option value="">Select a Rep</option>{displayDetail.board.rows.map((row) => <option key={row.repId} value={row.repId}>{row.displayName}</option>)}</select></label> : null}
+          {snapshot.isAdmin && privateRows.length ? <label>Score detail for<select disabled={managementPending || loading} value={repId ?? (privateRows.some((row) => row.repId === snapshot.ownRepId) ? snapshot.ownRepId! : "")} onChange={(event) => {
+            if (!requestPerformanceDeparture()) return;
+            setSnapshot(null); setLoading(true); setDetailRecovery(false); setRepId(event.target.value || undefined);
+          }}><option value="">Select a Rep</option>{privateRows.map((row) => <option key={row.repId} value={row.repId}>{row.displayName}</option>)}</select></label> : null}
           {displayDetail.breakdown ? <section className="competition__panel"><Breakdown score={displayDetail.breakdown} /><GoalsContext goals={displayDetail.goals} /></section> : null}
         </> : <section className="competition__panel competition__empty"><h2>{mode === "results" ? "No result selected" : "No active competition"}</h2>
           <p>{mode === "results" ? "Open the result from its competition context." : "A competition will appear here once an Admin activates it."}</p>

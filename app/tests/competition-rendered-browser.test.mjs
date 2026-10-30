@@ -32,7 +32,7 @@ const active={id:'active',name:definition.name,startDate:definition.startDate,en
 const ended={...active,id:'ended',name:'Completed October Sprint',startDate:'2026-10-19',endDate:'2026-10-25',state:'AWAITING_FINALIZATION',version:3,cutoffAt:'2026-10-26T17:00:00.000Z'};
 const finished={...ended,id:'finished',name:'September Team Sprint',startDate:'2026-09-21',endDate:'2026-09-27',state:'FINALIZED',version:4,cutoffAt:'2026-09-28T17:00:00.000Z',hasResult:true};
 const summaryMap=new Map([active,ended,finished].map(c=>[c.id,c]));const definitions=new Map([...summaryMap].map(([id,c])=>[id,{...definition,name:c.name,startDate:c.startDate,endDate:c.endDate}]));
-window.__competitionQA={errors:[],requests:[],navigations:[],applied:0,failRead:scenario==='offline',lostAck:false,forceConflict:false,forceGoals:false,confirm:true,
+window.__competitionQA={errors:[],requests:[],navigations:[],applied:0,failRead:scenario==='offline',lostAck:false,forceConflict:false,forceGoals:false,confirm:true,inactiveRepIds:scenario==='retainedInactive'?['lee']:[],
  context:{role:scenario==='rep'?'REP':'ADMIN',scope:scenario==='rep'?'OWN_REP':'AGENCY',capabilities:scenario==='rep'?['VIEW_LEADERBOARD','VIEW_COMPETITION_STANDINGS']:['VIEW_COMPETITION_SETUP','MANAGE_COMPETITION_SETUP','VIEW_REP_ACTIVITY','AMEND_ACTIVITY'],
  user:{id:scenario==='rep'?'user-sam':'admin',agencyId:'agency',displayName:'Jesse',email:'admin@example.com'},...(scenario==='rep'?{rep:{id:'sam',displayName:'Sam Carter'}}:{repParticipation:false})}};
 window.confirm=()=>window.__competitionQA.confirm;
@@ -58,12 +58,13 @@ window.fetch=async(input,init={})=>{
  if(q.forbidRead)return json({ok:false,reason:'FORBIDDEN',message:'Access removed.'},403);
  if(q.failRead)return json({ok:false,reason:'UNAVAILABLE',message:'Synthetic read unavailable.'},503);
  const isAdmin=q.context.role==='ADMIN',contests=[...summaryMap.values()].filter(c=>isAdmin||c.state!=='DRAFT');
+ if(isAdmin&&q.inactiveRepIds.includes(url.searchParams.get('repId')))return json({ok:false,reason:'FORBIDDEN',message:'Selected Rep is unavailable.'},403);
  const id=url.searchParams.get('contestId')||'active',summary=summaryMap.get(id);
  const repId=isAdmin?(url.searchParams.get('repId')||null):'sam';
  const visibleRows=scenario==='zero'||scenario==='empty'?rows.map(r=>({...r,rank:1,total:{numerator:'0',denominator:'1'},metricTotals:{}})):rows;
  const board={status:scenario==='invalid'?'NOT_COMPUTABLE':'COMPUTABLE',rows:scenario==='invalid'?[]:visibleRows,issues:scenario==='invalid'?['Required frozen goal context is unavailable.']:[],asOf:'2026-10-30T18:05:00.000Z',hasAcceptedInputs:scenario!=='empty'};
  const selected=summary?{summary,definition:definitions.get(id),participants:reps.map(rep=>({repId:rep.id,displayName:rep.displayName})),board,breakdown:repId?breakdown(repId):null,goals:repId?[{repId,monthKey:'2026-10',targets:{CALLS:100,TALK_TIME_MINUTES:180,POLICY_QUOTES:5,SOLD_POLICIES:2},provenance:'Individual override · version 3; position defaults · version 2.'}]:[],excludedParticipantRepIds:[],result:summary.hasResult?{finalizedAt:'2026-10-30T18:00:00.000Z',cutoffAt:summary.cutoffAt,board}:null}:null;
- return json({ok:true,snapshot:{agencyId:q.context.user.agencyId,userId:q.context.user.id,ownRepId:isAdmin?null:'sam',isAdmin,today:'2026-10-30',eligibleReps:isAdmin?reps:[],contests,selected}});
+ return json({ok:true,snapshot:{agencyId:q.context.user.agencyId,userId:q.context.user.id,ownRepId:isAdmin?null:'sam',isAdmin,today:'2026-10-30',eligibleReps:isAdmin?reps.filter(rep=>!q.inactiveRepIds.includes(rep.id)):[],contests,selected}});
 };
 function Root(){const [view,setView]=useState(query.get('view')||'setup');useEffect(()=>{window.__competitionQA.navigate=(href)=>{window.__competitionQA.navigations.push(href);history.pushState({},'',href);setView(href.startsWith('/competition-results')?'results':href.startsWith('/competition-setup')?'setup':'leaderboard')};},[]);
  return React.createElement(PerformanceDraftProvider,null,view==='leaderboard'?React.createElement('main',{className:'august-shell'},React.createElement('div',{className:'august-shell__inner'},React.createElement('header',{className:'august-topbar'},React.createElement(SurfaceBrand),React.createElement(SurfaceNavigation,{activeId:'leaderboard'})),React.createElement('section',{className:'august-hero'},React.createElement('h1',null,'Leaderboard')),React.createElement(CompetitionPanel,{mode:'leaderboard'}))):React.createElement(CompetitionPage,{mode:view}));}
@@ -188,8 +189,17 @@ test("Leaderboard renders exact ties, distinguishing fractions, selected columns
   await cdp("Emulation.setDeviceMetricsOverride", { width: 1440, height: 1000, deviceScaleFactor: 1, mobile: false }); await screenshot(cdp, "leaderboard-breakdown-1440.png");
   await evaluate("document.querySelector('.competition__exact summary').focus();true");
   assert.notEqual(await evaluate("getComputedStyle(document.activeElement).outlineStyle"), "none");
+  const beforeDenial = await evaluate("window.__competitionQA.requests.filter(r=>r.method==='GET').length");
   await evaluate("window.__competitionQA.forbidRead=true;true"); await evaluate(clickText("Refresh"));
-  await wait("document.body.innerText.includes('Access removed.')"); assert.equal(await evaluate("Boolean(document.querySelector('.competition__board'))"), false);
+  await wait(`document.body.innerText.includes('Access removed.')&&document.querySelector('.competition').getAttribute('aria-busy')==='false'&&window.__competitionQA.requests.filter(r=>r.method==='GET').length>=${beforeDenial + 2}`);
+  assert.equal(await evaluate("Boolean(document.querySelector('.competition__board'))"), false);
+  assert.equal(await evaluate("window.__competitionQA.requests.filter(r=>r.method==='GET').length"), beforeDenial + 2);
+  assert.equal(await evaluate("window.__competitionQA.requests.filter(r=>r.method==='GET').at(-1).url.includes('repId=')"), false);
+  await evaluate("window.dispatchEvent(new Event('focus'));new Promise(resolve=>setTimeout(resolve,100))");
+  assert.equal(await evaluate("window.__competitionQA.requests.filter(r=>r.method==='GET').length"), beforeDenial + 2);
+  await evaluate(clickText("Try again"));
+  await wait(`window.__competitionQA.requests.filter(r=>r.method==='GET').length===${beforeDenial + 3}&&document.querySelector('.competition').getAttribute('aria-busy')==='false'`);
+  assert.equal(await evaluate("window.__competitionQA.requests.filter(r=>r.method==='GET').at(-1).url.includes('repId=')"), false);
   assert.deepEqual(await evaluate("window.__competitionQA.errors"), []);
 });
 
@@ -224,13 +234,23 @@ test("Setup cancellation retains a scoped draft and goal-validation errors prese
 test("Admin finalization opens separate preserved Results and never edits an activated definition", browserOptions, async (t) => {
   if (!browserReady(t)) return; const { evaluate, wait, cdp } = await launch("setup", t);
   await evaluate(selectValue('select[aria-label="Competition"]', "ended")); await wait("document.body.innerText.includes('Finalize results')");
-  assert.equal(await evaluate("Boolean(document.querySelector('form'))"), false); await evaluate(clickText("Finalize results"));
+  assert.equal(await evaluate("Boolean(document.querySelector('form'))"), false);
+  await evaluate("window.__competitionQA.lostAck=true;true"); await evaluate(clickText("Finalize results"));
+  await wait("document.body.innerText.includes('Check original finalization')");
+  assert.equal(await evaluate("document.querySelector('.competition > label select').disabled"), true);
+  const pendingReadCount = await evaluate("window.__competitionQA.requests.filter(r=>r.method==='GET').length");
+  await evaluate(selectValue('.competition > label select', "sam"));
+  assert.equal(await evaluate("window.__competitionQA.requests.filter(r=>r.method==='GET').length"), pendingReadCount);
+  assert.equal(await evaluate("document.body.innerText.includes('Check original finalization')"), true);
+  await evaluate(clickText("Check original finalization"));
   await wait("document.body.innerText.includes('View final results')"); await evaluate(clickText("View final results"));
   await wait("document.querySelector('h1')?.textContent==='Competition Results'&&document.body.innerText.includes('Finalized Oct')");
   assert.equal(await evaluate("Boolean(document.querySelector('form'))"), false);
   assert.equal(await evaluate("[...document.querySelectorAll('button')].some(e=>/Activate competition|Finalize results|Save draft/.test(e.textContent))"), false);
   await cdp("Emulation.setDeviceMetricsOverride", { width: 1440, height: 1000, deviceScaleFactor: 1, mobile: false }); await screenshot(cdp, "results-1440.png");
   assert.deepEqual(await evaluate("window.__competitionQA.errors"), []);
+  const commands = await evaluate("window.__competitionQA.requests.filter(r=>r.method==='POST'&&r.command.action==='FINALIZE').map(r=>r.command)");
+  assert.equal(commands.length, 2); assert.deepEqual(commands[0], commands[1]); assert.equal(await evaluate("window.__competitionQA.applied"), 1);
 });
 
 test("Read failures and invalid scores stay distinct from a complete zero board", browserOptions, async (t) => {
@@ -252,4 +272,27 @@ test("Rep Setup is denied while own score detail remains available without an Ad
   assert.equal(await own.evaluate("document.body.innerText.includes('Sam Carter · daily score detail')"), true);
   assert.equal(await own.evaluate("document.body.innerText.includes('Score detail for')"), false);
   assert.equal(await own.evaluate("document.querySelectorAll('.competition__own-row').length"), 1);
+});
+
+test("Retained inactive placement is preserved while private detail choices and a mid-selection denial recover safely", browserOptions, async (t) => {
+  if (!browserReady(t)) return;
+  const retained = await launch("leaderboard", t, "retainedInactive");
+  assert.equal(await retained.evaluate("[...document.querySelectorAll('.competition__board tbody tr')].some(row=>row.cells[1].textContent.includes('Lee Morgan'))"), true);
+  assert.equal(await retained.evaluate("[...document.querySelectorAll('.competition > label select option')].some(option=>option.value==='lee')"), false);
+  await retained.cdp("Emulation.setDeviceMetricsOverride", { width: 1440, height: 980, deviceScaleFactor: 1, mobile: false });
+  await screenshot(retained.cdp, "leaderboard-inactive-retained-1440.png");
+  const race = await launch("leaderboard", t);
+  const before = await race.evaluate("window.__competitionQA.requests.filter(r=>r.method==='GET').length");
+  await race.evaluate("window.__competitionQA.inactiveRepIds=['sam'];true");
+  await race.evaluate(selectValue('.competition > label select', "sam"));
+  await race.wait("document.body.innerText.includes('daily detail is unavailable. Standings remain available.')&&Boolean(document.querySelector('.competition__board'))");
+  assert.equal(await race.evaluate("[...document.querySelectorAll('.competition__board tbody tr')].some(row=>row.cells[1].textContent.includes('Sam Carter'))"), true);
+  assert.equal(await race.evaluate("[...document.querySelectorAll('.competition > label select option')].some(option=>option.value==='sam')"), false);
+  assert.equal(await race.evaluate("document.querySelector('.competition > label select').value"), "");
+  assert.equal(await race.evaluate("window.__competitionQA.requests.filter(r=>r.method==='GET').length"), before + 2);
+  assert.equal(await race.evaluate("window.__competitionQA.requests.filter(r=>r.method==='GET').at(-1).url.includes('repId=')"), false);
+  assert.equal(await race.evaluate("document.body.innerText.includes('Sam Carter · daily score detail')"), false);
+  assert.deepEqual(await race.evaluate("window.__competitionQA.errors"), []);
+  await race.cdp("Emulation.setDeviceMetricsOverride", { width: 1440, height: 980, deviceScaleFactor: 1, mobile: false });
+  await screenshot(race.cdp, "leaderboard-detail-recovered-1440.png");
 });
