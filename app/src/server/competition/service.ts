@@ -262,7 +262,7 @@ async function excludedBeforeStart(tx:Transaction,db:Firestore,actor:Competition
 function parseCountRow(data:DocumentData,contest:StoredCompetition,repId:string,dateKey:string):CompetitionCountRow {
   const fields=contest.definition.metrics.filter(m=>m.kind==="CUSTOM"&&m.enabled).map(m=>m.id);
   if(data.agencyId!==contest.agencyId||data.repId!==repId||data.contestId!==contest.id||data.definitionVersion!==contest.definitionVersion||data.dateKey!==dateKey||!validVersion(data.version)||!object(data.counts)||
-    Object.keys(data.counts).some(k=>!fields.includes(k))||Object.values(data.counts).some(q=>typeof q!=="number"||!Number.isSafeInteger(q)||q<0))throw new CompetitionError("DATA_INVALID");
+    fields.some(k=>!(k in data.counts))||Object.keys(data.counts).some(k=>!fields.includes(k))||Object.values(data.counts).some(q=>typeof q!=="number"||!Number.isSafeInteger(q)||q<0))throw new CompetitionError("DATA_INVALID");
   return {contestId:contest.id,definitionVersion:data.definitionVersion,dateKey,counts:data.counts as Record<string,number>,version:data.version};
 }
 export async function readCompetitionActivity(actor:CompetitionActor,monthKey:string,targetRepId?:string,db=getFirebaseAdminFirestore(),now=new Date()):Promise<CompetitionActivitySnapshot> {

@@ -61,6 +61,31 @@ function definition(overrides: Partial<CompetitionDefinition> = {}): Competition
 }
 const customRule = { id: "appointments", kind: "CUSTOM" as const, name: "Appointments", definition: "Appointments set",
   mode: "UNIT" as const, points: "10", multiplier: "1", factor: "1", enabled: true, showOnBoard: true };
+
+test("incomplete persisted custom batches are invalid reads rather than confirmed missing-field zeroes", async () => {
+  const actual = await service;
+  for (const target of ["row", "journal"] as const) for (const partial of [{}, { appointments: 2 }]) {
+    const db = fixture();
+    const contest = await saveAndActivate(db, definition({ metrics: [customRule,
+      { ...customRule, id: "contacts", name: "Contacts", definition: "Contacts reached" }] }));
+    await actual.mutateCompetitionCounts(admin, { action: "SAVE_COUNTS", contestId: contest.id,
+      definitionVersion: contest.definitionVersion, commandId: "complete-original-batch", repId,
+      dateKey: "2026-10-26", counts: { appointments: 2, contacts: 1 }, expectedVersion: null }, db.firestore, db.time.toDate());
+    if (target === "row") {
+      const saved = db.documents(`${agencyPath}/competitions/${contest.id}/counts`)[0];
+      assert.ok(saved);
+      db.put(saved.path, { ...saved.value, counts: partial });
+      await assert.rejects(actual.readCompetitionActivity(admin, "2026-10", repId, db.firestore, db.time.toDate()),
+        (error: unknown) => Boolean(error && typeof error === "object" && "reason" in error && error.reason === "DATA_INVALID"));
+    } else {
+      const event = db.documents(`${agencyPath}/competitionInputJournal`).find(row => row.value.kind === "CUSTOM_COUNT");
+      assert.ok(event);
+      db.put(event.path, { ...event.value, value: { ...(event.value.value as SyntheticDocument), counts: partial } });
+      await assert.rejects(actual.readCompetitions(admin, contest.id, undefined, db.firestore, db.time.toDate()),
+        (error: unknown) => Boolean(error && typeof error === "object" && "reason" in error && error.reason === "DATA_INVALID"));
+    }
+  }
+});
 function versionOf(result: { version?: number }): number {
   assert.ok(typeof result.version === "number" && Number.isSafeInteger(result.version));
   return result.version;

@@ -85,6 +85,20 @@ export function purgeCountDraftsForActor(storage: CountStorage, agencyId: string
     } catch { storage.removeItem(key); }
   }
 }
+/** Confirmed authority loss clears only the context the server rejected. Keys
+ * carry the scope so purging never needs to trust or read an old record body. */
+export function purgeCountDraftsForScope(storage: CountStorage,
+  scope: Pick<CountScope, "agencyId" | "userId" | "repId" | "monthKey"> & Partial<CountScope>): void {
+  const expected = [scope.agencyId, scope.userId, scope.repId, scope.monthKey, scope.contestId,
+    scope.definitionVersion, scope.dateKey, scope.operationOrigin];
+  for (let i = storage.length - 1; i >= 0; i--) {
+    const key = storage.key(i); if (!key?.startsWith(prefix)) continue;
+    let parts: unknown;
+    try { parts = JSON.parse(decodeURIComponent(key.slice(prefix.length))); } catch { continue; }
+    if (Array.isArray(parts) && parts.length === expected.length &&
+      expected.every((value, index) => value === undefined || parts[index] === value)) storage.removeItem(key);
+  }
+}
 /** Acknowledgement applies only to the captured request; later edits remain pending. */
 export function reconcileCountAcknowledgement(current: CountDraft, commandId: string, accepted: Record<string, number>,
   version: number, nextCommandId: string): CountDraft | undefined {

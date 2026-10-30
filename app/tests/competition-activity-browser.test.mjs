@@ -119,6 +119,54 @@ test("device recovery failure keeps the original uncertain custom save reachable
   await evaluate('window.__qaRestoreStorage();true');
 });
 
+test("confirmed custom read revocation purges its scope and fences a late accepted acknowledgement", browserTestOptions, async (t) => {
+  if (!browserPath || typeof WebSocket === "undefined") return t.skip("Requires local browser and Node WebSocket.");
+  const { evaluate } = await launch(await getFixture(), "/?qaLateMonthToday=1", t);
+  await countsReady(evaluate, "2026-10-30");
+  await evaluate('window.__qaCounts.mode="hold";true');
+  await setText(evaluate, countSelector("2026-10-30"), "6");
+  await waitFor(evaluate, 'typeof window.__qaCounts.release==="function"', "captured original request is held");
+  await evaluate(`(()=>{const prefix="zpe:competition-count-pending:v1:";const key=Object.keys(localStorage).find(k=>k.startsWith(prefix));const original=JSON.parse(localStorage.getItem(key));const other={...original,scope:{...original.scope,monthKey:"2026-09",dateKey:"2026-09-29"},phase:"uncertain",commandId:"other-month-original"};const s=other.scope;window.__qaOtherCountKey=prefix+encodeURIComponent(JSON.stringify([s.agencyId,s.userId,s.repId,s.monthKey,s.contestId,s.definitionVersion,s.dateKey,s.operationOrigin]));localStorage.setItem(window.__qaOtherCountKey,JSON.stringify(other));const fetcher=window.__qaFetchCounts;window.__qaRestoreCountFetch=()=>{window.__qaFetchCounts=fetcher};window.__qaFetchCounts=async(url,options)=>!options?.method||options.method==="GET"?new Response(JSON.stringify({ok:false,reason:"FORBIDDEN",message:"Fixture read access revoked"}),{status:403,headers:{"Content-Type":"application/json"}}):fetcher(url,options);const setter=Storage.prototype.setItem;window.__qaRestoreRevokedStorage=()=>{Storage.prototype.setItem=setter};Storage.prototype.setItem=function(key,value){if(String(key).startsWith(prefix))throw new DOMException("Synthetic recovery quota","QuotaExceededError");return setter.call(this,key,value)};return true;})()`);
+  await setText(evaluate, countSelector("2026-10-30"), "7");
+  await waitFor(evaluate, 'document.querySelector(".activity-calendar-state")?.textContent.includes("recovery is unavailable")', "device warning exposes explicit refresh while a request is held");
+  await evaluate('[...document.querySelectorAll(".activity-calendar-state button")].find(x=>x.textContent==="Refresh competition fields").click();true');
+  await waitFor(evaluate, 'document.body.textContent.includes("Fixture read access revoked")&&!document.querySelector(".competition-count-input")', "confirmed read revocation protects the context");
+  assert.equal(await evaluate('Object.keys(localStorage).filter(k=>k.startsWith("zpe:competition-count-pending:v1:")&&k!==window.__qaOtherCountKey).length'), 0);
+  assert.equal(await evaluate('localStorage.getItem(window.__qaOtherCountKey)!==null'), true);
+  await evaluate('window.__qaCounts.mode="success";window.__qaCounts.release();true');
+  await waitFor(evaluate, 'Object.values(window.__qaCounts.rows)[0]?.counts.contacts===6', "original response is delivered late");
+  assert.equal(await evaluate('document.querySelector(".competition-count-input")===null'), true, "A late acknowledgement cannot restore revoked private context");
+  await evaluate('window.__qaRestoreRevokedStorage();window.__qaRestoreCountFetch();window.dispatchEvent(new Event("focus"));true');
+  await countsReady(evaluate, "2026-10-30");
+  assert.equal(await evaluate(`document.querySelector(${JSON.stringify(countSelector("2026-10-30"))}).value`), "6");
+  assert.equal(await evaluate('document.querySelector(".competition-count-recovery")===null'), true);
+  assert.equal(await evaluate('window.__qaCounts.saves.length'), 1, "Reauthorization reads accepted truth without restoring a purged pending command");
+});
+
+test("confirmed custom write revocation purges only the rejected date command", browserTestOptions, async (t) => {
+  if (!browserPath || typeof WebSocket === "undefined") return t.skip("Requires local browser and Node WebSocket.");
+  const { evaluate } = await launch(await getFixture(), "/?qaLateMonthToday=1", t);
+  await countsReady(evaluate, "2026-10-30");
+  await evaluate(`(()=>{const fetcher=window.__qaFetchCounts;window.__qaFetchCounts=async(url,options)=>{if(options?.method==="POST"){await new Promise(resolve=>window.__qaReleaseDeniedCount=resolve);return new Response(JSON.stringify({ok:false,reason:"FORBIDDEN",message:"Fixture write access revoked",receiptOutcome:"NOT_ACCEPTED"}),{status:403,headers:{"Content-Type":"application/json"}})}const response=await fetcher(url,options);if(window.__qaHoldLateRead)await new Promise(resolve=>window.__qaReleaseLateRead=resolve);return response};return true;})()`);
+  await setText(evaluate, countSelector("2026-10-30"), "3");
+  await waitFor(evaluate, 'typeof window.__qaReleaseDeniedCount==="function"', "write authority result is held");
+  await evaluate(`(()=>{const prefix="zpe:competition-count-pending:v1:";window.__qaRejectedCountKey=Object.keys(localStorage).find(k=>k.startsWith(prefix));const original=JSON.parse(localStorage.getItem(window.__qaRejectedCountKey));const other={...original,scope:{...original.scope,dateKey:"2026-10-29"},phase:"uncertain",commandId:"other-date-original"};const s=other.scope;window.__qaOtherCountKey=prefix+encodeURIComponent(JSON.stringify([s.agencyId,s.userId,s.repId,s.monthKey,s.contestId,s.definitionVersion,s.dateKey,s.operationOrigin]));localStorage.setItem(window.__qaOtherCountKey,JSON.stringify(other));window.__qaHoldLateRead=true;const setter=Storage.prototype.setItem;window.__qaRestoreRevokedStorage=()=>{Storage.prototype.setItem=setter};Storage.prototype.setItem=function(key,value){if(String(key).startsWith(prefix))throw new DOMException("Synthetic recovery quota","QuotaExceededError");return setter.call(this,key,value)};return true;})()`);
+  await setText(evaluate, countSelector("2026-10-30"), "4");
+  await waitFor(evaluate, 'document.querySelector(".activity-calendar-state")?.textContent.includes("recovery is unavailable")', "device warning exposes explicit refresh");
+  await evaluate('[...document.querySelectorAll(".activity-calendar-state button")].find(x=>x.textContent==="Refresh competition fields").click();true');
+  await waitFor(evaluate, 'typeof window.__qaReleaseLateRead==="function"', "older authorized read is held");
+  await evaluate('window.__qaReleaseDeniedCount();true');
+  await waitFor(evaluate, 'document.body.textContent.includes("Editing is not authorized for this context")&&!document.querySelector(".competition-count-input")', "known write denial protects editing");
+  assert.equal(await evaluate('localStorage.getItem(window.__qaRejectedCountKey)===null'), true);
+  assert.equal(await evaluate('localStorage.getItem(window.__qaOtherCountKey)!==null'), true);
+  await evaluate('window.__qaReleaseLateRead();true');
+  await evaluate('new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))');
+  assert.equal(await evaluate('document.querySelector(".competition-count-input")===null'), true, "An older authorized read cannot undo a newer write denial");
+  assert.equal(await evaluate('window.__qaCounts.saves.length'), 0);
+  assert.equal(await evaluate('window.__qa.saves.length'), 0);
+  await evaluate('window.__qaRestoreRevokedStorage();true');
+});
+
 test("populated standard Activity keeps OOO custom work locked, partial days editable and keyboard navigation usable", browserTestOptions, async (t) => {
   if (!browserPath || typeof WebSocket === "undefined") return t.skip("Requires local browser and Node WebSocket.");
   const { cdp, evaluate } = await launch(await getFixture(), "/?qaLateMonthToday=1", t);

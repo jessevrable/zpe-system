@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { countDraftKey, listCountDrafts, parseCountDraft, parseCountInputs, purgeCountDraftsForActor,
+import { countDraftKey, listCountDrafts, parseCountDraft, parseCountInputs, purgeCountDraftsForActor, purgeCountDraftsForScope,
   reconcileCountAcknowledgement, removeMatchingCountDraft, writeCountDraft,
   type CountDraft, type CountStorage } from "../src/competition/activity-count-recovery";
 import { validateCompetitionActivitySnapshot } from "../src/competition/activity-client";
@@ -16,6 +16,29 @@ function record(overrides: Partial<CountDraft> = {}): CountDraft {
     counts: { contacts: "2", appointments: "0" }, expectedVersion: null, commandId: "original-command",
     phase: "pending", updatedAt: Date.now(), ...overrides };
 }
+
+test("confirmed read revocation clears only the rejected actor/Rep/month recovery scope", () => {
+  const store = storage(), current = record();
+  const otherMonth = record({ scope: { ...current.scope, monthKey: "2026-09", dateKey: "2026-09-29" } });
+  const otherRep = record({ scope: { ...current.scope, repId: "rep-two" } });
+  const otherActor = record({ scope: { ...current.scope, userId: "other-actor" } });
+  for (const item of [current, otherMonth, otherRep, otherActor]) writeCountDraft(store, item);
+  purgeCountDraftsForScope(store, { agencyId: current.scope.agencyId, userId: current.scope.userId,
+    repId: current.scope.repId, monthKey: current.scope.monthKey });
+  assert.equal(store.getItem(countDraftKey(current.scope)), null);
+  for (const item of [otherMonth, otherRep, otherActor]) assert.notEqual(store.getItem(countDraftKey(item.scope)), null);
+});
+
+test("confirmed write revocation clears only its captured contest/date command without reading record bodies", () => {
+  const store = storage(), current = record();
+  const otherDate = record({ scope: { ...current.scope, dateKey: "2026-10-28" } });
+  const otherContest = record({ scope: { ...current.scope, contestId: "contest-two" } });
+  for (const item of [current, otherDate, otherContest]) writeCountDraft(store, item);
+  purgeCountDraftsForScope({ ...store, get length() { return store.length; },
+    getItem() { throw new Error("Record body access unavailable"); } }, current.scope);
+  assert.equal(store.getItem(countDraftKey(current.scope)), null);
+  for (const item of [otherDate, otherContest]) assert.notEqual(store.getItem(countDraftKey(item.scope)), null);
+});
 test("custom quantities accept explicit zero/blank as zero and reject fractional, negative or unsafe values", () => {
   assert.deepEqual(parseCountInputs({ contacts: "0", appointments: "", callbacks: "12" }), { contacts: 0, appointments: 0, callbacks: 12 });
   for (const value of ["-1", "1.5", "1e3", "NaN", "9007199254740992"]) assert.equal(parseCountInputs({ contacts: value }), undefined);
@@ -66,6 +89,7 @@ test("successful Activity snapshot requires complete scoped definitions and reje
   assert.equal(validateCompetitionActivitySnapshot({ ...snapshot, agencyId: "foreign" }, scope), false);
   assert.equal(validateCompetitionActivitySnapshot({ ...snapshot, rows: [{ ...snapshot.rows[0], definitionVersion: 2 }] }, scope), false);
   assert.equal(validateCompetitionActivitySnapshot({ ...snapshot, rows: [{ ...snapshot.rows[0], counts: { unknown: 1 } }] }, scope), false);
+  assert.equal(validateCompetitionActivitySnapshot({ ...snapshot, rows: [{ ...snapshot.rows[0], counts: {} }] }, scope), false);
   assert.equal(validateCompetitionActivitySnapshot({ ...snapshot, rows: [snapshot.rows[0], snapshot.rows[0]] }, scope), false);
   assert.equal(validateCompetitionActivitySnapshot({ ...snapshot, rows: undefined }, scope), false);
   assert.equal(validateCompetitionActivitySnapshot({ ...snapshot, contests: [], rows: [] }, scope), true);

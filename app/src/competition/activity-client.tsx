@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { CompetitionActivityContest, CompetitionActivityReadResult, CompetitionActivitySnapshot,
   CompetitionCountCommand, CompetitionCountMutationResult, CompetitionCountRow } from "./api";
-import { countDayKey, listCountDrafts, parseCountInputs, purgeCountDraftsForActor,
+import { countDayKey, listCountDrafts, parseCountInputs, purgeCountDraftsForActor, purgeCountDraftsForScope,
   reconcileCountAcknowledgement, removeMatchingCountDraft, sameCountValues, writeCountDraft,
   type CountDraft, type CountScope } from "./activity-count-recovery";
 
@@ -30,9 +30,11 @@ export function validateCompetitionActivitySnapshot(value: unknown, scope: Pick<
   for (const raw of value.rows) {
     if (!object(raw) || typeof raw.contestId !== "string" || typeof raw.dateKey !== "string" ||
       !raw.dateKey.startsWith(scope.monthKey + "-") || !Number.isSafeInteger(raw.version) || Number(raw.version) < 1 || !object(raw.counts)) return false;
+    const counts = raw.counts;
     const contest = definitions.get(raw.contestId); if (!contest || raw.definitionVersion !== contest.definitionVersion ||
       raw.dateKey < contest.startDate || raw.dateKey > contest.endDate ||
-      Object.entries(raw.counts).some(([field, quantity]) => !contest.fields.some((f) => f.id === field) ||
+      contest.fields.some((field) => !Object.hasOwn(counts, field.id)) ||
+      Object.entries(counts).some(([field, quantity]) => !contest.fields.some((f) => f.id === field) ||
         !Number.isSafeInteger(quantity) || Number(quantity) < 0)) return false;
     const key = countDayKey(raw.contestId, raw.dateKey); if (keys.has(key)) return false; keys.add(key);
   }
@@ -51,7 +53,8 @@ function definitionMatches(snapshot: CompetitionActivitySnapshot, draft: CountDr
 
 export function useCompetitionActivity(input: Input) {
   const scopeKey = JSON.stringify([input.agencyId, input.userId, input.repId, input.monthKey]);
-  const activeScope = useRef(scopeKey); useLayoutEffect(() => { activeScope.current = scopeKey; }, [scopeKey]);
+  const authorityGeneration = useRef(0);
+  const activeScope = useRef(scopeKey); useLayoutEffect(() => { activeScope.current = scopeKey; authorityGeneration.current++; }, [scopeKey]);
   const inputRef = useRef(input); useLayoutEffect(() => { inputRef.current = input; }, [input]);
   const generation = useRef(0); const previousActor = useRef<{ agencyId: string; userId: string } | undefined>(undefined);
   const invalidate = useCallback(() => { ++generation.current; }, []);
@@ -78,7 +81,12 @@ export function useCompetitionActivity(input: Input) {
       if (request !== generation.current || key !== activeScope.current) return;
       if (!response.ok || !result.ok || !validateCompetitionActivitySnapshot(result.snapshot, {
         agencyId: current.agencyId, userId: current.userId, repId: current.repId, monthKey: current.monthKey })) {
-        if (response.status === 403) { setSnapshot(undefined); update(() => ({})); }
+        if (response.status === 403) {
+          authorityGeneration.current++; setSnapshot(undefined); update(() => ({}));
+          try { purgeCountDraftsForScope(window.localStorage, { agencyId: current.agencyId, userId: current.userId,
+            repId: current.repId, monthKey: current.monthKey }); }
+          catch { throw new Error("Competition access is unavailable and device recovery could not be cleared. Editing remains paused."); }
+        }
         throw new Error(!result.ok ? result.message : "Competition fields could not be verified.");
       }
       const value = result.snapshot; setSnapshot(value); setStatus("ready"); setMessage("");
@@ -134,7 +142,7 @@ export function useCompetitionActivity(input: Input) {
     if (!counts) { update((prior) => prior[id] ? { ...prior, [id]: { ...prior[id], phase: "failed", message: "Enter whole counts of zero or more." } } : prior); return; }
     const captured = { ...record, requestCounts: counts, phase: "saving" as const };
     persist(captured); update((prior) => ({ ...prior, [id]: captured })); inFlight.current.add(id);
-    const capturedScope = activeScope.current;
+    const capturedScope = activeScope.current, capturedAuthority = authorityGeneration.current;
     const command: CompetitionCountCommand = { action: "SAVE_COUNTS", commandId: record.commandId,
       contestId: record.scope.contestId, definitionVersion: record.scope.definitionVersion,
       ...(record.scope.operationOrigin === "ADMIN" ? { repId: record.scope.repId } : {}),
@@ -142,7 +150,15 @@ export function useCompetitionActivity(input: Input) {
     try {
       const response = await fetch("/api/competitions/activity", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(command) });
       const result = await response.json() as CompetitionCountMutationResult;
-      if (capturedScope !== activeScope.current) return;
+      if (capturedScope !== activeScope.current || capturedAuthority !== authorityGeneration.current) return;
+      if (response.status === 403) {
+        authorityGeneration.current++; generation.current++; setSnapshot(undefined); setStatus("unavailable");
+        let warning = "Editing is not authorized for this context. Refresh competition fields to check access.";
+        try { purgeCountDraftsForScope(window.localStorage, record.scope); }
+        catch { warning += " Device recovery could not be cleared."; }
+        update((prior) => { const next = { ...prior }; delete next[id]; return next; });
+        setMessage(warning); return;
+      }
       if (!object(result) || typeof result.ok !== "boolean" || (!result.ok &&
         (typeof result.message !== "string" || !["INVALID", "FORBIDDEN", "CONFLICT", "NOT_FOUND", "DATA_INVALID", "UNAVAILABLE", "OOO", "GOALS_REQUIRED", "NOT_DUE", "OVERLAP"].includes(result.reason))))
         throw new Error("Save response could not be verified.");
@@ -187,7 +203,7 @@ export function useCompetitionActivity(input: Input) {
       window.dispatchEvent(new Event("zpe:competition-counts-saved"));
       setLastSaved("Competition counts saved.");
     } catch {
-      if (capturedScope !== activeScope.current) return;
+      if (capturedScope !== activeScope.current || capturedAuthority !== authorityGeneration.current) return;
       update((prior) => {
         const item = prior[id]; if (!item || item.commandId !== record.commandId) return prior;
         const unknown: CountDraft = { ...item, requestCounts: counts, phase: "uncertain", message: "Save unconfirmed. Confirm the original save before retrying changes." };
