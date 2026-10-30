@@ -34,3 +34,27 @@ test("a confirmed save remains visible alongside a device warning after recovery
   assert.match(html, /Device recovery is unavailable/);
   assert.match(html, /Competition counts saved/);
 });
+
+test("same-scope refresh announces progress without inserting a new visible status row", () => {
+  const html = renderToStaticMarkup(<CompetitionCountStatus model={model({ status: "loading",
+    snapshot: { contests: [], rows: [] } as unknown as Model["snapshot"], message: "", hasPending: false, drafts: {} })} />);
+  assert.match(html, /competition-count-refresh-status/);
+  assert.match(html, /Refreshing competition fields/);
+  assert.doesNotMatch(html, /activity-calendar-state|Checking competition fields/);
+});
+
+test("refresh keeps unknown-save recovery and warnings visible while actions remain paused", () => {
+  const html = renderToStaticMarkup(<CompetitionCountStatus model={model({ status: "loading",
+    snapshot: { contests: [], rows: [] } as unknown as Model["snapshot"] })} />);
+  assert.match(html, /Device recovery is unavailable/);
+  assert.match(html, /Save unconfirmed/);
+  assert.match(html, /<button[^>]*disabled=""[^>]*>Confirm original save/);
+  assert.doesNotMatch(html, /Discard count changes/);
+});
+
+test("initial or changed-context loading keeps its visible verification status", () => {
+  const html = renderToStaticMarkup(<CompetitionCountStatus model={model({ status: "loading", snapshot: undefined, message: "" })} />);
+  assert.match(html, /activity-calendar-state/);
+  assert.match(html, /Checking competition fields/);
+  assert.doesNotMatch(html, /competition-count-refresh-status|Confirm original save/);
+});

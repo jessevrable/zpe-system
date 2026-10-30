@@ -63,7 +63,7 @@ export type CompetitionActivation = { goals:CompetitionGoalSnapshot[]; participa
   baselineReadTime:PreciseTime; holidays:Record<string,boolean> };
 
 const metricFields = { CALLS:"calls",TALK_TIME_MINUTES:"talkTimeMinutes",POLICY_QUOTES:"policyQuotes",SOLD_POLICIES:"soldPolicies",SOLD_ALLSTATE_ITEMS:"soldAllstateItems",SOLD_NON_ALLSTATE_ITEMS:"soldNonAllstateItems",TOTAL_HOUSEHOLDS_SOLD:"totalHouseholdsSold",BUNDLED_HOUSEHOLDS:"bundledHouseholds",FINANCIAL_SERVICES_REFERRALS:"financialServicesReferrals" } as const;
-/** Replay preserves commit nanoseconds and rejects ambiguous duplicate source versions. */
+/** Replay preserves provider timestamp precision and rejects ambiguous duplicate source versions. */
 export function materializeCompetition(definition:CompetitionDefinition,activation:CompetitionActivation,baselines:CompetitionBaseline[],events:JournalFact[],boundary:PreciseTime,throughDate:string,contestId:string) {
   const states=new Map(baselines.map(b=>[b.repId,structuredClone(b)]));const holidays={...activation.holidays};
   const custom=new Map<string,Record<string,number>>();const lifecycle=new Map<string,{date:string;eligible:boolean}[]>();const excluded=new Set<string>();

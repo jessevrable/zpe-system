@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
+import { isDeepStrictEqual } from "node:util";
 import { FieldPath, FieldValue, Timestamp, type Firestore } from "firebase-admin/firestore";
 
 export type SyntheticDocument = Record<string, unknown>;
-type Entry = { value: SyntheticDocument; version: number };
+type Entry = { value: SyntheticDocument; version: number; createTime?: Timestamp; updateTime?: Timestamp };
 type Filter = { field: string | FieldPath; operator: string; value: unknown };
 type Write = { kind: "set" | "create" | "update" | "delete"; reference: SyntheticReference; value?: SyntheticDocument; merge?: boolean };
 export type SyntheticAttempt = { transactionId: number; attempt: number; readTime: Timestamp; readPaths: string[]; writePaths: string[]; conflicted: boolean; conflictReadPaths: string[] };
@@ -21,6 +22,9 @@ function compare(left: unknown, right: unknown): number {
   if (typeof left === "string" && typeof right === "string") return left < right ? -1 : left > right ? 1 : 0;
   return left === right ? 0 : Number.NaN;
 }
+function requestTime(value: Timestamp): Timestamp {
+  return new Timestamp(value.seconds, Math.floor(value.nanoseconds / 1_000_000) * 1_000_000);
+}
 function nextNano(value: Timestamp): Timestamp {
   return value.nanoseconds === 999999999 ? new Timestamp(value.seconds + 1, 0) : new Timestamp(value.seconds, value.nanoseconds + 1);
 }
@@ -28,7 +32,7 @@ function nextNano(value: Timestamp): Timestamp {
 class SyntheticSnapshot {
   readonly id: string;
   constructor(readonly ref: SyntheticReference, private readonly value: SyntheticDocument | undefined,
-    readonly readTime: Timestamp) { this.id = ref.id; }
+    readonly readTime: Timestamp, readonly createTime?: Timestamp, readonly updateTime?: Timestamp) { this.id = ref.id; }
   get exists() { return this.value !== undefined; }
   data() { return this.value === undefined ? undefined : clone(this.value); }
   get(field: string) { return this.data()?.[field]; }
@@ -85,8 +89,9 @@ export class CompetitionTransaction {
 }
 
 /** A deterministic test store, not an emulator or production adapter.
- * Reads use one immutable snapshot; commits atomically resolve SDK timestamp/increment
- * transforms, verify read versions and retry optimistic conflicts. Query phantom checking
+ * Reads use one immutable snapshot. Server timestamps model millisecond REQUEST_TIME;
+ * immutable createTime/updateTime metadata separately models the atomic commit boundary.
+ * Commits resolve transforms, verify read versions and retry optimistic conflicts. Query phantom checking
  * can be disabled to prove that the competition's own epoch guards a new-row race.
  */
 export class CompetitionFirestore {
@@ -111,10 +116,21 @@ export class CompetitionFirestore {
   doc(path: string) { return new SyntheticReference(this, path); }
   nextId() { this.serial += 1; return "synthetic-" + this.serial; }
   setTime(time: Timestamp | Date | string) { this.time = typeof time === "string" ? Timestamp.fromDate(new Date(time)) : time instanceof Date ? Timestamp.fromDate(time) : time; }
-  entries() { return new Map([...this.data].map(([path, entry]) => [path, { value: clone(entry.value), version: entry.version }])); }
+  entries() { return new Map([...this.data].map(([path, entry]) => [path, clone(entry)])); }
   getDocument(path: string): SyntheticDocument | undefined { const entry = this.data.get(path); return entry ? clone(entry.value) : undefined; }
   put(path: string, value: SyntheticDocument) {
-    this.data.set(path, { value: clone(value), version: (this.data.get(path)?.version ?? 0) + 1 });
+    const prior = this.data.get(path);
+    if (prior && isDeepStrictEqual(prior.value, value)) return;
+    const changedAt = prior ? nextNano(this.time) : clone(this.time);
+    this.data.set(path, { value: clone(value), version: (prior?.version ?? 0) + 1,
+      createTime: prior ? clone(prior.createTime) : changedAt, updateTime: changedAt });
+    this.time = changedAt;
+    const collection = path.slice(0, path.lastIndexOf("/")); this.revisions.set(collection, (this.revisions.get(collection) ?? 0) + 1);
+  }
+  /** Inject invalid server metadata for fail-closed tests; never a production API. */
+  setDocumentMetadata(path: string, metadata: { createTime: Timestamp | undefined; updateTime: Timestamp | undefined }) {
+    const prior = this.data.get(path); assert.ok(prior, "Metadata corruption must target an existing document.");
+    this.data.set(path, { ...prior, ...clone(metadata), version: prior.version + 1 });
     const collection = path.slice(0, path.lastIndexOf("/")); this.revisions.set(collection, (this.revisions.get(collection) ?? 0) + 1);
   }
   documents(collection: string) {
@@ -129,7 +145,8 @@ export class CompetitionFirestore {
   }
   document(reference: SyntheticReference, snapshot: Map<string, Entry>, readTime: Timestamp) {
     this.assertReadable(reference.path);
-    return new SyntheticSnapshot(reference, snapshot.get(reference.path)?.value, readTime);
+    const entry = snapshot.get(reference.path);
+    return new SyntheticSnapshot(reference, entry?.value, readTime, entry?.createTime, entry?.updateTime);
   }
   query(query: SyntheticQuery, snapshot: Map<string, Entry>, readTime: Timestamp) {
     this.assertReadable(query.path);
@@ -142,20 +159,20 @@ export class CompetitionFirestore {
       });
     }).sort(([left], [right]) => left.localeCompare(right));
     const docs = (query.maximum === undefined ? matching : matching.slice(0, query.maximum))
-      .map(([path, entry]) => new SyntheticSnapshot(this.doc(path), entry.value, readTime));
+      .map(([path, entry]) => new SyntheticSnapshot(this.doc(path), entry.value, readTime, entry.createTime, entry.updateTime));
     return { docs, size: docs.length, empty: docs.length === 0, readTime };
   }
-  private resolve(value: unknown, prior: unknown, committedAt: Timestamp): unknown {
+  private resolve(value: unknown, prior: unknown, serverProcessedAt: Timestamp): unknown {
     if (value instanceof FieldValue) {
-      if (value.isEqual(FieldValue.serverTimestamp())) return clone(committedAt);
+      if (value.isEqual(FieldValue.serverTimestamp())) return clone(serverProcessedAt);
       if (value.isEqual(FieldValue.increment(1))) return (typeof prior === "number" ? prior : 0) + 1;
       if (value.isEqual(FieldValue.delete())) return undefined;
       throw new Error("SYNTHETIC_UNSUPPORTED_TRANSFORM");
     }
     if (value instanceof Timestamp) return clone(value);
-    if (Array.isArray(value)) return value.map((entry, index) => this.resolve(entry, Array.isArray(prior) ? prior[index] : undefined, committedAt));
+    if (Array.isArray(value)) return value.map((entry, index) => this.resolve(entry, Array.isArray(prior) ? prior[index] : undefined, serverProcessedAt));
     if (value && typeof value === "object") return Object.fromEntries(Object.entries(value).flatMap(([key, entry]) => {
-      const next = this.resolve(entry, prior && typeof prior === "object" ? (prior as SyntheticDocument)[key] : undefined, committedAt);
+      const next = this.resolve(entry, prior && typeof prior === "object" ? (prior as SyntheticDocument)[key] : undefined, serverProcessedAt);
       return next === undefined ? [] : [[key, next]];
     }));
     if (value === undefined) throw new Error("SYNTHETIC_UNDEFINED_FIRESTORE_VALUE");
@@ -166,6 +183,9 @@ export class CompetitionFirestore {
     for (let attempt = 1; attempt <= 8; attempt += 1) {
       const tx = new CompetitionTransaction(this, this.entries(), clone(this.time), new Map(this.revisions));
       const result = await callback(tx);
+      // The write request is processed before the optional delay to its commit.
+      // Every serverTimestamp in this transaction gets this same millisecond value.
+      const serverProcessedAt = requestTime(this.time);
       if (tx.writes.length) {
         const index = this.hooks.findIndex((hook) => hook.predicate(tx));
         if (index !== -1) { const [hook] = this.hooks.splice(index, 1); await hook.callback(tx); }
@@ -186,11 +206,13 @@ export class CompetitionFirestore {
         if (write.kind === "delete") pending.delete(path);
         else {
           const base = write.merge ? prior?.value ?? {} : {};
-          const resolved = this.resolve(write.value, base, committedAt) as SyntheticDocument;
+          const resolved = this.resolve(write.value, base, serverProcessedAt) as SyntheticDocument;
           const value = write.merge ? { ...clone(base), ...resolved } : resolved;
           // Top-level delete transforms remove the field after merge.
           for (const [key, entry] of Object.entries(write.value ?? {})) if (entry instanceof FieldValue && entry.isEqual(FieldValue.delete())) delete value[key];
-          pending.set(path, { value, version: (prior?.version ?? 0) + 1 });
+          pending.set(path, prior && isDeepStrictEqual(prior.value, value) ? prior : {
+            value, version: (prior?.version ?? 0) + 1,
+            createTime: prior ? clone(prior.createTime) : clone(committedAt), updateTime: clone(committedAt) });
         }
         touched.push(path.slice(0, path.lastIndexOf("/")));
       }

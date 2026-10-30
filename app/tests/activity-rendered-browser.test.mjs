@@ -522,9 +522,50 @@ test("today navigation falls back to month control while saved Activity is unava
   assert.deepEqual(await evaluate('window.__qaRuntimeErrors'), []);
 });
 
+test("background competition refresh keeps the verified Activity grid in place", browserTestOptions, async (t) => {
+  if (!browserPath || typeof WebSocket === "undefined") return t.skip("Requires local Edge/Chrome and Node WebSocket support.");
+  const { evaluate } = await launch(await getFixture(), "/?qaMidMonthToday=1", t);
+  await waitFor(evaluate, '!document.body.innerText.includes("Checking competition fields.") && document.querySelector(".activity-month-row--today input[aria-label^=Calls]")?.disabled===false', "initial confirmed reads");
+  await evaluate(`(() => {
+    const runway=document.createElement('div');runway.setAttribute('aria-hidden','true');runway.style.height='100vh';document.body.append(runway);
+    const original=Response.prototype.json;
+    Response.prototype.json=async function() {
+      const body=await original.call(this);
+      if(window.__qaHoldCompetition && body.ok && Array.isArray(body.snapshot?.contests) && Array.isArray(body.snapshot?.rows)) {
+        return new Promise(resolve=>window.__qaReleaseCompetition=()=>resolve(body));
+      }
+      return body;
+    };
+    return true;
+  })()`);
+  const measure = () => evaluate(`(() => {
+    const region=document.querySelector('.activity-table-region').getBoundingClientRect();
+    return {documentTop:region.top+scrollY,pageY:scrollY};
+  })()`);
+  const before = await measure();
+  await evaluate('window.__qaHoldCompetition=true;window.dispatchEvent(new Event("focus"));true');
+  await waitFor(evaluate, 'typeof window.__qaReleaseCompetition==="function" && Boolean(document.querySelector(".competition-count-refresh-status"))', "held same-scope refresh");
+  const during = await measure();
+  const announcement = await evaluate(`(() => {
+    const status=document.querySelector('.competition-count-refresh-status'),style=getComputedStyle(status);
+    return {role:status.getAttribute('role'),position:style.position,width:style.width,height:style.height,text:status.textContent};
+  })()`);
+  assert.deepEqual(announcement, {role:"status",position:"absolute",width:"1px",height:"1px",text:"Refreshing competition fields."});
+  await evaluate('window.__qaHoldCompetition=false;window.__qaReleaseCompetition();true');
+  await waitFor(evaluate, '!document.querySelector(".competition-count-refresh-status")', "confirmed refresh completes");
+  const after = await measure();
+  for (const point of [during, after]) for (const key of ["documentTop", "pageY"])
+    assert.ok(Math.abs(point[key] - before[key]) <= 1, `Background refresh moved ${key}: ${JSON.stringify({before,during,after})}`);
+  assert.deepEqual(await evaluate('window.__qaRuntimeErrors'), []);
+});
+
 test("Activity grid stays still through keyboard entry, autosave, details, and validation", browserTestOptions, async (t) => {
   if (!browserPath || typeof WebSocket === "undefined") return t.skip("Requires local Edge/Chrome and Node WebSocket support.");
   const { cdp, evaluate } = await launch(await getFixture(), "/", t);
+  // Keep this isolated component away from the document's maximum scroll.
+  // Otherwise shrinking below-table validation text clamps the bare fixture's
+  // page scroll, even with the pre-competition component and fixed grid geometry.
+  await evaluate('(() => { const runway=document.createElement("div");runway.setAttribute("aria-hidden","true");runway.style.height="100vh";document.body.append(runway);return true; })()');
   const press = async (key, code, virtualKey, modifiers = 0) => {
     await cdp("Input.dispatchKeyEvent", { type: "rawKeyDown", key, code, windowsVirtualKeyCode: virtualKey, modifiers });
     await cdp("Input.dispatchKeyEvent", { type: "keyUp", key, code, windowsVirtualKeyCode: virtualKey, modifiers });
@@ -537,11 +578,12 @@ test("Activity grid stays still through keyboard entry, autosave, details, and v
     return {rowHeight:row.getBoundingClientRect().height, regionTop:region.getBoundingClientRect().top,
       regionBottom:region.getBoundingClientRect().bottom, dockBottom:dock.getBoundingClientRect().bottom,
       tableWidth:document.querySelector('.activity-month-table').getBoundingClientRect().width,
-      scrollTop:wrap.scrollTop, scrollLeft:wrap.scrollLeft, pageY:scrollY};
+      scrollTop:wrap.scrollTop, scrollLeft:wrap.scrollLeft, pageY:scrollY,
+      notices:[...document.querySelectorAll('.activity-calendar-state')].map(item=>item.textContent)};
   })()`);
   const assertStable = (before, after, step) => {
     for (const key of ["rowHeight", "regionTop", "scrollTop", "pageY", "tableWidth"]) {
-      assert.ok(Math.abs(before[key] - after[key]) <= 1, `${step} changed ${key}: ${before[key]} -> ${after[key]}`);
+      assert.ok(Math.abs(before[key] - after[key]) <= 1, `${step} changed ${key}: ${before[key]} -> ${after[key]}; layout: ${JSON.stringify({before,after})}`);
     }
     assert.ok(after.dockBottom <= after.regionTop, `${step} save dock overlaps the table`);
   };
@@ -1223,7 +1265,8 @@ test("rendered Activity reveals an unused weekend and exposes readable metric he
 
 test("Calendar day opens an accessible editor and keeps autosave across close", browserTestOptions, async (t) => {
   if (!browserPath || typeof WebSocket === "undefined") return t.skip("Requires local Edge/Chrome and Node WebSocket support.");
-  const { cdp, evaluate } = await launch(await getFixture(), "/", t);
+  // A midmonth clock guarantees an arrived editable day and a future weekday.
+  const { cdp, evaluate } = await launch(await getFixture(), "/?qaMidMonthToday=1", t);
   await waitFor(evaluate, 'document.activeElement?.matches(".activity-month-row--today input[aria-label^=Calls]")',
     "initial navigation settles before switching to Calendar");
   await evaluate('[...document.querySelectorAll(".activity-view-toggle button")].find(item=>item.textContent==="Calendar").click();true');
@@ -2514,11 +2557,13 @@ async function prepareFixture(outDir, source = entry) {
       },
     }],
   });
-  writeFileSync(path.join(outDir, "style.css"), readFileSync(path.join(appDir, "src/app/globals.css"), "utf8") + "\n" + readFileSync(path.join(appDir, "src/august-mvp-shell/stats/report-stats.css"), "utf8"));
+  const styles = ["src/app/globals.css", "src/august-mvp-shell/stats/report-stats.css", "src/competition/activity-counts.css"];
+  writeFileSync(path.join(outDir, "style.css"), styles.map(file => readFileSync(path.join(appDir, file), "utf8")).join("\n"));
   const weekendClock = 'if(new URLSearchParams(location.search).has("qaWeekendToday")){const NativeDate=Date;const fixed=Date.parse("2026-10-24T17:00:00Z");window.Date=class extends NativeDate{constructor(...args){super(...(args.length?args:[fixed]));}static now(){return fixed;}}}';
   const holidayClock = 'if(new URLSearchParams(location.search).has("qaHolidayToday")){const NativeDate=Date;const fixed=Date.parse("2026-10-21T17:00:00Z");window.Date=class extends NativeDate{constructor(...args){super(...(args.length?args:[fixed]));}static now(){return fixed;}}}';
   const lateMonthClock = 'if(new URLSearchParams(location.search).has("qaLateMonthToday")){const NativeDate=Date;const fixed=Date.parse("2026-10-30T17:00:00Z");window.Date=class extends NativeDate{constructor(...args){super(...(args.length?args:[fixed]));}static now(){return fixed;}}}';
-  writeFileSync(path.join(outDir, "index.html"), '<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/style.css"></head><body style="margin:0"><div id="root"></div><script>window.__qaRuntimeErrors=[];window.addEventListener("error",event=>window.__qaRuntimeErrors.push(event.message));window.addEventListener("unhandledrejection",event=>window.__qaRuntimeErrors.push(String(event.reason)));</script><script>' + weekendClock + holidayClock + lateMonthClock + calendarBoundary + '</script><script src="/bundle.js"></script></body></html>');
+  const midMonthClock = 'if(new URLSearchParams(location.search).has("qaMidMonthToday")){const NativeDate=Date;const fixed=Date.parse("2026-10-14T17:00:00Z");window.Date=class extends NativeDate{constructor(...args){super(...(args.length?args:[fixed]));}static now(){return fixed;}}}';
+  writeFileSync(path.join(outDir, "index.html"), '<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/style.css"></head><body style="margin:0"><div id="root"></div><script>window.__qaRuntimeErrors=[];window.addEventListener("error",event=>window.__qaRuntimeErrors.push(event.message));window.addEventListener("unhandledrejection",event=>window.__qaRuntimeErrors.push(String(event.reason)));</script><script>' + weekendClock + holidayClock + lateMonthClock + midMonthClock + calendarBoundary + '</script><script src="/bundle.js"></script></body></html>');
 }
 
 let fixturePromise;

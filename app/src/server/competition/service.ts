@@ -47,7 +47,6 @@ function parseContest(id:string,data:DocumentData|undefined,agencyId:string):Sto
   }
   return data as StoredCompetition;
 }
-function timestamp(t:PreciseTime) {return new Timestamp(t.seconds,t.nanoseconds);}
 function justAfter(t:PreciseTime):PreciseTime {return t.nanoseconds===999999999?{seconds:t.seconds+1,nanoseconds:0}:{seconds:t.seconds,nanoseconds:t.nanoseconds+1};}
 const hash=(value:unknown)=>createHash("sha256").update(JSON.stringify(value)).digest("hex");
 const orderedCounts=(value:Record<string,number>)=>Object.fromEntries(Object.entries(value).sort(([a],[b])=>a.localeCompare(b)));
@@ -133,7 +132,7 @@ async function captureActivation(tx:Transaction,db:Firestore,actor:CompetitionAc
   const issues=validateCompetitionGoals(definition,goals);if(issues.length)throw new CompetitionError("GOALS_REQUIRED",issues.map(i=>i.path+": "+i.message));
   return {activation:{goals,participants:selected.map(r=>({repId:r!.id,displayName:r!.displayName})),baselineReadTime:preciseTime(readTime),holidays} satisfies CompetitionActivation,baselines,selected};
 }
-function parseJournal(data:DocumentData,agencyId:string):JournalFact {
+function parseJournal(data:DocumentData,agencyId:string,acceptedAt:PreciseTime):JournalFact {
   if(data.agencyId!==agencyId||data.schemaVersion!==1||!["ACTIVITY","CUSTOM_COUNT","AVAILABILITY","HOLIDAY","LIFECYCLE"].includes(data.kind)||typeof data.entityKey!=="string"||
     (data.value!==null&&!object(data.value))||(typeof data.sourceVersion!=="number"&&typeof data.sourceVersion!=="string"))throw new CompetitionError("DATA_INVALID");
   if(data.kind==="HOLIDAY") {
@@ -149,16 +148,30 @@ function parseJournal(data:DocumentData,agencyId:string):JournalFact {
       if(data.kind==="CUSTOM_COUNT"&&(!validId(data.value.contestId)||!validVersion(data.value.definitionVersion)||!validVersion(data.value.version)||data.value.dateKey!==data.dateKey||!object(data.value.counts)||Object.entries(data.value.counts).some(([k,q])=>!validId(k)||typeof q!=="number"||!Number.isSafeInteger(q)||q<0)))throw new CompetitionError("DATA_INVALID");
     }
   }
-  return {kind:data.kind,entityKey:data.entityKey,value:data.value,sourceVersion:data.sourceVersion,acceptedAt:preciseTime(data.acceptedAt),
+  return {kind:data.kind,entityKey:data.entityKey,value:data.value,sourceVersion:data.sourceVersion,acceptedAt,
     ...(typeof data.repId==="string"?{repId:data.repId}:{}),...(typeof data.dateKey==="string"?{dateKey:data.dateKey}:{})};
+}
+/** Firestore createTime/updateTime are output-only database timestamps, comparable
+ * with the activation readTime. REQUEST_TIME fields cannot safely prefilter this
+ * history: their millisecond request-processing time may precede the commit.
+ * Scan the agency journal, then scope by immutable creation metadata. Large-history
+ * query optimization is deferred rather than weakening cutoff completeness.
+ */
+function journalFacts(docs:readonly {createTime?:unknown;updateTime?:unknown;data():DocumentData}[],agencyId:string,baseline:PreciseTime,boundary:PreciseTime):JournalFact[] {
+  return docs.flatMap(doc=>{
+    const acceptedAt=preciseTime(doc.createTime);
+    if(compareTime(acceptedAt,baseline)<=0||compareTime(acceptedAt,boundary)>=0)return [];
+    if(compareTime(acceptedAt,preciseTime(doc.updateTime))!==0)throw new CompetitionError("DATA_INVALID");
+    return [parseJournal(doc.data(),agencyId,acceptedAt)];
+  });
 }
 async function compute(tx:Transaction,db:Firestore,actor:CompetitionActor,contest:StoredCompetition,boundary:PreciseTime,throughDate:string) {
   if(!contest.activation)throw new CompetitionError("DATA_INVALID");
   const c=collections(db,actor.agencyId);
-  const [baselineDocs,journalDocs]=await Promise.all([tx.get(c.contests.doc(contest.id).collection("baselines")),tx.get(c.journal.where("acceptedAt",">",timestamp(contest.activation.baselineReadTime)).where("acceptedAt","<",timestamp(boundary)))]);
+  const [baselineDocs,journalDocs]=await Promise.all([tx.get(c.contests.doc(contest.id).collection("baselines")),tx.get(c.journal)]);
   const baselines=baselineDocs.docs.map(doc=>doc.data() as CompetitionBaseline);
   if(baselines.length!==contest.activation.participants.length||baselines.some(b=>!contest.activation!.participants.some(p=>p.repId===b.repId)))throw new CompetitionError("DATA_INVALID");
-  const events=journalDocs.docs.map(doc=>parseJournal(doc.data(),actor.agencyId));
+  const events=journalFacts(journalDocs.docs,actor.agencyId,contest.activation.baselineReadTime,boundary);
   for(const event of events)if(event.kind==="CUSTOM_COUNT"&&event.value?.contestId===contest.id)parseCountRow({...event.value,agencyId:actor.agencyId,repId:event.repId},contest,event.repId!,event.dateKey!);
   const state=materializeCompetition(contest.definition,contest.activation,baselines,events,boundary,throughDate,contest.id);
   const scores=scoreCompetition({definition:contest.definition,participants:state.participants,goals:contest.activation.goals,days:state.days,inputComplete:true,throughDate});
@@ -254,9 +267,9 @@ export async function mutateCompetition(actor:CompetitionActor,input:unknown,db=
 
 async function excludedBeforeStart(tx:Transaction,db:Firestore,actor:CompetitionActor,contest:StoredCompetition,boundary:PreciseTime):Promise<Set<string>> {
   if(!contest.activation)return new Set();
-  const docs=await tx.get(collections(db,actor.agencyId).journal.where("acceptedAt",">",timestamp(contest.activation.baselineReadTime)).where("acceptedAt","<",timestamp(boundary)));
+  const docs=await tx.get(collections(db,actor.agencyId).journal);
   const excluded=new Set<string>();
-  for(const doc of docs.docs){const event=parseJournal(doc.data(),actor.agencyId);if(event.kind==="LIFECYCLE"&&event.repId&&event.value?.eligible===false&&getAgencyCalendarDate(timeDate(event.acceptedAt))<contest.definition.startDate)excluded.add(event.repId);}
+  for(const event of journalFacts(docs.docs,actor.agencyId,contest.activation.baselineReadTime,boundary))if(event.kind==="LIFECYCLE"&&event.repId&&event.value?.eligible===false&&getAgencyCalendarDate(timeDate(event.acceptedAt))<contest.definition.startDate)excluded.add(event.repId);
   return excluded;
 }
 function parseCountRow(data:DocumentData,contest:StoredCompetition,repId:string,dateKey:string):CompetitionCountRow {

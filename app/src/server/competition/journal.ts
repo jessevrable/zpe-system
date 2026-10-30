@@ -23,19 +23,20 @@ export function competitionHistoryDeletionBlocker(value: unknown): "OPERATIONAL_
 }
 
 /** Called only at the write stage of the authoritative fact transaction.
- * The transform is resolved by Firestore at COMMIT, never from request time.
+ * The immutable document's provider createTime is the scoring acceptance clock.
+ * REQUEST_TIME is only a millisecond diagnostic, never cutoff/order authority.
  * Activation reads this epoch before its baseline reads, serializing snapshots
  * against every mutation that could subsequently affect a contest result.
  */
 export function appendCompetitionJournal(tx: Transaction, db: Pick<Firestore, "doc">,
   input: CompetitionJournalInput): void {
   const id = randomUUID();
-  tx.set(db.doc(`zpeAgencies/${input.agencyId}/${COMPETITION_JOURNAL_COLLECTION}/${id}`), {
+  tx.create(db.doc(`zpeAgencies/${input.agencyId}/${COMPETITION_JOURNAL_COLLECTION}/${id}`), {
     ...input,
     // Retain ordinary JSON facts, not undefined values or SDK object identity.
     value: input.value === null ? null : JSON.parse(JSON.stringify(input.value)) as Record<string, unknown>,
     schemaVersion: 1,
-    acceptedAt: FieldValue.serverTimestamp(),
+    serverProcessedAt: FieldValue.serverTimestamp(),
   });
   tx.set(db.doc(competitionEpochPath(input.agencyId)), { version: FieldValue.increment(1) }, { merge: true });
 }

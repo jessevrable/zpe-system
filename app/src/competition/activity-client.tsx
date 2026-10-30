@@ -311,21 +311,23 @@ export function CompetitionCountCell({ model, column, dateKey, editable }: {
 }
 export function CompetitionCountStatus({ model }: { model: CompetitionActivityModel }) {
   if (model.status === "idle") return null;
-  if (model.status !== "ready") return <p className="activity-calendar-state" role="status">
+  const refreshing = model.status === "loading" && Boolean(model.snapshot);
+  if (model.status !== "ready" && !refreshing) return <p className="activity-calendar-state" role="status">
     <span>{model.message || "Checking competition fields."}</span>{model.status !== "loading" ?
       <button type="button" onClick={() => void model.refresh()}>Refresh competition fields</button> : null}</p>;
   const recoveryWarning = model.message ? <p className="activity-calendar-state" role="status">
-    <span>{model.message}</span><button type="button" onClick={() => void model.refresh()}>Refresh competition fields</button></p> : null;
-  if (!model.hasPending) return <>{recoveryWarning}{model.lastSaved ? <p className="activity-save-hint" role="status">{model.lastSaved}</p> : null}</>;
-  return <>{recoveryWarning}<section className="competition-count-recovery" aria-label="Competition count save status">
+    <span>{model.message}</span><button type="button" disabled={refreshing} onClick={() => void model.refresh()}>Refresh competition fields</button></p> : null;
+  const refreshStatus = refreshing ? <span className="competition-count-refresh-status" role="status">Refreshing competition fields.</span> : null;
+  if (!model.hasPending) return <>{refreshStatus}{recoveryWarning}{model.lastSaved ? <p className="activity-save-hint" role="status">{model.lastSaved}</p> : null}</>;
+  return <>{refreshStatus}{recoveryWarning}<section className="competition-count-recovery" aria-label="Competition count save status">
     {Object.entries(model.drafts).map(([id, draft]) => <div key={id}>
       <strong>{draft.scope.dateKey}</strong><span role="status">{draft.message ?? (draft.phase === "saving" ? "Saving competition counts…" : "Competition counts pending save")}</span>
-      {draft.phase === "uncertain" || draft.phase === "failed" ? <button type="button" onClick={() => void model.retry(id)}>
+      {draft.phase === "uncertain" || draft.phase === "failed" ? <button type="button" disabled={refreshing} onClick={() => void model.retry(id)}>
         {draft.phase === "uncertain" ? "Confirm original save" : "Retry counts"}</button> : null}
-      {draft.phase === "conflict" ? <><button type="button" onClick={() => model.resolve(id, "saved")}>Use saved counts</button>
+      {draft.phase === "conflict" ? <><button type="button" disabled={refreshing} onClick={() => model.resolve(id, "saved")}>Use saved counts</button>
         <button type="button" disabled={model.status !== "ready"} onClick={() => void model.refresh()}>Refresh saved counts</button>
         <button type="button" disabled={model.status !== "ready"} onClick={() => model.resolve(id, "draft")}>Replace with my counts</button></> : null}
-      {draft.phase !== "saving" && draft.phase !== "uncertain" ? <button type="button" onClick={() => model.discard(id)}>Discard count changes</button> : null}
+      {draft.phase !== "saving" && draft.phase !== "uncertain" ? <button type="button" disabled={refreshing} onClick={() => model.discard(id)}>Discard count changes</button> : null}
     </div>)}
   </section></>;
 }

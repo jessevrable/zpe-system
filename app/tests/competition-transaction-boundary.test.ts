@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { delimiter, resolve } from "node:path";
 import test from "node:test";
-import { Timestamp, type Transaction } from "firebase-admin/firestore";
+import { FieldValue, Timestamp, type Transaction } from "firebase-admin/firestore";
 import type { CompetitionDefinition } from "../src/competition/domain";
 import type { CompetitionActor } from "../src/server/competition/service";
 import type { ActivityOfficialRow } from "../src/august-mvp-shell/activity/types";
@@ -80,7 +80,10 @@ test("incomplete persisted custom batches are invalid reads rather than confirme
     } else {
       const event = db.documents(`${agencyPath}/competitionInputJournal`).find(row => row.value.kind === "CUSTOM_COUNT");
       assert.ok(event);
+      const metadata = await db.doc(event.path).get();
       db.put(event.path, { ...event.value, value: { ...(event.value.value as SyntheticDocument), counts: partial } });
+      // Corrupt only the payload, independently of immutable-metadata rejection.
+      db.setDocumentMetadata(event.path, { createTime: metadata.createTime, updateTime: metadata.updateTime });
       await assert.rejects(actual.readCompetitions(admin, contest.id, undefined, db.firestore, db.time.toDate()),
         (error: unknown) => Boolean(error && typeof error === "object" && "reason" in error && error.reason === "DATA_INVALID"));
     }
@@ -189,26 +192,187 @@ test("actual delayed finalization preserves pre-cutoff native/custom/availabilit
   assert.deepEqual(db.documents(`${agencyPath}/competitions/${contest.id}/resultChunks`), chunks);
 });
 
-test("a request starting before cutoff but committed after it cannot enter the final result", async () => {
+test("identical pre-cutoff REQUEST_TIME values cannot admit commits at or after the cutoff", async () => {
+  const actual = await service;
+  const cutoff = Timestamp.fromDate(new Date("2026-10-31T17:00:00Z"));
+  for (const boundary of ["BEFORE", "AT", "AFTER"] as const) {
+    const db = fixture(), contest = await saveAndActivate(db, definition({ metrics: [customRule] }));
+    db.setTime("2026-10-31T16:59:59.998Z");
+    await writeCounts(db, contest.id, contest.definitionVersion, 2, null, "accepted-before-boundary");
+    db.setTime(new Timestamp(cutoff.seconds - 1, 999999998));
+    if (boundary !== "BEFORE") db.onBeforeCommitOnce((tx) => tx.writes.some((write) =>
+      write.reference.path.endsWith(`/counts/${repId}_2026-10-26`)), () =>
+      db.setTime(boundary === "AT" ? new Timestamp(cutoff.seconds - 1, 999999999) : cutoff));
+    await writeCounts(db, contest.id, contest.definitionVersion, 9, 1, "near-cutoff-request",
+      new Date("2026-10-31T16:59:59.999Z"));
+    const event = db.documents(`${agencyPath}/competitionInputJournal`).find(({ value }) =>
+      value.kind === "CUSTOM_COUNT" && (value.value as { version: number }).version === 2)!;
+    const processedAt = event.value.serverProcessedAt as Timestamp;
+    assert.equal(processedAt.seconds, cutoff.seconds - 1); assert.equal(processedAt.nanoseconds, 999000000);
+    assert.equal(event.value.acceptedAt, undefined, "The diagnostic field must not masquerade as acceptance.");
+    const metadata = await db.doc(event.path).get(); assert.ok(metadata.createTime && metadata.updateTime);
+    assert.ok(metadata.createTime.isEqual(metadata.updateTime));
+    assert.deepEqual([metadata.createTime.seconds, metadata.createTime.nanoseconds], boundary === "BEFORE" ?
+      [cutoff.seconds - 1, 999999999] : [cutoff.seconds, boundary === "AT" ? 0 : 1]);
+    db.setTime("2026-11-02T18:00:00Z");
+    await actual.mutateCompetition(admin, { action: "FINALIZE", contestId: contest.id, commandId: "finalize-boundary",
+      expectedVersion: contest.version }, db.firestore, db.time.toDate());
+    const snapshot = await actual.readCompetitions(admin, contest.id, undefined, db.firestore, db.time.toDate());
+    assert.equal(exactPointsText(snapshot.selected!.result!.board.rows[0].total), boundary === "BEFORE" ? "90" : "20");
+  }
+});
+
+test("the synthetic store separates millisecond processing transforms from immutable commit metadata", async () => {
+  const seconds = Timestamp.fromDate(new Date("2026-10-26T14:00:00Z")).seconds;
+  const db = new CompetitionFirestore({}, { time: new Timestamp(seconds, 123456789) });
+  db.onBeforeCommitOnce(() => true, () => db.setTime(new Timestamp(seconds, 987654321)));
+  await db.runTransaction(async (tx) => {
+    tx.create(db.doc("synthetic/a"), { processedAt: FieldValue.serverTimestamp() });
+    tx.create(db.doc("synthetic/b"), { processedAt: FieldValue.serverTimestamp() });
+  });
+  const first = await db.doc("synthetic/a").get(), second = await db.doc("synthetic/b").get();
+  const processed = new Timestamp(seconds, 123000000), committed = new Timestamp(seconds, 987654322);
+  assert.ok((first.data()!.processedAt as Timestamp).isEqual(processed));
+  assert.ok((second.data()!.processedAt as Timestamp).isEqual(processed));
+  assert.ok(first.createTime?.isEqual(committed) && first.updateTime?.isEqual(committed));
+  assert.ok(second.createTime?.isEqual(committed) && second.updateTime?.isEqual(committed));
+  await db.runTransaction(async (tx) => { tx.set(db.doc("synthetic/a"), { corrected: true }, { merge: true }); });
+  const changed = await db.doc("synthetic/a").get();
+  assert.ok(changed.createTime?.isEqual(committed));
+  assert.ok(changed.updateTime?.isEqual(new Timestamp(seconds, 987654323)));
+  await db.runTransaction(async (tx) => { tx.set(db.doc("synthetic/a"), { corrected: true }, { merge: true }); });
+  const noOp = await db.doc("synthetic/a").get();
+  assert.ok(noOp.updateTime?.isEqual(changed.updateTime!), "A true no-op preserves the last document update time.");
+});
+
+test("same-millisecond journal updates after activation are neither dropped nor counted twice", async () => {
+  const actual = await service;
+  for (const initialCalls of [null, 100]) {
+    const db = fixture(), seconds = db.time.seconds;
+    db.setTime(new Timestamp(seconds, 123400000));
+    if (initialCalls !== null) await writeStandard(db, initialCalls);
+    const contest = await saveAndActivate(db);
+    const baseline = (db.getDocument(`${agencyPath}/competitions/${contest.id}`)!.activation as {
+      baselineReadTime: { seconds: number; nanoseconds: number } }).baselineReadTime;
+    await writeStandard(db, 200);
+    const events = db.documents(`${agencyPath}/competitionInputJournal`).filter(({ value }) => value.kind === "ACTIVITY");
+    const latest = events.find(({ value }) => (value.value as { values: { calls: number } }).values.calls === 200)!;
+    const processedAt = latest.value.serverProcessedAt as Timestamp, metadata = await db.doc(latest.path).get();
+    assert.equal(processedAt.nanoseconds, 123000000);
+    assert.ok(metadata.createTime && metadata.createTime.seconds === baseline.seconds && metadata.createTime.nanoseconds > baseline.nanoseconds);
+    assert.ok(processedAt.nanoseconds < baseline.nanoseconds, "REQUEST_TIME filtering would incorrectly lose this fact.");
+    const response = await actual.readCompetitions(admin, contest.id, undefined, db.firestore, db.time.toDate());
+    assert.equal(exactPointsText(response.selected!.board.rows[0].total), "200");
+  }
+});
+
+test("equal millisecond processing times retain exact commit order through delayed finalization", async () => {
   const db = fixture(), actual = await service;
   const contest = await saveAndActivate(db, definition({ metrics: [customRule] }));
-  const cutoff = Timestamp.fromDate(new Date("2026-10-31T17:00:00Z"));
-  // The first receipt is accepted in the last nanosecond before noon Central.
-  db.setTime(new Timestamp(cutoff.seconds - 1, 999999998));
-  await writeCounts(db, contest.id, contest.definitionVersion, 2, null, "last-nanosecond");
-  const before = db.documents(`${agencyPath}/competitionInputJournal`).find(({ value }) => value.kind === "CUSTOM_COUNT")!.value.acceptedAt as Timestamp;
-  assert.equal(before.seconds, cutoff.seconds - 1); assert.equal(before.nanoseconds, 999999999);
-  const startedBefore = new Date("2026-10-31T16:59:59.999Z");
-  db.setTime(Timestamp.fromDate(startedBefore));
-  db.onBeforeCommitOnce((tx) => tx.writes.some((write) => write.reference.path.endsWith(`/counts/${repId}_2026-10-26`)), () => db.setTime(cutoff));
-  await writeCounts(db, contest.id, contest.definitionVersion, 9, 1, "accepted-too-late", startedBefore);
-  const accepted = db.documents(`${agencyPath}/competitionInputJournal`).filter(({ value }) => value.kind === "CUSTOM_COUNT")
-    .map(({ value }) => value.acceptedAt as Timestamp).sort((a, b) => a.seconds - b.seconds || a.nanoseconds - b.nanoseconds);
-  assert.equal(accepted[1].seconds, cutoff.seconds); assert.equal(accepted[1].nanoseconds, 1);
+  db.setTime(new Timestamp(db.time.seconds, 432100000));
+  await writeCounts(db, contest.id, contest.definitionVersion, 2, null, "same-ms-first");
+  await writeCounts(db, contest.id, contest.definitionVersion, 7, 1, "same-ms-second");
+  const events = db.documents(`${agencyPath}/competitionInputJournal`).filter(({ value }) => value.kind === "CUSTOM_COUNT");
+  assert.equal(events.length, 2);
+  const sorted = await Promise.all(events.map(async (event) => ({ event, metadata: await db.doc(event.path).get() })));
+  sorted.sort((a, b) => a.metadata.createTime!.nanoseconds - b.metadata.createTime!.nanoseconds);
+  assert.ok((sorted[0].event.value.serverProcessedAt as Timestamp).isEqual(sorted[1].event.value.serverProcessedAt as Timestamp));
+  assert.ok(sorted[0].metadata.createTime!.nanoseconds < sorted[1].metadata.createTime!.nanoseconds);
+  assert.deepEqual(sorted.map(({ event }) => (event.value.value as { counts: { appointments: number } }).counts.appointments), [2, 7]);
   db.setTime("2026-11-02T18:00:00Z");
-  await actual.mutateCompetition(admin, { action: "FINALIZE", contestId: contest.id, commandId: "finalize-boundary", expectedVersion: contest.version }, db.firestore, db.time.toDate());
-  const snapshot = await actual.readCompetitions(admin, contest.id, undefined, db.firestore, db.time.toDate());
-  assert.equal(exactPointsText(snapshot.selected!.result!.board.rows[0].total), "20");
+  await actual.mutateCompetition(admin, { action: "FINALIZE", contestId: contest.id, commandId: "same-ms-finalize",
+    expectedVersion: contest.version }, db.firestore, db.time.toDate());
+  const response = await actual.readCompetitions(admin, contest.id, undefined, db.firestore, db.time.toDate());
+  assert.equal(exactPointsText(response.selected!.result!.board.rows[0].total), "70");
+});
+
+test("missing or changed relevant immutable journal metadata fails reads and finalization closed", async () => {
+  const actual = await service;
+  for (const corruption of ["MISSING_CREATE", "MISSING_UPDATE", "CHANGED_UPDATE"] as const) {
+    const db = fixture(), contest = await saveAndActivate(db, definition({ metrics: [customRule] }));
+    await writeCounts(db, contest.id, contest.definitionVersion, 2, null, "metadata-original");
+    const event = db.documents(`${agencyPath}/competitionInputJournal`).find(({ value }) => value.kind === "CUSTOM_COUNT")!;
+    const metadata = await db.doc(event.path).get(); assert.ok(metadata.createTime && metadata.updateTime);
+    if (corruption === "CHANGED_UPDATE") {
+      // Modify valid history; true no-op writes can preserve server updateTime.
+      const value = event.value.value as SyntheticDocument;
+      db.put(event.path, { ...event.value, value: { ...value, counts: { appointments: 9 } } });
+    } else db.setDocumentMetadata(event.path, { createTime: corruption === "MISSING_CREATE" ? undefined : metadata.createTime,
+      updateTime: corruption === "MISSING_UPDATE" ? undefined : metadata.updateTime });
+    const invalid = (error: unknown) => Boolean(error && typeof error === "object" && "reason" in error && error.reason === "DATA_INVALID");
+    await assert.rejects(actual.readCompetitions(admin, contest.id, undefined, db.firestore, db.time.toDate()), invalid);
+    db.setTime("2026-11-02T18:00:00Z");
+    await assert.rejects(actual.mutateCompetition(admin, { action: "FINALIZE", contestId: contest.id,
+      commandId: "metadata-finalize", expectedVersion: contest.version }, db.firestore, db.time.toDate()), invalid);
+    assert.equal(db.getDocument(`${agencyPath}/competitions/${contest.id}`)!.result, null);
+    assert.deepEqual(db.documents(`${agencyPath}/competitions/${contest.id}/resultChunks`), []);
+  }
+});
+
+test("forged payload clocks cannot exclude an accepted fact or admit a post-cutoff correction", async () => {
+  const db = fixture(), actual = await service;
+  const contest = await saveAndActivate(db, definition({ metrics: [customRule] }));
+  db.setTime("2026-10-30T15:00:00Z");
+  await writeCounts(db, contest.id, contest.definitionVersion, 2, null, "real-pre-cutoff");
+  const before = db.documents(`${agencyPath}/competitionInputJournal`).find(({ value }) => value.kind === "CUSTOM_COUNT")!;
+  const beforeMetadata = await db.doc(before.path).get();
+  // Inject untrusted field clocks while preserving server-owned metadata to
+  // isolate the inclusion authority from immutable-history corruption checks.
+  const forgedFuture = Timestamp.fromDate(new Date("2026-11-10T18:00:00Z"));
+  db.put(before.path, { ...before.value, acceptedAt: forgedFuture, serverProcessedAt: forgedFuture });
+  db.setDocumentMetadata(before.path, { createTime: beforeMetadata.createTime, updateTime: beforeMetadata.updateTime });
+  const live = await actual.readCompetitions(admin, contest.id, undefined, db.firestore, db.time.toDate());
+  assert.equal(exactPointsText(live.selected!.board.rows[0].total), "20");
+  db.setTime("2026-10-31T17:00:01Z");
+  await writeCounts(db, contest.id, contest.definitionVersion, 9, 1, "real-post-cutoff");
+  const after = db.documents(`${agencyPath}/competitionInputJournal`).find(({ value }) =>
+    value.kind === "CUSTOM_COUNT" && (value.value as { version: number }).version === 2)!;
+  const afterMetadata = await db.doc(after.path).get(), forgedPast = Timestamp.fromDate(new Date("2026-10-30T16:00:00Z"));
+  db.put(after.path, { ...after.value, acceptedAt: forgedPast, serverProcessedAt: forgedPast });
+  db.setDocumentMetadata(after.path, { createTime: afterMetadata.createTime, updateTime: afterMetadata.updateTime });
+  db.setTime("2026-11-02T18:00:00Z");
+  await actual.mutateCompetition(admin, { action: "FINALIZE", contestId: contest.id, commandId: "forged-clock-finalize",
+    expectedVersion: contest.version }, db.firestore, db.time.toDate());
+  const final = await actual.readCompetitions(admin, contest.id, undefined, db.firestore, db.time.toDate());
+  assert.equal(exactPointsText(final.selected!.result!.board.rows[0].total), "20");
+});
+
+test("immutable journal events at or before activation are filtered before unrelated payload parsing", async () => {
+  const db = fixture(), actual = await service;
+  const old = `${agencyPath}/competitionInputJournal/unrelated-old-event`;
+  db.put(old, { agencyId, kind: "UNRELATED_OLD_PAYLOAD", schemaVersion: 0 });
+  const contest = await saveAndActivate(db, definition({ metrics: [customRule] }));
+  await writeCounts(db, contest.id, contest.definitionVersion, 2, null, "after-old-event");
+  const response = await actual.readCompetitions(admin, contest.id, undefined, db.firestore, db.time.toDate());
+  assert.equal(exactPointsText(response.selected!.board.rows[0].total), "20");
+  db.setTime("2026-11-02T18:00:00Z");
+  await actual.mutateCompetition(admin, { action: "FINALIZE", contestId: contest.id, commandId: "old-event-finalize",
+    expectedVersion: contest.version }, db.firestore, db.time.toDate());
+  const final = await actual.readCompetitions(admin, contest.id, undefined, db.firestore, db.time.toDate());
+  assert.equal(exactPointsText(final.selected!.result!.board.rows[0].total), "20");
+});
+
+test("lifecycle processing before Chicago midnight uses its commit date for pre-start exclusion", async () => {
+  const actual = await service;
+  const midnight = Timestamp.fromDate(new Date("2026-10-27T05:00:00Z"));
+  for (const commitAfterMidnight of [false, true]) {
+    const db = fixture(), contest = await saveAndActivate(db, definition({ startDate: "2026-10-27" }));
+    db.setTime(new Timestamp(midnight.seconds - 1, 999999998));
+    if (commitAfterMidnight) db.onBeforeCommitOnce((tx) => tx.writes.some((write) =>
+      write.reference.path === `zpeOperationalUsers/${userId}`), () => db.setTime(midnight));
+    await (await setup).createFirestoreAgencySetupService(db.firestore).save(admin, {
+      requestId: "00000000-0000-4000-8000-000000000003", userId, setupVersion: 1, accessSetting: "INACTIVE",
+      approvedGoogleEmail: repActor.approvedEmail, displayName: "Fixture Rep", role: "REP" });
+    const event = db.documents(`${agencyPath}/competitionInputJournal`).find(({ value }) => value.kind === "LIFECYCLE")!;
+    const processed = event.value.serverProcessedAt as Timestamp;
+    assert.equal(processed.seconds, midnight.seconds - 1); assert.equal(processed.nanoseconds, 999000000);
+    const metadata = await db.doc(event.path).get(); assert.ok(metadata.createTime);
+    assert.equal(metadata.createTime.seconds, commitAfterMidnight ? midnight.seconds : midnight.seconds - 1);
+    db.setTime("2026-10-27T05:00:01Z");
+    const response = await actual.readCompetitions(admin, contest.id, undefined, db.firestore, db.time.toDate());
+    assert.deepEqual(response.selected!.excludedParticipantRepIds, commitAfterMidnight ? [] : [repId]);
+    assert.equal(response.selected!.board.rows.length, commitAfterMidnight ? 1 : 0);
+  }
 });
 
 test("actual failed journal reads cannot become zero standings or an official empty result", async () => {

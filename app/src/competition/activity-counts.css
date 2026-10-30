@@ -6,6 +6,7 @@
 .activity-month-table .competition-count-input:focus { outline: 2px solid #316c53; outline-offset: -2px; border-color: transparent; }
 .activity-month-table .competition-count-input:disabled { color: #697570; background: #edf0ec; border-color: #dbe1d9; }
 .competition-count-recovery { display: grid; gap: .5rem; margin: .6rem 0; }
+.competition-count-refresh-status { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
 .competition-count-recovery > div { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; border: 1px solid #d6dfd7; border-radius: .4rem; padding: .55rem; }
 .competition-count-recovery span { flex: 1 1 16rem; font-size: .8rem; }
 .competition-count-recovery button { font-size: .75rem; }

@@ -131,6 +131,18 @@ function json(body,status=200){return new Response(JSON.stringify(body),{status,
 window.fetch=async(input,init={})=>{
   const url=String(input),method=init.method||"GET";
   qa.requests.push({url,method,body:init.body});
+  if(url.startsWith("/api/competitions/activity?")&&method==="GET"){
+    const target=new URL(url,location.origin),c=qa.session.context,rep=ownRep(),today=getAgencyCalendarDate(new Date(qa.now));
+    const repId=target.searchParams.get("repId")||rep?.id;
+    if(!repId||(c.role!=="ADMIN"&&repId!==rep?.id))return json({ok:false,reason:"FORBIDDEN",message:"Synthetic Rep access unavailable"},403);
+    return json({ok:true,snapshot:{agencyId:c.user.agencyId,userId:c.user.id,repId,
+      monthKey:target.searchParams.get("monthKey"),today,firstEditableDay:today,isAdmin:c.role==="ADMIN",contests:[],rows:[]}});
+  }
+  if((url==="/api/competitions"||url.startsWith("/api/competitions?"))&&method==="GET"){
+    const c=qa.session.context,today=getAgencyCalendarDate(new Date(qa.now));
+    return json({ok:true,snapshot:{agencyId:c.user.agencyId,userId:c.user.id,ownRepId:ownRep()?.id||null,
+      isAdmin:c.role==="ADMIN",today,eligibleReps:[],contests:[],selected:null}});
+  }
   if(url==="/api/agency-setup"&&method==="GET")return json(setup());
   if(url==="/api/august-mvp/activity-truth"&&method==="GET")return qa.activityMode==="fail"
     ?json({ok:false,protectedReason:"READ_FAILURE",detail:"Synthetic Activity unavailable"},503)
@@ -245,7 +257,7 @@ function getFixture() {
       }}],
     });
     const styles = ["src/app/globals.css", "src/agency-setup/agency-setup.module.css", "src/agency-setup/performance.module.css",
-      "src/august-mvp-shell/home-agency-section.module.css", "src/august-mvp-shell/stats/report-stats.css"];
+      "src/august-mvp-shell/home-agency-section.module.css", "src/august-mvp-shell/stats/report-stats.css", "src/competition/activity-counts.css"];
     writeFileSync(path.join(outDir, "style.css"), styles.map((p) => readFileSync(path.join(appDir, p), "utf8")).join("\n"));
     writeFileSync(path.join(outDir, "index.html"), '<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/style.css"></head><body style="margin:0"><div id="root"></div><script>window.__qaRuntimeErrors=[];window.addEventListener("error",e=>window.__qaRuntimeErrors.push(e.message));window.addEventListener("unhandledrejection",e=>window.__qaRuntimeErrors.push(String(e.reason)));</script><script src="/bundle.js"></script></body></html>');
     return outDir;
