@@ -47,6 +47,8 @@ export type AgencySetupPermission =
   | "VIEW_GOOGLE_ACCOUNT_LINK" | "MANAGE_GOOGLE_ACCOUNT_LINK"
   | "VIEW_OWN_ACTIVITY" | "EDIT_OWN_RECENT_ACTIVITY" | "VIEW_HOME_REP_MODE"
   | "VIEW_OWN_GOALS" | "VIEW_OWN_STATS" | "VIEW_PRIVATE_PLANNING" | "EDIT_OWN_PRIVATE_PLANNING"
+  | "VIEW_LEADERBOARD" | "VIEW_COMPETITION_STANDINGS" | "VIEW_HALL_OF_FAME"
+  | "VIEW_COMPETITION_SETUP" | "MANAGE_COMPETITION_SETUP" | "VIEW_COMPETITION_AUDIT" | "MANAGE_COMPETITION_FINALIZATION" | "VIEW_AUDIT_LOG"
   | "VIEW_REP_ACTIVITY" | "AMEND_ACTIVITY"
   | "VIEW_REP_OFFICIAL_GOALS" | "EDIT_OFFICIAL_REP_GOALS"
   | "VIEW_AGENCY_GOALS" | "MANAGE_AGENCY_GOALS" | "VIEW_AGENCY_ITEM_TOTAL"
@@ -77,6 +79,8 @@ const ADMIN_AGENCY_PERMISSIONS = [
   "SUBMIT_AGENCY_ALLSTATE_REPORT", "SUBMIT_AGENCY_VC_REPORT",
 ] as const satisfies readonly AgencySetupPermission[];
 const REP_OWN_PERMISSIONS = PERSONAL_REP_CAPABILITIES;
+const COMPETITION_SHARED_PERMISSIONS = ["VIEW_LEADERBOARD", "VIEW_COMPETITION_STANDINGS", "VIEW_HALL_OF_FAME"] as const satisfies readonly AgencySetupPermission[];
+const COMPETITION_ADMIN_PERMISSIONS = ["VIEW_COMPETITION_SETUP", "MANAGE_COMPETITION_SETUP", "VIEW_COMPETITION_AUDIT", "MANAGE_COMPETITION_FINALIZATION", "VIEW_AUDIT_LOG"] as const satisfies readonly AgencySetupPermission[];
 
 function mapPermissionScopes(
   permissions: readonly AgencySetupPermission[],
@@ -91,8 +95,8 @@ export const LOCKED_ROLE_TEMPLATES: Readonly<Record<AgencySetupRole, LockedRoleT
     id: "REP",
     label: "Rep",
     description: "Own-rep Activity and personal surfaces after setup is active.",
-    permissions: REP_OWN_PERMISSIONS,
-    permissionScopes: mapPermissionScopes(REP_OWN_PERMISSIONS, "OWN_REP"),
+    permissions: [...REP_OWN_PERMISSIONS, ...COMPETITION_SHARED_PERMISSIONS],
+    permissionScopes: { ...mapPermissionScopes(REP_OWN_PERMISSIONS, "OWN_REP"), ...mapPermissionScopes(COMPETITION_SHARED_PERMISSIONS, "AGENCY_AGGREGATE") },
   },
   MANAGER: {
     id: "MANAGER",
@@ -105,12 +109,14 @@ export const LOCKED_ROLE_TEMPLATES: Readonly<Record<AgencySetupRole, LockedRoleT
     id: "ADMIN",
     label: "Admin",
     description: "Agency Setup administration, with optional own-Rep participation after explicit setup.",
-    permissions: [...ADMIN_SYSTEM_PERMISSIONS, ...ADMIN_ALL_REPS_PERMISSIONS, ...ADMIN_AGENCY_PERMISSIONS, ...REP_OWN_PERMISSIONS],
+    permissions: [...ADMIN_SYSTEM_PERMISSIONS, ...ADMIN_ALL_REPS_PERMISSIONS, ...ADMIN_AGENCY_PERMISSIONS, ...REP_OWN_PERMISSIONS, ...COMPETITION_SHARED_PERMISSIONS, ...COMPETITION_ADMIN_PERMISSIONS],
     permissionScopes: {
       ...mapPermissionScopes(ADMIN_SYSTEM_PERMISSIONS, "SYSTEM"),
       ...mapPermissionScopes(ADMIN_ALL_REPS_PERMISSIONS, "ALL_REPS"),
       ...mapPermissionScopes(ADMIN_AGENCY_PERMISSIONS, "AGENCY_AGGREGATE"),
       ...mapPermissionScopes(REP_OWN_PERMISSIONS, "OWN_REP"),
+      ...mapPermissionScopes(COMPETITION_SHARED_PERMISSIONS, "AGENCY_AGGREGATE"),
+      ...mapPermissionScopes(COMPETITION_ADMIN_PERMISSIONS, "SYSTEM"),
     },
   },
   VIEWER: {
@@ -336,7 +342,7 @@ export function roleHasPermissions(
       ? "OWN_REP"
       : ADMIN_ALL_REPS_PERMISSIONS.includes(permission as (typeof ADMIN_ALL_REPS_PERMISSIONS)[number])
         ? "ALL_REPS"
-        : ADMIN_AGENCY_PERMISSIONS.includes(permission as (typeof ADMIN_AGENCY_PERMISSIONS)[number])
+        : (ADMIN_AGENCY_PERMISSIONS.includes(permission as (typeof ADMIN_AGENCY_PERMISSIONS)[number]) || COMPETITION_SHARED_PERMISSIONS.includes(permission as (typeof COMPETITION_SHARED_PERMISSIONS)[number]))
           ? "AGENCY_AGGREGATE"
           : "SYSTEM";
     return template.permissions.includes(permission) && template.permissionScopes[permission] === expectedScope;

@@ -1,4 +1,5 @@
 import "server-only";
+import { competitionHistoryDeletionBlocker } from "../competition/journal";
 
 import { createCipheriv, createDecipheriv, createHash, randomBytes } from "node:crypto";
 import {
@@ -80,6 +81,17 @@ const DESCENDANT_MANIFEST = [
   `${DELETED_USER_IDS}/{targetUserId}:no-subcollections`,
   `${DELETED_REP_IDS}/{targetRepId}:no-subcollections`,
   `${ACTIVITY_ROOT}/{targetRepId}/activityRows/{rowId}/activityTrace/{traceId}:reject-all`,
+  // B088 changes the retained reference/writer boundary. Old B084 attestations
+  // must fail manifest matching; these entries do not certify a new baseline
+  // or open deletion. A separately reviewed owner baseline/pin is still required.
+  `${AGENCY_SETUP_COLLECTIONS.agencies}/{agencyId}/competitions/{contestId}:definition.participantRepIds,activation.participants.repId,activation.goals.repId,updatedByUserId,activatedByUserId,finalizedByUserId`,
+  `${AGENCY_SETUP_COLLECTIONS.agencies}/{agencyId}/competitions/{contestId}/baselines/{repId}:repId`,
+  `${AGENCY_SETUP_COLLECTIONS.agencies}/{agencyId}/competitions/{contestId}/counts/{repDate}:agencyId,repId,actorUserId,contestId`,
+  `${AGENCY_SETUP_COLLECTIONS.agencies}/{agencyId}/competitions/{contestId}/resultChunks/{index}:agencyId,contestId,json-retained-identities`,
+  `${AGENCY_SETUP_COLLECTIONS.agencies}/{agencyId}/competitionRequests/{requestId}:agencyId,actorUserId,result`,
+  `${AGENCY_SETUP_COLLECTIONS.agencies}/{agencyId}/competitionAudit/{auditId}:agencyId,actorUserId,result`,
+  `${AGENCY_SETUP_COLLECTIONS.agencies}/{agencyId}/competitionInputJournal/{eventId}:agencyId,repId,actorUserId,entityKey,value`,
+  `${AGENCY_SETUP_COLLECTIONS.agencies}/{agencyId}/competitionState/{epoch}:version-writer-fence`,
 ] as const;
 const INDEX_MANIFEST = [
   `${AGENCY_SETUP_COLLECTIONS.roleAssignments}:userId`,
@@ -403,6 +415,8 @@ export class FirestoreAgencySetupDeletionService {
     if (targetSnapshot.data()?.hasOperationalActivity === true) addBlocker(blockers, "OPERATIONAL_HISTORY");
     else if (targetSnapshot.data()?.hasOperationalActivity !== undefined &&
       targetSnapshot.data()?.hasOperationalActivity !== false) addBlocker(blockers, "SETUP_DEPENDENCY_CONFLICT");
+    const userCompetitionHistory = competitionHistoryDeletionBlocker(targetSnapshot.data()?.hasCompetitionHistory);
+    if (userCompetitionHistory) addBlocker(blockers, userCompetitionHistory);
     if (targetSnapshot.data()?.hasAdministrativeHistory === true) addBlocker(blockers, "ACTOR_HISTORY");
     else if (targetSnapshot.data()?.hasAdministrativeHistory !== undefined &&
       targetSnapshot.data()?.hasAdministrativeHistory !== false) addBlocker(blockers, "SETUP_DEPENDENCY_CONFLICT");
@@ -618,6 +632,8 @@ export class FirestoreAgencySetupDeletionService {
       else if (repData?.hasOperationalActivity !== undefined && repData?.hasOperationalActivity !== false) {
         addBlocker(blockers, "SETUP_DEPENDENCY_CONFLICT");
       }
+      const repCompetitionHistory = competitionHistoryDeletionBlocker(repData?.hasCompetitionHistory);
+      if (repCompetitionHistory) addBlocker(blockers, repCompetitionHistory);
     } else if (userMappings.length || mappingUsers.length || authorizedMappingUsers.length) {
       addBlocker(blockers, "SHARED_REP");
     }

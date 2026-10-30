@@ -1,4 +1,5 @@
 import "server-only";
+import { appendCompetitionJournal } from "../competition/journal";
 import { createHash } from "node:crypto";
 import { hasRepParticipation } from "../../auth/rep-participation";
 
@@ -1172,6 +1173,13 @@ class FirestoreAgencySetupService implements AgencySetupService {
           status: "INACTIVE",
           updatedAt: now,
         });
+        if (current.repId) appendCompetitionJournal(transaction, this.firestore, {
+          kind: "LIFECYCLE", agencyId: actor.agencyId, repId: current.repId,
+          entityKey: targetRef.path, actorUserId: actor.userId, sourceVersion: nextVersion,
+          value: { rep: null, user: { id: current.id, role: current.role, status: "INACTIVE",
+            accessSetting: "INACTIVE", operationalStatus: current.operationalStatus,
+            draft: false, repParticipation: hasRepParticipation(current) }, eligible: false },
+        });
         transaction.set(requestRef, {
           actorUserId: actor.userId,
           agencyId: actor.agencyId,
@@ -1317,6 +1325,18 @@ class FirestoreAgencySetupService implements AgencySetupService {
       }
 
       transaction.update(targetRef, userUpdate);
+      const competitionRepId = rep?.id ?? current.repId;
+      if (competitionRepId) appendCompetitionJournal(transaction, this.firestore, {
+        kind: "LIFECYCLE", agencyId: actor.agencyId, repId: competitionRepId,
+        entityKey: targetRef.path, actorUserId: actor.userId, sourceVersion: nextVersion,
+        value: { rep: rep ?? currentRep ?? null,
+          user: { id: current.id, role: input.role, status, accessSetting: input.accessSetting,
+            operationalStatus: current.operationalStatus, draft: false,
+            repParticipation: hasRepParticipation(targetParticipation) },
+          eligible: hasRepParticipation(targetParticipation) && status === "ACTIVE" &&
+            (rep ?? currentRep)?.lifecycleStatus === "ACTIVE" &&
+            (rep ?? currentRep)?.operationalStatus === "OPERATIONAL" },
+      });
       transaction.set(requestRef, {
         actorUserId: actor.userId,
         agencyId: actor.agencyId,
@@ -1703,6 +1723,14 @@ class FirestoreAgencySetupService implements AgencySetupService {
         setupIssue: FieldValue.delete(),
         updatedAt: now,
         verifiedEmail: email,
+      });
+      if (repRef && rep) appendCompetitionJournal(transaction, this.firestore, {
+        kind: "LIFECYCLE", agencyId: user.agencyId, repId: repRef.id,
+        entityKey: userRef.path, actorUserId: user.id, sourceVersion: `${user.setupVersion}:PROVIDER_LINKED`,
+        value: { rep: { ...rep, lifecycleStatus: "ACTIVE" },
+          user: { id: user.id, role: user.role, status: user.status, accessSetting: user.accessSetting,
+            operationalStatus: user.operationalStatus, draft: user.draft,
+            repParticipation: hasRepParticipation(user) }, eligible: true },
       });
       const linkAuditContext = {
         authenticatedPrincipalUid: providerUid,

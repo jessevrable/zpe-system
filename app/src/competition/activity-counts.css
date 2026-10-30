@@ -1,0 +1,20 @@
+.activity-month-table .activity-competition-count { min-width: 5.6rem; width: 6.2rem; padding-inline: .3rem; }
+.activity-month-table th.activity-competition-count { white-space: normal; line-height: 1.2; }
+.competition-count-unit { display: block; margin-top: .12rem; color: var(--muted, #61706d); font-size: .65rem; font-weight: 400; }
+.activity-month-table--competition th:last-child, .activity-month-table--competition td:last-child { width: 330px; }
+.activity-month-table .competition-count-input { width: 100%; min-width: 3.4rem; height: 2rem; box-sizing: border-box; border: 1px solid #c8d3cc; border-radius: .25rem; padding: .25rem .35rem; background: white; color: #183c31; font: inherit; text-align: right; }
+.activity-month-table .competition-count-input:focus { outline: 2px solid #316c53; outline-offset: -2px; border-color: transparent; }
+.activity-month-table .competition-count-input:disabled { color: #697570; background: #edf0ec; border-color: #dbe1d9; }
+.competition-count-recovery { display: grid; gap: .5rem; margin: .6rem 0; }
+.competition-count-refresh-status { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+.competition-count-recovery > div { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; border: 1px solid #d6dfd7; border-radius: .4rem; padding: .55rem; }
+.competition-count-recovery span { flex: 1 1 16rem; font-size: .8rem; }
+.competition-count-recovery button { font-size: .75rem; }
+.competition-day-fields { margin-block: 1rem; }
+.competition-day-fields fieldset { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: .65rem; border: 1px solid #d1dbd1; border-radius: .4rem; padding: .75rem; }
+.competition-day-fields legend { padding-inline: .3rem; font-weight: 650; }
+.competition-day-fields label { display: grid; gap: .25rem; }
+.competition-day-fields input { width: 100%; min-width: 0; min-height: 40px; box-sizing: border-box; padding: .4rem .5rem; border: 1px solid var(--ui-line, #d2dce1); border-radius: 10px; background: var(--ui-surface, #fff); color: var(--foreground, #183c31); font: inherit; }
+.competition-day-fields input:focus-visible { outline: 2px solid var(--ui-focus, #316c53); outline-offset: 2px; }
+.competition-day-fields input:disabled { background: #edf0ec; color: #697570; }
+.competition-day-fields small { color: #5d6e65; font-size: .75rem; }

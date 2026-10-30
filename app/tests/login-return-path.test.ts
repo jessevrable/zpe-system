@@ -5,6 +5,8 @@ import { APP_PAGE_PATHS, defaultAppPath, loginPath, safeReturnPath } from "../sr
 test("return paths preserve known app routes and their local query/hash", () => {
   for (const path of APP_PAGE_PATHS) assert.equal(safeReturnPath(path), path);
   assert.equal(safeReturnPath("/activity?month=2026-10#entry"), "/activity?month=2026-10#entry");
+  assert.equal(safeReturnPath("/competition-results?contestId=finished"), "/competition-results?contestId=finished");
+  assert.equal(safeReturnPath("/competition-setup"), "/competition-setup");
 });
 
 test("external, malformed, login, API and unknown return paths cannot redirect out or loop", () => {

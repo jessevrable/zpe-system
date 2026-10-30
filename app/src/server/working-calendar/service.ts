@@ -1,4 +1,5 @@
 import "server-only";
+import { appendCompetitionJournal } from "../competition/journal";
 import { createHash } from "node:crypto";
 import { FieldPath, type DocumentData, type DocumentReference, type Firestore } from "firebase-admin/firestore";
 import { getAgencyCalendarDate } from "../../august-mvp-shell/activity/agency-calendar";
@@ -199,6 +200,11 @@ export async function writeWorkingCalendarBatch(actor: WorkingCalendarActor, inp
     // No writes occur until every date, eligibility, expected version and value has passed.
     for (const transition of transitions) {
       tx.set(transition.ref, transition.after);
+      if (transition.eventType === "AVAILABILITY_SET") appendCompetitionJournal(tx, db, {
+        kind: "AVAILABILITY", agencyId: actor.agencyId, repId, dateKey: transition.ref.id,
+        entityKey: transition.ref.path, value: transition.after, actorUserId: actor.userId,
+        sourceVersion: transition.after.version,
+      });
       tx.create(transition.ref.collection(transition.traceCollection).doc(String(transition.after.version)), {
         eventType: transition.eventType, agencyId: actor.agencyId, repId, dateKey: transition.ref.id,
         actorUserId: actor.userId, actorRole: actor.role, commandId: command.commandId,

@@ -176,6 +176,9 @@ function serviceFixture(repAgency = current.agencyId) {
       "server-only": {}, "node:crypto": {}, "firebase-admin/firestore": {},
       "../../august-mvp-shell/activity/agency-calendar": { getAgencyCalendarDate },
       "../firebase/admin": { getFirebaseAdminFirestore: () => { throw new Error("No production Firestore"); } },
+      "../competition/journal": { appendCompetitionJournal: () => {
+        assert.fail("Reading official goals must not write a competition journal event.");
+      } },
       "./domain": { AGENCY_SETUP_COLLECTIONS: { agencies: "agencies", reps: "reps" } },
       "./firestore-service": {}, "./performance-domain": performanceDomain,
     });

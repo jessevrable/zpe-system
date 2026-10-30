@@ -33,6 +33,7 @@ class MemoryStore {
   async runTransaction<T>(callback: (transaction: {
     get: (ref: Ref) => Promise<{ id: string; exists: boolean; data: () => Data | undefined; docs?: { id: string; data: () => Data }[] }>;
     set: (ref: Ref, data: Data) => void;
+    create: (ref: Ref, data: Data) => void;
     update: (ref: Ref, data: Data) => void;
   }) => Promise<T>): Promise<T> {
     let release!: () => void;
@@ -41,7 +42,7 @@ class MemoryStore {
     await prior;
     try {
       const attempt = async () => {
-        const pending: [string, Data, "set" | "update"][] = [];
+        const pending: [string, Data, "set" | "create" | "update"][] = [];
         const result = await callback({
           get: async (ref) => {
             if (ref.query) return { id: "", exists: false, data: () => undefined,
@@ -58,6 +59,7 @@ class MemoryStore {
             if (this.fail === "second-set" && pending.length === 1) throw new Error("synthetic trace failure");
             pending.push([ref.path, structuredClone(data), "set"]);
           },
+          create: (ref, data) => pending.push([ref.path, structuredClone(data), "create"]),
           update: (ref, data) => pending.push([ref.path, structuredClone(data), "update"]),
         });
         return { pending, result };
@@ -65,10 +67,15 @@ class MemoryStore {
       if (this.retryCallback) { await attempt(); this.retryCallback = false; }
       const { pending, result } = await attempt();
       if (this.fail === "before-commit") throw new Error("synthetic transaction failure");
+      const pendingData = new Map(this.data), pendingIdentity = new Map(this.identityData);
       for (const [path, data, operation] of pending) {
-        const target = path.startsWith("zpeFirstActivityTruthSliceReps/") ? this.data : this.identityData;
+        const target = path.startsWith("zpeFirstActivityTruthSliceReps/") ? pendingData : pendingIdentity;
+        const exists = pendingData.has(path) || pendingIdentity.has(path);
+        if (operation === "create" && exists) throw new Error("create target already exists");
+        if (operation === "update" && !exists) throw new Error("update target was deleted");
         target.set(path, operation === "update" ? { ...target.get(path), ...data } : data);
       }
+      this.data = pendingData; this.identityData = pendingIdentity;
       this.committed += pending.length;
       if (this.fail === "lost-response") throw new Error("synthetic response lost after commit");
       return result;
@@ -414,6 +421,15 @@ test("actual Activity routes preserve opaque REP and explicit Admin own identiti
       assert.equal(payload.row.actingUser.userId, fixture(suffix).user.id);
       assert.equal(store.identityData.get(`zpeOperationalUsers/${fixture(suffix).user.id}`)?.hasOperationalActivity, true);
       assert.equal(store.identityData.get(`zpeOperationalReps/${fixture(suffix).rep.id}`)?.hasOperationalActivity, true);
+      const journalForRep = () => [...store.identityData].filter(([path, data]) =>
+        path.startsWith("zpeAgencies/agency-fixture/competitionInputJournal/") && data.repId === fixture(suffix).rep.id);
+      const recorded = journalForRep();
+      assert.equal(recorded.length, 1);
+      assert.equal(recorded[0][1].kind, "ACTIVITY");
+      assert.equal(recorded[0][1].actorUserId, fixture(suffix).user.id);
+      assert.deepEqual((recorded[0][1].value as Data).values, payload.row.values);
+      assert.equal((await send(suffix)).status, 200, "lost acknowledgement can replay the original receipt");
+      assert.equal(journalForRep().length, 1, "receipt replay cannot append another scoring contribution");
     }
     assert.equal(network.mock.callCount(), 0);
     allowSyntheticRead = true;

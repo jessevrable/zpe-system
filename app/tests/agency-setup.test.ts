@@ -125,6 +125,8 @@ class FakeDocumentReference {
     readonly id: string,
   ) {}
 
+  get path() { return `${this.collectionName}/${this.id}`; }
+
   get() {
     return Promise.resolve(this.firestore.read(this.collectionName, this.id));
   }
@@ -197,6 +199,12 @@ class FakeFirestore {
 
   collection(name: string) {
     return new FakeCollectionReference(this, name);
+  }
+
+  doc(path: string) {
+    const slash = path.lastIndexOf("/");
+    assert.ok(slash > 0 && slash < path.length - 1, "A document path must include its collection and ID");
+    return new FakeDocumentReference(this, path.slice(0, slash), path.slice(slash + 1));
   }
 
   nextId(collectionName: string) {
@@ -1237,6 +1245,11 @@ test("one exact linked identity and mapping activates an eligible pending REP", 
     "ACTIVE",
   );
   assert.ok(firestore.committedMutations > 0);
+  const journal = firestore.documents("zpeAgencies/agency-one/competitionInputJournal");
+  assert.equal(journal.length, 1);
+  assert.equal(journal[0].kind, "LIFECYCLE");
+  assert.equal(journal[0].repId, "rep-one");
+  assert.equal((journal[0].value as FakeDocument).eligible, true);
 });
 
 test("valid PR240 provider-binding backfill preserves one exact REP mapping", async () => {
@@ -1651,6 +1664,27 @@ test("access-only deactivation returns a preserved valid Rep profile to the edit
   assert.equal(saved.repProfile?.id, "rep-one");
   assert.equal(saved.repProfile?.hireDate, "2026-07-01");
   assert.deepEqual(firestore.read(AGENCY_SETUP_COLLECTIONS.reps, "rep-one").data(), repBefore);
+  const journal = firestore.documents("zpeAgencies/agency-one/competitionInputJournal");
+  assert.equal(journal.length, 1);
+  assert.equal(journal[0].repId, "rep-one");
+  assert.equal(journal[0].actorUserId, agencySetupActor.userId);
+  assert.equal((journal[0].value as FakeDocument).eligible, false);
+});
+
+test("first sign-in journals one distinct activation version and repeat login adds no contribution", async () => {
+  const firestore = agencySetupStore();
+  const service = await agencySetupService(firestore);
+  const identity = { emailVerified: true, providerUid: "first-journal-provider", signInProvider: "google.com",
+    verifiedEmail: "person@example.com" };
+  assert.equal(await service.bindFirstSignIn(identity), "LINKED");
+  const path = "zpeAgencies/agency-one/competitionInputJournal";
+  const journal = firestore.documents(path);
+  assert.equal(journal.length, 1);
+  assert.equal(journal[0].sourceVersion, "4:PROVIDER_LINKED");
+  assert.equal(journal[0].actorUserId, "user-one");
+  assert.equal((journal[0].value as FakeDocument).eligible, true);
+  assert.equal(await service.bindFirstSignIn(identity), "ALREADY_BOUND");
+  assert.equal(firestore.documents(path).length, 1);
 });
 
 test("access-only exception rejects mixed edits, stale versions and reactivation without Rep profile", async () => {

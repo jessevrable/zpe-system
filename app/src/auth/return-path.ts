@@ -1,5 +1,6 @@
 export const APP_PAGE_PATHS = [
   "/", "/activity", "/goals", "/rep-stats", "/leaderboard", "/operating-overview", "/agency-setup",
+  "/competition-setup", "/competition-results",
   "/roster-rep-status", "/rep-performance-snapshot", "/persisted-rep-goal-foundation",
 ] as const;
 

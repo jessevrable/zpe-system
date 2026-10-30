@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
+import { CompetitionCountCell, CompetitionCountDayFields, CompetitionCountHeader, CompetitionCountStatus,
+  navigateCompetitionCountGrid, useCompetitionActivity, type CompetitionActivityModel } from "../../competition/activity-client";
 import { useAuthSession } from "../../auth";
 import { resolveAuthenticatedPersonalRepContext } from "../../auth/personal-rep-context";
 import { useWorkingCalendar } from "../../working-calendar/use-working-calendar";
@@ -807,6 +809,8 @@ export function ActivityTableView({
   onSelectDay,
   selectedDayKey,
   onChangeAvailability,
+  competitionCounts,
+  onOpenDayDetail,
 }: {
   days: readonly ActivityDay[];
   onChange: (dateKey: string, field: ActivityFieldKey, value: string) => void;
@@ -819,10 +823,13 @@ export function ActivityTableView({
   onSelectDay: (dateKey: string) => void;
   selectedDayKey: string;
   onChangeAvailability?: (dateKey: string) => void;
+  competitionCounts?: CompetitionActivityModel;
+  onOpenDayDetail?: (dateKey: string) => void;
 }) {
   function onGridArrow(
     event: KeyboardEvent<HTMLInputElement>, day: ActivityDay, field: ActivityNumericFieldKey,
   ) {
+    if (competitionCounts?.columns.length && navigateCompetitionCountGrid(event)) return;
     if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey ||
         !["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(event.key)) return;
     const key = event.key as "ArrowLeft" | "ArrowRight" | "ArrowUp" | "ArrowDown";
@@ -844,7 +851,8 @@ export function ActivityTableView({
 
   return (
     <ActivityTableFocusBoundary days={days}>
-      <table className="activity-table activity-month-table">
+      <table className={`activity-table activity-month-table${competitionCounts?.columns.length ? " activity-month-table--competition" : ""}`}
+        style={competitionCounts?.columns.length ? { minWidth: `${1100 + competitionCounts.columns.length * 100}px` } : undefined}>
         <thead>
           <tr>
             <th>Date</th>
@@ -859,11 +867,15 @@ export function ActivityTableView({
                   <span>{tableFieldLabels[field.key]}</span>}
               </th>
             ))}
+            {competitionCounts?.columns.map((column) => <th className="activity-competition-count" key={`${column.contest.id}:${column.field.id}`}>
+              <CompetitionCountHeader column={column} /></th>)}
             <th>Details</th>
           </tr>
         </thead>
         <tbody>
           {days.map((day) => {
+            const hasCompetitionDetail = Boolean(onOpenDayDetail && competitionCounts?.snapshot?.contests.some((contest) =>
+              contest.fields.length && day.dateKey >= contest.startDate && day.dateKey <= contest.endDate));
             const issueMap = getFieldIssueMap(
               day.dirtyState.dirty && !day.validation.valid ? day.validation.issues : [],
             );
@@ -889,8 +901,8 @@ export function ActivityTableView({
                     id={getActivityFieldTargetId(day.repDateKey, "date")}
                     aria-describedby={issueMap.date ? getActivityFieldIssueId(day.repDateKey, "date") : undefined}
                     className="activity-date-button"
-                    onClick={() => onSelectDay(day.dateKey)}
-                    tabIndex={-1}
+                    onClick={() => { onSelectDay(day.dateKey); if (hasCompetitionDetail) onOpenDayDetail?.(day.dateKey); }}
+                    tabIndex={hasCompetitionDetail ? 0 : -1}
                     title={day.holidayName}
                     type="button"
                   >
@@ -949,6 +961,8 @@ export function ActivityTableView({
                     </td>
                   );
                 })}
+                {competitionCounts?.columns.map((column) => <td className="activity-competition-count" key={`${column.contest.id}:${column.field.id}`}>
+                  <CompetitionCountCell model={competitionCounts} column={column} dateKey={day.dateKey} editable={day.isEditable} /></td>)}
                 <td>
                   <ActivityDetailsCell
                     day={day}
@@ -1101,7 +1115,7 @@ function WorkingDateControl({ day, disabled, pending, onSetWorkingDate }: {
   </span>;
 }
 
-export function ActivityCalendarDayDialog({ day, onChange, onClose, onNormalizePremium, onReviewSave, saveNeedsReview, saveStatusLabel,
+export function ActivityCalendarDayDialog({ day, onChange, onClose, onNormalizePremium, onReviewSave, saveNeedsReview, saveStatusLabel, competitionCounts,
   onSetWorkingDate, onChangeAvailability, workingDateDisabled = true, workingDatePending = false }: {
   day: ActivityDay;
   onChange: (dateKey: string, field: ActivityFieldKey, value: string) => void;
@@ -1114,6 +1128,7 @@ export function ActivityCalendarDayDialog({ day, onChange, onClose, onNormalizeP
   onChangeAvailability?: (dateKey: string) => void;
   workingDateDisabled?: boolean;
   workingDatePending?: boolean;
+  competitionCounts?: CompetitionActivityModel;
 }) {
   const dialog = useRef<HTMLElement>(null);
   useEffect(() => {
@@ -1174,6 +1189,7 @@ export function ActivityCalendarDayDialog({ day, onChange, onClose, onNormalizeP
             {issues.householdDetail ? <small className="activity-calendar-dialog__error" id={getActivityFieldIssueId(day.repDateKey, "householdDetail")}>{issues.householdDetail}</small> : null}
           </label>
         ) : null}
+        {competitionCounts ? <CompetitionCountDayFields model={competitionCounts} dateKey={day.dateKey} editable={day.isEditable} /> : null}
         <div className="activity-calendar-dialog__footer">
           <span role="status">{saveStatusLabel}</span>
           {onSetWorkingDate ? <WorkingDateControl day={day} disabled={workingDateDisabled}
@@ -1586,6 +1602,17 @@ export function ActivityEntryClient() {
   const protectedTodayFocusRequest = useRef(-1);
   const protectedTodayFocusScope = useRef("");
   const [todayFocusRequest, setTodayFocusRequest] = useState(0);
+  const navigationGeneration = useRef(0);
+  const navigationContext = useRef({ month: selectedMonthKey, todayMonth: todayDate.slice(0, 7),
+    pendingCounts: false, request: todayFocusRequest, scope: "" });
+  const queueNavigationFrame = useCallback((apply: () => void) => {
+    const generation = navigationGeneration.current;
+    let cancelled = false;
+    const frame = window.requestAnimationFrame(function activityNavigationFrame() {
+      if (!cancelled && generation === navigationGeneration.current) apply();
+    });
+    return () => { cancelled = true; window.cancelAnimationFrame(frame); };
+  }, []);
   const [selectedDayKey, setSelectedDayKey] = useState(todayDate);
   const [revealedWeekendDateKeys, setRevealedWeekendDateKeys] = useState<readonly string[]>([]);
   const [planningDialog, setPlanningDialog] = useState<{ mode: CalendarPlanningMode; scope: string; dates?: string[] } | null>(null);
@@ -1620,6 +1647,25 @@ export function ActivityEntryClient() {
   const [householdDetailDayKey, setHouseholdDetailDayKey] = useState<string | undefined>();
   const [reviewed, setReviewed] = useState(false);
   const [saveMessage, setSaveMessage] = useState<SaveMessage | undefined>();
+  const refusePendingMonthChange = useCallback((month: string) => {
+    const context = navigationContext.current;
+    if (!context.pendingCounts || context.month === month) return false;
+    setSaveMessage({ tone: "warning", text: "Save, confirm or discard pending competition counts before changing month." });
+    return true;
+  }, []);
+  const refusePendingTodayMonthChange = useCallback(() => {
+    const context = navigationContext.current;
+    if (!refusePendingMonthChange(context.todayMonth)) return false;
+    navigationGeneration.current += 1;
+    handledTodayFocusRequest.current = context.request;
+    handledTodayFocusScope.current = context.scope;
+    return true;
+  }, [refusePendingMonthChange]);
+  const requestTodayFocus = useCallback(() => {
+    if (refusePendingTodayMonthChange()) return;
+    navigationGeneration.current += 1;
+    setTodayFocusRequest((count) => count + 1);
+  }, [refusePendingTodayMonthChange]);
   const [saveFailedDateKeys, setSaveFailedDateKeys] = useState<readonly string[]>([]);
   const [unconfirmedDateKeys, setUnconfirmedDateKeys] = useState<readonly string[]>([]);
   const [conflictedDateKeys, setConflictedDateKeys] = useState<readonly string[]>([]);
@@ -1650,6 +1696,12 @@ export function ActivityEntryClient() {
   const workingCalendar = useWorkingCalendar({ monthKey: selectedMonthKey,
     enabled: PRODUCTION_ACTIVITY_TRUTH_MODE && Boolean(currentRepId) });
   const calendarReady = !PRODUCTION_ACTIVITY_TRUTH_MODE || workingCalendar.status === "ready";
+  const competitionCounts = useCompetitionActivity({ agencyId: authenticatedContext?.agencyId,
+    userId: authenticatedContext?.userId, repId: currentRepId, ownRepId: currentRepId, monthKey: selectedMonthKey,
+    enabled: PRODUCTION_ACTIVITY_TRUTH_MODE && Boolean(authenticatedContext && currentRepId),
+    canEditDate: (date) => calendarReady && !workingCalendar.pending && durableStorageStatus.kind === "available" && !refreshing &&
+      isActivityDateInsideSelfEditWindow(date, todayDate) && date <= todayDate &&
+      !workingCalendar.snapshot?.availability.some((item) => item.dateKey === date && item.workingHours === 0) });
   const currentRepRows = useMemo(
     () => (currentRepId ? listActivityRowsForRep(currentRepId) : []),
     [currentRepId, listActivityRowsForRep],
@@ -1751,20 +1803,20 @@ export function ActivityEntryClient() {
   useEffect(() => {
     const priorToday = previousTodayDate.current;
     if (priorToday === todayDate) return;
-    const pendingPriorMonthDraft = Object.keys(drafts).some((key) =>
+    const pendingPriorMonthDraft = (competitionCounts.hasPending && selectedMonthKey === priorToday.slice(0, 7)) || Object.keys(drafts).some((key) =>
       key.startsWith(`${priorToday.slice(0, 7)}-`) && getDirtyFields(drafts[key],
         draftOrigins[key]?.baseline ?? getInitialFormValues(currentRepRows.find((row) => row.date === key), key)).length > 0);
     const selection = getActivityRolloverSelection({
       previousToday: priorToday, today: todayDate, selectedMonthKey, selectedDayKey,
       pendingPriorMonthDraft,
     });
-    const frame = window.requestAnimationFrame(() => {
+    return queueNavigationFrame(() => {
       previousTodayDate.current = todayDate;
+      if (selection.monthKey !== selectedMonthKey && refusePendingMonthChange(selection.monthKey)) return;
       if (selection.monthKey !== selectedMonthKey) setSelectedMonthKey(selection.monthKey);
       if (selection.dayKey !== selectedDayKey) setSelectedDayKey(selection.dayKey);
     });
-    return () => window.cancelAnimationFrame(frame);
-  }, [todayDate, selectedMonthKey, selectedDayKey, drafts, draftOrigins, currentRepRows]);
+  }, [todayDate, selectedMonthKey, selectedDayKey, drafts, draftOrigins, currentRepRows, queueNavigationFrame, competitionCounts.hasPending, refusePendingMonthChange]);
   const days = useMemo(
     () =>
       currentRepId
@@ -1774,7 +1826,7 @@ export function ActivityEntryClient() {
             holidays: workingCalendar.snapshot?.holidays,
             availability: workingCalendar.snapshot?.availability,
             selectedWorkingDateKeys: workingCalendar.snapshot?.selections.filter((item) => item.selected).map((item) => item.dateKey),
-            protectedDateKeys: [...conflictedDateKeys, ...workingCalendar.pendingDates, ...(workingCalendar.pendingDate ? [workingCalendar.pendingDate] : [])],
+            protectedDateKeys: [...competitionCounts.protectedDates, ...conflictedDateKeys, ...workingCalendar.pendingDates, ...(workingCalendar.pendingDate ? [workingCalendar.pendingDate] : [])],
             calendarAvailable: calendarReady,
             monthDate: selectedMonth,
             readAvailable: !PRODUCTION_ACTIVITY_TRUTH_MODE ||
@@ -1787,7 +1839,7 @@ export function ActivityEntryClient() {
           })
         : [],
     [currentRepId, currentRepRows, drafts, draftOrigins, durableStorageStatus.kind, refreshing, saveFailedDateKeys, unconfirmedDateKeys, selectedMonth, todayDate,
-      workingCalendar.snapshot, workingCalendar.pendingDate, workingCalendar.pendingDates, conflictedDateKeys, calendarReady],
+      workingCalendar.snapshot, workingCalendar.pendingDate, workingCalendar.pendingDates, conflictedDateKeys, calendarReady, competitionCounts.protectedDates],
   );
   const visibleTableDays = days.filter((day) => !isUnusedNonWorkingDay(day, revealedWeekendDateKeys));
   const selectableMonths = [...new Set([
@@ -1844,7 +1896,7 @@ export function ActivityEntryClient() {
     (durableStorageStatus.kind === "protected" && durableStorageStatus.reason === "WRITE_OUTCOME_UNCONFIRMED");
   const recoveryCleanupNeeded = !!confirmedRecoveryCleanup && confirmedRecoveryCleanup.scopeKey === recoveryScopeKey &&
     Object.keys(confirmedRecoveryCleanup.drafts).length > 0;
-  const departureNeeded = changedDays.length > 0 || saveOutcomeUnconfirmed || saving || refreshing || recoveryCleanupNeeded;
+  const departureNeeded = changedDays.length > 0 || saveOutcomeUnconfirmed || saving || refreshing || recoveryCleanupNeeded || competitionCounts.hasPending;
   useEffect(() => {
     function requestDeparture(event: Event) {
       if (!departureNeeded || allowDepartureRef.current) return;
@@ -1902,6 +1954,7 @@ export function ActivityEntryClient() {
   }, [departureNeeded]);
 
   async function continueDeparture() {
+    if (competitionCounts.hasPending) return;
     const action = pendingDeparture;
     if (!action) return;
     allowDepartureRef.current = true;
@@ -1939,6 +1992,16 @@ export function ActivityEntryClient() {
     ? getActivityRepositorySessionKey(authSession.state)
     : JSON.stringify(["preview", currentRepId]);
   const activityScopeKey = JSON.stringify([focusScopeKey, currentRepId]);
+  useLayoutEffect(() => { navigationGeneration.current += 1; }, [focusScopeKey, currentRepId]);
+  useLayoutEffect(() => {
+    navigationContext.current = { month: selectedMonthKey, todayMonth: todayDate.slice(0, 7),
+      pendingCounts: competitionCounts.hasPending, request: todayFocusRequest, scope: focusScopeKey };
+  }, [selectedMonthKey, todayDate, competitionCounts.hasPending, todayFocusRequest, focusScopeKey]);
+  function consumeTodayNavigation() {
+    navigationGeneration.current += 1;
+    handledTodayFocusRequest.current = todayFocusRequest;
+    handledTodayFocusScope.current = focusScopeKey;
+  }
   const addInteractionKey = JSON.stringify([activityScopeKey, selectedMonthKey, selectedDayKey, viewMode]);
   const addInteraction = useRef(addInteractionKey);
   useLayoutEffect(() => { addInteraction.current = addInteractionKey; }, [addInteractionKey]);
@@ -1964,10 +2027,9 @@ export function ActivityEntryClient() {
     });
   }, [pendingDeparture, calendarDialogDayKey, actionsOpen, householdDetailDayKey, activityScopeKey]);
   useEffect(() => {
-    const requestFocus = () => setTodayFocusRequest((count) => count + 1);
-    window.addEventListener(activityFocusTodayEvent, requestFocus);
-    return () => window.removeEventListener(activityFocusTodayEvent, requestFocus);
-  }, []);
+    window.addEventListener(activityFocusTodayEvent, requestTodayFocus);
+    return () => window.removeEventListener(activityFocusTodayEvent, requestTodayFocus);
+  }, [requestTodayFocus]);
   useEffect(() => {
     const requestedByUrl = new URLSearchParams(window.location.search).get("focus") === "today";
     if (PRODUCTION_ACTIVITY_TRUTH_MODE && workingCalendar.status === "loading") return;
@@ -1990,25 +2052,27 @@ export function ActivityEntryClient() {
     };
     if (preserveInitialEditor()) return;
     if (viewMode !== "table") {
-      const frame = window.requestAnimationFrame(() => {
+      return queueNavigationFrame(() => {
+        if (refusePendingTodayMonthChange()) return;
         setCalendarDialogDayKey(undefined);
         setHouseholdDetailDayKey(undefined);
         setActionsOpen(false);
         setViewMode("table");
       });
-      return () => window.cancelAnimationFrame(frame);
     }
     const todayMonth = todayDate.slice(0, 7);
     if (selectedMonthKey !== todayMonth) {
-      const frame = window.requestAnimationFrame(() => {
+      if (refusePendingTodayMonthChange()) return;
+      return queueNavigationFrame(() => {
+        if (refusePendingTodayMonthChange()) return;
         setSelectedMonthKey(todayMonth);
         setSelectedDayKey(todayDate);
       });
-      return () => window.cancelAnimationFrame(frame);
     }
     const todayDay = days.find((day) => day.dateKey === todayDate);
     if (!todayDay) return;
-    const frame = window.requestAnimationFrame(() => {
+    return queueNavigationFrame(() => {
+      if (refusePendingTodayMonthChange()) return;
       if (preserveInitialEditor()) return;
       const focusKind = getTodayEntryFocusKind(todayDay, revealedWeekendDateKeys);
       const calls = document.getElementById(getActivityFieldTargetId(todayDay.repDateKey, "calls"));
@@ -2037,8 +2101,7 @@ export function ActivityEntryClient() {
         handledTodayFocusScope.current = focusScopeKey;
       }
     });
-    return () => window.cancelAnimationFrame(frame);
-  }, [currentRepId, selectedMonthKey, todayDate, viewMode, days, revealedWeekendDateKeys, durableStorageStatus.kind, refreshing, todayFocusRequest, focusScopeKey, workingCalendar.status]);
+  }, [currentRepId, selectedMonthKey, todayDate, viewMode, days, revealedWeekendDateKeys, durableStorageStatus.kind, refreshing, todayFocusRequest, focusScopeKey, workingCalendar.status, queueNavigationFrame, refusePendingTodayMonthChange, competitionCounts.hasPending]);
   useEffect(() => {
     if (!pendingFocus || consumedFocus.current === pendingFocus) return;
     const focusState = getActivityFieldFocusState(pendingFocus, {
@@ -2060,6 +2123,8 @@ export function ActivityEntryClient() {
     const target = getActivityFieldNavigationTarget({
       repDateKey: day.repDateKey, dateKey, field, editable: day.isEditable,
     });
+    if (refusePendingMonthChange(dateKey.slice(0, 7))) return;
+    consumeTodayNavigation();
     setSelectedDayKey(dateKey);
     setSelectedMonthKey(dateKey.slice(0, 7));
     setViewMode(target.viewMode);
@@ -2492,6 +2557,8 @@ export function ActivityEntryClient() {
             id="activity-month-select"
             onChange={(event) => {
               const month = event.target.value;
+              if (refusePendingMonthChange(month)) return;
+              consumeTodayNavigation();
               setSelectedMonthKey(month);
               setSelectedDayKey(month === todayDate.slice(0, 7) ? todayDate : `${month}-01`);
               setHouseholdDetailDayKey(undefined);
@@ -2526,7 +2593,7 @@ export function ActivityEntryClient() {
             Calendar
           </button>
         </div>
-        <button className="activity-secondary-button" onClick={() => setTodayFocusRequest((count) => count + 1)} type="button">Today</button>
+        <button className="activity-secondary-button" onClick={requestTodayFocus} type="button">Today</button>
         <div className={`activity-save-dock${saveNeedsReview ? " activity-save-dock--warning" : ""}`}>
           <span aria-atomic="true" aria-live="polite" role="status">{saveStatusLabel}</span>
           {saveNeedsReview ? <button onClick={openSaveReview} type="button">Review</button> : null}
@@ -2556,6 +2623,7 @@ export function ActivityEntryClient() {
             onClick={() => void workingCalendar.refresh()} type="button">Retry workdays</button> : null}
         </p> : null}
       {!days.some((day) => day.isEditable) ? <p className="activity-edit-window-note" role="note">This month is read-only.</p> : null}
+      <CompetitionCountStatus model={competitionCounts} />
       {viewMode === "table" ? (
         <div className="activity-table-region">
           <ActivityTableView
@@ -2566,6 +2634,8 @@ export function ActivityEntryClient() {
             onSelectDay={setSelectedDayKey}
             selectedDayKey={selectedDay.dateKey}
             onChangeAvailability={(date) => openPlanningDialog("availability", [date])}
+            competitionCounts={competitionCounts}
+            onOpenDayDetail={openCalendarDay}
           />
           <ActivityMonthSummary monthDate={selectedMonth} repId={currentRepId} rows={currentRepRows} status={durableStorageStatus} />
         </div>
@@ -2676,8 +2746,8 @@ export function ActivityEntryClient() {
         key={JSON.stringify([planningDialog.scope, planningDialog.mode])} mode={planningDialog.mode}
         snapshot={workingCalendar.snapshot} ready={workingCalendar.status === "ready"} canWrite={workingCalendar.canWrite}
         initialDates={planningDialog.dates}
-        activityBlockedDates={[...changedDays.map((day) => day.dateKey), ...unconfirmedDateKeys, ...conflictedDateKeys]}
-        savedActivityDates={currentRepRows.map((row) => row.date)}
+        activityBlockedDates={[...Object.values(competitionCounts.drafts).map((draft) => draft.scope.dateKey), ...changedDays.map((day) => day.dateKey), ...unconfirmedDateKeys, ...conflictedDateKeys]}
+        savedActivityDates={[...currentRepRows.map((row) => row.date), ...(competitionCounts.snapshot?.rows.map((row) => row.dateKey) ?? [])]}
         pending={workingCalendar.pending} error={workingCalendar.error} errorReason={workingCalendar.errorReason}
         suspended={Boolean(pendingDeparture)} onClose={closePlanningDialog} onSwitchMode={openPlanningDialog}
         onRefresh={() => void workingCalendar.preparePlanning()} onAddWorkingDates={workingCalendar.addWorkingDates}
@@ -2690,7 +2760,8 @@ export function ActivityEntryClient() {
           onNormalizePremium={normalizePremiumField} onReviewSave={() => {
             setCalendarDialogDayKey(undefined);
             window.requestAnimationFrame(openSaveReview);
-          }} saveNeedsReview={Boolean(saveNeedsReview)} saveStatusLabel={saveStatusLabel}
+          }} saveNeedsReview={Boolean(saveNeedsReview) || competitionCounts.hasPending} saveStatusLabel={competitionCounts.hasPending ? "Competition counts pending" : saveStatusLabel}
+          competitionCounts={competitionCounts}
           onChangeAvailability={(date) => openPlanningDialog("availability", [date])}
           onSetWorkingDate={PRODUCTION_ACTIVITY_TRUTH_MODE ?
             (dateKey, selected) => void setWorkingDateSelection(dateKey, selected) : undefined}
@@ -2712,7 +2783,7 @@ export function ActivityEntryClient() {
             <div className="activity-detail-modal__heading">
               <div>
                 <h3 id="activity-leave-title">Leave Activity?</h3>
-                <p>{saving || refreshing
+                <p>{competitionCounts.hasPending ? "Competition counts are not confirmed saved. Resolve them before leaving." : saving || refreshing
                   ? "Wait for the current request to finish before leaving."
                   : saveOutcomeUnconfirmed
                     ? "A save has not been confirmed. Refresh saved Activity here before deciding what to do with your draft."
@@ -2725,13 +2796,14 @@ export function ActivityEntryClient() {
             </div>
             {saveMessage?.tone === "warning" ? <p role="alert">{saveMessage.text}</p> : null}
             <div className="activity-detail-modal__actions">
+              {competitionCounts.hasPending ? <button className="activity-secondary-button" type="button" onClick={stayOnActivity}>Review competition counts</button> : null}
               {recoveryCleanupNeeded ? <button className="activity-secondary-button" disabled={saving || refreshing}
                 onClick={retryConfirmedRecoveryCleanup} type="button">
                 Retry device cleanup
               </button> : null}
               {changedDays.length > 0 ? (
                 <button className="august-button august-button--primary"
-                  disabled={saving || refreshing || saveOutcomeUnconfirmed || conflictedDateKeys.length > 0 ||
+                  disabled={saving || refreshing || saveOutcomeUnconfirmed || competitionCounts.hasPending || conflictedDateKeys.length > 0 ||
                     (PRODUCTION_ACTIVITY_TRUTH_MODE && durableStorageStatus.kind !== "available")}
                   onClick={() => void saveChangedDays().then((saved) => { if (saved) void continueDeparture(); })}
                   type="button">Save and leave</button>
