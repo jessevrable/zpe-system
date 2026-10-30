@@ -46,11 +46,12 @@ class MemoryStore {
   async runTransaction<T>(callback: (transaction: {
     get(ref: Ref | Query): Promise<Snapshot | { docs: Snapshot[] }>;
     set(ref: Ref, data: Data): void;
+    create(ref: Ref, data: Data): void;
     update(ref: Ref, data: Data): void;
   }) => Promise<T>): Promise<T> {
     for (let attempt = 0; attempt < 3; attempt++) {
       const reads = new Map<string, number>();
-      const writes: { path: string; data: Data; update: boolean }[] = [];
+      const writes: { path: string; data: Data; kind: "set" | "create" | "update" }[] = [];
       const value = await callback({
         get: async (ref) => {
           if (ref.path === this.failReadPath) throw new Error("synthetic availability read failure");
@@ -68,15 +69,23 @@ class MemoryStore {
           const data = this.records.get(ref.path);
           return { id: ref.id, exists: !!data, data: () => data && structuredClone(data) };
         },
-        set: (ref, data) => writes.push({ path: ref.path, data: structuredClone(data), update: false }),
-        update: (ref, data) => writes.push({ path: ref.path, data: structuredClone(data), update: true }),
+        set: (ref, data) => writes.push({ path: ref.path, data: structuredClone(data), kind: "set" }),
+        create: (ref, data) => writes.push({ path: ref.path, data: structuredClone(data), kind: "create" }),
+        update: (ref, data) => writes.push({ path: ref.path, data: structuredClone(data), kind: "update" }),
       });
       const hook = this.beforeCommit;
       this.beforeCommit = undefined;
       hook?.();
       if ([...reads].some(([path, version]) => (this.versions.get(path) ?? 0) !== version)) continue;
-      for (const item of writes) this.put(item.path, item.update
-        ? { ...this.records.get(item.path), ...item.data } : item.data);
+      const pendingRecords = new Map(this.records), pendingVersions = new Map(this.versions);
+      for (const item of writes) {
+        const prior = pendingRecords.get(item.path);
+        if (item.kind === "create" && prior !== undefined) throw new Error("create target already exists");
+        if (item.kind === "update" && prior === undefined) throw new Error("update target was deleted");
+        pendingRecords.set(item.path, item.kind === "update" ? { ...prior, ...item.data } : item.data);
+        pendingVersions.set(item.path, (pendingVersions.get(item.path) ?? 0) + 1);
+      }
+      this.records = pendingRecords; this.versions = pendingVersions;
       return value;
     }
     throw new Error("synthetic transaction retry exhausted");

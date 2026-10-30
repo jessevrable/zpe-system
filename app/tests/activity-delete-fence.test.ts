@@ -15,7 +15,7 @@ const guard = import("../src/server/agency-setup/deletion-guard");
 
 type RecordData = Record<string, unknown>;
 type Ref = { path: string };
-type PendingWrite = { data: RecordData; kind: "set" | "update"; path: string };
+type PendingWrite = { data: RecordData; kind: "set" | "create" | "update"; path: string };
 
 class VersionedStore {
   records = new Map<string, RecordData>();
@@ -33,6 +33,7 @@ class VersionedStore {
   async runTransaction<T>(callback: (transaction: {
     get(ref: Ref): Promise<{ exists: boolean; data(): RecordData | undefined }>;
     set(ref: Ref, data: RecordData): void;
+    create(ref: Ref, data: RecordData): void;
     update(ref: Ref, data: RecordData): void;
   }) => Promise<T>): Promise<T> {
     for (let attempt = 0; attempt < 2; attempt++) {
@@ -45,6 +46,7 @@ class VersionedStore {
           return { exists: data !== undefined, data: () => data && structuredClone(data) };
         },
         set: (ref, data) => writes.push({ path: ref.path, data: structuredClone(data), kind: "set" }),
+        create: (ref, data) => writes.push({ path: ref.path, data: structuredClone(data), kind: "create" }),
         update: (ref, data) => writes.push({ path: ref.path, data: structuredClone(data), kind: "update" }),
       });
       const hook = this.beforeCommit;
@@ -52,11 +54,15 @@ class VersionedStore {
       hook?.();
       const conflict = [...reads].some(([path, version]) => (this.versions.get(path) ?? 0) !== version);
       if (conflict) continue;
+      const pendingRecords = new Map(this.records), pendingVersions = new Map(this.versions);
       for (const write of writes) {
-        const prior = this.records.get(write.path);
-        if (write.kind === "update" && !prior) throw new Error("update target was deleted");
-        this.put(write.path, write.kind === "update" ? { ...prior, ...write.data } : write.data);
+        const prior = pendingRecords.get(write.path);
+        if (write.kind === "create" && prior !== undefined) throw new Error("create target already exists");
+        if (write.kind === "update" && prior === undefined) throw new Error("update target was deleted");
+        pendingRecords.set(write.path, write.kind === "update" ? { ...prior, ...write.data } : write.data);
+        pendingVersions.set(write.path, (pendingVersions.get(write.path) ?? 0) + 1);
       }
+      this.records = pendingRecords; this.versions = pendingVersions;
       return value;
     }
     throw new Error("transaction retry exhausted");
