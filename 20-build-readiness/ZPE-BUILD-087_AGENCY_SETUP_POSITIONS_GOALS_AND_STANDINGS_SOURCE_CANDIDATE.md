@@ -2,9 +2,9 @@ DOC_ID: ZPE-BUILD-087
 DOC_TITLE: Agency Setup Positions Goals and Standings Scoped Amendment
 DOC_TYPE: CHANGE
 STATUS: ACTIVE
-VERSION: 1.8
+VERSION: 1.9
 CREATED_DATE: 2026-10-23
-LAST_UPDATED: 2026-10-29
+LAST_UPDATED: 2026-10-30
 LAST_APPROVED: PENDING
 OWNER: Zimmerman Performance Engine
 
@@ -119,8 +119,9 @@ FIRST_PACKAGE_NON_GOALS: No new permission vocabulary, custom grants, assignment
 
 FOLLOWUP_CHECKPOINT: The 2026-10-27 owner-requested tweaks extend this same bounded target through source document modification. The read set includes B053/B060/B061/B063/B064/B083/B086, TIME-001, GOALS-001 and AUTH-004. The first delivery step is compact shared Home results, Setup-only reporting, shared header consistency and optional non-working Activity date visibility. A separate runtime delivery step adds durable per-Rep projection working-date choices. Agency forecast numerator and cutoff remain unresolved. This candidate writes no application, storage schema, production data, IAM or deployment artifact and requires separate human source adoption and merge.
 
----
+CURRENT_REVISION_SCOPE: Local version 1.9 prepares the owner-requested Admin Rep selector on the standard Stats page and guarded explicit Activity context navigation. Existing Stats formulas and period memory, Home/Goals personal identity and all prior source protections remain. Existing AUTH-004 VIEW_REP_STATS plus VIEW_REP_DATA are wired only by a later separately authorized runtime/release; no new permission name or stored assignment migration is proposed.
 
+---
 SECTION_ID: B087_AMENDMENT_CHANGE_CONTROL
 SECTION_TYPE: AMENDMENT
 SECTION_SCOPE:
@@ -132,6 +133,12 @@ PRIMARY_CHANGE_CLASSIFICATION: SCOPED_CHANGE_DOCUMENT
 AMENDS:
 - ZPE-BUILD-053.REP_HOME_DISPLAY_COMPOSITION
 - ZPE-BUILD-060.CALCULATION_METHODOLOGY_BOUNDARY
+- ZPE-BUILD-060.REP_STATS_REVISED_ANALYTICS_IDENTITY
+- ZPE-BUILD-060.COMPLEX_ANALYTICS_OUTPUT_BOUNDARY
+- ZPE-BUILD-060.PROTECTED_STATE_AND_FRESHNESS_BOUNDARY
+- ZPE-BUILD-060.ADJACENT_PAGE_HANDOFF_BOUNDARY
+- ZPE-BUILD-060.ACCEPTANCE_CHECK
+- ZPE-BUILD-086.B086_AGENCY_ADMIN_ACTIVITY_READ_BOUNDARY
 - ZPE-BUILD-061.DAILY_ACTIVITY_ROW_MODEL
 - ZPE-BUILD-061.CLEAN_OFFICIAL_ROW_DEFAULT_BEHAVIOR
 - ZPE-BUILD-061.ROW_STATE_AND_PROTECTED_STATE_BEHAVIOR
@@ -184,8 +191,9 @@ FOLLOWUP_AMENDMENT_SCOPE: The new clauses below replace only Home report editing
 SCOPED_AMENDMENT:
 The 2026-10-29 full-day OOO Activity correction extends only the existing per-Rep availability consumer into Activity editing eligibility and its presentation. It amends this document's B087_SETUP_SURFACE_AMENDMENT, B087_GOAL_AND_POSITION_AMENDMENT and B087_PERMISSION_CATALOG_AND_SERVER_AUTHORITY; B073.CURRENT_REP_SELF_ENTRY_WRITE_REQUIREMENTS and PROTECTED_STATE_IMPLEMENTATION_REQUIREMENTS; and B085's autosave and pending-edit recovery boundaries. The same business condition applies to B086's existing ADMIN creation and amendment actions without replacing B086 identity, target, date, revision or audit requirements. It changes no Activity values, actuals population, permission name, role assignment, calendar weight, historical pyramid calculation, schema or stored history. Existing DOC_IDs, paths, status and authority lanes remain unchanged; related-source and active-amendment pointers must expose the owning clauses. This local source candidate requires independent review and separate adoption before runtime work.
 
----
+SELECTED_STATS_SCOPE: This revision extends only B060's named own-only output/handoff exclusions for the bounded same-agency Admin Stats consumer and B086's read handoff. It preserves personal identity, existing formulas and protected inputs. It separately permits validated contextual Activity navigation without changing ordinary selector defaults. The source revision is a local candidate until normal owner-approved merge; no runtime or live capability is supplied by preparation.
 
+---
 SECTION_ID: B087_ADOPTED_SCOPE_AND_STATUS
 SECTION_TYPE: CONTRACT
 SECTION_SCOPE:
@@ -253,7 +261,7 @@ APPLIES_TO:
 - AGENCY_SETUP_POSITIONS_GOALS_AND_STANDINGS_TRANCHE
 STATEMENT: Immediately below the Home heading/context and before the personal pyramid and cards, show one compact read-only agency section containing only current-month Sold Allstate Items actual, its month projection, VC actual and its month projection. Remove the Home report editor, report-history/editor payload and monthly-target display. Agency Setup's Agency settings page remains the reporting and correction destination with existing version, audit and draft protections. Preserve concise accessible cutoff/provenance, unavailable, unreported and retry distinctions; do not replace missing data with zero. While agency projection numerator/cutoff policy is unresolved, its projection cells explicitly remain unavailable rather than showing a fabricated forecast, target or zero.
 
-HOME_ACCESS_BOUNDARY: Every currently valid admitted same-agency ADMIN or REP may see this agency summary. A non-participating ADMIN receives only shared agency content on Home, with a discoverable Home entry and existing Agency Setup landing; personal Home widgets, Activity, Stats and private planning still require separately resolved OWN_REP eligibility. This is not a new elevated Home mode, a mode switcher, Manager/Viewer activation or cross-agency access. Home uses a narrow server-resolved summary, never the full Setup, selected-Rep goal, report editor or private-planning payload. Retain context fencing and refresh current summary on route entry, visible return, relevant confirmed saves and agency-month rollover.
+HOME_ACCESS_BOUNDARY: Every currently valid admitted same-agency ADMIN or REP may see this agency summary. A non-participating ADMIN receives only shared agency content on Home, with a discoverable Home entry and existing Agency Setup landing; personal Home widgets and private planning still require separately resolved OWN_REP eligibility. Non-participating ADMIN Activity and selected-Rep Stats use only their independently adopted B086/B060/B087 exceptions; this summary creates no such authority. This is not a new elevated Home mode, a mode switcher, Manager/Viewer activation or cross-agency access. Home uses a narrow server-resolved summary, never the full Setup, selected-Rep goal, report editor or private-planning payload. Retain context fencing and refresh current summary on route entry, visible return, relevant confirmed saves and agency-month rollover.
 
 HEADER_PRESENTATION_RULE: People, Positions & goals and Agency settings use consistent shared header alignment, navigation baselines and typography. Preserve responsive wrapping, focus, keyboard/dropdown behavior, sign-out and unsaved-work guards. Do not compensate for divergent header layout with a page-specific positional offset.
 
@@ -300,8 +308,9 @@ SELECTED_ACTIVITY_CONTEXT_AND_CALENDAR_HANDOFF:
 Fence rows, drafts, in-flight commands, uncertain results, conflicts and readback by actor, agency, affected Rep, month/date and operation origin. Only accepted context transitions reset the month. Late responses cannot populate another target or attach an amendment to personal self-entry. Preserve current confirmed-save refresh/navigation behavior and legitimate recovery across interruption.
 Calendar/availability/OOO commands use the same verified selected Rep and month. Existing selected-target ADMIN availability authority, including selected self and non-Rep ADMIN, supplies historical restoration where currently allowed; ordinary own-Rep calendar commands retain their own date restrictions. No calendar, Activity or identity grant is added. Full-day OOO locking and restoration apply through the separately named candidate clauses without changing workday weights, actuals or historical pyramid rules.
 
----
+EXPLICIT_ACTIVITY_NAVIGATION_EXCEPTION: Normal Activity entry and ordinary ADMIN Rep-selector changes retain the current agency-month default above. A separately authorized contextual link may explicitly request an eligible Rep, permitted current or historical month and a date within that month. Verify that intent against current actor/agency/target/date authority before consuming it once; malformed, duplicated, mismatched, revoked or unauthorized context cannot select another target or silently fall back to unrelated personal data. An ordinary REP can target only its current own Rep. Apply existing pending, invalid, in-flight, uncertain and conflicted-work departure/context guards before applying the requested context; cancel preserves prior target/month/work. Fence later or superseded navigation, including queued Today focus, against the accepted explicit intent. Navigation only selects/reveals/focuses an authorized saved or eligible date: it never creates Activity, saves values, adds a working date, marks availability or bypasses OOO, future-Activity or other write restrictions. The normal no-context current-month default remains unchanged.
 
+---
 SECTION_ID: B087_GOAL_AND_POSITION_AMENDMENT
 SECTION_TYPE: CONTRACT
 SECTION_SCOPE:
@@ -325,10 +334,10 @@ RULE_TYPE: CONTRACT
 RULE_ID: B087_SHARED_PERSONAL_OFFICIAL_GOAL_INPUTS
 APPLIES_TO:
 - AGENCY_SETUP_POSITIONS_GOALS_AND_STANDINGS_TRANCHE
-STATEMENT: Personal Home, Goals and Stats consume the same server-resolved official monthly and daily goal for the verified own Rep and agency month, using the existing individual-over-position hierarchy and reset semantics. Supply that resolved daily goal to both Home progress and daily target plans, and supply the same monthly/daily inputs to Stats. A shared scoped read-state and mapping boundary must distinguish loading, read failure, unconfigured goal, explicit zero and resolved value; failure must not masquerade as unconfigured or zero. Ignore obsolete responses after account, agency, Rep or month changes and refresh consumers after confirmed relevant saves and month rollover. Home and Stats do not receive the full ADMIN setup payload or another Rep's private data.
+STATEMENT: Personal Home, Goals and Stats consume the same server-resolved official monthly and daily goal for the verified own Rep and agency month, using the existing individual-over-position hierarchy and reset semantics. Supply that resolved daily goal to both Home progress and daily target plans, and supply the same monthly/daily inputs to Stats. A shared scoped read-state and mapping boundary must distinguish loading, read failure, unconfigured goal, explicit zero and resolved value; failure must not masquerade as unconfigured or zero. Ignore obsolete responses after account, agency, Rep or month changes and refresh consumers after confirmed relevant saves and month rollover. Personal Home and personal Stats do not receive the full ADMIN setup payload or another Rep's private data; the separately authorized selected-ADMIN Stats read model below remains distinct from those own-only consumers.
 
 FIRST_PACKAGE_CALCULATION_BOUNDARY:
-Reuse existing personal calculation functions and Activity populations unchanged. This package supplies missing inputs; it changes no pace, projection, workday, holiday, OOO, weekend, half-day, pyramid scoring or rounding formula. Monthly/current-next-month behavior, daily OR alternatives, historical reconstructability, null reset and intentional zero remain as defined above. Stats remains personal and official-goal benchmark-oriented under B058/B060; no new ratio, analytics family or agency projection is adopted. Existing optional private planning remains session-only and separate.
+Reuse existing personal calculation functions and Activity populations unchanged. This package supplies missing inputs; it changes no pace, projection, workday, holiday, OOO, weekend, half-day, pyramid scoring or rounding formula. Monthly/current-next-month behavior, daily OR alternatives, historical reconstructability, null reset and intentional zero remain as defined above. Personal Stats retains its B058/B060 official-goal benchmarks; the separately bounded selected-ADMIN consumer below changes only the authorized report context, not any ratio, analytics family or agency projection. Existing optional private planning remains session-only and separate.
 
 RATIONALE: Supplying consistent official inputs repairs the disconnected personal surfaces without redefining calculations.
 ENFORCEMENT: Verify matching own-Rep/month inputs and protected read states across Home, Goals and Stats; reject stale context responses and preserve the current arithmetic.
@@ -366,8 +375,9 @@ Use one immutable request identity and fingerprint for the complete action, veri
 SCOPED_AMENDMENT:
 The full-day OOO editing consumer uses the same confirmed per-Rep agency/date availability declaration: exactly 0 working hours locks Activity editing; positive hours up to 8 retain ordinary eligibility. Successful authoritative absence is normal capacity, while failed, malformed, stale or foreign-context availability cannot authorize an editable blank day or a write. The declaration is a business-state condition, not a new permission or evidence of attendance. Actuals and existing saved work remain included under their unchanged qualifying populations regardless of the editing lock. No capacity, hours/8, projection, entered-day, weekend/holiday, private-planning or historical pyramid arithmetic changes. Restoring availability alone creates no Activity row, working-date selection or historical backfill.
 
----
+SELECTED_ADMIN_STATS_INPUTS: The separately adopted B060 selected-ADMIN consumer may resolve the selected eligible Rep's dated official goals from existing histories, plus that same Rep's confirmed selected/comparison-month calendars, availability, relevant agency holidays and authorized saved Activity. Reuse existing resolution, metric populations and calculations without copying current Admin personal goals or inferring another Rep's targets. Return only the selected report's required goal/context read model, not full Setup, unrelated Rep histories or private planning. Keep the existing own-goal endpoint/provider own-only. Selecting a Stats target never overwrites personal Home, Goals, Activity repository identity or planner state; no new date/period-reset behavior is implied.
 
+---
 SECTION_ID: B087_AGENCY_ACTUALS_AMENDMENT
 SECTION_TYPE: CONTRACT
 SECTION_SCOPE:
@@ -434,8 +444,9 @@ Only after separate source adoption and implementation invocation, extend the na
 SCOPED_AMENDMENT:
 After this correction's separate source adoption, each own-Rep Activity create/update and each B086 ADMIN selected-Rep create/amend transaction must read and validate the current scoped availability for that effective date before accepting the Activity mutation. Reject a full-day OOO mutation without changing its saved row, values, revision, operational-history markers or audit. Protect unavailable or invalid required availability separately from successful absence. Client disabling alone is insufficient: concurrent Activity and availability transactions must serialize through the same authoritative availability state. A write committed before OOO may remain accepted and visible; an OOO commit first prevents the later Activity write until availability is restored. Existing identity, role, agency, target, deletion, mapping, date and expected-row revision/absence checks remain in force, as do confirmed-write and replay safeguards. Use existing scoped availability and Activity stores/audits; add no Activity-version acknowledgement store, permanent override, new capability, migration or live grant. Existing own recent-write and selected ADMIN target rights continue to govern availability restoration.
 
----
+SELECTED_ADMIN_STATS_AUTHORITY: Only under a separately adopted bounded invocation, each currently valid active same-agency locked ADMIN assignment, including existing compatible versions without stored upgrade, resolves the existing AUTH-004 VIEW_REP_STATS permission at ALL_REPS scope with its catalogued VIEW_REP_DATA prerequisite at ALL_REPS. These are existing catalog names; the runtime currently omits them, so the future implementation makes this exact two-name dependency closure effective for the bounded Stats consumer. It adds no role, permission vocabulary, custom grant, migration, Manager/Viewer surface or cross-agency authority. Every selected Stats read independently verifies current admitted identity, provider binding, active compatible assignment, role, capability/dependency scopes, actor agency and active operational non-test non-deleted selected Rep. Existing VIEW_REP_ACTIVITY remains required for reuse of the selected raw Activity/calendar read path; VIEW_REP_OFFICIAL_GOALS remains required for the selected official-goal read. Do not alias those rights, use a client selector as authority, or accept a selected owner on the own-only API. Read-only Stats never requires AMEND_ACTIVITY and never grants writes. Source adoption changes no live account. Release review must disclose the exact newly effective catalogued Stats rights; IAM, secrets, stored assignments and production facts remain outside scope.
 
+---
 SECTION_ID: B087_LEGACY_ADMIN_READ_COMPATIBILITY_AMENDMENT
 SECTION_TYPE: CONTRACT
 SECTION_SCOPE:
@@ -455,8 +466,9 @@ Home agency reads remain a narrow same-agency summary for currently admitted ADM
 ADOPTION_BOUNDARY:
 This version 1 read compatibility changes effective read access when an approved runtime release is deployed, without a stored assignment migration. This source-only amendment does not grant live access, approve deployment, change any assignment, or authorize runtime implementation before its separately reviewed source merge. The prior B087 adoption decision does not approve this later compatibility change.
 
----
+SELECTED_STATS_GOAL_READ: For the independently authorized selected-ADMIN Stats consumer only, a current compatible ADMIN with VIEW_REP_STATS and its VIEW_REP_DATA dependency plus existing VIEW_REP_OFFICIAL_GOALS may read the selected eligible same-agency Rep's resolved official benchmark for the validated report month. Reuse dated histories and current entity/deletion checks without a personal Rep mapping, full Setup response or own-goal API expansion. Absent target, failed goal read, missing goal and intentional configured zero remain distinct. This is a read-model consumer, not goal management or a grant to REP/MANAGER/VIEWER.
 
+---
 SECTION_ID: B087_LEGACY_ADMIN_REPORT_SUBMISSION_COMPATIBILITY_AMENDMENT
 SECTION_TYPE: CONTRACT
 SECTION_SCOPE:
@@ -587,8 +599,9 @@ UNIFIED_ACTIVITY_ADMIN_ACCEPTANCE:
 - Current and arbitrary valid historical months display through the same table; empty confirmed months do not force selection to the newest row. Future entry and existing lifecycle/agency protections remain. Own recent and administrative older/other-target commands retain their distinct expected revision/absence and audit attribution.
 - Selected ADMIN calendars and OOO restoration target the displayed Rep/month, including non-Rep ADMIN and selected self. Read-only/cross-agency/invalid-assignment contexts cannot write. No target selection changes personal Home/Goals/Stats identity.
 
----
+ADMIN_STATS_ACCEPTANCE: Validate compatible legacy/current ADMIN with and without own Rep; own default, explicit non-Rep selection, every-Admin selector, ordinary REP own-only, no arbitrary target, and no write capability needed for reading. Two eligible Reps with different saved rows, dated goals, availability and holidays produce the unchanged correct selected/current-prior report while preserving the existing period. Rapid target/period/account/agency switches, delayed and revoked responses, failed roster/Activity/goal/calendar reads, confirmed-empty zero, explicit zero goals and missing goals never mix identities or masquerade as another Rep's data. Confirmed own and selected-Admin Activity saves refresh the relevant Stats on return without adopting unsaved/unconfirmed edits. Contextual Activity links preserve the explicitly authorized Rep/month/date after guards, including when Activity is already open; cancel retains pending work; default entry remains current month; no navigation auto-adds a non-working day, writes data or enables future Activity. Existing Activity selection does not implicitly retarget independent Stats; explicit approved navigation is the only contextual exception.
 
+---
 SECTION_ID: FINAL_RULE
 SECTION_TYPE: INVARIANT
 SECTION_SCOPE:

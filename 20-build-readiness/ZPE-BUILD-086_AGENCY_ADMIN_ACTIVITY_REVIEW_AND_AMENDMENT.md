@@ -2,9 +2,9 @@ DOC_ID: ZPE-BUILD-086
 DOC_TITLE: Agency Admin Activity Review and Amendment
 DOC_TYPE: CHANGE
 STATUS: ACTIVE
-VERSION: 0.7
+VERSION: 0.8
 CREATED_DATE: 2026-10-22
-LAST_UPDATED: 2026-10-29
+LAST_UPDATED: 2026-10-30
 LAST_APPROVED: PENDING
 OWNER: Zimmerman Performance Engine
 
@@ -173,8 +173,9 @@ Selected-rep Activity is an ADMIN review context, not the ADMIN's personal Home,
 PROTECTED_RULE:
 Read failure, incomplete pagination, revocation or a target/context change must not become an editable empty day, zero result or stale cross-target display. A selection change must protect pending edits and clear prior target readback before presenting the new target.
 
----
+SCOPED_HANDOFF: The independent B060/B087 selected-ADMIN Stats consumer may reuse this already-authorized selected Activity read after its separate adoption and invocation. It does not reinterpret the Activity selector as personal identity or create a shared feed. Explicit contextual Activity navigation follows B087's guarded exception; existing actor, target, date, read/write and audit boundaries remain.
 
+---
 SECTION_ID: B086_AGENCY_ADMIN_AMENDMENT_BOUNDARY
 SECTION_TYPE: CONTRACT
 SECTION_SCOPE:

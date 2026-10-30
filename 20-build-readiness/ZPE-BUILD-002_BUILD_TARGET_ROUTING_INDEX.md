@@ -2,9 +2,9 @@ DOC_ID: ZPE-BUILD-002
 DOC_TITLE: Build Target Routing Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 2.46
+VERSION: 2.47
 CREATED_DATE: 2026-05-20
-LAST_UPDATED: 2026-10-29
+LAST_UPDATED: 2026-10-30
 LAST_APPROVED: PENDING
 OWNER: Zimmerman Performance Engine
 
@@ -1403,7 +1403,7 @@ IMPLEMENTATION_EXECUTION_BLOCKERS:
 SELECTED_TARGET_ROUTE:
 TARGET_ID: AGENCY_SETUP_POSITIONS_GOALS_AND_STANDINGS_TRANCHE
 TARGET_STATE: AUTHORIZED_FOR_FUTURE_HUMAN_INVOKED_IMPLEMENTATION_ONLY_AFTER_HUMAN_REVIEWED_MERGE
-TARGET_SUMMARY: B087 retains the existing Setup/goals/actuals target and proposes two separately invoked runtime slices after source adoption and merge: compact read-only near-top agency Home results for admitted Admin/Rep, Setup-only actuals editing, shared People presentation and holiday/weekend Activity visibility; then durable per-Rep added-working-date intent for Rep projection counts. Reuse existing stores, reports, history and safeguards. Preserve Rep numerator, elapsed-through-today policy and arithmetic, historical pyramid weights and OOO. No numeric agency projection or other backlog feature is included.
+TARGET_SUMMARY: B087 retains its previously adopted Setup/goals/actuals/calendar/Activity scopes and adds only the bounded same-agency Admin-selected Stats consumer using the existing catalogued dependency, plus guarded explicit Activity context navigation. Preserve formulas, period memory and personal identities; read the exact adopted revision before separately invoked runtime work. No numeric agency projection, aggregate dashboard or new general permission is included.
 REQUIRED_SOURCE_READS:
 - 20-build-readiness/ZPE-BUILD-053_REP_HOME_PAGE_DEFINITION_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-061_ACTIVITY_PAGE_DEFINITION_CONTRACT.md
@@ -1438,7 +1438,7 @@ IMPLEMENTATION_EXECUTION_BLOCKERS:
 CANDIDATE_TARGET_ROUTE:
 TARGET_ID: CUSTOM_COMPETITION_SETUP_ACTIVITY_STANDINGS_AND_RESULTS
 TARGET_STATE: CANDIDATE_TARGET
-TARGET_SUMMARY: B088 is the adopted scoped source for one complete configurable points contest: Setup, contest-local Activity counts, goal-progress and unit scoring, live Leaderboard, authoritative cutoff and separate finalized Results. This candidate-target route does not select or approve runtime execution.
+TARGET_SUMMARY: B088 controls the bounded points contest workflow and its owner-directed extension for Active whole-period scoring revisions and Upcoming/Active Deactivate cancellation without saved Results. Dates, entrants, custom field meaning, frozen goals and finalized Results remain protected. Read the exact adopted revision; a local source candidate or this route does not select or approve runtime execution.
 REQUIRED_SOURCE_READS:
 - 20-build-readiness/ZPE-BUILD-088_COMPETITION_SETUP_SCORING_AND_RESULTS_IMPLEMENTATION_SCOPE_AMENDMENT.md as the ACTIVE scoped amendment after its approved activation merge
 - 10-domains/competition/ZPE-COMPETITION-001_COMPETITION_AND_LEADERBOARD_AUTHORITY_CONTRACT.md
@@ -1451,12 +1451,11 @@ REQUIRED_SOURCE_READS:
 - 20-build-readiness/ZPE-BUILD-073_PRODUCTION_ACTIVITY_TRUTH_IMPLEMENTATION_AUTHORIZATION_CONTRACT.md with B085/B086/B087
 OUTPUT_LIMIT: Adopted source-contract and bounded-target discovery only. A separate runtime instruction must define implementation scope and validation; this route itself performs no application, schema, assignment, production, IAM, credential or deployment change.
 IMPLEMENTATION_EXECUTION_BLOCKERS:
-- B088's ACTIVE promotion and scoped routing must be normally merged; that approved merge completes source activation for the unchanged policies without another source-adoption step.
+- The exact B088 revision and this target route must be owner-reviewed and normally merged before its changed runtime slice begins; that source merge needs no second mechanical activation step.
 - Refresh exact main, owning source and validation evidence before any separately authorized runtime work.
 - Obtain a separate bounded runtime invocation; workflow success and this candidate route are not approval.
 
 ---
-
 SECTION_ID: BUILD_TARGET_REQUIRED_READING_RULES
 SECTION_TYPE: CONTRACT
 SECTION_SCOPE:
