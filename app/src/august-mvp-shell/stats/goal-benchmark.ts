@@ -32,4 +32,3 @@ export function buildReportBenchmark({ report, state, goal, projection, currentM
   } : projection ?? protectedRepStatsValue<number>("PROTECTED_UNAVAILABLE", "Unavailable", "Current-month projection inputs are unavailable.")) : undefined;
   return { goal: goalValue, actual, attainment: result(true), remaining: result(false), ...(projected ? { projection: projected } : {}) };
 }
-
