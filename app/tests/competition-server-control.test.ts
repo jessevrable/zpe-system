@@ -115,3 +115,13 @@ test("opaque historical Rep identities remain distinct from strict new contest a
   assert.throws(()=>parseCountCommand({...command,contestId:"contest.bad"}),/INVALID/);
   assert.throws(()=>parseCountCommand({...command,repId:"foreign/rep"}),/INVALID/);
 });
+
+
+test("phase midnight and correction noon retain calendar-hour boundaries across DST",async()=>{
+  const {competitionPhaseEnd,competitionWindowStart}=await import("../src/server/competition/control");
+  assert.equal(competitionPhaseEnd("2026-03-07").toISOString(),"2026-03-08T06:00:00.000Z");
+  assert.equal(competitionCutoff("2026-03-07").toISOString(),"2026-03-08T17:00:00.000Z");
+  assert.equal(competitionPhaseEnd("2026-10-31").toISOString(),"2026-11-01T05:00:00.000Z");
+  assert.equal(competitionCutoff("2026-10-31").toISOString(),"2026-11-01T18:00:00.000Z");
+  assert.equal(competitionWindowStart("2026-11-01").toISOString(),"2026-11-01T05:00:00.000Z");
+});

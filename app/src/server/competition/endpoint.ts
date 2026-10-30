@@ -21,7 +21,7 @@ export function competitionFailure(error:unknown) {
     return competitionResponse({ok:false,reason:"FORBIDDEN",message:"Competition access could not be confirmed."},403);
   const reason=error instanceof CompetitionError||error instanceof WorkingCalendarError?error.reason:"UNAVAILABLE";
   const status=reason==="FORBIDDEN"?403:reason==="NOT_FOUND"?404:reason==="CONFLICT"?409:["INVALID","OOO","GOALS_REQUIRED","NOT_DUE","OVERLAP"].includes(reason)?400:503;
-  const message=reason==="CONFLICT"?"This competition changed. Refresh and review before retrying.":reason==="GOALS_REQUIRED"?"Positive daily goals are required before activation.":
+  const message=reason==="CONFLICT"?"This competition changed. Refresh and review before retrying.":reason==="GOALS_REQUIRED"?"Positive daily goals are required for this scoring configuration.":
     reason==="OOO"?"This date is out all day. Change availability before editing.":reason==="NOT_DUE"?"Results can be finalized after the correction cutoff.":
       reason==="OVERLAP"?"These dates overlap an activated competition.":reason==="INVALID"?"Review this competition request.":reason==="FORBIDDEN"?"Competition access could not be confirmed.":"Competition data is unavailable. Keep your edits and retry.";
   return competitionResponse({ok:false,reason,message,...(error instanceof CompetitionError&&error.issues.length?{issues:error.issues}:{}),...(error instanceof CompetitionError&&error.receiptOutcome?{receiptOutcome:error.receiptOutcome}:{}),...(error instanceof CompetitionError&&reason==="OVERLAP"&&error.blockingCompetition?{blockingCompetition:error.blockingCompetition}:{})},status);

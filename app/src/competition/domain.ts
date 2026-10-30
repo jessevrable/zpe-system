@@ -30,7 +30,7 @@ export type CompetitionDefinition = {
   metrics: CompetitionMetricRule[];
   pyramidBonusEnabled: boolean;
 };
-export type CompetitionState = "DRAFT" | "UPCOMING" | "ACTIVE" | "AWAITING_FINALIZATION" | "FINALIZED";
+export type CompetitionState = "DRAFT" | "UPCOMING" | "ACTIVE" | "AWAITING_FINALIZATION" | "FINALIZED" | "DEACTIVATED";
 export type CompetitionGoalSnapshot = {
   repId: string;
   monthKey: string;
@@ -58,6 +58,8 @@ export type CompetitionScoreInput = {
   days: CompetitionDayInput[];
   /** Includes confirmed absent dates/fields only after complete authoritative reads. */
   inputComplete: boolean;
+  /** Only an already validated active scoring revision may intentionally disable every scoring lane. */
+  allowNoEnabledScoring?: boolean;
   /** Authoritative agency date; future dates must not be scored. */
   throughDate: string;
 };

@@ -72,12 +72,12 @@ export const navItems: NavItem[] = [
   },
 ];
 
-export function visibleNavItems(hasPersonalRep: boolean, isAdmin: boolean, hasAdminActivity = false): NavItem[] {
+export function visibleNavItems(hasPersonalRep: boolean, isAdmin: boolean, hasAdminActivity = false, hasAdminStats = false): NavItem[] {
   return navItems.filter((item) => {
     if (item.id === "activity") return hasPersonalRep || hasAdminActivity;
     if (item.id === "goals") return hasPersonalRep || isAdmin;
     if (item.id === "home") return hasPersonalRep || isAdmin;
-    if (item.id === "repStats") return hasPersonalRep;
+    if (item.id === "repStats") return hasPersonalRep || hasAdminStats;
     if (item.id === "agencySetup" || item.id === "operatingOverview") return isAdmin;
     return true;
   });

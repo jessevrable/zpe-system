@@ -1,7 +1,7 @@
 import type { NextRequest } from "next/server";
 import { CompetitionError, validId, validIdentityId } from "../../../server/competition/control";
 import { competitionActor, competitionFailure, competitionResponse, requireCompetitionOrigin } from "../../../server/competition/endpoint";
-import { mutateCompetition, readCompetitions } from "../../../server/competition/service";
+import { mutateCompetition, readCompetitions, previewCompetitionScoring } from "../../../server/competition/service";
 export const runtime="nodejs";
 export const dynamic="force-dynamic";
 export async function GET(request:NextRequest) {
@@ -12,6 +12,6 @@ export async function GET(request:NextRequest) {
   } catch(error){return competitionFailure(error);}
 }
 export async function POST(request:NextRequest) {
-  try {requireCompetitionOrigin(request);const actor=await competitionActor(request);const input:unknown=await request.json().catch(()=>{throw new CompetitionError("INVALID");});return competitionResponse(await mutateCompetition(actor,input));}
+  try {requireCompetitionOrigin(request);const actor=await competitionActor(request);const input:unknown=await request.json().catch(()=>{throw new CompetitionError("INVALID");});return competitionResponse(input&&typeof input==="object"&&"action" in input&&input.action==="PREVIEW_SCORING"?{ok:true,preview:await previewCompetitionScoring(actor,input)}:await mutateCompetition(actor,input));}
   catch(error){return competitionFailure(error);}
 }

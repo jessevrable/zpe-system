@@ -27,22 +27,36 @@ const reps=[{id:'sam',displayName:'Sam Carter'},{id:'courtney',displayName:'Cour
 const metrics=native.map(([metricId,name],i)=>({id:metricId,kind:'STANDARD',metricId,name,definition:'',mode:i<2?'DAILY_GOAL_PROGRESS':'UNIT',points:i===0?'50':i===1?'25':i===2?'8':i===4?'25':'0',multiplier:'1',factor:'1',enabled:i<5,showOnBoard:i!==1&&i<5}));
 metrics.push({id:'appointments',kind:'CUSTOM',name:'Appointments set',definition:'An appointment agreed with a household for a specific date and time.',mode:'UNIT',points:'15',multiplier:'1',factor:'1',enabled:true,showOnBoard:true});
 const definition={name:'October Team Sprint',startDate:scenario==='emptySingleDay'?'2026-10-30':'2026-10-26',endDate:scenario==='emptySingleDay'?'2026-10-30':'2026-11-01',participantRepIds:reps.map(r=>r.id),pyramidBonusEnabled:true,metrics};
+const management=scenario.startsWith('management'),excludedBeforeStart=scenario==='managementExcluded'?['lee']:[];
+if(management){definition.pyramidBonusEnabled=false;for(const rule of metrics){rule.mode='UNIT';rule.enabled=rule.id==='CALLS'||rule.id==='appointments';rule.points=rule.id==='CALLS'?'1':rule.id==='appointments'?'5':'0';rule.showOnBoard=rule.enabled}}
 const rows=reps.map((rep,i)=>({repId:rep.id,displayName:rep.displayName,rank:[1,1,3,4,5][i],total:[{numerator:'2051',denominator:'2'},{numerator:'2051',denominator:'2'},{numerator:'1000',denominator:'1'},{numerator:'1',denominator:'3'},{numerator:'333333',denominator:'1000000'}][i],metricTotals:{CALLS:[1140,1230,890,20,10][i],TALK_TIME_MINUTES:350,POLICY_QUOTES:12,SOLD_POLICIES:5,SOLD_ALLSTATE_ITEMS:9,appointments:4}}));
 const active={id:'active',name:definition.name,startDate:definition.startDate,endDate:definition.endDate,state:'ACTIVE',version:2,definitionVersion:1,cutoffAt:'2026-11-02T18:00:00.000Z',hasResult:false};
 const ended={...active,id:'ended',name:'Completed October Sprint',startDate:'2026-10-19',endDate:'2026-10-25',state:'AWAITING_FINALIZATION',version:3,cutoffAt:'2026-10-26T17:00:00.000Z'};
 const finished={...ended,id:'finished',name:'September Team Sprint',startDate:'2026-09-21',endDate:'2026-09-27',state:'FINALIZED',version:4,cutoffAt:'2026-09-28T17:00:00.000Z',hasResult:true};
 const summaryMap=new Map([active,ended,finished].map(c=>[c.id,c]));const definitions=new Map([...summaryMap].map(([id,c])=>[id,{...definition,name:c.name,startDate:c.startDate,endDate:c.endDate}]));
-window.__competitionQA={errors:[],requests:[],navigations:[],confirmations:[],applied:0,failRead:scenario==='offline',lostAck:false,forceConflict:false,forceGoals:false,forceOverlap:false,overlapBlocker:'valid',confirm:true,holdActivation:false,inactiveRepIds:scenario==='retainedInactive'?['lee']:[],
+if(management){const upcoming={...active,id:'upcoming',name:'November Sprint',state:'UPCOMING',startDate:'2026-11-02',endDate:'2026-11-08',cutoffAt:'2026-11-09T18:00:00.000Z'};summaryMap.set(upcoming.id,upcoming);definitions.set(upcoming.id,{...definition,name:upcoming.name,startDate:upcoming.startDate,endDate:upcoming.endDate})}
+window.__competitionQA={errors:[],requests:[],navigations:[],confirmations:[],applied:0,failRead:scenario==='offline',lostAck:false,forceConflict:false,forceGoals:false,forceOverlap:false,overlapBlocker:'valid',confirm:true,holdActivation:false,inputEpoch:0,previewUnavailable:false,invalidPreview:false,holdPreview:false,inactiveRepIds:scenario==='retainedInactive'?['lee']:[],
  context:{role:scenario==='rep'?'REP':'ADMIN',scope:scenario==='rep'?'OWN_REP':'AGENCY',capabilities:scenario==='rep'?['VIEW_LEADERBOARD','VIEW_COMPETITION_STANDINGS']:['VIEW_COMPETITION_SETUP','MANAGE_COMPETITION_SETUP','VIEW_REP_ACTIVITY','AMEND_ACTIVITY'],
  user:{id:scenario==='rep'?'user-sam':'admin',agencyId:'agency',displayName:'Jesse',email:'admin@example.com'},...(scenario==='rep'?{rep:{id:'sam',displayName:'Sam Carter'}}:{repParticipation:false})}};
 window.confirm=(message)=>{window.__competitionQA.confirmations.push(message);return window.__competitionQA.confirm};
 const receipts=new Map();
+const previews=new Map();let previewSequence=0;
+const managementFacts=reps.map((rep,index)=>({repId:rep.id,calls:[150,120,90,60,30][index],appointments:2}));window.__competitionQA.originalFacts=managementFacts;
+function managedRows(def){const call=def.metrics.find(rule=>rule.id==='CALLS'),custom=def.metrics.find(rule=>rule.id==='appointments');const values=managementFacts.filter(row=>!excludedBeforeStart.includes(row.repId)).map(row=>({...row,points:(call.enabled?row.calls*Number(call.points)*Number(call.multiplier)*Number(call.factor):0)+(custom.enabled?row.appointments*Number(custom.points)*Number(custom.multiplier)*Number(custom.factor):0)}));return values.map(row=>({repId:row.repId,displayName:reps.find(rep=>rep.id===row.repId).displayName,rank:1+values.filter(other=>other.points>row.points).length,total:{numerator:String(row.points),denominator:'1'},metricTotals:{CALLS:row.calls,appointments:row.appointments}}))}
+function managedBoard(def){return {status:'COMPUTABLE',rows:managedRows(def),issues:[],asOf:'2026-10-30T18:05:00.000Z',hasAcceptedInputs:true}}
 function json(value,status=200){return new Response(JSON.stringify(value),{status,headers:{'content-type':'application/json'}})}
 function breakdown(repId){return {...rows.find(r=>r.repId===repId),days:[{dateKey:'2026-10-29',contributions:[{metricRuleId:'CALLS',name:'Calls',quantity:125,mode:'DAILY_GOAL_PROGRESS',points:'50',multiplier:'1',factor:'1',goal:100,contribution:{numerator:'125',denominator:'2'}},{metricRuleId:'appointments',name:'Appointments set',quantity:4,mode:'UNIT',points:'15',multiplier:'1',factor:'1',goal:null,contribution:{numerator:'60',denominator:'1'}}],bonusEligible:true,goalsHit:3,bonus:{numerator:'250',denominator:'1'},total:{numerator:'745',denominator:'2'}}]}}
 window.fetch=async(input,init={})=>{
  const url=new URL(String(input),location.origin),q=window.__competitionQA;
  if(init.method==='POST'){
   const command=JSON.parse(init.body);q.requests.push({method:'POST',command});
+  if(command.action==='PREVIEW_SCORING'){
+   if(q.holdPreview)await new Promise(resolve=>q.finishPreview=()=>{q.holdPreview=false;resolve()});
+   if(q.previewUnavailable)return json({ok:false,reason:'UNAVAILABLE',message:'The scoring preview is unavailable.'},503);
+   const current=summaryMap.get(command.contestId);if(current.version!==command.expectedVersion)return json({ok:false,reason:'CONFLICT',message:'Saved competition changed. Reload and review.'},409);
+   const token=(++previewSequence).toString(16).padStart(64,'0');previews.set(token,{version:current.version,epoch:q.inputEpoch,definition:JSON.stringify(command.definition)});
+   return json({ok:true,preview:{contestId:command.contestId,version:current.version,previewToken:token,definition:command.definition,startDate:current.startDate,endDate:current.endDate,participants:reps.map(rep=>({repId:rep.id,displayName:rep.displayName})),excludedParticipantRepIds:excludedBeforeStart,currentBoard:managedBoard(definitions.get(command.contestId)),proposedBoard:{...managedBoard(command.definition),...(q.invalidPreview?{rows:[]}: {})}}});
+  }
   if(receipts.has(command.commandId))return json({...receipts.get(command.commandId),replayed:true});
   if(q.forceConflict){q.forceConflict=false;const s=summaryMap.get(command.contestId);if(s)summaryMap.set(s.id,{...s,version:s.version+1});return json({ok:false,reason:'CONFLICT',message:'Saved competition changed. Reload and review.'},409)}
   if(q.forceGoals&&command.action==='ACTIVATE')return json({ok:false,reason:'GOALS_REQUIRED',message:'Positive goals are required.',issues:['Courtney · November 2026 · Calls: positive daily goal required.']},400);
@@ -51,6 +65,8 @@ window.fetch=async(input,init={})=>{
   let id=command.contestId||'saved';let current=summaryMap.get(id);let next;
   if(command.action==='SAVE_DRAFT'){next={id,name:command.definition.name,startDate:command.definition.startDate,endDate:command.definition.endDate,state:'DRAFT',version:(current?.version||0)+1,definitionVersion:0,cutoffAt:'2026-11-02T18:00:00.000Z',hasResult:false};definitions.set(id,command.definition)}
   else if(command.action==='ACTIVATE')next={...current,state:current.startDate>'2026-10-30'?'UPCOMING':'ACTIVE',version:current.version+1,definitionVersion:1};
+  else if(command.action==='SAVE_SCORING'){const preview=previews.get(command.previewToken);if(!preview||preview.version!==current.version||preview.epoch!==q.inputEpoch||preview.definition!==JSON.stringify(command.definition))return json({ok:false,reason:'CONFLICT',message:'Activity changed after the preview. Preview the scoring changes again.',receiptOutcome:'NOT_ACCEPTED'},409);definitions.set(id,command.definition);next={...current,version:current.version+1,scoringVersion:(current.scoringVersion||1)+1}}
+  else if(command.action==='DEACTIVATE')next={...current,state:'DEACTIVATED',version:current.version+1,hasResult:false};
   else next={...current,state:'FINALIZED',version:current.version+1,hasResult:true};
   summaryMap.set(id,next);q.applied++;const result={ok:true,contestId:id,version:next.version,replayed:false};receipts.set(command.commandId,result);
   if(q.lostAck){q.lostAck=false;throw new Error('Synthetic lost acknowledgement')}
@@ -64,12 +80,12 @@ window.fetch=async(input,init={})=>{
  const id=url.searchParams.get('contestId')||'active',summary=summaryMap.get(id);
  const repId=isAdmin?(url.searchParams.get('repId')||null):'sam';
  const visibleRows=scenario==='zero'||scenario==='empty'||scenario==='emptySingleDay'?rows.map(r=>({...r,rank:1,total:{numerator:'0',denominator:'1'},metricTotals:{}})):rows;
- const board={status:scenario==='invalid'?'NOT_COMPUTABLE':'COMPUTABLE',rows:scenario==='invalid'?[]:visibleRows,issues:scenario==='invalid'?['Required frozen goal context is unavailable.']:[],asOf:'2026-10-30T18:05:00.000Z',hasAcceptedInputs:scenario!=='empty'&&scenario!=='emptySingleDay'};
- const selected=summary?{summary,definition:definitions.get(id),participants:reps.map(rep=>({repId:rep.id,displayName:rep.displayName})),board,breakdown:repId?breakdown(repId):null,goals:repId?[{repId,monthKey:'2026-10',targets:{CALLS:100,TALK_TIME_MINUTES:180,POLICY_QUOTES:5,SOLD_POLICIES:2},provenance:'Individual override · version 3; position defaults · version 2.'}]:[],excludedParticipantRepIds:[],result:summary.hasResult?{finalizedAt:'2026-10-30T18:00:00.000Z',cutoffAt:summary.cutoffAt,board}:null}:null;
+ const board=summary?.state==='DEACTIVATED'?{status:'NOT_COMPUTABLE',rows:[],issues:['Deactivated without Results.'],asOf:'2026-10-30T18:05:00.000Z',hasAcceptedInputs:false}:management?managedBoard(definitions.get(id)):{status:scenario==='invalid'?'NOT_COMPUTABLE':'COMPUTABLE',rows:scenario==='invalid'?[]:visibleRows,issues:scenario==='invalid'?['Required frozen goal context is unavailable.']:[],asOf:'2026-10-30T18:05:00.000Z',hasAcceptedInputs:scenario!=='empty'&&scenario!=='emptySingleDay'};
+ const selected=summary?{summary,definition:definitions.get(id),participants:reps.map(rep=>({repId:rep.id,displayName:rep.displayName})),board,breakdown:repId&&summary.state!=='DEACTIVATED'?breakdown(repId):null,goals:repId?[{repId,monthKey:'2026-10',targets:{CALLS:100,TALK_TIME_MINUTES:180,POLICY_QUOTES:5,SOLD_POLICIES:2},provenance:'Individual override · version 3; position defaults · version 2.'}]:[],excludedParticipantRepIds:management?excludedBeforeStart:[],result:summary.hasResult?{finalizedAt:'2026-10-30T18:00:00.000Z',cutoffAt:summary.cutoffAt,board}:null}:null;
  return json({ok:true,snapshot:{agencyId:q.context.user.agencyId,userId:q.context.user.id,ownRepId:isAdmin?null:'sam',isAdmin,today:'2026-10-30',eligibleReps:isAdmin?reps.filter(rep=>!q.inactiveRepIds.includes(rep.id)):[],contests,selected}});
 };
-function Root(){const [view,setView]=useState(query.get('view')||'setup');useEffect(()=>{window.__competitionQA.navigate=(href)=>{window.__competitionQA.navigations.push(href);history.pushState({},'',href);setView(href.startsWith('/competition-results')?'results':href.startsWith('/competition-setup')?'setup':'leaderboard')};},[]);
- return React.createElement(PerformanceDraftProvider,null,view==='leaderboard'?React.createElement('main',{className:'august-shell'},React.createElement('div',{className:'august-shell__inner'},React.createElement('header',{className:'august-topbar'},React.createElement(SurfaceBrand),React.createElement(SurfaceNavigation,{activeId:'leaderboard'})),React.createElement('section',{className:'august-hero'},React.createElement('h1',null,'Leaderboard')),React.createElement(CompetitionPanel,{mode:'leaderboard'}))):React.createElement(CompetitionPage,{mode:view}));}
+function Root(){const [view,setView]=useState(query.get('view')||'setup'),[panelEpoch,setPanelEpoch]=useState(0);useEffect(()=>{window.__competitionQA.remountPanel=(state,id='active')=>{const current=summaryMap.get(id);summaryMap.set(id,{...current,state,version:current.version+(state==='FINALIZED'?1:0),hasResult:state==='FINALIZED'});const url=new URL(location.href);url.searchParams.set('contestId',id);history.replaceState({},'',url);setPanelEpoch(n=>n+1)};window.__competitionQA.navigate=(href)=>{window.__competitionQA.navigations.push(href);history.pushState({},'',href);setView(href.startsWith('/competition-results')?'results':href.startsWith('/competition-setup')?'setup':'leaderboard')};},[]);
+ return React.createElement(PerformanceDraftProvider,null,view==='leaderboard'?React.createElement('main',{className:'august-shell'},React.createElement('div',{className:'august-shell__inner'},React.createElement('header',{className:'august-topbar'},React.createElement(SurfaceBrand),React.createElement(SurfaceNavigation,{activeId:'leaderboard'})),React.createElement('section',{className:'august-hero'},React.createElement('h1',null,'Leaderboard')),React.createElement(CompetitionPanel,{key:panelEpoch,mode:'leaderboard'}))):React.createElement(CompetitionPage,{key:panelEpoch,mode:view}));}
 createRoot(document.getElementById('root')).render(React.createElement(Root));
 `;
 
@@ -419,4 +435,139 @@ test("Retained inactive placement is preserved while private detail choices and 
   assert.deepEqual(await race.evaluate("window.__competitionQA.errors"), []);
   await race.cdp("Emulation.setDeviceMetricsOverride", { width: 1440, height: 980, deviceScaleFactor: 1, mobile: false });
   await screenshot(race.cdp, "leaderboard-detail-recovered-1440.png");
+});
+
+test("Active scoring previews the whole period before a confirmed versioned save", browserOptions, async (t) => {
+  if (!browserReady(t)) return; const { evaluate, wait, cdp } = await launch("setup", t, "management");
+  const facts = await evaluate("JSON.stringify(window.__competitionQA.originalFacts)");
+  await evaluate(clickText("Edit competition")); await wait("document.body.innerText.includes('Edit competition scoring')");
+  assert.equal(await evaluate("document.querySelectorAll('input[type=\"date\"],input[maxlength=\"100\"],input[maxlength=\"80\"],textarea').length"), 0);
+  assert.equal(await evaluate("document.body.innerText.includes('Add custom count')||document.body.innerText.includes('Remove custom count')"), false);
+  await evaluate(inputValue('input[aria-label="Calls points"]', "2"));
+  await evaluate(clickText("Preview scoring changes")); await wait("Boolean(document.querySelector('[aria-label=\"Scoring change preview\"]'))");
+  assert.equal(await evaluate("document.body.innerText.includes('Saving will recalculate points for the entire competition.')"), true);
+  assert.equal(await evaluate("document.querySelector('[aria-label=\"Scoring change preview\"] table:last-of-type')!==null"), true);
+  const effect = await evaluate("[...document.querySelectorAll('[aria-label=\"Scoring change preview\"] table')].at(-1).tBodies[0].rows[0].innerText");
+  assert.match(effect, /Sam Carter/); assert.match(effect, /160/); assert.match(effect, /310/);
+  for (const width of [1440, 1024]) {
+    await cdp("Emulation.setDeviceMetricsOverride", { width, height: 980, deviceScaleFactor: 1, mobile: false });
+    await evaluate("document.querySelector('[aria-label=\"Scoring change preview\"]').scrollIntoView({block:'center'});true");
+    assert.equal(await evaluate("document.documentElement.scrollWidth<=innerWidth"), true);
+    await screenshot(cdp, `setup-scoring-preview-${width}.png`);
+  }
+  await evaluate("window.__competitionQA.confirm=false;true"); await evaluate(clickText("Save scoring changes"));
+  assert.equal(await evaluate("window.__competitionQA.requests.filter(r=>r.command?.action==='SAVE_SCORING').length"), 0);
+  await evaluate("window.__competitionQA.confirm=true;true"); await evaluate(clickText("Save scoring changes"));
+  await wait("!document.querySelector('form')&&document.querySelector('.competition__board tbody tr').cells[2].innerText.trim()==='310'");
+  const commands = await evaluate("window.__competitionQA.requests.filter(r=>r.method==='POST').map(r=>r.command)");
+  assert.equal(commands.filter((item) => item.action === "PREVIEW_SCORING").length, 1);
+  const saved = commands.find((item) => item.action === "SAVE_SCORING");
+  assert.equal(saved.expectedVersion, 2); assert.equal(saved.previewToken, "0".repeat(63) + "1");
+  assert.equal(saved.definition.name, "October Team Sprint"); assert.equal(saved.definition.startDate, "2026-10-26");
+  assert.equal(saved.definition.endDate, "2026-11-01"); assert.deepEqual(saved.definition.participantRepIds, ["sam", "courtney", "alex", "drew", "lee"]);
+  assert.equal(saved.definition.metrics.find((rule) => rule.id === "appointments").definition, "An appointment agreed with a household for a specific date and time.");
+  assert.equal(await evaluate("JSON.stringify(window.__competitionQA.originalFacts)"), facts);
+  assert.equal(await evaluate("window.__competitionQA.applied"), 1);
+});
+
+test("Failed partial and stale scoring previews retain the draft and require a fresh complete preview", browserOptions, async (t) => {
+  if (!browserReady(t)) return; const { evaluate, wait } = await launch("setup", t, "management");
+  await evaluate(clickText("Edit competition")); await evaluate(inputValue('input[aria-label="Calls points"]', "2"));
+  await evaluate("window.__competitionQA.previewUnavailable=true;true"); await evaluate(clickText("Preview scoring changes"));
+  await wait("document.body.innerText.includes('The scoring preview is unavailable.')");
+  assert.equal(await evaluate("document.querySelector('input[aria-label=\"Calls points\"]').value"), "2");
+  await evaluate("window.__competitionQA.previewUnavailable=false;window.__competitionQA.invalidPreview=true;true");
+  await evaluate(clickText("Preview scoring changes")); await wait("document.body.innerText.includes('A complete current preview is unavailable.')");
+  assert.equal(await evaluate("[...document.querySelectorAll('button')].some(b=>b.textContent.trim()==='Save scoring changes')"), false);
+  await evaluate("window.__competitionQA.invalidPreview=false;true"); await evaluate(clickText("Preview scoring changes"));
+  await wait("Boolean(document.querySelector('[aria-label=\"Scoring change preview\"]'))");
+  await evaluate("window.__competitionQA.inputEpoch++;true"); await evaluate(clickText("Save scoring changes"));
+  await wait("document.body.innerText.includes('Activity changed after the preview.')");
+  assert.equal(await evaluate("document.querySelector('input[aria-label=\"Calls points\"]').value"), "2");
+  assert.equal(await evaluate("Boolean(document.querySelector('[aria-label=\"Scoring change preview\"]'))"), false);
+  await evaluate(clickText("Preview scoring changes")); await wait("Boolean(document.querySelector('[aria-label=\"Scoring change preview\"]'))");
+  await evaluate(clickText("Save scoring changes")); await wait("!document.querySelector('form')&&document.querySelector('.competition__board tbody tr')?.cells[2]?.innerText.trim()==='310'");
+  assert.equal(await evaluate("window.__competitionQA.applied"), 1);
+});
+
+test("Unknown scoring and Deactivate acknowledgements recover their original commands without duplicate changes", browserOptions, async (t) => {
+  if (!browserReady(t)) return; const { evaluate, wait, cdp } = await launch("setup", t, "management");
+  const facts = await evaluate("JSON.stringify(window.__competitionQA.originalFacts)");
+  await evaluate(clickText("Edit competition")); await evaluate(inputValue('input[aria-label="Calls points"]', "2"));
+  await evaluate(clickText("Preview scoring changes")); await wait("Boolean(document.querySelector('[aria-label=\"Scoring change preview\"]'))");
+  await evaluate("window.__competitionQA.lostAck=true;true"); await evaluate(clickText("Save scoring changes"));
+  await wait("document.body.innerText.includes('Save outcome is unknown.')");
+  await evaluate(clickText("Check original request")); await wait("!document.querySelector('form')&&document.querySelector('.competition__board tbody tr').cells[2].innerText.trim()==='310'");
+  const scoring = await evaluate("window.__competitionQA.requests.filter(r=>r.command?.action==='SAVE_SCORING').map(r=>r.command)");
+  assert.equal(scoring.length, 2); assert.deepEqual(scoring[0], scoring[1]);
+  await evaluate("window.__competitionQA.confirm=false;true"); await evaluate(clickText("Deactivate"));
+  assert.equal(await evaluate("window.__competitionQA.requests.filter(r=>r.command?.action==='DEACTIVATE').length"), 0);
+  await evaluate("window.__competitionQA.confirm=true;window.__competitionQA.lostAck=true;true"); await evaluate(clickText("Deactivate"));
+  await wait("document.body.innerText.includes('An earlier management request needs confirmation')");
+  await evaluate(clickText("View leaderboard")); assert.equal(await evaluate("window.__competitionQA.navigations.length"), 0);
+  await evaluate(clickText("Check original Deactivate")); await wait("document.body.innerText.includes('Deactivated. No winner or Results were saved.')");
+  const cancelled = await evaluate("window.__competitionQA.requests.filter(r=>r.command?.action==='DEACTIVATE').map(r=>r.command)");
+  assert.equal(cancelled.length, 2); assert.deepEqual(cancelled[0], cancelled[1]);
+  assert.equal(await evaluate("Boolean(document.querySelector('.competition__board'))"), false);
+  assert.equal(await evaluate("document.body.innerText.includes('Score detail for')||document.body.innerText.includes('View final results')"), false);
+  assert.equal(await evaluate("JSON.stringify(window.__competitionQA.originalFacts)"), facts);
+  assert.equal(await evaluate("window.__competitionQA.applied"), 2);
+  await cdp("Emulation.setDeviceMetricsOverride", { width: 1440, height: 980, deviceScaleFactor: 1, mobile: false });
+  await screenshot(cdp, "setup-deactivated-1440.png");
+});
+
+test("Active all-off revisions preserve before-start exclusions and terminal contests keep their proper controls", browserOptions, async (t) => {
+  if (!browserReady(t)) return; const { evaluate, wait } = await launch("setup", t, "managementExcluded");
+  await evaluate(clickText("Edit competition")); await evaluate(clickSelector('input[aria-label="Score Calls"]'));
+  await evaluate(clickSelector('input[aria-label="Score Appointments set"]')); await evaluate(clickText("Preview scoring changes"));
+  await wait("Boolean(document.querySelector('[aria-label=\"Scoring change preview\"]'))");
+  assert.equal(await evaluate("document.body.innerText.includes('Lee Morgan')&&document.body.innerText.includes('excluded before start')"), true);
+  assert.equal(await evaluate("[...document.querySelectorAll('[aria-label=\"Scoring change preview\"] table')].at(-1).tBodies[0].rows.length"), 5);
+  await evaluate(clickText("Save scoring changes")); await wait("!document.querySelector('form')&&document.querySelector('.competition__board tbody tr').cells[2].innerText.trim()==='0'");
+  assert.equal(await evaluate("document.querySelectorAll('.competition__board tbody tr').length"), 4);
+  await evaluate(selectValue('select[aria-label="Competition"]', "upcoming")); await wait("document.body.innerText.includes('Scoring begins on the start date.')");
+  assert.equal(await evaluate("[...document.querySelectorAll('button')].some(b=>b.textContent.trim()==='Edit competition')"), false);
+  await evaluate(clickText("Deactivate")); await wait("document.body.innerText.includes('Deactivated. No winner or Results were saved.')");
+  await evaluate(selectValue('select[aria-label="Competition"]', "finished")); await wait("document.body.innerText.includes('September Team Sprint')");
+  assert.equal(await evaluate("[...document.querySelectorAll('button')].some(b=>['Edit competition','Deactivate'].includes(b.textContent.trim()))"), false);
+  assert.equal(await evaluate("document.body.innerText.includes('View final results')"), true);
+  await evaluate(selectValue('select[aria-label="Competition"]', "ended")); await wait("document.body.innerText.includes('Preserve final results')");
+  assert.equal(await evaluate("[...document.querySelectorAll('button')].some(b=>['Edit competition','Deactivate'].includes(b.textContent.trim()))"), false);
+});
+
+test("Competition Activity links carry an explicitly selected Rep and an arrived in-period date", browserOptions, async (t) => {
+  if (!browserReady(t)) return; const { evaluate, wait } = await launch("setup", t, "management");
+  assert.equal(await evaluate("[...document.querySelectorAll('a')].some(a=>a.textContent==='Open selected Rep’s Activity')"), false);
+  await evaluate(selectValue('.competition > label select', "sam")); await wait("document.body.innerText.includes('Sam Carter · daily score detail')");
+  assert.equal(await evaluate("[...document.querySelectorAll('a')].find(a=>a.textContent==='Open selected Rep’s Activity').getAttribute('href')"), "/activity?repId=sam&month=2026-10&date=2026-10-30");
+});
+
+test("SPA provider continuity keeps original management recovery available after phase changes", browserOptions, async (t) => {
+  if (!browserReady(t)) return;
+  for (const state of ["AWAITING_FINALIZATION", "FINALIZED"]) {
+    const { evaluate, wait } = await launch("setup", t, "management");
+    await evaluate(clickText("Edit competition")); await evaluate(inputValue('input[aria-label="Calls points"]', "2"));
+    await evaluate(clickText("Preview scoring changes")); await wait("Boolean(document.querySelector('[aria-label=\"Scoring change preview\"]'))");
+    await evaluate("window.__competitionQA.lostAck=true;true"); await evaluate(clickText("Save scoring changes"));
+    await wait("document.body.innerText.includes('Save outcome is unknown.')");
+    await evaluate(`window.__competitionQA.remountPanel(${JSON.stringify(state)});true`);
+    await wait("document.body.innerText.includes('Check original scoring save')");
+    assert.equal(await evaluate("[...document.querySelectorAll('.competition__toolbar button')].find(b=>b.textContent.trim()==='Refresh').disabled"), true);
+    if (state === "AWAITING_FINALIZATION") assert.equal(await evaluate("[...document.querySelectorAll('button')].find(b=>b.textContent.trim()==='Finalize results').disabled"), true);
+    await evaluate(clickText("Check original scoring save"));
+    await wait("!document.body.innerText.includes('Check original scoring save')&&!document.querySelector('.competition[aria-busy=true]')");
+    const saves = await evaluate("window.__competitionQA.requests.filter(r=>r.command?.action==='SAVE_SCORING').map(r=>r.command)");
+    assert.equal(saves.length, 2); assert.deepEqual(saves[0], saves[1]); assert.equal(await evaluate("window.__competitionQA.applied"), 1);
+    assert.equal(await evaluate("[...document.querySelectorAll('button')].some(b=>b.textContent.trim()==='Edit competition'||b.textContent.trim()==='Deactivate')"), false);
+  }
+  const cancelled = await launch("setup", t, "management");
+  await cancelled.evaluate("window.__competitionQA.lostAck=true;true"); await cancelled.evaluate(clickText("Deactivate"));
+  await cancelled.wait("document.body.innerText.includes('An earlier management request needs confirmation')");
+  await cancelled.evaluate("window.__competitionQA.remountPanel('DEACTIVATED');true"); await cancelled.wait("document.body.innerText.includes('Check original Deactivate')");
+  assert.equal(await cancelled.evaluate("Boolean(document.querySelector('.competition__board'))"), false);
+  await cancelled.evaluate(clickText("Check original Deactivate"));
+  await cancelled.wait("!document.body.innerText.includes('Check original Deactivate')&&!document.querySelector('.competition[aria-busy=true]')");
+  assert.equal(await cancelled.evaluate("window.__competitionQA.applied"), 1);
+  const commands = await cancelled.evaluate("window.__competitionQA.requests.filter(r=>r.command?.action==='DEACTIVATE').map(r=>r.command)");
+  assert.equal(commands.length, 2); assert.deepEqual(commands[0], commands[1]);
 });

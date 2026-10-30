@@ -2384,7 +2384,7 @@ test("calendar popup conflict keeps the reviewed batch, prevents pending duplica
 const entry = String.raw`
 import React from "react";
 import { createRoot } from "react-dom/client";
-import { ActivityEntryClient } from "./src/august-mvp-shell/activity/activity-entry-client";
+import { ActivityAccessPanel } from "./src/august-mvp-shell/activity/activity-access-panel";
 import { SurfaceNavigation } from "./src/august-mvp-shell/shell-navigation";
 const fixtureQuery = new URLSearchParams(location.search);
 fixtureQuery.set("focus", "today");
@@ -2396,7 +2396,7 @@ window.addEventListener("popstate", () => window.__qa.routerPaths.push(location.
 const activityRoot = createRoot(document.getElementById("root"));
 window.__qa.unmountActivity = () => activityRoot.unmount();
 window.__qa.rerender = () => activityRoot.render(React.createElement(React.Fragment, null,
-  React.createElement(SurfaceNavigation,{activeId:"activity"}), React.createElement(ActivityEntryClient)));
+  React.createElement(SurfaceNavigation,{activeId:"activity"}), React.createElement(ActivityAccessPanel)));
 window.__qa.rerender();
 `;
 
@@ -2646,7 +2646,7 @@ async function prepareFixture(outDir, source = entry) {
           contents: name === "link"
             ? 'import React from "react"; export default function Link({href,children,...props}) { return React.createElement("a",{...props,href},children); }'
             : name === "navigation"
-              ? 'export function usePathname(){return location.pathname;} export function useRouter(){return {push(href){window.__qa.routerPaths.push(href);history.pushState({},"",href);window.__qa.unmountOnNavigate?.();}}}'
+              ? 'import React from "react"; export function useSearchParams(){const search=React.useSyncExternalStore(notify=>{window.addEventListener("popstate",notify);window.addEventListener("qa-location-change",notify);return()=>{window.removeEventListener("popstate",notify);window.removeEventListener("qa-location-change",notify)}},()=>location.search,()=>"");return new URLSearchParams(search);} export function usePathname(){return location.pathname;} export function useRouter(){return {push(href){window.__qa.routerPaths.push(href);history.pushState({},"",href);window.dispatchEvent(new Event("qa-location-change"));window.__qa.unmountOnNavigate?.();}}}'
             : name === "official-goals"
               ? 'export function useOwnOfficialGoal(){return {state:{kind:"available"},officialGoal:{positionId:null,positionName:null,monthlyItems:null,daily:null,monthlySource:"UNCONFIGURED"},goal:undefined,dailyGoals:[],refresh:async()=>{}};} export function useOwnOfficialGoalForMonth(month){const value=useOwnOfficialGoal();return {...value,state:{kind:"available",scope:{userId:"qa-user",agencyId:"qa-agency",repId:"qa-rep",date:new Date().toISOString().slice(0,10),month},ownGoal:value.officialGoal}};} export function guardOwnOfficialGoalResult(_state,result){return result;} export function OwnOfficialGoalReadNotice(){return null;}'
             : name === "auth"
@@ -3025,4 +3025,149 @@ test("automatic Activity history cleanup restores the prior browser mode on unmo
   assert.equal(await evaluate('history.scrollRestoration'),'manual');
   await evaluate('window.__qa.unmountActivity();true');
   assert.equal(await evaluate('history.scrollRestoration'),'auto');
+});
+
+async function requestActivityContext(evaluate, query) {
+  await evaluate(`history.pushState(history.state,'','/activity?'+${JSON.stringify(query)});window.dispatchEvent(new Event('qa-location-change'));true`);
+}
+
+test("contextual Admin entry selects the explicit Rep and past month without an own-default detour", browserTestOptions, async(t)=>{
+  if(!browserPath||typeof WebSocket==='undefined')return t.skip('Requires local browser support.');
+  const {evaluate}=await launchAdmin(t,'/?qaAdminPersonal&repId=rep-two&month=2026-06&date=2026-06-15');
+  await waitFor(evaluate,adminValue('2026-06-15')+'==="70"','explicit target rows');
+  await waitFor(evaluate,'document.activeElement?.closest("tr")?.dataset.activityDate==="2026-06-15"','explicit date focus');
+  assert.equal(await evaluate('document.querySelector("select[aria-label=Rep]").value'),'rep-two');
+  assert.equal(await evaluate('document.querySelector("input[type=month]").value'),'2026-06');
+  assert.deepEqual(await evaluate('window.__qa.readTargets'),['rep-two']);
+  assert.deepEqual(await evaluate('[window.__qa.saves.length,window.__qa.ownSaves.length,window.__qaCalendar.requests.length]'),[0,0,0]);
+});
+
+test("Admin explicit context uses the existing draft guard and consumes a cancelled request once",browserTestOptions,async(t)=>{
+  if(!browserPath||typeof WebSocket==='undefined')return t.skip('Requires local browser support.');
+  const {evaluate}=await launchAdmin(t);await selectAdminRep(evaluate);
+  await setBrowserField(evaluate,adminCell('2026-06-15'),'-1');
+  await waitFor(evaluate,'document.body.innerText.includes("needs correction")','invalid draft retained');
+  const query='repId=rep-two&month=2026-06&date=2026-06-15';
+  await requestActivityContext(evaluate,query);
+  await waitFor(evaluate,'Boolean(document.querySelector("#activity-context-title"))','existing context guard');
+  await clickAdminAction(evaluate,'Stay on Activity');
+  assert.equal(await evaluate(adminValue('2026-06-15')),'-1');
+  assert.equal(await evaluate('document.querySelector("select[aria-label=Rep]").value'),'rep-one');
+  await evaluate('window.__qa.refreshIdentity();true');await sleep(150);
+  assert.equal(await evaluate('document.querySelector("#activity-context-title")'),null,'same request must not reopen after Stay');
+  await requestActivityContext(evaluate,query+'&source=stats');
+  await waitFor(evaluate,'Boolean(document.querySelector("#activity-context-title"))','new explicit request');
+  await clickAdminAction(evaluate,'Discard and change view');
+  await waitFor(evaluate,adminValue('2026-06-15')+'==="70"','guarded target change');
+  assert.equal(await evaluate('document.querySelector("input[type=month]").value'),'2026-06');
+  assert.equal(await evaluate('window.__qa.saves.length'),0);
+});
+
+test("superseded Admin context cannot focus an old date after a held read finishes",browserTestOptions,async(t)=>{
+  if(!browserPath||typeof WebSocket==='undefined')return t.skip('Requires local browser support.');
+  const {evaluate}=await launchAdmin(t);await selectAdminRep(evaluate);
+  await evaluate('window.__qa.readMode="hold";true');
+  await requestActivityContext(evaluate,'repId=rep-two&month=2026-06&date=2026-06-15');
+  await waitFor(evaluate,'typeof window.__qa.releaseRead==="function"','held explicit target read');
+  await requestActivityContext(evaluate,'repId=rep-two&repId=rep-one&month=2026-06&date=2026-06-15');
+  await waitFor(evaluate,'document.body.innerText.includes("Activity link is invalid")','superseding invalid intent');
+  await evaluate('window.__qa.readMode="success";window.__qa.releaseRead();true');
+  await waitFor(evaluate,adminValue('2026-06-15')+'==="70"','accepted target rows arrive');await sleep(150);
+  assert.notEqual(await evaluate('document.activeElement?.closest("tr")?.dataset.activityDate'),'2026-06-15','superseded focus must not run');
+  await requestActivityContext(evaluate,'repId=rep-two&month=2026-06&date=2026-06-16');
+  await waitFor(evaluate,'document.activeElement?.closest("tr")?.dataset.activityDate==="2026-06-16"','new same-page explicit date applies');
+  assert.deepEqual(await evaluate('[window.__qa.saves.length,window.__qaCalendar.requests.length]'),[0,0]);
+});
+
+test("invalid or unauthorized Admin context cannot silently select personal data",browserTestOptions,async(t)=>{
+  if(!browserPath||typeof WebSocket==='undefined')return t.skip('Requires local browser support.');
+  const {evaluate}=await launchAdmin(t,'/?qaAdminPersonal&repId=foreign-rep&month=2026-06');
+  await waitFor(evaluate,'document.body.innerText.includes("Activity link is not available")','ineligible target notice');
+  assert.equal(await evaluate('document.querySelector("select[aria-label=Rep]").value'),'');
+  assert.equal(await evaluate('window.__qa.reads'),0);
+  await requestActivityContext(evaluate,'repId=rep-one&month=2027-01');
+  await waitFor(evaluate,'document.body.innerText.includes("Activity link is not available")','future month rejected');
+  assert.equal(await evaluate('window.__qa.reads'),0);
+});
+
+test("own explicit history overrides queued Today focus and reveals without adding a working day",browserTestOptions,async(t)=>{
+  if(!browserPath||typeof WebSocket==='undefined')return t.skip('Requires local browser support.');
+  const {evaluate}=await launch(await getFixture(),'/?qaMidMonthToday&repId=qa-rep&month=2026-06&date=2026-06-14&focus=today',t);
+  await waitFor(evaluate,'document.querySelector("#activity-month-select").value==="2026-06"','own historical context');
+  await waitFor(evaluate,'document.activeElement?.closest("tr")?.dataset.activityDate==="2026-06-14"','explicit Sunday revealed and focused');
+  assert.ok(await evaluate('document.querySelector("tr[data-activity-date=\\"2026-06-14\\"] input").disabled'),'old own date remains read-only');
+  await evaluate('window.dispatchEvent(new Event("focus"));window.__qa.rerender();true');await sleep(150);
+  assert.equal(await evaluate('document.querySelector("#activity-month-select").value'),'2026-06');
+  assert.deepEqual(await evaluate('[window.__qa.saves.length,window.__qaCalendar.requests.length]'),[0,0]);
+});
+
+test("own same-page contextual navigation preserves invalid drafts on Stay",browserTestOptions,async(t)=>{
+  if(!browserPath||typeof WebSocket==='undefined')return t.skip('Requires local browser support.');
+  const {evaluate}=await launch(await getFixture(),'/?qaMidMonthToday',t);
+  await enterCalls(evaluate,'-1');
+  const original=await evaluate('document.querySelector("#activity-month-select").value');
+  await requestActivityContext(evaluate,'repId=qa-rep&month=2026-06&date=2026-06-15');
+  await waitFor(evaluate,'Boolean(document.querySelector("#activity-leave-title"))','existing own departure guard');
+  await clickDialog(evaluate,'Stay on Activity');
+  assert.equal(await evaluate('document.querySelector(".activity-month-row--today input[aria-label^=Calls]").value'),'-1');
+  assert.equal(await evaluate('document.querySelector("#activity-month-select").value'),original);
+  await requestActivityContext(evaluate,'repId=qa-rep&month=2026-06&date=2026-06-15&source=stats');
+  await waitFor(evaluate,'Boolean(document.querySelector("#activity-leave-title"))','new own request asks again');
+  await clickDialog(evaluate,'Discard and leave');
+  await waitFor(evaluate,'document.querySelector("#activity-month-select").value==="2026-06"','accepted own context');
+  assert.equal(await evaluate('window.__qa.saves.length'),0);
+});
+
+test("own contextual links reject another Rep and keep future dates noneditable",browserTestOptions,async(t)=>{
+  if(!browserPath||typeof WebSocket==='undefined')return t.skip('Requires local browser support.');
+  const {evaluate}=await launch(await getFixture(),'/?qaMidMonthToday&repId=other-rep&month=2026-06',t);
+  await waitFor(evaluate,'document.body.innerText.includes("Activity link is not available for your Rep")','foreign own request rejected');
+  assert.notEqual(await evaluate('document.querySelector("#activity-month-select").value'),'2026-06');
+  await requestActivityContext(evaluate,'repId=qa-rep&month=2026-10&date=2026-10-31');
+  await waitFor(evaluate,'document.activeElement?.closest("tr")?.dataset.activityDate==="2026-10-31"','future date is review only');
+  assert.ok(await evaluate('document.querySelector("tr[data-activity-date=\\"2026-10-31\\"] input").disabled'));
+  assert.deepEqual(await evaluate('[window.__qa.saves.length,window.__qaCalendar.requests.length]'),[0,0]);
+});
+
+async function holdContextFrames(evaluate) {
+  await evaluate(`(()=>{const request=window.requestAnimationFrame,cancel=window.cancelAnimationFrame,frames=new Map();let next=1000000;
+    window.requestAnimationFrame=callback=>{const id=++next;frames.set(id,callback);return id;};
+    window.cancelAnimationFrame=id=>{if(!frames.delete(id))cancel(id);};
+    window.__qa.restoreFrames=()=>{window.requestAnimationFrame=request;window.cancelAnimationFrame=cancel;for(const callback of frames.values())request(callback);frames.clear();};return true;})()`);
+}
+
+test("superseded query confirmations cannot discard Admin or own drafts before current-intent validation",browserTestOptions,async(t)=>{
+  if(!browserPath||typeof WebSocket==='undefined')return t.skip('Requires local browser support.');
+  const admin=await launchAdmin(t);await selectAdminRep(admin.evaluate);
+  await setBrowserField(admin.evaluate,adminCell('2026-06-15'),'-1');
+  await waitFor(admin.evaluate,'document.body.innerText.includes("needs correction")','Admin invalid draft');
+  await requestActivityContext(admin.evaluate,'repId=rep-two&month=2026-06&date=2026-06-15');
+  await waitFor(admin.evaluate,'Boolean(document.querySelector("#activity-context-title"))','Admin query guard');
+  await holdContextFrames(admin.evaluate);
+  await requestActivityContext(admin.evaluate,'');await sleep(80);
+  assert.ok(await admin.evaluate('Boolean(document.querySelector("#activity-context-title"))'),'old query dialog is still rendered before its cleanup frame');
+  await clickAdminAction(admin.evaluate,'Discard and change view');
+  await admin.evaluate('window.__qa.restoreFrames();true');await sleep(80);
+  assert.equal(await admin.evaluate(adminValue('2026-06-15')),'-1','stale confirmation cannot discard Admin memory');
+  assert.equal(await admin.evaluate('document.querySelector("select[aria-label=Rep]").value'),'rep-one');
+  await setBrowserField(admin.evaluate,adminRepSelector,'rep-two');
+  await waitFor(admin.evaluate,'Boolean(document.querySelector("#activity-context-title"))','ordinary manual switch still guarded');
+  await clickAdminAction(admin.evaluate,'Discard and change view');
+  await waitFor(admin.evaluate,'document.querySelector("select[aria-label=Rep]").value==="rep-two"&&document.querySelector("input[type=month]").value==="2026-10"','ordinary switch remains usable');
+
+  const own=await launch(await getFixture(),'/?qaMidMonthToday',t);
+  await enterCalls(own.evaluate,'-1');
+  await requestActivityContext(own.evaluate,'repId=qa-rep&month=2026-06&date=2026-06-15');
+  await waitFor(own.evaluate,'Boolean(document.querySelector("#activity-leave-title"))','own query guard');
+  await holdContextFrames(own.evaluate);
+  await requestActivityContext(own.evaluate,'');await sleep(80);
+  assert.ok(await own.evaluate('Boolean(document.querySelector("#activity-leave-title"))'),'old own dialog precedes cleanup');
+  await clickDialog(own.evaluate,'Discard and leave');
+  await own.evaluate('window.__qa.restoreFrames();true');await sleep(80);
+  assert.equal(await own.evaluate('document.querySelector(".activity-month-row--today input[aria-label^=Calls]").value'),'-1','stale confirmation cannot discard own memory');
+  await own.evaluate('window.__qa.manualLeave=0;window.dispatchEvent(new CustomEvent("zpe:activity-before-leave",{cancelable:true,detail:{continueNavigation:()=>{window.__qa.manualLeave++;}}}));true');
+  await waitFor(own.evaluate,'Boolean(document.querySelector("#activity-leave-title"))','ordinary departure remains guarded');
+  await clickDialog(own.evaluate,'Discard and leave');
+  await waitFor(own.evaluate,'window.__qa.manualLeave===1','ordinary departure continues');
+  assert.equal(await own.evaluate('window.__qa.saves.length'),0);
 });

@@ -1,7 +1,6 @@
 import Link from "next/link";
 import {
   AuthControls,
-  ProtectedPersonalAccess,
 } from "../auth";
 import { ActivityAccessPanel } from "./activity/activity-access-panel";
 import { HomeAgencySection } from "./home-agency-section";
@@ -201,9 +200,7 @@ export function AugustMvpSurfacePage({ surfaceId }: AugustMvpSurfacePageProps) {
         ) : surfaceId === "goals" ? (
           <GoalsAccessPanel />
         ) : surfaceId === "repStats" ? (
-          <ProtectedPersonalAccess surfaceName="Rep Stats">
-            <RepStatsPanel />
-          </ProtectedPersonalAccess>
+          <RepStatsPanel />
         ) : surfaceId === "leaderboard" ? (
           <CompetitionPanel />
         ) : surfaceId === "operatingOverview" ? (

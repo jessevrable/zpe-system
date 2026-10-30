@@ -1,7 +1,7 @@
 import type { CompetitionDefinition, CompetitionGoalSnapshot, CompetitionPrivateScore, CompetitionStanding, CompetitionState } from "./domain";
 
 export type CompetitionSummary = { id: string; name: string; startDate: string; endDate: string;
-  state: CompetitionState; version: number; definitionVersion: number; cutoffAt: string; hasResult: boolean };
+  state: CompetitionState; version: number; definitionVersion: number; scoringVersion?: number; cutoffAt: string; hasResult: boolean };
 export type CompetitionBoard = { status: "COMPUTABLE" | "NOT_COMPUTABLE"; rows: CompetitionStanding[];
   issues: string[]; asOf: string; hasAcceptedInputs: boolean };
 export type CompetitionResult = { finalizedAt: string; cutoffAt: string; board: CompetitionBoard };
@@ -13,7 +13,15 @@ export type CompetitionSnapshot = { agencyId: string; userId: string; ownRepId: 
   selected: CompetitionDetail | null };
 export type CompetitionCommand = { action: "SAVE_DRAFT"; contestId?: string; commandId: string;
   expectedVersion: number | null; definition: CompetitionDefinition } |
-  { action: "ACTIVATE" | "FINALIZE"; contestId: string; commandId: string; expectedVersion: number };
+  { action: "ACTIVATE" | "FINALIZE" | "DEACTIVATE"; contestId: string; commandId: string; expectedVersion: number } |
+  { action: "SAVE_SCORING"; contestId: string; commandId: string; expectedVersion: number;
+    definition: CompetitionDefinition; previewToken: string };
+export type CompetitionScoringPreviewRequest = { action: "PREVIEW_SCORING"; contestId: string;
+  expectedVersion: number; definition: CompetitionDefinition };
+export type CompetitionScoringPreview = { contestId: string; version: number; previewToken: string;
+  definition: CompetitionDefinition; currentBoard: CompetitionBoard; proposedBoard: CompetitionBoard;
+  participants: { repId: string; displayName: string }[]; excludedParticipantRepIds: string[]; startDate: string; endDate: string };
+export type CompetitionScoringPreviewResult = { ok: true; preview: CompetitionScoringPreview } | CompetitionFailure;
 export type CompetitionActivationBlocker = { id: string; name: string; startDate: string; endDate: string };
 export type CompetitionFailure = { ok: false; reason: "INVALID" | "FORBIDDEN" | "CONFLICT" | "NOT_FOUND" |
   "DATA_INVALID" | "UNAVAILABLE" | "OOO" | "GOALS_REQUIRED" | "NOT_DUE" | "OVERLAP"; message: string; issues?: string[]; receiptOutcome?: "NOT_ACCEPTED"; blockingCompetition?: CompetitionActivationBlocker };

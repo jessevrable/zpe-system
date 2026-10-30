@@ -66,7 +66,7 @@ function quantityIsValid(value: unknown): value is number {
 export function scoreCompetition(input: CompetitionScoreInput): CompetitionScoreResult {
   const unavailable = (issues: string[]): CompetitionScoreResult => ({ status: "NOT_COMPUTABLE", issues, standings: [], privateScores: [] });
   if (!input || input.inputComplete !== true) return unavailable(["Complete authoritative competition inputs are required."]);
-  const definitionIssues = validateCompetitionDefinition(input.definition);
+  const definitionIssues = validateCompetitionDefinition(input.definition, { allowNoEnabledScoring: input.allowNoEnabledScoring === true });
   if (definitionIssues.length) return unavailable(definitionIssues.map((issue) => `${issue.path}: ${issue.message}`));
   if (!isCalendarDateKey(input.throughDate ?? "")) return unavailable(["The authoritative agency date is unavailable."]);
   const { definition } = input;

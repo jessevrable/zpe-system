@@ -1,13 +1,16 @@
 "use client";
 
 import Link from "next/link";
+import { AdminStatsPanel } from "./admin-stats-panel";
+import { buildReportBenchmark } from "./goal-benchmark";
+export { buildReportBenchmark } from "./goal-benchmark";
+import { activityContextHref } from "../activity/activity-context-navigation";
 import { useState } from "react";
-import { resolveAuthenticatedPersonalRepContext, useAuthSession } from "../../auth";
+import { ProtectedPersonalAccess, resolveAuthenticatedPersonalRepContext, useAuthSession } from "../../auth";
 import { useActivityRepository } from "../activity";
 import { getAgencyCalendarDate } from "../activity/agency-calendar";
 import { PRODUCTION_ACTIVITY_TRUTH_MODE } from "../activity/production-activity-truth-client";
 import { OwnOfficialGoalReadNotice, useOwnOfficialGoalForMonth } from "../../official-goals";
-import type { OwnOfficialGoalReadState } from "../../official-goals/own-goal-state";
 import { useWorkingCalendar } from "../../working-calendar/use-working-calendar";
 import { useAgencyDateClock } from "./agency-date-clock";
 import { getPersonalValueLabel } from "./activity-read-state";
@@ -15,11 +18,8 @@ import { formatStatsRangeLabel } from "./date-display";
 import { combineRepCalendarMonths, projectionCalendarInputFromRead } from "./projection-calendar";
 import { buildPersonalProgressModel } from "./personal-progress";
 import { buildReportStats, buildReportComparison, reportMonthPeriod, priorReportPeriod } from "./report-stats";
-import { ReportStatsView, type ReportBenchmark } from "./report-stats-view";
-import { computedRepStatsValue, protectedRepStatsValue } from "./metrics";
-import type { RepGoal } from "../mvp-setup/types";
-import type { ReportStats } from "./report-stats-types";
-import type { OfficialProjectionComputed, PeriodMetricRollup, RepStatsMetricDefinition, RepStatsValue } from "./types";
+import { ReportStatsView } from "./report-stats-view";
+import type { PeriodMetricRollup, RepStatsMetricDefinition } from "./types";
 
 const wholeFormatter = new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 });
 const currencyFormatter = new Intl.NumberFormat("en-US", { currency: "USD", minimumFractionDigits: 2, maximumFractionDigits: 2, style: "currency" });
@@ -86,34 +86,7 @@ export function MetricCard({
 
 
 
-/** Presentation benchmark only: selected-month resolution stays with the scoped goal reader. */
-export function buildReportBenchmark({ report, state, goal, projection, currentMonth }: {
-  report: ReportStats; state: OwnOfficialGoalReadState; goal: RepGoal | undefined;
-  projection?: RepStatsValue<OfficialProjectionComputed>; currentMonth: boolean;
-}): ReportBenchmark {
-  const actual = report.totals.kind === "computed"
-    ? computedRepStatsValue(report.totals.value.soldAllstateItems, report.totals.detail, report.totals.productionActivityTruthSlice)
-    : report.totals;
-  const goalProtection = state.kind !== "available" ? protectedRepStatsValue<number>(state.kind === "loading" ? "NOT_YET_LOADED" : "PROTECTED_UNAVAILABLE",
-    state.kind === "loading" ? "Loading" : "Unavailable", state.kind === "loading" ? "Loading official goals." : "Official goals unavailable.")
-    : state.scope.month !== report.period.key || goal && goal.periodKey !== report.period.key
-      ? protectedRepStatsValue<number>("PROTECTED_UNAVAILABLE", "Unavailable", "Official goal does not match the selected report month.")
-    : !goal ? protectedRepStatsValue<number>("NO_GOAL_CONFIGURED", "Not configured", "No official SAI goal is configured for this month.") : undefined;
-  const goalValue = goalProtection ?? computedRepStatsValue(goal!.targetValue, "Selected month's dated official SAI goal.");
-  const result = (percent: boolean): RepStatsValue<number> => {
-    if (goalProtection) return goalProtection;
-    if (actual.kind === "protected") return actual;
-    if (percent && goal!.targetValue <= 0) return protectedRepStatsValue("NOT_COMPUTABLE", "Unavailable", "A positive official goal is required for attainment.");
-    return computedRepStatsValue(percent ? actual.value / goal!.targetValue * 100 : Math.max(goal!.targetValue - actual.value, 0),
-      percent ? "100 × current SAI / positive official goal." : "max(official goal − current SAI, 0).", actual.productionActivityTruthSlice);
-  };
-  const projected = currentMonth ? goalProtection ?? (actual.kind === "protected" ? actual : projection?.kind === "computed" ? {
-    ...projection, value: projection.value.projectedFinish,
-  } : projection ?? protectedRepStatsValue<number>("PROTECTED_UNAVAILABLE", "Unavailable", "Current-month projection inputs are unavailable.")) : undefined;
-  return { goal: goalValue, actual, attainment: result(true), remaining: result(false), ...(projected ? { projection: projected } : {}) };
-}
-
-export function RepStatsPanel() {
+function OwnRepStatsPanel() {
   const now = useAgencyDateClock();
   const today = getAgencyCalendarDate(now), currentMonth = today.slice(0, 7);
   const { state } = useAuthSession();
@@ -148,7 +121,7 @@ export function RepStatsPanel() {
   if (!currentRep) return <section className="august-section"><h2>Stats unavailable</h2><p role="status">Current Rep context is unavailable.</p></section>;
   return <div className="report-stats">
     <div className="stats-dashboard-header report-dashboard-header"><div><span>{currentRep.displayName}</span><p>{period.label} · {formatStatsRangeLabel(period.rangeLabel)}</p></div>
-      <Link className="august-button august-button--primary" href="/activity?focus=today">Enter Activity</Link></div>
+      <Link className="august-button august-button--primary" href={activityContextHref({ repId: currentRepId!, month: selectedMonth }) ?? "/activity"}>Enter Activity</Link></div>
     <div className="report-toolbar"><label>Report month<input type="month" aria-label="Report month" max={currentMonth} value={selectedMonth}
       onChange={(event) => { const month = event.target.value; if (/^\d{4}-(0[1-9]|1[0-2])$/.test(month) && month <= currentMonth) {
         try { reportMonthPeriod(month, now); } catch { return; }
@@ -160,4 +133,10 @@ export function RepStatsPanel() {
     <ReportStatsView key={reportScope} report={report} comparison={comparison} benchmark={benchmark} monthKey={selectedMonth}
       onRetryCalendar={() => { void calendar.refresh(); void priorCalendar.refresh(); }} goalNotice={<OwnOfficialGoalReadNotice read={official} />} />
   </div>;
+}
+
+/** One standard Stats page; an Admin target never mutates personal provider identity. */
+export function RepStatsPanel() {
+  const { state } = useAuthSession();
+  return state.kind === "authenticated" && state.context.role === "ADMIN" ? <AdminStatsPanel /> : <ProtectedPersonalAccess surfaceName="Rep Stats"><OwnRepStatsPanel /></ProtectedPersonalAccess>;
 }

@@ -13,6 +13,9 @@ import type { PersonalActivityReadState } from "../stats/activity-read-state";
 import { canLeaveAfterActivitySave, clearConfirmedActivityDrafts, createActivitySaveGate, getActivityEditableMonthKeys, getActivityRolloverSelection, getActivityBatchSaveMessage, getActivityDirtyFields as getDirtyFields, getActivityRepositorySessionKey } from "./activity-request-lifetime";
 import { observeAgencyCalendarDate } from "./agency-calendar";
 import { pushActivityHistoryGuard, useActivityHistoryCleanup } from "./activity-history-cleanup";
+import { requestActivityDeparture } from "../../auth/activity-leave-request";
+import { useActivityContextIntent } from "./activity-context-provider";
+import { focusActivityContextDate } from "./activity-context-navigation";
 import { listPendingActivity, readPendingActivity, recoveryRevisionMatches, removeMatchingPendingActivity,
   removePendingActivity, removeUserPendingActivity,
   writePendingActivity, type ActivityRecoveryRevision, type ActivityRecoveryScope } from "./activity-pending-recovery";
@@ -1577,6 +1580,12 @@ export function ActivityChangeReview({
 }
 
 export function ActivityEntryClient() {
+  const contextIntent = useActivityContextIntent();
+  const contextIntentRef = useRef(contextIntent);
+  useLayoutEffect(() => { contextIntentRef.current = contextIntent; }, [contextIntent]);
+  const [contextNotice, setContextNotice] = useState<string>();
+  const handledContextIntent = useRef("");
+  const [contextFocus, setContextFocus] = useState<{ key: string; scope: string; month: string; date: string }>();
   const cleanupHistorySentinel = useActivityHistoryCleanup();
   const authSession = useAuthSession();
   const [todayDate, setTodayDate] = useState(getTodayDateValue);
@@ -1685,6 +1694,7 @@ export function ActivityEntryClient() {
   const requestTodayFocus = useCallback(() => {
     if (refusePendingTodayMonthChange()) return;
     navigationGeneration.current += 1;
+    setContextFocus(undefined);
     setTodayFocusRequest((count) => count + 1);
   }, [refusePendingTodayMonthChange]);
   const [saveFailedDateKeys, setSaveFailedDateKeys] = useState<readonly string[]>([]);
@@ -1693,6 +1703,7 @@ export function ActivityEntryClient() {
   const [saving, setSaving] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [pendingDeparture, setPendingDeparture] = useState<(() => void | Promise<void>) | undefined>();
+  const queryDeparture = useRef<{ key: string; scope: string; action: () => void } | undefined>(undefined);
   const allowDepartureRef = useRef(false);
   const historyGuardRef = useRef<{ marker: string; state: object; url: string; restoration: ScrollRestoration } | undefined>(undefined);
   const [saveGate] = useState(createActivitySaveGate);
@@ -1926,6 +1937,7 @@ export function ActivityEntryClient() {
       const request = event as CustomEvent<{ continueNavigation?: () => void | Promise<void> }>;
       const continueNavigation = request.detail?.continueNavigation;
       if (typeof continueNavigation !== "function") return;
+      if (continueNavigation !== queryDeparture.current?.action) queryDeparture.current = undefined;
       event.preventDefault();
       setPendingDeparture(() => continueNavigation);
     }
@@ -1967,6 +1979,7 @@ export function ActivityEntryClient() {
       if (!guard || allowDepartureRef.current || window.history.state?.__zpeActivityGuard === guard.marker) return;
       // Keep Next from treating even a same-URL sentinel pop as a completed route change.
       event.stopImmediatePropagation();
+      queryDeparture.current = undefined;
       pushActivityHistoryGuard(guard.state, guard.url, guard.restoration);
       setPendingDeparture(() => () => {
         allowDepartureRef.current = true;
@@ -1977,18 +1990,31 @@ export function ActivityEntryClient() {
     return () => window.removeEventListener("popstate", guardHistoryNavigation, true);
   }, [departureNeeded, cleanupHistorySentinel]);
 
+  function currentDepartureIntent(): boolean {
+    const query = queryDeparture.current;
+    if (!query) return true;
+    if (contextIntentRef.current.kind === "requested" && contextIntentRef.current.key === query.key &&
+      navigationContext.current.scope === query.scope) return true;
+    queryDeparture.current = undefined; setPendingDeparture(undefined);
+    setContextNotice("This Activity link changed. Your pending entries are unchanged.");
+    return false;
+  }
+
   async function continueDeparture() {
+    if (!currentDepartureIntent()) return;
     if (competitionCounts.hasPending) return;
     const action = pendingDeparture;
     if (!action) return;
     allowDepartureRef.current = true;
     suspendedDialog.current = null;
     setPendingDeparture(undefined);
+    queryDeparture.current = undefined;
     try { await action(); }
     finally { window.setTimeout(() => { allowDepartureRef.current = false; }, 1000); }
   }
 
   function stayOnActivity() {
+    queryDeparture.current = undefined;
     const prior = suspendedDialog.current;
     suspendedDialog.current = null;
     setPendingDeparture(undefined);
@@ -2023,9 +2049,62 @@ export function ActivityEntryClient() {
   }, [selectedMonthKey, todayDate, competitionCounts.hasPending, todayFocusRequest, focusScopeKey]);
   function consumeTodayNavigation() {
     navigationGeneration.current += 1;
+    setContextFocus(undefined);
     handledTodayFocusRequest.current = todayFocusRequest;
     handledTodayFocusScope.current = focusScopeKey;
   }
+  useEffect(() => {
+    const frame = window.requestAnimationFrame(() => {
+    const pendingQuery = queryDeparture.current;
+    if (pendingQuery && (contextIntentRef.current.kind !== "requested" ||
+      contextIntentRef.current.key !== pendingQuery.key || navigationContext.current.scope !== pendingQuery.scope)) {
+      queryDeparture.current = undefined; setPendingDeparture(undefined);
+    }
+    if (contextIntent.kind === "none") return;
+    const key = JSON.stringify([focusScopeKey, currentRepId, contextIntent.key]);
+    if (handledContextIntent.current === key) return;
+    if (contextIntent.kind === "invalid") {
+      handledContextIntent.current = key; setContextNotice(contextIntent.message); return;
+    }
+    if (!currentRepId || !authenticatedContext ||
+      durableStorageStatus.kind !== "available" || refreshing || workingCalendar.pending ||
+      recoveryScopeKey && recoveryReadyScope !== recoveryScopeKey) return;
+    handledContextIntent.current = key;
+    if (contextIntent.context.repId !== currentRepId || contextIntent.context.month > todayDate.slice(0, 7)) {
+      setContextNotice("This Activity link is not available for your Rep or month. Your current Activity is unchanged."); return;
+    }
+    const request = contextIntent;
+    const scope = focusScopeKey;
+    const apply = () => {
+      allowDepartureRef.current = false;
+      if (contextIntentRef.current.kind !== "requested" || contextIntentRef.current.key !== request.key ||
+        navigationContext.current.scope !== scope) return;
+      navigationGeneration.current += 1;
+      handledTodayFocusRequest.current = navigationContext.current.request;
+      handledTodayFocusScope.current = scope;
+      const date = request.context.date ?? (request.context.month === todayDate.slice(0, 7) ? todayDate : `${request.context.month}-01`);
+      setSelectedMonthKey(request.context.month); setSelectedDayKey(date); setViewMode("table");
+      setCalendarDialogDayKey(undefined); setHouseholdDetailDayKey(undefined); setPlanningDialog(null);
+      setActionsOpen(false); setPendingFocus(undefined); setReviewed(false); setContextNotice(undefined);
+      setRevealedWeekendDateKeys((current) => [...new Set([...current, date])]);
+      setContextFocus({ key: request.key, scope, month: request.context.month, date });
+      allowDepartureRef.current = false;
+    };
+    queryDeparture.current = { key: request.key, scope, action: apply };
+    if (requestActivityDeparture(apply)) { queryDeparture.current = undefined; apply(); }
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [contextIntent, focusScopeKey, currentRepId, authenticatedContext, durableStorageStatus.kind, refreshing,
+    workingCalendar.pending, recoveryScopeKey, recoveryReadyScope, todayDate]);
+  useEffect(() => {
+    if (!contextFocus || contextFocus.scope !== focusScopeKey || contextIntent.kind !== "requested" ||
+      contextFocus.key !== contextIntent.key || contextFocus.month !== selectedMonthKey || !calendarReady ||
+      durableStorageStatus.kind !== "available" || refreshing) return;
+    return queueNavigationFrame(() => {
+      if (contextIntentRef.current.kind !== "requested" || contextIntentRef.current.key !== contextFocus.key) return;
+      if (focusActivityContextDate(contextFocus.date)) setContextFocus(undefined);
+    });
+  }, [contextFocus, focusScopeKey, contextIntent, selectedMonthKey, calendarReady, durableStorageStatus.kind, refreshing, queueNavigationFrame]);
   const addInteractionKey = JSON.stringify([activityScopeKey, selectedMonthKey, selectedDayKey, viewMode]);
   const addInteraction = useRef(addInteractionKey);
   useLayoutEffect(() => { addInteraction.current = addInteractionKey; }, [addInteractionKey]);
@@ -2055,7 +2134,7 @@ export function ActivityEntryClient() {
     return () => window.removeEventListener(activityFocusTodayEvent, requestTodayFocus);
   }, [requestTodayFocus]);
   useEffect(() => {
-    const requestedByUrl = new URLSearchParams(window.location.search).get("focus") === "today";
+    const requestedByUrl = contextIntent.kind === "none" && new URLSearchParams(window.location.search).get("focus") === "today";
     if (PRODUCTION_ACTIVITY_TRUTH_MODE && workingCalendar.status === "loading") return;
     if (!currentRepId || (!requestedByUrl && todayFocusRequest === 0) ||
         (handledTodayFocusRequest.current === todayFocusRequest &&
@@ -2125,7 +2204,7 @@ export function ActivityEntryClient() {
         handledTodayFocusScope.current = focusScopeKey;
       }
     });
-  }, [currentRepId, selectedMonthKey, todayDate, viewMode, days, revealedWeekendDateKeys, durableStorageStatus.kind, refreshing, todayFocusRequest, focusScopeKey, workingCalendar.status, queueNavigationFrame, refusePendingTodayMonthChange, competitionCounts.hasPending]);
+  }, [contextIntent.kind, currentRepId, selectedMonthKey, todayDate, viewMode, days, revealedWeekendDateKeys, durableStorageStatus.kind, refreshing, todayFocusRequest, focusScopeKey, workingCalendar.status, queueNavigationFrame, refusePendingTodayMonthChange, competitionCounts.hasPending]);
   useEffect(() => {
     if (!pendingFocus || consumedFocus.current === pendingFocus) return;
     const focusState = getActivityFieldFocusState(pendingFocus, {
@@ -2574,6 +2653,7 @@ export function ActivityEntryClient() {
 
   return (
     <section className="activity-engine" aria-label="Activity workspace">
+      {contextNotice ? <p role="alert">{contextNotice}</p> : null}
       <div className="activity-month-bar">
         <div className="activity-month-context">
           <label htmlFor="activity-month-select">Month</label>
@@ -2830,12 +2910,12 @@ export function ActivityEntryClient() {
                 <button className="august-button august-button--primary"
                   disabled={saving || refreshing || saveOutcomeUnconfirmed || competitionCounts.hasPending || conflictedDateKeys.length > 0 ||
                     (PRODUCTION_ACTIVITY_TRUTH_MODE && durableStorageStatus.kind !== "available")}
-                  onClick={() => void saveChangedDays().then((saved) => { if (saved) void continueDeparture(); })}
+                  onClick={() => { if (currentDepartureIntent()) void saveChangedDays().then((saved) => { if (saved) void continueDeparture(); }); }}
                   type="button">Save and leave</button>
               ) : null}
               {changedDays.length > 0 && !saveOutcomeUnconfirmed ? (
                 <button className="activity-secondary-button" disabled={saving || refreshing}
-                  onClick={() => { if (discardChangedDays()) void continueDeparture(); }} type="button">Discard and leave</button>
+                  onClick={() => { if (currentDepartureIntent() && discardChangedDays()) void continueDeparture(); }} type="button">Discard and leave</button>
               ) : null}
               {!departureNeeded ? <button className="activity-secondary-button" onClick={() => void continueDeparture()} type="button">Continue</button> : null}
               <button className="activity-secondary-button" onClick={stayOnActivity} type="button">Stay on Activity</button>

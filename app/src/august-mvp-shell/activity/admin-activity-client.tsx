@@ -7,6 +7,8 @@ import { resolveAuthenticatedPersonalRepContext } from "../../auth/personal-rep-
 import type { User, Rep, UserRepMapping } from "../mvp-setup/types";
 import { useActivityRepository } from "./activity-repository";
 import { pushActivityHistoryGuard, useActivityHistoryCleanup } from "./activity-history-cleanup";
+import { useActivityContextIntent } from "./activity-context-provider";
+import { focusActivityContextDate, type ActivityContext } from "./activity-context-navigation";
 import { ActivityTableView, ActivityCalendarView, ActivityCalendarDayDialog, ActivityMonthSummary,
   HouseholdDetailDialog, buildActivityDays, isUnusedNonWorkingDay } from "./activity-entry-client";
 import { ActivityCalendarPlanningDialog, type CalendarPlanningMode } from "../../working-calendar/activity-calendar-planning-dialog";
@@ -21,6 +23,7 @@ import { activityOperationOrigin, workspaceReceiptCandidate, normalizeActivityWo
 
 type Target = { id: string; displayName: string };
 type Draft = { record: AdminRecoveryRecord; phase: "pending" | "saving" | "failed" | "uncertain" | "conflict"; confirmReceipt?: boolean };
+type ContextSwitch = ActivityContext & { intentKey?: string; authorityKey?: string };
 type ReadResult = { ok: true; rows: ActivityOfficialRow[]; target: Target } | { ok: false; detail: string;
   protectedReason?: string };
 
@@ -44,6 +47,9 @@ function sameValues(left: ActivityEntryFormValues, right: ActivityEntryFormValue
     JSON.stringify(leftParsed.parsed.detailCompletion) === JSON.stringify(rightParsed.parsed.detailCompletion);
 }
 export function AdminActivityClient() {
+  const contextIntent = useActivityContextIntent();
+  const contextIntentRef = useRef(contextIntent);
+  useLayoutEffect(() => { contextIntentRef.current = contextIntent; }, [contextIntent]);
   const cleanupHistorySentinel = useActivityHistoryCleanup();
   const { state } = useAuthSession();
   const user = state.kind === "authenticated" && state.context.role === "ADMIN" ? state.context.user : undefined;
@@ -53,6 +59,7 @@ export function AdminActivityClient() {
   const ownRepId = personal.kind === "resolved" ? personal.context.rep.id : undefined;
   const ownRepository = useActivityRepository();
   const [targets, setTargets] = useState<Target[]>([]);
+  const [verifiedTargetsAuthority, setVerifiedTargetsAuthority] = useState("");
   const [targetId, setTargetId] = useState("");
   const [rows, setRows] = useState<ActivityOfficialRow[]>([]);
   const [verifiedTargetId, setVerifiedTargetId] = useState("");
@@ -68,7 +75,11 @@ export function AdminActivityClient() {
   const [calendarDate, setCalendarDate] = useState<string>();
   const [actionsOpen, setActionsOpen] = useState(false);
   const [planning, setPlanning] = useState<{ mode: CalendarPlanningMode; dates?: string[]; scope: string } | null>(null);
-  const [pendingSwitch, setPendingSwitch] = useState<{ repId: string; month: string } | null>(null);
+  const [pendingSwitch, setPendingSwitch] = useState<ContextSwitch | null>(null);
+  const [contextNotice, setContextNotice] = useState<string>();
+  const handledContextIntent = useRef("");
+  const [contextFocus, setContextFocus] = useState<ContextSwitch | null>(null);
+  const [revealedContextDate, setRevealedContextDate] = useState<ActivityContext | null>(null);
   const gear = useRef<HTMLButtonElement>(null);
   const planningOpener = useRef<HTMLElement | null>(null);
   const contextDialog = useRef<HTMLElement>(null);
@@ -126,6 +137,7 @@ export function AdminActivityClient() {
           catch { cleanupFailed = true; }
           ++requestGeneration.current;
           memoryDraftScope.current = "";
+          setVerifiedTargetsAuthority("");
           setTargets([]); setRows([]); setVerifiedTargetId(""); setRecoveryCollisions([]); updateDrafts(() => ({}));
           setMessage(cleanupFailed ? "Admin access was denied. Saved rows are hidden, but device drafts could not be removed; clear browser storage before using this profile again." :
             "Admin access was denied. Saved rows are hidden and this account's Admin device drafts were removed.");
@@ -133,11 +145,13 @@ export function AdminActivityClient() {
         }
         if (!response.ok || !data.ok || !Array.isArray(data.targets)) throw new Error(data.detail || "Rep list unavailable.");
         setTargets(data.targets);
-        if (ownRepId && data.targets.some((target) => target.id === ownRepId)) setTargetId((current) => current || ownRepId);
+        setVerifiedTargetsAuthority(authorityKey);
+        if (contextIntentRef.current.kind === "none" && ownRepId && data.targets.some((target) => target.id === ownRepId)) setTargetId((current) => current || ownRepId);
       }).catch(() => { if (!cancelled) { setTargets([]); setRows([]); setVerifiedTargetId(""); setRecoveryCollisions([]);
+        setVerifiedTargetsAuthority("");
         setMessage("Admin Rep list could not be verified. Saved rows are hidden; retry after checking your access."); } });
     return () => { cancelled = true; };
-  }, [user, ownRepId, updateDrafts]);
+  }, [user, ownRepId, authorityKey, updateDrafts]);
 
   const loadRows = useCallback(async (repId: string, recover: boolean) => {
     if (!user || !repId) return;
@@ -507,23 +521,66 @@ export function AdminActivityClient() {
     return () => window.cancelAnimationFrame(frame);
   }, [pendingSwitch]);
 
-  function applyContext(next: { repId: string; month: string }) {
+  const currentContextIntent = useCallback((next: ContextSwitch) => !next.intentKey || !(next.authorityKey !== authorityKey || verifiedTargetsAuthority !== authorityKey ||
+      contextIntentRef.current.kind !== "requested" || contextIntentRef.current.key !== next.intentKey ||
+      !targets.some((target) => target.id === next.repId) || next.month > today.slice(0, 7)),
+  [authorityKey, verifiedTargetsAuthority, targets, today]);
+  const applyContext = useCallback((next: ContextSwitch) => {
+    if (!currentContextIntent(next)) {
+      setContextNotice("This Activity link is no longer available. Choose a Rep and month directly.");
+      setPendingSwitch(null); return;
+    }
     ++requestGeneration.current;
     setPlanning(null); setActionsOpen(false); setCalendarDate(undefined); setDetailDate(undefined);
-    setSelectedDate(next.month === today.slice(0, 7) ? today : `${next.month}-01`);
+    setSelectedDate(next.date ?? (next.month === today.slice(0, 7) ? today : `${next.month}-01`));
     setMonth(next.month); setPendingSwitch(null);
+    setRevealedContextDate(next.intentKey ? next : null);
+    setContextFocus(next.intentKey ? next : null);
+    if (next.intentKey) setViewMode("table");
     if (next.repId !== targetId) {
       setRows([]); setVerifiedTargetId(""); setRecoveryCollisions([]); updateDrafts(() => ({})); setTargetId(next.repId);
     }
-  }
-  function switchContext(next: { repId: string; month: string }) {
-    if (next.repId === targetId && next.month === month) return;
+  }, [currentContextIntent, today, targetId, updateDrafts]);
+  const switchContext = useCallback((next: ContextSwitch) => {
+    if (!next.intentKey) setContextNotice(undefined);
+    if (!next.intentKey && next.repId === targetId && next.month === month) return;
     if (pending || workingCalendar.pending) {
       contextOpener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
       setCalendarDate(undefined); setDetailDate(undefined); setActionsOpen(false); setPendingSwitch(next); return;
     }
     applyContext(next);
-  }
+  }, [targetId, month, pending, workingCalendar.pending, applyContext]);
+  useEffect(() => {
+    const frame = window.requestAnimationFrame(() => {
+    setPendingSwitch((current) => current?.intentKey && !currentContextIntent(current) ? null : current);
+    if (contextIntent.kind === "none") return;
+    const key = JSON.stringify([authorityKey, contextIntent.key]);
+    if (handledContextIntent.current === key) return;
+    if (contextIntent.kind === "invalid") {
+      handledContextIntent.current = key; setContextNotice(contextIntent.message); setPendingSwitch(null); setContextFocus(null); return;
+    }
+    if (!authorityKey || verifiedTargetsAuthority !== authorityKey) return;
+    handledContextIntent.current = key;
+    if (!targets.some((target) => target.id === contextIntent.context.repId) || contextIntent.context.month > today.slice(0, 7)) {
+      setContextNotice("This Activity link is not available for the selected Rep or month. Choose a Rep and month directly.");
+      setPendingSwitch(null); setContextFocus(null); return;
+    }
+    setContextNotice(undefined);
+    switchContext({ ...contextIntent.context, intentKey: contextIntent.key, authorityKey });
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [contextIntent, authorityKey, verifiedTargetsAuthority, targets, today, switchContext, currentContextIntent]);
+  useEffect(() => {
+    if (!contextFocus || !ready || workingCalendar.status !== "ready" || workingCalendar.pending ||
+      contextIntent.kind !== "requested" || contextFocus.intentKey !== contextIntent.key ||
+      contextFocus.repId !== targetId || contextFocus.month !== month || contextFocus.authorityKey !== authorityKey) return;
+    const date = contextFocus.date ?? (month === today.slice(0, 7) ? today : `${month}-01`);
+    const frame = window.requestAnimationFrame(() => {
+      if (contextIntentRef.current.kind !== "requested" || contextIntentRef.current.key !== contextFocus.intentKey) return;
+      if (focusActivityContextDate(date)) { setSelectedDate(date); setContextFocus(null); }
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [contextFocus, contextIntent, ready, workingCalendar.status, workingCalendar.pending, targetId, month, authorityKey, today]);
   function stayInContext() {
     setPendingSwitch(null);
     window.requestAnimationFrame(() => contextOpener.current?.isConnected && contextOpener.current.focus());
@@ -573,6 +630,7 @@ export function AdminActivityClient() {
   }
 
   return <section className="activity-engine" aria-label="Activity workspace">
+    {contextNotice ? <p role="alert">{contextNotice}</p> : null}
     <div className="activity-month-bar">
       <div className="activity-admin-context activity-controls">
         <label>Rep <select aria-label="Rep" value={targetId} disabled={loading}
@@ -587,8 +645,8 @@ export function AdminActivityClient() {
           }} /></label>
       </div>
       <div className="activity-view-toggle" aria-label="Activity view">
-        <button aria-pressed={viewMode === "table"} onClick={() => { setCalendarDate(undefined); setViewMode("table"); }} type="button">Table</button>
-        <button aria-pressed={viewMode === "calendar"} onClick={() => setViewMode("calendar")} type="button">Calendar</button>
+        <button aria-pressed={viewMode === "table"} onClick={() => { setContextFocus(null); setCalendarDate(undefined); setViewMode("table"); }} type="button">Table</button>
+        <button aria-pressed={viewMode === "calendar"} onClick={() => { setContextFocus(null); setViewMode("calendar"); }} type="button">Calendar</button>
       </div>
       <div className="activity-actions-anchor">
         <button ref={gear} className="activity-actions-trigger" aria-label="Activity actions" title="Activity actions"
@@ -606,9 +664,10 @@ export function AdminActivityClient() {
     </p> : null}
     <CompetitionCountStatus model={competitionCounts} />
     {showVerifiedTarget ? viewMode === "table" ? <div className="activity-table-region">
-        <ActivityTableView days={days.filter((day) => !isUnusedNonWorkingDay(day, []))}
+        <ActivityTableView days={days.filter((day) => !isUnusedNonWorkingDay(day,
+          revealedContextDate?.repId === targetId && revealedContextDate.month === month && revealedContextDate.date ? [revealedContextDate.date] : []))}
         onChange={changeField} onNormalizePremium={normalizePremium} onOpenHouseholdDetail={setDetailDate}
-        onSelectDay={setSelectedDate} selectedDayKey={selectedDay?.dateKey ?? ""}
+        onSelectDay={(date) => { setContextFocus(null); setSelectedDate(date); }} selectedDayKey={selectedDay?.dateKey ?? ""}
         onChangeAvailability={(date) => openPlanning("availability", [date])} competitionCounts={competitionCounts} onOpenDayDetail={setCalendarDate} />
         <ActivityMonthSummary monthDate={monthDate} repId={targetId} rows={rows}
           status={{ kind: "available", detail: "Selected Rep Activity verified." }} />
@@ -709,7 +768,12 @@ export function AdminActivityClient() {
           "Save or explicitly discard pending Activity before changing Rep or month." : "Your entries are resolved."}</p>
       {!pending && !workingCalendar.pending ? <button type="button" onClick={() => applyContext(pendingSwitch)}>Continue</button> : null}
       {!saving && !hasUncertain && (Object.keys(drafts).length || competitionCounts.hasPending) ? <button type="button"
-        onClick={() => { if (discardAllPending()) applyContext(pendingSwitch); }}>Discard and change view</button> : null}
+        onClick={() => {
+          if (!currentContextIntent(pendingSwitch)) {
+            setPendingSwitch(null); setContextNotice("This Activity link changed. Your pending entries are unchanged."); return;
+          }
+          if (discardAllPending()) applyContext(pendingSwitch);
+        }}>Discard and change view</button> : null}
       <button type="button" onClick={stayInContext}>Stay on Activity</button>
     </section></div> : null}
   </section>;
