@@ -2,7 +2,7 @@ DOC_ID: ZPE-BUILD-000
 DOC_TITLE: Build Readiness Source Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 3.62
+VERSION: 3.63
 CREATED_DATE: 2026-05-20
 LAST_UPDATED: 2026-10-29
 LAST_APPROVED: PENDING
@@ -1089,9 +1089,9 @@ INDEX_ENTRY:
 ENTRY_DOC_ID: ZPE-BUILD-088
 ENTRY_DOC_TITLE: Competition Setup Scoring and Results Implementation Scope Amendment
 CURRENT_PATH: 20-build-readiness/ZPE-BUILD-088_COMPETITION_SETUP_SCORING_AND_RESULTS_IMPLEMENTATION_SCOPE_AMENDMENT.md
-ENTRY_STATUS: DRAFT
-OWNERSHIP_SUMMARY: Non-controlling local proposal for one custom multi-metric competition workflow, contest-local count entry, exact scoring, activation snapshots, live standings and preserved Results. The owner-resolved enrolled-Rep retention and positive-goal Pyramid policies are explicit proposed exceptions; separate source adoption remains required.
-PRIMARY_ROUTING_USE: Planning and source review only under the B088 planning-use limit. Existing ACTIVE owners remain controlling. DRAFT discovery does not authorize publication, source adoption, runtime implementation, merge, deployment, permissions or production data.
+ENTRY_STATUS: ACTIVE
+OWNERSHIP_SUMMARY: Active scoped amendment for one custom multi-metric competition workflow, contest-local count entry, exact scoring, activation snapshots, live standings and preserved Results. The approved enrolled-Rep retention and positive-goal Pyramid policies remain unchanged; the normal activation merge completes source adoption.
+PRIMARY_ROUTING_USE: Read B088 with its directly amended owners for the adopted scoped source contract after its approved activation merge. Unlisted source remains controlling with its existing owners. Source discovery does not authorize runtime implementation, deployment, live grants or production data.
 
 ---
 
@@ -1553,13 +1553,13 @@ NUMBERING_STATUS:
 NUMBERING_DOC_ID: ZPE-BUILD-087
 NUMBERING_STATE: ASSIGNED_DRAFT
 PATH: 20-build-readiness/ZPE-BUILD-087_AGENCY_SETUP_POSITIONS_GOALS_AND_STANDINGS_SOURCE_CANDIDATE.md
-NOTES: Scoped Agency Setup amendment after human-reviewed source merge; next unassigned build number is ZPE-BUILD-089; B088 is reserved only for its DRAFT competition candidate.
+NOTES: Scoped Agency Setup amendment after human-reviewed source merge; next unassigned build number is ZPE-BUILD-089; B088 is assigned to its active scoped competition amendment.
 
 NUMBERING_STATUS:
 NUMBERING_DOC_ID: ZPE-BUILD-088
-NUMBERING_STATE: ASSIGNED_DRAFT
+NUMBERING_STATE: ASSIGNED_ACTIVE
 PATH: 20-build-readiness/ZPE-BUILD-088_COMPETITION_SETUP_SCORING_AND_RESULTS_IMPLEMENTATION_SCOPE_AMENDMENT.md
-NOTES: DRAFT local competition workflow review. This draft does not authorize source adoption or runtime work. Next unassigned build number is ZPE-BUILD-089.
+NOTES: Owner-approved active scoped competition amendment after the normal activation merge; runtime work requires a separate bounded invocation. Next unassigned build number is ZPE-BUILD-089.
 
 ---
 

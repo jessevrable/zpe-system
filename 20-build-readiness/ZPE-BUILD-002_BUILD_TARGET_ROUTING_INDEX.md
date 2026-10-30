@@ -2,7 +2,7 @@ DOC_ID: ZPE-BUILD-002
 DOC_TITLE: Build Target Routing Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 2.45
+VERSION: 2.46
 CREATED_DATE: 2026-05-20
 LAST_UPDATED: 2026-10-29
 LAST_APPROVED: PENDING
@@ -1438,9 +1438,9 @@ IMPLEMENTATION_EXECUTION_BLOCKERS:
 CANDIDATE_TARGET_ROUTE:
 TARGET_ID: CUSTOM_COMPETITION_SETUP_ACTIVITY_STANDINGS_AND_RESULTS
 TARGET_STATE: CANDIDATE_TARGET
-TARGET_SUMMARY: B088 is DRAFT planning context for one complete configurable points contest: Setup, contest-local Activity counts, goal-progress and unit scoring, live Leaderboard, authoritative cutoff and separate finalized Results. It does not select or approve runtime execution.
+TARGET_SUMMARY: B088 is the adopted scoped source for one complete configurable points contest: Setup, contest-local Activity counts, goal-progress and unit scoring, live Leaderboard, authoritative cutoff and separate finalized Results. This candidate-target route does not select or approve runtime execution.
 REQUIRED_SOURCE_READS:
-- 20-build-readiness/ZPE-BUILD-088_COMPETITION_SETUP_SCORING_AND_RESULTS_IMPLEMENTATION_SCOPE_AMENDMENT.md as DRAFT non-controlling review context within its explicit planning-use limit
+- 20-build-readiness/ZPE-BUILD-088_COMPETITION_SETUP_SCORING_AND_RESULTS_IMPLEMENTATION_SCOPE_AMENDMENT.md as the ACTIVE scoped amendment after its approved activation merge
 - 10-domains/competition/ZPE-COMPETITION-001_COMPETITION_AND_LEADERBOARD_AUTHORITY_CONTRACT.md
 - 10-domains/computation/ZPE-COMP-002_OPERATIONAL_FORMULA_AND_DERIVED_METRIC_CALCULATION_CONTRACT.md
 - 10-domains/goals/ZPE-GOALS-001_GOALS_AND_TARGETS_BOUNDARY_CONTRACT.md
@@ -1449,10 +1449,10 @@ REQUIRED_SOURCE_READS:
 - 10-domains/activity/ZPE-ACTIVITY-006_ACTIVITY_BUSINESS_METRIC_CATALOG_CONTRACT.md with Activity entry, correction and audit owners
 - 20-build-readiness/ZPE-BUILD-066_AUGUST_MVP_IMPLEMENTATION_SCOPE_AND_ROLLOUT_TARGET_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-073_PRODUCTION_ACTIVITY_TRUTH_IMPLEMENTATION_AUTHORIZATION_CONTRACT.md with B085/B086/B087
-OUTPUT_LIMIT: Local source candidate, dry runs, validation and independent review only. Existing production rows, schemas, runtime, permission assignments, IAM, secrets, merge and deployment remain unchanged.
+OUTPUT_LIMIT: Adopted source-contract and bounded-target discovery only. A separate runtime instruction must define implementation scope and validation; this route itself performs no application, schema, assignment, production, IAM, credential or deployment change.
 IMPLEMENTATION_EXECUTION_BLOCKERS:
-- Preserve B088's resolved enrolled-Rep retention and positive-goal bonus policies; separate human adoption remains required before runtime use.
-- Complete source review and separate human adoption/merge of exact owning amendments and routing.
+- B088's ACTIVE promotion and scoped routing must be normally merged; that approved merge completes source activation for the unchanged policies without another source-adoption step.
+- Refresh exact main, owning source and validation evidence before any separately authorized runtime work.
 - Obtain a separate bounded runtime invocation; workflow success and this candidate route are not approval.
 
 ---

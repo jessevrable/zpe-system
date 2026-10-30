@@ -1,15 +1,15 @@
 DOC_ID: ZPE-BUILD-088
 DOC_TITLE: Competition Setup Scoring and Results Implementation Scope Amendment
 DOC_TYPE: CHANGE
-STATUS: DRAFT
-VERSION: 0.1
+STATUS: ACTIVE
+VERSION: 1.0
 CREATED_DATE: 2026-10-29
 LAST_UPDATED: 2026-10-29
-LAST_APPROVED: PENDING
+LAST_APPROVED: 2026-10-29
 OWNER: Zimmerman Performance Engine
 
 PRIMARY_SCOPE:
-- FIRST_COMPLETE_CUSTOM_COMPETITION_SOURCE_CANDIDATE
+- FIRST_COMPLETE_CUSTOM_COMPETITION_SOURCE_AMENDMENT
 - COMPETITION_SETUP_SCORING_AND_RESULTS_SCOPED_AMENDMENT
 
 OWNS:
@@ -30,7 +30,7 @@ OWNS:
 - B088_ACCEPTANCE_AND_ADOPTION_GATES
 
 DOES_NOT_OWN:
-- CURRENT_TRUTH_WHILE_DRAFT
+- UNLISTED_DOMAIN_CURRENT_TRUTH
 - OFFICIAL_GOAL_MUTATION_OR_GENERAL_PYRAMID_REDEFINITION
 - GLOBAL_ACTIVITY_METRIC_CATALOG_REPLACEMENT
 - UNLISTED_ROLE_PERMISSION_OR_LIFECYCLE_POLICY
@@ -76,7 +76,7 @@ ACTIVE_AMENDMENTS:
 
 TAGS:
 - COMPETITION
-- SOURCE_CANDIDATE
+- SOURCE_CONTROL
 - EXACT_POINTS
 - CONTEST_COUNT_ACTIVITY
 - FINALIZED_RESULTS
@@ -88,37 +88,37 @@ SECTION_ID: B088_SKELETON_AND_PLANNING_USE_BOUNDARY
 SECTION_TYPE: REFERENCE
 SECTION_SCOPE:
 - SOURCE_CREATION_CHECKPOINT
-- DRAFT_PLANNING_USE
+- SOURCE_ADOPTION_AND_RUNTIME_SEPARATION
 
-CHECKPOINT_WORK_TYPE: New scoped CHANGE document with required discovery, target and dependency pointers; no application change.
+CHECKPOINT_WORK_TYPE: Mechanical activation of the owner-approved scoped CHANGE and its existing discovery, target and amendment pointers; no application change.
 CHECKPOINT_PATH: 20-build-readiness/ZPE-BUILD-088_COMPETITION_SETUP_SCORING_AND_RESULTS_IMPLEMENTATION_SCOPE_AMENDMENT.md
-CHECKPOINT_DOC_ID_FAMILY: ZPE-BUILD; B088 is the next unassigned build-readiness number after B087 at verified main 6edf66d6e3801a16f6a1ddc09e230a14f25ffe56.
+CHECKPOINT_DOC_ID_FAMILY: ZPE-BUILD; B088 was assigned and its reviewed specification merged in PR #301 at 82d2944d0a235a1e062dd8d3473f17e8af56758c. Activation retains the existing DOC_ID and path.
 CHECKPOINT_SCOPE: One complete same-agency configurable competition: Setup, contest count entry in Activity, live Leaderboard and preserved Results. Existing owning domains retain unlisted scope.
-CHECKPOINT_ROUTING: B000, B002, the Competition domain index, repository/behavior/authority routes and Graph002 identify this document as DRAFT planning context only.
+CHECKPOINT_ROUTING: B000, B002, the Competition domain index, repository/behavior/authority routes and Graph002 identify this ACTIVE scoped amendment and retain the separate runtime invocation gate.
 
-APPROVAL_SCOPE: Local preparation, validation and independent review of this bounded source/specification candidate, as directed through verified parent task 01a173bb-a619-7048-809d-a0826a5b50e1 on 2026-10-29.
+APPROVAL_SCOPE: Owner-approved source adoption of the bounded competition specification, followed by mechanical ACTIVE promotion and routing/amendment closure under verified parent task 01a173bb-a619-7048-809d-a0826a5b50e1. Jesse Vrable accepted the PR #301 source-adoption request on 2026-10-29 in reply Sentinel_ab36bc2bbea88191a0d20d9892d70f5f; the reviewed specification merged at 82d2944d0a235a1e062dd8d3473f17e8af56758c. Runtime implementation and deployment remain separately excluded.
 APPROVED_BY: Human repository owner Jesse Vrable through the verified parent task; this records the supplied scoped instruction, not authentication by this document, a tool flag or an agent-written reference.
 APPROVED_DATE: 2026-10-29
-PLANNING_USE_LIMIT: Source-candidate preparation and review only. Publication, source adoption, merge, runtime implementation and deployment are excluded from the current instruction.
-CURRENT_TRUTH_LIMIT: STATUS DRAFT does not amend or override ACTIVE source, grant a permission, activate a consumer, establish an implemented capability or approve its own adoption.
-EXPIRATION_CONDITION: Planning use ends on the owner's source decision, material scope or authority change, revocation, or a superseding scoped instruction. A later permission must be verified separately.
+PLANNING_USE_LIMIT: This source defines the adopted bounded competition contract. Its current activation-candidate preparation is local only; publication and merge require their normal authorized workflow. Source adoption does not execute or approve runtime implementation, deployment, live grants or production changes.
+CURRENT_TRUTH_LIMIT: Once this approved activation is normally merged, STATUS ACTIVE controls only the declared scope and enumerated AMENDS handoffs. A local branch is a review candidate rather than current main. This source creates no implemented capability, live permission grant or production consumer by itself.
+EXPIRATION_CONDITION: The scoped amendment controls after its normal approved activation merge until explicitly integrated, superseded, rejected or replaced for the affected scope. Material source or authority drift requires containment and review; later runtime and release permissions remain separate.
 
 RULE_TYPE: INVARIANT
-RULE_ID: B088_DRAFT_HAS_NO_CURRENT_OPERATIONAL_EFFECT
+RULE_ID: B088_SOURCE_ADOPTION_HAS_NO_RUNTIME_EFFECT
 APPLIES_TO:
-- B088_SOURCE_CANDIDATE
-STATEMENT: This draft is a reviewable proposal. Its future normative requirements become controlling only through separate human-reviewed source adoption and merge; implementation then requires a bounded human invocation.
-RATIONALE: Product decisions, draft preparation and validation are separate from source promotion and operational authority.
-ENFORCEMENT: Preserve DRAFT status until the separate source adoption step; record the resolved product policies without treating those decisions as publication or operational authority.
+- B088_SOURCE_AMENDMENT
+STATEMENT: This ACTIVE scoped amendment becomes controlling on its normal owner-approved activation merge; no further DRAFT promotion or second source-adoption decision is required for the unchanged approved scope. Runtime implementation still requires a separate bounded human invocation.
+RATIONALE: Adopted source authority defines the permitted target; source preparation and validation do not implement behavior or supply operational authority.
+ENFORCEMENT: Preserve the adopted product rules, ACTIVE source status and scoped routing; require normal review/merge of the activation candidate and a separate bounded instruction before runtime work.
 
 ---
 
 SECTION_ID: B088_PROPOSED_AMENDMENT_CONTROL
 SECTION_TYPE: AMENDMENT
 SECTION_SCOPE:
-- PROPOSED_SCOPED_SOURCE_HANDOFFS
+- ADOPTED_SCOPED_SOURCE_HANDOFFS
 
-WORK_TYPE: SOURCE_DOCUMENT_CREATION with required index, route and map updates.
+WORK_TYPE: Source-status promotion and scoped amendment activation with required index, route, map and owning amendment links.
 AMENDS:
 - ZPE-COMPETITION-001.COMPETITION_SCORING_MODEL_FAMILY_BOUNDARY
 - ZPE-COMPETITION-001.COMPETITION_PARTICIPANT_ELIGIBILITY_RULES
@@ -149,15 +149,15 @@ AMENDS:
 - ZPE-AUTH-004.INITIAL_PERMISSION_CATALOG
 - ZPE-GOALS-001.GOAL_CONSUMPTION_RULES
 - ZPE-GOALS-001.UNRESOLVED_VS_ZERO_GOAL_RULES
-CONFLICTS_WITH: The listed owners leave exact competition scoring, custom-count entry, setup execution, finalization and result consumption future-source-required or excluded from earlier implementation targets. This draft proposes only the bounded exceptions below. The owner-resolved entrant-retention and positive-goal bonus policies below are scoped proposed exceptions, not current operational effects.
-OVERRIDE_TYPE: EXTEND; scoped proposed exceptions only, with no whole-document supersession and no controlling effect while DRAFT.
+CONFLICTS_WITH: The listed owners leave exact competition scoring, custom-count entry, setup execution, finalization and result consumption future-source-required or excluded from earlier implementation targets. This ACTIVE amendment closes only the enumerated source gaps through the unchanged approved exceptions below, including entrant retention and positive-goal bonus safeguards. It does not implement those exceptions in the app.
+OVERRIDE_TYPE: EXTEND; adopted scoped exceptions only, with no whole-document supersession. Controlling effect begins with the approved activation merge and does not itself authorize runtime execution.
 MIGRATION_REQUIRED: No production migration, stored assignment rewrite, Activity backfill or historical reclassification is authorized. Future implementation must preserve existing records, receipts, history and original consumer provenance.
 VALIDATION_REQUIRED: Strict source grammar, discovery/routing consistency, ownership/conflict and vocabulary review, exact numerical fixtures, raw base/head governance comparison and independent exact-head review. Later runtime checks use isolated synthetic data.
 ACCEPTANCE_CRITERIA: The ACCEPTANCE_CHECK section.
 INTEGRATION_TARGET: Competition-001 for the chosen contest behavior; COMP-002 for only this exact scorer; Activity/B073/B085/B086 for bounded contest facts and acceptance; AUTH-004 for existing competition permission conditions. B087 and unlisted domain rules remain unchanged.
-EXPIRATION_CONDITION: No proposed exception controls current truth until separately adopted into ACTIVE source. Material source drift requires renewed containment and review.
+EXPIRATION_CONDITION: The enumerated exceptions control within this ACTIVE amendment after its approved activation merge until explicitly integrated or superseded; material source drift requires renewed containment and review.
 
-NON_OWNERSHIP_NOTE: TIME-001 continues to own operating dates, periods and Chicago/DST interpretation. GOALS-001 continues to own official targets, resolution, operational Pyramid hits and eligible-day rules. Identity, lifecycle, correction, audit and truth owners remain controlling outside the exact proposed consumer.
+NON_OWNERSHIP_NOTE: TIME-001 continues to own operating dates, periods and Chicago/DST interpretation. GOALS-001 continues to own official targets, resolution, operational Pyramid hits and eligible-day rules. Identity, lifecycle, correction, audit and truth owners remain controlling outside the exact bounded consumer.
 
 ---
 
@@ -166,7 +166,7 @@ SECTION_TYPE: CONTRACT
 SECTION_SCOPE:
 - VERIFIED_FIRST_VERSION_DIRECTION
 
-DECISION_RECORD: The verified parent preserved the owner's competition-engine discussion, the 2026-10-29 consolidated-default reply and the later two-edge-case reply Sentinel_33502b5334cc8191be36e488170bdc96. Exact ties, one competition at a time, retention for an already enrolled Rep after inactivation and no automatic zero-goal bonus were expressly confirmed. The remaining consolidated defaults are carried as accepted direction, not source adoption or execution permission.
+DECISION_RECORD: The verified parent preserved the owner's competition-engine discussion, the 2026-10-29 consolidated-default reply and the later two-edge-case reply Sentinel_33502b5334cc8191be36e488170bdc96. Exact ties, one competition at a time, retention for an already enrolled Rep after inactivation and no automatic zero-goal bonus were expressly confirmed. The accepted directions below are adopted as the bounded source contract under the recorded owner decision; they do not supply runtime execution or release permission.
 
 CONFIRMED_DIRECTION:
 - Highest total points determines placement; there is no working-hours normalization.
@@ -184,7 +184,7 @@ CONFIRMED_DIRECTION:
 - Custom periods close to scoring corrections at noon Central on the calendar day following their end; a weekly Monday-Sunday contest locks Monday at noon Central.
 
 WORKBOOK_REFERENCE: The supplied read-only inspection of Competition Engine Admin (12).xlsx identifies reference unit rates of 0.25 Calls, 0.25 Talk Minutes, 8 Quotes, 25 Allstate Items and 5 Non-Allstate Items. These are review context, not immutable defaults, proof of formula parity or authority to copy identities, formulas or scripts.
-WORKBOOK_BOUNDARY: Ordinary workbook metric scoring uses quantity, points, multiplier and factor. Its special Calls RAW behavior and GOAL extra-call threshold are not this draft's new daily goal-progress mode. No unseen multiplier/factor value, inconsistent Pyramid formula, inactive roster entry or workbook script is adopted.
+WORKBOOK_BOUNDARY: Ordinary workbook metric scoring uses quantity, points, multiplier and factor. Its special Calls RAW behavior and GOAL extra-call threshold are not this amendment's daily goal-progress mode. No unseen multiplier/factor value, inconsistent Pyramid formula, inactive roster entry or workbook script is adopted.
 
 ---
 
@@ -295,7 +295,7 @@ SECTION_SCOPE:
 COUNT_RULE: A custom count is a reported daily operational quantity scoped to a stable competition and field identity, affected Rep, agency and effective date. Its display name is not its identity.
 COUNT_RULE: Preserve the definition/version that gives the quantity meaning. Reusing a name in another contest must not merge facts, reinterpret history or give a pending draft a new meaning.
 COUNT_RULE: Reps enter nonnegative integer counts, not awarded points or manual bonuses. The authoritative server applies the activated scoring definition. Honor-based reporting creates no proof-upload, surveillance or automatic accusation workflow.
-COUNT_RULE: Proposed first-version Activity presentation adds the applicable contest fields for the selected Rep/date while the contest is current. Historical definitions and values remain available in Day Detail after columns are hidden or the contest ends.
+COUNT_RULE: The first-version Activity presentation adds the applicable contest fields for the selected Rep/date while the contest is current. Historical definitions and values remain available in Day Detail after columns are hidden or the contest ends.
 COUNT_RULE: Field selection follows the row's agency, Rep, effective date and contest definition, not merely whichever competition is active today. Rows outside a field's window are inapplicable, not fabricated zero entries.
 COUNT_RULE: A genuine custom-only day must be saveable without inventing a standard metric, fake call or explanatory note. Its existence must not falsely label standard Activity metrics as entered.
 COUNT_RULE: Ordinary fixed-metric saves, column visibility changes, availability edits, field display changes and contest completion must not delete or zero accepted custom quantities.
@@ -326,16 +326,16 @@ PARTICIPANT_RULE: Future competition activation rechecks current operational eli
 PARTICIPANT_RULE: Whether a contest has begun uses its inclusive start date and authoritative America/Chicago time, not browser state or the date a roster was saved. No automatic future enrollment, readmission, replacement entrant or new roster-editing workflow is created.
 PARTICIPANT_RULE: Retaining earned placement does not grant new access, authorize new post-inactivation Activity or create bonus eligibility for otherwise ineligible dates. Existing own/Admin entity and effective-date checks still apply. Finalized historical results are not rewritten by later lifecycle changes.
 
-AUTHORITY_RULE: After separate adoption, propose the existing VIEW_LEADERBOARD and VIEW_COMPETITION_STANDINGS concepts for read-only same-agency competition results, and VIEW_HALL_OF_FAME only for the bounded finalized Results detail. The exact role/scoped mapping must preserve AUTH-004 dependencies and current supported ADMIN/REP contexts.
-AUTHORITY_RULE: Propose existing VIEW_COMPETITION_SETUP and MANAGE_COMPETITION_SETUP for same-agency Admin configuration, and existing VIEW_COMPETITION_AUDIT and MANAGE_COMPETITION_FINALIZATION for the minimum Admin audit/finalization boundary. This draft adds no permission name, direct user grant, custom role, Manager workspace or Viewer implementation.
+AUTHORITY_RULE: This scoped amendment defines the existing VIEW_LEADERBOARD and VIEW_COMPETITION_STANDINGS concepts for read-only same-agency competition results, and VIEW_HALL_OF_FAME only for the bounded finalized Results detail. The exact role/scoped mapping must preserve AUTH-004 dependencies and current supported ADMIN/REP contexts.
+AUTHORITY_RULE: Use existing VIEW_COMPETITION_SETUP and MANAGE_COMPETITION_SETUP for same-agency Admin configuration, and existing VIEW_COMPETITION_AUDIT and MANAGE_COMPETITION_FINALIZATION for the minimum Admin audit/finalization boundary. This amendment adds no permission name, direct user grant, custom role, Manager workspace or Viewer implementation.
 AUTHORITY_RULE: Admin management must not require personal Rep participation. Rep standings/Results visibility exposes only approved participant identities, scoring quantities/targets and competition context, not full Activity rows, Household Detail, private planning, setup records or another Rep's history.
 AUTHORITY_RULE: Server verification binds current actor, agency, contest, affected entities and requested action. A client-selected contest/Rep, a route, a participant list or a display capability does not supply authority.
-AUTHORITY_RULE: Preserve current standard Admin compatibility, agency isolation, invalid-assignment denial, last-effective-Admin protection and actor-versus-affected-Rep attribution. This proposal authorizes no live assignment, IAM, credential or security-rule change.
+AUTHORITY_RULE: Preserve current standard Admin compatibility, agency isolation, invalid-assignment denial, last-effective-Admin protection and actor-versus-affected-Rep attribution. This amendment authorizes no live assignment, IAM, credential or security-rule change.
 
-PROPOSED_ROLE_MAPPING: After separate adoption and bounded runtime invocation, supported currently valid ADMIN and REP roles receive VIEW_LEADERBOARD, VIEW_COMPETITION_STANDINGS and the bounded VIEW_HALL_OF_FAME finalized-Results consumer at AGENCY_AGGREGATE scope. This explicit competition projection contains enrolled display identities, exact points/ranks and selected scoring-metric period totals; it does not reinterpret that scope as general named-Rep Activity access.
-PROPOSED_ADMIN_MAPPING: Only currently valid same-agency ADMIN receives VIEW_COMPETITION_SETUP, MANAGE_COMPETITION_SETUP, VIEW_COMPETITION_AUDIT and MANAGE_COMPETITION_FINALIZATION at SYSTEM scope for that actor's agency only. Retain catalog prerequisites VIEW_ADMIN_TOOLS and VIEW_AUDIT_LOG and their dependency closure only for the bounded competition setup/audit consumer; no generic audit workspace or cross-agency administration is added. Existing compatible Admin assignment versions resolve the same ordinary feature capability; no assignment migration or version tier is introduced.
-PROPOSED_DETAIL_MAPPING: Every admitted reader can inspect the common scoring rules and exact total used for ranking. Per-date quantities, preserved personal goal exceptions and detailed contribution history are available only for the actor's authorized own Rep, or to an Admin through existing verified selected-Rep Activity authority. Other Rep viewers receive only the explicitly shared period-level standings projection, not daily Activity reconstruction by way of a points drawer.
-PROPOSED_COUNT_WRITE_MAPPING: Own contest-count entry requires existing VIEW_OWN_ACTIVITY and EDIT_OWN_RECENT_ACTIVITY at OWN_REP scope with the mapped eligible Rep/date window. Admin selected-Rep count create/amend requires existing VIEW_REP_ACTIVITY and AMEND_ACTIVITY at ALL_REPS scope within the actor's agency, the current target checks and the distinct Admin command/audit lane. Competition visibility or configuration never substitutes for these write rights. Current OOO, invalid-assignment, entity, conflict and history fences remain in force.
+ROLE_MAPPING: Only under a separately authorized bounded runtime invocation, supported currently valid ADMIN and REP roles receive VIEW_LEADERBOARD, VIEW_COMPETITION_STANDINGS and the bounded VIEW_HALL_OF_FAME finalized-Results consumer at AGENCY_AGGREGATE scope. This explicit competition projection contains enrolled display identities, exact points/ranks and selected scoring-metric period totals; it does not reinterpret that scope as general named-Rep Activity access.
+ADMIN_MAPPING: Only currently valid same-agency ADMIN receives VIEW_COMPETITION_SETUP, MANAGE_COMPETITION_SETUP, VIEW_COMPETITION_AUDIT and MANAGE_COMPETITION_FINALIZATION at SYSTEM scope for that actor's agency only. Retain catalog prerequisites VIEW_ADMIN_TOOLS and VIEW_AUDIT_LOG and their dependency closure only for the bounded competition setup/audit consumer; no generic audit workspace or cross-agency administration is added. Existing compatible Admin assignment versions resolve the same ordinary feature capability; no assignment migration or version tier is introduced.
+DETAIL_MAPPING: Every admitted reader can inspect the common scoring rules and exact total used for ranking. Per-date quantities, preserved personal goal exceptions and detailed contribution history are available only for the actor's authorized own Rep, or to an Admin through existing verified selected-Rep Activity authority. Other Rep viewers receive only the explicitly shared period-level standings projection, not daily Activity reconstruction by way of a points drawer.
+COUNT_WRITE_MAPPING: Own contest-count entry requires existing VIEW_OWN_ACTIVITY and EDIT_OWN_RECENT_ACTIVITY at OWN_REP scope with the mapped eligible Rep/date window. Admin selected-Rep count create/amend requires existing VIEW_REP_ACTIVITY and AMEND_ACTIVITY at ALL_REPS scope within the actor's agency, the current target checks and the distinct Admin command/audit lane. Competition visibility or configuration never substitutes for these write rights. Current OOO, invalid-assignment, entity, conflict and history fences remain in force.
 
 ---
 
@@ -364,7 +364,7 @@ SECTION_SCOPE:
 - IMMUTABLE_CUTOFF_RESULT
 
 FEED_RULE: Standard and contest-local scoring quantities come only from currently effective accepted authoritative facts for enrolled Reps and in-window agency dates. Drafts, debounce state, local previews, synthetic standings, private planner values and agency-report/override totals are not scoring facts.
-FEED_RULE: B073's current non-consumption boundary must be extended only for this future bounded competition consumer after adoption. Do not broadly enable every downstream consumer, rewrite historical flags or treat a personal Activity accumulator/Admin detail API as the Rep shared standings source.
+FEED_RULE: B073's non-consumption boundary is extended in source only for this bounded competition consumer; operational consumption still requires the separately authorized and verified runtime implementation. Do not broadly enable every downstream consumer, rewrite historical flags or treat a personal Activity accumulator/Admin detail API as the Rep shared standings source.
 FEED_RULE: Preserve complete relevant input versions or an equivalent authoritative snapshot boundary from consistent activation through lock. Ordinary summary-only audit text and a latest-row read are insufficient to reconstruct every correction.
 FEED_RULE: The cutoff boundary covers every mutable score-affecting input, including applicable Pyramid-day availability and agency holiday classifications, the competition-specific retained-entrant policy context, and standard/custom quantities. Preserve coherent authoritative accepted-before-lock versions or equivalent snapshots for those inputs; later OOO, holiday or lifecycle changes must not silently rewrite a finalized bonus or placement. Rules and applicable goal baselines are already preserved at activation. This requirement adds no calendar weight or eligibility exception.
 FEED_RULE: Acceptance before the cutoff is determined by authoritative ordering shared by the fact write and the finalization boundary. Client time, request arrival/start time, an existing pre-transaction updatedAt value or delayed worker time cannot prove that a mutation committed before lock.
@@ -375,7 +375,7 @@ FINALIZATION_RULE: Preserve contest definition/version, enrolled identities, app
 FINALIZATION_RULE: Finalization is idempotent and concurrency-safe. Repeated attempts read or confirm the same preserved result; they do not add points, create duplicate winners or silently choose a new rule version.
 FINALIZATION_RULE: Incomplete reads, missing required versions, invalid goals, inconsistent activation state or failed persistence prevent publication of an official result. Show unavailable/pending resolution and retain enough trace for a safe retry.
 FINALIZATION_RULE: Later Activity, goal, position, lifecycle, display or configuration changes do not automatically rewrite finalized Results. This target includes no reopen/refinalize action.
-FINALIZATION_RULE: Required trusted cutoff handling is part of the future bounded competition engine. This draft chooses no generic scheduler, recurring agent, cloud resource, credential, IAM permission or external automation mechanism.
+FINALIZATION_RULE: Required trusted cutoff handling is part of the future bounded competition engine. This amendment chooses no generic scheduler, recurring agent, cloud resource, credential, IAM permission or external automation mechanism.
 
 RULE_TYPE: INVARIANT
 RULE_ID: B088_LOCK_IS_NOT_A_LATEST_ROW_QUERY
@@ -399,7 +399,7 @@ SURFACE_RULE: Finalized Results is a small separate read-only detail in the fina
 SURFACE_RULE: The Results exception is limited to one selected finalized competition detail and minimum reconstruction; rich archive browsing, search/filtering, awards cards, prizes, public sharing, reports, exports and compensation remain excluded.
 SURFACE_RULE: The authorized own-Rep or existing selected-Admin point breakdown exposes daily metric quantities, mode/rate, applicable preserved goal, factors, exact contribution and the single daily bonus. Other Rep readers see the shared period-level projection and common rules only. Every permitted breakdown is reachable by keyboard and remains understandable with a hidden board column.
 SURFACE_RULE: Current and historical custom Activity fields keep explicit contest/date context. Focus, keyboard traversal, full OOO locking, partial-day editing and unsaved context-switch guards remain usable on populated desktop layouts.
-SURFACE_RULE: This target does not add a Home podium. A future shallow Home consumer must use the same authorized standings result and its own adopted Home boundary; it must not be inferred from this draft.
+SURFACE_RULE: This target does not add a Home podium. A future shallow Home consumer must use the same authorized standings result and its own adopted Home boundary; it must not be inferred from this amendment.
 
 ---
 
@@ -425,7 +425,7 @@ RESOLVED_POLICY: An enrolled Rep who becomes inactive/archived/deactivated after
 RESOLVED_POLICY: Zero daily targets never qualify automatically for the competition four-goal bonus. Activation with that bonus requires all four applicable positive frozen goals; invalid frozen inputs protect the complete official score and finalization rather than awarding a free hit or inventing a fallback.
 POLICY_STATUS: Both material product decisions identified in the initial draft are resolved by the supplied owner reply. This stable section identifier is retained for review continuity; there is no remaining open product choice within the defined first-version scope.
 POLICY_BOUNDARY: No disqualification, forfeiture, prize/reward, automatic readmission, replacement entrant, free zero-threshold achievement, fallback target or different maximum bonus is implied.
-POLICY_GATE: These decisions complete the bounded source proposal's product policies; they do not promote this DRAFT, authorize publication or implementation, or replace separate human source adoption.
+POLICY_GATE: These decisions are the adopted bounded source policies under the recorded owner approval. This mechanical activation and its normal merge complete source promotion for the unchanged scope; separate runtime, app publication and release authority are still required.
 NOT_OPEN_DECISIONS: Exact arithmetic, truthful protected reads, durable count history, current permission checks, context fencing, idempotency and accepted-before-lock ordering are necessary correctness requirements, not new business-policy questions.
 
 ---
@@ -433,12 +433,12 @@ NOT_OPEN_DECISIONS: Exact arithmetic, truthful protected reads, durable count hi
 SECTION_ID: ACCEPTANCE_CHECK
 SECTION_TYPE: VALIDATION
 SECTION_SCOPE:
-- SOURCE_CANDIDATE_ACCEPTANCE
+- SOURCE_ACTIVATION_ACCEPTANCE
 - FUTURE_ISOLATED_WORKFLOW_PROOF
 
 SOURCE_ACCEPTANCE_CRITERIA:
-- This file remains DRAFT with the six planning-use fields; every pointer labels it non-controlling planning context.
-- Exact proposed amendment scope and unlisted owners are preserved; no application, schema, security, deployment or production artifact changes accompany the source candidate.
+- This file declares ACTIVE with a truthful owner-adoption record; existing source routes and directly amended owning links identify the bounded active amendment. The reviewed activation still uses normal publication/merge and supplies no runtime or release approval.
+- Exact adopted amendment scope and unlisted owners are preserved; no application, schema, security, deployment or production artifact changes accompany the source activation.
 - Both resolved owner policies are explicit in their owning sections and acceptance fixtures, with no remaining product-decision placeholder or claim of implemented behavior.
 - Strict grammar, source/discovery routing, ownership, language/vocabulary and independent material-claim review pass; raw base/head governance results and limitations remain intact.
 - Numerical fixtures are independent calculations rather than assertions copied from a future implementation.
@@ -467,7 +467,7 @@ FUTURE_WORKFLOW_ACCEPTANCE_CRITERIA:
 - No active contest, no entrants, successful empty data, failed/partial/stale input and absent finalized result render honest distinct states with no synthetic fallback.
 - Populated desktop rendering proves visible point units, exact ties/near-scores, custom columns/details, saved states, keyboard access and concise error/freshness context. No new real users or production seeding are required.
 
-REVIEW_GATE: Local creation, dry run, readback, source validation and independent exact-head review prepare a candidate only. Publication needs separate current authorization; adoption needs a human source decision/merge for the exact reviewed candidate. The two identified product policies are resolved.
+REVIEW_GATE: Dry run, readback, source validation and independent exact-head review prepare the mechanical activation candidate. Publication and normal merge retain their current action-specific authorization. On that approved merge, this ACTIVE source and its scoped routing are adopted without another source-promotion step. The product policies remain unchanged and resolved.
 IMPLEMENTATION_GATE: Only an adopted, routed ACTIVE version and a separate bounded human runtime instruction can authorize implementation. Future runtime validation must prove the complete isolated workflow, not just a leaderboard layout or seeded score table.
 RELEASE_GATE: App publication, normal merge, live effective capability changes and deployment retain their required later decisions. No current source step authorizes actual user testing, production facts, IAM, secrets or assignment changes.
 
