@@ -59,6 +59,8 @@ export function AdminActivityClient() {
   const [drafts, setDrafts] = useState<Record<string, Draft>>({});
   const [recoveryCollisions, setRecoveryCollisions] = useState<AdminRecoveryRecord[]>([]);
   const draftsRef = useRef(drafts);
+  const recoveryCollisionsRef = useRef(recoveryCollisions);
+  useLayoutEffect(() => { recoveryCollisionsRef.current = recoveryCollisions; }, [recoveryCollisions]);
   const [month, setMonth] = useState(() => getTodayDateValue().slice(0, 7));
   const [selectedDate, setSelectedDate] = useState("");
   const [viewMode, setViewMode] = useState<"table" | "calendar">("table");
@@ -82,6 +84,9 @@ export function AdminActivityClient() {
   const rowReadScope = JSON.stringify([authorityKey, targetId, month]);
   const currentRowReadScope = useRef(rowReadScope);
   const verifiedRowsScope = useRef("");
+  // Retaining an in-memory draft is recovery, never evidence that rows or
+  // authority are verified. A failed same-scope read must not erase it.
+  const memoryDraftScope = useRef("");
   const [verifiedReadScope, setVerifiedReadScope] = useState("");
   const rememberVerifiedScope = useCallback((key: string) => {
     verifiedRowsScope.current = key;
@@ -120,6 +125,7 @@ export function AdminActivityClient() {
             { agencyId: user.agencyId, userId: user.id }); }
           catch { cleanupFailed = true; }
           ++requestGeneration.current;
+          memoryDraftScope.current = "";
           setTargets([]); setRows([]); setVerifiedTargetId(""); setRecoveryCollisions([]); updateDrafts(() => ({}));
           setMessage(cleanupFailed ? "Admin access was denied. Saved rows are hidden, but device drafts could not be removed; clear browser storage before using this profile again." :
             "Admin access was denied. Saved rows are hidden and this account's Admin device drafts were removed.");
@@ -137,9 +143,16 @@ export function AdminActivityClient() {
     if (!user || !repId) return;
     const requestScope = JSON.stringify([authorityKey, repId, month]);
     const preserveScopedRead = recover && verifiedRowsScope.current === requestScope;
+    const sameMemoryScope = memoryDraftScope.current === requestScope;
+    const preserveScopedDrafts = recover && sameMemoryScope &&
+      (Object.keys(draftsRef.current).length > 0 || recoveryCollisionsRef.current.length > 0);
     const generation = ++requestGeneration.current;
     setLoading(true);
-    if (!preserveScopedRead) { rememberVerifiedScope(""); setRows([]); setVerifiedTargetId(""); setSelectedDate(""); setRecoveryCollisions([]); updateDrafts(() => ({})); }
+    if (!preserveScopedRead) { rememberVerifiedScope(""); setRows([]); setVerifiedTargetId(""); }
+    if (!recover || !sameMemoryScope) {
+      memoryDraftScope.current = requestScope;
+      setSelectedDate(""); setRecoveryCollisions([]); updateDrafts(() => ({}));
+    }
     try {
       const response = await fetch(`/api/august-mvp/admin-activity?repId=${encodeURIComponent(repId)}`,
         { cache: "no-store" });
@@ -151,6 +164,7 @@ export function AdminActivityClient() {
         try { purgeAdminPendingForActor(window.localStorage,
           { agencyId: user.agencyId, userId: user.id, ...(targetOnly ? { repId } : {}) }); }
         catch { cleanupFailed = true; }
+        memoryDraftScope.current = "";
         rememberVerifiedScope(""); setRows([]); setVerifiedTargetId(""); setRecoveryCollisions([]); updateDrafts(() => ({}));
         setMessage(cleanupFailed ? "Admin or selected Rep access was denied. Saved rows are hidden, but device drafts could not be removed; clear browser storage before using this profile again." :
           targetOnly ? "Selected Rep access was denied. Saved rows are hidden and this Rep's Admin device drafts were removed." :
@@ -163,7 +177,7 @@ export function AdminActivityClient() {
       setRows(result.rows);
       rememberVerifiedScope(requestScope);
       setVerifiedTargetId(repId);
-      if (!preserveScopedRead) {
+      if (!preserveScopedDrafts) {
         const restored: Record<string, Draft> = {};
         let storageReadFailed = false;
         try {
@@ -184,7 +198,7 @@ export function AdminActivityClient() {
           }
         } catch { storageReadFailed = true; }
         updateDrafts(() => restored);
-        setSelectedDate(month === getTodayDateValue().slice(0, 7) ? getTodayDateValue() : `${month}-01`);
+        if (!preserveScopedRead) setSelectedDate(month === getTodayDateValue().slice(0, 7) ? getTodayDateValue() : `${month}-01`);
         setMessage(storageReadFailed ? `Saved Activity loaded, but pending device edits could not be checked. ${storageWarning}` : Object.keys(restored).length
           ? "Pending edits were recovered for this signed-in Admin and Rep. Review conflicts before saving."
           : result.rows.some((row) => row.date.startsWith(month)) ? "" : "No saved Activity this month.");
@@ -207,14 +221,14 @@ export function AdminActivityClient() {
     } catch {
       if (generation !== requestGeneration.current || currentRowReadScope.current !== requestScope) return;
       rememberVerifiedScope(""); setRows([]); setVerifiedTargetId("");
-      setMessage("Selected Rep Activity could not be verified. Pending device recovery remains scoped to your account; check access and reload.");
+      setMessage("Selected Rep Activity could not be verified. Pending edits are retained on this page; check access and retry.");
     } finally { if (generation === requestGeneration.current) setLoading(false); }
   }, [user, authorityKey, ownRepId, month, updateDrafts, rememberVerifiedScope]);
 
   useEffect(() => {
     const frame = window.requestAnimationFrame(() => {
       if (!targetId) return;
-      const sameScope = verifiedRowsScope.current === rowReadScope;
+      const sameScope = memoryDraftScope.current === rowReadScope;
       if (sameScope && (savingRef.current || Object.keys(draftsRef.current).length > 0)) {
         deferredRefreshScope.current = rowReadScope;
         return;
@@ -349,6 +363,7 @@ export function AdminActivityClient() {
           try { purgeAdminPendingForActor(window.localStorage,
             { agencyId: user.agencyId, userId: user.id, ...(targetOnly ? { repId: targetId } : {}) }); }
           catch { cleanupFailed = true; }
+          memoryDraftScope.current = "";
           setRecoveryCollisions([]); updateDrafts(() => ({}));
           setMessage(cleanupFailed ? "Admin amendment authority was denied. Saved rows are hidden, but device drafts could not be removed; clear browser storage before using this profile again." :
             targetOnly ? "Selected Rep access was denied. Saved rows are hidden and this Rep's Admin device drafts were removed." :

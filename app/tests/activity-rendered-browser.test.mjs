@@ -1820,6 +1820,63 @@ test("unified Admin reports unavailable recovery and accepted-save cleanup failu
   assert.deepEqual(await evaluate('window.__qaRuntimeErrors'), []);
 });
 
+test("Admin failed read retry retains same-scope memory drafts when device recovery is unavailable", browserTestOptions, async (t) => {
+  if (!browserPath || typeof WebSocket === "undefined") return t.skip("Requires local Edge/Chrome and Node WebSocket support.");
+  const { evaluate } = await launchAdmin(t);
+  await selectAdminRep(evaluate);
+  await evaluate(`(()=>{
+    window.__qa.getItem=Storage.prototype.getItem;window.__qa.setItem=Storage.prototype.setItem;
+    Storage.prototype.getItem=function(){throw new Error('synthetic read failure');};
+    Storage.prototype.setItem=function(){throw new Error('synthetic write failure');};
+    window.__qa.saveMode='offline';return true;
+  })()`);
+  await setBrowserField(evaluate, adminCell("2026-06-15"), "20");
+  try {
+    await waitFor(evaluate, 'document.body.innerText.includes("Save outcome is uncertain")', "memory edit awaits confirmation without recovery storage");
+  } catch (error) {
+    throw new Error(`${error.message}; state=${JSON.stringify(await evaluate('({saves:window.__qa.saves,body:document.body.innerText,errors:window.__qaRuntimeErrors})'))}`, { cause: error });
+  }
+  assert.equal(await evaluate(adminValue("2026-06-15")), "20");
+  assert.equal(await evaluate('localStorage.length'), 0, "the pending edit has no device-storage fallback");
+  await evaluate('window.__qa.readMode="failed";true');
+  await clickAdminAction(evaluate, "Refresh saved Activity");
+  await waitFor(evaluate, 'document.body.innerText.includes("Selected Rep Activity could not be verified")', "failed saved read is visible");
+  assert.equal(await evaluate('document.querySelector(".activity-month-table input:not(:disabled)")'), null, "failed verification grants no editing");
+  await evaluate('window.__qa.readMode="success";window.__qa.saveMode="hold";true');
+  await clickAdminAction(evaluate, "Refresh saved Activity");
+  await waitFor(evaluate, 'document.querySelector('+JSON.stringify(adminCell("2026-06-15"))+')!==null', "same-scope retry shows verified saved rows");
+  assert.equal(await evaluate(adminValue("2026-06-15")), "20", "the in-memory edit survives a failed read and successful same-scope retry");
+  assert.equal(await evaluate('localStorage.length'), 0);
+  assert.match(await evaluate('document.body.innerText'), /Pending edits are retained/);
+  await evaluate('Storage.prototype.getItem=window.__qa.getItem;Storage.prototype.setItem=window.__qa.setItem;true');
+  assert.deepEqual(await evaluate('window.__qaRuntimeErrors'), []);
+});
+
+for (const failure of ["saved read", "device recovery read"]) {
+  test(`Admin retry restores stored drafts after the initial ${failure} failed`, browserTestOptions, async (t) => {
+    if (!browserPath || typeof WebSocket === "undefined") return t.skip("Requires local Edge/Chrome and Node WebSocket support.");
+    const { evaluate } = await launchAdmin(t);
+    await selectAdminRep(evaluate, "rep-one", "2026-10");
+    await evaluate('window.__qa.saveMode="offline";true');
+    await setBrowserField(evaluate, adminCell("2026-10-29"), "20");
+    await waitFor(evaluate, 'localStorage.length===1&&document.body.innerText.includes("Save outcome is uncertain")', "device draft survives the first uncertain save");
+    await evaluate(failure === "saved read" ? 'window.__qa.readMode="failed";true' :
+      'window.__qa.getItem=Storage.prototype.getItem;Storage.prototype.getItem=function(){throw new Error("synthetic recovery read failure")};true');
+    await evaluate('window.__qa.remount();true');
+    await waitFor(evaluate, `document.querySelector('${adminRepSelector}')?.value===""`, "fresh Admin page has no in-memory draft");
+    await setBrowserField(evaluate, adminRepSelector, "rep-one");
+    await waitFor(evaluate, failure === "saved read" ? 'document.body.innerText.includes("Selected Rep Activity could not be verified")' :
+      'document.body.innerText.includes("pending device edits could not be checked")', "initial read failure is visible");
+    await evaluate(failure === "saved read" ? 'window.__qa.readMode="success";window.__qa.saveMode="hold";true' :
+      'Storage.prototype.getItem=window.__qa.getItem;window.__qa.saveMode="hold";true');
+    await clickAdminAction(evaluate, "Refresh saved Activity");
+    await waitFor(evaluate, 'document.querySelector('+JSON.stringify(adminCell("2026-10-29"))+')!==null', "fresh saved read is visible");
+    assert.equal(await evaluate(adminValue("2026-10-29")), "20", "successful retry reads the stored pending draft when no memory draft exists");
+    assert.equal(await evaluate('localStorage.length'), 1);
+    assert.deepEqual(await evaluate('window.__qaRuntimeErrors'), []);
+  });
+}
+
 test("unified Admin creates a blank older table date with expected absence and preserves tiny premiums", browserTestOptions, async (t) => {
   if (!browserPath || typeof WebSocket === "undefined") return t.skip("Requires local Edge/Chrome and Node WebSocket support.");
   const { evaluate } = await launchAdmin(t);
@@ -2446,6 +2503,7 @@ window.fetch=async(input,init={})=>{
   if(url.startsWith("/api/august-mvp/admin-activity?")){
     const repId=new URL(url,location.href).searchParams.get("repId");qa.reads++;qa.readTargets.push(repId);
     if(qa.readMode==="deniedTarget") return json({ok:false,detail:"Target access denied",protectedReason:"TARGET_INELIGIBLE"},403);
+    if(qa.readMode==="failed") return json({ok:false,detail:"Synthetic transient read failure"},503);
     const data={ok:true,target:{id:repId,displayName:repId==="rep-one"?"Rep One":"Rep Two"},rows:structuredClone(qa.rowsByRep[repId]||[])};
     if(qa.readMode==="hold")return new Promise(resolve=>qa.releaseRead=()=>resolve(json(data)));
     return json(data);}
