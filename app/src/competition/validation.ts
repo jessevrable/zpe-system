@@ -22,7 +22,7 @@ export function competitionMonths(startDate: string, endDate: string): string[] 
   return months;
 }
 
-export function validateCompetitionDefinition(value: CompetitionDefinition): CompetitionIssue[] {
+export function validateCompetitionDefinition(value: CompetitionDefinition, options: { allowNoEnabledScoring?: boolean } = {}): CompetitionIssue[] {
   const issues: CompetitionIssue[] = [];
   if (!value || typeof value !== "object") return [{ path: "definition", message: "Competition definition is missing." }];
   if (typeof value.name !== "string" || !value.name.trim()) issues.push({ path: "name", message: "Enter a competition name." });
@@ -61,7 +61,7 @@ export function validateCompetitionDefinition(value: CompetitionDefinition): Com
     if (typeof metric.enabled !== "boolean" || typeof metric.showOnBoard !== "boolean")
       issues.push({ path, message: "Scoring and board visibility must be explicit." });
   });
-  if (!value.metrics.some((metric) => metric?.enabled) && !value.pyramidBonusEnabled)
+  if (!options.allowNoEnabledScoring && !value.metrics.some((metric) => metric?.enabled) && !value.pyramidBonusEnabled)
     issues.push({ path: "metrics", message: "Enable a scoring metric or the daily bonus." });
   return issues;
 }
@@ -86,5 +86,22 @@ export function validateCompetitionGoals(definition: CompetitionDefinition, goal
         issues.push({ path: `${repId}.${monthKey}.${metricId}`, message: "A positive resolved daily goal is required." });
     }
   }
+  return issues;
+}
+
+/** Active edits change scoring controls, never the identity/window/goals giving a fact meaning. */
+export function validateCompetitionScoringRevision(original: CompetitionDefinition, candidate: CompetitionDefinition): CompetitionIssue[] {
+  const issues = validateCompetitionDefinition(candidate, { allowNoEnabledScoring: true });
+  if (issues.length || !original || !Array.isArray(original.metrics)) return issues.length ? issues : [{ path: "definition", message: "Original competition rules are unavailable." }];
+  const fixed = (definition: CompetitionDefinition) => ({ name: definition.name, startDate: definition.startDate,
+    endDate: definition.endDate, participantRepIds: definition.participantRepIds,
+    metrics: definition.metrics.map(({ id, kind, metricId, name, definition }) => ({ id, kind, metricId, name, definition })) });
+  if (JSON.stringify(fixed(original)) !== JSON.stringify(fixed(candidate)))
+    issues.push({ path: "definition", message: "Active scoring edits cannot change dates, participants or metric identities and definitions." });
+  const definitionKeys = ["name", "startDate", "endDate", "participantRepIds", "metrics", "pyramidBonusEnabled"];
+  const metricKeys = ["id", "kind", "metricId", "name", "definition", "mode", "points", "multiplier", "factor", "enabled", "showOnBoard"];
+  if (Object.keys(candidate).some((key) => !definitionKeys.includes(key)) ||
+      candidate.metrics.some((metric) => Object.keys(metric).some((key) => !metricKeys.includes(key))))
+    issues.push({ path: "definition", message: "Only the listed scoring controls can change." });
   return issues;
 }

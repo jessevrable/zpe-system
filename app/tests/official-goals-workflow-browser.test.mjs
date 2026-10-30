@@ -34,11 +34,12 @@ import { useOwnOfficialGoal } from "./src/official-goals";
 import { DEFAULT_POSITIONS, resolveRepGoals, upsertDated } from "./src/server/agency-setup/performance-domain";
 import { PERSONAL_REP_CAPABILITIES } from "./src/auth/rep-participation";
 import { getAgencyCalendarDate } from "./src/august-mvp-shell/activity/agency-calendar";
+import { reportMonthPeriod, priorReportPeriod } from "./src/august-mvp-shell/stats/report-stats";
 import { PRODUCTION_ACTIVITY_TRUTH_SLICE_BOUNDARY } from "./src/august-mvp-shell/activity/types";
 
 const query=new URLSearchParams(location.search);
 const adminCapabilities=["VIEW_AGENCY_SETUP","VIEW_REP_LIST","VIEW_REP_PROFILE","VIEW_REP_OFFICIAL_GOALS",
-  "VIEW_AGENCY_GOALS","VIEW_AGENCY_ITEM_TOTAL","VIEW_REP_ACTIVITY","AMEND_ACTIVITY",
+  "VIEW_AGENCY_GOALS","VIEW_AGENCY_ITEM_TOTAL","VIEW_REP_ACTIVITY","AMEND_ACTIVITY","VIEW_REP_STATS","VIEW_REP_DATA",
   "EDIT_OFFICIAL_REP_GOALS","MANAGE_AGENCY_GOALS","MANAGE_PERFORMANCE_POSITIONS",
   "ASSIGN_PERFORMANCE_POSITION_TO_REP","MANAGE_AGENCY_HOLIDAY_LIST",
   "SUBMIT_AGENCY_ALLSTATE_REPORT","SUBMIT_AGENCY_VC_REPORT"];
@@ -50,7 +51,7 @@ function session({role="ADMIN",personal=false,repId="rep-a",userId,agencyId="age
     capabilities:role==="ADMIN"?[...adminCapabilities]:[...PERSONAL_REP_CAPABILITIES],
     ...(role==="ADMIN"?{repParticipation:personal,...(personal?{personalRep:own}:{})}:{rep:own.rep})}};
 }
-const qa=window.__qa={requests:[],commands:[],activitySaves:[],savedActivityRows:{},pendingOwn:[],unexpected:[],ownMode:query.get("ownFail")==="1"?"fail":"ok",
+const qa=window.__qa={adminStatsMode:"ok",pendingAdminStats:[],adminRowsByRep:{},savedAdminRows:{},adminActivitySaves:[],adminCalendarsByRep:{},adminRosterMode:"ok",requests:[],commands:[],activitySaves:[],savedActivityRows:{},pendingOwn:[],unexpected:[],ownMode:query.get("ownFail")==="1"?"fail":"ok",
   activityMode:query.get("activityFail")==="1"?"fail":"ok",postMode:"ok",now:query.get("qaDate")||"2026-10-14T17:00:00Z",
   calendarMode:query.get("calendarFail")==="1"?"fail":"ok",pendingCalendar:[],calendarAvailability:[],calendarFailures:query.get("priorCalendarFail")==="1"?["2026-09"]:[],
   calendarHolidays:query.get("calendarVariant")==="selected"?[{dateKey:"2026-10-12",name:"Synthetic agency holiday"}]:[],
@@ -103,10 +104,11 @@ function row(repId,date,values){return {id:"production-activity-"+repId+"-"+date
   productionPersistence:true,officialActivityState:true,officialProductionPersistence:true,sharedVisibleActivityState:false,
   feedsPersonalRepStats:true,feedsOfficialStats:false,feedsLeaderboard:false,feedsCompetitionStandings:false,
   feedsOperatingOverviewOfficialMetrics:false,feedsReportsOrExports:false,feedsCompensation:false,feedsCrmOrAllstate:false};}
-function baseRows(){const id=ownRep()?.id;if(qa.activityRowsOverride)return qa.activityRowsOverride.map(item=>row(id,item.date,item.values));if(!id||id==="rep-c"||query.get("noActivity")==="1")return [];return [
+function baseRowsFor(id){if(qa.adminRowsByRep[id])return qa.adminRowsByRep[id].map(item=>row(id,item.date,item.values));if(qa.activityRowsOverride)return qa.activityRowsOverride.map(item=>row(id,item.date,item.values));if(!id||id==="rep-c"||query.get("noActivity")==="1")return [];return [
   row(id,"2026-10-13",{soldAllstateItems:id==="rep-a"?12:3,soldPolicies:2,soldAllstatePremium:1200,totalHouseholdsSold:2}),
   row(id,"2026-10-14",{calls:id==="rep-a"?100:10})];}
-function rows(){return baseRows().map(item=>qa.savedActivityRows[item.date]||item);}
+function rowsFor(id){return baseRowsFor(id).map(item=>qa.savedAdminRows[id]?.[item.date]||(qa.savedActivityRows[item.date]?.activityOwnerRep.repId===id?qa.savedActivityRows[item.date]:item));}
+function rows(){return rowsFor(ownRep()?.id);}
 if(query.get("statsFixture")==="1"){
  qa.activityRowsOverride=[
   {date:"2026-09-12",values:{calls:100,talkTimeMinutes:60,policyQuotes:5,soldPolicies:1,soldAllstateItems:4,soldNonAllstateItems:1,soldAllstatePremium:4000.10,soldNonAllstatePremium:800.05,totalHouseholdsSold:2,bundledHouseholds:1,financialServicesReferrals:1}},
@@ -143,6 +145,38 @@ window.fetch=async(input,init={})=>{
     return json({ok:true,snapshot:{agencyId:c.user.agencyId,userId:c.user.id,ownRepId:ownRep()?.id||null,
       isAdmin:c.role==="ADMIN",today,eligibleReps:[],contests:[],selected:null}});
   }
+  if(url.startsWith("/api/august-mvp/admin-activity")&&method==="GET"){
+    const c=qa.session.context,repId=new URL(url,location.origin).searchParams.get("repId");
+    if(c.role!=="ADMIN")return json({ok:false,detail:"Forbidden"},403);
+    if(!repId)return json({ok:true,targets:Object.entries(names).map(([id,displayName])=>({id,displayName}))});
+    return names[repId]?json({ok:true,target:{id:repId,displayName:names[repId]},rows:rowsFor(repId)}):json({ok:false,detail:"Forbidden"},403);
+  }
+  if(url==="/api/august-mvp/admin-activity"&&method==="POST"){
+    const body=JSON.parse(init.body),c=qa.session.context,current=rowsFor(body.targetRepId).find(item=>item.date===body.formValues.date);
+    if(c.role!=="ADMIN"||!c.capabilities.includes("AMEND_ACTIVITY")||!current)return json({ok:false,detail:"Forbidden"},403);
+    qa.adminActivitySaves.push(body);
+    const saved={...current,values:Object.fromEntries(Object.keys(zero).map(field=>[field,Number(body.formValues[field]||0)])),
+      updatedAt:"2026-10-14T17:01:00.000Z",editCount:current.editCount+1};
+    (qa.savedAdminRows[body.targetRepId]||={})[saved.date]=saved;
+    return json({ok:true,row:saved,outcome:"saved"});
+  }
+  if(url.startsWith("/api/august-mvp/admin-stats")&&method==="GET"){
+    const c=qa.session.context,today=getAgencyCalendarDate(new Date(qa.now)),params=new URL(url,location.origin).searchParams;
+    if(c.role!=="ADMIN"||!["VIEW_REP_STATS","VIEW_REP_DATA","VIEW_REP_ACTIVITY","VIEW_REP_OFFICIAL_GOALS"].every(p=>c.capabilities.includes(p)))return json({ok:false,reason:"FORBIDDEN"},403);
+    const repId=params.get("repId"),month=params.get("month");
+    if(!repId)return qa.adminRosterMode==="fail"?json({ok:false,reason:"UNAVAILABLE"},503):json({ok:true,scope:{userId:c.user.id,agencyId:c.user.agencyId,date:today},targets:Object.entries(names).map(([id,displayName])=>({id,displayName}))});
+    if(!names[repId]||qa.adminStatsMode==="revoked")return json({ok:false,reason:"FORBIDDEN"},403);
+    if(qa.adminStatsMode==="fail")return json({ok:false,reason:"UNAVAILABLE"},503);
+    const priorMonth=(priorReportPeriod(reportMonthPeriod(month,new Date(qa.now)),new Date(qa.now))||{key:month}).key;
+    const cal=(key)=>qa.calendarMode==="fail"||qa.calendarFailures.includes(key)?{kind:"unavailable"}:{kind:"available",value:{userId:c.user.id,agencyId:c.user.agencyId,repId,monthKey:key,today,
+      holidays:qa.calendarHolidays.filter(day=>day.dateKey.startsWith(key+"-")),selections:qa.calendarSelections.filter(day=>day.dateKey.startsWith(key+"-")),
+      availability:(qa.adminCalendarsByRep[repId]||qa.calendarAvailability).filter(day=>day.dateKey.startsWith(key+"-"))}};
+    const result={ok:true,scope:{userId:c.user.id,agencyId:c.user.agencyId,repId,month,date:today},target:{id:repId,displayName:names[repId]},priorMonth,
+      activity:qa.activityMode==="fail"?{kind:"unavailable"}:{kind:"available",value:rowsFor(repId)},
+      officialGoal:qa.ownMode==="fail"?{kind:"unavailable"}:{kind:"available",value:goalFor(repId,month)},calendar:cal(month),priorCalendar:cal(priorMonth)};
+    if(qa.adminStatsMode==="pending")return new Promise(finish=>qa.pendingAdminStats.push({repId,month,finish:()=>finish(json(result))}));
+    return json(result);
+  }
   if(url==="/api/agency-setup"&&method==="GET")return json(setup());
   if(url==="/api/august-mvp/activity-truth"&&method==="GET")return qa.activityMode==="fail"
     ?json({ok:false,protectedReason:"READ_FAILURE",detail:"Synthetic Activity unavailable"},503)
@@ -158,8 +192,9 @@ window.fetch=async(input,init={})=>{
     return json({ok:true,row:saved,trace:{},message:"Saved synthetic Activity"});
   }
   if(url.startsWith("/api/august-mvp/working-calendar?")&&method==="GET"){
-    const c=qa.session.context,rep=ownRep(),today=getAgencyCalendarDate(new Date(qa.now));
-    const monthKey=new URL(url,location.origin).searchParams.get("monthKey");
+    const c=qa.session.context,params=new URL(url,location.origin).searchParams,selected=params.get("repId"),rep=c.role==="ADMIN"&&selected&&names[selected]?{id:selected}:ownRep(),today=getAgencyCalendarDate(new Date(qa.now));
+    if(c.role!=="ADMIN"&&selected&&selected!==rep?.id)return json({ok:false,reason:"FORBIDDEN"},403);
+    const monthKey=params.get("monthKey");
     if(!rep)return json({ok:false,reason:"OWN_REP_REQUIRED"},403);
     if(qa.calendarMode==="fail"||qa.calendarFailures.includes(monthKey))return json({ok:false,reason:"UNAVAILABLE",message:"Synthetic calendar unavailable"},503);
     const response={ok:true,snapshot:{userId:c.user.id,agencyId:c.user.agencyId,repId:rep.id,monthKey,today,
@@ -599,6 +634,7 @@ test("calendar read failure withholds official forecast, then visible refresh us
 
 const statsBenchmark = 'Object.fromEntries([...document.querySelectorAll("[data-monthly-benchmark] > div")].map(x=>[x.querySelector("dt").textContent,x.querySelector("dd").textContent.trim()]))';
 
+const statsRepSelect = '[aria-label="Stats Rep"]';
 const reportMonth = '[aria-label="Report month"]';
 const reportAverage = (field) => 'document.querySelector(' + JSON.stringify('[data-report-primary="' + field + '"] > strong') + ')?.textContent';
 const reportTotal = (field) => 'document.querySelector(' + JSON.stringify('[data-report-primary="' + field + '"] .report-primary-total b') + ')?.textContent';
@@ -766,7 +802,7 @@ test("successful empty Activity is zero in report Stats while failed reads, miss
   await waitFor(zeroGoal.evaluate,`${statsBenchmark}["Official goal"]==="Not configured"`,"missing own goal distinct from configured zero");
   assert.equal((await zeroGoal.evaluate(statsBenchmark))["Current SAI"],"0");
   await zeroGoal.evaluate('window.__qa.setSession({role:"ADMIN",personal:false});true');
-  await waitFor(zeroGoal.evaluate,'document.querySelector(".report-stats")===null',"non-Rep Admin receives no personal report widgets");
+  await waitFor(zeroGoal.evaluate,`document.querySelector(${JSON.stringify(statsRepSelect)})?.value===""&&document.querySelector("[data-monthly-benchmark]")===null`,"non-Rep Admin selects a target before report widgets");
   assert.equal(await empty.evaluate('window.__qa.requests.filter(x=>x.method==="POST").length'),0);
 });
 
@@ -877,4 +913,100 @@ test("Activity autosave then Stats return still refreshes totals while displayin
   assert.equal(await evaluate('window.__qa.activitySaves[0].formValues.date'),"2026-10-14");
   assert.equal(await evaluate('window.__qa.activitySaves[0].formValues.calls'),"500");
   assert.match(await evaluate('document.querySelector(".stats-dashboard-header").textContent'),/Oct 1, 2026 to Oct 14, 2026/);
+});
+
+
+test("Admin Stats defaults eligible self, preserves period on Rep change, and keeps personal provider identity", browserOptions, async(t)=>{
+  if (!browserPath || typeof WebSocket === "undefined") return t.skip("Requires installed Edge/Chrome and Node WebSocket.");
+  const {evaluate,cdp}=await launch("/rep-stats?role=ADMIN&personal=1&statsFixture=1",t);
+  await waitFor(evaluate,reportTotal("calls")+'==="750"',"Admin own default report");
+  assert.equal(await evaluate(`document.querySelector(${JSON.stringify(statsRepSelect)}).value`),"rep-a");
+  await setField(evaluate,reportMonth,"2026-09");
+  await waitFor(evaluate,reportTotal("calls")+'==="150"',"historical report");
+  await evaluate('window.__qa.adminRowsByRep["rep-b"]=[{date:"2026-09-15",values:{calls:80,soldAllstateItems:8}}];window.__qa.repGoals["rep-b"]={version:1,history:[{effectiveMonth:"2026-09",value:{monthlyItems:20,daily:null}}]};window.__qa.adminCalendarsByRep["rep-b"]=[{dateKey:"2026-09-15",workingHours:2,standardHours:8,version:1}];true');
+  await setField(evaluate,statsRepSelect,"rep-b");
+  await waitFor(evaluate,reportTotal("calls")+'==="80"&&'+reportAverage("calls")+'==="3.8"',"selected Rep historical totals and weighted calendar");
+  assert.equal(await evaluate(`document.querySelector(${JSON.stringify(reportMonth)}).value`),"2026-09");
+  assert.equal((await evaluate(statsBenchmark))["Official goal"],"20");
+  assert.equal((await evaluate(probe)).scope.repId,"rep-a","Administrative selection never retargets the global own goal provider");
+  assert.equal(await evaluate('document.querySelector(".stats-dashboard-header").textContent.includes("Beta Rep")'),true);
+  for(const width of [1440,1100]){
+    await cdp("Emulation.setDeviceMetricsOverride",{width,height:1050,deviceScaleFactor:1,mobile:false});
+    assert.equal(await evaluate('document.documentElement.scrollWidth<=innerWidth+1'),true,"Selected Stats does not overflow the desktop page");
+    await captureDesktop(cdp,`admin-stats-selected-${width}.png`,{width,fullPage:true});
+  }
+});
+
+test("Admin Stats requires explicit non-Rep selection and ordinary Reps remain own-only", browserOptions, async(t)=>{
+  if (!browserPath || typeof WebSocket === "undefined") return t.skip("Requires installed Edge/Chrome and Node WebSocket.");
+  const admin=await launch("/rep-stats?role=ADMIN",t);
+  await waitFor(admin.evaluate,`document.querySelector(${JSON.stringify(statsRepSelect)})&&!document.querySelector(${JSON.stringify(statsRepSelect)}).disabled`,"non-Rep Admin selector");
+  assert.equal(await admin.evaluate(`document.querySelector(${JSON.stringify(statsRepSelect)}).value`),"");
+  assert.equal(await admin.evaluate('document.querySelector("[data-report-primary]")'),null);
+  await setField(admin.evaluate,statsRepSelect,"rep-b");
+  await waitFor(admin.evaluate,reportTotal("calls")+'==="10"',"selected Beta report without personal participation");
+  assert.equal((await admin.evaluate(statsBenchmark))["Official goal"],"65");
+  assert.equal(await admin.evaluate('window.__qa.requests.some(r=>r.url.startsWith("/api/agency-performance?view=own-goal"))'),false);
+  const rep=await launch("/rep-stats?role=REP",t);
+  await waitFor(rep.evaluate,reportTotal("calls")+'==="100"',"ordinary own report");
+  assert.equal(await rep.evaluate(`document.querySelector(${JSON.stringify(statsRepSelect)})`),null);
+  assert.equal(await rep.evaluate('window.__qa.requests.some(r=>r.url.startsWith("/api/august-mvp/admin-stats"))'),false);
+});
+
+test("Admin Stats rejects delayed Rep, period and account responses", browserOptions, async(t)=>{
+  if (!browserPath || typeof WebSocket === "undefined") return t.skip("Requires installed Edge/Chrome and Node WebSocket.");
+  const {evaluate}=await launch("/rep-stats?role=ADMIN&personal=1",t);
+  await waitFor(evaluate,reportTotal("calls")+'==="100"',"initial self report");
+  await evaluate('window.__qa.adminStatsMode="pending";true');
+  await setField(evaluate,statsRepSelect,"rep-b");
+  await waitFor(evaluate,'window.__qa.pendingAdminStats.some(r=>r.repId==="rep-b")',"Beta request held");
+  assert.notEqual(await evaluate(reportTotal("calls")),"100","Alpha totals are not shown under Beta");
+  await setField(evaluate,reportMonth,"2026-09");
+  await waitFor(evaluate,'window.__qa.pendingAdminStats.some(r=>r.month==="2026-09")',"historical request held");
+  await evaluate('window.__qa.adminStatsMode="ok";window.__qa.setSession({role:"ADMIN",personal:false,userId:"other-admin",agencyId:"other-agency"});true');
+  await waitFor(evaluate,`document.querySelector(${JSON.stringify(statsRepSelect)})?.value===""`,"new account starts unselected");
+  await evaluate('window.__qa.pendingAdminStats.splice(0).forEach(r=>r.finish());true');await sleep(100);
+  assert.equal(await evaluate('document.querySelector("[data-report-primary]")'),null,"No prior actor's report leaks after late replies");
+  await setField(evaluate,statsRepSelect,"rep-c");
+  await waitFor(evaluate,reportTotal("calls")+'==="0"',"new actor confirmed empty report");
+});
+
+test("Admin Stats keeps missing goals, failed sources and confirmed empty Activity distinct", browserOptions, async(t)=>{
+  if (!browserPath || typeof WebSocket === "undefined") return t.skip("Requires installed Edge/Chrome and Node WebSocket.");
+  const {evaluate}=await launch("/rep-stats?role=ADMIN",t);
+  await waitFor(evaluate,`Boolean(document.querySelector(${JSON.stringify(statsRepSelect)}))&&!document.querySelector(${JSON.stringify(statsRepSelect)}).disabled`,"roster ready");
+  await setField(evaluate,statsRepSelect,"rep-c");
+  await waitFor(evaluate,reportTotal("calls")+'==="0"&&'+reportAverage("calls")+'==="0.0"',"confirmed empty report");
+  assert.equal((await evaluate(statsBenchmark))["Official goal"],"Not configured");
+  await evaluate('window.__qa.ownMode="fail";true');await setField(evaluate,statsRepSelect,"rep-a");
+  await waitFor(evaluate,reportTotal("calls")+'==="100"',"confirmed totals survive goal failure");
+  assert.equal((await evaluate(statsBenchmark))["Official goal"],"Unavailable");
+  await evaluate('window.__qa.calendarMode="fail";window.dispatchEvent(new Event("focus"));true');
+  await waitFor(evaluate,reportAverage("calls")+'==="Unavailable"',"calendar failure protects averages");
+  assert.equal(await evaluate(reportTotal("calls")),"100");
+  await evaluate('window.__qa.activityMode="fail";window.dispatchEvent(new Event("focus"));true');
+  await waitFor(evaluate,reportTotal("calls")+'==="Unavailable"',"failed Activity is not a zero report");
+  await evaluate('window.__qa.activityMode="ok";window.__qa.calendarMode="ok";window.__qa.ownMode="ok";true');
+  await clickText(evaluate,"Retry Stats");
+  await waitFor(evaluate,reportTotal("calls")+'==="100"&&'+reportAverage("calls")+'==="10.0"',"explicit retry restores current input scope");
+});
+
+test("Admin Stats consumes a confirmed selected-Rep Activity amendment on return", browserOptions, async(t)=>{
+  if (!browserPath || typeof WebSocket === "undefined") return t.skip("Requires installed Edge/Chrome and Node WebSocket.");
+  const {evaluate}=await launch("/rep-stats?role=ADMIN",t);
+  await waitFor(evaluate,`Boolean(document.querySelector(${JSON.stringify(statsRepSelect)}))&&!document.querySelector(${JSON.stringify(statsRepSelect)}).disabled`,"Admin roster");
+  await setField(evaluate,statsRepSelect,"rep-b");await waitFor(evaluate,reportTotal("calls")+'==="10"',"selected report");
+  const href=await evaluate('[...document.querySelectorAll("a")].find(a=>a.textContent.trim()==="View Activity").getAttribute("href")');
+  assert.equal(href,"/activity?repId=rep-b&month=2026-10");
+  await evaluate(`window.__qa.navigate(${JSON.stringify(href)});true`);
+  const calls='tr[data-activity-date="2026-10-14"] .activity-month-table__metric--calls input';
+  await waitFor(evaluate,`Boolean(document.querySelector(${JSON.stringify(calls)}))&&!document.querySelector(${JSON.stringify(calls)}).disabled`,"contextual selected Activity editor");
+  await setField(evaluate,calls,"30");
+  await waitFor(evaluate,'window.__qa.adminActivitySaves.length===1&&window.__qa.savedAdminRows["rep-b"]?.["2026-10-14"]?.values.calls===30',"confirmed Admin amendment");
+  await waitFor(evaluate,'!document.body.innerText.includes("Saving amendment")',"amendment settled");
+  await click(evaluate,'a[data-nav-item="repStats"]');
+  await waitFor(evaluate,`Boolean(document.querySelector(${JSON.stringify(statsRepSelect)}))&&!document.querySelector(${JSON.stringify(statsRepSelect)}).disabled`,"Stats return roster");
+  await waitFor(evaluate,`document.querySelector(${JSON.stringify(statsRepSelect)})?.value==="rep-b"`,"Stats restores its independent selected Rep after unmount");
+  await waitFor(evaluate,reportTotal("calls")+'==="30"',"Stats reads the newly confirmed selected Activity");
+  assert.equal(await evaluate('window.__qa.adminActivitySaves.length'),1);
 });

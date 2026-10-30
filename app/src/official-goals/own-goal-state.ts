@@ -54,7 +54,7 @@ function validNullableText(value: unknown): value is string | null {
 function validTarget(value: unknown): value is number {
   return typeof value === "number" && Number.isSafeInteger(value) && value >= 0 && value <= 1_000_000;
 }
-function validGoal(value: unknown): value is OwnOfficialGoal {
+export function isResolvedOfficialGoal(value: unknown): value is OwnOfficialGoal {
   if (!value || typeof value !== "object") return false;
   const goal = value as Partial<OwnOfficialGoal>;
   return validNullableText(goal.positionId) && validNullableText(goal.positionName) &&
@@ -69,7 +69,7 @@ export function matchesOwnOfficialGoalResponse(value: unknown, scope: OwnOfficia
   if (!value || typeof value !== "object") return false;
   const response = value as Partial<OwnOfficialGoalResponse>;
   return response.ok === true && Boolean(response.scope &&
-    ownOfficialGoalScopeKey(response.scope) === ownOfficialGoalScopeKey(scope)) && validGoal(response.ownGoal);
+    ownOfficialGoalScopeKey(response.scope) === ownOfficialGoalScopeKey(scope)) && isResolvedOfficialGoal(response.ownGoal);
 }
 
 /** Maps resolved values only; no goal resolution, fallback, calendar or arithmetic lives here. */
@@ -79,7 +79,13 @@ export function adaptOwnOfficialGoal(state: OwnOfficialGoalReadState): {
   dailyGoals: readonly DailyActivityGoal[];
 } {
   if (state.kind !== "available") return { officialGoal: undefined, goal: undefined, dailyGoals: [] };
-  const { scope, ownGoal } = state;
+  return adaptResolvedOfficialGoal(state.scope, state.ownGoal);
+}
+
+/** Pure value adapter; authority and identity remain with each distinct reader. */
+export function adaptResolvedOfficialGoal(scope: { repId: string; month: string }, ownGoal: OwnOfficialGoal): {
+  officialGoal: OwnOfficialGoal; goal: RepGoal | undefined; dailyGoals: readonly DailyActivityGoal[];
+} {
   const goal: RepGoal | undefined = ownGoal.monthlyItems === null ? undefined : {
     id: `rep-goal-${scope.repId}-${scope.month}`, repId: scope.repId, periodKey: scope.month,
     metric: "SOLD_ALLSTATE_ITEMS", targetValue: ownGoal.monthlyItems, unit: "items",

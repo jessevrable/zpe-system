@@ -49,7 +49,7 @@ export type AgencySetupPermission =
   | "VIEW_OWN_GOALS" | "VIEW_OWN_STATS" | "VIEW_PRIVATE_PLANNING" | "EDIT_OWN_PRIVATE_PLANNING"
   | "VIEW_LEADERBOARD" | "VIEW_COMPETITION_STANDINGS" | "VIEW_HALL_OF_FAME"
   | "VIEW_COMPETITION_SETUP" | "MANAGE_COMPETITION_SETUP" | "VIEW_COMPETITION_AUDIT" | "MANAGE_COMPETITION_FINALIZATION" | "VIEW_AUDIT_LOG"
-  | "VIEW_REP_ACTIVITY" | "AMEND_ACTIVITY"
+  | "VIEW_REP_ACTIVITY" | "AMEND_ACTIVITY" | "VIEW_REP_STATS" | "VIEW_REP_DATA"
   | "VIEW_REP_OFFICIAL_GOALS" | "EDIT_OFFICIAL_REP_GOALS"
   | "VIEW_AGENCY_GOALS" | "MANAGE_AGENCY_GOALS" | "VIEW_AGENCY_ITEM_TOTAL"
   | "MANAGE_PERFORMANCE_POSITIONS" | "ASSIGN_PERFORMANCE_POSITION_TO_REP"
@@ -65,7 +65,7 @@ export type LockedRoleTemplate = {
 
 const ADMIN_ALL_REPS_PERMISSIONS = [
   "VIEW_REP_LIST", "VIEW_REP_PROFILE", "VIEW_REP_SETUP", "CREATE_REP",
-  "EDIT_REP_DETAILS", "MANAGE_REP_STATUS", "VIEW_REP_ACTIVITY", "AMEND_ACTIVITY",
+  "EDIT_REP_DETAILS", "MANAGE_REP_STATUS", "VIEW_REP_ACTIVITY", "AMEND_ACTIVITY", "VIEW_REP_STATS", "VIEW_REP_DATA",
   "VIEW_REP_OFFICIAL_GOALS", "EDIT_OFFICIAL_REP_GOALS", "ASSIGN_PERFORMANCE_POSITION_TO_REP",
 ] as const satisfies readonly AgencySetupPermission[];
 const ADMIN_SYSTEM_PERMISSIONS = [
@@ -337,7 +337,8 @@ export function roleHasPermissions(
   if (!isCompatibleRoleTemplateVersion(templateVersion)) return false;
   // Compatible stored versions describe history, not different standard Admin rights.
   const template = LOCKED_ROLE_TEMPLATES[role];
-  return required.every((permission) => {
+  const dependencyClosed = required.includes("VIEW_REP_STATS") ? [...required, "VIEW_REP_DATA"] as const : required;
+  return dependencyClosed.every((permission) => {
     const expectedScope = REP_OWN_PERMISSIONS.includes(permission as (typeof REP_OWN_PERMISSIONS)[number])
       ? "OWN_REP"
       : ADMIN_ALL_REPS_PERMISSIONS.includes(permission as (typeof ADMIN_ALL_REPS_PERMISSIONS)[number])

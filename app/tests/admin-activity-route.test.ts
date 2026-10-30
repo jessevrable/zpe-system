@@ -115,6 +115,22 @@ function routeFixture(options: FixtureOptions = {}) {
       persistAdminActivityAmendment: persist("amend"), persistAdminActivityCreation: persist("create") },
     "../../../../august-mvp-shell/activity/validation": { activityMetricFields, getTodayDateValue, validateActivityEntryForm },
   };
+  // Exercise the real extracted reader under the same isolated provider/authority doubles.
+  const sharedSource = readFileSync(resolve("src/server/activity/selected-activity-read.ts"), "utf8");
+  const sharedExports: Record<string, unknown> = {};
+  const sharedModules: Record<string, unknown> = {
+    "server-only": {},
+    "../agency-setup/firestore-service": modules["../../../../server/agency-setup/firestore-service"],
+    "../agency-setup/deletion-guard": modules["../../../../server/agency-setup/deletion-guard"],
+    "./activity-truth-write": modules["../../../../server/activity/activity-truth-write"],
+    "../../august-mvp-shell/activity/validation": modules["../../../../august-mvp-shell/activity/validation"],
+  };
+  vm.runInNewContext(ts.transpileModule(sharedSource, { compilerOptions: { module: ts.ModuleKind.CommonJS,
+    target: ts.ScriptTarget.ES2022 } }).outputText, { exports: sharedExports, require(name: string) {
+    if (!(name in sharedModules)) throw new Error(`Unexpected shared read dependency: ${name}`);
+    return sharedModules[name];
+  } });
+  modules["../../../../server/activity/selected-activity-read"] = sharedExports;
   const source = readFileSync(resolve("src/app/api/august-mvp/admin-activity/route.ts"), "utf8");
   const compiled = ts.transpileModule(source, { compilerOptions: {
     module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022,

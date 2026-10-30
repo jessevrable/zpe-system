@@ -1,10 +1,10 @@
 import type { CompetitionDefinition, CompetitionDayInput, CompetitionGoalSnapshot, CompetitionParticipantSnapshot, CompetitionState } from "../../competition/domain";
-import type { CompetitionCommand, CompetitionCountCommand } from "../../competition/api";
+import type { CompetitionActivationBlocker, CompetitionCommand, CompetitionCountCommand, CompetitionScoringPreviewRequest } from "../../competition/api";
 import { isCalendarDateKey, getAgencyCalendarDate } from "../../august-mvp-shell/activity/agency-calendar";
 import { validateCompetitionDefinition } from "../../competition/validation";
 
 export class CompetitionError extends Error {
-  constructor(readonly reason: "INVALID" | "FORBIDDEN" | "CONFLICT" | "NOT_FOUND" | "DATA_INVALID" | "UNAVAILABLE" | "OOO" | "GOALS_REQUIRED" | "NOT_DUE" | "OVERLAP", readonly issues: string[] = [], readonly receiptOutcome?: "NOT_ACCEPTED") { super(reason); }
+  constructor(readonly reason: "INVALID" | "FORBIDDEN" | "CONFLICT" | "NOT_FOUND" | "DATA_INVALID" | "UNAVAILABLE" | "OOO" | "GOALS_REQUIRED" | "NOT_DUE" | "OVERLAP", readonly issues: string[] = [], readonly receiptOutcome?: "NOT_ACCEPTED", readonly blockingCompetition?: CompetitionActivationBlocker) { super(reason); }
 }
 export const validId = (v: unknown): v is string => typeof v === "string" && /^[A-Za-z0-9_-]{1,128}$/.test(v);
 export const validIdentityId = (v: unknown): v is string => typeof v === "string" && v.length>0 && v.trim()===v && !v.includes("/");
@@ -19,9 +19,24 @@ export function parseCompetitionCommand(input: unknown): CompetitionCommand {
     if (Object.keys(input).some(k => !["action", "contestId", "commandId", "expectedVersion", "definition"].includes(k))) throw new CompetitionError("INVALID");
     return input as CompetitionCommand;
   }
-  if ((input.action !== "ACTIVATE" && input.action !== "FINALIZE") || !validId(input.contestId) || !validVersion(input.expectedVersion) ||
+  if (input.action === "SAVE_SCORING") {
+    if (!validId(input.contestId) || !validVersion(input.expectedVersion) || !object(input.definition) ||
+      typeof input.previewToken !== "string" || !/^[a-f0-9]{64}$/.test(input.previewToken) ||
+      Object.keys(input).some(k => !["action", "contestId", "commandId", "expectedVersion", "definition", "previewToken"].includes(k))) throw new CompetitionError("INVALID");
+    const issues = validateCompetitionDefinition(input.definition as unknown as CompetitionDefinition, { allowNoEnabledScoring: true });
+    if (issues.length) throw new CompetitionError("INVALID", issues.map(i => i.message));
+    return input as CompetitionCommand;
+  }
+  if ((input.action !== "ACTIVATE" && input.action !== "FINALIZE" && input.action !== "DEACTIVATE") || !validId(input.contestId) || !validVersion(input.expectedVersion) ||
     Object.keys(input).some(k => !["action", "contestId", "commandId", "expectedVersion"].includes(k))) throw new CompetitionError("INVALID");
   return input as CompetitionCommand;
+}
+export function parseCompetitionScoringPreview(input: unknown): CompetitionScoringPreviewRequest {
+  if (!object(input) || input.action !== "PREVIEW_SCORING" || !validId(input.contestId) || !validVersion(input.expectedVersion) ||
+    !object(input.definition) || Object.keys(input).some(k => !["action", "contestId", "expectedVersion", "definition"].includes(k))) throw new CompetitionError("INVALID");
+  const issues = validateCompetitionDefinition(input.definition as unknown as CompetitionDefinition, { allowNoEnabledScoring: true });
+  if (issues.length) throw new CompetitionError("INVALID", issues.map(i => i.message));
+  return input as CompetitionScoringPreviewRequest;
 }
 export function parseCountCommand(input: unknown): CompetitionCountCommand {
   if (!object(input) || input.action !== "SAVE_COUNTS" || !validId(input.commandId) || !validId(input.contestId) ||
@@ -38,9 +53,9 @@ export function datesInWindow(start: string, end: string): string[] {
   for (let ms = Date.parse(start + "T00:00:00Z"); ms <= Date.parse(end + "T00:00:00Z"); ms += 86400000) dates.push(new Date(ms).toISOString().slice(0,10));
   return dates;
 }
-export function competitionCutoff(end: string): Date {
-  const next = new Date(Date.parse(end + "T00:00:00Z") + 86400000).toISOString().slice(0,10);
-  const wanted = Date.parse(next + "T12:00:00Z"); let instant = wanted;
+function agencyDateHour(date: string, hour: number): Date {
+  if (!isCalendarDateKey(date)) throw new CompetitionError("DATA_INVALID");
+  const wanted = Date.parse(date + "T" + String(hour).padStart(2, "0") + ":00:00Z"); let instant = wanted;
   const fmt = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Chicago", year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23" });
   for (let n=0;n<3;n++) {
     const parts=fmt.formatToParts(new Date(instant));const p=(k:string)=>parts.find(v=>v.type===k)?.value;
@@ -49,6 +64,10 @@ export function competitionCutoff(end: string): Date {
   }
   return new Date(instant);
 }
+const followingDate = (end: string) => new Date(Date.parse(end + "T00:00:00Z") + 86400000).toISOString().slice(0,10);
+export function competitionCutoff(end: string): Date { return agencyDateHour(followingDate(end), 12); }
+export function competitionPhaseEnd(end: string): Date { return agencyDateHour(followingDate(end), 0); }
+export function competitionWindowStart(start: string): Date { return agencyDateHour(start, 0); }
 export type PreciseTime = { seconds: number; nanoseconds: number };
 export function preciseTime(value: unknown): PreciseTime {
   if (!object(value) || typeof value.seconds !== "number" || !Number.isInteger(value.seconds) || typeof value.nanoseconds !== "number" || !Number.isInteger(value.nanoseconds) || value.nanoseconds<0 || value.nanoseconds>=1e9) throw new CompetitionError("DATA_INVALID");

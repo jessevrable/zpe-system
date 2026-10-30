@@ -221,3 +221,22 @@ test("a valid opaque rep identity cannot mutate the formatted-points result prot
   assert.equal(Object.getPrototypeOf(display), null);
   assert.equal(display.__proto__.text, "1");
 });
+
+
+test("whole-period role-weighted revision fixture preserves quantities and produces an exact shared tie",()=>{
+  const original=definition({startDate:"2026-10-26",endDate:"2026-10-27",participantRepIds:["a","b"],metrics:[
+    {id:"calls",kind:"STANDARD",metricId:"CALLS",name:"Calls",definition:"",mode:"DAILY_GOAL_PROGRESS",points:"50",multiplier:"1",factor:"1",enabled:true,showOnBoard:true},
+    {id:"quotes",kind:"STANDARD",metricId:"POLICY_QUOTES",name:"Quotes",definition:"",mode:"UNIT",points:"8",multiplier:"1",factor:"1",enabled:true,showOnBoard:true},
+    {id:"contacts",kind:"CUSTOM",name:"Contacts",definition:"Contacts reached",mode:"UNIT",points:"3",multiplier:"1",factor:"1",enabled:true,showOnBoard:true}]});
+  const days=[{repId:"a",dateKey:"2026-10-26",quantities:{CALLS:100,POLICY_QUOTES:2},customCounts:{contacts:3}},
+    {repId:"b",dateKey:"2026-10-26",quantities:{CALLS:250,POLICY_QUOTES:2},customCounts:{contacts:5}},
+    {repId:"a",dateKey:"2026-10-27",quantities:{CALLS:50,POLICY_QUOTES:1},customCounts:{contacts:1}},
+    {repId:"b",dateKey:"2026-10-27",quantities:{CALLS:125,POLICY_QUOTES:1},customCounts:{contacts:1}}];
+  const baseline=JSON.stringify(days),base=input({definition:original,participants:[{repId:"a",displayName:"A"},{repId:"b",displayName:"B"}],goals:[goals("a",100),goals("b",250)],days,throughDate:"2026-10-27"});
+  const totals=(config:CompetitionDefinition)=>computed(scoreCompetition({...base,definition:config}));
+  assert.deepEqual(Object.fromEntries(totals(original).standings.map(r=>[r.repId,exactPointsText(r.total)])),{b:"117",a:"111"});
+  const revised={...original,metrics:original.metrics.map(m=>m.id==="calls"?{...m,points:"100"}:m.id==="quotes"?{...m,points:"16"}:{...m,enabled:false})};
+  const tied=totals(revised);assert.deepEqual(tied.standings.map(r=>[exactPointsText(r.total),r.rank]),[["198",1],["198",1]]);
+  const restored={...revised,metrics:revised.metrics.map(m=>m.id==="contacts"?{...m,enabled:true}:m)};
+  assert.deepEqual(Object.fromEntries(totals(restored).standings.map(r=>[r.repId,exactPointsText(r.total)])),{b:"216",a:"210"});assert.equal(JSON.stringify(days),baseline);
+});

@@ -78,11 +78,40 @@ test("an unavailable saved read leaves even today's blank inputs disabled", () =
   const today = days.find((day) => day.dateKey === date)!;
   assert.equal(today.isEditable, false);
   assert.equal(today.readBlocked, true);
+  assert.equal(today.verificationPaused, false);
   const html = renderToStaticMarkup(createElement(ActivityTableView, {
     days: [today], onChange: () => {}, onNormalizePremium: () => {},
     onOpenHouseholdDetail: () => {}, onSelectDay: () => {}, selectedDayKey: date,
   }));
   assert.match(html, /disabled=""/);
+  const calls = html.match(/<input[^>]+aria-label="Calls[^>]+>/)?.[0] ?? "";
+  assert.match(calls, /disabled=""/);
+  assert.doesNotMatch(calls, /readOnly|readonly/);
+});
+
+test("only an explicit verified-scope native recheck permits a readonly focus pause", () => {
+  const base = { drafts: {}, monthDate, rows: [] as ActivityOfficialRow[], saveFailedDateKeys: [],
+    unconfirmedDateKeys: [], selectedRepId: rep, todayDate: date, readAvailable: false };
+  const markup = (day: ReturnType<typeof buildActivityDays>[number]) => renderToStaticMarkup(createElement(ActivityTableView, {
+    days: [day], onChange: () => {}, onNormalizePremium: () => {}, onOpenHouseholdDetail: () => {},
+    onSelectDay: () => {}, selectedDayKey: date,
+  })).match(/<input[^>]+aria-label="Calls[^>]+>/)?.[0] ?? "";
+  const checking = buildActivityDays({ ...base, readVerificationPending: true }).find((day) => day.dateKey === date)!;
+  assert.equal(checking.isEditable, false);
+  assert.equal(checking.verificationPaused, true);
+  assert.match(markup(checking), /readOnly|readonly/);
+  assert.doesNotMatch(markup(checking), /disabled/);
+  for (const options of [
+    { calendarAvailable: true },
+    { calendarAvailable: false, calendarPresentationAvailable: true },
+    { readVerificationPending: true, dateEditable: () => false },
+    { readVerificationPending: true, availability: [{ dateKey: date, workingHours: 0 }] },
+  ]) {
+    const blocked = buildActivityDays({ ...base, ...options }).find((day) => day.dateKey === date)!;
+    assert.equal(blocked.verificationPaused, false);
+    assert.match(markup(blocked), /disabled=""/);
+    assert.doesNotMatch(markup(blocked), /readOnly|readonly/);
+  }
 });
 
 test("an edited row keeps its original baseline and revision after a newer read", () => {

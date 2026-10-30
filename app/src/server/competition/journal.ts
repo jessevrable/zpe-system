@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 import { FieldValue, type Firestore, type Transaction } from "firebase-admin/firestore";
 
 export type CompetitionJournalInput = {
-  kind: "ACTIVITY" | "CUSTOM_COUNT" | "AVAILABILITY" | "HOLIDAY" | "LIFECYCLE";
+  kind: "ACTIVITY" | "CUSTOM_COUNT" | "AVAILABILITY" | "HOLIDAY" | "LIFECYCLE" | "SCORING_RULES" | "CANCELLATION";
   agencyId: string;
   repId?: string;
   dateKey?: string;
@@ -29,7 +29,7 @@ export function competitionHistoryDeletionBlocker(value: unknown): "OPERATIONAL_
  * against every mutation that could subsequently affect a contest result.
  */
 export function appendCompetitionJournal(tx: Transaction, db: Pick<Firestore, "doc">,
-  input: CompetitionJournalInput): void {
+  input: CompetitionJournalInput): string {
   const id = randomUUID();
   tx.create(db.doc(`zpeAgencies/${input.agencyId}/${COMPETITION_JOURNAL_COLLECTION}/${id}`), {
     ...input,
@@ -39,4 +39,5 @@ export function appendCompetitionJournal(tx: Transaction, db: Pick<Firestore, "d
     serverProcessedAt: FieldValue.serverTimestamp(),
   });
   tx.set(db.doc(competitionEpochPath(input.agencyId)), { version: FieldValue.increment(1) }, { merge: true });
+  return id;
 }

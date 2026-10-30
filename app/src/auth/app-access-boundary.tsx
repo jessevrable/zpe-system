@@ -12,13 +12,11 @@ import { OwnOfficialGoalProvider } from "../official-goals";
 import { getAdministrativeWorkspaceKey } from "./workspace-scope";
 import { resolveAuthenticatedPersonalRepContext } from "./personal-rep-context";
 
-const personalPaths = new Set(["/rep-stats"]);
-
 export function AppAccessBoundary({ children }: { children: ReactNode }) {
   const { state, busy, verificationUnavailable, signInWithGoogle, signOut, refreshSession } = useAuthSession();
   const pathname = usePathname();
   const needsAgencySetup = state.kind === "authenticated" && state.context.role === "ADMIN" &&
-    (personalPaths.has(pathname) || pathname === "/activity" && !state.context.capabilities.includes("VIEW_REP_ACTIVITY")) &&
+    (pathname === "/rep-stats" && !(state.context.capabilities.includes("VIEW_REP_STATS") && state.context.capabilities.includes("VIEW_REP_DATA")) || pathname === "/activity" && !state.context.capabilities.includes("VIEW_REP_ACTIVITY")) &&
     resolveAuthenticatedPersonalRepContext(state).kind !== "resolved";
   const needsRepHome = state.kind === "authenticated" && state.context.role === "REP" && pathname === "/operating-overview";
   useEffect(() => {

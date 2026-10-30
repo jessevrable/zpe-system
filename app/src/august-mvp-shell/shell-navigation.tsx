@@ -69,7 +69,8 @@ export function SurfaceNavigation({ activeId, onNavigate, setupActive = false, s
   return (
     <nav className="august-nav" aria-label="Primary navigation">
       {visibleNavItems(hasPersonalRep, state.context.role === "ADMIN",
-        state.context.role === "ADMIN" && state.context.capabilities?.includes("VIEW_REP_ACTIVITY") === true).map((item) => (
+        state.context.role === "ADMIN" && state.context.capabilities?.includes("VIEW_REP_ACTIVITY") === true,
+        state.context.role === "ADMIN" && state.context.capabilities.includes("VIEW_REP_STATS") && state.context.capabilities.includes("VIEW_REP_DATA")).map((item) => (
         item.id === "agencySetup" ? (
           <div className={`august-setup-menu${setupOpen ? " august-setup-menu--open" : ""}`} key={item.id} ref={setupRef}
             onPointerEnter={(event) => {
@@ -131,6 +132,8 @@ export function ActionRow({ surfaceId }: { surfaceId: SurfaceId }) {
   const surface = surfaces[surfaceId];
   const hasPersonalRep = resolveAuthenticatedPersonalRepContext(state).kind === "resolved";
   const actions = surface.actions.filter((action) => {
+    if (action.href.split("?")[0] === "/rep-stats" && state.kind === "authenticated" && state.context.role === "ADMIN")
+      return state.context.capabilities.includes("VIEW_REP_STATS") && state.context.capabilities.includes("VIEW_REP_DATA");
     if (action.href === "/goals") return hasPersonalRep || state.kind === "authenticated" && state.context.role === "ADMIN";
     if (["/", "/activity", "/rep-stats"].includes(action.href.split("?")[0])) return hasPersonalRep;
     if (["/agency-setup", "/operating-overview"].includes(action.href)) return state.kind === "authenticated" && state.context.role === "ADMIN";

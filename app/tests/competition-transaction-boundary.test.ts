@@ -405,6 +405,39 @@ test("actual concurrent overlapping activations publish one contest, never two",
   assert.equal(db.documents(`${agencyPath}/competitions`).filter(({ value }) => value.activation !== null).length, 1);
 });
 
+test("overlap receipts expose the actual same-agency blocker through the normal HTTP failure path", async () => {
+  const db = fixture(), actual = await service;
+  const blocker = await saveAndActivate(db, definition({ name: "Already running" }), "named-blocker");
+  await actual.mutateCompetition(admin, { action: "SAVE_DRAFT", contestId: "blocked-draft", commandId: "blocked-save",
+    expectedVersion: null, definition: definition({ name: "Pending draft" }) }, db.firestore, db.time.toDate());
+  const command = { action: "ACTIVATE", contestId: "blocked-draft", commandId: "blocked-original", expectedVersion: 1 };
+  const expected = { id: blocker.id, name: "Already running", startDate: "2026-10-26", endDate: "2026-10-30" };
+  const { competitionFailure } = await import("../src/server/competition/endpoint");
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try { await actual.mutateCompetition(admin, command, db.firestore, db.time.toDate()); assert.fail("Overlap must reject."); }
+    catch (error) {
+      assert.equal((error as { reason: string }).reason, "OVERLAP");
+      const response = competitionFailure(error);
+      assert.equal(response.status, 400);
+      const body = await response.json();
+      assert.equal(body.message, "These dates overlap an activated competition.");
+      assert.equal(body.receiptOutcome, "NOT_ACCEPTED");
+      assert.deepEqual(body.blockingCompetition, expected);
+    }
+  }
+  assert.equal(db.getDocument(`${agencyPath}/competitions/blocked-draft`)?.activation, null);
+  const denied = db.documents(`${agencyPath}/competitionRequests`).filter(({ value }) =>
+    (value.result as { reason?: string })?.reason === "OVERLAP");
+  assert.equal(denied.length, 1, "Replay must retain the original rejection receipt.");
+  await assert.rejects(actual.mutateCompetition(repActor, { ...command, commandId: "rep-cannot-probe" }, db.firestore, db.time.toDate()),
+    (error) => (error as { reason: string; blockingCompetition?: unknown }).reason === "FORBIDDEN" &&
+      !(error as { blockingCompetition?: unknown }).blockingCompetition);
+  await assert.rejects(actual.mutateCompetition({ ...admin, agencyId: "another-agency" },
+    { ...command, commandId: "cross-agency-cannot-probe" }, db.firestore, db.time.toDate()),
+    (error) => (error as { reason: string }).reason === "FORBIDDEN" &&
+      !(error as { blockingCompetition?: unknown }).blockingCompetition);
+});
+
 for (const category of ["availability", "holiday"] as const) test(`pre-cutoff ${category} suppresses the bonus and post-cutoff restoration cannot add it`, async () => {
   const db = fixture(), actual = await service;
   const contest = await saveAndActivate(db, definition({ pyramidBonusEnabled: true }), category + "-contest");
@@ -595,4 +628,248 @@ test("actual Rep board reads keep daily goals private and reject another Rep or 
   await assert.rejects(actual.mutateCompetition(foreignActor, { action: "SAVE_DRAFT", contestId: "foreign-write", commandId: "foreign-write-attempt",
     expectedVersion: null, definition: definition() }, db.firestore, db.time.toDate()));
   assert.deepEqual(db.documents("zpeAgencies/foreign-fixture-agency/competitions"), []);
+});
+
+async function scoringChange(db:CompetitionFirestore,id:string,config:CompetitionDefinition,commandId:string){
+  const actual=await service,snapshot=await actual.readCompetitions(admin,id,undefined,db.firestore,db.time.toDate());
+  const preview=await actual.previewCompetitionScoring(admin,{action:"PREVIEW_SCORING",contestId:id,expectedVersion:snapshot.selected!.summary.version,definition:config},db.firestore,db.time.toDate());
+  const command={action:"SAVE_SCORING" as const,contestId:id,commandId,expectedVersion:preview.version,definition:config,previewToken:preview.previewToken};
+  return {preview,command,result:await actual.mutateCompetition(admin,command,db.firestore,db.time.toDate())};
+}
+const reasonIs=(reason:string)=>(e:unknown)=>Boolean(e&&typeof e==="object"&&"reason" in e&&e.reason===reason);
+const withRate=(config:CompetitionDefinition,points:string)=>({...config,metrics:config.metrics.map(m=>m.id==="calls"?{...m,points}:m)});
+
+test("active rules rescore all prior dates, preserve facts/custom context and allow all-off restoration",async()=>{
+  const db=fixture(),actual=await service,config=definition({metrics:[...definition().metrics,customRule]}),contest=await saveAndActivate(db,config);
+  db.setTime("2026-10-27T14:00:00Z");await writeStandard(db,100,undefined,"2026-10-26");await writeStandard(db,50,undefined,"2026-10-27");
+  await writeCounts(db,contest.id,contest.definitionVersion,3,null,"prior-custom");
+  const native=db.getDocument(rowPath),custom=db.documents(`${agencyPath}/competitions/${contest.id}/counts`)[0].value;
+  const revised={...withRate(config,"2"),metrics:withRate(config,"2").metrics.map(m=>m.kind==="CUSTOM"?{...m,enabled:false}:m)};
+  const changed=await scoringChange(db,contest.id,revised,"rescore-period");
+  assert.equal(exactPointsText(changed.preview.currentBoard.rows[0].total),"180");assert.equal(exactPointsText(changed.preview.proposedBoard.rows[0].total),"300");
+  const saved=await actual.readCompetitions(admin,contest.id,undefined,db.firestore,db.time.toDate());assert.equal(exactPointsText(saved.selected!.board.rows[0].total),"300");
+  assert.equal(saved.selected!.summary.definitionVersion,contest.definitionVersion);assert.equal(saved.selected!.summary.scoringVersion,3);
+  assert.deepEqual(db.getDocument(`${agencyPath}/competitions/${contest.id}`)!.definition,config);assert.deepEqual(db.getDocument(rowPath),native);assert.deepEqual(db.documents(`${agencyPath}/competitions/${contest.id}/counts`)[0].value,custom);
+  const replay=await writeCounts(db,contest.id,contest.definitionVersion,3,null,"prior-custom");assert.equal(replay.ok&&replay.replayed,true);
+  await scoringChange(db,contest.id,{...revised,metrics:revised.metrics.map(m=>({...m,enabled:false}))},"all-off");
+  assert.equal(exactPointsText((await actual.readCompetitions(admin,contest.id,undefined,db.firestore,db.time.toDate())).selected!.board.rows[0].total),"0");
+  await scoringChange(db,contest.id,config,"restore-rules");assert.equal(exactPointsText((await actual.readCompetitions(admin,contest.id,undefined,db.firestore,db.time.toDate())).selected!.board.rows[0].total),"180");
+});
+
+test("read-only scoring preview becomes stale when accepted input changes",async()=>{
+  const db=fixture({trackQueryPhantoms:false}),actual=await service,config=definition(),contest=await saveAndActivate(db,config);await writeStandard(db,10);
+  const revised=withRate(config,"2"),writes=db.committedWriteCount,preview=await actual.previewCompetitionScoring(admin,{action:"PREVIEW_SCORING",contestId:contest.id,expectedVersion:contest.version,definition:revised},db.firestore,db.time.toDate());
+  assert.equal(db.committedWriteCount,writes);await writeStandard(db,20);
+  await assert.rejects(actual.mutateCompetition(admin,{action:"SAVE_SCORING",contestId:contest.id,commandId:"stale-preview",expectedVersion:contest.version,definition:revised,previewToken:preview.previewToken},db.firestore,db.time.toDate()),reasonIs("CONFLICT"));
+  assert.equal(db.getDocument(`${agencyPath}/competitions/${contest.id}`)!.version,contest.version);
+  await scoringChange(db,contest.id,revised,"fresh-preview");assert.equal(exactPointsText((await actual.readCompetitions(admin,contest.id,undefined,db.firestore,db.time.toDate())).selected!.board.rows[0].total),"40");
+});
+
+test("rule edits reject identity changes and cannot resolve new goals over a null captured target",async()=>{
+  const db=fixture(),actual=await service,assignment=db.getDocument(`${agencyPath}/performanceAssignments/${repId}`)!;
+  db.put(`${agencyPath}/performanceAssignments/${repId}`,{...assignment,history:[]});const config=definition({metrics:[...definition().metrics,customRule]}),contest=await saveAndActivate(db,config);
+  for(const candidate of [{...config,name:"Renamed"},{...config,endDate:"2026-10-31"},{...config,participantRepIds:["other"]},{...config,metrics:config.metrics.map(m=>m.kind==="CUSTOM"?{...m,definition:"Changed meaning"}:m)}])
+    await assert.rejects(actual.previewCompetitionScoring(admin,{action:"PREVIEW_SCORING",contestId:contest.id,expectedVersion:contest.version,definition:candidate},db.firestore,db.time.toDate()),reasonIs("INVALID"));
+  db.put(`${agencyPath}/performanceAssignments/${repId}`,assignment);
+  await assert.rejects(actual.previewCompetitionScoring(admin,{action:"PREVIEW_SCORING",contestId:contest.id,expectedVersion:contest.version,definition:{...config,metrics:config.metrics.map(m=>m.id==="calls"?{...m,mode:"DAILY_GOAL_PROGRESS"}:m)}},db.firestore,db.time.toDate()),reasonIs("GOALS_REQUIRED"));
+  const activation=db.getDocument(`${agencyPath}/competitions/${contest.id}`)!.activation as {goals:{targets:{CALLS:null}}[]};assert.equal(activation.goals[0].targets.CALLS,null);
+});
+
+test("Deactivate creates no Results and frees overlap while preserving facts, receipts and existing custom corrections",async()=>{
+  const db=fixture(),actual=await service,config=definition({metrics:[customRule,{...customRule,id:"contacts",name:"Contacts",definition:"Contacts reached",enabled:false}]}),contest=await saveAndActivate(db,config);
+  await writeStandard(db,25);await writeCounts(db,contest.id,contest.definitionVersion,2,null,"accepted-before-cancel");const native=db.getDocument(rowPath);
+  await actual.mutateCompetition(admin,{action:"DEACTIVATE",contestId:contest.id,commandId:"cancel",expectedVersion:contest.version},db.firestore,db.time.toDate());
+  const direct=await actual.readCompetitions(admin,contest.id,undefined,db.firestore,db.time.toDate());assert.equal(direct.selected!.summary.state,"DEACTIVATED");assert.equal(direct.selected!.result,null);assert.deepEqual(direct.selected!.board.rows,[]);assert.equal(direct.selected!.board.status,"NOT_COMPUTABLE");assert.equal(direct.contests.some(c=>c.id===contest.id),false);
+  assert.deepEqual(db.getDocument(rowPath),native);assert.deepEqual(db.documents(`${agencyPath}/competitions/${contest.id}/resultChunks`),[]);
+  const activity=await actual.readCompetitionActivity(admin,"2026-10",repId,db.firestore,db.time.toDate());assert.equal(activity.contests[0].showInTable,false);assert.deepEqual(activity.rows[0].counts,{appointments:2,contacts:0});
+  assert.equal((await writeCounts(db,contest.id,contest.definitionVersion,2,null,"accepted-before-cancel")).ok,true);
+  const correction={action:"SAVE_COUNTS",contestId:contest.id,definitionVersion:contest.definitionVersion,repId,dateKey:"2026-10-26",expectedVersion:1,counts:{appointments:5,contacts:0}};
+  await actual.mutateCompetitionCounts(admin,{...correction,commandId:"existing-history-correction"},db.firestore,db.time.toDate());assert.deepEqual(db.documents(`${agencyPath}/competitions/${contest.id}/counts`)[0].value.counts,{appointments:5});
+  await assert.rejects(actual.mutateCompetitionCounts(admin,{...correction,commandId:"new-cancelled-field",expectedVersion:2,counts:{appointments:5,contacts:1}},db.firestore,db.time.toDate()),reasonIs("INVALID"));
+  db.setTime("2026-10-27T14:00:00Z");await assert.rejects(actual.mutateCompetitionCounts(admin,{...correction,commandId:"new-cancelled-day",dateKey:"2026-10-27",expectedVersion:null},db.firestore,db.time.toDate()),reasonIs("INVALID"));
+  const replacement=await saveAndActivate(db,config,"replacement");assert.equal(exactPointsText((await actual.readCompetitions(admin,replacement.id,undefined,db.firestore,db.time.toDate())).selected!.board.rows[0].total),"0");
+  db.setTime("2026-10-31T17:00:00Z");await assert.rejects(actual.mutateCompetition(admin,{action:"FINALIZE",contestId:contest.id,commandId:"no-cancelled-results",expectedVersion:3},db.firestore,db.time.toDate()),reasonIs("CONFLICT"));assert.equal(db.getDocument(`${agencyPath}/competitions/${contest.id}`)!.result,null);
+});
+
+test("postcommit read failure remains UNKNOWN and original control replay creates no duplicate",async()=>{
+  const db=fixture(),actual=await service,config=definition(),contest=await saveAndActivate(db,config);await writeStandard(db,10);const revised=withRate(config,"2");
+  const preview=await actual.previewCompetitionScoring(admin,{action:"PREVIEW_SCORING",contestId:contest.id,expectedVersion:contest.version,definition:revised},db.firestore,db.time.toDate());
+  const command={action:"SAVE_SCORING",contestId:contest.id,commandId:"lost-control-ack",expectedVersion:contest.version,definition:revised,previewToken:preview.previewToken};
+  db.onBeforeCommitOnce(tx=>tx.writes.some(w=>w.value?.kind==="SCORING_RULES"),()=>{db.failedReadPrefixes.add(`${agencyPath}/competitionInputJournal`);});
+  await assert.rejects(actual.mutateCompetition(admin,command,db.firestore,db.time.toDate()),reasonIs("UNAVAILABLE"));db.failedReadPrefixes.clear();
+  const replay=await actual.mutateCompetition(admin,command,db.firestore,db.time.toDate());assert.equal(replay.ok&&replay.replayed,true);assert.equal(db.documents(`${agencyPath}/competitionInputJournal`).filter(r=>r.value.kind==="SCORING_RULES").length,1);
+  assert.equal(exactPointsText((await actual.readCompetitions(admin,contest.id,undefined,db.firestore,db.time.toDate())).selected!.board.rows[0].total),"20");
+});
+
+test("missing latest or intermediate reserved control history protects scoring and finalization",async()=>{
+  for(const intermediate of [false,true]){
+    const db=fixture(),actual=await service,config=definition(),contest=await saveAndActivate(db,config);await writeStandard(db,10);await scoringChange(db,contest.id,withRate(config,"2"),"first");if(intermediate)await scoringChange(db,contest.id,withRate(config,"3"),"second");
+    const fact=db.documents(`${agencyPath}/competitionInputJournal`).find(r=>r.value.kind==="SCORING_RULES"&&(r.value.value as {version:number}).version===3)!;await db.runTransaction(async tx=>{tx.delete(db.doc(fact.path));});
+    await assert.rejects(actual.readCompetitions(admin,contest.id,undefined,db.firestore,db.time.toDate()),reasonIs("DATA_INVALID"));db.setTime("2026-10-31T17:00:00Z");
+    await assert.rejects(actual.mutateCompetition(admin,{action:"FINALIZE",contestId:contest.id,commandId:"missing-rule-finalize",expectedVersion:intermediate?4:3},db.firestore,db.time.toDate()),reasonIs("DATA_INVALID"));assert.equal(db.getDocument(`${agencyPath}/competitions/${contest.id}`)!.result,null);
+  }
+});
+
+test("provider commit midnight determines rule acceptance and delayed Results retain valid late traces",async()=>{
+  const midnight=Timestamp.fromDate(new Date("2026-10-31T05:00:00Z"));
+  for(const boundary of ["BEFORE","AT","AFTER","AFTER_NOON"] as const){
+    const db=fixture(),actual=await service,config=definition(),contest=await saveAndActivate(db,config);await writeStandard(db,10);db.setTime(new Timestamp(midnight.seconds-1,999999998));const revised=withRate(config,"2");
+    const preview=await actual.previewCompetitionScoring(admin,{action:"PREVIEW_SCORING",contestId:contest.id,expectedVersion:contest.version,definition:revised},db.firestore,db.time.toDate());const command={action:"SAVE_SCORING",contestId:contest.id,commandId:"midnight-rule",expectedVersion:contest.version,definition:revised,previewToken:preview.previewToken};
+    if(boundary!=="BEFORE")db.onBeforeCommitOnce(tx=>tx.writes.some(w=>w.value?.kind==="SCORING_RULES"),()=>db.setTime(boundary==="AT"?new Timestamp(midnight.seconds-1,999999999):boundary==="AFTER"?midnight:Timestamp.fromDate(new Date("2026-10-31T17:00:00Z"))));
+    if(boundary==="BEFORE")assert.equal((await actual.mutateCompetition(admin,command,db.firestore,db.time.toDate())).ok,true);else await assert.rejects(actual.mutateCompetition(admin,command,db.firestore,db.time.toDate()),reasonIs("INVALID"));
+    const fact=db.documents(`${agencyPath}/competitionInputJournal`).find(r=>r.value.kind==="SCORING_RULES")!;assert.equal((fact.value.serverProcessedAt as Timestamp).seconds,midnight.seconds-1);
+    db.setTime("2026-11-01T18:00:00Z");await actual.mutateCompetition(admin,{action:"FINALIZE",contestId:contest.id,commandId:"delayed-rule-results",expectedVersion:3},db.firestore,db.time.toDate());
+    const result=await actual.readCompetitions(admin,contest.id,undefined,db.firestore,db.time.toDate());assert.equal(exactPointsText(result.selected!.board.rows[0].total),boundary==="BEFORE"?"20":"10");assert.equal(result.selected!.definition.metrics[0].points,boundary==="BEFORE"?"2":"1");
+    if(boundary!=="BEFORE")await assert.rejects(actual.mutateCompetition(admin,command,db.firestore,db.time.toDate()),reasonIs("INVALID"));
+    await assert.rejects(actual.mutateCompetition(admin,{action:"DEACTIVATE",contestId:contest.id,commandId:"no-finalized-cancel",expectedVersion:4},db.firestore,db.time.toDate()),reasonIs("CONFLICT"));
+  }
+});
+
+test("late cancellation cannot cancel completed period and read state uses provider snapshot date",async()=>{
+  const db=fixture(),actual=await service,contest=await saveAndActivate(db);await writeStandard(db,10);const midnight=Timestamp.fromDate(new Date("2026-10-31T05:00:00Z"));db.setTime(new Timestamp(midnight.seconds-1,999999998));
+  db.onBeforeCommitOnce(tx=>tx.writes.some(w=>w.value?.kind==="CANCELLATION"),()=>db.setTime(midnight));const command={action:"DEACTIVATE",contestId:contest.id,commandId:"late-cancel",expectedVersion:contest.version};
+  await assert.rejects(actual.mutateCompetition(admin,command,db.firestore,db.time.toDate()),reasonIs("INVALID"));
+  assert.equal((await actual.readCompetitions(admin,contest.id,undefined,db.firestore,new Date("2026-10-30T23:00:00Z"))).selected!.summary.state,"AWAITING_FINALIZATION");
+  db.setTime("2026-10-31T17:00:00Z");await actual.mutateCompetition(admin,{action:"FINALIZE",contestId:contest.id,commandId:"not-cancelled-results",expectedVersion:3},db.firestore,db.time.toDate());assert.ok((await actual.readCompetitions(admin,contest.id,undefined,db.firestore,db.time.toDate())).selected!.result);
+  await assert.rejects(actual.mutateCompetition(admin,command,db.firestore,db.time.toDate()),reasonIs("INVALID"));
+});
+
+test("new management commands retain Rep and cross-agency denial",async()=>{
+  const db=fixture(),actual=await service,config=definition(),contest=await saveAndActivate(db,config);
+  for(const actor of [repActor,{...admin,agencyId:"foreign-management-agency"}]){
+    await assert.rejects(actual.previewCompetitionScoring(actor,{action:"PREVIEW_SCORING",contestId:contest.id,expectedVersion:contest.version,definition:config},db.firestore,db.time.toDate()));
+    await assert.rejects(actual.mutateCompetition(actor,{action:"DEACTIVATE",contestId:contest.id,commandId:"unauthorized-cancel",expectedVersion:contest.version},db.firestore,db.time.toDate()));
+  }
+  assert.equal(db.getDocument(`${agencyPath}/competitions/${contest.id}`)!.version,contest.version);
+});
+
+
+test("a native fact committed during scoring save invalidates the required preview through the shared epoch",async()=>{
+  const db=fixture({trackQueryPhantoms:false}),actual=await service,config=definition(),contest=await saveAndActivate(db,config);await writeStandard(db,10);const revised=withRate(config,"2");
+  const preview=await actual.previewCompetitionScoring(admin,{action:"PREVIEW_SCORING",contestId:contest.id,expectedVersion:contest.version,definition:revised},db.firestore,db.time.toDate());
+  db.onBeforeCommitOnce(tx=>tx.writes.some(w=>w.value?.kind==="SCORING_RULES"),async()=>{await writeStandard(db,20);});
+  await assert.rejects(actual.mutateCompetition(admin,{action:"SAVE_SCORING",contestId:contest.id,commandId:"racing-native-input",expectedVersion:contest.version,definition:revised,previewToken:preview.previewToken},db.firestore,db.time.toDate()),reasonIs("CONFLICT"));
+  assert.equal(db.getDocument(`${agencyPath}/competitions/${contest.id}`)!.version,2);assert.equal(db.documents(`${agencyPath}/competitionInputJournal`).filter(r=>r.value.kind==="SCORING_RULES").length,0);
+  assert.equal(exactPointsText((await actual.readCompetitions(admin,contest.id,undefined,db.firestore,db.time.toDate())).selected!.board.rows[0].total),"20");
+});
+
+test("concurrent scoring revisions cannot overwrite each other and an original cancellation replays exactly once",async()=>{
+  const db=fixture(),actual=await service,config=definition(),contest=await saveAndActivate(db,config),revised=withRate(config,"2");
+  const preview=await actual.previewCompetitionScoring(admin,{action:"PREVIEW_SCORING",contestId:contest.id,expectedVersion:contest.version,definition:revised},db.firestore,db.time.toDate());
+  const results=await Promise.allSettled(["concurrent-a","concurrent-b"].map(commandId=>actual.mutateCompetition(admin,{action:"SAVE_SCORING",contestId:contest.id,commandId,expectedVersion:contest.version,definition:revised,previewToken:preview.previewToken},db.firestore,db.time.toDate())));
+  assert.equal(results.filter(r=>r.status==="fulfilled").length,1);assert.equal(db.documents(`${agencyPath}/competitionInputJournal`).filter(r=>r.value.kind==="SCORING_RULES").length,1);
+  const command={action:"DEACTIVATE",contestId:contest.id,commandId:"same-cancel-command",expectedVersion:3};await actual.mutateCompetition(admin,command,db.firestore,db.time.toDate());
+  const replay=await actual.mutateCompetition(admin,command,db.firestore,db.time.toDate());assert.equal(replay.ok&&replay.replayed,true);assert.equal(db.documents(`${agencyPath}/competitionInputJournal`).filter(r=>r.value.kind==="CANCELLATION").length,1);
+});
+
+test("a finalized result winning the epoch race prevents an earlier-read cancellation from being published",async()=>{
+  const db=fixture(),actual=await service,contest=await saveAndActivate(db);await writeStandard(db,10);const midnight=Timestamp.fromDate(new Date("2026-10-31T05:00:00Z"));db.setTime(new Timestamp(midnight.seconds-1,999999998));
+  db.onBeforeCommitOnce(tx=>tx.writes.some(w=>w.value?.kind==="CANCELLATION"),async()=>{db.setTime("2026-10-31T17:00:00Z");await actual.mutateCompetition(admin,{action:"FINALIZE",contestId:contest.id,commandId:"winning-finalization",expectedVersion:contest.version},db.firestore,db.time.toDate());});
+  await assert.rejects(actual.mutateCompetition(admin,{action:"DEACTIVATE",contestId:contest.id,commandId:"losing-cancellation",expectedVersion:contest.version},db.firestore,db.time.toDate()),reasonIs("CONFLICT"));
+  const detail=(await actual.readCompetitions(admin,contest.id,undefined,db.firestore,db.time.toDate())).selected!;assert.equal(detail.summary.state,"FINALIZED");assert.equal(exactPointsText(detail.board.rows[0].total),"10");assert.equal(db.documents(`${agencyPath}/competitionInputJournal`).filter(r=>r.value.kind==="CANCELLATION").length,0);
+});
+
+test("upcoming cancellation works without scoring and scoring revisions remain Active-only",async()=>{
+  const db=fixture(),actual=await service,config=definition({startDate:"2026-10-27"}),contest=await saveAndActivate(db,config);
+  await assert.rejects(actual.previewCompetitionScoring(admin,{action:"PREVIEW_SCORING",contestId:contest.id,expectedVersion:contest.version,definition:withRate(config,"2")},db.firestore,db.time.toDate()),reasonIs("CONFLICT"));
+  await actual.mutateCompetition(admin,{action:"DEACTIVATE",contestId:contest.id,commandId:"upcoming-cancel",expectedVersion:contest.version},db.firestore,db.time.toDate());
+  assert.equal((await actual.readCompetitions(admin,contest.id,undefined,db.firestore,db.time.toDate())).selected!.summary.state,"DEACTIVATED");assert.deepEqual(db.documents(`${agencyPath}/competitions/${contest.id}/resultChunks`),[]);
+});
+
+test("failed control persistence rolls back its version, history, audit and receipt together",async()=>{
+  const db=fixture(),actual=await service,config=definition(),contest=await saveAndActivate(db,config),revised=withRate(config,"2"),preview=await actual.previewCompetitionScoring(admin,{action:"PREVIEW_SCORING",contestId:contest.id,expectedVersion:contest.version,definition:revised},db.firestore,db.time.toDate());
+  const audits=db.documents(`${agencyPath}/competitionAudit`).length,receipts=db.documents(`${agencyPath}/competitionRequests`).length;db.failCommitPrefix=`${agencyPath}/competitionInputJournal`;
+  await assert.rejects(actual.mutateCompetition(admin,{action:"SAVE_SCORING",contestId:contest.id,commandId:"atomic-control-failure",expectedVersion:contest.version,definition:revised,previewToken:preview.previewToken},db.firestore,db.time.toDate()));
+  db.failCommitPrefix=null;assert.equal(db.getDocument(`${agencyPath}/competitions/${contest.id}`)!.version,contest.version);assert.equal(db.documents(`${agencyPath}/competitionAudit`).length,audits);assert.equal(db.documents(`${agencyPath}/competitionRequests`).length,receipts);assert.equal(db.documents(`${agencyPath}/competitionInputJournal`).filter(r=>r.value.kind==="SCORING_RULES").length,0);
+});
+
+
+test("enabling an existing initially inactive custom score preserves old field context and accepts its new quantities",async()=>{
+  const db=fixture(),actual=await service,config=definition({metrics:[customRule,{...customRule,id:"contacts",name:"Contacts",definition:"Contacts reached",points:"3",enabled:false}]}),contest=await saveAndActivate(db,config);
+  await writeCounts(db,contest.id,contest.definitionVersion,2,null,"original-field-context");const original=db.documents(`${agencyPath}/competitions/${contest.id}/counts`)[0].value;
+  const enabled={...config,metrics:config.metrics.map(m=>m.id==="contacts"?{...m,enabled:true}:m)};await scoringChange(db,contest.id,enabled,"enable-existing-field-score");
+  assert.deepEqual(db.documents(`${agencyPath}/competitions/${contest.id}/counts`)[0].value,original);
+  const replay=await writeCounts(db,contest.id,contest.definitionVersion,2,null,"original-field-context");assert.ok(replay.ok);if(!replay.ok)throw new Error("Expected accepted replay");assert.deepEqual(replay.row.counts,{appointments:2,contacts:0});
+  await actual.mutateCompetitionCounts(admin,{action:"SAVE_COUNTS",contestId:contest.id,definitionVersion:contest.definitionVersion,commandId:"quantity-for-existing-field",repId,dateKey:"2026-10-26",counts:{appointments:2,contacts:5},expectedVersion:1},db.firestore,db.time.toDate());
+  assert.equal(exactPointsText((await actual.readCompetitions(admin,contest.id,undefined,db.firestore,db.time.toDate())).selected!.board.rows[0].total),"35");
+  await scoringChange(db,contest.id,{...enabled,metrics:enabled.metrics.map(m=>m.id==="appointments"?{...m,enabled:false}:m)},"disable-score-retain-fact");
+  assert.equal(exactPointsText((await actual.readCompetitions(admin,contest.id,undefined,db.firestore,db.time.toDate())).selected!.board.rows[0].total),"15");
+  const snapshot=await actual.readCompetitionActivity(admin,"2026-10",repId,db.firestore,db.time.toDate());assert.equal(snapshot.contests[0].definitionVersion,contest.definitionVersion);assert.deepEqual(snapshot.rows[0].counts,{appointments:2,contacts:5});
+});
+
+
+test("an inconsistent cancelled-plus-finalized stored context is unavailable, never a cancelled winner",async()=>{
+  const db=fixture(),actual=await service,contest=await saveAndActivate(db);await writeStandard(db,10);db.setTime("2026-10-31T17:00:00Z");
+  await actual.mutateCompetition(admin,{action:"FINALIZE",contestId:contest.id,commandId:"valid-terminal-result",expectedVersion:2},db.firestore,db.time.toDate());
+  const path=`${agencyPath}/competitions/${contest.id}`,original=db.getDocument(path)!;
+  db.put(path,{...original,version:4});
+  const eventPath=`${agencyPath}/competitionInputJournal/corrupt-terminal-cancel`;
+  db.put(eventPath,{schemaVersion:1,agencyId,kind:"CANCELLATION",entityKey:contest.id,sourceVersion:3,actorUserId:admin.userId,
+    value:{contestId:contest.id,startDate:"2026-10-26",endDate:"2026-10-30",version:3,expectedVersion:2,definitionVersion:contest.definitionVersion}});
+  const accepted=Timestamp.fromDate(new Date("2026-10-26T15:00:00Z"));db.setDocumentMetadata(eventPath,{createTime:accepted,updateTime:accepted});
+  await assert.rejects(actual.readCompetitions(admin,contest.id,undefined,db.firestore,db.time.toDate()),reasonIs("DATA_INVALID"));
+});
+
+
+test("finalized metadata stays bounded for a valid near-budget long-label definition",async()=>{
+  const db=fixture(),actual=await service;
+  const config=definition({startDate:"2026-10-26",endDate:"2026-10-26",metrics:definition().metrics.map(m=>({...m,name:"x".repeat(600*1024)}))});
+  const contest=await saveAndActivate(db,config,"near-document-budget");await writeStandard(db,10);
+  const path=`${agencyPath}/competitions/${contest.id}`;
+  assert.ok(Buffer.byteLength(JSON.stringify(db.getDocument(path)),"utf8")<800*1024);
+  db.setTime("2026-10-27T17:00:00Z");await actual.mutateCompetition(admin,{action:"FINALIZE",contestId:contest.id,commandId:"bounded-result-metadata",expectedVersion:contest.version},db.firestore,db.time.toDate());
+  const stored=db.getDocument(path)!,result=stored.result as SyntheticDocument;
+  assert.equal(Object.hasOwn(result,"definition"),false);
+  assert.equal(result.scoringVersion,contest.definitionVersion);
+  assert.match(String(result.definitionHash),/^[a-f0-9]{64}$/);
+  assert.ok(Buffer.byteLength(JSON.stringify(stored),"utf8")<800*1024,"hash-backed finalized contest remains under the existing document budget");
+  assert.ok(Buffer.byteLength(JSON.stringify({...stored,result:{...result,definition:config}}),"utf8")>1024*1024,"a duplicate full rule snapshot would genuinely exceed Firestore's document limit");
+  const read=await actual.readCompetitions(admin,contest.id,undefined,db.firestore,db.time.toDate());
+  assert.equal(read.selected!.definition.metrics[0].name.length,600*1024);assert.equal(exactPointsText(read.selected!.board.rows[0].total),"10");
+});
+
+test("result definition hash is map-order independent and still binds immutable rule order and exact configuration",async()=>{
+  const {competitionDefinitionHash}=await import("../src/server/competition/control-history");
+  const reorder=(value:unknown):unknown=>Array.isArray(value)?value.map(reorder):value&&typeof value==="object"?Object.fromEntries(Object.entries(value).reverse().map(([key,item])=>[key,reorder(item)])):value;
+  const config=definition({metrics:[...definition().metrics,customRule]});
+  assert.equal(competitionDefinitionHash(config),competitionDefinitionHash(reorder(config) as CompetitionDefinition));
+  assert.notEqual(competitionDefinitionHash(config),competitionDefinitionHash({...config,metrics:[...config.metrics].reverse()}));
+  assert.notEqual(competitionDefinitionHash(config),competitionDefinitionHash(withRate(config,"01")),"explicit stored configuration strings remain part of provenance");
+  const db=fixture(),actual=await service,contest=await saveAndActivate(db,config);await writeStandard(db,10);
+  const revised=withRate(config,"2"),change=await scoringChange(db,contest.id,revised,"canonical-provenance-change");
+  const {createHash}=await import("node:crypto");
+  const rawFingerprint=createHash("sha256").update(JSON.stringify(change.command)).digest("hex");
+  const originalReceipt=db.documents(`${agencyPath}/competitionRequests`).find(r=>r.value.commandId===change.command.commandId)!;
+  assert.equal(originalReceipt.value.fingerprint,rawFingerprint,"existing request fingerprints retain raw JSON hashing semantics");
+  db.setTime("2026-10-31T17:00:00Z");await actual.mutateCompetition(admin,{action:"FINALIZE",contestId:contest.id,commandId:"canonical-finalize",expectedVersion:3},db.firestore,db.time.toDate());
+  const path=`${agencyPath}/competitions/${contest.id}`,stored=db.getDocument(path)!;
+  const result=stored.result as SyntheticDocument;assert.equal(result.scoringVersion,3);assert.equal(result.definitionHash,competitionDefinitionHash(revised));
+  const fact=db.documents(`${agencyPath}/competitionInputJournal`).find(r=>r.value.kind==="SCORING_RULES")!,metadata=await db.doc(fact.path).get();
+  // Model the provider returning semantically identical map fields in a different insertion order; acceptance metadata is unchanged.
+  await db.runTransaction(async tx=>{tx.set(db.doc(path),{...stored,definition:reorder(stored.definition)});tx.set(db.doc(fact.path),{...fact.value,value:{...fact.value.value as SyntheticDocument,definition:reorder(revised)}});});
+  db.setDocumentMetadata(fact.path,{createTime:metadata.createTime,updateTime:metadata.updateTime});
+  const read=await actual.readCompetitions(admin,contest.id,undefined,db.firestore,db.time.toDate());assert.equal(exactPointsText(read.selected!.board.rows[0].total),"20");assert.deepEqual(read.selected!.definition,reorder(revised));
+  const replay=await actual.mutateCompetition(admin,change.command,db.firestore,db.time.toDate());assert.equal(replay.ok&&replay.replayed,true);
+});
+
+test("finalized provenance rejects hash/version mismatches or partial pairs and accepts the original legacy result shape",async()=>{
+  const db=fixture(),actual=await service,config=definition(),contest=await saveAndActivate(db,config);await writeStandard(db,10);await scoringChange(db,contest.id,withRate(config,"2"),"provenance-rule");
+  db.setTime("2026-10-31T17:00:00Z");await actual.mutateCompetition(admin,{action:"FINALIZE",contestId:contest.id,commandId:"provenance-result",expectedVersion:3},db.firestore,db.time.toDate());
+  const path=`${agencyPath}/competitions/${contest.id}`,original=db.getDocument(path)!;
+  for(const corruption of ["hash","version","hash-format","missing-hash","missing-version","missing-both"]){
+    const result={...original.result as SyntheticDocument};
+    if(corruption==="hash")result.definitionHash="0".repeat(64);
+    if(corruption==="version")result.scoringVersion=2;
+    if(corruption==="hash-format")result.definitionHash="not-a-digest";
+    if(corruption==="missing-hash"||corruption==="missing-both")delete result.definitionHash;
+    if(corruption==="missing-version"||corruption==="missing-both")delete result.scoringVersion;
+    db.put(path,{...original,result});
+    await assert.rejects(actual.readCompetitions(admin,contest.id,undefined,db.firestore,db.time.toDate()),reasonIs("DATA_INVALID"));
+  }
+  db.put(path,original);assert.equal(exactPointsText((await actual.readCompetitions(admin,contest.id,undefined,db.firestore,db.time.toDate())).selected!.board.rows[0].total),"20");
+  const legacy=fixture(),old=await saveAndActivate(legacy);await writeStandard(legacy,10);legacy.setTime("2026-10-31T17:00:00Z");
+  await actual.mutateCompetition(admin,{action:"FINALIZE",contestId:old.id,commandId:"legacy-result-fixture",expectedVersion:old.version},legacy.firestore,legacy.time.toDate());
+  const oldPath=`${agencyPath}/competitions/${old.id}`,oldStored=legacy.getDocument(oldPath)!,oldResult={...oldStored.result as SyntheticDocument};delete oldResult.definitionHash;delete oldResult.scoringVersion;
+  legacy.put(oldPath,{...oldStored,result:oldResult});
+  const oldRead=await actual.readCompetitions(admin,old.id,undefined,legacy.firestore,legacy.time.toDate());assert.equal(oldRead.selected!.summary.state,"FINALIZED");assert.equal(exactPointsText(oldRead.selected!.board.rows[0].total),"10");assert.deepEqual(oldRead.selected!.definition,definition());
 });
