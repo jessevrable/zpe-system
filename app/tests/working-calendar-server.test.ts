@@ -400,6 +400,26 @@ const batchWrite = async (store: MemoryFirestore, input: unknown = workingBatch(
 const availabilityPath = (date = "2026-10-27", repId = "rep-a") => `${root}/repWorkingCalendars/${repId}/availabilityDates/${date}`;
 const availabilityTraces = (store: MemoryFirestore) => [...store.data.keys()].filter((key) => key.includes("/availabilityTrace/")).length;
 
+test("availability, restoration and replay retain one committed journal version per actual change", async () => {
+  const store = fixture();
+  const events = () => [...store.data].filter(([path, value]) =>
+    path.startsWith(root + "/competitionInputJournal/") && value.kind === "AVAILABILITY").map(([, value]) => value);
+  await batchWrite(store, availabilityBatch());
+  assert.equal(events().length, 2);
+  assert.deepEqual(events().map((event) => (event.value as Data).workingHours).sort(), [2, 4]);
+  assert.ok(events().every((event) => event.repId === "rep-a" && event.actorUserId === rep.userId));
+  await batchWrite(store, availabilityBatch());
+  assert.equal(events().length, 2, "original batch receipt replay adds no history");
+  await batchWrite(store, availabilityBatch({ commandId: "restore-journal", entries: [
+    { dateKey: "2026-10-27", expectedVersion: 1, workingHours: 8 }] }));
+  assert.equal(events().length, 3);
+  assert.equal((events().at(-1)!.value as Data).workingHours, 8);
+  const before = store.snapshot();
+  await assert.rejects(() => batchWrite(store, availabilityBatch({ commandId: "stale-journal", entries: [
+    { dateKey: "2026-10-27", expectedVersion: 1, workingHours: 0 }] })), /CONFLICT/);
+  assert.equal(store.snapshot(), before, "failed changes append neither facts nor journal");
+});
+
 test("batch parser bounds one month, unique dates, expected absence and canonical hours without coercion", () => {
   for (const hours of [0, 2, 4, 8, 0.01, 1.1, 7.99]) assert.equal(isWorkingCalendarHours(hours), true);
   for (const hours of ["", "2", null, undefined, NaN, Infinity, -1, 8.01, 2.001, 0.1 + 0.2]) {

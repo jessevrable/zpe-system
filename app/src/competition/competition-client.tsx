@@ -1,0 +1,305 @@
+"use client";
+
+import Link from "next/link";
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
+import { AuthControls, useAuthSession } from "../auth";
+import { usePerformanceDraft } from "../auth/performance-drafts";
+import { requestPerformanceDeparture } from "../auth/performance-leave-request";
+import { SurfaceBrand, SurfaceNavigation } from "../august-mvp-shell/shell-navigation";
+import { formatStatsDate, formatStatsMonth, formatStatsSavedAt } from "../august-mvp-shell/stats/date-display";
+import type { CompetitionBoard, CompetitionCommand, CompetitionDetail, CompetitionSnapshot } from "./api";
+import { COMPETITION_CHANGED, CompetitionApiError, loadCompetition, mutateCompetition } from "./api-client";
+import { COMPETITION_DAILY_GOAL_METRICS, COMPETITION_METRIC_LABELS, COMPETITION_STANDARD_METRICS,
+  type CompetitionDefinition, type CompetitionGoalSnapshot, type CompetitionMetricRule, type CompetitionPrivateScore } from "./domain";
+import { formatExactPoints, formatRankedPoints } from "./format";
+import { validateCompetitionDefinition } from "./validation";
+import "./competition.css";
+
+type Mode = "setup" | "leaderboard" | "results";
+const stateLabels = { DRAFT: "Draft", UPCOMING: "Upcoming", ACTIVE: "Active", AWAITING_FINALIZATION: "Awaiting finalization", FINALIZED: "Finalized" };
+function newDefinition(today: string, repIds: string[]): CompetitionDefinition {
+  return { name: "", startDate: today, endDate: today, participantRepIds: repIds, pyramidBonusEnabled: false,
+    metrics: COMPETITION_STANDARD_METRICS.map((metricId) => ({ id: metricId, kind: "STANDARD", metricId,
+      name: COMPETITION_METRIC_LABELS[metricId], definition: "", enabled: false, showOnBoard: false,
+      mode: "UNIT", points: "0", multiplier: "1", factor: "1" })) };
+}
+function dateRange(definition: { startDate: string; endDate: string }) {
+  return `${formatStatsDate(definition.startDate)} to ${formatStatsDate(definition.endDate)}`;
+}
+function message(error: unknown) { return error instanceof Error ? error.message : "Competition data is unavailable. Try again."; }
+function Button({ primary = false, ...props }: React.ButtonHTMLAttributes<HTMLButtonElement> & { primary?: boolean }) {
+  return <button className={`competition__button${primary ? " competition__button--primary" : ""}`} {...props} />;
+}
+function CompetitionLink({ href, children, className }: { href: string; children: React.ReactNode; className?: string }) {
+  return <Link href={href} className={className} onClick={(event) => {
+    if (event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey && !requestPerformanceDeparture()) event.preventDefault();
+  }}>{children}</Link>;
+}
+function Notice({ children, error = false }: { children: React.ReactNode; error?: boolean }) {
+  return <div className={`competition__notice${error ? " competition__notice--error" : ""}`} role={error ? "alert" : "status"}>{children}</div>;
+}
+export function CompetitionRules({ definition, open = false }: { definition: CompetitionDefinition; open?: boolean }) {
+  const rules = definition.metrics.filter((rule) => rule.enabled);
+  return <details className="competition__rules" open={open || undefined}><summary>Scoring rules</summary>
+    <div className="competition__scroll"><table><thead><tr><th>Metric</th><th>Points</th><th>Multiplier</th><th>Factor</th><th>Board</th></tr></thead>
+      <tbody>{rules.map((rule) => <tr key={rule.id}><td>{rule.name}{rule.kind === "CUSTOM" ? <p className="competition__hint">{rule.definition}</p> : null}</td>
+        <td>{rule.points} {rule.mode === "UNIT" ? "per unit" : "at 100% of daily goal"}</td><td>× {rule.multiplier}</td><td>× {rule.factor}</td><td>{rule.showOnBoard ? "Shown" : "Hidden"}</td></tr>)}</tbody></table></div>
+    {definition.pyramidBonusEnabled ? <p className="competition__hint">Daily Pyramid: 0 / 150 / 200 / 250 / 300 points for 0 / 1 / 2 / 3 / 4 goals met.</p> : null}
+    <p className="competition__hint">Total points decide placement. Goal progress is uncapped; exact ties share a rank. Working hours do not scale points or goals.</p>
+  </details>;
+}
+
+function useLeaveGuard(blocked: boolean, dirty: boolean) {
+  useEffect(() => {
+    function guard(event: Event) {
+      if (blocked || dirty && !window.confirm("Leave this unsaved competition draft? It will stay in this tab.")) event.preventDefault();
+    }
+    window.addEventListener("zpe:performance-before-leave", guard);
+    return () => window.removeEventListener("zpe:performance-before-leave", guard);
+  }, [blocked, dirty]);
+}
+
+type SetupDraft = { definition: CompetitionDefinition; pending: CompetitionCommand | null };
+function CompetitionEditor({ snapshot, detail, onConfirmed, onPending }: { snapshot: CompetitionSnapshot; detail: CompetitionDetail | null;
+  onConfirmed: (contestId: string) => void; onPending: (pending: boolean) => void }) {
+  const initial: SetupDraft = { definition: detail?.definition ?? newDefinition(snapshot.today, snapshot.eligibleReps.map((rep) => rep.id)), pending: null };
+  const draft = usePerformanceDraft("competitions", detail?.summary.id ?? "new", String(detail?.summary.version ?? 0), "competition", initial);
+  const { definition, pending } = draft.value;
+  const [busy, setBusy] = useState(false), [error, setError] = useState<CompetitionApiError | Error | null>(null);
+  const [reviewOpen, setReviewOpen] = useState(false), [attempted, setAttempted] = useState(false);
+  const issues = validateCompetitionDefinition(definition);
+  const dirty = JSON.stringify(definition) !== JSON.stringify(initial.definition);
+  const locked = busy || Boolean(pending) || Boolean(draft.conflict);
+  useLeaveGuard(busy || Boolean(pending), dirty);
+  useEffect(() => { onPending(busy || Boolean(pending)); return () => onPending(false); }, [busy, onPending, pending]);
+
+  function update(next: CompetitionDefinition) { draft.setValue({ definition: next, pending: null }); setError(null); setReviewOpen(false); }
+  function updateRule(id: string, change: Partial<CompetitionMetricRule>) {
+    update({ ...definition, metrics: definition.metrics.map((rule) => rule.id === id ? { ...rule, ...change } : rule) });
+  }
+  async function send(command: CompetitionCommand) {
+    if (busy) return;
+    setBusy(true); setError(null);
+    draft.setValue({ definition, pending: command });
+    const revision = draft.submittedRevision();
+    try {
+      const result = await mutateCompetition(command, Boolean(pending));
+      draft.clearSubmitted(revision);
+      onConfirmed(result.contestId);
+    } catch (failure) {
+      const error = failure instanceof Error ? failure : new Error(message(failure));
+      setError(error);
+      if (failure instanceof CompetitionApiError && failure.outcome === "KNOWN_REJECTION")
+        draft.setValue({ definition, pending: null });
+    } finally { setBusy(false); }
+  }
+  function save(event: FormEvent) {
+    event.preventDefault(); setAttempted(true);
+    if (issues.length || locked) return;
+    void send({ action: "SAVE_DRAFT", ...(detail ? { contestId: detail.summary.id } : {}),
+      commandId: crypto.randomUUID(), expectedVersion: detail?.summary.version ?? null, definition });
+  }
+  function activate() {
+    if (!detail || dirty || locked || issues.length || !window.confirm("Activate this competition? Its rules, participants and applicable goals will be preserved.")) return;
+    void send({ action: "ACTIVATE", contestId: detail.summary.id, commandId: crypto.randomUUID(), expectedVersion: detail.summary.version });
+  }
+  return <form className="competition__panel" onSubmit={save} data-competition-dirty={dirty}>
+    <div className="competition__title"><h2>{detail ? "Edit draft" : "New competition"}</h2><span className="competition__badge">Draft</span></div>
+    {draft.conflict ? <Notice error><p>Saved values changed. Your draft is retained.</p>
+      <details><summary>Compare versions</summary><p>Saved: {initial.definition.name || "Untitled"}</p><CompetitionRules definition={initial.definition} />
+        <p>Your draft: {(draft.conflict.value as SetupDraft).definition.name || "Untitled"}</p><CompetitionRules definition={(draft.conflict.value as SetupDraft).definition} /></details>
+      <div className="competition__actions"><Button onClick={draft.restore} type="button">Restore draft for review</Button><Button onClick={draft.discard} type="button">Discard draft</Button></div></Notice> : null}
+    {error ? <Notice error><p>{error.message}</p>{error instanceof CompetitionApiError && error.issues.length ? <ul>{error.issues.map((item, index) => <li key={index}>{item}</li>)}</ul> : null}
+      {error instanceof CompetitionApiError && error.reason === "CONFLICT" ? <Button onClick={() => detail && onConfirmed(detail.summary.id)} type="button">Load saved version</Button> : null}</Notice> : null}
+    {pending ? <Notice><p>{busy ? "Checking the original request…" : "This request needs confirmation before another change."}</p>
+      {!busy ? <Button onClick={() => void send(pending)} type="button">Check original request</Button> : null}</Notice> : null}
+    <fieldset disabled={locked}>
+      <div className="competition__fields competition__section">
+        <label>Competition name<input autoComplete="off" maxLength={100} required value={definition.name} onChange={(event) => update({ ...definition, name: event.target.value })} /></label>
+        <label>Start date<input required type="date" value={definition.startDate} onChange={(event) => update({ ...definition, startDate: event.target.value })} /></label>
+        <label>End date<input min={definition.startDate} required type="date" value={definition.endDate} onChange={(event) => update({ ...definition, endDate: event.target.value })} /></label>
+      </div>
+      <fieldset className="competition__section"><legend>Participants</legend>
+        {!snapshot.eligibleReps.length ? <p className="competition__hint">No eligible Reps. Complete Rep setup before activating a competition.</p> : null}
+        <div className="competition__participants">{snapshot.eligibleReps.map((rep) => <label className="competition__check" key={rep.id}>
+          <input type="checkbox" checked={definition.participantRepIds.includes(rep.id)} onChange={(event) => update({ ...definition,
+            participantRepIds: event.target.checked ? [...definition.participantRepIds, rep.id] : definition.participantRepIds.filter((id) => id !== rep.id) })} />{rep.displayName}</label>)}</div>
+        {definition.participantRepIds.some((id) => !snapshot.eligibleReps.some((rep) => rep.id === id)) ? <p role="alert" className="competition__hint">A selected Rep is no longer eligible. Remove unavailable selections before activation.</p> : null}
+        {definition.participantRepIds.filter((id) => !snapshot.eligibleReps.some((rep) => rep.id === id)).map((id) => <label key={id} className="competition__check"><input checked type="checkbox" onChange={() => update({ ...definition, participantRepIds: definition.participantRepIds.filter((item) => item !== id) })} />Unavailable Rep — remove selection</label>)}
+      </fieldset>
+      <div className="competition__section"><h3>Scoring metrics</h3>
+        <div className="competition__scroll"><table className="competition__metric-table"><thead><tr><th>Score</th><th>Metric</th><th>Scoring mode</th><th>Points</th><th>Multiplier</th><th>Factor</th><th>Board</th></tr></thead>
+          <tbody>{definition.metrics.map((rule) => <tr key={rule.id}><td><input aria-label={`Score ${rule.name || "custom count"}`} type="checkbox" checked={rule.enabled} onChange={(event) => updateRule(rule.id, { enabled: event.target.checked })} /></td>
+            <td><div className="competition__metric-label">{rule.kind === "STANDARD" ? rule.name : <><label>Count name<input required maxLength={80} value={rule.name} onChange={(event) => updateRule(rule.id, { name: event.target.value })} /></label>
+              <label>What counts?<textarea required maxLength={400} value={rule.definition} onChange={(event) => updateRule(rule.id, { definition: event.target.value })} /></label>
+              <Button onClick={() => update({ ...definition, metrics: definition.metrics.filter((item) => item.id !== rule.id) })} type="button">Remove custom count</Button></>}</div></td>
+            <td><select aria-label={`${rule.name} scoring mode`} value={rule.mode} onChange={(event) => updateRule(rule.id, { mode: event.target.value as CompetitionMetricRule["mode"] })}>
+              <option value="UNIT">Points per unit</option>{rule.kind === "STANDARD" && COMPETITION_DAILY_GOAL_METRICS.includes(rule.metricId as typeof COMPETITION_DAILY_GOAL_METRICS[number]) ? <option value="DAILY_GOAL_PROGRESS">Points at daily goal</option> : null}</select></td>
+            {(["points", "multiplier", "factor"] as const).map((key) => <td key={key}><input aria-label={`${rule.name} ${key}`} inputMode="decimal" required pattern="(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)" value={rule[key]} onChange={(event) => updateRule(rule.id, { [key]: event.target.value })} /></td>)}
+            <td><input aria-label={`Show ${rule.name || "custom count"} on board`} checked={rule.showOnBoard} type="checkbox" onChange={(event) => updateRule(rule.id, { showOnBoard: event.target.checked })} /></td></tr>)}</tbody></table></div>
+        <div className="competition__actions competition__section"><Button onClick={() => update({ ...definition, metrics: [...definition.metrics,
+          { id: `custom_${crypto.randomUUID().replaceAll("-", "")}`, kind: "CUSTOM", name: "", definition: "", mode: "UNIT", points: "0", multiplier: "1", factor: "1", enabled: true, showOnBoard: true }] })} type="button">Add custom count</Button>
+          <label className="competition__check"><input checked={definition.pyramidBonusEnabled} type="checkbox" onChange={(event) => update({ ...definition, pyramidBonusEnabled: event.target.checked })} />Daily Pyramid bonus</label></div>
+        <p className="competition__hint">Daily-goal points use each Rep’s saved goal. Multipliers and factors of 1 leave the rate unchanged. Board visibility does not change scoring.</p>
+      </div>
+    </fieldset>
+    {attempted && issues.length ? <Notice error><ul>{issues.map((issue, index) => <li key={index}>{issue.message}</li>)}</ul></Notice> : null}
+    <div className="competition__actions competition__form-footer"><Button disabled={locked} primary type="submit">{busy ? "Saving…" : "Save draft"}</Button>
+      {dirty && !locked ? <Button onClick={draft.discard} type="button">Discard changes</Button> : null}
+      {detail ? <Button disabled={dirty || locked || issues.length > 0} onClick={() => setReviewOpen(!reviewOpen)} type="button">Review activation</Button> : null}
+      <span className="competition__hint">{dirty ? "Unsaved changes" : detail ? `Saved · version ${detail.summary.version}` : "Not saved"}</span>
+    </div>
+    {reviewOpen && detail ? <div className="competition__section"><h3>Activate {detail.summary.name}</h3><p>{dateRange(detail.summary)} · {definition.participantRepIds.length} participants</p>
+      <CompetitionRules definition={definition} open /><p className="competition__hint">Activation preserves these rules, the participants and their applicable official goals. The server checks goals and overlapping dates before activation.</p>
+      <Button disabled={dirty || locked} primary onClick={activate} type="button">Activate competition</Button></div> : null}
+  </form>;
+}
+
+export function CompetitionStandings({ board, definition, ownRepId }: { board: CompetitionBoard; definition: CompetitionDefinition; ownRepId: string | null }) {
+  if (board.status !== "COMPUTABLE") return <Notice error><p>Scores are not computable. No official ranking is shown.</p>{board.issues.length ? <ul>{board.issues.map((issue, index) => <li key={index}>{issue}</li>)}</ul> : null}</Notice>;
+  if (!board.rows.length) return <p className="competition__hint">No eligible participants for this competition.</p>;
+  const displayed = formatRankedPoints(board.rows);
+  const columns = definition.metrics.filter((rule) => rule.showOnBoard);
+  return <>{!board.hasAcceptedInputs ? <p className="competition__hint" role="status">No accepted activity yet. All participants currently have zero points.</p> : null}
+    <div className="competition__scroll"><table className="competition__board"><caption className="sr-only">Competition standings by total exact points</caption>
+    <thead><tr><th>Rank</th><th>Rep</th><th>Total points</th>{columns.map((rule) => <th key={rule.id}>{rule.name}</th>)}</tr></thead>
+    <tbody>{board.rows.map((row) => <tr key={row.repId} className={row.repId === ownRepId ? "competition__own-row" : undefined}>
+      <td className="competition__rank">{row.rank}</td><td>{row.displayName}{row.repId === ownRepId ? <small className="competition__hint"> · You</small> : null}</td>
+      <td><details className="competition__exact"><summary>{displayed[row.repId].text}</summary><small>Exact points: {displayed[row.repId].exact}</small></details></td>
+      {columns.map((rule) => <td key={rule.id}>{row.metricTotals[rule.id] ?? 0}</td>)}</tr>)}</tbody></table></div></>;
+}
+function GoalsContext({ goals }: { goals: CompetitionGoalSnapshot[] }) {
+  if (!goals.length) return null;
+  return <details className="competition__section"><summary>Preserved goal context</summary><div className="competition__goals">{goals.map((goal) => <article key={`${goal.repId}:${goal.monthKey}`}>
+    <strong>{formatStatsMonth(goal.monthKey)}</strong><dl>{COMPETITION_DAILY_GOAL_METRICS.map((metric) => <div key={metric}><dt>{COMPETITION_METRIC_LABELS[metric]}</dt><dd>{goal.targets[metric] ?? "Unavailable"}</dd></div>)}</dl>
+    <p className="competition__hint">{goalSource(goal.provenance)}</p>
+    <details className="competition__hint"><summary>Version detail</summary><code>{goal.provenance}</code></details></article>)}</div></details>;
+}
+function goalSource(provenance: string) {
+  try {
+    const value = JSON.parse(provenance) as { positionName?: unknown; source?: unknown };
+    return `${typeof value.positionName === "string" ? value.positionName : "Saved official goals"} · ${value.source === "INDIVIDUAL" ? "Rep override" : "Position defaults"}`;
+  } catch { return "Saved official goals"; }
+}
+function Breakdown({ score }: { score: CompetitionPrivateScore }) {
+  return <details className="competition__section"><summary>{score.displayName} · daily score detail</summary>
+    {score.days.map((day) => <details className="competition__section" key={day.dateKey}><summary>{formatStatsDate(day.dateKey)} · {formatExactPoints(day.total).text} points</summary>
+      <div className="competition__scroll"><table><thead><tr><th>Metric</th><th>Quantity</th><th>Rate</th><th>Goal</th><th>Factors</th><th>Points</th></tr></thead><tbody>{day.contributions.map((contribution) => <tr key={contribution.metricRuleId}>
+        <td>{contribution.name}</td><td>{contribution.quantity}</td><td>{contribution.points} {contribution.mode === "UNIT" ? "per unit" : "at daily goal"}</td><td>{contribution.goal ?? "—"}</td><td>× {contribution.multiplier} × {contribution.factor}</td>
+        <td><details className="competition__exact"><summary>{formatExactPoints(contribution.contribution).text}</summary><small>{formatExactPoints(contribution.contribution).exact}</small></details></td></tr>)}</tbody></table></div>
+      <p className="competition__hint">Daily bonus: {formatExactPoints(day.bonus).text} points · {day.bonusEligible ? `${day.goalsHit} goals met` : "Date is not bonus-eligible"}</p>
+    </details>)}</details>;
+}
+
+function FinalizeAction({ detail, onConfirmed, onPending }: { detail: CompetitionDetail; onConfirmed: (id: string) => void; onPending: (pending: boolean) => void }) {
+  const initial: { pending: CompetitionCommand | null } = { pending: null };
+  const draft = usePerformanceDraft("competitions", `finalize:${detail.summary.id}`, String(detail.summary.version), "competition", initial);
+  const [busy, setBusy] = useState(false), [error, setError] = useState<Error | null>(null);
+  useLeaveGuard(busy || Boolean(draft.value.pending), false);
+  useEffect(() => { onPending(busy || Boolean(draft.value.pending)); return () => onPending(false); }, [busy, draft.value.pending, onPending]);
+  async function finalize() {
+    if (busy || !draft.value.pending && !window.confirm("Finalize this competition? The server will preserve accepted-before-cutoff scores. Results cannot be reopened.")) return;
+    const command = draft.value.pending ?? { action: "FINALIZE" as const, contestId: detail.summary.id,
+      commandId: crypto.randomUUID(), expectedVersion: detail.summary.version };
+    draft.setValue({ pending: command }); const revision = draft.submittedRevision(); setBusy(true); setError(null);
+    try { const result = await mutateCompetition(command, Boolean(draft.value.pending)); draft.clearSubmitted(revision); onConfirmed(result.contestId); }
+    catch (failure) { setError(failure instanceof Error ? failure : new Error(message(failure)));
+      if (failure instanceof CompetitionApiError && failure.outcome === "KNOWN_REJECTION") draft.setValue({ pending: null }); }
+    finally { setBusy(false); }
+  }
+  return <section className="competition__panel"><div className="competition__lifecycle"><div><h3>Preserve final results</h3><p className="competition__hint">Corrections close {formatStatsSavedAt(detail.summary.cutoffAt)}.</p></div>
+    <Button disabled={busy} onClick={() => void finalize()} primary>{busy ? "Checking…" : draft.value.pending ? "Check original finalization" : "Finalize results"}</Button></div>
+    {error ? <Notice error>{error.message}</Notice> : null}</section>;
+}
+
+function CompetitionWorkspace({ mode, actor }: { mode: Mode; actor: { agencyId: string; id: string } }) {
+  const [snapshot, setSnapshot] = useState<CompetitionSnapshot | null>(null), [selection, setSelection] = useState<string | undefined>(() =>
+    typeof window === "undefined" ? undefined : new URLSearchParams(window.location.search).get("contestId") ?? undefined);
+  const [repId, setRepId] = useState<string | undefined>(), [loading, setLoading] = useState(true), [error, setError] = useState<string | null>(null);
+  const [managementPending, setManagementPending] = useState(false);
+  const generation = useRef(0), mounted = useRef(true);
+  const refresh = useCallback(async () => {
+    const request = ++generation.current; setLoading(true);
+    try {
+      const next = await loadCompetition(selection === "new" ? undefined : selection, repId);
+      if (!mounted.current || generation.current !== request) return;
+      if (next.agencyId !== actor.agencyId || next.userId !== actor.id) throw new Error("Competition context changed. Reload the page.");
+      setSnapshot(next); setError(null);
+    } catch (failure) { if (mounted.current && generation.current === request) {
+      if (failure instanceof CompetitionApiError && ["FORBIDDEN", "NOT_FOUND"].includes(failure.reason)) setSnapshot(null);
+      setError(message(failure));
+    } }
+    finally { if (mounted.current && generation.current === request) setLoading(false); }
+  }, [actor.agencyId, actor.id, repId, selection]);
+  const invalidate = useCallback(() => { mounted.current = false; generation.current++; }, []);
+  useEffect(() => { mounted.current = true; queueMicrotask(() => { if (mounted.current) void refresh(); }); return invalidate; }, [invalidate, refresh]);
+  useEffect(() => {
+    function focus() { if (!managementPending && document.visibilityState !== "hidden") void refresh(); }
+    window.addEventListener("focus", focus); window.addEventListener(COMPETITION_CHANGED, focus);
+    const timer = mode === "leaderboard" ? window.setInterval(focus, 30000) : undefined;
+    return () => { window.removeEventListener("focus", focus); window.removeEventListener(COMPETITION_CHANGED, focus); if (timer) window.clearInterval(timer); };
+  }, [managementPending, mode, refresh]);
+  function choose(id: string) {
+    if (!requestPerformanceDeparture()) return;
+    if (id !== selection) { setSnapshot(null); setLoading(true); }
+    setRepId(undefined); setSelection(id);
+  }
+  function confirmed(id: string) {
+    // An accepted write invalidates the old saved version. Never relabel that old form as the new saved truth.
+    setSnapshot(null); setLoading(true); setRepId(undefined); setSelection(id);
+    if (id === selection) void refresh();
+  }
+  const detail = snapshot?.selected ?? null;
+  const eligibleChoices = snapshot?.contests.filter((contest) => mode === "setup" || mode === "results" ? mode === "setup" || contest.state === "FINALIZED" : contest.state !== "DRAFT" && contest.state !== "FINALIZED") ?? [];
+  const finalized = snapshot?.contests.filter((contest) => contest.state === "FINALIZED") ?? [];
+  const selectedIsFinalized = detail?.summary.state === "FINALIZED";
+  const displayDetail = mode === "results" ? selectedIsFinalized ? detail : null : mode === "leaderboard" && (selectedIsFinalized || detail?.summary.state === "DRAFT") ? null : detail;
+  const showNew = mode === "setup" && (selection === "new" || snapshot && !snapshot.contests.length);
+  return <div className="competition" aria-busy={loading}>
+    <div className="competition__toolbar"><label>Competition<select aria-label="Competition" disabled={managementPending || loading && !snapshot} value={showNew ? "new" : displayDetail?.summary.id ?? ""} onChange={(event) => choose(event.target.value)}>
+      <option value="">{mode === "results" ? "Select a finalized competition" : "Select a competition"}</option>{eligibleChoices.map((contest) => <option key={contest.id} value={contest.id}>{contest.name} · {stateLabels[contest.state]}</option>)}
+      {mode === "setup" ? <option value="new">New competition</option> : null}</select></label>
+      <div className="competition__actions"><Button disabled={loading || managementPending} onClick={() => { if (requestPerformanceDeparture()) void refresh(); }} type="button">{loading ? "Refreshing…" : "Refresh"}</Button>
+        {mode !== "setup" && snapshot?.isAdmin ? <CompetitionLink className="competition__button" href="/competition-setup">Competition Setup</CompetitionLink> : null}
+        {mode !== "leaderboard" ? <CompetitionLink className="competition__button" href="/leaderboard">Live Leaderboard</CompetitionLink> : null}</div></div>
+    {error ? <Notice error><p>{snapshot ? "Previously loaded scores may be stale. " : ""}{error}</p><Button onClick={() => void refresh()} type="button">Try again</Button></Notice> : null}
+    {!snapshot ? !error ? <p role="status">Loading competition…</p> : null : <>
+      {mode === "setup" && !snapshot.isAdmin ? <Notice error>Admin access is required for Competition Setup.</Notice> : showNew || mode === "setup" && displayDetail?.summary.state === "DRAFT" ?
+        <CompetitionEditor key={`${actor.id}:${showNew ? "new" : displayDetail?.summary.id}:${showNew ? 0 : displayDetail?.summary.version}`} snapshot={snapshot} detail={showNew ? null : displayDetail} onConfirmed={confirmed} onPending={setManagementPending} /> : displayDetail ? <>
+          <section className="competition__panel"><div className="competition__title"><div><h2>{displayDetail.summary.name}</h2><div className="competition__meta"><span>{dateRange(displayDetail.summary)}</span>
+            <span className={`competition__badge${displayDetail.summary.state === "ACTIVE" ? " competition__badge--active" : ""}`}>{stateLabels[displayDetail.summary.state]}</span></div></div>
+            {displayDetail.result && mode !== "results" ? <CompetitionLink className="competition__button" href={`/competition-results?contestId=${encodeURIComponent(displayDetail.summary.id)}`}>View final results</CompetitionLink> : null}</div>
+            {mode === "results" && displayDetail.result ? <p className="competition__hint">Finalized {formatStatsSavedAt(displayDetail.result.finalizedAt)} · corrections closed {formatStatsSavedAt(displayDetail.result.cutoffAt)}</p> :
+              <p className="competition__hint">{displayDetail.summary.state === "UPCOMING" ? "Scoring begins on the start date." : `Updated ${formatStatsSavedAt(displayDetail.board.asOf)}`}{error ? " · Refresh unavailable" : ""}</p>}
+            {displayDetail.excludedParticipantRepIds.length ? <p className="competition__hint">{displayDetail.excludedParticipantRepIds.length} previously enrolled participant(s) excluded from this future-starting contest. Original enrollment is retained.</p> : null}
+            {mode === "results" && !displayDetail.result ? <Notice>Final results are not available.</Notice> : displayDetail.summary.state === "UPCOMING" ? null :
+              <CompetitionStandings board={mode === "results" ? displayDetail.result!.board : displayDetail.board} definition={displayDetail.definition} ownRepId={snapshot.ownRepId} />}
+            <CompetitionRules definition={displayDetail.definition} />
+            <details className="competition__section"><summary>Participants · {displayDetail.participants.length}</summary>
+              <ul>{displayDetail.participants.map((participant) => <li key={participant.repId}>{participant.displayName}
+                {displayDetail.excludedParticipantRepIds.includes(participant.repId) ? " · excluded before start" : ""}</li>)}</ul></details>
+          </section>
+          {snapshot.isAdmin && mode === "setup" && displayDetail.summary.state === "AWAITING_FINALIZATION" ? <FinalizeAction detail={displayDetail} onConfirmed={confirmed} onPending={setManagementPending} /> : null}
+          {snapshot.isAdmin && displayDetail.board.rows.length ? <label>Score detail for<select value={repId ?? snapshot.ownRepId ?? ""} onChange={(event) => { setSnapshot(null); setLoading(true); setRepId(event.target.value || undefined); }}><option value="">Select a Rep</option>{displayDetail.board.rows.map((row) => <option key={row.repId} value={row.repId}>{row.displayName}</option>)}</select></label> : null}
+          {displayDetail.breakdown ? <section className="competition__panel"><Breakdown score={displayDetail.breakdown} /><GoalsContext goals={displayDetail.goals} /></section> : null}
+        </> : <section className="competition__panel competition__empty"><h2>{mode === "results" ? "No result selected" : "No active competition"}</h2>
+          <p>{mode === "results" ? "Open the result from its competition context." : "A competition will appear here once an Admin activates it."}</p>
+          {mode !== "setup" && finalized[0] ? <CompetitionLink className="competition__button" href={`/competition-results?contestId=${encodeURIComponent(finalized[0].id)}`}>View {finalized[0].name} results</CompetitionLink> : null}
+          {mode === "setup" ? <Button primary onClick={() => choose("new")}>New competition</Button> : null}</section>}
+    </>}
+  </div>;
+}
+
+export function CompetitionPanel({ mode = "leaderboard" }: { mode?: Mode }) {
+  const { state } = useAuthSession();
+  if (state.kind !== "authenticated") return <div className="competition"><Notice>Sign in to view competitions.</Notice></div>;
+  if (mode === "setup" && (state.context.role !== "ADMIN" || !state.context.capabilities.includes("MANAGE_COMPETITION_SETUP")))
+    return <div className="competition"><Notice error>Admin access is required for Competition Setup.</Notice></div>;
+  return <CompetitionWorkspace key={`${state.context.user.agencyId}:${state.context.user.id}:${mode}`} mode={mode} actor={state.context.user} />;
+}
+export function CompetitionPage({ mode }: { mode: "setup" | "results" }) {
+  const title = mode === "setup" ? "Competition Setup" : "Competition Results";
+  return <main className="august-shell"><div className="august-shell__inner"><header className="august-topbar"><SurfaceBrand />
+    <SurfaceNavigation activeId="leaderboard" setupActive={mode === "setup"} suppressActive={mode === "results"} /><AuthControls /></header>
+    <section className="august-hero"><h1>{title}</h1></section><CompetitionPanel mode={mode} /></div></main>;
+}

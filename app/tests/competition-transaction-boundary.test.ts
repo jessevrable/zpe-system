@@ -1,0 +1,388 @@
+import assert from "node:assert/strict";
+import { createRequire } from "node:module";
+import { delimiter, resolve } from "node:path";
+import test from "node:test";
+import { Timestamp, type Transaction } from "firebase-admin/firestore";
+import type { CompetitionDefinition } from "../src/competition/domain";
+import type { CompetitionActor } from "../src/server/competition/service";
+import type { ActivityOfficialRow } from "../src/august-mvp-shell/activity/types";
+import type { RepId, UserId } from "../src/august-mvp-shell/mvp-setup/types";
+import { createInitialActivityFormValues, validateActivityEntryForm } from "../src/august-mvp-shell/activity/validation";
+import { providerBindingDocumentId, reservationDocumentId } from "../src/server/agency-setup/domain";
+import { exactPointsText } from "../src/competition/format";
+import { CompetitionFirestore, type SyntheticDocument } from "./helpers/competition-firestore";
+
+const requireForTest = createRequire(import.meta.url);
+const compiledModules = resolve(process.cwd(), "node_modules/next/dist/compiled");
+process.env.NODE_PATH = process.env.NODE_PATH ? compiledModules + delimiter + process.env.NODE_PATH : compiledModules;
+(requireForTest("node:module") as { Module: { _initPaths(): void } }).Module._initPaths();
+const service = import("../src/server/competition/service");
+const journal = import("../src/server/competition/journal");
+const writer = import("../src/server/activity/activity-truth-write");
+const calendar = import("../src/server/working-calendar/service");
+const performance = import("../src/server/agency-setup/performance-service");
+const setup = import("../src/server/agency-setup/firestore-service");
+
+const agencyId = "competition-fixture-agency", repId = "competition-fixture-rep", userId = "competition-fixture-user";
+const agencyPath = `zpeAgencies/${agencyId}`;
+const rowPath = `zpeFirstActivityTruthSliceReps/${repId}/activityRows/2026-10-26`;
+const admin: CompetitionActor = { role: "ADMIN", userId: "competition-fixture-admin", agencyId,
+  providerUid: "competition-fixture-admin-provider", approvedEmail: "competition-admin@example.com", authTimeSeconds: 1_700_000_000 };
+const repActor: CompetitionActor = { role: "REP", userId, agencyId,
+  providerUid: "competition-fixture-rep-provider", approvedEmail: "competition-rep@example.com", authTimeSeconds: 1_700_000_000 };
+
+function fixture(options: { trackQueryPhantoms?: boolean } = {}) {
+  const seed: Record<string, SyntheticDocument> = { [agencyPath]: { name: "Synthetic competition fixture" } };
+  for (const actor of [admin, repActor]) {
+    const isRep = actor.role === "REP";
+    seed[`zpeOperationalUsers/${actor.userId}`] = { agencyId, providerUid: actor.providerUid,
+      approvedEmail: actor.approvedEmail, verifiedEmail: actor.approvedEmail, displayName: isRep ? "Fixture Rep" : "Fixture Admin",
+      role: actor.role, status: "ACTIVE", operationalStatus: "OPERATIONAL", draft: false, accessSetting: "READY_FOR_FIRST_SIGN_IN",
+      setupVersion: 1, emailVerified: true, repParticipation: false,
+      ...(isRep ? { repId, mappingId: "competition-fixture-mapping" } : {}) };
+    seed[`zpeAgencySetupRoleAssignments/${actor.userId}`] = { userId: actor.userId, agencyId,
+      roleId: actor.role, status: "ACTIVE", templateVersion: isRep ? 2 : 1 };
+    seed[`zpeAgencySetupProviderBindings/${providerBindingDocumentId(actor.providerUid)}`] = {
+      userId: actor.userId, agencyId, providerUid: actor.providerUid, canonicalEmail: actor.approvedEmail };
+    seed[`zpeAgencySetupEmailReservations/${reservationDocumentId(actor.approvedEmail)}`] = {
+      userId: actor.userId, agencyId, canonicalEmail: actor.approvedEmail, status: "RESERVED" };
+  }
+  seed[`zpeOperationalReps/${repId}`] = { agencyId, displayName: "Fixture Rep", hireDate: "2026-01-01",
+    lifecycleStatus: "ACTIVE", operationalStatus: "OPERATIONAL" };
+  seed["zpeOperationalUserRepMappings/competition-fixture-mapping"] = { agencyId, userId, repId, status: "ACTIVE", active: true, primary: true };
+  seed[`${agencyPath}/performanceAssignments/${repId}`] = { agencyId, repId, version: 1,
+    history: [{ effectiveMonth: "2026-01", value: "executive-service-manager" }] };
+  return new CompetitionFirestore(seed, options);
+}
+function definition(overrides: Partial<CompetitionDefinition> = {}): CompetitionDefinition {
+  return { name: "Synthetic workflow", startDate: "2026-10-26", endDate: "2026-10-30", participantRepIds: [repId],
+    metrics: [{ id: "calls", kind: "STANDARD", metricId: "CALLS", name: "Calls", definition: "", mode: "UNIT",
+      points: "1", multiplier: "1", factor: "1", enabled: true, showOnBoard: true }], pyramidBonusEnabled: false, ...overrides };
+}
+const customRule = { id: "appointments", kind: "CUSTOM" as const, name: "Appointments", definition: "Appointments set",
+  mode: "UNIT" as const, points: "10", multiplier: "1", factor: "1", enabled: true, showOnBoard: true };
+function versionOf(result: { version?: number }): number {
+  assert.ok(typeof result.version === "number" && Number.isSafeInteger(result.version));
+  return result.version;
+}
+async function saveAndActivate(db: CompetitionFirestore, config = definition(), id = "fixture-contest") {
+  const actual = await service;
+  const saved = await actual.mutateCompetition(admin, { action: "SAVE_DRAFT", contestId: id,
+    commandId: id + "-draft", expectedVersion: null, definition: config }, db.firestore, db.time.toDate());
+  const activated = await actual.mutateCompetition(admin, { action: "ACTIVATE", contestId: id,
+    commandId: id + "-activate", expectedVersion: versionOf(saved) }, db.firestore, db.time.toDate());
+  return { id, version: versionOf(activated), definitionVersion: versionOf(saved) };
+}
+type NativeTarget = { repId: string; userId: string; providerUid: string; approvedEmail: string; mappingId: string; displayName: string };
+const nativeTarget: NativeTarget = { repId, userId, providerUid: repActor.providerUid, approvedEmail: repActor.approvedEmail,
+  mappingId: "competition-fixture-mapping", displayName: "Fixture Rep" };
+async function writeStandard(db: CompetitionFirestore, calls: number, timestamp = db.time.toDate().toISOString(),
+  dateKey = "2026-10-26", target: NativeTarget = nativeTarget) {
+  const path = `zpeFirstActivityTruthSliceReps/${target.repId}/activityRows/${dateKey}`;
+  const form = { ...createInitialActivityFormValues(dateKey), date: dateKey,
+    calls: String(calls), talkTimeMinutes: "180", policyQuotes: "5", soldPolicies: "2" };
+  const validated = validateActivityEntryForm(form, db.time.toDate()); assert.ok(validated.parsed, JSON.stringify(validated.issues));
+  const priorData = db.getDocument(path), prior = typeof priorData?.rowJson === "string" ? JSON.parse(priorData.rowJson) as ActivityOfficialRow : undefined;
+  return (await writer).persistActivityTruthWrite({ store: db.firestore, rowPath: path,
+    tracePath: (id) => path + "/activityTrace/" + id,
+    actor: { id: target.userId as UserId, displayName: target.displayName }, ownerRep: { id: target.repId as RepId, displayName: target.displayName },
+    identity: { kind: "PRODUCTION", agencyId, userId: target.userId, repId: target.repId, providerUid: target.providerUid,
+      approvedEmail: target.approvedEmail, mappingId: target.mappingId, role: "REP", authTimeSeconds: repActor.authTimeSeconds },
+    parsed: validated.parsed, actionType: prior ? "UPDATE" : "CREATE", expectedRevision: prior && { updatedAt: prior.updatedAt, editCount: prior.editCount }, timestamp });
+}
+async function writeCounts(db: CompetitionFirestore, contestId: string, definitionVersion: number, quantity: number,
+  expectedVersion: number | null, commandId: string, now = db.time.toDate()) {
+  return (await service).mutateCompetitionCounts(admin, { action: "SAVE_COUNTS", contestId, definitionVersion,
+    commandId, repId, dateKey: "2026-10-26", counts: { appointments: quantity }, expectedVersion }, db.firestore, now);
+}
+
+test("actual activation retries its epoch when a new authoritative row commits during empty baseline capture", async () => {
+  // Build a valid native row using the real writer; the injected writer below isolates
+  // the journal/epoch boundary without also touching already-read user/Rep documents.
+  const producer = fixture(); await writeStandard(producer, 100);
+  const native = producer.getDocument(rowPath)!;
+  const db = fixture({ trackQueryPhantoms: false });
+  const actual = await service;
+  await actual.mutateCompetition(admin, { action: "SAVE_DRAFT", contestId: "race", commandId: "race-draft",
+    expectedVersion: null, definition: definition() }, db.firestore, db.time.toDate());
+  const epochPath = (await journal).competitionEpochPath(agencyId);
+  db.onBeforeCommitOnce((tx) => tx.writes.some((write) => write.reference.path === `${agencyPath}/competitions/race/baselines/${repId}`), async () => {
+    await db.runTransaction(async (tx) => {
+      tx.set(db.doc(rowPath), native);
+      (await journal).appendCompetitionJournal(tx as unknown as Transaction, db.firestore, { kind: "ACTIVITY", agencyId, repId,
+        dateKey: "2026-10-26", entityKey: rowPath, value: JSON.parse(native.rowJson as string) as SyntheticDocument,
+        actorUserId: userId, sourceVersion: 0 });
+    });
+  });
+  await actual.mutateCompetition(admin, { action: "ACTIVATE", contestId: "race", commandId: "race-activate", expectedVersion: 1 }, db.firestore, db.time.toDate());
+  const retried = db.attempts.find((attempt) => attempt.conflicted && attempt.writePaths.includes(`${agencyPath}/competitions/race`));
+  assert.ok(retried); assert.deepEqual(retried.conflictReadPaths, [epochPath]);
+  assert.ok(db.attempts.some((attempt) => attempt.transactionId === retried.transactionId && attempt.attempt === 2 && !attempt.conflicted));
+  const snapshot = await actual.readCompetitions(admin, "race", undefined, db.firestore, db.time.toDate());
+  assert.equal(snapshot.selected?.board.status, "COMPUTABLE");
+  assert.equal(exactPointsText(snapshot.selected!.board.rows[0].total), "100", "Baseline plus journal must not count the new row twice.");
+});
+
+test("actual delayed finalization preserves pre-cutoff native/custom/availability/holiday/lifecycle facts", async () => {
+  const db = fixture(), actual = await service;
+  const config = definition({ pyramidBonusEnabled: true }); config.metrics.push(customRule);
+  const contest = await saveAndActivate(db, config);
+  db.setTime("2026-10-30T15:00:00Z");
+  await writeStandard(db, 100);
+  await writeCounts(db, contest.id, contest.definitionVersion, 2, null, "count-before");
+  const before = await actual.readCompetitions(admin, contest.id, repId, db.firestore, db.time.toDate());
+  assert.equal(exactPointsText(before.selected!.board.rows[0].total), "420");
+  assert.equal(exactPointsText(before.selected!.breakdown!.days.find((day) => day.dateKey === "2026-10-26")!.bonus), "300");
+
+  // The live Activity facts remain correctable after lock. They must not erase the
+  // earlier effective value when finalization is delayed until the next month.
+  db.setTime("2026-10-31T17:00:01Z");
+  await writeStandard(db, 900);
+  await writeCounts(db, contest.id, contest.definitionVersion, 9, 1, "count-after");
+  await (await calendar).writeWorkingCalendarBatch(admin, { action: "SET_AVAILABILITY", commandId: "ooo-after",
+    monthKey: "2026-10", repId, entries: [{ dateKey: "2026-10-26", workingHours: 0, expectedVersion: null }] }, db.firestore, db.time.toDate());
+  await (await performance).writeAgencyPerformance(admin, { action: "HOLIDAY_SAVE", date: "2026-10-26",
+    name: "Post-cutoff holiday correction", expectedVersion: 0 }, db.firestore, db.time.toDate());
+  await (await setup).createFirestoreAgencySetupService(db.firestore).save(admin, { requestId: "00000000-0000-4000-8000-000000000001",
+    userId, setupVersion: 1, accessSetting: "INACTIVE", approvedGoogleEmail: repActor.approvedEmail,
+    displayName: "Fixture Rep", role: "REP" });
+  assert.equal((JSON.parse(db.getDocument(rowPath)!.rowJson as string) as ActivityOfficialRow).values.calls, 900);
+  assert.equal((db.getDocument(`${agencyPath}/competitions/${contest.id}/counts/${repId}_2026-10-26`)!.counts as { appointments: number }).appointments, 9);
+
+  db.setTime("2026-11-02T18:00:00Z");
+  const finalize = { action: "FINALIZE" as const, contestId: contest.id, commandId: "finalize-delayed", expectedVersion: contest.version };
+  const result = await actual.mutateCompetition(admin, finalize, db.firestore, db.time.toDate());
+  const snapshot = await actual.readCompetitions(admin, contest.id, undefined, db.firestore, db.time.toDate());
+  assert.equal(snapshot.selected!.summary.state, "FINALIZED");
+  assert.equal(exactPointsText(snapshot.selected!.result!.board.rows[0].total), "420");
+  assert.equal(snapshot.selected!.result!.board.rows[0].repId, repId);
+  const frozen = db.getDocument(`${agencyPath}/competitions/${contest.id}`)!.result;
+  const chunks = db.documents(`${agencyPath}/competitions/${contest.id}/resultChunks`);
+  assert.equal((await actual.mutateCompetition(admin, finalize, db.firestore, db.time.toDate())).replayed, true);
+  assert.equal((await actual.mutateCompetition(admin, { ...finalize, commandId: "finalize-again", expectedVersion: versionOf(result) }, db.firestore, db.time.toDate())).replayed, true);
+  assert.deepEqual(db.getDocument(`${agencyPath}/competitions/${contest.id}`)!.result, frozen);
+  assert.deepEqual(db.documents(`${agencyPath}/competitions/${contest.id}/resultChunks`), chunks);
+});
+
+test("a request starting before cutoff but committed after it cannot enter the final result", async () => {
+  const db = fixture(), actual = await service;
+  const contest = await saveAndActivate(db, definition({ metrics: [customRule] }));
+  const cutoff = Timestamp.fromDate(new Date("2026-10-31T17:00:00Z"));
+  // The first receipt is accepted in the last nanosecond before noon Central.
+  db.setTime(new Timestamp(cutoff.seconds - 1, 999999998));
+  await writeCounts(db, contest.id, contest.definitionVersion, 2, null, "last-nanosecond");
+  const before = db.documents(`${agencyPath}/competitionInputJournal`).find(({ value }) => value.kind === "CUSTOM_COUNT")!.value.acceptedAt as Timestamp;
+  assert.equal(before.seconds, cutoff.seconds - 1); assert.equal(before.nanoseconds, 999999999);
+  const startedBefore = new Date("2026-10-31T16:59:59.999Z");
+  db.setTime(Timestamp.fromDate(startedBefore));
+  db.onBeforeCommitOnce((tx) => tx.writes.some((write) => write.reference.path.endsWith(`/counts/${repId}_2026-10-26`)), () => db.setTime(cutoff));
+  await writeCounts(db, contest.id, contest.definitionVersion, 9, 1, "accepted-too-late", startedBefore);
+  const accepted = db.documents(`${agencyPath}/competitionInputJournal`).filter(({ value }) => value.kind === "CUSTOM_COUNT")
+    .map(({ value }) => value.acceptedAt as Timestamp).sort((a, b) => a.seconds - b.seconds || a.nanoseconds - b.nanoseconds);
+  assert.equal(accepted[1].seconds, cutoff.seconds); assert.equal(accepted[1].nanoseconds, 1);
+  db.setTime("2026-11-02T18:00:00Z");
+  await actual.mutateCompetition(admin, { action: "FINALIZE", contestId: contest.id, commandId: "finalize-boundary", expectedVersion: contest.version }, db.firestore, db.time.toDate());
+  const snapshot = await actual.readCompetitions(admin, contest.id, undefined, db.firestore, db.time.toDate());
+  assert.equal(exactPointsText(snapshot.selected!.result!.board.rows[0].total), "20");
+});
+
+test("actual failed journal reads cannot become zero standings or an official empty result", async () => {
+  const db = fixture(), actual = await service;
+  const contest = await saveAndActivate(db);
+  db.failedReadPrefixes.add(`${agencyPath}/competitionInputJournal`);
+  await assert.rejects(actual.readCompetitions(admin, contest.id, undefined, db.firestore, db.time.toDate()), /SYNTHETIC_READ_FAILURE/);
+  db.setTime("2026-11-02T18:00:00Z");
+  await assert.rejects(actual.mutateCompetition(admin, { action: "FINALIZE", contestId: contest.id,
+    commandId: "failed-finalization", expectedVersion: contest.version }, db.firestore, db.time.toDate()), /SYNTHETIC_READ_FAILURE/);
+  assert.equal(db.getDocument(`${agencyPath}/competitions/${contest.id}`)!.result, null);
+});
+
+test("actual draft, request receipt and audit writes roll back as one failed commit", async () => {
+  const db = fixture(); db.failCommitPrefix = `${agencyPath}/competitionAudit`;
+  await assert.rejects((await service).mutateCompetition(admin, { action: "SAVE_DRAFT", contestId: "rollback",
+    commandId: "rollback-save", expectedVersion: null, definition: definition() }, db.firestore, db.time.toDate()), /SYNTHETIC_ATOMIC_COMMIT_FAILURE/);
+  for (const collection of ["competitions", "competitionRequests", "competitionAudit"])
+    assert.deepEqual(db.documents(`${agencyPath}/${collection}`), []);
+});
+
+test("actual concurrent overlapping activations publish one contest, never two", async () => {
+  const db = fixture(), actual = await service;
+  for (const id of ["overlap-a", "overlap-b"]) await actual.mutateCompetition(admin, { action: "SAVE_DRAFT", contestId: id,
+    commandId: id + "-save", expectedVersion: null, definition: definition() }, db.firestore, db.time.toDate());
+  const outcomes = await Promise.allSettled(["overlap-a", "overlap-b"].map((id) => actual.mutateCompetition(admin,
+    { action: "ACTIVATE", contestId: id, commandId: id + "-activate", expectedVersion: 1 }, db.firestore, db.time.toDate())));
+  assert.equal(outcomes.filter((outcome) => outcome.status === "fulfilled").length, 1);
+  assert.equal(outcomes.filter((outcome) => outcome.status === "rejected" && outcome.reason.reason === "OVERLAP").length, 1);
+  assert.equal(db.documents(`${agencyPath}/competitions`).filter(({ value }) => value.activation !== null).length, 1);
+});
+
+for (const category of ["availability", "holiday"] as const) test(`pre-cutoff ${category} suppresses the bonus and post-cutoff restoration cannot add it`, async () => {
+  const db = fixture(), actual = await service;
+  const contest = await saveAndActivate(db, definition({ pyramidBonusEnabled: true }), category + "-contest");
+  db.setTime("2026-10-30T15:00:00Z"); await writeStandard(db, 100);
+  if (category === "availability") await (await calendar).writeWorkingCalendarBatch(admin,
+    { action: "SET_AVAILABILITY", commandId: "before-ooo", monthKey: "2026-10", repId,
+      entries: [{ dateKey: "2026-10-26", workingHours: 0, expectedVersion: null }] }, db.firestore, db.time.toDate());
+  else await (await performance).writeAgencyPerformance(admin,
+    { action: "HOLIDAY_SAVE", date: "2026-10-26", name: "Pre-cutoff holiday", expectedVersion: 0 }, db.firestore, db.time.toDate());
+  const before = await actual.readCompetitions(admin, contest.id, undefined, db.firestore, db.time.toDate());
+  assert.equal(exactPointsText(before.selected!.board.rows[0].total), "100", "Saved worked actuals remain direct points while the bonus is ineligible.");
+  db.setTime("2026-10-31T17:00:01Z");
+  if (category === "availability") await (await calendar).writeWorkingCalendarBatch(admin,
+    { action: "SET_AVAILABILITY", commandId: "restore-after", monthKey: "2026-10", repId,
+      entries: [{ dateKey: "2026-10-26", workingHours: 8, expectedVersion: 1 }] }, db.firestore, db.time.toDate());
+  else await (await performance).writeAgencyPerformance(admin,
+    { action: "HOLIDAY_REMOVE", date: "2026-10-26", expectedVersion: 1 }, db.firestore, db.time.toDate());
+  db.setTime("2026-11-02T18:00:00Z");
+  await actual.mutateCompetition(admin, { action: "FINALIZE", contestId: contest.id, commandId: category + "-finalize",
+    expectedVersion: contest.version }, db.firestore, db.time.toDate());
+  const finalized = await actual.readCompetitions(admin, contest.id, undefined, db.firestore, db.time.toDate());
+  assert.equal(exactPointsText(finalized.selected!.result!.board.rows[0].total), "100");
+});
+
+test("actual pre-cutoff inactivation retains current earned placement but excludes an already activated future contest", async () => {
+  const db = fixture(), actual = await service;
+  const current = await saveAndActivate(db, definition({ pyramidBonusEnabled: true }), "retained-current");
+  const future = await saveAndActivate(db, definition({ startDate: "2026-11-02", endDate: "2026-11-06",
+    pyramidBonusEnabled: true }), "excluded-upcoming");
+  await writeStandard(db, 100);
+  db.setTime("2026-10-28T18:00:00Z");
+  await (await setup).createFirestoreAgencySetupService(db.firestore).save(admin, { requestId: "00000000-0000-4000-8000-000000000002",
+    userId, setupVersion: 1, accessSetting: "INACTIVE", approvedGoogleEmail: repActor.approvedEmail,
+    displayName: "Fixture Rep", role: "REP" });
+  const active = await actual.readCompetitions(admin, current.id, undefined, db.firestore, db.time.toDate());
+  assert.equal(exactPointsText(active.selected!.board.rows[0].total), "400");
+  assert.equal(active.selected!.board.rows[0].repId, repId);
+  const upcoming = await actual.readCompetitions(admin, future.id, undefined, db.firestore, db.time.toDate());
+  assert.equal(upcoming.selected!.summary.state, "UPCOMING");
+  assert.deepEqual(upcoming.selected!.board.rows, []);
+  assert.deepEqual(upcoming.selected!.excludedParticipantRepIds, [repId]);
+  assert.deepEqual(upcoming.selected!.participants.map((rep) => rep.repId), [repId], "Original roster history must remain preserved.");
+  db.setTime("2026-11-02T18:00:00Z");
+  await actual.mutateCompetition(admin, { action: "FINALIZE", contestId: current.id,
+    commandId: "retained-finalize", expectedVersion: current.version }, db.firestore, db.time.toDate());
+  const result = await actual.readCompetitions(admin, current.id, undefined, db.firestore, db.time.toDate());
+  assert.equal(exactPointsText(result.selected!.result!.board.rows[0].total), "400");
+  await assert.rejects(actual.readCompetitions(repActor, current.id, undefined, db.firestore, db.time.toDate()));
+});
+
+test("an original accepted count receipt replays after OOO without adding a second contribution", async () => {
+  const db = fixture(), actual = await service;
+  const contest = await saveAndActivate(db, definition({ metrics: [customRule] }));
+  const commandId = "original-lost-acknowledgement";
+  await writeCounts(db, contest.id, contest.definitionVersion, 2, null, commandId);
+  await (await calendar).writeWorkingCalendarBatch(admin, { action: "SET_AVAILABILITY", commandId: "after-accepted-count",
+    monthKey: "2026-10", repId, entries: [{ dateKey: "2026-10-26", workingHours: 0, expectedVersion: null }] }, db.firestore, db.time.toDate());
+  const journalBefore = db.documents(`${agencyPath}/competitionInputJournal`), mutationsBefore = db.committedWriteCount;
+  assert.equal((await writeCounts(db, contest.id, contest.definitionVersion, 2, null, commandId)).replayed, true);
+  assert.equal(db.committedWriteCount, mutationsBefore);
+  assert.deepEqual(db.documents(`${agencyPath}/competitionInputJournal`), journalBefore);
+  await assert.rejects(writeCounts(db, contest.id, contest.definitionVersion, 3, null, commandId), (error: unknown) =>
+    Boolean(error && typeof error === "object" && "reason" in error && error.reason === "CONFLICT"));
+  const snapshot = await actual.readCompetitions(admin, contest.id, undefined, db.firestore, db.time.toDate());
+  assert.equal(exactPointsText(snapshot.selected!.board.rows[0].total), "20");
+});
+
+test("actual activation freezes cross-month position defaults, an individual override and its reset", async () => {
+  const db = fixture(), actual = await service;
+  db.setTime("2026-10-30T15:00:00Z");
+  const daily = (calls: number) => ({ calls, talkMinutes: 180, policyQuotes: 5, soldPolicies: 2 });
+  db.put(`${agencyPath}/performancePositions/frozen-role`, { id: "frozen-role", agencyId, name: "Frozen role", version: 2,
+    history: [{ effectiveMonth: "2026-10", value: { monthlyItems: 40, daily: daily(100) } },
+      { effectiveMonth: "2026-11", value: { monthlyItems: 40, daily: daily(200) } }] });
+  db.put(`${agencyPath}/performanceAssignments/${repId}`, { agencyId, repId, version: 1,
+    history: [{ effectiveMonth: "2026-10", value: "frozen-role" }] });
+  db.put(`${agencyPath}/performanceRepGoals/${repId}`, { agencyId, repId, version: 2,
+    history: [{ effectiveMonth: "2026-10", value: { monthlyItems: null, daily: daily(50) } },
+      { effectiveMonth: "2026-11", value: { monthlyItems: null, daily: null } }] });
+  const config = definition({ startDate: "2026-10-30", endDate: "2026-11-02" });
+  config.metrics[0] = { ...config.metrics[0], mode: "DAILY_GOAL_PROGRESS", points: "50" };
+  const contest = await saveAndActivate(db, config, "frozen-month-goals");
+  const activated = await actual.readCompetitions(admin, contest.id, repId, db.firestore, db.time.toDate());
+  assert.deepEqual(activated.selected!.goals.map((goal) => [goal.monthKey, goal.targets.CALLS]), [["2026-10", 50], ["2026-11", 200]]);
+  assert.deepEqual(activated.selected!.goals.map((goal) => JSON.parse(goal.provenance).source), ["INDIVIDUAL", "POSITION"]);
+  const originalGoals = activated.selected!.goals;
+  await writeStandard(db, 50, db.time.toDate().toISOString(), "2026-10-30");
+  await (await performance).writeAgencyPerformance(admin, { action: "POSITION_UPDATE", positionId: "frozen-role",
+    expectedVersion: 2, name: "Edited role", effectiveMonth: "2026-10", monthlyItems: 40, daily: daily(400) }, db.firestore, db.time.toDate());
+  await (await performance).writeAgencyPerformance(admin, { action: "REP_GOAL", repId, expectedVersion: 2,
+    effectiveMonth: "2026-10", monthlyItems: null, daily: daily(10) }, db.firestore, db.time.toDate());
+  const afterOctober = await actual.readCompetitions(admin, contest.id, repId, db.firestore, db.time.toDate());
+  assert.equal(exactPointsText(afterOctober.selected!.board.rows[0].total), "50");
+  db.setTime("2026-11-02T16:00:00Z");
+  await writeStandard(db, 200, db.time.toDate().toISOString(), "2026-11-02");
+  await (await performance).writeAgencyPerformance(admin, { action: "POSITION_UPDATE", positionId: "frozen-role",
+    expectedVersion: 3, name: "Edited again", effectiveMonth: "2026-11", monthlyItems: 40, daily: daily(800) }, db.firestore, db.time.toDate());
+  await (await performance).writeAgencyPerformance(admin, { action: "REP_GOAL", repId, expectedVersion: 3,
+    effectiveMonth: "2026-11", monthlyItems: null, daily: daily(25) }, db.firestore, db.time.toDate());
+  const afterNovember = await actual.readCompetitions(admin, contest.id, repId, db.firestore, db.time.toDate());
+  assert.equal(exactPointsText(afterNovember.selected!.board.rows[0].total), "100");
+  assert.deepEqual(afterNovember.selected!.goals, originalGoals);
+  assert.deepEqual(afterNovember.selected!.breakdown!.days.filter((day) => day.contributions[0].quantity > 0)
+    .map((day) => [day.dateKey, day.contributions[0].goal, exactPointsText(day.total)]), [["2026-10-30", 50, "50"], ["2026-11-02", 200, "50"]]);
+});
+
+test("zero or malformed required official goals block actual activation and retain the saved draft", async () => {
+  const actual = await service;
+  for (const kind of ["ZERO", "MALFORMED"] as const) {
+    const db = fixture();
+    db.put(`${agencyPath}/performanceRepGoals/${repId}`, { agencyId, repId, version: 1,
+      history: [{ effectiveMonth: "2026-10", value: { monthlyItems: null,
+        daily: { calls: kind === "ZERO" ? 0 : "100", talkMinutes: 180, policyQuotes: 5, soldPolicies: 2 } } }] });
+    const id = "invalid-goal-" + kind;
+    const config = definition({ pyramidBonusEnabled: true });
+    const saved = await actual.mutateCompetition(admin, { action: "SAVE_DRAFT", contestId: id, commandId: id + "-draft",
+      expectedVersion: null, definition: config }, db.firestore, db.time.toDate());
+    await assert.rejects(actual.mutateCompetition(admin, { action: "ACTIVATE", contestId: id, commandId: id + "-activate",
+      expectedVersion: versionOf(saved) }, db.firestore, db.time.toDate()), (error: unknown) => Boolean(error && typeof error === "object" && "reason" in error &&
+        error.reason === (kind === "ZERO" ? "GOALS_REQUIRED" : "DATA_INVALID")));
+    const draft = db.getDocument(`${agencyPath}/competitions/${id}`)!;
+    assert.equal(draft.activation, null); assert.equal(draft.version, 1); assert.deepEqual(draft.definition, config);
+    assert.deepEqual(db.documents(`${agencyPath}/competitions/${id}/baselines`), []);
+    if (kind === "ZERO") {
+      await (await performance).writeAgencyPerformance(admin, { action: "REP_GOAL", repId, expectedVersion: 1,
+        effectiveMonth: "2026-10", monthlyItems: null,
+        daily: { calls: 100, talkMinutes: 180, policyQuotes: 5, soldPolicies: 2 } }, db.firestore, db.time.toDate());
+      await actual.mutateCompetition(admin, { action: "ACTIVATE", contestId: id, commandId: id + "-corrected",
+        expectedVersion: 1 }, db.firestore, db.time.toDate());
+      assert.notEqual(db.getDocument(`${agencyPath}/competitions/${id}`)!.activation, null);
+    }
+  }
+});
+
+test("actual Rep board reads keep daily goals private and reject another Rep or agency context", async () => {
+  const db = fixture(), actual = await service;
+  // Valid legacy Rep identities may resolve through mappings without optional pointers.
+  const pointerless = db.getDocument(`zpeOperationalUsers/${userId}`)!;
+  delete pointerless.repId; delete pointerless.mappingId; db.put(`zpeOperationalUsers/${userId}`, pointerless);
+  const second: NativeTarget = { repId: "Opaque.History-Rep", userId: "second-fixture-user", providerUid: "second-fixture-provider",
+    approvedEmail: "competition-second@example.com", mappingId: "second-fixture-mapping", displayName: "Second Fixture Rep" };
+  db.put(`zpeOperationalUsers/${second.userId}`, { ...pointerless, displayName: second.displayName,
+    approvedEmail: second.approvedEmail, verifiedEmail: second.approvedEmail, providerUid: second.providerUid });
+  db.put(`zpeOperationalReps/${second.repId}`, { agencyId, displayName: second.displayName, hireDate: "2026-01-01",
+    lifecycleStatus: "ACTIVE", operationalStatus: "OPERATIONAL" });
+  db.put(`zpeOperationalUserRepMappings/${second.mappingId}`, { agencyId, userId: second.userId, repId: second.repId,
+    active: true, primary: true, status: "ACTIVE" });
+  db.put(`zpeAgencySetupRoleAssignments/${second.userId}`, { userId: second.userId, agencyId,
+    roleId: "REP", templateVersion: 1, status: "ACTIVE" });
+  db.put(`zpeAgencySetupProviderBindings/${providerBindingDocumentId(second.providerUid)}`, { userId: second.userId,
+    agencyId, providerUid: second.providerUid, canonicalEmail: second.approvedEmail });
+  db.put(`zpeAgencySetupEmailReservations/${reservationDocumentId(second.approvedEmail)}`, { userId: second.userId,
+    agencyId, canonicalEmail: second.approvedEmail, status: "RESERVED" });
+  db.put(`${agencyPath}/performanceAssignments/${second.repId}`, { agencyId, repId: second.repId, version: 1,
+    history: [{ effectiveMonth: "2026-01", value: "executive-account-manager" }] });
+  const contest = await saveAndActivate(db, definition({ participantRepIds: [repId, second.repId] }), "private-details");
+  await writeStandard(db, 100); await writeStandard(db, 250, db.time.toDate().toISOString(), "2026-10-26", second);
+  const response = await actual.readCompetitions(repActor, contest.id, undefined, db.firestore, db.time.toDate());
+  assert.equal(response.selected!.board.rows.length, 2);
+  assert.equal(response.selected!.breakdown!.repId, repId);
+  assert.ok(response.selected!.goals.length > 0 && response.selected!.goals.every((goal) => goal.repId === repId));
+  assert.ok(response.selected!.board.rows.every((row) => !("days" in row) && !("goals" in row)));
+  await assert.rejects(actual.readCompetitions(repActor, contest.id, second.repId, db.firestore, db.time.toDate()),
+    (error: unknown) => Boolean(error && typeof error === "object" && "reason" in error && error.reason === "FORBIDDEN"));
+  const foreignActor = { ...admin, agencyId: "foreign-fixture-agency" };
+  await assert.rejects(actual.readCompetitions(foreignActor, contest.id, undefined, db.firestore, db.time.toDate()));
+  await assert.rejects(actual.mutateCompetition(foreignActor, { action: "SAVE_DRAFT", contestId: "foreign-write", commandId: "foreign-write-attempt",
+    expectedVersion: null, definition: definition() }, db.firestore, db.time.toDate()));
+  assert.deepEqual(db.documents("zpeAgencies/foreign-fixture-agency/competitions"), []);
+});

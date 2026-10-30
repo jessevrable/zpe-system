@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { CompetitionCountStatus, useCompetitionActivity } from "../../competition/activity-client";
 import { useAuthSession } from "../../auth";
 import { resolveAuthenticatedPersonalRepContext } from "../../auth/personal-rep-context";
 import type { User, Rep, UserRepMapping } from "../mvp-setup/types";
@@ -75,6 +76,11 @@ export function AdminActivityClient() {
   const workingCalendar = useWorkingCalendar({ monthKey: month, repId: targetId,
     enabled: Boolean(user && targetId && verifiedTargetId === targetId && !loading) });
   const { status: calendarStatus, snapshot: calendarSnapshot, pending: calendarPending, refresh: refreshCalendar } = workingCalendar;
+  const competitionCounts = useCompetitionActivity({ agencyId: user?.agencyId, userId: user?.id,
+    repId: targetId, ownRepId, monthKey: month, enabled: Boolean(user && targetId),
+    canEditDate: (date) => Boolean(canAmend && targetId && verifiedTargetId === targetId && !loading &&
+      calendarStatus === "ready" && !calendarPending && date <= getTodayDateValue() &&
+      !calendarSnapshot?.availability.some((item) => item.dateKey === date && item.workingHours === 0)) });
   const requestGeneration = useRef(0);
   const historyGuard = useRef<{ marker: string; state: object; url: string } | undefined>(undefined);
   const storageWarning = "Device recovery is unavailable. Keep this page open until the latest change is confirmed saved.";
@@ -190,7 +196,7 @@ export function AdminActivityClient() {
     return () => window.cancelAnimationFrame(frame);
   }, [targetId, loadRows]);
 
-  const pending = Object.keys(drafts).length > 0 || recoveryCollisions.length > 0 || saving || workingCalendar.pending;
+  const pending = Object.keys(drafts).length > 0 || recoveryCollisions.length > 0 || saving || workingCalendar.pending || competitionCounts.hasPending;
   useEffect(() => {
     if (!pending) return;
     const beforeUnload = (event: BeforeUnloadEvent) => { event.preventDefault(); event.returnValue = ""; };
@@ -415,7 +421,7 @@ export function AdminActivityClient() {
     rows, drafts: Object.fromEntries(Object.entries(drafts).map(([date, item]) => [date, item.record.values])),
     saveFailedDateKeys: Object.entries(drafts).filter(([, item]) => item.phase === "failed").map(([date]) => date),
     unconfirmedDateKeys: Object.entries(drafts).filter(([, item]) => item.phase === "uncertain").map(([date]) => date),
-    protectedDateKeys: [...Object.keys(drafts), ...recoveryCollisions.map((record) => record.scope.date)], administrative: true,
+    protectedDateKeys: [...competitionCounts.protectedDates, ...Object.keys(drafts), ...recoveryCollisions.map((record) => record.scope.date)], administrative: true,
     dateEditable: (date) => !recoveryCollisions.some((record) => record.scope.date === date) &&
       ((drafts[date]?.record.operationOrigin ?? activityOperationOrigin(ownRepId, targetId, date, today)) !== "OWN_REP" ||
         (ownRepository.durableStorageStatus.kind === "available" && isActivityDateInsideSelfEditWindow(date, today))),
@@ -423,12 +429,12 @@ export function AdminActivityClient() {
     availability: workingCalendar.snapshot?.availability, holidays: workingCalendar.snapshot?.holidays,
     selectedWorkingDateKeys: workingCalendar.snapshot?.selections.filter((item) => item.selected).map((item) => item.dateKey),
   }), [monthDate, today, targetId, rows, drafts, recoveryCollisions, ready, canAmend, ownRepId,
-    ownRepository.durableStorageStatus.kind, workingCalendar.status, workingCalendar.snapshot]);
+    ownRepository.durableStorageStatus.kind, workingCalendar.status, workingCalendar.snapshot, competitionCounts.protectedDates]);
   const selectedDay = days.find((day) => day.dateKey === selectedDate) ?? days.find((day) => day.dateKey === today) ?? days[0];
   const calendarDay = days.find((day) => day.dateKey === calendarDate);
   const householdDay = days.find((day) => day.dateKey === detailDate);
   const scope = JSON.stringify([user?.agencyId, user?.id, targetId, month]);
-  const hasUncertain = Object.values(drafts).some((draft) => draft.phase === "uncertain");
+  const hasUncertain = Object.values(drafts).some((draft) => draft.phase === "uncertain") || competitionCounts.hasUncertain;
 
   useEffect(() => {
     if (!actionsOpen) return;
@@ -471,6 +477,7 @@ export function AdminActivityClient() {
   }
   function discardAllPending(): boolean {
     if (saving || hasUncertain || recoveryCollisions.length) return false;
+    if (!competitionCounts.discard()) return false;
     try {
       for (const item of Object.values(draftsRef.current)) {
         if (!removeMatchingAdminPending(window.localStorage, item.record)) {
@@ -545,11 +552,12 @@ export function AdminActivityClient() {
       Availability is being verified; editing is paused.
       <button type="button" disabled={workingCalendar.pending} onClick={() => void workingCalendar.refresh()}>Retry workdays</button>
     </p> : null}
+    <CompetitionCountStatus model={competitionCounts} />
     {ready ? viewMode === "table" ? <div className="activity-table-region">
         <ActivityTableView days={days.filter((day) => !isUnusedNonWorkingDay(day, []))}
         onChange={changeField} onNormalizePremium={normalizePremium} onOpenHouseholdDetail={setDetailDate}
         onSelectDay={setSelectedDate} selectedDayKey={selectedDay?.dateKey ?? ""}
-        onChangeAvailability={(date) => openPlanning("availability", [date])} />
+        onChangeAvailability={(date) => openPlanning("availability", [date])} competitionCounts={competitionCounts} onOpenDayDetail={setCalendarDate} />
         <ActivityMonthSummary monthDate={monthDate} repId={targetId} rows={rows}
           status={{ kind: "available", detail: "Selected Rep Activity verified." }} />
       </div> : <>
@@ -615,18 +623,19 @@ export function AdminActivityClient() {
       mode={planning.mode} initialDates={planning.dates} snapshot={workingCalendar.snapshot} ready={workingCalendar.status === "ready"}
       selectedAdminTarget
       canWrite={workingCalendar.canWrite} pending={workingCalendar.pending} error={workingCalendar.error} errorReason={workingCalendar.errorReason}
-      savedActivityDates={rows.map((row) => row.date)} activityBlockedDates={[...Object.keys(drafts), ...recoveryCollisions.map((record) => record.scope.date)]}
+      savedActivityDates={[...rows.map((row) => row.date), ...(competitionCounts.snapshot?.rows.map((row) => row.dateKey) ?? [])]} activityBlockedDates={[...Object.values(competitionCounts.drafts).map((draft) => draft.scope.dateKey), ...Object.keys(drafts), ...recoveryCollisions.map((record) => record.scope.date)]}
       suspended={Boolean(pendingSwitch)} onClose={closePlanning} onSwitchMode={(mode) => openPlanning(mode)}
       onRefresh={() => void workingCalendar.preparePlanning()} onAddWorkingDates={workingCalendar.addWorkingDates}
       onSetAvailability={(dates, hours) => {
-        if (hours === 0 && dates.some((date) => draftsRef.current[date] || recoveryCollisions.some((record) => record.scope.date === date))) return Promise.resolve(false);
+        if (hours === 0 && dates.some((date) => Object.values(competitionCounts.drafts).some((draft) => draft.scope.dateKey === date) || draftsRef.current[date] || recoveryCollisions.some((record) => record.scope.date === date))) return Promise.resolve(false);
         return workingCalendar.setAvailability(dates, hours);
       }} /> : null}
     {calendarDay ? <ActivityCalendarDayDialog day={calendarDay} onChange={changeField} onNormalizePremium={normalizePremium}
+      competitionCounts={competitionCounts}
       onClose={() => setCalendarDate(undefined)} onReviewSave={() => setCalendarDate(undefined)}
       onChangeAvailability={(date) => openPlanning("availability", [date])}
       onSetWorkingDate={(date, selected) => {
-        if (draftsRef.current[date]) { setMessage("Resolve this date's pending Activity before changing its working-day selection."); return; }
+        if (draftsRef.current[date] || Object.values(competitionCounts.drafts).some((draft) => draft.scope.dateKey === date)) { setMessage("Resolve this date's pending Activity before changing its working-day selection."); return; }
         void workingCalendar.setWorkingDate(date, selected);
       }} workingDateDisabled={workingCalendar.status !== "ready"} workingDatePending={workingCalendar.pending}
       saveNeedsReview={pending} saveStatusLabel={saving ? "Saving…" : pending ? "Needs review" : "No pending edits"} /> : null}
@@ -646,7 +655,7 @@ export function AdminActivityClient() {
         "Refresh saved Activity to confirm the earlier save before changing views." : pending ?
           "Save or explicitly discard pending Activity before changing Rep or month." : "Your entries are resolved."}</p>
       {!pending && !workingCalendar.pending ? <button type="button" onClick={() => applyContext(pendingSwitch)}>Continue</button> : null}
-      {!saving && !hasUncertain && Object.keys(drafts).length ? <button type="button"
+      {!saving && !hasUncertain && (Object.keys(drafts).length || competitionCounts.hasPending) ? <button type="button"
         onClick={() => { if (discardAllPending()) applyContext(pendingSwitch); }}>Discard and change view</button> : null}
       <button type="button" onClick={stayInContext}>Stay on Activity</button>
     </section></div> : null}

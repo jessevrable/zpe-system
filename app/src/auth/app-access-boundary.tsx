@@ -43,7 +43,7 @@ export function AppAccessBoundary({ children }: { children: ReactNode }) {
     <main className="auth-protected"><p>Opening Agency Setup for this administrator account.</p></main>
   );
   if (state.kind === "authenticated") {
-    const administrativePage = pathname.startsWith("/agency-setup") ||
+    const administrativePage = pathname.startsWith("/agency-setup") || pathname === "/competition-setup" ||
       pathname === "/goals" && state.context.role === "ADMIN";
     const workspace = administrativePage ? (
       <Fragment key={getAdministrativeWorkspaceKey(state.context)}>{children}</Fragment>

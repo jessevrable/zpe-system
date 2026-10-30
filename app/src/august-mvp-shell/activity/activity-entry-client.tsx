@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
+import { CompetitionCountCell, CompetitionCountDayFields, CompetitionCountHeader, CompetitionCountStatus,
+  navigateCompetitionCountGrid, useCompetitionActivity, type CompetitionActivityModel } from "../../competition/activity-client";
 import { useAuthSession } from "../../auth";
 import { resolveAuthenticatedPersonalRepContext } from "../../auth/personal-rep-context";
 import { useWorkingCalendar } from "../../working-calendar/use-working-calendar";
@@ -807,6 +809,8 @@ export function ActivityTableView({
   onSelectDay,
   selectedDayKey,
   onChangeAvailability,
+  competitionCounts,
+  onOpenDayDetail,
 }: {
   days: readonly ActivityDay[];
   onChange: (dateKey: string, field: ActivityFieldKey, value: string) => void;
@@ -819,10 +823,13 @@ export function ActivityTableView({
   onSelectDay: (dateKey: string) => void;
   selectedDayKey: string;
   onChangeAvailability?: (dateKey: string) => void;
+  competitionCounts?: CompetitionActivityModel;
+  onOpenDayDetail?: (dateKey: string) => void;
 }) {
   function onGridArrow(
     event: KeyboardEvent<HTMLInputElement>, day: ActivityDay, field: ActivityNumericFieldKey,
   ) {
+    if (competitionCounts?.columns.length && navigateCompetitionCountGrid(event)) return;
     if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey ||
         !["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(event.key)) return;
     const key = event.key as "ArrowLeft" | "ArrowRight" | "ArrowUp" | "ArrowDown";
@@ -844,7 +851,8 @@ export function ActivityTableView({
 
   return (
     <ActivityTableFocusBoundary days={days}>
-      <table className="activity-table activity-month-table">
+      <table className={`activity-table activity-month-table${competitionCounts?.columns.length ? " activity-month-table--competition" : ""}`}
+        style={competitionCounts?.columns.length ? { minWidth: `${1100 + competitionCounts.columns.length * 100}px` } : undefined}>
         <thead>
           <tr>
             <th>Date</th>
@@ -859,11 +867,15 @@ export function ActivityTableView({
                   <span>{tableFieldLabels[field.key]}</span>}
               </th>
             ))}
+            {competitionCounts?.columns.map((column) => <th className="activity-competition-count" key={`${column.contest.id}:${column.field.id}`}>
+              <CompetitionCountHeader column={column} /></th>)}
             <th>Details</th>
           </tr>
         </thead>
         <tbody>
           {days.map((day) => {
+            const hasCompetitionDetail = Boolean(onOpenDayDetail && competitionCounts?.snapshot?.contests.some((contest) =>
+              contest.fields.length && day.dateKey >= contest.startDate && day.dateKey <= contest.endDate));
             const issueMap = getFieldIssueMap(
               day.dirtyState.dirty && !day.validation.valid ? day.validation.issues : [],
             );
@@ -889,8 +901,8 @@ export function ActivityTableView({
                     id={getActivityFieldTargetId(day.repDateKey, "date")}
                     aria-describedby={issueMap.date ? getActivityFieldIssueId(day.repDateKey, "date") : undefined}
                     className="activity-date-button"
-                    onClick={() => onSelectDay(day.dateKey)}
-                    tabIndex={-1}
+                    onClick={() => { onSelectDay(day.dateKey); if (hasCompetitionDetail) onOpenDayDetail?.(day.dateKey); }}
+                    tabIndex={hasCompetitionDetail ? 0 : -1}
                     title={day.holidayName}
                     type="button"
                   >
@@ -949,6 +961,8 @@ export function ActivityTableView({
                     </td>
                   );
                 })}
+                {competitionCounts?.columns.map((column) => <td className="activity-competition-count" key={`${column.contest.id}:${column.field.id}`}>
+                  <CompetitionCountCell model={competitionCounts} column={column} dateKey={day.dateKey} editable={day.isEditable} /></td>)}
                 <td>
                   <ActivityDetailsCell
                     day={day}
@@ -1101,7 +1115,7 @@ function WorkingDateControl({ day, disabled, pending, onSetWorkingDate }: {
   </span>;
 }
 
-export function ActivityCalendarDayDialog({ day, onChange, onClose, onNormalizePremium, onReviewSave, saveNeedsReview, saveStatusLabel,
+export function ActivityCalendarDayDialog({ day, onChange, onClose, onNormalizePremium, onReviewSave, saveNeedsReview, saveStatusLabel, competitionCounts,
   onSetWorkingDate, onChangeAvailability, workingDateDisabled = true, workingDatePending = false }: {
   day: ActivityDay;
   onChange: (dateKey: string, field: ActivityFieldKey, value: string) => void;
@@ -1114,6 +1128,7 @@ export function ActivityCalendarDayDialog({ day, onChange, onClose, onNormalizeP
   onChangeAvailability?: (dateKey: string) => void;
   workingDateDisabled?: boolean;
   workingDatePending?: boolean;
+  competitionCounts?: CompetitionActivityModel;
 }) {
   const dialog = useRef<HTMLElement>(null);
   useEffect(() => {
@@ -1174,6 +1189,7 @@ export function ActivityCalendarDayDialog({ day, onChange, onClose, onNormalizeP
             {issues.householdDetail ? <small className="activity-calendar-dialog__error" id={getActivityFieldIssueId(day.repDateKey, "householdDetail")}>{issues.householdDetail}</small> : null}
           </label>
         ) : null}
+        {competitionCounts ? <CompetitionCountDayFields model={competitionCounts} dateKey={day.dateKey} editable={day.isEditable} /> : null}
         <div className="activity-calendar-dialog__footer">
           <span role="status">{saveStatusLabel}</span>
           {onSetWorkingDate ? <WorkingDateControl day={day} disabled={workingDateDisabled}
@@ -1650,6 +1666,12 @@ export function ActivityEntryClient() {
   const workingCalendar = useWorkingCalendar({ monthKey: selectedMonthKey,
     enabled: PRODUCTION_ACTIVITY_TRUTH_MODE && Boolean(currentRepId) });
   const calendarReady = !PRODUCTION_ACTIVITY_TRUTH_MODE || workingCalendar.status === "ready";
+  const competitionCounts = useCompetitionActivity({ agencyId: authenticatedContext?.agencyId,
+    userId: authenticatedContext?.userId, repId: currentRepId, ownRepId: currentRepId, monthKey: selectedMonthKey,
+    enabled: PRODUCTION_ACTIVITY_TRUTH_MODE && Boolean(authenticatedContext && currentRepId),
+    canEditDate: (date) => calendarReady && !workingCalendar.pending && durableStorageStatus.kind === "available" && !refreshing &&
+      isActivityDateInsideSelfEditWindow(date, todayDate) && date <= todayDate &&
+      !workingCalendar.snapshot?.availability.some((item) => item.dateKey === date && item.workingHours === 0) });
   const currentRepRows = useMemo(
     () => (currentRepId ? listActivityRowsForRep(currentRepId) : []),
     [currentRepId, listActivityRowsForRep],
@@ -1774,7 +1796,7 @@ export function ActivityEntryClient() {
             holidays: workingCalendar.snapshot?.holidays,
             availability: workingCalendar.snapshot?.availability,
             selectedWorkingDateKeys: workingCalendar.snapshot?.selections.filter((item) => item.selected).map((item) => item.dateKey),
-            protectedDateKeys: [...conflictedDateKeys, ...workingCalendar.pendingDates, ...(workingCalendar.pendingDate ? [workingCalendar.pendingDate] : [])],
+            protectedDateKeys: [...competitionCounts.protectedDates, ...conflictedDateKeys, ...workingCalendar.pendingDates, ...(workingCalendar.pendingDate ? [workingCalendar.pendingDate] : [])],
             calendarAvailable: calendarReady,
             monthDate: selectedMonth,
             readAvailable: !PRODUCTION_ACTIVITY_TRUTH_MODE ||
@@ -1787,7 +1809,7 @@ export function ActivityEntryClient() {
           })
         : [],
     [currentRepId, currentRepRows, drafts, draftOrigins, durableStorageStatus.kind, refreshing, saveFailedDateKeys, unconfirmedDateKeys, selectedMonth, todayDate,
-      workingCalendar.snapshot, workingCalendar.pendingDate, workingCalendar.pendingDates, conflictedDateKeys, calendarReady],
+      workingCalendar.snapshot, workingCalendar.pendingDate, workingCalendar.pendingDates, conflictedDateKeys, calendarReady, competitionCounts.protectedDates],
   );
   const visibleTableDays = days.filter((day) => !isUnusedNonWorkingDay(day, revealedWeekendDateKeys));
   const selectableMonths = [...new Set([
@@ -1844,7 +1866,7 @@ export function ActivityEntryClient() {
     (durableStorageStatus.kind === "protected" && durableStorageStatus.reason === "WRITE_OUTCOME_UNCONFIRMED");
   const recoveryCleanupNeeded = !!confirmedRecoveryCleanup && confirmedRecoveryCleanup.scopeKey === recoveryScopeKey &&
     Object.keys(confirmedRecoveryCleanup.drafts).length > 0;
-  const departureNeeded = changedDays.length > 0 || saveOutcomeUnconfirmed || saving || refreshing || recoveryCleanupNeeded;
+  const departureNeeded = changedDays.length > 0 || saveOutcomeUnconfirmed || saving || refreshing || recoveryCleanupNeeded || competitionCounts.hasPending;
   useEffect(() => {
     function requestDeparture(event: Event) {
       if (!departureNeeded || allowDepartureRef.current) return;
@@ -1902,6 +1924,7 @@ export function ActivityEntryClient() {
   }, [departureNeeded]);
 
   async function continueDeparture() {
+    if (competitionCounts.hasPending) return;
     const action = pendingDeparture;
     if (!action) return;
     allowDepartureRef.current = true;
@@ -2492,6 +2515,9 @@ export function ActivityEntryClient() {
             id="activity-month-select"
             onChange={(event) => {
               const month = event.target.value;
+              if (competitionCounts.hasPending) {
+                setSaveMessage({ tone: "warning", text: "Save, confirm or discard pending competition counts before changing month." }); return;
+              }
               setSelectedMonthKey(month);
               setSelectedDayKey(month === todayDate.slice(0, 7) ? todayDate : `${month}-01`);
               setHouseholdDetailDayKey(undefined);
@@ -2556,6 +2582,7 @@ export function ActivityEntryClient() {
             onClick={() => void workingCalendar.refresh()} type="button">Retry workdays</button> : null}
         </p> : null}
       {!days.some((day) => day.isEditable) ? <p className="activity-edit-window-note" role="note">This month is read-only.</p> : null}
+      <CompetitionCountStatus model={competitionCounts} />
       {viewMode === "table" ? (
         <div className="activity-table-region">
           <ActivityTableView
@@ -2566,6 +2593,8 @@ export function ActivityEntryClient() {
             onSelectDay={setSelectedDayKey}
             selectedDayKey={selectedDay.dateKey}
             onChangeAvailability={(date) => openPlanningDialog("availability", [date])}
+            competitionCounts={competitionCounts}
+            onOpenDayDetail={openCalendarDay}
           />
           <ActivityMonthSummary monthDate={selectedMonth} repId={currentRepId} rows={currentRepRows} status={durableStorageStatus} />
         </div>
@@ -2676,8 +2705,8 @@ export function ActivityEntryClient() {
         key={JSON.stringify([planningDialog.scope, planningDialog.mode])} mode={planningDialog.mode}
         snapshot={workingCalendar.snapshot} ready={workingCalendar.status === "ready"} canWrite={workingCalendar.canWrite}
         initialDates={planningDialog.dates}
-        activityBlockedDates={[...changedDays.map((day) => day.dateKey), ...unconfirmedDateKeys, ...conflictedDateKeys]}
-        savedActivityDates={currentRepRows.map((row) => row.date)}
+        activityBlockedDates={[...Object.values(competitionCounts.drafts).map((draft) => draft.scope.dateKey), ...changedDays.map((day) => day.dateKey), ...unconfirmedDateKeys, ...conflictedDateKeys]}
+        savedActivityDates={[...currentRepRows.map((row) => row.date), ...(competitionCounts.snapshot?.rows.map((row) => row.dateKey) ?? [])]}
         pending={workingCalendar.pending} error={workingCalendar.error} errorReason={workingCalendar.errorReason}
         suspended={Boolean(pendingDeparture)} onClose={closePlanningDialog} onSwitchMode={openPlanningDialog}
         onRefresh={() => void workingCalendar.preparePlanning()} onAddWorkingDates={workingCalendar.addWorkingDates}
@@ -2690,7 +2719,8 @@ export function ActivityEntryClient() {
           onNormalizePremium={normalizePremiumField} onReviewSave={() => {
             setCalendarDialogDayKey(undefined);
             window.requestAnimationFrame(openSaveReview);
-          }} saveNeedsReview={Boolean(saveNeedsReview)} saveStatusLabel={saveStatusLabel}
+          }} saveNeedsReview={Boolean(saveNeedsReview) || competitionCounts.hasPending} saveStatusLabel={competitionCounts.hasPending ? "Competition counts pending" : saveStatusLabel}
+          competitionCounts={competitionCounts}
           onChangeAvailability={(date) => openPlanningDialog("availability", [date])}
           onSetWorkingDate={PRODUCTION_ACTIVITY_TRUTH_MODE ?
             (dateKey, selected) => void setWorkingDateSelection(dateKey, selected) : undefined}
@@ -2712,7 +2742,7 @@ export function ActivityEntryClient() {
             <div className="activity-detail-modal__heading">
               <div>
                 <h3 id="activity-leave-title">Leave Activity?</h3>
-                <p>{saving || refreshing
+                <p>{competitionCounts.hasPending ? "Competition counts are not confirmed saved. Resolve them before leaving." : saving || refreshing
                   ? "Wait for the current request to finish before leaving."
                   : saveOutcomeUnconfirmed
                     ? "A save has not been confirmed. Refresh saved Activity here before deciding what to do with your draft."
@@ -2725,13 +2755,14 @@ export function ActivityEntryClient() {
             </div>
             {saveMessage?.tone === "warning" ? <p role="alert">{saveMessage.text}</p> : null}
             <div className="activity-detail-modal__actions">
+              {competitionCounts.hasPending ? <button className="activity-secondary-button" type="button" onClick={stayOnActivity}>Review competition counts</button> : null}
               {recoveryCleanupNeeded ? <button className="activity-secondary-button" disabled={saving || refreshing}
                 onClick={retryConfirmedRecoveryCleanup} type="button">
                 Retry device cleanup
               </button> : null}
               {changedDays.length > 0 ? (
                 <button className="august-button august-button--primary"
-                  disabled={saving || refreshing || saveOutcomeUnconfirmed || conflictedDateKeys.length > 0 ||
+                  disabled={saving || refreshing || saveOutcomeUnconfirmed || competitionCounts.hasPending || conflictedDateKeys.length > 0 ||
                     (PRODUCTION_ACTIVITY_TRUTH_MODE && durableStorageStatus.kind !== "available")}
                   onClick={() => void saveChangedDays().then((saved) => { if (saved) void continueDeparture(); })}
                   type="button">Save and leave</button>

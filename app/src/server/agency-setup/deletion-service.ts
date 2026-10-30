@@ -1,4 +1,5 @@
 import "server-only";
+import { competitionHistoryDeletionBlocker } from "../competition/journal";
 
 import { createCipheriv, createDecipheriv, createHash, randomBytes } from "node:crypto";
 import {
@@ -403,6 +404,8 @@ export class FirestoreAgencySetupDeletionService {
     if (targetSnapshot.data()?.hasOperationalActivity === true) addBlocker(blockers, "OPERATIONAL_HISTORY");
     else if (targetSnapshot.data()?.hasOperationalActivity !== undefined &&
       targetSnapshot.data()?.hasOperationalActivity !== false) addBlocker(blockers, "SETUP_DEPENDENCY_CONFLICT");
+    const userCompetitionHistory = competitionHistoryDeletionBlocker(targetSnapshot.data()?.hasCompetitionHistory);
+    if (userCompetitionHistory) addBlocker(blockers, userCompetitionHistory);
     if (targetSnapshot.data()?.hasAdministrativeHistory === true) addBlocker(blockers, "ACTOR_HISTORY");
     else if (targetSnapshot.data()?.hasAdministrativeHistory !== undefined &&
       targetSnapshot.data()?.hasAdministrativeHistory !== false) addBlocker(blockers, "SETUP_DEPENDENCY_CONFLICT");
@@ -618,6 +621,8 @@ export class FirestoreAgencySetupDeletionService {
       else if (repData?.hasOperationalActivity !== undefined && repData?.hasOperationalActivity !== false) {
         addBlocker(blockers, "SETUP_DEPENDENCY_CONFLICT");
       }
+      const repCompetitionHistory = competitionHistoryDeletionBlocker(repData?.hasCompetitionHistory);
+      if (repCompetitionHistory) addBlocker(blockers, repCompetitionHistory);
     } else if (userMappings.length || mappingUsers.length || authorizedMappingUsers.length) {
       addBlocker(blockers, "SHARED_REP");
     }

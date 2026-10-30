@@ -1,4 +1,5 @@
 import "server-only";
+import { appendCompetitionJournal } from "../competition/journal";
 import { randomUUID } from "node:crypto";
 import { FieldPath, Timestamp, type DocumentData, type Firestore, type Transaction } from "firebase-admin/firestore";
 import { getAgencyCalendarDate, isCalendarDateKey } from "../../august-mvp-shell/activity/agency-calendar";
@@ -293,6 +294,9 @@ export async function writeAgencyPerformance(actor: AgencySetupActor, command: P
         active: command.action === "HOLIDAY_SAVE", version: (prior?.version ?? 0) + 1 };
       tx.set(ref, { ...after, agencyId: actor.agencyId });
       audit(tx, db, actor, "HOLIDAY", command.date, command.date.slice(0, 4), prior ?? null, after);
+      appendCompetitionJournal(tx, db, { kind: "HOLIDAY", agencyId: actor.agencyId, dateKey: command.date,
+        entityKey: ref.path, value: { ...after, agencyId: actor.agencyId }, actorUserId: actor.userId,
+        sourceVersion: after.version });
       return after;
     }
     const stream = command.stream;

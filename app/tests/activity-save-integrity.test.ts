@@ -414,6 +414,15 @@ test("actual Activity routes preserve opaque REP and explicit Admin own identiti
       assert.equal(payload.row.actingUser.userId, fixture(suffix).user.id);
       assert.equal(store.identityData.get(`zpeOperationalUsers/${fixture(suffix).user.id}`)?.hasOperationalActivity, true);
       assert.equal(store.identityData.get(`zpeOperationalReps/${fixture(suffix).rep.id}`)?.hasOperationalActivity, true);
+      const journalForRep = () => [...store.identityData].filter(([path, data]) =>
+        path.startsWith("zpeAgencies/agency-fixture/competitionInputJournal/") && data.repId === fixture(suffix).rep.id);
+      const recorded = journalForRep();
+      assert.equal(recorded.length, 1);
+      assert.equal(recorded[0][1].kind, "ACTIVITY");
+      assert.equal(recorded[0][1].actorUserId, fixture(suffix).user.id);
+      assert.deepEqual((recorded[0][1].value as Data).values, payload.row.values);
+      assert.equal((await send(suffix)).status, 200, "lost acknowledgement can replay the original receipt");
+      assert.equal(journalForRep().length, 1, "receipt replay cannot append another scoring contribution");
     }
     assert.equal(network.mock.callCount(), 0);
     allowSyntheticRead = true;

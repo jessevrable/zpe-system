@@ -10,6 +10,8 @@ import { GoalsAccessPanel } from "./goals";
 import { mvpSetupSurfaceSections, type MvpSetupSurfaceCard } from "./mvp-setup";
 import { SurfaceBrand, SurfaceNavigation } from "./shell-navigation";
 import { RepStatsPanel } from "./stats";
+import { CompetitionPanel } from "../competition/competition-client";
+import "../competition/activity-counts.css";
 
 const toneClassNames: Record<CardTone, string> = {
   info: "august-card--info",
@@ -203,7 +205,7 @@ export function AugustMvpSurfacePage({ surfaceId }: AugustMvpSurfacePageProps) {
             <RepStatsPanel />
           </ProtectedPersonalAccess>
         ) : surfaceId === "leaderboard" ? (
-          <UnavailableDataSection id="leaderboard" title="Standings unavailable" body="Competition standings are not available yet." />
+          <CompetitionPanel />
         ) : surfaceId === "operatingOverview" ? (
           <UnavailableDataSection id="operating-overview" title="Operating figures unavailable" body="Operating figures are not available yet." />
         ) : (

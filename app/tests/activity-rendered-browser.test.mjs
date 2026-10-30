@@ -1349,7 +1349,10 @@ test("mounted personal and shared pages keep their source states and fit desktop
     await waitFor(evaluate, `document.querySelector("h1")?.textContent === ${JSON.stringify(title)}`, `${title} mount`);
     const content = await evaluate('document.body.innerText');
     assert.doesNotMatch(content, /Firestore slice|Local preview|August MVP|preview-only|disconnected reports/i);
-    if (surfaceId === "leaderboard") assert.match(content, /Standings unavailable/);
+    if (surfaceId === "leaderboard") {
+      await waitFor(evaluate, 'document.body.innerText.includes("No active competition")', "honest empty competition read");
+      assert.match(await evaluate('document.body.innerText'), /No active competition/);
+    }
     if (surfaceId === "operatingOverview") assert.match(content, /Operating figures unavailable/);
     for (const width of [1440, 390]) {
       await cdp("Emulation.setDeviceMetricsOverride", { width, height: 900, deviceScaleFactor: 1, mobile: width < 600 });
@@ -2400,6 +2403,13 @@ const calendarBoundary = String.raw`
   const json=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{'content-type':'application/json'}});
   const fetchCalendar=async(input,init={})=>{
     const url=new URL(String(input),location.href);
+    if(url.pathname==='/api/competitions'||url.pathname==='/api/competitions/activity'){
+      const qa=window.__qa||{},monthKey=url.searchParams.get('monthKey'),repId=url.searchParams.get('repId')||qa.repId||'qa-rep';
+      const agencyId=qa.adminMode?'agency-one':'qa-agency',userId=qa.adminMode?(qa.userId||'admin-one'):'qa-user';
+      if(init.method&&init.method!=='GET')return json({ok:false,reason:'INVALID',message:'No competition mutation is used in this Activity fixture'},400);
+      return json({ok:true,snapshot:url.pathname.endsWith('/activity')?{agencyId,userId,repId,monthKey,today:today(),firstEditableDay:today(),isAdmin:!!qa.adminMode,contests:[],rows:[]}:
+        {agencyId,userId,ownRepId:qa.adminMode&&!qa.adminPersonal?null:repId,isAdmin:!!qa.adminMode,today:today(),eligibleReps:[],contests:[],selected:null}});
+    }
     if(url.pathname!=='/api/august-mvp/working-calendar')return otherFetch(input,init);
     const qa=window.__qa||{};const repId=url.searchParams.get('repId')||qa.repId||'qa-rep';
     const userId=qa.adminMode?(qa.userId||'admin-one'):'qa-user';const agencyId=qa.adminMode?'agency-one':'qa-agency';

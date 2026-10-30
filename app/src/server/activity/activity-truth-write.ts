@@ -14,6 +14,7 @@ import { isCalendarDateKey } from "../../august-mvp-shell/activity/agency-calend
 import { AGENCY_SETUP_COLLECTIONS, canonicalizeApprovedEmail, isCompatibleRoleTemplateVersion } from "../agency-setup/domain";
 import { DELETED_EMAIL_CUTOFFS, DELETED_PROVIDER_CUTOFFS, DELETED_REP_IDS, deletedEmailCutoffDocumentId, deletedProviderCutoffDocumentId } from "../agency-setup/deletion-guard";
 import { parseStoredCalendarAvailability, WORKING_CALENDAR_COLLECTIONS } from "../working-calendar/domain";
+import { appendCompetitionJournal } from "../competition/journal";
 
 type FirestoreValue = { stringValue: string } | { integerValue: string } | { booleanValue: boolean };
 type FirestoreDocument = { fields?: Record<string, FirestoreValue> };
@@ -536,6 +537,11 @@ export async function persistActivityTruthWrite({
     }
     transaction.set(rowRef, storedData(rowToDocument(row)));
     transaction.set(store.doc(tracePath(trace.id)), storedData(traceToDocument(trace)));
+    if (identity.kind === "PRODUCTION") appendCompetitionJournal(transaction, store, {
+      kind: "ACTIVITY", agencyId: identity.agencyId, repId: currentOwnerRep.id,
+      dateKey: row.date, entityKey: rowRef.path, value: row as unknown as Record<string, unknown>,
+      actorUserId: currentActor.id, sourceVersion: row.editCount,
+    });
     return { row, trace };
   });
 }
@@ -658,6 +664,9 @@ export async function persistAdminActivityAmendment({
     };
     transaction.set(rowRef, storedData(rowToDocument(row)));
     transaction.set(rowRef.collection("activityTrace").doc(trace.id), storedData(traceToDocument(trace)));
+    appendCompetitionJournal(transaction, store, { kind: "ACTIVITY", agencyId: actor.agencyId,
+      repId: targetRepId, dateKey: row.date, entityKey: rowRef.path,
+      value: row as unknown as Record<string, unknown>, actorUserId: actor.userId, sourceVersion: row.editCount });
     return { row, trace };
   });
 }
@@ -779,6 +788,9 @@ export async function persistAdminActivityCreation({
     if (ownerUserRef) transaction.update(ownerUserRef, { hasOperationalActivity: true });
     transaction.set(rowRef, storedData(rowToDocument(row)));
     transaction.set(rowRef.collection("activityTrace").doc(trace.id), storedData(traceToDocument(trace)));
+    appendCompetitionJournal(transaction, store, { kind: "ACTIVITY", agencyId: actor.agencyId,
+      repId: targetRepId, dateKey: row.date, entityKey: rowRef.path,
+      value: row as unknown as Record<string, unknown>, actorUserId: actor.userId, sourceVersion: row.editCount });
     return { row, trace };
   });
 }

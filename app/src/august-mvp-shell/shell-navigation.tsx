@@ -49,7 +49,9 @@ export function SurfaceBrand({ onNavigate }: { onNavigate?: NavigationHandler } 
   );
 }
 
-export function SurfaceNavigation({ activeId, onNavigate }: { activeId: SurfaceId; onNavigate?: NavigationHandler }) {
+export function SurfaceNavigation({ activeId, onNavigate, setupActive = false, suppressActive = false }: {
+  activeId: SurfaceId; onNavigate?: NavigationHandler; setupActive?: boolean; suppressActive?: boolean;
+}) {
   const { state } = useAuthSession();
   const [setupOpen, setSetupOpen] = useState(false);
   const setupDismissedRef = useRef(false);
@@ -91,7 +93,7 @@ export function SurfaceNavigation({ activeId, onNavigate }: { activeId: SurfaceI
               }
             }}>
             <button aria-controls="agency-setup-menu" aria-expanded={setupOpen}
-              aria-current={activeId === "agencySetup" ? "page" : undefined}
+              aria-current={!suppressActive && (setupActive || activeId === "agencySetup") ? "page" : undefined}
               className="august-nav__link august-setup-menu__trigger" type="button"
               onClick={() => {
                 pointerIntentRef.current = false; setupDismissedRef.current = false;
@@ -102,6 +104,7 @@ export function SurfaceNavigation({ activeId, onNavigate }: { activeId: SurfaceI
                 { label: "People", href: "/agency-setup" },
                 { label: "Positions & goals", href: "/agency-setup/positions" },
                 { label: "Agency settings", href: "/agency-setup/settings" },
+                ...(state.context.capabilities.includes("VIEW_COMPETITION_SETUP") ? [{ label: "Competition Setup", href: "/competition-setup" }] : []),
               ].map((link) => (
                 <GuardedLink className="august-setup-menu__item" href={link.href} key={link.href}
                   onNavigate={onNavigate}>{link.label}</GuardedLink>
@@ -110,7 +113,7 @@ export function SurfaceNavigation({ activeId, onNavigate }: { activeId: SurfaceI
           </div>
         ) : (
         <GuardedLink
-          aria-current={item.id === activeId ? "page" : undefined}
+          aria-current={!suppressActive && !setupActive && item.id === activeId ? "page" : undefined}
           className="august-nav__link"
           data-nav-item={item.id}
           href={item.href}

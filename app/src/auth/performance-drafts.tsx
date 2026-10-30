@@ -3,7 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useAuthSession } from "../auth";
 
-export type PerformanceDraftKind = "positions" | "settings" | "reports" | "person-goals";
+export type PerformanceDraftKind = "positions" | "settings" | "reports" | "person-goals" | "competitions";
 
 type DraftEntry = {
   actor: string;
@@ -25,6 +25,7 @@ type DraftStore = {
 const DraftContext = createContext<DraftStore | null>(null);
 export const clearPerformanceDraftsEvent = "zpe:performance-drafts-clear";
 const permissions: Record<PerformanceDraftKind, readonly string[]> = {
+  competitions: ["MANAGE_COMPETITION_SETUP"],
   "person-goals": ["EDIT_OFFICIAL_REP_GOALS", "ASSIGN_PERFORMANCE_POSITION_TO_REP"],
   positions: ["MANAGE_PERFORMANCE_POSITIONS"],
   settings: ["MANAGE_AGENCY_GOALS"],
