@@ -1602,6 +1602,17 @@ export function ActivityEntryClient() {
   const protectedTodayFocusRequest = useRef(-1);
   const protectedTodayFocusScope = useRef("");
   const [todayFocusRequest, setTodayFocusRequest] = useState(0);
+  const navigationGeneration = useRef(0);
+  const navigationContext = useRef({ month: selectedMonthKey, todayMonth: todayDate.slice(0, 7),
+    pendingCounts: false, request: todayFocusRequest, scope: "" });
+  const queueNavigationFrame = useCallback((apply: () => void) => {
+    const generation = navigationGeneration.current;
+    let cancelled = false;
+    const frame = window.requestAnimationFrame(function activityNavigationFrame() {
+      if (!cancelled && generation === navigationGeneration.current) apply();
+    });
+    return () => { cancelled = true; window.cancelAnimationFrame(frame); };
+  }, []);
   const [selectedDayKey, setSelectedDayKey] = useState(todayDate);
   const [revealedWeekendDateKeys, setRevealedWeekendDateKeys] = useState<readonly string[]>([]);
   const [planningDialog, setPlanningDialog] = useState<{ mode: CalendarPlanningMode; scope: string; dates?: string[] } | null>(null);
@@ -1636,6 +1647,25 @@ export function ActivityEntryClient() {
   const [householdDetailDayKey, setHouseholdDetailDayKey] = useState<string | undefined>();
   const [reviewed, setReviewed] = useState(false);
   const [saveMessage, setSaveMessage] = useState<SaveMessage | undefined>();
+  const refusePendingMonthChange = useCallback((month: string) => {
+    const context = navigationContext.current;
+    if (!context.pendingCounts || context.month === month) return false;
+    setSaveMessage({ tone: "warning", text: "Save, confirm or discard pending competition counts before changing month." });
+    return true;
+  }, []);
+  const refusePendingTodayMonthChange = useCallback(() => {
+    const context = navigationContext.current;
+    if (!refusePendingMonthChange(context.todayMonth)) return false;
+    navigationGeneration.current += 1;
+    handledTodayFocusRequest.current = context.request;
+    handledTodayFocusScope.current = context.scope;
+    return true;
+  }, [refusePendingMonthChange]);
+  const requestTodayFocus = useCallback(() => {
+    if (refusePendingTodayMonthChange()) return;
+    navigationGeneration.current += 1;
+    setTodayFocusRequest((count) => count + 1);
+  }, [refusePendingTodayMonthChange]);
   const [saveFailedDateKeys, setSaveFailedDateKeys] = useState<readonly string[]>([]);
   const [unconfirmedDateKeys, setUnconfirmedDateKeys] = useState<readonly string[]>([]);
   const [conflictedDateKeys, setConflictedDateKeys] = useState<readonly string[]>([]);
@@ -1773,20 +1803,20 @@ export function ActivityEntryClient() {
   useEffect(() => {
     const priorToday = previousTodayDate.current;
     if (priorToday === todayDate) return;
-    const pendingPriorMonthDraft = Object.keys(drafts).some((key) =>
+    const pendingPriorMonthDraft = (competitionCounts.hasPending && selectedMonthKey === priorToday.slice(0, 7)) || Object.keys(drafts).some((key) =>
       key.startsWith(`${priorToday.slice(0, 7)}-`) && getDirtyFields(drafts[key],
         draftOrigins[key]?.baseline ?? getInitialFormValues(currentRepRows.find((row) => row.date === key), key)).length > 0);
     const selection = getActivityRolloverSelection({
       previousToday: priorToday, today: todayDate, selectedMonthKey, selectedDayKey,
       pendingPriorMonthDraft,
     });
-    const frame = window.requestAnimationFrame(() => {
+    return queueNavigationFrame(() => {
       previousTodayDate.current = todayDate;
+      if (selection.monthKey !== selectedMonthKey && refusePendingMonthChange(selection.monthKey)) return;
       if (selection.monthKey !== selectedMonthKey) setSelectedMonthKey(selection.monthKey);
       if (selection.dayKey !== selectedDayKey) setSelectedDayKey(selection.dayKey);
     });
-    return () => window.cancelAnimationFrame(frame);
-  }, [todayDate, selectedMonthKey, selectedDayKey, drafts, draftOrigins, currentRepRows]);
+  }, [todayDate, selectedMonthKey, selectedDayKey, drafts, draftOrigins, currentRepRows, queueNavigationFrame, competitionCounts.hasPending, refusePendingMonthChange]);
   const days = useMemo(
     () =>
       currentRepId
@@ -1962,6 +1992,16 @@ export function ActivityEntryClient() {
     ? getActivityRepositorySessionKey(authSession.state)
     : JSON.stringify(["preview", currentRepId]);
   const activityScopeKey = JSON.stringify([focusScopeKey, currentRepId]);
+  useLayoutEffect(() => { navigationGeneration.current += 1; }, [focusScopeKey, currentRepId]);
+  useLayoutEffect(() => {
+    navigationContext.current = { month: selectedMonthKey, todayMonth: todayDate.slice(0, 7),
+      pendingCounts: competitionCounts.hasPending, request: todayFocusRequest, scope: focusScopeKey };
+  }, [selectedMonthKey, todayDate, competitionCounts.hasPending, todayFocusRequest, focusScopeKey]);
+  function consumeTodayNavigation() {
+    navigationGeneration.current += 1;
+    handledTodayFocusRequest.current = todayFocusRequest;
+    handledTodayFocusScope.current = focusScopeKey;
+  }
   const addInteractionKey = JSON.stringify([activityScopeKey, selectedMonthKey, selectedDayKey, viewMode]);
   const addInteraction = useRef(addInteractionKey);
   useLayoutEffect(() => { addInteraction.current = addInteractionKey; }, [addInteractionKey]);
@@ -1987,10 +2027,9 @@ export function ActivityEntryClient() {
     });
   }, [pendingDeparture, calendarDialogDayKey, actionsOpen, householdDetailDayKey, activityScopeKey]);
   useEffect(() => {
-    const requestFocus = () => setTodayFocusRequest((count) => count + 1);
-    window.addEventListener(activityFocusTodayEvent, requestFocus);
-    return () => window.removeEventListener(activityFocusTodayEvent, requestFocus);
-  }, []);
+    window.addEventListener(activityFocusTodayEvent, requestTodayFocus);
+    return () => window.removeEventListener(activityFocusTodayEvent, requestTodayFocus);
+  }, [requestTodayFocus]);
   useEffect(() => {
     const requestedByUrl = new URLSearchParams(window.location.search).get("focus") === "today";
     if (PRODUCTION_ACTIVITY_TRUTH_MODE && workingCalendar.status === "loading") return;
@@ -2013,25 +2052,27 @@ export function ActivityEntryClient() {
     };
     if (preserveInitialEditor()) return;
     if (viewMode !== "table") {
-      const frame = window.requestAnimationFrame(() => {
+      return queueNavigationFrame(() => {
+        if (refusePendingTodayMonthChange()) return;
         setCalendarDialogDayKey(undefined);
         setHouseholdDetailDayKey(undefined);
         setActionsOpen(false);
         setViewMode("table");
       });
-      return () => window.cancelAnimationFrame(frame);
     }
     const todayMonth = todayDate.slice(0, 7);
     if (selectedMonthKey !== todayMonth) {
-      const frame = window.requestAnimationFrame(() => {
+      if (refusePendingTodayMonthChange()) return;
+      return queueNavigationFrame(() => {
+        if (refusePendingTodayMonthChange()) return;
         setSelectedMonthKey(todayMonth);
         setSelectedDayKey(todayDate);
       });
-      return () => window.cancelAnimationFrame(frame);
     }
     const todayDay = days.find((day) => day.dateKey === todayDate);
     if (!todayDay) return;
-    const frame = window.requestAnimationFrame(() => {
+    return queueNavigationFrame(() => {
+      if (refusePendingTodayMonthChange()) return;
       if (preserveInitialEditor()) return;
       const focusKind = getTodayEntryFocusKind(todayDay, revealedWeekendDateKeys);
       const calls = document.getElementById(getActivityFieldTargetId(todayDay.repDateKey, "calls"));
@@ -2060,8 +2101,7 @@ export function ActivityEntryClient() {
         handledTodayFocusScope.current = focusScopeKey;
       }
     });
-    return () => window.cancelAnimationFrame(frame);
-  }, [currentRepId, selectedMonthKey, todayDate, viewMode, days, revealedWeekendDateKeys, durableStorageStatus.kind, refreshing, todayFocusRequest, focusScopeKey, workingCalendar.status]);
+  }, [currentRepId, selectedMonthKey, todayDate, viewMode, days, revealedWeekendDateKeys, durableStorageStatus.kind, refreshing, todayFocusRequest, focusScopeKey, workingCalendar.status, queueNavigationFrame, refusePendingTodayMonthChange, competitionCounts.hasPending]);
   useEffect(() => {
     if (!pendingFocus || consumedFocus.current === pendingFocus) return;
     const focusState = getActivityFieldFocusState(pendingFocus, {
@@ -2083,6 +2123,8 @@ export function ActivityEntryClient() {
     const target = getActivityFieldNavigationTarget({
       repDateKey: day.repDateKey, dateKey, field, editable: day.isEditable,
     });
+    if (refusePendingMonthChange(dateKey.slice(0, 7))) return;
+    consumeTodayNavigation();
     setSelectedDayKey(dateKey);
     setSelectedMonthKey(dateKey.slice(0, 7));
     setViewMode(target.viewMode);
@@ -2515,9 +2557,8 @@ export function ActivityEntryClient() {
             id="activity-month-select"
             onChange={(event) => {
               const month = event.target.value;
-              if (competitionCounts.hasPending) {
-                setSaveMessage({ tone: "warning", text: "Save, confirm or discard pending competition counts before changing month." }); return;
-              }
+              if (refusePendingMonthChange(month)) return;
+              consumeTodayNavigation();
               setSelectedMonthKey(month);
               setSelectedDayKey(month === todayDate.slice(0, 7) ? todayDate : `${month}-01`);
               setHouseholdDetailDayKey(undefined);
@@ -2552,7 +2593,7 @@ export function ActivityEntryClient() {
             Calendar
           </button>
         </div>
-        <button className="activity-secondary-button" onClick={() => setTodayFocusRequest((count) => count + 1)} type="button">Today</button>
+        <button className="activity-secondary-button" onClick={requestTodayFocus} type="button">Today</button>
         <div className={`activity-save-dock${saveNeedsReview ? " activity-save-dock--warning" : ""}`}>
           <span aria-atomic="true" aria-live="polite" role="status">{saveStatusLabel}</span>
           {saveNeedsReview ? <button onClick={openSaveReview} type="button">Review</button> : null}

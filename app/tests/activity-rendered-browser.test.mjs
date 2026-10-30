@@ -1033,6 +1033,46 @@ test("an unknown initial calendar protects Activity writes before confirmed norm
   assert.deepEqual(await evaluate('window.__qaRuntimeErrors'), []);
 });
 
+test("explicit keyboard month selection fences stale initial navigation and later Today actions still work", browserTestOptions, async (t) => {
+  if (!browserPath || typeof WebSocket === "undefined") return t.skip("Requires local Edge/Chrome and Node WebSocket support.");
+  const { cdp, evaluate } = await launch(await getFixture(), "/?qaLateMonthToday&qaHoldTodayNavigation", t);
+  await waitFor(evaluate, 'window.__qaHeldTodayNavigation?.length>0&&document.querySelector(".activity-month-row--today input[aria-label^=Calls]")?.disabled===false',
+    "initial navigation is queued while current workdays are verified");
+  await evaluate('document.querySelector("#activity-month-select").addEventListener("change",event=>window.__qaTrustedMonthChange=event.isTrusted,{once:true});document.querySelector("#activity-month-select").focus();true');
+  await cdp("Input.dispatchKeyEvent", { type: "rawKeyDown", key: "ArrowDown", code: "ArrowDown", windowsVirtualKeyCode: 40 });
+  await cdp("Input.dispatchKeyEvent", { type: "keyUp", key: "ArrowDown", code: "ArrowDown", windowsVirtualKeyCode: 40 });
+  await waitFor(evaluate, `document.querySelector('#activity-month-select').value==='2026-09'&&document.querySelector(${JSON.stringify(adminCell("2026-09-30"))})?.disabled===false`,
+    "trusted September selection and its own workdays are verified");
+  assert.equal(await evaluate('window.__qaTrustedMonthChange'), true, "the month change is a real keyboard event");
+  // Deliberately replay cancelled old frames too: the app fence, rather than
+  // the browser's normal cancelAnimationFrame delivery, must reject stale work.
+  await evaluate('window.__qaReleaseTodayNavigation();new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))');
+  assert.equal(await evaluate('document.querySelector("#activity-month-select").value'), "2026-09");
+  assert.equal(await evaluate('document.activeElement?.id'), "activity-month-select", "stale navigation cannot steal the explicit selector focus");
+  assert.equal(await evaluate('[...document.querySelectorAll("tr[data-activity-date]")].every(row=>row.dataset.activityDate.startsWith("2026-09-"))'), true);
+  assert.equal(await evaluate('window.__qaCalendar.competitionReads.at(-1).monthKey'), "2026-09", "custom fields stay in the selected month");
+  assert.equal(await evaluate('window.__qa.saves.length'), 0, "choosing and reading a month does not write Activity");
+  if (process.env.ZPE_ACTIVITY_SCREENSHOT_DIR) {
+    await cdp("Emulation.setDeviceMetricsOverride", { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false });
+    mkdirSync(process.env.ZPE_ACTIVITY_SCREENSHOT_DIR, { recursive: true });
+    const shot = await cdp("Page.captureScreenshot", { format: "png", captureBeyondViewport: false });
+    writeFileSync(path.join(process.env.ZPE_ACTIVITY_SCREENSHOT_DIR, "activity-explicit-month-stale-navigation.png"), Buffer.from(shot.data, "base64"));
+  }
+  await setBrowserField(evaluate, adminCell("2026-09-30"), "23");
+  await waitFor(evaluate, 'window.__qa.saves.length===1&&JSON.parse(localStorage.getItem("__qa_rows")||"[]")[0]?.date==="2026-09-30"&&document.querySelector(".activity-save-dock span")?.textContent==="Saved"',
+    "accepted Activity remains scoped to September");
+  await evaluate('[...document.querySelectorAll("button")].find(button=>button.textContent==="Today").click();true');
+  await waitFor(evaluate, 'document.querySelector("#activity-month-select").value==="2026-10"&&document.activeElement?.matches(".activity-month-row--today input[aria-label^=Calls]")',
+    "new explicit Today request still returns to October");
+  await setBrowserField(evaluate, "#activity-month-select", "2026-09");
+  await waitFor(evaluate, `document.querySelector(${JSON.stringify(adminCell("2026-09-30"))})?.value==='23'`, "saved September remains reachable");
+  await evaluate('document.querySelector("[data-nav-item=activity]").click();true');
+  await waitFor(evaluate, 'document.querySelector("#activity-month-select").value==="2026-10"&&document.activeElement?.matches(".activity-month-row--today input[aria-label^=Calls]")',
+    "new Activity navigation still starts at today");
+  assert.equal(await evaluate('window.__qa.saves.length'), 1);
+  assert.deepEqual(await evaluate('window.__qaRuntimeErrors'), []);
+});
+
 test("ordinary Rep recovery waits for its own month calendar and retains an OOO draft until restoration", browserTestOptions, async (t) => {
   if (!browserPath || typeof WebSocket === "undefined") return t.skip("Requires local Edge/Chrome and Node WebSocket support.");
   const { cdp, evaluate } = await launch(await getFixture(), "/?qaLateMonthToday", t);
@@ -1960,11 +2000,14 @@ test("full Activity table keeps compact populated rows and uses the desktop scro
   await cdp("Input.dispatchKeyEvent", { type: "rawKeyDown", key: "Tab", code: "Tab", windowsVirtualKeyCode: 9 });
   await cdp("Input.dispatchKeyEvent", { type: "keyUp", key: "Tab", code: "Tab", windowsVirtualKeyCode: 9 });
   assert.match(await evaluate('document.activeElement.getAttribute("aria-label")'), /^Talk Time \(Minutes\)/);
-  await evaluate(`document.querySelector('.activity-month-row--today .activity-household-detail-button').click();true`);
+  await evaluate(`(() => { const opener=document.querySelector('.activity-month-row--today .activity-household-detail-button');
+    opener.focus(); opener.click(); return true; })()`);
   await waitFor(evaluate, 'Boolean(document.querySelector(".activity-detail-modal textarea"))', "household detail editor");
   assert.equal(await evaluate('document.querySelector(".activity-detail-modal textarea").value'), "Synthetic household details retained");
   await evaluate(`document.querySelector('.activity-detail-modal__heading button').click();true`);
   await waitFor(evaluate, '!document.querySelector(".activity-detail-modal")', "household detail closes");
+  await waitFor(evaluate, 'document.activeElement?.matches(".activity-month-row--today .activity-household-detail-button")',
+    "household detail returns focus to its opener before opening Activity actions");
   assert.equal(await evaluate('localStorage.getItem("__qa_rows")'), savedRows, "layout and detail review preserve saved Activity");
   assert.equal(await evaluate('window.__qa.saves.length'), 0, "reviewing the compact table must not submit edits");
   await openPlanning(evaluate, "Add OOO");
@@ -2438,7 +2481,7 @@ const calendarBoundary = String.raw`
 (() => {
   const today=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'America/Chicago',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
   const storeKey='__qa_calendar_selections',availabilityKey='__qa_calendar_availability';
-  const calendar=window.__qaCalendar={bootId:crypto.randomUUID(),requests:[],selections:JSON.parse(sessionStorage.getItem(storeKey)||'{}'),
+  const calendar=window.__qaCalendar={bootId:crypto.randomUUID(),requests:[],competitionReads:[],selections:JSON.parse(sessionStorage.getItem(storeKey)||'{}'),
     availability:JSON.parse(sessionStorage.getItem(availabilityKey)||'{}'),
     holidays:new URLSearchParams(location.search).has('qaHolidayToday')?[{dateKey:today(),name:'Synthetic agency holiday'}]:[],
     readMode:new URLSearchParams(location.search).has('qaHoldInitialCalendar')?'hold':'ready',writeMode:'ready',receipts:{}};
@@ -2450,6 +2493,7 @@ const calendarBoundary = String.raw`
       const qa=window.__qa||{},monthKey=url.searchParams.get('monthKey'),repId=url.searchParams.get('repId')||qa.repId||'qa-rep';
       const agencyId=qa.adminMode?'agency-one':'qa-agency',userId=qa.adminMode?(qa.userId||'admin-one'):'qa-user';
       if(init.method&&init.method!=='GET')return json({ok:false,reason:'INVALID',message:'No competition mutation is used in this Activity fixture'},400);
+      calendar.competitionReads.push({monthKey,repId});
       return json({ok:true,snapshot:url.pathname.endsWith('/activity')?{agencyId,userId,repId,monthKey,today:today(),firstEditableDay:today(),isAdmin:!!qa.adminMode,contests:[],rows:[]}:
         {agencyId,userId,ownRepId:qa.adminMode&&!qa.adminPersonal?null:repId,isAdmin:!!qa.adminMode,today:today(),eligibleReps:[],contests:[],selected:null}});
     }
@@ -2563,7 +2607,12 @@ async function prepareFixture(outDir, source = entry) {
   const holidayClock = 'if(new URLSearchParams(location.search).has("qaHolidayToday")){const NativeDate=Date;const fixed=Date.parse("2026-10-21T17:00:00Z");window.Date=class extends NativeDate{constructor(...args){super(...(args.length?args:[fixed]));}static now(){return fixed;}}}';
   const lateMonthClock = 'if(new URLSearchParams(location.search).has("qaLateMonthToday")){const NativeDate=Date;const fixed=Date.parse("2026-10-30T17:00:00Z");window.Date=class extends NativeDate{constructor(...args){super(...(args.length?args:[fixed]));}static now(){return fixed;}}}';
   const midMonthClock = 'if(new URLSearchParams(location.search).has("qaMidMonthToday")){const NativeDate=Date;const fixed=Date.parse("2026-10-14T17:00:00Z");window.Date=class extends NativeDate{constructor(...args){super(...(args.length?args:[fixed]));}static now(){return fixed;}}}';
-  writeFileSync(path.join(outDir, "index.html"), '<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/style.css"></head><body style="margin:0"><div id="root"></div><script>window.__qaRuntimeErrors=[];window.addEventListener("error",event=>window.__qaRuntimeErrors.push(event.message));window.addEventListener("unhandledrejection",event=>window.__qaRuntimeErrors.push(String(event.reason)));</script><script>' + weekendClock + holidayClock + lateMonthClock + midMonthClock + calendarBoundary + '</script><script src="/bundle.js"></script></body></html>');
+  const heldTodayNavigation = String.raw`if(new URLSearchParams(location.search).has("qaHoldTodayNavigation")){
+    const original=window.requestAnimationFrame.bind(window);let holding=true;window.__qaHeldTodayNavigation=[];
+    window.requestAnimationFrame=callback=>{if(holding&&(callback.name==="activityNavigationFrame"||String(callback).includes("getTodayEntryFocusKind"))){window.__qaHeldTodayNavigation.push(callback);return -window.__qaHeldTodayNavigation.length;}return original(callback);};
+    window.__qaReleaseTodayNavigation=()=>{holding=false;window.__qaHeldTodayNavigation.splice(0).forEach(callback=>callback(performance.now()));};
+  }`;
+  writeFileSync(path.join(outDir, "index.html"), '<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/style.css"></head><body style="margin:0"><div id="root"></div><script>window.__qaRuntimeErrors=[];window.addEventListener("error",event=>window.__qaRuntimeErrors.push(event.message));window.addEventListener("unhandledrejection",event=>window.__qaRuntimeErrors.push(String(event.reason)));</script><script>' + weekendClock + holidayClock + lateMonthClock + midMonthClock + heldTodayNavigation + calendarBoundary + '</script><script src="/bundle.js"></script></body></html>');
 }
 
 let fixturePromise;

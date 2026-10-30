@@ -119,6 +119,80 @@ test("device recovery failure keeps the original uncertain custom save reachable
   await evaluate('window.__qaRestoreStorage();true');
 });
 
+test("memory-only pending counts survive Today, rollover and older-field navigation until original receipts resolve", browserTestOptions, async (t) => {
+  if (!browserPath || typeof WebSocket === "undefined") return t.skip("Requires local browser and Node WebSocket.");
+  const { cdp, evaluate } = await launch(await getFixture(), "/?qaLateMonthToday=1", t);
+  await countsReady(evaluate, "2026-10-30");
+  await waitFor(evaluate, 'document.activeElement?.matches(".activity-month-row--today input[aria-label^=Calls]")', "initial Activity navigation settles");
+  const selectMonth = async (month) => {
+    await evaluate(`(()=>{const s=document.querySelector('#activity-month-select');s.focus();Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,'value').set.call(s,${JSON.stringify(month)});s.dispatchEvent(new Event('change',{bubbles:true}));return true;})()`);
+    await waitFor(evaluate, `document.querySelector('#activity-month-select').value===${JSON.stringify(month)}&&document.querySelector('tr[data-activity-date="${month}-30"] input[aria-label^=Calls]')?.disabled===false`, "selected month workdays verified");
+  };
+  await selectMonth("2026-09");
+  await setText(evaluate, 'tr[data-activity-date="2026-09-30"] input[aria-label^=Calls]', "abc");
+  await waitFor(evaluate, 'Boolean(document.querySelector(".activity-review-errors"))', "older invalid native draft remains available for review");
+  await selectMonth("2026-10");
+  await countsReady(evaluate, "2026-10-30");
+  await evaluate(`(()=>{const original=Storage.prototype.setItem;window.__qaRestoreStorage=()=>{Storage.prototype.setItem=original};Storage.prototype.setItem=function(key,value){if(String(key).startsWith('zpe:competition-count-pending:v1:'))throw new DOMException('Synthetic device quota failure','QuotaExceededError');return original.call(this,key,value)};window.__qaCounts.mode='lost-ack';return true;})()`);
+  await setText(evaluate, countSelector("2026-10-30"), "6");
+  await waitFor(evaluate, 'document.querySelector(".competition-count-recovery")?.textContent.includes("Save unconfirmed")', "unknown custom save remains in memory despite storage failure");
+  assert.equal(await evaluate('Object.keys(localStorage).some(key=>key.startsWith("zpe:competition-count-pending:v1:"))'), false);
+  await evaluate('[...document.querySelectorAll("button")].find(button=>button.textContent==="Today").click();true');
+  await waitFor(evaluate, 'document.activeElement?.matches(".activity-month-row--today input[aria-label^=Calls]")', "same-month Today focus remains allowed");
+  assert.equal(await evaluate(`document.querySelector(${JSON.stringify(countSelector("2026-10-30"))}).value`), "6");
+  await evaluate('[...document.querySelectorAll("#activity-save-review-panel button")].find(button=>button.textContent==="Fix first error").click();true');
+  await waitFor(evaluate, 'document.querySelector(".activity-save-message")?.textContent.includes("pending competition counts")', "older-field navigation uses the existing pending-count guard");
+  assert.equal(await evaluate('document.querySelector("#activity-month-select").value'), "2026-10");
+  await evaluate('window.__qaSetClock("2026-11-02T17:00:00Z");true');
+  await waitFor(evaluate, 'Boolean(document.querySelector("#activity-month-select option[value=\\"2026-11\\"]"))&&document.querySelector(\'tr[data-activity-date="2026-10-30"] input[aria-label^=Calls]\')?.disabled===false', "new agency month arrives with the pending October scope retained");
+  await evaluate('new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))');
+  assert.equal(await evaluate('document.querySelector("#activity-month-select").value'), "2026-10", "automatic rollover preserves pending custom-only work");
+  for (const action of ["today", "activity"]) {
+    await evaluate(action === "today" ? '[...document.querySelectorAll("button")].find(button=>button.textContent==="Today").click();true' : 'document.querySelector("[data-nav-item=activity]").click();true');
+    assert.equal(await evaluate('document.querySelector("#activity-month-select").value'), "2026-10");
+  }
+  const openCounts = async () => {
+    await evaluate('(()=>{const opener=document.querySelector(\'tr[data-activity-date="2026-10-30"] .activity-date-button\');opener.focus();opener.click();return true;})()');
+    await waitFor(evaluate, 'Boolean(document.querySelector(".competition-day-fields input"))', "historical custom definitions remain reachable");
+  };
+  const closeCounts = async () => {
+    await evaluate('document.querySelector(".activity-calendar-dialog .activity-detail-modal__heading button").click();true');
+    await waitFor(evaluate, '!document.querySelector(".activity-calendar-dialog")', "historical custom detail closes");
+  };
+  await openCounts();
+  assert.equal(await evaluate('document.querySelector(".competition-day-fields input").value'), "6");
+  await closeCounts();
+  const confirm = async () => {
+    await evaluate('[...document.querySelectorAll(".competition-count-recovery button")].find(button=>button.textContent==="Confirm original save").click();true');
+    await waitFor(evaluate, '!document.querySelector(".competition-count-recovery")', "original receipt resolves without losing the selected month");
+    assert.equal(await evaluate('document.querySelector("#activity-month-select").value'), "2026-10", "a refused Today action never resumes automatically after resolution");
+  };
+  await confirm();
+  await evaluate('window.__qaHoldNavigationFrames();[...document.querySelectorAll("button")].find(button=>button.textContent==="Today").click();true');
+  await waitFor(evaluate, 'window.__qaHeldNavigationFrames.length>0', "cross-month Today navigation is queued before another custom edit");
+  await openCounts();
+  await evaluate('window.__qaCounts.mode="lost-ack";true');
+  await setText(evaluate, ".competition-day-fields input", "7");
+  await waitFor(evaluate, 'window.__qaCounts.saves.length===3&&document.querySelector(".competition-count-recovery")?.textContent.includes("Save unconfirmed")', "new pending counts arrive after navigation was queued");
+  await closeCounts();
+  await evaluate('window.__qaReleaseNavigationFrames();new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))');
+  assert.equal(await evaluate('document.querySelector("#activity-month-select").value'), "2026-10", "queued navigation checks the latest pending state");
+  await openCounts();
+  assert.equal(await evaluate('document.querySelector(".competition-day-fields input").value'), "7");
+  await cdp("Emulation.setDeviceMetricsOverride", { width: 1440, height: 1100, deviceScaleFactor: 1, mobile: false });
+  await evaluate('document.querySelector(".competition-day-fields").scrollIntoView({block:"center"});true');
+  await screenshot(cdp, "activity-memory-only-counts-retained");
+  await closeCounts();
+  await confirm();
+  assert.equal(await evaluate('window.__qaCounts.saves[0].commandId===window.__qaCounts.saves[1].commandId&&window.__qaCounts.saves[2].commandId===window.__qaCounts.saves[3].commandId'), true);
+  assert.equal(await evaluate('Object.values(window.__qaCounts.rows)[0].version'), 2);
+  await evaluate('[...document.querySelectorAll("button")].find(button=>button.textContent==="Today").click();true');
+  await waitFor(evaluate, 'document.querySelector("#activity-month-select").value==="2026-11"&&document.activeElement?.matches(".activity-month-row--today input[aria-label^=Calls]")', "new explicit Today works after counts resolve");
+  assert.equal(await evaluate('window.__qa.saves.length'), 0, "custom recovery never fabricates a native Activity save");
+  assert.deepEqual(await evaluate('window.__qaRuntimeErrors'), []);
+  await evaluate('window.__qaRestoreStorage();true');
+});
+
 test("confirmed custom read revocation purges its scope and fences a late accepted acknowledgement", browserTestOptions, async (t) => {
   if (!browserPath || typeof WebSocket === "undefined") return t.skip("Requires local browser and Node WebSocket.");
   const { evaluate } = await launch(await getFixture(), "/?qaLateMonthToday=1", t);
@@ -568,7 +642,13 @@ async function prepareFixture(outDir, source = entry) {
   writeFileSync(path.join(outDir, "style.css"), readFileSync(path.join(appDir, "src/app/globals.css"), "utf8") + "\n" + readFileSync(path.join(appDir, "src/august-mvp-shell/stats/report-stats.css"), "utf8") + "\n" + readFileSync(path.join(appDir, "src/competition/activity-counts.css"), "utf8"));
   const weekendClock = 'if(new URLSearchParams(location.search).has("qaWeekendToday")){const NativeDate=Date;const fixed=Date.parse("2026-10-24T17:00:00Z");window.Date=class extends NativeDate{constructor(...args){super(...(args.length?args:[fixed]));}static now(){return fixed;}}}';
   const holidayClock = 'if(new URLSearchParams(location.search).has("qaHolidayToday")){const NativeDate=Date;const fixed=Date.parse("2026-10-21T17:00:00Z");window.Date=class extends NativeDate{constructor(...args){super(...(args.length?args:[fixed]));}static now(){return fixed;}}}';
-  const lateMonthClock = 'if(new URLSearchParams(location.search).has("qaLateMonthToday")){const NativeDate=Date;const fixed=Date.parse("2026-10-30T17:00:00Z");window.Date=class extends NativeDate{constructor(...args){super(...(args.length?args:[fixed]));}static now(){return fixed;}}}';
+  const lateMonthClock = String.raw`if(new URLSearchParams(location.search).has("qaLateMonthToday")){
+    const NativeDate=Date;let fixed=Date.parse("2026-10-30T17:00:00Z");window.Date=class extends NativeDate{constructor(...args){super(...(args.length?args:[fixed]));}static now(){return fixed;}};
+    window.__qaSetClock=iso=>{fixed=NativeDate.parse(iso);window.dispatchEvent(new Event('focus'));};
+    const original=window.requestAnimationFrame.bind(window);let holding=false;window.__qaHeldNavigationFrames=[];
+    window.requestAnimationFrame=callback=>{if(holding&&callback.name==='activityNavigationFrame'){window.__qaHeldNavigationFrames.push(callback);return -window.__qaHeldNavigationFrames.length;}return original(callback);};
+    window.__qaHoldNavigationFrames=()=>{holding=true;};window.__qaReleaseNavigationFrames=()=>{holding=false;window.__qaHeldNavigationFrames.splice(0).forEach(callback=>callback(performance.now()));};
+  }`;
   writeFileSync(path.join(outDir, "index.html"), '<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/style.css"></head><body style="margin:0"><div id="root"></div><script>window.__qaRuntimeErrors=[];window.addEventListener("error",event=>window.__qaRuntimeErrors.push(event.message));window.addEventListener("unhandledrejection",event=>window.__qaRuntimeErrors.push(String(event.reason)));</script><script>' + weekendClock + holidayClock + lateMonthClock + calendarBoundary + competitionBoundary + '</script><script src="/bundle.js"></script></body></html>');
 }
 
