@@ -70,7 +70,10 @@ export function useWorkingCalendar({ monthKey, repId, enabled = true }: {
     if (!request.key || !request.scope) return false;
     const abort = new AbortController();
     controller.current = abort;
-    setRead({ key: request.key, status: "loading" });
+    // Keep only this already-verified scope's presentation while rechecking.
+    // Loading still pauses consumers/writes; failure or a new scope drops it.
+    setRead((previous) => ({ key: request.key, status: "loading",
+      ...(previous.key === request.key && previous.snapshot ? { snapshot: previous.snapshot } : {}) }));
     const params = new URLSearchParams({ monthKey: request.scope.monthKey });
     if (request.selectedAdmin) params.set("repId", request.scope.repId);
     const stillCurrent = () => !abort.signal.aborted && generation.current === requestGeneration &&

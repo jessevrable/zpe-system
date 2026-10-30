@@ -5,7 +5,7 @@ import "server-only";
 import { createHash, randomUUID } from "node:crypto";
 import { FieldPath, FieldValue, Timestamp, type DocumentData, type Firestore, type Transaction } from "firebase-admin/firestore";
 import type { CompetitionDefinition, CompetitionGoalSnapshot, CompetitionScoreResult } from "../../competition/domain";
-import type { CompetitionActivitySnapshot, CompetitionMutationResult, CompetitionCountMutationResult, CompetitionBoard, CompetitionCountRow, CompetitionDetail, CompetitionSnapshot, CompetitionSummary } from "../../competition/api";
+import type { CompetitionActivationBlocker, CompetitionActivitySnapshot, CompetitionMutationResult, CompetitionCountMutationResult, CompetitionBoard, CompetitionCountRow, CompetitionDetail, CompetitionSnapshot, CompetitionSummary } from "../../competition/api";
 import { competitionMonths, validateCompetitionDefinition, validateCompetitionGoals } from "../../competition/validation";
 import { scoreCompetition } from "../../competition/scoring";
 import { getActivityEditWindow, getAgencyCalendarDate, isCalendarDateKey } from "../../august-mvp-shell/activity/agency-calendar";
@@ -226,8 +226,8 @@ export async function mutateCompetition(actor:CompetitionActor,input:unknown,db=
     await assertReader(tx,db,actor,true,now);if(command.action==="FINALIZE")await assertActorInTransaction(tx,db,actor,["MANAGE_COMPETITION_FINALIZATION","VIEW_COMPETITION_AUDIT","VIEW_AUDIT_LOG"]);
     const c=collections(db,actor.agencyId);const ref=c.contests.doc(id);const [epoch,doc,priorRequest]=await Promise.all([tx.get(db.doc(competitionEpochPath(actor.agencyId))),tx.get(ref),tx.get(c.requests.doc(hash([actor.userId,command.commandId])))]);
     if(priorRequest.exists){const prior=priorRequest.data()!;if(prior.actorUserId!==actor.userId||prior.fingerprint!==fingerprint||!object(prior.result))throw new CompetitionError("CONFLICT");return {...prior.result,replayed:true} as CompetitionMutationResult;}
-    const reject=(reason:"INVALID"|"CONFLICT"|"GOALS_REQUIRED"|"NOT_DUE"|"OVERLAP",issues:string[]=[])=>{
-      const result={ok:false as const,reason,message:issues[0]??"This original competition request was not accepted.",receiptOutcome:"NOT_ACCEPTED" as const,issues};
+    const reject=(reason:"INVALID"|"CONFLICT"|"GOALS_REQUIRED"|"NOT_DUE"|"OVERLAP",issues:string[]=[],blockingCompetition?:CompetitionActivationBlocker)=>{
+      const result={ok:false as const,reason,message:issues[0]??"This original competition request was not accepted.",receiptOutcome:"NOT_ACCEPTED" as const,issues,...(blockingCompetition?{blockingCompetition}:{})};
       receipt(tx,db,actor,command.commandId,fingerprint,result);return result;
     };
     const current=doc.exists?parseContest(id,doc.data(),actor.agencyId):null;
@@ -241,7 +241,8 @@ export async function mutateCompetition(actor:CompetitionActor,input:unknown,db=
     } else if(command.action==="ACTIVATE") {
       if(!current||current.activation)return reject("CONFLICT");
       if(compareTime(preciseTime(epoch.readTime),preciseTime(Timestamp.fromDate(competitionCutoff(current.definition.endDate))))>=0)return reject("INVALID",["This contest's correction cutoff has passed. Choose a current or future window."]);
-      const all=await tx.get(c.contests);if(all.docs.some(d=>{const other=parseContest(d.id,d.data(),actor.agencyId);return other.id!==id&&other.activation&&other.definition.startDate<=current.definition.endDate&&other.definition.endDate>=current.definition.startDate;}))return reject("OVERLAP");
+      const all=await tx.get(c.contests);const overlap=all.docs.map(d=>parseContest(d.id,d.data(),actor.agencyId)).find(other=>other.id!==id&&other.activation&&other.definition.startDate<=current.definition.endDate&&other.definition.endDate>=current.definition.startDate);
+      if(overlap)return reject("OVERLAP",[],{id:overlap.id,name:overlap.definition.name,startDate:overlap.definition.startDate,endDate:overlap.definition.endDate});
       let captured;try{assertCompetitionTechnicalBudget(current.definition);captured=await captureActivation(tx,db,actor,current.definition,epoch.readTime);assertCompetitionTechnicalBudget(current.definition,captured.activation,captured.baselines);}catch(error){if(error instanceof CompetitionError&&(error.reason==="GOALS_REQUIRED"||error.reason==="INVALID"))return reject(error.reason,error.issues);throw error;}
       next={...current,version,activation:captured.activation};
       for(const baseline of captured.baselines)tx.create(ref.collection("baselines").doc(baseline.repId),baseline);
@@ -261,7 +262,7 @@ export async function mutateCompetition(actor:CompetitionActor,input:unknown,db=
     }
     const result={ok:true as const,contestId:id,version,replayed:false};receipt(tx,db,actor,command.commandId,fingerprint,result);return result;
   });
-  if(outcome.ok===false)throw new CompetitionError(outcome.reason,outcome.issues??[],outcome.receiptOutcome);
+  if(outcome.ok===false)throw new CompetitionError(outcome.reason,outcome.issues??[],outcome.receiptOutcome,outcome.blockingCompetition);
   return outcome;
 }
 

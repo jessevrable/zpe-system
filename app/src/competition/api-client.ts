@@ -1,9 +1,20 @@
-import type { CompetitionCommand, CompetitionMutationResult, CompetitionReadResult, CompetitionSnapshot } from "./api";
+import type { CompetitionActivationBlocker, CompetitionCommand, CompetitionMutationResult, CompetitionReadResult, CompetitionSnapshot } from "./api";
+import { isCalendarDateKey } from "../august-mvp-shell/activity/agency-calendar";
 
 export const COMPETITION_CHANGED = "zpe:competition-changed";
 export class CompetitionApiError extends Error {
   constructor(readonly reason: string, message: string, readonly issues: string[] = [],
-    readonly outcome: "KNOWN_REJECTION" | "UNKNOWN" = "KNOWN_REJECTION") { super(message); }
+    readonly outcome: "KNOWN_REJECTION" | "UNKNOWN" = "KNOWN_REJECTION", readonly blockingCompetition?: CompetitionActivationBlocker) { super(message); }
+}
+
+function activationBlocker(value: unknown): CompetitionActivationBlocker | undefined {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return undefined;
+  const item = value as Record<string, unknown>;
+  if (typeof item.id !== "string" || !/^[A-Za-z0-9_-]{1,128}$/.test(item.id) ||
+    typeof item.name !== "string" || !item.name.trim() || item.name.length > 1000 ||
+    typeof item.startDate !== "string" || !isCalendarDateKey(item.startDate) ||
+    typeof item.endDate !== "string" || !isCalendarDateKey(item.endDate) || item.endDate < item.startDate) return undefined;
+  return { id: item.id, name: item.name, startDate: item.startDate, endDate: item.endDate };
 }
 
 async function body(response: Response, mutation = false, replay = false) {
@@ -13,7 +24,8 @@ async function body(response: Response, mutation = false, replay = false) {
   if (!response.ok || !value.ok) throw new CompetitionApiError(value.reason ?? "UNAVAILABLE",
     typeof value.message === "string" ? value.message : "Competition data is unavailable.",
     Array.isArray(value.issues) ? value.issues.filter((item: unknown) => typeof item === "string") : [],
-    mutation && (value.reason === "UNAVAILABLE" || replay && value.receiptOutcome !== "NOT_ACCEPTED") ? "UNKNOWN" : "KNOWN_REJECTION");
+    mutation && (value.reason === "UNAVAILABLE" || replay && value.receiptOutcome !== "NOT_ACCEPTED") ? "UNKNOWN" : "KNOWN_REJECTION",
+    value.reason === "OVERLAP" ? activationBlocker(value.blockingCompetition) : undefined);
   return value;
 }
 

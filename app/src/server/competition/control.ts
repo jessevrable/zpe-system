@@ -1,10 +1,10 @@
 import type { CompetitionDefinition, CompetitionDayInput, CompetitionGoalSnapshot, CompetitionParticipantSnapshot, CompetitionState } from "../../competition/domain";
-import type { CompetitionCommand, CompetitionCountCommand } from "../../competition/api";
+import type { CompetitionActivationBlocker, CompetitionCommand, CompetitionCountCommand } from "../../competition/api";
 import { isCalendarDateKey, getAgencyCalendarDate } from "../../august-mvp-shell/activity/agency-calendar";
 import { validateCompetitionDefinition } from "../../competition/validation";
 
 export class CompetitionError extends Error {
-  constructor(readonly reason: "INVALID" | "FORBIDDEN" | "CONFLICT" | "NOT_FOUND" | "DATA_INVALID" | "UNAVAILABLE" | "OOO" | "GOALS_REQUIRED" | "NOT_DUE" | "OVERLAP", readonly issues: string[] = [], readonly receiptOutcome?: "NOT_ACCEPTED") { super(reason); }
+  constructor(readonly reason: "INVALID" | "FORBIDDEN" | "CONFLICT" | "NOT_FOUND" | "DATA_INVALID" | "UNAVAILABLE" | "OOO" | "GOALS_REQUIRED" | "NOT_DUE" | "OVERLAP", readonly issues: string[] = [], readonly receiptOutcome?: "NOT_ACCEPTED", readonly blockingCompetition?: CompetitionActivationBlocker) { super(reason); }
 }
 export const validId = (v: unknown): v is string => typeof v === "string" && /^[A-Za-z0-9_-]{1,128}$/.test(v);
 export const validIdentityId = (v: unknown): v is string => typeof v === "string" && v.length>0 && v.trim()===v && !v.includes("/");

@@ -24,6 +24,6 @@ export function competitionFailure(error:unknown) {
   const message=reason==="CONFLICT"?"This competition changed. Refresh and review before retrying.":reason==="GOALS_REQUIRED"?"Positive daily goals are required before activation.":
     reason==="OOO"?"This date is out all day. Change availability before editing.":reason==="NOT_DUE"?"Results can be finalized after the correction cutoff.":
       reason==="OVERLAP"?"These dates overlap an activated competition.":reason==="INVALID"?"Review this competition request.":reason==="FORBIDDEN"?"Competition access could not be confirmed.":"Competition data is unavailable. Keep your edits and retry.";
-  return competitionResponse({ok:false,reason,message,...(error instanceof CompetitionError&&error.issues.length?{issues:error.issues}:{}),...(error instanceof CompetitionError&&error.receiptOutcome?{receiptOutcome:error.receiptOutcome}:{})},status);
+  return competitionResponse({ok:false,reason,message,...(error instanceof CompetitionError&&error.issues.length?{issues:error.issues}:{}),...(error instanceof CompetitionError&&error.receiptOutcome?{receiptOutcome:error.receiptOutcome}:{}),...(error instanceof CompetitionError&&reason==="OVERLAP"&&error.blockingCompetition?{blockingCompetition:error.blockingCompetition}:{})},status);
 }
 export function requireCompetitionOrigin(request:NextRequest) {if(!hasTrustedMutationOrigin(request))throw new CompetitionError("FORBIDDEN");}

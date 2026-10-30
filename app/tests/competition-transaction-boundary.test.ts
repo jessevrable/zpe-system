@@ -405,6 +405,39 @@ test("actual concurrent overlapping activations publish one contest, never two",
   assert.equal(db.documents(`${agencyPath}/competitions`).filter(({ value }) => value.activation !== null).length, 1);
 });
 
+test("overlap receipts expose the actual same-agency blocker through the normal HTTP failure path", async () => {
+  const db = fixture(), actual = await service;
+  const blocker = await saveAndActivate(db, definition({ name: "Already running" }), "named-blocker");
+  await actual.mutateCompetition(admin, { action: "SAVE_DRAFT", contestId: "blocked-draft", commandId: "blocked-save",
+    expectedVersion: null, definition: definition({ name: "Pending draft" }) }, db.firestore, db.time.toDate());
+  const command = { action: "ACTIVATE", contestId: "blocked-draft", commandId: "blocked-original", expectedVersion: 1 };
+  const expected = { id: blocker.id, name: "Already running", startDate: "2026-10-26", endDate: "2026-10-30" };
+  const { competitionFailure } = await import("../src/server/competition/endpoint");
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try { await actual.mutateCompetition(admin, command, db.firestore, db.time.toDate()); assert.fail("Overlap must reject."); }
+    catch (error) {
+      assert.equal((error as { reason: string }).reason, "OVERLAP");
+      const response = competitionFailure(error);
+      assert.equal(response.status, 400);
+      const body = await response.json();
+      assert.equal(body.message, "These dates overlap an activated competition.");
+      assert.equal(body.receiptOutcome, "NOT_ACCEPTED");
+      assert.deepEqual(body.blockingCompetition, expected);
+    }
+  }
+  assert.equal(db.getDocument(`${agencyPath}/competitions/blocked-draft`)?.activation, null);
+  const denied = db.documents(`${agencyPath}/competitionRequests`).filter(({ value }) =>
+    (value.result as { reason?: string })?.reason === "OVERLAP");
+  assert.equal(denied.length, 1, "Replay must retain the original rejection receipt.");
+  await assert.rejects(actual.mutateCompetition(repActor, { ...command, commandId: "rep-cannot-probe" }, db.firestore, db.time.toDate()),
+    (error) => (error as { reason: string; blockingCompetition?: unknown }).reason === "FORBIDDEN" &&
+      !(error as { blockingCompetition?: unknown }).blockingCompetition);
+  await assert.rejects(actual.mutateCompetition({ ...admin, agencyId: "another-agency" },
+    { ...command, commandId: "cross-agency-cannot-probe" }, db.firestore, db.time.toDate()),
+    (error) => (error as { reason: string }).reason === "FORBIDDEN" &&
+      !(error as { blockingCompetition?: unknown }).blockingCompetition);
+});
+
 for (const category of ["availability", "holiday"] as const) test(`pre-cutoff ${category} suppresses the bonus and post-cutoff restoration cannot add it`, async () => {
   const db = fixture(), actual = await service;
   const contest = await saveAndActivate(db, definition({ pyramidBonusEnabled: true }), category + "-contest");

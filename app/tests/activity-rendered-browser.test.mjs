@@ -2372,12 +2372,15 @@ const repState={kind:"authenticated",context:{scope:"OWN_REP",user:{id:"qa-user"
   role:"REP",rep:{id:"qa-rep",displayName:"Synthetic Rep"},capabilities:["VIEW_OWN_ACTIVITY","EDIT_OWN_RECENT_ACTIVITY"]}};
 const adminState={kind:"authenticated",context:{scope:"AGENCY",user:{id:"admin-one",agencyId:"agency-one",displayName:"Admin One"},
   role:"ADMIN",capabilities:["VIEW_AGENCY_SETUP","VIEW_REP_ACTIVITY","AMEND_ACTIVITY"]}};
+let clonedAdminKey,clonedAdminState;
 export function useAuthSession(){
   React.useSyncExternalStore(notify=>{window.addEventListener("qa-rep-change",notify);return ()=>window.removeEventListener("qa-rep-change",notify)},
-    ()=>[window.__qa?.repId,window.__qa?.userId,window.__qa?.adminPersonal].join(":"));
+    ()=>[window.__qa?.repId,window.__qa?.userId,window.__qa?.adminPersonal,window.__qa?.authGeneration].join(":"));
   const qa=window.__qa;
   if(qa?.adminMode){adminState.context.user.id=qa.userId||"admin-one";adminState.context.repParticipation=qa.adminPersonal;
     adminState.context.personalRep=qa.adminPersonal?{scope:"OWN_REP",rep:{id:"rep-one",displayName:"Rep One"},capabilities:["VIEW_OWN_ACTIVITY","EDIT_OWN_RECENT_ACTIVITY"]}:undefined;
+    if(qa.authGeneration!==undefined){const key=[qa.repId,qa.userId,qa.adminPersonal,qa.authGeneration].join(':');
+      if(clonedAdminKey!==key){clonedAdminKey=key;clonedAdminState=structuredClone(adminState);}return {state:clonedAdminState};}
     return {state:adminState};}
   return {state:repState};
 }
@@ -2413,6 +2416,7 @@ const qa=window.__qa={adminMode:true,adminPersonal:new URLSearchParams(location.
   saveMode:"defer",readMode:"success",ownReceipts:{},rowsByRep:{"rep-one":[makeRow("rep-one","2026-06-15"),makeRow("rep-one","2026-06-16"),makeRow("rep-one","2026-10-29",5)],
     "rep-two":[{...makeRow("rep-two","2026-06-15",70),activityOwnerRep:{repId:"rep-two",displayName:"Rep Two"}}]}};
 const rowAt=(repId,date)=>qa.rowsByRep[repId]?.find(x=>x.date===date);
+qa.refreshIdentity=()=>{qa.authGeneration=(qa.authGeneration||0)+1;window.dispatchEvent(new Event('qa-rep-change'));};
 function writeRow(repId,formValues,origin){
   const prior=rowAt(repId,formValues.date),saved={...(prior||makeRow(repId,formValues.date)),
     values:Object.fromEntries(Object.keys(values).map(key=>[key,Number(formValues[key]||0)])),householdDetail:formValues.householdDetail||"",
@@ -2794,3 +2798,173 @@ async function launch(outDir, url, t, readyExpression = 'document.querySelectorA
     throw error;
   }
 }
+
+async function activityJumpSample(evaluate) {
+  return evaluate(`(() => {
+    const wrap=document.querySelector('.activity-month-table-wrap');
+    const cell=document.querySelector('.activity-month-row--today input[aria-label^="Calls"]');
+    const rect=element=>{const r=element?.getBoundingClientRect();return r?{top:r.top,left:r.left,height:r.height,width:r.width}:null;};
+    return {scrollY,scrollX,tableScrollLeft:wrap?.scrollLeft,tableScrollTop:wrap?.scrollTop,table:rect(wrap),cell:rect(cell),
+      focused:document.activeElement?.id||document.activeElement?.tagName,disabled:cell?.disabled,readOnly:cell?.readOnly,
+      rowCount:document.querySelectorAll('tr[data-activity-date]').length};
+  })()`);
+}
+
+function saveActivityJumpEvidence(name, record) {
+  const directory=process.env.ZPE_ACTIVITY_JUMP_EVIDENCE;
+  if(!directory)return;
+  mkdirSync(directory,{recursive:true});
+  writeFileSync(path.join(directory,name+'.json'),JSON.stringify(record,null,2)+'\n');
+}
+
+test("Activity refocus keeps the current cell and viewport steady through calendar verification", browserTestOptions, async(t)=>{
+  if(!browserPath||typeof WebSocket==='undefined')return t.skip('Requires local Edge/Chrome and Node WebSocket support.');
+  const {cdp,evaluate}=await launch(await getFixture(),'/?qaMidMonthToday',t);
+  await cdp('Emulation.setDeviceMetricsOverride',{width:1024,height:900,deviceScaleFactor:1,mobile:false});
+  await waitFor(evaluate,'document.querySelector(".activity-month-row--today input[aria-label^=Calls]")?.disabled===false','verified Activity cell');
+  await evaluate(`(()=>{const input=document.querySelector('.activity-month-row--today input[aria-label^="Calls"]');input.focus({preventScroll:true});window.scrollTo(0,180);document.querySelector('.activity-month-table-wrap').scrollLeft=70;return true;})()`);
+  await sleep(100);
+  const before=await activityJumpSample(evaluate);
+  await evaluate(`window.__qaCalendar.readMode='hold';window.dispatchEvent(new Event('focus'));true`);
+  await waitFor(evaluate,'typeof window.__qaCalendar.releaseRead==="function"','held calendar recheck');
+  await sleep(100);
+  const checking=await activityJumpSample(evaluate);
+  await evaluate('window.__qaCalendar.readMode="ready";window.__qaCalendar.releaseRead();true');
+  await waitFor(evaluate,'(()=>{const x=document.querySelector(".activity-month-row--today input[aria-label^=Calls]");return x&&!x.disabled&&!x.readOnly;})()','calendar recheck completed');
+  await sleep(100);
+  const after=await activityJumpSample(evaluate);
+  saveActivityJumpEvidence('refocus',{before,checking,after});
+  assert.equal(checking.focused,before.focused,'passive verification must not transfer focus to a row button');
+  assert.equal(checking.readOnly,true,'cached presentation never grants editing while calendar verification is pending');
+  assert.equal(checking.rowCount,before.rowCount,'passive rechecks must not reveal extra calendar rows');
+  assert.ok(Math.abs(checking.scrollY-before.scrollY)<=1,`refocus scrolled page: ${JSON.stringify({before,checking,after})}`);
+  assert.ok(Math.abs(checking.table.top-before.table.top)<=1,'transient verification must not shift the table');
+  assert.equal(after.focused,before.focused);
+  assert.ok(Math.abs(after.scrollY-before.scrollY)<=1);
+  assert.equal(after.tableScrollLeft,before.tableScrollLeft);
+  assert.equal(after.tableScrollTop,before.tableScrollTop);
+});
+
+test("Admin Activity autosave does not insert a success message above the editing grid",browserTestOptions,async(t)=>{
+  if(!browserPath||typeof WebSocket==='undefined')return t.skip('Requires local Edge/Chrome and Node WebSocket support.');
+  const {cdp,evaluate}=await launchAdmin(t,'/?qaAdminPersonal');
+  await cdp('Emulation.setDeviceMetricsOverride',{width:1180,height:900,deviceScaleFactor:1,mobile:false});
+  await waitFor(evaluate,'document.querySelector(".activity-month-row--today input[aria-label^=Calls]")?.disabled===false','Admin own Activity ready');
+  await evaluate(`(()=>{window.__qa.ownSaveMode='hold';const cell=document.querySelector('.activity-month-row--today input[aria-label^="Calls"]');cell.focus({preventScroll:true});const wrap=document.querySelector('.activity-month-table-wrap');wrap.scrollTop=wrap.scrollHeight-wrap.clientHeight;wrap.scrollLeft=50;return true;})()`);
+  await setBrowserField(evaluate,'.activity-month-row--today input[aria-label^=Calls]','12');
+  await waitFor(evaluate,'typeof window.__qa.releaseOwn==="function"','held Admin own autosave');
+  const before=await activityJumpSample(evaluate);
+  await evaluate('window.__qa.releaseOwn();true');
+  await waitFor(evaluate,'!document.querySelector(".activity-month-row--today").classList.contains("activity-month-row--changed")','Admin own save confirmed');
+  await sleep(150);
+  const after=await activityJumpSample(evaluate);
+  saveActivityJumpEvidence('admin-autosave',{before,after});
+  assert.ok(Math.abs(after.table.top-before.table.top)<=1,`confirmed autosave moved the grid: ${JSON.stringify({before,after})}`);
+  assert.equal(after.tableScrollTop,before.tableScrollTop);
+  assert.equal(after.tableScrollLeft,before.tableScrollLeft);
+  assert.equal(after.focused,before.focused);
+});
+
+test("same-identity Admin verification keeps the mounted grid and pending values during the fresh row read",browserTestOptions,async(t)=>{
+  if(!browserPath||typeof WebSocket==='undefined')return t.skip('Requires local Edge/Chrome and Node WebSocket support.');
+  const {cdp,evaluate}=await launchAdmin(t,'/?qaAdminPersonal');
+  await cdp('Emulation.setDeviceMetricsOverride',{width:1024,height:900,deviceScaleFactor:1,mobile:false});
+  await waitFor(evaluate,'document.querySelector(".activity-month-row--today input[aria-label^=Calls]")?.disabled===false','Admin own Activity ready');
+  await evaluate('window.__qa.ownSaveMode="hold";true');
+  await setBrowserField(evaluate,'.activity-month-row--today input[aria-label^=Calls]','19');
+  await waitFor(evaluate,'typeof window.__qa.releaseOwn==="function"','pending own entry');
+  await evaluate(`(()=>{const wrap=document.querySelector('.activity-month-table-wrap');wrap.scrollTop=wrap.scrollHeight-wrap.clientHeight;wrap.scrollLeft=60;document.querySelector('.activity-month-row--today input[aria-label^="Calls"]').focus({preventScroll:true});return true;})()`);
+  const before=await activityJumpSample(evaluate);
+  const readsBefore=await evaluate('window.__qa.reads');
+  await evaluate(`window.__qa.readMode='hold';window.__qa.refreshIdentity();true`);
+  await sleep(150);
+  const checking=await activityJumpSample(evaluate);
+  saveActivityJumpEvidence('admin-identity-refresh',{before,checking});
+  assert.ok(checking.table,'same-identity checking must not unmount the Activity table');
+  assert.equal(await evaluate('document.querySelector(".activity-month-row--today input[aria-label^=Calls]")?.value'),'19','newest local input survives identity refresh');
+  assert.ok(Math.abs(checking.table.top-before.table.top)<=1);
+  assert.equal(checking.tableScrollTop,before.tableScrollTop);
+  assert.equal(await evaluate('window.__qa.reads'),readsBefore,'passive native reread waits for in-flight autosave rather than invalidating its acknowledgement');
+  await evaluate('window.__qa.releaseOwn();true');
+  await waitFor(evaluate,'typeof window.__qa.releaseRead==="function"','deferred fresh row read after autosave drains');
+  await evaluate('window.__qa.readMode="success";window.__qa.releaseRead();true');
+  await waitFor(evaluate,'(()=>{const x=document.querySelector(".activity-month-row--today input[aria-label^=Calls]");return x&&!x.disabled&&!x.readOnly;})()','fresh rows verified');
+  const after=await activityJumpSample(evaluate);
+  saveActivityJumpEvidence('admin-identity-refresh',{before,checking,after});
+  assert.equal(await evaluate('document.querySelector(".activity-month-row--today input[aria-label^=Calls]").value'),'19');
+  assert.equal(after.focused,before.focused);
+  assert.ok(Math.abs(after.table.top-before.table.top)<=1);
+});
+
+test("Activity autosave completion keeps the latest viewport instead of restoring a pending-history scroll",browserTestOptions,async(t)=>{
+  if(!browserPath||typeof WebSocket==='undefined')return t.skip('Requires local Edge/Chrome and Node WebSocket support.');
+  const {cdp,evaluate}=await launch(await getFixture(),'/?qaMidMonthToday',t);
+  await cdp('Emulation.setDeviceMetricsOverride',{width:1024,height:900,deviceScaleFactor:1,mobile:false});
+  await waitFor(evaluate,'document.querySelector(".activity-month-row--today input[aria-label^=Calls]")?.disabled===false','verified Activity cell');
+  // The real shell has scrollable surrounding content; this fixture supplies
+  // only that outside-root runway, without changing the Activity component.
+  await evaluate('(()=>{const runway=document.createElement("div");runway.style.height="1200px";runway.setAttribute("aria-hidden","true");document.body.appendChild(runway);window.scrollTo(0,60);window.__qa.saveMode="delay";return true;})()');
+  await enterCalls(evaluate,'12');
+  await waitFor(evaluate,'window.__qa.saves.length===1&&typeof window.__qa.finishSave==="function"','held autosave');
+  await evaluate(`(()=>{const input=document.querySelector('.activity-month-row--today input[aria-label^="Talk Time"]');input.focus({preventScroll:true});window.scrollTo(0,260);document.querySelector('.activity-month-table-wrap').scrollLeft=85;return true;})()`);
+  await sleep(100);
+  const before=await activityJumpSample(evaluate);
+  await evaluate('window.__qa.finishSave();true');
+  await waitFor(evaluate,'!document.querySelector(".activity-month-row--today").classList.contains("activity-month-row--changed")','confirmed autosave');
+  await sleep(200);
+  const after=await activityJumpSample(evaluate);
+  saveActivityJumpEvidence('autosave-history',{before,after});
+  assert.ok(Math.abs(after.scrollY-before.scrollY)<=1,`autosave restored an old scroll offset: ${JSON.stringify({before,after})}`);
+  assert.equal(after.tableScrollLeft,before.tableScrollLeft);
+  assert.equal(after.focused,before.focused);
+  await waitFor(evaluate,'history.scrollRestoration==="auto"','normal scroll restoration resumes after sentinel cleanup');
+  await evaluate('history.back();true');
+  await waitFor(evaluate,'location.pathname==="/home"','real Back still navigates once after saved cleanup');
+});
+
+test("rapid Admin cell navigation remains editable while earlier autosaves finish and keeps newest values",browserTestOptions,async(t)=>{
+  if(!browserPath||typeof WebSocket==='undefined')return t.skip('Requires local Edge/Chrome and Node WebSocket support.');
+  const {cdp,evaluate}=await launchAdmin(t,'/?qaAdminPersonal');
+  await cdp('Emulation.setDeviceMetricsOverride',{width:1024,height:900,deviceScaleFactor:1,mobile:false});
+  await waitFor(evaluate,'document.querySelector(".activity-month-row--today input[aria-label^=Calls]")?.disabled===false','editable own Admin row');
+  await evaluate(`window.__qa.ownSaveMode='hold';document.querySelector('.activity-month-row--today input[aria-label^="Calls"]').focus();true`);
+  await setBrowserField(evaluate,'.activity-month-row--today input[aria-label^=Calls]','12');
+  await waitFor(evaluate,'typeof window.__qa.releaseOwn==="function"','first held save');
+  await cdp('Input.dispatchKeyEvent',{type:'rawKeyDown',key:'Tab',code:'Tab',windowsVirtualKeyCode:9});
+  await cdp('Input.dispatchKeyEvent',{type:'keyUp',key:'Tab',code:'Tab',windowsVirtualKeyCode:9});
+  await waitFor(evaluate,'document.activeElement?.getAttribute("aria-label")?.startsWith("Talk Time")','Tab reaches talk time during save');
+  await cdp('Input.insertText',{text:'7'});
+  await cdp('Input.dispatchKeyEvent',{type:'rawKeyDown',key:'ArrowRight',code:'ArrowRight',windowsVirtualKeyCode:39});
+  await cdp('Input.dispatchKeyEvent',{type:'keyUp',key:'ArrowRight',code:'ArrowRight',windowsVirtualKeyCode:39});
+  await waitFor(evaluate,'document.activeElement?.getAttribute("aria-label")?.startsWith("Policy Quotes")','arrow reaches quotes during save');
+  await cdp('Input.insertText',{text:'2'});
+  await sleep(100);
+  const before=await activityJumpSample(evaluate);
+  assert.equal(await evaluate('document.activeElement.readOnly||document.activeElement.disabled'),false,'ordinary autosave does not pause cell editing');
+  await evaluate('window.__qa.releaseOwn();true');
+  await waitFor(evaluate,'window.__qa.ownSaves.length===2','coalesced latest values submit after first acknowledgement');
+  const earlier=await activityJumpSample(evaluate);
+  assert.equal(await evaluate('document.querySelector(".activity-month-row--today input[aria-label^=\\"Talk Time\\"]").value'),'7');
+  assert.equal(await evaluate('document.querySelector(".activity-month-row--today input[aria-label^=\\"Policy Quotes\\"]").value'),'2');
+  await evaluate('window.__qa.releaseOwn();true');
+  await waitFor(evaluate,'!document.querySelector(".activity-month-row--today").classList.contains("activity-month-row--changed")','latest values confirmed');
+  await sleep(100);
+  const after=await activityJumpSample(evaluate);
+  saveActivityJumpEvidence('admin-rapid-autosave',{before,earlier,after});
+  assert.ok(Math.abs(earlier.table.top-before.table.top)<=1&&Math.abs(after.table.top-before.table.top)<=1);
+  assert.equal(earlier.focused,before.focused);assert.equal(after.focused,before.focused);
+  assert.equal(after.tableScrollLeft,before.tableScrollLeft);assert.equal(after.tableScrollTop,before.tableScrollTop);
+  assert.deepEqual(await evaluate('(()=>{const r=window.__qa.rowsByRep["rep-one"].find(r=>r.date==="2026-10-29");return [r.values.calls,r.values.talkTimeMinutes,r.values.policyQuotes];})()'),[12,7,2]);
+});
+
+test("automatic Activity history cleanup restores the prior browser mode on unmount",browserTestOptions,async(t)=>{
+  if(!browserPath||typeof WebSocket==='undefined')return t.skip('Requires local Edge/Chrome and Node WebSocket support.');
+  const {evaluate}=await launch(await getFixture(),'/?qaMidMonthToday',t);
+  await waitFor(evaluate,'document.querySelector(".activity-month-row--today input[aria-label^=Calls]")?.disabled===false','editable Activity row');
+  await evaluate('window.__qa.cleanupCalls=0;history.back=()=>{window.__qa.cleanupCalls++;};history.scrollRestoration="auto";true');
+  await enterCalls(evaluate,'17');
+  await waitFor(evaluate,'window.__qa.cleanupCalls===1','automatic history cleanup starts');
+  assert.equal(await evaluate('history.scrollRestoration'),'manual');
+  await evaluate('window.__qa.unmountActivity();true');
+  assert.equal(await evaluate('history.scrollRestoration'),'auto');
+});

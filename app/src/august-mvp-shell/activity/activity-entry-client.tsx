@@ -12,6 +12,7 @@ import { getPersonalValueLabel } from "../stats/activity-read-state";
 import type { PersonalActivityReadState } from "../stats/activity-read-state";
 import { canLeaveAfterActivitySave, clearConfirmedActivityDrafts, createActivitySaveGate, getActivityEditableMonthKeys, getActivityRolloverSelection, getActivityBatchSaveMessage, getActivityDirtyFields as getDirtyFields, getActivityRepositorySessionKey } from "./activity-request-lifetime";
 import { observeAgencyCalendarDate } from "./agency-calendar";
+import { pushActivityHistoryGuard, useActivityHistoryCleanup } from "./activity-history-cleanup";
 import { listPendingActivity, readPendingActivity, recoveryRevisionMatches, removeMatchingPendingActivity,
   removePendingActivity, removeUserPendingActivity,
   writePendingActivity, type ActivityRecoveryRevision, type ActivityRecoveryScope } from "./activity-pending-recovery";
@@ -98,6 +99,7 @@ export type ActivityDay = {
   workingHours?: number;
   isOOO?: boolean;
   availabilityBlocked?: boolean;
+  verificationPaused?: boolean;
   visibilityProtected?: boolean;
   isEditable: boolean;
   readBlocked?: boolean;
@@ -540,6 +542,7 @@ export function buildActivityDays({
   dateEditable = () => true,
   protectedDateKeys = [],
   calendarAvailable = true,
+  calendarPresentationAvailable = calendarAvailable,
   monthDate,
   readAvailable = true,
   rows,
@@ -557,6 +560,7 @@ export function buildActivityDays({
   dateEditable?: (date: string) => boolean;
   protectedDateKeys?: readonly string[];
   calendarAvailable?: boolean;
+  calendarPresentationAvailable?: boolean;
   monthDate: Date;
   readAvailable?: boolean;
   rows: readonly ActivityOfficialRow[];
@@ -586,7 +590,8 @@ export function buildActivityDays({
     const isFuture = dateKey > todayKey;
     const workingHours = hoursByDate.get(dateKey) ?? 8;
     const dateCalendarAvailable = calendarAvailable && Number.isFinite(workingHours) && workingHours >= 0 && workingHours <= 8;
-    const isOOO = dateCalendarAvailable && workingHours === 0;
+    const knownCalendarPresentation = calendarPresentationAvailable && Number.isFinite(workingHours) && workingHours >= 0 && workingHours <= 8;
+    const isOOO = knownCalendarPresentation && workingHours === 0;
     const dateAllowed = dateEditable(dateKey);
     const isEditable = readAvailable && dateAllowed && dateCalendarAvailable && !isOOO && !isFuture &&
       (administrative || isActivityDateInsideSelfEditWindow(dateKey, today));
@@ -621,10 +626,12 @@ export function buildActivityDays({
       isHoliday: holidaysByDate.has(dateKey),
       holidayName: holidaysByDate.get(dateKey),
       workingDateSelected: selectedWorkingDates.has(dateKey),
-      workingHours: dateCalendarAvailable ? workingHours : undefined,
+      workingHours: knownCalendarPresentation ? workingHours : undefined,
       isOOO,
       availabilityBlocked: !dateCalendarAvailable,
-      visibilityProtected: !dateCalendarAvailable || protectedDates.has(dateKey),
+      verificationPaused: (!readAvailable || !dateCalendarAvailable) && knownCalendarPresentation && dateAllowed &&
+        !isOOO && !isFuture && (administrative || isActivityDateInsideSelfEditWindow(dateKey, today)),
+      visibilityProtected: !knownCalendarPresentation || protectedDates.has(dateKey),
       isEditable,
       readBlocked: !readAvailable || !dateAllowed,
       editState: !isEditable
@@ -773,11 +780,20 @@ function ActivityTableFocusBoundary({ days, children }: { days: readonly Activit
   const focusedEditor = useRef<{ date: string; element: HTMLInputElement } | null>(null);
   useLayoutEffect(() => {
     const prior = focusedEditor.current;
-    if (!prior || !prior.element.disabled || !days.some((day) => day.dateKey === prior.date && !day.isEditable) ||
+    if (!prior) return;
+    if (!prior.element.isConnected) { focusedEditor.current = null; return; }
+    const day = days.find((day) => day.dateKey === prior.date);
+    if (!prior.element.disabled) {
+      if (day?.isEditable && document.activeElement === document.body) prior.element.focus({ preventScroll: true });
+      return;
+    }
+    // A passive verification pause is not an OOO transition or a request to
+    // navigate. Retain the user's editor intent without scrolling to a button.
+    if (!day || day.readBlocked || day.availabilityBlocked || day.isEditable ||
       (document.activeElement !== prior.element && document.activeElement !== document.body)) return;
     const row = [...(table.current?.querySelectorAll<HTMLElement>("tr[data-activity-date]") ?? [])]
       .find((element) => element.dataset.activityDate === prior.date);
-    (row?.querySelector<HTMLElement>(".activity-availability-change") ?? row?.querySelector<HTMLElement>(".activity-date-button"))?.focus();
+    (row?.querySelector<HTMLElement>(".activity-availability-change") ?? row?.querySelector<HTMLElement>(".activity-date-button"))?.focus({ preventScroll: true });
     focusedEditor.current = null;
   }, [days]);
   useEffect(() => {
@@ -939,13 +955,15 @@ export function ActivityTableView({
                         aria-invalid={issue ? "true" : undefined}
                         aria-describedby={issue ? getActivityFieldIssueId(day.repDateKey, field.key) : undefined}
                         className={metricInputClassName(field.key, Boolean(issue))}
-                        disabled={!day.isEditable}
+                        disabled={!day.isEditable && !day.verificationPaused}
+                        readOnly={day.verificationPaused}
                         inputMode={field.inputMode}
                         onChange={(event) =>
-                          onChange(day.dateKey, field.key, event.target.value)
+                          day.isEditable && onChange(day.dateKey, field.key, event.target.value)
                         }
                         onKeyDown={(event) => onGridArrow(event, day, field.key)}
                         onBlur={(event) => {
+                          if (!day.isEditable) return;
                           if (event.target.value && isBlankEquivalentNumericInput(event.target.value, field.kind)) {
                             onChange(day.dateKey, field.key, "");
                           }
@@ -1557,6 +1575,7 @@ export function ActivityChangeReview({
 }
 
 export function ActivityEntryClient() {
+  const cleanupHistorySentinel = useActivityHistoryCleanup();
   const authSession = useAuthSession();
   const [todayDate, setTodayDate] = useState(getTodayDateValue);
   useEffect(() => {
@@ -1673,7 +1692,7 @@ export function ActivityEntryClient() {
   const [refreshing, setRefreshing] = useState(false);
   const [pendingDeparture, setPendingDeparture] = useState<(() => void | Promise<void>) | undefined>();
   const allowDepartureRef = useRef(false);
-  const historyGuardRef = useRef<{ marker: string; state: object; url: string } | undefined>(undefined);
+  const historyGuardRef = useRef<{ marker: string; state: object; url: string; restoration: ScrollRestoration } | undefined>(undefined);
   const [saveGate] = useState(createActivitySaveGate);
   const {
     createActivityRow,
@@ -1828,6 +1847,7 @@ export function ActivityEntryClient() {
             selectedWorkingDateKeys: workingCalendar.snapshot?.selections.filter((item) => item.selected).map((item) => item.dateKey),
             protectedDateKeys: [...competitionCounts.protectedDates, ...conflictedDateKeys, ...workingCalendar.pendingDates, ...(workingCalendar.pendingDate ? [workingCalendar.pendingDate] : [])],
             calendarAvailable: calendarReady,
+            calendarPresentationAvailable: !PRODUCTION_ACTIVITY_TRUTH_MODE || Boolean(workingCalendar.snapshot),
             monthDate: selectedMonth,
             readAvailable: !PRODUCTION_ACTIVITY_TRUTH_MODE ||
               (durableStorageStatus.kind === "available" && !refreshing),
@@ -1924,7 +1944,7 @@ export function ActivityEntryClient() {
       const guard = historyGuardRef.current;
       historyGuardRef.current = undefined;
       if (guard && !allowDepartureRef.current && window.history.state?.__zpeActivityGuard === guard.marker) {
-        window.history.back();
+        cleanupHistorySentinel(guard.restoration);
       }
       return;
     }
@@ -1935,15 +1955,16 @@ export function ActivityEntryClient() {
       const currentState = window.history.state;
       const state = { ...(currentState && typeof currentState === "object" ? currentState : {}),
         __zpeActivityGuard: marker };
-      historyGuardRef.current = { marker, state, url: window.location.href };
-      window.history.pushState(state, "", window.location.href);
+      const restoration = window.history.scrollRestoration;
+      historyGuardRef.current = { marker, state, url: window.location.href, restoration };
+      pushActivityHistoryGuard(state, window.location.href, restoration);
     }
     function guardHistoryNavigation(event: PopStateEvent) {
       const guard = historyGuardRef.current;
       if (!guard || allowDepartureRef.current || window.history.state?.__zpeActivityGuard === guard.marker) return;
       // Keep Next from treating even a same-URL sentinel pop as a completed route change.
       event.stopImmediatePropagation();
-      window.history.pushState(guard.state, "", guard.url);
+      pushActivityHistoryGuard(guard.state, guard.url, guard.restoration);
       setPendingDeparture(() => () => {
         allowDepartureRef.current = true;
         window.history.go(-2);
@@ -1951,7 +1972,7 @@ export function ActivityEntryClient() {
     }
     window.addEventListener("popstate", guardHistoryNavigation, true);
     return () => window.removeEventListener("popstate", guardHistoryNavigation, true);
-  }, [departureNeeded]);
+  }, [departureNeeded, cleanupHistorySentinel]);
 
   async function continueDeparture() {
     if (competitionCounts.hasPending) return;
@@ -2616,13 +2637,14 @@ export function ActivityEntryClient() {
         </div>
       </div>
       {PRODUCTION_ACTIVITY_TRUTH_MODE && (workingCalendar.status !== "ready" || workingCalendar.error || workingCalendar.pending) ?
-        <p className="activity-calendar-state" role="status">
+        <p className={`activity-calendar-state${workingCalendar.status === "loading" && workingCalendar.snapshot && !workingCalendar.pending && !workingCalendar.error ? " activity-refresh-status" : ""}`} role="status">
           <span>{workingCalendar.pending ? "Saving calendar…" : workingCalendar.error ??
             (workingCalendar.status === "loading" ? "Checking workdays…" : "Workdays unavailable.")}</span>
           {workingCalendar.status !== "loading" ? <button disabled={workingCalendar.pending}
             onClick={() => void workingCalendar.refresh()} type="button">Retry workdays</button> : null}
         </p> : null}
-      {!days.some((day) => day.isEditable) ? <p className="activity-edit-window-note" role="note">This month is read-only.</p> : null}
+      {calendarReady && (!PRODUCTION_ACTIVITY_TRUTH_MODE || durableStorageStatus.kind === "available" && !refreshing) &&
+        !days.some((day) => day.isEditable) ? <p className="activity-edit-window-note" role="note">This month is read-only.</p> : null}
       <CompetitionCountStatus model={competitionCounts} />
       {viewMode === "table" ? (
         <div className="activity-table-region">

@@ -14,8 +14,9 @@ export type CompetitionSnapshot = { agencyId: string; userId: string; ownRepId: 
 export type CompetitionCommand = { action: "SAVE_DRAFT"; contestId?: string; commandId: string;
   expectedVersion: number | null; definition: CompetitionDefinition } |
   { action: "ACTIVATE" | "FINALIZE"; contestId: string; commandId: string; expectedVersion: number };
+export type CompetitionActivationBlocker = { id: string; name: string; startDate: string; endDate: string };
 export type CompetitionFailure = { ok: false; reason: "INVALID" | "FORBIDDEN" | "CONFLICT" | "NOT_FOUND" |
-  "DATA_INVALID" | "UNAVAILABLE" | "OOO" | "GOALS_REQUIRED" | "NOT_DUE" | "OVERLAP"; message: string; issues?: string[]; receiptOutcome?: "NOT_ACCEPTED" };
+  "DATA_INVALID" | "UNAVAILABLE" | "OOO" | "GOALS_REQUIRED" | "NOT_DUE" | "OVERLAP"; message: string; issues?: string[]; receiptOutcome?: "NOT_ACCEPTED"; blockingCompetition?: CompetitionActivationBlocker };
 export type CompetitionMutationResult = { ok: true; contestId: string; version: number; replayed: boolean } | CompetitionFailure;
 export type CompetitionReadResult = { ok: true; snapshot: CompetitionSnapshot } | CompetitionFailure;
 export type CompetitionCountRow = { contestId: string; definitionVersion: number; dateKey: string;

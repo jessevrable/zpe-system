@@ -300,3 +300,26 @@ test("review does not fabricate a saved baseline while it is checking or unavail
     assert.ok(!html.includes("Same value after formatting"));
   }
 });
+
+test("cached calendar presentation preserves dates and OOO while verification still withholds editing", () => {
+  const base = { drafts: {}, monthDate: parseDateInput("2026-10-01")!, rows: [], saveFailedDateKeys: [],
+    unconfirmedDateKeys: [], selectedRepId: repId, todayDate: today,
+    holidays: [{ dateKey: "2026-10-12", name: "Synthetic holiday" }], selectedWorkingDateKeys: ["2026-10-10"],
+    availability: [{ dateKey: "2026-10-13", workingHours: 0 }] };
+  const ready = buildActivityDays({ ...base, calendarAvailable: true });
+  const checking = buildActivityDays({ ...base, calendarAvailable: false, calendarPresentationAvailable: true });
+  assert.deepEqual(checking.map((item) => isUnusedNonWorkingDay(item, [])), ready.map((item) => isUnusedNonWorkingDay(item, [])));
+  const editable = checking.find((item) => item.dateKey === today)!;
+  assert.equal(editable.isEditable, false);
+  assert.equal(editable.verificationPaused, true);
+  const calls = renderToStaticMarkup(table([editable])).match(/<input[^>]+aria-label="Calls[^>]+>/)?.[0] ?? "";
+  assert.match(calls, /readOnly|readonly/);
+  assert.doesNotMatch(calls, /disabled/);
+  const ooo = checking.find((item) => item.dateKey === "2026-10-13")!;
+  assert.equal(ooo.isOOO, true);
+  assert.equal(ooo.verificationPaused, false);
+  assert.match(renderToStaticMarkup(table([ooo])).match(/<input[^>]+aria-label="Calls[^>]+>/)?.[0] ?? "", /disabled/);
+  const unknown = buildActivityDays({ ...base, calendarAvailable: false, calendarPresentationAvailable: false });
+  assert.equal(unknown.find((item) => item.dateKey === today)!.verificationPaused, false);
+  assert.equal(isUnusedNonWorkingDay(unknown.find((item) => item.dateKey === "2026-10-12")!, []), false);
+});

@@ -12,6 +12,8 @@ import { COMPETITION_CHANGED, CompetitionApiError, loadCompetition, mutateCompet
 import { COMPETITION_DAILY_GOAL_METRICS, COMPETITION_METRIC_LABELS, COMPETITION_STANDARD_METRICS,
   type CompetitionDefinition, type CompetitionGoalSnapshot, type CompetitionMetricRule, type CompetitionPrivateScore } from "./domain";
 import { formatExactPoints, formatRankedPoints } from "./format";
+import { formatConfiguredCompetitionDecimal } from "./configured-value-display";
+import { competitionSetupHref } from "./context-link";
 import { validateCompetitionDefinition } from "./validation";
 import "./competition.css";
 
@@ -30,9 +32,11 @@ function message(error: unknown) { return error instanceof Error ? error.message
 function Button({ primary = false, ...props }: React.ButtonHTMLAttributes<HTMLButtonElement> & { primary?: boolean }) {
   return <button className={`competition__button${primary ? " competition__button--primary" : ""}`} {...props} />;
 }
-function CompetitionLink({ href, children, className }: { href: string; children: React.ReactNode; className?: string }) {
+function CompetitionLink({ href, children, className, onNavigate }: { href: string; children: React.ReactNode; className?: string; onNavigate?: () => void }) {
   return <Link href={href} className={className} onClick={(event) => {
-    if (event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey && !requestPerformanceDeparture()) event.preventDefault();
+    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    if (!requestPerformanceDeparture()) { event.preventDefault(); return; }
+    onNavigate?.();
   }}>{children}</Link>;
 }
 function Notice({ children, error = false }: { children: React.ReactNode; error?: boolean }) {
@@ -43,7 +47,7 @@ export function CompetitionRules({ definition, open = false }: { definition: Com
   return <details className="competition__rules" open={open || undefined}><summary>Scoring rules</summary>
     <div className="competition__scroll"><table><thead><tr><th>Metric</th><th>Points</th><th>Multiplier</th><th>Factor</th><th>Board</th></tr></thead>
       <tbody>{rules.map((rule) => <tr key={rule.id}><td>{rule.name}{rule.kind === "CUSTOM" ? <p className="competition__hint">{rule.definition}</p> : null}</td>
-        <td>{rule.points} {rule.mode === "UNIT" ? "per unit" : "at 100% of daily goal"}</td><td>× {rule.multiplier}</td><td>× {rule.factor}</td><td>{rule.showOnBoard ? "Shown" : "Hidden"}</td></tr>)}</tbody></table></div>
+        <td>{formatConfiguredCompetitionDecimal(rule.points)} {rule.mode === "UNIT" ? "per unit" : "at goal"}</td><td>× {formatConfiguredCompetitionDecimal(rule.multiplier)}</td><td>× {formatConfiguredCompetitionDecimal(rule.factor)}</td><td>{rule.showOnBoard ? "Shown" : "Hidden"}</td></tr>)}</tbody></table></div>
     {definition.pyramidBonusEnabled ? <p className="competition__hint">Daily Pyramid: 0 / 150 / 200 / 250 / 300 points for 0 / 1 / 2 / 3 / 4 goals met.</p> : null}
     <p className="competition__hint">Total points decide placement. Goal progress is uncapped; exact ties share a rank. Working hours do not scale points or goals.</p>
   </details>;
@@ -66,14 +70,22 @@ function CompetitionEditor({ snapshot, detail, onConfirmed, onPending }: { snaps
   const draft = usePerformanceDraft("competitions", detail?.summary.id ?? "new", String(detail?.summary.version ?? 0), "competition", initial);
   const { definition, pending } = draft.value;
   const [busy, setBusy] = useState(false), [error, setError] = useState<CompetitionApiError | Error | null>(null);
-  const [reviewOpen, setReviewOpen] = useState(false), [attempted, setAttempted] = useState(false);
+  const [attempted, setAttempted] = useState(false);
+  const feedbackRef = useRef<HTMLDivElement>(null);
   const issues = validateCompetitionDefinition(definition);
   const dirty = JSON.stringify(definition) !== JSON.stringify(initial.definition);
   const locked = busy || Boolean(pending) || Boolean(draft.conflict);
+  const blockingCompetition = error instanceof CompetitionApiError && error.reason === "OVERLAP" ? error.blockingCompetition : undefined;
+  const blockingCompetitionHref = blockingCompetition ? competitionSetupHref(blockingCompetition.id) : null;
   useLeaveGuard(busy || Boolean(pending), dirty);
   useEffect(() => { onPending(busy || Boolean(pending)); return () => onPending(false); }, [busy, onPending, pending]);
+  useEffect(() => {
+    if (busy || !error && !pending) return;
+    feedbackRef.current?.focus({ preventScroll: true });
+    feedbackRef.current?.scrollIntoView({ block: "nearest" });
+  }, [busy, error, pending]);
 
-  function update(next: CompetitionDefinition) { draft.setValue({ definition: next, pending: null }); setError(null); setReviewOpen(false); }
+  function update(next: CompetitionDefinition) { draft.setValue({ definition: next, pending: null }); setError(null); }
   function updateRule(id: string, change: Partial<CompetitionMetricRule>) {
     update({ ...definition, metrics: definition.metrics.map((rule) => rule.id === id ? { ...rule, ...change } : rule) });
   }
@@ -109,10 +121,6 @@ function CompetitionEditor({ snapshot, detail, onConfirmed, onPending }: { snaps
       <details><summary>Compare versions</summary><p>Saved: {initial.definition.name || "Untitled"}</p><CompetitionRules definition={initial.definition} />
         <p>Your draft: {(draft.conflict.value as SetupDraft).definition.name || "Untitled"}</p><CompetitionRules definition={(draft.conflict.value as SetupDraft).definition} /></details>
       <div className="competition__actions"><Button onClick={draft.restore} type="button">Restore draft for review</Button><Button onClick={draft.discard} type="button">Discard draft</Button></div></Notice> : null}
-    {error ? <Notice error><p>{error.message}</p>{error instanceof CompetitionApiError && error.issues.length ? <ul>{error.issues.map((item, index) => <li key={index}>{item}</li>)}</ul> : null}
-      {error instanceof CompetitionApiError && error.reason === "CONFLICT" ? <Button onClick={() => detail && onConfirmed(detail.summary.id)} type="button">Load saved version</Button> : null}</Notice> : null}
-    {pending ? <Notice><p>{busy ? "Checking the original request…" : "This request needs confirmation before another change."}</p>
-      {!busy ? <Button onClick={() => void send(pending)} type="button">Check original request</Button> : null}</Notice> : null}
     <fieldset disabled={locked}>
       <div className="competition__fields competition__section">
         <label>Competition name<input autoComplete="off" maxLength={100} required value={definition.name} onChange={(event) => update({ ...definition, name: event.target.value })} /></label>
@@ -134,7 +142,7 @@ function CompetitionEditor({ snapshot, detail, onConfirmed, onPending }: { snaps
               <label>What counts?<textarea required maxLength={400} value={rule.definition} onChange={(event) => updateRule(rule.id, { definition: event.target.value })} /></label>
               <Button onClick={() => update({ ...definition, metrics: definition.metrics.filter((item) => item.id !== rule.id) })} type="button">Remove custom count</Button></>}</div></td>
             <td><select aria-label={`${rule.name} scoring mode`} value={rule.mode} onChange={(event) => updateRule(rule.id, { mode: event.target.value as CompetitionMetricRule["mode"] })}>
-              <option value="UNIT">Points per unit</option>{rule.kind === "STANDARD" && COMPETITION_DAILY_GOAL_METRICS.includes(rule.metricId as typeof COMPETITION_DAILY_GOAL_METRICS[number]) ? <option value="DAILY_GOAL_PROGRESS">Points at daily goal</option> : null}</select></td>
+              <option value="UNIT">Points per unit</option>{rule.kind === "STANDARD" && COMPETITION_DAILY_GOAL_METRICS.includes(rule.metricId as typeof COMPETITION_DAILY_GOAL_METRICS[number]) ? <option value="DAILY_GOAL_PROGRESS">Points at goal</option> : null}</select></td>
             {(["points", "multiplier", "factor"] as const).map((key) => <td key={key}><input aria-label={`${rule.name} ${key}`} inputMode="decimal" required pattern="(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)" value={rule[key]} onChange={(event) => updateRule(rule.id, { [key]: event.target.value })} /></td>)}
             <td><input aria-label={`Show ${rule.name || "custom count"} on board`} checked={rule.showOnBoard} type="checkbox" onChange={(event) => updateRule(rule.id, { showOnBoard: event.target.checked })} /></td></tr>)}</tbody></table></div>
         <div className="competition__actions competition__section"><Button onClick={() => update({ ...definition, metrics: [...definition.metrics,
@@ -144,14 +152,19 @@ function CompetitionEditor({ snapshot, detail, onConfirmed, onPending }: { snaps
       </div>
     </fieldset>
     {attempted && issues.length ? <Notice error><ul>{issues.map((issue, index) => <li key={index}>{issue.message}</li>)}</ul></Notice> : null}
-    <div className="competition__actions competition__form-footer"><Button disabled={locked} primary type="submit">{busy ? "Saving…" : "Save draft"}</Button>
+    <div ref={feedbackRef} role={error || pending ? "group" : undefined} aria-label={error || pending ? "Competition request status" : undefined} tabIndex={error || pending ? -1 : undefined}>
+      {error ? <Notice error><p>{error instanceof CompetitionApiError && error.reason === "OVERLAP" ? "These dates overlap an activated competition." : error.message}</p>
+        {blockingCompetition && blockingCompetitionHref ? <p><CompetitionLink href={blockingCompetitionHref} onNavigate={() => onConfirmed(blockingCompetition.id)}>{blockingCompetition.name}</CompetitionLink> · {dateRange(blockingCompetition)}</p> : null}
+        {error instanceof CompetitionApiError && error.issues.length ? <ul>{error.issues.map((item, index) => <li key={index}>{item}</li>)}</ul> : null}
+        {error instanceof CompetitionApiError && error.reason === "CONFLICT" ? <Button onClick={() => detail && onConfirmed(detail.summary.id)} type="button">Load saved version</Button> : null}</Notice> : null}
+      {pending ? <Notice><p>{busy ? "Checking the original request…" : "This request needs confirmation before another change."}</p>
+        {!busy ? <Button onClick={() => void send(pending)} type="button">Check original request</Button> : null}</Notice> : null}
+    <div className="competition__actions competition__form-footer"><Button disabled={locked} primary={!detail || dirty} type="submit">{busy && pending?.action === "SAVE_DRAFT" ? "Saving…" : "Save draft"}</Button>
       {dirty && !locked ? <Button onClick={draft.discard} type="button">Discard changes</Button> : null}
-      {detail ? <Button disabled={dirty || locked || issues.length > 0} onClick={() => setReviewOpen(!reviewOpen)} type="button">Review activation</Button> : null}
+      {detail ? <Button disabled={dirty || locked || issues.length > 0} onClick={activate} primary type="button">{busy && pending?.action === "ACTIVATE" ? "Activating…" : "Activate"}</Button> : null}
       <span className="competition__hint">{dirty ? "Unsaved changes" : detail ? `Saved · version ${detail.summary.version}` : "Not saved"}</span>
     </div>
-    {reviewOpen && detail ? <div className="competition__section"><h3>Activate {detail.summary.name}</h3><p>{dateRange(detail.summary)} · {definition.participantRepIds.length} participants</p>
-      <CompetitionRules definition={definition} open /><p className="competition__hint">Activation preserves these rules, the participants and their applicable official goals. The server checks goals and overlapping dates before activation.</p>
-      <Button disabled={dirty || locked} primary onClick={activate} type="button">Activate competition</Button></div> : null}
+    </div>
   </form>;
 }
 
@@ -160,7 +173,7 @@ export function CompetitionStandings({ board, definition, ownRepId }: { board: C
   if (!board.rows.length) return <p className="competition__hint">No eligible participants for this competition.</p>;
   const displayed = formatRankedPoints(board.rows);
   const columns = definition.metrics.filter((rule) => rule.showOnBoard);
-  return <>{!board.hasAcceptedInputs ? <p className="competition__hint" role="status">No accepted activity yet. All participants currently have zero points.</p> : null}
+  return <>{!board.hasAcceptedInputs ? <p className="competition__hint" role="status">No saved Activity for {definition.startDate === definition.endDate ? formatStatsDate(definition.startDate) : dateRange(definition)}. Points are 0.</p> : null}
     <div className="competition__scroll"><table className="competition__board"><caption className="sr-only">Competition standings by total exact points</caption>
     <thead><tr><th>Rank</th><th>Rep</th><th>Total points</th>{columns.map((rule) => <th key={rule.id}>{rule.name}</th>)}</tr></thead>
     <tbody>{board.rows.map((row) => <tr key={row.repId} className={row.repId === ownRepId ? "competition__own-row" : undefined}>
@@ -185,7 +198,7 @@ function Breakdown({ score }: { score: CompetitionPrivateScore }) {
   return <details className="competition__section"><summary>{score.displayName} · daily score detail</summary>
     {score.days.map((day) => <details className="competition__section" key={day.dateKey}><summary>{formatStatsDate(day.dateKey)} · {formatExactPoints(day.total).text} points</summary>
       <div className="competition__scroll"><table><thead><tr><th>Metric</th><th>Quantity</th><th>Rate</th><th>Goal</th><th>Factors</th><th>Points</th></tr></thead><tbody>{day.contributions.map((contribution) => <tr key={contribution.metricRuleId}>
-        <td>{contribution.name}</td><td>{contribution.quantity}</td><td>{contribution.points} {contribution.mode === "UNIT" ? "per unit" : "at daily goal"}</td><td>{contribution.goal ?? "—"}</td><td>× {contribution.multiplier} × {contribution.factor}</td>
+        <td>{contribution.name}</td><td>{contribution.quantity}</td><td>{formatConfiguredCompetitionDecimal(contribution.points)} {contribution.mode === "UNIT" ? "per unit" : "at goal"}</td><td>{contribution.goal ?? "—"}</td><td>× {formatConfiguredCompetitionDecimal(contribution.multiplier)} × {formatConfiguredCompetitionDecimal(contribution.factor)}</td>
         <td><details className="competition__exact"><summary>{formatExactPoints(contribution.contribution).text}</summary><small>{formatExactPoints(contribution.contribution).exact}</small></details></td></tr>)}</tbody></table></div>
       <p className="competition__hint">Daily bonus: {formatExactPoints(day.bonus).text} points · {day.bonusEligible ? `${day.goalsHit} goals met` : "Date is not bonus-eligible"}</p>
     </details>)}</details>;
