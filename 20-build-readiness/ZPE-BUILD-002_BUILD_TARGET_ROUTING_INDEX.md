@@ -2,9 +2,9 @@ DOC_ID: ZPE-BUILD-002
 DOC_TITLE: Build Target Routing Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 2.47
+VERSION: 2.48
 CREATED_DATE: 2026-05-20
-LAST_UPDATED: 2026-10-30
+LAST_UPDATED: 2026-11-03
 LAST_APPROVED: PENDING
 OWNER: Zimmerman Performance Engine
 
@@ -1438,7 +1438,7 @@ IMPLEMENTATION_EXECUTION_BLOCKERS:
 CANDIDATE_TARGET_ROUTE:
 TARGET_ID: CUSTOM_COMPETITION_SETUP_ACTIVITY_STANDINGS_AND_RESULTS
 TARGET_STATE: CANDIDATE_TARGET
-TARGET_SUMMARY: B088 controls the bounded points contest workflow and its owner-directed extension for Active whole-period scoring revisions and Upcoming/Active Deactivate cancellation without saved Results. Dates, entrants, custom field meaning, frozen goals and finalized Results remain protected. Read the exact adopted revision; a local source candidate or this route does not select or approve runtime execution.
+TARGET_SUMMARY: B088 controls the bounded competition workspace, current-week fresh creation, independent scoring templates with Delete and fresh active-Rep defaults, sole-Active Current and prior-week-end-date finalized Results host, preserving adopted scoring, Active edits, Deactivate, goals, facts and finalized results. Read the exact adopted revision; this route neither adopts local changes nor approves runtime execution or actual record deletion.
 REQUIRED_SOURCE_READS:
 - 20-build-readiness/ZPE-BUILD-088_COMPETITION_SETUP_SCORING_AND_RESULTS_IMPLEMENTATION_SCOPE_AMENDMENT.md as the ACTIVE scoped amendment after its approved activation merge
 - 10-domains/competition/ZPE-COMPETITION-001_COMPETITION_AND_LEADERBOARD_AUTHORITY_CONTRACT.md
