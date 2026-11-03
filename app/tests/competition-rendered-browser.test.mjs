@@ -794,3 +794,31 @@ test("A late rejected Draft save cannot recreate discarded changes or a before-u
   assert.equal(await page.evaluate("[...document.querySelectorAll('button')].find(b=>b.textContent.trim()==='Edit competition').disabled"), false);
   const commands = await page.evaluate(commandList("SAVE_DRAFT")); assert.equal(commands.length, 2); assert.deepEqual(commands[0], commands[1]); assert.equal(await page.evaluate("window.__competitionQA.applied"), 0);
 });
+
+test("Delete replay acknowledgement clears a remounted pending cache after the original acknowledgement arrives first", browserOptions, async t => {
+  if (!browserReady(t)) return; const page = await launch("templates", t);
+  // Gate the two real synthetic responses independently, after the fixture has
+  // accepted/replayed the command. Application recovery state stays untouched.
+  await page.evaluate(`(()=>{const q=window.__competitionQA,send=window.fetch;let count=0;q.releaseDeleteResponses=[];q.deleteAcknowledgements=[];window.fetch=async(input,init={})=>{const response=await send(input,init);if(init.method==='POST'&&JSON.parse(init.body).action==='DELETE_TEMPLATE'){const index=count++;q.deleteAcknowledgements[index]=await response.clone().json();await new Promise(resolve=>{q.releaseDeleteResponses[index]=resolve})}return response};return true})()`);
+  await page.evaluate(clickRow("Team scoring preset", "Delete template")); await page.wait("typeof window.__competitionQA.releaseDeleteResponses[0]==='function'");
+  const original = await page.evaluate("window.__competitionQA.drafts.read('competitions','templates:operation')");
+  await page.evaluate("window.__competitionQA.remountPanel('ACTIVE');true"); await page.wait("document.body.innerText.includes('Check original template request')&&!document.querySelector('[aria-label=\"Earlier template request\"]')");
+  await page.evaluate(clickText("Check original template request")); await page.wait("typeof window.__competitionQA.releaseDeleteResponses[1]==='function'");
+  const replay = await page.evaluate("window.__competitionQA.drafts.read('competitions','templates:operation')"); assert.ok(replay.revision > original.revision); assert.deepEqual(replay.value.pending, original.value.pending);
+  assert.equal(await page.evaluate("window.__competitionQA.drafts.read('competitions','templates:recovery-context').value.recovery.origin.revision"), replay.revision);
+  const receipts = await page.evaluate("window.__competitionQA.deleteAcknowledgements"); assert.equal(receipts[0].ok, true); assert.equal(receipts[0].replayed, false); assert.equal(receipts[1].ok, true); assert.equal(receipts[1].replayed, true); assert.equal(receipts[1].current.state, "DELETED");
+  await page.evaluate("window.__competitionQA.deleteReplayOwnerNode=document.querySelector('.competition__panel');window.__competitionQA.releaseDeleteResponses[0]();true");
+  await page.evaluate("new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))");
+  assert.equal(await page.evaluate("window.__competitionQA.drafts.read('competitions','templates:operation').revision"), replay.revision);
+  assert.equal(await page.evaluate("window.__competitionQA.drafts.read('competitions','templates:recovery-context')?.value.recovery?.origin.revision"), replay.revision, "The original acknowledgement must retain the newer replay's recovery revision");
+  assert.equal(await page.evaluate("window.__competitionQA.deleteReplayOwnerNode.isConnected"), true, "The old acknowledgement must not prematurely remount the replay owner");
+  await page.evaluate("window.__competitionQA.releaseDeleteResponses[1]();true"); await page.wait("!window.__competitionQA.drafts.read('competitions','templates:operation')");
+  await page.wait("document.body.innerText.includes('No templates yet.')&&[...document.querySelectorAll('button')].some(b=>b.textContent.trim()==='Create template'&&!b.disabled)&&!document.body.innerText.includes('Check original template request')");
+  const observed = await page.evaluate("({origin:window.__competitionQA.drafts.read('competitions','templates:operation'),pointer:window.__competitionQA.drafts.read('competitions','templates:recovery-context'),checks:[...document.querySelectorAll('button')].filter(b=>b.textContent.trim()==='Check original template request').length,createDisabled:[...document.querySelectorAll('button')].find(b=>b.textContent.trim()==='Create template').disabled,applied:window.__competitionQA.templateApplied})");
+  t.diagnostic(`Delete original-before-replay state: ${JSON.stringify(observed)}`);
+  const commands = await page.evaluate(commandList("DELETE_TEMPLATE")); assert.equal(commands.length, 2); assert.deepEqual(commands[0], commands[1]); assert.equal(observed.applied, 1);
+  await desktopEvidence(page, "delete-original-before-replay-pending-cache");
+  assert.equal(observed.createDisabled, false, "Both accepted acknowledgements must unlock Create without a third recovery request");
+  assert.equal(observed.checks, 0, "No stale local recovery action may remain after the replay origin is cleared");
+  await page.evaluate(clickText("Create template")); await page.wait("Boolean(document.querySelector('form[aria-label=\"Template settings\"]'))");
+});

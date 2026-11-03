@@ -12,7 +12,7 @@ type RecoveryOrigin = { key: string; fingerprint: string; period: string; revisi
 type Recovery = { command: TemplateCommand; origin: RecoveryOrigin; message?: string };
 type Storage = { recovery: Recovery | null; rejected: Recovery[] };
 type RecoveryContext = { pending: boolean; blocked: boolean; begin: (command: TemplateCommand, origin: () => RecoveryOrigin) => void;
-  finish: (commandId: string, notice?: string) => void; discardRejected: (key: string) => void; registerOwner: (key: string) => () => void; panel: ReactNode };
+  finish: (commandId: string, originRevision: number | null, notice?: string) => void; discardRejected: (key: string) => void; registerOwner: (key: string) => () => void; panel: ReactNode };
 const Context = createContext<RecoveryContext | null>(null);
 const KEY = "templates:recovery-context", CHANGED = "zpe:competition-template-recovery-changed", EMPTY: Storage = { recovery: null, rejected: [] };
 
@@ -35,9 +35,11 @@ export function CompetitionTemplateRecoveryProvider({ children }: { children: Re
     setValue({ recovery: { command, origin: nextOrigin }, rejected: current.rejected.filter((item) => item.origin.key !== nextOrigin.key) });
     setNotice(null); setError(null);
   }, [read, setValue]);
-  const finish = useCallback((commandId: string, message?: string) => {
+  const finish = useCallback((commandId: string, originRevision: number | null, message?: string) => {
     const current = read();
-    if (current.recovery?.command.commandId === commandId) { setValue({ recovery: null, rejected: current.rejected }); notify(commandId, message); }
+    if (current.recovery?.command.commandId === commandId && current.recovery.origin.revision === originRevision) {
+      setValue({ recovery: null, rejected: current.rejected }); notify(commandId, message);
+    }
   }, [notify, read, setValue]);
   const discardRejected = useCallback((key: string) => {
     const current = read(), retained = current.rejected.find((item) => item.origin.key === key);
@@ -75,15 +77,15 @@ export function CompetitionTemplateRecoveryProvider({ children }: { children: Re
       const result = await mutateCompetitionTemplate(original.command, true);
       store.clearIfRevision("competitions", original.origin.key, original.origin.revision);
       const message = result.current.state === "DELETED" ? "Template was deleted. Existing competitions are unchanged." : "Original template request confirmed.";
-      finish(original.command.commandId, message); setNotice(message);
+      finish(original.command.commandId, original.origin.revision, message); setNotice(message);
       window.dispatchEvent(new Event(COMPETITION_CHANGED));
     } catch (failure) {
       const message = failure instanceof Error ? failure.message : "The original template request is still unconfirmed.";
       setError(message);
       const current = read();
-      if (failure instanceof CompetitionApiError && failure.outcome === "KNOWN_REJECTION" && current.recovery?.command.commandId === original.command.commandId) {
+      if (failure instanceof CompetitionApiError && failure.outcome === "KNOWN_REJECTION" && current.recovery?.command.commandId === original.command.commandId && current.recovery.origin.revision === original.origin.revision) {
         if (original.command.action === "DELETE_TEMPLATE") {
-          store.clearIfRevision("competitions", original.origin.key, original.origin.revision); finish(original.command.commandId);
+          store.clearIfRevision("competitions", original.origin.key, original.origin.revision); finish(original.command.commandId, original.origin.revision);
           setNotice(`Template deletion was not accepted. ${message}`); return;
         }
         let origin = original.origin;

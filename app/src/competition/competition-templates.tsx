@@ -57,11 +57,11 @@ function TemplateEditor({ template, onSaved, onCancel, onPending }: { template: 
     if (busy) return;
     setBusy(true); setError(null); let revision: number | null = null;
     try { recovery.begin(command, () => { draft.setValue({ name, settings, pending: command }); revision = draft.submittedRevision(); return { key, fingerprint, period: "template", revision, form: { name, settings } }; });
-      const result = await mutateCompetitionTemplate(command, Boolean(pending)); draft.clearSubmitted(revision); recovery.finish(command.commandId, result.current.state === "DELETED" ? "Template was deleted. Existing competitions are unchanged." : "Template saved.");
+      const result = await mutateCompetitionTemplate(command, Boolean(pending)); draft.clearSubmitted(revision); recovery.finish(command.commandId, revision, result.current.state === "DELETED" ? "Template was deleted. Existing competitions are unchanged." : "Template saved.");
       onSaved(result.current.state === "DELETED" ? "Template was deleted. Existing competitions are unchanged." : "Template saved."); }
     catch (failure) { setError(failure instanceof Error ? failure : new Error(errorMessage(failure)));
       if (failure instanceof CompetitionApiError && failure.outcome === "KNOWN_REJECTION") {
-        recovery.finish(command.commandId, `Original template request was not accepted. ${failure.message}`);
+        recovery.finish(command.commandId, revision, `Original template request was not accepted. ${failure.message}`);
         if (revision !== null && store.revision("competitions", key) === revision) {
           if (draft.conflict) { draft.restore(); setKnownRejected(command.commandId); }
           else draft.setValue({ name, settings, pending: null });
@@ -136,11 +136,11 @@ export function CompetitionTemplates({ actor, onUse, onPending }: { actor: { age
     setBusy(true); setError(null); let revision: number | null = null;
     try { recovery.begin(command, () => { operation.setValue({ pending: command }); revision = operation.submittedRevision(); return { key: "templates:operation", fingerprint: "1", period: "templates", revision,
       form: { name: "templateId" in command ? list?.templates.find((item) => item.id === command.templateId)?.name ?? "Template deletion" : "Template change" } }; });
-      const result = await mutateCompetitionTemplate(command, Boolean(pending)); operation.clearSubmitted(revision); recovery.finish(command.commandId, result.current.state === "DELETED" ? "Template deleted. Existing competitions are unchanged." : "Original template request confirmed.");
+      const result = await mutateCompetitionTemplate(command, Boolean(pending)); operation.clearSubmitted(revision); recovery.finish(command.commandId, revision, result.current.state === "DELETED" ? "Template deleted. Existing competitions are unchanged." : "Original template request confirmed.");
       setNotice(result.current.state === "DELETED" ? "Template deleted. Existing competitions are unchanged." : "Original request confirmed."); await refresh(); }
     catch (failure) { setError(errorMessage(failure)); if (failure instanceof CompetitionApiError && failure.outcome === "KNOWN_REJECTION") {
       if (revision !== null && store.revision("competitions", "templates:operation") === revision) operation.setValue({ pending: null });
-      recovery.finish(command.commandId);
+      recovery.finish(command.commandId, revision);
     } }
     finally { if (mounted.current) setBusy(false); }
   }
@@ -178,10 +178,10 @@ export function SaveRulesAsTemplate({ detail, onPending, blocked = false, onEdit
   async function send(command: TemplateCommand) {
     if (busy) return; setBusy(true); setError(null); let revision: number | null = null;
     try { recovery.begin(command, () => { draft.setValue({ name, pending: command }); revision = draft.submittedRevision(); return { key, fingerprint, period: "template-copy", revision, form: { name } }; });
-      const result = await mutateCompetitionTemplate(command, Boolean(pending)); draft.clearSubmitted(revision); recovery.finish(command.commandId, result.current.state === "DELETED" ? "Template was deleted. Existing competitions are unchanged." : "Template saved."); setOpen(false); setSaved(result.current.state === "AVAILABLE");
+      const result = await mutateCompetitionTemplate(command, Boolean(pending)); draft.clearSubmitted(revision); recovery.finish(command.commandId, revision, result.current.state === "DELETED" ? "Template was deleted. Existing competitions are unchanged." : "Template saved."); setOpen(false); setSaved(result.current.state === "AVAILABLE");
       if (result.current.state === "DELETED") setError("Template was deleted. Existing competitions are unchanged."); }
     catch (failure) { setError(errorMessage(failure)); if (failure instanceof CompetitionApiError && failure.outcome === "KNOWN_REJECTION") {
-      recovery.finish(command.commandId, `Original template request was not accepted. ${failure.message}`);
+      recovery.finish(command.commandId, revision, `Original template request was not accepted. ${failure.message}`);
       if (revision !== null && store.revision("competitions", key) === revision) {
         if (draft.conflict) { draft.restore(); setKnownRejected(command.commandId); } else draft.setValue({ name, pending: null });
       }
