@@ -67,3 +67,57 @@
 .competition__form-footer { margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--border); }
 @media (max-width: 1050px) { .competition__panel { padding: 16px; } .competition__fields { grid-template-columns: 1fr 1fr; } .competition__fields > :first-child { grid-column: 1/-1; } }
 @media (max-width: 640px) { .competition__fields { grid-template-columns: 1fr; } .competition__fields > :first-child { grid-column: auto; } .competition__toolbar > label { width: 100%; } }
+
+.competition__workspace { width: 100%; max-width: 1240px; margin-inline: auto; }
+.competition__page-heading { width: 100%; max-width: 1240px; margin-inline: auto; }
+.competition__tab-panel { display: grid; gap: 20px; min-width: 0; }
+.competition__workspace-tabs { display: flex; gap: 24px; border-bottom: 1px solid var(--border); overflow-x: auto; }
+.competition__workspace-tabs button { flex: 0 0 auto; border: 0; border-bottom: 3px solid transparent; padding: 12px 2px; font: inherit; font-size: .95rem; color: var(--muted); background: transparent; cursor: pointer; }
+.competition__workspace-tabs button[aria-selected=true] { color: var(--ui-action); border-bottom-color: var(--ui-action); font-weight: 700; }
+.competition__workspace-tabs button:disabled { cursor: not-allowed; opacity: .6; }
+.competition__panel { padding: 24px; }
+.competition__eyebrow { margin: 0 0 8px; font-size: .76rem; text-transform: uppercase; letter-spacing: .06em; font-weight: 700; color: var(--muted); }
+.competition__current-card { border-top: 3px solid var(--ui-action); }
+.competition__record-list { list-style: none; margin: 8px 0 0; padding: 0; }
+.competition__record-list > li { display: flex; align-items: center; justify-content: space-between; gap: 18px; padding: 16px 0; border-bottom: 1px solid var(--border); }
+.competition__record-list > li:last-child { padding-bottom: 0; border: 0; }
+.competition__record-list small { display: block; margin-top: 5px; font-size: .82rem; color: var(--muted); }
+.competition__fields { margin-top: 14px; }
+.competition__summary { border-top: 1px solid var(--border); padding-top: 20px; }
+.competition__summary p { margin: 10px 0 0; }
+.competition__metric-chooser > summary, .competition__metric-advanced > summary { cursor: pointer; color: var(--ui-action); font-weight: 600; }
+.competition__metric-chooser { margin: 14px 0; }
+.competition__metric-choices { display: flex; flex-wrap: wrap; gap: 8px; padding-top: 8px; }
+.competition__metric-table--simple { min-width: 650px; table-layout: fixed; }
+.competition__metric-table--simple th:first-child { width: 35%; text-align: left; }
+.competition__metric-table--simple th:nth-child(2) { width: 27%; }
+.competition__metric-table--simple th:nth-child(3) { width: 21%; }
+.competition__metric-table--simple th:nth-child(4) { width: 17%; }
+.competition__metric-table--simple td:first-child { text-align: left; }
+.competition__metric-table--simple td { min-width: 0 !important; }
+.competition__metric-table--simple td:last-child { text-align: center; }
+.competition__metric-table--simple .competition__metric-label { min-width: 0; }
+.competition__metric-adjustment { display: inline-block; margin-top: 6px; color: #795512; background: var(--warning-soft); border-radius: 4px; padding: 3px 6px; font-size: .75rem; }
+.competition__metric-effective { display: block; margin-top: 6px; color: var(--muted); font-size: .76rem; line-height: 1.4; overflow-wrap: anywhere; }
+.competition__metric-advanced { margin-top: 16px; }
+.competition__metric-error, .competition__field-error { color: #9f302b; font-size: .82rem; line-height: 1.4; }
+.competition__metric-editor > .competition__actions { margin-top: 16px; }
+.competition__segments { display: inline-flex; border: 1px solid var(--border); border-radius: 8px; background: var(--background); padding: 3px; }
+.competition__segments button { border: 0; padding: 8px 16px; border-radius: 5px; font: inherit; font-size: .9rem; color: var(--muted); background: transparent; cursor: pointer; }
+.competition__segments button[aria-selected=true] { color: var(--foreground); background: var(--panel); box-shadow: 0 1px 3px #0000001a; font-weight: 600; }
+.competition__exact-value { display: block; font-size: .72rem; color: var(--muted); font-weight: 400; overflow-wrap: anywhere; margin-top: 4px; }
+.competition__text-button { display: block; border: 0; padding: 5px 0 0; font: inherit; font-size: .78rem; color: var(--ui-action); background: transparent; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+.competition__inline-form { display: flex; flex-wrap: wrap; align-items: end; gap: 10px; }
+.competition__inline-form label { flex: 1 1 220px; }
+.competition__period-heading h2, .competition__period-heading p { margin: 0; }
+.competition__period-heading p { margin-top: 8px; }
+.competition__points-drawer { position: fixed; inset: 16px 16px 16px auto; margin: 0; width: min(560px, calc(100vw - 32px)); height: calc(100dvh - 32px); max-width: none; max-height: none; box-sizing: border-box; padding: 24px; border: 1px solid var(--border); border-radius: 12px; color: var(--foreground); background: var(--panel); box-shadow: 0 12px 48px #00000030; overflow: auto; }
+.competition__points-drawer::backdrop { background: #14231b55; }
+.competition__drawer-header { display: flex; align-items: start; justify-content: space-between; gap: 14px; margin-bottom: 18px; }
+.competition__drawer-header h2 { font-size: 1.4rem; }
+.competition__drawer-header .competition__button { flex: 0 0 auto; }
+.competition__drawer-total { display: grid; gap: 5px; padding: 18px; border-radius: 8px; background: var(--ui-action-soft); margin: 18px 0; }
+.competition__drawer-total strong { font-size: 1.8rem; font-variant-numeric: tabular-nums; }
+.competition__drawer-total small { font-size: .77rem; color: var(--muted); overflow-wrap: anywhere; }
+@media (max-width: 1050px) { .competition__panel { padding: 20px; } }
+@media (max-width: 640px) { .competition__panel, .competition__points-drawer { padding: 16px; } .competition__workspace-tabs { gap: 18px; } .competition__record-list > li { align-items: flex-start; flex-direction: column; gap: 12px; } }

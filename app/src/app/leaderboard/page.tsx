@@ -1,7 +1,8 @@
 import { requirePageAdmission } from "../../server/auth/page-admission";
-import { AugustMvpSurfacePage } from "../../august-mvp-shell";
+import { CompetitionPage } from "../../competition/competition-client";
 
+export const dynamic = "force-dynamic";
 export default async function LeaderboardPage() {
   await requirePageAdmission("/leaderboard");
-  return <AugustMvpSurfacePage surfaceId="leaderboard" />;
+  return <CompetitionPage mode="leaderboard" />;
 }

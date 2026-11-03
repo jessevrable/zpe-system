@@ -32,6 +32,14 @@ export function validateCompetitionDefinition(value: CompetitionDefinition, opti
     value.participantRepIds.some((id) => typeof id !== "string" || !id) ||
     new Set(value.participantRepIds).size !== value.participantRepIds.length)
     issues.push({ path: "participantRepIds", message: "Select eligible participants once each." });
+  return [...issues, ...validateCompetitionScoringSettings(value, options)];
+}
+
+/** Preset validation shares metric truth without inventing entrants, dates or goals. */
+export function validateCompetitionScoringSettings(value: Pick<CompetitionDefinition, "metrics" | "pyramidBonusEnabled">,
+  options: { allowNoEnabledScoring?: boolean } = {}): CompetitionIssue[] {
+  const issues: CompetitionIssue[] = [];
+  if (!value || typeof value !== "object") return [{ path: "settings", message: "Scoring settings are missing." }];
   if (typeof value.pyramidBonusEnabled !== "boolean") issues.push({ path: "pyramidBonusEnabled", message: "Choose whether to use the daily Pyramid bonus." });
   if (!Array.isArray(value.metrics)) return [...issues, { path: "metrics", message: "Review the scoring metrics." }];
   const ids = new Set<string>(), standardMetrics = new Set<string>();
