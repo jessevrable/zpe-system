@@ -102,7 +102,7 @@ async function launch(view, t, scenario = "normal") {
     if (result.exceptionDetails) throw new Error(JSON.stringify(result.exceptionDetails)); return result.result.value; };
   const wait = async (expression) => { for (let i = 0; i < 200; i++) { if (await evaluate(expression)) return; await sleep(40); } throw new Error(`UI wait failed: ${expression}\n${await evaluate('document.body.innerText')}`); };
   await wait(scenario === "rep" && ["setup", "templates"].includes(view)
-    ? "document.body.innerText.includes('Admin access is required')"
+    ? "Boolean(document.body)&&document.body.innerText.includes('Admin access is required')"
     : "Boolean(document.querySelector('.competition'))&&window.__competitionQA.requests.length>0&&!/Loading competition\\.|Loading leaderboard\\.|Loading templates\\./.test(document.body.innerText)");
   return { cdp, evaluate, wait, dispose };
 }
@@ -577,11 +577,20 @@ test("Validation reveals and focuses an invalid advanced factor rather than leav
 test("Unknown template editor requests remain recoverable after a newer version remount and cannot be discarded", browserOptions, async t => {
   if (!browserReady(t)) return; const page = await launch("templates", t); await page.evaluate(clickRow("Team scoring preset", "Edit template")); await page.wait("Boolean(document.querySelector('form'))");
   await page.evaluate(inputValue('input[maxlength="100"]', "Retained accepted template")); await page.evaluate("window.__competitionQA.lostTemplateAck=true;true"); await page.evaluate(clickText("Save template")); await page.wait("document.body.innerText.includes('Check original template request')");
-  await page.evaluate("window.__competitionQA.remountPanel('ACTIVE');true"); await page.wait("document.body.innerText.includes('Retained accepted template')&&!document.querySelector('form')"); await page.evaluate(clickRow("Retained accepted template", "Edit template")); await page.wait("document.body.innerText.includes('This template changed')&&document.body.innerText.includes('Check original template request')");
-  assert.equal(await page.evaluate("[...document.querySelectorAll('button')].some(b=>/Discard/.test(b.textContent)&&!b.disabled)"), false); assert.equal(await page.evaluate("[...document.querySelectorAll('button')].find(b=>b.textContent.trim()==='Save template').disabled"), true);
-  await page.evaluate(tab("Setup")); assert.equal(await page.evaluate("document.body.innerText.includes('Check original template request')"), true);
-  await page.evaluate(clickText("Check original template request")); await page.wait("!document.querySelector('form')&&document.body.innerText.includes('Template saved.')");
-  const commands = await page.evaluate(commandList("SAVE_TEMPLATE")); assert.equal(commands.length, 2); assert.deepEqual(commands[0], commands[1]); assert.equal(await page.evaluate("window.__competitionQA.templateApplied"), 1);
+  const retained = await page.evaluate("window.__competitionQA.drafts.read('competitions','template:team-template')");
+  await page.evaluate("window.__competitionQA.remountPanel('ACTIVE');true"); await page.wait("document.querySelector('[aria-label=\"Earlier template request\"]')?.textContent.includes('Retained accepted template')&&!document.querySelector('form')&&Boolean(document.querySelector('.competition__record-list'))");
+  assert.deepEqual(await page.evaluate("window.__competitionQA.drafts.read('competitions','template:team-template')"), retained);
+  const recovery = await page.evaluate("window.__competitionQA.drafts.read('competitions','templates:recovery-context').value.recovery"); assert.deepEqual(recovery.command, retained.value.pending); assert.equal(recovery.origin.revision, retained.revision); assert.deepEqual(recovery.origin.form, { name: retained.value.name, settings: retained.value.settings });
+  const actions = await page.evaluate("[...document.querySelectorAll('button')].filter(b=>['Create template','Use template','Edit template','Delete template'].includes(b.textContent.trim())).map(b=>({label:b.textContent.trim(),disabled:b.disabled}))");
+  assert.deepEqual(actions.map(b=>b.label), ["Create template", "Use template", "Edit template", "Delete template"]); assert.equal(actions.every(b=>b.disabled), true);
+  await page.evaluate(clickRow("Retained accepted template", "Edit template")); assert.equal(await page.evaluate("Boolean(document.querySelector('form'))"), false);
+  assert.equal(await page.evaluate("[...document.querySelectorAll('button')].some(b=>/Discard/.test(b.textContent)&&!b.disabled)"), false);
+  await page.evaluate(tab("Setup")); assert.equal(await page.evaluate("document.querySelector('[role=tab][aria-selected=true]').textContent.trim()"), "Templates");
+  await page.evaluate(clickText("Check original template request")); await page.wait("document.body.innerText.includes('Original template request confirmed.')&&!document.body.innerText.includes('Check original template request')");
+  assert.equal(await page.evaluate("window.__competitionQA.drafts.read('competitions','template:team-template')"), null); assert.equal(await page.evaluate("window.__competitionQA.drafts.read('competitions','templates:recovery-context')"), null);
+  const commands = await page.evaluate(commandList("SAVE_TEMPLATE")); assert.equal(commands.length, 2); assert.deepEqual(commands[0], retained.value.pending); assert.deepEqual(commands[0], commands[1]); assert.equal(commands[0].expectedVersion, 3); assert.equal(await page.evaluate("window.__competitionQA.templateApplied"), 1); assert.equal(await page.evaluate("window.__competitionQA.applied"), 0);
+  await page.wait("[...document.querySelectorAll('button')].some(b=>b.textContent.trim()==='Edit template'&&!b.disabled)"); await page.evaluate(clickRow("Retained accepted template", "Edit template")); await page.wait("Boolean(document.querySelector('form'))&&document.querySelector('input[maxlength=\"100\"]').value==='Retained accepted template'");
+  assert.equal(await page.evaluate("document.querySelector('input[maxlength=\"100\"]').matches(':disabled')"), false); assert.equal(await page.evaluate("window.__competitionQA.requests.some(r=>r.url==='/api/competition-templates?templateId=team-template&expectedVersion=4')"), true); assert.equal((await page.evaluate(commandList("SAVE_TEMPLATE"))).length, 2);
 });
 
 test("Unknown Save rules as template survives a changed contest version and reconciles the original source command", browserOptions, async t => {
