@@ -20,4 +20,3 @@ export function competitionFromTemplate(copy: { today: string; currentWeek: { st
     pyramidBonusEnabled: copy.template.settings.pyramidBonusEnabled,
     metrics: copy.template.settings.metrics.map((rule) => ({ ...rule, ...(rule.kind === "CUSTOM" ? { id: customId() } : {}) })) };
 }
-
