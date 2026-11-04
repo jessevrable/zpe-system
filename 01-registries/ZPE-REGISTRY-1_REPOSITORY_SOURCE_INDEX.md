@@ -1089,7 +1089,7 @@ READ_FIRST:
 - 20-build-readiness/ZPE-BUILD-087_AGENCY_SETUP_POSITIONS_GOALS_AND_STANDINGS_SOURCE_CANDIDATE.md
 READ_NEXT:
 - 20-build-readiness/ZPE-BUILD-089_GOALS_WHAT_IF_AND_AGENCY_SCORECARD_RETIREMENT_SOURCE_CANDIDATE.md
-CONTROLS_SUMMARY: B089 is a DRAFT scoped change proposal for private Goals scenarios, a new-Rep eligibility gate, a coordinated fixed-month individual daily-override cutoff, and agency scorecard, override-entry and target surface retirement. Read its declared owners for context; existing active source remains controlling until separate adoption.
+CONTROLS_SUMMARY: B089 is a DRAFT scoped change proposal for private Goals scenarios, a ten-positive-entered-date gate in the selected history window, a coordinated fixed-month individual daily-override cutoff, and agency scorecard, override-entry and target surface retirement. Read its declared owners for context; existing active source remains controlling until separate adoption.
 DOES_NOT_CONTROL_SUMMARY: This draft grants no runtime work, schema, permission, publication, merge, deployment, production data change, historical deletion, or retirement of shared Rep, holiday, personal Home, and competition functions.
 
 ---

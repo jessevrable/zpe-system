@@ -1458,7 +1458,7 @@ IMPLEMENTATION_EXECUTION_BLOCKERS:
 CANDIDATE_TARGET_ROUTE:
 TARGET_ID: PRIVATE_GOALS_WHAT_IF_AND_AGENCY_SCORECARD_RETIREMENT
 TARGET_STATE: DRAFT_SOURCE_ONLY
-TARGET_SUMMARY: B089 proposes own-Rep private single-lever planning with complete-month historical baseline windows, a through-yesterday actual cutoff, eligible capacity including today, and a new-Rep planning gate. It also proposes one fixed-month individual daily-override cutoff and retirement of agency scorecard, actual-entry, projection, override-entry and target surfaces while retaining records and shared Rep, holiday, personal Home and competition functions. Open source decisions remain in B089.
+TARGET_SUMMARY: B089 proposes own-Rep private single-lever planning with complete-month historical baseline windows, a ten-positive-entered-date gate in the selected window, a through-yesterday actual cutoff, and eligible capacity including today. It also proposes one fixed-month individual daily-override cutoff and retirement of agency scorecard, actual-entry, projection, override-entry and target surfaces while retaining records and shared Rep, holiday, personal Home and competition functions. Open source decisions remain in B089.
 REQUIRED_SOURCE_READS:
 - 20-build-readiness/ZPE-BUILD-089_GOALS_WHAT_IF_AND_AGENCY_SCORECARD_RETIREMENT_SOURCE_CANDIDATE.md as DRAFT only
 - 10-domains/goals/ZPE-GOALS-002_PLANNING_TARGET_AND_PROJECTION_SANDBOX_BOUNDARY_CONTRACT.md

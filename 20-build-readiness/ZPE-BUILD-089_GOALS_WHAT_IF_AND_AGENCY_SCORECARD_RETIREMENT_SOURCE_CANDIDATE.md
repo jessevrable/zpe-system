@@ -176,7 +176,7 @@ SECTION_SCOPE:
 
 OWNER_DIRECTION: The verified parent task 01a18ec5-184b-72ec-9d6a-c1e00e96e0c1 supplied Jesse's Goals what-if and agency removal directions on 2026-11-04. He confirmed removing agency Allstate/VC actuals, projections, manual entries, and agency-wide target controls while preserving saved records and rep-level features.
 OWNER_DIRECTION: Jesse resolved the private what-if cutoff in message Sentinel_2afcefcafc488191a0a16248db6b7490: today's entered data is zero for scenario purposes; use actuals through yesterday and count today as actionable when calendar-eligible. Actual Activity remains untouched.
-OWNER_DIRECTION: Jesse added in message Sentinel_b465fdcf3dc88191bc22023433186cd2 that a new Rep cannot use planning until one full month of data is recorded. The exact verifiable meaning of recorded full month remains a review decision below.
+OWNER_DIRECTION: Jesse initially requested in message Sentinel_b465fdcf3dc88191bc22023433186cd2 that a new Rep wait for one full month of recorded data. He then accepted the more precise replacement in Sentinel_60daaf2dab8881919c94aebda3077f8e: ten entered dates in the selected history period, where an entered date has at least one positive Activity value. The selected history period retains its previous 1/3/12 complete-month date boundaries.
 OWNER_DIRECTION: Parent task coordination on 2026-11-04 reserved B089 for Goals and assigned this candidate the shared fixed launch-month individual daily-goal cutoff contract. The concurrent People candidate must use that same month and preserve earlier override history. The actual month value was not provided in this delegation.
 SOURCE_USE_LIMIT: These messages authorize local source and planning candidate preparation, not adoption, publication, merge, runtime execution, deployment, historical deletion, or live mutation.
 
@@ -213,14 +213,14 @@ PROPOSED_RULE: Saving a different lever or window changes only private planning 
 SECTION_ID: B089_NEW_REP_ELIGIBILITY_CANDIDATE
 SECTION_TYPE: CONTRACT
 SECTION_SCOPE:
-- FIRST_FULL_MONTH_PLANNING_LOCK
-- RECORDED_MONTH_INTERPRETATION
+- TEN_ENTERED_DATES_IN_SELECTED_HISTORY
+- HISTORICAL_WINDOW_COVERAGE_AND_LOCKED_STATE
 
-CONFIRMED_OWNER_RULE: A new Rep's private planning controls and calculated what-if outputs remain locked until one full month of data is recorded. Official personal Goals, Activity, Home, and Stats remain usable under their existing permissions and protected states.
-PROPOSED_VERIFIABLE_INTERPRETATION: A qualifying month is one previous complete agency-calendar month during which the Rep was eligible for personal production from the first through last date, an authoritative own-Rep Activity and calendar read succeeded for the whole month, and at least one date has a positive accepted Activity metric under B085's entered-day predicate. Show that month's exact dates, positive-entered scheduled dates, eligible dates, and any worked non-working dates. Missing dates are not called verified zero or entered; a positive entry on every date is not required.
-PROPOSED_START_BOUNDARY: The entire qualifying month must be on or after the verified effective Rep production start. A current editable hire-date field alone must not retroactively establish historical eligibility; use source-authorized lifecycle/identity history. If the start cannot be verified, keep planning locked and state why.
-PROPOSED_LOCKED_STATE: Show the next possible full-month window and coverage, and explain that planning unlocks only after its complete authoritative read confirms eligibility. A failed read, partial current month, protected identity, zero entered dates, or incomplete calendar read is not an eligible full month. Eligibility is rechecked on each planning read; a stale cached unlock cannot bypass it.
-OPEN_DECISION: Jesse must confirm whether a complete month with at least one positive entered date meets “one full month of data recorded.” B085 treats saved zero-only rows and blanks as not entered; current source cannot prove every scheduled day was explicitly reported. Requiring explicit completion of every eligible day would need a separately sourced completion signal. Do not implement either interpretation until the owner resolves this material meaning.
+CONFIRMED_OWNER_RULE: Private scenario inputs, saved-assumption mutation, and calculated what-if outputs remain locked until the selected historical window has at least ten distinct entered agency dates for the authenticated user's own Rep. An entered date has at least one positive accepted Activity value under B085; multiple positive fields or revisions on the same date count once. Official personal Goals, Activity, Home, and Stats remain usable under their existing permissions and protected states.
+ELIGIBILITY_WINDOW: Use the exact selected previous 1, 3, or 12 complete agency-calendar months. The previous month remains the initial default. The baseline-window selector stays available while scenario controls are locked so a Rep may select a longer eligible window; selecting one window never silently substitutes another. Current partial-month Activity does not enter the selected historical window even when it contains ten positive dates.
+ELIGIBILITY_EVIDENCE: Require a successful authoritative own-Rep Activity read covering the full selected date range and verified actor/Rep/agency context. Count distinct dates with at least one positive accepted numeric Activity value, including accepted work on a non-working date. Saved zero-only rows, blank dates, pending drafts, rejected or superseded values, and another Rep's data do not count. Do not infer that an entered date has complete values for every metric. A mutable hire date or inferred production start is not an additional gate.
+LOCKED_STATE: Show the selected inclusive date range and entered-date count as N of 10, plus eligible-date and field-detail coverage when authoritatively available. If N is below ten, keep scenario editing and output locked while allowing window choice. Failed or incomplete Activity reads, unresolved identity, and stale context have protected states rather than a guessed count or unlock. Recheck on each planning read; a stale cached unlock cannot bypass the gate.
+METRIC_PAIR_BOUNDARY: Reaching ten entered dates qualifies the overall planning surface only. It does not establish a valid denominator, field completeness, or a statistically supported relationship for every chosen driver/output pair. Protect each unusable ratio independently; the selected metric's own target gap or planned volume can remain calculable without a historical ratio when other required inputs are valid.
 
 ---
 
@@ -298,7 +298,7 @@ SECTION_SCOPE:
 - IMPLEMENTATION_NON_AUTHORIZATION
 
 GATE_RULE: This DRAFT candidate is not an adopted amendment. It does not authorize implementation planning by itself, runtime code, schema/API/security design, production mutation, publication, merge, or deployment. The separately requested local implementation plan is review material, not execution authority.
-GATE_RULE: Resolve the recorded-month interpretation and production-start evidence, exact shared daily-override launch month, pairwise coverage policy, and output precision before source adoption. Update direct owners and required routes as a bounded source review package. Source adoption and implementation invocation remain separate owner decisions.
+GATE_RULE: Use the confirmed ten-entered-date selected-window gate without inventing a full-month tenure or hire-date requirement. Resolve the exact shared daily-override launch month, pairwise coverage policy, and output precision before source adoption. Update direct owners and required routes as a bounded source review package. Source adoption and implementation invocation remain separate owner decisions.
 GATE_RULE: Later runtime work must use isolated synthetic fixtures and show that retired agency writes fail, historical records remain, own goals/positions/holidays/personal Home/Stats/competition retain their behavior, and private assumptions never leak across user/Rep/agency contexts.
 
 ---
@@ -308,8 +308,7 @@ SECTION_TYPE: REFERENCE
 SECTION_SCOPE:
 - OWNER_REVIEW_ITEMS
 
-DECISION_REQUIRED: Confirm whether one completed calendar month with at least one positive entered Activity date and visible reporting coverage satisfies the new-Rep lock. If every eligible day must be explicitly completed, define a separate completion state; current absence/zero semantics cannot establish it.
-DECISION_REQUIRED: Define the authoritative Rep production-start evidence for full-month eligibility, including migrated long-tenured Reps, rather than relying only on a mutable hire-date field.
+CONFIRMED_DECISION: Ten distinct entered dates within the selected previous 1/3/12 complete-month window unlock private planning. Each entered date has at least one positive accepted Activity value; this is an overall eligibility gate, not metric-pair completeness.
 DECISION_REQUIRED: Supply the one exact agency-calendar launch month for ending individual daily baseline and period overrides, shared with the concurrent People source candidate. Do not derive it at runtime.
 DECISION_REQUIRED: Define the minimum usable paired historical evidence, if any, for each metric relationship without inventing an arbitrary percentage in implementation. Exact 1/3/12-month windows and coverage stay visible even when a ratio is unavailable.
 DECISION_REQUIRED: Confirm that accepted numeric household and premium measures are selectable when their source detail is complete; PYRAMID_HIT_REFERENCE remains excluded because it is not a recorded numeric Activity measure.
@@ -329,7 +328,7 @@ ACCEPTANCE_CRITERIA:
 - The candidate offers only previous 1, 3, or 12 complete months and exposes exact dates and coverage without silent fallback.
 - The candidate supports one selected tracked metric with monthly or per-full-workday cadence and protects unsupported pairwise outputs.
 - The selectable set excludes PYRAMID_HIT_REFERENCE and uses only source-supported accepted numeric Activity measures.
-- The new-Rep planning lock remains explicit while its recorded-month interpretation is a named owner decision, not a hidden implementation guess.
+- The planning lock uses ten distinct positive-entered dates in the selected complete-month history window, shows the exact range and N of 10, and permits window selection while locked without fabricating missing dates or metric-pair ratios.
 - One fixed launch-month boundary ends individual daily override selection and writes prospectively, preserves earlier daily history and all monthly Rep goals, and matches the concurrent People source.
 - Agency scorecard, report, and target controls retire without deleting records or disabling rep goals, holidays, Home personal status, Stats, Activity, or competition behavior.
 - Private saved assumptions remain separate from official goals and all shared outputs.

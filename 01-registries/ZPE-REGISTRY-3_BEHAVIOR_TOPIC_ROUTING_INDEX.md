@@ -615,7 +615,7 @@ READ_VERIFY_WITH:
 - 10-domains/computation/ZPE-COMP-001_DERIVED_STATE_AND_COMPUTATIONAL_AUTHORITY_TOPOLOGY_CONTRACT.md when computational authority topology is affected.
 - 10-domains/computation/ZPE-COMP-002_OPERATIONAL_FORMULA_AND_DERIVED_METRIC_CALCULATION_CONTRACT.md when projection, what-if, gap, surplus, or needed value semantics are affected.
 - 10-domains/outputs/ZPE-OUTPUT-001_ACTIVITY_SHARED_OUTPUT_CONSUMPTION_CONTRACT.md
-- 20-build-readiness/ZPE-BUILD-089_GOALS_WHAT_IF_AND_AGENCY_SCORECARD_RETIREMENT_SOURCE_CANDIDATE.md for DRAFT review of new-Rep eligibility, complete-month windows, today-inclusive planning capacity and agency surface retirement; do not treat as adopted behavior.
+- 20-build-readiness/ZPE-BUILD-089_GOALS_WHAT_IF_AND_AGENCY_SCORECARD_RETIREMENT_SOURCE_CANDIDATE.md for DRAFT review of the ten-entered-date gate in the selected complete-month history window, today-inclusive planning capacity and agency surface retirement; do not treat as adopted behavior.
 ANSWER_LIMIT:
 Explain official goals separately from private planning targets and what-if scenario outputs. Do not treat planning targets as shared output, compensation input, or official goal truth.
 MIGRATION_NOTE:
