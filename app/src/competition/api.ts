@@ -1,7 +1,7 @@
 import type { CompetitionDefinition, CompetitionGoalSnapshot, CompetitionPrivateScore, CompetitionStanding, CompetitionState } from "./domain";
 
 export type CompetitionSummary = { id: string; name: string; startDate: string; endDate: string;
-  state: CompetitionState; version: number; definitionVersion: number; scoringVersion?: number; cutoffAt: string; hasResult: boolean };
+  state: CompetitionState; version: number; definitionVersion: number; scoringVersion?: number; cutoffAt: string; hasResult: boolean; canFinalize?: boolean };
 export type CompetitionBoard = { status: "COMPUTABLE" | "NOT_COMPUTABLE"; rows: CompetitionStanding[];
   issues: string[]; asOf: string; hasAcceptedInputs: boolean };
 export type CompetitionResult = { finalizedAt: string; cutoffAt: string; board: CompetitionBoard };

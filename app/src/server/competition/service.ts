@@ -23,6 +23,8 @@ import { appendCompetitionJournal, competitionEpochPath, COMPETITION_JOURNAL_COL
 import { compareTime, CompetitionError, competitionCutoff, competitionPhaseEnd, competitionWindowStart, materializeCompetition, object, parseCompetitionCommand, parseCompetitionScoringPreview, parseCountCommand, preciseTime, stateFor, timeDate, validId, validVersion,
   type CompetitionActivation, type CompetitionBaseline, type JournalFact, type PreciseTime, validIdentityId } from "./control";
 
+import type { CompetitionLeaderboardSnapshot, CompetitionLeaderboardView } from "../../competition/leaderboard-api";
+import { previousCompetitionWeek } from "../../competition/periods";
 import { competitionDefinitionHash, controlFactInPhase, parseCompetitionControlFact, resolveCompetitionControls, type CompetitionControlResolution } from "./control-history";
 
 export type CompetitionActor = WorkingCalendarActor;
@@ -69,10 +71,11 @@ async function assertReader(tx:Transaction,db:Firestore,actor:CompetitionActor,m
   if(actor.role!=="REP"||management)throw new CompetitionError("FORBIDDEN");
   return assertWorkingCalendarAuthority(tx,db,actor,undefined,false,undefined,now);
 }
-function summary(contest:StoredCompetition,today:string):CompetitionSummary {
+function summary(contest:StoredCompetition,today:string,readTime?:PreciseTime):CompetitionSummary {
   return {id:contest.id,name:contest.definition.name,startDate:contest.definition.startDate,endDate:contest.definition.endDate,
     state:contest.controls?.deactivated?"DEACTIVATED":stateFor(contest.definition,!!contest.activation,!!contest.result,today),version:contest.version,definitionVersion:contest.definitionVersion,scoringVersion:contest.result?.scoringVersion??contest.controls?.scoringVersion??contest.definitionVersion,
-    cutoffAt:competitionCutoff(contest.definition.endDate).toISOString(),hasResult:!!contest.result};
+    cutoffAt:competitionCutoff(contest.definition.endDate).toISOString(),hasResult:!!contest.result,
+    ...(readTime?{canFinalize:!contest.controls?.deactivated&&!!contest.activation&&!contest.result&&today>contest.definition.endDate&&compareTime(readTime,preciseTime(Timestamp.fromDate(competitionCutoff(contest.definition.endDate))))>=0}:{})};
 }
 async function roster(tx:Transaction,db:Firestore,agencyId:string) {
   const [reps,users,mappings,assignments]=await Promise.all([tx.get(db.collection(AGENCY_SETUP_COLLECTIONS.reps).where("agencyId","==",agencyId)),tx.get(db.collection(AGENCY_SETUP_COLLECTIONS.users).where("agencyId","==",agencyId)),tx.get(db.collection(AGENCY_SETUP_COLLECTIONS.mappings).where("agencyId","==",agencyId)),tx.get(db.collection(AGENCY_SETUP_COLLECTIONS.roleAssignments).where("agencyId","==",agencyId))]);
@@ -94,6 +97,9 @@ async function roster(tx:Transaction,db:Firestore,agencyId:string) {
     return [{id:doc.id,displayName:rep.displayName.trim(),hireDate:typeof rep.hireDate==="string"?rep.hireDate:"",userId:user!.id}];
   });
   return eligible.sort((a,b)=>a.displayName.localeCompare(b.displayName));
+}
+export async function readCompetitionEligibleReps(tx:Transaction,db:Firestore,agencyId:string) {
+  return (await roster(tx,db,agencyId)).map(rep=>({id:rep.id,displayName:rep.displayName}));
 }
 function readHistory<T>(data:DocumentData|undefined,agencyId:string,repId:string,kind:"ASSIGNMENT"|"GOALS"):VersionedHistory<T>|undefined {
   if(!data)return undefined;
@@ -206,7 +212,7 @@ function receipt(tx:Transaction,db:Firestore,actor:CompetitionActor,commandId:st
   tx.create(c.requests.doc(id),{agencyId:actor.agencyId,actorUserId:actor.userId,commandId,fingerprint,result,acceptedAt:FieldValue.serverTimestamp()});
   tx.create(c.agency.collection("competitionAudit").doc(),{agencyId:actor.agencyId,actorUserId:actor.userId,commandId,fingerprint,result,acceptedAt:FieldValue.serverTimestamp()});
 }
-export async function readCompetitions(actor:CompetitionActor,contestId?:string,selectedRepId?:string,db=getFirebaseAdminFirestore(),now=new Date()):Promise<CompetitionSnapshot> {
+async function readCompetitionSnapshot(actor:CompetitionActor,contestId:string|undefined,selectedRepId:string|undefined,db:Firestore,now:Date,view?:CompetitionLeaderboardView):Promise<CompetitionSnapshot|CompetitionLeaderboardSnapshot> {
   if((contestId!==undefined&&!validId(contestId))||(selectedRepId!==undefined&&!validIdentityId(selectedRepId)))throw new CompetitionError("INVALID");
   return db.runTransaction(async tx=>{
     const ownRepId=await assertReader(tx,db,actor,false,now);if(selectedRepId&&actor.role!=="ADMIN"&&selectedRepId!==ownRepId)throw new CompetitionError("FORBIDDEN");
@@ -225,10 +231,12 @@ export async function readCompetitions(actor:CompetitionActor,contestId?:string,
       }
       return {...contest,controls};});
     const visible=all.filter(d=>(actor.role==="ADMIN"||d.activation)&&(!d.controls.deactivated||d.id===contestId));
-    const summaries=visible.filter(d=>!d.controls.deactivated).map(d=>summary(d,today)).sort((a,b)=>b.startDate.localeCompare(a.startDate)||a.id.localeCompare(b.id));
-    const selected=contestId?visible.find(c=>c.id===contestId):visible.find(c=>summary(c,today).state==="ACTIVE")??visible.filter(c=>summary(c,today).state==="AWAITING_FINALIZATION").sort((a,b)=>b.definition.endDate.localeCompare(a.definition.endDate))[0]??visible.filter(c=>summary(c,today).state==="UPCOMING").sort((a,b)=>a.definition.startDate.localeCompare(b.definition.startDate))[0]??visible.filter(c=>!!c.result).sort((a,b)=>b.definition.endDate.localeCompare(a.definition.endDate))[0]??visible[0];
-    if(contestId&&!selected)throw new CompetitionError("NOT_FOUND");let detail:CompetitionDetail|null=null;
-    if(selected) {
+    const summaries=visible.filter(d=>!d.controls.deactivated).map(d=>summary(d,today,readTime)).sort((a,b)=>b.startDate.localeCompare(a.startDate)||a.id.localeCompare(b.id));
+    const active=visible.filter(c=>summary(c,today).state==="ACTIVE");
+    if(view==="current"&&active.length>1)throw new CompetitionError("DATA_INVALID");
+    const selected=view==="current"?active[0]:contestId?visible.find(c=>c.id===contestId):visible.find(c=>summary(c,today).state==="ACTIVE")??visible.filter(c=>summary(c,today).state==="AWAITING_FINALIZATION").sort((a,b)=>b.definition.endDate.localeCompare(a.definition.endDate))[0]??visible.filter(c=>summary(c,today).state==="UPCOMING").sort((a,b)=>a.definition.startDate.localeCompare(b.definition.startDate))[0]??visible.filter(c=>!!c.result).sort((a,b)=>b.definition.endDate.localeCompare(a.definition.endDate))[0]??visible[0];
+    if(contestId&&!selected)throw new CompetitionError("NOT_FOUND");
+    async function detailFor(selected:typeof all[number]):Promise<CompetitionDetail> {
       let scores:CompetitionScoreResult={status:"NOT_COMPUTABLE",issues:[selected.controls?.deactivated?"This competition was deactivated without saved Results.":"Activate this draft to publish standings."],standings:[],privateScores:[]},excluded:string[]=[],hasAcceptedInputs=false;
       if(selected.result){const result=await preservedResult(tx,db,actor,selected);scores=result.scores;excluded=result.excludedParticipantRepIds;hasAcceptedInputs=selected.result.hasAcceptedInputs;}
       else if(selected.activation&&!selected.controls?.deactivated){const cutoff=preciseTime(Timestamp.fromDate(competitionCutoff(selected.definition.endDate)));const boundary=compareTime(readTime,cutoff)>=0?cutoff:justAfter(readTime);
@@ -237,11 +245,43 @@ export async function readCompetitions(actor:CompetitionActor,contestId?:string,
       const cutoffTime=preciseTime(Timestamp.fromDate(competitionCutoff(selected.definition.endDate)));
       const currentBoard=board(scores,selected.result?.cutoffAt??timeDate(compareTime(readTime,cutoffTime)>0?cutoffTime:readTime).toISOString(),hasAcceptedInputs);
       const publicBoard=actor.role==="REP"&&currentBoard.status==="NOT_COMPUTABLE"?{...currentBoard,issues:["Scores are unavailable while required inputs are checked."]}:currentBoard;
-      detail={summary:summary(selected,today),definition:selected.controls?.definition??selected.definition,board:publicBoard,breakdown:scores.status==="COMPUTABLE"?scores.privateScores.find(s=>s.repId===allowedTarget)??null:null,
+      return {summary:summary(selected,today,readTime),definition:selected.controls?.definition??selected.definition,board:publicBoard,breakdown:scores.status==="COMPUTABLE"?scores.privateScores.find(s=>s.repId===allowedTarget)??null:null,
         goals:selected.activation?.goals.filter(g=>g.repId===allowedTarget)??[],result:selected.result?{cutoffAt:selected.result.cutoffAt,finalizedAt:timeDate(preciseTime(selected.result.finalizedAt)).toISOString(),board:currentBoard}:null,excludedParticipantRepIds:actor.role==="ADMIN"?excluded:[],participants:selected.activation?.participants??[]};
     }
-    return {agencyId:actor.agencyId,userId:actor.userId,ownRepId,isAdmin:actor.role==="ADMIN",today,eligibleReps:eligible.map(r=>({id:r.id,displayName:r.displayName})),contests:summaries,selected:detail};
+    const context={agencyId:actor.agencyId,userId:actor.userId,ownRepId,isAdmin:actor.role==="ADMIN",today,eligibleReps:eligible.map(r=>({id:r.id,displayName:r.displayName}))};
+    if(view==="last-week") {
+      const window=previousCompetitionWeek(today);
+      const matches=visible.filter(c=>c.definition.endDate>=window.startDate&&c.definition.endDate<=window.endDate);
+      const finalized=matches.filter(c=>!!c.result).sort((a,b)=>a.definition.endDate.localeCompare(b.definition.endDate)||a.id.localeCompare(b.id));
+      const results:CompetitionDetail[]=[];for(const contest of finalized)results.push(await detailFor(contest));
+      return {...context,view,window,current:null,results,pending:matches.filter(c=>!!c.activation&&!c.controls.deactivated&&summary(c,today).state==="AWAITING_FINALIZATION").map(c=>summary(c,today,readTime))};
+    }
+    const detail=selected?await detailFor(selected):null;
+    if(view==="current")return {...context,view,window:null,current:detail,results:[],pending:[]};
+    return {...context,contests:summaries,selected:detail};
   });
+}
+export async function readCompetitions(actor:CompetitionActor,contestId?:string,selectedRepId?:string,db=getFirebaseAdminFirestore(),now=new Date()):Promise<CompetitionSnapshot> {
+  return await readCompetitionSnapshot(actor,contestId,selectedRepId,db,now) as CompetitionSnapshot;
+}
+export async function readCompetitionLeaderboard(actor:CompetitionActor,view:CompetitionLeaderboardView,selectedRepId?:string,db=getFirebaseAdminFirestore(),now=new Date()):Promise<CompetitionLeaderboardSnapshot> {
+  if(view!=="current"&&view!=="last-week")throw new CompetitionError("INVALID");
+  return await readCompetitionSnapshot(actor,undefined,selectedRepId,db,now,view) as CompetitionLeaderboardSnapshot;
+}
+/** Server-only accepted configuration copy. Templates never become dependencies of the source contest. */
+export async function readAcceptedCompetitionRules(tx:Transaction,db:Firestore,actor:CompetitionActor,contestId:string,expectedVersion:number):Promise<CompetitionDefinition> {
+  const c=collections(db,actor.agencyId);
+  const [epoch,doc,journal]=await Promise.all([tx.get(db.doc(competitionEpochPath(actor.agencyId))),tx.get(c.contests.doc(contestId)),tx.get(c.journal)]);
+  if(!doc.exists)throw new CompetitionError("NOT_FOUND");
+  const contest=parseContest(doc.id,doc.data(),actor.agencyId);
+  if(contest.version!==expectedVersion)throw new CompetitionError("CONFLICT");
+  const boundary=contest.result?preciseTime(Timestamp.fromDate(competitionCutoff(contest.definition.endDate))):justAfter(preciseTime(epoch.readTime));
+  const controls=resolveCompetitionControls(contest,journal.docs,boundary);
+  if(controls.deactivated)throw new CompetitionError("CONFLICT");
+  if(contest.result&&((contest.result.definitionHash===undefined&&contest.result.scoringVersion===undefined)?
+    contest.version!==contest.definitionVersion+2:
+    contest.result.scoringVersion!==controls.scoringVersion||contest.result.definitionHash!==competitionDefinitionHash(controls.definition)))throw new CompetitionError("DATA_INVALID");
+  return structuredClone(controls.definition);
 }
 type PendingControlOutcome = { controlAcceptance: true; controlFactId: string; contestId: string; version: number;
   controlAction: "SAVE_SCORING" | "DEACTIVATE"; replayed: boolean };

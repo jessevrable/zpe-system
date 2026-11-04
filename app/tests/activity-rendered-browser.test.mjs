@@ -2562,6 +2562,14 @@ const calendarBoundary = String.raw`
   const json=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{'content-type':'application/json'}});
   const fetchCalendar=async(input,init={})=>{
     const url=new URL(String(input),location.href);
+    if(url.pathname==='/api/competitions/leaderboard'){
+      if((init.method||'GET')!=='GET'||url.searchParams.get('view')!=='current'||url.searchParams.getAll('view').length!==1||[...url.searchParams.keys()].some(key=>key!=='view'))
+        return json({ok:false,reason:'INVALID',message:'Only the explicit Current leaderboard read is used in this Activity fixture'},400);
+      const qa=window.__qa||{},repId=qa.repId||'qa-rep';
+      const agencyId=qa.adminMode?'agency-one':'qa-agency',userId=qa.adminMode?(qa.userId||'admin-one'):'qa-user';
+      calendar.competitionReads.push({view:'current',repId});
+      return json({ok:true,snapshot:{agencyId,userId,ownRepId:qa.adminMode&&!qa.adminPersonal?null:repId,isAdmin:!!qa.adminMode,today:today(),eligibleReps:[],view:'current',window:null,current:null,results:[],pending:[]}});
+    }
     if(url.pathname==='/api/competitions'||url.pathname==='/api/competitions/activity'){
       const qa=window.__qa||{},monthKey=url.searchParams.get('monthKey'),repId=url.searchParams.get('repId')||qa.repId||'qa-rep';
       const agencyId=qa.adminMode?'agency-one':'qa-agency',userId=qa.adminMode?(qa.userId||'admin-one'):'qa-user';
