@@ -128,3 +128,101 @@ test("Last week includes both end-date boundaries and excludes adjacent finalize
     assert.equal((await actual.readCompetitionLeaderboard(admin,"last-week",undefined,db.firestore,db.time.toDate())).results.length,expected?1:0,end);
   }
 });
+
+function addReaderRep(db: CompetitionFirestore, suffix: string) {
+  const id = `competition-${suffix}-rep`, readerUserId = `competition-${suffix}-user`;
+  const mappingId = `competition-${suffix}-mapping`;
+  const actor: CompetitionActor = { role: "REP", userId: readerUserId, agencyId,
+    providerUid: `competition-${suffix}-provider`, approvedEmail: `competition-${suffix}@example.com`,
+    authTimeSeconds: repActor.authTimeSeconds };
+  db.put(`zpeOperationalUsers/${readerUserId}`, { agencyId, providerUid: actor.providerUid,
+    approvedEmail: actor.approvedEmail, verifiedEmail: actor.approvedEmail, displayName: `Fixture ${suffix}`,
+    role: "REP", status: "ACTIVE", operationalStatus: "OPERATIONAL", draft: false,
+    accessSetting: "READY_FOR_FIRST_SIGN_IN", setupVersion: 1, emailVerified: true,
+    repParticipation: false, repId: id, mappingId });
+  db.put(`zpeAgencySetupRoleAssignments/${readerUserId}`, { userId: readerUserId, agencyId,
+    roleId: "REP", status: "ACTIVE", templateVersion: 2 });
+  db.put(`zpeAgencySetupProviderBindings/${providerBindingDocumentId(actor.providerUid)}`, {
+    userId: readerUserId, agencyId, providerUid: actor.providerUid, canonicalEmail: actor.approvedEmail });
+  db.put(`zpeAgencySetupEmailReservations/${reservationDocumentId(actor.approvedEmail)}`, {
+    userId: readerUserId, agencyId, canonicalEmail: actor.approvedEmail, status: "RESERVED" });
+  db.put(`zpeOperationalReps/${id}`, { agencyId, displayName: `Fixture ${suffix}`, hireDate: "2026-01-01",
+    lifecycleStatus: "ACTIVE", operationalStatus: "OPERATIONAL" });
+  db.put(`zpeOperationalUserRepMappings/${mappingId}`, { agencyId, userId: readerUserId,
+    repId: id, status: "ACTIVE", active: true, primary: true });
+  db.put(`${agencyPath}/performanceAssignments/${id}`, { agencyId, repId: id, version: 1,
+    history: [{ effectiveMonth: "2026-01", value: "executive-service-manager" }] });
+  return { actor, repId: id };
+}
+
+test("nonparticipant Rep and non-Rep Admin read every preserved result with shared standings but no other-Rep daily data", async () => {
+  const db = fixture(), actual = await service;
+  const entrant = addReaderRep(db, "entrant"), reader = addReaderRep(db, "reader");
+  const rule = { id: "appointments", kind: "CUSTOM" as const, name: "Appointments", definition: "Appointments set",
+    mode: "UNIT" as const, points: "10", multiplier: "1", factor: "1", enabled: true, showOnBoard: true };
+  const first = await saveAndActivate(db, definition({ endDate: "2026-10-26", participantRepIds: [repId, entrant.repId], metrics: [rule] }), "old-final");
+  for (const [target, quantity] of [[repId, 2], [entrant.repId, 3]] as const) {
+    await actual.mutateCompetitionCounts(admin, { action: "SAVE_COUNTS", contestId: first.id,
+      definitionVersion: first.definitionVersion, commandId: `counts-${target}`, repId: target,
+      dateKey: "2026-10-26", counts: { appointments: quantity }, expectedVersion: null }, db.firestore, db.time.toDate());
+  }
+  db.setTime("2026-10-27T18:00:00Z");
+  await actual.mutateCompetition(admin, { action: "FINALIZE", contestId: first.id,
+    commandId: "old-finalize", expectedVersion: first.version }, db.firestore, db.time.toDate());
+  const second = await saveAndActivate(db, definition({ startDate: "2026-10-28", endDate: "2026-10-28" }), "new-final");
+  db.setTime("2026-10-29T18:00:00Z");
+  await actual.mutateCompetition(admin, { action: "FINALIZE", contestId: second.id,
+    commandId: "new-finalize", expectedVersion: second.version }, db.firestore, db.time.toDate());
+  db.setTime("2026-11-03T18:00:00Z");
+  // A later inactive entrant remains part of the already preserved historical board.
+  const entrantPath = `zpeOperationalReps/${entrant.repId}`;
+  db.put(entrantPath, { ...db.getDocument(entrantPath)!, lifecycleStatus: "INACTIVE", operationalStatus: "NON_OPERATIONAL" });
+  const writeCount = db.committedWriteCount;
+  const documentsBefore = db.entries();
+  for (const actor of [reader.actor, admin]) {
+    const snapshot = await actual.readCompetitions(actor, first.id, undefined, db.firestore, db.time.toDate());
+    assert.deepEqual(snapshot.contests.filter(contest => contest.state === "FINALIZED").map(contest => contest.id), [second.id, first.id]);
+    assert.equal(snapshot.ownRepId, actor.role === "ADMIN" ? null : reader.repId);
+    assert.equal(snapshot.selected!.summary.state, "FINALIZED");
+    assert.deepEqual(snapshot.selected!.board.rows.map(row => ({ id: row.repId, rank: row.rank, total: row.total, quantity: row.metricTotals.appointments })), [
+      { id: entrant.repId, rank: 1, total: { numerator: "30", denominator: "1" }, quantity: 3 },
+      { id: repId, rank: 2, total: { numerator: "20", denominator: "1" }, quantity: 2 },
+    ]);
+    assert.equal(snapshot.selected!.breakdown, null);
+    assert.deepEqual(snapshot.selected!.goals, []);
+    assert.ok(snapshot.selected!.result);
+    assert.ok(snapshot.selected!.board.rows.every(row => !("days" in row)));
+  }
+  const own = await actual.readCompetitions(repActor, first.id, undefined, db.firestore, db.time.toDate());
+  assert.equal(own.selected!.breakdown!.repId, repId);
+  assert.equal(own.selected!.breakdown!.days[0].dateKey, "2026-10-26");
+  const adminDetail = await actual.readCompetitions(admin, first.id, repId, db.firestore, db.time.toDate());
+  assert.equal(adminDetail.selected!.breakdown!.repId, repId);
+  await assert.rejects(actual.readCompetitions(reader.actor, first.id, repId, db.firestore, db.time.toDate()),
+    (error: unknown) => Boolean(error && typeof error === "object" && "reason" in error && error.reason === "FORBIDDEN"));
+  assert.equal(db.committedWriteCount, writeCount);
+  assert.deepEqual(db.entries(), documentsBefore, "Result reads must not mutate records or rewrite preserved standings.");
+});
+
+test("existing result readers still deny disabled, invalid-assignment and cross-agency identities", async () => {
+  const actual = await service;
+  for (const invalid of ["disabled", "assignment", "agency"] as const) {
+    const db = fixture(), reader = addReaderRep(db, "reader");
+    const contest = await saveAndActivate(db, definition({ endDate: "2026-10-26" }));
+    db.setTime("2026-10-27T18:00:00Z");
+    await actual.mutateCompetition(admin, { action: "FINALIZE", contestId: contest.id,
+      commandId: "guard-finalize", expectedVersion: contest.version }, db.firestore, db.time.toDate());
+    if (invalid === "disabled") {
+      const path = `zpeOperationalUsers/${reader.actor.userId}`;
+      db.put(path, { ...db.getDocument(path)!, status: "INACTIVE" });
+    } else if (invalid === "assignment") {
+      const path = `zpeAgencySetupRoleAssignments/${reader.actor.userId}`;
+      db.put(path, { ...db.getDocument(path)!, templateVersion: 999 });
+    }
+    const actor = invalid === "agency" ? { ...reader.actor, agencyId: "foreign-agency" } : reader.actor;
+    const before = db.committedWriteCount;
+    await assert.rejects(actual.readCompetitions(actor, contest.id, undefined, db.firestore, db.time.toDate()),
+      (error: unknown) => Boolean(error && typeof error === "object" && "reason" in error && error.reason === "FORBIDDEN"), invalid);
+    assert.equal(db.committedWriteCount, before);
+  }
+});

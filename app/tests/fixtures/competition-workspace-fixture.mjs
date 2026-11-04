@@ -41,6 +41,7 @@ function installCompetitionFixture(scenario) {
   const templateSettings = structuredClone({ metrics, pyramidBonusEnabled: true });
   const disabledRule = templateSettings.metrics.find((r) => r.id === "FINANCIAL_SERVICES_REFERRALS");
   Object.assign(disabledRule, { enabled: false, showOnBoard: true, points: "007.50", multiplier: "1.25", factor: "2" });
+  if (scenario === "nativeSubset") { templateSettings.metrics = templateSettings.metrics.filter(rule => rule.metricId === "CALLS"); templateSettings.pyramidBonusEnabled = false; }
   const templates = /* @__PURE__ */ new Map([["team-template", { id: "team-template", name: "Team scoring preset", version: 3, settings: templateSettings, deleted: false }]]);
   const q = {
     errors: [],

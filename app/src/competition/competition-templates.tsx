@@ -83,7 +83,7 @@ function TemplateEditor({ template, onSaved, onCancel, onPending }: { template: 
     <fieldset disabled={locked}>
       <label className="competition__section">Template name<input ref={nameRef} autoComplete="off" maxLength={100} value={name} onChange={(event) => update({ name: event.target.value })} aria-invalid={attempted && !name.trim()} /></label>
       {attempted && !name.trim() ? <p className="competition__field-error" role="alert">Enter a template name.</p> : null}
-      <div className="competition__section"><CompetitionMetricEditor metrics={settings.metrics} pyramidBonusEnabled={settings.pyramidBonusEnabled}
+      <div className="competition__section"><CompetitionMetricEditor metrics={settings.metrics} baselineMetrics={initial.settings.metrics} pyramidBonusEnabled={settings.pyramidBonusEnabled}
         onChange={(metrics, pyramidBonusEnabled) => update({ settings: { metrics, pyramidBonusEnabled } })} issues={attempted ? issues : []} disabled={locked} /></div>
     </fieldset>
     <div ref={feedback} tabIndex={-1} aria-label="Template request status">

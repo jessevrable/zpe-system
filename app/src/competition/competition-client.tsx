@@ -195,7 +195,7 @@ function CompetitionEditor({ snapshot, detail, seed, onConfirmed, onPending, onT
         {definition.participantRepIds.some((id) => !snapshot.eligibleReps.some((rep) => rep.id === id)) ? <p role="alert" className="competition__hint">A selected Rep is no longer eligible. Remove unavailable selections before activation.</p> : null}
         {definition.participantRepIds.filter((id) => !snapshot.eligibleReps.some((rep) => rep.id === id)).map((id) => <label key={id} className="competition__check"><input checked type="checkbox" onChange={() => update({ ...definition, participantRepIds: definition.participantRepIds.filter((item) => item !== id) })} />Unavailable Rep — remove selection</label>)}
       </fieldset></> : <details className="competition__section"><summary>Participants · {detail.participants.length}</summary><ul>{detail.participants.map((participant) => <li key={participant.repId}>{participant.displayName}</li>)}</ul></details>}
-      <section className="competition__section"><CompetitionMetricEditor metrics={definition.metrics} pyramidBonusEnabled={definition.pyramidBonusEnabled}
+      <section className="competition__section"><CompetitionMetricEditor metrics={definition.metrics} baselineMetrics={initial.definition.metrics} pyramidBonusEnabled={definition.pyramidBonusEnabled}
         active={active} disabled={locked} issues={attempted ? issues : []} onChange={(metrics, pyramidBonusEnabled) => update({ ...definition, metrics, pyramidBonusEnabled })} /></section>
     </fieldset>
     {!active ? <section className="competition__summary competition__section" aria-label="Competition summary"><h3>Summary</h3><p><strong>{definition.name || "Untitled competition"}</strong> · {dateRange(definition)}</p>
@@ -382,11 +382,12 @@ type NewCompetitionSeed = { key: string; definition: CompetitionDefinition };
 type PointTarget = { contestId: string; repId: string; name: string; today: string; view: "current" | "last-week" | null };
 type CardMeta = { ownRepId: string | null; eligibleReps: { id: string }[]; today: string };
 type CompetitionCardProps = { detail: CompetitionDetail; meta: CardMeta; view: PointTarget["view"]; final?: boolean; isAdmin: boolean; tab: Mode;
+  managementWorkspace: boolean;
   managementPending: boolean;
   onChoose: (id?: string, tab?: Mode) => void; onEdit: (id: string) => void; onConfirmed: (id: string) => void;
   onManagementPending: (pending: boolean) => void; onTemplatePending: (pending: boolean) => void;
   onPoints: (detail: CompetitionDetail, repId: string, name: string, today: string, view: PointTarget["view"]) => void };
-function CompetitionDetailCard({ detail, meta, view, final = false, isAdmin, tab, managementPending, onChoose, onEdit, onConfirmed, onManagementPending, onTemplatePending, onPoints }: CompetitionCardProps) {
+function CompetitionDetailCard({ detail, meta, view, final = false, isAdmin, tab, managementWorkspace, managementPending, onChoose, onEdit, onConfirmed, onManagementPending, onTemplatePending, onPoints }: CompetitionCardProps) {
   const activityDate = meta.today < detail.summary.endDate ? meta.today : detail.summary.endDate;
   const activityHref = meta.ownRepId && activityDate >= detail.summary.startDate && detail.summary.state !== "DEACTIVATED"
     ? activityContextHref({ repId: meta.ownRepId, month: activityDate.slice(0, 7), date: activityDate }) : null;
@@ -404,11 +405,12 @@ function CompetitionDetailCard({ detail, meta, view, final = false, isAdmin, tab
       onViewPoints={(repId, name) => onPoints(detail, repId, name, meta.today, view)} />}
     <CompetitionRules definition={detail.definition} />
     <details className="competition__section"><summary>Participants · {detail.participants.length}</summary><ul>{detail.participants.map((participant) => <li key={participant.repId}>{participant.displayName}{detail.excludedParticipantRepIds.includes(participant.repId) ? " · excluded before start" : ""}</li>)}</ul></details>
-    {isAdmin && (tab === "setup" || tab === "results") && detail.summary.state !== "DEACTIVATED" ? <SaveRulesAsTemplate key={`template:${detail.summary.id}:${detail.summary.version}`} detail={detail} onPending={onTemplatePending} blocked={managementPending} /> : null}
+    {managementWorkspace && isAdmin && (tab === "setup" || tab === "results") && detail.summary.state !== "DEACTIVATED" ? <SaveRulesAsTemplate key={`template:${detail.summary.id}:${detail.summary.version}`} detail={detail} onPending={onTemplatePending} blocked={managementPending} /> : null}
   </section>;
 }
 
 function CompetitionWorkspace({ mode, actor, isAdmin }: { mode: Mode; actor: WorkspaceActor; isAdmin: boolean }) {
+  const managementWorkspace = isAdmin && (mode === "setup" || mode === "templates");
   const templateRecovery = useCompetitionTemplateRecovery();
   const context = usePerformanceDraft<{ seeds: NewCompetitionSeed[]; activeKey: string | null }>("competitions", "workspace:new-context", "1", "competition-workspace", { seeds: [], activeKey: null });
   const seed = context.value.seeds.find((item) => item.key === context.value.activeKey) ?? null;
@@ -466,18 +468,19 @@ function CompetitionWorkspace({ mode, actor, isAdmin }: { mode: Mode; actor: Wor
   }, [accessDenied, managementPending, refresh, refreshBoard, tab]);
   function closePoints() { pointGeneration.current++; setPointTarget(null); setPointDetail(null); setPointError(null); }
   function changeTab(next: Mode) {
-    if (next === tab || !requestPerformanceDeparture()) return;
+    if (!managementWorkspace && (next === "setup" || next === "templates") || next === tab || !requestPerformanceDeparture()) return;
     creationGeneration.current++; setCreating(false);
     closePoints(); setTab(next); setAccessDenied(false);
   }
   function choose(id?: string, nextTab: Mode = "setup") {
+    if (!managementWorkspace && (nextTab === "setup" || nextTab === "templates")) return;
     if (!requestPerformanceDeparture()) return;
     creationGeneration.current++; setCreating(false);
     if (nextTab === "leaderboard") { setBoardView("current"); setLeaderboard(null); setBoardError(null); }
     closePoints(); setSnapshot(null); setError(null); setSelection(id); setEditingScoring(null); setTab(nextTab); setAccessDenied(false); setRevision((value) => value + 1);
   }
   async function newCompetition() {
-    if (creating || !requestPerformanceDeparture()) return;
+    if (!managementWorkspace || creating || !requestPerformanceDeparture()) return;
     const request = ++creationGeneration.current; setCreating(true); setError(null);
     try {
       const fresh = await loadCompetition(); sameActor(fresh);
@@ -489,6 +492,7 @@ function CompetitionWorkspace({ mode, actor, isAdmin }: { mode: Mode; actor: Wor
     finally { if (mounted.current && request === creationGeneration.current) setCreating(false); }
   }
   function useTemplate(copy: TemplateCopySnapshot) {
+    if (!managementWorkspace) return;
     sameActor(copy); closePoints(); const next = { key: `new:${crypto.randomUUID()}`, definition: competitionFromTemplate(copy, () => `custom_${crypto.randomUUID().replaceAll("-", "")}`) };
     context.setValue({ seeds: [...context.value.seeds, next], activeKey: next.key });
     setSnapshot(null); setSelection("new"); setEditingScoring(null); setTab("setup"); setRevision((value) => value + 1);
@@ -526,7 +530,7 @@ function CompetitionWorkspace({ mode, actor, isAdmin }: { mode: Mode; actor: Wor
   function openPoints(detail: CompetitionDetail, repId: string, name: string, today: string, view: PointTarget["view"]) {
     const target = { contestId: detail.summary.id, repId, name, today, view }; setPointNotice(null); setPointTarget(target); void readPoints(target);
   }
-  const cardProps = { isAdmin, tab, managementPending, onChoose: choose, onEdit: setEditingScoring, onConfirmed: confirmed, onManagementPending: setManagementPending, onTemplatePending: setTemplatePending, onPoints: openPoints };
+  const cardProps = { isAdmin, tab, managementWorkspace, managementPending, onChoose: choose, onEdit: setEditingScoring, onConfirmed: confirmed, onManagementPending: setManagementPending, onTemplatePending: setTemplatePending, onPoints: openPoints };
   const selected = selection && selection !== "new" && snapshot?.selected?.summary.id === selection ? snapshot.selected : null;
   const showNew = tab === "setup" && selection === "new";
   const current = snapshot?.contests.find((contest) => contest.state === "ACTIVE");
@@ -534,7 +538,7 @@ function CompetitionWorkspace({ mode, actor, isAdmin }: { mode: Mode; actor: Wor
     const rows = snapshot?.contests.filter((contest) => contest.state === state) ?? [];
     return rows.length ? <section className="competition__panel" aria-label={label}><h3>{label}</h3><ul className="competition__record-list">{rows.map((contest) => <li key={contest.id}><div><strong>{contest.name}</strong><small>{dateRange(contest)} · {stateLabels[contest.state]}</small></div><Button onClick={() => choose(contest.id)}>{state === "DRAFT" ? "Open draft" : "View competition"}</Button></li>)}</ul></section> : null;
   };
-  const tabs: { id: Mode; label: string }[] = [...(isAdmin ? [{ id: "setup" as const, label: "Setup" }] : []), { id: "leaderboard", label: "Leaderboard" }, ...(isAdmin ? [{ id: "templates" as const, label: "Templates" }] : []), { id: "results", label: "Results" }];
+  const tabs: { id: Mode; label: string }[] = [...(managementWorkspace ? [{ id: "setup" as const, label: "Setup" }] : []), { id: "leaderboard", label: "Leaderboard" }, ...(managementWorkspace ? [{ id: "templates" as const, label: "Templates" }] : []), { id: "results", label: "Results" }];
   const pointsActivityDate = pointTarget && pointDetail ? pointTarget.today < pointDetail.summary.endDate ? pointTarget.today : pointDetail.summary.endDate : null;
   const pointsActivityHref = isAdmin && pointTarget && pointDetail && pointsActivityDate && pointsActivityDate >= pointDetail.summary.startDate
     ? activityContextHref({ repId: pointTarget.repId, month: pointsActivityDate.slice(0, 7), date: pointsActivityDate }) : null;
@@ -550,7 +554,11 @@ function CompetitionWorkspace({ mode, actor, isAdmin }: { mode: Mode; actor: Wor
         {!leaderboard ? !boardError ? <p role="status">Loading leaderboard…</p> : null : boardView === "current" ? leaderboard.current?.summary.state === "ACTIVE" ? <CompetitionDetailCard {...cardProps} detail={leaderboard.current} meta={leaderboard} view="current" /> : <section className="competition__panel competition__empty"><h2>No active competition</h2><p>A competition appears here once an Admin activates it.</p></section> : <>
           <div className="competition__period-heading"><h2>Last week</h2>{leaderboard.window ? <p className="competition__hint">Competitions ending {dateRange(leaderboard.window)}</p> : null}</div>
           {leaderboard.results.map((detail) => <CompetitionDetailCard {...cardProps} key={detail.summary.id} detail={detail} meta={leaderboard} view="last-week" final />)}
-          {leaderboard.pending.length ? <section className="competition__panel" aria-label="Results awaiting finalization"><h3>Results awaiting finalization</h3><ul className="competition__record-list">{leaderboard.pending.map((contest) => <li key={contest.id}><div><strong>{contest.name}</strong><small>{dateRange(contest)} · Corrections close {formatStatsSavedAt(contest.cutoffAt)}</small></div>{isAdmin ? <Button onClick={() => choose(contest.id)}>View competition</Button> : <span className="competition__badge">Awaiting finalization</span>}</li>)}</ul></section> : null}
+          {leaderboard.pending.length ? <section className="competition__panel" aria-label="Results awaiting finalization"><h3>Results awaiting finalization</h3><ul className="competition__record-list">{leaderboard.pending.map((contest) => {
+            const setupHref = competitionSetupHref(contest.id);
+            return <li key={contest.id}><div><strong>{contest.name}</strong><small>{dateRange(contest)} · Corrections close {formatStatsSavedAt(contest.cutoffAt)}</small></div>
+              {isAdmin && managementWorkspace ? <Button onClick={() => choose(contest.id)}>View competition</Button> : isAdmin && setupHref ? <CompetitionLink className="competition__button" href={setupHref}>View competition</CompetitionLink> : <span className="competition__badge">Awaiting finalization</span>}</li>;
+          })}</ul></section> : null}
           {!leaderboard.results.length && !leaderboard.pending.length ? <section className="competition__panel competition__empty"><h3>No competitions ended last week</h3><p>Finalized results for this period will appear here.</p></section> : null}
         </>}
       </> : <>
@@ -585,7 +593,7 @@ export function CompetitionPanel({ mode = "leaderboard" }: { mode?: Mode }) {
   const canManage = state.context.role === "ADMIN" && state.context.capabilities.includes("MANAGE_COMPETITION_SETUP");
   if ((mode === "setup" || mode === "templates") && !canManage)
     return <div className="competition"><Notice error>Admin access is required for Competition Setup.</Notice></div>;
-  return <CompetitionTemplateRecoveryProvider key={`${state.context.user.agencyId}:${state.context.user.id}:${canManage}`}><CompetitionWorkspace mode={mode} actor={state.context.user} isAdmin={canManage} /></CompetitionTemplateRecoveryProvider>;
+  return <CompetitionTemplateRecoveryProvider key={`${state.context.user.agencyId}:${state.context.user.id}:${canManage}`}><CompetitionWorkspace key={mode} mode={mode} actor={state.context.user} isAdmin={canManage} /></CompetitionTemplateRecoveryProvider>;
 }
 export function CompetitionPage({ mode }: { mode: Mode }) {
   return <main className="august-shell"><div className="august-shell__inner"><header className="august-topbar"><SurfaceBrand />

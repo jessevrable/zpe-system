@@ -201,7 +201,7 @@ test("Fresh creation uses the Chicago week, four compact scoring columns and exa
   assert.equal(await page.evaluate("[...document.querySelectorAll('input[type=checkbox]')].filter(e=>e.checked&&['Sam Carter','Courtney Miller','Alex Rivera','Drew Jones','Lee Morgan'].some(name=>e.closest('label')?.textContent.includes(name))).length"), 5);
   await chooseCalls(page, "DAILY_GOAL_PROGRESS");
   await page.evaluate(inputValue('input[aria-label="Calls points"]', "050.00"));
-  assert.deepEqual(await page.evaluate("[...document.querySelector('select[aria-label=\"Calls award basis\"]').closest('table').tHead.rows[0].cells].map(e=>e.textContent.trim())"), ["Metric", "Award basis", "Points", "Show quantity"]);
+  assert.deepEqual(await page.evaluate("[...document.querySelector('select[aria-label=\"Calls award basis\"]').closest('table').tHead.rows[0].cells].map(e=>e.textContent.trim())"), ["Metric", "Award basis", "Points", "Show on board"]);
   await page.evaluate(clickText("Advanced adjustments"));
   await page.evaluate(inputValue('input[aria-label="Calls multiplier"]', "01.25")); await page.evaluate(inputValue('input[aria-label="Calls factor"]', "02"));
   await desktopEvidence(page, "setup-advanced", "document.querySelector('input[aria-label=\"Calls factor\"]').scrollIntoView({block:'center'});true");
@@ -336,7 +336,9 @@ test("Rep and Admin plus Rep boundaries preserve only authorized points disclosu
   assert.equal(await rep.evaluate("[...document.querySelectorAll('[role=tab]')].some(e=>['Setup','Templates'].includes(e.textContent.trim()))"), false);
   assert.equal(await rep.evaluate("document.querySelectorAll('button[aria-label^=\"View points for\"]').length"), 1); await points(rep);
   assert.equal(await rep.evaluate("document.querySelectorAll('.competition__own-row').length"), 1);
-  const admin = await launch("leaderboard", t, "adminRep"); assert.equal(await admin.evaluate("document.querySelectorAll('.competition__own-row').length"), 1); assert.equal(await admin.evaluate("document.querySelectorAll('button[aria-label^=\"View points for\"]').length"), 5); await admin.evaluate(tab("Templates")); await admin.wait("document.body.innerText.includes('Create template')");
+  const admin = await launch("leaderboard", t, "adminRep"); assert.equal(await admin.evaluate("document.querySelectorAll('.competition__own-row').length"), 1); assert.equal(await admin.evaluate("document.querySelectorAll('button[aria-label^=\"View points for\"]').length"), 5);
+  assert.deepEqual(await admin.evaluate("[...document.querySelectorAll('.competition__workspace-tabs [role=tab]')].map(e=>e.textContent.trim())"), ["Leaderboard", "Results"]);
+  const management = await launch("setup", t, "adminRep"); await management.evaluate(tab("Templates")); await management.wait("document.body.innerText.includes('Create template')");
   const inactive = await launch("leaderboard", t, "retainedInactive"); assert.equal(await inactive.evaluate("document.querySelector('.competition__board').innerText.includes('Lee Morgan')"), true); assert.equal(await inactive.evaluate("Boolean(document.querySelector('button[aria-label=\"View points for Lee Morgan\"]'))"), false);
 });
 
@@ -389,6 +391,142 @@ test("Template create and edit retain disabled decimal settings and guard unsave
   assert.equal(await page.evaluate("document.querySelector('input[aria-label=\"Calls points\"]').value"), "007.50");
   await page.evaluate(selectValue('select[aria-label="Calls award basis"]', "OFF")); await page.evaluate(clickText("Save template")); await page.wait("!document.querySelector('form')");
   const saved = (await page.evaluate(commandList("SAVE_TEMPLATE")))[1]; assert.equal(saved.expectedVersion, 1); const calls = saved.settings.metrics.find(r => r.metricId === "CALLS"); assert.deepEqual([calls.enabled, calls.points, calls.multiplier, calls.factor], [false, "007.50", "1.25", "2"]);
+});
+
+test("Template metric removal is repeatable, preserves unrelated configuration and returns keyboard focus to Choose metrics", browserOptions, async t => {
+  if (!browserReady(t)) return; const page = await launch("templates", t);
+  await page.evaluate(clickText("Create template")); await page.wait("Boolean(document.querySelector('form[aria-label=\"Template settings\"]'))");
+  await page.evaluate(inputValue('input[maxlength="100"]', "Removable metric preset")); await chooseCalls(page, "DAILY_GOAL_PROGRESS");
+  await page.evaluate(inputValue('input[aria-label="Calls points"]', "007.50"));
+  await page.evaluate(clickText("Advanced adjustments")); await page.evaluate(inputValue('input[aria-label="Calls multiplier"]', "01.25")); await page.evaluate(inputValue('input[aria-label="Calls factor"]', "02"));
+  await page.evaluate(clickSelector('input[aria-label="Show Calls on board"]'));
+  await page.evaluate("document.querySelector('.competition__metric-chooser').open=true;true"); await page.evaluate(clickText("Add Quotes"));
+  await page.evaluate(inputValue('input[aria-label="Quotes points"]', "08.50"));
+  await page.evaluate(clickText("Add custom count")); await page.evaluate(inputValue('input[maxlength="80"]', "Contacts"));
+  await page.evaluate(textAreaValue("A two-way conversation.")); await page.evaluate(inputValue('input[aria-label="Contacts points"]', "3.125"));
+  const contactsId = await page.evaluate("document.querySelector('input[aria-label=\"Contacts name\"]').closest('[data-metric-id]').dataset.metricId");
+  await page.evaluate(clickText("Add custom count"));
+  await page.evaluate(inputValue('input[aria-label="Custom count name"]', "Appointments"));
+  await page.evaluate("(()=>{const input=document.querySelector('textarea[aria-label=\"Appointments definition\"]');Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value').set.call(input,'An agreed appointment.');input.dispatchEvent(new Event('input',{bubbles:true}));return true})()");
+  await page.evaluate(inputValue('input[aria-label="Appointments points"]', "15"));
+  const appointmentsId = await page.evaluate("document.querySelector('input[aria-label=\"Appointments name\"]').closest('[data-metric-id]').dataset.metricId");
+  for (let attempt = 0; attempt < 3; attempt++) {
+    await page.evaluate(clickSelector('button[aria-label="Remove Calls metric"]'));
+    assert.equal(await page.evaluate("Boolean(document.querySelector('select[aria-label=\"Calls award basis\"]'))"), false);
+    assert.equal(await page.evaluate("document.activeElement===document.querySelector('.competition__metric-chooser summary')"), true);
+    await page.evaluate("document.querySelector('.competition__metric-chooser').open=true;true"); await page.evaluate(clickText("Add Calls"));
+    assert.deepEqual(await page.evaluate("['points','multiplier','factor'].map(field=>document.querySelector('input[aria-label=\"Calls '+field+'\"]').value)"), ["007.50", "01.25", "02"]);
+    assert.equal(await page.evaluate("document.querySelectorAll('[data-metric-id=CALLS]').length"), 1);
+    assert.equal(await page.evaluate("document.activeElement===document.querySelector('select[aria-label=\"Calls award basis\"]')"), true);
+  }
+  await page.evaluate(clickSelector('button[aria-label="Remove Quotes metric"]'));
+  await page.evaluate(clickSelector('button[aria-label="Remove Contacts metric"]'));
+  assert.equal(await page.evaluate("Boolean(document.querySelector('input[aria-label=\"Contacts name\"]'))"), false);
+  assert.equal(await page.evaluate("document.querySelector('input[aria-label=\"Appointments name\"]').closest('[data-metric-id]').dataset.metricId"), appointmentsId);
+  assert.equal(await page.evaluate("document.activeElement===document.querySelector('.competition__metric-chooser summary')"), true);
+  await desktopEvidence(page, "template-metrics-removal", "document.querySelector('.competition__metric-editor').scrollIntoView({block:'start'});true");
+  await page.evaluate("window.__competitionQA.confirm=false;true"); await page.evaluate(tab("Leaderboard"));
+  assert.equal(await page.evaluate("Boolean(document.querySelector('form[aria-label=\"Template settings\"]'))"), true);
+  await page.evaluate(clickText("Save template")); await page.wait("!document.querySelector('form')&&document.body.innerText.includes('Removable metric preset')");
+  const saved = (await page.evaluate(commandList("SAVE_TEMPLATE")))[0];
+  const calls = saved.settings.metrics.find(rule => rule.metricId === "CALLS"), quotes = saved.settings.metrics.find(rule => rule.metricId === "POLICY_QUOTES");
+  assert.deepEqual([calls.enabled, calls.showOnBoard, calls.points, calls.multiplier, calls.factor], [true, false, "007.50", "01.25", "02"]);
+  assert.deepEqual([quotes.enabled, quotes.showOnBoard, quotes.points], [false, false, "08.50"]);
+  assert.equal(saved.settings.metrics.some(rule => rule.id === contactsId), false);
+  assert.deepEqual(saved.settings.metrics.find(rule => rule.id === appointmentsId), { id: appointmentsId, kind: "CUSTOM", name: "Appointments", definition: "An agreed appointment.", mode: "UNIT", points: "15", multiplier: "1", factor: "1", enabled: true, showOnBoard: true });
+});
+
+test("Removing a template metric during an edit leaves existing custom identities and cancellation recovery intact", browserOptions, async t => {
+  if (!browserReady(t)) return; const page = await launch("templates", t);
+  const original = await page.evaluate("window.__competitionQA.inspect().templates.find(template=>template.id==='team-template').settings");
+  await page.evaluate(clickRow("Team scoring preset", "Edit template")); await page.wait("Boolean(document.querySelector('form[aria-label=\"Template settings\"]'))");
+  await page.evaluate(clickSelector('button[aria-label="Remove Talk minutes metric"]'));
+  await page.evaluate("window.__competitionQA.confirm=false;true"); await page.evaluate(clickText("Cancel"));
+  assert.equal(await page.evaluate("Boolean(document.querySelector('form[aria-label=\"Template settings\"]'))"), true);
+  await page.evaluate("window.__competitionQA.confirm=true;true"); await page.evaluate(clickText("Cancel")); await page.wait("!document.querySelector('form')");
+  assert.equal((await page.evaluate(commandList("SAVE_TEMPLATE"))).length, 0);
+  await page.evaluate(clickRow("Team scoring preset", "Edit template")); await page.wait("Boolean(document.querySelector('form[aria-label=\"Template settings\"]'))");
+  assert.equal(await page.evaluate("Boolean(document.querySelector('select[aria-label=\"Talk minutes award basis\"]'))"), false);
+  await page.evaluate(clickText("Save template")); await page.wait("!document.querySelector('form')");
+  const saved = (await page.evaluate(commandList("SAVE_TEMPLATE")))[0];
+  for (const rule of original.metrics.filter(rule => rule.metricId !== "TALK_TIME_MINUTES")) assert.deepEqual(saved.settings.metrics.find(item => item.id === rule.id), rule);
+  const talk = original.metrics.find(rule => rule.metricId === "TALK_TIME_MINUTES");
+  assert.deepEqual(saved.settings.metrics.find(rule => rule.id === talk.id), { ...talk, enabled: false, showOnBoard: false });
+  assert.equal(saved.expectedVersion, 3);
+});
+
+test("Leaderboard and Results entry hosts keep only team tabs while Admin management remains in Setup", browserOptions, async t => {
+  if (!browserReady(t)) return;
+  for (const role of ["normal", "adminRep", "rep"]) {
+    const page = await launch("leaderboard", t, role);
+    assert.deepEqual(await page.evaluate("[...document.querySelectorAll('.competition__workspace-tabs [role=tab]')].map(e=>e.textContent.trim())"), ["Leaderboard", "Results"]);
+    await page.evaluate("document.querySelector('.competition__workspace-tabs [role=tab]').focus();true");
+    await page.cdp("Input.dispatchKeyEvent", { type: "keyDown", key: "End", code: "End", windowsVirtualKeyCode: 35 });
+    await page.cdp("Input.dispatchKeyEvent", { type: "keyUp", key: "End", code: "End", windowsVirtualKeyCode: 35 });
+    await page.wait("document.querySelector('#competition-tab-results')?.getAttribute('aria-selected')==='true'");
+    assert.equal(await page.evaluate("document.activeElement?.id"), "competition-tab-results");
+    await page.evaluate("window.__competitionQA.navigate('/competition-results?contestId=finished');true");
+    await page.wait("Boolean(document.querySelector('[aria-label=\"Results: September Team Sprint\"]'))");
+    assert.equal(await page.evaluate("[...document.querySelectorAll('button')].some(button=>button.textContent.trim()==='Save rules as template')"), false);
+    assert.equal(await page.evaluate("Boolean(document.querySelector('form'))"), false);
+    await desktopEvidence(page, `results-team-tabs-${role}`);
+    if (role !== "rep") {
+      await page.evaluate("window.__competitionQA.navigate('/leaderboard');true"); await page.wait("Boolean(document.querySelector('.competition__board'))");
+      await page.evaluate(tab("Last week")); await page.wait("Boolean(document.querySelector('[aria-label=\"Results awaiting finalization\"]'))");
+      assert.equal(await page.evaluate("document.querySelector('[aria-label=\"Results awaiting finalization\"] a')?.getAttribute('href')"), "/competition-setup?contestId=ended");
+      await page.evaluate(clickSelector('[aria-label="Results awaiting finalization"] a'));
+      await page.wait("Boolean(document.querySelector('#competition-tab-setup'))");
+      assert.deepEqual(await page.evaluate("[...document.querySelectorAll('.competition__workspace-tabs [role=tab]')].map(e=>e.textContent.trim())"), ["Setup", "Leaderboard", "Templates", "Results"]);
+    }
+    await page.dispose();
+  }
+});
+
+test("Removing unfinished native decimals uses the current template's valid settings across reset and remount", browserOptions, async t => {
+  if (!browserReady(t)) return; const page = await launch("templates", t);
+  await page.evaluate(clickRow("Team scoring preset", "Edit template")); await page.wait("Boolean(document.querySelector('form[aria-label=\"Template settings\"]'))");
+  await page.evaluate(inputValue('input[aria-label="Calls points"]', "000.00"));
+  await page.evaluate(clickText("Advanced adjustments")); await page.evaluate(inputValue('input[aria-label="Calls multiplier"]', "01.25")); await page.evaluate(inputValue('input[aria-label="Calls factor"]', "02"));
+  await page.evaluate(clickText("Save template")); await page.wait("!document.querySelector('form')");
+  await page.evaluate(clickRow("Team scoring preset", "Edit template")); await page.wait("Boolean(document.querySelector('form[aria-label=\"Template settings\"]'))");
+  await page.evaluate(inputValue('input[aria-label="Calls points"]', "999")); await page.evaluate(clickText("Discard changes"));
+  assert.equal(await page.evaluate("document.querySelector('input[aria-label=\"Calls points\"]').value"), "000.00");
+  await page.evaluate(inputValue('input[aria-label="Calls points"]', ""));
+  await page.evaluate(clickText("Advanced adjustments")); await page.evaluate(inputValue('input[aria-label="Calls multiplier"]', "."));
+  await page.evaluate(clickText("Cancel")); await page.wait("!document.querySelector('form')");
+  await page.evaluate(clickRow("Team scoring preset", "Edit template")); await page.wait("Boolean(document.querySelector('form[aria-label=\"Template settings\"]'))");
+  assert.equal(await page.evaluate("document.querySelector('input[aria-label=\"Calls points\"]').value"), "");
+  await page.evaluate(clickSelector('button[aria-label="Remove Calls metric"]'));
+  assert.equal(await page.evaluate("Boolean(document.querySelector('select[aria-label=\"Calls award basis\"]'))"), false);
+  await page.evaluate(clickText("Save template")); await page.wait("!document.querySelector('form')");
+  const saved = (await page.evaluate(commandList("SAVE_TEMPLATE")))[1], calls = saved.settings.metrics.find(rule => rule.metricId === "CALLS");
+  assert.deepEqual([calls.enabled, calls.showOnBoard, calls.points, calls.multiplier, calls.factor], [false, false, "000.00", "01.25", "02"]);
+  await page.evaluate(clickText("Create template")); await page.wait("Boolean(document.querySelector('form[aria-label=\"Template settings\"]'))");
+  await page.evaluate(inputValue('input[maxlength="100"]', "Different template context")); await chooseCalls(page);
+  await page.evaluate(inputValue('input[aria-label="Calls points"]', "09.50")); await page.evaluate(inputValue('input[aria-label="Calls points"]', ""));
+  await page.evaluate(clickSelector('button[aria-label="Remove Calls metric"]'));
+  await page.evaluate("document.querySelector('.competition__metric-chooser').open=true;true"); await page.evaluate(clickText("Add Calls"));
+  assert.equal(await page.evaluate("document.querySelector('input[aria-label=\"Calls points\"]').value"), "09.50");
+  await page.evaluate(clickText("Save template")); await page.wait("!document.querySelector('form')");
+  const other = (await page.evaluate(commandList("SAVE_TEMPLATE")))[2].settings.metrics.find(rule => rule.metricId === "CALLS");
+  assert.deepEqual([other.points, other.multiplier, other.factor], ["09.50", "1", "1"]);
+});
+
+test("A newly added native metric with unfinished input remains removable after remounting a subset template", browserOptions, async t => {
+  if (!browserReady(t)) return; const page = await launch("templates", t, "nativeSubset");
+  const original = await page.evaluate("window.__competitionQA.inspect().templates.find(template=>template.id==='team-template').settings.metrics[0]");
+  await page.evaluate(clickRow("Team scoring preset", "Edit template")); await page.wait("Boolean(document.querySelector('form[aria-label=\"Template settings\"]'))");
+  await page.evaluate(clickText("Choose metrics")); await page.evaluate(clickText("Add Quotes"));
+  await page.evaluate(inputValue('input[aria-label="Quotes points"]', ""));
+  const addedId = await page.evaluate("document.querySelector('select[aria-label=\"Quotes award basis\"]').closest('[data-metric-id]').dataset.metricId");
+  await page.evaluate(clickText("Cancel")); await page.wait("!document.querySelector('form')");
+  await page.evaluate(clickRow("Team scoring preset", "Edit template")); await page.wait("Boolean(document.querySelector('form[aria-label=\"Template settings\"]'))");
+  assert.equal(await page.evaluate("document.querySelector('input[aria-label=\"Quotes points\"]').value"), "");
+  await page.evaluate(clickSelector('button[aria-label="Remove Quotes metric"]')); await page.evaluate(clickText("Save template"));
+  await page.wait("!document.querySelector('form')");
+  const saved = (await page.evaluate(commandList("SAVE_TEMPLATE")))[0];
+  assert.deepEqual(saved.settings.metrics.find(rule => rule.id === original.id), original);
+  assert.deepEqual(saved.settings.metrics.find(rule => rule.id === addedId), { id: addedId, kind: "STANDARD", metricId: "POLICY_QUOTES", name: "Quotes", definition: "", mode: "UNIT", enabled: false, showOnBoard: false, points: "0", multiplier: "1", factor: "1" });
 });
 
 test("Template conflicts and unavailable original reads preserve the right draft without creating a competition", browserOptions, async t => {

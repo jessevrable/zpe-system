@@ -4,7 +4,7 @@ import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import {
   CompetitionMetricEditor, competitionMetricHasAdjustment, competitionMetricReward,
-  visibleCompetitionMetrics, withCompetitionAwardBasis,
+  removeCompetitionMetric, visibleCompetitionMetrics, withCompetitionAwardBasis,
 } from "../src/competition/competition-metric-editor";
 import type { CompetitionMetricRule } from "../src/competition/domain";
 
@@ -35,7 +35,9 @@ test("initial rows include scoring and quantity-only metrics while Choose metric
   assert.match(html, /data-metric-id="calls-original"/);
   assert.match(html, /data-metric-id="quotes"/);
   assert.doesNotMatch(html, /data-metric-id="items"/);
-  assert.match(html, /<th scope="col">Metric<\/th><th scope="col">Award basis<\/th><th scope="col">Points<\/th><th scope="col">Show quantity/);
+  assert.match(html, /<th scope="col">Metric<\/th><th scope="col">Award basis<\/th><th scope="col">Points<\/th><th scope="col">Show on board/);
+  assert.match(html, /aria-label="Show Calls on board"/);
+  assert.match(html, /aria-label="Remove Calls metric"/);
 });
 
 test("a metric remains in the editing rows after scoring and its last quantity checkbox turn off", () => {
@@ -43,6 +45,36 @@ test("a metric remains in the editing rows after scoring and its last quantity c
   assert.deepEqual(visibleCompetitionMetrics([off], [off.id]), [off]);
   assert.deepEqual(visibleCompetitionMetrics([off], []), []);
   assert.equal(off.points, "050.00");
+});
+
+test("removing a native metric hides its scoring and board row while preserving exact settings and every other rule", () => {
+  const calls = rule({ multiplier: "01.50", factor: "2.00", showOnBoard: true });
+  const quotes = rule({ id: "quotes", metricId: "POLICY_QUOTES", name: "Quotes", showOnBoard: true });
+  const removed = removeCompetitionMetric([calls, quotes], calls.id);
+  assert.deepEqual(removed[0], { ...calls, enabled: false, showOnBoard: false });
+  assert.equal(removed[1], quotes);
+  assert.deepEqual(visibleCompetitionMetrics(removed, []).map(item => item.id), [quotes.id]);
+  assert.deepEqual(withCompetitionAwardBasis(removed[0], "DAILY_GOAL_PROGRESS"), { ...calls, showOnBoard: false });
+  assert.deepEqual(removeCompetitionMetric(removed, calls.id), removed);
+  assert.equal(calls.enabled, true);
+});
+
+test("removing one custom definition never regenerates or changes another custom identity or native setting", () => {
+  const calls = rule(), first = rule({ id: "custom_first", kind: "CUSTOM", name: "Contacts", metricId: undefined, mode: "UNIT" });
+  const second = rule({ ...first, id: "custom_second", name: "Appointments", definition: "An agreed appointment.", points: "03.125" });
+  const remaining = removeCompetitionMetric([calls, first, second], first.id);
+  assert.deepEqual(remaining, [calls, second]);
+  assert.equal(remaining[1], second);
+  assert.deepEqual(removeCompetitionMetric(remaining, first.id), remaining);
+});
+
+test("removing an unfinished native input restores only known valid target decimals including explicit zero", () => {
+  const calls = rule({ points: "", multiplier: ".", factor: "bad" });
+  const quotes = rule({ id: "quotes", metricId: "POLICY_QUOTES", name: "Quotes", points: "8.125" });
+  const result = removeCompetitionMetric([calls, quotes], calls.id, { points: "000.00", multiplier: "01.25", factor: "02" });
+  assert.deepEqual(result[0], { ...calls, points: "000.00", multiplier: "01.25", factor: "02", enabled: false, showOnBoard: false });
+  assert.equal(result[1], quotes);
+  assert.equal(removeCompetitionMetric([calls], calls.id)[0].points, "", "No valid baseline means no invented replacement rate");
 });
 
 test("an entirely unused new definition still offers every native metric and custom creation", () => {
@@ -88,11 +120,11 @@ test("only supported native metrics offer daily-goal mode; custom definitions st
   const draft = render([custom]);
   assert.match(draft, /Appointments name/);
   assert.match(draft, /Appointments definition/);
-  assert.match(draft, /Remove custom count/);
+  assert.match(draft, /Remove Appointments metric/);
   assert.doesNotMatch(draft, /value="DAILY_GOAL_PROGRESS"/);
   const active = render([custom], { active: true });
   assert.match(active, /An agreed appointment/);
-  assert.doesNotMatch(active, /Appointments name|Appointments definition|Remove custom count|Add custom count/);
+  assert.doesNotMatch(active, /Appointments name|Appointments definition|Remove metric|Add custom count/);
   assert.match(active, /<button[^>]*disabled=""[^>]*>Add Calls/);
 });
 
