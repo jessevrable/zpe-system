@@ -28,7 +28,7 @@ OWNS:
 - B089_AGENCY_SCORECARD_RETIREMENT
 - B089_PRESERVED_SHARED_FUNCTIONS
 - B089_SOURCE_AND_IMPLEMENTATION_GATES
-- B089_OPEN_SOURCE_DECISIONS
+- B089_RESOLVED_DEFAULTS_AND_LAUNCH_BINDING
 - B089_ACCEPTANCE_CHECK
 - B089_FINAL_RULE
 
@@ -98,7 +98,7 @@ SECTION_SCOPE:
 
 CHECKPOINT_WORK_TYPE: SCOPED_CHANGE_DOCUMENT for the owner-requested Goals what-if and agency scorecard retirement.
 CHECKPOINT_PATH: 20-build-readiness/ZPE-BUILD-089_GOALS_WHAT_IF_AND_AGENCY_SCORECARD_RETIREMENT_SOURCE_CANDIDATE.md
-CHECKPOINT_DOC_ID_FAMILY: ZPE-BUILD; B000 names B089 as the next unassigned build number on verified main ce19564b6b3b6316655b99d1edb35fe7ed175982. Parent task coordination reserves B089 for Goals; the concurrent People candidate needs a different number and the same fixed daily-override launch month before source adoption.
+CHECKPOINT_DOC_ID_FAMILY: ZPE-BUILD; B000 names B089 as the next unassigned build number on verified main ce19564b6b3b6316655b99d1edb35fe7ed175982. Parent task coordination reserves B089 for Goals; the concurrent People candidate needs a different number and must share one concrete frozen daily-override launch month before runtime rollout.
 CHECKPOINT_OWNERS: GOALS-002 owns private planning state and single-lever boundary; COMP-002 owns formula semantics; GOALS-001/B087 own the shared daily-goal cutoff and official targets; ACTIVITY-006/B085 own metric and entered-day meaning; TIME-001/B087 own calendar inputs; B059 owns Goals page responsibility; B064/B065/B087 own affected agency surfaces; AUTH-004 and OUTPUT-002/003 own authority and output boundaries.
 CHECKPOINT_NON_GOALS: No application, storage, authorization implementation, actual record change, historical deletion, competition scoring change, source adoption, PR publication, merge, or deployment.
 CHECKPOINT_ROUTING: B000, B002, REGISTRY-1/3/4, and GRAPH-002 must expose this DRAFT candidate without presenting it as adopted current truth or implementation authority.
@@ -178,6 +178,7 @@ OWNER_DIRECTION: The verified parent task 01a18ec5-184b-72ec-9d6a-c1e00e96e0c1 s
 OWNER_DIRECTION: Jesse resolved the private what-if cutoff in message Sentinel_2afcefcafc488191a0a16248db6b7490: today's entered data is zero for scenario purposes; use actuals through yesterday and count today as actionable when calendar-eligible. Actual Activity remains untouched.
 OWNER_DIRECTION: Jesse initially requested in message Sentinel_b465fdcf3dc88191bc22023433186cd2 that a new Rep wait for one full month of recorded data. He then accepted the more precise replacement in Sentinel_60daaf2dab8881919c94aebda3077f8e: ten entered dates in the selected history period, where an entered date has at least one positive Activity value. The selected history period retains its previous 1/3/12 complete-month date boundaries.
 OWNER_DIRECTION: Parent task coordination on 2026-11-04 reserved B089 for Goals and assigned this candidate the shared fixed launch-month individual daily-goal cutoff contract. The concurrent People candidate must use that same month and preserve earlier override history. The actual month value was not provided in this delegation.
+OWNER_DIRECTION: Parent task coordination subsequently confirmed technical defaults consistent with Jesse's direction: household and premium remain tracked numeric choices; unavailable required data or denominators protect individual calculations with reasons; privacy remains per user; rounding is for display only; and the individual daily-override cutoff is the current agency month at launch, frozen as one concrete month for People and Goals.
 SOURCE_USE_LIMIT: These messages authorize local source and planning candidate preparation, not adoption, publication, merge, runtime execution, deployment, historical deletion, or live mutation.
 
 ---
@@ -204,8 +205,8 @@ SECTION_SCOPE:
 
 PROPOSED_RULE: Default to the previous complete agency-calendar month. The other options are the previous three complete months and previous twelve complete months. Display the exact inclusive start/end dates, chosen month count, entered-date coverage, eligible-date capacity, and applicable field-detail coverage. A complete calendar month means its last agency date has passed; it does not prove complete daily reporting.
 PROPOSED_RULE: Do not silently replace a chosen window with a shorter window, blend in the current partial month, borrow another Rep's data, infer agency totals, or use industry averages. If the exact selected window cannot be read authoritatively, show the window as unavailable and retain the choice.
-PROPOSED_RULE: The user may select any one accepted own-Rep numeric Activity measure from ACTIVITY-006 as the active scenario lever, with one finite nonnegative amount and either monthly-total or per-full-workday cadence. This includes source-defined numeric household measures only when the accepted detail can establish their values. PYRAMID_HIT_REFERENCE is a derived display reference, not a recorded numeric Activity input, and cannot be a lever. Currency and count units remain native to the selected metric. No second independently editable metric, close ratio, calendar weight, or generic conversion assumption is exposed as a simultaneous lever.
-PROPOSED_RULE: Other metrics are derived from directly paired recorded historical totals only where computation source establishes valid denominator, completeness, range, and protected-state treatment. A historical relationship is descriptive, not a customer-level conversion probability or causal forecast. Do not chain ratios or claim an entered date establishes every field's completeness.
+PROPOSED_RULE: The user may select any one source-supported numeric Activity measure from ACTIVITY-006 as the active scenario lever, with one finite nonnegative amount and either monthly-total or per-full-workday cadence. Household and premium measures remain eligible choices; when accepted household detail or premium values needed for a calculation are unavailable, protect that calculation with a specific reason rather than hiding the metric or fabricating a value. PYRAMID_HIT_REFERENCE is a derived display reference, not a numeric Activity measure, and cannot be a lever. Currency and count units remain native to the selected metric. No second independently editable metric, close ratio, calendar weight, or generic conversion assumption is exposed as a simultaneous lever.
+PROPOSED_RULE: Other metrics derive from directly paired recorded historical totals over the exact selected window. The ten-entered-date gate is the only overall sample threshold; do not invent a further minimum day count or coverage percentage for a metric pair. A pair is calculable only when its required accepted totals are authoritative, its driver denominator is positive, and its native value/detail is valid. Otherwise show that pair as unavailable with the specific missing-data, zero-denominator, or invalid-value reason and retain visible coverage. A historical relationship is descriptive, not a customer-level conversion probability or causal forecast. Do not chain ratios or claim an entered date establishes every field's completeness.
 PROPOSED_RULE: Saving a different lever or window changes only private planning state, not Activity, official goals, historical source records, or shared outputs.
 
 ---
@@ -232,7 +233,7 @@ SECTION_SCOPE:
 
 PROPOSED_RULE: Private what-if future capacity starts on agency today and ends on the current month's last date. Consume confirmed Rep projection dates, agency holidays, explicit Rep-added non-working dates, and source-defined eight-hour availability weights from TIME-001/B087. A date with zero availability or no eligible working-date intent contributes zero capacity. A half day contributes one-half of a full-day equivalent. No intraday completion fraction or fabricated work on an unselected holiday, weekend, or OOO date is implied.
 PROPOSED_RULE: Missing or failed calendar/availability reads are protected rather than assumed to be normal full capacity. A successfully confirmed absent availability marker retains the source-defined normal scheduled capacity. Future plans affect their own future dates, not earlier elapsed actuals.
-COMPUTATION_HANDOFF: COMP-002 must define direct pooled selected-window pair ratios, monthly-target remaining need from yesterday's scenario starting value, per-full-workday scenario contribution over future capacity including eligible today, month-end interpretation, zero denominator, zero capacity, missing data, premium completeness, overflow, and output precision. The selected metric itself must not require a historical ratio to compute its own target gap or future planned volume.
+COMPUTATION_HANDOFF: COMP-002 must define direct pooled selected-window pair ratios, monthly-target remaining need from yesterday's scenario starting value, per-full-workday scenario contribution over future capacity including eligible today, month-end interpretation, zero denominator, zero capacity, missing household/premium or other field data, overflow, and output precision. Retain full precision through intermediate arithmetic, comparisons, and subsequent derived outputs; apply unit-appropriate rounding only when displaying a final value, without changing its goal-state meaning. The selected metric itself must not require a historical ratio to compute its own target gap or future planned volume.
 COMPUTATION_HANDOFF: Keep existing official Home/Stats projection inputs and inclusive-through-today arithmetic unchanged. The private today-zero cutoff is not a new official pace or Stats reporting rule.
 
 ---
@@ -243,10 +244,10 @@ SECTION_SCOPE:
 - FIXED_LAUNCH_MONTH_DAILY_OVERRIDE_CUTOFF
 - PEOPLE_AND_GOALS_SHARED_RESOLUTION
 
-COORDINATED_DIRECTION: The concurrent People source decision ends individual daily goal overrides at one fixed agency-calendar launch month and preserves earlier history. B089 owns the proposed Goals-side cutoff contract and must use the same exact month as People. The exact calendar month has not yet been supplied to this candidate and must be fixed before adoption; it cannot be inferred from deployment date, current month, or first use.
+COORDINATED_DIRECTION: The concurrent People source decision ends individual daily goal overrides at the current agency-calendar month when the change launches and preserves earlier history. B089 owns the proposed Goals-side cutoff contract and must use the same month as People. At approved launch, bind that current month to one concrete `YYYY-MM` value in the shared deployment design before runtime activation. Thereafter the value is fixed; later reads and later months must not recalculate a moving `current month` cutoff. If launch shifts into another month before activation, revise the concrete value and review both shared consumers together.
 PROPOSED_RULE: For dates before the fixed launch month, historical individual daily baseline and period overrides remain saved and resolve under their existing effective-dated hierarchy. For that month and every later month, individual daily baseline and period overrides are not eligible resolved daily goals and no new individual daily override write is accepted. The position's official daily pyramid thresholds continue to resolve under existing position-effective history. Do not delete, zero, or redate earlier overrides or audit.
 PROPOSED_RULE: Individual **monthly** Rep goals, baseline/period override history and position assignment remain under their existing rules. The cutoff is specific to individual daily thresholds. Personal Home, Goals, Stats and competition must consume one shared date-aware daily resolver so historical views retain their earlier values while launch-month and later views use the position daily baseline. People editing and Goals editing must apply the same write boundary.
-SOURCE_HANDOFF: GOALS-001 owns the effective-dated resolution rule; B087 owns the current person/Goals editing and shared personal-consumer handoff. Align the concurrent People source candidate before adoption. This candidate does not define the launch month's value, runtime storage, migration, or permission implementation.
+SOURCE_HANDOFF: GOALS-001 owns the effective-dated resolution rule; B087 owns the current person/Goals editing and shared personal-consumer handoff. Align the concurrent People source candidate before adoption. This candidate defines the binding rule, while the exact `YYYY-MM` value is recorded once in the separately authorized launch design; it does not define runtime storage, migration, or permission implementation.
 
 ---
 
@@ -258,7 +259,7 @@ SECTION_SCOPE:
 
 PROPOSED_RULE: Save only the authenticated user's selected metric, amount, cadence, and baseline-window preference in the user's own Rep planning context. Recalculate current-period outputs from current authoritative inputs; projected values and copied actuals are not saved as operational truth.
 PROPOSED_RULE: Period rollover carries the selected assumption forward under GOALS-002 without silently resetting it to an official goal. Explicit reset retains GOALS-002's unavailable-official-baseline protection. Account, agency, user, or own-Rep changes invalidate stale reads and cached state.
-PROPOSED_RULE: The saved assumption and derived scenario outputs are private per user by default, including when another user maps to the same Rep or an ADMIN can manage agency setup. No managerial, selected-ADMIN Stats, report, export, competition, leaderboard, compensation, CRM, Allstate, or shared agency consumer is created. Any future support visibility requires separate source.
+PROPOSED_RULE: The saved assumption and derived scenario outputs are private to the authenticated user, including when another user maps to the same Rep or an ADMIN can manage agency setup. No managerial, selected-ADMIN Stats, report, export, competition, leaderboard, compensation, CRM, Allstate, or shared agency consumer is created. Any future support visibility requires separate source.
 
 ---
 
@@ -298,22 +299,21 @@ SECTION_SCOPE:
 - IMPLEMENTATION_NON_AUTHORIZATION
 
 GATE_RULE: This DRAFT candidate is not an adopted amendment. It does not authorize implementation planning by itself, runtime code, schema/API/security design, production mutation, publication, merge, or deployment. The separately requested local implementation plan is review material, not execution authority.
-GATE_RULE: Use the confirmed ten-entered-date selected-window gate without inventing a full-month tenure or hire-date requirement. Resolve the exact shared daily-override launch month, pairwise coverage policy, and output precision before source adoption. Update direct owners and required routes as a bounded source review package. Source adoption and implementation invocation remain separate owner decisions.
+GATE_RULE: Use the confirmed ten-entered-date selected-window gate without inventing a full-month tenure or hire-date requirement. Include the accepted pairwise invalid-input, household/premium, display-only rounding, and per-user privacy defaults in direct owners and required routes as a bounded source review package. Bind the current agency month to a concrete shared launch value before separately authorized runtime activation. Source adoption and implementation invocation remain separate owner decisions.
 GATE_RULE: Later runtime work must use isolated synthetic fixtures and show that retired agency writes fail, historical records remain, own goals/positions/holidays/personal Home/Stats/competition retain their behavior, and private assumptions never leak across user/Rep/agency contexts.
 
 ---
 
-SECTION_ID: B089_OPEN_SOURCE_DECISIONS
+SECTION_ID: B089_RESOLVED_DEFAULTS_AND_LAUNCH_BINDING
 SECTION_TYPE: REFERENCE
 SECTION_SCOPE:
-- OWNER_REVIEW_ITEMS
+- CONFIRMED_PRODUCT_DEFAULTS
+- SHARED_LAUNCH_MONTH_BINDING
 
 CONFIRMED_DECISION: Ten distinct entered dates within the selected previous 1/3/12 complete-month window unlock private planning. Each entered date has at least one positive accepted Activity value; this is an overall eligibility gate, not metric-pair completeness.
-DECISION_REQUIRED: Supply the one exact agency-calendar launch month for ending individual daily baseline and period overrides, shared with the concurrent People source candidate. Do not derive it at runtime.
-DECISION_REQUIRED: Define the minimum usable paired historical evidence, if any, for each metric relationship without inventing an arbitrary percentage in implementation. Exact 1/3/12-month windows and coverage stay visible even when a ratio is unavailable.
-DECISION_REQUIRED: Confirm that accepted numeric household and premium measures are selectable when their source detail is complete; PYRAMID_HIT_REFERENCE remains excluded because it is not a recorded numeric Activity measure.
-DECISION_REQUIRED: Define final needed-whole-count, currency, and daily-equivalent-rate presentation while preserving unrounded intermediate calculations.
-DECISION_RECOMMENDATION: Keep saved planning assumptions strictly per authenticated user and own Rep, with no admin/support read by default. Confirm any exception separately.
+CONFIRMED_DIRECTION: Household and premium measures are eligible tracked numeric choices. The ten entered dates do not authorize invented metric values; missing required detail, nonpositive denominator, invalid values or unavailable authoritative input protect only the affected calculation and show a reason. Do not add an arbitrary metric-pair sample or coverage threshold.
+CONFIRMED_DIRECTION: Planning assumptions and outputs stay private per authenticated user and own Rep. Preserve full calculation precision; round only at final display without changing the underlying comparison or saved assumption.
+LAUNCH_BINDING_REQUIRED: Freeze the current agency-calendar month at approved launch as one concrete `YYYY-MM` cutoff shared by People and Goals before runtime activation. Prior months retain dated daily overrides and audit; launch and later months resolve position daily thresholds. This is a launch record to produce, not an open question about a moving cutoff.
 
 ---
 
@@ -327,9 +327,10 @@ ACCEPTANCE_CRITERIA:
 - The candidate counts today only when confirmed Rep calendar and availability permit positive capacity and labels work from the beginning of today.
 - The candidate offers only previous 1, 3, or 12 complete months and exposes exact dates and coverage without silent fallback.
 - The candidate supports one selected tracked metric with monthly or per-full-workday cadence and protects unsupported pairwise outputs.
-- The selectable set excludes PYRAMID_HIT_REFERENCE and uses only source-supported accepted numeric Activity measures.
+- The selectable set includes source-supported numeric household and premium Activity measures and excludes only nonnumeric/display references such as PYRAMID_HIT_REFERENCE; missing required values or a nonpositive driver denominator protect the affected result with a visible reason.
 - The planning lock uses ten distinct positive-entered dates in the selected complete-month history window, shows the exact range and N of 10, and permits window selection while locked without fabricating missing dates or metric-pair ratios.
 - One fixed launch-month boundary ends individual daily override selection and writes prospectively, preserves earlier daily history and all monthly Rep goals, and matches the concurrent People source.
+- The current agency month is captured as one concrete shared launch-month cutoff before runtime activation; future month changes never move it.
 - Agency scorecard, report, and target controls retire without deleting records or disabling rep goals, holidays, Home personal status, Stats, Activity, or competition behavior.
 - Private saved assumptions remain separate from official goals and all shared outputs.
 - Routing and dependency updates identify DRAFT status and preserve directly owning source precedence.
