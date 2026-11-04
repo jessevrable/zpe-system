@@ -125,6 +125,7 @@ AMENDS:
 - ZPE-GOALS-001.AGENCY_MONTHLY_GOAL_RULES
 - ZPE-GOALS-001.PYRAMID_DAILY_GOAL_RULES
 - ZPE-GOALS-001.GOAL_AUTHORITY_BUSINESS_RULES
+- ZPE-GOALS-001.GOAL_ACCEPTANCE_CHECK
 - ZPE-COMP-002.PROJECTION_CALCULATION_SEMANTICS
 - ZPE-COMP-002.WHAT_IT_TAKES_AND_NEEDED_PER_DAY_SEMANTICS
 - ZPE-COMP-002.ROUNDING_NULL_AND_EXCEPTION_BOUNDARIES
@@ -132,22 +133,31 @@ AMENDS:
 - ZPE-BUILD-059.BASELINE_WINDOW_SELECTOR_BOUNDARY
 - ZPE-BUILD-059.ONE_ACTIVE_ASSUMPTION_PLANNING_BOUNDARY
 - ZPE-BUILD-059.WHAT_IT_TAKES_PROJECTION_OUTPUT_SECTION
+- ZPE-BUILD-059.ACCEPTANCE_CHECK
+- ZPE-BUILD-059.FINAL_RULE
 - ZPE-BUILD-064.PRIMARY_AGENCY_GOAL_PROGRESS_SECTION
 - ZPE-BUILD-064.OPERATING_OVERVIEW_REQUIRED_SECTION_MODEL
 - ZPE-BUILD-064.SELECTED_PERIOD_SUPPORT_ACTIVITY_SECTION
 - ZPE-BUILD-064.METRIC_PRIORITY_AND_EXCLUSION_RULES
 - ZPE-BUILD-064.FINAL_RULE
+- ZPE-BUILD-064.ACCEPTANCE_CHECK
 - ZPE-BUILD-065.AGENCY_SECTION_RESPONSIBILITIES
 - ZPE-BUILD-065.ALLSTATE_ITEM_OVERRIDE_ENTRY_POINT_BOUNDARY
+- ZPE-BUILD-065.ACCEPTANCE_CHECK
+- ZPE-BUILD-065.FINAL_RULE
 - ZPE-BUILD-087.B087_GOAL_AND_POSITION_AMENDMENT
 - ZPE-BUILD-087.B087_SETUP_SURFACE_AMENDMENT
 - ZPE-BUILD-087.B087_AGENCY_ACTUALS_AMENDMENT
 - ZPE-BUILD-087.B087_PERMISSION_CATALOG_AND_SERVER_AUTHORITY
+- ZPE-BUILD-087.ACCEPTANCE_CHECK
 - ZPE-AUTH-004.INITIAL_PERMISSION_CATALOG
 - ZPE-OUTPUT-002.PRIVATE_PLANNING_OUTPUT_BOUNDARY
 - ZPE-OUTPUT-003.AGENCY_ITEM_OVERRIDE_CONSUMER_BOUNDARIES
 - ZPE-OUTPUT-003.AGENCY_ITEM_OVERRIDE_SCOPE_RULES
 - ZPE-OUTPUT-003.AGENCY_ITEM_OVERRIDE_PERMISSION_VOCABULARY_REQUIREMENTS
+- ZPE-OUTPUT-003.AGENCY_ALLSTATE_ITEM_OVERRIDE_PURPOSE
+- ZPE-OUTPUT-003.ACCEPTANCE_CHECK
+- ZPE-OUTPUT-003.FINAL_RULE
 CONFLICTS_WITH: GOALS-002 and B059 currently list 30/60-day windows and only an initial private Sold Allstate Items lever; B087 currently requires agency Allstate/VC actuals and target/report Setup controls, a compact agency Home summary, and ongoing individual daily exceptions; B064 requires agency goal progress in several sections; GOALS-001 permits ongoing agency goal mutation and individual daily override resolution; B065/OUTPUT-003 retain a dormant agency Allstate override entry point and output floor. This DRAFT proposes only the bounded replacements below and changes no current truth before separately approved source adoption and merge.
 OVERRIDE_TYPE: PROPOSED_SCOPED_REPLACEMENT_OF_DECLARED_BEHAVIOR; no whole-document supersession.
 MIGRATION_REQUIRED: No live data migration or deletion. A later separately authorized runtime change must preserve agency reports, targets, audit events, rep-goal histories, positions, holidays, Activity, and competition records.
@@ -264,6 +274,7 @@ PROPOSED_RULE: Historical agency report, target, and override permission names m
 PROPOSED_RULE: B064's primary agency goal-progress section and B087's compact shared agency Home result and Setup actual/target requirements cease to be active product obligations only after this scoped amendment is separately adopted. Unlisted Operating Overview, Home, and Setup responsibilities retain their controlling source.
 PROPOSED_RULE: The same retirement removes B064's required agency goal-progress section, its priority over support metrics, and its agency-goal clauses in the final overview rule. Any future Operating Overview must not reintroduce agency Allstate/VC actuals, targets, or projections under an older section label; its remaining support, Rep-focus and competition responsibilities require separate source review before activation. GOALS-001's agency monthly goal rules become historical interpretation only, with no new agency target mutation even for ADMIN. Existing agency target records stay retained.
 PROPOSED_RULE: Retire B065's dormant Agency Setup Allstate Item Override entry-point placeholder and any new agency operating-output consumption of OUTPUT-003's display floor, including future set/clear controls. Retain any historical override value/provenance/audit without applying it to Rep, planning, competition, report, or compensation truth. OUTPUT-003 cannot be relabeled as an official agency actual or private Rep planning input.
+PROPOSED_RULE: In B059, B064, B065, B087, GOALS-001 and OUTPUT-003, enumerated acceptance and final-rule summaries must be read with this exact scoped replacement after adoption. Retired agency-scorecard clauses explain retained historical records only; individual daily-override clauses continue to explain dates before the fixed launch month only. Neither reauthorizes later displays, actions, or overrides. Unrelated conditions in those summaries remain in force.
 
 ---
 
