@@ -66,6 +66,7 @@ RELATED_DOCS:
 - 20-build-readiness/ZPE-BUILD-065_AGENCY_SETUP_PAGE_DEFINITION_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-085_ACTIVITY_ENTRY_SEMANTICS_AND_AUTOSAVE_AMENDMENT.md
 - 20-build-readiness/ZPE-BUILD-087_AGENCY_SETUP_POSITIONS_GOALS_AND_STANDINGS_SOURCE_CANDIDATE.md
+- 20-build-readiness/ZPE-BUILD-090_PEOPLE_PROFILE_AND_MANAGER_REP_SCOPED_SOURCE_CANDIDATE.md
 
 SUPERSEDES:
 - NONE
@@ -98,7 +99,7 @@ SECTION_SCOPE:
 
 CHECKPOINT_WORK_TYPE: SCOPED_CHANGE_DOCUMENT for the owner-requested Goals what-if and agency scorecard retirement.
 CHECKPOINT_PATH: 20-build-readiness/ZPE-BUILD-089_GOALS_WHAT_IF_AND_AGENCY_SCORECARD_RETIREMENT_SOURCE_CANDIDATE.md
-CHECKPOINT_DOC_ID_FAMILY: ZPE-BUILD; B000 names B089 as the next unassigned build number on verified main ce19564b6b3b6316655b99d1edb35fe7ed175982. Parent task coordination reserves B089 for Goals; the concurrent People candidate needs a different number and must share one concrete frozen daily-override launch month before runtime rollout.
+CHECKPOINT_DOC_ID_FAMILY: ZPE-BUILD; B000 names B089 as the next unassigned build number on verified main ce19564b6b3b6316655b99d1edb35fe7ed175982. Parent task coordination assigns B089 to Goals and B090 to the integrated People candidate; both must share one concrete frozen daily-override launch month before runtime rollout.
 CHECKPOINT_OWNERS: GOALS-002 owns private planning state and single-lever boundary; COMP-002 owns formula semantics; GOALS-001/B087 own the shared daily-goal cutoff and official targets; ACTIVITY-006/B085 own metric and entered-day meaning; TIME-001/B087 own calendar inputs; B059 owns Goals page responsibility; B064/B065/B087 own affected agency surfaces; AUTH-004 and OUTPUT-002/003 own authority and output boundaries.
 CHECKPOINT_NON_GOALS: No application, storage, authorization implementation, actual record change, historical deletion, competition scoring change, source adoption, PR publication, merge, or deployment.
 CHECKPOINT_ROUTING: B000, B002, REGISTRY-1/3/4, and GRAPH-002 must expose this DRAFT candidate without presenting it as adopted current truth or implementation authority.
@@ -244,10 +245,10 @@ SECTION_SCOPE:
 - FIXED_LAUNCH_MONTH_DAILY_OVERRIDE_CUTOFF
 - PEOPLE_AND_GOALS_SHARED_RESOLUTION
 
-COORDINATED_DIRECTION: The concurrent People source decision ends individual daily goal overrides at the current agency-calendar month when the change launches and preserves earlier history. B089 owns the proposed Goals-side cutoff contract and must use the same month as People. At approved launch, bind that current month to one concrete `YYYY-MM` value in the shared deployment design before runtime activation. Thereafter the value is fixed; later reads and later months must not recalculate a moving `current month` cutoff. If launch shifts into another month before activation, revise the concrete value and review both shared consumers together.
+COORDINATED_DIRECTION: B090's People source handoff ends individual daily goal overrides at the current agency-calendar month when the change launches and preserves earlier history. B089 owns the proposed Goals-side cutoff contract and must use the same month as People. At approved launch, bind that current month to one concrete `YYYY-MM` value in the shared deployment design before runtime activation. Thereafter the value is fixed; later reads and later months must not recalculate a moving `current month` cutoff. If launch shifts into another month before activation, revise the concrete value and review both shared consumers together.
 PROPOSED_RULE: For dates before the fixed launch month, historical individual daily baseline and period overrides remain saved and resolve under their existing effective-dated hierarchy. For that month and every later month, individual daily baseline and period overrides are not eligible resolved daily goals and no new individual daily override write is accepted. The position's official daily pyramid thresholds continue to resolve under existing position-effective history. Do not delete, zero, or redate earlier overrides or audit.
 PROPOSED_RULE: Individual **monthly** Rep goals, baseline/period override history and position assignment remain under their existing rules. The cutoff is specific to individual daily thresholds. Personal Home, Goals, Stats and competition must consume one shared date-aware daily resolver so historical views retain their earlier values while launch-month and later views use the position daily baseline. People editing and Goals editing must apply the same write boundary.
-SOURCE_HANDOFF: GOALS-001 owns the effective-dated resolution rule; B087 owns the current person/Goals editing and shared personal-consumer handoff. Align the concurrent People source candidate before adoption. This candidate defines the binding rule, while the exact `YYYY-MM` value is recorded once in the separately authorized launch design; it does not define runtime storage, migration, or permission implementation.
+SOURCE_HANDOFF: GOALS-001 owns the effective-dated resolution rule; B087 owns the current person/Goals editing and shared personal-consumer handoff. B090 consumes this one cutoff in the People Goals facet and Manager own-Rep access; it does not define a second daily resolver or private-planning persistence rule. This candidate defines the binding rule, while the exact `YYYY-MM` value is recorded once in the separately authorized launch design; it does not define runtime storage, migration, or permission implementation.
 
 ---
 
@@ -285,7 +286,7 @@ SECTION_SCOPE:
 - REP_GOAL_AND_HOLIDAY_PRESERVATION
 - SHARED_SERVICE_DEPENDENCY_PROTECTION
 
-PROPOSED_RULE: Preserve performance positions, assignment histories, individual official monthly goals, historical individual daily override records, position daily thresholds, own-official-goal read behavior, personal Home and Stats projections, selected-ADMIN Stats authority, Activity, and competition scoring under their existing owners. Coordinate the one fixed launch-month daily-override cutoff and shared goal-resolution files with the concurrent People source task; do not retroactively change pre-cutoff history.
+PROPOSED_RULE: Preserve performance positions, assignment histories, individual official monthly goals, historical individual daily override records, position daily thresholds, own-official-goal read behavior, personal Home and Stats projections, selected-ADMIN Stats authority, Activity, and competition scoring under their existing owners. Coordinate the one fixed launch-month daily-override cutoff and shared goal-resolution files with B090's People Goals facet; do not retroactively change pre-cutoff history.
 PROPOSED_RULE: Preserve agency named holidays and their agency/Rep calendar effects and competition journal. Agency settings may remain a holiday-management destination after scorecard controls are removed.
 PROPOSED_RULE: The existing personal Home Activity repository status currently shares the agency Home component and must remain visible in the personal Home composition. Goal/holiday save refresh behavior must remain effective if a shared agency-performance event or payload is split.
 PROPOSED_RULE: Positions, People goal forms, and holidays currently consume agency actuals only to obtain current agency month/day context. Later implementation must replace that incidental date dependency with a source-bounded calendar context before removing agency actual reads. The retained holiday editor must not depend on retired report/target permissions.

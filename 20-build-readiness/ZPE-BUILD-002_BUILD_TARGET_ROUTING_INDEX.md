@@ -2,7 +2,7 @@ DOC_ID: ZPE-BUILD-002
 DOC_TITLE: Build Target Routing Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 2.50
+VERSION: 2.51
 CREATED_DATE: 2026-05-20
 LAST_UPDATED: 2026-11-04
 LAST_APPROVED: PENDING
@@ -1434,6 +1434,27 @@ IMPLEMENTATION_EXECUTION_BLOCKERS:
 - B087 must be human-reviewed and merged as ACTIVE source before implementation starts.
 - Invoke each runtime slice separately; source adoption does not authorize either invocation. Refresh current main, exact owning source and implementation evidence before each slice.
 - Actual source drift, missing source authority, or failed validation stops the affected runtime slice.
+
+CANDIDATE_TARGET_ROUTE:
+TARGET_ID: PEOPLE_PROFILE_AND_MANAGER_OWN_REP_SOURCE_ALIGNMENT
+TARGET_STATE: DRAFT_SOURCE_ONLY
+TARGET_SUMMARY: B090 is a DRAFT, non-controlling People table/dialog, all-user hire-date, access/participation and Manager own-Rep source proposal. Its Goals facet reads current Position defaults and individual monthly Allstate item goal; the separate Goals owner controls the fixed daily-override cutoff. This route selects local source alignment only, not application execution.
+REQUIRED_SOURCE_READS:
+- 20-build-readiness/ZPE-BUILD-065_AGENCY_SETUP_PAGE_DEFINITION_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-077_AGENCY_SETUP_UNIFIED_USER_SETUP_AND_FIRST_SIGN_IN_IMPLEMENTATION_AUTHORIZATION_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-083_ADMIN_PERSONAL_REP_PARTICIPATION_AMENDMENT.md
+- 20-build-readiness/ZPE-BUILD-084_AGENCY_SETUP_RELIABLE_SETUP_AND_NO_HISTORY_DELETION_AMENDMENT.md
+- 20-build-readiness/ZPE-BUILD-087_AGENCY_SETUP_POSITIONS_GOALS_AND_STANDINGS_SOURCE_CANDIDATE.md
+- 10-domains/authorization/ZPE-AUTH-004_ROLE_TEMPLATE_CUSTOM_ROLE_PERMISSION_SCOPE_AND_DEPENDENCY_BOUNDARY_CONTRACT.md
+- 10-domains/identity/ZPE-IDENTITY-001_USER_AND_REP_MAPPING_BOUNDARY_CONTRACT.md
+- 10-domains/goals/ZPE-GOALS-001_GOALS_AND_TARGETS_BOUNDARY_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-090_PEOPLE_PROFILE_AND_MANAGER_REP_SCOPED_SOURCE_CANDIDATE.md as DRAFT review context
+- 20-build-readiness/ZPE-BUILD-089_GOALS_WHAT_IF_AND_AGENCY_SCORECARD_RETIREMENT_SOURCE_CANDIDATE.md as DRAFT owner of the shared private-planning and fixed daily-goal cutoff handoff
+OUTPUT_LIMIT: Source review and bounded implementation planning only. No runtime code, schema write, new permission, production migration, publication, merge or deployment is approved by this route.
+IMPLEMENTATION_EXECUTION_BLOCKERS:
+- Human adoption and merge of the reviewed B090 source and required routes must precede any separately invoked People runtime slice.
+- Adopt or jointly reconcile B089's private-planning and frozen daily-goal cutoff handoff with B090; bind the same concrete current-at-launch agency month in People and Goals before any separately authorized runtime activation.
+- Recheck current main, exact role/identity source, hire-date compatibility design and synthetic validation before a runtime proposal.
 
 CANDIDATE_TARGET_ROUTE:
 TARGET_ID: CUSTOM_COMPETITION_SETUP_ACTIVITY_STANDINGS_AND_RESULTS
