@@ -485,10 +485,17 @@ test("Leaderboard and Results entry hosts keep only team tabs while Admin manage
 test("Removing unfinished native decimals uses the current template's valid settings across reset and remount", browserOptions, async t => {
   if (!browserReady(t)) return; const page = await launch("templates", t);
   await page.evaluate(clickRow("Team scoring preset", "Edit template")); await page.wait("Boolean(document.querySelector('form[aria-label=\"Template settings\"]'))");
+  // A saved form unmounts before its list refresh finishes. Exercise that gap;
+  // the next action must wait for the refreshed, enabled control rather than click a disabled old row.
+  await page.evaluate("(()=>{const original=window.fetch;window.fetch=async(...args)=>{const response=await original(...args);const url=new URL(String(args[0]),location.origin);if((args[1]?.method||'GET')==='GET'&&url.pathname==='/api/competition-templates'&&!url.search)await new Promise(resolve=>setTimeout(resolve,300));return response};return true})()");
+  const savedListReady = "!document.querySelector('form')&&document.body.innerText.includes('Template saved.')";
+  const editReady = "[...document.querySelectorAll('.competition__record-list li')].some(row=>row.querySelector('strong')?.textContent==='Team scoring preset'&&[...row.querySelectorAll('button')].some(button=>button.textContent.trim()==='Edit template'&&!button.disabled))";
+  const createReady = "[...document.querySelectorAll('button')].some(button=>button.textContent.trim()==='Create template'&&!button.disabled)";
   await page.evaluate(inputValue('input[aria-label="Calls points"]', "000.00"));
   await page.evaluate(clickText("Advanced adjustments")); await page.evaluate(inputValue('input[aria-label="Calls multiplier"]', "01.25")); await page.evaluate(inputValue('input[aria-label="Calls factor"]', "02"));
-  await page.evaluate(clickText("Save template")); await page.wait("!document.querySelector('form')");
+  await page.evaluate(clickText("Save template")); await page.wait(`${savedListReady}&&${editReady}`);
   await page.evaluate(clickRow("Team scoring preset", "Edit template")); await page.wait("Boolean(document.querySelector('form[aria-label=\"Template settings\"]'))");
+  assert.equal(await page.evaluate("window.__competitionQA.requests.filter(request=>request.url.startsWith('/api/competition-templates?templateId=team-template&')).at(-1).url"), "/api/competition-templates?templateId=team-template&expectedVersion=4");
   await page.evaluate(inputValue('input[aria-label="Calls points"]', "999")); await page.evaluate(clickText("Discard changes"));
   assert.equal(await page.evaluate("document.querySelector('input[aria-label=\"Calls points\"]').value"), "000.00");
   await page.evaluate(inputValue('input[aria-label="Calls points"]', ""));
@@ -498,7 +505,7 @@ test("Removing unfinished native decimals uses the current template's valid sett
   assert.equal(await page.evaluate("document.querySelector('input[aria-label=\"Calls points\"]').value"), "");
   await page.evaluate(clickSelector('button[aria-label="Remove Calls metric"]'));
   assert.equal(await page.evaluate("Boolean(document.querySelector('select[aria-label=\"Calls award basis\"]'))"), false);
-  await page.evaluate(clickText("Save template")); await page.wait("!document.querySelector('form')");
+  await page.evaluate(clickText("Save template")); await page.wait(`${savedListReady}&&${createReady}`);
   const saved = (await page.evaluate(commandList("SAVE_TEMPLATE")))[1], calls = saved.settings.metrics.find(rule => rule.metricId === "CALLS");
   assert.deepEqual([calls.enabled, calls.showOnBoard, calls.points, calls.multiplier, calls.factor], [false, false, "000.00", "01.25", "02"]);
   await page.evaluate(clickText("Create template")); await page.wait("Boolean(document.querySelector('form[aria-label=\"Template settings\"]'))");
@@ -507,7 +514,7 @@ test("Removing unfinished native decimals uses the current template's valid sett
   await page.evaluate(clickSelector('button[aria-label="Remove Calls metric"]'));
   await page.evaluate("document.querySelector('.competition__metric-chooser').open=true;true"); await page.evaluate(clickText("Add Calls"));
   assert.equal(await page.evaluate("document.querySelector('input[aria-label=\"Calls points\"]').value"), "09.50");
-  await page.evaluate(clickText("Save template")); await page.wait("!document.querySelector('form')");
+  await page.evaluate(clickText("Save template")); await page.wait(`${savedListReady}&&${createReady}`);
   const other = (await page.evaluate(commandList("SAVE_TEMPLATE")))[2].settings.metrics.find(rule => rule.metricId === "CALLS");
   assert.deepEqual([other.points, other.multiplier, other.factor], ["09.50", "1", "1"]);
 });
