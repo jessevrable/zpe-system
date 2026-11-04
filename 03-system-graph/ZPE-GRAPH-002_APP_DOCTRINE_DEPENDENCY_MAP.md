@@ -2,9 +2,9 @@ DOC_ID: ZPE-GRAPH-002
 DOC_TITLE: Application Doctrine Dependency Map
 DOC_TYPE: SYSTEM_GRAPH
 STATUS: ACTIVE
-VERSION: 2.88
+VERSION: 2.89
 CREATED_DATE: 2026-05-18
-LAST_UPDATED: 2026-10-29
+LAST_UPDATED: 2026-11-04
 LAST_APPROVED: PENDING
 OWNER: Zimmerman Performance Engine
 
@@ -1348,6 +1348,12 @@ ROUTE_DOC_ID: ZPE-BUILD-088
 CURRENT_PATH: 20-build-readiness/ZPE-BUILD-088_COMPETITION_SETUP_SCORING_AND_RESULTS_IMPLEMENTATION_SCOPE_AMENDMENT.md
 OWNS_ROUTING_FOR: ACTIVE scoped source for the approved custom competition first workflow after its activation merge. Competition owns entrants, contest configuration, live standings and finalized-result responsibility; COMP-002 supplies exact score-calculation ownership under B088's enumerated amendment; Goals supplies resolved official targets; Time supplies unchanged agency date primitives; Activity supplies accepted facts/corrections/history; AUTH-004 supplies existing competition vocabulary. B088 controls only its declared handoffs and leaves unlisted scope unchanged.
 ACTIVE_SOURCE_BOUNDARY: Read B088 with B066/B073/B085/B086/B087 and the current Identity, Lifecycle, Truth and Output owners. The unchanged enrolled-Rep retention and positive-goal Pyramid policies are adopted through the approved activation merge; no second source-promotion step is implied. A separate bounded runtime invocation remains required. This discovery route grants no live permission, schema, production write or deployment authority.
+
+BUILD_ROUTE:
+ROUTE_DOC_ID: ZPE-BUILD-089
+CURRENT_PATH: 20-build-readiness/ZPE-BUILD-089_GOALS_WHAT_IF_AND_AGENCY_SCORECARD_RETIREMENT_SOURCE_CANDIDATE.md
+OWNS_ROUTING_FOR: DRAFT candidate for private Goals scenario inputs, baseline coverage and new-Rep planning gate, plus agency scorecard and target surface retirement. GOALS-002 supplies planning boundary; COMP-002 supplies formulas; Activity/B085 supply accepted facts and entered-day meaning; Time/B087 supply eligible capacity; B059/B064/B065/B087 own affected screens; Auth and Output owners retain access and state authority.
+DRAFT_SOURCE_BOUNDARY: This route exposes a local candidate for review only. It neither supersedes active owners nor authorizes runtime, schema, permission, production-data, publication, merge, or deployment work. Shared Rep goals, personal Home, holidays and competition remain discoverable and preserved.
 
 ---
 

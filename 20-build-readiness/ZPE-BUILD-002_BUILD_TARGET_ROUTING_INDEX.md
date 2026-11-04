@@ -2,7 +2,7 @@ DOC_ID: ZPE-BUILD-002
 DOC_TITLE: Build Target Routing Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 2.49
+VERSION: 2.50
 CREATED_DATE: 2026-05-20
 LAST_UPDATED: 2026-11-04
 LAST_APPROVED: PENDING
@@ -1454,6 +1454,26 @@ IMPLEMENTATION_EXECUTION_BLOCKERS:
 - The exact B088 revision and this target route must be owner-reviewed and normally merged before its changed runtime slice begins; that source merge needs no second mechanical activation step.
 - Refresh exact main, owning source and validation evidence before any separately authorized runtime work.
 - Obtain a separate bounded runtime invocation; workflow success and this candidate route are not approval.
+
+CANDIDATE_TARGET_ROUTE:
+TARGET_ID: PRIVATE_GOALS_WHAT_IF_AND_AGENCY_SCORECARD_RETIREMENT
+TARGET_STATE: DRAFT_SOURCE_ONLY
+TARGET_SUMMARY: B089 proposes own-Rep private single-lever planning with complete-month historical baseline windows, a through-yesterday actual cutoff, eligible capacity including today, and a new-Rep planning gate. It also proposes retirement of agency scorecard, actual-entry, projection and target surfaces while retaining records and shared Rep, holiday, personal Home and competition functions. Open source decisions remain in B089.
+REQUIRED_SOURCE_READS:
+- 20-build-readiness/ZPE-BUILD-089_GOALS_WHAT_IF_AND_AGENCY_SCORECARD_RETIREMENT_SOURCE_CANDIDATE.md as DRAFT only
+- 10-domains/goals/ZPE-GOALS-002_PLANNING_TARGET_AND_PROJECTION_SANDBOX_BOUNDARY_CONTRACT.md
+- 10-domains/computation/ZPE-COMP-002_OPERATIONAL_FORMULA_AND_DERIVED_METRIC_CALCULATION_CONTRACT.md
+- 10-domains/activity/ZPE-ACTIVITY-006_ACTIVITY_BUSINESS_METRIC_CATALOG_CONTRACT.md with B085 entered-day semantics
+- 10-domains/time/ZPE-TIME-001_OPERATIONAL_CALENDAR_PERIOD_AND_WORKDAY_BOUNDARY_CONTRACT.md with B087 Rep availability
+- 20-build-readiness/ZPE-BUILD-059_GOALS_PAGE_DEFINITION_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-064_HOME_OPERATING_OVERVIEW_MODE_RESPONSIBILITY_BOUNDARY_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-065_AGENCY_SETUP_PAGE_DEFINITION_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-087_AGENCY_SETUP_POSITIONS_GOALS_AND_STANDINGS_SOURCE_CANDIDATE.md
+OUTPUT_LIMIT: Source review and implementation planning only. No runtime, persistence, migration, security-rule, production-data, publication, merge, or deployment authority.
+IMPLEMENTATION_EXECUTION_BLOCKERS:
+- Resolve B089's open source decisions and coordinate shared Goals resolution with concurrent People source work.
+- Human-review and adopt the exact B089 source revision through the normal source process; invoke each bounded runtime slice separately afterward.
+- Refresh current main and verify actual source and implementation contracts before any separately authorized runtime work.
 
 ---
 SECTION_ID: BUILD_TARGET_REQUIRED_READING_RULES

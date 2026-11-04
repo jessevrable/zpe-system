@@ -2,9 +2,9 @@ DOC_ID: ZPE-BUILD-000
 DOC_TITLE: Build Readiness Source Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 3.63
+VERSION: 3.64
 CREATED_DATE: 2026-05-20
-LAST_UPDATED: 2026-10-29
+LAST_UPDATED: 2026-11-04
 LAST_APPROVED: PENDING
 OWNER: Zimmerman Performance Engine
 
@@ -1093,6 +1093,14 @@ ENTRY_STATUS: ACTIVE
 OWNERSHIP_SUMMARY: Active scoped amendment for one custom multi-metric competition workflow, contest-local count entry, exact scoring, activation snapshots, live standings and preserved Results. The approved enrolled-Rep retention and positive-goal Pyramid policies remain unchanged; the normal activation merge completes source adoption.
 PRIMARY_ROUTING_USE: Read B088 with its directly amended owners for the adopted scoped source contract after its approved activation merge. Unlisted source remains controlling with its existing owners. Source discovery does not authorize runtime implementation, deployment, live grants or production data.
 
+INDEX_ENTRY:
+ENTRY_DOC_ID: ZPE-BUILD-089
+ENTRY_DOC_TITLE: Goals What-If and Agency Scorecard Retirement Source Candidate
+CURRENT_PATH: 20-build-readiness/ZPE-BUILD-089_GOALS_WHAT_IF_AND_AGENCY_SCORECARD_RETIREMENT_SOURCE_CANDIDATE.md
+ENTRY_STATUS: DRAFT
+OWNERSHIP_SUMMARY: Proposed private, single-lever Goals what-if with complete-month historical baselines, through-yesterday actuals, today-inclusive eligible capacity, a new-Rep planning gate, and removal of agency scorecard and agency target surfaces while preserving records and shared Rep, holiday, Home, and competition functions.
+PRIMARY_ROUTING_USE: Read B089 with its named owning sources only for review of the local candidate. DRAFT does not supersede ACTIVE source, authorize implementation, or approve publication, merge, deployment, or live data change.
+
 ---
 
 SECTION_ID: BUILD_READINESS_NUMBERING_STATUS_ENTRIES
@@ -1553,13 +1561,19 @@ NUMBERING_STATUS:
 NUMBERING_DOC_ID: ZPE-BUILD-087
 NUMBERING_STATE: ASSIGNED_DRAFT
 PATH: 20-build-readiness/ZPE-BUILD-087_AGENCY_SETUP_POSITIONS_GOALS_AND_STANDINGS_SOURCE_CANDIDATE.md
-NOTES: Scoped Agency Setup amendment after human-reviewed source merge; next unassigned build number is ZPE-BUILD-089; B088 is assigned to its active scoped competition amendment.
+NOTES: Scoped Agency Setup amendment after human-reviewed source merge; B088 is assigned to its active scoped competition amendment and B089 to a draft Goals and agency retirement candidate.
 
 NUMBERING_STATUS:
 NUMBERING_DOC_ID: ZPE-BUILD-088
 NUMBERING_STATE: ASSIGNED_ACTIVE
 PATH: 20-build-readiness/ZPE-BUILD-088_COMPETITION_SETUP_SCORING_AND_RESULTS_IMPLEMENTATION_SCOPE_AMENDMENT.md
-NOTES: Owner-approved active scoped competition amendment after the normal activation merge; runtime work requires a separate bounded invocation. Next unassigned build number is ZPE-BUILD-089.
+NOTES: Owner-approved active scoped competition amendment after the normal activation merge; runtime work requires a separate bounded invocation. B089 is assigned draft; next unassigned build number on this candidate branch is ZPE-BUILD-090.
+
+NUMBERING_STATUS:
+NUMBERING_DOC_ID: ZPE-BUILD-089
+NUMBERING_STATE: ASSIGNED_DRAFT
+PATH: 20-build-readiness/ZPE-BUILD-089_GOALS_WHAT_IF_AND_AGENCY_SCORECARD_RETIREMENT_SOURCE_CANDIDATE.md
+NOTES: Local draft source candidate only. Number and source adoption require coordination with concurrent People source work and normal human review; no runtime authorization follows.
 
 ---
 
