@@ -564,6 +564,7 @@ READ_VERIFY_WITH:
 - 10-domains/identity/ZPE-IDENTITY-001_USER_AND_REP_MAPPING_BOUNDARY_CONTRACT.md
 - 10-domains/lifecycle/ZPE-LIFECYCLE-001_ROSTER_AND_REP_STATUS_BOUNDARY_CONTRACT.md
 - 10-domains/truth/ZPE-TRUTH-001_OPERATIONAL_TRUTH_AND_FRESHNESS_SEMANTICS_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-089_GOALS_WHAT_IF_AND_AGENCY_SCORECARD_RETIREMENT_SOURCE_CANDIDATE.md for DRAFT review of the fixed launch-month individual daily-override cutoff and agency-goal retirement; GOALS-001 stays controlling until adoption.
 ANSWER_LIMIT:
 Explain baseline goal, period goal, period override, role fallback, unresolved goal, intentionally zero-valued goal, and agency-goal independence separately. Do not define formulas or implementation mechanics.
 
@@ -693,6 +694,7 @@ READ_VERIFY_WITH:
 - 10-domains/time/ZPE-TIME-001_OPERATIONAL_CALENDAR_PERIOD_AND_WORKDAY_BOUNDARY_CONTRACT.md
 - 10-domains/truth/ZPE-TRUTH-001_OPERATIONAL_TRUTH_AND_FRESHNESS_SEMANTICS_CONTRACT.md
 - 10-domains/computation/ZPE-COMP-002_OPERATIONAL_FORMULA_AND_DERIVED_METRIC_CALCULATION_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-089_GOALS_WHAT_IF_AND_AGENCY_SCORECARD_RETIREMENT_SOURCE_CANDIDATE.md for DRAFT review of agency scorecard/target/override retirement and the coordinated daily-goal cutoff; B087 remains controlling until adoption.
 ANSWER_LIMIT: Read existing B087 Setup/goals/actuals rules and its proposed two-slice Home/calendar extension with B053/B061/B063/B064/B083/B085/B086, Time, Goals and authorization owners. Compact agency-only Home content does not activate Operating Overview or personal Rep access; the old display floor remains distinct. Durable added working dates are separate from Activity rows and affect only the adopted Rep projection counts. Source adoption and merge precede separate bounded runtime invocations; agency forecast numerator/cutoff, numeric agency projections, historical pyramid/OOO changes, Leaderboard and live authority remain excluded.
 
 BEHAVIOR_TOPIC_ROUTE:

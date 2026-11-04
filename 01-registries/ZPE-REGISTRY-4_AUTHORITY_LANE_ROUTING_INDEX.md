@@ -799,7 +799,7 @@ READ_VERIFY_WITH:
 - 10-domains/identity/ZPE-IDENTITY-001_USER_AND_REP_MAPPING_BOUNDARY_CONTRACT.md when actor identity, rep mapping, or audit actor attribution affects goal authority interpretation.
 - 10-domains/lifecycle/ZPE-LIFECYCLE-001_ROSTER_AND_REP_STATUS_BOUNDARY_CONTRACT.md when roster/rep status affects goal authority interpretation.
 - 10-domains/authorization/ZPE-AUTH-001_OPERATIONAL_VISIBILITY_AUTHORIZATION_CONTRACT.md when planning target privacy or goal visibility affects the answer.
-- 20-build-readiness/ZPE-BUILD-089_GOALS_WHAT_IF_AND_AGENCY_SCORECARD_RETIREMENT_SOURCE_CANDIDATE.md for DRAFT review of per-user private scenario state and proposed agency target-surface retirement only; existing goal and authorization owners remain controlling.
+- 20-build-readiness/ZPE-BUILD-089_GOALS_WHAT_IF_AND_AGENCY_SCORECARD_RETIREMENT_SOURCE_CANDIDATE.md for DRAFT review of per-user private scenario state, fixed-month individual daily-override cutoff, and proposed agency target/override-surface retirement only; existing goal and authorization owners remain controlling.
 - 02-vocabulary/ZPE-VOCAB-2_OPERATIONAL_STATE_AND_AUTHORITY_VOCABULARY.md
 ANSWER_LIMIT:
 Explain goal business authority separately from implementation authorization. Reps cannot change official goals. Reps can change private planning targets only. Managers can change baseline goals and period overrides for scoped reps only. Admins can change all rep, role, agency, and future team goals. Agency goals are admin-only. Do not infer goal mutation authority from visibility, route access, role name alone, or UI button visibility.

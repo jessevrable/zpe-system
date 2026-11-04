@@ -1098,7 +1098,7 @@ ENTRY_DOC_ID: ZPE-BUILD-089
 ENTRY_DOC_TITLE: Goals What-If and Agency Scorecard Retirement Source Candidate
 CURRENT_PATH: 20-build-readiness/ZPE-BUILD-089_GOALS_WHAT_IF_AND_AGENCY_SCORECARD_RETIREMENT_SOURCE_CANDIDATE.md
 ENTRY_STATUS: DRAFT
-OWNERSHIP_SUMMARY: Proposed private, single-lever Goals what-if with complete-month historical baselines, through-yesterday actuals, today-inclusive eligible capacity, a new-Rep planning gate, and removal of agency scorecard and agency target surfaces while preserving records and shared Rep, holiday, Home, and competition functions.
+OWNERSHIP_SUMMARY: Proposed private, single-lever Goals what-if with complete-month historical baselines, through-yesterday actuals, today-inclusive eligible capacity, a new-Rep planning gate, a coordinated fixed-month individual daily-override cutoff, and removal of agency scorecard, override entry point, and target surfaces while preserving records and shared Rep, holiday, Home, and competition functions.
 PRIMARY_ROUTING_USE: Read B089 with its named owning sources only for review of the local candidate. DRAFT does not supersede ACTIVE source, authorize implementation, or approve publication, merge, deployment, or live data change.
 
 ---
@@ -1573,7 +1573,7 @@ NUMBERING_STATUS:
 NUMBERING_DOC_ID: ZPE-BUILD-089
 NUMBERING_STATE: ASSIGNED_DRAFT
 PATH: 20-build-readiness/ZPE-BUILD-089_GOALS_WHAT_IF_AND_AGENCY_SCORECARD_RETIREMENT_SOURCE_CANDIDATE.md
-NOTES: Local draft source candidate only. Number and source adoption require coordination with concurrent People source work and normal human review; no runtime authorization follows.
+NOTES: Local draft source candidate only. Parent task coordination reserves B089 for Goals; the concurrent People candidate must use a different number and share one fixed daily-override launch month. Source adoption requires normal human review; no runtime authorization follows.
 
 ---
 

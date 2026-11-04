@@ -13,6 +13,7 @@ PRIMARY_SCOPE:
 - HISTORICAL_BASELINE_AND_COVERAGE_SOURCE_CANDIDATE
 - NEW_REP_PLANNING_ELIGIBILITY_SOURCE_CANDIDATE
 - AGENCY_SCORECARD_AND_TARGET_SURFACE_RETIREMENT_SOURCE_CANDIDATE
+- SHARED_DAILY_GOAL_LAUNCH_CUTOFF_SOURCE_CANDIDATE
 
 OWNS:
 - B089_SKELETON_CHECKPOINT
@@ -21,6 +22,7 @@ OWNS:
 - B089_PRIVATE_SCENARIO_CONTEXT_AND_CUTOFF
 - B089_HISTORICAL_BASELINE_AND_SINGLE_LEVER
 - B089_NEW_REP_ELIGIBILITY_CANDIDATE
+- B089_DAILY_GOAL_CUTOFF_COORDINATION
 - B089_CAPACITY_AND_FORMULA_HANDOFF
 - B089_PRIVATE_SAVED_ASSUMPTION_BOUNDARY
 - B089_AGENCY_SCORECARD_RETIREMENT
@@ -32,7 +34,8 @@ OWNS:
 
 DOES_NOT_OWN:
 - ACTIVITY_METRIC_IDENTITY_OR_ACTIVITY_MUTATION
-- OFFICIAL_GOAL_VALUE_OR_REP_GOAL_RESOLUTION
+- OFFICIAL_MONTHLY_REP_GOAL_VALUE_OR_UNLISTED_GOAL_RESOLUTION
+- MONTHLY_REP_GOAL_OR_HISTORICAL_DAILY_GOAL_REWRITE
 - COMPUTATION_FORMULAS_OUTSIDE_DECLARED_AMENDMENT
 - CALENDAR_OR_AVAILABILITY_SOURCE_TRUTH
 - COMPETITION_SCORING_OR_RESULTS
@@ -95,8 +98,8 @@ SECTION_SCOPE:
 
 CHECKPOINT_WORK_TYPE: SCOPED_CHANGE_DOCUMENT for the owner-requested Goals what-if and agency scorecard retirement.
 CHECKPOINT_PATH: 20-build-readiness/ZPE-BUILD-089_GOALS_WHAT_IF_AND_AGENCY_SCORECARD_RETIREMENT_SOURCE_CANDIDATE.md
-CHECKPOINT_DOC_ID_FAMILY: ZPE-BUILD; B000 names B089 as the next unassigned build number on verified main ce19564b6b3b6316655b99d1edb35fe7ed175982. Concurrent People source work may require number coordination before any publication.
-CHECKPOINT_OWNERS: GOALS-002 owns private planning state and single-lever boundary; COMP-002 owns formula semantics; GOALS-001 owns official targets; ACTIVITY-006/B085 own metric and entered-day meaning; TIME-001/B087 own calendar inputs; B059 owns Goals page responsibility; B064/B065/B087 own affected agency surfaces; AUTH-004 and OUTPUT-002/003 own authority and output boundaries.
+CHECKPOINT_DOC_ID_FAMILY: ZPE-BUILD; B000 names B089 as the next unassigned build number on verified main ce19564b6b3b6316655b99d1edb35fe7ed175982. Parent task coordination reserves B089 for Goals; the concurrent People candidate needs a different number and the same fixed daily-override launch month before source adoption.
+CHECKPOINT_OWNERS: GOALS-002 owns private planning state and single-lever boundary; COMP-002 owns formula semantics; GOALS-001/B087 own the shared daily-goal cutoff and official targets; ACTIVITY-006/B085 own metric and entered-day meaning; TIME-001/B087 own calendar inputs; B059 owns Goals page responsibility; B064/B065/B087 own affected agency surfaces; AUTH-004 and OUTPUT-002/003 own authority and output boundaries.
 CHECKPOINT_NON_GOALS: No application, storage, authorization implementation, actual record change, historical deletion, competition scoring change, source adoption, PR publication, merge, or deployment.
 CHECKPOINT_ROUTING: B000, B002, REGISTRY-1/3/4, and GRAPH-002 must expose this DRAFT candidate without presenting it as adopted current truth or implementation authority.
 
@@ -117,6 +120,11 @@ AMENDS:
 - ZPE-GOALS-002.SAVED_PLANNING_CONFIGURATION_RULES
 - ZPE-GOALS-002.PERIOD_ROLLOVER_RECALCULATION_RULES
 - ZPE-GOALS-002.PROJECTION_CONSUMPTION_RULES
+- ZPE-GOALS-001.BASELINE_AND_PERIOD_GOAL_RULES
+- ZPE-GOALS-001.GOAL_RESOLUTION_RULES
+- ZPE-GOALS-001.AGENCY_MONTHLY_GOAL_RULES
+- ZPE-GOALS-001.PYRAMID_DAILY_GOAL_RULES
+- ZPE-GOALS-001.GOAL_AUTHORITY_BUSINESS_RULES
 - ZPE-COMP-002.PROJECTION_CALCULATION_SEMANTICS
 - ZPE-COMP-002.WHAT_IT_TAKES_AND_NEEDED_PER_DAY_SEMANTICS
 - ZPE-COMP-002.ROUNDING_NULL_AND_EXCEPTION_BOUNDARIES
@@ -125,19 +133,27 @@ AMENDS:
 - ZPE-BUILD-059.ONE_ACTIVE_ASSUMPTION_PLANNING_BOUNDARY
 - ZPE-BUILD-059.WHAT_IT_TAKES_PROJECTION_OUTPUT_SECTION
 - ZPE-BUILD-064.PRIMARY_AGENCY_GOAL_PROGRESS_SECTION
+- ZPE-BUILD-064.OPERATING_OVERVIEW_REQUIRED_SECTION_MODEL
+- ZPE-BUILD-064.SELECTED_PERIOD_SUPPORT_ACTIVITY_SECTION
+- ZPE-BUILD-064.METRIC_PRIORITY_AND_EXCLUSION_RULES
+- ZPE-BUILD-064.FINAL_RULE
 - ZPE-BUILD-065.AGENCY_SECTION_RESPONSIBILITIES
+- ZPE-BUILD-065.ALLSTATE_ITEM_OVERRIDE_ENTRY_POINT_BOUNDARY
+- ZPE-BUILD-087.B087_GOAL_AND_POSITION_AMENDMENT
 - ZPE-BUILD-087.B087_SETUP_SURFACE_AMENDMENT
 - ZPE-BUILD-087.B087_AGENCY_ACTUALS_AMENDMENT
 - ZPE-BUILD-087.B087_PERMISSION_CATALOG_AND_SERVER_AUTHORITY
 - ZPE-AUTH-004.INITIAL_PERMISSION_CATALOG
 - ZPE-OUTPUT-002.PRIVATE_PLANNING_OUTPUT_BOUNDARY
 - ZPE-OUTPUT-003.AGENCY_ITEM_OVERRIDE_CONSUMER_BOUNDARIES
-CONFLICTS_WITH: GOALS-002 and B059 currently list 30/60-day windows and only an initial private Sold Allstate Items lever; B087 currently requires agency Allstate/VC actuals and target/report Setup controls and a compact agency Home summary; B064 prioritizes agency goal progress. This DRAFT proposes only the bounded replacements below and changes no current truth before separately approved source adoption and merge.
+- ZPE-OUTPUT-003.AGENCY_ITEM_OVERRIDE_SCOPE_RULES
+- ZPE-OUTPUT-003.AGENCY_ITEM_OVERRIDE_PERMISSION_VOCABULARY_REQUIREMENTS
+CONFLICTS_WITH: GOALS-002 and B059 currently list 30/60-day windows and only an initial private Sold Allstate Items lever; B087 currently requires agency Allstate/VC actuals and target/report Setup controls, a compact agency Home summary, and ongoing individual daily exceptions; B064 requires agency goal progress in several sections; GOALS-001 permits ongoing agency goal mutation and individual daily override resolution; B065/OUTPUT-003 retain a dormant agency Allstate override entry point and output floor. This DRAFT proposes only the bounded replacements below and changes no current truth before separately approved source adoption and merge.
 OVERRIDE_TYPE: PROPOSED_SCOPED_REPLACEMENT_OF_DECLARED_BEHAVIOR; no whole-document supersession.
 MIGRATION_REQUIRED: No live data migration or deletion. A later separately authorized runtime change must preserve agency reports, targets, audit events, rep-goal histories, positions, holidays, Activity, and competition records.
 VALIDATION_REQUIRED: Formal source grammar, route/index/map checks, language/vocabulary and complexity review, exact source/authority conflict review, independent read-only review tied to the exact candidate head, and later isolated synthetic runtime checks.
 ACCEPTANCE_CRITERIA: B089_ACCEPTANCE_CHECK.
-INTEGRATION_TARGET: GOALS-002 and COMP-002 for private scenario semantics; B059 for Goals presentation; B064/B065/B087 for agency-surface retirement; AUTH-004 and OUTPUT-002/003 for permissions and output consumption. GOALS-001, ACTIVITY-006/B085, TIME-001, and unlisted owners retain their existing meanings except any separately enumerated handoff.
+INTEGRATION_TARGET: GOALS-002 and COMP-002 for private scenario semantics; GOALS-001/B087 for the coordinated fixed-month daily-override cutoff and agency-goal retirement; B059 for Goals presentation; B064/B065/B087 for agency-surface retirement; AUTH-004 and OUTPUT-002/003 for permissions and output consumption. ACTIVITY-006/B085, TIME-001, and unlisted owners retain their existing meanings except any separately enumerated handoff.
 EXPIRATION_CONDITION: If adopted, this scoped amendment controls its exact declared scope until integrated or superseded; material owner/source drift requires renewed review. DRAFT has no controlling effect.
 
 ---
@@ -151,6 +167,7 @@ SECTION_SCOPE:
 OWNER_DIRECTION: The verified parent task 01a18ec5-184b-72ec-9d6a-c1e00e96e0c1 supplied Jesse's Goals what-if and agency removal directions on 2026-11-04. He confirmed removing agency Allstate/VC actuals, projections, manual entries, and agency-wide target controls while preserving saved records and rep-level features.
 OWNER_DIRECTION: Jesse resolved the private what-if cutoff in message Sentinel_2afcefcafc488191a0a16248db6b7490: today's entered data is zero for scenario purposes; use actuals through yesterday and count today as actionable when calendar-eligible. Actual Activity remains untouched.
 OWNER_DIRECTION: Jesse added in message Sentinel_b465fdcf3dc88191bc22023433186cd2 that a new Rep cannot use planning until one full month of data is recorded. The exact verifiable meaning of recorded full month remains a review decision below.
+OWNER_DIRECTION: Parent task coordination on 2026-11-04 reserved B089 for Goals and assigned this candidate the shared fixed launch-month individual daily-goal cutoff contract. The concurrent People candidate must use that same month and preserve earlier override history. The actual month value was not provided in this delegation.
 SOURCE_USE_LIMIT: These messages authorize local source and planning candidate preparation, not adoption, publication, merge, runtime execution, deployment, historical deletion, or live mutation.
 
 ---
@@ -177,7 +194,7 @@ SECTION_SCOPE:
 
 PROPOSED_RULE: Default to the previous complete agency-calendar month. The other options are the previous three complete months and previous twelve complete months. Display the exact inclusive start/end dates, chosen month count, entered-date coverage, eligible-date capacity, and applicable field-detail coverage. A complete calendar month means its last agency date has passed; it does not prove complete daily reporting.
 PROPOSED_RULE: Do not silently replace a chosen window with a shorter window, blend in the current partial month, borrow another Rep's data, infer agency totals, or use industry averages. If the exact selected window cannot be read authoritatively, show the window as unavailable and retain the choice.
-PROPOSED_RULE: The user may select any one standard tracked Activity metric from ACTIVITY-006 as the active scenario lever, with one finite nonnegative amount and either monthly-total or per-full-workday cadence. Currency and count units remain native to the selected metric. No second independently editable metric, close ratio, calendar weight, or generic conversion assumption is exposed as a simultaneous lever.
+PROPOSED_RULE: The user may select any one accepted own-Rep numeric Activity measure from ACTIVITY-006 as the active scenario lever, with one finite nonnegative amount and either monthly-total or per-full-workday cadence. This includes source-defined numeric household measures only when the accepted detail can establish their values. PYRAMID_HIT_REFERENCE is a derived display reference, not a recorded numeric Activity input, and cannot be a lever. Currency and count units remain native to the selected metric. No second independently editable metric, close ratio, calendar weight, or generic conversion assumption is exposed as a simultaneous lever.
 PROPOSED_RULE: Other metrics are derived from directly paired recorded historical totals only where computation source establishes valid denominator, completeness, range, and protected-state treatment. A historical relationship is descriptive, not a customer-level conversion probability or causal forecast. Do not chain ratios or claim an entered date establishes every field's completeness.
 PROPOSED_RULE: Saving a different lever or window changes only private planning state, not Activity, official goals, historical source records, or shared outputs.
 
@@ -210,6 +227,19 @@ COMPUTATION_HANDOFF: Keep existing official Home/Stats projection inputs and inc
 
 ---
 
+SECTION_ID: B089_DAILY_GOAL_CUTOFF_COORDINATION
+SECTION_TYPE: CONTRACT
+SECTION_SCOPE:
+- FIXED_LAUNCH_MONTH_DAILY_OVERRIDE_CUTOFF
+- PEOPLE_AND_GOALS_SHARED_RESOLUTION
+
+COORDINATED_DIRECTION: The concurrent People source decision ends individual daily goal overrides at one fixed agency-calendar launch month and preserves earlier history. B089 owns the proposed Goals-side cutoff contract and must use the same exact month as People. The exact calendar month has not yet been supplied to this candidate and must be fixed before adoption; it cannot be inferred from deployment date, current month, or first use.
+PROPOSED_RULE: For dates before the fixed launch month, historical individual daily baseline and period overrides remain saved and resolve under their existing effective-dated hierarchy. For that month and every later month, individual daily baseline and period overrides are not eligible resolved daily goals and no new individual daily override write is accepted. The position's official daily pyramid thresholds continue to resolve under existing position-effective history. Do not delete, zero, or redate earlier overrides or audit.
+PROPOSED_RULE: Individual **monthly** Rep goals, baseline/period override history and position assignment remain under their existing rules. The cutoff is specific to individual daily thresholds. Personal Home, Goals, Stats and competition must consume one shared date-aware daily resolver so historical views retain their earlier values while launch-month and later views use the position daily baseline. People editing and Goals editing must apply the same write boundary.
+SOURCE_HANDOFF: GOALS-001 owns the effective-dated resolution rule; B087 owns the current person/Goals editing and shared personal-consumer handoff. Align the concurrent People source candidate before adoption. This candidate does not define the launch month's value, runtime storage, migration, or permission implementation.
+
+---
+
 SECTION_ID: B089_PRIVATE_SAVED_ASSUMPTION_BOUNDARY
 SECTION_TYPE: CONTRACT
 SECTION_SCOPE:
@@ -230,8 +260,10 @@ SECTION_SCOPE:
 
 PROPOSED_RULE: Retire agency Allstate/VC actual and month-projection cards on Home and Agency Setup, the manual Allstate/VC report submission and correction editor, agency monthly Allstate/VC target controls, and read-only current target/report scorecard displays. No replacement agency goal-progress or legacy display-floor card is implied.
 PROPOSED_RULE: Reject new agency report and target actions at the authoritative mutation boundary; hiding a button alone is insufficient. Existing reports, monthly targets, versions, correction reasons, and audit events remain historically retained and must not be deleted, zeroed, rewritten, migrated, or made into rep values.
+PROPOSED_RULE: Historical agency report, target, and override permission names may remain interpretable in old audit and source, but they supply no new report, target, override, or scorecard action after adoption. Preserve unrelated Rep-goal, position, holiday, Activity, and competition authority.
 PROPOSED_RULE: B064's primary agency goal-progress section and B087's compact shared agency Home result and Setup actual/target requirements cease to be active product obligations only after this scoped amendment is separately adopted. Unlisted Operating Overview, Home, and Setup responsibilities retain their controlling source.
-PROPOSED_RULE: OUTPUT-003's legacy agency display floor gains no new consumer from the retirement. It cannot be relabeled as an official agency actual or private rep planning input.
+PROPOSED_RULE: The same retirement removes B064's required agency goal-progress section, its priority over support metrics, and its agency-goal clauses in the final overview rule. Any future Operating Overview must not reintroduce agency Allstate/VC actuals, targets, or projections under an older section label; its remaining support, Rep-focus and competition responsibilities require separate source review before activation. GOALS-001's agency monthly goal rules become historical interpretation only, with no new agency target mutation even for ADMIN. Existing agency target records stay retained.
+PROPOSED_RULE: Retire B065's dormant Agency Setup Allstate Item Override entry-point placeholder and any new agency operating-output consumption of OUTPUT-003's display floor, including future set/clear controls. Retain any historical override value/provenance/audit without applying it to Rep, planning, competition, report, or compensation truth. OUTPUT-003 cannot be relabeled as an official agency actual or private Rep planning input.
 
 ---
 
@@ -241,7 +273,7 @@ SECTION_SCOPE:
 - REP_GOAL_AND_HOLIDAY_PRESERVATION
 - SHARED_SERVICE_DEPENDENCY_PROTECTION
 
-PROPOSED_RULE: Preserve performance positions, assignment histories, individual official monthly and daily goals, own-official-goal read behavior, personal Home and Stats projections, selected-ADMIN Stats authority, Activity, and competition scoring under their existing owners. Coordinate any shared goal-resolution files with the concurrent People source task; this amendment does not set or retroactively change its fixed launch-month daily-override rule.
+PROPOSED_RULE: Preserve performance positions, assignment histories, individual official monthly goals, historical individual daily override records, position daily thresholds, own-official-goal read behavior, personal Home and Stats projections, selected-ADMIN Stats authority, Activity, and competition scoring under their existing owners. Coordinate the one fixed launch-month daily-override cutoff and shared goal-resolution files with the concurrent People source task; do not retroactively change pre-cutoff history.
 PROPOSED_RULE: Preserve agency named holidays and their agency/Rep calendar effects and competition journal. Agency settings may remain a holiday-management destination after scorecard controls are removed.
 PROPOSED_RULE: The existing personal Home Activity repository status currently shares the agency Home component and must remain visible in the personal Home composition. Goal/holiday save refresh behavior must remain effective if a shared agency-performance event or payload is split.
 PROPOSED_RULE: Positions, People goal forms, and holidays currently consume agency actuals only to obtain current agency month/day context. Later implementation must replace that incidental date dependency with a source-bounded calendar context before removing agency actual reads. The retained holiday editor must not depend on retired report/target permissions.
@@ -255,7 +287,7 @@ SECTION_SCOPE:
 - IMPLEMENTATION_NON_AUTHORIZATION
 
 GATE_RULE: This DRAFT candidate is not an adopted amendment. It does not authorize implementation planning by itself, runtime code, schema/API/security design, production mutation, publication, merge, or deployment. The separately requested local implementation plan is review material, not execution authority.
-GATE_RULE: Resolve the recorded-month interpretation, pairwise coverage policy, and output precision before source adoption. Update direct owners and required routes as a bounded source review package. Source adoption and implementation invocation remain separate owner decisions.
+GATE_RULE: Resolve the recorded-month interpretation and production-start evidence, exact shared daily-override launch month, pairwise coverage policy, and output precision before source adoption. Update direct owners and required routes as a bounded source review package. Source adoption and implementation invocation remain separate owner decisions.
 GATE_RULE: Later runtime work must use isolated synthetic fixtures and show that retired agency writes fail, historical records remain, own goals/positions/holidays/personal Home/Stats/competition retain their behavior, and private assumptions never leak across user/Rep/agency contexts.
 
 ---
@@ -266,7 +298,10 @@ SECTION_SCOPE:
 - OWNER_REVIEW_ITEMS
 
 DECISION_REQUIRED: Confirm whether one completed calendar month with at least one positive entered Activity date and visible reporting coverage satisfies the new-Rep lock. If every eligible day must be explicitly completed, define a separate completion state; current absence/zero semantics cannot establish it.
+DECISION_REQUIRED: Define the authoritative Rep production-start evidence for full-month eligibility, including migrated long-tenured Reps, rather than relying only on a mutable hire-date field.
+DECISION_REQUIRED: Supply the one exact agency-calendar launch month for ending individual daily baseline and period overrides, shared with the concurrent People source candidate. Do not derive it at runtime.
 DECISION_REQUIRED: Define the minimum usable paired historical evidence, if any, for each metric relationship without inventing an arbitrary percentage in implementation. Exact 1/3/12-month windows and coverage stay visible even when a ratio is unavailable.
+DECISION_REQUIRED: Confirm that accepted numeric household and premium measures are selectable when their source detail is complete; PYRAMID_HIT_REFERENCE remains excluded because it is not a recorded numeric Activity measure.
 DECISION_REQUIRED: Define final needed-whole-count, currency, and daily-equivalent-rate presentation while preserving unrounded intermediate calculations.
 DECISION_RECOMMENDATION: Keep saved planning assumptions strictly per authenticated user and own Rep, with no admin/support read by default. Confirm any exception separately.
 
@@ -282,7 +317,9 @@ ACCEPTANCE_CRITERIA:
 - The candidate counts today only when confirmed Rep calendar and availability permit positive capacity and labels work from the beginning of today.
 - The candidate offers only previous 1, 3, or 12 complete months and exposes exact dates and coverage without silent fallback.
 - The candidate supports one selected tracked metric with monthly or per-full-workday cadence and protects unsupported pairwise outputs.
+- The selectable set excludes PYRAMID_HIT_REFERENCE and uses only source-supported accepted numeric Activity measures.
 - The new-Rep planning lock remains explicit while its recorded-month interpretation is a named owner decision, not a hidden implementation guess.
+- One fixed launch-month boundary ends individual daily override selection and writes prospectively, preserves earlier daily history and all monthly Rep goals, and matches the concurrent People source.
 - Agency scorecard, report, and target controls retire without deleting records or disabling rep goals, holidays, Home personal status, Stats, Activity, or competition behavior.
 - Private saved assumptions remain separate from official goals and all shared outputs.
 - Routing and dependency updates identify DRAFT status and preserve directly owning source precedence.
