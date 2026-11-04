@@ -27,7 +27,7 @@ export function parseCompetitionCommand(input: unknown): CompetitionCommand {
     if (issues.length) throw new CompetitionError("INVALID", issues.map(i => i.message));
     return input as CompetitionCommand;
   }
-  if ((input.action !== "ACTIVATE" && input.action !== "FINALIZE" && input.action !== "DEACTIVATE") || !validId(input.contestId) || !validVersion(input.expectedVersion) ||
+  if ((input.action !== "ACTIVATE" && input.action !== "FINALIZE" && input.action !== "DEACTIVATE" && input.action !== "DELETE_DRAFT") || !validId(input.contestId) || !validVersion(input.expectedVersion) ||
     Object.keys(input).some(k => !["action", "contestId", "commandId", "expectedVersion"].includes(k))) throw new CompetitionError("INVALID");
   return input as CompetitionCommand;
 }

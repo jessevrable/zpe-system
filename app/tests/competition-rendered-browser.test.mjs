@@ -27,7 +27,7 @@ import {SurfaceBrand,SurfaceNavigation} from "./src/august-mvp-shell/shell-navig
 const query=new URLSearchParams(location.search),scenario=query.get("scenario")||"normal";
 const qa=installCompetitionFixture(scenario);
 function DraftProbe(){const store=usePerformanceDraftStore();useEffect(()=>{qa.drafts=store},[store]);return null;}
-function Root(){const [view,setView]=useState(query.get('view')||'setup'),[panelEpoch,setPanelEpoch]=useState(0);useEffect(()=>{window.__competitionQA.remountPanel=(state,id='active')=>{qa.changeContestState(state,id);const url=new URL(location.href);url.searchParams.set('contestId',id);history.replaceState({},'',url);setPanelEpoch(n=>n+1)};window.__competitionQA.navigate=(href)=>{window.__competitionQA.navigations.push(href);history.pushState({},'',href);setView(href.startsWith('/competition-results')?'results':href.startsWith('/competition-setup')?'setup':'leaderboard')};},[]);
+function Root(){const [view,setView]=useState(query.get('view')||'setup'),[panelEpoch,setPanelEpoch]=useState(0);useEffect(()=>{window.__competitionQA.remountWorkspace=(id)=>{const url=new URL(location.href);if(id)url.searchParams.set('contestId',id);else url.searchParams.delete('contestId');history.replaceState({},'',url);setPanelEpoch(n=>n+1)};window.__competitionQA.remountPanel=(state,id='active')=>{qa.changeContestState(state,id);const url=new URL(location.href);url.searchParams.set('contestId',id);history.replaceState({},'',url);setPanelEpoch(n=>n+1)};window.__competitionQA.navigate=(href)=>{window.__competitionQA.navigations.push(href);history.pushState({},'',href);setView(href.startsWith('/competition-results')?'results':href.startsWith('/competition-setup')?'setup':'leaderboard')};},[]);
  return React.createElement(PerformanceDraftProvider,null,React.createElement(DraftProbe),React.createElement(CompetitionPage,{key:panelEpoch,mode:view}));}
 createRoot(document.getElementById('root')).render(React.createElement(Root));
 `;
@@ -111,7 +111,7 @@ async function screenshot(cdp, name) {
   if (!dir) return;
   mkdirSync(dir, { recursive: true }); const { data } = await cdp("Page.captureScreenshot", { format: "png", captureBeyondViewport: false });
   writeFileSync(path.join(dir, name), Buffer.from(data, "base64"));
-  const measured = await cdp("Runtime.evaluate", { expression: `(()=>{const rect=element=>{const r=element.getBoundingClientRect();return {left:r.left,top:r.top,right:r.right,bottom:r.bottom,width:r.width,height:r.height}};return {viewport:{width:innerWidth,height:innerHeight},document:{scrollWidth:document.documentElement.scrollWidth,scrollHeight:document.documentElement.scrollHeight,scrollX,scrollY},focus:{tag:document.activeElement?.tagName,label:document.activeElement?.getAttribute('aria-label'),text:document.activeElement?.textContent?.trim().slice(0,160)},tabs:[...document.querySelectorAll('[role=tab]')].map(e=>({text:e.textContent,selected:e.getAttribute('aria-selected'),rect:rect(e)})),tables:[...document.querySelectorAll('table')].map(e=>({columns:e.tHead?.rows[0]?.cells.length,rows:e.tBodies[0]?.rows.length,rect:rect(e)})),dialogs:[...document.querySelectorAll('dialog[open],[role=dialog]')].map(e=>({label:e.getAttribute('aria-label'),rect:rect(e)}))}})()`, returnByValue: true });
+  const measured = await cdp("Runtime.evaluate", { expression: `(()=>{const rect=element=>{const r=element.getBoundingClientRect();return {left:r.left,top:r.top,right:r.right,bottom:r.bottom,width:r.width,height:r.height}};return {viewport:{width:innerWidth,height:innerHeight},document:{scrollWidth:document.documentElement.scrollWidth,scrollHeight:document.documentElement.scrollHeight,scrollX,scrollY},focus:{tag:document.activeElement?.tagName,label:document.activeElement?.getAttribute('aria-label'),text:document.activeElement?.textContent?.trim().slice(0,160)},tabs:[...document.querySelectorAll('[role=tab]')].map(e=>({text:e.textContent,selected:e.getAttribute('aria-selected'),rect:rect(e)})),records:[...document.querySelectorAll('.competition__record-list li')].map(e=>({text:e.querySelector('strong')?.textContent,rect:rect(e),actions:[...e.querySelectorAll('button')].map(b=>({label:b.getAttribute('aria-label')||b.textContent,disabled:b.disabled,rect:rect(b)}))})),tables:[...document.querySelectorAll('table')].map(e=>({columns:e.tHead?.rows[0]?.cells.length,rows:e.tBodies[0]?.rows.length,rect:rect(e)})),dialogs:[...document.querySelectorAll('dialog[open],[role=dialog]')].map(e=>({label:e.getAttribute('aria-label'),rect:rect(e)}))}})()`, returnByValue: true });
   writeFileSync(path.join(dir, name.replace(/\.png$/, ".measurements.json")), JSON.stringify(measured.result.value, null, 2) + "\n");
 }
 const inputValue = (selector, value) => `(()=>{const input=document.querySelector(${JSON.stringify(selector)});Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(input,${JSON.stringify(value)});input.dispatchEvent(new Event('input',{bubbles:true}));return true})()`;
@@ -148,7 +148,7 @@ async function openCurrent(page) { await page.evaluate(clickText("Open current c
 async function points(page, rep = "Sam Carter") { await page.evaluate(clickSelector(`button[aria-label="View points for ${rep}"]`)); await page.wait(`Boolean(document.querySelector('dialog[open][aria-label="Points for ${rep}"]'))&&!document.querySelector('dialog[open]').innerText.includes('Loading points.')`); }
 
 test("Synthetic competition fixture rejects unknown routes, methods, query names and mutation actions", async () => {
-  for (const [url, init] of [["/api/typo", {}], ["/api/competitions?typo=active", {}], ["/api/competitions/leaderboard?view=wrong", {}], ["/api/competition-templates", { method: "PUT" }], ["/api/competitions?typo=active", { method: "POST", body: JSON.stringify({ action: "FINALIZE", commandId: "wrong" }) }], ["/api/competitions", { method: "POST", body: JSON.stringify({ action: "TYPO_FINALIZE", commandId: "wrong" }) }], ["/api/competition-templates", { method: "POST", body: JSON.stringify({ action: "ACTIVATE", commandId: "wrong" }) }]]) {
+  for (const [url, init] of [["/api/typo", {}], ["/api/competitions/results?repId=sam", {}], ["/api/competitions/results", { method: "POST", body: JSON.stringify({ action: "DELETE_DRAFT", commandId: "wrong" }) }], ["/api/competitions?typo=active", {}], ["/api/competitions/leaderboard?view=wrong", {}], ["/api/competition-templates", { method: "PUT" }], ["/api/competitions?typo=active", { method: "POST", body: JSON.stringify({ action: "FINALIZE", commandId: "wrong" }) }], ["/api/competitions", { method: "POST", body: JSON.stringify({ action: "TYPO_FINALIZE", commandId: "wrong" }) }], ["/api/competition-templates", { method: "POST", body: JSON.stringify({ action: "ACTIVATE", commandId: "wrong" }) }]]) {
     const sandbox = { window: {}, location: { origin: "http://synthetic.local" }, URL, Response, structuredClone };
     vm.runInNewContext(`(${installCompetitionFixture.toString()})('normal')`, sandbox);
     await assert.rejects(sandbox.window.fetch(url, init), /Unexpected synthetic competition request/);
@@ -189,9 +189,11 @@ test("Setup workspace keeps current status, compact queues and New competition u
   assert.equal(await page.evaluate("[...document.querySelectorAll('button')].some(b=>b.textContent.trim()==='New competition'&&!b.disabled)"), true);
   await desktopEvidence(page, "setup-overview");
   await desktopEvidence(page, "setup-queues", "document.querySelector('[aria-label=\"Draft competitions\"]').scrollIntoView({block:'center'});true");
-  await page.evaluate(tab("Results")); await page.wait("!document.querySelector('.competition[aria-busy=true]')");
+  const resultReadStart = await page.evaluate("window.__competitionQA.requests.length");
+  await page.evaluate(tab("Results")); await page.wait("document.querySelectorAll('[aria-label=\"Competition results\"] .competition__record-list li').length===6&&!document.querySelector('[aria-label=\"Competition results\"][aria-busy=true]')");
   assert.equal(await page.evaluate("Boolean(document.querySelector('.competition__board'))"), false);
-  assert.equal(await page.evaluate("document.body.innerText.includes('September Team Sprint')"), false);
+  assert.equal(await page.evaluate("Boolean(document.querySelector('[aria-label=\"Competition results\"] button[aria-label=\"View results for September Team Sprint\"]:not(:disabled)'))"), true);
+  assert.deepEqual(await page.evaluate(`window.__competitionQA.requests.slice(${resultReadStart}).filter(item=>item.method==='GET').map(item=>item.url)`), ["/api/competitions/results"]);
 });
 
 test("Fresh creation uses the Chicago week, four compact scoring columns and exact advanced settings before direct activation", browserOptions, async t => {
@@ -201,7 +203,7 @@ test("Fresh creation uses the Chicago week, four compact scoring columns and exa
   assert.equal(await page.evaluate("[...document.querySelectorAll('input[type=checkbox]')].filter(e=>e.checked&&['Sam Carter','Courtney Miller','Alex Rivera','Drew Jones','Lee Morgan'].some(name=>e.closest('label')?.textContent.includes(name))).length"), 5);
   await chooseCalls(page, "DAILY_GOAL_PROGRESS");
   await page.evaluate(inputValue('input[aria-label="Calls points"]', "050.00"));
-  assert.deepEqual(await page.evaluate("[...document.querySelector('select[aria-label=\"Calls award basis\"]').closest('table').tHead.rows[0].cells].map(e=>e.textContent.trim())"), ["Metric", "Award basis", "Points", "Show quantity"]);
+  assert.deepEqual(await page.evaluate("[...document.querySelector('select[aria-label=\"Calls award basis\"]').closest('table').tHead.rows[0].cells].map(e=>e.textContent.trim())"), ["Metric", "Award basis", "Points", "Show on board"]);
   await page.evaluate(clickText("Advanced adjustments"));
   await page.evaluate(inputValue('input[aria-label="Calls multiplier"]', "01.25")); await page.evaluate(inputValue('input[aria-label="Calls factor"]', "02"));
   await desktopEvidence(page, "setup-advanced", "document.querySelector('input[aria-label=\"Calls factor\"]').scrollIntoView({block:'center'});true");
@@ -336,7 +338,9 @@ test("Rep and Admin plus Rep boundaries preserve only authorized points disclosu
   assert.equal(await rep.evaluate("[...document.querySelectorAll('[role=tab]')].some(e=>['Setup','Templates'].includes(e.textContent.trim()))"), false);
   assert.equal(await rep.evaluate("document.querySelectorAll('button[aria-label^=\"View points for\"]').length"), 1); await points(rep);
   assert.equal(await rep.evaluate("document.querySelectorAll('.competition__own-row').length"), 1);
-  const admin = await launch("leaderboard", t, "adminRep"); assert.equal(await admin.evaluate("document.querySelectorAll('.competition__own-row').length"), 1); assert.equal(await admin.evaluate("document.querySelectorAll('button[aria-label^=\"View points for\"]').length"), 5); await admin.evaluate(tab("Templates")); await admin.wait("document.body.innerText.includes('Create template')");
+  const admin = await launch("leaderboard", t, "adminRep"); assert.equal(await admin.evaluate("document.querySelectorAll('.competition__own-row').length"), 1); assert.equal(await admin.evaluate("document.querySelectorAll('button[aria-label^=\"View points for\"]').length"), 5);
+  assert.deepEqual(await admin.evaluate("[...document.querySelectorAll('.competition__workspace-tabs [role=tab]')].map(e=>e.textContent.trim())"), ["Leaderboard", "Results"]);
+  const management = await launch("setup", t, "adminRep"); await management.evaluate(tab("Templates")); await management.wait("document.body.innerText.includes('Create template')");
   const inactive = await launch("leaderboard", t, "retainedInactive"); assert.equal(await inactive.evaluate("document.querySelector('.competition__board').innerText.includes('Lee Morgan')"), true); assert.equal(await inactive.evaluate("Boolean(document.querySelector('button[aria-label=\"View points for Lee Morgan\"]'))"), false);
 });
 
@@ -389,6 +393,149 @@ test("Template create and edit retain disabled decimal settings and guard unsave
   assert.equal(await page.evaluate("document.querySelector('input[aria-label=\"Calls points\"]').value"), "007.50");
   await page.evaluate(selectValue('select[aria-label="Calls award basis"]', "OFF")); await page.evaluate(clickText("Save template")); await page.wait("!document.querySelector('form')");
   const saved = (await page.evaluate(commandList("SAVE_TEMPLATE")))[1]; assert.equal(saved.expectedVersion, 1); const calls = saved.settings.metrics.find(r => r.metricId === "CALLS"); assert.deepEqual([calls.enabled, calls.points, calls.multiplier, calls.factor], [false, "007.50", "1.25", "2"]);
+});
+
+test("Template metric removal is repeatable, preserves unrelated configuration and returns keyboard focus to Choose metrics", browserOptions, async t => {
+  if (!browserReady(t)) return; const page = await launch("templates", t);
+  await page.evaluate(clickText("Create template")); await page.wait("Boolean(document.querySelector('form[aria-label=\"Template settings\"]'))");
+  await page.evaluate(inputValue('input[maxlength="100"]', "Removable metric preset")); await chooseCalls(page, "DAILY_GOAL_PROGRESS");
+  await page.evaluate(inputValue('input[aria-label="Calls points"]', "007.50"));
+  await page.evaluate(clickText("Advanced adjustments")); await page.evaluate(inputValue('input[aria-label="Calls multiplier"]', "01.25")); await page.evaluate(inputValue('input[aria-label="Calls factor"]', "02"));
+  await page.evaluate(clickSelector('input[aria-label="Show Calls on board"]'));
+  await page.evaluate("document.querySelector('.competition__metric-chooser').open=true;true"); await page.evaluate(clickText("Add Quotes"));
+  await page.evaluate(inputValue('input[aria-label="Quotes points"]', "08.50"));
+  await page.evaluate(clickText("Add custom count")); await page.evaluate(inputValue('input[maxlength="80"]', "Contacts"));
+  await page.evaluate(textAreaValue("A two-way conversation.")); await page.evaluate(inputValue('input[aria-label="Contacts points"]', "3.125"));
+  const contactsId = await page.evaluate("document.querySelector('input[aria-label=\"Contacts name\"]').closest('[data-metric-id]').dataset.metricId");
+  await page.evaluate(clickText("Add custom count"));
+  await page.evaluate(inputValue('input[aria-label="Custom count name"]', "Appointments"));
+  await page.evaluate("(()=>{const input=document.querySelector('textarea[aria-label=\"Appointments definition\"]');Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value').set.call(input,'An agreed appointment.');input.dispatchEvent(new Event('input',{bubbles:true}));return true})()");
+  await page.evaluate(inputValue('input[aria-label="Appointments points"]', "15"));
+  const appointmentsId = await page.evaluate("document.querySelector('input[aria-label=\"Appointments name\"]').closest('[data-metric-id]').dataset.metricId");
+  for (let attempt = 0; attempt < 3; attempt++) {
+    await page.evaluate(clickSelector('button[aria-label="Remove Calls metric"]'));
+    assert.equal(await page.evaluate("Boolean(document.querySelector('select[aria-label=\"Calls award basis\"]'))"), false);
+    assert.equal(await page.evaluate("document.activeElement===document.querySelector('.competition__metric-chooser summary')"), true);
+    await page.evaluate("document.querySelector('.competition__metric-chooser').open=true;true"); await page.evaluate(clickText("Add Calls"));
+    assert.deepEqual(await page.evaluate("['points','multiplier','factor'].map(field=>document.querySelector('input[aria-label=\"Calls '+field+'\"]').value)"), ["007.50", "01.25", "02"]);
+    assert.equal(await page.evaluate("document.querySelectorAll('[data-metric-id=CALLS]').length"), 1);
+    assert.equal(await page.evaluate("document.activeElement===document.querySelector('select[aria-label=\"Calls award basis\"]')"), true);
+  }
+  await page.evaluate(clickSelector('button[aria-label="Remove Quotes metric"]'));
+  await page.evaluate(clickSelector('button[aria-label="Remove Contacts metric"]'));
+  assert.equal(await page.evaluate("Boolean(document.querySelector('input[aria-label=\"Contacts name\"]'))"), false);
+  assert.equal(await page.evaluate("document.querySelector('input[aria-label=\"Appointments name\"]').closest('[data-metric-id]').dataset.metricId"), appointmentsId);
+  assert.equal(await page.evaluate("document.activeElement===document.querySelector('.competition__metric-chooser summary')"), true);
+  await desktopEvidence(page, "template-metrics-removal", "document.querySelector('.competition__metric-editor').scrollIntoView({block:'start'});true");
+  await page.evaluate("window.__competitionQA.confirm=false;true"); await page.evaluate(tab("Leaderboard"));
+  assert.equal(await page.evaluate("Boolean(document.querySelector('form[aria-label=\"Template settings\"]'))"), true);
+  await page.evaluate(clickText("Save template")); await page.wait("!document.querySelector('form')&&document.body.innerText.includes('Removable metric preset')");
+  const saved = (await page.evaluate(commandList("SAVE_TEMPLATE")))[0];
+  const calls = saved.settings.metrics.find(rule => rule.metricId === "CALLS"), quotes = saved.settings.metrics.find(rule => rule.metricId === "POLICY_QUOTES");
+  assert.deepEqual([calls.enabled, calls.showOnBoard, calls.points, calls.multiplier, calls.factor], [true, false, "007.50", "01.25", "02"]);
+  assert.deepEqual([quotes.enabled, quotes.showOnBoard, quotes.points], [false, false, "08.50"]);
+  assert.equal(saved.settings.metrics.some(rule => rule.id === contactsId), false);
+  assert.deepEqual(saved.settings.metrics.find(rule => rule.id === appointmentsId), { id: appointmentsId, kind: "CUSTOM", name: "Appointments", definition: "An agreed appointment.", mode: "UNIT", points: "15", multiplier: "1", factor: "1", enabled: true, showOnBoard: true });
+});
+
+test("Removing a template metric during an edit leaves existing custom identities and cancellation recovery intact", browserOptions, async t => {
+  if (!browserReady(t)) return; const page = await launch("templates", t);
+  const original = await page.evaluate("window.__competitionQA.inspect().templates.find(template=>template.id==='team-template').settings");
+  await page.evaluate(clickRow("Team scoring preset", "Edit template")); await page.wait("Boolean(document.querySelector('form[aria-label=\"Template settings\"]'))");
+  await page.evaluate(clickSelector('button[aria-label="Remove Talk minutes metric"]'));
+  await page.evaluate("window.__competitionQA.confirm=false;true"); await page.evaluate(clickText("Cancel"));
+  assert.equal(await page.evaluate("Boolean(document.querySelector('form[aria-label=\"Template settings\"]'))"), true);
+  await page.evaluate("window.__competitionQA.confirm=true;true"); await page.evaluate(clickText("Cancel")); await page.wait("!document.querySelector('form')");
+  assert.equal((await page.evaluate(commandList("SAVE_TEMPLATE"))).length, 0);
+  await page.evaluate(clickRow("Team scoring preset", "Edit template")); await page.wait("Boolean(document.querySelector('form[aria-label=\"Template settings\"]'))");
+  assert.equal(await page.evaluate("Boolean(document.querySelector('select[aria-label=\"Talk minutes award basis\"]'))"), false);
+  await page.evaluate(clickText("Save template")); await page.wait("!document.querySelector('form')");
+  const saved = (await page.evaluate(commandList("SAVE_TEMPLATE")))[0];
+  for (const rule of original.metrics.filter(rule => rule.metricId !== "TALK_TIME_MINUTES")) assert.deepEqual(saved.settings.metrics.find(item => item.id === rule.id), rule);
+  const talk = original.metrics.find(rule => rule.metricId === "TALK_TIME_MINUTES");
+  assert.deepEqual(saved.settings.metrics.find(rule => rule.id === talk.id), { ...talk, enabled: false, showOnBoard: false });
+  assert.equal(saved.expectedVersion, 3);
+});
+
+test("Leaderboard and Results entry hosts keep only team tabs while Admin management remains in Setup", browserOptions, async t => {
+  if (!browserReady(t)) return;
+  for (const role of ["normal", "adminRep", "rep"]) {
+    const page = await launch("leaderboard", t, role);
+    assert.deepEqual(await page.evaluate("[...document.querySelectorAll('.competition__workspace-tabs [role=tab]')].map(e=>e.textContent.trim())"), ["Leaderboard", "Results"]);
+    await page.evaluate("document.querySelector('.competition__workspace-tabs [role=tab]').focus();true");
+    await page.cdp("Input.dispatchKeyEvent", { type: "keyDown", key: "End", code: "End", windowsVirtualKeyCode: 35 });
+    await page.cdp("Input.dispatchKeyEvent", { type: "keyUp", key: "End", code: "End", windowsVirtualKeyCode: 35 });
+    await page.wait("document.querySelector('#competition-tab-results')?.getAttribute('aria-selected')==='true'");
+    assert.equal(await page.evaluate("document.activeElement?.id"), "competition-tab-results");
+    await page.evaluate("window.__competitionQA.navigate('/competition-results?contestId=finished');true");
+    await page.wait("Boolean(document.querySelector('[aria-label=\"Results: September Team Sprint\"]'))");
+    assert.equal(await page.evaluate("[...document.querySelectorAll('button')].some(button=>button.textContent.trim()==='Save rules as template')"), false);
+    assert.equal(await page.evaluate("Boolean(document.querySelector('form'))"), false);
+    await desktopEvidence(page, `results-team-tabs-${role}`);
+    if (role !== "rep") {
+      await page.evaluate("window.__competitionQA.navigate('/leaderboard');true"); await page.wait("Boolean(document.querySelector('.competition__board'))");
+      await page.evaluate(tab("Last week")); await page.wait("Boolean(document.querySelector('[aria-label=\"Results awaiting finalization\"]'))");
+      assert.equal(await page.evaluate("document.querySelector('[aria-label=\"Results awaiting finalization\"] a')?.getAttribute('href')"), "/competition-setup?contestId=ended");
+      await page.evaluate(clickSelector('[aria-label="Results awaiting finalization"] a'));
+      await page.wait("Boolean(document.querySelector('#competition-tab-setup'))");
+      assert.deepEqual(await page.evaluate("[...document.querySelectorAll('.competition__workspace-tabs [role=tab]')].map(e=>e.textContent.trim())"), ["Setup", "Leaderboard", "Templates", "Results"]);
+    }
+    await page.dispose();
+  }
+});
+
+test("Removing unfinished native decimals uses the current template's valid settings across reset and remount", browserOptions, async t => {
+  if (!browserReady(t)) return; const page = await launch("templates", t);
+  await page.evaluate(clickRow("Team scoring preset", "Edit template")); await page.wait("Boolean(document.querySelector('form[aria-label=\"Template settings\"]'))");
+  // A saved form unmounts before its list refresh finishes. Exercise that gap;
+  // the next action must wait for the refreshed, enabled control rather than click a disabled old row.
+  await page.evaluate("(()=>{const original=window.fetch;window.fetch=async(...args)=>{const response=await original(...args);const url=new URL(String(args[0]),location.origin);if((args[1]?.method||'GET')==='GET'&&url.pathname==='/api/competition-templates'&&!url.search)await new Promise(resolve=>setTimeout(resolve,300));return response};return true})()");
+  const savedListReady = "!document.querySelector('form')&&document.body.innerText.includes('Template saved.')";
+  const editReady = "[...document.querySelectorAll('.competition__record-list li')].some(row=>row.querySelector('strong')?.textContent==='Team scoring preset'&&[...row.querySelectorAll('button')].some(button=>button.textContent.trim()==='Edit template'&&!button.disabled))";
+  const createReady = "[...document.querySelectorAll('button')].some(button=>button.textContent.trim()==='Create template'&&!button.disabled)";
+  await page.evaluate(inputValue('input[aria-label="Calls points"]', "000.00"));
+  await page.evaluate(clickText("Advanced adjustments")); await page.evaluate(inputValue('input[aria-label="Calls multiplier"]', "01.25")); await page.evaluate(inputValue('input[aria-label="Calls factor"]', "02"));
+  await page.evaluate(clickText("Save template")); await page.wait(`${savedListReady}&&${editReady}`);
+  await page.evaluate(clickRow("Team scoring preset", "Edit template")); await page.wait("Boolean(document.querySelector('form[aria-label=\"Template settings\"]'))");
+  assert.equal(await page.evaluate("window.__competitionQA.requests.filter(request=>request.url.startsWith('/api/competition-templates?templateId=team-template&')).at(-1).url"), "/api/competition-templates?templateId=team-template&expectedVersion=4");
+  await page.evaluate(inputValue('input[aria-label="Calls points"]', "999")); await page.evaluate(clickText("Discard changes"));
+  assert.equal(await page.evaluate("document.querySelector('input[aria-label=\"Calls points\"]').value"), "000.00");
+  await page.evaluate(inputValue('input[aria-label="Calls points"]', ""));
+  await page.evaluate(clickText("Advanced adjustments")); await page.evaluate(inputValue('input[aria-label="Calls multiplier"]', "."));
+  await page.evaluate(clickText("Cancel")); await page.wait("!document.querySelector('form')");
+  await page.evaluate(clickRow("Team scoring preset", "Edit template")); await page.wait("Boolean(document.querySelector('form[aria-label=\"Template settings\"]'))");
+  assert.equal(await page.evaluate("document.querySelector('input[aria-label=\"Calls points\"]').value"), "");
+  await page.evaluate(clickSelector('button[aria-label="Remove Calls metric"]'));
+  assert.equal(await page.evaluate("Boolean(document.querySelector('select[aria-label=\"Calls award basis\"]'))"), false);
+  await page.evaluate(clickText("Save template")); await page.wait(`${savedListReady}&&${createReady}`);
+  const saved = (await page.evaluate(commandList("SAVE_TEMPLATE")))[1], calls = saved.settings.metrics.find(rule => rule.metricId === "CALLS");
+  assert.deepEqual([calls.enabled, calls.showOnBoard, calls.points, calls.multiplier, calls.factor], [false, false, "000.00", "01.25", "02"]);
+  await page.evaluate(clickText("Create template")); await page.wait("Boolean(document.querySelector('form[aria-label=\"Template settings\"]'))");
+  await page.evaluate(inputValue('input[maxlength="100"]', "Different template context")); await chooseCalls(page);
+  await page.evaluate(inputValue('input[aria-label="Calls points"]', "09.50")); await page.evaluate(inputValue('input[aria-label="Calls points"]', ""));
+  await page.evaluate(clickSelector('button[aria-label="Remove Calls metric"]'));
+  await page.evaluate("document.querySelector('.competition__metric-chooser').open=true;true"); await page.evaluate(clickText("Add Calls"));
+  assert.equal(await page.evaluate("document.querySelector('input[aria-label=\"Calls points\"]').value"), "09.50");
+  await page.evaluate(clickText("Save template")); await page.wait(`${savedListReady}&&${createReady}`);
+  const other = (await page.evaluate(commandList("SAVE_TEMPLATE")))[2].settings.metrics.find(rule => rule.metricId === "CALLS");
+  assert.deepEqual([other.points, other.multiplier, other.factor], ["09.50", "1", "1"]);
+});
+
+test("A newly added native metric with unfinished input remains removable after remounting a subset template", browserOptions, async t => {
+  if (!browserReady(t)) return; const page = await launch("templates", t, "nativeSubset");
+  const original = await page.evaluate("window.__competitionQA.inspect().templates.find(template=>template.id==='team-template').settings.metrics[0]");
+  await page.evaluate(clickRow("Team scoring preset", "Edit template")); await page.wait("Boolean(document.querySelector('form[aria-label=\"Template settings\"]'))");
+  await page.evaluate(clickText("Choose metrics")); await page.evaluate(clickText("Add Quotes"));
+  await page.evaluate(inputValue('input[aria-label="Quotes points"]', ""));
+  const addedId = await page.evaluate("document.querySelector('select[aria-label=\"Quotes award basis\"]').closest('[data-metric-id]').dataset.metricId");
+  await page.evaluate(clickText("Cancel")); await page.wait("!document.querySelector('form')");
+  await page.evaluate(clickRow("Team scoring preset", "Edit template")); await page.wait("Boolean(document.querySelector('form[aria-label=\"Template settings\"]'))");
+  assert.equal(await page.evaluate("document.querySelector('input[aria-label=\"Quotes points\"]').value"), "");
+  await page.evaluate(clickSelector('button[aria-label="Remove Quotes metric"]')); await page.evaluate(clickText("Save template"));
+  await page.wait("!document.querySelector('form')");
+  const saved = (await page.evaluate(commandList("SAVE_TEMPLATE")))[0];
+  assert.deepEqual(saved.settings.metrics.find(rule => rule.id === original.id), original);
+  assert.deepEqual(saved.settings.metrics.find(rule => rule.id === addedId), { id: addedId, kind: "STANDARD", metricId: "POLICY_QUOTES", name: "Quotes", definition: "", mode: "UNIT", enabled: false, showOnBoard: false, points: "0", multiplier: "1", factor: "1" });
 });
 
 test("Template conflicts and unavailable original reads preserve the right draft without creating a competition", browserOptions, async t => {
@@ -714,6 +861,9 @@ test("A known-rejected prior Draft remains inspectable after activation and can 
   await page.evaluate(clickText("Inspect retained draft changes"));
   assert.equal(await page.evaluate("[...document.querySelectorAll('details[open]')].some(d=>d.textContent.includes('These draft changes were not applied')&&d.textContent.includes('Retained custom dates')&&d.textContent.includes('Rejected retained draft changes'))"), true);
   assert.equal(await page.evaluate("[...document.querySelectorAll('button')].some(b=>b.textContent.trim()==='Check original draft save')"), false);
+  const discardControls = await page.evaluate("[...document.querySelectorAll('button')].filter(button=>button.textContent.trim()==='Discard retained draft').map(button=>({disabled:button.disabled,connected:button.isConnected}))");
+  t.diagnostic(`Active retained Draft discard controls: ${JSON.stringify(discardControls)}`);
+  assert.deepEqual(discardControls, [{ disabled: false, connected: true }], "The active retained context has one actionable Discard control");
   await page.evaluate(clickText("Discard retained draft")); await page.wait("!document.body.innerText.includes('Inspect retained draft changes')");
   assert.equal(await page.evaluate("window.__competitionQA.drafts.read('competitions','retained-draft')"), null);
   await page.evaluate("window.__competitionQA.remountPanel('ACTIVE','retained-draft');true"); await page.wait("Boolean(document.querySelector('.competition__board'))");
@@ -795,6 +945,9 @@ test("A late rejected Draft save cannot recreate discarded changes or a before-u
   await page.evaluate("window.__competitionQA.today='2026-12-03';window.__competitionQA.remountPanel('ACTIVE','retained-draft');true"); await page.wait("document.body.innerText.includes('Check original draft save')&&!document.querySelector('form')");
   await page.evaluate(clickText("Check original draft save")); await page.wait("document.body.innerText.includes('Inspect retained draft changes')&&!document.body.innerText.includes('Check original draft save')");
   await page.evaluate(clickText("Inspect retained draft changes")); assert.equal(await page.evaluate("[...document.querySelectorAll('details[open]')].some(d=>d.textContent.includes('Rejected old Draft save'))"), true);
+  const discardControls = await page.evaluate("[...document.querySelectorAll('button')].filter(button=>button.textContent.trim()==='Discard retained draft').map(button=>({disabled:button.disabled,connected:button.isConnected}))");
+  t.diagnostic(`Active retained Draft discard controls: ${JSON.stringify(discardControls)}`);
+  assert.deepEqual(discardControls, [{ disabled: false, connected: true }], "The active retained context has one actionable Discard control");
   await page.evaluate(clickText("Discard retained draft")); await page.wait("!document.body.innerText.includes('Inspect retained draft changes')");
   assert.equal(await page.evaluate("window.__competitionQA.drafts.read('competitions','retained-draft')"), null);
   await page.evaluate("window.__competitionQA.finishCommandAck();true"); await page.evaluate("new Promise(resolve=>setTimeout(resolve,120))");
@@ -830,4 +983,336 @@ test("Delete replay acknowledgement clears a remounted pending cache after the o
   assert.equal(observed.createDisabled, false, "Both accepted acknowledgements must unlock Create without a third recovery request");
   assert.equal(observed.checks, 0, "No stale local recovery action may remain after the replay origin is cleared");
   await page.evaluate(clickText("Create template")); await page.wait("Boolean(document.querySelector('form[aria-label=\"Template settings\"]'))");
+});
+
+
+// These fixture assertions keep the rendered tests honest about transport and
+// role boundaries. Authoritative transaction behavior is tested server-side.
+test("Synthetic draft receipts retain the original accepted version and expose current deletion without resurrection", async () => {
+  const sandbox = { window: {}, location: { origin: "http://synthetic.local" }, URL, Response, structuredClone };
+  vm.runInNewContext(`(${installCompetitionFixture.toString()})('normal')`, sandbox);
+  const send = async command => (await sandbox.window.fetch("/api/competitions", { method: "POST", body: JSON.stringify(command) })).json();
+  const original = sandbox.window.__competitionQA.inspect();
+  const definition = original.definitions.find(([id]) => id === "retained-draft")[1];
+  const save = { action: "SAVE_DRAFT", contestId: "retained-draft", expectedVersion: 1, commandId: "save-before-delete", definition };
+  assert.equal((await send(save)).current.state, "AVAILABLE");
+  const remove = { action: "DELETE_DRAFT", contestId: "retained-draft", expectedVersion: 2, commandId: "delete-saved-draft" };
+  const deleted = await send(remove), replay = await send(save);
+  assert.deepEqual(deleted.current, { state: "DELETED", version: 3 });
+  assert.equal(replay.version, 2); assert.equal(replay.replayed, true); assert.deepEqual(replay.current, deleted.current);
+  assert.equal((await send({ ...save, expectedVersion: null, commandId: "new-save-deleted-id" })).reason, "CONFLICT");
+  const after = sandbox.window.__competitionQA.inspect();
+  assert.equal(after.summaries.some(item => item.id === "retained-draft"), false);
+  assert.deepEqual(after.facts, original.facts); assert.deepEqual(after.templates, original.templates);
+  assert.equal(sandbox.window.__competitionQA.applied, 2);
+});
+
+test("Synthetic Results index is finalized-only, complete and shared while private detail remains own or Admin", async () => {
+  for (const scenario of ["normal", "nonparticipantRep", "rep"]) {
+    const sandbox = { window: {}, location: { origin: "http://synthetic.local" }, URL, Response, structuredClone };
+    vm.runInNewContext(`(${installCompetitionFixture.toString()})(${JSON.stringify(scenario)})`, sandbox);
+    const { snapshot } = await (await sandbox.window.fetch("/api/competitions/results")).json();
+    assert.deepEqual(snapshot.results.map(item => item.id), ["outside-after", "sunday-result", "cross-week-result", "monday-result", "outside-before", "finished"]);
+    assert.equal(snapshot.results.every(item => item.state === "FINALIZED" && item.hasResult), true);
+    assert.equal(snapshot.results.some(item => "board" in item || "definition" in item || "breakdown" in item), false);
+    assert.equal(snapshot.isAdmin, scenario === "normal");
+    assert.equal(snapshot.ownRepId, scenario === "normal" ? null : scenario === "rep" ? "sam" : "outsider");
+    if (scenario !== "normal") {
+      const denied = await sandbox.window.fetch("/api/competitions?contestId=finished&repId=courtney");
+      assert.equal(denied.status, 403); assert.equal((await denied.json()).reason, "FORBIDDEN");
+    }
+  }
+});
+
+async function openSavedDraft(page) {
+  await page.evaluate(clickRow("Retained custom dates", "Open draft"));
+  await page.wait("Boolean(document.querySelector('form'))&&[...document.querySelectorAll('button')].some(button=>button.textContent.trim()==='Delete draft'&&!button.disabled)");
+}
+const hasDelete = "[...document.querySelectorAll('button')].some(button=>button.textContent.trim()==='Delete draft')";
+const hasOriginalDraftRecovery = "[...document.querySelectorAll('button')].some(button=>button.textContent.trim()==='Check original draft request')";
+const resultRows = "[...document.querySelectorAll('[aria-label=\"Competition results\"] .competition__record-list li strong')].map(item=>item.textContent)";
+const viewResult = name => clickSelector(`button[aria-label="View results for ${name}"]`);
+
+test("Saved Draft deletion names the saved record, supports clean and dirty cancellation, and preserves unrelated facts", browserOptions, async t => {
+  if (!browserReady(t)) return; const page = await launch("setup", t); await openSavedDraft(page);
+  const before = await page.evaluate("window.__competitionQA.inspect()");
+  await page.evaluate("window.__competitionQA.confirm=false;true"); await page.evaluate(clickText("Delete draft"));
+  assert.equal(await page.evaluate("window.__competitionQA.confirmations.at(-1)"), 'Delete draft "Retained custom dates"? Activated competitions, Activity and Results will not be deleted.');
+  assert.equal(await page.evaluate("document.activeElement?.textContent"), "Delete draft");
+  assert.equal((await page.evaluate(commandList("DELETE_DRAFT"))).length, 0);
+  await page.evaluate(inputValue('input[data-competition-path="name"]', "Unsaved renamed draft"));
+  await page.evaluate(clickText("Delete draft"));
+  assert.equal(await page.evaluate("window.__competitionQA.confirmations.at(-1)"), 'Discard unsaved changes and delete saved draft "Retained custom dates"? Activated competitions, Activity and Results will not be deleted.');
+  assert.equal(await page.evaluate("document.querySelector('input[data-competition-path=name]').value"), "Unsaved renamed draft");
+  assert.equal((await page.evaluate(commandList("DELETE_DRAFT"))).length, 0);
+  await desktopEvidence(page, "draft-delete-dirty-cancel");
+  await page.evaluate("window.__competitionQA.confirm=true;true"); await page.evaluate(clickText("Delete draft"));
+  await page.wait("document.body.innerText.includes('Draft deleted. Activity and Results are unchanged.')&&!document.querySelector('form')");
+  const after = await page.evaluate("window.__competitionQA.inspect()");
+  assert.equal(after.summaries.some(item => item.id === "retained-draft"), false);
+  assert.equal(after.definitions.some(([id]) => id === "retained-draft"), false);
+  assert.deepEqual(after.summaries, before.summaries.filter(item => item.id !== "retained-draft"));
+  assert.deepEqual(after.definitions, before.definitions.filter(([id]) => id !== "retained-draft"));
+  assert.deepEqual(after.templates, before.templates); assert.deepEqual(after.facts, before.facts);
+  const commands = await page.evaluate(commandList("DELETE_DRAFT"));
+  assert.equal(commands.length, 1); assert.equal(commands[0].contestId, "retained-draft"); assert.equal(commands[0].expectedVersion, 1);
+  assert.equal("definition" in commands[0], false); assert.equal(await page.evaluate("window.__competitionQA.applied"), 1);
+  await desktopEvidence(page, "draft-delete-confirmed-overview");
+});
+
+test("Delete draft is absent for unsaved forms, active, upcoming, awaiting and finalized competitions", browserOptions, async t => {
+  if (!browserReady(t)) return; const page = await launch("setup", t); await newDraft(page, "Only local form");
+  assert.equal(await page.evaluate(hasDelete), false); assert.equal(await page.evaluate("[...document.querySelectorAll('button')].some(button=>button.textContent.trim()==='Discard draft')"), true);
+  await page.evaluate(clickText("Discard draft")); await page.wait("!document.querySelector('form')");
+  for (const [id, expected] of [["active", "October Team Sprint"], ["upcoming", "November Sprint"], ["ended", "Completed October Sprint"], ["finished", "September Team Sprint"]]) {
+    await page.evaluate(`window.__competitionQA.navigate('/competition-setup?contestId=${id}');window.__competitionQA.remountWorkspace('${id}');true`);
+    await page.wait(`Boolean(document.querySelector('section[aria-label="'+${JSON.stringify(id === 'finished' ? 'Results: ' : 'Competition: ')}+${JSON.stringify(expected)}+'"]'))&&!document.querySelector('.competition[aria-busy=true]')`);
+    assert.equal(await page.evaluate(hasDelete), false, `${id} cannot offer Delete draft`);
+  }
+  assert.equal((await page.evaluate(commandList("DELETE_DRAFT"))).length, 0);
+});
+
+test("Draft deletion rejects stale versions and a concurrent activation without dropping local edits", browserOptions, async t => {
+  if (!browserReady(t)) return;
+  for (const flag of ["forceConflict", "forceDeleteActivation"]) {
+    const page = await launch("setup", t); await openSavedDraft(page);
+    await page.evaluate(inputValue('input[data-competition-path="name"]', "Keep these local changes"));
+    const before = await page.evaluate("window.__competitionQA.inspect()");
+    await page.evaluate(`window.__competitionQA.${flag}=true;true`); await page.evaluate(clickText("Delete draft"));
+    await page.wait("Boolean(document.querySelector('[role=alert]'))&&/changed|phase/i.test(document.querySelector('[role=alert]').textContent)");
+    assert.equal(await page.evaluate("document.querySelector('input[data-competition-path=name]').value"), "Keep these local changes");
+    assert.equal(await page.evaluate("window.__competitionQA.applied"), 0);
+    assert.equal(await page.evaluate("window.__competitionQA.inspect().summaries.some(item=>item.id==='retained-draft')"), true);
+    assert.deepEqual(await page.evaluate("window.__competitionQA.inspect().facts"), before.facts);
+    assert.deepEqual(await page.evaluate("window.__competitionQA.inspect().templates"), before.templates);
+    assert.equal((await page.evaluate(commandList("DELETE_DRAFT"))).length, 1);
+    await page.dispose();
+  }
+});
+
+test("Lost Delete draft acknowledgement recovers the original command after its row and detail disappear", browserOptions, async t => {
+  if (!browserReady(t)) return; const page = await launch("setup", t); await openSavedDraft(page);
+  await page.evaluate("window.__competitionQA.lostAck=true;true"); await page.evaluate(clickText("Delete draft")); await page.wait("document.body.innerText.includes('Check original request')");
+  const first = (await page.evaluate(commandList("DELETE_DRAFT")))[0];
+  await page.evaluate("window.__competitionQA.remountWorkspace('retained-draft');true");
+  await page.wait("Boolean(document.querySelector('[aria-label=\"Earlier competition draft request\"]'))&&!document.querySelector('form')");
+  assert.equal(await page.evaluate("document.querySelector('[aria-label=\"Draft competitions\"]')?.textContent.includes('Retained custom dates')||false"), false);
+  assert.equal(await page.evaluate("window.__competitionQA.inspect().summaries.some(item=>item.id==='retained-draft')"), false);
+  await desktopEvidence(page, "draft-delete-missing-record-recovery");
+  await page.evaluate(clickText("Check original draft request")); await page.wait("document.body.innerText.includes('Draft deleted. Activity and Results are unchanged.')&&!document.querySelector('[aria-label=\"Earlier competition draft request\"]')");
+  const commands = await page.evaluate(commandList("DELETE_DRAFT")); assert.equal(commands.length, 2); assert.deepEqual(commands[0], first); assert.deepEqual(commands[1], first);
+  assert.equal(await page.evaluate("window.__competitionQA.applied"), 1);
+  assert.equal(await page.evaluate("[...document.querySelectorAll('button')].some(button=>button.textContent.trim()==='New competition'&&!button.disabled)"), true);
+});
+
+test("A pending Delete draft sends once and a late acknowledgement cannot clear a newer form after recovery", browserOptions, async t => {
+  if (!browserReady(t)) return; const page = await launch("setup", t); await openSavedDraft(page);
+  await page.evaluate("(()=>{const send=window.fetch;window.fetch=async(input,init={})=>{const url=new URL(String(input),location.origin);if((init.method||'GET')==='GET'&&url.pathname==='/api/competitions'&&!url.search)await new Promise(resolve=>setTimeout(resolve,300));return send(input,init)};return true})()");
+  await page.evaluate("window.__competitionQA.holdAckAction='DELETE_DRAFT';true"); await page.evaluate(clickText("Delete draft")); await page.wait("typeof window.__competitionQA.finishCommandAck==='function'");
+  assert.equal(await page.evaluate("[...document.querySelectorAll('button')].some(button=>/^Deleting/.test(button.textContent)&&button.disabled)"), true);
+  await page.evaluate("[...document.querySelectorAll('button')].find(button=>/^Deleting/.test(button.textContent)).click();true");
+  assert.equal((await page.evaluate(commandList("DELETE_DRAFT"))).length, 1);
+  await page.evaluate("window.__competitionQA.remountWorkspace();true"); await page.wait(hasOriginalDraftRecovery);
+  await page.evaluate(clickText("Check original draft request")); await page.wait("document.body.innerText.includes('Draft deleted. Activity and Results are unchanged.')&&!document.querySelector('[aria-label=\"Earlier competition draft request\"]')");
+  t.diagnostic(`Delete terminal action readiness: ${JSON.stringify(await page.evaluate("({newButton:[...document.querySelectorAll('button')].filter(button=>button.textContent.trim()==='New competition').map(button=>({disabled:button.disabled,connected:button.isConnected})),form:Boolean(document.querySelector('form')),recovery:window.__competitionQA.drafts.read('competitions','drafts:recovery-context')?.value,requests:window.__competitionQA.requests.map(item=>item.url)})"))}`);
+  await page.wait("[...document.querySelectorAll('button')].some(button=>button.textContent.trim()==='New competition'&&!button.disabled)");
+  await newDraft(page, "Newer draft after confirmed deletion"); await chooseCalls(page);
+  const retained = await page.evaluate("({context:window.__competitionQA.drafts.read('competitions','workspace:new-context'),form:window.__competitionQA.drafts.read('competitions',window.__competitionQA.drafts.read('competitions','workspace:new-context').value.activeKey)})");
+  await page.evaluate("window.__competitionQA.finishCommandAck();true"); await page.evaluate("new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))");
+  assert.equal(await page.evaluate("document.querySelector('input[data-competition-path=name]').value"), "Newer draft after confirmed deletion");
+  assert.deepEqual(await page.evaluate("({context:window.__competitionQA.drafts.read('competitions','workspace:new-context'),form:window.__competitionQA.drafts.read('competitions',window.__competitionQA.drafts.read('competitions','workspace:new-context').value.activeKey)})"), retained);
+  assert.equal(await page.evaluate("window.__competitionQA.applied"), 1);
+  const commands = await page.evaluate(commandList("DELETE_DRAFT")); assert.equal(commands.length, 2); assert.deepEqual(commands[0], commands[1]);
+});
+
+test("An accepted earlier Save draft reports current Deleted on recovery instead of reopening a removed identity", browserOptions, async t => {
+  if (!browserReady(t)) return; const page = await launch("setup", t); await openSavedDraft(page);
+  await page.evaluate(inputValue('input[data-competition-path="name"]', "Saved then deleted elsewhere"));
+  await page.evaluate("window.__competitionQA.lostAck=true;true"); await page.evaluate(clickText("Save draft")); await page.wait("document.body.innerText.includes('Check original request')");
+  await page.evaluate("window.__competitionQA.deleteDraftElsewhere();window.__competitionQA.remountWorkspace('retained-draft');true"); await page.wait(hasOriginalDraftRecovery);
+  await page.evaluate(clickText("Check original draft request")); await page.wait("document.body.innerText.includes('Draft deleted. Activity and Results are unchanged.')&&!document.querySelector('form')");
+  assert.equal(await page.evaluate("document.body.innerText.includes('Saved then deleted elsewhere')"), false);
+  assert.equal(await page.evaluate("window.__competitionQA.inspect().summaries.some(item=>item.id==='retained-draft')"), false);
+  const saves = await page.evaluate(commandList("SAVE_DRAFT")); assert.equal(saves.length, 2); assert.deepEqual(saves[0], saves[1]);
+  assert.equal(await page.evaluate("window.__competitionQA.applied"), 1);
+});
+
+test("A departed Admin's delayed Delete draft cannot alter a different actor's new draft or recovery state", browserOptions, async t => {
+  if (!browserReady(t)) return; const page = await launch("setup", t); await openSavedDraft(page);
+  await page.evaluate("window.__competitionQA.holdAckAction='DELETE_DRAFT';true"); await page.evaluate(clickText("Delete draft")); await page.wait("typeof window.__competitionQA.finishCommandAck==='function'");
+  await page.evaluate("(()=>{const q=window.__competitionQA;q.context={...q.context,user:{...q.context.user,id:'other-admin'}};window.dispatchEvent(new Event('qa:identity'));return true})()");
+  await page.wait("Boolean(document.querySelector('[aria-label=\"Current competition\"]'))&&!document.querySelector('form')");
+  assert.equal(await page.evaluate(hasOriginalDraftRecovery), false);
+  await newDraft(page, "Other Admin working draft"); await chooseCalls(page);
+  const newer = await page.evaluate("window.__competitionQA.drafts.read('competitions','workspace:new-context')");
+  await page.evaluate("window.__competitionQA.finishCommandAck();true"); await page.evaluate("new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))");
+  assert.equal(await page.evaluate("document.querySelector('input[data-competition-path=name]').value"), "Other Admin working draft");
+  assert.deepEqual(await page.evaluate("window.__competitionQA.drafts.read('competitions','workspace:new-context')"), newer);
+  assert.equal(await page.evaluate("document.body.innerText.includes('Draft deleted. Activity and Results are unchanged.')"), false);
+});
+
+test("The complete Results index serves old and recent finalized competitions to nonparticipant Reps and non-Rep Admins", browserOptions, async t => {
+  if (!browserReady(t)) return;
+  for (const role of ["nonparticipantRep", "normal"]) {
+    const page = await launch("results", t, role); await page.wait("document.querySelectorAll('[aria-label=\"Competition results\"] .competition__record-list li').length===6");
+    assert.deepEqual(await page.evaluate(resultRows), ["Outside after", "Sunday result", "Cross-week result", "Monday result", "Outside before", "September Team Sprint"]);
+    assert.deepEqual(await page.evaluate("[...document.querySelectorAll('.competition__workspace-tabs [role=tab]')].map(item=>item.textContent.trim())"), ["Leaderboard", "Results"]);
+    assert.equal(await page.evaluate("document.querySelector('[aria-label=\"Competition results\"]').textContent.includes('Never activated last week')"), false);
+    assert.equal(await page.evaluate("document.querySelector('[aria-label=\"Competition results\"]').textContent.includes('Cancelled last week')"), false);
+    assert.equal(await page.evaluate("document.querySelector('[aria-label=\"Competition results\"]').textContent.includes('Completed October Sprint')"), false);
+    assert.equal(await page.evaluate("window.__competitionQA.requests.some(item=>item.method==='GET'&&item.url.split('?')[0]==='/api/competitions')"), false, "No complete board is preloaded for the index");
+    await desktopEvidence(page, `complete-results-index-${role}`);
+    await page.evaluate(viewResult("September Team Sprint")); await page.wait("Boolean(document.querySelector('[aria-label=\"Results: September Team Sprint\"]'))");
+    const board = await page.evaluate("(()=>{const board=document.querySelector('[aria-label=\"Results: September Team Sprint\"]');return {rows:board.querySelectorAll('.competition__board tbody tr').length,text:board.textContent,points:board.querySelectorAll('button[aria-label^=\"View points for\"]').length}})()");
+    assert.equal(board.rows, 5); assert.match(board.text, /Sam Carter/); assert.match(board.text, /1025\.5/);
+    assert.equal(board.points, role === "normal" ? 5 : 0);
+    assert.equal(await page.evaluate("[...document.querySelectorAll('button')].some(button=>['Save rules as template','Activate','Deactivate','Delete draft'].includes(button.textContent.trim()))"), false);
+    const detailRequests = await page.evaluate("window.__competitionQA.requests.filter(item=>item.url.startsWith('/api/competitions?contestId=')).map(item=>item.url)");
+    assert.equal(detailRequests.length, 1); assert.equal(detailRequests[0], "/api/competitions?contestId=finished");
+    await desktopEvidence(page, `complete-results-selected-old-${role}`); await page.dispose();
+  }
+});
+
+test("Results loading distinguishes empty, failed and stale index reads and retries without replacing Current or Last week", browserOptions, async t => {
+  if (!browserReady(t)) return;
+  const empty = await launch("results", t, "resultsEmpty"); await empty.wait("document.body.innerText.includes('No finalized results yet.')");
+  assert.equal(await empty.evaluate("Boolean(document.querySelector('[role=alert]'))"), false); assert.deepEqual(await empty.evaluate(resultRows), []); await empty.dispose();
+  const failed = await launch("results", t, "resultsOffline"); await failed.wait("document.body.innerText.includes('Results could not be loaded.')");
+  assert.equal(await failed.evaluate("document.body.innerText.includes('No finalized results yet.')"), false);
+  await failed.evaluate("window.__competitionQA.failResultsRead=false;true"); await failed.evaluate(clickSelector('button[aria-label="Refresh results"]'));
+  await failed.wait("document.querySelectorAll('[aria-label=\"Competition results\"] .competition__record-list li').length===6");
+  await failed.evaluate("window.__competitionQA.failResultsRead=true;true"); await failed.evaluate(clickSelector('button[aria-label="Refresh results"]'));
+  await failed.wait("document.body.innerText.includes('Previously loaded results may be stale.')");
+  assert.equal((await failed.evaluate(resultRows)).length, 6); assert.equal(await failed.evaluate("document.body.innerText.includes('No finalized results yet.')"), false);
+  await failed.evaluate(tab("Leaderboard")); await failed.wait("Boolean(document.querySelector('[aria-label=\"Current competition standings\"]'))||Boolean(document.querySelector('.competition__board'))");
+  await failed.evaluate(tab("Last week")); await failed.wait("Boolean(document.querySelector('[aria-label=\"Results: Monday result\"]'))");
+  assert.equal(await failed.evaluate("document.querySelectorAll('[aria-label^=\"Results: \" ]').length"), 3);
+  assert.equal(await failed.evaluate("document.body.innerText.includes('Outside after')"), false);
+});
+
+test("Results list keyboard selection reveals preserved detail and limits point disclosures to own or Admin", browserOptions, async t => {
+  if (!browserReady(t)) return; const page = await launch("results", t, "rep");
+  await page.wait("Boolean(document.querySelector('button[aria-label=\"View results for September Team Sprint\"]:not(:disabled)'))");
+  await page.evaluate("(()=>{const q=window.__competitionQA;q.keyboardEvents=[];for(const type of ['keydown','keyup','click'])document.addEventListener(type,event=>q.keyboardEvents.push({type,trusted:event.isTrusted,key:event.key,target:event.target?.getAttribute('aria-label'),active:document.activeElement?.getAttribute('aria-label')}));document.querySelector('button[aria-label=\"View results for September Team Sprint\"]').focus();return true})()");
+  t.diagnostic(`Results keyboard readiness: ${JSON.stringify(await page.evaluate("({disabled:document.querySelector('button[aria-label=\"View results for September Team Sprint\"]').disabled,active:document.activeElement?.getAttribute('aria-label'),loading:document.querySelector('[aria-label=\"Competition results\"]').getAttribute('aria-busy')})"))}`);
+  await page.cdp("Input.dispatchKeyEvent", { type: "keyDown", key: "Enter", code: "Enter", windowsVirtualKeyCode: 13, text: "\r", unmodifiedText: "\r" });
+  await page.cdp("Input.dispatchKeyEvent", { type: "keyUp", key: "Enter", code: "Enter", windowsVirtualKeyCode: 13 });
+  t.diagnostic(`Results dispatched keyboard events: ${JSON.stringify(await page.evaluate("window.__competitionQA.keyboardEvents"))}`);
+  await page.wait("Boolean(document.querySelector('[aria-label=\"Results: September Team Sprint\"]'))");
+  assert.equal(await page.evaluate("document.activeElement?.getAttribute('aria-label')"), "Competition Results");
+  assert.equal(await page.evaluate("[...document.querySelectorAll('button')].some(button=>button.textContent.trim()==='All results')"), true);
+  assert.deepEqual(await page.evaluate("[...document.querySelectorAll('button[aria-label^=\"View points for\"]')].map(item=>item.getAttribute('aria-label'))"), ["View points for Sam Carter"]);
+  await points(page); assert.equal(await page.evaluate("document.querySelector('dialog[open]').textContent.includes('Individual override')"), true);
+  await page.cdp("Input.dispatchKeyEvent", { type: "keyDown", key: "Escape", code: "Escape", windowsVirtualKeyCode: 27 });
+  await page.cdp("Input.dispatchKeyEvent", { type: "keyUp", key: "Escape", code: "Escape", windowsVirtualKeyCode: 27 });
+  await page.wait("!document.querySelector('dialog[open]')"); assert.equal(await page.evaluate("document.activeElement?.getAttribute('aria-label')"), "View points for Sam Carter");
+  await desktopEvidence(page, "complete-results-own-detail-keyboard");
+});
+
+test("Rapid Results selection fences an old preserved board and a departed actor's delayed detail", browserOptions, async t => {
+  if (!browserReady(t)) return; const page = await launch("results", t);
+  await page.wait("Boolean(document.querySelector('button[aria-label=\"View results for September Team Sprint\"]'))");
+  await page.evaluate("window.__competitionQA.holdResultReadId='finished';true"); await page.evaluate(viewResult("September Team Sprint")); await page.wait("typeof window.__competitionQA.heldResultReleases.finished==='function'");
+  await page.evaluate(clickText("All results")); await page.wait("Boolean(document.querySelector('button[aria-label=\"View results for Sunday result\"]'))&&!document.querySelector('[aria-label=\"Competition results\"][aria-busy=true]')");
+  await page.evaluate(viewResult("Sunday result")); await page.wait("Boolean(document.querySelector('[aria-label=\"Results: Sunday result\"]'))");
+  await page.evaluate("window.__competitionQA.heldResultReleases.finished();true"); await page.evaluate("new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))");
+  assert.equal(await page.evaluate("Boolean(document.querySelector('[aria-label=\"Results: September Team Sprint\"]'))"), false);
+  assert.equal(await page.evaluate("Boolean(document.querySelector('[aria-label=\"Results: Sunday result\"]'))"), true);
+  await page.evaluate(clickText("All results")); await page.wait("Boolean(document.querySelector('button[aria-label=\"View results for September Team Sprint\"]'))&&!document.querySelector('[aria-label=\"Competition results\"][aria-busy=true]')");
+  await page.evaluate("window.__competitionQA.heldResultReleases.finished=null;window.__competitionQA.holdResultReadId='finished';true"); await page.evaluate(viewResult("September Team Sprint")); await page.wait("typeof window.__competitionQA.heldResultReleases.finished==='function'");
+  await page.evaluate("(()=>{const q=window.__competitionQA;q.context={...q.context,user:{...q.context.user,id:'other-admin'}};window.dispatchEvent(new Event('qa:identity'));return true})()");
+  await page.wait("!document.querySelector('[aria-label=\"Results: September Team Sprint\"]')");
+  await page.evaluate("window.__competitionQA.heldResultReleases.finished();true"); await page.evaluate("new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))");
+  assert.equal(await page.evaluate("Boolean(document.querySelector('[aria-label=\"Results: September Team Sprint\"]'))"), false);
+  assert.equal(await page.evaluate("Boolean(document.querySelector('dialog[open]'))"), false);
+});
+
+
+test("Original Delete acceptance arriving before a remounted replay unlocks recovery without clearing the next draft", browserOptions, async t => {
+  if (!browserReady(t)) return; const page = await launch("setup", t); await openSavedDraft(page);
+  await page.evaluate(`(()=>{const q=window.__competitionQA,send=window.fetch;let count=0;q.releaseDraftDelete=[];q.draftDeleteReceipts=[];window.fetch=async(input,init={})=>{const response=await send(input,init);if(init.method==='POST'&&JSON.parse(init.body).action==='DELETE_DRAFT'){const index=count++;q.draftDeleteReceipts[index]=await response.clone().json();await new Promise(resolve=>{q.releaseDraftDelete[index]=resolve})}return response};return true})()`);
+  await page.evaluate(clickText("Delete draft")); await page.wait("typeof window.__competitionQA.releaseDraftDelete[0]==='function'");
+  await page.evaluate("window.__competitionQA.remountWorkspace();true"); await page.wait(hasOriginalDraftRecovery);
+  await page.evaluate(clickText("Check original draft request")); await page.wait("typeof window.__competitionQA.releaseDraftDelete[1]==='function'");
+  const receipts = await page.evaluate("window.__competitionQA.draftDeleteReceipts");
+  assert.equal(receipts[0].replayed, false); assert.equal(receipts[1].replayed, true); assert.equal(receipts[1].current.state, "DELETED");
+  await page.evaluate("window.__competitionQA.releaseDraftDelete[0]();true");
+  await page.wait("!document.querySelector('[aria-label=\"Earlier competition draft request\"]')&&[...document.querySelectorAll('button')].some(button=>button.textContent.trim()==='New competition'&&!button.disabled)");
+  await newDraft(page, "Started after authoritative Delete acknowledgement"); await chooseCalls(page);
+  const newKey = await page.evaluate("window.__competitionQA.drafts.read('competitions','workspace:new-context').value.activeKey");
+  const newer = await page.evaluate(`window.__competitionQA.drafts.read('competitions',${JSON.stringify(newKey)})`);
+  await page.evaluate("window.__competitionQA.releaseDraftDelete[1]();true"); await page.evaluate("new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))");
+  assert.equal(await page.evaluate("document.querySelector('input[data-competition-path=name]').value"), "Started after authoritative Delete acknowledgement");
+  assert.deepEqual(await page.evaluate(`window.__competitionQA.drafts.read('competitions',${JSON.stringify(newKey)})`), newer);
+  assert.equal(await page.evaluate("window.__competitionQA.drafts.read('competitions','drafts:recovery-context')?.value.recovery||null"), null);
+  assert.equal(await page.evaluate(hasOriginalDraftRecovery), false); assert.equal(await page.evaluate("window.__competitionQA.applied"), 1);
+  const commands = await page.evaluate(commandList("DELETE_DRAFT")); assert.equal(commands.length, 2); assert.deepEqual(commands[0], commands[1]);
+});
+
+test("Delete recovery retains a newer origin revision for explicit inspection without offering resurrection", browserOptions, async t => {
+  if (!browserReady(t)) return; const page = await launch("setup", t); await openSavedDraft(page);
+  await page.evaluate("window.__competitionQA.holdAckAction='DELETE_DRAFT';true"); await page.evaluate(clickText("Delete draft")); await page.wait("typeof window.__competitionQA.finishCommandAck==='function'");
+  const newerRevision = await page.evaluate("(()=>{const q=window.__competitionQA,entry=q.drafts.read('competitions','retained-draft'),value=structuredClone(entry.value);value.definition.name='Newer changes preserved for inspection';value.pending=null;return q.drafts.write('competitions','retained-draft','1','competition',value)})()");
+  await page.evaluate("window.__competitionQA.remountWorkspace();true"); await page.wait(hasOriginalDraftRecovery);
+  await page.evaluate(clickText("Check original draft request")); await page.wait("Boolean(document.querySelector('[aria-label=\"Retained competition draft\"]'))");
+  await page.evaluate(clickText("Inspect retained draft"));
+  assert.equal(await page.evaluate("document.querySelector('[aria-label=\"Retained competition draft\"]').textContent.includes('Newer changes preserved for inspection')"), true);
+  assert.equal(await page.evaluate("window.__competitionQA.drafts.read('competitions','retained-draft').revision"), newerRevision);
+  assert.equal(await page.evaluate("[...document.querySelectorAll('button')].some(button=>/restore|copy as new/i.test(button.textContent))"), false);
+  await page.evaluate("window.__competitionQA.finishCommandAck();true"); await page.evaluate("new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))");
+  assert.equal(await page.evaluate("window.__competitionQA.drafts.read('competitions','retained-draft').revision"), newerRevision);
+  assert.equal(await page.evaluate("window.__competitionQA.inspect().summaries.some(item=>item.id==='retained-draft')"), false);
+  await desktopEvidence(page, "draft-delete-newer-retained-origin");
+  await page.evaluate(clickText("Discard retained draft")); await page.wait("!document.querySelector('[aria-label=\"Retained competition draft\"]')");
+  assert.equal(await page.evaluate("window.__competitionQA.drafts.read('competitions','retained-draft')"), null);
+});
+
+
+test("A failed preserved result read stays unavailable rather than showing an empty board or a different competition", browserOptions, async t => {
+  if (!browserReady(t)) return; const page = await launch("results", t);
+  await page.wait("Boolean(document.querySelector('button[aria-label=\"View results for September Team Sprint\"]'))");
+  await page.evaluate("window.__competitionQA.failRead=true;true"); await page.evaluate(viewResult("September Team Sprint"));
+  await page.wait("Boolean(document.querySelector('[role=alert]'))&&document.body.innerText.includes('Synthetic read unavailable.')");
+  assert.equal(await page.evaluate("Boolean(document.querySelector('.competition__board'))"), false);
+  assert.equal(await page.evaluate("document.body.innerText.includes('No finalized results yet.')"), false);
+  assert.equal(await page.evaluate("document.body.innerText.includes('No accepted activity yet.')"), false);
+  assert.equal(await page.evaluate("document.body.innerText.includes('October Team Sprint')"), false);
+  await page.evaluate("window.__competitionQA.failRead=false;true"); await page.evaluate(clickText("Try again"));
+  await page.wait("Boolean(document.querySelector('[aria-label=\"Results: September Team Sprint\"] .competition__board'))");
+  assert.equal(await page.evaluate("document.querySelector('[aria-label=\"Results: September Team Sprint\"] .competition__board tbody').rows.length"), 5);
+  await desktopEvidence(page, "complete-results-detail-recovered");
+});
+
+test("A delayed Results index from a departed actor cannot install stale list state or context errors", browserOptions, async t => {
+  if (!browserReady(t)) return; const page = await launch("results", t);
+  await page.wait("document.querySelectorAll('[aria-label=\"Competition results\"] .competition__record-list li').length===6");
+  await page.evaluate("window.__competitionQA.holdResultsRead=true;true"); await page.evaluate(clickSelector('button[aria-label="Refresh results"]')); await page.wait("typeof window.__competitionQA.finishResultsRead==='function'");
+  await page.evaluate("(()=>{const q=window.__competitionQA;q.context={...q.context,user:{...q.context.user,id:'other-admin'}};window.dispatchEvent(new Event('qa:identity'));return true})()");
+  await page.wait("document.querySelectorAll('[aria-label=\"Competition results\"] .competition__record-list li').length===6&&!document.querySelector('[aria-label=\"Competition results\"][aria-busy=true]')");
+  const refreshed = await page.evaluate(resultRows);
+  await page.evaluate("window.__competitionQA.finishResultsRead();true"); await page.evaluate("new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))");
+  assert.deepEqual(await page.evaluate(resultRows), refreshed);
+  assert.equal(await page.evaluate("Boolean(document.querySelector('[role=alert]'))"), false);
+  assert.equal(await page.evaluate("Boolean(document.querySelector('.competition__board'))"), false);
+  assert.equal(await page.evaluate("Boolean(document.querySelector('dialog[open]'))"), false);
+});
+
+
+test("A new draft's accepted Save reconciles globally into its saved identity rather than a ghost seed or duplicate creation", browserOptions, async t => {
+  if (!browserReady(t)) return; const page = await launch("setup", t); await newDraft(page, "First accepted new competition"); await chooseCalls(page);
+  const seedKey = await page.evaluate("window.__competitionQA.drafts.read('competitions','workspace:new-context').value.activeKey");
+  await page.evaluate("window.__competitionQA.lostAck=true;true"); await page.evaluate(clickText("Save draft")); await page.wait("document.body.innerText.includes('Check original request')");
+  assert.equal(await page.evaluate("window.__competitionQA.inspect().summaries.filter(item=>item.name==='First accepted new competition').length"), 1);
+  // Select an already-known record without using the new, unacknowledged ID.
+  await page.evaluate("window.__competitionQA.remountWorkspace('active');true"); await page.wait(hasOriginalDraftRecovery);
+  await page.evaluate(clickText("Check original draft request"));
+  await page.wait("Boolean(document.querySelector('input[data-competition-path=name]'))&&document.querySelector('input[data-competition-path=name]').value==='First accepted new competition'&&!document.body.innerText.includes('Check original draft request')");
+  assert.equal(await page.evaluate(`window.__competitionQA.drafts.read('competitions',${JSON.stringify(seedKey)})`), null);
+  assert.equal(await page.evaluate(`window.__competitionQA.drafts.read('competitions','workspace:new-context')?.value.seeds.some(item=>item.key===${JSON.stringify(seedKey)})||false`), false);
+  await page.evaluate(inputValue('input[data-competition-path="name"]', "Updated same accepted competition")); await page.evaluate(clickText("Save draft"));
+  await page.wait("[...document.querySelectorAll('button')].some(button=>button.textContent.trim()==='Activate'&&!button.disabled)");
+  const saves = await page.evaluate(commandList("SAVE_DRAFT")); assert.equal(saves.length, 3); assert.deepEqual(saves[0], saves[1]);
+  assert.equal(saves[2].contestId, "saved-1"); assert.equal(saves[2].expectedVersion, 1);
+  assert.equal(await page.evaluate("window.__competitionQA.inspect().summaries.filter(item=>item.id.startsWith('saved-')).length"), 1);
+  assert.equal(await page.evaluate("window.__competitionQA.applied"), 2);
 });

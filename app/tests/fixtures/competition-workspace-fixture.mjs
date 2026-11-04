@@ -4,6 +4,7 @@ function installCompetitionFixture(scenario) {
   const metrics = native.map(([metricId, name], i) => ({ id: metricId, kind: "STANDARD", metricId, name, definition: "", mode: i < 2 ? "DAILY_GOAL_PROGRESS" : "UNIT", points: i === 0 ? "50" : i === 1 ? "25" : i === 2 ? "8" : i === 4 ? "25" : "0", multiplier: "1", factor: "1", enabled: i < 5, showOnBoard: i !== 1 && i < 5 }));
   metrics.push({ id: "appointments", kind: "CUSTOM", name: "Appointments set", definition: "An appointment agreed with a household for a specific date and time.", mode: "UNIT", points: "15", multiplier: "1", factor: "1", enabled: true, showOnBoard: true });
   const definition = { name: "October Team Sprint", startDate: scenario === "emptySingleDay" ? "2026-10-30" : "2026-10-26", endDate: scenario === "emptySingleDay" ? "2026-10-30" : "2026-11-01", participantRepIds: reps.map((r) => r.id), pyramidBonusEnabled: true, metrics };
+  const repScenario = ["rep", "nonparticipantRep"].includes(scenario);
   const management = scenario.startsWith("management"), excluded = scenario === "managementExcluded" ? ["lee"] : [];
   if (scenario === "precision") { definition.pyramidBonusEnabled = false; for (const rule of metrics) { rule.enabled = rule.id === "CALLS"; rule.showOnBoard = rule.id === "CALLS"; } }
   if (management) {
@@ -29,9 +30,11 @@ function installCompetitionFixture(scenario) {
     { ...ended, id: "cancelled", name: "Cancelled last week", state: "DEACTIVATED", canFinalize: false },
     { ...ended, id: "old-draft", name: "Never activated last week", state: "DRAFT", definitionVersion: 0, canFinalize: false }
   ];
+  if (scenario === "resultsEmpty") for (let index = extra.length - 1; index >= 0; index--) if (extra[index].state === "FINALIZED") extra.splice(index, 1);
   const summaries = new Map([active, ended, finished, ...extra].map((c) => [c.id, c]));
+  if (scenario === "resultsEmpty") summaries.delete("finished");
   for (const id of ["monday-result", "sunday-result", "cross-week-result", "outside-before", "outside-after"]) {
-    const item = summaries.get(id), cutoff = new Date(item.endDate + "T17:00:00Z"); cutoff.setUTCDate(cutoff.getUTCDate() + 1); item.cutoffAt = cutoff.toISOString();
+    const item = summaries.get(id); if (!item) continue; const cutoff = new Date(item.endDate + "T17:00:00Z"); cutoff.setUTCDate(cutoff.getUTCDate() + 1); item.cutoffAt = cutoff.toISOString();
   }
   const definitions = new Map([...summaries].map(([id, c]) => [id, structuredClone({ ...definition, name: c.name, startDate: c.startDate, endDate: c.endDate })]));
   if (["noActive", "upcomingOnly", "awaitingOnly", "finalizedOnly", "cancelledOnly"].includes(scenario)) {
@@ -41,6 +44,7 @@ function installCompetitionFixture(scenario) {
   const templateSettings = structuredClone({ metrics, pyramidBonusEnabled: true });
   const disabledRule = templateSettings.metrics.find((r) => r.id === "FINANCIAL_SERVICES_REFERRALS");
   Object.assign(disabledRule, { enabled: false, showOnBoard: true, points: "007.50", multiplier: "1.25", factor: "2" });
+  if (scenario === "nativeSubset") { templateSettings.metrics = templateSettings.metrics.filter(rule => rule.metricId === "CALLS"); templateSettings.pyramidBonusEnabled = false; }
   const templates = /* @__PURE__ */ new Map([["team-template", { id: "team-template", name: "Team scoring preset", version: 3, settings: templateSettings, deleted: false }]]);
   const q = {
     errors: [],
@@ -51,6 +55,8 @@ function installCompetitionFixture(scenario) {
     applied: 0,
     templateApplied: 0,
     failRead: scenario === "offline",
+    failResultsRead: scenario === "resultsOffline",
+    heldResultReleases: {},
     lostAck: false,
     forceConflict: false,
     forceGoals: false,
@@ -65,21 +71,28 @@ function installCompetitionFixture(scenario) {
     inactiveRepIds: scenario === "retainedInactive" ? ["lee"] : [],
     today: scenario === "weekRollover" ? "2026-11-01" : "2026-10-30",
     currentWeek: { startDate: "2026-10-26", endDate: "2026-11-01" },
-    context: { role: scenario === "rep" ? "REP" : "ADMIN", scope: scenario === "rep" ? "OWN_REP" : "AGENCY", capabilities: scenario === "rep" ? ["VIEW_LEADERBOARD", "VIEW_COMPETITION_STANDINGS"] : ["VIEW_COMPETITION_SETUP", "MANAGE_COMPETITION_SETUP", "VIEW_REP_ACTIVITY", "AMEND_ACTIVITY"], user: { id: scenario === "rep" ? "user-sam" : "admin", agencyId: "agency", displayName: "Jesse", email: "admin@example.com" }, ...scenario === "rep" || scenario === "adminRep" ? { rep: { id: "sam", displayName: "Sam Carter" }, repParticipation: true } : { repParticipation: false } }
+    context: { role: repScenario ? "REP" : "ADMIN", scope: repScenario ? "OWN_REP" : "AGENCY", capabilities: repScenario ? ["VIEW_LEADERBOARD", "VIEW_COMPETITION_STANDINGS"] : ["VIEW_COMPETITION_SETUP", "MANAGE_COMPETITION_SETUP", "VIEW_REP_ACTIVITY", "AMEND_ACTIVITY"], user: { id: repScenario ? "user-sam" : "admin", agencyId: "agency", displayName: "Jesse", email: "admin@example.com" }, ...repScenario || scenario === "adminRep" ? { rep: { id: scenario === "nonparticipantRep" ? "outsider" : "sam", displayName: scenario === "nonparticipantRep" ? "Nonparticipant Rep" : "Sam Carter" }, repParticipation: true } : { repParticipation: false } }
   };
   window.__competitionQA = q;
   window.confirm = (message) => {
     q.confirmations.push(message);
     return q.confirm;
   };
+  const deletedDrafts = new Map();
   const receipts = /* @__PURE__ */ new Map(), previews = /* @__PURE__ */ new Map();
   let previewSequence = 0, contestSequence = 0, templateSequence = 0;
   const facts = reps.map((rep, index) => ({ repId: rep.id, calls: [150, 120, 90, 60, 30][index], appointments: 2 }));
   q.originalFacts = structuredClone(facts);
-  q.inspect = () => structuredClone({ summaries: [...summaries.values()], definitions: [...definitions], templates: [...templates.values()], facts });
+  q.inspect = () => structuredClone({ summaries: [...summaries.values()], definitions: [...definitions], templates: [...templates.values()], deletedDrafts: [...deletedDrafts], facts });
   q.changeContestState = (state, id = "active") => {
     const c = summaries.get(id);
+    if (!c) return;
     summaries.set(id, { ...c, state, version: c.version + (state === "FINALIZED" ? 1 : 0), hasResult: state === "FINALIZED" });
+  };
+  q.deleteDraftElsewhere = (id = "retained-draft") => {
+    const item = summaries.get(id);
+    if (!item || item.state !== "DRAFT" || item.definitionVersion !== 0) throw Error("Only a saved Draft can be removed by this fixture control");
+    deletedDrafts.set(id, item.version + 1); summaries.delete(id); definitions.delete(id);
   };
   q.changeTemplate = (state, id = "team-template") => {
     const item = templates.get(id);
@@ -122,13 +135,13 @@ function installCompetitionFixture(scenario) {
   }
   window.fetch = async (input, init = {}) => {
     const url = new URL(String(input), location.origin), method = init.method || "GET";
-    if (url.origin !== location.origin || !["/api/competitions", "/api/competitions/leaderboard", "/api/competition-templates"].includes(url.pathname) || !["GET", "POST"].includes(method)) return unexpected(method, url);
+    if (url.origin !== location.origin || !["/api/competitions", "/api/competitions/leaderboard", "/api/competitions/results", "/api/competition-templates"].includes(url.pathname) || !["GET", "POST"].includes(method)) return unexpected(method, url);
     if (method === "POST") {
       if (url.search) return unexpected(method, url);
       const command = JSON.parse(String(init.body));
       q.requests.push({ method, url: url.pathname + url.search, command });
       const templateAction = ["SAVE_TEMPLATE", "SAVE_RULES_AS_TEMPLATE", "DELETE_TEMPLATE"].includes(command.action);
-      if (url.pathname === "/api/competition-templates" ? !templateAction : url.pathname !== "/api/competitions" || !["PREVIEW_SCORING", "SAVE_DRAFT", "ACTIVATE", "SAVE_SCORING", "DEACTIVATE", "FINALIZE"].includes(command.action)) return unexpected(method, url, command.action);
+      if (url.pathname === "/api/competition-templates" ? !templateAction : url.pathname !== "/api/competitions" || !["PREVIEW_SCORING", "SAVE_DRAFT", "DELETE_DRAFT", "ACTIVATE", "SAVE_SCORING", "DEACTIVATE", "FINALIZE"].includes(command.action)) return unexpected(method, url, command.action);
       if (q.context.role !== "ADMIN") return reject("FORBIDDEN", "Admin access is required.", 403);
       if (command.action === "PREVIEW_SCORING") {
         if (q.holdPreview) await new Promise((resolve) => q.finishPreview = () => {
@@ -145,8 +158,9 @@ function installCompetitionFixture(scenario) {
       const receiptKey = url.pathname + ":" + command.commandId;
       if (receipts.has(receiptKey)) {
         const receipt = receipts.get(receiptKey);
-        const current2 = templateAction ? templates.get(receipt.templateId) : null;
-        return json({ ...receipt, replayed: true, ...current2 ? { current: { state: current2.deleted ? "DELETED" : "AVAILABLE", version: current2.version } } : {} });
+        const current2 = templateAction ? templates.get(receipt.templateId) : summaries.get(receipt.contestId);
+        const terminal = !templateAction && deletedDrafts.get(receipt.contestId);
+        return json({ ...receipt, replayed: true, ...terminal ? { current: { state: "DELETED", version: terminal } } : current2 && (templateAction || command.action === "SAVE_DRAFT" || command.action === "DELETE_DRAFT") ? { current: { state: current2.deleted ? "DELETED" : "AVAILABLE", version: current2.version } } : {} });
       }
       if (templateAction) {
         const id2 = command.templateId || `created-template-${++templateSequence}`, current2 = templates.get(id2);
@@ -187,11 +201,23 @@ function installCompetitionFixture(scenario) {
         q.holdActivation = false;
         resolve(void 0);
       });
+      if (q.forceDeleteActivation && command.action === "DELETE_DRAFT") { q.forceDeleteActivation = false; const saved = summaries.get(command.contestId); summaries.set(saved.id, { ...saved, state: "ACTIVE", version: saved.version + 1, definitionVersion: 1 }); }
       const id = command.contestId || `saved-${++contestSequence}`, current = summaries.get(id);
       let next;
+      if (deletedDrafts.has(id)) return reject("CONFLICT", "Draft was deleted. Reload and review.", 409);
       if (command.action !== "SAVE_DRAFT" && !current) return reject("NOT_FOUND", "Competition is unavailable.", 404);
       if (current && current.version !== command.expectedVersion) return reject("CONFLICT", "Saved competition changed. Reload and review.", 409);
       if (command.action === "ACTIVATE" && current.state !== "DRAFT" || command.action === "SAVE_SCORING" && current.state !== "ACTIVE" || command.action === "DEACTIVATE" && !["ACTIVE", "UPCOMING"].includes(current.state) || command.action === "FINALIZE" && current.state !== "AWAITING_FINALIZATION") return reject("CONFLICT", "Competition phase changed. Reload and review.", 409);
+      if (["SAVE_DRAFT", "DELETE_DRAFT"].includes(command.action) && current && (current.state !== "DRAFT" || current.definitionVersion !== 0 || current.hasResult)) return reject("CONFLICT", "Competition phase changed. Reload and review.", 409);
+      if (command.action === "DELETE_DRAFT") {
+        const version = current.version + 1;
+        deletedDrafts.set(id, version); summaries.delete(id); definitions.delete(id); q.applied++;
+        const result = { ok: true, contestId: id, version, replayed: false, current: { state: "DELETED", version } };
+        receipts.set(receiptKey, result);
+        if (q.holdAckAction === command.action) await new Promise(resolve => q.finishCommandAck = () => { q.holdAckAction = null; resolve(); });
+        if (q.lostAck) { q.lostAck = false; throw Error("Synthetic lost acknowledgement"); }
+        return json(result);
+      }
       if (command.action === "SAVE_DRAFT") {
         next = { id, name: command.definition.name, startDate: command.definition.startDate, endDate: command.definition.endDate, state: "DRAFT", version: (current?.version || 0) + 1, definitionVersion: 0, cutoffAt: "2026-11-02T18:00:00.000Z", hasResult: false };
         definitions.set(id, structuredClone(command.definition));
@@ -208,7 +234,7 @@ function installCompetitionFixture(scenario) {
       } else return unexpected(method, url, command.action);
       summaries.set(id, next);
       q.applied++;
-      const result = { ok: true, contestId: id, version: next.version, replayed: false };
+      const result = { ok: true, contestId: id, version: next.version, replayed: false, ...command.action === "SAVE_DRAFT" ? { current: { state: "AVAILABLE", version: next.version } } : {} };
       receipts.set(receiptKey, result);
       if (q.holdAckAction === command.action) await new Promise(resolve => q.finishCommandAck = () => { q.holdAckAction = null; resolve(); });
       if (q.lostAck) {
@@ -218,7 +244,7 @@ function installCompetitionFixture(scenario) {
       return json(result);
     }
     q.requests.push({ method, url: url.pathname + url.search });
-    const allowed = url.pathname === "/api/competition-templates" ? ["templateId", "expectedVersion"] : url.pathname === "/api/competitions/leaderboard" ? ["view", "repId"] : ["contestId", "repId"];
+    const allowed = url.pathname === "/api/competition-templates" ? ["templateId", "expectedVersion"] : url.pathname === "/api/competitions/leaderboard" ? ["view", "repId"] : url.pathname === "/api/competitions/results" ? [] : ["contestId", "repId"];
     if ([...url.searchParams.keys()].some((k) => !allowed.includes(k))) return unexpected(method, url);
     if (q.forbidRead) return reject("FORBIDDEN", "Access removed.", 403);
     if (q.failRead) return reject("UNAVAILABLE", "Synthetic read unavailable.", 503);
@@ -226,6 +252,12 @@ function installCompetitionFixture(scenario) {
     if (!isAdmin && url.searchParams.has("repId") && url.searchParams.get("repId") !== ownRepId) return reject("FORBIDDEN", "Another Rep's private detail is unavailable.", 403);
     if (isAdmin && q.inactiveRepIds.includes(repId)) return reject("FORBIDDEN", "Selected Rep is unavailable.", 403);
     const base = { agencyId: q.context.user.agencyId, userId: q.context.user.id, ownRepId, isAdmin, today: q.today, eligibleReps: isAdmin ? reps.filter((rep) => !q.inactiveRepIds.includes(rep.id)) : [] };
+    if (url.pathname === "/api/competitions/results") {
+      if (q.failResultsRead) return reject("UNAVAILABLE", "Synthetic Results index unavailable.", 503);
+      const response = { ok: true, snapshot: { agencyId: base.agencyId, userId: base.userId, ownRepId, isAdmin, today: q.today, results: [...summaries.values()].filter(item => item.state === "FINALIZED" && item.hasResult).sort((a, b) => b.endDate.localeCompare(a.endDate) || a.id.localeCompare(b.id)).map(item => structuredClone(item)) } };
+      if (q.holdResultsRead) { q.holdResultsRead = false; await new Promise(resolve => q.finishResultsRead = resolve); }
+      return json(response);
+    }
     if (url.pathname === "/api/competition-templates") {
       if (!isAdmin) return reject("FORBIDDEN", "Admin access is required.", 403);
       const id = url.searchParams.get("templateId");
@@ -257,6 +289,7 @@ function installCompetitionFixture(scenario) {
       return json(response);
     }
     const response = { ok: true, snapshot: { ...base, contests: [...summaries.values()].filter((c) => isAdmin || c.state !== "DRAFT"), selected: detail(url.searchParams.get("contestId") || (summaries.has("active") ? "active" : [...summaries.keys()][0]), repId) } };
+    if (q.holdResultReadId === url.searchParams.get("contestId")) { q.holdResultReadId = null; await new Promise(resolve => q.heldResultReleases[url.searchParams.get("contestId")] = resolve); }
     if (q.holdCompetitionRead) { q.holdCompetitionRead = false; await new Promise(resolve => q.finishCompetitionRead = () => resolve()); }
     return json(response);
   };
