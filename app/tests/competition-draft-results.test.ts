@@ -332,5 +332,3 @@ test("malformed finalized headers fail visibly instead of masquerading as succes
     await assert.rejects(actual.readCompetitionResults(admin,db.firestore,db.time.toDate()),reasonIs("DATA_INVALID"));
   }
 });
-
-
