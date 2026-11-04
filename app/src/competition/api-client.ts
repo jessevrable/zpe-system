@@ -1,4 +1,4 @@
-import type { CompetitionActivationBlocker, CompetitionBoard, CompetitionCommand, CompetitionMutationResult, CompetitionReadResult, CompetitionScoringPreview, CompetitionScoringPreviewRequest, CompetitionSnapshot } from "./api";
+import type { CompetitionActivationBlocker, CompetitionBoard, CompetitionCommand, CompetitionMutationResult, CompetitionReadResult, CompetitionResultsSnapshot, CompetitionScoringPreview, CompetitionScoringPreviewRequest, CompetitionSnapshot } from "./api";
 import { isCalendarDateKey } from "../august-mvp-shell/activity/agency-calendar";
 
 export const COMPETITION_CHANGED = "zpe:competition-changed";
@@ -38,6 +38,22 @@ export async function loadCompetition(contestId?: string, repId?: string, signal
   if (!result.snapshot || !Array.isArray(result.snapshot.contests) || !Array.isArray(result.snapshot.eligibleReps))
     throw new CompetitionApiError("UNAVAILABLE", "Competition data is unavailable.");
   return result.snapshot;
+}
+
+export async function loadCompetitionResults(signal?: AbortSignal): Promise<CompetitionResultsSnapshot> {
+  const response = await fetch("/api/competitions/results", { cache: "no-store", credentials: "same-origin", signal });
+  const result = await body(response) as { snapshot?: CompetitionResultsSnapshot };
+  const snapshot = result.snapshot;
+  if (!snapshot || typeof snapshot.agencyId !== "string" || typeof snapshot.userId !== "string" ||
+    (snapshot.ownRepId !== null && typeof snapshot.ownRepId !== "string") || typeof snapshot.isAdmin !== "boolean" ||
+    !isCalendarDateKey(snapshot.today) || !Array.isArray(snapshot.results) ||
+    snapshot.results.some(item => !item || item.state !== "FINALIZED" || item.hasResult !== true ||
+      typeof item.id !== "string" || !/^[A-Za-z0-9_-]{1,128}$/.test(item.id) || typeof item.name !== "string" || !item.name.trim() ||
+      !isCalendarDateKey(item.startDate) || !isCalendarDateKey(item.endDate) || item.startDate > item.endDate ||
+      !Number.isSafeInteger(item.version) || item.version < 1 || !Number.isSafeInteger(item.definitionVersion) || item.definitionVersion < 1) ||
+    new Set(snapshot.results.map(item => item.id)).size !== snapshot.results.length)
+    throw new CompetitionApiError("UNAVAILABLE", "Competition Results are unavailable.");
+  return snapshot;
 }
 
 function completePreviewBoard(value: unknown, participants: readonly { repId: string; displayName: string }[]): value is CompetitionBoard {
@@ -104,7 +120,10 @@ export async function mutateCompetition(command: CompetitionCommand, replay = fa
   }
   const result = await body(response, true, replay) as Extract<CompetitionMutationResult, { ok: true }>;
   if (typeof result.contestId !== "string" || !Number.isSafeInteger(result.version) || result.version < 1 ||
-    "contestId" in command && command.contestId !== undefined && result.contestId !== command.contestId)
+    "contestId" in command && command.contestId !== undefined && result.contestId !== command.contestId ||
+    result.current !== undefined && (!result.current || !["AVAILABLE", "DELETED"].includes(result.current.state) ||
+      !Number.isSafeInteger(result.current.version) || result.current.version < (result.current.state === "DELETED" ? 2 : result.version)) ||
+    command.action === "DELETE_DRAFT" && result.current?.state !== "DELETED")
     throw new CompetitionApiError("UNAVAILABLE", "Save outcome is unknown. Check the original request before continuing.", [], "UNKNOWN");
   if (typeof window !== "undefined") window.dispatchEvent(new Event(COMPETITION_CHANGED));
   return result;

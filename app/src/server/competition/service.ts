@@ -5,7 +5,7 @@ import "server-only";
 import { createHash, randomUUID } from "node:crypto";
 import { FieldPath, FieldValue, Timestamp, type DocumentData, type Firestore, type Transaction } from "firebase-admin/firestore";
 import type { CompetitionDefinition, CompetitionGoalSnapshot, CompetitionScoreResult } from "../../competition/domain";
-import type { CompetitionActivationBlocker, CompetitionActivitySnapshot, CompetitionMutationResult, CompetitionCountMutationResult, CompetitionBoard, CompetitionCountRow, CompetitionDetail, CompetitionSnapshot, CompetitionSummary, CompetitionScoringPreview } from "../../competition/api";
+import type { CompetitionActivationBlocker, CompetitionActivitySnapshot, CompetitionMutationResult, CompetitionCountMutationResult, CompetitionBoard, CompetitionCountRow, CompetitionCurrentState, CompetitionDetail, CompetitionResultsSnapshot, CompetitionSnapshot, CompetitionSummary, CompetitionScoringPreview } from "../../competition/api";
 import { competitionMonths, validateCompetitionDefinition, validateCompetitionGoals, validateCompetitionScoringRevision } from "../../competition/validation";
 import { scoreCompetition } from "../../competition/scoring";
 import { getActivityEditWindow, getAgencyCalendarDate, isCalendarDateKey } from "../../august-mvp-shell/activity/agency-calendar";
@@ -17,7 +17,8 @@ import { getFirebaseAdminFirestore } from "../firebase/admin";
 import { assertWorkingCalendarAuthority, type WorkingCalendarActor } from "../working-calendar/authority";
 import { parseCalendarHoliday, parseStoredCalendarAvailability, WorkingCalendarError, WORKING_CALENDAR_COLLECTIONS } from "../working-calendar/domain";
 import { parseStoredRow } from "../activity/activity-truth-write";
-import { parseCompetitionResult, serializeCompetitionResult, type CompetitionResultManifest } from "./result-storage";
+import { parseCompetitionResult, serializeCompetitionResult, validCompetitionResultManifest, type CompetitionResultManifest } from "./result-storage";
+import { availableCompetitionDocs, DELETED_COMPETITION_DRAFTS, deletedDraftVersion } from "./draft-deletion";
 import { assertCompetitionTechnicalBudget } from "./technical-budget";
 import { appendCompetitionJournal, competitionEpochPath, COMPETITION_JOURNAL_COLLECTION } from "./journal";
 import { compareTime, CompetitionError, competitionCutoff, competitionPhaseEnd, competitionWindowStart, materializeCompetition, object, parseCompetitionCommand, parseCompetitionScoringPreview, parseCountCommand, preciseTime, stateFor, timeDate, validId, validVersion,
@@ -33,7 +34,7 @@ type StoredCompetition = { schemaVersion:1; id:string; agencyId:string; version:
 type StoredResult = { finalizedAt:Timestamp; cutoffAt:string; manifest:CompetitionResultManifest; hasAcceptedInputs:boolean; definitionHash?:string; scoringVersion?:number };
 const collections = (db:Firestore,agencyId:string) => {
   const agency=db.collection(AGENCY_SETUP_COLLECTIONS.agencies).doc(agencyId);
-  return { agency,contests:agency.collection("competitions"),requests:agency.collection("competitionRequests"),journal:agency.collection(COMPETITION_JOURNAL_COLLECTION),
+  return { agency,contests:agency.collection("competitions"),deletedDrafts:agency.collection(DELETED_COMPETITION_DRAFTS),requests:agency.collection("competitionRequests"),journal:agency.collection(COMPETITION_JOURNAL_COLLECTION),
     positions:agency.collection("performancePositions"),assignments:agency.collection("performanceAssignments"),goals:agency.collection("performanceRepGoals"),holidays:agency.collection("performanceHolidays") };
 };
 function parseContest(id:string,data:DocumentData|undefined,agencyId:string):StoredCompetition {
@@ -218,8 +219,8 @@ async function readCompetitionSnapshot(actor:CompetitionActor,contestId:string|u
     const ownRepId=await assertReader(tx,db,actor,false,now);if(selectedRepId&&actor.role!=="ADMIN"&&selectedRepId!==ownRepId)throw new CompetitionError("FORBIDDEN");
     if(selectedRepId&&actor.role==="ADMIN")await assertWorkingCalendarAuthority(tx,db,actor,selectedRepId,false,undefined,now);
     const c=collections(db,actor.agencyId);const epoch=await tx.get(db.doc(competitionEpochPath(actor.agencyId)));const readTime=preciseTime(epoch.readTime),today=getAgencyCalendarDate(timeDate(preciseTime(epoch.readTime)));
-    const [docs,eligible,journalDocs]=await Promise.all([tx.get(c.contests),actor.role==="ADMIN"?roster(tx,db,actor.agencyId):Promise.resolve([]),tx.get(c.journal)]);
-    const all=docs.docs.map(doc=>{const contest=parseContest(doc.id,doc.data(),actor.agencyId);
+    const [docs,eligible,journalDocs,guards]=await Promise.all([tx.get(c.contests),actor.role==="ADMIN"?roster(tx,db,actor.agencyId):Promise.resolve([]),tx.get(c.journal),tx.get(c.deletedDrafts)]);
+    const all=availableCompetitionDocs(docs.docs,guards.docs,actor.agencyId).map(doc=>{const contest=parseContest(doc.id,doc.data(),actor.agencyId);
       const boundary=contest.result?preciseTime(Timestamp.fromDate(competitionCutoff(contest.definition.endDate))):justAfter(readTime);
       const controls=resolveCompetitionControls(contest,journalDocs.docs,boundary);
       if(contest.result){
@@ -264,6 +265,26 @@ async function readCompetitionSnapshot(actor:CompetitionActor,contestId:string|u
 export async function readCompetitions(actor:CompetitionActor,contestId?:string,selectedRepId?:string,db=getFirebaseAdminFirestore(),now=new Date()):Promise<CompetitionSnapshot> {
   return await readCompetitionSnapshot(actor,contestId,selectedRepId,db,now) as CompetitionSnapshot;
 }
+/** Discover all preserved Results without scoring a current contest, loading
+ * every result payload, or exposing entrant-private daily facts. A selected
+ * result still verifies its complete preserved payload through readCompetitions. */
+export async function readCompetitionResults(actor:CompetitionActor,db=getFirebaseAdminFirestore(),now=new Date()):Promise<CompetitionResultsSnapshot> {
+  return db.runTransaction(async tx=>{
+    const ownRepId=await assertReader(tx,db,actor,false,now),c=collections(db,actor.agencyId);
+    const [docs,guards]=await Promise.all([tx.get(c.contests),tx.get(c.deletedDrafts)]);
+    const today=getAgencyCalendarDate(timeDate(preciseTime(docs.readTime)));
+    const results=availableCompetitionDocs(docs.docs,guards.docs,actor.agencyId).flatMap(doc=>{
+      const raw=doc.data();if(raw.result===null||raw.result===undefined)return [];
+      const contest=parseContest(doc.id,raw,actor.agencyId),result=contest.result!;
+      if(!contest.activation||!validCompetitionResultManifest(result.manifest)||typeof result.hasAcceptedInputs!=="boolean"||
+        result.cutoffAt!==competitionCutoff(contest.definition.endDate).toISOString()||
+        compareTime(preciseTime(result.finalizedAt),preciseTime(Timestamp.fromDate(competitionCutoff(contest.definition.endDate))))<0||
+        (result.scoringVersion===undefined?contest.version!==contest.definitionVersion+2:result.scoringVersion>=contest.version))throw new CompetitionError("DATA_INVALID");
+      return [summary(contest,today)];
+    }).sort((a,b)=>b.endDate.localeCompare(a.endDate)||a.id.localeCompare(b.id));
+    return {agencyId:actor.agencyId,userId:actor.userId,ownRepId,isAdmin:actor.role==="ADMIN",today,results};
+  });
+}
 export async function readCompetitionLeaderboard(actor:CompetitionActor,view:CompetitionLeaderboardView,selectedRepId?:string,db=getFirebaseAdminFirestore(),now=new Date()):Promise<CompetitionLeaderboardSnapshot> {
   if(view!=="current"&&view!=="last-week")throw new CompetitionError("INVALID");
   return await readCompetitionSnapshot(actor,undefined,selectedRepId,db,now,view) as CompetitionLeaderboardSnapshot;
@@ -271,7 +292,8 @@ export async function readCompetitionLeaderboard(actor:CompetitionActor,view:Com
 /** Server-only accepted configuration copy. Templates never become dependencies of the source contest. */
 export async function readAcceptedCompetitionRules(tx:Transaction,db:Firestore,actor:CompetitionActor,contestId:string,expectedVersion:number):Promise<CompetitionDefinition> {
   const c=collections(db,actor.agencyId);
-  const [epoch,doc,journal]=await Promise.all([tx.get(db.doc(competitionEpochPath(actor.agencyId))),tx.get(c.contests.doc(contestId)),tx.get(c.journal)]);
+  const [epoch,doc,journal,guard]=await Promise.all([tx.get(db.doc(competitionEpochPath(actor.agencyId))),tx.get(c.contests.doc(contestId)),tx.get(c.journal),tx.get(c.deletedDrafts.doc(contestId))]);
+  if(deletedDraftVersion(contestId,guard.data(),actor.agencyId)!==null)throw new CompetitionError("NOT_FOUND");
   if(!doc.exists)throw new CompetitionError("NOT_FOUND");
   const contest=parseContest(doc.id,doc.data(),actor.agencyId);
   if(contest.version!==expectedVersion)throw new CompetitionError("CONFLICT");
@@ -310,7 +332,8 @@ export async function previewCompetitionScoring(actor:CompetitionActor,input:unk
   const request=parseCompetitionScoringPreview(input);
   return db.runTransaction(async tx=>{
     await assertReader(tx,db,actor,true,now);
-    const c=collections(db,actor.agencyId),[epoch,doc]=await Promise.all([tx.get(db.doc(competitionEpochPath(actor.agencyId))),tx.get(c.contests.doc(request.contestId))]);
+    const c=collections(db,actor.agencyId),[epoch,doc,guard]=await Promise.all([tx.get(db.doc(competitionEpochPath(actor.agencyId))),tx.get(c.contests.doc(request.contestId)),tx.get(c.deletedDrafts.doc(request.contestId))]);
+    if(deletedDraftVersion(request.contestId,guard.data(),actor.agencyId)!==null)throw new CompetitionError("NOT_FOUND");
     if(!doc.exists)throw new CompetitionError("NOT_FOUND");const current=parseContest(doc.id,doc.data(),actor.agencyId);
     if(current.version!==request.expectedVersion)throw new CompetitionError("CONFLICT");
     if(!current.activation||current.result||!controlPhaseAllowed(current,preciseTime(epoch.readTime),"SAVE_SCORING"))throw new CompetitionError("CONFLICT",["Only an Active competition can change scoring."]);
@@ -332,28 +355,65 @@ export async function mutateCompetition(actor:CompetitionActor,input:unknown,db=
   const command=parseCompetitionCommand(input);const id=command.contestId??randomUUID();const fingerprint=hash(command);
   const outcome=await db.runTransaction<CompetitionMutationResult|PendingControlOutcome>(async tx=>{
     await assertReader(tx,db,actor,true,now);if(command.action==="FINALIZE")await assertActorInTransaction(tx,db,actor,["MANAGE_COMPETITION_FINALIZATION","VIEW_COMPETITION_AUDIT","VIEW_AUDIT_LOG"]);
-    const c=collections(db,actor.agencyId);const ref=c.contests.doc(id);const [epoch,doc,priorRequest]=await Promise.all([tx.get(db.doc(competitionEpochPath(actor.agencyId))),tx.get(ref),tx.get(c.requests.doc(hash([actor.userId,command.commandId])))]);
+    const c=collections(db,actor.agencyId);const ref=c.contests.doc(id);const [epoch,doc,priorRequest,guardDoc]=await Promise.all([tx.get(db.doc(competitionEpochPath(actor.agencyId))),tx.get(ref),tx.get(c.requests.doc(hash([actor.userId,command.commandId]))),tx.get(c.deletedDrafts.doc(id))]);
+    const deletedVersion=deletedDraftVersion(id,guardDoc.data(),actor.agencyId);
     if(priorRequest.exists){const prior=priorRequest.data()!;if(prior.actorUserId!==actor.userId||prior.fingerprint!==fingerprint||!object(prior.result))throw new CompetitionError("CONFLICT");
-      if(prior.result.controlAcceptance===true){if(!validId(prior.result.controlFactId)||prior.result.contestId!==id||!validVersion(prior.result.version)||
+      if(prior.result.controlAcceptance===true){if(deletedVersion!==null)throw new CompetitionError("CONFLICT");if(!validId(prior.result.controlFactId)||prior.result.contestId!==id||!validVersion(prior.result.version)||
         (prior.result.controlAction!=="SAVE_SCORING"&&prior.result.controlAction!=="DEACTIVATE"))throw new CompetitionError("DATA_INVALID");return {...prior.result,replayed:true} as PendingControlOutcome;}
-      if(typeof prior.result.ok!=="boolean")throw new CompetitionError("DATA_INVALID");return {...prior.result,replayed:true} as CompetitionMutationResult;}
+      if(typeof prior.result.ok!=="boolean")throw new CompetitionError("DATA_INVALID");
+      if(prior.result.ok&&(command.action==="SAVE_DRAFT"||command.action==="DELETE_DRAFT")) {
+        const original=prior.result;if(!validId(original.contestId)||!validVersion(original.version)||command.contestId!==undefined&&original.contestId!==command.contestId)throw new CompetitionError("DATA_INVALID");
+        // SAVE_DRAFT historically allowed server-generated IDs. Reconcile the
+        // accepted ID, never the new random candidate ID of this replay.
+        const [acceptedDoc,acceptedGuard]=original.contestId===id?[doc,guardDoc]:await Promise.all([tx.get(c.contests.doc(original.contestId)),tx.get(c.deletedDrafts.doc(original.contestId))]);
+        const terminal=deletedDraftVersion(original.contestId,acceptedGuard.data(),actor.agencyId);
+        const current:CompetitionCurrentState=terminal!==null?{state:"DELETED",version:terminal}:
+          acceptedDoc.exists?{state:"AVAILABLE",version:parseContest(acceptedDoc.id,acceptedDoc.data(),actor.agencyId).version}:(()=>{throw new CompetitionError("DATA_INVALID");})();
+        if(current.state==="AVAILABLE"&&current.version<original.version||command.action==="DELETE_DRAFT"&&current.state!=="DELETED")throw new CompetitionError("DATA_INVALID");
+        return {...original,replayed:true,current} as CompetitionMutationResult;
+      }
+      if(prior.result.ok&&deletedVersion!==null)throw new CompetitionError("CONFLICT");
+      return {...prior.result,replayed:true} as CompetitionMutationResult;}
     const reject=(reason:"INVALID"|"CONFLICT"|"GOALS_REQUIRED"|"NOT_DUE"|"OVERLAP",issues:string[]=[],blockingCompetition?:CompetitionActivationBlocker)=>{
       const result={ok:false as const,reason,message:issues[0]??"This original competition request was not accepted.",receiptOutcome:"NOT_ACCEPTED" as const,issues,...(blockingCompetition?{blockingCompetition}:{})};
       receipt(tx,db,actor,command.commandId,fingerprint,result);return result;
     };
+    if(deletedVersion!==null)return reject("CONFLICT",["This draft was deleted. Start a new competition instead."]);
     const current=doc.exists?parseContest(id,doc.data(),actor.agencyId):null;
     if(command.action==="FINALIZE"&&current?.result)return {ok:true as const,contestId:id,version:current.version,replayed:true};
     if((current?.version??null)!==command.expectedVersion)return reject("CONFLICT");
     const version=(current?.version??0)+1;let next:StoredCompetition;
     if(command.action==="SAVE_DRAFT") {
-      if(current?.activation)return reject("CONFLICT");
+      if(current?.activation||current?.result)return reject("CONFLICT");
       next={schemaVersion:1,id,agencyId:actor.agencyId,version,definitionVersion:version,definition:command.definition,activation:null,result:null};
       tx.set(ref,{...next,updatedAt:FieldValue.serverTimestamp(),updatedByUserId:actor.userId});
+    } else if(command.action==="DELETE_DRAFT") {
+      const raw=doc.data();
+      if(!current||current.activation||current.result||current.version!==current.definitionVersion||
+        raw?.activatedAt!==undefined||raw?.activatedByUserId!==undefined||raw?.finalizedByUserId!==undefined)
+        return reject("CONFLICT",["Only a never-activated draft can be deleted."]);
+      const [baselines,counts,resultChunks,history,requests]=await Promise.all([
+        tx.get(ref.collection("baselines").limit(1)),tx.get(ref.collection("counts").limit(1)),tx.get(ref.collection("resultChunks").limit(1)),tx.get(c.journal),tx.get(c.requests)]);
+      const linkedHistory=history.docs.some(item=>{const fact=item.data();
+        if(object(fact.value)&&fact.value.contestId===id)return true;
+        // Native rep/date facts remain independent even if a contest happens
+        // to share a Rep ID. Unknown explicitly contest-keyed history is protected.
+        if(["ACTIVITY","AVAILABILITY","HOLIDAY","LIFECYCLE"].includes(fact.kind))return false;
+        return fact.entityKey===id||typeof fact.entityKey==="string"&&fact.entityKey.startsWith(id+":");});
+      const linkedControl=requests.docs.some(item=>{const result=item.data().result;return object(result)&&result.controlAcceptance===true&&result.contestId===id;});
+      if(!baselines.empty||!counts.empty||!resultChunks.empty||linkedHistory||linkedControl)
+        return reject("CONFLICT",["This draft has protected competition history and cannot be deleted."]);
+      // All dependency/authority/CAS reads precede the atomic removal. No
+      // settings snapshot, score payload, Activity or template cascade remains.
+      tx.create(c.deletedDrafts.doc(id),{schemaVersion:1,id,agencyId:actor.agencyId,state:"DELETED",version,
+        actorUserId:actor.userId,commandId:command.commandId,fingerprint,acceptedAt:FieldValue.serverTimestamp()});
+      tx.delete(ref);
+      tx.set(db.doc(competitionEpochPath(actor.agencyId)),{version:FieldValue.increment(1)},{merge:true});
     } else if(command.action==="ACTIVATE") {
       if(!current||current.activation)return reject("CONFLICT");
       if(compareTime(preciseTime(epoch.readTime),preciseTime(Timestamp.fromDate(competitionCutoff(current.definition.endDate))))>=0)return reject("INVALID",["This contest's correction cutoff has passed. Choose a current or future window."]);
-      const [all,controlDocs]=await Promise.all([tx.get(c.contests),tx.get(c.journal)]);
-      const overlap=all.docs.map(d=>parseContest(d.id,d.data(),actor.agencyId)).find(other=>other.id!==id&&other.activation&&
+      const [all,controlDocs,guards]=await Promise.all([tx.get(c.contests),tx.get(c.journal),tx.get(c.deletedDrafts)]);
+      const overlap=availableCompetitionDocs(all.docs,guards.docs,actor.agencyId).map(d=>parseContest(d.id,d.data(),actor.agencyId)).find(other=>other.id!==id&&other.activation&&
         !resolveCompetitionControls(other,controlDocs.docs,justAfter(preciseTime(epoch.readTime))).deactivated&&
         other.definition.startDate<=current.definition.endDate&&other.definition.endDate>=current.definition.startDate);
       if(overlap)return reject("OVERLAP",[],{id:overlap.id,name:overlap.definition.name,startDate:overlap.definition.startDate,endDate:overlap.definition.endDate});
@@ -394,7 +454,8 @@ export async function mutateCompetition(actor:CompetitionActor,input:unknown,db=
       next={...current,version,result:{finalizedAt:FieldValue.serverTimestamp() as unknown as Timestamp,cutoffAt:cutoff.toISOString(),manifest:packed.manifest,hasAcceptedInputs:computed.hasAcceptedInputs,definitionHash:competitionDefinitionHash(computed.definition),scoringVersion:computed.scoringVersion}};
       tx.set(ref,{...next,finalizedByUserId:actor.userId});
     }
-    const result={ok:true as const,contestId:id,version,replayed:false};receipt(tx,db,actor,command.commandId,fingerprint,result);return result;
+    const result={ok:true as const,contestId:id,version,replayed:false,...(command.action==="SAVE_DRAFT"||command.action==="DELETE_DRAFT"?
+      {current:{state:command.action==="DELETE_DRAFT"?"DELETED" as const:"AVAILABLE" as const,version}}:{})};receipt(tx,db,actor,command.commandId,fingerprint,result);return result;
   });
   const result="controlAcceptance" in outcome?await resolveControlOutcome(actor,outcome,db):outcome;
   if(result.ok===false)throw new CompetitionError(result.reason,result.issues??[],result.receiptOutcome,result.blockingCompetition);
@@ -419,9 +480,9 @@ function parseCountRow(data:DocumentData,contest:StoredCompetition,repId:string,
 export async function readCompetitionActivity(actor:CompetitionActor,monthKey:string,targetRepId?:string,db=getFirebaseAdminFirestore(),now=new Date()):Promise<CompetitionActivitySnapshot> {
   if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(monthKey)||monthKey>getAgencyCalendarDate(now).slice(0,7))throw new CompetitionError("INVALID");
   return db.runTransaction(async tx=>{
-    const repId=await assertWorkingCalendarAuthority(tx,db,actor,actor.role==="REP"?undefined:targetRepId,false,undefined,now);if(targetRepId&&targetRepId!==repId)throw new CompetitionError("FORBIDDEN");const c=collections(db,actor.agencyId);const epoch=await tx.get(db.doc(competitionEpochPath(actor.agencyId)));const [docs,controlDocs]=await Promise.all([tx.get(c.contests),tx.get(c.journal)]);const authoritativeNow=timeDate(preciseTime(epoch.readTime)),today=getAgencyCalendarDate(authoritativeNow),window=getActivityEditWindow(authoritativeNow)!;
+    const repId=await assertWorkingCalendarAuthority(tx,db,actor,actor.role==="REP"?undefined:targetRepId,false,undefined,now);if(targetRepId&&targetRepId!==repId)throw new CompetitionError("FORBIDDEN");const c=collections(db,actor.agencyId);const epoch=await tx.get(db.doc(competitionEpochPath(actor.agencyId)));const [docs,controlDocs,guards]=await Promise.all([tx.get(c.contests),tx.get(c.journal),tx.get(c.deletedDrafts)]);const authoritativeNow=timeDate(preciseTime(epoch.readTime)),today=getAgencyCalendarDate(authoritativeNow),window=getActivityEditWindow(authoritativeNow)!;
     const contests:CompetitionActivitySnapshot["contests"]=[],rows:CompetitionCountRow[]=[];
-    for(const doc of docs.docs){const contest=parseContest(doc.id,doc.data(),actor.agencyId);if(!contest.activation||!contest.activation.participants.some(p=>p.repId===repId)||contest.definition.endDate<monthKey+"-01"||contest.definition.startDate>monthKey+"-31")continue;
+    for(const doc of availableCompetitionDocs(docs.docs,guards.docs,actor.agencyId)){const contest=parseContest(doc.id,doc.data(),actor.agencyId);if(!contest.activation||!contest.activation.participants.some(p=>p.repId===repId)||contest.definition.endDate<monthKey+"-01"||contest.definition.startDate>monthKey+"-31")continue;
       if((await excludedBeforeStart(tx,db,actor,contest,justAfter(preciseTime(epoch.readTime)))).has(repId))continue;
       const controls=resolveCompetitionControls(contest,controlDocs.docs,justAfter(preciseTime(epoch.readTime)));
       const fields=contest.definition.metrics.filter(m=>m.kind==="CUSTOM").map(m=>({id:m.id,name:m.name,definition:m.definition}));if(!fields.length)continue;
@@ -439,7 +500,8 @@ export async function mutateCompetitionCounts(actor:CompetitionActor,input:unkno
     const repId=await assertWorkingCalendarAuthority(tx,db,actor,command.repId,false,undefined,now);const c=collections(db,actor.agencyId),ref=c.contests.doc(command.contestId);
     const rowRef=ref.collection("counts").doc(repId+"_"+command.dateKey),receiptRef=c.requests.doc(hash([actor.userId,command.commandId]));
     const availabilityRef=c.agency.collection(WORKING_CALENDAR_COLLECTIONS.calendars).doc(repId).collection(WORKING_CALENDAR_COLLECTIONS.availability).doc(command.dateKey);
-    const [doc,rowDoc,priorRequest,availabilityDoc,epoch]=await Promise.all([tx.get(ref),tx.get(rowRef),tx.get(receiptRef),tx.get(availabilityRef),tx.get(db.doc(competitionEpochPath(actor.agencyId)))]);
+    const [doc,rowDoc,priorRequest,availabilityDoc,epoch,guard]=await Promise.all([tx.get(ref),tx.get(rowRef),tx.get(receiptRef),tx.get(availabilityRef),tx.get(db.doc(competitionEpochPath(actor.agencyId))),tx.get(c.deletedDrafts.doc(command.contestId))]);
+    if(deletedDraftVersion(command.contestId,guard.data(),actor.agencyId)!==null)throw new CompetitionError("NOT_FOUND");
     if(!doc.exists)throw new CompetitionError("NOT_FOUND");const contest=parseContest(doc.id,doc.data(),actor.agencyId);
     const fingerprint=hash({...command,repId,counts:orderedCounts(command.counts)});
     if(priorRequest.exists){const prior=priorRequest.data()!;if(prior.actorUserId!==actor.userId||prior.fingerprint!==fingerprint||!object(prior.result))throw new CompetitionError("CONFLICT");

@@ -26,6 +26,11 @@ const digest = (text: string) => createHash("sha256").update(text, "utf8").diges
 const digestIsValid = (value: unknown): value is string => typeof value === "string" && /^[a-f0-9]{64}$/.test(value);
 const nonnegativeInteger = (value: unknown): value is number => typeof value === "number" && Number.isSafeInteger(value) && value >= 0;
 const nonemptyString = (value: unknown): value is string => typeof value === "string" && value.trim().length > 0;
+export function validCompetitionResultManifest(value: unknown): value is CompetitionResultManifest {
+  return object(value) && value.schemaVersion === 1 && nonnegativeInteger(value.chunkCount) && value.chunkCount >= 1 &&
+    value.chunkCount <= MAX_COMPETITION_RESULT_CHUNKS && nonnegativeInteger(value.byteLength) && value.byteLength >= 1 &&
+    value.byteLength <= MAX_COMPETITION_RESULT_BYTES && digestIsValid(value.digest);
+}
 function invalid(message: string): never { throw new CompetitionError("DATA_INVALID", [message]); }
 function exact(value: unknown): value is ExactPoints {
   return object(value) && typeof value.numerator === "string" && /^(?:0|[1-9]\d*)$/.test(value.numerator) &&
@@ -107,11 +112,7 @@ export function serializeCompetitionResult(payload: CompetitionResultPayload): {
 /** Firestore query order is not trusted: verify the complete unique index set,
  * every UTF8 chunk/hash, whole byte count/hash, JSON and required score shapes. */
 export function parseCompetitionResult(manifestValue: unknown, chunkValues: readonly unknown[]): CompetitionResultPayload {
-  if (!object(manifestValue) || manifestValue.schemaVersion !== 1 ||
-    !nonnegativeInteger(manifestValue.chunkCount) || manifestValue.chunkCount < 1 ||
-    manifestValue.chunkCount > MAX_COMPETITION_RESULT_CHUNKS ||
-    !nonnegativeInteger(manifestValue.byteLength) || manifestValue.byteLength < 1 ||
-    manifestValue.byteLength > MAX_COMPETITION_RESULT_BYTES || !digestIsValid(manifestValue.digest) ||
+  if (!validCompetitionResultManifest(manifestValue) ||
     !Array.isArray(chunkValues) || chunkValues.length !== manifestValue.chunkCount)
     invalid("The preserved result manifest or chunk count is invalid.");
   const manifest = manifestValue as CompetitionResultManifest;

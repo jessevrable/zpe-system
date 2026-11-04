@@ -7,8 +7,8 @@ import { usePerformanceDraft, usePerformanceDraftStore } from "../auth/performan
 import { requestPerformanceDeparture } from "../auth/performance-leave-request";
 import { SurfaceBrand, SurfaceNavigation } from "../august-mvp-shell/shell-navigation";
 import { formatStatsDate, formatStatsMonth, formatStatsSavedAt } from "../august-mvp-shell/stats/date-display";
-import type { CompetitionBoard, CompetitionCommand, CompetitionDetail, CompetitionScoringPreview, CompetitionSnapshot } from "./api";
-import { COMPETITION_CHANGED, CompetitionApiError, loadCompetition, mutateCompetition, previewCompetitionScoring } from "./api-client";
+import type { CompetitionBoard, CompetitionCommand, CompetitionCurrentState, CompetitionDetail, CompetitionResultsSnapshot, CompetitionScoringPreview, CompetitionSnapshot } from "./api";
+import { COMPETITION_CHANGED, CompetitionApiError, loadCompetition, loadCompetitionResults, mutateCompetition, previewCompetitionScoring } from "./api-client";
 import { COMPETITION_DAILY_GOAL_METRICS, COMPETITION_METRIC_LABELS,
   type CompetitionDefinition, type CompetitionGoalSnapshot, type CompetitionMetricRule, type CompetitionPrivateScore } from "./domain";
 import { formatExactPoints, formatRankedPoints } from "./format";
@@ -24,6 +24,8 @@ import { loadCompetitionLeaderboard } from "./leaderboard-api-client";
 import type { CompetitionLeaderboardSnapshot } from "./leaderboard-api";
 import type { TemplateCopySnapshot } from "./template-api";
 import { CompetitionTemplateRecoveryProvider, useCompetitionTemplateRecovery } from "./competition-template-recovery";
+import { CompetitionDraftRecoveryProvider, isCompetitionDraftCommand, useCompetitionDraftRecovery, useCompetitionDraftRecoveryOwner } from "./competition-draft-recovery";
+import { CompetitionResultsIndex } from "./competition-results-index";
 import "./competition.css";
 
 type Mode = "setup" | "leaderboard" | "templates" | "results";
@@ -75,10 +77,15 @@ function useLeaveGuard(blocked: boolean, dirty: boolean) {
 
 type SetupDraft = { definition: CompetitionDefinition; pending: CompetitionCommand | null };
 function CompetitionEditor({ snapshot, detail, seed, onConfirmed, onPending, onTemplatePending, onCancel, onDiscardNew }: { snapshot: CompetitionSnapshot; detail: CompetitionDetail | null;
-  seed?: { key: string; definition: CompetitionDefinition } | null; onConfirmed: (contestId: string) => void; onPending: (pending: boolean) => void; onTemplatePending: (pending: boolean) => void; onCancel?: () => void; onDiscardNew?: () => void }) {
+  seed?: { key: string; definition: CompetitionDefinition } | null; onConfirmed: (contestId: string, current?: CompetitionCurrentState) => void; onPending: (pending: boolean) => void; onTemplatePending: (pending: boolean) => void; onCancel?: () => void; onDiscardNew?: () => void }) {
   const active = detail?.summary.state === "ACTIVE";
   const [initial] = useState<SetupDraft>(() => ({ definition: detail?.definition ?? seed?.definition ?? freshCompetitionDefinition(snapshot.today, snapshot.eligibleReps.map((rep) => rep.id)), pending: null }));
-  const draft = usePerformanceDraft("competitions", active ? `scoring:${detail.summary.id}` : detail?.summary.id ?? seed?.key ?? "new", String(detail?.summary.version ?? 0), "competition", initial);
+  const draftKey = active ? `scoring:${detail.summary.id}` : detail?.summary.id ?? seed?.key ?? "new";
+  const draft = usePerformanceDraft("competitions", draftKey, String(detail?.summary.version ?? 0), "competition", initial);
+  const draftRecovery = useCompetitionDraftRecovery();
+  useCompetitionDraftRecoveryOwner(active ? null : draftKey);
+  const mounted = useRef(true);
+  useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
   const store = usePerformanceDraftStore();
   const [knownRejected, setKnownRejected] = useState<string | null>(null);
   const retained = (draft.conflict?.value as SetupDraft | undefined) ?? draft.value;
@@ -92,7 +99,7 @@ function CompetitionEditor({ snapshot, detail, seed, onConfirmed, onPending, onT
   const issues = active ? validateCompetitionScoringRevision(initial.definition, definition) : validateCompetitionDefinition(definition);
   const dirty = JSON.stringify(definition) !== JSON.stringify(initial.definition);
   const [copyingRules, setCopyingRules] = useState(false);
-  const locked = busy || Boolean(pending) || Boolean(draft.conflict) || copyingRules;
+  const locked = busy || Boolean(pending) || Boolean(draft.conflict) || copyingRules || draftRecovery.pending;
   const blockingCompetition = error instanceof CompetitionApiError && error.reason === "OVERLAP" ? error.blockingCompetition : undefined;
   const blockingCompetitionHref = blockingCompetition ? competitionSetupHref(blockingCompetition.id) : null;
   useLeaveGuard(busy || Boolean(pending), dirty);
@@ -125,12 +132,16 @@ function CompetitionEditor({ snapshot, detail, seed, onConfirmed, onPending, onT
   async function send(command: CompetitionCommand) {
     if (busy) return;
     setBusy(true); setError(null);
-    draft.setValue({ definition, pending: command });
-    const revision = draft.submittedRevision();
+    let revision: number | null = null;
     try {
+      if (isCompetitionDraftCommand(command)) draftRecovery.begin(command, () => {
+        draft.setValue({ definition, pending: command }); revision = draft.submittedRevision();
+        return { key: draftKey, fingerprint: String(detail?.summary.version ?? 0), period: "competition", revision, form: { definition } };
+      }); else { draft.setValue({ definition, pending: command }); revision = draft.submittedRevision(); }
       const result = await mutateCompetition(command, Boolean(pending));
-      draft.clearSubmitted(revision);
-      onConfirmed(result.contestId);
+      const cleared = draft.clearSubmitted(revision);
+      const reconciled = command.action === "SAVE_DRAFT" || command.action === "DELETE_DRAFT" ? draftRecovery.finish(command.commandId, revision, result) : true;
+      if (mounted.current && cleared && reconciled) onConfirmed(result.contestId, result.current);
     } catch (failure) {
       const error = failure instanceof Error ? failure : new Error(message(failure));
       setError(error);
@@ -141,6 +152,7 @@ function CompetitionEditor({ snapshot, detail, seed, onConfirmed, onPending, onT
           else draft.setValue({ definition, pending: null });
         }
         setPreview(null);
+        if (command.action === "SAVE_DRAFT" || command.action === "DELETE_DRAFT") draftRecovery.reject(command.commandId, revision, error.message);
       }
     } finally { setBusy(false); }
   }
@@ -174,13 +186,20 @@ function CompetitionEditor({ snapshot, detail, seed, onConfirmed, onPending, onT
     if (!detail || dirty || locked || issues.length || !window.confirm("Activate this competition? Its rules, participants and applicable goals will be preserved.")) return;
     void send({ action: "ACTIVATE", contestId: detail.summary.id, commandId: crypto.randomUUID(), expectedVersion: detail.summary.version });
   }
+  function deleteDraft() {
+    if (!detail || detail.summary.state !== "DRAFT" || busy || pending || locked || !window.confirm(dirty
+      ? `Discard unsaved changes and delete saved draft "${detail.summary.name}"? Activated competitions, Activity and Results will not be deleted.`
+      : `Delete draft "${detail.summary.name}"? Activated competitions, Activity and Results will not be deleted.`)) return;
+    void send({ action: "DELETE_DRAFT", contestId: detail.summary.id, commandId: crypto.randomUUID(), expectedVersion: detail.summary.version });
+  }
+  function discardDraft() { draft.discard(); draftRecovery.discardRetained(draftKey); }
   return <><form ref={formRef} className="competition__panel competition__editor" noValidate onSubmit={save} data-competition-dirty={dirty}>
     <div className="competition__title"><div><h2>{active ? "Edit competition scoring" : detail ? "Edit draft" : "New competition"}</h2>
       {active ? <div className="competition__meta"><strong>{definition.name}</strong><span>{dateRange(definition)}</span></div> : null}</div><span className="competition__badge">{active ? "Active" : "Draft"}</span></div>
     {draft.conflict ? <Notice error><p>Saved values changed. Your draft is retained.</p>
       <details><summary>Compare versions</summary><p>Saved: {initial.definition.name || "Untitled"}</p><CompetitionRules definition={initial.definition} />
         <p>Your draft: {(draft.conflict.value as SetupDraft).definition.name || "Untitled"}</p><CompetitionRules definition={(draft.conflict.value as SetupDraft).definition} /></details>
-      {!pending ? <div className="competition__actions"><Button onClick={draft.restore} type="button">Restore draft for review</Button><Button onClick={draft.discard} type="button">Discard draft</Button></div> : <p>Confirm the original request before reviewing another version.</p>}</Notice> : null}
+      {!pending ? <div className="competition__actions"><Button onClick={draft.restore} type="button">Restore draft for review</Button><Button onClick={discardDraft} type="button">Discard draft</Button></div> : <p>Confirm the original request before reviewing another version.</p>}</Notice> : null}
     <fieldset disabled={locked}>
       {!active ? <><section className="competition__section"><h3>Details</h3><div className="competition__fields">
         <label>Competition name<input data-competition-path="name" aria-invalid={attempted && issues.some((issue) => issue.path === "name")} autoComplete="off" maxLength={100} required value={definition.name} onChange={(event) => update({ ...definition, name: event.target.value })} /></label>
@@ -210,8 +229,9 @@ function CompetitionEditor({ snapshot, detail, seed, onConfirmed, onPending, onT
       {pending ? <Notice><p>{busy ? "Checking the original request…" : "This request needs confirmation before another change."}</p>
         {!busy ? <Button onClick={() => void send(pending)} type="button">Check original request</Button> : null}</Notice> : null}
     <div className="competition__actions competition__form-footer"><Button disabled={locked || active && !dirty} primary={!detail || dirty} type="submit">{active ? busy ? pending ? "Saving…" : "Loading preview…" : preview ? "Save scoring changes" : "Preview scoring changes" : busy && pending?.action === "SAVE_DRAFT" ? "Saving…" : "Save draft"}</Button>
-      {dirty && !locked ? <Button onClick={draft.discard} type="button">Discard changes</Button> : null}
+      {dirty && !locked ? <Button onClick={discardDraft} type="button">Discard changes</Button> : null}
       {detail && !active ? <Button disabled={dirty || locked || issues.length > 0} onClick={activate} primary type="button">{busy && pending?.action === "ACTIVATE" ? "Activating…" : "Activate"}</Button> : null}
+      {detail?.summary.state === "DRAFT" ? <Button disabled={locked} onClick={deleteDraft} type="button">{busy && pending?.action === "DELETE_DRAFT" ? "Deleting…" : "Delete draft"}</Button> : null}
       {active ? <Button disabled={locked} type="button" onClick={() => { draft.discard(); onCancel?.(); }}>Cancel editing</Button> : null}
       {!detail && onDiscardNew ? <Button disabled={locked} type="button" onClick={() => { if (requestPerformanceDeparture()) { draft.discard(); onDiscardNew(); } }}>Discard draft</Button> : null}
       {detail && !active && (dirty || issues.length > 0) ? <span className="competition__hint">{dirty ? "Save changes before activating." : "Complete the required setup before activating."}</span> : null}
@@ -310,13 +330,15 @@ function FinalizeAction({ detail, onConfirmed, onPending, blocked = false }: { d
 }
 
 function CompetitionManagementActions({ detail, onEdit, onConfirmed, onPending, onLeaderboard, blocked = false }: { detail: CompetitionDetail; onEdit: () => void;
-  onConfirmed: (id: string) => void; onPending: (pending: boolean) => void; onLeaderboard: () => void; blocked?: boolean }) {
+  onConfirmed: (id: string, current?: CompetitionCurrentState) => void; onPending: (pending: boolean) => void; onLeaderboard: () => void; blocked?: boolean }) {
   const initial: { pending: CompetitionCommand | null } = { pending: null };
   const cancelDraft = usePerformanceDraft("competitions", `deactivate:${detail.summary.id}`, String(detail.summary.version), "competition", initial);
   const scoreInitial: SetupDraft = { definition: detail.definition, pending: null };
   const scoreDraft = usePerformanceDraft("competitions", `scoring:${detail.summary.id}`, String(detail.summary.version), "competition", scoreInitial);
   const definitionDraft = usePerformanceDraft("competitions", detail.summary.id, String(detail.summary.version), "competition", scoreInitial);
   const store = usePerformanceDraftStore();
+  const draftRecovery = useCompetitionDraftRecovery(), mounted = useRef(true);
+  useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
   const [busy, setBusy] = useState(false), [error, setError] = useState<Error | null>(null), [scoreRejected, setScoreRejected] = useState(false), [definitionRejected, setDefinitionRejected] = useState(false);
   const feedback = useRef<HTMLDivElement>(null);
   const cancelPending = cancelDraft.value.pending ?? (cancelDraft.conflict?.value as typeof initial | undefined)?.pending;
@@ -325,6 +347,7 @@ function CompetitionManagementActions({ detail, onEdit, onConfirmed, onPending, 
   const definitionValue = (definitionDraft.conflict?.value as SetupDraft | undefined) ?? definitionDraft.value;
   const definitionPending = definitionRejected ? null : definitionValue.pending;
   const pending = cancelPending ?? scorePending ?? definitionPending;
+  useCompetitionDraftRecoveryOwner(pending?.action === "SAVE_DRAFT" ? detail.summary.id : null);
   const canDeactivate = detail.summary.state === "ACTIVE" || detail.summary.state === "UPCOMING";
   const retainedScoring = JSON.stringify(scoreValue.definition) !== JSON.stringify(detail.definition);
   const retainedDefinition = JSON.stringify(definitionValue.definition) !== JSON.stringify(detail.definition);
@@ -340,7 +363,9 @@ function CompetitionManagementActions({ detail, onEdit, onConfirmed, onPending, 
     if (!replay) cancelDraft.setValue({ pending: command });
     const revision = recovery.submittedRevision(); setBusy(true); setError(null);
     try {
-      const result = await mutateCompetition(command, replay); recovery.clearSubmitted(revision); onConfirmed(result.contestId);
+      const result = await mutateCompetition(command, replay), cleared = recovery.clearSubmitted(revision);
+      const reconciled = command.action === "SAVE_DRAFT" ? draftRecovery.finish(command.commandId, revision, result) : true;
+      if (mounted.current && cleared && reconciled) onConfirmed(result.contestId, result.current);
     } catch (failure) {
       setError(failure instanceof Error ? failure : new Error(message(failure)));
       if (failure instanceof CompetitionApiError && failure.outcome === "KNOWN_REJECTION") {
@@ -348,6 +373,7 @@ function CompetitionManagementActions({ detail, onEdit, onConfirmed, onPending, 
         else if (command.action === "SAVE_DRAFT") {
           if (!retainedDefinition) definitionDraft.clearSubmitted(revision);
           else if (store.revision("competitions", detail.summary.id) === revision && store.write("competitions", detail.summary.id, String(detail.summary.version), "competition", { definition: definitionValue.definition, pending: null }) >= 0) setDefinitionRejected(true);
+          draftRecovery.reject(command.commandId, revision, failure.message);
         }
         else if (store.revision("competitions", `scoring:${detail.summary.id}`) === revision &&
           store.write("competitions", `scoring:${detail.summary.id}`, String(detail.summary.version), "competition",
@@ -371,7 +397,7 @@ function CompetitionManagementActions({ detail, onEdit, onConfirmed, onPending, 
     {retainedDefinition && !pending ? <div className="competition__notice"><details><summary>Inspect retained draft changes</summary><p>These draft changes were not applied to the activated competition.</p>
       <h4>Saved competition</h4><p>{detail.definition.name} · {dateRange(detail.definition)} · {detail.definition.participantRepIds.length} participants</p><CompetitionRules definition={detail.definition} />
       <h4>Retained draft</h4><p>{definitionValue.definition.name} · {dateRange(definitionValue.definition)} · {definitionValue.definition.participantRepIds.length} participants</p><CompetitionRules definition={definitionValue.definition} />
-    </details><Button disabled={busy || blocked} onClick={() => { definitionDraft.discard(); setDefinitionRejected(false); }}>Discard retained draft</Button></div> : null}
+    </details><Button disabled={busy || blocked} onClick={() => { definitionDraft.discard(); draftRecovery.discardRetained(detail.summary.id); setDefinitionRejected(false); }}>Discard retained draft</Button></div> : null}
     {pending ? <Notice><p>{busy ? "Checking the original request." : "An earlier management request needs confirmation before another change."}</p>
       {!busy ? <Button onClick={() => void send(pending, true)}>Check original {pending.action === "DEACTIVATE" ? "Deactivate" : pending.action === "SAVE_DRAFT" ? "draft save" : "scoring save"}</Button> : null}</Notice> : null}
   </div>;
@@ -384,7 +410,7 @@ type CardMeta = { ownRepId: string | null; eligibleReps: { id: string }[]; today
 type CompetitionCardProps = { detail: CompetitionDetail; meta: CardMeta; view: PointTarget["view"]; final?: boolean; isAdmin: boolean; tab: Mode;
   managementWorkspace: boolean;
   managementPending: boolean;
-  onChoose: (id?: string, tab?: Mode) => void; onEdit: (id: string) => void; onConfirmed: (id: string) => void;
+  onChoose: (id?: string, tab?: Mode) => void; onEdit: (id: string) => void; onConfirmed: (id: string, current?: CompetitionCurrentState) => void;
   onManagementPending: (pending: boolean) => void; onTemplatePending: (pending: boolean) => void;
   onPoints: (detail: CompetitionDetail, repId: string, name: string, today: string, view: PointTarget["view"]) => void };
 function CompetitionDetailCard({ detail, meta, view, final = false, isAdmin, tab, managementWorkspace, managementPending, onChoose, onEdit, onConfirmed, onManagementPending, onTemplatePending, onPoints }: CompetitionCardProps) {
@@ -411,23 +437,32 @@ function CompetitionDetailCard({ detail, meta, view, final = false, isAdmin, tab
 
 function CompetitionWorkspace({ mode, actor, isAdmin }: { mode: Mode; actor: WorkspaceActor; isAdmin: boolean }) {
   const managementWorkspace = isAdmin && (mode === "setup" || mode === "templates");
-  const templateRecovery = useCompetitionTemplateRecovery();
+  const templateRecovery = useCompetitionTemplateRecovery(), draftRecovery = useCompetitionDraftRecovery();
   const context = usePerformanceDraft<{ seeds: NewCompetitionSeed[]; activeKey: string | null }>("competitions", "workspace:new-context", "1", "competition-workspace", { seeds: [], activeKey: null });
   const seed = context.value.seeds.find((item) => item.key === context.value.activeKey) ?? null;
-  const [tab, setTab] = useState<Mode>(mode), [selection, setSelection] = useState<string | undefined>(() =>
-    typeof window === "undefined" ? seed ? "new" : undefined : new URLSearchParams(window.location.search).get("contestId") ?? (seed ? "new" : undefined));
+  const [tab, setTab] = useState<Mode>(mode), [selection, setSelection] = useState<string | undefined>(() => {
+    const id = typeof window === "undefined" ? undefined : new URLSearchParams(window.location.search).get("contestId") ?? undefined;
+    if (draftRecovery.outcome?.current?.state === "DELETED" && (id === draftRecovery.outcome.contestId || seed?.key === draftRecovery.outcome.originKey)) return undefined;
+    return id ?? (seed ? "new" : undefined);
+  });
   const [snapshot, setSnapshot] = useState<CompetitionSnapshot | null>(null), [loading, setLoading] = useState(false), [error, setError] = useState<string | null>(null);
   const [boardView, setBoardView] = useState<"current" | "last-week">("current"), [leaderboard, setLeaderboard] = useState<CompetitionLeaderboardSnapshot | null>(null);
   const [boardLoading, setBoardLoading] = useState(false), [boardError, setBoardError] = useState<string | null>(null);
+  const [resultsIndex, setResultsIndex] = useState<CompetitionResultsSnapshot | null>(null), [resultsLoading, setResultsLoading] = useState(false), [resultsError, setResultsError] = useState<string | null>(null);
+  const [resultId, setResultId] = useState<string | null>(() => mode === "results" && typeof window !== "undefined" ? new URLSearchParams(window.location.search).get("contestId") : null);
+  const [resultSnapshot, setResultSnapshot] = useState<CompetitionSnapshot | null>(null), [resultLoading, setResultLoading] = useState(false), [resultError, setResultError] = useState<string | null>(null);
+  const resultsGeneration = useRef(0), resultGeneration = useRef(0), resultsAbort = useRef<AbortController | null>(null);
+  const resultRegion = useRef<HTMLDivElement>(null), resultFocusRequested = useRef(false);
   const [managementRequestPending, setManagementPending] = useState(false), [finalizationPending, setFinalizationPending] = useState(false), [templatePending, setTemplatePending] = useState(false);
   const [creating, setCreating] = useState(false);
-  const managementPending = managementRequestPending || finalizationPending || templatePending || creating || templateRecovery.pending;
+  const managementPending = managementRequestPending || finalizationPending || templatePending || creating || templateRecovery.pending || draftRecovery.pending;
   const [editingScoring, setEditingScoring] = useState<string | null>(null);
   const [revision, setRevision] = useState(0), [accessDenied, setAccessDenied] = useState(false);
   const generation = useRef(0), boardGeneration = useRef(0), pointGeneration = useRef(0), creationGeneration = useRef(0), mounted = useRef(true);
   const [pointTarget, setPointTarget] = useState<PointTarget | null>(null), [pointDetail, setPointDetail] = useState<CompetitionDetail | null>(null);
   const [pointLoading, setPointLoading] = useState(false), [pointError, setPointError] = useState<string | null>(null);
   const [pointNotice, setPointNotice] = useState<string | null>(null);
+  const lastDraftOutcome = useRef<object | null>(null);
   const sameActor = useCallback((next: { agencyId: string; userId: string }) => {
     if (next.agencyId !== actor.agencyId || next.userId !== actor.id) throw new Error("Competition context changed. Reload the page.");
   }, [actor.agencyId, actor.id]);
@@ -452,20 +487,65 @@ function CompetitionWorkspace({ mode, actor, isAdmin }: { mode: Mode; actor: Wor
       setBoardError(message(failure));
     } } finally { if (mounted.current && request === boardGeneration.current) setBoardLoading(false); }
   }, [boardView, sameActor]);
-  const invalidateReads = useCallback(() => { generation.current++; boardGeneration.current++; }, []);
-  const invalidateWorkspace = useCallback(() => { mounted.current = false; generation.current++; boardGeneration.current++; pointGeneration.current++; creationGeneration.current++; }, []);
+  const refreshResults = useCallback(async () => {
+    const request = ++resultsGeneration.current; resultsAbort.current?.abort(); resultsAbort.current = new AbortController(); setResultsLoading(true);
+    try { const next = await loadCompetitionResults(resultsAbort.current.signal); sameActor(next);
+      if (mounted.current && request === resultsGeneration.current) { setResultsIndex(next); setResultsError(null); }
+    } catch (failure) { if (mounted.current && request === resultsGeneration.current) {
+      if (failure instanceof CompetitionApiError && ["FORBIDDEN", "NOT_FOUND"].includes(failure.reason)) setResultsIndex(null);
+      setResultsError(message(failure));
+    } } finally { if (mounted.current && request === resultsGeneration.current) setResultsLoading(false); }
+  }, [sameActor]);
+  const refreshResult = useCallback(async () => {
+    if (!resultId) return;
+    const request = ++resultGeneration.current; setResultLoading(true);
+    try { const next = await loadCompetition(resultId); sameActor(next);
+      if (!next.selected || next.selected.summary.id !== resultId || next.selected.summary.state !== "FINALIZED" || !next.selected.result)
+        throw new Error("A preserved finalized result is unavailable for this competition.");
+      if (mounted.current && request === resultGeneration.current) { setResultSnapshot(next); setResultError(null); }
+    } catch (failure) { if (mounted.current && request === resultGeneration.current) { setResultSnapshot(null); setResultError(message(failure)); } }
+    finally { if (mounted.current && request === resultGeneration.current) setResultLoading(false); }
+  }, [resultId, sameActor]);
+  const invalidateReads = useCallback(() => { generation.current++; boardGeneration.current++; resultsGeneration.current++; resultGeneration.current++; resultsAbort.current?.abort(); }, []);
+  const invalidateWorkspace = useCallback(() => { mounted.current = false; generation.current++; boardGeneration.current++; resultsGeneration.current++; resultGeneration.current++; resultsAbort.current?.abort(); pointGeneration.current++; creationGeneration.current++; }, []);
   useEffect(() => { mounted.current = true; return invalidateWorkspace; }, [invalidateWorkspace]);
   useEffect(() => {
-    queueMicrotask(() => { if (mounted.current) { if (tab === "setup" || tab === "results") void refresh(); else if (tab === "leaderboard") void refreshBoard(); } });
+    queueMicrotask(() => { if (mounted.current) { if (tab === "setup") void refresh(); else if (tab === "results") { void refreshResults(); void refreshResult(); } else if (tab === "leaderboard") void refreshBoard(); } });
     return invalidateReads;
-  }, [invalidateReads, refresh, refreshBoard, revision, tab]);
+  }, [invalidateReads, refresh, refreshBoard, refreshResult, refreshResults, revision, tab]);
+  useEffect(() => {
+    if (!resultFocusRequested.current || resultLoading || resultId && !resultSnapshot && !resultError) return;
+    resultFocusRequested.current = false; resultRegion.current?.focus({ preventScroll: true }); resultRegion.current?.scrollIntoView({ block: "nearest" });
+  }, [resultError, resultId, resultLoading, resultSnapshot]);
+  useEffect(() => {
+    const outcome = draftRecovery.outcome;
+    if (!outcome?.current || lastDraftOutcome.current === outcome) return;
+    lastDraftOutcome.current = outcome;
+    queueMicrotask(() => { if (!mounted.current) return;
+      const deleted = outcome.current?.state === "DELETED";
+      const consumeSeed = deleted || outcome.originCurrent;
+      const seeds = consumeSeed ? context.value.seeds.filter(item => item.key !== outcome.originKey) : context.value.seeds;
+      if (consumeSeed && seeds.length !== context.value.seeds.length) {
+        if (seeds.length) context.setValue({ seeds, activeKey: context.value.activeKey === outcome.originKey ? null : context.value.activeKey }); else context.discard();
+      }
+      if (deleted) {
+        setSelection(current => current === outcome.contestId || current === "new" && seed?.key === outcome.originKey ? undefined : current);
+        setSnapshot(current => current ? { ...current, contests: current.contests.filter(contest => contest.id !== outcome.contestId), selected: current.selected?.summary.id === outcome.contestId ? null : current.selected } : current);
+        setEditingScoring(current => current === outcome.contestId ? null : current);
+      } else if (outcome.originCurrent) {
+        setSelection(current => outcome.navigate || current === "new" && seed?.key === outcome.originKey ? outcome.contestId : current);
+        if (outcome.navigate) { setSnapshot(null); setEditingScoring(null); }
+      }
+      setRevision(value => value + 1);
+    });
+  }, [context, draftRecovery.outcome, seed?.key]);
   useEffect(() => {
     const focus = () => { if (managementPending || accessDenied || document.visibilityState === "hidden") return;
-      if (tab === "leaderboard") void refreshBoard(); else if (tab !== "templates") void refresh(); };
+      if (tab === "leaderboard") void refreshBoard(); else if (tab === "results") { void refreshResults(); void refreshResult(); } else if (tab !== "templates") void refresh(); };
     window.addEventListener("focus", focus); window.addEventListener(COMPETITION_CHANGED, focus);
     const timer = tab === "leaderboard" ? window.setInterval(focus, 30000) : undefined;
     return () => { window.removeEventListener("focus", focus); window.removeEventListener(COMPETITION_CHANGED, focus); if (timer) window.clearInterval(timer); };
-  }, [accessDenied, managementPending, refresh, refreshBoard, tab]);
+  }, [accessDenied, managementPending, refresh, refreshBoard, refreshResult, refreshResults, tab]);
   function closePoints() { pointGeneration.current++; setPointTarget(null); setPointDetail(null); setPointError(null); }
   function changeTab(next: Mode) {
     if (!managementWorkspace && (next === "setup" || next === "templates") || next === tab || !requestPerformanceDeparture()) return;
@@ -477,6 +557,7 @@ function CompetitionWorkspace({ mode, actor, isAdmin }: { mode: Mode; actor: Wor
     if (!requestPerformanceDeparture()) return;
     creationGeneration.current++; setCreating(false);
     if (nextTab === "leaderboard") { setBoardView("current"); setLeaderboard(null); setBoardError(null); }
+    if (nextTab === "results") { resultGeneration.current++; setResultId(id ?? null); setResultSnapshot(null); setResultError(null); resultFocusRequested.current = true; }
     closePoints(); setSnapshot(null); setError(null); setSelection(id); setEditingScoring(null); setTab(nextTab); setAccessDenied(false); setRevision((value) => value + 1);
   }
   async function newCompetition() {
@@ -497,10 +578,10 @@ function CompetitionWorkspace({ mode, actor, isAdmin }: { mode: Mode; actor: Wor
     context.setValue({ seeds: [...context.value.seeds, next], activeKey: next.key });
     setSnapshot(null); setSelection("new"); setEditingScoring(null); setTab("setup"); setRevision((value) => value + 1);
   }
-  function confirmed(id: string) {
+  function confirmed(id: string, current?: CompetitionCurrentState) {
     if (selection === "new" && seed) { const seeds = context.value.seeds.filter((item) => item.key !== seed.key);
       if (seeds.length) context.setValue({ seeds, activeKey: null }); else context.discard(); }
-    closePoints(); setSnapshot(null); setError(null); setEditingScoring(null); setSelection(id); setRevision((value) => value + 1);
+    closePoints(); setSnapshot(null); setError(null); setEditingScoring(null); setSelection(current?.state === "DELETED" ? undefined : id); setRevision((value) => value + 1);
   }
   function discardNew() {
     if (!seed) return;
@@ -522,13 +603,17 @@ function CompetitionWorkspace({ mode, actor, isAdmin }: { mode: Mode; actor: Wor
     } catch (failure) { if (mounted.current && request === pointGeneration.current) {
       if (isAdmin && failure instanceof CompetitionApiError && failure.reason === "FORBIDDEN") {
         pointGeneration.current++; setPointTarget(null); setPointDetail(null); setPointNotice("The selected Rep's daily detail is unavailable. Standings remain available.");
-        if (target.view) void refreshBoard(); else void refresh();
+        if (target.view) void refreshBoard(); else if (tab === "results") void refreshResult(); else void refresh();
       } else setPointError(message(failure));
     } }
     finally { if (mounted.current && request === pointGeneration.current) setPointLoading(false); }
   }
   function openPoints(detail: CompetitionDetail, repId: string, name: string, today: string, view: PointTarget["view"]) {
     const target = { contestId: detail.summary.id, repId, name, today, view }; setPointNotice(null); setPointTarget(target); void readPoints(target);
+  }
+  function selectResult(id: string | null) {
+    if (!requestPerformanceDeparture()) return;
+    resultGeneration.current++; closePoints(); setResultId(id); setResultSnapshot(null); setResultError(null); resultFocusRequested.current = true;
   }
   const cardProps = { isAdmin, tab, managementWorkspace, managementPending, onChoose: choose, onEdit: setEditingScoring, onConfirmed: confirmed, onManagementPending: setManagementPending, onTemplatePending: setTemplatePending, onPoints: openPoints };
   const selected = selection && selection !== "new" && snapshot?.selected?.summary.id === selection ? snapshot.selected : null;
@@ -544,10 +629,11 @@ function CompetitionWorkspace({ mode, actor, isAdmin }: { mode: Mode; actor: Wor
     ? activityContextHref({ repId: pointTarget.repId, month: pointsActivityDate.slice(0, 7), date: pointsActivityDate }) : null;
   return <div className="competition competition__workspace">
     {templateRecovery.panel}
+    {draftRecovery.panel}
     <div className="competition__workspace-tabs" role="tablist" aria-label="Competition workspace">{tabs.map((item) => <button key={item.id} type="button" role="tab" id={`competition-tab-${item.id}`} aria-controls="competition-workspace-panel" aria-selected={tab === item.id} tabIndex={tab === item.id ? 0 : -1} disabled={managementPending} onKeyDown={tabKey} onClick={() => changeTab(item.id)}>{item.label}</button>)}</div>
     <div id="competition-workspace-panel" role="tabpanel" aria-labelledby={`competition-tab-${tab}`} className="competition__tab-panel">
       {pointNotice ? <Notice>{pointNotice}</Notice> : null}
-      {tab === "templates" ? <CompetitionTemplates actor={actor} onUse={useTemplate} onPending={setTemplatePending} /> : tab === "leaderboard" ? <>
+      {tab === "templates" ? draftRecovery.pending ? <Notice>Confirm the earlier draft request before changing templates.</Notice> : <CompetitionTemplates actor={actor} onUse={useTemplate} onPending={setTemplatePending} /> : tab === "leaderboard" ? <>
         <div className="competition__toolbar"><div className="competition__segments" role="tablist" aria-label="Leaderboard period">{(["current", "last-week"] as const).map((view) => <button type="button" role="tab" aria-selected={boardView === view} tabIndex={boardView === view ? 0 : -1} key={view} onKeyDown={tabKey} onClick={() => { if (view !== boardView && requestPerformanceDeparture()) { closePoints(); setLeaderboard(null); setBoardError(null); setBoardView(view); setAccessDenied(false); } }}>{view === "current" ? "Current" : "Last week"}</button>)}</div>
           <Button disabled={boardLoading} onClick={() => { closePoints(); void refreshBoard(); }}>Refresh</Button></div>
         {boardError ? <Notice error><p>{leaderboard ? "Previously loaded scores may be stale. " : ""}{boardError}</p><Button onClick={() => void refreshBoard()}>Try again</Button></Notice> : null}
@@ -561,12 +647,19 @@ function CompetitionWorkspace({ mode, actor, isAdmin }: { mode: Mode; actor: Wor
           })}</ul></section> : null}
           {!leaderboard.results.length && !leaderboard.pending.length ? <section className="competition__panel competition__empty"><h3>No competitions ended last week</h3><p>Finalized results for this period will appear here.</p></section> : null}
         </>}
-      </> : <>
+      </> : tab === "results" ? <div ref={resultRegion} tabIndex={-1} role="region" aria-label="Competition Results">
+        {!resultId ? <CompetitionResultsIndex results={resultsIndex?.results ?? null} loading={resultsLoading} error={resultsError} onSelect={id => selectResult(id)} onRefresh={() => void refreshResults()} /> : <>
+          <div className="competition__toolbar"><Button onClick={() => selectResult(null)}>All results</Button><Button disabled={resultLoading} onClick={() => { closePoints(); void refreshResult(); }}>Refresh result</Button></div>
+          {resultError ? <Notice error><p>{resultError}</p><Button onClick={() => void refreshResult()}>Try again</Button></Notice> : null}
+          {resultLoading && !resultSnapshot ? <p role="status">Loading preserved result…</p> : null}
+          {resultSnapshot?.selected ? <CompetitionDetailCard {...cardProps} detail={resultSnapshot.selected} meta={resultSnapshot} view={null} final /> : null}
+        </>}
+      </div> : <>
         <div className="competition__toolbar"><div className="competition__actions">{tab === "setup" && selection ? <Button disabled={managementPending} onClick={() => choose()}>All competitions</Button> : null}
           <Button disabled={loading || managementPending} onClick={() => { if (requestPerformanceDeparture()) { closePoints(); void refresh(); } }}>Refresh</Button></div>
           {tab === "setup" ? <Button primary={!current} disabled={!snapshot || managementPending} onClick={newCompetition}>New competition</Button> : null}</div>
         {error ? <Notice error><p>{snapshot ? "Previously loaded competition data may be stale. " : ""}{error}</p><Button onClick={() => void refresh()}>Try again</Button></Notice> : null}
-        {!snapshot ? !error ? <p role="status">Loading competition…</p> : null : tab === "results" ? selected?.summary.state === "FINALIZED" && selected.result ? <CompetitionDetailCard {...cardProps} detail={selected} meta={snapshot} view={null} final /> : <section className="competition__panel competition__empty"><h2>No result selected</h2><p>Open a finalized result from its competition or Last week.</p></section> : !snapshot.isAdmin ? <Notice error>Admin access is required for Competition Setup.</Notice> : showNew || selected?.summary.state === "DRAFT" || selected?.summary.state === "ACTIVE" && editingScoring === selected.summary.id ?
+        {!snapshot ? !error ? <p role="status">Loading competition…</p> : null : !snapshot.isAdmin ? <Notice error>Admin access is required for Competition Setup.</Notice> : showNew || selected?.summary.state === "DRAFT" || selected?.summary.state === "ACTIVE" && editingScoring === selected.summary.id ?
           <CompetitionEditor key={showNew ? seed?.key ?? "new" : `${selected?.summary.id}:${selected?.summary.version}`} snapshot={snapshot} detail={showNew ? null : selected} seed={seed} onConfirmed={confirmed} onPending={setManagementPending} onTemplatePending={setTemplatePending} onCancel={() => setEditingScoring(null)} onDiscardNew={discardNew} /> : selected ? <>
             {<CompetitionDetailCard {...cardProps} detail={selected} meta={snapshot} view={null} final={selected.summary.state === "FINALIZED"} />}
             <FinalizeAction key={`finalize:${selected.summary.id}:${selected.summary.version}`} detail={selected} onConfirmed={confirmed} onPending={setFinalizationPending} blocked={managementRequestPending || templatePending} />
@@ -593,7 +686,8 @@ export function CompetitionPanel({ mode = "leaderboard" }: { mode?: Mode }) {
   const canManage = state.context.role === "ADMIN" && state.context.capabilities.includes("MANAGE_COMPETITION_SETUP");
   if ((mode === "setup" || mode === "templates") && !canManage)
     return <div className="competition"><Notice error>Admin access is required for Competition Setup.</Notice></div>;
-  return <CompetitionTemplateRecoveryProvider key={`${state.context.user.agencyId}:${state.context.user.id}:${canManage}`}><CompetitionWorkspace key={mode} mode={mode} actor={state.context.user} isAdmin={canManage} /></CompetitionTemplateRecoveryProvider>;
+  const scope = `${state.context.user.agencyId}:${state.context.user.id}:${canManage}`;
+  return <CompetitionDraftRecoveryProvider key={scope} scope={scope}><CompetitionTemplateRecoveryProvider><CompetitionWorkspace key={mode} mode={mode} actor={state.context.user} isAdmin={canManage} /></CompetitionTemplateRecoveryProvider></CompetitionDraftRecoveryProvider>;
 }
 export function CompetitionPage({ mode }: { mode: Mode }) {
   return <main className="august-shell"><div className="august-shell__inner"><header className="august-topbar"><SurfaceBrand />
