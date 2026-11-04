@@ -94,7 +94,10 @@ AMENDS:
 - ZPE-BUILD-087.B087_SETUP_SURFACE_AMENDMENT
 - ZPE-AUTH-004.DEFAULT_ROLE_STARTING_PROFILES
 CONFLICTS_WITH: B083's express MANAGER participation exclusion, the currently unavailable MANAGER runtime workspace and empty MANAGER locked template, and the former People list/editor presentation. B089 separately owns the persistent own-Rep planner and the frozen launch-month individual daily-goal cutoff across B087 and GOALS-001; this candidate does not create competing planner-persistence or goal-resolution truth.
+OVERRIDE_TYPE: PROPOSED_SCOPED_REPLACEMENT_OF_DECLARED_PEOPLE_AND_MANAGER_BEHAVIOR; no whole-document supersession or independent override of B089's Goals rules.
 MIGRATION_REQUIRED: Preserve stable user, provider, Rep, mapping, position and goal identities; prior goal history and attribution; and existing verified first-sign-in bindings. No production migration or live data write is authorized here.
+VALIDATION_REQUIRED: Formal source grammar, route/index/map and reference checks, vocabulary and complexity review, exact owner and shared Goals handoff review, independent read-only review tied to the exact integrated candidate head, and later isolated synthetic People and permission checks.
+ACCEPTANCE_CRITERIA: B090_VALIDATION_AND_ADOPTION_GATE.ACCEPTANCE_CHECK.
 INTEGRATION_TARGET: B065/B077/B083/B084/B087 for People workflow, AUTH-004 for the conditional Manager own-Rep capability profile, B089 for the separately owned private planning and frozen daily-goal cutoff, and the directly owning Identity, Lifecycle, and Goals contracts for their unchanged boundaries. Complete affected repository, work-type, behavior, authority, build-target and dependency routes before a source publication or merge, or obtain an ACTIVE source deferral for a specified route.
 ADOPTION_BOUNDARY: A reviewed source merge and later separately bounded runtime instruction are required. A DRAFT file, local validation, implementation plan, or workflow result does not adopt source, change an account, or grant a permission.
 
