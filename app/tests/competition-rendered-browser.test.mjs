@@ -189,9 +189,11 @@ test("Setup workspace keeps current status, compact queues and New competition u
   assert.equal(await page.evaluate("[...document.querySelectorAll('button')].some(b=>b.textContent.trim()==='New competition'&&!b.disabled)"), true);
   await desktopEvidence(page, "setup-overview");
   await desktopEvidence(page, "setup-queues", "document.querySelector('[aria-label=\"Draft competitions\"]').scrollIntoView({block:'center'});true");
-  await page.evaluate(tab("Results")); await page.wait("!document.querySelector('.competition[aria-busy=true]')");
+  const resultReadStart = await page.evaluate("window.__competitionQA.requests.length");
+  await page.evaluate(tab("Results")); await page.wait("document.querySelectorAll('[aria-label=\"Competition results\"] .competition__record-list li').length===6&&!document.querySelector('[aria-label=\"Competition results\"][aria-busy=true]')");
   assert.equal(await page.evaluate("Boolean(document.querySelector('.competition__board'))"), false);
-  assert.equal(await page.evaluate("document.body.innerText.includes('September Team Sprint')"), false);
+  assert.equal(await page.evaluate("Boolean(document.querySelector('[aria-label=\"Competition results\"] button[aria-label=\"View results for September Team Sprint\"]:not(:disabled)'))"), true);
+  assert.deepEqual(await page.evaluate(`window.__competitionQA.requests.slice(${resultReadStart}).filter(item=>item.method==='GET').map(item=>item.url)`), ["/api/competitions/results"]);
 });
 
 test("Fresh creation uses the Chicago week, four compact scoring columns and exact advanced settings before direct activation", browserOptions, async t => {
@@ -859,6 +861,9 @@ test("A known-rejected prior Draft remains inspectable after activation and can 
   await page.evaluate(clickText("Inspect retained draft changes"));
   assert.equal(await page.evaluate("[...document.querySelectorAll('details[open]')].some(d=>d.textContent.includes('These draft changes were not applied')&&d.textContent.includes('Retained custom dates')&&d.textContent.includes('Rejected retained draft changes'))"), true);
   assert.equal(await page.evaluate("[...document.querySelectorAll('button')].some(b=>b.textContent.trim()==='Check original draft save')"), false);
+  const discardControls = await page.evaluate("[...document.querySelectorAll('button')].filter(button=>button.textContent.trim()==='Discard retained draft').map(button=>({disabled:button.disabled,connected:button.isConnected}))");
+  t.diagnostic(`Active retained Draft discard controls: ${JSON.stringify(discardControls)}`);
+  assert.deepEqual(discardControls, [{ disabled: false, connected: true }], "The active retained context has one actionable Discard control");
   await page.evaluate(clickText("Discard retained draft")); await page.wait("!document.body.innerText.includes('Inspect retained draft changes')");
   assert.equal(await page.evaluate("window.__competitionQA.drafts.read('competitions','retained-draft')"), null);
   await page.evaluate("window.__competitionQA.remountPanel('ACTIVE','retained-draft');true"); await page.wait("Boolean(document.querySelector('.competition__board'))");
@@ -940,6 +945,9 @@ test("A late rejected Draft save cannot recreate discarded changes or a before-u
   await page.evaluate("window.__competitionQA.today='2026-12-03';window.__competitionQA.remountPanel('ACTIVE','retained-draft');true"); await page.wait("document.body.innerText.includes('Check original draft save')&&!document.querySelector('form')");
   await page.evaluate(clickText("Check original draft save")); await page.wait("document.body.innerText.includes('Inspect retained draft changes')&&!document.body.innerText.includes('Check original draft save')");
   await page.evaluate(clickText("Inspect retained draft changes")); assert.equal(await page.evaluate("[...document.querySelectorAll('details[open]')].some(d=>d.textContent.includes('Rejected old Draft save'))"), true);
+  const discardControls = await page.evaluate("[...document.querySelectorAll('button')].filter(button=>button.textContent.trim()==='Discard retained draft').map(button=>({disabled:button.disabled,connected:button.isConnected}))");
+  t.diagnostic(`Active retained Draft discard controls: ${JSON.stringify(discardControls)}`);
+  assert.deepEqual(discardControls, [{ disabled: false, connected: true }], "The active retained context has one actionable Discard control");
   await page.evaluate(clickText("Discard retained draft")); await page.wait("!document.body.innerText.includes('Inspect retained draft changes')");
   assert.equal(await page.evaluate("window.__competitionQA.drafts.read('competitions','retained-draft')"), null);
   await page.evaluate("window.__competitionQA.finishCommandAck();true"); await page.evaluate("new Promise(resolve=>setTimeout(resolve,120))");

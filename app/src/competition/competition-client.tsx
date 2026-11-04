@@ -141,7 +141,9 @@ function CompetitionEditor({ snapshot, detail, seed, onConfirmed, onPending, onT
       const result = await mutateCompetition(command, Boolean(pending));
       const cleared = draft.clearSubmitted(revision);
       const reconciled = command.action === "SAVE_DRAFT" || command.action === "DELETE_DRAFT" ? draftRecovery.finish(command.commandId, revision, result) : true;
-      if (mounted.current && cleared && reconciled) onConfirmed(result.contestId, result.current);
+      // Draft deletion/save navigation owns its submitted revision. Other accepted
+      // actions retain the existing same-owner refresh while clearSubmitted preserves newer edits.
+      if (mounted.current && reconciled && (cleared || !isCompetitionDraftCommand(command))) onConfirmed(result.contestId, result.current);
     } catch (failure) {
       const error = failure instanceof Error ? failure : new Error(message(failure));
       setError(error);
@@ -347,10 +349,12 @@ function CompetitionManagementActions({ detail, onEdit, onConfirmed, onPending, 
   const definitionValue = (definitionDraft.conflict?.value as SetupDraft | undefined) ?? definitionDraft.value;
   const definitionPending = definitionRejected ? null : definitionValue.pending;
   const pending = cancelPending ?? scorePending ?? definitionPending;
-  useCompetitionDraftRecoveryOwner(pending?.action === "SAVE_DRAFT" ? detail.summary.id : null);
   const canDeactivate = detail.summary.state === "ACTIVE" || detail.summary.state === "UPCOMING";
   const retainedScoring = JSON.stringify(scoreValue.definition) !== JSON.stringify(detail.definition);
   const retainedDefinition = JSON.stringify(definitionValue.definition) !== JSON.stringify(detail.definition);
+  // This mounted inspector owns both pending and rejected definition drafts, so
+  // its local hook and recovery metadata are discarded together by one action.
+  useCompetitionDraftRecoveryOwner(pending?.action === "SAVE_DRAFT" || retainedDefinition ? detail.summary.id : null);
   useLeaveGuard(busy || Boolean(pending), retainedScoring || retainedDefinition);
   useEffect(() => { onPending(busy || Boolean(pending)); return () => onPending(false); }, [busy, pending, onPending]);
   useEffect(() => {
@@ -365,7 +369,7 @@ function CompetitionManagementActions({ detail, onEdit, onConfirmed, onPending, 
     try {
       const result = await mutateCompetition(command, replay), cleared = recovery.clearSubmitted(revision);
       const reconciled = command.action === "SAVE_DRAFT" ? draftRecovery.finish(command.commandId, revision, result) : true;
-      if (mounted.current && cleared && reconciled) onConfirmed(result.contestId, result.current);
+      if (mounted.current && reconciled && (cleared || command.action !== "SAVE_DRAFT")) onConfirmed(result.contestId, result.current);
     } catch (failure) {
       setError(failure instanceof Error ? failure : new Error(message(failure)));
       if (failure instanceof CompetitionApiError && failure.outcome === "KNOWN_REJECTION") {
