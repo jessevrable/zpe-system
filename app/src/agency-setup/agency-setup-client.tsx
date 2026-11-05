@@ -342,6 +342,7 @@ export function AgencySetupClient() {
   const guardInitialRef = useRef<HTMLButtonElement>(null);
   const editorTitleRef = useRef<HTMLHeadingElement>(null);
   const personDialogRef = useRef<HTMLDivElement>(null);
+  const personDialogBodyRef = useRef<HTMLDivElement>(null);
   const selectedUserRef = useRef<AgencySetupUser | null>(null);
 
   const selectedUser = useMemo(
@@ -1236,10 +1237,10 @@ export function AgencySetupClient() {
                 <div className={styles.personTabs} role="tablist" aria-label="Person details">
                   {(["PROFILE", "ACCESS", "GOALS"] as const).map((tab) =>
                     <button key={tab} type="button" role="tab" aria-selected={personTab === tab}
-                      onClick={() => setPersonTab(tab)}>{tab === "PROFILE" ? "Profile" : tab === "ACCESS" ? "Access" : "Goals"}</button>)}
+                      onClick={() => { setPersonTab(tab); personDialogBodyRef.current?.scrollTo({ top: 0 }); }}>{tab === "PROFILE" ? "Profile" : tab === "ACCESS" ? "Access" : "Goals"}</button>)}
                 </div>
 
-                <div className={styles.dialogBody}>
+                <div className={styles.dialogBody} ref={personDialogBodyRef}>
                 {removedUser ? (
                   <div className={styles.removedNotice} role="alert">
                     <strong>This user was removed from the latest People list.</strong>

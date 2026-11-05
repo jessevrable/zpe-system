@@ -1263,7 +1263,7 @@ test("direct-entry Back keeps later edits guarded", browserTestOptions, async (t
   await waitFor(evaluate, 'document.getElementById("add-name")?.value==="Direct Entry"', "direct-entry Add draft retained");
   assert.equal(await evaluate("location.pathname"), "/");
   assert.equal(await evaluate('document.getElementById("add-name").value'), "Direct Entry");
-  await evaluate('[...document.querySelectorAll("[role=dialog] button")].find(x=>x.textContent==="Stay").click();true');
+  await evaluate('[...document.querySelectorAll("[role=dialog] button")].find(x=>x.textContent==="Cancel").click();true');
   await waitFor(evaluate, 'Boolean([...document.querySelectorAll("[role=dialog] button")].find(x=>x.textContent==="Discard form"))', "direct-entry discard prompt");
   await evaluate('[...document.querySelectorAll("[role=dialog] button")].find(x=>x.textContent==="Discard form").click();true');
   await waitFor(evaluate, '!document.querySelector("[role=dialog]")', "direct-entry Add closure");
@@ -1367,7 +1367,7 @@ test("clearing an invalid Add draft cancels its pending Back action", browserTes
   await waitFor(evaluate, 'document.activeElement.id==="add-email"', "invalid Add focus before reset");
   assert.equal(await evaluate('document.activeElement.id'), "add-email");
   await setField(evaluate, "add-name", "");
-  await evaluate('[...document.querySelectorAll("[role=dialog] button")].find(x=>x.textContent==="Stay").click();true');
+  await evaluate('[...document.querySelectorAll("[role=dialog] button")].find(x=>x.textContent==="Cancel").click();true');
   await waitFor(evaluate, '!document.querySelector("[role=dialog]")', "cleared Add closure");
   assert.equal(await evaluate('Boolean(document.querySelector("[role=dialog]"))'), false);
   assert.equal(await evaluate('location.pathname'), "/agency-setup");
@@ -1546,6 +1546,12 @@ test("a current-month position save propagates to the People table and its refre
   await captureReview(cdp,"people-goals-1280x800.png");
   await cdp("Emulation.setDeviceMetricsOverride",{width:390,height:500,deviceScaleFactor:1,mobile:true});
   await captureReview(cdp,"people-goals-390x500.png");
+  await evaluate('document.querySelector(".dialogBody").scrollTop=document.querySelector(".dialogBody").scrollHeight;true');
+  await captureReview(cdp,"people-goals-390x500-scrolled.png");
+  await evaluate('[...document.querySelectorAll("[role=tab]")].find(e=>e.textContent==="Access").click()');
+  assert.equal(await evaluate('document.querySelector(".dialogBody").scrollTop'),0);
+  await cdp("Emulation.setDeviceMetricsOverride",{width:1280,height:800,deviceScaleFactor:1,mobile:false});
+  await captureReview(cdp,"people-access-1280x800.png");
   await evaluate('document.querySelector(".personDialog .dialogClose").click()');
   await waitFor(evaluate,'!document.querySelector(".personDialog")',"closed person");
   const position='document.querySelector(".peopleTableRow[role=row]:nth-child(2) [role=cell]:nth-child(3)")?.textContent';
