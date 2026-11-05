@@ -40,6 +40,7 @@ import {
   isAgencySetupAccessSetting,
   isAgencySetupRole,
   isCreateRequestId,
+  isIsoCalendarDate,
   mappingDocumentId,
   providerBindingDocumentId,
   reservationDocumentId,
@@ -772,7 +773,7 @@ class FirestoreAgencySetupService implements AgencySetupService {
             if (!(error instanceof AgencySetupError)) throw error;
           }
         }
-        if (hasRepParticipation(user) && (!exact || !safeRep?.hireDate ||
+        if (hasRepParticipation(user) && (!exact || !safeRep?.hireDate || !isIsoCalendarDate(safeRep.hireDate) ||
           (user.hireDate && user.hireDate !== safeRep.hireDate) ||
           safeRep.operationalStatus !== "OPERATIONAL" ||
           ![user.providerUid ? "ACTIVE" : "PENDING", "ACTIVE"].includes(safeRep.lifecycleStatus))) {
@@ -1715,7 +1716,7 @@ class FirestoreAgencySetupService implements AgencySetupService {
         }
         rep = parseRep(repSnapshot);
         if (rep.operationalStatus !== "OPERATIONAL") return "NOT_READY";
-        if ((user.role === "ADMIN" || user.role === "MANAGER") && !/^\d{4}-\d{2}-\d{2}$/.test(rep.hireDate)) return "NOT_READY";
+        if (!isIsoCalendarDate(rep.hireDate)) return "NOT_READY";
         if (rep.lifecycleStatus === "PENDING") {
           const expected = {
             authorizationId: activationAuthorizationId(user.id, user.setupVersion),

@@ -1,5 +1,5 @@
 import { hasRepParticipation, PERSONAL_REP_CAPABILITIES } from "../../auth/rep-participation";
-import { isCompatibleRoleTemplateVersion, roleHasPermissions } from "../agency-setup/domain";
+import { isCompatibleRoleTemplateVersion, isIsoCalendarDate, roleHasPermissions } from "../agency-setup/domain";
 
 export const OWN_REP_SCOPE = "OWN_REP" as const;
 
@@ -206,7 +206,7 @@ export async function resolveOperationalIdentity({
   if (rep.lifecycleStatus !== "ACTIVE") {
     return fail("INACTIVE_REP");
   }
-  if (!rep.hireDate || !/^\d{4}-\d{2}-\d{2}$/.test(rep.hireDate)) return fail("MISSING_REP");
+  if (!rep.hireDate || !isIsoCalendarDate(rep.hireDate)) return fail("MISSING_REP");
   if (user.hireDate && rep.hireDate && user.hireDate !== rep.hireDate) return fail("MISSING_REP");
 
   if (requiredCapabilities.some((capability) => !REP_CAPABILITIES.includes(capability))) {

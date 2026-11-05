@@ -463,7 +463,7 @@ export function validationIssuesForUser(user: AgencySetupUserRecord, rep?: Agenc
   else if (!GOOGLE_EMAIL_PATTERN.test(user.approvedEmail)) issues.push("Enter a valid Google email address.");
   if (user.role === "REP" && user.setupIssue !== "REP_SETUP_CONFLICT") {
     if (!rep?.displayName.trim()) issues.push("Rep display name is required for REP.");
-    if (!rep?.hireDate.trim()) issues.push("Hire date is required for REP.");
+    if (!rep?.hireDate || !isIsoCalendarDate(rep.hireDate)) issues.push("A valid hire date is required for REP.");
   }
   if (user.setupIssue === "GOOGLE_EMAIL_MISMATCH") issues.push("The signed-in verified Google account does not match the approved email.");
   else if (user.setupIssue === "GOOGLE_ACCOUNT_CONFLICT") issues.push("The Google account is already connected to another user.");
@@ -478,8 +478,10 @@ export function validationIssuesForUser(user: AgencySetupUserRecord, rep?: Agenc
 export function toAgencySetupUserDto(user: AgencySetupUserRecord, rep?: AgencySetupRepProfileRecord, repSetupIssue?: string, templateVersion?: 1 | 2): AgencySetupUserDto {
   if (user.repParticipationRecoveryRequired) repSetupIssue = "Personal Rep setup needs an identity review before participation can be enabled. Admin access remains available.";
   const trustedRep = rep?.agencyId === user.agencyId && rep.id === user.repId ? rep : undefined;
+  if (hasRepParticipation(user) && trustedRep && !isIsoCalendarDate(trustedRep.hireDate))
+    repSetupIssue = "Personal Rep access is unavailable. Enter a valid hire date on Profile.";
   const repIncomplete = user.role === "REP" && (
-    !user.repId || !user.mappingId || !trustedRep?.displayName.trim() || !trustedRep.hireDate.trim()
+    !user.repId || !user.mappingId || !trustedRep?.displayName.trim() || !isIsoCalendarDate(trustedRep.hireDate)
   );
   const normalizedUser: AgencySetupUserRecord = {
     ...user,
@@ -526,7 +528,7 @@ export function summarizeAgencySetupUsers(users: readonly AgencySetupUserDto[]):
     if (user.state === "INACTIVE") summary.inactiveUsers += 1;
     if (user.state === "SETUP_ISSUE") summary.setupIssues += 1;
     if (hasRepParticipation(user) && user.repProfile?.lifecycleStatus === "ACTIVE") summary.activeRepProfiles += 1;
-    if (hasRepParticipation(user) && (!user.repProfile || !user.repProfile.displayName || !user.repProfile.hireDate || user.repSetupIssue)) {
+    if (hasRepParticipation(user) && (!user.repProfile || !user.repProfile.displayName || !isIsoCalendarDate(user.repProfile.hireDate) || user.repSetupIssue)) {
       summary.missingRepSetup += 1;
     }
     return summary;
