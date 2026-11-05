@@ -2,7 +2,7 @@ DOC_ID: ZPE-BUILD-002
 DOC_TITLE: Build Target Routing Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 2.49
+VERSION: 2.51
 CREATED_DATE: 2026-05-20
 LAST_UPDATED: 2026-11-04
 LAST_APPROVED: PENDING
@@ -1436,6 +1436,27 @@ IMPLEMENTATION_EXECUTION_BLOCKERS:
 - Actual source drift, missing source authority, or failed validation stops the affected runtime slice.
 
 CANDIDATE_TARGET_ROUTE:
+TARGET_ID: PEOPLE_PROFILE_AND_MANAGER_OWN_REP_SOURCE_ALIGNMENT
+TARGET_STATE: DRAFT_SOURCE_ONLY
+TARGET_SUMMARY: B090 is a DRAFT, non-controlling People table/dialog, all-user hire-date, access/participation and Manager own-Rep source proposal. Its Goals facet reads current Position defaults and individual monthly Allstate item goal; the separate Goals owner controls the fixed daily-override cutoff. This route selects local source alignment only, not application execution.
+REQUIRED_SOURCE_READS:
+- 20-build-readiness/ZPE-BUILD-065_AGENCY_SETUP_PAGE_DEFINITION_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-077_AGENCY_SETUP_UNIFIED_USER_SETUP_AND_FIRST_SIGN_IN_IMPLEMENTATION_AUTHORIZATION_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-083_ADMIN_PERSONAL_REP_PARTICIPATION_AMENDMENT.md
+- 20-build-readiness/ZPE-BUILD-084_AGENCY_SETUP_RELIABLE_SETUP_AND_NO_HISTORY_DELETION_AMENDMENT.md
+- 20-build-readiness/ZPE-BUILD-087_AGENCY_SETUP_POSITIONS_GOALS_AND_STANDINGS_SOURCE_CANDIDATE.md
+- 10-domains/authorization/ZPE-AUTH-004_ROLE_TEMPLATE_CUSTOM_ROLE_PERMISSION_SCOPE_AND_DEPENDENCY_BOUNDARY_CONTRACT.md
+- 10-domains/identity/ZPE-IDENTITY-001_USER_AND_REP_MAPPING_BOUNDARY_CONTRACT.md
+- 10-domains/goals/ZPE-GOALS-001_GOALS_AND_TARGETS_BOUNDARY_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-090_PEOPLE_PROFILE_AND_MANAGER_REP_SCOPED_SOURCE_CANDIDATE.md as DRAFT review context
+- 20-build-readiness/ZPE-BUILD-089_GOALS_WHAT_IF_AND_AGENCY_SCORECARD_RETIREMENT_SOURCE_CANDIDATE.md as DRAFT owner of the shared private-planning and fixed daily-goal cutoff handoff
+OUTPUT_LIMIT: Source review and bounded implementation planning only. No runtime code, schema write, new permission, production migration, publication, merge or deployment is approved by this route.
+IMPLEMENTATION_EXECUTION_BLOCKERS:
+- Human adoption and merge of the reviewed B090 source and required routes must precede any separately invoked People runtime slice.
+- Adopt or jointly reconcile B089's private-planning and frozen daily-goal cutoff handoff with B090; bind the same concrete current-at-launch agency month in People and Goals before any separately authorized runtime activation.
+- Recheck current main, exact role/identity source, hire-date compatibility design and synthetic validation before a runtime proposal.
+
+CANDIDATE_TARGET_ROUTE:
 TARGET_ID: CUSTOM_COMPETITION_SETUP_ACTIVITY_STANDINGS_AND_RESULTS
 TARGET_STATE: CANDIDATE_TARGET
 TARGET_SUMMARY: B088 controls the competition workspace and its bounded never-activated Draft deletion, independent reusable templates and removable metrics, host-specific team/management tabs, sole-Active Current, Last week and shared all-finalized Results discovery. Preserve existing scoring, Active edits, Deactivate, captured goals, facts, private-detail access and immutable Results. Read the exact adopted revision; this route neither adopts local changes nor approves runtime execution or actual deletion.
@@ -1454,6 +1475,27 @@ IMPLEMENTATION_EXECUTION_BLOCKERS:
 - The exact B088 revision and this target route must be owner-reviewed and normally merged before its changed runtime slice begins; that source merge needs no second mechanical activation step.
 - Refresh exact main, owning source and validation evidence before any separately authorized runtime work.
 - Obtain a separate bounded runtime invocation; workflow success and this candidate route are not approval.
+
+CANDIDATE_TARGET_ROUTE:
+TARGET_ID: PRIVATE_GOALS_WHAT_IF_AND_AGENCY_SCORECARD_RETIREMENT
+TARGET_STATE: DRAFT_SOURCE_ONLY
+TARGET_SUMMARY: B089 proposes own-Rep private single-lever planning with complete-month historical baseline windows, a ten-positive-entered-date gate in the selected window, a through-yesterday actual cutoff, eligible capacity including today, household/premium eligibility and protected invalid metric pairs. It also proposes one frozen current-at-launch individual daily-override month and retirement of agency scorecard, actual-entry, projection, override-entry and target surfaces while retaining records and shared Rep, holiday, personal Home and competition functions. The concrete shared launch month must be recorded before runtime activation.
+REQUIRED_SOURCE_READS:
+- 20-build-readiness/ZPE-BUILD-089_GOALS_WHAT_IF_AND_AGENCY_SCORECARD_RETIREMENT_SOURCE_CANDIDATE.md as DRAFT only
+- 10-domains/goals/ZPE-GOALS-002_PLANNING_TARGET_AND_PROJECTION_SANDBOX_BOUNDARY_CONTRACT.md
+- 10-domains/goals/ZPE-GOALS-001_GOALS_AND_TARGETS_BOUNDARY_CONTRACT.md for the coordinated daily-override cutoff and historical agency goals
+- 10-domains/computation/ZPE-COMP-002_OPERATIONAL_FORMULA_AND_DERIVED_METRIC_CALCULATION_CONTRACT.md
+- 10-domains/activity/ZPE-ACTIVITY-006_ACTIVITY_BUSINESS_METRIC_CATALOG_CONTRACT.md with B085 entered-day semantics
+- 10-domains/time/ZPE-TIME-001_OPERATIONAL_CALENDAR_PERIOD_AND_WORKDAY_BOUNDARY_CONTRACT.md with B087 Rep availability
+- 20-build-readiness/ZPE-BUILD-059_GOALS_PAGE_DEFINITION_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-064_HOME_OPERATING_OVERVIEW_MODE_RESPONSIBILITY_BOUNDARY_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-065_AGENCY_SETUP_PAGE_DEFINITION_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-087_AGENCY_SETUP_POSITIONS_GOALS_AND_STANDINGS_SOURCE_CANDIDATE.md
+OUTPUT_LIMIT: Source review and implementation planning only. No runtime, persistence, migration, security-rule, production-data, publication, merge, or deployment authority.
+IMPLEMENTATION_EXECUTION_BLOCKERS:
+- Coordinate shared Goals resolution with concurrent People source work; bind one concrete current-at-launch agency month for both before any separately authorized runtime activation.
+- Human-review and adopt the exact B089 source revision through the normal source process; invoke each bounded runtime slice separately afterward.
+- Refresh current main and verify actual source and implementation contracts before any separately authorized runtime work.
 
 ---
 SECTION_ID: BUILD_TARGET_REQUIRED_READING_RULES

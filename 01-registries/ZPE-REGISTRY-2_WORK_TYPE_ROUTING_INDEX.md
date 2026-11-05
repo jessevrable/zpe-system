@@ -2,9 +2,9 @@ DOC_ID: ZPE-REGISTRY-2
 DOC_TITLE: Work Type Routing Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 1.8
+VERSION: 1.10
 CREATED_DATE: 2026-05-18
-LAST_UPDATED: 2026-10-27
+LAST_UPDATED: 2026-11-04
 LAST_APPROVED: PENDING
 OWNER: Zimmerman Performance Engine
 
@@ -297,6 +297,9 @@ MINIMUM_REQUIRED_READING:
 - target source document
 - applicable source family, domain index, or build-readiness index
 - 00-source-control/ZPE-004_SOURCE_CHANGE_CONTROL_DOCTRINE.md
+CONDITIONAL_REQUIRED_READING:
+- 20-build-readiness/ZPE-BUILD-089_GOALS_WHAT_IF_AND_AGENCY_SCORECARD_RETIREMENT_SOURCE_CANDIDATE.md only when reviewing the DRAFT Goals private-scenario, ten-entered-date, frozen daily-goal cutoff or agency retirement proposal. Read GOALS-001/002, COMP-002, B059/B064/B065/B087 and their input/authority owners first; B089 grants no current behavior or runtime authority.
+- 20-build-readiness/ZPE-BUILD-090_PEOPLE_PROFILE_AND_MANAGER_REP_SCOPED_SOURCE_CANDIDATE.md only when reviewing the DRAFT People table, person profile, hire date, access role, Manager own-Rep or Goals entry proposal. Read B065/B077/B083/B084/B087, AUTH-004 and GOALS-001 first; B090 has no current behavior or runtime authority.
 REQUIRED_ACTIONS:
 - classify change before editing
 - identify direct edit, scoped CHANGE, migration, or cleanup path
@@ -511,6 +514,8 @@ CONDITIONAL_REQUIRED_READING:
 - 20-build-readiness/ZPE-BUILD-077_AGENCY_SETUP_UNIFIED_USER_SETUP_AND_FIRST_SIGN_IN_IMPLEMENTATION_AUTHORIZATION_CONTRACT.md when Agency Setup unified user setup, ADMIN authority, verified first-sign-in linking, optional Rep Profile, unified save, deactivation, bootstrap, setup audit, or the B077 implementation target is affected.
 - 20-build-readiness/ZPE-BUILD-078_CURRENT_MAIN_CLOUD_RUN_CONTINUOUS_HOSTING_IMPLEMENTATION_AUTHORIZATION_CONTRACT.md when Cloud Run hosting, build identity and IAM, regional source transport, runtime service identity, ADC, Firebase authorized domains, hosted verification, continuous deployment, or CURRENT_MAIN_CLOUD_RUN_CONTINUOUS_HOSTING is affected.
 - 20-build-readiness/ZPE-BUILD-082_B078_RUNTIME_FIREBASE_AUTHENTICATION_IAM_SCOPE_AMENDMENT.md when planning the proposed runtime Firebase session IAM role; DRAFT review context only until a separate source decision.
+- 20-build-readiness/ZPE-BUILD-089_GOALS_WHAT_IF_AND_AGENCY_SCORECARD_RETIREMENT_SOURCE_CANDIDATE.md only for local Goals source alignment with B090's People handoff. It is DRAFT and selects no runtime target.
+- 20-build-readiness/ZPE-BUILD-090_PEOPLE_PROFILE_AND_MANAGER_REP_SCOPED_SOURCE_CANDIDATE.md only for local People source alignment alongside B065/B077/B083/B084/B087, AUTH-004 and GOALS-001. It is DRAFT and selects no runtime target.
 OPTIONAL_ORIENTATION_READ:
 - 20-build-readiness/ZPE-BUILD-003_SOURCE_DEFINITION_ROADMAP_HELPER_INDEX.md when the user asks about source-definition order, source gaps, or next-source-area orientation rather than runtime implementation planning.
 RESPONSE_RULE:
@@ -539,6 +544,8 @@ CONDITIONAL_REQUIRED_READING:
 - 20-build-readiness/ZPE-BUILD-085_ACTIVITY_ENTRY_SEMANTICS_AND_AUTOSAVE_AMENDMENT.md for zero-as-blank and autosave work, as an ACTIVE scoped amendment to ACTIVITY-001/003 and B073 once merged to main; read with TIME-001. This route grants no implementation, migration or production-write authority by itself.
 - 20-build-readiness/ZPE-BUILD-086_AGENCY_ADMIN_ACTIVITY_REVIEW_AND_AMENDMENT.md for ADMIN selected-rep Activity reads, existing-row amendment or bounded absent-day create, as an ACTIVE scoped amendment to AUTH-004, B062, B073 and B077 once its revised source is adopted and merged to main; read with AUTH-001/002, ACTIVITY-001/004/005, B083 and B085. This route grants no live cross-rep permission or implementation authority by itself; an otherwise eligible ADMIN create has no extra historical cutoff, and future dates remain blocked.
 - 20-build-readiness/ZPE-BUILD-087_AGENCY_SETUP_POSITIONS_GOALS_AND_STANDINGS_SOURCE_CANDIDATE.md for the bounded Setup/goals/actuals target and proposed Home/calendar extension. After separate source adoption and merge, invoke the compact read-only Home/Setup editor/People presentation/Activity visibility slice separately from durable per-Rep added-working-date intent for Rep projection counts. Read with B053/B059/B060/B061/B063/B064/B065/B077/B083/B085/B086, GOALS-001, TIME-001, AUTH-002/003/004, ACTIVITY-004/006, OUTPUT-003, TRUTH-001 and COMP-002. Preserve existing Rep numerator, elapsed-through-today policy and arithmetic; no numeric agency forecast, historical pyramid/OOO change, future Activity, Leaderboard feed, runtime merge, deployment or production-data authority follows.
+- 20-build-readiness/ZPE-BUILD-089_GOALS_WHAT_IF_AND_AGENCY_SCORECARD_RETIREMENT_SOURCE_CANDIDATE.md when reviewing proposed Goals private planning, shared daily-goal cutoff or agency retirement runtime work. B089 is DRAFT review context only; implementation remains blocked until source adoption and a separate bounded human invocation.
+- 20-build-readiness/ZPE-BUILD-090_PEOPLE_PROFILE_AND_MANAGER_REP_SCOPED_SOURCE_CANDIDATE.md when reviewing proposed People runtime work. B090 is DRAFT review context only; implementation remains blocked until source adoption, shared Goals handoff reconciliation and separate bounded human invocation.
 RESPONSE_RULE:
 Implementation execution requires explicit approval. Source approval and target routing alone are not implementation approval.
 

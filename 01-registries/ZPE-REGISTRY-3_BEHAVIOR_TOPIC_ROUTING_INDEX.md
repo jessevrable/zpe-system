@@ -2,9 +2,9 @@ DOC_ID: ZPE-REGISTRY-3
 DOC_TITLE: Behavior Topic Routing Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 1.19
+VERSION: 1.21
 CREATED_DATE: 2026-05-18
-LAST_UPDATED: 2026-10-29
+LAST_UPDATED: 2026-11-04
 LAST_APPROVED: PENDING
 OWNER: Zimmerman Performance Engine
 
@@ -564,6 +564,7 @@ READ_VERIFY_WITH:
 - 10-domains/identity/ZPE-IDENTITY-001_USER_AND_REP_MAPPING_BOUNDARY_CONTRACT.md
 - 10-domains/lifecycle/ZPE-LIFECYCLE-001_ROSTER_AND_REP_STATUS_BOUNDARY_CONTRACT.md
 - 10-domains/truth/ZPE-TRUTH-001_OPERATIONAL_TRUTH_AND_FRESHNESS_SEMANTICS_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-089_GOALS_WHAT_IF_AND_AGENCY_SCORECARD_RETIREMENT_SOURCE_CANDIDATE.md for DRAFT review of the fixed launch-month individual daily-override cutoff and agency-goal retirement; GOALS-001 stays controlling until adoption.
 ANSWER_LIMIT:
 Explain baseline goal, period goal, period override, role fallback, unresolved goal, intentionally zero-valued goal, and agency-goal independence separately. Do not define formulas or implementation mechanics.
 
@@ -614,6 +615,7 @@ READ_VERIFY_WITH:
 - 10-domains/computation/ZPE-COMP-001_DERIVED_STATE_AND_COMPUTATIONAL_AUTHORITY_TOPOLOGY_CONTRACT.md when computational authority topology is affected.
 - 10-domains/computation/ZPE-COMP-002_OPERATIONAL_FORMULA_AND_DERIVED_METRIC_CALCULATION_CONTRACT.md when projection, what-if, gap, surplus, or needed value semantics are affected.
 - 10-domains/outputs/ZPE-OUTPUT-001_ACTIVITY_SHARED_OUTPUT_CONSUMPTION_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-089_GOALS_WHAT_IF_AND_AGENCY_SCORECARD_RETIREMENT_SOURCE_CANDIDATE.md for DRAFT review of the ten-entered-date gate in the selected complete-month history window, today-inclusive planning capacity and agency surface retirement; do not treat as adopted behavior.
 ANSWER_LIMIT:
 Explain official goals separately from private planning targets and what-if scenario outputs. Do not treat planning targets as shared output, compensation input, or official goal truth.
 MIGRATION_NOTE:
@@ -692,7 +694,33 @@ READ_VERIFY_WITH:
 - 10-domains/time/ZPE-TIME-001_OPERATIONAL_CALENDAR_PERIOD_AND_WORKDAY_BOUNDARY_CONTRACT.md
 - 10-domains/truth/ZPE-TRUTH-001_OPERATIONAL_TRUTH_AND_FRESHNESS_SEMANTICS_CONTRACT.md
 - 10-domains/computation/ZPE-COMP-002_OPERATIONAL_FORMULA_AND_DERIVED_METRIC_CALCULATION_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-089_GOALS_WHAT_IF_AND_AGENCY_SCORECARD_RETIREMENT_SOURCE_CANDIDATE.md for DRAFT review of agency scorecard/target/override retirement and the coordinated daily-goal cutoff; B087 remains controlling until adoption.
 ANSWER_LIMIT: Read existing B087 Setup/goals/actuals rules and its proposed two-slice Home/calendar extension with B053/B061/B063/B064/B083/B085/B086, Time, Goals and authorization owners. Compact agency-only Home content does not activate Operating Overview or personal Rep access; the old display floor remains distinct. Durable added working dates are separate from Activity rows and affect only the adopted Rep projection counts. Source adoption and merge precede separate bounded runtime invocations; agency forecast numerator/cutoff, numeric agency projections, historical pyramid/OOO changes, Leaderboard and live authority remain excluded.
+
+BEHAVIOR_TOPIC_ROUTE:
+ROUTE_ID: BTR_PEOPLE_PROFILE_AND_MANAGER_OWN_REP_DRAFT
+QUESTION_PATTERNS:
+- how would the People table and Profile, Access and Goals dialog work
+- why are access role and position separate
+- how would hire date, pronouns, linked email and Rep participation appear
+- when would a Manager see only their own Rep surfaces
+- why would only monthly Allstate items be individually overridden
+WORK_TYPE_ROUTE:
+- WT_BEHAVIOR_QUESTION
+- WT_WORKFLOW_REVIEW
+- WT_SOURCE_DOCUMENT_MODIFICATION
+READ_CONTROLLING_SOURCE:
+- 20-build-readiness/ZPE-BUILD-065_AGENCY_SETUP_PAGE_DEFINITION_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-077_AGENCY_SETUP_UNIFIED_USER_SETUP_AND_FIRST_SIGN_IN_IMPLEMENTATION_AUTHORIZATION_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-083_ADMIN_PERSONAL_REP_PARTICIPATION_AMENDMENT.md
+- 20-build-readiness/ZPE-BUILD-084_AGENCY_SETUP_RELIABLE_SETUP_AND_NO_HISTORY_DELETION_AMENDMENT.md
+- 20-build-readiness/ZPE-BUILD-087_AGENCY_SETUP_POSITIONS_GOALS_AND_STANDINGS_SOURCE_CANDIDATE.md
+- 10-domains/authorization/ZPE-AUTH-004_ROLE_TEMPLATE_CUSTOM_ROLE_PERMISSION_SCOPE_AND_DEPENDENCY_BOUNDARY_CONTRACT.md
+- 10-domains/goals/ZPE-GOALS-001_GOALS_AND_TARGETS_BOUNDARY_CONTRACT.md
+READ_VERIFY_WITH:
+- 20-build-readiness/ZPE-BUILD-090_PEOPLE_PROFILE_AND_MANAGER_REP_SCOPED_SOURCE_CANDIDATE.md as DRAFT review context only
+- 20-build-readiness/ZPE-BUILD-089_GOALS_WHAT_IF_AND_AGENCY_SCORECARD_RETIREMENT_SOURCE_CANDIDATE.md as DRAFT owner of private planning and the frozen daily-goal cutoff consumed by B090
+ANSWER_LIMIT: The current owners still control. B090 proposes the People table/dialog, all-user hire-date representation and Manager conditional own-Rep context; it does not activate those changes. B089 owns the fixed current-at-launch daily-override cutoff and private saved-planning boundary. Do not infer Manager team powers, linked-account changes, runtime authority or a production data migration from this route.
 
 BEHAVIOR_TOPIC_ROUTE:
 ROUTE_ID: BTR_AGENCY_SETUP_RELIABILITY_AND_NO_HISTORY_DELETION_CANDIDATE

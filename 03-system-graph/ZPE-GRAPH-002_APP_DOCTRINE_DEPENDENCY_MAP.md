@@ -2,9 +2,9 @@ DOC_ID: ZPE-GRAPH-002
 DOC_TITLE: Application Doctrine Dependency Map
 DOC_TYPE: SYSTEM_GRAPH
 STATUS: ACTIVE
-VERSION: 2.88
+VERSION: 2.90
 CREATED_DATE: 2026-05-18
-LAST_UPDATED: 2026-10-29
+LAST_UPDATED: 2026-11-04
 LAST_APPROVED: PENDING
 OWNER: Zimmerman Performance Engine
 
@@ -295,6 +295,8 @@ RELATED_DOCS:
 - 10-domains/goals/ZPE-GOALS-000_GOALS_DOMAIN_SOURCE_INDEX.md
 - 10-domains/goals/ZPE-GOALS-001_GOALS_AND_TARGETS_BOUNDARY_CONTRACT.md
 - 10-domains/goals/ZPE-GOALS-002_PLANNING_TARGET_AND_PROJECTION_SANDBOX_BOUNDARY_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-089_GOALS_WHAT_IF_AND_AGENCY_SCORECARD_RETIREMENT_SOURCE_CANDIDATE.md
+- 20-build-readiness/ZPE-BUILD-090_PEOPLE_PROFILE_AND_MANAGER_REP_SCOPED_SOURCE_CANDIDATE.md
 
 SUPERSEDES:
 - SAME_DOC_ID_VERSION_2.75
@@ -1348,6 +1350,33 @@ ROUTE_DOC_ID: ZPE-BUILD-088
 CURRENT_PATH: 20-build-readiness/ZPE-BUILD-088_COMPETITION_SETUP_SCORING_AND_RESULTS_IMPLEMENTATION_SCOPE_AMENDMENT.md
 OWNS_ROUTING_FOR: ACTIVE scoped source for the approved custom competition first workflow after its activation merge. Competition owns entrants, contest configuration, live standings and finalized-result responsibility; COMP-002 supplies exact score-calculation ownership under B088's enumerated amendment; Goals supplies resolved official targets; Time supplies unchanged agency date primitives; Activity supplies accepted facts/corrections/history; AUTH-004 supplies existing competition vocabulary. B088 controls only its declared handoffs and leaves unlisted scope unchanged.
 ACTIVE_SOURCE_BOUNDARY: Read B088 with B066/B073/B085/B086/B087 and the current Identity, Lifecycle, Truth and Output owners. The unchanged enrolled-Rep retention and positive-goal Pyramid policies are adopted through the approved activation merge; no second source-promotion step is implied. A separate bounded runtime invocation remains required. This discovery route grants no live permission, schema, production write or deployment authority.
+
+BUILD_ROUTE:
+ROUTE_DOC_ID: ZPE-BUILD-089
+CURRENT_PATH: 20-build-readiness/ZPE-BUILD-089_GOALS_WHAT_IF_AND_AGENCY_SCORECARD_RETIREMENT_SOURCE_CANDIDATE.md
+OWNS_ROUTING_FOR: DRAFT candidate for private Goals scenario inputs, baseline coverage and a ten-positive-entered-date gate in the selected history window, a coordinated fixed-month individual daily-override cutoff, plus agency scorecard, override-entry and target surface retirement. GOALS-002 supplies planning boundary; GOALS-001/B087 supply goal resolution and history; COMP-002 supplies formulas; Activity/B085 supply accepted facts and entered-day meaning; Time/B087 supply eligible capacity; B059/B064/B065/B087 own affected screens; Auth and Output owners retain access and state authority.
+DRAFT_SOURCE_BOUNDARY: This route exposes a local candidate for review only. It neither supersedes active owners nor authorizes runtime, schema, permission, production-data, publication, merge, or deployment work. Shared Rep goals, personal Home, holidays and competition remain discoverable and preserved.
+
+BUILD_ROUTE:
+ROUTE_DOC_ID: ZPE-BUILD-090
+CURRENT_PATH: 20-build-readiness/ZPE-BUILD-090_PEOPLE_PROFILE_AND_MANAGER_REP_SCOPED_SOURCE_CANDIDATE.md
+OWNS_ROUTING_FOR: DRAFT, non-controlling People table/dialog, all-user hire-date compatibility and conditional Manager own-Rep source proposal. Read existing B065/B077/B083/B084/B087, AUTH-004, IDENTITY-001 and GOALS-001 first. The B089 Goals branch owns the fixed launch-month daily-goal resolution change; B090 owns only its People display and edit handoff. No runtime, new permission, live account, bulk migration, publication, merge or deployment authority follows from this route.
+
+DEPENDENCY_ROUTE:
+ROUTE_ID: PEOPLE_PROFILE_AND_MANAGER_OWN_REP_DRAFT_READ_ORDER
+READ_FIRST:
+- 20-build-readiness/ZPE-BUILD-065_AGENCY_SETUP_PAGE_DEFINITION_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-077_AGENCY_SETUP_UNIFIED_USER_SETUP_AND_FIRST_SIGN_IN_IMPLEMENTATION_AUTHORIZATION_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-083_ADMIN_PERSONAL_REP_PARTICIPATION_AMENDMENT.md
+- 20-build-readiness/ZPE-BUILD-084_AGENCY_SETUP_RELIABLE_SETUP_AND_NO_HISTORY_DELETION_AMENDMENT.md
+- 20-build-readiness/ZPE-BUILD-087_AGENCY_SETUP_POSITIONS_GOALS_AND_STANDINGS_SOURCE_CANDIDATE.md
+- 10-domains/authorization/ZPE-AUTH-004_ROLE_TEMPLATE_CUSTOM_ROLE_PERMISSION_SCOPE_AND_DEPENDENCY_BOUNDARY_CONTRACT.md
+- 10-domains/identity/ZPE-IDENTITY-001_USER_AND_REP_MAPPING_BOUNDARY_CONTRACT.md
+- 10-domains/goals/ZPE-GOALS-001_GOALS_AND_TARGETS_BOUNDARY_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-089_GOALS_WHAT_IF_AND_AGENCY_SCORECARD_RETIREMENT_SOURCE_CANDIDATE.md as DRAFT owner of the shared People Goals handoff
+READ_NEXT:
+- 20-build-readiness/ZPE-BUILD-090_PEOPLE_PROFILE_AND_MANAGER_REP_SCOPED_SOURCE_CANDIDATE.md as DRAFT review context
+DESCRIPTION: B090 proposes presentation, person-date and optional Manager own-Rep changes across the existing owner boundaries. It consumes B089's one frozen daily-goal cutoff and private-planning scope without creating duplicate current goal resolution or persistence authority. Both remain DRAFT until separately adopted; this dependency route grants no runtime or live-data authority.
 
 ---
 

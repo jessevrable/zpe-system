@@ -2,9 +2,9 @@ DOC_ID: ZPE-REGISTRY-1
 DOC_TITLE: Repository Source Index
 DOC_TYPE: REGISTRY
 STATUS: ACTIVE
-VERSION: 5.55
+VERSION: 5.57
 CREATED_DATE: 2026-05-18
-LAST_UPDATED: 2026-10-29
+LAST_UPDATED: 2026-11-04
 LAST_APPROVED: PENDING
 OWNER: Zimmerman Performance Engine
 
@@ -1076,6 +1076,41 @@ READ_NEXT:
 - 20-build-readiness/ZPE-BUILD-087_AGENCY_SETUP_POSITIONS_GOALS_AND_STANDINGS_SOURCE_CANDIDATE.md
 CONTROLS_SUMMARY: Read B087 for its existing Setup/goals/actuals boundaries and proposed Home/calendar extension. After separate source adoption and merge, invoke two bounded runtime slices separately: compact read-only agency results near Home's top, Setup-only actuals editing, shared People presentation and holiday/weekend Activity visibility; then durable per-Rep added-working-date intent for Rep projection counts. Read with B053/B061/B063/B064/B083/B085/B086 and the Time, Goals and authorization owners. Earlier standard ADMIN compatibility, official Goals and shared own-goal rules remain; historical decisions do not adopt this extension.
 DOES_NOT_CONTROL_SUMMARY: B087 does not change unlisted owners, activate Home Operating Overview, invent numeric agency forecasts, change historical pyramid weights or OOO, infer working-date selections from Activity history, implement Competition/Leaderboard, or authorize runtime merge, deployment or production data.
+
+SOURCE_FAMILY_ROUTE:
+ROUTE_ID: GOALS_WHAT_IF_AND_AGENCY_SCORECARD_RETIREMENT_DRAFT
+ROUTING_FAMILY: BUILD_READINESS
+MIGRATION_STATUS: CREATED_DRAFT_CANDIDATE
+CURRENT_PATHS:
+- 20-build-readiness/ZPE-BUILD-089_GOALS_WHAT_IF_AND_AGENCY_SCORECARD_RETIREMENT_SOURCE_CANDIDATE.md
+READ_FIRST:
+- 10-domains/goals/ZPE-GOALS-002_PLANNING_TARGET_AND_PROJECTION_SANDBOX_BOUNDARY_CONTRACT.md
+- 10-domains/computation/ZPE-COMP-002_OPERATIONAL_FORMULA_AND_DERIVED_METRIC_CALCULATION_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-087_AGENCY_SETUP_POSITIONS_GOALS_AND_STANDINGS_SOURCE_CANDIDATE.md
+READ_NEXT:
+- 20-build-readiness/ZPE-BUILD-089_GOALS_WHAT_IF_AND_AGENCY_SCORECARD_RETIREMENT_SOURCE_CANDIDATE.md
+CONTROLS_SUMMARY: B089 is a DRAFT scoped change proposal for private Goals scenarios, a ten-positive-entered-date gate in the selected history window, a coordinated fixed-month individual daily-override cutoff, and agency scorecard, override-entry and target surface retirement. Read its declared owners for context; existing active source remains controlling until separate adoption.
+DOES_NOT_CONTROL_SUMMARY: This draft grants no runtime work, schema, permission, publication, merge, deployment, production data change, historical deletion, or retirement of shared Rep, holiday, personal Home, and competition functions.
+
+SOURCE_FAMILY_ROUTE:
+ROUTE_ID: PEOPLE_PROFILE_AND_MANAGER_OWN_REP_DRAFT_CANDIDATE
+ROUTING_FAMILY: BUILD_READINESS
+MIGRATION_STATUS: DRAFT_NON_CONTROLLING_REVIEW_CONTEXT
+CURRENT_PATHS:
+- 20-build-readiness/ZPE-BUILD-090_PEOPLE_PROFILE_AND_MANAGER_REP_SCOPED_SOURCE_CANDIDATE.md
+READ_FIRST:
+- 20-build-readiness/ZPE-BUILD-065_AGENCY_SETUP_PAGE_DEFINITION_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-077_AGENCY_SETUP_UNIFIED_USER_SETUP_AND_FIRST_SIGN_IN_IMPLEMENTATION_AUTHORIZATION_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-083_ADMIN_PERSONAL_REP_PARTICIPATION_AMENDMENT.md
+- 20-build-readiness/ZPE-BUILD-084_AGENCY_SETUP_RELIABLE_SETUP_AND_NO_HISTORY_DELETION_AMENDMENT.md
+- 20-build-readiness/ZPE-BUILD-087_AGENCY_SETUP_POSITIONS_GOALS_AND_STANDINGS_SOURCE_CANDIDATE.md
+- 10-domains/authorization/ZPE-AUTH-004_ROLE_TEMPLATE_CUSTOM_ROLE_PERMISSION_SCOPE_AND_DEPENDENCY_BOUNDARY_CONTRACT.md
+- 10-domains/goals/ZPE-GOALS-001_GOALS_AND_TARGETS_BOUNDARY_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-089_GOALS_WHAT_IF_AND_AGENCY_SCORECARD_RETIREMENT_SOURCE_CANDIDATE.md for the DRAFT shared Goals cutoff and private-planning handoff
+READ_NEXT:
+- 20-build-readiness/ZPE-BUILD-090_PEOPLE_PROFILE_AND_MANAGER_REP_SCOPED_SOURCE_CANDIDATE.md
+CONTROLS_SUMMARY: No current truth. B090 is a local DRAFT proposal for People table/dialog presentation and Manager own-Rep eligibility. Read it with the owning sources above and B089 for the shared Goals handoff before any source adoption.
+DOES_NOT_CONTROL_SUMMARY: B090 does not activate Manager team authority, linked-email replacement, individual daily-goal resolution, agency scorecards, runtime work, live data, PR publication, merge or deployment.
 
 ---
 
