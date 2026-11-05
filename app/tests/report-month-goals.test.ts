@@ -177,6 +177,7 @@ function serviceFixture(repAgency = current.agencyId) {
       "../../august-mvp-shell/activity/agency-calendar": { getAgencyCalendarDate },
       "../firebase/admin": { getFirebaseAdminFirestore: () => { throw new Error("No production Firestore"); } },
       "./goals-release": { goalsLaunchMonth: () => null },
+      "./deletion-guard": { DELETED_REP_IDS: "synthetic-deleted-reps" },
       "../competition/journal": { appendCompetitionJournal: () => {
         assert.fail("Reading official goals must not write a competition journal event.");
       } },

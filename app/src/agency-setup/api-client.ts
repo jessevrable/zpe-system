@@ -7,6 +7,10 @@ import type {
 } from "./types";
 import { hasRepParticipation } from "../auth/rep-participation";
 import { isAccessOnlyDeactivation } from "./form-feedback";
+import type { PersonGoalsSaveInput } from "../server/agency-setup/domain";
+import type { PersonGoalsSaveState } from "../server/agency-setup/person-goals-save";
+
+export type PersonSaveResult = { user: AgencySetupUser; personGoals?: PersonGoalsSaveState; saveSuperseded?: boolean };
 
 const AGENCY_SETUP_ENDPOINT = "/api/agency-setup";
 
@@ -56,6 +60,10 @@ const ERROR_MESSAGES: Record<string, string> = {
   SETUP_NEEDS_ATTENTION: "Setup needs attention before access can become active.",
   REQUEST_NOT_ALLOWED: "This request could not be completed.",
   AGENCY_SETUP_UNAVAILABLE: "Agency Setup is temporarily unavailable. Try again.",
+  GOALS_INVALID: "Review the position and Allstate Items goal.",
+  GOALS_CHANGED: "Goals changed elsewhere. Review the latest goals before saving.",
+  GOALS_MONTH_CHANGED: "The agency month changed. Review the goal timing before saving.",
+  GOALS_REP_INELIGIBLE: "Keep Rep participation and access enabled to save these goals, or discard the goal changes.",
 };
 
 async function readJson(response: Response): Promise<unknown> {
@@ -124,9 +132,18 @@ export async function createAgencyUser(input: CreateUserInput): Promise<AgencySe
 }
 
 export async function saveAgencyUser(input: SaveUserInput, saved: EditableUser | null = null, requestId: string = crypto.randomUUID(), reconcileHireDate = false): Promise<AgencySetupUser> {
+  return (await saveUserRequest(input, saved, requestId, reconcileHireDate)).user;
+}
+export async function saveAgencyPerson(input: SaveUserInput, saved: EditableUser, requestId: string,
+  reconcileHireDate: boolean, personGoals?: PersonGoalsSaveInput): Promise<PersonSaveResult> {
+  return saveUserRequest(input, saved, requestId, reconcileHireDate, { saveMode: "PERSON_DIALOG", ...(personGoals ? { personGoals } : {}) });
+}
+async function saveUserRequest(input: SaveUserInput, saved: EditableUser | null, requestId: string,
+  reconcileHireDate: boolean, extra: object = {}): Promise<PersonSaveResult> {
   const body = await request<unknown>({
     method: "PATCH",
     body: JSON.stringify({
+      ...extra,
       userId: input.id,
       setupVersion: input.setupVersion,
       requestId,
@@ -148,5 +165,5 @@ export async function saveAgencyUser(input: SaveUserInput, saved: EditableUser |
           : undefined,
     }),
   });
-  return unwrapUser(body);
+  return { ...(body as PersonSaveResult), user: unwrapUser(body) };
 }

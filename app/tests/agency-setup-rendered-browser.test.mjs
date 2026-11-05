@@ -83,6 +83,9 @@ window.fetch = async (input,init={}) => {
   window.__qa.requests.push({method,body:init.body});
   const json = (body,status) => new Response(JSON.stringify(body),{status,headers:{"content-type":"application/json"}});
   if(method==="GET" && String(input)==="/api/agency-setup") return json(payload,200);
+  if(method==="GET" && String(input).startsWith("/api/agency-performance")) return json({ok:true,
+    positions:[{id:"executive-account-manager",name:"Executive Account Manager",version:0,history:[{effectiveMonth:"0000-01",value:{monthlyItems:40,daily:{calls:250,policyQuotes:5,soldPolicies:2,talkMinutes:180}}}]}],
+    assignments:{},repGoals:{},calendar:{month:"2026-10",today:"2026-10-23"},editorAccess:{positions:true,targets:true,holidays:true,reports:true},holidays:[]},200);
   if(method==="PATCH") {
     const input=JSON.parse(init.body);
     window.__qa.patchAttempts++;
@@ -178,13 +181,44 @@ window.fetch=async(input,init={})=>{
   }
   const performanceView=String(input).startsWith("/api/agency-performance")
     ?new URL(String(input),location.origin).searchParams.get("view"):null;
-  if(String(input)==="/api/agency-setup"&&method==="GET") return json({users:[{id:"qa-rep-user",setupVersion:1,
+  const person=window.__qa.person||(window.__qa.person={id:"qa-rep-user",setupVersion:1,
     displayName:"Sample Rep",approvedGoogleEmail:"rep@example.com",role:"REP",repParticipation:true,
     hireDate:"2025-01-01",accessSetting:"READY_FOR_FIRST_SIGN_IN",state:"ACTIVE",
-    provider:{linked:true,status:"LINKED"},repProfile:{id:"rep-qa",displayName:"Sample Rep",
-      hireDate:"2025-01-01",lifecycleStatus:"ACTIVE"},validationIssues:[]}],roles:[],
+    provider:{linked:true,status:"LINKED"},repProfile:{id:"rep-qa",displayName:"Sample Rep",hireDate:"2025-01-01",lifecycleStatus:"ACTIVE"},validationIssues:[]});
+  if(String(input)==="/api/agency-setup"&&method==="GET") return json({users:[person],roles:[],
     adminTemplateUpgrade:{fromVersion:1,toVersion:2,grants:[]},
     summary:{activeUsers:1,awaitingFirstSignIn:0,inactiveUsers:0,setupIssues:0,activeRepProfiles:1,missingRepSetup:0}},200);
+  if(String(input)==="/api/agency-setup"&&method==="PATCH"){
+    const command=JSON.parse(init.body), data=window.__qa.performance, repId=person.repProfile.id;
+    if(window.__qa.postMode==="pending") await new Promise(resolve=>{window.__qa.finishPerformancePost=resolve;});
+    if(window.__qa.postMode==="fail") return json({ok:false,reason:"AGENCY_SETUP_UNAVAILABLE"},503);
+    if(window.__qa.postMode==="conflict") return json({ok:false,reason:"GOALS_CHANGED"},409);
+    const receipts=window.__qa.receipts||(window.__qa.receipts={});
+    if(receipts[command.requestId]) return json(receipts[command.requestId],200);
+    const goals=command.personGoals;
+    if(goals && ((data.assignments[repId]?.version||0)!==goals.expectedAssignmentVersion ||
+      (data.repGoals[repId]?.version||0)!==goals.expectedGoalVersion)) return json({ok:false,reason:"GOALS_CHANGED"},409);
+    const profileChanged=command.displayName!==person.displayName||command.accessSetting!==person.accessSetting||
+      command.role!==person.role||command.repProfile?.displayName!==person.repProfile.displayName;
+    if(profileChanged) Object.assign(person,{displayName:command.displayName,accessSetting:command.accessSetting,
+      role:command.role,setupVersion:person.setupVersion+1,repProfile:{...person.repProfile,...command.repProfile}});
+    if(goals?.position) {
+      const old=data.assignments[repId]||{version:0,history:[]};
+      data.assignments[repId]={version:old.version+1,history:[...old.history.filter(e=>e.effectiveMonth!==data.calendar.month),
+        {effectiveMonth:data.calendar.month,value:goals.position.positionId}]};
+    }
+    if(goals?.monthly){
+      const old=data.repGoals[repId]||{version:0,history:[]};
+      data.repGoals[repId]={version:old.version+1,history:[...old.history.filter(e=>e.effectiveMonth!==goals.monthly.effectiveMonth),
+        {effectiveMonth:goals.monthly.effectiveMonth,value:{monthlyItems:goals.monthly.monthlyItems,daily:null}}]};
+    }
+    const result={ok:true,user:person,...(goals?{personGoals:{repId,agencyMonth:data.calendar.month,positions:data.positions,
+      assignment:data.assignments[repId]||null,individual:data.repGoals[repId]||null}}:{})};
+    receipts[command.requestId]=JSON.parse(JSON.stringify(result));
+    if(location.search.includes("persist=1")) sessionStorage.setItem("qa-performance",JSON.stringify(data));
+    if(window.__qa.loseSaveReply){window.__qa.loseSaveReply=false;return json({ok:false,reason:"AGENCY_SETUP_UNAVAILABLE"},503);}
+    return json(result,200);
+  }
   if(performanceView==="report"&&method==="GET"){
     const stream=new URL(String(input),location.origin).searchParams.get("stream");
     const result=()=>json({ok:true,report:{stream,submissionDay:"2026-09-15",coverageDate:"2026-09-14",
@@ -1178,12 +1212,12 @@ test("rendered Agency Setup validation, Back guard, Save retry, and mobile dialo
   assert.equal(guarded.path, "/agency-setup");
   assert.equal(guarded.guard, "unsaved-user-title");
   assert.ok(guarded.paths.every((path) => path === "/agency-setup"));
-  await evaluate('[...document.querySelectorAll("[role=dialog][aria-labelledby=unsaved-user-title] button")].find(x=>x.textContent==="Cancel").click();true');
+  await evaluate('[...document.querySelectorAll("[role=dialog][aria-labelledby=unsaved-user-title] button")].find(x=>x.textContent==="Stay").click();true');
   await evaluate('[...document.querySelectorAll("[aria-labelledby=selected-user-title] button")].find(x=>x.textContent==="Save changes").click();true');
   await waitFor(evaluate, 'document.querySelector("[aria-labelledby=selected-user-title] [role=alert]")?.textContent.includes("retry the same request")', "unconfirmed Save retry feedback");
   assert.equal(await evaluate('document.getElementById("setup-name").value'), "Edited Admin");
   assert.equal(await evaluate('window.__qa.requests.filter(x=>x.method==="PATCH").length'), 1);
-  await evaluate('[...document.querySelectorAll("[aria-labelledby=selected-user-title] button")].find(x=>x.textContent==="Save changes").click();true');
+  await evaluate('[...document.querySelectorAll("[aria-labelledby=selected-user-title] button")].find(x=>x.textContent==="Retry confirmation").click();true');
   await waitFor(evaluate, 'Boolean(document.querySelector(".successToast"))', "confirmed Save feedback");
   const saved = await evaluate('({value:document.getElementById("setup-name").value,success:document.querySelector(".successToast")?.innerText,ids:window.__qa.requests.filter(x=>x.method==="PATCH").map(x=>JSON.parse(x.body).requestId)})');
   assert.equal(saved.value, "Edited Admin");
@@ -1229,7 +1263,7 @@ test("direct-entry Back keeps later edits guarded", browserTestOptions, async (t
   await waitFor(evaluate, 'document.getElementById("add-name")?.value==="Direct Entry"', "direct-entry Add draft retained");
   assert.equal(await evaluate("location.pathname"), "/");
   assert.equal(await evaluate('document.getElementById("add-name").value'), "Direct Entry");
-  await evaluate('[...document.querySelectorAll("[role=dialog] button")].find(x=>x.textContent==="Cancel").click();true');
+  await evaluate('[...document.querySelectorAll("[role=dialog] button")].find(x=>x.textContent==="Stay").click();true');
   await waitFor(evaluate, 'Boolean([...document.querySelectorAll("[role=dialog] button")].find(x=>x.textContent==="Discard form"))', "direct-entry discard prompt");
   await evaluate('[...document.querySelectorAll("[role=dialog] button")].find(x=>x.textContent==="Discard form").click();true');
   await waitFor(evaluate, '!document.querySelector("[role=dialog]")', "direct-entry Add closure");
@@ -1333,7 +1367,7 @@ test("clearing an invalid Add draft cancels its pending Back action", browserTes
   await waitFor(evaluate, 'document.activeElement.id==="add-email"', "invalid Add focus before reset");
   assert.equal(await evaluate('document.activeElement.id'), "add-email");
   await setField(evaluate, "add-name", "");
-  await evaluate('[...document.querySelectorAll("[role=dialog] button")].find(x=>x.textContent==="Cancel").click();true');
+  await evaluate('[...document.querySelectorAll("[role=dialog] button")].find(x=>x.textContent==="Stay").click();true');
   await waitFor(evaluate, '!document.querySelector("[role=dialog]")', "cleared Add closure");
   assert.equal(await evaluate('Boolean(document.querySelector("[role=dialog]"))'), false);
   assert.equal(await evaluate('location.pathname'), "/agency-setup");
@@ -1372,65 +1406,40 @@ test("confirmed sidebar navigation leaves one Setup Back stop", browserTestOptio
   assert.equal(await evaluate('location.pathname'), "/before");
 });
 
-test("People table and person dialog preserve saved eligibility, focus and unsaved edits", browserTestOptions, async (t) => {
-  if (!browserPath || typeof WebSocket === "undefined") return t.skip("Requires local Edge/Chrome and Node WebSocket support.");
-  const { cdp, evaluate } = await launch(await getFixture(), "/agency-setup?direct=1", t);
-  assert.deepEqual(await evaluate('[...document.querySelectorAll("[role=columnheader]")].map(el=>el.textContent)'),
-    ["Name", "Access role", "Position", "Status", "Rep", "Email"]);
-  await evaluate('document.querySelectorAll(".userRow")[1].focus();document.querySelectorAll(".userRow")[1].click();true');
-  await waitFor(evaluate, 'document.getElementById("selected-user-title")?.textContent==="Sample Manager"', "person dialog");
-  assert.equal(await evaluate('document.activeElement.id'), "selected-user-title");
-  await evaluate('[...document.querySelectorAll("[role=tab]")].find(el=>el.textContent==="Goals").click();true');
-  assert.equal(await evaluate('document.querySelector("[role=dialog]")?.innerText.includes("To set goals, please make this user a rep")'), true);
-  await evaluate('[...document.querySelectorAll("[role=tab]")].find(el=>el.textContent==="Profile").click();true');
-  await evaluate('document.getElementById("setup-rep-participation").click();true');
-  await evaluate('[...document.querySelectorAll("[role=tab]")].find(el=>el.textContent==="Goals").click();true');
-  await waitFor(evaluate, 'document.getElementById("unsaved-user-title")!==null', "unsaved change guard");
-  await evaluate('[...document.querySelectorAll("[aria-labelledby=unsaved-user-title] button")].find(el=>el.textContent==="Cancel").click();true');
-  assert.equal(await evaluate('document.querySelector("[role=tab][aria-selected=true]")?.textContent'), "Profile");
-  await cdp("Emulation.setDeviceMetricsOverride", { width: 390, height: 740, deviceScaleFactor: 1, mobile: true });
-  assert.equal(await evaluate('document.querySelector("[aria-labelledby=selected-user-title]").getBoundingClientRect().right<=document.documentElement.clientWidth'), true);
-  await evaluate('[...document.querySelectorAll("[role=tab]")].find(el=>el.textContent==="Goals").click();true');
-  await evaluate('[...document.querySelectorAll("[aria-labelledby=unsaved-user-title] button")].find(el=>el.textContent==="Discard changes").click();true');
-  await waitFor(evaluate, 'document.querySelector("[role=tab][aria-selected=true]")?.textContent==="Goals"', "discarded draft navigation");
-  assert.equal(await evaluate('document.querySelector("[role=dialog]")?.innerText.includes("To set goals, please make this user a rep")'), true);
-  await key(cdp, "Escape", "Escape", 27);
-  await waitFor(evaluate, '!document.getElementById("selected-user-title")', "person dialog closes");
-  await waitFor(evaluate, 'document.activeElement.classList.contains("userRow")', "table focus returns");
-});
-
-test("People Goals tab offers Save, Discard and Stay across failed and confirmed goal writes", browserTestOptions, async (t) => {
-  if (!browserPath || typeof WebSocket === "undefined") return t.skip("Requires local Edge/Chrome and Node WebSocket support.");
-  const { evaluate } = await launch(await getPerformanceFixture(), "/?view=people-goals", t,
-    'document.querySelectorAll(".userRow").length===1');
-  await evaluate('document.querySelector(".userRow").focus();document.querySelector(".userRow").click();true');
-  await evaluate('[...document.querySelectorAll("[role=tab]")].find(el=>el.textContent==="Goals").click();true');
-  await waitFor(evaluate, 'document.querySelector("form[data-person-goal] input")!==null', "goal editor loads");
-  await setSelectorValue(evaluate, "form[data-person-goal] input", "60");
-  await waitFor(evaluate, 'document.querySelector("form[data-person-goal]")?.dataset.performanceDirty==="true"', "goal draft");
-  await evaluate('[...document.querySelectorAll("[role=tab]")].find(el=>el.textContent==="Profile").click();true');
-  await waitFor(evaluate, 'document.getElementById("unsaved-goals-title")!==null', "goal departure choices");
-  assert.deepEqual(await evaluate('[...document.querySelectorAll("[aria-labelledby=unsaved-goals-title] button")].map(el=>el.textContent)'),
-    ["Save changes", "Discard changes", "Stay"]);
-  await evaluate('[...document.querySelectorAll("[aria-labelledby=unsaved-goals-title] button")].find(el=>el.textContent==="Stay").click();true');
-  assert.equal(await evaluate('document.querySelector("[role=tab][aria-selected=true]")?.textContent'), "Goals");
-  await evaluate('[...document.querySelectorAll("[role=tab]")].find(el=>el.textContent==="Profile").click();true');
-  await evaluate('[...document.querySelectorAll("[aria-labelledby=unsaved-goals-title] button")].find(el=>el.textContent==="Save changes").click();true');
-  await waitFor(evaluate, '!document.getElementById("unsaved-goals-title")', "failed goal write retains editor");
-  assert.equal(await evaluate('document.querySelector("form[data-person-goal] input")?.value'), "60");
-  assert.equal(await evaluate('document.querySelector("[role=tab][aria-selected=true]")?.textContent'), "Goals");
-  await evaluate('window.__qa.postMode="success";true');
-  await evaluate('[...document.querySelectorAll("[role=tab]")].find(el=>el.textContent==="Profile").click();true');
-  await evaluate('[...document.querySelectorAll("[aria-labelledby=unsaved-goals-title] button")].find(el=>el.textContent==="Save changes").click();true');
-  await waitFor(evaluate, 'document.querySelector("[role=tab][aria-selected=true]")?.textContent==="Profile"', "confirmed goal write continues");
-  assert.equal(await evaluate('window.__qa.performance.repGoals["rep-qa"]?.history[0]?.value.monthlyItems'), 60);
-  await evaluate('[...document.querySelectorAll("[role=tab]")].find(el=>el.textContent==="Goals").click();true');
-  await waitFor(evaluate, 'document.querySelector("form[data-person-goal] input")?.value==="60"', "saved goal appears");
-  await setSelectorValue(evaluate, "form[data-person-goal] input", "70");
-  await evaluate('[...document.querySelectorAll("[role=tab]")].find(el=>el.textContent==="Profile").click();true');
-  await evaluate('[...document.querySelectorAll("[aria-labelledby=unsaved-goals-title] button")].find(el=>el.textContent==="Discard changes").click();true');
-  await waitFor(evaluate, 'document.querySelector("[role=tab][aria-selected=true]")?.textContent==="Profile"', "discarded goal draft continues");
-  assert.equal(await evaluate('window.__qa.performance.repGoals["rep-qa"]?.history[0]?.value.monthlyItems'), 60);
+test("People tabs keep one draft and close offers Save Discard and Stay", browserTestOptions, async(t)=>{
+  const {cdp,evaluate}=await launch(await getPerformanceFixture(),"/?view=people-goals",t,'!!document.querySelector(".userRow")');
+  await evaluate('document.querySelector(".userRow").click()');
+  await setSelectorValue(evaluate,"#setup-name","Updated Rep");
+  await evaluate('[...document.querySelectorAll("[role=tab]")].find(e=>e.textContent==="Goals").click()');
+  await waitFor(evaluate,'!!document.querySelector("select[aria-label=Position]")',"unified goal editor");
+  await setSelectorValue(evaluate,'select[aria-label=Position]',"executive-account-manager");
+  await setSelectorValue(evaluate,'.goalOverride input',"60");
+  await evaluate('[...document.querySelectorAll("[role=tab]")].find(e=>e.textContent==="Access").click()');
+  assert.equal(await evaluate('!!document.querySelector(".guardDialog")'),false);
+  await evaluate('document.querySelector(".personDialog .dialogClose").click()');
+  await waitFor(evaluate,'!!document.getElementById("unsaved-user-title")',"whole popup guard");
+  assert.deepEqual(await evaluate('[...document.querySelectorAll(".guardDialog button")].map(e=>e.textContent)'),["Save changes","Discard changes","Stay"]);
+  await evaluate('[...document.querySelectorAll(".guardDialog button")].find(e=>e.textContent==="Stay").click()');
+  await evaluate('[...document.querySelectorAll("[role=tab]")].find(e=>e.textContent==="Goals").click()');
+  assert.equal(await evaluate('document.querySelector(".goalOverride input").value'),"60");
+  await evaluate('window.__qa.postMode="success";document.querySelector(".personFooter .primaryButton").click()');
+  await waitFor(evaluate,'!!document.querySelector(".successToast")',"atomic save confirmation");
+  const commands=await evaluate('window.__qa.requests.filter(r=>r.method==="PATCH").map(r=>JSON.parse(r.body))');
+  assert.equal(commands.length,1);assert.equal(commands[0].saveMode,"PERSON_DIALOG");
+  assert.equal(commands[0].displayName,"Updated Rep");assert.equal(commands[0].personGoals.position.positionId,"executive-account-manager");
+  assert.equal(commands[0].personGoals.monthly.monthlyItems,60);
+  assert.equal(await evaluate('window.__qa.requests.some(r=>r.method==="POST")'),false);
+  await evaluate('document.querySelector(".personDialog .dialogClose").click()');
+  await waitFor(evaluate,'!document.querySelector(".personDialog")',"clean popup close");
+  await evaluate('document.querySelector(".userRow").click()');
+  await evaluate('[...document.querySelectorAll("[role=tab]")].find(e=>e.textContent==="Goals").click()');
+  await waitFor(evaluate,'document.querySelector(".goalOverride input")?.value==="60"',"saved goal reopens");
+  await setSelectorValue(evaluate,'.goalOverride input',"70");
+  await key(cdp,"Escape","Escape",27);
+  await waitFor(evaluate,'!!document.querySelector(".guardDialog")',"escape guard");
+  await evaluate('[...document.querySelectorAll(".guardDialog button")].find(e=>e.textContent==="Discard changes").click()');
+  await waitFor(evaluate,'!document.querySelector(".personDialog")',"discard closes");
+  assert.equal(await evaluate('window.__qa.performance.repGoals["rep-qa"].history[0].value.monthlyItems'),60);
 });
 
 test("private Goals scenario stays locked for short history, saves one assumption and resets to official baseline", browserTestOptions, async (t) => {
@@ -1524,23 +1533,27 @@ test("person header and actions stay visible around scrolled fields at desktop n
 });
 
 test("a current-month position save propagates to the People table and its refreshed read", browserTestOptions, async(t)=>{
-  const {cdp,evaluate}=await launch(await getPerformanceFixture(),"/?view=people-goals&persist=1",t,'!!document.querySelector(".peopleTableRow button")');
-  await evaluate('document.querySelector(".peopleTableRow button").click()');
-  await evaluate('[...document.querySelectorAll("[role=tab]")].find(el=>el.textContent==="Goals").click()');
-  await waitFor(evaluate,'!!document.querySelector("form[data-person-position] select")',"position editor");
-  await setSelectorValue(evaluate,'.personDialog .card > .actions select',"2026-10");
-  await setSelectorValue(evaluate,'form[data-person-position] select',"executive-account-manager");
-  await evaluate('window.__qa.postMode="success";document.querySelector("form[data-person-position] button[type=submit]").click()');
-  await waitFor(evaluate,'document.querySelector("form[data-person-position]")?.dataset.performanceDirty==="false"',"confirmed assignment");
+  const {cdp,evaluate}=await launch(await getPerformanceFixture(),"/?view=people-goals&persist=1",t,'!!document.querySelector(".userRow")');
+  await evaluate('document.querySelector(".userRow").click()');
+  await evaluate('[...document.querySelectorAll("[role=tab]")].find(e=>e.textContent==="Goals").click()');
+  await waitFor(evaluate,'!!document.querySelector("select[aria-label=Position]")',"position editor");
+  await setSelectorValue(evaluate,'select[aria-label=Position]',"executive-account-manager");
+  await setSelectorValue(evaluate,'.goalOverride select',"2026-11");
+  await setSelectorValue(evaluate,'.goalOverride input',"0");
+  await evaluate('window.__qa.postMode="success";document.querySelector(".personFooter .primaryButton").click()');
+  await waitFor(evaluate,'!!document.querySelector(".successToast")',"confirmed assignment");
+  await cdp("Emulation.setDeviceMetricsOverride",{width:1280,height:800,deviceScaleFactor:1,mobile:false});
+  await captureReview(cdp,"people-goals-1280x800.png");
+  await cdp("Emulation.setDeviceMetricsOverride",{width:390,height:500,deviceScaleFactor:1,mobile:true});
+  await captureReview(cdp,"people-goals-390x500.png");
   await evaluate('document.querySelector(".personDialog .dialogClose").click()');
   await waitFor(evaluate,'!document.querySelector(".personDialog")',"closed person");
   const position='document.querySelector(".peopleTableRow[role=row]:nth-child(2) [role=cell]:nth-child(3)")?.textContent';
-  await waitFor(evaluate,`${position}==="Executive Account Manager"`,"table current-month position");
-  const command=await evaluate('JSON.parse(window.__qa.requests.find(r=>r.method==="POST").body)');
-  assert.equal(command.effectiveMonth,"2026-10");
-  await cdp("Page.reload");
-  await waitFor(evaluate,`${position}==="Executive Account Manager"`,"refreshed table position");
-  assert.equal(command.repId,"rep-qa");
+  await waitFor(evaluate,position+'==="Executive Account Manager"',"table position");
+  const command=await evaluate('JSON.parse(window.__qa.requests.find(r=>r.method==="PATCH").body)');
+  assert.equal(command.personGoals.agencyMonth,"2026-10");assert.equal(command.personGoals.monthly.effectiveMonth,"2026-11");
+  assert.equal(await evaluate('window.__qa.performance.assignments["rep-qa"].history[0].effectiveMonth'),"2026-10");
+  await cdp("Page.reload");await waitFor(evaluate,position+'==="Executive Account Manager"',"refreshed table position");
 });
 
 test("Goals tabs agree with the visible view through rapid repeated history and keyboard switches", browserTestOptions, async(t)=>{
@@ -1648,10 +1661,73 @@ test("clicking outside a person uses its existing unsaved guard and closes a cle
   await outside();
   await waitFor(evaluate,'!!document.getElementById("unsaved-user-title")',"popup departure guard");
   assert.equal(await evaluate('document.getElementById("setup-name").value'),"Keep this draft");
-  await evaluate('[...document.querySelectorAll("button")].find(el=>el.textContent==="Cancel").click()');
+  await evaluate('[...document.querySelectorAll("button")].find(el=>el.textContent==="Stay").click()');
   await waitFor(evaluate,'!document.getElementById("unsaved-user-title")',"stay in popup");
   await evaluate('[...document.querySelectorAll(".personFooter button")].find(el=>el.textContent==="Discard").click()');
   await outside();
   await waitFor(evaluate,'!document.querySelector(".personDialog")',"clean popup closes outside");
   assert.equal(await evaluate('window.__qa.requests.some(r=>r.method==="PATCH")'),false);
+});
+
+
+test("B091 lost combined-save reply retries the same intent and preserves newer profile edits",browserTestOptions,async(t)=>{
+  const {evaluate}=await launch(await getPerformanceFixture(),"/?view=people-goals",t,'!!document.querySelector(".userRow")');
+  await evaluate('document.querySelector(".userRow").click()');
+  await evaluate('[...document.querySelectorAll("[role=tab]")].find(e=>e.textContent==="Goals").click()');
+  await waitFor(evaluate,'!!document.querySelector(".goalOverride input")',"goals");
+  await setSelectorValue(evaluate,'.goalOverride input',"60");
+  await evaluate('window.__qa.postMode="success";window.__qa.loseSaveReply=true;document.querySelector(".personFooter .primaryButton").click()');
+  await waitFor(evaluate,'document.querySelector(".personFooter .primaryButton")?.textContent==="Retry confirmation"',"uncertain receipt");
+  assert.equal(await evaluate('window.__qa.performance.repGoals["rep-qa"].version'),1);
+  await evaluate('[...document.querySelectorAll("[role=tab]")].find(e=>e.textContent==="Profile").click()');
+  await setSelectorValue(evaluate,'#setup-name',"Newer edit");
+  await evaluate('document.querySelector(".personFooter .primaryButton").click()');
+  await waitFor(evaluate,'document.querySelector(".saveNotice")?.textContent.includes("Edits made during Save")',"old intent confirmed; new draft retained");
+  assert.equal(await evaluate('document.querySelector("#setup-name").value'),"Newer edit");
+  const first=await evaluate('window.__qa.requests.filter(r=>r.method==="PATCH").map(r=>JSON.parse(r.body))');
+  assert.equal(first.length,2);assert.deepEqual(first[0],first[1]);
+  assert.equal(await evaluate('window.__qa.performance.repGoals["rep-qa"].version'),1);
+  await evaluate('document.querySelector(".personFooter .primaryButton").click()');
+  await waitFor(evaluate,'window.__qa.person.displayName==="Newer edit"',"new edits save separately");
+  const all=await evaluate('window.__qa.requests.filter(r=>r.method==="PATCH").map(r=>JSON.parse(r.body))');
+  assert.notEqual(all[2].requestId,all[0].requestId);assert.equal(all[2].personGoals,undefined);
+});
+
+test("B091 server goal conflict preserves the full popup until explicit review",browserTestOptions,async(t)=>{
+  const {evaluate}=await launch(await getPerformanceFixture(),"/?view=people-goals",t,'!!document.querySelector(".userRow")');
+  await evaluate('document.querySelector(".userRow").click()');
+  await setSelectorValue(evaluate,'#setup-name',"Reviewed name");
+  await evaluate('[...document.querySelectorAll("[role=tab]")].find(e=>e.textContent==="Goals").click()');
+  await waitFor(evaluate,'!!document.querySelector(".goalOverride input")',"goals");
+  await setSelectorValue(evaluate,'.goalOverride input',"60");
+  await evaluate('window.__qa.performance.repGoals["rep-qa"]={version:1,history:[{effectiveMonth:"2026-10",value:{monthlyItems:75,daily:null}}]};window.__qa.postMode="conflict";document.querySelector(".personFooter .primaryButton").click()');
+  await waitFor(evaluate,'!!document.querySelector(".conflictPanel")',"latest goal review");
+  assert.equal(await evaluate('window.__qa.person.displayName'),"Sample Rep");
+  assert.equal(await evaluate('document.querySelector(".goalOverride input").value'),"60");
+  await evaluate('[...document.querySelectorAll(".conflictPanel button")].find(e=>e.textContent==="Keep my edits to review").click();window.__qa.postMode="success"');
+  await evaluate('document.querySelector(".personFooter .primaryButton").click()');
+  await waitFor(evaluate,'window.__qa.person.displayName==="Reviewed name"&&window.__qa.performance.repGoals["rep-qa"].version===2',"reviewed atomic save");
+  const command=await evaluate('JSON.parse(window.__qa.requests.filter(r=>r.method==="PATCH").at(-1).body)');
+  assert.equal(command.personGoals.expectedGoalVersion,1);
+});
+
+test("B091 newly checked Rep profile permits provisional Goals without granting access",browserTestOptions,async(t)=>{
+  const {evaluate}=await launch(await getFixture(),"/agency-setup?direct=1",t);
+  await evaluate('document.querySelector(".userRow").click()');
+  await evaluate('[...document.querySelectorAll("[role=tab]")].find(e=>e.textContent==="Goals").click()');
+  await waitFor(evaluate,'document.querySelector(".personDialog")?.innerText.includes("To set goals, please make this user a rep")',"non-Rep prompt");
+  await evaluate('[...document.querySelectorAll("[role=tab]")].find(e=>e.textContent==="Profile").click()');
+  await evaluate('document.getElementById("setup-rep-participation").click()');
+  await setSelectorValue(evaluate,'#setup-rep-name',"Admin production");
+  await evaluate('[...document.querySelectorAll("[role=tab]")].find(e=>e.textContent==="Goals").click()');
+  await waitFor(evaluate,'!!document.querySelector("select[aria-label=Position]")',"staged goal editor");
+  await setSelectorValue(evaluate,'select[aria-label=Position]',"executive-account-manager");
+  assert.equal(await evaluate('window.__qa.hasPersonalRep'),false);
+  assert.equal(await evaluate('window.__qa.requests.filter(r=>r.method==="PATCH").length'),0);
+  await evaluate('[...document.querySelectorAll("[role=tab]")].find(e=>e.textContent==="Profile").click()');
+  await waitFor(evaluate,'!!document.getElementById("setup-rep-participation")',"profile tab renders");
+  await evaluate('document.getElementById("setup-rep-participation").click()');
+  await evaluate('document.querySelector(".personFooter .primaryButton").click()');
+  await waitFor(evaluate,'document.querySelector(".saveError")?.textContent.includes("Keep Rep participation")',"dirty goals prevent accidental participation removal");
+  assert.equal(await evaluate('window.__qa.requests.filter(r=>r.method==="PATCH").length'),0);
 });

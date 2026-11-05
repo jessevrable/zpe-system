@@ -28,6 +28,7 @@ import { createRoot } from "react-dom/client";
 import { AppAccessBoundary } from "./src/auth/app-access-boundary";
 import { PerformanceDraftProvider } from "./src/auth/performance-drafts";
 import { AugustMvpSurfacePage } from "./src/august-mvp-shell/app-frame";
+import { AgencySetupClient } from "./src/agency-setup/agency-setup-client";
 import { SurfaceBrand, SurfaceNavigation } from "./src/august-mvp-shell/shell-navigation";
 import { usePathname } from "next/navigation";
 import { useOwnOfficialGoal } from "./src/official-goals";
@@ -184,6 +185,15 @@ window.fetch=async(input,init={})=>{
     if(qa.adminStatsMode==="pending")return new Promise(finish=>qa.pendingAdminStats.push({repId,month,finish:()=>finish(json(result))}));
     return json(result);
   }
+  if(url==="/api/agency-setup"&&method==="PATCH"){
+    const c=JSON.parse(init.body);(qa.popupCommands||(qa.popupCommands=[])).push(c);
+    if(qa.session.context.role!=="ADMIN")return json({reason:"ADMIN_ACCESS_REQUIRED"},403);
+    const user=setup().users.find(u=>u.id===c.userId),repId=user?.repProfile?.id,g=c.personGoals;
+    if(!repId)return json({reason:"USER_NOT_FOUND"},404);
+    if(g?.position){const old=qa.assignments[repId]||{version:0,history:[]};qa.assignments[repId]={version:old.version+1,history:upsertDated(old.history,g.agencyMonth,g.position.positionId)};}
+    if(g?.monthly){const old=qa.repGoals[repId]||{version:0,history:[]};qa.repGoals[repId]={version:old.version+1,history:upsertDated(old.history,g.monthly.effectiveMonth,{monthlyItems:g.monthly.monthlyItems,daily:null})};}
+    return json({ok:true,user,personGoals:{repId,agencyMonth:actuals().month,positions:qa.positions,assignment:qa.assignments[repId]||null,individual:qa.repGoals[repId]||null}});
+  }
   if(url==="/api/agency-setup"&&method==="GET")return json(setup());
   if(url==="/api/august-mvp/activity-truth"&&method==="GET")return qa.activityMode==="fail"
     ?json({ok:false,protectedReason:"READ_FAILURE",detail:"Synthetic Activity unavailable"},503)
@@ -249,7 +259,7 @@ function Probe(){const goal=useOwnOfficialGoal();return <output hidden data-goal
   kind:goal.state.kind,scope:goal.state.kind==="available"?goal.state.scope:null,target:goal.goal?.targetValue,
   daily:goal.dailyGoals.map(g=>({metric:g.metric,target:g.targetValue}))})}</output>;}
 function Routes(){const pathname=usePathname();return <><Probe />{pathname.startsWith("/agency-setup")
-  ?<main><header className="august-topbar"><SurfaceBrand/><SurfaceNavigation activeId="agencySetup"/></header><h1>Synthetic Setup landing</h1></main>
+  ?query.get("realPeople")==="1"?<AgencySetupClient/>:<main><header className="august-topbar"><SurfaceBrand/><SurfaceNavigation activeId="agencySetup"/></header><h1>Synthetic Setup landing</h1></main>
   :<AugustMvpSurfacePage surfaceId={pathname==="/activity"?"activity":pathname==="/goals"?"goals":pathname==="/rep-stats"?"repStats":"home"}/>}</>;}
 createRoot(document.getElementById("root")).render(<PerformanceDraftProvider><AppAccessBoundary><Routes/></AppAccessBoundary></PerformanceDraftProvider>);
 `;
@@ -1038,4 +1048,30 @@ test("confirmed monthly goal and Position assignment reach the shared Goals Home
   assert.equal(stats["Official goal"],"60");
   assert.equal(stats.Attainment,"20.0%");
   assert.equal(await evaluate('window.__qa.commands.length'),2);
+});
+
+
+test("B091 popup Save reaches real shared Goals Home Activity and Stats readers", browserOptions, async(t)=>{
+  const {evaluate}=await launch("/agency-setup?role=ADMIN&personal=1&realPeople=1",t);
+  await waitFor(evaluate,'!!document.querySelector(".userRow")',"People list");
+  await click(evaluate,'.userRow');
+  await clickText(evaluate,"Goals");
+  await waitFor(evaluate,'!!document.querySelector("select[aria-label=Position]")',"popup Goals");
+  await setField(evaluate,'select[aria-label=Position]',"executive-account-manager");
+  await setField(evaluate,'.goalOverride input',"60");
+  await click(evaluate,'.personFooter .primaryButton');
+  await waitFor(evaluate,`window.__qa.popupCommands?.length===1&&${probe}.target===60&&${probe}.daily.some(g=>g.metric==="CALLS"&&g.target===250)`,"popup invalidates actual shared provider");
+  await click(evaluate,'.personDialog .dialogClose');
+  await waitFor(evaluate,'!document.querySelector(".personDialog")',"clean close");
+  await evaluate('window.__qa.navigate("/goals?goalsView=personal");true');
+  await waitFor(evaluate,'document.querySelector("#goals-view-personal .goals-context-strip")?.innerText.includes("60 SAI")',"Goals confirmed popup override");
+  await click(evaluate,'a[data-nav-item="home"]');
+  await waitFor(evaluate,`${homeMetrics}.Target==="60"&&document.querySelector(".home-execution-metrics")?.innerText.includes("250")`,"Home monthly and daily propagation");
+  await click(evaluate,'a[data-nav-item="activity"]');
+  await waitFor(evaluate,'!!document.querySelector(".activity-month-table")',"Activity still connected and available");
+  await click(evaluate,'a[data-nav-item="repStats"]');
+  await waitFor(evaluate,'document.querySelector("[data-monthly-benchmark]")?.innerText.includes("60")',"Stats updated goal");
+  assert.equal(await evaluate('window.__qa.popupCommands.length'),1);
+  assert.equal(await evaluate('window.__qa.commands.length'),0);
+  assert.deepEqual(await evaluate('window.__qaRuntimeErrors'),[]);
 });

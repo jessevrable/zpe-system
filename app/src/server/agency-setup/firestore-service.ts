@@ -2,6 +2,8 @@ import "server-only";
 import { appendCompetitionJournal } from "../competition/journal";
 import { createHash } from "node:crypto";
 import { hasRepParticipation } from "../../auth/rep-participation";
+import { PersonGoalsSaveError, preparePersonGoalsSave, readPersonGoalsSaveState, validPersonGoalsInput, type PersonGoalsSaveState } from "./person-goals-save";
+import { agencyMonth, performancePositionsVersion } from "./performance-domain";
 
 import {
   FieldValue,
@@ -114,6 +116,8 @@ export class AgencySetupError extends Error {
   }
 }
 
+export type AgencySetupSaveResult = AgencySetupUserDto & { personGoals?: PersonGoalsSaveState; saveSuperseded?: boolean };
+
 export interface AgencySetupService {
   resolveActor(providerUid: string): Promise<AgencySetupActor>;
   list(actor: AgencySetupActor): Promise<{
@@ -123,7 +127,7 @@ export interface AgencySetupService {
     users: AgencySetupUserDto[];
   }>;
   create(actor: AgencySetupActor, input: AgencySetupCreateInput): Promise<AgencySetupUserDto>;
-  save(actor: AgencySetupActor, input: AgencySetupSaveInput): Promise<AgencySetupUserDto>;
+  save(actor: AgencySetupActor, input: AgencySetupSaveInput): Promise<AgencySetupSaveResult>;
   /** Deprecated command: authenticated historical receipts or a write-free current-state response. */
   upgradeAdminTemplate(actor: AgencySetupActor, input: AdminTemplateUpgradeInput): Promise<{
     changed: boolean; setupVersion: number; templateVersion: 1 | 2; userId: string;
@@ -429,7 +433,7 @@ function createRequestFingerprint(input: AgencySetupCreateInput): string {
 }
 
 function saveRequestFingerprint(input: AgencySetupSaveInput): string {
-  return createHash("sha256").update(JSON.stringify({
+  const profile = createHash("sha256").update(JSON.stringify({
     accessSetting: input.accessSetting,
     approvedGoogleEmail: canonicalizeApprovedEmail(input.approvedGoogleEmail),
     displayName: input.displayName.trim(),
@@ -445,6 +449,14 @@ function saveRequestFingerprint(input: AgencySetupSaveInput): string {
     setupVersion: input.setupVersion,
     userId: input.userId,
   })).digest("hex");
+  if (input.saveMode !== "PERSON_DIALOG") return profile;
+  const goals = input.personGoals;
+  return createHash("sha256").update(JSON.stringify({ profile, protocol: 2, goals: goals ? {
+    agencyMonth: goals.agencyMonth, expectedAssignmentVersion: goals.expectedAssignmentVersion,
+    expectedGoalVersion: goals.expectedGoalVersion, expectedPositionsVersion: goals.expectedPositionsVersion,
+    ...(goals.position ? { positionId: goals.position.positionId } : {}),
+    ...(goals.monthly ? { monthlyMonth: goals.monthly.effectiveMonth, monthlyItems: goals.monthly.monthlyItems } : {}),
+  } : null })).digest("hex");
 }
 
 async function replayUserDto(
@@ -612,7 +624,7 @@ export function setAudit(
 }
 
 class FirestoreAgencySetupService implements AgencySetupService {
-  constructor(private readonly firestore: Firestore) {}
+  constructor(private readonly firestore: Firestore, private readonly clock: () => Date = () => new Date()) {}
 
   async resolveActor(providerUid: string): Promise<AgencySetupActor> {
     const resolution = await resolveBaseOperationalIdentity({
@@ -1009,7 +1021,11 @@ class FirestoreAgencySetupService implements AgencySetupService {
     });
   }
 
-  async save(actor: AgencySetupActor, input: AgencySetupSaveInput): Promise<AgencySetupUserDto> {
+  async save(actor: AgencySetupActor, input: AgencySetupSaveInput): Promise<AgencySetupSaveResult> {
+    const composite = input.saveMode === "PERSON_DIALOG";
+    if ((input.saveMode !== undefined && !composite) || (input.personGoals && (!composite || !validPersonGoalsInput(input.personGoals)))) {
+      throw new AgencySetupError("VALIDATION_FAILED");
+    }
     // A pure access deactivation may be the only safe action when Rep setup is damaged.
     // Its exact scope is checked against the current record inside the transaction.
     const errors = validateSaveInput(input, { skipRepProfile: input.accessSetting === "INACTIVE" });
@@ -1024,16 +1040,18 @@ class FirestoreAgencySetupService implements AgencySetupService {
     const targetRef = this.firestore.collection(AGENCY_SETUP_COLLECTIONS.users).doc(input.userId);
 
     return this.firestore.runTransaction(async (transaction) => {
-      await assertActorInTransaction(transaction, this.firestore, actor, SAVE_PERMISSIONS);
+      const authorize = (permissions: readonly AgencySetupPermission[]) => assertActorInTransaction(transaction, this.firestore, actor, permissions);
+      await authorize(composite ? ["VIEW_AGENCY_SETUP"] : SAVE_PERMISSIONS);
+      const transactionDate = this.clock();
       const existingRequest = await transaction.get(requestRef);
       if (existingRequest.exists) {
         const marker = existingRequest.data();
         if (marker?.agencyId !== actor.agencyId || marker.actorUserId !== actor.userId ||
           marker.userId !== input.userId || marker.baseVersion !== input.setupVersion ||
-          marker.fingerprint !== requestFingerprint || marker.fingerprintVersion !== 1) {
+          marker.fingerprint !== requestFingerprint || marker.fingerprintVersion !== (composite ? 2 : 1)) {
           throw new AgencySetupError("SAVE_REQUEST_CONFLICT");
         }
-        if (!Number.isInteger(marker.resultVersion) || marker.resultVersion !== input.setupVersion + 1) {
+        if (!Number.isInteger(marker.resultVersion) || marker.resultVersion !== input.setupVersion + (composite && marker.profileChanged === false ? 0 : 1)) {
           throw new AgencySetupError("SETUP_INTEGRITY_CONFLICT");
         }
         if (marker.removedAt) throw new AgencySetupError("SAVE_ALREADY_REMOVED");
@@ -1042,8 +1060,21 @@ class FirestoreAgencySetupService implements AgencySetupService {
         const replayUser = parseUser(replaySnapshot);
         if (replayUser.agencyId !== actor.agencyId) throw new AgencySetupError("SETUP_INTEGRITY_CONFLICT");
         if (replayUser.setupVersion < marker.resultVersion) throw new AgencySetupError("SETUP_INTEGRITY_CONFLICT");
-        if (replayUser.setupVersion > marker.resultVersion) throw new AgencySetupError("VERSION_CONFLICT");
-        return replayUserDto(transaction, this.firestore, replaySnapshot, actor.agencyId);
+        if (!composite && replayUser.setupVersion > marker.resultVersion) throw new AgencySetupError("VERSION_CONFLICT");
+        if (composite && marker.profileChanged) await authorize(SAVE_PERMISSIONS);
+        const projection = await replayUserDto(transaction, this.firestore, replaySnapshot, actor.agencyId);
+        if (composite && input.personGoals) {
+          await authorize([
+            ...(marker.positionChanged ? ["VIEW_REP_PROFILE" as const, "ASSIGN_PERFORMANCE_POSITION_TO_REP" as const] : []),
+            ...(marker.monthlyChanged ? ["VIEW_REP_OFFICIAL_GOALS" as const, "EDIT_OFFICIAL_REP_GOALS" as const] : [])]);
+          if (typeof marker.repId !== "string") throw new AgencySetupError("SETUP_INTEGRITY_CONFLICT");
+          const personGoals = await readPersonGoalsSaveState(transaction, this.firestore, actor, marker.repId, transactionDate);
+          const saveSuperseded = replayUser.setupVersion !== marker.resultVersion || projection.repProfile?.id !== marker.repId ||
+            (personGoals.assignment?.version ?? 0) !== marker.assignmentVersion || (personGoals.individual?.version ?? 0) !== marker.goalVersion ||
+            performancePositionsVersion(personGoals.positions) !== marker.positionsVersion;
+          return { ...projection, personGoals, saveSuperseded };
+        }
+        return { ...projection, ...(composite ? { saveSuperseded: replayUser.setupVersion !== marker.resultVersion } : {}) };
       }
       const targetSnapshot = await transaction.get(targetRef);
       const current = parseUser(targetSnapshot);
@@ -1182,6 +1213,8 @@ class FirestoreAgencySetupService implements AgencySetupService {
 
       const nextVersion = current.setupVersion + 1;
       if (accessOnlyDeactivation) {
+        if (input.personGoals) throw new PersonGoalsSaveError("GOALS_REP_INELIGIBLE");
+        if (composite) await authorize(SAVE_PERMISSIONS);
         const currentProjection = await replayUserDto(transaction, this.firestore, targetSnapshot, actor.agencyId);
         const now = Timestamp.now();
         transaction.update(targetRef, {
@@ -1204,7 +1237,8 @@ class FirestoreAgencySetupService implements AgencySetupService {
           baseVersion: input.setupVersion,
           createdAt: now,
           fingerprint: requestFingerprint,
-          fingerprintVersion: 1,
+          fingerprintVersion: composite ? 2 : 1,
+          ...(composite ? { profileChanged: true } : {}),
           resultVersion: nextVersion,
           userId: current.id,
         });
@@ -1289,6 +1323,36 @@ class FirestoreAgencySetupService implements AgencySetupService {
         };
       }
 
+      const profileChanged = !composite || current.draft || Boolean(current.setupIssue) ||
+        input.accessSetting !== current.accessSetting || email !== current.approvedEmail || input.displayName.trim() !== current.displayName ||
+        input.role !== current.role || repParticipation !== (current.repParticipation === true) ||
+        personHireDate !== (current.hireDate ?? currentRep?.hireDate ?? "") ||
+        (input.pronouns !== undefined && input.pronouns !== (current.pronouns ?? null)) || input.reconcileHireDate === true ||
+        (hasRepParticipation(targetParticipation) && (!currentRep || !currentMappingExists || input.repProfile!.displayName.trim() !== currentRep.displayName));
+      if (composite && profileChanged) await authorize(SAVE_PERMISSIONS);
+      const goalPlan = input.personGoals ? await preparePersonGoalsSave(transaction, this.firestore, actor, input.personGoals,
+        { repId: repRef?.id ?? "", eligible: current.operationalStatus === "OPERATIONAL" && hasRepParticipation(targetParticipation) && Boolean(rep) && input.accessSetting === "READY_FOR_FIRST_SIGN_IN" },
+        transactionDate, authorize) : undefined;
+      const goalReceipt = goalPlan ? {
+        repId: goalPlan.state.repId, assignmentVersion: goalPlan.state.assignment?.version ?? 0,
+        goalVersion: goalPlan.state.individual?.version ?? 0, positionsVersion: performancePositionsVersion(goalPlan.state.positions),
+        positionChanged: goalPlan.positionChanged, monthlyChanged: goalPlan.monthlyChanged,
+      } : {};
+      const assertGoalCalendar = () => {
+        if (input.personGoals && agencyMonth(this.clock()) !== input.personGoals.agencyMonth) throw new PersonGoalsSaveError("GOALS_MONTH_CHANGED");
+      };
+      if (!profileChanged) {
+        const projection = await replayUserDto(transaction, this.firestore, targetSnapshot, actor.agencyId);
+        assertGoalCalendar();
+        if (goalPlan?.changed) {
+          goalPlan.write();
+          transaction.set(requestRef, { actorUserId: actor.userId, agencyId: actor.agencyId, baseVersion: input.setupVersion,
+            createdAt: Timestamp.now(), fingerprint: requestFingerprint, fingerprintVersion: 2, profileChanged: false,
+            resultVersion: current.setupVersion, userId: current.id, ...goalReceipt });
+        }
+        return { ...projection, ...(goalPlan ? { personGoals: goalPlan.state } : {}) };
+      }
+
       const now = Timestamp.now();
       const status = input.accessSetting === "INACTIVE" ? "INACTIVE" : "ACTIVE";
       const userUpdate: DocumentData = {
@@ -1306,6 +1370,7 @@ class FirestoreAgencySetupService implements AgencySetupService {
         status,
         updatedAt: now,
       };
+      assertGoalCalendar();
       if (hasRepParticipation(targetParticipation) && rep && repRef && mappingRef) {
         userUpdate.repId = rep.id;
         userUpdate.mappingId = mappingRef.id;
@@ -1350,6 +1415,7 @@ class FirestoreAgencySetupService implements AgencySetupService {
         }
       }
 
+      goalPlan?.write();
       transaction.update(targetRef, userUpdate);
       const competitionRepId = rep?.id ?? current.repId;
       if (competitionRepId) appendCompetitionJournal(transaction, this.firestore, {
@@ -1369,7 +1435,8 @@ class FirestoreAgencySetupService implements AgencySetupService {
         baseVersion: input.setupVersion,
         createdAt: now,
         fingerprint: requestFingerprint,
-        fingerprintVersion: 1,
+        fingerprintVersion: composite ? 2 : 1,
+        ...(composite ? { profileChanged: true, ...goalReceipt } : {}),
         resultVersion: nextVersion,
         userId: current.id,
       });
@@ -1502,7 +1569,8 @@ class FirestoreAgencySetupService implements AgencySetupService {
         setupVersion: nextVersion,
         status,
       };
-      return toAgencySetupUserDto(updated, rep ?? ((input.role === "ADMIN" || input.role === "MANAGER") ? currentRep : undefined), undefined, resultingTemplateVersion);
+      return { ...toAgencySetupUserDto(updated, rep ?? ((input.role === "ADMIN" || input.role === "MANAGER") ? currentRep : undefined), undefined, resultingTemplateVersion),
+        ...(goalPlan ? { personGoals: goalPlan.state } : {}) };
     });
   }
 
@@ -1800,6 +1868,7 @@ class FirestoreAgencySetupService implements AgencySetupService {
 
 export function createFirestoreAgencySetupService(
   firestore: Firestore = getFirebaseAdminFirestore(),
+  clock?: () => Date,
 ): AgencySetupService {
-  return new FirestoreAgencySetupService(firestore);
+  return new FirestoreAgencySetupService(firestore, clock);
 }

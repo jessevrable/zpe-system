@@ -73,6 +73,8 @@ const DESCENDANT_MANIFEST = [
   `${AGENCY_SETUP_COLLECTIONS.providerBindings}/{targetProviderUid}:no-subcollections`,
   `${AGENCY_SETUP_COLLECTIONS.mappings}/{targetMappingId}:no-subcollections`,
   `${AGENCY_SETUP_COLLECTIONS.reps}/{targetRepId}:no-subcollections`,
+  `${AGENCY_SETUP_COLLECTIONS.agencies}/{agencyId}/performanceAssignments/{targetRepId}:reject-history,no-subcollections`,
+  `${AGENCY_SETUP_COLLECTIONS.agencies}/{agencyId}/performanceRepGoals/{targetRepId}:reject-history,no-subcollections`,
   `${AGENCY_SETUP_COLLECTIONS.createRequests}/{targetCreateRequestId}:no-subcollections`,
   `${AGENCY_SETUP_COLLECTIONS.saveRequests}/{targetSaveRequestId}:no-subcollections`,
   `${AGENCY_SETUP_COLLECTIONS.auditEvents}/{targetAuditId}:no-subcollections`,
@@ -439,6 +441,9 @@ export class FirestoreAgencySetupDeletionService {
       ? bindings.doc(providerBindingDocumentId(target.providerUid)) : undefined;
     const mappingRef = target.mappingId ? mappings.doc(target.mappingId) : undefined;
     const repRef = target.repId ? reps.doc(target.repId) : undefined;
+    const performanceRoot = this.firestore.collection(AGENCY_SETUP_COLLECTIONS.agencies).doc(actor.agencyId);
+    const performanceRefs = target.repId ? [performanceRoot.collection("performanceAssignments").doc(target.repId),
+      performanceRoot.collection("performanceRepGoals").doc(target.repId)] : [];
     const emailCutoffRef = this.firestore.collection(DELETED_EMAIL_CUTOFFS)
       .doc(deletedEmailCutoffDocumentId(target.approvedEmail));
     const providerCutoffRef = target.providerUid
@@ -453,8 +458,10 @@ export class FirestoreAgencySetupDeletionService {
     await assertNoNestedCollections([
       targetRef, assignmentRef, reservationRef, providerBindingRef,
       mappingRef, repRef, createRequestRef, emailCutoffRef, providerCutoffRef,
-      userTombstoneRef, repTombstoneRef,
+      userTombstoneRef, repTombstoneRef, ...performanceRefs,
     ]);
+    const performanceHistory = await Promise.all(performanceRefs.map((reference) => transaction.get(reference)));
+    if (performanceHistory.some((snapshot) => snapshot.exists)) addBlocker(blockers, "OPERATIONAL_HISTORY");
 
     const [assignment, reservation, binding, mapping, rep, marker, emailCutoff, providerCutoff,
       userTombstone, repTombstone, bootstrap] = await Promise.all([

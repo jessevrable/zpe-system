@@ -22,6 +22,7 @@ const writer = import("../src/server/activity/activity-truth-write");
 const calendar = import("../src/server/working-calendar/service");
 const performance = import("../src/server/agency-setup/performance-service");
 const setup = import("../src/server/agency-setup/firestore-service");
+const goalsDomain = import("../src/server/agency-setup/performance-domain");
 
 const agencyId = "competition-fixture-agency", repId = "competition-fixture-rep", userId = "competition-fixture-user";
 const agencyPath = `zpeAgencies/${agencyId}`;
@@ -61,6 +62,34 @@ function definition(overrides: Partial<CompetitionDefinition> = {}): Competition
 }
 const customRule = { id: "appointments", kind: "CUSTOM" as const, name: "Appointments", definition: "Appointments set",
   mode: "UNIT" as const, points: "10", multiplier: "1", factor: "1", enabled: true, showOnBoard: true };
+
+test("B091 popup goals feed future competition capture while accepted snapshots and dated history stay fixed", async () => {
+  const db = fixture();
+  db.put(`${agencyPath}/performanceAssignments/${repId}`, { agencyId, repId, version: 1, history: [
+    { effectiveMonth: "2026-01", value: "executive-service-manager" }, { effectiveMonth: "2026-12", value: "executive-service-manager" },
+  ] });
+  const prior = await saveAndActivate(db, definition(), "prior-goals");
+  const priorActivation = structuredClone(db.getDocument(`${agencyPath}/competitions/${prior.id}`)!.activation);
+  const saved = await (await setup).createFirestoreAgencySetupService(db.firestore, () => db.time.toDate()).save(admin, {
+    accessSetting: "READY_FOR_FIRST_SIGN_IN", approvedGoogleEmail: repActor.approvedEmail, displayName: "Fixture Rep",
+    repProfile: { displayName: "Fixture Rep", hireDate: "2026-01-01" }, role: "REP", setupVersion: 1, userId,
+    requestId: "22222222-2222-4222-8222-222222222222", saveMode: "PERSON_DIALOG", personGoals: {
+      agencyMonth: "2026-10", expectedAssignmentVersion: 1, expectedGoalVersion: 0,
+      expectedPositionsVersion: "executive-account-manager:0|executive-service-manager:0",
+      position: { positionId: "executive-account-manager" }, monthly: { effectiveMonth: "2026-10", monthlyItems: 60 },
+    },
+  });
+  assert.equal(saved.setupVersion, 1);
+  assert.deepEqual(db.getDocument(`${agencyPath}/competitions/${prior.id}`)!.activation, priorActivation);
+  const next = await saveAndActivate(db, definition({ startDate: "2026-11-02", endDate: "2026-11-06" }), "future-goals");
+  const capture = db.getDocument(`${agencyPath}/competitions/${next.id}`)!.activation as { goals: Array<{ targets: { CALLS: number } }> };
+  assert.equal(capture.goals[0].targets.CALLS, 250);
+  const { resolveRepGoals } = await goalsDomain;
+  const state = saved.personGoals!;
+  const resolved = ["2026-09", "2026-10", "2026-11", "2026-12"].map((month) => resolveRepGoals(month, state.positions, state.assignment ?? undefined, state.individual ?? undefined));
+  assert.deepEqual(resolved.map((goal) => goal.daily?.calls), [100, 250, 250, 100]);
+  assert.deepEqual(resolved.map((goal) => goal.monthlyItems), [40, 60, 60, 60]);
+});
 
 test("incomplete persisted custom batches are invalid reads rather than confirmed missing-field zeroes", async () => {
   const actual = await service;
