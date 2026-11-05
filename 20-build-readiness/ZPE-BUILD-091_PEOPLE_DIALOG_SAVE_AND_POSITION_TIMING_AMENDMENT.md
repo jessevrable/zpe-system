@@ -95,10 +95,9 @@ SCOPED_RULE:
 Keep the People table and Profile, Access and Goals tabs. Use concise field labels and actionable errors. Remove repeated setup summaries, generic setup banners, static connection steps, saved-history display and duplicated unconfigured goal summaries. Required labels appear only while the relevant field is empty; validation and accessible required semantics remain. The popup header, person title and X remain visible while the body scrolls, as does the bottom Save changes and Discard bar at desktop, narrow and short viewport sizes.
 
 SCOPED_RULE:
-Profile contains approved Google email and an inline Linked, Unlinked or Invalid status derived from actual provider binding and validated errors. Entered email does not claim a link, and bound email remains read-only. Optional Rep participation uses a compact Create rep profile checkbox with a question control whose help is exactly: "Personal Activity, Home, Goals and Stats become available after eligible setup is saved." Show the Rep name field when participation is selected. Access shows the role choice without inventing Manager responsibilities or repeating optional participation as a Manager role description.
+Profile contains approved Google email and an inline Linked, Unlinked or Invalid status derived from actual provider binding and validated errors. Entered email does not claim a link, and bound email remains read-only. Optional Rep participation uses a compact Create rep profile checkbox with a question control whose help is exactly: "Personal Activity, Home, Goals and Stats become available after eligible setup is saved." Show the Rep name field when participation is selected. The requested checkbox label describes participation only: checking it must reuse an eligible validated preserved Rep identity when one exists; it grants no replacement, remapping or automatic lifecycle reactivation authority. Access shows the role choice without inventing Manager responsibilities or repeating optional participation as a Manager role description.
 
 ---
-
 SECTION_ID: B091_POPUP_DRAFT_AND_ATOMIC_SAVE
 SECTION_TYPE: CONTRACT
 SECTION_SCOPE:
@@ -128,10 +127,9 @@ SCOPED_RULE:
 Changing or clearing a person's Position applies to the current whole agency month, including when saved midmonth, without proration. Position has one selector with a blank no-assignment option and no current/next timing control. This exception concerns person assignment only. Position definition and default edits retain B087's existing dated timing; Position daily and fallback monthly goals resolve through the existing month-specific contract. The individual monthly Sold Allstate Items override retains its own this-month or next-month choice. Blank means position fallback, explicit zero remains zero, and a missing value is not fabricated as zero.
 
 SCOPED_RULE:
-Preserve all other dated entries, including future Position assignments and individual overrides. If a later saved assignment will change the current selection in a future month, disclose that specific upcoming change concisely when editing; removing the history display must not conceal its practical effect or silently erase it. Current-month assignment never rewrites historical months. Daily thresholds come from the dated Position under B089's unchanged November 2026 launch binding; no new individual daily editor, cutoff change, computation change or private-planning rule follows from this amendment. Existing captured competition goals and finalized results remain immutable under their owners.
+Preserve all other dated entries, including future Position assignments and individual overrides. If a later saved assignment will change the current selection in a future month, disclose that specific upcoming change concisely when editing; removing the history display must not conceal its practical effect or silently erase it. Current-month assignment never rewrites historical months. Daily thresholds come from the dated Position under B089's unchanged fixed launch-month daily-goal cutoff; no new individual daily editor, cutoff change, computation change or private-planning rule follows from this amendment. Existing captured competition goals and finalized results remain immutable under their owners.
 
 ---
-
 SECTION_ID: B091_CONNECTED_VALIDATION
 SECTION_TYPE: CHECKLIST
 SECTION_SCOPE:

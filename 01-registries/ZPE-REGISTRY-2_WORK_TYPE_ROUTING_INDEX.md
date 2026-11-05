@@ -300,6 +300,7 @@ MINIMUM_REQUIRED_READING:
 CONDITIONAL_REQUIRED_READING:
 - 20-build-readiness/ZPE-BUILD-089_GOALS_WHAT_IF_AND_AGENCY_SCORECARD_RETIREMENT_SOURCE_CANDIDATE.md when modifying the adopted Goals private-scenario, ten-entered-date, frozen daily-goal cutoff or agency retirement scope after its approved merge. Read GOALS-001/002, COMP-002, B059/B064/B065/B087 and their input/authority owners; B089 status alone grants no runtime authority.
 - 20-build-readiness/ZPE-BUILD-090_PEOPLE_PROFILE_AND_MANAGER_REP_SCOPED_SOURCE_CANDIDATE.md when modifying the adopted People table, person profile, hire date, access role, Manager own-Rep or Goals entry scope after its approved merge. Read B065/B077/B083/B084/B087, AUTH-004 and GOALS-001; B090 status alone grants no runtime authority.
+- 20-build-readiness/ZPE-BUILD-091_PEOPLE_DIALOG_SAVE_AND_POSITION_TIMING_AMENDMENT.md as a DRAFT People popup Save and person Position timing review candidate only; existing owners remain controlling until separate source promotion and reviewed adoption merge.
 REQUIRED_ACTIONS:
 - classify change before editing
 - identify direct edit, scoped CHANGE, migration, or cleanup path
@@ -594,8 +595,6 @@ MINIMUM_REQUIRED_READING:
 RESPONSE_RULE:
 Vocabulary clarifies meaning; owning behavior docs control behavior.
 
-DRAFT_CANDIDATE_REFERENCE: 20-build-readiness/ZPE-BUILD-091_PEOPLE_DIALOG_SAVE_AND_POSITION_TIMING_AMENDMENT.md
-DRAFT_CANDIDATE_LIMIT: B091 proposes one atomic person-dialog Save, free draft-preserving tab switches and current-month person Position assignment. Read B077/B084/B087/B089/B090 and unchanged authorization, identity and Goals owners first. B091 remains DRAFT; it changes no current truth or runtime authority before separate promotion and reviewed adoption merge.
 
 ---
 SECTION_ID: ROUTING_ESCALATION_RULES
