@@ -1758,6 +1758,7 @@
 .personTabs button[aria-selected="true"] { border-color: var(--green); background: transparent; color: var(--green); }
 .dialogBody { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding-bottom: 4px; }
 .dialogBody > .validationSummary, .dialogBody > .saveError { margin: 16px 24px 0; }
+.savedIssues { margin: 16px 24px 0; padding: 10px 12px 10px 28px; border-left: 3px solid var(--red); border-radius: 4px; background: var(--red-bg); color: var(--red); font-size: .8rem; line-height: 1.5; }
 .personDialog .editorSection { padding: 22px 24px; }
 .personDialog .sectionHeading h3 { font-size: 1rem; font-weight: 700; }
 .personDialog .formGrid { margin-top: 16px; }

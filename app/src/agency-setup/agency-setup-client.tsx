@@ -139,6 +139,14 @@ function providerLabel(user: AgencySetupUser): string {
   return user.provider.linked && user.provider.status === "LINKED" ? "Linked" : "Unlinked";
 }
 
+function savedSetupIssues(user: AgencySetupUser): string[] {
+  if (user.state !== "SETUP_ISSUE") return [];
+  const issues = [...user.validationIssues, ...(user.repSetupIssue ? [user.repSetupIssue] : [])];
+  if (user.provider.status === "EMAIL_MISMATCH") issues.push("Have this person sign in with the approved Google account.");
+  if (user.provider.status === "DUPLICATE_CONFLICT") issues.push("Review the conflicting Google account before granting access.");
+  return [...new Set(issues)];
+}
+
 function accessSettingLabel(user: AgencySetupUser): string {
   if (user.accessSetting === "READY_FOR_FIRST_SIGN_IN" && user.provider.linked) {
     return "Allow sign-in (Google linked)";
@@ -1241,6 +1249,9 @@ export function AgencySetupClient() {
                 ) : null}
 
                 <ValidationSummary className={styles.validationSummary} errors={fieldErrors} fields={EDITOR_FIELDS} title="Check the fields below" />
+                {savedSetupIssues(selectedUser).length ? <ul className={styles.savedIssues} aria-label="Saved setup issues" role="alert">
+                  {savedSetupIssues(selectedUser).map((issue) => <li key={issue}>{issue}</li>)}
+                </ul> : null}
                 {saveError ? <div className={styles.saveError} role="alert">{saveError}</div> : null}
                 {saveConflict ? (
                   <div className={styles.conflictPanel} role="group" aria-labelledby="setup-conflict-title">
@@ -1402,7 +1413,7 @@ export function AgencySetupClient() {
                   <section className={styles.editorSection} aria-labelledby="rep-profile-title">
                     <div className={styles.sectionHeading}>
                       <h3 id="rep-profile-title">Rep Profile</h3>
-                      {selectedUser.repSetupIssue ? <p role="status">{selectedUser.repSetupIssue}</p> : null}
+                      {selectedUser.repSetupIssue && selectedUser.state !== "SETUP_ISSUE" ? <p role="status">{selectedUser.repSetupIssue}</p> : null}
                     </div>
                     <div className={styles.formGridTwo}>
                       <label className={styles.field}>

@@ -66,6 +66,8 @@ import { createRoot } from "react-dom/client";
 import { AgencySetupClient } from "./src/agency-setup/agency-setup-client";
 const admin = {id:"qa-admin",setupVersion:1,displayName:"Sample Admin",approvedGoogleEmail:"admin@example.com",role:"ADMIN",repParticipation:false,accessSetting:"READY_FOR_FIRST_SIGN_IN",state:"ACTIVE",provider:{linked:true,status:"LINKED"},repProfile:null,validationIssues:[]};
 const manager = {id:"qa-manager",setupVersion:1,displayName:"Sample Manager",approvedGoogleEmail:"manager@example.com",role:"MANAGER",repParticipation:false,accessSetting:"READY_FOR_FIRST_SIGN_IN",state:"AWAITING_FIRST_SIGN_IN",provider:{linked:false,status:"UNLINKED"},repProfile:null,validationIssues:[]};
+if(location.search.includes("savedIssue=provider")) Object.assign(admin,{state:"SETUP_ISSUE",provider:{linked:true,status:"EMAIL_MISMATCH"},validationIssues:["The signed-in verified Google account does not match the approved email."]});
+if(location.search.includes("savedIssue=role")) Object.assign(admin,{state:"SETUP_ISSUE",validationIssues:["Role and locked-template context are required."]});
 const upgradeGrants=["VIEW_REP_ACTIVITY","AMEND_ACTIVITY","EDIT_OFFICIAL_REP_GOALS","MANAGE_AGENCY_GOALS","MANAGE_PERFORMANCE_POSITIONS","ASSIGN_PERFORMANCE_POSITION_TO_REP","MANAGE_AGENCY_HOLIDAY_LIST"].map(permission=>({
   permission,scope:permission==="MANAGE_AGENCY_GOALS"?"AGENCY_AGGREGATE":
     ["MANAGE_PERFORMANCE_POSITIONS","MANAGE_AGENCY_HOLIDAY_LIST"].includes(permission)?"SYSTEM":"ALL_REPS",
@@ -1576,5 +1578,43 @@ test("Goals tabs agree with the visible view through rapid repeated history and 
       await captureReview(cdp,`goals-planner-${width}x${height}.png`);
     }
   }
+  assert.deepEqual(await evaluate('window.__qaRuntimeErrors'),[]);
+});
+
+test("saved setup conflicts retain their cause without restoring generic setup banners", browserTestOptions, async(t)=>{
+  for(const [issue,text] of [["provider","The signed-in verified Google account does not match the approved email."],["role","Role and locked-template context are required."]]){
+    const {evaluate}=await launch(await getFixture(),"/?direct=1&savedIssue="+issue,t);
+    await evaluate('document.querySelector(".peopleTableRow button").click()');
+    await waitFor(evaluate,'!!document.querySelector(".savedIssues")',"saved issue details");
+    assert.equal(await evaluate(`document.querySelector('.savedIssues').innerText.includes(${JSON.stringify(text)})`),true);
+    assert.equal(await evaluate('document.querySelector(".personDialog .formIntro")===null'),true);
+    if(issue==="provider"){
+      assert.equal(await evaluate('document.querySelector(".emailStatus").textContent'),"Invalid");
+      assert.equal(await evaluate('document.getElementById("setup-email").readOnly'),true);
+      assert.equal(await evaluate('document.querySelector(".savedIssues").innerText.includes("sign in with the approved Google account")'),true);
+    }
+    await evaluate('[...document.querySelectorAll("[role=tab]")].find(el=>el.textContent==="Access").click()');
+    assert.equal(await evaluate(`document.querySelector('.savedIssues').innerText.includes(${JSON.stringify(text)})`),true);
+    assert.equal(await evaluate('window.__qa.requests.some(r=>r.method==="PATCH")'),false);
+  }
+});
+
+test("native Goals Back and Forward preserve a dirty official draft and a cancelled transition", browserTestOptions, async(t)=>{
+  const {evaluate}=await launch(await getPerformanceFixture(),"/goals?view=goals-full&personal=1",t,'!!document.querySelector(".viewTabs")');
+  await evaluate('document.getElementById("goals-tab-personal").click();document.getElementById("goals-tab-official").click()');
+  await setSelectorValue(evaluate,'[aria-label="Official goal management"] > label select',"rep-qa");
+  await waitFor(evaluate,'!!document.querySelector("[data-person-goal] input")',"official editor");
+  await setSelectorValue(evaluate,'[data-person-goal] input',"61");
+  await waitFor(evaluate,'document.querySelector("[data-person-goal]").dataset.performanceDirty==="true"',"dirty official goal");
+  await evaluate('window.__qa.confirmCount=0;window.confirm=()=>{window.__qa.confirmCount++;return false};history.back()');
+  await waitFor(evaluate,'window.__qa.confirmCount===1&&!new URLSearchParams(location.search).has("goalsView")',"cancelled Back restores original entry");
+  assert.equal(await evaluate('document.getElementById("goals-tab-official").getAttribute("aria-selected")'),"true");
+  assert.equal(await evaluate('document.querySelector("[data-person-goal] input").value'),"61");
+  await evaluate('window.confirm=()=>{window.__qa.confirmCount++;return true};history.back()');
+  await waitFor(evaluate,'document.getElementById("goals-tab-personal").getAttribute("aria-selected")==="true"',"accepted Back");
+  await evaluate('history.forward()');
+  await waitFor(evaluate,'document.getElementById("goals-tab-official").getAttribute("aria-selected")==="true"',"accepted Forward");
+  assert.equal(await evaluate('document.querySelector("[data-person-goal] input").value'),"61");
+  assert.equal(await evaluate('window.__qa.requests.filter(r=>r.method==="POST").length'),0);
   assert.deepEqual(await evaluate('window.__qaRuntimeErrors'),[]);
 });
