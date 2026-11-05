@@ -12,7 +12,7 @@ import { resolveOperationalIdentity, type OperationalIdentityStore, type Operati
 import { WorkingCalendarError, validCalendarId, validCalendarIdentityId } from "./domain";
 import { isWorkingCalendarMonthKey } from "../../working-calendar/types";
 
-export type WorkingCalendarActor = AgencySetupActor & { approvedEmail: string; role: "REP" | "ADMIN" };
+export type WorkingCalendarActor = AgencySetupActor & { approvedEmail: string; role: "REP" | "ADMIN" | "MANAGER" };
 
 const string = (data: DocumentData, key: string): string => {
   const value = data[key];
@@ -74,7 +74,7 @@ export async function assertWorkingCalendarAuthority(tx: Transaction, db: Firest
   selectedMonth?: string,
 ): Promise<string> {
   if (!validCalendarIdentityId(actor.userId) || !validCalendarIdentityId(actor.agencyId) || !actor.providerUid ||
-    !actor.approvedEmail || (actor.role !== "REP" && actor.role !== "ADMIN")) throw new WorkingCalendarError("FORBIDDEN");
+    !actor.approvedEmail || (actor.role !== "REP" && actor.role !== "ADMIN" && actor.role !== "MANAGER")) throw new WorkingCalendarError("FORBIDDEN");
   const window = getActivityEditWindow(now);
   if (!window || (writing && (!dateKey || !isCalendarDateKey(dateKey) ||
     (selectedMonth === undefined ? dateKey > window.today :
@@ -121,7 +121,8 @@ export async function assertWorkingCalendarAuthority(tx: Transaction, db: Firest
   if (!assignment || assignment.userId !== actor.userId || assignment.agencyId !== actor.agencyId ||
     assignment.roleId !== actor.role || assignment.status !== "ACTIVE" ||
     !isCompatibleRoleTemplateVersion(assignment.templateVersion) ||
-    !roleHasPermissions(actor.role, required, assignment.templateVersion)) throw new WorkingCalendarError("FORBIDDEN");
+    (actor.role === "ADMIN" && !roleHasPermissions(actor.role, required, assignment.templateVersion)))
+    throw new WorkingCalendarError("FORBIDDEN");
   const own = await resolveOperationalIdentity({ providerUid: actor.providerUid, store, requiredCapabilities: required });
   if (!own.ok || own.context.user.id !== actor.userId || own.context.user.agencyId !== actor.agencyId ||
     own.context.role !== actor.role) throw new WorkingCalendarError("FORBIDDEN");

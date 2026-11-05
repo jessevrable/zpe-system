@@ -75,6 +75,25 @@ export async function resolveAppWorkspace(
       user: { agencyId: actor.agencyId, displayName: admission.user.displayName, email: admission.email, id: actor.userId },
     };
   }
+  if (admission.user.role === "MANAGER") {
+    if (admission.user.repParticipation !== true) throw new AppWorkspaceError("ROLE_SURFACE_UNAVAILABLE");
+    const resolution = await resolveOperationalIdentity({
+      providerUid: admission.providerUid, requiredCapabilities: REP_CAPABILITIES,
+      store: dependencies.identityStore(),
+    });
+    if (!resolution.ok || resolution.context.role !== "MANAGER")
+      throw new AppWorkspaceError(resolution.ok ? "MISSING_REQUIRED_CAPABILITY" : resolution.reason);
+    return {
+      capabilities: [], role: "MANAGER", scope: "PERSONAL", repParticipation: true,
+      personalRep: {
+        capabilities: resolution.context.capabilities,
+        rep: { displayName: resolution.context.rep.displayName, id: resolution.context.rep.id },
+        scope: "OWN_REP",
+      },
+      user: { agencyId: resolution.context.user.agencyId, displayName: admission.user.displayName,
+        email: admission.email, id: resolution.context.user.id },
+    };
+  }
   if (admission.user.role !== "REP") throw new AppWorkspaceError("ROLE_SURFACE_UNAVAILABLE");
   const resolution = await resolveOperationalIdentity({
     providerUid: admission.providerUid, requiredCapabilities: REP_CAPABILITIES, store: dependencies.identityStore(),

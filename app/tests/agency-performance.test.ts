@@ -60,6 +60,20 @@ test("position defaults and persistent individual values resolve independently o
   assert.equal(roleHasPermissions("ADMIN", ["MANAGE_PERFORMANCE_POSITIONS"], 1), true);
 });
 
+test("fixed launch month ignores later individual daily history while preserving earlier history and monthly goals", () => {
+  const assignment = { version: 1, history: [{ effectiveMonth: "2026-01", value: "executive-service-manager" }] };
+  const individual = { version: 1, history: [{ effectiveMonth: "2026-01", value: {
+    monthlyItems: 55, daily: { calls: 500, policyQuotes: 8, soldPolicies: 4, talkMinutes: 240 },
+  } }] };
+  const prior = resolveRepGoals("2026-10", DEFAULT_POSITIONS, assignment, individual, "2026-11");
+  const launch = resolveRepGoals("2026-11", DEFAULT_POSITIONS, assignment, individual, "2026-11");
+  const later = resolveRepGoals("2027-02", DEFAULT_POSITIONS, assignment, individual, "2026-11");
+  assert.equal(prior.daily?.calls, 500);
+  assert.equal(launch.daily?.calls, 100);
+  assert.equal(later.daily?.calls, 100);
+  assert.equal(launch.monthlyItems, 55);
+});
+
 test("default position edits next month preserve the current and past month", () => {
   const position = DEFAULT_POSITIONS[1];
   const history = upsertDated(position.history, "2026-11", {

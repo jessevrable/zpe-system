@@ -591,7 +591,7 @@ export class FirestoreAgencySetupDeletionService {
     }
     const authorization = target.activationAuthorization;
     if (authorization) {
-      if (target.role !== "REP" && target.role !== "ADMIN") {
+      if (target.role !== "REP" && target.role !== "ADMIN" && target.role !== "MANAGER") {
         addBlocker(blockers, "SETUP_DEPENDENCY_CONFLICT");
       } else {
         // A consumed authorization can describe an earlier setup version. The
@@ -604,7 +604,7 @@ export class FirestoreAgencySetupDeletionService {
             authorizationId: activationAuthorizationId(target.id, authorizationVersion),
             agencyId: target.agencyId, approvedEmail: target.approvedEmail,
             mappingId: target.mappingId, repId: target.repId, role: target.role,
-            ...(target.role === "ADMIN" ? { repParticipation: true } : {}),
+            ...(target.role !== "REP" ? { repParticipation: true } : {}),
             setupVersion: authorizationVersion, userId: target.id,
           })) {
           addBlocker(blockers, "SETUP_DEPENDENCY_CONFLICT");

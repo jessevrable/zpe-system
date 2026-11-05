@@ -7,20 +7,14 @@ import { DraftConflictNotice, usePerformanceDraft, usePerformanceDraftStore } fr
 import { requestPerformanceDeparture } from "../auth/performance-leave-request";
 import { getAgencyCalendarDate } from "../august-mvp-shell/activity/agency-calendar";
 import { useAgencyDateClock } from "../august-mvp-shell/stats/agency-date-clock";
-import { editableMonth, nextMonth, resolveRepGoals, selectDated, type DailyThresholds } from "../server/agency-setup/performance-domain";
+import { editableMonth, nextMonth, resolveRepGoals, selectDated } from "../server/agency-setup/performance-domain";
 import { loadPerformance, savePerformance, PerformanceApiError, type SetupPerformance } from "./performance-api";
 import { formatAgencyMonth, formatEffectiveMonth } from "./month-label";
 import styles from "./performance.module.css";
 
-const dailyFields = [["calls", "Calls"], ["policyQuotes", "Policy quotes"], ["soldPolicies", "Sold policies"], ["talkMinutes", "Talk minutes"]] as const;
-function dailyForm(value: DailyThresholds): Record<keyof DailyThresholds, string> {
-  return { calls: String(value.calls), policyQuotes: String(value.policyQuotes), soldPolicies: String(value.soldPolicies), talkMinutes: String(value.talkMinutes) };
-}
 function goalForm(data: SetupPerformance, repId: string, month: string) {
   const saved = selectDated(data.repGoals[repId]?.history ?? [], month);
-  const resolved = resolveRepGoals(month, data.positions, data.assignments[repId], data.repGoals[repId]);
-  return { monthlyItems: saved?.monthlyItems == null ? "" : String(saved.monthlyItems), dailyEnabled: saved?.daily != null,
-    daily: dailyForm(saved?.daily ?? resolved.daily ?? { calls: 100, policyQuotes: 5, soldPolicies: 2, talkMinutes: 180 }) };
+  return { monthlyItems: saved?.monthlyItems == null ? "" : String(saved.monthlyItems) };
 }
 function SavedGoalHistory({ data, repId }: { data: SetupPerformance; repId: string }) {
   const assignment = data.assignments[repId];
@@ -36,7 +30,7 @@ function SavedGoalHistory({ data, repId }: { data: SetupPerformance; repId: stri
 }
 function ResolvedGoals({ data, repId }: { data: SetupPerformance; repId: string }) {
   return <div className={styles.metricRow}>{[data.actuals.month, nextMonth(data.actuals.month)].map((month) => {
-    const goal = resolveRepGoals(month, data.positions, data.assignments[repId], data.repGoals[repId]);
+    const goal = resolveRepGoals(month, data.positions, data.assignments[repId], data.repGoals[repId], data.launchMonth);
     return <div className={styles.metric} key={month}><span>{formatAgencyMonth(month)}</span>
       <strong>{goal.monthlyItems == null ? "Not configured" : `${goal.monthlyItems} SAI`}</strong>
       <span>{goal.positionName ?? "No position"} · {goal.monthlySource.toLowerCase()}</span>
@@ -67,6 +61,11 @@ function PersonEditors({ repId, data, month, stale, onBusy, refresh }: {
   const goalDirty = JSON.stringify(goalDraft.value) !== JSON.stringify(initialGoal);
   const expired = !editableMonth(month, data.actuals.month);
   const pending = positionDirty || goalDirty || Boolean(positionDraft.conflict || goalDraft.conflict);
+  useEffect(() => {
+    const discard = () => { positionDraft.discard(); goalDraft.discard(); };
+    window.addEventListener("zpe:person-goals-discard", discard);
+    return () => window.removeEventListener("zpe:person-goals-discard", discard);
+  }, [positionDraft, goalDraft]);
   useEffect(() => {
     function beforeLeave(event: Event) {
       if (saving.current || (pending && !window.confirm("Leave this goal editor? Unsaved changes stay in this tab."))) event.preventDefault();
@@ -104,8 +103,7 @@ function PersonEditors({ repId, data, month, stale, onBusy, refresh }: {
     const value = goalDraft.value;
     void save({ action: "REP_GOAL", repId, effectiveMonth: month, expectedVersion: individual?.version ?? 0,
       monthlyItems: value.monthlyItems.trim() === "" ? null : Number(value.monthlyItems),
-      daily: value.dailyEnabled ? { calls: Number(value.daily.calls), policyQuotes: Number(value.daily.policyQuotes),
-        soldPolicies: Number(value.daily.soldPolicies), talkMinutes: Number(value.daily.talkMinutes) } : null,
+      daily: null,
     }, () => { goalDraft.clearSubmitted(revision); });
   }
   const disabled = busy || stale || expired || needsRefresh;
@@ -129,14 +127,8 @@ function PersonEditors({ repId, data, month, stale, onBusy, refresh }: {
         <fieldset disabled={disabled || Boolean(goalDraft.conflict)}>
           <div className={styles.fields}><label>Individual monthly Sold Allstate Items<input min="0" max="1000000" onChange={(event) => goalDraft.setValue({ ...goalDraft.value, monthlyItems: event.target.value })}
             placeholder="Use position goal" step="1" type="number" value={goalDraft.value.monthlyItems} /></label></div>
-          <label className={styles.checkField}><input checked={goalDraft.value.dailyEnabled} onChange={(event) => goalDraft.setValue({ ...goalDraft.value,
-            dailyEnabled: event.target.checked, daily: event.target.checked ? goalDraft.value.daily : initialGoal.daily })}
-            type="checkbox" /> Individual daily pyramid exception</label>
-          {goalDraft.value.dailyEnabled ? <div className={styles.fields}>{dailyFields.map(([key, label]) => <label key={key}>{label}<input min="0" max="1000000"
-            onChange={(event) => goalDraft.setValue({ ...goalDraft.value, daily: { ...goalDraft.value.daily, [key]: event.target.value } })}
-            required step="1" type="number" value={goalDraft.value.daily[key]} /></label>)}</div> : null}
           <div className={styles.actions}><button className={styles.button} type="submit">Save individual goals</button></div>
-          <p>Blank monthly goal and no daily exception use the position defaults. Individual values continue until changed or reset.</p>
+          <p>Blank monthly goal uses the position default. Daily thresholds come from the position.</p>
         </fieldset>
         {goalDirty && !goalDraft.conflict ? <button disabled={busy} onClick={goalDraft.discard} type="button">Discard individual goal changes</button> : null}
       </form>
@@ -206,7 +198,6 @@ export function PersonGoalsPanel({ repId }: { repId: string }) {
     {canEdit ? <PersonEditors data={data} key={`${scopeKey}:${month}:${data.actuals.month}:${data.assignments[repId]?.version ?? 0}:${data.repGoals[repId]?.version ?? 0}:${data.positions.map((position) => position.version).join(",")}`}
       month={month} onBusy={setBusy} refresh={refresh} repId={repId} stale={stale || Boolean(error) || reading} /> : <p>This Admin account can view saved goals, but goal editing is unavailable.</p>}
     <SavedGoalHistory data={data} repId={repId} />
-    <p><Link href="/agency-setup/positions" onClick={(event) => { if (!requestPerformanceDeparture()) event.preventDefault(); }}>Edit position defaults</Link>{" · "}
-      <Link href="/agency-setup/settings" onClick={(event) => { if (!requestPerformanceDeparture()) event.preventDefault(); }}>Agency targets</Link></p>
+    <p><Link href="/agency-setup/positions" onClick={(event) => { if (!requestPerformanceDeparture()) event.preventDefault(); }}>Edit position defaults</Link></p>
   </section>;
 }

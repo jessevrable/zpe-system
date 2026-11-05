@@ -126,7 +126,7 @@ async function selectRep(evaluate, id = "rep-alpha") { await setSelect(evaluate,
 async function submit(evaluate, selector) { await evaluate(`document.querySelector(${JSON.stringify(selector)}).requestSubmit();true`); }
 const options = { timeout: 90000, skip: !browserPath || typeof WebSocket === "undefined" };
 
-test("non-Rep Admin sets current/next official goals, intentional zero, daily inheritance, and reset", options, async t => {
+test("non-Rep Admin sets current/next official monthly goals, zero, fallback and no daily override", options, async t => {
   const { evaluate } = await launch(t);
   const choices = await evaluate('[...document.querySelectorAll("section[aria-label=\\"Official goal management\\"] > label option")].map(x=>x.value)');
   assert.deepEqual(choices, ["", "rep-alpha", "rep-beta", "rep-pending", "rep-offline"]);
@@ -142,12 +142,11 @@ test("non-Rep Admin sets current/next official goals, intentional zero, daily in
   await waitFor(evaluate, 'window.__qa.data.repGoals["rep-alpha"]?.version===2&&document.querySelector("section[aria-label=\\"Performance goals\\"] .metricRow > .metric:last-child strong")?.textContent==="40 SAI"', "position fallback restored");
   await setSelect(evaluate, 'section[aria-label="Performance goals"] > .actions select', "2026-10");
   await setInput(evaluate, '[data-person-goal] input[type="number"]', "55");
-  await evaluate('document.querySelector("[data-person-goal] input[type=checkbox]").click();true');
-  assert.equal(await evaluate('document.querySelectorAll("[data-person-goal] input[type=number]")[1].value'), "250");
+  assert.equal(await evaluate('document.querySelector("[data-person-goal] input[type=checkbox]")'), null);
   await submit(evaluate, '[data-person-goal]');
   await waitFor(evaluate, 'window.__qa.data.repGoals["rep-alpha"]?.version===3&&document.body.innerText.includes("55 SAI")', "current-month exception saved");
   const saved = await evaluate('window.__qa.data.repGoals["rep-alpha"].history.find(x=>x.effectiveMonth==="2026-10").value');
-  assert.deepEqual(saved, { monthlyItems: 55, daily: { calls: 250, policyQuotes: 5, soldPolicies: 2, talkMinutes: 180 } });
+  assert.deepEqual(saved, { monthlyItems: 55, daily: null });
   assert.deepEqual(await evaluate('window.__errors'), []);
 });
 

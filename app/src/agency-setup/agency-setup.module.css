@@ -1658,3 +1658,86 @@
     grid-template-columns: 1fr;
   }
 }
+.workspace {
+  display: block;
+}
+
+.peoplePanel {
+  position: static;
+  max-height: none;
+}
+
+.peopleTable {
+  overflow-x: auto;
+  margin-top: 12px;
+}
+
+.peopleTableRow {
+  display: grid;
+  grid-template-columns: minmax(150px, 1.3fr) minmax(95px, .8fr) minmax(150px, 1fr) minmax(125px, 1fr) minmax(95px, .7fr) minmax(180px, 1.4fr);
+  gap: 12px;
+  min-width: 800px;
+  padding: 12px 10px;
+  align-items: center;
+  border-bottom: 1px solid var(--line);
+  font-size: .8rem;
+}
+
+.peopleTableRow:first-child {
+  color: var(--muted);
+  font-weight: 700;
+}
+
+.peopleTableRow button {
+  border: 0;
+  background: transparent;
+  color: var(--green);
+  font: inherit;
+  font-weight: 700;
+  text-align: left;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.personDialog {
+  position: relative;
+  width: min(920px, 100%);
+  max-height: calc(100vh - 44px);
+  overflow-y: auto;
+  border-radius: 14px;
+  background: #fff;
+}
+
+.personDialog .editor {
+  border: 0;
+  box-shadow: none;
+}
+
+.personTabs {
+  display: flex;
+  gap: 8px;
+  padding: 12px 20px;
+  border-bottom: 1px solid var(--line);
+  overflow-x: auto;
+}
+
+.personTabs button {
+  min-height: 42px;
+  padding: 8px 14px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #fff;
+  cursor: pointer;
+}
+
+.personTabs button[aria-selected="true"] {
+  border-color: var(--green);
+  background: var(--mint);
+  font-weight: 700;
+}
+
+@media (max-width: 600px) {
+  .personDialog { max-height: calc(100dvh - 16px); }
+  .personTabs { padding: 8px; }
+  .personTabs button { flex: 1; }
+}

@@ -16,6 +16,7 @@ export type AgencyActuals = {
   ownGoal?: OwnOfficialGoal | null;
 };
 export type SetupPerformance = {
+  launchMonth?: string | null;
   editorAccess: { positions: boolean; targets: boolean; holidays: boolean; reports: boolean };
   positions: PerformancePosition[];
   assignments: Record<string, VersionedHistory<string | null>>;

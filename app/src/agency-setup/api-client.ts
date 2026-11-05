@@ -108,12 +108,14 @@ export async function createAgencyUser(input: CreateUserInput): Promise<AgencySe
     method: "POST",
     body: JSON.stringify({
       displayName: input.displayName,
+      hireDate: input.hireDate,
+      pronouns: input.pronouns || null,
       approvedGoogleEmail: input.approvedGoogleEmail,
       role: input.role,
       accessSetting: input.accessSetting,
       requestId: input.requestId,
-      ...(input.role === "ADMIN" ? { repParticipation: input.repParticipation } : {}),
-      ...((input.role === "REP" || (input.role === "ADMIN" && input.repParticipation))
+      ...((input.role === "ADMIN" || input.role === "MANAGER") ? { repParticipation: input.repParticipation } : {}),
+      ...((input.role === "REP" || ((input.role === "ADMIN" || input.role === "MANAGER") && input.repParticipation))
         ? { repProfile: { displayName: input.repDisplayName, hireDate: input.hireDate } }
         : {}),
     }),
@@ -121,7 +123,7 @@ export async function createAgencyUser(input: CreateUserInput): Promise<AgencySe
   return unwrapUser(body);
 }
 
-export async function saveAgencyUser(input: SaveUserInput, saved: EditableUser | null = null, requestId: string = crypto.randomUUID()): Promise<AgencySetupUser> {
+export async function saveAgencyUser(input: SaveUserInput, saved: EditableUser | null = null, requestId: string = crypto.randomUUID(), reconcileHireDate = false): Promise<AgencySetupUser> {
   const body = await request<unknown>({
     method: "PATCH",
     body: JSON.stringify({
@@ -129,9 +131,13 @@ export async function saveAgencyUser(input: SaveUserInput, saved: EditableUser |
       setupVersion: input.setupVersion,
       requestId,
       displayName: input.displayName,
+      ...(!isAccessOnlyDeactivation(input, saved) ? {
+        hireDate: input.hireDate, pronouns: input.pronouns || null,
+        ...(reconcileHireDate ? { reconcileHireDate: true } : {}),
+      } : {}),
       approvedGoogleEmail: input.approvedGoogleEmail,
       role: input.role,
-      repParticipation: input.role === "ADMIN" && input.repParticipation,
+      repParticipation: (input.role === "ADMIN" || input.role === "MANAGER") && input.repParticipation,
       accessSetting: input.accessSetting,
       repProfile:
         hasRepParticipation(input) && !isAccessOnlyDeactivation(input, saved)

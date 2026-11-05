@@ -11,6 +11,8 @@ export const EDITOR_FIELDS = {
   repParticipation: { id: "setup-rep-participation", label: "Rep participation" },
   "repProfile.displayName": { id: "setup-rep-name", label: "Rep display name" },
   "repProfile.hireDate": { id: "setup-hire-date", label: "Hire date" },
+  hireDate: { id: "setup-hire-date", label: "Hire date" },
+  pronouns: { id: "setup-pronouns", label: "Pronouns" },
 } as const;
 
 export const ADD_FIELDS = {
@@ -20,6 +22,8 @@ export const ADD_FIELDS = {
   accessSetting: { id: "add-access", label: "Access setting" },
   "repProfile.displayName": { id: "add-rep-name", label: "Rep display name" },
   "repProfile.hireDate": { id: "add-hire-date", label: "Hire date" },
+  hireDate: { id: "add-hire-date", label: "Hire date" },
+  pronouns: { id: "add-pronouns", label: "Pronouns" },
 } as const;
 
 export function firstInvalidId(errors: FieldErrors, fields: FieldMap): string | null {
@@ -64,7 +68,7 @@ export function validateNewUser(input: NewUserInput): FieldErrors {
   if (!input.role || !AGENCY_ROLES.includes(input.role)) {
     errors.role = "Role and locked-template context are required.";
   }
-  if (input.role === "REP" || (input.role === "ADMIN" && input.repParticipation)) {
+  if (input.role === "REP" || ((input.role === "ADMIN" || input.role === "MANAGER") && input.repParticipation)) {
     if (!input.repDisplayName.trim()) {
       errors["repProfile.displayName"] = "Rep display name is required for personal production.";
     }
@@ -72,6 +76,7 @@ export function validateNewUser(input: NewUserInput): FieldErrors {
       errors["repProfile.hireDate"] = "Hire date is required for personal production.";
     }
   }
+  if (input.hireDate && !/^\d{4}-\d{2}-\d{2}$/.test(input.hireDate)) errors.hireDate = "Enter a valid hire date.";
   return errors;
 }
 
@@ -82,7 +87,7 @@ export function isAccessOnlyDeactivation(input: EditableUser, saved: EditableUse
     input.displayName === saved.displayName &&
     input.approvedGoogleEmail === saved.approvedGoogleEmail &&
     input.role === saved.role && input.repParticipation === saved.repParticipation &&
-    input.repDisplayName === saved.repDisplayName && input.hireDate === saved.hireDate);
+    input.repDisplayName === saved.repDisplayName && input.hireDate === saved.hireDate && input.pronouns === saved.pronouns);
 }
 
 export function validateEditor(input: EditableUser, saved: EditableUser | null = null): FieldErrors {
@@ -90,6 +95,7 @@ export function validateEditor(input: EditableUser, saved: EditableUser | null =
   if (isAccessOnlyDeactivation(input, saved)) {
     delete errors["repProfile.displayName"];
     delete errors["repProfile.hireDate"];
+    delete errors.hireDate;
   }
   return errors;
 }
@@ -99,7 +105,7 @@ export function equalNewUser(left: NewUserInput, right: NewUserInput): boolean {
     left.approvedGoogleEmail === right.approvedGoogleEmail &&
     left.role === right.role && left.accessSetting === right.accessSetting &&
     left.repParticipation === right.repParticipation &&
-    left.repDisplayName === right.repDisplayName && left.hireDate === right.hireDate;
+    left.repDisplayName === right.repDisplayName && left.hireDate === right.hireDate && left.pronouns === right.pronouns;
 }
 
 // Only fields edited after a request was sent override its confirmed server result.
@@ -114,10 +120,11 @@ export function mergeConfirmedDraft(
     displayName: confirmed.displayName,
     approvedGoogleEmail: confirmed.approvedGoogleEmail,
     role: confirmed.role,
-    repParticipation: confirmed.role === "ADMIN" && confirmed.repParticipation === true,
+    repParticipation: (confirmed.role === "ADMIN" || confirmed.role === "MANAGER") && confirmed.repParticipation === true,
     accessSetting: confirmed.accessSetting,
     repDisplayName: confirmed.repProfile?.displayName ?? "",
-    hireDate: confirmed.repProfile?.hireDate ?? "",
+    hireDate: confirmed.hireDate ?? confirmed.repProfile?.hireDate ?? "",
+    pronouns: confirmed.pronouns ?? "" as const,
   };
   return {
     ...canonical,
@@ -128,6 +135,7 @@ export function mergeConfirmedDraft(
     accessSetting: current.accessSetting !== submitted.accessSetting ? current.accessSetting : canonical.accessSetting,
     repDisplayName: current.repDisplayName !== submitted.repDisplayName ? current.repDisplayName : canonical.repDisplayName,
     hireDate: current.hireDate !== submitted.hireDate ? current.hireDate : canonical.hireDate,
+    pronouns: current.pronouns !== submitted.pronouns ? current.pronouns : canonical.pronouns,
   };
 }
 
@@ -142,7 +150,7 @@ export function equalDraft(left: EditableUser | null, right: EditableUser | null
     left.repParticipation === right.repParticipation &&
     left.accessSetting === right.accessSetting &&
     left.repDisplayName === right.repDisplayName &&
-    left.hireDate === right.hireDate
+    left.hireDate === right.hireDate && left.pronouns === right.pronouns
   );
 }
 
@@ -172,6 +180,7 @@ export function changedFieldCount(left: EditableUser, right: EditableUser): numb
     left.accessSetting !== right.accessSetting,
     left.repDisplayName !== right.repDisplayName,
     left.hireDate !== right.hireDate,
+    left.pronouns !== right.pronouns,
   ].filter(Boolean).length;
 }
 

@@ -29,6 +29,9 @@ export type AgencySetupUser = {
   setupVersion: number;
   templateVersion?: 1 | 2;
   displayName: string;
+  hireDate?: string;
+  pronouns?: "HE_HIM" | "SHE_HER" | "THEY_THEM";
+  hireDateConflict?: boolean;
   approvedGoogleEmail: string;
   role: AgencyRole;
   repParticipation?: boolean;
@@ -77,6 +80,7 @@ export type EditableUser = {
   accessSetting: AccessSetting;
   repDisplayName: string;
   hireDate: string;
+  pronouns?: "" | "HE_HIM" | "SHE_HER" | "THEY_THEM";
 };
 
 export type NewUserInput = {
@@ -87,6 +91,7 @@ export type NewUserInput = {
   repParticipation: boolean;
   repDisplayName: string;
   hireDate: string;
+  pronouns?: "" | "HE_HIM" | "SHE_HER" | "THEY_THEM";
 };
 
 export type CreateUserInput = NewUserInput & { requestId: string };
@@ -113,9 +118,10 @@ export function toEditableUser(user: AgencySetupUser): EditableUser {
     displayName: user.displayName,
     approvedGoogleEmail: user.approvedGoogleEmail,
     role: user.role,
-    repParticipation: user.role === "ADMIN" && user.repParticipation === true,
+    repParticipation: (user.role === "ADMIN" || user.role === "MANAGER") && user.repParticipation === true,
     accessSetting: user.accessSetting,
     repDisplayName: user.repProfile?.displayName ?? "",
-    hireDate: user.repProfile?.hireDate ?? "",
+    hireDate: user.hireDate ?? user.repProfile?.hireDate ?? "",
+    pronouns: user.pronouns ?? "",
   };
 }

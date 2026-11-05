@@ -1,15 +1,9 @@
 "use client";
 
-import { useCallback, useEffect, useId, useMemo, useState, type ReactNode } from "react";
-import { usePathname } from "next/navigation";
+import { useId, useState, type ReactNode } from "react";
 import { resolveAuthenticatedPersonalRepContext, useAuthSession } from "../auth";
-import { AGENCY_PERFORMANCE_CHANGED, loadPerformance } from "../agency-setup/performance-api";
-import { observeOwnOfficialGoalRevalidation } from "../official-goals/own-goal-state";
 import { HomeActivityRepositoryStatus } from "./activity/home-activity-status";
-import { getAgencyCalendarDate } from "./activity/agency-calendar";
-import { useAgencyDateClock } from "./stats/agency-date-clock";
 import {
-  createHomeAgencyReader, currentHomeAgencyReadState, homeAgencyReadKey, homeAgencyScope,
   type HomeAgencyReadState,
 } from "./home-agency-state";
 import styles from "./home-agency-section.module.css";
@@ -55,44 +49,7 @@ export function HomeAgencyResults({ state, month, onRetry }: {
 }
 
 export function HomeAgencySection() {
-  const now = useAgencyDateClock();
-  const date = getAgencyCalendarDate(now);
-  const pathname = usePathname();
-  const { state: session, verificationUnavailable } = useAuthSession();
+  const { state: session } = useAuthSession();
   const personal = resolveAuthenticatedPersonalRepContext(session);
-  const userId = session.kind === "authenticated" ? session.context.user.id : undefined;
-  const agencyId = session.kind === "authenticated" ? session.context.user.agencyId : undefined;
-  const accessKey = session.kind === "authenticated"
-    ? JSON.stringify([session.context.role, [...session.context.capabilities].sort()]) : session.kind;
-  const canRead = Boolean(homeAgencyScope(session, date, verificationUnavailable));
-  const scope = useMemo(() => canRead && userId && agencyId ? {
-    userId, agencyId, date, month: date.slice(0, 7),
-  } : undefined, [userId, agencyId, canRead, date]);
-  const key = scope ? homeAgencyReadKey(scope, accessKey, pathname) : null;
-  const [snapshot, setSnapshot] = useState<HomeAgencyReadState>({ kind: "protected" });
-  const [reader] = useState(createHomeAgencyReader);
-  const refresh = useCallback(async () => {
-    if (!scope || !key) { reader.cancel(); setSnapshot({ kind: "protected" }); return; }
-    if (document.visibilityState !== "visible") { reader.cancel(); setSnapshot({ kind: "loading", key }); return; }
-    await reader.read(scope, key, (signal) => loadPerformance("summary", signal), setSnapshot);
-  }, [key, reader, scope]);
-  useEffect(() => {
-    let canceled = false;
-    void Promise.resolve().then(() => { if (!canceled) return refresh(); });
-    return () => { canceled = true; reader.cancel(); };
-  }, [reader, refresh]);
-  useEffect(() => {
-    const reload = () => { void refresh(); };
-    const stop = observeOwnOfficialGoalRevalidation({ windowTarget: window, documentTarget: document,
-      isVisible: () => document.visibilityState === "visible", refresh,
-      invalidate: () => { reader.cancel(); setSnapshot(key ? { kind: "loading", key } : { kind: "protected" }); },
-    });
-    window.addEventListener(AGENCY_PERFORMANCE_CHANGED, reload);
-    return () => { stop(); reader.cancel(); window.removeEventListener(AGENCY_PERFORMANCE_CHANGED, reload); };
-  }, [key, reader, refresh]);
-  const shown = currentHomeAgencyReadState(snapshot, key);
-  return <>
-    <HomeAgencyResults month={date.slice(0, 7)} onRetry={() => void refresh()} state={shown} />
-    {personal.kind === "resolved" ? <HomeActivityRepositoryStatus /> : null}
-  </>;
+  return personal.kind === "resolved" ? <HomeActivityRepositoryStatus /> : null;
 }
