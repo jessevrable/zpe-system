@@ -15,7 +15,8 @@ const response = (body: object, status = 200) => NextResponse.json(body, {
 });
 async function actor(request: NextRequest): Promise<WorkingCalendarActor> {
   const session = await verifyAdmittedServerSession(request.cookies.get(ZPE_SESSION_COOKIE_NAME)?.value);
-  if (session.user.role !== "REP" && session.user.role !== "ADMIN") throw new WorkingCalendarError("FORBIDDEN");
+  if (session.user.role !== "REP" && session.user.role !== "ADMIN" && session.user.role !== "MANAGER")
+    throw new WorkingCalendarError("FORBIDDEN");
   return { userId: session.user.id, providerUid: session.providerUid, agencyId: session.user.agencyId,
     approvedEmail: session.email, role: session.user.role, authTimeSeconds: session.authTimeSeconds };
 }

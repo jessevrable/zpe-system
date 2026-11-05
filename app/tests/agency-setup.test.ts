@@ -21,6 +21,7 @@ import {
   deriveAgencySetupState,
   hasConflictingLegacyEmailOwner,
   isEffectiveLinkedAdmin,
+  isIsoCalendarDate,
   mappingDocumentId,
   providerBindingDocumentId,
   reservationDocumentId,
@@ -491,7 +492,7 @@ test("fresh server-resolved capabilities fence performance draft restoration", (
     "MANAGE_PERFORMANCE_POSITIONS", "MANAGE_AGENCY_GOALS", "MANAGE_AGENCY_HOLIDAY_LIST",
     "SUBMIT_AGENCY_ALLSTATE_REPORT", "SUBMIT_AGENCY_VC_REPORT",
   ] });
-  assert.deepEqual(current, { positions: true, targets: true, holidays: true, reports: true });
+  assert.deepEqual(current, { positions: true, targets: false, holidays: true, reports: false });
   assert.equal(currentPerformanceEditorAccess({ role: "ADMIN", capabilities: [
     "SUBMIT_AGENCY_ALLSTATE_REPORT",
   ] }).reports, false);
@@ -785,6 +786,22 @@ test("REP materialization requires profile, mapping, and active lifecycle for Ac
     { ...baseUser, providerUid: "uid" },
     { ...pendingRep, lifecycleStatus: "ACTIVE" },
   ).state, "ACTIVE");
+});
+
+test("legacy impossible hire dates block Rep readiness while preserving optional role admission", () => {
+  for (const hireDate of ["2026-99-99", "2026-02-30"]) {
+    const rep = { ...pendingRep, hireDate, lifecycleStatus: "ACTIVE" as const };
+    const user = { ...baseUser, providerUid: "uid" };
+    const dto = toAgencySetupUserDto(user, rep);
+    assert.equal(dto.state, "DRAFT");
+    assert.ok(dto.validationIssues.includes("A valid hire date is required for REP."));
+    assert.equal(summarizeAgencySetupUsers([dto]).missingRepSetup, 1);
+    for (const role of ["ADMIN", "MANAGER"] as const) {
+      const optional = toAgencySetupUserDto({ ...user, role, repParticipation: true }, rep);
+      assert.equal(optional.state, "ACTIVE");
+      assert.ok(optional.repSetupIssue);
+    }
+  }
 });
 
 test("provider DTO keeps linked truth for mismatch and conflict presentation", () => {
@@ -2116,7 +2133,7 @@ test("unresolved revocation fences later enablement even after all old pointers 
 test("optional Admin Rep failures deny personal context while preserving admission and Agency Setup", async () => {
   const { resolveAppAdmission } = testRequire("../src/server/auth/app-admission") as typeof import("../src/server/auth/app-admission");
   const { resolveAppWorkspace } = testRequire("../src/server/auth/app-workspace") as typeof import("../src/server/auth/app-workspace");
-  for (const issue of ["INACTIVE", "ARCHIVED", "TEST", "MISSING_MAPPING", "FOREIGN_MAPPING", "DUPLICATE_OWNER", "INCOMPLETE_PROFILE"] as const) {
+  for (const issue of ["INACTIVE", "ARCHIVED", "TEST", "MISSING_MAPPING", "FOREIGN_MAPPING", "DUPLICATE_OWNER", "INCOMPLETE_PROFILE", "MALFORMED_HIRE_DATE"] as const) {
     const firestore = agencySetupStore();
     const service = await agencySetupService(firestore);
     const saved = await service.save(agencySetupActor, saveAdminRepInput);
@@ -2127,6 +2144,7 @@ test("optional Admin Rep failures deny personal context while preserving admissi
     if (issue === "FOREIGN_MAPPING") firestore.patch(AGENCY_SETUP_COLLECTIONS.mappings, user.mappingId as string, { agencyId: "foreign-agency" });
     if (issue === "DUPLICATE_OWNER") firestore.put(AGENCY_SETUP_COLLECTIONS.mappings, "foreign-owner", { active: true, primary: true, status: "ACTIVE", agencyId: "agency-one", userId: "someone-else", repId });
     if (issue === "INCOMPLETE_PROFILE") firestore.patch(AGENCY_SETUP_COLLECTIONS.reps, repId, { hireDate: "" });
+    if (issue === "MALFORMED_HIRE_DATE") firestore.patch(AGENCY_SETUP_COLLECTIONS.reps, repId, { hireDate: "2026-99-99" });
     const store = productionIdentityStore(firestore);
     const admission = await resolveAppAdmission({ identity: { providerUid: "admin-provider-uid", emailVerified: true, signInProvider: "google.com", verifiedEmail: "admin@example.com" }, store });
     assert.ok(admission.ok, issue);
@@ -2216,6 +2234,52 @@ test("prepared participating Admin first sign-in uses role-bound activation and 
   assert.equal(own.context.rep.id, created.repProfile?.id);
 });
 
+test("participating Manager receives only own Rep identity after exact first sign-in", async () => {
+  const firestore = agencySetupStore();
+  const service = await agencySetupService(firestore);
+  const created = await service.create(agencySetupActor, {
+    accessSetting: "READY_FOR_FIRST_SIGN_IN", approvedGoogleEmail: "manager@example.com",
+    displayName: "Manager", role: "MANAGER", repParticipation: true,
+    hireDate: "2026-07-01", pronouns: "THEY_THEM",
+    repProfile: { displayName: "Manager Rep", hireDate: "2026-07-01" },
+    requestId: "4839051b-50ba-4ae7-98c1-6cdb4422b456",
+  });
+  assert.equal(created.role, "MANAGER");
+  assert.equal(created.hireDate, "2026-07-01");
+  assert.equal(created.pronouns, "THEY_THEM");
+  assert.equal(created.repParticipation, true);
+  assert.equal(await service.bindFirstSignIn({ providerUid: "manager-provider", emailVerified: true,
+    signInProvider: "google.com", verifiedEmail: "manager@example.com" }), "LINKED");
+  const own = await resolveOperationalIdentity({ providerUid: "manager-provider", requiredCapabilities: REP_CAPABILITIES,
+    store: productionIdentityStore(firestore) });
+  assert.ok(own.ok);
+  assert.equal(own.context.role, "MANAGER");
+  assert.equal(own.context.rep.id, created.repProfile?.id);
+  assert.deepEqual(own.context.capabilities, REP_CAPABILITIES);
+  assert.equal(roleHasPermissions("MANAGER", ["MANAGE_USERS"]), false);
+  assert.equal(roleHasPermissions("MANAGER", ["VIEW_REP_ACTIVITY"]), false);
+});
+
+test("person hire dates validate calendar days and non-Rep date changes leave historic Rep data intact", async () => {
+  assert.equal(isIsoCalendarDate("2026-02-30"), false);
+  assert.equal(isIsoCalendarDate("2024-02-29"), true);
+  const firestore = agencySetupStore();
+  const service = await agencySetupService(firestore);
+  const created = await service.create(agencySetupActor, {
+    accessSetting: "INACTIVE", approvedGoogleEmail: "viewer@example.com",
+    displayName: "Viewer", role: "VIEWER", hireDate: "2026-01-15", pronouns: "HE_HIM",
+    requestId: "4839051b-50ba-4ae7-98c1-6cdb4422b457",
+  });
+  assert.equal(created.hireDate, "2026-01-15");
+  const saved = await service.save(agencySetupActor, {
+    userId: created.id, setupVersion: created.setupVersion, requestId: "4839051b-50ba-4ae7-98c1-6cdb4422b458",
+    displayName: "Viewer", approvedGoogleEmail: "viewer@example.com", role: "VIEWER", accessSetting: "INACTIVE",
+    hireDate: "", pronouns: null,
+  });
+  assert.equal(saved.hireDate, undefined);
+  assert.equal(saved.pronouns, undefined);
+});
+
 test("Admin saved role/participation cannot reuse a stale or REP-only activation authorization", async () => {
   for (const tamper of [{ role: "REP" }, { repParticipation: false }, { setupVersion: 0 }]) {
     const firestore = agencySetupStore();
@@ -2248,6 +2312,22 @@ test("prepared Admin with incomplete personal profile cannot partially bind or a
   assert.equal(await service.bindFirstSignIn({ providerUid: "future-admin-provider", emailVerified: true, signInProvider: "google.com", verifiedEmail: "future-admin@example.com" }), "NOT_READY");
   assert.deepEqual(firestore.snapshot(), before);
   assert.equal(firestore.read(AGENCY_SETUP_COLLECTIONS.reps, created.repProfile!.id).data()?.lifecycleStatus, "PENDING");
+});
+
+test("first sign-in cannot activate a legacy impossible Rep hire date", async () => {
+  const firestore = agencySetupStore();
+  const service = await agencySetupService(firestore);
+  const created = await service.create(agencySetupActor, {
+    accessSetting: "READY_FOR_FIRST_SIGN_IN", displayName: "Future Manager",
+    approvedGoogleEmail: "future-manager@example.com", role: "MANAGER",
+    repParticipation: true, repProfile: saveAdminRepInput.repProfile,
+    requestId: "fba62817-fc84-4eb7-afd3-9ee9fd8119e8",
+  });
+  firestore.patch(AGENCY_SETUP_COLLECTIONS.reps, created.repProfile!.id, { hireDate: "2026-99-99" });
+  const before = firestore.snapshot();
+  assert.equal(await service.bindFirstSignIn({ providerUid: "future-manager-provider", emailVerified: true,
+    signInProvider: "google.com", verifiedEmail: "future-manager@example.com" }), "NOT_READY");
+  assert.deepEqual(firestore.snapshot(), before);
 });
 
 test("Admin own participation does not weaken last-Admin, stale-save, test or email restrictions", async () => {
@@ -2476,5 +2556,28 @@ test("compatible sole Admin manages positions, assignments, goals and named holi
     await assert.rejects(() => writeAgencyPerformance(agencySetupActor, { action: "REP_GOAL",
       repId: "other-agency-rep", expectedVersion: 0, effectiveMonth: "2026-11", monthlyItems: 60, daily }, db, now));
     assert.deepEqual(firestore.snapshot(), beforeCrossAgency);
+  }
+});
+
+test("launch month retires agency targets and reports at the server write boundary", async () => {
+  const { writeAgencyPerformance } = await import("../src/server/agency-setup/performance-service");
+  const previous = process.env.ZPE_GOALS_V2_LAUNCH_MONTH;
+  process.env.ZPE_GOALS_V2_LAUNCH_MONTH = "2026-11";
+  try {
+    const firestore = agencySetupStore();
+    const db = firestore as unknown as Firestore;
+    const before = firestore.snapshot();
+    const now = new Date("2026-11-05T12:00:00Z");
+    await assert.rejects(() => writeAgencyPerformance(agencySetupActor, {
+      action: "TARGETS", expectedVersion: 0, effectiveMonth: "2026-11", allstateItems: 400, vcItems: 30,
+    }, db, now), (error: unknown) => (error as { reason?: string }).reason === "FORBIDDEN");
+    await assert.rejects(() => writeAgencyPerformance(agencySetupActor, {
+      action: "REPORT", stream: "ALLSTATE", items: 90, expectedVersion: 0,
+    }, db, now), (error: unknown) => (error as { reason?: string }).reason === "FORBIDDEN");
+    assert.deepEqual(firestore.snapshot(), before);
+    assert.equal(firestore.attemptedMutations, 0);
+  } finally {
+    if (previous === undefined) delete process.env.ZPE_GOALS_V2_LAUNCH_MONTH;
+    else process.env.ZPE_GOALS_V2_LAUNCH_MONTH = previous;
   }
 });

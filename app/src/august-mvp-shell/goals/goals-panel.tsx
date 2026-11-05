@@ -9,7 +9,7 @@ import { buildPersonalProgressModel } from "../stats/personal-progress";
 import { useAgencyDateClock } from "../stats/agency-date-clock";
 import { getPersonalValueLabel } from "../stats/activity-read-state";
 import type { GoalProgressResult, PeriodMetricRollup } from "../stats/types";
-import { usePrivatePlanningSession } from "./private-planning-session-state";
+import { PrivateScenarioPanel } from "./private-scenario-panel";
 import { guardOwnOfficialGoalResult, OwnOfficialGoalReadNotice, useOwnOfficialGoal } from "../../official-goals";
 
 const wholeFormatter = new Intl.NumberFormat("en-US", {
@@ -44,10 +44,6 @@ function formatPercent(progress: GoalProgressResult): string {
   }
 
   return `${formatDecimal(progress.value.percentToGoal * 100)}%`;
-}
-
-function formatTarget(value: number | undefined): string {
-  return value === undefined ? "Not entered" : `${formatWhole(value)} SAI`;
 }
 
 export function ProgressCard({
@@ -130,67 +126,6 @@ export function ProgressCard({
   );
 }
 
-function WhatItTakesCard({ progress }: { progress: GoalProgressResult }) {
-  if (progress.kind === "protected") {
-    const detail =
-      progress.reason === "NO_DATA"
-        ? "Not entered"
-        : progress.reason === "NO_GOAL_CONFIGURED"
-          ? "Target not configured"
-          : progress.detail;
-
-    return (
-      <article className={`august-card ${progress.reason === "NO_DATA" || progress.reason === "NO_GOAL_CONFIGURED" ? "august-card--info" : "august-card--blocked"}`}>
-        <div className="august-card__head">
-          <div>
-            <span className="august-card__eyebrow">Private planning</span>
-            <h3>What It Takes</h3>
-          </div>
-          <strong>{progress.label}</strong>
-        </div>
-        <p>{detail}</p>
-      </article>
-    );
-  }
-
-  return (
-    <article className="august-card august-card--warning">
-      <div className="august-card__head">
-        <div>
-          <span className="august-card__eyebrow">Default workdays</span>
-          <h3>What It Takes</h3>
-        </div>
-        <strong>{progress.value.neededPerRemainingWorkday === undefined
-          ? "No workdays remain"
-          : formatDecimal(progress.value.neededPerRemainingWorkday)}</strong>
-      </div>
-      <dl className="august-detail-list">
-        <div>
-          <dt>Expected</dt>
-          <dd>{formatDecimal(progress.value.expectedThroughToday)}</dd>
-        </div>
-        <div>
-          <dt>Projected</dt>
-          <dd>{formatDecimal(progress.value.projectedFinish)}</dd>
-        </div>
-        <div>
-          <dt>Projection gap</dt>
-          <dd>{formatSigned(progress.value.projectedGapOrSurplus)}</dd>
-        </div>
-        <div>
-          <dt>Workdays</dt>
-          <dd>
-            {progress.value.workdays.elapsedWorkdays}/
-            {progress.value.workdays.totalWorkdays} elapsed,{" "}
-            {progress.value.workdays.remainingWorkdaysIncludingToday} remaining
-          </dd>
-        </div>
-      </dl>
-      <p>{progress.value.workdays.limitation}</p>
-    </article>
-  );
-}
-
 export function ActivityRowCountCard({
   monthRollup,
   repDisplayName,
@@ -217,11 +152,6 @@ export function GoalsPanel() {
   const { state } = useAuthSession();
   const personalRep = resolveAuthenticatedPersonalRepContext(state);
   const { durableStorageStatus, listActivityRowsForRep } = useActivityRepository();
-  const {
-    periodKey,
-    setSessionTargetValue,
-    targetValue,
-  } = usePrivatePlanningSession();
   const currentRep = personalRep.kind === "resolved" ? personalRep.context.rep : undefined;
   const currentRepId = currentRep?.id;
   const { state: goalState, officialGoal, goal: resolvedGoal, dailyGoals } = useOwnOfficialGoal();
@@ -231,17 +161,10 @@ export function GoalsPanel() {
         dailyGoals,
         goal: resolvedGoal,
         now,
-        privatePlanningTarget: { periodKey, targetValue },
         repId: currentRepId,
         rows,
       });
-  const privatePlanningProgress = progressModel.privatePlanningProgress;
   const pyramidProgress = guardOwnOfficialGoalResult(goalState, progressModel.pyramidProgress);
-  const targetInputValue = targetValue === undefined ? "" : String(targetValue);
-
-  function updatePrivateTarget(value: string) {
-    setSessionTargetValue(value === "" ? undefined : Number(value));
-  }
 
   if (!currentRep) {
     return (
@@ -261,9 +184,9 @@ export function GoalsPanel() {
     <>
       <section className="august-section goals-panel" aria-labelledby="goals-panel-title">
         <div className="section-heading">
-          <h2 id="goals-panel-title">Official goal and private target</h2>
+          <h2 id="goals-panel-title">Official monthly goal</h2>
           <p className="section-heading__summary">
-            Your official monthly goal and private session target are separate.
+            Your official monthly Sold Allstate Items goal.
           </p>
         </div>
 
@@ -281,25 +204,6 @@ export function GoalsPanel() {
         </div>
         <OwnOfficialGoalReadNotice />
 
-        <form
-          className="private-planning-control"
-          onSubmit={(event) => event.preventDefault()}
-        >
-          <label className="activity-form-field" htmlFor="private-planning-target">
-            <span>Private monthly SAI target</span>
-            <input
-              id="private-planning-target"
-              inputMode="numeric"
-              min="0"
-              onChange={(event) => updatePrivateTarget(event.currentTarget.value)}
-              placeholder="Not entered"
-              step="1"
-              type="number"
-              value={targetInputValue}
-            />
-          </label>
-          <p className="private-planning-note">{formatTarget(targetValue)} in this session. Reloading the page clears this target; it does not change an official goal.</p>
-        </form>
       </section>
 
       {resolvedGoal ? <section className="august-section" aria-labelledby="official-progress-title">
@@ -309,20 +213,10 @@ export function GoalsPanel() {
         </div>
       </section> : null}
 
-      <section className="august-section" aria-labelledby="goals-progress-title">
-        <div className="section-heading">
-          <h2 id="goals-progress-title">Private planning progress</h2>
-        </div>
-        {targetValue === undefined ? <p className="goals-empty-note">Enter a private target to see private planning progress and what it takes.</p> : <div className="august-grid">
-          <ProgressCard
-            eyebrow="Private planning"
-            missingGoalDetail="Private target not entered"
-            progress={privatePlanningProgress}
-            title="Private Target Progress"
-          />
-          <WhatItTakesCard progress={privatePlanningProgress} />
-        </div>}
-      </section>
+      <PrivateScenarioPanel
+        officialMonthlyItems={goalState.kind === "available" ? officialGoal?.monthlyItems ?? null : undefined}
+        scopeKey={`${state.kind === "authenticated" ? `${state.context.user.agencyId}:${state.context.user.id}` : "protected"}:${currentRep.id}`}
+      />
 
       <section className="august-section" aria-labelledby="goals-pyramid-title">
         <div className="section-heading">

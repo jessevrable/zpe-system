@@ -4,6 +4,7 @@ import { randomUUID } from "node:crypto";
 import { FieldPath, Timestamp, type DocumentData, type Firestore, type Transaction } from "firebase-admin/firestore";
 import { getAgencyCalendarDate, isCalendarDateKey } from "../../august-mvp-shell/activity/agency-calendar";
 import { getFirebaseAdminFirestore } from "../firebase/admin";
+import { goalsLaunchMonth } from "./goals-release";
 import { AGENCY_SETUP_COLLECTIONS } from "./domain";
 import { assertActorInTransaction, type AgencySetupActor } from "./firestore-service";
 import {
@@ -151,7 +152,7 @@ export async function readPersonalOfficialGoal(scope: Scope & { repId: string; m
   ]);
   if (!rep.exists || rep.data()?.agencyId !== scope.agencyId ||
     rep.data()?.operationalStatus !== "OPERATIONAL") throw new PerformanceError("NOT_FOUND");
-  return resolveRepGoals(month, positions, assignment, individual);
+  return resolveRepGoals(month, positions, assignment, individual, goalsLaunchMonth());
 }
 export async function readAgencyReport(scope: Scope, stream: ReportStream, submissionDay: string,
   db = getFirebaseAdminFirestore()) {
@@ -173,22 +174,17 @@ export async function readAgencyReportingPerformance(scope: Scope, db = getFireb
     actuals,
   };
 }
-export async function readAgencySetupPerformance(scope: Scope, db = getFirebaseAdminFirestore()) {
+export async function readAgencySetupPerformance(scope: Scope, db = getFirebaseAdminFirestore(), now = new Date()) {
   const c = collections(db, scope.agencyId);
-  const month = agencyMonth();
-  const [positions, assignmentDocs, goalDocs, target, holidays, reportDocs, actuals] = await Promise.all([
-    readPositions(c), c.assignments.get(), c.repGoals.get(), readHistory<AgencyTargetValue>(c.targets, "baseline"),
-    c.holidays.get(), c.reports.where("periodMonth", "==", month).get(), readAgencyActuals(scope, db),
+  const [positions, assignmentDocs, goalDocs, holidays] = await Promise.all([
+    readPositions(c), c.assignments.get(), c.repGoals.get(), c.holidays.get(),
   ]);
   const assignments = Object.fromEntries(assignmentDocs.docs.map((doc) => [doc.id, doc.data()]));
   const repGoals = Object.fromEntries(goalDocs.docs.map((doc) => [doc.id, doc.data()]));
   return {
-    positions, assignments, repGoals,
-    targets: target ?? { agencyId: scope.agencyId, version: 0, history: [] },
+    positions, assignments, repGoals, launchMonth: goalsLaunchMonth(),
+    calendar: { month: agencyMonth(now), today: getAgencyCalendarDate(now) },
     holidays: holidays.docs.map((doc) => doc.data() as Holiday).filter((holiday) => holiday.active),
-    reports: reportDocs.docs.map((doc) => reportFromData(doc.id, doc.data(), scope.agencyId))
-      .sort((a, b) => b.coverageDate.localeCompare(a.coverageDate)),
-    actuals,
   };
 }
 export type PerformanceCommand =
@@ -215,6 +211,9 @@ function commandPermissions(command: PerformanceCommand) {
 export async function writeAgencyPerformance(actor: AgencySetupActor, command: PerformanceCommand,
   db = getFirebaseAdminFirestore(), now = new Date()) {
   const today = getAgencyCalendarDate(now);
+  const launchMonth = goalsLaunchMonth();
+  if (launchMonth && today.slice(0, 7) >= launchMonth &&
+    (command.action === "TARGETS" || command.action === "REPORT")) throw new PerformanceError("FORBIDDEN");
   return authorizedTransaction(db, actor, commandPermissions(command), async (tx, c) => {
     if (command.action === "POSITION_CREATE" || command.action === "POSITION_UPDATE") {
       const month = requireEditableMonth(command.effectiveMonth, today.slice(0, 7));
@@ -258,6 +257,7 @@ export async function writeAgencyPerformance(actor: AgencySetupActor, command: P
       } else {
         if ((command.monthlyItems !== null && !nonNegativeItems(command.monthlyItems)) ||
           (command.daily !== null && !validDaily(command.daily))) throw new PerformanceError("INVALID");
+        if (launchMonth && month >= launchMonth && command.daily !== null) throw new PerformanceError("FORBIDDEN");
         value = { monthlyItems: command.monthlyItems, daily: command.daily };
       }
       const after = { agencyId: actor.agencyId, repId: command.repId, version: (prior?.version ?? 0) + 1,

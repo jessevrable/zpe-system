@@ -86,6 +86,7 @@ export function resolveRepGoals(
   positions: readonly PerformancePosition[],
   assignment: VersionedHistory<string | null> | undefined,
   individual: VersionedHistory<RepGoalValue> | undefined,
+  launchMonth: string | null = null,
 ) {
   const positionId = assignment && selectDated(assignment.history, month);
   const position = positions.find((candidate) => candidate.id === positionId);
@@ -95,7 +96,7 @@ export function resolveRepGoals(
     positionId: position?.id ?? null,
     positionName: position?.name ?? null,
     monthlyItems: override?.monthlyItems ?? defaults?.monthlyItems ?? null,
-    daily: override?.daily ?? defaults?.daily ?? null,
+    daily: launchMonth && month >= launchMonth ? defaults?.daily ?? null : override?.daily ?? defaults?.daily ?? null,
     monthlySource: override?.monthlyItems != null ? "INDIVIDUAL" : defaults ? "POSITION" : "UNCONFIGURED",
   };
 }

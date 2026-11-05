@@ -13,6 +13,7 @@ import { AGENCY_SETUP_COLLECTIONS, canonicalizeApprovedEmail, isCompatibleRoleTe
 import { DELETED_REP_IDS, DELETED_USER_IDS } from "../agency-setup/deletion-guard";
 import { assertActorInTransaction } from "../agency-setup/firestore-service";
 import { DEFAULT_POSITIONS, resolveRepGoals, selectDated, isMonthKey, nonNegativeItems, validDaily, type PerformancePosition, type RepGoalValue, type VersionedHistory } from "../agency-setup/performance-domain";
+import { goalsLaunchMonth } from "../agency-setup/goals-release";
 import { getFirebaseAdminFirestore } from "../firebase/admin";
 import { assertWorkingCalendarAuthority, type WorkingCalendarActor } from "../working-calendar/authority";
 import { parseCalendarHoliday, parseStoredCalendarAvailability, WorkingCalendarError, WORKING_CALENDAR_COLLECTIONS } from "../working-calendar/domain";
@@ -132,9 +133,9 @@ async function captureActivation(tx:Transaction,db:Firestore,actor:CompetitionAc
       tx.get(c.agency.collection(WORKING_CALENDAR_COLLECTIONS.calendars).doc(rep.id).collection(WORKING_CALENDAR_COLLECTIONS.availability).where(FieldPath.documentId(),">=",definition.startDate).where(FieldPath.documentId(),"<=",definition.endDate))]);
     const assignment=readHistory<string|null>(assignmentDoc.data(),actor.agencyId,rep.id,"ASSIGNMENT"),individual=readHistory<RepGoalValue>(goalDoc.data(),actor.agencyId,rep.id,"GOALS");
     for(const monthKey of competitionMonths(definition.startDate,definition.endDate)) {
-      const resolved=resolveRepGoals(monthKey,positions,assignment,individual),daily=resolved.daily;
+      const launchMonth=goalsLaunchMonth(),resolved=resolveRepGoals(monthKey,positions,assignment,individual,launchMonth),daily=resolved.daily;
       goals.push({repId:rep.id,monthKey,targets:{CALLS:daily?.calls??null,TALK_TIME_MINUTES:daily?.talkMinutes??null,POLICY_QUOTES:daily?.policyQuotes??null,SOLD_POLICIES:daily?.soldPolicies??null},
-        provenance:JSON.stringify({monthKey,positionId:resolved.positionId,positionVersion:positions.find(p=>p.id===resolved.positionId)?.version??null,assignmentVersion:assignment?.version??null,individualVersion:individual?.version??null,positionName:resolved.positionName,source:(individual&&selectDated(individual.history,monthKey)?.daily)!=null?"INDIVIDUAL":resolved.daily?"POSITION":"UNCONFIGURED"})});
+        provenance:JSON.stringify({monthKey,positionId:resolved.positionId,positionVersion:positions.find(p=>p.id===resolved.positionId)?.version??null,assignmentVersion:assignment?.version??null,individualVersion:individual?.version??null,positionName:resolved.positionName,source:(!launchMonth||monthKey<launchMonth)&&(individual&&selectDated(individual.history,monthKey)?.daily)!=null?"INDIVIDUAL":resolved.daily?"POSITION":"UNCONFIGURED"})});
     }
     const activity:CompetitionBaseline["activity"]={};for(const doc of activityDocs.docs) {
       const json=doc.data().rowJson;if(typeof json!=="string")throw new CompetitionError("DATA_INVALID");

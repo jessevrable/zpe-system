@@ -29,6 +29,8 @@ export const AGENCY_SETUP_ACCESS_SETTINGS = ["READY_FOR_FIRST_SIGN_IN", "INACTIV
 export type AgencySetupAccessSetting = (typeof AGENCY_SETUP_ACCESS_SETTINGS)[number];
 export const AGENCY_SETUP_STATES = ["INACTIVE", "SETUP_ISSUE", "DRAFT", "ACTIVE", "AWAITING_FIRST_SIGN_IN"] as const;
 export type AgencySetupState = (typeof AGENCY_SETUP_STATES)[number];
+export const PERSON_PRONOUNS = ["HE_HIM", "SHE_HER", "THEY_THEM"] as const;
+export type PersonPronouns = (typeof PERSON_PRONOUNS)[number];
 
 export type AgencySetupIssue =
   | "GOOGLE_EMAIL_MISMATCH"
@@ -101,7 +103,7 @@ export const LOCKED_ROLE_TEMPLATES: Readonly<Record<AgencySetupRole, LockedRoleT
   MANAGER: {
     id: "MANAGER",
     label: "Manager",
-    description: "Stored for verified identity; no manager surface is enabled yet.",
+    description: "Personal Home, Activity, Goals and Stats when own Rep participation is saved and eligible; no team access.",
     permissions: [],
     permissionScopes: {},
   },
@@ -134,7 +136,7 @@ export type AgencySetupActivationAuthorization = {
   approvedEmail: string;
   mappingId: string;
   repId: string;
-  role: "REP" | "ADMIN";
+  role: "REP" | "ADMIN" | "MANAGER";
   repParticipation?: boolean;
   setupVersion: number;
   userId: string;
@@ -148,6 +150,8 @@ export type AgencySetupUserRecord = {
   agencyId: string;
   approvedEmail: string;
   displayName: string;
+  hireDate?: string;
+  pronouns?: PersonPronouns;
   draft: boolean;
   emailVerified?: boolean;
   mappingId?: string;
@@ -178,6 +182,9 @@ export type AgencySetupUserDto = {
   accessSetting: AgencySetupAccessSetting;
   approvedGoogleEmail: string;
   displayName: string;
+  hireDate?: string;
+  pronouns?: PersonPronouns;
+  hireDateConflict?: boolean;
   provider: { linked: boolean; status: AgencySetupProviderStatus; verifiedEmail?: string };
   repProfile?: { id: string; displayName: string; hireDate: string; lifecycleStatus: AgencySetupRepProfileRecord["lifecycleStatus"] };
   role: AgencySetupRole;
@@ -202,6 +209,8 @@ export type AgencySetupCreateInput = {
   accessSetting: AgencySetupAccessSetting;
   approvedGoogleEmail: string;
   displayName: string;
+  hireDate?: string;
+  pronouns?: PersonPronouns | null;
   repProfile?: { displayName: string; hireDate: string };
   role: AgencySetupRole;
   repParticipation?: boolean;
@@ -212,6 +221,9 @@ export type AgencySetupSaveInput = {
   accessSetting: AgencySetupAccessSetting;
   approvedGoogleEmail: string;
   displayName: string;
+  hireDate?: string;
+  pronouns?: PersonPronouns | null;
+  reconcileHireDate?: boolean;
   repProfile?: { displayName: string; hireDate: string };
   role: AgencySetupRole;
   repParticipation?: boolean;
@@ -229,13 +241,18 @@ export type AdminTemplateUpgradeInput = {
 };
 
 export type AgencySetupFieldErrors = Partial<Record<
-  "displayName" | "approvedGoogleEmail" | "role" | "accessSetting" | "repParticipation" |
+  "displayName" | "approvedGoogleEmail" | "role" | "accessSetting" | "repParticipation" | "hireDate" | "pronouns" |
   "repProfile.displayName" | "repProfile.hireDate",
   string
 >>;
 
 const GOOGLE_EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const ISO_DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
+export function isIsoCalendarDate(value: string): boolean {
+  if (!ISO_DATE_PATTERN.test(value)) return false;
+  const [year, month, day] = value.split("-").map(Number);
+  return new Date(Date.UTC(year, month - 1, day)).toISOString().slice(0, 10) === value;
+}
 const CREATE_REQUEST_ID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 export function canonicalizeApprovedEmail(value: string): string {
@@ -375,15 +392,15 @@ function validateRepFields(
   errors: AgencySetupFieldErrors,
 ): void {
   if (input.repParticipation !== undefined && typeof input.repParticipation !== "boolean") {
-    errors.repParticipation = "Choose whether this Admin participates as a Rep.";
+    errors.repParticipation = "Choose whether this Admin or Manager participates as a Rep.";
   }
-  if (input.repParticipation === true && input.role !== "ADMIN" && input.role !== "REP") {
-    errors.repParticipation = "Rep participation is available only to Admin and Rep users.";
+  if (input.repParticipation === true && !["ADMIN", "MANAGER", "REP"].includes(input.role)) {
+    errors.repParticipation = "Rep participation is available only to Admin, Manager and Rep users.";
   }
   if (hasRepParticipation(input)) {
-    const context = input.role === "ADMIN" ? "Admin Rep participation" : "REP";
+    const context = input.role === "REP" ? "REP" : `${input.role === "ADMIN" ? "Admin" : "Manager"} Rep participation`;
     if (!input.repProfile?.displayName.trim()) errors["repProfile.displayName"] = `Rep display name is required for ${context}.`;
-    if (!input.repProfile?.hireDate.trim() || !ISO_DATE_PATTERN.test(input.repProfile.hireDate.trim())) {
+    if (!input.repProfile?.hireDate.trim() || !isIsoCalendarDate(input.repProfile.hireDate.trim())) {
       errors["repProfile.hireDate"] = `Hire date is required for ${context}.`;
     }
   }
@@ -391,6 +408,7 @@ function validateRepFields(
 
 export function validateCreateInput(input: AgencySetupCreateInput): AgencySetupFieldErrors {
   const errors = validateUserFields(input);
+  validatePersonFields(input, errors);
   validateRepFields(input, errors);
   if (!hasRepParticipation(input) && input.repProfile) {
     errors["repProfile.displayName"] = "A Rep profile is available only to participating users.";
@@ -400,8 +418,23 @@ export function validateCreateInput(input: AgencySetupCreateInput): AgencySetupF
 
 export function validateSaveInput(input: AgencySetupSaveInput, options: { skipRepProfile?: boolean } = {}): AgencySetupFieldErrors {
   const errors = validateUserFields(input);
+  validatePersonFields(input, errors, options.skipRepProfile === true);
   if (!options.skipRepProfile) validateRepFields(input, errors);
   return errors;
+}
+
+function validatePersonFields(
+  input: Pick<AgencySetupCreateInput, "hireDate" | "pronouns" | "repProfile" | "role" | "repParticipation">,
+  errors: AgencySetupFieldErrors,
+  skipRequired = false,
+): void {
+  const hireDate = input.hireDate?.trim() || input.repProfile?.hireDate.trim() || "";
+  if (hireDate && !isIsoCalendarDate(hireDate)) errors.hireDate = "Enter a valid date-only hire date.";
+  if (!skipRequired && hasRepParticipation(input) && !hireDate) errors.hireDate = "Hire date is required for a Rep.";
+  if (input.hireDate !== undefined && input.repProfile?.hireDate !== undefined && input.hireDate !== input.repProfile.hireDate)
+    errors.hireDate = "The person and Rep hire dates must match.";
+  if (input.pronouns !== undefined && input.pronouns !== null &&
+    !PERSON_PRONOUNS.includes(input.pronouns)) errors.pronouns = "Choose a listed pronoun option.";
 }
 
 export function deriveAgencySetupState(
@@ -430,7 +463,7 @@ export function validationIssuesForUser(user: AgencySetupUserRecord, rep?: Agenc
   else if (!GOOGLE_EMAIL_PATTERN.test(user.approvedEmail)) issues.push("Enter a valid Google email address.");
   if (user.role === "REP" && user.setupIssue !== "REP_SETUP_CONFLICT") {
     if (!rep?.displayName.trim()) issues.push("Rep display name is required for REP.");
-    if (!rep?.hireDate.trim()) issues.push("Hire date is required for REP.");
+    if (!rep?.hireDate || !isIsoCalendarDate(rep.hireDate)) issues.push("A valid hire date is required for REP.");
   }
   if (user.setupIssue === "GOOGLE_EMAIL_MISMATCH") issues.push("The signed-in verified Google account does not match the approved email.");
   else if (user.setupIssue === "GOOGLE_ACCOUNT_CONFLICT") issues.push("The Google account is already connected to another user.");
@@ -445,8 +478,10 @@ export function validationIssuesForUser(user: AgencySetupUserRecord, rep?: Agenc
 export function toAgencySetupUserDto(user: AgencySetupUserRecord, rep?: AgencySetupRepProfileRecord, repSetupIssue?: string, templateVersion?: 1 | 2): AgencySetupUserDto {
   if (user.repParticipationRecoveryRequired) repSetupIssue = "Personal Rep setup needs an identity review before participation can be enabled. Admin access remains available.";
   const trustedRep = rep?.agencyId === user.agencyId && rep.id === user.repId ? rep : undefined;
+  if (hasRepParticipation(user) && trustedRep && !isIsoCalendarDate(trustedRep.hireDate))
+    repSetupIssue = "Personal Rep access is unavailable. Enter a valid hire date on Profile.";
   const repIncomplete = user.role === "REP" && (
-    !user.repId || !user.mappingId || !trustedRep?.displayName.trim() || !trustedRep.hireDate.trim()
+    !user.repId || !user.mappingId || !trustedRep?.displayName.trim() || !isIsoCalendarDate(trustedRep.hireDate)
   );
   const normalizedUser: AgencySetupUserRecord = {
     ...user,
@@ -465,8 +500,12 @@ export function toAgencySetupUserDto(user: AgencySetupUserRecord, rep?: AgencySe
       status: deriveProviderStatus(normalizedUser),
       ...(user.verifiedEmail ? { verifiedEmail: user.verifiedEmail } : {}),
     },
-    ...(user.role === "ADMIN" ? { repParticipation: user.repParticipation === true, ...(repSetupIssue ? { repSetupIssue } : {}) } : {}),
-    ...((user.role === "REP" || user.role === "ADMIN") && trustedRep ? {
+    ...((user.role === "ADMIN" || user.role === "MANAGER") ? { repParticipation: user.repParticipation === true, ...(repSetupIssue ? { repSetupIssue } : {}) } : {}),
+    ...(user.hireDate || trustedRep?.hireDate ? { hireDate: user.hireDate || trustedRep?.hireDate } : {}),
+    ...(user.pronouns ? { pronouns: user.pronouns } : {}),
+    ...(hasRepParticipation(user) && user.hireDate && trustedRep?.hireDate && user.hireDate !== trustedRep.hireDate
+      ? { hireDateConflict: true } : {}),
+    ...((user.role === "REP" || user.role === "ADMIN" || user.role === "MANAGER") && trustedRep ? {
       repProfile: {
         id: trustedRep.id,
         displayName: trustedRep.displayName,
@@ -489,7 +528,7 @@ export function summarizeAgencySetupUsers(users: readonly AgencySetupUserDto[]):
     if (user.state === "INACTIVE") summary.inactiveUsers += 1;
     if (user.state === "SETUP_ISSUE") summary.setupIssues += 1;
     if (hasRepParticipation(user) && user.repProfile?.lifecycleStatus === "ACTIVE") summary.activeRepProfiles += 1;
-    if (hasRepParticipation(user) && (!user.repProfile || !user.repProfile.displayName || !user.repProfile.hireDate || user.repSetupIssue)) {
+    if (hasRepParticipation(user) && (!user.repProfile || !user.repProfile.displayName || !isIsoCalendarDate(user.repProfile.hireDate) || user.repSetupIssue)) {
       summary.missingRepSetup += 1;
     }
     return summary;
@@ -506,5 +545,5 @@ export function activationAuthorizationMatches(
     authorization.mappingId === expected.mappingId && authorization.repId === expected.repId &&
     authorization.role === expected.role && authorization.setupVersion === expected.setupVersion &&
     authorization.userId === expected.userId &&
-    (expected.role !== "ADMIN" || (authorization.repParticipation === true && expected.repParticipation === true)));
+    (expected.role === "REP" || (authorization.repParticipation === true && expected.repParticipation === true)));
 }

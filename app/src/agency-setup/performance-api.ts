@@ -16,16 +16,15 @@ export type AgencyActuals = {
   ownGoal?: OwnOfficialGoal | null;
 };
 export type SetupPerformance = {
+  launchMonth?: string | null;
   editorAccess: { positions: boolean; targets: boolean; holidays: boolean; reports: boolean };
   positions: PerformancePosition[];
   assignments: Record<string, VersionedHistory<string | null>>;
   repGoals: Record<string, VersionedHistory<RepGoalValue>>;
-  targets: VersionedHistory<AgencyTargetValue>;
+  calendar: { month: string; today: string };
   holidays: { date: string; name: string; active: boolean; version: number }[];
-  reports: AgencyReport[];
-  actuals: AgencyActuals;
 };
-export type ReportingPerformance = Pick<SetupPerformance, "reports" | "actuals" | "editorAccess">;
+export type ReportingPerformance = { reports: AgencyReport[]; actuals: AgencyActuals; editorAccess: SetupPerformance["editorAccess"] };
 export class PerformanceApiError extends Error {
   constructor(readonly status: number, readonly reason: string) { super(reason); }
 }

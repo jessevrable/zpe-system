@@ -60,6 +60,18 @@ export type AuthenticatedOperationalContext =
         rep: { id: string; displayName: string };
         scope: "OWN_REP";
       };
+    }
+  | {
+      capabilities: readonly string[];
+      user: AuthenticatedUserContext;
+      role: "MANAGER";
+      scope: "PERSONAL";
+      repParticipation: true;
+      personalRep: {
+        capabilities: readonly string[];
+        rep: { id: string; displayName: string };
+        scope: "OWN_REP";
+      };
     };
 
 export type AuthSessionState =

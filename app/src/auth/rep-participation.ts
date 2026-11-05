@@ -5,5 +5,6 @@ export const PERSONAL_REP_CAPABILITIES = [
 ] as const;
 
 export function hasRepParticipation(user: { role: string; repParticipation?: boolean }): boolean {
-  return user.role === "REP" || (user.role === "ADMIN" && user.repParticipation === true);
+  return user.role === "REP" ||
+    ((user.role === "ADMIN" || user.role === "MANAGER") && user.repParticipation === true);
 }

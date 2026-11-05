@@ -35,12 +35,14 @@ export function isAuthenticatedPayload(
     return false;
   }
 
-  if (context.role === "ADMIN") {
+  if (context.role === "ADMIN" || context.role === "MANAGER") {
     const personal = context.personalRep;
     const personalCapabilities = personal?.capabilities;
-    return context.scope === "AGENCY" &&
+    return (context.role === "ADMIN" ? context.scope === "AGENCY" :
+      context.scope === "PERSONAL" && context.repParticipation === true &&
+      Array.isArray(context.capabilities) && context.capabilities.length === 0) &&
       (context.repParticipation === undefined || typeof context.repParticipation === "boolean") &&
-      (personal === undefined || (context.repParticipation === true && personal?.scope === "OWN_REP" &&
+      (context.role === "ADMIN" && personal === undefined || (context.repParticipation === true && personal?.scope === "OWN_REP" &&
         typeof personal.rep?.id === "string" && personal.rep.id.trim().length > 0 &&
         typeof personal.rep.displayName === "string" && personal.rep.displayName.trim().length > 0 &&
         Array.isArray(personalCapabilities) && personalCapabilities.length === PERSONAL_REP_CAPABILITIES.length && personalCapabilities.every((permission) => typeof permission === "string") &&

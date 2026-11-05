@@ -18,7 +18,8 @@ test("external, malformed, login, API and unknown return paths cannot redirect o
 test("default workspace preserves role boundaries and login encodes a safe return", () => {
   assert.equal(defaultAppPath("ADMIN"), "/agency-setup");
   assert.equal(defaultAppPath("REP"), "/");
-  for (const role of ["MANAGER", "VIEWER", "UNKNOWN"]) assert.equal(defaultAppPath(role), undefined);
+  assert.equal(defaultAppPath("MANAGER"), "/");
+  for (const role of ["VIEWER", "UNKNOWN"]) assert.equal(defaultAppPath(role), undefined);
   const url = new URL(loginPath("/activity?month=2026-10", "INACTIVE_USER"), "https://zpe.invalid");
   assert.equal(url.pathname, "/login");
   assert.equal(url.searchParams.get("returnTo"), "/activity?month=2026-10");

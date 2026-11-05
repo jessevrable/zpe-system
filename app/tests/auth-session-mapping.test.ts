@@ -190,6 +190,7 @@ const baseRep: OperationalRep = {
   agencyId: baseUser.agencyId,
   lifecycleStatus: "ACTIVE",
   operationalStatus: "OPERATIONAL",
+  hireDate: "2026-01-01",
 };
 
 function identityStore({
@@ -317,6 +318,8 @@ test("fails closed for mapping states", async () => {
 
 test("fails closed for rep and capability states", async () => {
   assert.equal(await reasonFor(identityStore({ reps: [] })), "MISSING_REP");
+  assert.equal(await reasonFor(identityStore({ reps: [{ ...baseRep, hireDate: undefined }] })), "MISSING_REP");
+  assert.equal(await reasonFor(identityStore({ reps: [{ ...baseRep, hireDate: "2026-99-99" }] })), "MISSING_REP");
   assert.equal(
     await reasonFor(
       identityStore({ reps: [{ ...baseRep, lifecycleStatus: "INACTIVE" }] }),

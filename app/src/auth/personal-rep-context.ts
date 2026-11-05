@@ -46,7 +46,7 @@ export function resolveAuthenticatedPersonalRepContext(
     return { kind: "protected", reason: "SESSION_PROTECTED" };
   }
 
-  if (!state.context || (state.context.role !== "REP" && state.context.role !== "ADMIN")) {
+  if (!state.context || (state.context.role !== "REP" && state.context.role !== "ADMIN" && state.context.role !== "MANAGER")) {
     return { kind: "protected", reason: "NON_REP_ROLE" };
   }
   const own = state.context.role === "REP" ? state.context
@@ -62,7 +62,7 @@ export function resolveAuthenticatedPersonalRepContext(
 
   if (
     own.scope !== "OWN_REP" ||
-    (state.context.role === "ADMIN" && (!Array.isArray(own.capabilities) || !PERSONAL_REP_CAPABILITIES.every((permission) => own.capabilities.includes(permission)))) ||
+    (state.context.role !== "REP" && (!Array.isArray(own.capabilities) || !PERSONAL_REP_CAPABILITIES.every((permission) => own.capabilities.includes(permission)))) ||
     typeof agencyId !== "string" || agencyId.trim().length === 0 ||
     typeof repId !== "string" || repId.trim().length === 0 ||
     typeof repDisplayName !== "string" || repDisplayName.trim().length === 0 ||

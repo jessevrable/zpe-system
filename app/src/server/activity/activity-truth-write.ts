@@ -42,7 +42,7 @@ export type ActivityWriteIdentity =
       mappingId: string;
       providerUid: string;
       repId: string;
-      role: "REP" | "ADMIN";
+      role: "REP" | "ADMIN" | "MANAGER";
       userId: string;
     };
 
@@ -66,7 +66,7 @@ async function checkProductionIdentityInTransaction(
   const mappingRef = store.doc(`zpeOperationalUserRepMappings/${identity.mappingId}`);
   const providerCutoffRef = store.doc(`${DELETED_PROVIDER_CUTOFFS}/${deletedProviderCutoffDocumentId(identity.providerUid)}`);
   const emailCutoffRef = store.doc(`${DELETED_EMAIL_CUTOFFS}/${deletedEmailCutoffDocumentId(identity.approvedEmail)}`);
-  const assignmentRef = identity.role === "ADMIN"
+  const assignmentRef = identity.role === "ADMIN" || identity.role === "MANAGER"
     ? store.doc(`zpeAgencySetupRoleAssignments/${identity.userId}`)
     : undefined;
   const [userSnapshot, repSnapshot, mappingSnapshot, assignmentSnapshot, providerCutoffSnapshot, emailCutoffSnapshot] = await Promise.all([
@@ -102,10 +102,10 @@ async function checkProductionIdentityInTransaction(
     mapping?.agencyId !== identity.agencyId || mapping.userId !== identity.userId ||
     mapping.repId !== identity.repId || mapping.status !== "ACTIVE" ||
     mapping.active !== true || mapping.primary !== true ||
-    (identity.role === "ADMIN" && (
+    ((identity.role === "ADMIN" || identity.role === "MANAGER") && (
       user.repParticipation !== true || user.repId !== identity.repId ||
       user.mappingId !== identity.mappingId || assignment?.userId !== identity.userId ||
-      assignment.agencyId !== identity.agencyId || assignment.roleId !== "ADMIN" ||
+      assignment.agencyId !== identity.agencyId || assignment.roleId !== identity.role ||
       assignment.status !== "ACTIVE" || !isCompatibleRoleTemplateVersion(assignment.templateVersion)
     ))) identityChanged();
   return {

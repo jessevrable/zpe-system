@@ -119,14 +119,16 @@ export async function POST(request: NextRequest) {
   const body = await readBody(request);
   const allowed = [
     "displayName", "approvedGoogleEmail", "role", "accessSetting",
-    "repParticipation", "repProfile", "requestId",
+    "repParticipation", "repProfile", "requestId", "hireDate", "pronouns",
   ] as const;
   if (!body || !hasOnlyKeys(body, allowed) ||
     typeof body.displayName !== "string" || typeof body.approvedGoogleEmail !== "string" ||
     !isAgencySetupRole(body.role) ||
     !isAgencySetupAccessSetting(body.accessSetting) || !isCreateRequestId(body.requestId) ||
     (body.repParticipation !== undefined && typeof body.repParticipation !== "boolean") ||
-    (body.repParticipation === true && body.role !== "ADMIN" && body.role !== "REP")) {
+    (body.repParticipation === true && body.role !== "ADMIN" && body.role !== "MANAGER" && body.role !== "REP") ||
+    (body.hireDate !== undefined && typeof body.hireDate !== "string") ||
+    (body.pronouns !== undefined && body.pronouns !== null && !["HE_HIM", "SHE_HER", "THEY_THEM"].includes(String(body.pronouns)))) {
     return failure(400, "INVALID_CREATE_REQUEST");
   }
   let repProfile: AgencySetupCreateInput["repProfile"];
@@ -140,6 +142,8 @@ export async function POST(request: NextRequest) {
   const input: AgencySetupCreateInput = {
     accessSetting: body.accessSetting,
     displayName: body.displayName,
+    ...(body.hireDate !== undefined ? { hireDate: body.hireDate as string } : {}),
+    ...(body.pronouns !== undefined ? { pronouns: body.pronouns as AgencySetupCreateInput["pronouns"] } : {}),
     approvedGoogleEmail: body.approvedGoogleEmail,
     ...(repProfile ? { repProfile } : {}),
     role: body.role,
@@ -183,7 +187,7 @@ export async function PATCH(request: NextRequest) {
   }
   const allowed = [
     "userId", "setupVersion", "requestId", "displayName", "approvedGoogleEmail",
-    "role", "accessSetting", "repProfile", "repParticipation",
+    "role", "accessSetting", "repProfile", "repParticipation", "hireDate", "pronouns", "reconcileHireDate",
   ] as const;
   if (!body || !hasOnlyKeys(body, allowed) || typeof body.userId !== "string" ||
     !isCreateRequestId(body.requestId) ||
@@ -191,7 +195,10 @@ export async function PATCH(request: NextRequest) {
     typeof body.approvedGoogleEmail !== "string" || !isAgencySetupRole(body.role) ||
     !isAgencySetupAccessSetting(body.accessSetting) ||
     (body.repParticipation !== undefined && typeof body.repParticipation !== "boolean") ||
-    (body.repParticipation === true && body.role !== "ADMIN" && body.role !== "REP")) {
+    (body.repParticipation === true && body.role !== "ADMIN" && body.role !== "MANAGER" && body.role !== "REP") ||
+    (body.hireDate !== undefined && typeof body.hireDate !== "string") ||
+    (body.pronouns !== undefined && body.pronouns !== null && !["HE_HIM", "SHE_HER", "THEY_THEM"].includes(String(body.pronouns))) ||
+    (body.reconcileHireDate !== undefined && typeof body.reconcileHireDate !== "boolean")) {
     return failure(400, "INVALID_SAVE_REQUEST");
   }
   let repProfile: AgencySetupSaveInput["repProfile"];
@@ -206,6 +213,9 @@ export async function PATCH(request: NextRequest) {
     accessSetting: body.accessSetting,
     approvedGoogleEmail: body.approvedGoogleEmail,
     displayName: body.displayName,
+    ...(body.hireDate !== undefined ? { hireDate: body.hireDate as string } : {}),
+    ...(body.pronouns !== undefined ? { pronouns: body.pronouns as AgencySetupSaveInput["pronouns"] } : {}),
+    ...(body.reconcileHireDate !== undefined ? { reconcileHireDate: body.reconcileHireDate as boolean } : {}),
     ...(repProfile ? { repProfile } : {}),
     role: body.role,
     requestId: body.requestId,
