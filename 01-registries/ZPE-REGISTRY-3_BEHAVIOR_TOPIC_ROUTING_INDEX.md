@@ -718,6 +718,7 @@ READ_CONTROLLING_SOURCE:
 - 10-domains/authorization/ZPE-AUTH-004_ROLE_TEMPLATE_CUSTOM_ROLE_PERMISSION_SCOPE_AND_DEPENDENCY_BOUNDARY_CONTRACT.md
 - 10-domains/goals/ZPE-GOALS-001_GOALS_AND_TARGETS_BOUNDARY_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-090_PEOPLE_PROFILE_AND_MANAGER_REP_SCOPED_SOURCE_CANDIDATE.md as scoped People source after its adoption merge
+- 20-build-readiness/ZPE-BUILD-091_PEOPLE_DIALOG_SAVE_AND_POSITION_TIMING_AMENDMENT.md as the scoped ACTIVE People dialog Save and person Position timing amendment after its approved reviewed adoption merge; current main remains controlling before that merge.
 - 20-build-readiness/ZPE-BUILD-089_GOALS_WHAT_IF_AND_AGENCY_SCORECARD_RETIREMENT_SOURCE_CANDIDATE.md as scoped owner of private planning and the frozen daily-goal cutoff after its adoption merge
 READ_VERIFY_WITH:
 - 10-domains/identity/ZPE-IDENTITY-001_USER_AND_REP_MAPPING_BOUNDARY_CONTRACT.md for unchanged same-user mapping and provider boundaries
@@ -788,7 +789,6 @@ READ_VERIFY_WITH:
 ANSWER_LIMIT: Revised B086 allows separate server-authorized same-agency ADMIN review, audited amendment of an eligible existing row and bounded expected-absent creation of one selected nonfuture day, including any valid older date without an extra historical cutoff only after source adoption and required implementation. REP self-only and B073 personal paths remain unchanged. Source status does not grant live permission, implementation or merge authority.
 
 ---
-
 SECTION_ID: BEHAVIOR_ROUTE_VERIFICATION_RULES
 SECTION_TYPE: CONTRACT
 SECTION_SCOPE:
