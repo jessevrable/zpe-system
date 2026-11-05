@@ -4949,6 +4949,48 @@ html { scrollbar-gutter: stable; }
 .activity-planning-error { color: #a3332b; font-size: 13px; }
 .activity-planning-success { color: #206543; font-size: 13px; font-weight: 600; }
 .activity-planning-dialog .activity-detail-modal__actions { position: sticky; bottom: -1px; background: #fff; padding: 14px 0 2px; }
+
+/* Goals uses the shared form language and a deliberate, full-width planner. */
+.august-shell--goals .august-shell__inner { width: min(1180px, 100%); }
+.august-shell--goals .august-topbar { position: relative; }
+.august-shell--goals [role="tabpanel"][hidden] { display: none; }
+.august-shell--goals .august-section { padding: 22px 24px; border: 1px solid var(--ui-line); border-radius: var(--ui-radius); background: var(--ui-surface); }
+.august-shell--goals .section-heading { margin-bottom: 18px; }
+.august-shell--goals .goals-panel { gap: 0; }
+.august-shell--goals .private-planning-control { margin-top: 0; }
+.august-shell--goals .goals-context-strip { gap: 24px 48px; border: 0; padding: 0; }
+.august-shell--goals .goals-context-strip strong { font-size: 1.7rem; }
+.august-shell--goals .goals-context-strip small { color: var(--ui-muted); font-size: .8rem; }
+.goals-summary-layout { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); gap: 24px; align-items: center; }
+.goals-summary-layout .august-card { min-height: 0; padding: 16px; box-shadow: none; }
+.goals-summary-layout .august-card h3 { font-size: .95rem; }
+.goals-summary-layout .august-card__head strong { font-size: 1.25rem; }
+.private-planning-control { display: flex; flex-direction: column; align-items: stretch; gap: 16px; }
+.private-planning-control > p { margin: 0; font-size: .88rem; line-height: 1.5; }
+.scenario-history { display: flex; flex-wrap: wrap; align-items: end; gap: 16px 32px; padding-bottom: 16px; border-bottom: 1px solid var(--ui-line); }
+.scenario-history > label { width: min(240px, 100%); }
+.scenario-coverage { display: grid; gap: 4px; padding-bottom: 8px; font-size: .85rem; }
+.scenario-coverage span { color: var(--ui-muted); font-size: .78rem; }
+.private-planning-control .activity-form-field { display: grid; min-width: 0; gap: 7px; color: var(--ui-ink); font-size: .85rem; font-weight: 700; }
+.private-planning-control input, .private-planning-control select { box-sizing: border-box; width: 100%; min-height: 44px; border: 1px solid var(--ui-line); border-radius: var(--ui-radius); padding: 9px 12px; background: var(--ui-surface); color: var(--ui-ink); font: inherit; font-size: .9rem; font-weight: 400; }
+.private-planning-control :is(input, select, button, summary):focus-visible { outline: 3px solid var(--ui-focus); outline-offset: 3px; }
+.scenario-fields { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1fr); gap: 16px; margin: 0; padding: 0; border: 0; min-width: 0; }
+.scenario-fields:disabled input, .scenario-fields:disabled select { color: var(--ui-muted); background: var(--ui-canvas); }
+.scenario-actions { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 14px; }
+.scenario-reset { min-height: 44px; padding: 8px 12px; border: 0; background: transparent; color: var(--ui-muted); font: inherit; font-size: .85rem; cursor: pointer; }
+.scenario-actions button:disabled { opacity: .5; cursor: default; }
+.scenario-details { border-top: 1px solid var(--ui-line); padding-top: 14px; color: var(--ui-muted); font-size: .8rem; line-height: 1.5; }
+.scenario-details summary { cursor: pointer; width: fit-content; }
+.scenario-details p { margin: 10px 0 0; }
+.scenario-status, .goals-empty { padding: 12px 14px; border-radius: var(--ui-radius); background: var(--ui-canvas); color: var(--ui-muted); }
+@media (max-width: 700px) {
+  .august-shell--goals .august-section { padding: 18px 16px; }
+  .scenario-fields { grid-template-columns: 1fr; }
+  .goals-summary-layout { grid-template-columns: 1fr; gap: 16px; }
+  .scenario-history { align-items: stretch; gap: 12px; }
+  .scenario-history > label { width: 100%; }
+  .scenario-coverage { padding-bottom: 0; }
+}
 .activity-actions-popover > .activity-secondary-button { display: block; width: 100%; text-align: left; margin-bottom: 7px; }
 @media (max-width: 600px) { .activity-planning-dates__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 

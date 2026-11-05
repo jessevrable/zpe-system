@@ -217,6 +217,15 @@ export type AgencySetupCreateInput = {
   requestId: string;
 };
 
+export type PersonGoalsSaveInput = {
+  agencyMonth: string;
+  expectedAssignmentVersion: number;
+  expectedGoalVersion: number;
+  expectedPositionsVersion: string;
+  position?: { positionId: string | null };
+  monthly?: { effectiveMonth: string; monthlyItems: number | null };
+};
+
 export type AgencySetupSaveInput = {
   accessSetting: AgencySetupAccessSetting;
   approvedGoogleEmail: string;
@@ -230,6 +239,8 @@ export type AgencySetupSaveInput = {
   requestId: string;
   setupVersion: number;
   userId: string;
+  saveMode?: "PERSON_DIALOG";
+  personGoals?: PersonGoalsSaveInput;
 };
 
 export type AdminTemplateUpgradeInput = {

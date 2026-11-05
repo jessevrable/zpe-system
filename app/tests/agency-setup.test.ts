@@ -162,6 +162,7 @@ class FakeTransaction {
   }
 
   create(reference: FakeDocumentReference, data: FakeDocument) {
+    if (this.firestore.failAuditSet && reference.collectionName === AGENCY_SETUP_COLLECTIONS.auditEvents) throw new Error("SYNTHETIC_AUDIT_WRITE_FAILURE");
     this.writeStarted = true;
     this.firestore.attemptedMutations += 1;
     this.writes.push({ kind: "create", reference, data: { ...data } });
@@ -419,11 +420,11 @@ function agencySetupStore(): FakeFirestore {
   });
 }
 
-async function agencySetupService(firestore: FakeFirestore) {
+async function agencySetupService(firestore: FakeFirestore, clock?: () => Date) {
   const { createFirestoreAgencySetupService } = await import(
     "../src/server/agency-setup/firestore-service"
   );
-  const service = createFirestoreAgencySetupService(firestore as unknown as Firestore);
+  const service = createFirestoreAgencySetupService(firestore as unknown as Firestore, clock);
   return {
     bindFirstSignIn: service.bindFirstSignIn.bind(service),
     create: service.create.bind(service),
@@ -434,6 +435,199 @@ async function agencySetupService(firestore: FakeFirestore) {
     upgradeAdminTemplate: service.upgradeAdminTemplate.bind(service),
   };
 }
+
+const popupClock = () => new Date("2026-11-15T18:00:00Z");
+const popupRoot = `${AGENCY_SETUP_COLLECTIONS.agencies}/agency-one`;
+function popupInput(): AgencySetupSaveInput {
+  return { ...saveRepInput, saveMode: "PERSON_DIALOG", requestId: randomUUID(), personGoals: {
+    agencyMonth: "2026-11", expectedAssignmentVersion: 0, expectedGoalVersion: 0,
+    expectedPositionsVersion: "executive-account-manager:0|executive-service-manager:0", position: { positionId: "executive-account-manager" },
+    monthly: { effectiveMonth: "2026-12", monthlyItems: 0 },
+  } };
+}
+test("B091 atomic popup changes profile, current-month position and next-month zero goal together", async () => {
+  const store = agencySetupStore();
+  const service = await agencySetupService(store, popupClock);
+  const input = { ...popupInput(), displayName: "Updated Person" };
+  const saved = await service.save(agencySetupActor, input);
+  assert.equal(saved.setupVersion, 5);
+  assert.equal(saved.displayName, "Updated Person");
+  assert.deepEqual(saved.personGoals?.assignment, { version: 1, history: [{ effectiveMonth: "2026-11", value: "executive-account-manager" }] });
+  assert.deepEqual(saved.personGoals?.individual, { version: 1, history: [{ effectiveMonth: "2026-12", value: { monthlyItems: 0, daily: null } }] });
+  const writes = store.committedMutations;
+  assert.deepEqual(await service.save(agencySetupActor, input), { ...saved, saveSuperseded: false });
+  assert.equal(store.committedMutations, writes);
+  await assert.rejects(() => service.save(agencySetupActor, { ...input, personGoals: { ...input.personGoals!, position: { positionId: null } } }), /SAVE_REQUEST_CONFLICT/);
+});
+test("B091 Goals-only preserves setup version, activation authorization, Rep lifecycle and profile audit", async () => {
+  const store = agencySetupStore();
+  const beforeUser = store.read(AGENCY_SETUP_COLLECTIONS.users, "user-one").data();
+  const beforeRep = store.read(AGENCY_SETUP_COLLECTIONS.reps, "rep-one").data();
+  const service = await agencySetupService(store, popupClock);
+  const input = popupInput();
+  const saved = await service.save(agencySetupActor, input);
+  assert.equal(saved.setupVersion, 4);
+  assert.deepEqual(store.read(AGENCY_SETUP_COLLECTIONS.users, "user-one").data(), beforeUser);
+  assert.deepEqual(store.read(AGENCY_SETUP_COLLECTIONS.reps, "rep-one").data(), beforeRep);
+  const audits = store.query(AGENCY_SETUP_COLLECTIONS.auditEvents, []).docs.map(doc => doc.data());
+  assert.equal(audits.length, 2);
+  assert.ok(audits.every(audit => audit?.eventType === "AGENCY_PERFORMANCE_CHANGE" && audit?.targetRepId === "rep-one"));
+  const committed = store.committedMutations;
+  await service.save(agencySetupActor, input);
+  assert.equal(store.committedMutations, committed);
+});
+test("B091 no-op writes no setup, receipt, goals or audit documents", async () => {
+  const store = agencySetupStore();
+  const service = await agencySetupService(store, popupClock);
+  await service.save(agencySetupActor, { ...saveRepInput, saveMode: "PERSON_DIALOG" });
+  assert.equal(store.committedMutations, 0);
+  const input = popupInput();
+  input.personGoals = { ...input.personGoals!, position: { positionId: null }, monthly: { effectiveMonth: "2026-11", monthlyItems: null } };
+  await service.save(agencySetupActor, input);
+  assert.equal(store.committedMutations, 0);
+});
+test("B091 goal dependency conflict or month rollover rejects every facet without writes", async () => {
+  for (const change of ["assignment", "goal", "position", "rollover", "tombstone", "ineligible"] as const) {
+    const store = agencySetupStore();
+    const input = popupInput(); input.displayName = "Must not save";
+    if (change === "assignment") store.put(`${popupRoot}/performanceAssignments`, "rep-one", { agencyId: "agency-one", repId: "rep-one", version: 1, history: [] });
+    if (change === "goal") store.put(`${popupRoot}/performanceRepGoals`, "rep-one", { agencyId: "agency-one", repId: "rep-one", version: 1, history: [] });
+    if (change === "position") input.personGoals!.expectedPositionsVersion = "stale";
+    if (change === "tombstone") store.put(DELETED_REP_IDS, "rep-one", { userId: "user-one" });
+    if (change === "ineligible") input.accessSetting = "INACTIVE";
+    const service = await agencySetupService(store, change === "rollover" ? () => new Date("2026-12-01T18:00:00Z") : popupClock);
+    await assert.rejects(() => service.save(agencySetupActor, input), /GOALS_CHANGED|GOALS_MONTH_CHANGED|GOALS_REP_INELIGIBLE/);
+    assert.equal(store.committedMutations, 0, change);
+    assert.equal(store.read(AGENCY_SETUP_COLLECTIONS.users, "user-one").data()?.displayName, "Person One");
+  }
+});
+test("B091 preserves future position and old daily history while clearing current position and override", async () => {
+  const store = agencySetupStore();
+  store.put(`${popupRoot}/performanceAssignments`, "rep-one", { agencyId: "agency-one", repId: "rep-one", version: 3, history: [
+    { effectiveMonth: "2026-10", value: "executive-service-manager" }, { effectiveMonth: "2026-12", value: "executive-account-manager" },
+  ] });
+  const daily = { calls: 77, policyQuotes: 3, soldPolicies: 1, talkMinutes: 60 };
+  store.put(`${popupRoot}/performanceRepGoals`, "rep-one", { agencyId: "agency-one", repId: "rep-one", version: 2, history: [
+    { effectiveMonth: "2026-10", value: { monthlyItems: 55, daily } }, { effectiveMonth: "2026-11", value: { monthlyItems: 60, daily } },
+  ] });
+  const service = await agencySetupService(store, popupClock);
+  const input = popupInput();
+  input.personGoals = { ...input.personGoals!, expectedAssignmentVersion: 3, expectedGoalVersion: 2,
+    position: { positionId: null }, monthly: { effectiveMonth: "2026-11", monthlyItems: null } };
+  const saved = await service.save(agencySetupActor, input);
+  assert.deepEqual(saved.personGoals?.assignment?.history, [
+    { effectiveMonth: "2026-10", value: "executive-service-manager" }, { effectiveMonth: "2026-11", value: null },
+    { effectiveMonth: "2026-12", value: "executive-account-manager" },
+  ]);
+  assert.deepEqual(saved.personGoals?.individual?.history, [
+    { effectiveMonth: "2026-10", value: { monthlyItems: 55, daily } }, { effectiveMonth: "2026-11", value: { monthlyItems: null, daily } },
+  ]);
+});
+test("B091 retry confirms committed save while explicitly reporting newer changes and rechecking authority", async () => {
+  const store = agencySetupStore();
+  const service = await agencySetupService(store, popupClock);
+  const input = popupInput();
+  await service.save(agencySetupActor, input);
+  store.put(`${popupRoot}/performanceRepGoals`, "rep-one", { agencyId: "agency-one", repId: "rep-one", version: 2, history: [{ effectiveMonth: "2026-12", value: { monthlyItems: 99, daily: null } }] });
+  const writes = store.committedMutations;
+  const replay = await service.save(agencySetupActor, input);
+  assert.equal(replay.saveSuperseded, true);
+  assert.equal(replay.personGoals?.individual?.history[0].value.monthlyItems, 99);
+  assert.equal(store.committedMutations, writes);
+  store.patch(AGENCY_SETUP_COLLECTIONS.users, "admin-one", { accessSetting: "INACTIVE", status: "INACTIVE" });
+  await assert.rejects(() => service.save(agencySetupActor, input), /FORBIDDEN/);
+});
+test("B091 newly enabled Admin Rep goals use server-derived same-user identity in the same commit", async () => {
+  const store = agencySetupStore();
+  const service = await agencySetupService(store, popupClock);
+  const input: AgencySetupSaveInput = { ...popupInput(), userId: "admin-one", setupVersion: 1,
+    approvedGoogleEmail: "admin@example.com", displayName: "Admin One", role: "ADMIN", repParticipation: true,
+    hireDate: "2026-07-01", repProfile: { displayName: "Admin Production", hireDate: "2026-07-01" } };
+  const saved = await service.save(agencySetupActor, input);
+  assert.ok(saved.repProfile?.id);
+  assert.notEqual(saved.repProfile?.id, "rep-one");
+  assert.equal(saved.personGoals?.repId, saved.repProfile?.id);
+  assert.ok(store.read(`${popupRoot}/performanceAssignments`, saved.repProfile!.id).exists);
+  assert.equal(store.read(AGENCY_SETUP_COLLECTIONS.users, "admin-one").data()?.repId, saved.repProfile?.id);
+});
+test("B091 explicit same-valued next-month override remains independent from later current-month edits", async () => {
+  const store = agencySetupStore();
+  store.put(`${popupRoot}/performanceRepGoals`, "rep-one", { agencyId: "agency-one", repId: "rep-one", version: 1,
+    history: [{ effectiveMonth: "2026-11", value: { monthlyItems: 40, daily: null } }] });
+  const service = await agencySetupService(store, popupClock);
+  const first = popupInput();
+  first.personGoals = { ...first.personGoals!, expectedGoalVersion: 1, position: undefined, monthly: { effectiveMonth: "2026-12", monthlyItems: 40 } };
+  await service.save(agencySetupActor, first);
+  const second = popupInput();
+  second.personGoals = { ...second.personGoals!, expectedGoalVersion: 2, position: undefined, monthly: { effectiveMonth: "2026-11", monthlyItems: 60 } };
+  const saved = await service.save(agencySetupActor, second);
+  assert.deepEqual(saved.personGoals?.individual?.history.map((entry) => [entry.effectiveMonth, entry.value.monthlyItems]), [["2026-11", 60], ["2026-12", 40]]);
+});
+test("B091 rollover during dependency reads and mismatched Rep history identities reject without writes", async () => {
+  for (const change of ["rollover", "performanceAssignments", "performanceRepGoals"]) {
+    const store = agencySetupStore();
+    let calls = 0;
+    const service = await agencySetupService(store, () => change === "rollover" && calls++ > 0 ? new Date("2026-12-01T18:00:00Z") : popupClock());
+    if (change !== "rollover") store.put(`${popupRoot}/${change}`, "rep-one", { agencyId: "agency-one", repId: "other-rep", version: 0, history: [] });
+    await assert.rejects(() => service.save(agencySetupActor, { ...popupInput(), displayName: "Must not save" }), /GOALS_MONTH_CHANGED|GOALS_INVALID/);
+    assert.equal(store.committedMutations, 0);
+  }
+});
+test("B091 failure after staging goal and profile writes leaves every facet uncommitted", async () => {
+  const store = agencySetupStore();
+  const service = await agencySetupService(store, popupClock);
+  store.failAuditSet = true;
+  const input = { ...popupInput(), displayName: "Must not save", repProfile: { ...saveRepInput.repProfile, displayName: "Must not save" } };
+  await assert.rejects(() => service.save(agencySetupActor, input), /SYNTHETIC_AUDIT_WRITE_FAILURE/);
+  assert.ok(store.attemptedMutations > 0);
+  assert.equal(store.committedMutations, 0);
+  assert.equal(store.read(AGENCY_SETUP_COLLECTIONS.users, "user-one").data()?.displayName, "Person One");
+  assert.equal(store.read(`${popupRoot}/performanceAssignments`, "rep-one").exists, false);
+  store.failAuditSet = false;
+  const saved = await service.save(agencySetupActor, input);
+  assert.equal(saved.displayName, "Must not save");
+});
+test("B091 changed goal facets require their existing exact permission union", async () => {
+  const { preparePersonGoalsSave } = await import("../src/server/agency-setup/person-goals-save");
+  for (const facet of ["position", "monthly", "none"] as const) {
+    const store = agencySetupStore();
+    const requested: string[][] = [];
+    await store.runTransaction(async (tx) => {
+      const input = popupInput().personGoals!;
+      if (facet !== "position") delete input.position;
+      if (facet !== "monthly") delete input.monthly;
+      if (facet === "none") input.position = { positionId: null };
+      await preparePersonGoalsSave(tx as unknown as import("firebase-admin/firestore").Transaction, store as unknown as Firestore,
+        agencySetupActor, input, { repId: "rep-one", eligible: true }, popupClock(), async (permissions) => { requested.push([...permissions]); });
+    });
+    assert.deepEqual(requested, facet === "position" ? [["VIEW_REP_PROFILE", "ASSIGN_PERFORMANCE_POSITION_TO_REP"]] :
+      facet === "monthly" ? [["VIEW_REP_OFFICIAL_GOALS", "EDIT_OFFICIAL_REP_GOALS"]] : []);
+  }
+});
+test("B091 post-cutoff monthly edit preserves old daily history without creating another daily override", async () => {
+  const previous = process.env.ZPE_GOALS_V2_LAUNCH_MONTH;
+  process.env.ZPE_GOALS_V2_LAUNCH_MONTH = "2026-11";
+  try {
+    const store = agencySetupStore();
+    const daily = { calls: 77, policyQuotes: 3, soldPolicies: 1, talkMinutes: 60 };
+    store.put(`${popupRoot}/performanceRepGoals`, "rep-one", { agencyId: "agency-one", repId: "rep-one", version: 1,
+      history: [{ effectiveMonth: "2026-10", value: { monthlyItems: 55, daily } }] });
+    const input = popupInput(); input.personGoals = { ...input.personGoals!, expectedGoalVersion: 1, monthly: { effectiveMonth: "2026-11", monthlyItems: 60 } };
+    const saved = await (await agencySetupService(store, popupClock)).save(agencySetupActor, input);
+    assert.deepEqual(saved.personGoals?.individual?.history, [
+      { effectiveMonth: "2026-10", value: { monthlyItems: 55, daily } }, { effectiveMonth: "2026-11", value: { monthlyItems: 60, daily: null } },
+    ]);
+  } finally {
+    if (previous === undefined) delete process.env.ZPE_GOALS_V2_LAUNCH_MONTH; else process.env.ZPE_GOALS_V2_LAUNCH_MONTH = previous;
+  }
+});
+test("B091 combined command preserves last-Admin protection before any goal write", async () => {
+  const store = agencySetupStore();
+  const input: AgencySetupSaveInput = { ...popupInput(), userId: "admin-one", setupVersion: 1,
+    approvedGoogleEmail: "admin@example.com", displayName: "Admin One" };
+  await assert.rejects(() => (async () => (await agencySetupService(store, popupClock)).save(agencySetupActor, input))(), /LAST_ACTIVE_ADMIN/);
+  assert.equal(store.committedMutations, 0);
+});
 
 function seedLegacyAdmin(firestore: FakeFirestore, agencyId = "agency-one") {
   const userId = "legacy-admin";
@@ -2422,6 +2616,23 @@ test("Setup PATCH upgrade requires exact confirmation and excludes asserted auth
     }));
     assert.equal(response.status, 400);
     assert.equal((await response.json()).reason, "INVALID_TEMPLATE_UPGRADE_REQUEST");
+  }
+});
+
+test("B091 PATCH rejects invalid composite intent and asserted Rep identity before authentication", async () => {
+  const { PATCH } = testRequire("../src/app/api/agency-setup/route") as typeof import("../src/app/api/agency-setup/route");
+  const { NextRequest } = testRequire("next/server") as typeof import("next/server");
+  const { ZPE_CLOUD_RUN_ORIGIN } = testRequire("../src/server/security/mutation-origin") as typeof import("../src/server/security/mutation-origin");
+  for (const patch of [{ saveMode: "UNKNOWN" }, { saveMode: undefined },
+    { personGoals: { ...popupInput().personGoals, repId: "other-rep" } },
+    { personGoals: { ...popupInput().personGoals, monthly: { effectiveMonth: "2026-11", monthlyItems: -1 } } },
+    { personGoals: { ...popupInput().personGoals, position: { positionId: "bad/path" } } },
+    { personGoals: { ...popupInput().personGoals, expectedAssignmentVersion: "0" } },
+    { personGoals: { ...popupInput().personGoals, position: undefined, monthly: undefined } }]) {
+    const response = await PATCH(new NextRequest("https://fixture.invalid/api/agency-setup", { method: "PATCH",
+      headers: { origin: ZPE_CLOUD_RUN_ORIGIN, "content-type": "application/json" }, body: JSON.stringify({ ...popupInput(), ...patch }) }));
+    assert.equal(response.status, 400);
+    assert.equal((await response.json()).reason, "INVALID_SAVE_REQUEST");
   }
 });
 

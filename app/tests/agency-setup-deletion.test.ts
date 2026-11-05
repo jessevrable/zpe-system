@@ -514,6 +514,43 @@ test("monotonic marker and actor setup history block deletion", async () => {
   assert.ok(preview.blockingReasons.includes("ACTOR_HISTORY"));
 });
 
+test("B091 target performance history blocks read-only preview and stale final deletion", async () => {
+  for (const collection of ["performanceAssignments", "performanceRepGoals"]) {
+    const store = seed();
+    const deletion = await service(store);
+    const clean = await deletion.preview(actor, "user-one", cookie);
+    assert.equal(clean.eligible, true);
+    store.put(`${AGENCY_SETUP_COLLECTIONS.agencies}/agency-one/${collection}/${repId}`, { agencyId: "agency-one", version: 1, history: [] });
+    const before = store.snapshot();
+    const preview = await deletion.preview(actor, "user-one", cookie);
+    assert.equal(preview.eligible, false);
+    assert.ok(preview.blockingReasons.includes("OPERATIONAL_HISTORY"));
+    assert.equal(preview.previewRef, undefined);
+    assert.equal(store.snapshot(), before);
+    await assert.rejects(() => deletion.delete(actor, { userId: "user-one", setupVersion: clean.setupVersion,
+      previewRef: clean.previewRef!, confirmUserId: "user-one", confirmation: "DELETE" }, cookie),
+    (error: unknown) => (error as { reason?: string }).reason === "DELETE_BLOCKED");
+    assert.equal(store.snapshot(), before);
+  }
+});
+test("B091 missing performance parents with descendants fail closed", async () => {
+  for (const collection of ["performanceAssignments", "performanceRepGoals"]) {
+    const store = seed();
+    store.put(`${AGENCY_SETUP_COLLECTIONS.agencies}/agency-one/${collection}/${repId}/unexpected/history`, { value: true });
+    const before = store.snapshot();
+    await assert.rejects(() => (async () => (await service(store)).preview(actor, "user-one", cookie))(),
+      (error: unknown) => (error as { reason?: string }).reason === "PROOF_UNAVAILABLE");
+    assert.equal(store.snapshot(), before);
+  }
+});
+test("B091 unrelated performance histories do not block the target", async () => {
+  const store = seed();
+  store.put(`${AGENCY_SETUP_COLLECTIONS.agencies}/agency-one/performanceAssignments/other-rep`, { version: 1, history: [] });
+  store.put(`${AGENCY_SETUP_COLLECTIONS.agencies}/other-agency/performanceRepGoals/${repId}`, { version: 1, history: [] });
+  const preview = await (await service(store)).preview(actor, "user-one", cookie);
+  assert.equal(preview.eligible, true, JSON.stringify(preview.blockingReasons));
+});
+
 test("prior destructive actor history remains restricted and blocks deleting that Admin", async () => {
   const store = seed();
   store.put(at(DELETION_AUDIT_EVENTS, "prior-delete"), {

@@ -45,6 +45,10 @@
 .lagText { display: none; color: var(--ui-muted); font-size: .82rem; }
 .lagButton:hover + .lagText, .lagButton:focus-visible + .lagText, .lagText[data-open="true"] { display: inline; }
 .small { font-size: .82rem; }
+.viewTabs { display: flex; gap: 24px; margin: 0 0 20px; border-bottom: 1px solid var(--ui-line); }
+.viewTabs button { min-height: 46px; border: 0; border-bottom: 3px solid transparent; padding: 10px 2px; background: transparent; color: var(--ui-muted); font: inherit; font-size: .9rem; font-weight: 700; cursor: pointer; }
+.viewTabs button[aria-selected="true"] { color: var(--ui-action); border-color: var(--ui-action); }
+.viewTabs button:focus-visible { outline: 3px solid var(--ui-focus); outline-offset: 3px; }
 @media (max-width: 820px) {
   .grid, .fields { grid-template-columns: 1fr; }
   .heading { display: grid; }

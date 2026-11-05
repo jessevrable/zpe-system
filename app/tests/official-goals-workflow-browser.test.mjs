@@ -28,6 +28,7 @@ import { createRoot } from "react-dom/client";
 import { AppAccessBoundary } from "./src/auth/app-access-boundary";
 import { PerformanceDraftProvider } from "./src/auth/performance-drafts";
 import { AugustMvpSurfacePage } from "./src/august-mvp-shell/app-frame";
+import { AgencySetupClient } from "./src/agency-setup/agency-setup-client";
 import { SurfaceBrand, SurfaceNavigation } from "./src/august-mvp-shell/shell-navigation";
 import { usePathname } from "next/navigation";
 import { useOwnOfficialGoal } from "./src/official-goals";
@@ -36,6 +37,7 @@ import { PERSONAL_REP_CAPABILITIES } from "./src/auth/rep-participation";
 import { getAgencyCalendarDate } from "./src/august-mvp-shell/activity/agency-calendar";
 import { reportMonthPeriod, priorReportPeriod } from "./src/august-mvp-shell/stats/report-stats";
 import { PRODUCTION_ACTIVITY_TRUTH_SLICE_BOUNDARY } from "./src/august-mvp-shell/activity/types";
+import { scenarioWindow } from "./src/august-mvp-shell/goals/private-scenario";
 
 const query=new URLSearchParams(location.search);
 const adminCapabilities=["VIEW_AGENCY_SETUP","VIEW_REP_LIST","VIEW_REP_PROFILE","VIEW_REP_OFFICIAL_GOALS",
@@ -89,7 +91,7 @@ function actuals(){const today=getAgencyCalendarDate(new Date(qa.now));return {m
   targets:{allstateItems:400,vcItems:30},allstate:{items:12,baselineItems:null,coverageDate:null,additions:12,officialReport:false},
   vc:{items:0,coverageDate:null,officialReport:false,mayLagAllstate:true},ownGoal:ownRep()?goalFor(ownRep().id,today.slice(0,7)):null};}
 function performance(){return {positions:qa.positions,assignments:qa.assignments,repGoals:qa.repGoals,
-  targets:{version:0,history:[]},holidays:[],reports:[],actuals:actuals(),
+  targets:{version:0,history:[]},holidays:[],reports:[],actuals:actuals(),calendar:{month:actuals().month,today:actuals().today},
   editorAccess:{positions:true,targets:true,holidays:true,reports:true}};}
 const zero={calls:0,talkTimeMinutes:0,policyQuotes:0,soldPolicies:0,soldAllstateItems:0,soldNonAllstateItems:0,
   soldAllstatePremium:0,soldNonAllstatePremium:0,totalHouseholdsSold:0,bundledHouseholds:0,financialServicesReferrals:0};
@@ -140,6 +142,12 @@ window.fetch=async(input,init={})=>{
     return json({ok:true,snapshot:{agencyId:c.user.agencyId,userId:c.user.id,repId,
       monthKey:target.searchParams.get("monthKey"),today,firstEditableDay:today,isAdmin:c.role==="ADMIN",contests:[],rows:[]}});
   }
+  if(url.startsWith("/api/private-goals")&&method==="GET"){
+    const today=getAgencyCalendarDate(new Date(qa.now));
+    const selectedWindow=Number(new URL(url,location.origin).searchParams.get("window")||1);
+    const window=scenarioWindow(today.slice(0,7),selectedWindow);
+    return json({ok:true,version:0,today,selectedWindow,window,savedAssumption:null,enteredDates:0,result:{kind:"locked"}});
+  }
   if((url==="/api/competitions"||url.startsWith("/api/competitions?"))&&method==="GET"){
     const c=qa.session.context,today=getAgencyCalendarDate(new Date(qa.now));
     return json({ok:true,snapshot:{agencyId:c.user.agencyId,userId:c.user.id,ownRepId:ownRep()?.id||null,
@@ -176,6 +184,15 @@ window.fetch=async(input,init={})=>{
       officialGoal:qa.ownMode==="fail"?{kind:"unavailable"}:{kind:"available",value:goalFor(repId,month)},calendar:cal(month),priorCalendar:cal(priorMonth)};
     if(qa.adminStatsMode==="pending")return new Promise(finish=>qa.pendingAdminStats.push({repId,month,finish:()=>finish(json(result))}));
     return json(result);
+  }
+  if(url==="/api/agency-setup"&&method==="PATCH"){
+    const c=JSON.parse(init.body);(qa.popupCommands||(qa.popupCommands=[])).push(c);
+    if(qa.session.context.role!=="ADMIN")return json({reason:"ADMIN_ACCESS_REQUIRED"},403);
+    const user=setup().users.find(u=>u.id===c.userId),repId=user?.repProfile?.id,g=c.personGoals;
+    if(!repId)return json({reason:"USER_NOT_FOUND"},404);
+    if(g?.position){const old=qa.assignments[repId]||{version:0,history:[]};qa.assignments[repId]={version:old.version+1,history:upsertDated(old.history,g.agencyMonth,g.position.positionId)};}
+    if(g?.monthly){const old=qa.repGoals[repId]||{version:0,history:[]};qa.repGoals[repId]={version:old.version+1,history:upsertDated(old.history,g.monthly.effectiveMonth,{monthlyItems:g.monthly.monthlyItems,daily:null})};}
+    return json({ok:true,user,personGoals:{repId,agencyMonth:actuals().month,positions:qa.positions,assignment:qa.assignments[repId]||null,individual:qa.repGoals[repId]||null}});
   }
   if(url==="/api/agency-setup"&&method==="GET")return json(setup());
   if(url==="/api/august-mvp/activity-truth"&&method==="GET")return qa.activityMode==="fail"
@@ -242,7 +259,7 @@ function Probe(){const goal=useOwnOfficialGoal();return <output hidden data-goal
   kind:goal.state.kind,scope:goal.state.kind==="available"?goal.state.scope:null,target:goal.goal?.targetValue,
   daily:goal.dailyGoals.map(g=>({metric:g.metric,target:g.targetValue}))})}</output>;}
 function Routes(){const pathname=usePathname();return <><Probe />{pathname.startsWith("/agency-setup")
-  ?<main><header className="august-topbar"><SurfaceBrand/><SurfaceNavigation activeId="agencySetup"/></header><h1>Synthetic Setup landing</h1></main>
+  ?query.get("realPeople")==="1"?<AgencySetupClient/>:<main><header className="august-topbar"><SurfaceBrand/><SurfaceNavigation activeId="agencySetup"/></header><h1>Synthetic Setup landing</h1></main>
   :<AugustMvpSurfacePage surfaceId={pathname==="/activity"?"activity":pathname==="/goals"?"goals":pathname==="/rep-stats"?"repStats":"home"}/>}</>;}
 createRoot(document.getElementById("root")).render(<PerformanceDraftProvider><AppAccessBoundary><Routes/></AppAccessBoundary></PerformanceDraftProvider>);
 `;
@@ -597,7 +614,7 @@ test("Admin My goals facet revalidates external changes without changing pathnam
   await click(evaluate, '[aria-label="Goals view"] button:nth-of-type(2)');
   await waitFor(evaluate, `${probe}.kind==="available"&&${probe}.target===72&&document.querySelector(".goals-panel")?.innerText.includes("72 SAI")`, "fresh personal facet on the same Goals route");
   assert.equal(await evaluate("location.pathname"), pathname);
-  assert.equal(await evaluate('document.querySelector("[aria-label=\\"Goals view\\"] button:nth-of-type(2)").getAttribute("aria-pressed")'), "true");
+  assert.equal(await evaluate('document.querySelector("[aria-label=\\"Goals view\\"] button:nth-of-type(2)").getAttribute("aria-selected")'), "true");
   assert.ok(await evaluate('window.__qa.requests.filter(x=>x.url.includes("view=own-goal")).length') > reads);
   assert.equal(await evaluate("window.__qa.commands.length"), 0, "Facet freshness must not depend on a same-tab goal save");
 });
@@ -1009,4 +1026,52 @@ test("Admin Stats consumes a confirmed selected-Rep Activity amendment on return
   await waitFor(evaluate,`document.querySelector(${JSON.stringify(statsRepSelect)})?.value==="rep-b"`,"Stats restores its independent selected Rep after unmount");
   await waitFor(evaluate,reportTotal("calls")+'==="30"',"Stats reads the newly confirmed selected Activity");
   assert.equal(await evaluate('window.__qa.adminActivitySaves.length'),1);
+});
+
+test("confirmed monthly goal and Position assignment reach the shared Goals Home and Stats readers", browserOptions, async(t)=>{
+  const {evaluate}=await launch("/goals?role=ADMIN&personal=1",t);
+  await chooseRep(evaluate);
+  await setField(evaluate,monthSelect,"2026-10");
+  await saveGoal(evaluate,"60");
+  await setField(evaluate,'[data-person-position] select',"executive-account-manager");
+  const before=await evaluate('window.__qa.commands.length');
+  await click(evaluate,'[data-person-position] button[type=submit]');
+  await waitFor(evaluate,`window.__qa.commands.length===${before+1}&&${probe}.target===60&&${probe}.daily.some(g=>g.metric==="CALLS"&&g.target===250)`,"shared provider updated for confirmed Position and override");
+  await click(evaluate,'#goals-tab-personal');
+  await waitFor(evaluate,'document.querySelector("#goals-view-personal .goals-context-strip")?.innerText.includes("60 SAI")',"personal Goals reads confirmed override");
+  await click(evaluate,'a[data-nav-item="home"]');
+  await waitFor(evaluate,`${homeMetrics}.Target==="60"&&document.querySelector(".home-execution-metrics")?.innerText.includes("250")`,"Home monthly and daily Position goals");
+  assert.deepEqual(await evaluate(homeMetrics),{"Current SAI":"12",Target:"60","Needed / Day":"3.7","Projected Finish":"26.4"});
+  await click(evaluate,'a[data-nav-item="repStats"]');
+  await waitFor(evaluate,'document.querySelector("[data-monthly-benchmark]")?.innerText.includes("60")',"Stats confirmed goal benchmark");
+  const stats=await evaluate('Object.fromEntries([...document.querySelectorAll("[data-monthly-benchmark] > div")].map(x=>[x.querySelector("dt").textContent,x.querySelector("dd").textContent]))');
+  assert.equal(stats["Official goal"],"60");
+  assert.equal(stats.Attainment,"20.0%");
+  assert.equal(await evaluate('window.__qa.commands.length'),2);
+});
+
+
+test("B091 popup Save reaches real shared Goals Home Activity and Stats readers", browserOptions, async(t)=>{
+  const {evaluate}=await launch("/agency-setup?role=ADMIN&personal=1&realPeople=1",t);
+  await waitFor(evaluate,'!!document.querySelector(".userRow")',"People list");
+  await click(evaluate,'.userRow');
+  await clickText(evaluate,"Goals");
+  await waitFor(evaluate,'!!document.querySelector("select[aria-label=Position]")',"popup Goals");
+  await setField(evaluate,'select[aria-label=Position]',"executive-account-manager");
+  await setField(evaluate,'.goalOverride input',"60");
+  await click(evaluate,'.personFooter .primaryButton');
+  await waitFor(evaluate,`window.__qa.popupCommands?.length===1&&${probe}.target===60&&${probe}.daily.some(g=>g.metric==="CALLS"&&g.target===250)`,"popup invalidates actual shared provider");
+  await click(evaluate,'.personDialog .dialogClose');
+  await waitFor(evaluate,'!document.querySelector(".personDialog")',"clean close");
+  await evaluate('window.__qa.navigate("/goals?goalsView=personal");true');
+  await waitFor(evaluate,'document.querySelector("#goals-view-personal .goals-context-strip")?.innerText.includes("60 SAI")',"Goals confirmed popup override");
+  await click(evaluate,'a[data-nav-item="home"]');
+  await waitFor(evaluate,`${homeMetrics}.Target==="60"&&document.querySelector(".home-execution-metrics")?.innerText.includes("250")`,"Home monthly and daily propagation");
+  await click(evaluate,'a[data-nav-item="activity"]');
+  await waitFor(evaluate,'!!document.querySelector(".activity-month-table")',"Activity still connected and available");
+  await click(evaluate,'a[data-nav-item="repStats"]');
+  await waitFor(evaluate,'document.querySelector("[data-monthly-benchmark]")?.innerText.includes("60")',"Stats updated goal");
+  assert.equal(await evaluate('window.__qa.popupCommands.length'),1);
+  assert.equal(await evaluate('window.__qa.commands.length'),0);
+  assert.deepEqual(await evaluate('window.__qaRuntimeErrors'),[]);
 });

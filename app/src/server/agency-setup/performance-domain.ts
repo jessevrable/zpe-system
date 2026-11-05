@@ -14,6 +14,9 @@ export type PerformancePosition = {
   version: number;
   history: DatedValue<PositionDefaults>[];
 };
+export function performancePositionsVersion(positions: readonly PerformancePosition[]): string {
+  return positions.map((position) => `${position.id}:${position.version}`).sort().join("|");
+}
 export type VersionedHistory<T> = {
   version: number;
   history: DatedValue<T>[];

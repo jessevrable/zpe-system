@@ -37,6 +37,7 @@ process.env.NODE_PATH = process.env.NODE_PATH
 (testRequire("node:module") as { Module: { _initPaths(): void } }).Module._initPaths();
 const deletionModule = import("../src/server/agency-setup/deletion-service");
 const setupModule = import("../src/server/agency-setup/firestore-service");
+const performanceModule = import("../src/server/agency-setup/performance-service");
 const activityModule = import("../src/server/activity/activity-truth-write");
 
 const actor: AgencySetupActor = {
@@ -159,6 +160,63 @@ async function deletion(store: Firestore = firestore) {
 
 async function setup(store: Firestore = firestore) {
   return (await setupModule).createFirestoreAgencySetupService(store);
+}
+
+const goalClock = () => new Date("2026-11-15T18:00:00Z");
+function popupSaveInput() {
+  return { accessSetting: "READY_FOR_FIRST_SIGN_IN" as const, approvedGoogleEmail: targetEmail,
+    displayName: "Person One", repProfile: { displayName: "Person One", hireDate: "2026-07-01" },
+    role: "REP" as const, requestId: "11111111-1111-4111-8111-111111111111", setupVersion: 4, userId: "user-one",
+    saveMode: "PERSON_DIALOG" as const, personGoals: { agencyMonth: "2026-11", expectedAssignmentVersion: 0, expectedGoalVersion: 0,
+      expectedPositionsVersion: "executive-account-manager:0|executive-service-manager:0",
+      position: { positionId: "executive-account-manager" }, monthly: { effectiveMonth: "2026-11", monthlyItems: 60 } } };
+}
+async function writePopupGoals(store: Firestore = firestore) {
+  return (await setupModule).createFirestoreAgencySetupService(store, goalClock).save(actor, popupSaveInput());
+}
+test("B091 real Goals-only commit preserves setup and blocks a prior deletion preview", async () => {
+  await seed();
+  const service = await deletion();
+  const preview = await service.preview(actor, "user-one", cookie);
+  assert.equal(preview.eligible, true, JSON.stringify(preview.blockingReasons));
+  const before = (await firestore.doc(targetPath).get()).data();
+  const saved = await writePopupGoals();
+  assert.equal(saved.setupVersion, 4);
+  assert.deepEqual((await firestore.doc(targetPath).get()).data(), before);
+  assert.equal(saved.personGoals?.assignment?.history[0].effectiveMonth, "2026-11");
+  assert.equal(saved.personGoals?.individual?.history[0].value.monthlyItems, 60);
+  assert.deepEqual(await writePopupGoals(), { ...saved, saveSuperseded: false });
+  const after = await service.preview(actor, "user-one", cookie);
+  assert.equal(after.eligible, false);
+  assert.ok(after.blockingReasons.includes("OPERATIONAL_HISTORY"));
+  await assert.rejects(() => service.delete(actor, deleteInput(preview), cookie), /DELETE_BLOCKED/);
+});
+for (const writer of ["popup", "standalone"] as const) {
+  test(`B091 real deletion racing ${writer} goal writer cannot leave tombstoned history`, { timeout: 120_000 }, async () => {
+    await seed();
+    const preview = await (await deletion()).preview(actor, "user-one", cookie);
+    assert.equal(preview.eligible, true, JSON.stringify(preview.blockingReasons));
+    const observed = observeTransactionCall();
+    const held = await holdDeleteAfterProof(preview);
+    let writing: Promise<unknown> | undefined;
+    const write = (store: Firestore) => writer === "popup" ? writePopupGoals(store) : performanceModule.then((module) =>
+      module.writeAgencyPerformance(actor, { action: "REP_GOAL", repId, effectiveMonth: "2026-11", monthlyItems: 60, daily: null, expectedVersion: 0 }, store, goalClock()));
+    try {
+      await waitForGate(held.atCommit, held.result, "Deletion");
+      writing = write(observed.store);
+      await waitForGate(observed.started, writing, "Goal writer transaction");
+    } finally { held.releaseDelete(); }
+    assert.ok(writing);
+    const [deleted, saved] = await within(Promise.allSettled([held.result, writing]), "Deletion and goal writer completion", 60_000);
+    assert.equal(deleted.status === "fulfilled" && saved.status === "fulfilled", false);
+    const tombstone = await firestore.collection("zpeAgencySetupDeletedRepIds").doc(repId).get();
+    const goal = await firestore.collection(AGENCY_SETUP_COLLECTIONS.agencies).doc(actor.agencyId).collection("performanceRepGoals").doc(repId).get();
+    assert.equal(tombstone.exists && goal.exists, false);
+    if (deleted.status === "fulfilled") {
+      await assert.rejects(() => write(firestore));
+      assert.equal(goal.exists, false);
+    }
+  });
 }
 
 function deleteInput(preview: { setupVersion: number; previewRef?: string }) {

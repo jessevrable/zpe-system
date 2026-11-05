@@ -20,6 +20,7 @@ import {
 import { hasTrustedMutationOrigin } from "../../../server/security/mutation-origin";
 import { verifyAdmittedServerSession } from "../../../server/auth/admitted-session";
 import { AppAdmissionError } from "../../../server/auth/app-admission";
+import { PersonGoalsSaveError, validPersonGoalsInput } from "../../../server/agency-setup/person-goals-save";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -65,6 +66,7 @@ async function authenticatedService(request: NextRequest) {
 }
 
 function mappedError(error: unknown) {
+  if (error instanceof PersonGoalsSaveError) return failure(error.reason === "GOALS_INVALID" ? 400 : 409, error.reason);
   if (error instanceof AppAdmissionError) return failure(403, error.reason);
   if (error instanceof SessionVerificationError) {
     return failure(getSessionFailureHttpStatus(error.reason), "SIGN_IN_REQUIRED");
@@ -188,6 +190,7 @@ export async function PATCH(request: NextRequest) {
   const allowed = [
     "userId", "setupVersion", "requestId", "displayName", "approvedGoogleEmail",
     "role", "accessSetting", "repProfile", "repParticipation", "hireDate", "pronouns", "reconcileHireDate",
+    "saveMode", "personGoals",
   ] as const;
   if (!body || !hasOnlyKeys(body, allowed) || typeof body.userId !== "string" ||
     !isCreateRequestId(body.requestId) ||
@@ -198,7 +201,9 @@ export async function PATCH(request: NextRequest) {
     (body.repParticipation === true && body.role !== "ADMIN" && body.role !== "MANAGER" && body.role !== "REP") ||
     (body.hireDate !== undefined && typeof body.hireDate !== "string") ||
     (body.pronouns !== undefined && body.pronouns !== null && !["HE_HIM", "SHE_HER", "THEY_THEM"].includes(String(body.pronouns))) ||
-    (body.reconcileHireDate !== undefined && typeof body.reconcileHireDate !== "boolean")) {
+    (body.reconcileHireDate !== undefined && typeof body.reconcileHireDate !== "boolean") ||
+    (body.saveMode !== undefined && body.saveMode !== "PERSON_DIALOG") ||
+    (body.personGoals !== undefined && (body.saveMode !== "PERSON_DIALOG" || !validPersonGoalsInput(body.personGoals)))) {
     return failure(400, "INVALID_SAVE_REQUEST");
   }
   let repProfile: AgencySetupSaveInput["repProfile"];
@@ -210,6 +215,8 @@ export async function PATCH(request: NextRequest) {
     repProfile = { displayName: body.repProfile.displayName, hireDate: body.repProfile.hireDate };
   }
   const input: AgencySetupSaveInput = {
+    ...(body.saveMode === "PERSON_DIALOG" ? { saveMode: "PERSON_DIALOG" as const } : {}),
+    ...(body.personGoals !== undefined ? { personGoals: body.personGoals as AgencySetupSaveInput["personGoals"] } : {}),
     accessSetting: body.accessSetting,
     approvedGoogleEmail: body.approvedGoogleEmail,
     displayName: body.displayName,
@@ -225,8 +232,8 @@ export async function PATCH(request: NextRequest) {
   };
   try {
     const { actor, service } = await authenticatedService(request);
-    const user = await service.save(actor, input);
-    return response({ ok: true, user });
+    const { personGoals, saveSuperseded, ...user } = await service.save(actor, input);
+    return response({ ok: true, user, ...(personGoals ? { personGoals } : {}), ...(saveSuperseded ? { saveSuperseded } : {}) });
   } catch (error) {
     return mappedError(error);
   }

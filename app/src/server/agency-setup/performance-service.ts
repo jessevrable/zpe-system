@@ -5,6 +5,7 @@ import { FieldPath, Timestamp, type DocumentData, type Firestore, type Transacti
 import { getAgencyCalendarDate, isCalendarDateKey } from "../../august-mvp-shell/activity/agency-calendar";
 import { getFirebaseAdminFirestore } from "../firebase/admin";
 import { goalsLaunchMonth } from "./goals-release";
+import { DELETED_REP_IDS } from "./deletion-guard";
 import { AGENCY_SETUP_COLLECTIONS } from "./domain";
 import { assertActorInTransaction, type AgencySetupActor } from "./firestore-service";
 import {
@@ -57,6 +58,7 @@ function audit(tx: Transaction, db: Firestore, actor: AgencySetupActor, entityTy
   tx.create(ref, {
     agencyId: actor.agencyId, actorUserId: actor.userId, actorType: "ADMIN",
     eventId: ref.id, eventType: "AGENCY_PERFORMANCE_CHANGE", entityType, entityId,
+    ...(["ASSIGN_POSITION", "REP_GOAL"].includes(entityType) ? { targetRepId: entityId } : {}),
     period, reason: reason ?? null, before: before ?? null, after: after ?? null,
     occurredAt: Timestamp.now(), outcome: "SUCCESS",
   });
@@ -239,7 +241,8 @@ export async function writeAgencyPerformance(actor: AgencySetupActor, command: P
       const month = requireEditableMonth(command.effectiveMonth, today.slice(0, 7));
       if (!validId(command.repId)) throw new PerformanceError("INVALID");
       const rep = await tx.get(db.collection(AGENCY_SETUP_COLLECTIONS.reps).doc(command.repId));
-      if (!rep.exists || rep.data()?.agencyId !== actor.agencyId || rep.data()?.operationalStatus !== "OPERATIONAL")
+      const tombstone = await tx.get(db.collection(DELETED_REP_IDS).doc(command.repId));
+      if (tombstone.exists || !rep.exists || rep.data()?.agencyId !== actor.agencyId || rep.data()?.operationalStatus !== "OPERATIONAL")
         throw new PerformanceError("NOT_FOUND");
       const ref = (command.action === "ASSIGN_POSITION" ? c.assignments : c.repGoals).doc(command.repId);
       const snapshot = await tx.get(ref);

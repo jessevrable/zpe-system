@@ -13,19 +13,21 @@ import {
 import { AuthControls, useAuthSession } from "../auth";
 import { SetupHeader } from "./setup-header";
 import { hasRepParticipation } from "../auth/rep-participation";
-import { PersonGoalsPanel } from "./person-goals-panel";
-import { loadPerformance, type SetupPerformance } from "./performance-api";
+import { PersonGoalsDraftEditor, confirmedPersonGoals, newPersonGoalsDraft, personGoalsChanged, personGoalsInput, savedPersonGoals, type PersonGoalsDraft } from "./person-goals-draft";
+import type { PersonGoalsSaveInput } from "../server/agency-setup/domain";
+import { OWN_OFFICIAL_GOALS_CHANGED } from "../official-goals/own-goal-state";
+import { AGENCY_PERFORMANCE_CHANGED, loadPerformance, type SetupPerformance } from "./performance-api";
 import { resolveRepGoals } from "../server/agency-setup/performance-domain";
 import {
   AgencySetupApiError,
   createAgencyUser,
   loadAgencySetup,
-  saveAgencyUser,
+  saveAgencyPerson,
+  type PersonSaveResult,
 } from "./api-client";
 import {
   ADD_FIELDS,
   EDITOR_FIELDS,
-  attemptSave,
   changedFieldCount,
   equalDraft,
   equalNewUser,
@@ -135,11 +137,16 @@ function matchesSummary(user: AgencySetupUser, filter: SummaryFilter | null): bo
 }
 
 function providerLabel(user: AgencySetupUser): string {
-  if (user.provider.status === "LINKED") return "Linked";
-  if (user.provider.status === "EMAIL_MISMATCH") return "Email mismatch";
-  if (user.provider.status === "DUPLICATE_CONFLICT") return "Duplicate/conflict";
-  if (user.state === "AWAITING_FIRST_SIGN_IN") return "Awaiting first sign-in";
-  return "Not linked yet";
+  if (user.provider.status === "EMAIL_MISMATCH" || user.provider.status === "DUPLICATE_CONFLICT") return "Invalid";
+  return user.provider.linked && user.provider.status === "LINKED" ? "Linked" : "Unlinked";
+}
+
+function savedSetupIssues(user: AgencySetupUser): string[] {
+  if (user.state !== "SETUP_ISSUE") return [];
+  const issues = [...user.validationIssues, ...(user.repSetupIssue ? [user.repSetupIssue] : [])];
+  if (user.provider.status === "EMAIL_MISMATCH") issues.push("Have this person sign in with the approved Google account.");
+  if (user.provider.status === "DUPLICATE_CONFLICT") issues.push("Review the conflicting Google account before granting access.");
+  return [...new Set(issues)];
 }
 
 function accessSettingLabel(user: AgencySetupUser): string {
@@ -164,7 +171,7 @@ function repProfileLabel(user: AgencySetupUser): string {
 function roleScope(role: AgencyRole): string {
   if (role === "REP") return "Personal production";
   if (role === "ADMIN") return "Agency administration";
-  if (role === "MANAGER") return "Optional own Rep";
+  if (role === "MANAGER") return "";
   return "View-only template";
 }
 
@@ -174,28 +181,6 @@ function stateTone(state: SetupState): string {
   if (state === "INACTIVE") return styles.stateInactive;
   if (state === "SETUP_ISSUE") return styles.stateIssue;
   return styles.stateDraft;
-}
-
-function nextSetupAction(user: AgencySetupUser): string {
-  if (user.state === "INACTIVE") {
-    if (hasRepParticipation(user) && (!user.repProfile?.displayName || !user.repProfile.hireDate || user.repSetupIssue)) {
-      return "Review Rep setup below and complete the required fields or resolve its issue before reactivating.";
-    }
-    return "Access is inactive. Choose Ready for first sign-in and save to reactivate it.";
-  }
-  if (user.state === "SETUP_ISSUE") {
-    if (user.provider.status === "EMAIL_MISMATCH") return "Have this person sign in with the exact approved Google account.";
-    if (user.provider.status === "DUPLICATE_CONFLICT") return "Review the conflicting Google account before granting access.";
-    if (user.repSetupIssue) return "Review the Rep setup issue below before changing this user.";
-    return "Review the saved setup issues below before changing this user.";
-  }
-  if (user.state === "DRAFT") {
-    return "Complete the required setup fields, then save changes.";
-  }
-  if (user.state === "AWAITING_FIRST_SIGN_IN") {
-    return "Automatic after matching sign-in. No Admin action is needed.";
-  }
-  return "Ready to use ZPE. No Admin action is needed.";
 }
 
 function useDialogFocus(
@@ -304,6 +289,8 @@ export function AgencySetupClient() {
     : null;
   const [payload, setPayload] = useState<AgencySetupPayload | null>(null);
   const [performance, setPerformance] = useState<SetupPerformance | null>(null);
+  const [performanceError, setPerformanceError] = useState(false);
+  const refreshPerformanceRef = useRef<() => void>(() => {});
   const [personDialogOpen, setPersonDialogOpen] = useState(false);
   const [personTab, setPersonTab] = useState<"PROFILE" | "ACCESS" | "GOALS">("PROFILE");
   const [loading, setLoading] = useState(true);
@@ -331,9 +318,8 @@ export function AgencySetupClient() {
   const [addConfirmDiscard, setAddConfirmDiscard] = useState(false);
   const [addPendingNavigation, setAddPendingNavigation] = useState(false);
   const [guardOpen, setGuardOpen] = useState(false);
-  const [goalsGuardOpen, setGoalsGuardOpen] = useState(false);
-  const [goalsSaving, setGoalsSaving] = useState(false);
-  const [goalsDirty, setGoalsDirty] = useState(false);
+  const [goalDraft, setGoalDraft] = useState<PersonGoalsDraft | null>(null);
+  const goalDraftRef = useRef<PersonGoalsDraft | null>(null);
   const [announcement, setAnnouncement] = useState("");
   const [focusTarget, setFocusTarget] = useState<string | null>(null);
   const pendingActionRef = useRef<{ action: () => void; nativeNavigation: boolean } | null>(null);
@@ -346,17 +332,17 @@ export function AgencySetupClient() {
   const draftRef = useRef<EditableUser | null>(null);
   const savedDraftRef = useRef<EditableUser | null>(null);
   const createAttemptRef = useRef<{ input: NewUserInput; requestId: string } | null>(null);
-  const saveAttemptRef = useRef<{ input: EditableUser; saved: EditableUser; requestId: string; reconcileHireDate: boolean } | null>(null);
+  const saveAttemptRef = useRef<{ input: EditableUser; saved: EditableUser; requestId: string; reconcileHireDate: boolean;
+    goals?: PersonGoalsSaveInput; goalDraft: PersonGoalsDraft | null } | null>(null);
   const savingRef = useRef(false);
   const addDialogRef = useRef<HTMLDivElement>(null);
   const addInitialRef = useRef<HTMLInputElement>(null);
   const addRetryRef = useRef<HTMLButtonElement>(null);
   const guardDialogRef = useRef<HTMLDivElement>(null);
   const guardInitialRef = useRef<HTMLButtonElement>(null);
-  const goalsGuardDialogRef = useRef<HTMLDivElement>(null);
-  const goalsGuardInitialRef = useRef<HTMLButtonElement>(null);
   const editorTitleRef = useRef<HTMLHeadingElement>(null);
   const personDialogRef = useRef<HTMLDivElement>(null);
+  const personDialogBodyRef = useRef<HTMLDivElement>(null);
   const selectedUserRef = useRef<AgencySetupUser | null>(null);
 
   const selectedUser = useMemo(
@@ -369,22 +355,25 @@ export function AgencySetupClient() {
     () => (selectedUser ? toEditableUser(selectedUser) : null),
     [selectedUser],
   );
-  const dirty = Boolean(draft && savedDraft && !equalDraft(draft, savedDraft));
-  const editorNeedsGuard = requiresEditorGuard(draft, savedDraft, saveUncertain, Boolean(saveConflict), saving);
+  const goalsDirty = Boolean(personGoalsInput(goalDraft));
+  const dirty = goalsDirty || Boolean(draft && savedDraft && !equalDraft(draft, savedDraft));
+  const editorNeedsGuard = goalsDirty || requiresEditorGuard(draft, savedDraft, saveUncertain, Boolean(saveConflict), saving);
   const addDirty = !equalNewUser(newUser, EMPTY_NEW_USER);
   const hasFieldErrors = Object.values(fieldErrors).some(Boolean);
   const leaveNeedsGuard = goalsDirty || requiresLeaveGuard({
     editorNeedsGuard, saving, addDirty, adding, addUncertain,
   });
+  const updateGoalDraft = useCallback((next: PersonGoalsDraft | null) => {
+    goalDraftRef.current = next; setGoalDraft(next); setSaveError(null); setSaveSuccess(null);
+  }, []);
   useEffect(() => {
-    const dialog = personDialogRef.current;
-    if (!personDialogOpen || personTab !== "GOALS" || !dialog) return;
-    const sync = () => setGoalsDirty(Boolean(dialog.querySelector('[data-performance-dirty="true"]')));
-    const frame = window.requestAnimationFrame(sync);
-    const observer = new MutationObserver(sync);
-    observer.observe(dialog, { subtree: true, childList: true, attributes: true, attributeFilter: ["data-performance-dirty"] });
-    return () => { window.cancelAnimationFrame(frame); observer.disconnect(); setGoalsDirty(false); };
-  }, [personDialogOpen, personTab, selectedId]);
+    if (!personDialogOpen || personTab !== "GOALS" || !selectedUser || !performance) return;
+    const current = goalDraftRef.current;
+    const latest = savedPersonGoals(performance, selectedUser.repProfile?.id);
+    if (current?.userId === selectedUser.id && (personGoalsInput(current) || !personGoalsChanged(current.saved, latest))) return;
+    const next = newPersonGoalsDraft(selectedUser.id, latest);
+    goalDraftRef.current = next; setGoalDraft(next);
+  }, [personDialogOpen, personTab, selectedUser, performance]);
 
   const fetchSetup = useCallback(async (signal?: AbortSignal) => {
     setLoading(true);
@@ -446,9 +435,25 @@ export function AgencySetupClient() {
 
   useEffect(() => {
     if (!payload) return;
-    const controller = new AbortController();
-    void loadPerformance("setup", controller.signal).then(setPerformance).catch(() => setPerformance(null));
-    return () => controller.abort();
+    let controller: AbortController | undefined;
+    const refresh = () => {
+      controller?.abort();
+      const request = new AbortController();
+      controller = request;
+      void loadPerformance("setup", request.signal).then((result) => {
+        if (!request.signal.aborted) { setPerformance(result); setPerformanceError(false); }
+      }).catch(() => {
+        if (!request.signal.aborted) { setPerformance(null); setPerformanceError(true); }
+      });
+    };
+    refreshPerformanceRef.current = refresh;
+    refresh();
+    window.addEventListener(AGENCY_PERFORMANCE_CHANGED, refresh);
+    return () => {
+      controller?.abort();
+      refreshPerformanceRef.current = () => {};
+      window.removeEventListener(AGENCY_PERFORMANCE_CHANGED, refresh);
+    };
   }, [payload]);
 
   useEffect(() => {
@@ -501,18 +506,11 @@ export function AgencySetupClient() {
     pendingActionRef.current = null;
     setGuardOpen(false);
   }, [saving]);
-  const cancelGoalsGuard = useCallback(() => {
-    if (goalsSaving) return;
-    pendingActionRef.current = null;
-    setGoalsGuardOpen(false);
-  }, [goalsSaving]);
   useDialogIsolation(addOpen, addDialogRef);
   useDialogIsolation(guardOpen, guardDialogRef);
-  useDialogIsolation(goalsGuardOpen, goalsGuardDialogRef);
-  useDialogIsolation(personDialogOpen && !guardOpen && !goalsGuardOpen && !addOpen, personDialogRef);
+  useDialogIsolation(personDialogOpen && !guardOpen && !addOpen, personDialogRef);
   useDialogFocus(addOpen, addDialogRef, addUncertain ? addRetryRef : addInitialRef, closeAdd);
   useDialogFocus(guardOpen, guardDialogRef, guardInitialRef, cancelGuard);
-  useDialogFocus(goalsGuardOpen, goalsGuardDialogRef, goalsGuardInitialRef, cancelGoalsGuard);
 
   useEffect(() => {
     if (!focusTarget || (guardOpen && !addOpen)) return;
@@ -543,16 +541,13 @@ export function AgencySetupClient() {
       if (editorNeedsGuard) {
         pendingActionRef.current = { action, nativeNavigation };
         setGuardOpen(true);
-      } else if (goalsDirty || document.querySelector('[data-performance-dirty="true"]')) {
-        pendingActionRef.current = { action, nativeNavigation };
-        setGoalsGuardOpen(true);
       } else {
         action();
       }
     },
-    [addDirty, addOpen, addUncertain, editorNeedsGuard, goalsDirty],
+    [addDirty, addOpen, addUncertain, editorNeedsGuard],
   );
-  useDialogFocus(personDialogOpen && !guardOpen && !goalsGuardOpen && !addOpen, personDialogRef, editorTitleRef,
+  useDialogFocus(personDialogOpen && !guardOpen && !addOpen, personDialogRef, editorTitleRef,
     () => requestAction(() => setPersonDialogOpen(false)));
 
   const runConfirmedNativeNavigation = useCallback((action: () => void) => {
@@ -637,6 +632,7 @@ export function AgencySetupClient() {
         return;
       }
       requestAction(() => {
+        goalDraftRef.current = null; setGoalDraft(null);
         setPersonTab("PROFILE");
         setPersonDialogOpen(true);
         setSelectionNotice(null);
@@ -680,6 +676,7 @@ export function AgencySetupClient() {
   const discardEditor = useCallback(() => {
     if (saveUncertain) return;
     saveAttemptRef.current = null;
+    goalDraftRef.current = null; setGoalDraft(null);
     const nextUser = removedUser ? payload?.users[0] ?? null : null;
     const nextDraft = removedUser ? (nextUser ? toEditableUser(nextUser) : null) : savedDraft;
     if (removedUser) {
@@ -705,11 +702,25 @@ export function AgencySetupClient() {
       setSaveError("Review the conflicting hire dates and confirm reconciliation before saving.");
       return false;
     }
+    const submittedGoalDraft = pending ? pending.goalDraft : goalDraftRef.current;
+    const goals = pending ? pending.goals : personGoalsInput(submittedGoalDraft);
+    if (!pending && goals && submittedGoalDraft) {
+      if (!performance || personGoalsChanged(submittedGoalDraft.saved, savedPersonGoals(performance, selectedUserRef.current?.repProfile?.id))) {
+        setPersonTab("GOALS"); setSaveError("Goals changed elsewhere. Review the latest goals before saving."); return false;
+      }
+      if (!hasRepParticipation(submitted) || submitted.accessSetting !== "READY_FOR_FIRST_SIGN_IN") {
+        setPersonTab("GOALS"); setSaveError("Keep Rep participation and access enabled, or discard the goal changes before saving."); return false;
+      }
+      if (goals.monthly && (goals.monthly.monthlyItems !== null && (!Number.isSafeInteger(goals.monthly.monthlyItems) || goals.monthly.monthlyItems < 0 || goals.monthly.monthlyItems > 1000000))) {
+        setPersonTab("GOALS"); setSaveError("Enter a whole Allstate Items goal from 0 to 1,000,000, or leave it blank."); return false;
+      }
+    }
     const errors = validateEditor(submitted, submissionBaseline);
     if (Object.keys(errors).length) {
       setFieldErrors(errors);
       setSaveError(null);
       setSaveSuccess(null);
+      setPersonTab("PROFILE");
       if (guardOpen) {
         pendingActionRef.current = null;
         setGuardOpen(false);
@@ -718,16 +729,22 @@ export function AgencySetupClient() {
       return false;
     }
     savingRef.current = true;
-    const attempt = pending ?? { input: submitted, saved: submissionBaseline, requestId: crypto.randomUUID(), reconcileHireDate };
+    const attempt = pending ?? { input: submitted, saved: submissionBaseline, requestId: crypto.randomUUID(), reconcileHireDate, goals, goalDraft: submittedGoalDraft };
     saveAttemptRef.current = attempt;
     setSaving(true);
     setFieldErrors({});
     setSaveError(null);
     setSaveSuccess(null);
-    async function acceptConfirmed(user: AgencySetupUser): Promise<boolean> {
+    async function acceptConfirmed(response: PersonSaveResult): Promise<boolean> {
+      const { user, personGoals, saveSuperseded } = response;
       saveAttemptRef.current = null;
       setSaveUncertain(false);
       setReconcileHireDate(false);
+      if (personGoals) {
+        setPerformance((current) => current ? { ...current, positions: personGoals.positions,
+          assignments: { ...current.assignments, ...(personGoals.assignment ? { [personGoals.repId]: personGoals.assignment } : {}) },
+          repGoals: { ...current.repGoals, ...(personGoals.individual ? { [personGoals.repId]: personGoals.individual } : {}) } } : current);
+      }
       setPayload((current) => {
         if (!current) return current;
         const users = current.users
@@ -738,16 +755,30 @@ export function AgencySetupClient() {
           );
         return { ...current, summary: deriveOverview(users), users };
       });
+      if (saveSuperseded) {
+        setSaveConflict({ user, baseline: submissionBaseline! });
+        setSaveError("The earlier Save completed, and newer saved changes now exist. Your entries remain for review.");
+        window.dispatchEvent(new Event(AGENCY_PERFORMANCE_CHANGED));
+        window.dispatchEvent(new Event(OWN_OFFICIAL_GOALS_CHANGED));
+        return false;
+      }
       const currentDraft = draftRef.current?.id === submitted!.id ? draftRef.current : submitted!;
       const merged = mergeConfirmedDraft(submitted!, currentDraft, user);
       savedDraftRef.current = toEditableUser(user);
       draftRef.current = merged;
       setDraft(merged);
-      const clean = equalDraft(merged, toEditableUser(user));
+      let nextGoals = goalDraftRef.current;
+      if (personGoals && attempt.goalDraft && nextGoals?.userId === user.id) {
+        nextGoals = confirmedPersonGoals(attempt.goalDraft, nextGoals, personGoals);
+        goalDraftRef.current = nextGoals; setGoalDraft(nextGoals);
+      }
+      const clean = equalDraft(merged, toEditableUser(user)) && !personGoalsInput(nextGoals);
       setSaveSuccess(clean
-        ? `${user.displayName} was saved. Setup status is ${SETUP_STATE_LABELS[user.state].toLowerCase()}.`
+        ? `${user.displayName} was saved.`
         : `${user.displayName} was saved. Edits made during Save still need saving.`);
       setAnnouncement(`${user.displayName} was saved.`);
+      window.dispatchEvent(new Event(AGENCY_PERFORMANCE_CHANGED));
+      window.dispatchEvent(new Event(OWN_OFFICIAL_GOALS_CHANGED));
       if (sessionState.kind === "authenticated" && sessionState.context.user.id === user.id) {
         try {
           await refreshSession({ background: true });
@@ -758,9 +789,8 @@ export function AgencySetupClient() {
       return clean;
     }
     try {
-      const result = await attemptSave(submitted, (input) => saveAgencyUser(input, submissionBaseline, attempt.requestId, attempt.reconcileHireDate));
-      if (result.kind === "saved") return await acceptConfirmed(result.user);
-      const { error } = result;
+      return await acceptConfirmed(await saveAgencyPerson(submitted, submissionBaseline, attempt.requestId, attempt.reconcileHireDate, attempt.goals));
+    } catch (error) {
       const apiError =
         error instanceof AgencySetupApiError
           ? error
@@ -768,6 +798,12 @@ export function AgencySetupClient() {
       const mustReconcile = apiError.status === 404 || apiError.reason === "SETUP_CHANGED_RELOAD_REQUIRED" ||
         apiError.reason === "SAVE_RETRY_CONFLICT" || apiError.reason === "SAVE_ALREADY_REMOVED" ||
         apiError.status >= 500;
+      if (["GOALS_CHANGED", "GOALS_MONTH_CHANGED"].includes(apiError.reason ?? "")) {
+        saveAttemptRef.current = null; setSaveUncertain(false); setPersonTab("GOALS");
+        pendingActionRef.current = null; setGuardOpen(false);
+        try { setPerformance(await loadPerformance("setup")); } catch { /* Keep the original draft and error. */ }
+        setSaveError(apiError.message); return false;
+      }
       if (mustReconcile) {
         try {
           const latest = await loadAgencySetup();
@@ -788,7 +824,7 @@ export function AgencySetupClient() {
           setPayload(latest);
           const canonical = toEditableUser(confirmed);
           if (confirmed.setupVersion > submitted.setupVersion) {
-            if (apiError.status >= 500 && equalDraft({ ...submitted, setupVersion: confirmed.setupVersion }, canonical)) {
+            if (apiError.status >= 500) {
               setSaveUncertain(true);
               setSaveError("The latest saved values match this request, but Save was not confirmed. Retry the same request for confirmation.");
               return false;
@@ -841,7 +877,7 @@ export function AgencySetupClient() {
       savingRef.current = false;
       setSaving(false);
     }
-  }, [guardOpen, savedDraft, saveConflict, removedUser, sessionState, refreshSession, reconcileHireDate]);
+  }, [guardOpen, savedDraft, saveConflict, removedUser, sessionState, refreshSession, reconcileHireDate, performance]);
 
   useEffect(() => {
     if (!dirty || addOpen || guardOpen || saveConflict) return;
@@ -999,47 +1035,6 @@ export function AgencySetupClient() {
     pending?.action();
   }
 
-  async function saveGoalsAndContinue() {
-    if (goalsSaving) return;
-    setGoalsSaving(true);
-    try {
-      for (const kind of ["goal", "position"] as const) {
-        const selector = `form[data-person-${kind}]`;
-        const form = personDialogRef.current?.querySelector<HTMLFormElement>(selector);
-        if (!form || form.dataset.performanceDirty !== "true") continue;
-        if (form.querySelector("fieldset:disabled")) throw new Error("GOALS_NOT_READY");
-        form.requestSubmit();
-        const confirmed = await new Promise<boolean>((resolve) => {
-          const started = Date.now();
-          const timer = window.setInterval(() => {
-            const current = personDialogRef.current?.querySelector<HTMLFormElement>(selector);
-            if (current && current.dataset.performanceDirty !== "true") {
-              window.clearInterval(timer); resolve(true);
-            } else if (personDialogRef.current?.querySelector('[role="alert"]') || Date.now() - started > 12000) {
-              window.clearInterval(timer); resolve(false);
-            }
-          }, 60);
-        });
-        if (!confirmed) throw new Error("GOALS_NOT_CONFIRMED");
-      }
-      setGoalsGuardOpen(false);
-      runPendingAction();
-    } catch {
-      setGoalsGuardOpen(false);
-      pendingActionRef.current = null;
-      setAnnouncement("Review the goal draft and its saved result before leaving.");
-    } finally {
-      setGoalsSaving(false);
-    }
-  }
-
-  function discardGoalsAndContinue() {
-    if (goalsSaving) return;
-    window.dispatchEvent(new Event("zpe:person-goals-discard"));
-    setGoalsGuardOpen(false);
-    runPendingAction();
-  }
-
   async function saveAndContinue() {
     if (await handleSave()) runPendingAction();
   }
@@ -1060,6 +1055,7 @@ export function AgencySetupClient() {
     setSaveError(null);
     setSaveSuccess(null);
     setSaveConflict(null);
+    goalDraftRef.current = null; setGoalDraft(null);
     runPendingAction();
   }
 
@@ -1219,19 +1215,19 @@ export function AgencySetupClient() {
             </aside>
 
             {personDialogOpen && selectedUser && draft && selectedTemplate ? (
-              <div className={styles.dialogBackdrop}>
+              <div className={styles.dialogBackdrop} role="presentation" onMouseDown={(event) => {
+                if (event.button === 0 && event.target === event.currentTarget) requestAction(() => setPersonDialogOpen(false));
+              }}>
                 <div aria-labelledby="selected-user-title" aria-modal="true" className={styles.personDialog} ref={personDialogRef} role="dialog">
               <article className={styles.editor} aria-labelledby="selected-user-title">
                 <header className={styles.editorHeader}>
                   <div>
-                    <p className={styles.eyebrow}>User setup</p>
                     <div className={styles.titleLine}>
-                      <h2 id="selected-user-title" ref={editorTitleRef} tabIndex={-1}>{draft.displayName || "Unnamed user"}</h2>
+                      <h2 id="selected-user-title" ref={editorTitleRef} tabIndex={-1} title={draft.displayName || "Unnamed user"}>{draft.displayName || "Unnamed user"}</h2>
                       {dirty ? <span className={styles.unsavedBadge}>Unsaved</span> : null}
                     </div>
                     <div className={styles.savedStateLine}>
                       <StateBadge state={selectedUser.state} />
-                      <span>{selectedUser.approvedGoogleEmail || "Google email needed"}</span>
                     </div>
                   </div>
                   <button aria-label="Close person" className={styles.dialogClose} type="button"
@@ -1241,16 +1237,10 @@ export function AgencySetupClient() {
                 <div className={styles.personTabs} role="tablist" aria-label="Person details">
                   {(["PROFILE", "ACCESS", "GOALS"] as const).map((tab) =>
                     <button key={tab} type="button" role="tab" aria-selected={personTab === tab}
-                      onClick={() => requestAction(() => setPersonTab(tab))}>{tab === "PROFILE" ? "Profile" : tab === "ACCESS" ? "Access" : "Goals"}</button>)}
+                      onClick={() => { setPersonTab(tab); personDialogBodyRef.current?.scrollTo({ top: 0 }); }}>{tab === "PROFILE" ? "Profile" : tab === "ACCESS" ? "Access" : "Goals"}</button>)}
                 </div>
 
-                <dl className={styles.snapshot} aria-label="Saved user setup">
-                  <div><dt>Saved role</dt><dd>{roleTemplateFor(selectedUser.role, payload.roles).label}</dd></div>
-                  <div><dt>Saved access</dt><dd>{accessSettingLabel(selectedUser)}</dd></div>
-                  <div><dt>Google account</dt><dd>{providerLabel(selectedUser)}</dd></div>
-                  <div><dt>Rep Profile</dt><dd>{repProfileLabel(selectedUser)}</dd></div>
-                </dl>
-
+                <div className={styles.dialogBody} ref={personDialogBodyRef}>
                 {removedUser ? (
                   <div className={styles.removedNotice} role="alert">
                     <strong>This user was removed from the latest People list.</strong>
@@ -1259,13 +1249,12 @@ export function AgencySetupClient() {
                   </div>
                 ) : null}
 
-                <div className={styles.formIntro}>
-                   <strong>{selectedUser.state === "ACTIVE" && !selectedUser.repSetupIssue ?
-                     "Review this user's setup" : "Complete this user's setup"}</strong>
-                   <p>Fields marked <span className={styles.requiredMark}>Required</span> must be filled before saving. Rep fields are required for Reps and for Admins who turn on Rep participation.</p>
-                </div>
                 <ValidationSummary className={styles.validationSummary} errors={fieldErrors} fields={EDITOR_FIELDS} title="Check the fields below" />
+                {savedSetupIssues(selectedUser).length ? <ul className={styles.savedIssues} aria-label="Saved setup issues" role="alert">
+                  {savedSetupIssues(selectedUser).map((issue) => <li key={issue}>{issue}</li>)}
+                </ul> : null}
                 {saveError ? <div className={styles.saveError} role="alert">{saveError}</div> : null}
+                {saveSuccess && dirty ? <p className={styles.saveNotice} role="status">{saveSuccess}</p> : null}
                 {saveConflict ? (
                   <div className={styles.conflictPanel} role="group" aria-labelledby="setup-conflict-title">
                     <h3 id="setup-conflict-title">Saved setup changed</h3>
@@ -1292,13 +1281,11 @@ export function AgencySetupClient() {
 
                 {personTab === "PROFILE" ? <section className={styles.editorSection} aria-labelledby="user-details-title">
                   <div className={styles.sectionHeading}>
-                    <p className={styles.eyebrow}>User details</p>
                     <h3 id="user-details-title">User Details</h3>
-                    <p>Who is this person?</p>
                   </div>
                   <div className={styles.formGrid}>
                     <label className={styles.field}>
-                      <span>Name <span className={styles.requiredMark}>Required</span></span>
+                      <span>Name {!draft.displayName.trim() ? <span className={styles.requiredMark}>Required</span> : null}</span>
                       <input
                         id={EDITOR_FIELDS.displayName.id}
                         aria-describedby={fieldErrors.displayName ? "name-error" : undefined}
@@ -1310,7 +1297,7 @@ export function AgencySetupClient() {
                       <FieldError id="name-error" message={fieldErrors.displayName} />
                     </label>
                     <label className={styles.field}>
-                      <span>Hire date {hasRepParticipation(draft) ? <span className={styles.requiredMark}>Required for Reps</span> : null}</span>
+                      <span>Hire date {hasRepParticipation(draft) && !draft.hireDate ? <span className={styles.requiredMark}>Required for Reps</span> : null}</span>
                       <input id={EDITOR_FIELDS.hireDate.id} type="date" aria-required={hasRepParticipation(draft)}
                         aria-invalid={Boolean(fieldErrors.hireDate || fieldErrors["repProfile.hireDate"])}
                         onChange={(event) => updateDraft({ hireDate: event.target.value }, ["hireDate", "repProfile.hireDate"])}
@@ -1330,10 +1317,10 @@ export function AgencySetupClient() {
                       </select>
                     </label>
                     <label className={styles.field}>
-                      <span>Approved Google email <span className={styles.requiredMark}>Required</span></span>
+                      <span className={styles.fieldLabel}>Google email {!draft.approvedGoogleEmail.trim() ? <span className={styles.requiredMark}>Required</span> : null}<span className={styles.emailStatus} data-status={fieldErrors.approvedGoogleEmail ? "Invalid" : providerLabel(selectedUser)}>{fieldErrors.approvedGoogleEmail ? "Invalid" : providerLabel(selectedUser)}</span></span>
                       <input
                         id={EDITOR_FIELDS.approvedGoogleEmail.id}
-                        aria-describedby={`google-email-help${fieldErrors.approvedGoogleEmail ? " google-email-error" : ""}`}
+                        aria-describedby={fieldErrors.approvedGoogleEmail ? "google-email-error" : undefined}
                         aria-invalid={Boolean(fieldErrors.approvedGoogleEmail)}
                         aria-required="true"
                         inputMode="email"
@@ -1342,13 +1329,10 @@ export function AgencySetupClient() {
                         type="email"
                         value={draft.approvedGoogleEmail}
                       />
-                      <small id="google-email-help">
-                        {linkedEmail ? "Linked Google emails cannot be replaced." : "This is the Google account the user must sign in with."}
-                      </small>
                       <FieldError id="google-email-error" message={fieldErrors.approvedGoogleEmail} />
                     </label>
                     <label className={styles.field}>
-                      <span>Access setting <span className={styles.requiredMark}>Required</span></span>
+                      <span>Access setting</span>
                       <select
                         id={EDITOR_FIELDS.accessSetting.id}
                         aria-describedby={fieldErrors.accessSetting ? "access-setting-error" : undefined}
@@ -1363,22 +1347,25 @@ export function AgencySetupClient() {
                         <option value="READY_FOR_FIRST_SIGN_IN">{linkedEmail ? "Allow sign-in" : "Ready for first sign-in"}</option>
                         <option value="INACTIVE">Inactive</option>
                       </select>
-                      <small>{linkedEmail ? "Choose whether this linked Google account may sign in when setup is valid." : "Choose whether this user should be able to sign in."}</small>
                       <FieldError id="access-setting-error" message={fieldErrors.accessSetting} />
                     </label>
                   </div>
                   {(draft.role === "ADMIN" || draft.role === "MANAGER") ? (
-                    <div className={styles.participationPanel}>
-                      <label className={styles.participationOption}>
-                        <input id={EDITOR_FIELDS.repParticipation.id} type="checkbox" checked={draft.repParticipation}
-                          aria-invalid={Boolean(fieldErrors.repParticipation)}
-                          aria-describedby={`rep-participation-help${fieldErrors.repParticipation ? " rep-participation-error" : ""}`}
-                          onChange={(event) => updateDraft({ repParticipation: event.target.checked }, ["repParticipation", "repProfile.displayName", "repProfile.hireDate"])} />
-                        <strong>Also participates as a Rep</strong>
-                      </label>
-                      <p id="rep-participation-help">This keeps the {draft.role} access role. When turned on, Rep display name and hire date are required before Save. Personal Activity, Home, Goals and Stats become available after eligible setup is saved.</p>
+                    <div className={styles.repParticipation}>
+                      <div className={styles.repParticipationRow}>
+                        <label className={styles.participationOption}>
+                          <input id={EDITOR_FIELDS.repParticipation.id} type="checkbox" checked={draft.repParticipation}
+                            aria-invalid={Boolean(fieldErrors.repParticipation)}
+                            aria-describedby={fieldErrors.repParticipation ? "rep-participation-error" : undefined}
+                            onChange={(event) => updateDraft({ repParticipation: event.target.checked }, ["repParticipation", "repProfile.displayName", "repProfile.hireDate"])} />
+                          Create rep profile
+                        </label>
+                        <span className={styles.helpTip}>
+                          <button aria-label="About rep profiles" aria-describedby="rep-participation-help" type="button">?</button>
+                          <span id="rep-participation-help" role="tooltip">Personal Activity, Home, Goals and Stats become available after eligible setup is saved.</span>
+                        </span>
+                      </div>
                       <FieldError id="rep-participation-error" message={fieldErrors.repParticipation} />
-                      <p>Saved Rep participation: {selectedUser.repParticipation ? "Enabled" : "Not enabled"}{dirty ? " · Changes are not saved yet" : ""}</p>
                     </div>
                   ) : null}
                 </section> : null}
@@ -1386,11 +1373,8 @@ export function AgencySetupClient() {
                 {personTab === "ACCESS" ? <section className={styles.editorSection} aria-labelledby="access-title">
                   <div className={styles.sectionHeadingRow}>
                     <div className={styles.sectionHeading}>
-                      <p className={styles.eyebrow}>Access</p>
                       <h3 id="access-title">Access</h3>
-                      <p>What can they do?</p>
                     </div>
-                    <span className={styles.lockedBadge}>Choose one role · Required</span>
                   </div>
                   <fieldset className={styles.roleGrid} aria-describedby={fieldErrors.role ? "role-error" : undefined} aria-invalid={Boolean(fieldErrors.role)}>
                     <legend className={styles.srOnly}>Choose one locked role. Required.</legend>
@@ -1412,16 +1396,15 @@ export function AgencySetupClient() {
                             <strong>{template.label}</strong>
                             {selected ? <small>Selected</small> : null}
                           </span>
-                          <span className={styles.roleScope}>{roleScope(role)}</span>
+                          {roleScope(role) ? <span className={styles.roleScope}>{roleScope(role)}</span> : null}
                         </label>
                       );
                     })}
                   </fieldset>
                   <FieldError id="role-error" message={fieldErrors.role} />
-                  <p className={styles.roleDescription} role="status">{selectedTemplate.description}</p>
+                  {draft.role !== "MANAGER" ? <p className={styles.roleDescription} role="status">{selectedTemplate.description}</p> : null}
                   <details className={styles.permissionsPanel}>
                     <summary>{selectedTemplate.label} permissions</summary>
-                    {(draft.role === "ADMIN" || draft.role === "MANAGER") ? <p>Personal Rep permissions apply only after explicit participation and eligible Rep setup.</p> : null}
                     {selectedTemplate.permissions.length ? (
                       <ul>{selectedTemplate.permissions.map((permission) => <li key={permission}>{permissionLabel(permission)}</li>)}</ul>
                     ) : <p>No operating surface is enabled for this role in this release.</p>}
@@ -1431,14 +1414,12 @@ export function AgencySetupClient() {
                 {personTab === "PROFILE" && hasRepParticipation(draft) ? (
                   <section className={styles.editorSection} aria-labelledby="rep-profile-title">
                     <div className={styles.sectionHeading}>
-                      <p className={styles.eyebrow}>Rep profile</p>
                       <h3 id="rep-profile-title">Rep Profile</h3>
-                      <p>Required while this person participates as a Rep.{draft.role !== "REP" ? ` Their access role remains ${draft.role}.` : ""}</p>
-                      {selectedUser.repSetupIssue ? <p role="status">{selectedUser.repSetupIssue}</p> : null}
+                      {selectedUser.repSetupIssue && selectedUser.state !== "SETUP_ISSUE" ? <p role="status">{selectedUser.repSetupIssue}</p> : null}
                     </div>
                     <div className={styles.formGridTwo}>
                       <label className={styles.field}>
-                        <span>Rep display name <span className={styles.requiredMark}>Required</span></span>
+                        <span>Rep display name {!draft.repDisplayName.trim() ? <span className={styles.requiredMark}>Required</span> : null}</span>
                         <input
                           id={EDITOR_FIELDS["repProfile.displayName"].id}
                           aria-describedby={fieldErrors["repProfile.displayName"] ? "rep-name-error" : undefined}
@@ -1450,75 +1431,28 @@ export function AgencySetupClient() {
                         <FieldError id="rep-name-error" message={fieldErrors["repProfile.displayName"]} />
                       </label>
                     </div>
-                    <p className={styles.fieldNote}>Team and goal settings are separate from this setup. Personal production access follows eligible Rep participation.</p>
                   </section>
                 ) : null}
 
-                {personTab === "PROFILE" ? <section className={styles.editorSection} aria-labelledby="google-connection-title">
-                  <div className={styles.sectionHeading}>
-                    <p className={styles.eyebrow}>Google connection</p>
-                    <h3 id="google-connection-title">Google Connection</h3>
-                    <p>{linkedEmail
-                      ? "This Google account is linked. The saved access setting controls whether it may sign in."
-                      : "ZPE connects the exact approved Google account when this person signs in for the first time."}</p>
-                  </div>
-                  <div className={styles.connectionGrid}>
-                    <div className={styles.connectionSummary}>
-                      <span>Approved Google email</span>
-                      <strong>{selectedUser.approvedGoogleEmail}</strong>
-                      <span>Connection</span>
-                      <strong>{providerLabel(selectedUser)}</strong>
-                      {selectedUser.provider.verifiedEmail ? (
-                        <><span>Verified Google email</span><strong>{selectedUser.provider.verifiedEmail}</strong></>
-                      ) : null}
-                    </div>
-                    <details className={styles.connectionDetails}>
-                    <summary>View connection steps</summary>
-                    <ol className={styles.progressList}>
-                      <li className={styles.progressComplete}><span>1</span><div><strong>Approved Google email</strong><small>Saved for this user</small></div></li>
-                      <li className={selectedUser.provider.linked ? styles.progressComplete : styles.progressCurrent}><span>2</span><div><strong>{selectedUser.provider.linked ? "First Google sign-in received" : selectedUser.provider.status === "NOT_LINKED" ? "Awaiting first Google sign-in" : "Google sign-in needs attention"}</strong><small>{selectedUser.provider.linked ? "Identity received" : selectedUser.provider.status === "NOT_LINKED" ? "Automatic after matching sign-in" : providerLabel(selectedUser)}</small></div></li>
-                      <li className={selectedUser.provider.linked ? styles.progressComplete : styles.progressPending}><span>3</span><div><strong>Google account verified</strong><small>{selectedUser.provider.linked ? "Exact email matched" : "Waiting for an exact match"}</small></div></li>
-                      <li className={selectedUser.state === "ACTIVE" ? styles.progressComplete : styles.progressPending}><span>4</span><div><strong>Access active</strong><small>{selectedUser.state === "ACTIVE" ? "Ready to use ZPE" : "Activates only when setup is eligible"}</small></div></li>
-                    </ol>
-                    </details>
-                  </div>
-                </section> : null}
-
-                {personTab === "ACCESS" ? <section className={styles.editorSection} aria-labelledby="setup-status-title">
-                  <div className={styles.sectionHeading}>
-                    <p className={styles.eyebrow}>Setup status</p>
-                    <h3 id="setup-status-title">Setup Status</h3>
-                    <p>The saved state and next real action for this user.</p>
-                  </div>
-                  <div className={`${styles.setupStatus} ${stateTone(selectedUser.state)}`}>
-                    <div>
-                      <StateBadge state={selectedUser.state} />
-                      <h4>{nextSetupAction(selectedUser)}</h4>
-                      <p>Access setting: {accessSettingLabel(selectedUser)}</p>
-                    </div>
-                    {selectedUser.validationIssues.length ? (
-                      <ul>
-                        {selectedUser.validationIssues.map((issue) => <li key={issue}>{issue}</li>)}
-                      </ul>
-                    ) : (
-                      <p>{selectedUser.repSetupIssue ?? "No saved setup issues."}</p>
-                    )}
-                  </div>
-                </section> : null}
-                {personTab === "GOALS" && selectedUser.repProfile?.id && hasRepParticipation(selectedUser) &&
-                  !selectedUser.repSetupIssue && selectedUser.state !== "SETUP_ISSUE" && selectedUser.state !== "DRAFT" ? (
-                  <PersonGoalsPanel key={selectedUser.repProfile.id} repId={selectedUser.repProfile.id} />
+                {personTab === "GOALS" ? (
+                  !hasRepParticipation(draft) && !goalsDirty ? <section className={styles.editorSection}><p>To set goals, please make this user a rep</p></section> :
+                  hasRepParticipation(selectedUser) && (selectedUser.repSetupIssue || !selectedUser.repProfile?.id) ?
+                    <section className={styles.editorSection}><p role="status">Rep setup needs attention before goals can be edited.</p></section> :
+                  goalDraft?.userId === selectedUser.id && performance ?
+                    <PersonGoalsDraftEditor draft={goalDraft} latest={savedPersonGoals(performance, selectedUser.repProfile?.id)}
+                      disabled={saving || saveUncertain || sessionState.kind !== "authenticated" ||
+                        !sessionState.context.capabilities.includes("EDIT_OFFICIAL_REP_GOALS") || !sessionState.context.capabilities.includes("ASSIGN_PERFORMANCE_POSITION_TO_REP")}
+                      eligible={hasRepParticipation(draft) && draft.accessSetting === "READY_FOR_FIRST_SIGN_IN"}
+                      onChange={updateGoalDraft} /> : <section className={styles.editorSection}>{performanceError ?
+                        <><p role="alert">Goals are unavailable.</p><button type="button" className={styles.secondaryButton} onClick={() => refreshPerformanceRef.current()}>Try again</button></> :
+                        <p role="status">Loading goals.</p>}</section>
                 ) : null}
-                {personTab === "GOALS" && !hasRepParticipation(selectedUser) ?
-                  <p>To set goals, please make this user a rep</p> : null}
-                {personTab === "GOALS" && hasRepParticipation(selectedUser) &&
-                  (!selectedUser.repProfile?.id || selectedUser.repSetupIssue || selectedUser.state === "SETUP_ISSUE" || selectedUser.state === "DRAFT") ?
-                  <p role="status">Rep setup needs attention before goals can be edited.</p> : null}
-                {personTab !== "GOALS" ? <div className={styles.dialogActions}>
+                </div>
+                <div className={styles.personFooter}>
                   <button className={styles.primaryButton} disabled={saving || hasFieldErrors || Boolean(saveConflict) || Boolean(removedUser)}
-                    onClick={() => void handleSave()} type="button">{saving ? "Saving" : "Save changes"}</button>
+                    onClick={() => void handleSave()} type="button">{saving ? "Saving" : saveUncertain ? "Retry confirmation" : "Save changes"}</button>
                   <button className={styles.secondaryButton} disabled={saving || saveUncertain} onClick={discardEditor} type="button">Discard</button>
-                </div> : null}
+                </div>
               </article>
                 </div>
               </div>
@@ -1690,25 +1624,6 @@ export function AgencySetupClient() {
         </div>
       ) : null}
 
-      {goalsGuardOpen ? (
-        <div className={styles.dialogBackdrop}>
-          <div aria-labelledby="unsaved-goals-title" aria-modal="true" className={`${styles.dialog} ${styles.guardDialog}`}
-            ref={goalsGuardDialogRef} role="dialog">
-            <p className={styles.eyebrow}>Unsaved goals</p>
-            <h2 id="unsaved-goals-title">Save goal changes before leaving?</h2>
-            <p>Save the selected person&apos;s goal and position drafts, discard them, or stay to review.</p>
-            <div className={styles.dialogActions}>
-              <button className={styles.primaryButton} disabled={goalsSaving} onClick={() => void saveGoalsAndContinue()}
-                ref={goalsGuardInitialRef} type="button">{goalsSaving ? "Saving" : "Save changes"}</button>
-              <button className={styles.dangerButton} disabled={goalsSaving} onClick={discardGoalsAndContinue}
-                type="button">Discard changes</button>
-              <button className={styles.secondaryButton} disabled={goalsSaving} onClick={cancelGoalsGuard}
-                type="button">Stay</button>
-            </div>
-          </div>
-        </div>
-      ) : null}
-
       {guardOpen && draft ? (
         <div className={styles.dialogBackdrop}>
           <div aria-labelledby="unsaved-user-title" aria-modal="true" className={`${styles.dialog} ${styles.guardDialog}`} ref={guardDialogRef} role="dialog">
@@ -1719,7 +1634,7 @@ export function AgencySetupClient() {
             <div className={styles.dialogActions}>
               <button className={styles.primaryButton} disabled={saving || hasFieldErrors || Boolean(saveConflict) || Boolean(removedUser)} onClick={() => void saveAndContinue()} ref={hasFieldErrors || saveConflict || removedUser ? undefined : guardInitialRef} type="button">{saving ? "Saving…" : saveUncertain ? "Retry confirmation" : "Save changes"}</button>
               <button className={styles.dangerButton} disabled={saving || saveUncertain} onClick={discardAndContinue} type="button">Discard changes</button>
-              <button className={styles.secondaryButton} disabled={saving} onClick={cancelGuard} ref={hasFieldErrors || saveConflict || removedUser ? guardInitialRef : undefined} type="button">Cancel</button>
+              <button className={styles.secondaryButton} disabled={saving} onClick={cancelGuard} ref={hasFieldErrors || saveConflict || removedUser ? guardInitialRef : undefined} type="button">Stay</button>
             </div>
           </div>
         </div>
