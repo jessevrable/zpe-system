@@ -1497,6 +1497,9 @@ IMPLEMENTATION_EXECUTION_BLOCKERS:
 - Human-review and merge the exact coordinated B089/B090 source revisions through the normal source process before the combined bounded runtime slice.
 - Refresh current main and verify actual source and implementation contracts before any separately authorized runtime work.
 
+DRAFT_CANDIDATE_REFERENCE: 20-build-readiness/ZPE-BUILD-091_PEOPLE_DIALOG_SAVE_AND_POSITION_TIMING_AMENDMENT.md
+DRAFT_CANDIDATE_LIMIT: B091 proposes one atomic person-dialog Save, free draft-preserving tab switches and current-month person Position assignment. Read B077/B084/B087/B089/B090 and unchanged authorization, identity and Goals owners first. B091 remains DRAFT; it changes no current truth or runtime authority before separate promotion and reviewed adoption merge.
+
 ---
 SECTION_ID: BUILD_TARGET_REQUIRED_READING_RULES
 SECTION_TYPE: CONTRACT

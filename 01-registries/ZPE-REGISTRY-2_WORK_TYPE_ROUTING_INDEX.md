@@ -594,8 +594,10 @@ MINIMUM_REQUIRED_READING:
 RESPONSE_RULE:
 Vocabulary clarifies meaning; owning behavior docs control behavior.
 
----
+DRAFT_CANDIDATE_REFERENCE: 20-build-readiness/ZPE-BUILD-091_PEOPLE_DIALOG_SAVE_AND_POSITION_TIMING_AMENDMENT.md
+DRAFT_CANDIDATE_LIMIT: B091 proposes one atomic person-dialog Save, free draft-preserving tab switches and current-month person Position assignment. Read B077/B084/B087/B089/B090 and unchanged authorization, identity and Goals owners first. B091 remains DRAFT; it changes no current truth or runtime authority before separate promotion and reviewed adoption merge.
 
+---
 SECTION_ID: ROUTING_ESCALATION_RULES
 SECTION_TYPE: CONTRACT
 SECTION_SCOPE:

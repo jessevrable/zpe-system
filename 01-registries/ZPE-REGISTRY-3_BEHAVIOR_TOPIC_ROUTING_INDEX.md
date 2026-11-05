@@ -787,8 +787,10 @@ READ_VERIFY_WITH:
 - 20-build-readiness/ZPE-BUILD-085_ACTIVITY_ENTRY_SEMANTICS_AND_AUTOSAVE_AMENDMENT.md
 ANSWER_LIMIT: Revised B086 allows separate server-authorized same-agency ADMIN review, audited amendment of an eligible existing row and bounded expected-absent creation of one selected nonfuture day, including any valid older date without an extra historical cutoff only after source adoption and required implementation. REP self-only and B073 personal paths remain unchanged. Source status does not grant live permission, implementation or merge authority.
 
----
+DRAFT_CANDIDATE_REFERENCE: 20-build-readiness/ZPE-BUILD-091_PEOPLE_DIALOG_SAVE_AND_POSITION_TIMING_AMENDMENT.md
+DRAFT_CANDIDATE_LIMIT: B091 proposes one atomic person-dialog Save, free draft-preserving tab switches and current-month person Position assignment. Read B077/B084/B087/B089/B090 and unchanged authorization, identity and Goals owners first. B091 remains DRAFT; it changes no current truth or runtime authority before separate promotion and reviewed adoption merge.
 
+---
 SECTION_ID: BEHAVIOR_ROUTE_VERIFICATION_RULES
 SECTION_TYPE: CONTRACT
 SECTION_SCOPE:

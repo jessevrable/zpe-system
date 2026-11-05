@@ -888,8 +888,10 @@ READ_VERIFY_WITH:
 - 20-build-readiness/ZPE-BUILD-085_ACTIVITY_ENTRY_SEMANTICS_AND_AUTOSAVE_AMENDMENT.md
 ANSWER_LIMIT: Revised B086's same-agency ADMIN selected-rep read, existing-row amendment and expected-absent nonfuture day create are separate server-authorized boundaries once source is adopted and implementation is approved. An otherwise eligible ADMIN create has no extra historical cutoff; future dates remain blocked. B073's own-Rep personal path remains self-only. A role title, selector or visible row does not grant authority, and source status does not activate live permissions or authorize merge or deployment.
 
----
+DRAFT_CANDIDATE_REFERENCE: 20-build-readiness/ZPE-BUILD-091_PEOPLE_DIALOG_SAVE_AND_POSITION_TIMING_AMENDMENT.md
+DRAFT_CANDIDATE_LIMIT: B091 proposes one atomic person-dialog Save, free draft-preserving tab switches and current-month person Position assignment. Read B077/B084/B087/B089/B090 and unchanged authorization, identity and Goals owners first. B091 remains DRAFT; it changes no current truth or runtime authority before separate promotion and reviewed adoption merge.
 
+---
 SECTION_ID: AUTHORITY_VERIFICATION_RULES
 SECTION_TYPE: CONTRACT
 SECTION_SCOPE:

@@ -1112,8 +1112,10 @@ READ_NEXT:
 CONTROLS_SUMMARY: After its separately approved adoption merge, B090 controls only its declared People table/dialog and Manager own-Rep amendment scope. Read it with the owning sources above and B089 for the shared Goals handoff; this provisional branch does not change main's truth.
 DOES_NOT_CONTROL_SUMMARY: B090 does not activate Manager team authority, linked-email replacement, individual daily-goal resolution, agency scorecards, runtime work, live data, PR publication, merge or deployment.
 
----
+DRAFT_CANDIDATE_REFERENCE: 20-build-readiness/ZPE-BUILD-091_PEOPLE_DIALOG_SAVE_AND_POSITION_TIMING_AMENDMENT.md
+DRAFT_CANDIDATE_LIMIT: B091 proposes one atomic person-dialog Save, free draft-preserving tab switches and current-month person Position assignment. Read B077/B084/B087/B089/B090 and unchanged authorization, identity and Goals owners first. B091 remains DRAFT; it changes no current truth or runtime authority before separate promotion and reviewed adoption merge.
 
+---
 SECTION_ID: REQUIRED_REGISTRY_LAYER
 SECTION_TYPE: REGISTRY
 SECTION_SCOPE:

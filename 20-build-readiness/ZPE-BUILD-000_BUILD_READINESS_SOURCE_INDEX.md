@@ -1109,8 +1109,18 @@ ENTRY_STATUS: ACTIVE
 OWNERSHIP_SUMMARY: Scoped People table and person dialog, all-user hire-date compatibility, optional MANAGER own-Rep participation, and a monthly Rep-goal editing facet. B089 owns the shared private-planning and frozen individual daily-goal cutoff rules.
 PRIMARY_ROUTING_USE: After the separately approved source merge, read B090 with B089 and its directly named Identity, Lifecycle, Goals, Setup and authorization owners for its exact declared AMENDS scope. This provisional branch does not authorize runtime, production data, publication, merge or deployment.
 
----
+DRAFT_CANDIDATE_REFERENCE: 20-build-readiness/ZPE-BUILD-091_PEOPLE_DIALOG_SAVE_AND_POSITION_TIMING_AMENDMENT.md
+DRAFT_CANDIDATE_LIMIT: B091 proposes one atomic person-dialog Save, free draft-preserving tab switches and current-month person Position assignment. Read B077/B084/B087/B089/B090 and unchanged authorization, identity and Goals owners first. B091 remains DRAFT; it changes no current truth or runtime authority before separate promotion and reviewed adoption merge.
 
+INDEX_ENTRY:
+ENTRY_DOC_ID: ZPE-BUILD-091
+ENTRY_DOC_TITLE: People Dialog Save and Position Timing Amendment
+CURRENT_PATH: 20-build-readiness/ZPE-BUILD-091_PEOPLE_DIALOG_SAVE_AND_POSITION_TIMING_AMENDMENT.md
+ENTRY_STATUS: DRAFT
+OWNERSHIP_SUMMARY: Candidate correction to popup draft/save and person Position timing only; existing source remains controlling.
+PRIMARY_ROUTING_USE: Read for the explicit pending source-adoption decision before conflicting runtime work.
+
+---
 SECTION_ID: BUILD_READINESS_NUMBERING_STATUS_ENTRIES
 SECTION_TYPE: REFERENCE
 SECTION_SCOPE:
@@ -1575,7 +1585,7 @@ NUMBERING_STATUS:
 NUMBERING_DOC_ID: ZPE-BUILD-088
 NUMBERING_STATE: ASSIGNED_ACTIVE
 PATH: 20-build-readiness/ZPE-BUILD-088_COMPETITION_SETUP_SCORING_AND_RESULTS_IMPLEMENTATION_SCOPE_AMENDMENT.md
-NOTES: Owner-approved active scoped competition amendment after the normal activation merge; runtime work requires a separate bounded invocation. B089 and B090 are assigned to the coordinated source-adoption package; next unassigned build number is ZPE-BUILD-091.
+NOTES: Owner-approved active scoped competition amendment after the normal activation merge; runtime work requires a separate bounded invocation. B089 and B090 are assigned to the coordinated source-adoption package; next unassigned build number is ZPE-BUILD-092.
 
 NUMBERING_STATUS:
 NUMBERING_DOC_ID: ZPE-BUILD-089
@@ -1587,10 +1597,18 @@ NUMBERING_STATUS:
 NUMBERING_DOC_ID: ZPE-BUILD-090
 NUMBERING_STATE: ASSIGNED_ACTIVE
 PATH: 20-build-readiness/ZPE-BUILD-090_PEOPLE_PROFILE_AND_MANAGER_REP_SCOPED_SOURCE_CANDIDATE.md
-NOTES: Proposed ACTIVE People table/dialog and Manager own-Rep scoped amendment on this isolated branch. B090 depends on B089 for shared private-planning and daily-goal meaning. It controls current truth only after separately approved merge. Next unassigned build number is ZPE-BUILD-091; no runtime, live account/data, merge or deployment authority follows from status alone.
+NOTES: Proposed ACTIVE People table/dialog and Manager own-Rep scoped amendment on this isolated branch. B090 depends on B089 for shared private-planning and daily-goal meaning. It controls current truth only after separately approved merge. Next unassigned build number is ZPE-BUILD-092; no runtime, live account/data, merge or deployment authority follows from status alone.
+
+DRAFT_CANDIDATE_REFERENCE: 20-build-readiness/ZPE-BUILD-091_PEOPLE_DIALOG_SAVE_AND_POSITION_TIMING_AMENDMENT.md
+DRAFT_CANDIDATE_LIMIT: B091 proposes one atomic person-dialog Save, free draft-preserving tab switches and current-month person Position assignment. Read B077/B084/B087/B089/B090 and unchanged authorization, identity and Goals owners first. B091 remains DRAFT; it changes no current truth or runtime authority before separate promotion and reviewed adoption merge.
+
+NUMBERING_STATUS:
+NUMBERING_DOC_ID: ZPE-BUILD-091
+NUMBERING_STATE: ASSIGNED_DRAFT
+PATH: 20-build-readiness/ZPE-BUILD-091_PEOPLE_DIALOG_SAVE_AND_POSITION_TIMING_AMENDMENT.md
+NOTES: DRAFT People dialog Save and assignment-timing amendment; next unassigned build number is ZPE-BUILD-092. No source promotion, runtime, merge or deployment authority.
 
 ---
-
 SECTION_ID: BUILD_READINESS_INDEX_MAINTENANCE_RULES
 SECTION_TYPE: CONTRACT
 SECTION_SCOPE:
