@@ -794,15 +794,15 @@ READ_CONTROLLING_SOURCE:
 - 10-domains/goals/ZPE-GOALS-001_GOALS_AND_TARGETS_BOUNDARY_CONTRACT.md
 - 10-domains/authorization/ZPE-AUTH-002_OPERATIONAL_ACTION_AUTHORIZATION_CONTRACT.md
 - 10-domains/authorization/ZPE-AUTH-003_OPERATIONAL_ROLE_AND_SCOPE_BOUNDARY_CONTRACT.md
+- 20-build-readiness/ZPE-BUILD-089_GOALS_WHAT_IF_AND_AGENCY_SCORECARD_RETIREMENT_SOURCE_CANDIDATE.md for its scoped per-user private scenario state, fixed-month individual daily-goal cutoff, and agency target/override-surface retirement after its adoption merge; existing goal and authorization owners remain controlling outside declared AMENDS scope.
 READ_VERIFY_WITH:
 - 10-domains/goals/ZPE-GOALS-000_GOALS_DOMAIN_SOURCE_INDEX.md
 - 10-domains/identity/ZPE-IDENTITY-001_USER_AND_REP_MAPPING_BOUNDARY_CONTRACT.md when actor identity, rep mapping, or audit actor attribution affects goal authority interpretation.
 - 10-domains/lifecycle/ZPE-LIFECYCLE-001_ROSTER_AND_REP_STATUS_BOUNDARY_CONTRACT.md when roster/rep status affects goal authority interpretation.
 - 10-domains/authorization/ZPE-AUTH-001_OPERATIONAL_VISIBILITY_AUTHORIZATION_CONTRACT.md when planning target privacy or goal visibility affects the answer.
-- 20-build-readiness/ZPE-BUILD-089_GOALS_WHAT_IF_AND_AGENCY_SCORECARD_RETIREMENT_SOURCE_CANDIDATE.md for DRAFT review of per-user private scenario state, fixed-month individual daily-override cutoff, and proposed agency target/override-surface retirement only; existing goal and authorization owners remain controlling.
 - 02-vocabulary/ZPE-VOCAB-2_OPERATIONAL_STATE_AND_AUTHORITY_VOCABULARY.md
 ANSWER_LIMIT:
-Explain goal business authority separately from implementation authorization. Reps cannot change official goals. Reps can change private planning targets only. Managers can change baseline goals and period overrides for scoped reps only. Admins can change all rep, role, agency, and future team goals. Agency goals are admin-only. Do not infer goal mutation authority from visibility, route access, role name alone, or UI button visibility.
+Explain goal business authority separately from implementation authorization. Reps cannot change official goals. Reps can change only their private planning assumptions within B089's own-user scope after adoption. Managers' proposed personal Rep participation does not grant team goal editing. Admins retain same-agency individual Rep-goal and position authority; B089 retires new agency target mutations after adoption while retaining historical records. Do not infer goal mutation authority from visibility, route access, role name alone, or UI button visibility.
 MIGRATION_NOTE:
 App runtime, activity, output, authorization, truth, synchronization, computation, and exception paths are migrated current. Identity, lifecycle, and goals source are created current as retrieval-first source families.
 
@@ -822,7 +822,7 @@ READ_VERIFY_WITH:
 ANSWER_LIMIT: Apply ACTIVE B083 only within its declared B077/AUTH-004 amendment scope. The fixed OWN_REP profile requires explicit saved participation and exact current eligibility under one ADMIN role; it is not a custom direct grant, agency-scoped Activity, role union, another Rep's context or independent execution approval.
 
 AUTHORITY_LANE_ROUTE:
-ROUTE_ID: ALR_PEOPLE_MANAGER_OWN_REP_DRAFT
+ROUTE_ID: ALR_PEOPLE_MANAGER_OWN_REP_SCOPED_AMENDMENT
 AUTHORITY_LANE: USER_SETUP_AND_PERSONAL_REP_ELIGIBILITY
 QUESTION_PATTERNS:
 - may a Manager also be a Rep
@@ -837,11 +837,11 @@ READ_CONTROLLING_SOURCE:
 - 20-build-readiness/ZPE-BUILD-077_AGENCY_SETUP_UNIFIED_USER_SETUP_AND_FIRST_SIGN_IN_IMPLEMENTATION_AUTHORIZATION_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-083_ADMIN_PERSONAL_REP_PARTICIPATION_AMENDMENT.md
 - 20-build-readiness/ZPE-BUILD-084_AGENCY_SETUP_RELIABLE_SETUP_AND_NO_HISTORY_DELETION_AMENDMENT.md
+- 20-build-readiness/ZPE-BUILD-090_PEOPLE_PROFILE_AND_MANAGER_REP_SCOPED_SOURCE_CANDIDATE.md as scoped People/Manager source after its adoption merge
+- 20-build-readiness/ZPE-BUILD-089_GOALS_WHAT_IF_AND_AGENCY_SCORECARD_RETIREMENT_SOURCE_CANDIDATE.md as scoped owner of per-user own-Rep planner privacy and persistence after its adoption merge, separate from B090's conditional Manager admission
 READ_VERIFY_WITH:
 - 10-domains/identity/ZPE-IDENTITY-001_USER_AND_REP_MAPPING_BOUNDARY_CONTRACT.md
-- 20-build-readiness/ZPE-BUILD-090_PEOPLE_PROFILE_AND_MANAGER_REP_SCOPED_SOURCE_CANDIDATE.md as DRAFT review context only
-- 20-build-readiness/ZPE-BUILD-089_GOALS_WHAT_IF_AND_AGENCY_SCORECARD_RETIREMENT_SOURCE_CANDIDATE.md as DRAFT owner of per-user own-Rep planner privacy and persistence, separate from B090's conditional Manager admission
-ANSWER_LIMIT: B090 proposes seven conditional OWN_REP capabilities for a participating Manager and ADMIN-only protected People edits, with no team or agency authority. B089 governs private saved-planning scope after separate adoption. Current B083 still excludes Manager participation; neither draft changes current permission checks or activates a Manager workspace. Source adoption and separate runtime authorization are required.
+ANSWER_LIMIT: After the separately approved adoption merge, B090 controls exactly seven conditional OWN_REP capabilities for a participating Manager and ADMIN-only protected People edits, with no team or agency authority. B089 controls private saved-planning scope; B083 still controls unrelated Admin participation and last-effective-Admin protections. This provisional branch changes no current permission check or Manager workspace. Runtime authority remains separate.
 
 AUTHORITY_LANE_ROUTE:
 ROUTE_ID: ALR_NO_HISTORY_ZPE_ACCOUNT_DELETION_CANDIDATE

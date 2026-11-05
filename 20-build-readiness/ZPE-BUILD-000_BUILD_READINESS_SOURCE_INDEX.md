@@ -1097,17 +1097,17 @@ INDEX_ENTRY:
 ENTRY_DOC_ID: ZPE-BUILD-089
 ENTRY_DOC_TITLE: Goals What-If and Agency Scorecard Retirement Source Candidate
 CURRENT_PATH: 20-build-readiness/ZPE-BUILD-089_GOALS_WHAT_IF_AND_AGENCY_SCORECARD_RETIREMENT_SOURCE_CANDIDATE.md
-ENTRY_STATUS: DRAFT
-OWNERSHIP_SUMMARY: Proposed private, single-lever Goals what-if with complete-month historical baselines, a ten-positive-entered-date gate in the selected history window, through-yesterday actuals, today-inclusive eligible capacity, a coordinated fixed-month individual daily-override cutoff, and removal of agency scorecard, override entry point, and target surfaces while preserving records and shared Rep, holiday, Home, and competition functions.
-PRIMARY_ROUTING_USE: Read B089 with its named owning sources only for review of the local candidate. DRAFT does not supersede ACTIVE source, authorize implementation, or approve publication, merge, deployment, or live data change.
+ENTRY_STATUS: ACTIVE
+OWNERSHIP_SUMMARY: Scoped amendment for private, single-lever Goals what-if with complete-month historical baselines, a ten-positive-entered-date gate in the selected history window, through-yesterday actuals, today-inclusive eligible capacity, a coordinated fixed-month individual daily-override cutoff, and retirement of agency scorecard, override entry point, and target surfaces while preserving records and shared Rep, holiday, Home, and competition functions.
+PRIMARY_ROUTING_USE: After the separately approved source merge, read B089 with its named owning sources for its exact declared AMENDS scope. This provisional branch does not change main, authorize runtime, or approve publication, merge, deployment, or live data change.
 
 INDEX_ENTRY:
 ENTRY_DOC_ID: ZPE-BUILD-090
 ENTRY_DOC_TITLE: People Profile and Manager Rep Scoped Source Candidate
 CURRENT_PATH: 20-build-readiness/ZPE-BUILD-090_PEOPLE_PROFILE_AND_MANAGER_REP_SCOPED_SOURCE_CANDIDATE.md
-ENTRY_STATUS: DRAFT
-OWNERSHIP_SUMMARY: Proposed People table and person dialog, all-user hire-date compatibility, optional MANAGER own-Rep participation, and a monthly Rep-goal editing facet. B089 owns the shared private-planning and frozen individual daily-goal cutoff rules.
-PRIMARY_ROUTING_USE: Read B090 with B089 and its directly named Identity, Lifecycle, Goals, Setup and authorization owners for DRAFT review only. It does not supersede active source or authorize runtime, production data, publication, merge or deployment.
+ENTRY_STATUS: ACTIVE
+OWNERSHIP_SUMMARY: Scoped People table and person dialog, all-user hire-date compatibility, optional MANAGER own-Rep participation, and a monthly Rep-goal editing facet. B089 owns the shared private-planning and frozen individual daily-goal cutoff rules.
+PRIMARY_ROUTING_USE: After the separately approved source merge, read B090 with B089 and its directly named Identity, Lifecycle, Goals, Setup and authorization owners for its exact declared AMENDS scope. This provisional branch does not authorize runtime, production data, publication, merge or deployment.
 
 ---
 
@@ -1567,27 +1567,27 @@ NOTES: Revised ACTIVE scope would add bounded expected-absent nonfuture day crea
 
 NUMBERING_STATUS:
 NUMBERING_DOC_ID: ZPE-BUILD-087
-NUMBERING_STATE: ASSIGNED_DRAFT
+NUMBERING_STATE: ASSIGNED_ACTIVE
 PATH: 20-build-readiness/ZPE-BUILD-087_AGENCY_SETUP_POSITIONS_GOALS_AND_STANDINGS_SOURCE_CANDIDATE.md
-NOTES: Scoped Agency Setup amendment after human-reviewed source merge; B088 is active, B089 is the DRAFT Goals candidate, and B090 is the DRAFT People candidate.
+NOTES: Existing ACTIVE scoped Agency Setup amendment; B089 and B090 are proposed ACTIVE scoped amendments in this adoption branch and control only after separately approved merge.
 
 NUMBERING_STATUS:
 NUMBERING_DOC_ID: ZPE-BUILD-088
 NUMBERING_STATE: ASSIGNED_ACTIVE
 PATH: 20-build-readiness/ZPE-BUILD-088_COMPETITION_SETUP_SCORING_AND_RESULTS_IMPLEMENTATION_SCOPE_AMENDMENT.md
-NOTES: Owner-approved active scoped competition amendment after the normal activation merge; runtime work requires a separate bounded invocation. B089 and B090 are assigned DRAFT; next unassigned build number on this integrated candidate is ZPE-BUILD-091.
+NOTES: Owner-approved active scoped competition amendment after the normal activation merge; runtime work requires a separate bounded invocation. B089 and B090 are assigned to the coordinated source-adoption package; next unassigned build number is ZPE-BUILD-091.
 
 NUMBERING_STATUS:
 NUMBERING_DOC_ID: ZPE-BUILD-089
-NUMBERING_STATE: ASSIGNED_DRAFT
+NUMBERING_STATE: ASSIGNED_ACTIVE
 PATH: 20-build-readiness/ZPE-BUILD-089_GOALS_WHAT_IF_AND_AGENCY_SCORECARD_RETIREMENT_SOURCE_CANDIDATE.md
-NOTES: Local Goals source candidate only. B089 owns the shared frozen individual daily-goal cutoff and private planning rules consumed by B090. Source adoption requires normal human review; no runtime authorization follows.
+NOTES: Proposed ACTIVE Goals scoped amendment on this isolated branch. It owns the shared frozen individual daily-goal cutoff and private planning rules consumed by B090. Current truth changes only after separately approved merge; no runtime authorization follows from status alone.
 
 NUMBERING_STATUS:
 NUMBERING_DOC_ID: ZPE-BUILD-090
-NUMBERING_STATE: ASSIGNED_DRAFT_CANDIDATE
+NUMBERING_STATE: ASSIGNED_ACTIVE
 PATH: 20-build-readiness/ZPE-BUILD-090_PEOPLE_PROFILE_AND_MANAGER_REP_SCOPED_SOURCE_CANDIDATE.md
-NOTES: Local People table/dialog and Manager own-Rep candidate. B090 depends on B089 for shared private-planning and daily-goal meaning. It is non-controlling until separately reviewed and adopted. Next unassigned build number is ZPE-BUILD-091; no runtime, live account/data, merge or deployment authority follows.
+NOTES: Proposed ACTIVE People table/dialog and Manager own-Rep scoped amendment on this isolated branch. B090 depends on B089 for shared private-planning and daily-goal meaning. It controls current truth only after separately approved merge. Next unassigned build number is ZPE-BUILD-091; no runtime, live account/data, merge or deployment authority follows from status alone.
 
 ---
 

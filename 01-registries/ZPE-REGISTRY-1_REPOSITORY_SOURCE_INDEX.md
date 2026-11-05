@@ -1078,9 +1078,9 @@ CONTROLS_SUMMARY: Read B087 for its existing Setup/goals/actuals boundaries and 
 DOES_NOT_CONTROL_SUMMARY: B087 does not change unlisted owners, activate Home Operating Overview, invent numeric agency forecasts, change historical pyramid weights or OOO, infer working-date selections from Activity history, implement Competition/Leaderboard, or authorize runtime merge, deployment or production data.
 
 SOURCE_FAMILY_ROUTE:
-ROUTE_ID: GOALS_WHAT_IF_AND_AGENCY_SCORECARD_RETIREMENT_DRAFT
+ROUTE_ID: GOALS_WHAT_IF_AND_AGENCY_SCORECARD_RETIREMENT_SCOPED_AMENDMENT
 ROUTING_FAMILY: BUILD_READINESS
-MIGRATION_STATUS: CREATED_DRAFT_CANDIDATE
+MIGRATION_STATUS: PROPOSED_ACTIVE_AFTER_ADOPTION_MERGE
 CURRENT_PATHS:
 - 20-build-readiness/ZPE-BUILD-089_GOALS_WHAT_IF_AND_AGENCY_SCORECARD_RETIREMENT_SOURCE_CANDIDATE.md
 READ_FIRST:
@@ -1089,13 +1089,13 @@ READ_FIRST:
 - 20-build-readiness/ZPE-BUILD-087_AGENCY_SETUP_POSITIONS_GOALS_AND_STANDINGS_SOURCE_CANDIDATE.md
 READ_NEXT:
 - 20-build-readiness/ZPE-BUILD-089_GOALS_WHAT_IF_AND_AGENCY_SCORECARD_RETIREMENT_SOURCE_CANDIDATE.md
-CONTROLS_SUMMARY: B089 is a DRAFT scoped change proposal for private Goals scenarios, a ten-positive-entered-date gate in the selected history window, a coordinated fixed-month individual daily-override cutoff, and agency scorecard, override-entry and target surface retirement. Read its declared owners for context; existing active source remains controlling until separate adoption.
-DOES_NOT_CONTROL_SUMMARY: This draft grants no runtime work, schema, permission, publication, merge, deployment, production data change, historical deletion, or retirement of shared Rep, holiday, personal Home, and competition functions.
+CONTROLS_SUMMARY: After its separately approved adoption merge, B089 controls only its declared scoped replacement for private Goals scenarios, a ten-positive-entered-date gate in the selected history window, a coordinated fixed-month individual daily-override cutoff, and agency scorecard, override-entry and target surface retirement. Read its declared owners for all unlisted behavior; this provisional branch does not change main's truth.
+DOES_NOT_CONTROL_SUMMARY: This scoped source grants no runtime work, schema, permission, publication, merge, deployment, production data change, historical deletion, or retirement of shared Rep, holiday, personal Home, and competition functions.
 
 SOURCE_FAMILY_ROUTE:
-ROUTE_ID: PEOPLE_PROFILE_AND_MANAGER_OWN_REP_DRAFT_CANDIDATE
+ROUTE_ID: PEOPLE_PROFILE_AND_MANAGER_OWN_REP_SCOPED_AMENDMENT
 ROUTING_FAMILY: BUILD_READINESS
-MIGRATION_STATUS: DRAFT_NON_CONTROLLING_REVIEW_CONTEXT
+MIGRATION_STATUS: PROPOSED_ACTIVE_AFTER_ADOPTION_MERGE
 CURRENT_PATHS:
 - 20-build-readiness/ZPE-BUILD-090_PEOPLE_PROFILE_AND_MANAGER_REP_SCOPED_SOURCE_CANDIDATE.md
 READ_FIRST:
@@ -1106,10 +1106,10 @@ READ_FIRST:
 - 20-build-readiness/ZPE-BUILD-087_AGENCY_SETUP_POSITIONS_GOALS_AND_STANDINGS_SOURCE_CANDIDATE.md
 - 10-domains/authorization/ZPE-AUTH-004_ROLE_TEMPLATE_CUSTOM_ROLE_PERMISSION_SCOPE_AND_DEPENDENCY_BOUNDARY_CONTRACT.md
 - 10-domains/goals/ZPE-GOALS-001_GOALS_AND_TARGETS_BOUNDARY_CONTRACT.md
-- 20-build-readiness/ZPE-BUILD-089_GOALS_WHAT_IF_AND_AGENCY_SCORECARD_RETIREMENT_SOURCE_CANDIDATE.md for the DRAFT shared Goals cutoff and private-planning handoff
+- 20-build-readiness/ZPE-BUILD-089_GOALS_WHAT_IF_AND_AGENCY_SCORECARD_RETIREMENT_SOURCE_CANDIDATE.md for the scoped shared Goals cutoff and private-planning handoff after adoption merge
 READ_NEXT:
 - 20-build-readiness/ZPE-BUILD-090_PEOPLE_PROFILE_AND_MANAGER_REP_SCOPED_SOURCE_CANDIDATE.md
-CONTROLS_SUMMARY: No current truth. B090 is a local DRAFT proposal for People table/dialog presentation and Manager own-Rep eligibility. Read it with the owning sources above and B089 for the shared Goals handoff before any source adoption.
+CONTROLS_SUMMARY: After its separately approved adoption merge, B090 controls only its declared People table/dialog and Manager own-Rep amendment scope. Read it with the owning sources above and B089 for the shared Goals handoff; this provisional branch does not change main's truth.
 DOES_NOT_CONTROL_SUMMARY: B090 does not activate Manager team authority, linked-email replacement, individual daily-goal resolution, agency scorecards, runtime work, live data, PR publication, merge or deployment.
 
 ---

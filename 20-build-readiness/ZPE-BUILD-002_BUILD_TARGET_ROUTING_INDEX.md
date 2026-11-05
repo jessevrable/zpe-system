@@ -1437,8 +1437,8 @@ IMPLEMENTATION_EXECUTION_BLOCKERS:
 
 CANDIDATE_TARGET_ROUTE:
 TARGET_ID: PEOPLE_PROFILE_AND_MANAGER_OWN_REP_SOURCE_ALIGNMENT
-TARGET_STATE: DRAFT_SOURCE_ONLY
-TARGET_SUMMARY: B090 is a DRAFT, non-controlling People table/dialog, all-user hire-date, access/participation and Manager own-Rep source proposal. Its Goals facet reads current Position defaults and individual monthly Allstate item goal; the separate Goals owner controls the fixed daily-override cutoff. This route selects local source alignment only, not application execution.
+TARGET_STATE: SELECTED_FOR_FUTURE_HUMAN_INVOKED_IMPLEMENTATION_ONLY_AFTER_HUMAN_REVIEWED_MERGE
+TARGET_SUMMARY: B090 is a scoped People table/dialog, all-user hire-date, access/participation and Manager own-Rep amendment after its approved adoption merge. Its Goals facet reads current Position defaults and individual monthly Allstate item goal; B089 controls the fixed daily-override cutoff and private planner. Jesse requested one coordinated People and Goals build, subject to merged source, a concrete shared launch month, and the bounded runtime gate.
 REQUIRED_SOURCE_READS:
 - 20-build-readiness/ZPE-BUILD-065_AGENCY_SETUP_PAGE_DEFINITION_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-077_AGENCY_SETUP_UNIFIED_USER_SETUP_AND_FIRST_SIGN_IN_IMPLEMENTATION_AUTHORIZATION_CONTRACT.md
@@ -1448,12 +1448,12 @@ REQUIRED_SOURCE_READS:
 - 10-domains/authorization/ZPE-AUTH-004_ROLE_TEMPLATE_CUSTOM_ROLE_PERMISSION_SCOPE_AND_DEPENDENCY_BOUNDARY_CONTRACT.md
 - 10-domains/identity/ZPE-IDENTITY-001_USER_AND_REP_MAPPING_BOUNDARY_CONTRACT.md
 - 10-domains/goals/ZPE-GOALS-001_GOALS_AND_TARGETS_BOUNDARY_CONTRACT.md
-- 20-build-readiness/ZPE-BUILD-090_PEOPLE_PROFILE_AND_MANAGER_REP_SCOPED_SOURCE_CANDIDATE.md as DRAFT review context
-- 20-build-readiness/ZPE-BUILD-089_GOALS_WHAT_IF_AND_AGENCY_SCORECARD_RETIREMENT_SOURCE_CANDIDATE.md as DRAFT owner of the shared private-planning and fixed daily-goal cutoff handoff
-OUTPUT_LIMIT: Source review and bounded implementation planning only. No runtime code, schema write, new permission, production migration, publication, merge or deployment is approved by this route.
+- 20-build-readiness/ZPE-BUILD-090_PEOPLE_PROFILE_AND_MANAGER_REP_SCOPED_SOURCE_CANDIDATE.md as scoped source after its approved merge
+- 20-build-readiness/ZPE-BUILD-089_GOALS_WHAT_IF_AND_AGENCY_SCORECARD_RETIREMENT_SOURCE_CANDIDATE.md as scoped owner of the shared private-planning and fixed daily-goal cutoff handoff after its approved merge
+OUTPUT_LIMIT: The provisional adoption branch permits source review only. After separately approved source merge and refreshed bounded runtime authority, implementation may prepare the combined People and Goals app change with synthetic validation. This route does not approve production migration, live account/data writes, publication, runtime merge or deployment.
 IMPLEMENTATION_EXECUTION_BLOCKERS:
 - Human adoption and merge of the reviewed B090 source and required routes must precede any separately invoked People runtime slice.
-- Adopt or jointly reconcile B089's private-planning and frozen daily-goal cutoff handoff with B090; bind the same concrete current-at-launch agency month in People and Goals before any separately authorized runtime activation.
+- Human adoption and merge of the coordinated B089 private-planning and frozen daily-goal cutoff handoff must precede the combined runtime slice; bind the same concrete current-at-launch agency month in People and Goals before runtime activation.
 - Recheck current main, exact role/identity source, hire-date compatibility design and synthetic validation before a runtime proposal.
 
 CANDIDATE_TARGET_ROUTE:
@@ -1478,10 +1478,10 @@ IMPLEMENTATION_EXECUTION_BLOCKERS:
 
 CANDIDATE_TARGET_ROUTE:
 TARGET_ID: PRIVATE_GOALS_WHAT_IF_AND_AGENCY_SCORECARD_RETIREMENT
-TARGET_STATE: DRAFT_SOURCE_ONLY
-TARGET_SUMMARY: B089 proposes own-Rep private single-lever planning with complete-month historical baseline windows, a ten-positive-entered-date gate in the selected window, a through-yesterday actual cutoff, eligible capacity including today, household/premium eligibility and protected invalid metric pairs. It also proposes one frozen current-at-launch individual daily-override month and retirement of agency scorecard, actual-entry, projection, override-entry and target surfaces while retaining records and shared Rep, holiday, personal Home and competition functions. The concrete shared launch month must be recorded before runtime activation.
+TARGET_STATE: SELECTED_FOR_FUTURE_HUMAN_INVOKED_IMPLEMENTATION_ONLY_AFTER_HUMAN_REVIEWED_MERGE
+TARGET_SUMMARY: B089 is a scoped own-Rep private single-lever planning amendment after its approved adoption merge, with complete-month historical baseline windows, a ten-positive-entered-date gate in the selected window, a through-yesterday actual cutoff, eligible capacity including today, household/premium eligibility and protected invalid metric pairs. It also controls one frozen current-at-launch individual daily-override month and retirement of agency scorecard, actual-entry, projection, override-entry and target surfaces while retaining records and shared Rep, holiday, personal Home and competition functions. The concrete shared launch month must be recorded before runtime activation.
 REQUIRED_SOURCE_READS:
-- 20-build-readiness/ZPE-BUILD-089_GOALS_WHAT_IF_AND_AGENCY_SCORECARD_RETIREMENT_SOURCE_CANDIDATE.md as DRAFT only
+- 20-build-readiness/ZPE-BUILD-089_GOALS_WHAT_IF_AND_AGENCY_SCORECARD_RETIREMENT_SOURCE_CANDIDATE.md as scoped source after its approved merge
 - 10-domains/goals/ZPE-GOALS-002_PLANNING_TARGET_AND_PROJECTION_SANDBOX_BOUNDARY_CONTRACT.md
 - 10-domains/goals/ZPE-GOALS-001_GOALS_AND_TARGETS_BOUNDARY_CONTRACT.md for the coordinated daily-override cutoff and historical agency goals
 - 10-domains/computation/ZPE-COMP-002_OPERATIONAL_FORMULA_AND_DERIVED_METRIC_CALCULATION_CONTRACT.md
@@ -1491,10 +1491,10 @@ REQUIRED_SOURCE_READS:
 - 20-build-readiness/ZPE-BUILD-064_HOME_OPERATING_OVERVIEW_MODE_RESPONSIBILITY_BOUNDARY_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-065_AGENCY_SETUP_PAGE_DEFINITION_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-087_AGENCY_SETUP_POSITIONS_GOALS_AND_STANDINGS_SOURCE_CANDIDATE.md
-OUTPUT_LIMIT: Source review and implementation planning only. No runtime, persistence, migration, security-rule, production-data, publication, merge, or deployment authority.
+OUTPUT_LIMIT: The provisional adoption branch permits source review only. After separately approved source merge and refreshed bounded runtime authority, implementation may prepare the combined People and Goals app change with synthetic validation. This route does not approve live production data, publication, runtime merge, or deployment.
 IMPLEMENTATION_EXECUTION_BLOCKERS:
 - Coordinate shared Goals resolution with concurrent People source work; bind one concrete current-at-launch agency month for both before any separately authorized runtime activation.
-- Human-review and adopt the exact B089 source revision through the normal source process; invoke each bounded runtime slice separately afterward.
+- Human-review and merge the exact coordinated B089/B090 source revisions through the normal source process before the combined bounded runtime slice.
 - Refresh current main and verify actual source and implementation contracts before any separately authorized runtime work.
 
 ---
