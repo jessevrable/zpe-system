@@ -1599,22 +1599,59 @@ test("saved setup conflicts retain their cause without restoring generic setup b
   }
 });
 
-test("native Goals Back and Forward preserve a dirty official draft and a cancelled transition", browserTestOptions, async(t)=>{
+test("cancelable Goals switches can stay while native Back and Forward retain the official draft", browserTestOptions, async(t)=>{
   const {evaluate}=await launch(await getPerformanceFixture(),"/goals?view=goals-full&personal=1",t,'!!document.querySelector(".viewTabs")');
   await evaluate('document.getElementById("goals-tab-personal").click();document.getElementById("goals-tab-official").click()');
   await setSelectorValue(evaluate,'[aria-label="Official goal management"] > label select',"rep-qa");
   await waitFor(evaluate,'!!document.querySelector("[data-person-goal] input")',"official editor");
   await setSelectorValue(evaluate,'[data-person-goal] input',"61");
   await waitFor(evaluate,'document.querySelector("[data-person-goal]").dataset.performanceDirty==="true"',"dirty official goal");
-  await evaluate('window.__qa.confirmCount=0;window.confirm=()=>{window.__qa.confirmCount++;return false};history.back()');
-  await waitFor(evaluate,'window.__qa.confirmCount===1&&!new URLSearchParams(location.search).has("goalsView")',"cancelled Back restores original entry");
+  await evaluate('window.__qa.confirmCount=0;window.confirm=()=>{window.__qa.confirmCount++;return false};document.getElementById("goals-tab-personal").click()');
+  assert.equal(await evaluate('window.__qa.confirmCount'),1);
   assert.equal(await evaluate('document.getElementById("goals-tab-official").getAttribute("aria-selected")'),"true");
-  assert.equal(await evaluate('document.querySelector("[data-person-goal] input").value'),"61");
-  await evaluate('window.confirm=()=>{window.__qa.confirmCount++;return true};history.back()');
-  await waitFor(evaluate,'document.getElementById("goals-tab-personal").getAttribute("aria-selected")==="true"',"accepted Back");
+  await evaluate('history.back()');
+  await waitFor(evaluate,'document.getElementById("goals-tab-personal").getAttribute("aria-selected")==="true"',"native Back follows destination");
+  assert.equal(await evaluate('new URLSearchParams(location.search).get("goalsView")'),"personal");
   await evaluate('history.forward()');
-  await waitFor(evaluate,'document.getElementById("goals-tab-official").getAttribute("aria-selected")==="true"',"accepted Forward");
+  await waitFor(evaluate,'document.getElementById("goals-tab-official").getAttribute("aria-selected")==="true"',"native Forward returns to official editor");
   assert.equal(await evaluate('document.querySelector("[data-person-goal] input").value'),"61");
   assert.equal(await evaluate('window.__qa.requests.filter(r=>r.method==="POST").length'),0);
   assert.deepEqual(await evaluate('window.__qaRuntimeErrors'),[]);
+});
+
+test("native cross-route Back and Forward retain a same-account official Goals draft", browserTestOptions, async(t)=>{
+  const {evaluate}=await launch(await getPerformanceFixture(),"/?personal=1",t,'!!document.querySelector(".august-shell--home")');
+  await evaluate('window.__qa.navigate("/goals?view=goals-full&personal=1")');
+  await waitFor(evaluate,'!!document.querySelector(".viewTabs")',"Goals route");
+  await setSelectorValue(evaluate,'[aria-label="Official goal management"] > label select',"rep-qa");
+  await waitFor(evaluate,'!!document.querySelector("[data-person-goal] input")',"official editor");
+  await setSelectorValue(evaluate,'[data-person-goal] input',"62");
+  await waitFor(evaluate,'document.querySelector("[data-person-goal]").dataset.performanceDirty==="true"',"unsaved goal");
+  await evaluate('history.back()');
+  await waitFor(evaluate,'location.pathname==="/"&&!!document.querySelector(".august-shell--home")',"native Back reaches prior page");
+  await evaluate('history.forward()');
+  await waitFor(evaluate,'!!document.querySelector(".viewTabs")',"Forward returns to Goals");
+  await setSelectorValue(evaluate,'[aria-label="Official goal management"] > label select',"rep-qa");
+  await waitFor(evaluate,'document.querySelector("[data-person-goal] input")?.value==="62"',"official draft retained across route return");
+  assert.equal(await evaluate('window.__qa.requests.filter(r=>r.method==="POST").length'),0);
+});
+
+test("clicking outside a person uses its existing unsaved guard and closes a clean popup", browserTestOptions, async(t)=>{
+  const {cdp,evaluate}=await launch(await getFixture(),"/?direct=1",t);
+  await cdp("Emulation.setDeviceMetricsOverride",{width:1280,height:800,deviceScaleFactor:1,mobile:false});
+  await evaluate('document.querySelector(".peopleTableRow button").click()');
+  await setField(evaluate,"setup-name","Keep this draft");
+  async function outside(){
+    await cdp("Input.dispatchMouseEvent",{type:"mousePressed",x:4,y:4,button:"left",clickCount:1});
+    await cdp("Input.dispatchMouseEvent",{type:"mouseReleased",x:4,y:4,button:"left",clickCount:1});
+  }
+  await outside();
+  await waitFor(evaluate,'!!document.getElementById("unsaved-user-title")',"popup departure guard");
+  assert.equal(await evaluate('document.getElementById("setup-name").value'),"Keep this draft");
+  await evaluate('[...document.querySelectorAll("button")].find(el=>el.textContent==="Cancel").click()');
+  await waitFor(evaluate,'!document.getElementById("unsaved-user-title")',"stay in popup");
+  await evaluate('[...document.querySelectorAll(".personFooter button")].find(el=>el.textContent==="Discard").click()');
+  await outside();
+  await waitFor(evaluate,'!document.querySelector(".personDialog")',"clean popup closes outside");
+  assert.equal(await evaluate('window.__qa.requests.some(r=>r.method==="PATCH")'),false);
 });

@@ -10,8 +10,26 @@ import { useOwnOfficialGoal } from "../../official-goals";
 import { ActivityDogfoodProvider } from "../activity/activity-session-state";
 import { ActivityRepositoryProvider } from "../activity/activity-repository";
 import { GoalsPanel } from "./goals-panel";
-import { createGoalsViewStore } from "./goals-view-store";
 import styles from "../../agency-setup/performance.module.css";
+
+const GOALS_VIEW_CHANGED = "zpe:goals-view-changed";
+function subscribeView(listener: () => void) {
+  const onHistory = () => {
+    // B087 permits browser-required traversal; mounted and tab-memory drafts survive return.
+    listener();
+    window.requestAnimationFrame(() => {
+      document.getElementById(`goals-tab-${readView() ? "personal" : "official"}`)?.focus({ preventScroll: true });
+    });
+  };
+  window.addEventListener("popstate", onHistory);
+  window.addEventListener(GOALS_VIEW_CHANGED, listener);
+  return () => {
+    window.removeEventListener("popstate", onHistory);
+    window.removeEventListener(GOALS_VIEW_CHANGED, listener);
+  };
+}
+const readView = () => new URLSearchParams(window.location.search).get("goalsView") === "personal";
+const initialView = () => false;
 
 export function officialGoalRepChoices(users: readonly AgencySetupUser[]) {
   const counts = new Map<string, number>();
@@ -61,14 +79,19 @@ export function GoalsAccessPanel() {
   const { refresh: refreshOwnGoal } = useOwnOfficialGoal();
   const personalKey = state.kind === "authenticated" && personal.kind === "resolved"
     ? `${state.context.user.agencyId}:${state.context.user.id}:${personal.context.rep.id}` : null;
-  const [viewStore] = useState(createGoalsViewStore);
-  const view = useSyncExternalStore(viewStore.subscribe, viewStore.getSnapshot, viewStore.getServerSnapshot);
-  const showPersonal = view === "personal" && personal.kind === "resolved";
+  const personalSelected = useSyncExternalStore(subscribeView, readView, initialView);
+  const showPersonal = personalSelected && personal.kind === "resolved";
   const [visitedPersonalKey, setVisitedPersonalKey] = useState<string | null>(null);
   if (showPersonal && visitedPersonalKey !== personalKey) setVisitedPersonalKey(personalKey);
   const chooseFacet = useCallback((next: "official" | "personal") => {
-    return viewStore.choose(next);
-  }, [viewStore]);
+    if ((next === "personal") === readView()) return;
+    if (!requestPerformanceDeparture()) return;
+    const url = new URL(window.location.href);
+    if (next === "personal") url.searchParams.set("goalsView", "personal");
+    else url.searchParams.delete("goalsView");
+    window.history.pushState(null, "", url);
+    window.dispatchEvent(new Event(GOALS_VIEW_CHANGED));
+  }, []);
   useEffect(() => {
     if (showPersonal) void refreshOwnGoal();
   }, [showPersonal, personalKey, refreshOwnGoal]);
@@ -76,8 +99,9 @@ export function GoalsAccessPanel() {
     if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
     event.preventDefault();
     const next = event.key === "Home" ? "official" : event.key === "End" ? "personal" : showPersonal ? "official" : "personal";
+    chooseFacet(next);
     // A cancelled departure leaves focus and selection on the current tab.
-    if (chooseFacet(next)) document.getElementById(`goals-tab-${next}`)?.focus({ preventScroll: true });
+    if (readView() === (next === "personal")) document.getElementById(`goals-tab-${next}`)?.focus({ preventScroll: true });
   }
   if (state.kind !== "authenticated") return <p role="status">Sign in to view Goals.</p>;
   if (state.context.role !== "ADMIN") return state.context.role === "REP" || state.context.role === "MANAGER" ?

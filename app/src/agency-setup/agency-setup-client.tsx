@@ -1216,7 +1216,9 @@ export function AgencySetupClient() {
             </aside>
 
             {personDialogOpen && selectedUser && draft && selectedTemplate ? (
-              <div className={styles.dialogBackdrop}>
+              <div className={styles.dialogBackdrop} role="presentation" onMouseDown={(event) => {
+                if (event.button === 0 && event.target === event.currentTarget) requestAction(() => setPersonDialogOpen(false));
+              }}>
                 <div aria-labelledby="selected-user-title" aria-modal="true" className={styles.personDialog} ref={personDialogRef} role="dialog">
               <article className={styles.editor} aria-labelledby="selected-user-title">
                 <header className={styles.editorHeader}>
