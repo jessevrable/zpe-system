@@ -109,34 +109,30 @@ function PrivateScenarioContent({ officialMonthlyItems }: { officialMonthlyItems
   const computed = savedMatchesDraft && currentRead?.result.kind === "computed" ? currentRead.result : null;
   return <section className="august-section goals-panel" aria-labelledby="private-scenario-heading">
     <div className="section-heading"><h2 id="private-scenario-heading">Private what-if scenario</h2>
-      <p className="section-heading__summary">Your own Rep only. This assumption does not change official goals or shared results.</p></div>
+      <p className="section-heading__summary">Only you can see this plan.</p></div>
     <div className="private-planning-control">
-      <label className="activity-form-field">Previous complete months
+      <div className="scenario-history">
+      <label className="activity-form-field">History
         <select value={draft.windowMonths} disabled={status === "saving"} onChange={(event) =>
           void chooseWindow(Number(event.target.value) as ScenarioWindow)}>
           {SCENARIO_WINDOWS.map((window) => <option key={window} value={window}>{window} month{window === 1 ? "" : "s"}</option>)}
         </select>
       </label>
-      <p>Selected history: {exactWindow.start} through {exactWindow.end} ({exactWindow.monthCount} complete month{exactWindow.monthCount === 1 ? "" : "s"}).
-        {readMatchesWindow ? ` Entered dates: ${currentRead.enteredDates} of 10 required.` : " Coverage unavailable until this exact window loads."}</p>
+      <div className="scenario-coverage"><strong>{readMatchesWindow ? `${currentRead.enteredDates} entered dates` : status === "loading" ? "Loading history" : "History unavailable"}</strong>
+        <span>{exactWindow.start} – {exactWindow.end}</span></div>
+      </div>
       {status === "loading" ? <p role="status">Reading your Activity and working calendar.</p> : null}
       {status === "unavailable" || status === "ready" && !readMatchesWindow ?
-        <p role="alert">This history window is unavailable.
-          <button onClick={() => void chooseWindow(draft.windowMonths)} type="button">Retry window read</button></p> : null}
-      {currentRead?.result.kind === "locked" ? <p role="status">Add positive Activity on at least ten distinct dates in this exact history window to unlock planning.</p> : null}
+        <p className="scenario-status" role="alert">This history window is unavailable. {" "}
+          <button className="august-button august-button--secondary" onClick={() => void chooseWindow(draft.windowMonths)} type="button">Retry window read</button></p> : null}
+      {currentRead?.result.kind === "locked" ? <p className="scenario-status" role="status">Planning needs 10 entered dates. Choose a longer history window or add Activity.</p> : null}
       {currentRead?.result.kind === "protected" ? <p role="alert">Scenario protected: {currentRead.result.reason}.</p> : null}
       {currentRead?.result.kind === "protected" && "goalGap" in currentRead.result &&
         typeof currentRead.result.goalGap === "number" && typeof currentRead.result.startingActualThroughYesterday === "number" ?
         <p>{selectedMetric?.label} actuals through yesterday: {format(currentRead.result.startingActualThroughYesterday, selectedCurrency)}. Goal gap: {format(currentRead.result.goalGap, selectedCurrency)}.
           No eligible capacity remains from the beginning of today.</p> : null}
-      {currentRead && "coverage" in currentRead.result && currentRead.result.coverage && typeof currentRead.result.coverage === "object" ?
-        <p>History capacity: {format(currentRead.result.coverage.historyFullWorkdays)} full workdays across {currentRead.result.coverage.historyEligibleDates} eligible dates.
-          Future capacity from the beginning of today: {format(currentRead.result.coverage.futureFullWorkdays)} full workdays across {currentRead.result.coverage.futureEligibleDates} eligible dates.</p> : null}
-      {currentRead && !currentRead.savedAssumption ? <p>{officialMonthlyItems == null
-        ? "Official goal baseline unavailable. Enter a private amount to plan."
-        : `Official goal baseline: ${format(officialMonthlyItems)} SAI. Enter a private amount to plan.`}</p> : null}
-      <fieldset disabled={!eligible}>
-        <label className="activity-form-field">One tracked metric
+      <fieldset className="scenario-fields" disabled={!eligible}>
+        <label className="activity-form-field">Metric
           <select value={draft.metric} onChange={(event) => setDraft({ ...draft, metric: event.target.value as ScenarioAssumption["metric"] })}>
             {SCENARIO_METRICS.map((metric) => <option key={metric.field} value={metric.field}>{metric.label}</option>)}
           </select>
@@ -150,10 +146,20 @@ function PrivateScenarioContent({ officialMonthlyItems }: { officialMonthlyItems
             <option value="MONTHLY_TOTAL">Monthly total</option><option value="PER_FULL_WORKDAY">Per full workday</option>
           </select>
         </label>
-        <button disabled={effectiveDraft.amount === "" || !Number.isFinite(effectiveDraft.amount)} type="button"
+        <div className="scenario-actions">
+        <button className="august-button august-button--primary" disabled={effectiveDraft.amount === "" || !Number.isFinite(effectiveDraft.amount)} type="button"
           onClick={() => void mutate("SAVE")}>Save private assumption</button>
-        <button disabled={!currentRead?.savedAssumption} type="button" onClick={() => void mutate("RESET")}>Reset</button>
+        <button className="scenario-reset" disabled={!currentRead?.savedAssumption} type="button" onClick={() => void mutate("RESET")}>Reset</button>
+        </div>
       </fieldset>
+      <details className="scenario-details"><summary>Calculation details</summary>
+        <p>Selected history: {exactWindow.start} through {exactWindow.end} ({exactWindow.monthCount} complete month{exactWindow.monthCount === 1 ? "" : "s"}).
+          {readMatchesWindow ? ` Entered dates: ${currentRead.enteredDates} of 10 required.` : " Coverage unavailable until this exact window loads."}</p>
+        {currentRead && "coverage" in currentRead.result && currentRead.result.coverage && typeof currentRead.result.coverage === "object" ?
+          <p>History capacity: {format(currentRead.result.coverage.historyFullWorkdays)} full workdays across {currentRead.result.coverage.historyEligibleDates} eligible dates.
+            Future capacity from the beginning of today: {format(currentRead.result.coverage.futureFullWorkdays)} full workdays across {currentRead.result.coverage.futureEligibleDates} eligible dates.</p> : null}
+        <p>Private amounts do not change official goals or shared results. {officialMonthlyItems == null ? "No official monthly baseline is set." : `Official monthly baseline: ${format(officialMonthlyItems)} SAI.`}</p>
+      </details>
       {message ? <p role="status">{message}</p> : null}
       {eligible && currentRead?.savedAssumption && !savedMatchesDraft ?
         <p role="status">Save this private assumption to recalculate its outputs.</p> : null}

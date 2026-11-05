@@ -1741,3 +1741,45 @@
   .personTabs { padding: 8px; }
   .personTabs button { flex: 1; }
 }
+
+
+/* Person editor: fixed controls around one scrolling content area. */
+.personDialog { max-height: calc(100dvh - 44px); overflow: hidden; }
+.personDialog .editor { display: flex; flex-direction: column; max-height: inherit; }
+.personDialog .editorHeader { flex: 0 0 auto; flex-direction: row; align-items: center; padding: 20px 24px 14px; }
+.personDialog .editorHeader h2 { font-size: 1.45rem; overflow-wrap: anywhere; }
+.personDialog .editorHeader h2:focus { outline: none; }
+.personDialog .titleLine { min-width: 0; }
+.personDialog .titleLine h2 { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.personDialog .dialogClose { position: static; width: 44px; height: 44px; }
+.personDialog .savedStateLine { margin-top: 6px; }
+.personTabs { flex: 0 0 auto; padding: 0 24px; gap: 22px; }
+.personTabs button { flex: 0 0 auto; border: 0; border-bottom: 3px solid transparent; border-radius: 0; background: transparent; padding: 10px 2px; color: var(--muted); font: inherit; font-size: .88rem; }
+.personTabs button[aria-selected="true"] { border-color: var(--green); background: transparent; color: var(--green); }
+.dialogBody { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding-bottom: 4px; }
+.dialogBody > .validationSummary, .dialogBody > .saveError { margin: 16px 24px 0; }
+.personDialog .editorSection { padding: 22px 24px; }
+.personDialog .sectionHeading h3 { font-size: 1rem; font-weight: 700; }
+.personDialog .formGrid { margin-top: 16px; }
+.personFooter { display: flex; flex: 0 0 auto; justify-content: flex-end; align-items: center; gap: 12px; padding: 14px 24px; border-top: 1px solid var(--line); background: #fff; }
+.personFooter .secondaryButton { border-color: transparent; background: transparent; color: var(--muted); box-shadow: none; }
+.personFooter button { white-space: nowrap; }
+.fieldLabel { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.emailStatus { margin-left: auto; color: var(--muted); font-size: .72rem; font-weight: 400; }
+.emailStatus[data-status="Linked"] { color: var(--green); }
+.emailStatus[data-status="Invalid"] { color: var(--red); }
+.repParticipation { margin-top: 14px; }
+.repParticipationRow { display: flex; gap: 6px; align-items: center; }
+.helpTip { position: relative; display: inline-flex; }
+.helpTip button { width: 28px; height: 28px; border: 0; border-radius: 50%; background: transparent; color: var(--muted); font: inherit; font-size: .8rem; cursor: help; }
+.helpTip button::first-letter { border: 1px solid currentColor; border-radius: 50%; padding: 0 4px; }
+.helpTip [role="tooltip"] { position: absolute; z-index: 5; bottom: calc(100% + 6px); right: -12px; display: none; width: min(260px, 65vw); padding: 10px 12px; border-radius: 8px; background: #173c2d; color: #fff; box-shadow: 0 4px 16px rgb(20 40 30 / 18%); font-size: .78rem; line-height: 1.45; }
+.helpTip:hover [role="tooltip"], .helpTip:focus-within [role="tooltip"] { display: block; }
+@media (max-width: 600px) {
+  .personDialog { max-height: calc(100dvh - 16px); }
+  .personDialog .editorHeader { padding: 12px 16px 10px; }
+  .personTabs { padding: 0 16px; gap: 22px; }
+  .personDialog .editorSection { padding: 18px 16px; }
+  .personFooter { padding: 10px 16px; }
+  .personFooter button { flex: 1; }
+}

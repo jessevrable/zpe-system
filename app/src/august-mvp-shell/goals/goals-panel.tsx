@@ -88,7 +88,7 @@ export function ProgressCard({
     <article className="august-card august-card--safe rep-stats-goal-card">
       <div className="august-card__head">
         <div>
-          <span className="august-card__eyebrow">{eyebrow}</span>
+          {eyebrow ? <span className="august-card__eyebrow">{eyebrow}</span> : null}
           <h3>{title}</h3>
         </div>
         <strong>{formatPercent(progress)}</strong>
@@ -185,33 +185,23 @@ export function GoalsPanel() {
       <section className="august-section goals-panel" aria-labelledby="goals-panel-title">
         <div className="section-heading">
           <h2 id="goals-panel-title">Official monthly goal</h2>
-          <p className="section-heading__summary">
-            Your official monthly Sold Allstate Items goal.
-          </p>
         </div>
 
+        <div className="goals-summary-layout">
         <div className="goals-context-strip">
           <div>
             <span>Official rep goal</span>
             <strong>{goalState.kind === "loading" ? "Loading" : goalState.kind !== "available" ? "Unavailable" :
-              officialGoal?.monthlyItems == null ? "Not configured" : `${officialGoal.monthlyItems} SAI`}</strong>
+              officialGoal?.monthlyItems == null ? "—" : `${officialGoal.monthlyItems} SAI`}</strong>
+            {goalState.kind === "available" && officialGoal?.monthlyItems == null ? <small>No monthly target</small> : null}
             {officialGoal?.positionName ? <small>{officialGoal.positionName}</small> : null}
           </div>
-          <ActivityRowCountCard
-            monthRollup={progressModel.monthRollup}
-            repDisplayName={currentRep.displayName}
-          />
+        </div>
+        {resolvedGoal ? <ProgressCard eyebrow="" progress={guardOwnOfficialGoalResult(goalState, progressModel.goalProgress)} title="Monthly progress" /> : null}
         </div>
         <OwnOfficialGoalReadNotice />
 
       </section>
-
-      {resolvedGoal ? <section className="august-section" aria-labelledby="official-progress-title">
-        <div className="section-heading"><h2 id="official-progress-title">Official monthly progress</h2></div>
-        <div className="august-grid"><ProgressCard
-          eyebrow="Official goal" progress={guardOwnOfficialGoalResult(goalState, progressModel.goalProgress)} title="Official SAI Progress" />
-        </div>
-      </section> : null}
 
       <PrivateScenarioPanel
         officialMonthlyItems={goalState.kind === "available" ? officialGoal?.monthlyItems ?? null : undefined}
@@ -222,7 +212,8 @@ export function GoalsPanel() {
         <div className="section-heading">
           <h2 id="goals-pyramid-title">Daily goals</h2>
         </div>
-        <div className="august-grid">
+        {goalState.kind === "available" && dailyGoals.length === 0 ? <p className="goals-empty">{state.kind === "authenticated" && state.context.role === "ADMIN"
+          ? "Choose a Position in People to add daily targets." : "Your daily targets haven't been set."}</p> : <div className="august-grid">
           <article
             className={`august-card ${
               pyramidProgress.kind === "computed"
@@ -270,7 +261,7 @@ export function GoalsPanel() {
               </p>
             )}
           </article>
-        </div>
+        </div>}
       </section>
     </>
   );

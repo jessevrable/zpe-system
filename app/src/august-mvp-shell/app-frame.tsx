@@ -175,6 +175,8 @@ export function AugustMvpSurfacePage({ surfaceId }: AugustMvpSurfacePageProps) {
       ? "august-shell august-shell--activity"
       : surfaceId === "home"
         ? "august-shell august-shell--home"
+        : surfaceId === "goals"
+          ? "august-shell august-shell--goals"
         : "august-shell";
 
   return (

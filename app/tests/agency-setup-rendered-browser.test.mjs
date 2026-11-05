@@ -38,6 +38,13 @@ const browserPath = [
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const browserTestOptions = { timeout: 120000 };
 
+async function captureReview(cdp, name) {
+  if (!process.env.ZPE_BROWSER_ARTIFACT_DIR) return;
+  mkdirSync(process.env.ZPE_BROWSER_ARTIFACT_DIR, { recursive: true });
+  const result = await cdp("Page.captureScreenshot", { format: "png" });
+  writeFileSync(path.join(process.env.ZPE_BROWSER_ARTIFACT_DIR, name), Buffer.from(result.data, "base64"));
+}
+
 async function waitFor(evaluate, expression, description, timeoutMs = 8000) {
   const started = performance.now();
   const maxAttempts = Math.max(20, Math.ceil(timeoutMs / 60));
@@ -106,6 +113,7 @@ import { PersonGoalsPanel } from "./src/agency-setup/person-goals-panel";
 import { AgencySetupClient } from "./src/agency-setup/agency-setup-client";
 import { PrivateScenarioPanel } from "./src/august-mvp-shell/goals/private-scenario-panel";
 import { HomeAgencySection } from "./src/august-mvp-shell/home-agency-section";
+import { AugustMvpSurfacePage } from "./src/august-mvp-shell/app-frame";
 import { SurfaceBrand, SurfaceNavigation } from "./src/august-mvp-shell/shell-navigation";
 import { PerformanceDraftProvider } from "./src/auth/performance-drafts";
 const month="2026-10";
@@ -125,6 +133,7 @@ window.__qa={requests:[],role:location.search.includes("role=rep")?"REP":"ADMIN"
   legacyAdmin:location.search.includes("legacy=1"),serverEditRevoked:location.search.includes("denied=1"),postMode:"fail",
   performance:{positions,assignments:{},repGoals:{},targets:{version:0,history:[]},holidays:[],reports:[],actuals,
     calendar:{month,today:actuals.today}}};
+if(location.search.includes("persist=1") && sessionStorage.getItem("qa-performance")) window.__qa.performance=JSON.parse(sessionStorage.getItem("qa-performance"));
 window.__qa.privateVersion=0;window.__qa.privateSaved=null;
 if(location.search.includes("read=1")){
   window.__qa.performance.assignments["rep-qa"]={version:1,history:[{effectiveMonth:"2026-09",value:"executive-account-manager"}]};
@@ -140,6 +149,7 @@ window.fetch=async(input,init={})=>{
   const method=init.method||"GET";
   window.__qa.requests.push({method,url:String(input),body:init.body});
   const json=(body,status)=>new Response(JSON.stringify(body),{status,headers:{"content-type":"application/json"}});
+  if(String(input)==="/api/august-mvp/activity-truth") return json({ok:true,rows:[],trace:[],detail:"Synthetic Activity read"},200);
   if(String(input).startsWith("/api/private-goals")){
     if(method==="POST"){
       const command=JSON.parse(init.body);
@@ -235,11 +245,12 @@ window.fetch=async(input,init={})=>{
         coverageDate:command.stream==="ALLSTATE"?"2026-10-22":command.coverageDate,periodMonth:month,
         items:command.items,version:1,correctionCount:0});
     }
+    if(location.search.includes("persist=1")) sessionStorage.setItem("qa-performance",JSON.stringify(data));
     return json({ok:true,result:command},200);
   }
   return json({ok:false,reason:"UNAVAILABLE"},503);
 };
-function currentView(){return location.pathname.endsWith("/positions")||location.search.includes("view=positions")?"positions":
+function currentView(){return location.search.includes("view=goals-full")?"goals-full":location.pathname.endsWith("/positions")||location.search.includes("view=positions")?"positions":
   location.pathname.endsWith("/settings")||location.search.includes("view=settings")?"settings":
   location.search.includes("view=person")?"person":location.search.includes("view=people-goals")?"people-goals":
     location.search.includes("view=private")?"private":"home";}
@@ -252,7 +263,7 @@ function FixtureApp(){
     React.createElement("header",{className:"august-topbar"},React.createElement(SurfaceBrand),React.createElement(SurfaceNavigation,{activeId:"home"}),React.createElement("span",null,"Synthetic account")),
     React.createElement("section",{className:"august-hero"},React.createElement("div",{className:"august-hero__copy"},React.createElement("h1",null,"Home"))),
     React.createElement(HomeAgencySection)));
-  const surface=view==="home"?home:view==="people-goals"?React.createElement(AgencySetupClient):
+  const surface=view==="goals-full"?React.createElement(AugustMvpSurfacePage,{surfaceId:"goals"}):view==="home"?home:view==="people-goals"?React.createElement(AgencySetupClient):
     view==="private"?React.createElement(PrivateScenarioPanel,{scopeKey:"qa-agency:qa-user:rep-qa",officialMonthlyItems:40}):view==="person"
     ?React.createElement(PersonGoalsPanel,{repId:"rep-qa"})
     :React.createElement(PerformanceSetupClient,{mode:view,key:view});
@@ -300,11 +311,11 @@ async function prepareFixture(outDir, source = entry) {
           contents: name === "link"
              ? 'import React from "react"; export default function Link({href,children,onClick,...props}) { return React.createElement("a",{...props,href,onClick:(event)=>{onClick?.(event);if(window.__qa?.performance&&!event.defaultPrevented&&href.startsWith("/")){event.preventDefault();window.__qa.navigate(href);}}},children); }'
             : name === "navigation"
-               ? 'export function usePathname(){return location.pathname;} export function useRouter(){return {push(href){window.__qa.routerPaths.push(href);history.pushState({},"",href);window.dispatchEvent(new Event("qa:navigate"));}}}'
+               ? 'export function useSearchParams(){return new URLSearchParams(location.search);} export function usePathname(){return location.pathname;} export function useRouter(){return {push(href){window.__qa.routerPaths.push(href);history.pushState({},"",href);window.dispatchEvent(new Event("qa:navigate"));}}}'
             : name === "auth"
-              ? 'import React from "react"; export function useAuthSession(){const role=window.__qa.role||"ADMIN";const reads=["VIEW_AGENCY_SETUP","VIEW_REP_PROFILE","VIEW_REP_OFFICIAL_GOALS","VIEW_AGENCY_GOALS","VIEW_AGENCY_ITEM_TOTAL"];const reports=["SUBMIT_AGENCY_ALLSTATE_REPORT","SUBMIT_AGENCY_VC_REPORT"];const capabilities=role==="REP"?["VIEW_HOME_REP_MODE","VIEW_OWN_GOALS"]:window.__qa.serverEditRevoked?[...reads,...reports]:[...reads,...reports,"VIEW_REP_ACTIVITY","AMEND_ACTIVITY","MANAGE_PERFORMANCE_POSITIONS","MANAGE_AGENCY_GOALS","MANAGE_AGENCY_HOLIDAY_LIST","EDIT_OFFICIAL_REP_GOALS","ASSIGN_PERFORMANCE_POSITION_TO_REP"];return {state:{kind:"authenticated",context:{role,capabilities,user:{id:"qa-admin",agencyId:"qa-agency"},...(role==="REP"?{rep:{id:"rep-qa",displayName:"Sample Rep"}}:{})}},refreshSession:async()=>{}}}; export function resolveAuthenticatedPersonalRepContext(){return window.__qa.hasPersonalRep?{kind:"resolved",context:{rep:{id:"rep-qa",displayName:"Sample Rep"}}}:{kind:"protected"};} export function AuthControls({onSignOutRequest}){return React.createElement("button",{type:"button",onClick:()=>onSignOutRequest?.(async()=>{window.__qa.signOutCalls=(window.__qa.signOutCalls||0)+1;await new Promise(resolve=>setTimeout(resolve,30));window.dispatchEvent(new Event("zpe:performance-drafts-clear"));const event=new Event("beforeunload",{cancelable:true});window.dispatchEvent(event);window.__qa.signOutPrevented=event.defaultPrevented;})},"Sign out");}'
+              ? 'import React from "react";\nconst ownCapabilities=["VIEW_HOME_REP_MODE","VIEW_OWN_ACTIVITY","EDIT_OWN_RECENT_ACTIVITY","VIEW_OWN_GOALS","VIEW_OWN_STATS","VIEW_PRIVATE_PLANNING","EDIT_OWN_PRIVATE_PLANNING"];\nlet cachedKey,cachedState;\nexport function useAuthSession(){\n const role=window.__qa.role||"ADMIN",key=JSON.stringify([role,window.__qa.serverEditRevoked,window.__qa.hasPersonalRep]);\n if(key!==cachedKey){\n  const reads=["VIEW_AGENCY_SETUP","VIEW_REP_PROFILE","VIEW_REP_OFFICIAL_GOALS","VIEW_AGENCY_GOALS","VIEW_AGENCY_ITEM_TOTAL"];\n  const reports=["SUBMIT_AGENCY_ALLSTATE_REPORT","SUBMIT_AGENCY_VC_REPORT"];\n  const capabilities=role==="REP"?ownCapabilities:window.__qa.serverEditRevoked?[...reads,...reports]:[...reads,...reports,"VIEW_REP_ACTIVITY","AMEND_ACTIVITY","MANAGE_PERFORMANCE_POSITIONS","MANAGE_AGENCY_GOALS","MANAGE_AGENCY_HOLIDAY_LIST","EDIT_OFFICIAL_REP_GOALS","ASSIGN_PERFORMANCE_POSITION_TO_REP"];\n  const own={scope:"OWN_REP",rep:{id:"rep-qa",displayName:"Sample Rep"},capabilities:ownCapabilities};\n  cachedState={kind:"authenticated",context:{role,capabilities,user:{id:"qa-admin",agencyId:"qa-agency"},...(role==="REP"?own:window.__qa.hasPersonalRep?{repParticipation:true,personalRep:own}:{})}};\n  cachedKey=key;\n }\n return {state:cachedState,refreshSession:async()=>{}};\n}\nexport function resolveAuthenticatedPersonalRepContext(){return window.__qa.hasPersonalRep?{kind:"resolved",context:{rep:{id:"rep-qa",displayName:"Sample Rep"}}}:{kind:"protected"};}\nexport function ProtectedActivityAccess({children}){return children;}\nexport function ProtectedPersonalAccess({children}){return children;}\nexport function AuthControls({onSignOutRequest}){return React.createElement("button",{type:"button",onClick:()=>onSignOutRequest?.(async()=>{window.__qa.signOutCalls=(window.__qa.signOutCalls||0)+1;await new Promise(resolve=>setTimeout(resolve,30));window.dispatchEvent(new Event("zpe:performance-drafts-clear"));const event=new Event("beforeunload",{cancelable:true});window.dispatchEvent(event);window.__qa.signOutPrevented=event.defaultPrevented;})},"Sign out");}\n'
               : name === "official-goals"
-                ? 'export function guardOwnOfficialGoalResult(_state,result){return result;} export function OwnOfficialGoalReadNotice(){return null;} export function useOwnOfficialGoal(){return {officialGoal:window.__qa.performance?.actuals?.ownGoal??null};}'
+                ? 'export function guardOwnOfficialGoalResult(_state,result){return result;} export function OwnOfficialGoalReadNotice(){return null;} export function useOwnOfficialGoalForMonth(){return useOwnOfficialGoal();} const refresh=async()=>{}; export function useOwnOfficialGoal(){const officialGoal=window.__qa.performance?.actuals?.ownGoal??null;const dailyGoals=officialGoal?.daily?[["CALLS",officialGoal.daily.calls],["POLICY_QUOTES",officialGoal.daily.policyQuotes],["SOLD_POLICIES",officialGoal.daily.soldPolicies],["TALK_TIME_MINUTES",officialGoal.daily.talkMinutes]].map(([metric,targetValue],index)=>({id:"daily-"+index,metric,targetValue,unit:metric==="TALK_TIME_MINUTES"?"minutes":"count",period:"DAILY",official:true,mutationConnected:true,boundary:"AGENCY_SETUP_PYRAMID"})):[]; const goal=officialGoal?.monthlyItems==null?undefined:{id:"synthetic-goal",repId:"rep-qa",periodKey:window.__qa.performance.calendar.month,metric:"SOLD_ALLSTATE_ITEMS",targetValue:officialGoal.monthlyItems,unit:"items",official:true,repEditable:false,mutationConnected:true,boundary:"AGENCY_SETUP_OFFICIAL_GOAL"}; return {state:{kind:"available"},officialGoal,refresh,dailyGoals,goal};}'
               : name === "agency-clock"
                 ? 'import {useEffect,useState} from "react";export function useAgencyDateClock(){const [now,setNow]=useState(()=>new Date(window.__qa.agencyNow||"2026-10-23T12:00:00Z"));useEffect(()=>{const refresh=()=>setNow(new Date(window.__qa.agencyNow));window.addEventListener("qa:daychange",refresh);return()=>window.removeEventListener("qa:daychange",refresh)},[]);return now;}'
               : name === "personal-home"
@@ -1018,13 +1029,13 @@ test("unavailable edit authority retains saved position, goals and history witho
   assert.equal(await person.evaluate('document.querySelector("form[data-person-goal]")===null'), true);
 });
 
-test("People setup guidance follows saved completion while Save and Discard follow draft state", browserTestOptions, async (t) => {
+test("People uses concise fields while Save and Discard retain draft behavior", browserTestOptions, async (t) => {
   if (!browserPath || typeof WebSocket === "undefined") return t.skip("Requires local Edge/Chrome and Node WebSocket support.");
   const { evaluate } = await launch(await getFixture(), "/?direct=1", t,
     'document.querySelectorAll(".userRow").length===2');
   await evaluate('document.querySelector(".userRow").click();true');
   await waitFor(evaluate, 'Boolean(document.getElementById("setup-name"))', "person dialog");
-  assert.match(await evaluate('document.querySelector(".formIntro strong")?.textContent'), /Review this user's setup/);
+  assert.equal(await evaluate('document.querySelector(".personDialog .formIntro")===null'), true);
   assert.equal(await evaluate('document.querySelector(".saveBar")===null'), true);
   await setField(evaluate, "setup-name", "Edited Admin");
   assert.equal(await evaluate('[...document.querySelectorAll("[aria-labelledby=selected-user-title] button")].some(x=>x.textContent==="Save changes")'), true);
@@ -1032,7 +1043,7 @@ test("People setup guidance follows saved completion while Save and Discard foll
   await waitFor(evaluate, 'document.getElementById("setup-name")?.value==="Sample Admin"', "discarded People draft");
   await evaluate('document.querySelectorAll(".userRow")[1].focus();document.querySelectorAll(".userRow")[1].click();true');
   await waitFor(evaluate, 'document.getElementById("selected-user-title")?.textContent==="Sample Manager"', "incomplete user selection");
-  assert.match(await evaluate('document.querySelector(".formIntro strong")?.textContent'), /Complete this user's setup/);
+  assert.equal(await evaluate('document.querySelector(".personDialog .formIntro")===null'), true);
 });
 
 test("shared navigation aligns across both Setup shells at desktop and narrow widths", browserTestOptions, async (t) => {
@@ -1424,40 +1435,40 @@ test("private Goals scenario stays locked for short history, saves one assumptio
   if (!browserPath || typeof WebSocket === "undefined") return t.skip("Requires local Edge/Chrome and Node WebSocket support.");
   const { evaluate } = await launch(await getPerformanceFixture(), "/?view=private", t,
     'document.body?.innerText.includes("Private what-if scenario")');
-  await waitFor(evaluate, 'document.body.innerText.includes("Entered dates: 4 of 10 required")', "locked one-month history");
+  await waitFor(evaluate, 'document.body.innerText.includes("4 entered dates")', "locked one-month history");
   assert.equal(await evaluate('document.querySelector(".private-planning-control fieldset")?.disabled'), true);
   await setSelectorValue(evaluate, ".private-planning-control select", "3");
-  await waitFor(evaluate, 'document.body.innerText.includes("Entered dates: 12 of 10 required")', "eligible three-month history");
+  await waitFor(evaluate, 'document.body.innerText.includes("12 entered dates")', "eligible three-month history");
   assert.equal(await evaluate('document.querySelector(".private-planning-control fieldset")?.disabled'), false);
   await evaluate('[...document.querySelectorAll(".private-planning-control button")].find(el=>el.textContent==="Save private assumption").click();true');
   await waitFor(evaluate, 'document.body.innerText.includes("projected month end")', "saved scenario projection");
   assert.deepEqual(await evaluate('Object.keys(window.__qa.privateSaved).sort()'), ["amount", "cadence", "metric", "windowMonths"]);
   await evaluate('[...document.querySelectorAll(".private-planning-control button")].find(el=>el.textContent==="Reset").click();true');
-  await waitFor(evaluate, 'window.__qa.privateSaved===null&&document.body.innerText.includes("Official goal baseline: 40 SAI")', "official baseline reset");
+  await waitFor(evaluate, 'window.__qa.privateSaved===null&&document.querySelector(".scenario-fields input").value==="40"', "official baseline reset");
   assert.equal(await evaluate('document.body.innerText.includes("projected month end")'), false);
 });
 
 test("failed private history switch keeps the exact choice without showing stale coverage", browserTestOptions, async (t) => {
   if (!browserPath || typeof WebSocket === "undefined") return t.skip("Requires local Edge/Chrome and Node WebSocket support.");
   const { evaluate } = await launch(await getPerformanceFixture(), "/?view=private", t,
-    'document.body?.innerText.includes("Entered dates: 4 of 10 required")');
+    'document.body?.innerText.includes("4 entered dates")');
   await evaluate('window.__qa.privateReadFail=true;true');
   await setSelectorValue(evaluate, ".private-planning-control select", "3");
   await waitFor(evaluate, 'document.body.innerText.includes("This history window is unavailable")', "failed exact history window");
   assert.equal(await evaluate('document.querySelector(".private-planning-control select").value'), "3");
-  assert.equal(await evaluate('document.body.innerText.includes("2026-07-01 through 2026-09-30")'), true);
-  assert.equal(await evaluate('document.body.innerText.includes("Entered dates: 4 of 10 required")'), false);
+  assert.equal(await evaluate('document.querySelector(".scenario-coverage span").textContent'), "2026-07-01 – 2026-09-30");
+  assert.equal(await evaluate('document.body.innerText.includes("4 entered dates")'), false);
   assert.equal(await evaluate('document.querySelector(".private-planning-control fieldset")?.disabled'), true);
   await evaluate('window.__qa.privateReadFail=false;[...document.querySelectorAll("button")].find(el=>el.textContent==="Retry window read").click();true');
-  await waitFor(evaluate, 'document.body.innerText.includes("Entered dates: 12 of 10 required")', "retried exact window");
+  await waitFor(evaluate, 'document.body.innerText.includes("12 entered dates")', "retried exact window");
 });
 
 test("private planner refreshes its authoritative date and results on agency-day rollover", browserTestOptions, async (t) => {
   if (!browserPath || typeof WebSocket === "undefined") return t.skip("Requires local Edge/Chrome and Node WebSocket support.");
   const { evaluate } = await launch(await getPerformanceFixture(), "/?view=private", t,
-    'document.body?.innerText.includes("Entered dates: 4 of 10 required")');
+    'document.body?.innerText.includes("4 entered dates")');
   await setSelectorValue(evaluate, ".private-planning-control select", "3");
-  await waitFor(evaluate, 'document.body.innerText.includes("Entered dates: 12 of 10 required")', "eligible private window");
+  await waitFor(evaluate, 'document.body.innerText.includes("12 entered dates")', "eligible private window");
   await evaluate('[...document.querySelectorAll(".private-planning-control button")].find(el=>el.textContent==="Save private assumption").click();true');
   await waitFor(evaluate, 'document.body.innerText.includes("projected month end")', "initial private projection");
   const before = await evaluate('window.__qa.requests.filter(item=>item.url?.startsWith("/api/private-goals")&&item.method==="GET").length');
@@ -1473,9 +1484,9 @@ test("private planner refreshes its authoritative date and results on agency-day
 test("confirmed private save with failed follow-up read stays saved and requires a fresh read", browserTestOptions, async (t) => {
   if (!browserPath || typeof WebSocket === "undefined") return t.skip("Requires local Edge/Chrome and Node WebSocket support.");
   const { evaluate } = await launch(await getPerformanceFixture(), "/?view=private", t,
-    'document.body?.innerText.includes("Entered dates: 4 of 10 required")');
+    'document.body?.innerText.includes("4 entered dates")');
   await setSelectorValue(evaluate, ".private-planning-control select", "3");
-  await waitFor(evaluate, 'document.body.innerText.includes("Entered dates: 12 of 10 required")', "eligible private window");
+  await waitFor(evaluate, 'document.body.innerText.includes("12 entered dates")', "eligible private window");
   await evaluate('window.__qa.privateFailAfterPost=true;[...document.querySelectorAll(".private-planning-control button")].find(el=>el.textContent==="Save private assumption").click();true');
   await waitFor(evaluate, 'document.body.innerText.includes("Private assumption saved. Latest calculation unavailable")', "confirmed save and failed refresh");
   assert.equal(await evaluate('window.__qa.privateVersion'), 1);
@@ -1483,4 +1494,87 @@ test("confirmed private save with failed follow-up read stays saved and requires
   assert.equal(await evaluate('document.body.innerText.includes("projected month end")'), false);
   await evaluate('window.__qa.privateFailAfterPost=false;window.__qa.privateReadFail=false;[...document.querySelectorAll("button")].find(el=>el.textContent==="Retry window read").click();true');
   await waitFor(evaluate, 'document.body.innerText.includes("projected month end")', "saved assumption refreshed");
+});
+
+test("person header and actions stay visible around scrolled fields at desktop narrow and short sizes", browserTestOptions, async(t)=>{
+  const {cdp,evaluate}=await launch(await getFixture(),"/?direct=1",t);
+  await evaluate('document.querySelector(".peopleTableRow button").click()');
+  await waitFor(evaluate,'!!document.querySelector(".personDialog")',"person popup");
+  assert.equal(await evaluate('document.querySelector("#setup-email").readOnly'),true);
+  assert.equal(await evaluate('document.querySelector(".emailStatus").textContent'),"Linked");
+  assert.equal(await evaluate('document.querySelector(".personDialog").innerText.includes("Saved role")'),false);
+  await evaluate('document.getElementById("setup-rep-participation").click()');
+  await waitFor(evaluate,'!!document.getElementById("setup-rep-name")',"staged Rep fields");
+  assert.equal(await evaluate('document.querySelector("#setup-hire-date").closest("label").innerText.includes("Required for Reps")'),true);
+  await setField(evaluate,"setup-hire-date","2025-01-01");
+  await setField(evaluate,"setup-rep-name","Sample Rep");
+  assert.equal(await evaluate('document.querySelector("#setup-hire-date").closest("label").innerText.includes("Required")'),false);
+  assert.equal(await evaluate('document.querySelector("#setup-rep-name").closest("label").innerText.includes("Required")'),false);
+  for(const [width,height] of [[1280,800],[390,500],[320,300]]) {
+    await cdp("Emulation.setDeviceMetricsOverride",{width,height,deviceScaleFactor:1,mobile:false});
+    await evaluate('document.querySelector(".dialogBody").scrollTop=9999');
+    const bounds=await evaluate(`(()=>{const view=${height};return [...document.querySelectorAll('.personDialog .dialogClose,.personFooter button')].map(el=>{const r=el.getBoundingClientRect();return {text:el.textContent,visible:r.top>=0&&r.bottom<=view,left:r.left,right:r.right}})})()`);
+    assert.equal(bounds.length,3);
+    assert.equal(bounds.every(item=>item.visible&&item.left>=0&&item.right<=width),true,JSON.stringify(bounds));
+    await captureReview(cdp,`people-profile-${width}x${height}.png`);
+  }
+  assert.deepEqual(await evaluate('window.__qaRuntimeErrors'),[]);
+});
+
+test("a current-month position save propagates to the People table and its refreshed read", browserTestOptions, async(t)=>{
+  const {cdp,evaluate}=await launch(await getPerformanceFixture(),"/?view=people-goals&persist=1",t,'!!document.querySelector(".peopleTableRow button")');
+  await evaluate('document.querySelector(".peopleTableRow button").click()');
+  await evaluate('[...document.querySelectorAll("[role=tab]")].find(el=>el.textContent==="Goals").click()');
+  await waitFor(evaluate,'!!document.querySelector("form[data-person-position] select")',"position editor");
+  await setSelectorValue(evaluate,'.personDialog .card > .actions select',"2026-10");
+  await setSelectorValue(evaluate,'form[data-person-position] select',"executive-account-manager");
+  await evaluate('window.__qa.postMode="success";document.querySelector("form[data-person-position] button[type=submit]").click()');
+  await waitFor(evaluate,'document.querySelector("form[data-person-position]")?.dataset.performanceDirty==="false"',"confirmed assignment");
+  await evaluate('document.querySelector(".personDialog .dialogClose").click()');
+  await waitFor(evaluate,'!document.querySelector(".personDialog")',"closed person");
+  const position='document.querySelector(".peopleTableRow[role=row]:nth-child(2) [role=cell]:nth-child(3)")?.textContent';
+  await waitFor(evaluate,`${position}==="Executive Account Manager"`,"table current-month position");
+  const command=await evaluate('JSON.parse(window.__qa.requests.find(r=>r.method==="POST").body)');
+  assert.equal(command.effectiveMonth,"2026-10");
+  await cdp("Page.reload");
+  await waitFor(evaluate,`${position}==="Executive Account Manager"`,"refreshed table position");
+  assert.equal(command.repId,"rep-qa");
+});
+
+test("Goals tabs agree with the visible view through rapid repeated history and keyboard switches", browserTestOptions, async(t)=>{
+  const {cdp,evaluate}=await launch(await getPerformanceFixture(),"/goals?view=goals-full&personal=1",t,'!!document.querySelector(".viewTabs")');
+  const snapshot=()=>evaluate('({personal:document.getElementById("goals-tab-personal").getAttribute("aria-selected"),official:document.getElementById("goals-tab-official").getAttribute("aria-selected"),visible:[...document.querySelectorAll("[role=tabpanel]")].filter(p=>getComputedStyle(p).display!=="none").map(p=>p.id),y:scrollY})');
+  await evaluate('for(const view of ["personal","official","personal","official","personal"])document.getElementById("goals-tab-"+view).click()');
+  await waitFor(evaluate,'!!document.querySelector("#goals-view-personal .scenario-fields")',"personal view");
+  assert.deepEqual(await snapshot(),{personal:"true",official:"false",visible:["goals-view-personal"],y:0});
+  const historyLength=await evaluate('history.length');
+  await evaluate('document.getElementById("goals-tab-personal").click();document.getElementById("goals-tab-personal").click()');
+  assert.equal(await evaluate('history.length'),historyLength);
+  await setSelectorValue(evaluate,'.scenario-history select',"3");
+  await waitFor(evaluate,'!document.querySelector(".scenario-fields").disabled',"eligible history");
+  await setSelectorValue(evaluate,'.scenario-fields input',"73");
+  await evaluate('document.getElementById("goals-tab-official").click();document.getElementById("goals-tab-personal").click()');
+  assert.equal(await evaluate('document.querySelector(".scenario-fields input").value'),"73");
+  await evaluate('history.back()');
+  await waitFor(evaluate,'document.getElementById("goals-tab-official").getAttribute("aria-selected")==="true"',"history official view");
+  assert.deepEqual((await snapshot()).visible,["goals-view-official"]);
+  await evaluate('history.forward()');
+  await waitFor(evaluate,'document.activeElement?.id==="goals-tab-personal"',"history selected-tab focus");
+  await key(cdp,"ArrowLeft","ArrowLeft",37);
+  await waitFor(evaluate,'document.activeElement?.id==="goals-tab-official"',"keyboard official tab");
+  await key(cdp,"End","End",35);
+  await waitFor(evaluate,'document.getElementById("goals-tab-personal").getAttribute("aria-selected")==="true"',"keyboard personal tab");
+  for(const [width,height] of [[1440,900],[390,700]]) {
+    await cdp("Emulation.setDeviceMetricsOverride",{width,height,deviceScaleFactor:1,mobile:false});
+    await evaluate('scrollTo(0,0)');
+    assert.equal(await evaluate('document.documentElement.scrollWidth<=document.documentElement.clientWidth'),true);
+    const dimensions=await evaluate('(()=>{const input=document.querySelector(".scenario-fields input").getBoundingClientRect();const select=document.querySelector(".scenario-fields select").getBoundingClientRect();const bar=document.querySelector(".august-topbar").getBoundingClientRect();const heading=document.getElementById("goals-panel-title").getBoundingClientRect();return {input:input.height,select:select.height,noOverlap:heading.top>=bar.bottom}})()');
+    assert.equal(dimensions.input>=44&&dimensions.select>=44&&dimensions.noOverlap,true,JSON.stringify(dimensions));
+    await captureReview(cdp,`goals-personal-${width}x${height}.png`);
+    if (width < 600) {
+      await evaluate('document.getElementById("private-scenario-heading").scrollIntoView({block:"start"})');
+      await captureReview(cdp,`goals-planner-${width}x${height}.png`);
+    }
+  }
+  assert.deepEqual(await evaluate('window.__qaRuntimeErrors'),[]);
 });

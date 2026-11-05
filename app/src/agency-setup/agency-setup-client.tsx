@@ -14,7 +14,7 @@ import { AuthControls, useAuthSession } from "../auth";
 import { SetupHeader } from "./setup-header";
 import { hasRepParticipation } from "../auth/rep-participation";
 import { PersonGoalsPanel } from "./person-goals-panel";
-import { loadPerformance, type SetupPerformance } from "./performance-api";
+import { AGENCY_PERFORMANCE_CHANGED, loadPerformance, type SetupPerformance } from "./performance-api";
 import { resolveRepGoals } from "../server/agency-setup/performance-domain";
 import {
   AgencySetupApiError,
@@ -135,11 +135,8 @@ function matchesSummary(user: AgencySetupUser, filter: SummaryFilter | null): bo
 }
 
 function providerLabel(user: AgencySetupUser): string {
-  if (user.provider.status === "LINKED") return "Linked";
-  if (user.provider.status === "EMAIL_MISMATCH") return "Email mismatch";
-  if (user.provider.status === "DUPLICATE_CONFLICT") return "Duplicate/conflict";
-  if (user.state === "AWAITING_FIRST_SIGN_IN") return "Awaiting first sign-in";
-  return "Not linked yet";
+  if (user.provider.status === "EMAIL_MISMATCH" || user.provider.status === "DUPLICATE_CONFLICT") return "Invalid";
+  return user.provider.linked && user.provider.status === "LINKED" ? "Linked" : "Unlinked";
 }
 
 function accessSettingLabel(user: AgencySetupUser): string {
@@ -164,7 +161,7 @@ function repProfileLabel(user: AgencySetupUser): string {
 function roleScope(role: AgencyRole): string {
   if (role === "REP") return "Personal production";
   if (role === "ADMIN") return "Agency administration";
-  if (role === "MANAGER") return "Optional own Rep";
+  if (role === "MANAGER") return "";
   return "View-only template";
 }
 
@@ -174,28 +171,6 @@ function stateTone(state: SetupState): string {
   if (state === "INACTIVE") return styles.stateInactive;
   if (state === "SETUP_ISSUE") return styles.stateIssue;
   return styles.stateDraft;
-}
-
-function nextSetupAction(user: AgencySetupUser): string {
-  if (user.state === "INACTIVE") {
-    if (hasRepParticipation(user) && (!user.repProfile?.displayName || !user.repProfile.hireDate || user.repSetupIssue)) {
-      return "Review Rep setup below and complete the required fields or resolve its issue before reactivating.";
-    }
-    return "Access is inactive. Choose Ready for first sign-in and save to reactivate it.";
-  }
-  if (user.state === "SETUP_ISSUE") {
-    if (user.provider.status === "EMAIL_MISMATCH") return "Have this person sign in with the exact approved Google account.";
-    if (user.provider.status === "DUPLICATE_CONFLICT") return "Review the conflicting Google account before granting access.";
-    if (user.repSetupIssue) return "Review the Rep setup issue below before changing this user.";
-    return "Review the saved setup issues below before changing this user.";
-  }
-  if (user.state === "DRAFT") {
-    return "Complete the required setup fields, then save changes.";
-  }
-  if (user.state === "AWAITING_FIRST_SIGN_IN") {
-    return "Automatic after matching sign-in. No Admin action is needed.";
-  }
-  return "Ready to use ZPE. No Admin action is needed.";
 }
 
 function useDialogFocus(
@@ -446,9 +421,23 @@ export function AgencySetupClient() {
 
   useEffect(() => {
     if (!payload) return;
-    const controller = new AbortController();
-    void loadPerformance("setup", controller.signal).then(setPerformance).catch(() => setPerformance(null));
-    return () => controller.abort();
+    let controller: AbortController | undefined;
+    const refresh = () => {
+      controller?.abort();
+      const request = new AbortController();
+      controller = request;
+      void loadPerformance("setup", request.signal).then((result) => {
+        if (!request.signal.aborted) setPerformance(result);
+      }).catch(() => {
+        if (!request.signal.aborted) setPerformance(null);
+      });
+    };
+    refresh();
+    window.addEventListener(AGENCY_PERFORMANCE_CHANGED, refresh);
+    return () => {
+      controller?.abort();
+      window.removeEventListener(AGENCY_PERFORMANCE_CHANGED, refresh);
+    };
   }, [payload]);
 
   useEffect(() => {
@@ -1224,14 +1213,12 @@ export function AgencySetupClient() {
               <article className={styles.editor} aria-labelledby="selected-user-title">
                 <header className={styles.editorHeader}>
                   <div>
-                    <p className={styles.eyebrow}>User setup</p>
                     <div className={styles.titleLine}>
-                      <h2 id="selected-user-title" ref={editorTitleRef} tabIndex={-1}>{draft.displayName || "Unnamed user"}</h2>
+                      <h2 id="selected-user-title" ref={editorTitleRef} tabIndex={-1} title={draft.displayName || "Unnamed user"}>{draft.displayName || "Unnamed user"}</h2>
                       {dirty ? <span className={styles.unsavedBadge}>Unsaved</span> : null}
                     </div>
                     <div className={styles.savedStateLine}>
                       <StateBadge state={selectedUser.state} />
-                      <span>{selectedUser.approvedGoogleEmail || "Google email needed"}</span>
                     </div>
                   </div>
                   <button aria-label="Close person" className={styles.dialogClose} type="button"
@@ -1244,13 +1231,7 @@ export function AgencySetupClient() {
                       onClick={() => requestAction(() => setPersonTab(tab))}>{tab === "PROFILE" ? "Profile" : tab === "ACCESS" ? "Access" : "Goals"}</button>)}
                 </div>
 
-                <dl className={styles.snapshot} aria-label="Saved user setup">
-                  <div><dt>Saved role</dt><dd>{roleTemplateFor(selectedUser.role, payload.roles).label}</dd></div>
-                  <div><dt>Saved access</dt><dd>{accessSettingLabel(selectedUser)}</dd></div>
-                  <div><dt>Google account</dt><dd>{providerLabel(selectedUser)}</dd></div>
-                  <div><dt>Rep Profile</dt><dd>{repProfileLabel(selectedUser)}</dd></div>
-                </dl>
-
+                <div className={styles.dialogBody}>
                 {removedUser ? (
                   <div className={styles.removedNotice} role="alert">
                     <strong>This user was removed from the latest People list.</strong>
@@ -1259,11 +1240,6 @@ export function AgencySetupClient() {
                   </div>
                 ) : null}
 
-                <div className={styles.formIntro}>
-                   <strong>{selectedUser.state === "ACTIVE" && !selectedUser.repSetupIssue ?
-                     "Review this user's setup" : "Complete this user's setup"}</strong>
-                   <p>Fields marked <span className={styles.requiredMark}>Required</span> must be filled before saving. Rep fields are required for Reps and for Admins who turn on Rep participation.</p>
-                </div>
                 <ValidationSummary className={styles.validationSummary} errors={fieldErrors} fields={EDITOR_FIELDS} title="Check the fields below" />
                 {saveError ? <div className={styles.saveError} role="alert">{saveError}</div> : null}
                 {saveConflict ? (
@@ -1292,13 +1268,11 @@ export function AgencySetupClient() {
 
                 {personTab === "PROFILE" ? <section className={styles.editorSection} aria-labelledby="user-details-title">
                   <div className={styles.sectionHeading}>
-                    <p className={styles.eyebrow}>User details</p>
                     <h3 id="user-details-title">User Details</h3>
-                    <p>Who is this person?</p>
                   </div>
                   <div className={styles.formGrid}>
                     <label className={styles.field}>
-                      <span>Name <span className={styles.requiredMark}>Required</span></span>
+                      <span>Name {!draft.displayName.trim() ? <span className={styles.requiredMark}>Required</span> : null}</span>
                       <input
                         id={EDITOR_FIELDS.displayName.id}
                         aria-describedby={fieldErrors.displayName ? "name-error" : undefined}
@@ -1310,7 +1284,7 @@ export function AgencySetupClient() {
                       <FieldError id="name-error" message={fieldErrors.displayName} />
                     </label>
                     <label className={styles.field}>
-                      <span>Hire date {hasRepParticipation(draft) ? <span className={styles.requiredMark}>Required for Reps</span> : null}</span>
+                      <span>Hire date {hasRepParticipation(draft) && !draft.hireDate ? <span className={styles.requiredMark}>Required for Reps</span> : null}</span>
                       <input id={EDITOR_FIELDS.hireDate.id} type="date" aria-required={hasRepParticipation(draft)}
                         aria-invalid={Boolean(fieldErrors.hireDate || fieldErrors["repProfile.hireDate"])}
                         onChange={(event) => updateDraft({ hireDate: event.target.value }, ["hireDate", "repProfile.hireDate"])}
@@ -1330,10 +1304,10 @@ export function AgencySetupClient() {
                       </select>
                     </label>
                     <label className={styles.field}>
-                      <span>Approved Google email <span className={styles.requiredMark}>Required</span></span>
+                      <span className={styles.fieldLabel}>Google email {!draft.approvedGoogleEmail.trim() ? <span className={styles.requiredMark}>Required</span> : null}<span className={styles.emailStatus} data-status={fieldErrors.approvedGoogleEmail ? "Invalid" : providerLabel(selectedUser)}>{fieldErrors.approvedGoogleEmail ? "Invalid" : providerLabel(selectedUser)}</span></span>
                       <input
                         id={EDITOR_FIELDS.approvedGoogleEmail.id}
-                        aria-describedby={`google-email-help${fieldErrors.approvedGoogleEmail ? " google-email-error" : ""}`}
+                        aria-describedby={fieldErrors.approvedGoogleEmail ? "google-email-error" : undefined}
                         aria-invalid={Boolean(fieldErrors.approvedGoogleEmail)}
                         aria-required="true"
                         inputMode="email"
@@ -1342,13 +1316,10 @@ export function AgencySetupClient() {
                         type="email"
                         value={draft.approvedGoogleEmail}
                       />
-                      <small id="google-email-help">
-                        {linkedEmail ? "Linked Google emails cannot be replaced." : "This is the Google account the user must sign in with."}
-                      </small>
                       <FieldError id="google-email-error" message={fieldErrors.approvedGoogleEmail} />
                     </label>
                     <label className={styles.field}>
-                      <span>Access setting <span className={styles.requiredMark}>Required</span></span>
+                      <span>Access setting</span>
                       <select
                         id={EDITOR_FIELDS.accessSetting.id}
                         aria-describedby={fieldErrors.accessSetting ? "access-setting-error" : undefined}
@@ -1363,22 +1334,25 @@ export function AgencySetupClient() {
                         <option value="READY_FOR_FIRST_SIGN_IN">{linkedEmail ? "Allow sign-in" : "Ready for first sign-in"}</option>
                         <option value="INACTIVE">Inactive</option>
                       </select>
-                      <small>{linkedEmail ? "Choose whether this linked Google account may sign in when setup is valid." : "Choose whether this user should be able to sign in."}</small>
                       <FieldError id="access-setting-error" message={fieldErrors.accessSetting} />
                     </label>
                   </div>
                   {(draft.role === "ADMIN" || draft.role === "MANAGER") ? (
-                    <div className={styles.participationPanel}>
-                      <label className={styles.participationOption}>
-                        <input id={EDITOR_FIELDS.repParticipation.id} type="checkbox" checked={draft.repParticipation}
-                          aria-invalid={Boolean(fieldErrors.repParticipation)}
-                          aria-describedby={`rep-participation-help${fieldErrors.repParticipation ? " rep-participation-error" : ""}`}
-                          onChange={(event) => updateDraft({ repParticipation: event.target.checked }, ["repParticipation", "repProfile.displayName", "repProfile.hireDate"])} />
-                        <strong>Also participates as a Rep</strong>
-                      </label>
-                      <p id="rep-participation-help">This keeps the {draft.role} access role. When turned on, Rep display name and hire date are required before Save. Personal Activity, Home, Goals and Stats become available after eligible setup is saved.</p>
+                    <div className={styles.repParticipation}>
+                      <div className={styles.repParticipationRow}>
+                        <label className={styles.participationOption}>
+                          <input id={EDITOR_FIELDS.repParticipation.id} type="checkbox" checked={draft.repParticipation}
+                            aria-invalid={Boolean(fieldErrors.repParticipation)}
+                            aria-describedby={fieldErrors.repParticipation ? "rep-participation-error" : undefined}
+                            onChange={(event) => updateDraft({ repParticipation: event.target.checked }, ["repParticipation", "repProfile.displayName", "repProfile.hireDate"])} />
+                          Create rep profile
+                        </label>
+                        <span className={styles.helpTip}>
+                          <button aria-label="About rep profiles" aria-describedby="rep-participation-help" type="button">?</button>
+                          <span id="rep-participation-help" role="tooltip">Personal Activity, Home, Goals and Stats become available after eligible setup is saved.</span>
+                        </span>
+                      </div>
                       <FieldError id="rep-participation-error" message={fieldErrors.repParticipation} />
-                      <p>Saved Rep participation: {selectedUser.repParticipation ? "Enabled" : "Not enabled"}{dirty ? " · Changes are not saved yet" : ""}</p>
                     </div>
                   ) : null}
                 </section> : null}
@@ -1386,11 +1360,8 @@ export function AgencySetupClient() {
                 {personTab === "ACCESS" ? <section className={styles.editorSection} aria-labelledby="access-title">
                   <div className={styles.sectionHeadingRow}>
                     <div className={styles.sectionHeading}>
-                      <p className={styles.eyebrow}>Access</p>
                       <h3 id="access-title">Access</h3>
-                      <p>What can they do?</p>
                     </div>
-                    <span className={styles.lockedBadge}>Choose one role · Required</span>
                   </div>
                   <fieldset className={styles.roleGrid} aria-describedby={fieldErrors.role ? "role-error" : undefined} aria-invalid={Boolean(fieldErrors.role)}>
                     <legend className={styles.srOnly}>Choose one locked role. Required.</legend>
@@ -1412,16 +1383,15 @@ export function AgencySetupClient() {
                             <strong>{template.label}</strong>
                             {selected ? <small>Selected</small> : null}
                           </span>
-                          <span className={styles.roleScope}>{roleScope(role)}</span>
+                          {roleScope(role) ? <span className={styles.roleScope}>{roleScope(role)}</span> : null}
                         </label>
                       );
                     })}
                   </fieldset>
                   <FieldError id="role-error" message={fieldErrors.role} />
-                  <p className={styles.roleDescription} role="status">{selectedTemplate.description}</p>
+                  {draft.role !== "MANAGER" ? <p className={styles.roleDescription} role="status">{selectedTemplate.description}</p> : null}
                   <details className={styles.permissionsPanel}>
                     <summary>{selectedTemplate.label} permissions</summary>
-                    {(draft.role === "ADMIN" || draft.role === "MANAGER") ? <p>Personal Rep permissions apply only after explicit participation and eligible Rep setup.</p> : null}
                     {selectedTemplate.permissions.length ? (
                       <ul>{selectedTemplate.permissions.map((permission) => <li key={permission}>{permissionLabel(permission)}</li>)}</ul>
                     ) : <p>No operating surface is enabled for this role in this release.</p>}
@@ -1431,14 +1401,12 @@ export function AgencySetupClient() {
                 {personTab === "PROFILE" && hasRepParticipation(draft) ? (
                   <section className={styles.editorSection} aria-labelledby="rep-profile-title">
                     <div className={styles.sectionHeading}>
-                      <p className={styles.eyebrow}>Rep profile</p>
                       <h3 id="rep-profile-title">Rep Profile</h3>
-                      <p>Required while this person participates as a Rep.{draft.role !== "REP" ? ` Their access role remains ${draft.role}.` : ""}</p>
                       {selectedUser.repSetupIssue ? <p role="status">{selectedUser.repSetupIssue}</p> : null}
                     </div>
                     <div className={styles.formGridTwo}>
                       <label className={styles.field}>
-                        <span>Rep display name <span className={styles.requiredMark}>Required</span></span>
+                        <span>Rep display name {!draft.repDisplayName.trim() ? <span className={styles.requiredMark}>Required</span> : null}</span>
                         <input
                           id={EDITOR_FIELDS["repProfile.displayName"].id}
                           aria-describedby={fieldErrors["repProfile.displayName"] ? "rep-name-error" : undefined}
@@ -1450,61 +1418,9 @@ export function AgencySetupClient() {
                         <FieldError id="rep-name-error" message={fieldErrors["repProfile.displayName"]} />
                       </label>
                     </div>
-                    <p className={styles.fieldNote}>Team and goal settings are separate from this setup. Personal production access follows eligible Rep participation.</p>
                   </section>
                 ) : null}
 
-                {personTab === "PROFILE" ? <section className={styles.editorSection} aria-labelledby="google-connection-title">
-                  <div className={styles.sectionHeading}>
-                    <p className={styles.eyebrow}>Google connection</p>
-                    <h3 id="google-connection-title">Google Connection</h3>
-                    <p>{linkedEmail
-                      ? "This Google account is linked. The saved access setting controls whether it may sign in."
-                      : "ZPE connects the exact approved Google account when this person signs in for the first time."}</p>
-                  </div>
-                  <div className={styles.connectionGrid}>
-                    <div className={styles.connectionSummary}>
-                      <span>Approved Google email</span>
-                      <strong>{selectedUser.approvedGoogleEmail}</strong>
-                      <span>Connection</span>
-                      <strong>{providerLabel(selectedUser)}</strong>
-                      {selectedUser.provider.verifiedEmail ? (
-                        <><span>Verified Google email</span><strong>{selectedUser.provider.verifiedEmail}</strong></>
-                      ) : null}
-                    </div>
-                    <details className={styles.connectionDetails}>
-                    <summary>View connection steps</summary>
-                    <ol className={styles.progressList}>
-                      <li className={styles.progressComplete}><span>1</span><div><strong>Approved Google email</strong><small>Saved for this user</small></div></li>
-                      <li className={selectedUser.provider.linked ? styles.progressComplete : styles.progressCurrent}><span>2</span><div><strong>{selectedUser.provider.linked ? "First Google sign-in received" : selectedUser.provider.status === "NOT_LINKED" ? "Awaiting first Google sign-in" : "Google sign-in needs attention"}</strong><small>{selectedUser.provider.linked ? "Identity received" : selectedUser.provider.status === "NOT_LINKED" ? "Automatic after matching sign-in" : providerLabel(selectedUser)}</small></div></li>
-                      <li className={selectedUser.provider.linked ? styles.progressComplete : styles.progressPending}><span>3</span><div><strong>Google account verified</strong><small>{selectedUser.provider.linked ? "Exact email matched" : "Waiting for an exact match"}</small></div></li>
-                      <li className={selectedUser.state === "ACTIVE" ? styles.progressComplete : styles.progressPending}><span>4</span><div><strong>Access active</strong><small>{selectedUser.state === "ACTIVE" ? "Ready to use ZPE" : "Activates only when setup is eligible"}</small></div></li>
-                    </ol>
-                    </details>
-                  </div>
-                </section> : null}
-
-                {personTab === "ACCESS" ? <section className={styles.editorSection} aria-labelledby="setup-status-title">
-                  <div className={styles.sectionHeading}>
-                    <p className={styles.eyebrow}>Setup status</p>
-                    <h3 id="setup-status-title">Setup Status</h3>
-                    <p>The saved state and next real action for this user.</p>
-                  </div>
-                  <div className={`${styles.setupStatus} ${stateTone(selectedUser.state)}`}>
-                    <div>
-                      <StateBadge state={selectedUser.state} />
-                      <h4>{nextSetupAction(selectedUser)}</h4>
-                      <p>Access setting: {accessSettingLabel(selectedUser)}</p>
-                    </div>
-                    {selectedUser.validationIssues.length ? (
-                      <ul>
-                        {selectedUser.validationIssues.map((issue) => <li key={issue}>{issue}</li>)}
-                      </ul>
-                    ) : (
-                      <p>{selectedUser.repSetupIssue ?? "No saved setup issues."}</p>
-                    )}
-                  </div>
-                </section> : null}
                 {personTab === "GOALS" && selectedUser.repProfile?.id && hasRepParticipation(selectedUser) &&
                   !selectedUser.repSetupIssue && selectedUser.state !== "SETUP_ISSUE" && selectedUser.state !== "DRAFT" ? (
                   <PersonGoalsPanel key={selectedUser.repProfile.id} repId={selectedUser.repProfile.id} />
@@ -1514,7 +1430,8 @@ export function AgencySetupClient() {
                 {personTab === "GOALS" && hasRepParticipation(selectedUser) &&
                   (!selectedUser.repProfile?.id || selectedUser.repSetupIssue || selectedUser.state === "SETUP_ISSUE" || selectedUser.state === "DRAFT") ?
                   <p role="status">Rep setup needs attention before goals can be edited.</p> : null}
-                {personTab !== "GOALS" ? <div className={styles.dialogActions}>
+                </div>
+                {personTab !== "GOALS" ? <div className={styles.personFooter}>
                   <button className={styles.primaryButton} disabled={saving || hasFieldErrors || Boolean(saveConflict) || Boolean(removedUser)}
                     onClick={() => void handleSave()} type="button">{saving ? "Saving" : "Save changes"}</button>
                   <button className={styles.secondaryButton} disabled={saving || saveUncertain} onClick={discardEditor} type="button">Discard</button>
