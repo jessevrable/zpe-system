@@ -1194,7 +1194,7 @@ export function AgencySetupClient() {
                   const isSelected = user.id === selectedId;
                   const display = isSelected && draft ? draft : toEditableUser(user);
                   const position = user.repProfile?.id && performance
-                    ? resolveRepGoals(performance.actuals.month, performance.positions,
+                    ? resolveRepGoals(performance.calendar.month, performance.positions,
                         performance.assignments[user.repProfile.id], performance.repGoals[user.repProfile.id],
                         performance.launchMonth).positionName ?? "Unconfigured"
                     : performance ? "Unconfigured" : "Unavailable";
@@ -1367,6 +1367,20 @@ export function AgencySetupClient() {
                       <FieldError id="access-setting-error" message={fieldErrors.accessSetting} />
                     </label>
                   </div>
+                  {(draft.role === "ADMIN" || draft.role === "MANAGER") ? (
+                    <div className={styles.participationPanel}>
+                      <label className={styles.participationOption}>
+                        <input id={EDITOR_FIELDS.repParticipation.id} type="checkbox" checked={draft.repParticipation}
+                          aria-invalid={Boolean(fieldErrors.repParticipation)}
+                          aria-describedby={`rep-participation-help${fieldErrors.repParticipation ? " rep-participation-error" : ""}`}
+                          onChange={(event) => updateDraft({ repParticipation: event.target.checked }, ["repParticipation", "repProfile.displayName", "repProfile.hireDate"])} />
+                        <strong>Also participates as a Rep</strong>
+                      </label>
+                      <p id="rep-participation-help">This keeps the {draft.role} access role. When turned on, Rep display name and hire date are required before Save. Personal Activity, Home, Goals and Stats become available after eligible setup is saved.</p>
+                      <FieldError id="rep-participation-error" message={fieldErrors.repParticipation} />
+                      <p>Saved Rep participation: {selectedUser.repParticipation ? "Enabled" : "Not enabled"}{dirty ? " · Changes are not saved yet" : ""}</p>
+                    </div>
+                  ) : null}
                 </section> : null}
 
                 {personTab === "ACCESS" ? <section className={styles.editorSection} aria-labelledby="access-title">
@@ -1405,20 +1419,6 @@ export function AgencySetupClient() {
                   </fieldset>
                   <FieldError id="role-error" message={fieldErrors.role} />
                   <p className={styles.roleDescription} role="status">{selectedTemplate.description}</p>
-                  {(draft.role === "ADMIN" || draft.role === "MANAGER") ? (
-                    <div className={styles.participationPanel}>
-                      <label className={styles.participationOption}>
-                        <input id={EDITOR_FIELDS.repParticipation.id} type="checkbox" checked={draft.repParticipation}
-                          aria-invalid={Boolean(fieldErrors.repParticipation)}
-                          aria-describedby={`rep-participation-help${fieldErrors.repParticipation ? " rep-participation-error" : ""}`}
-                          onChange={(event) => updateDraft({ repParticipation: event.target.checked }, ["repParticipation", "repProfile.displayName", "repProfile.hireDate"])} />
-                        <strong>Also participates as a Rep</strong>
-                      </label>
-                      <p id="rep-participation-help">This keeps the {draft.role} role. When turned on, Rep display name and hire date below are required before Save. Personal Activity, Home, Goals and Stats become available after eligible setup is saved.</p>
-                      <FieldError id="rep-participation-error" message={fieldErrors.repParticipation} />
-                      <p>Saved Rep participation: {selectedUser.repParticipation ? "Enabled" : "Not enabled"}{dirty ? " · Changes are not saved yet" : ""}</p>
-                    </div>
-                  ) : null}
                   <details className={styles.permissionsPanel}>
                     <summary>{selectedTemplate.label} permissions</summary>
                     {(draft.role === "ADMIN" || draft.role === "MANAGER") ? <p>Personal Rep permissions apply only after explicit participation and eligible Rep setup.</p> : null}

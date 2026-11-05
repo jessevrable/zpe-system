@@ -1,16 +1,18 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { getAgencyCalendarDate } from "../activity/agency-calendar";
+import { useAgencyDateClock } from "../stats/agency-date-clock";
 import { SCENARIO_METRICS, SCENARIO_WINDOWS, type ScenarioAssumption, type ScenarioWindow,
-  type calculatePrivateScenario } from "./private-scenario";
+  scenarioWindow, type calculatePrivateScenario } from "./private-scenario";
 
 type ScenarioResult = ReturnType<typeof calculatePrivateScenario> | { kind: "ready"; window: { start: string; end: string }; coverage: string };
-type ScenarioRead = { version: number; savedAssumption: ScenarioAssumption | null;
+type ScenarioRead = { version: number; today: string; savedAssumption: ScenarioAssumption | null;
   selectedWindow: ScenarioWindow; window: { start: string; end: string; monthCount: number };
   enteredDates: number; result: ScenarioResult };
-type ScenarioDraft = Omit<ScenarioAssumption, "amount"> & { amount: number | "" };
-const initial = (officialMonthlyItems: number | null | undefined): ScenarioDraft => ({
-  metric: "soldAllstateItems", amount: officialMonthlyItems ?? "",
+type ScenarioDraft = Omit<ScenarioAssumption, "amount"> & { amount: number | "" | undefined };
+const initial = (): ScenarioDraft => ({
+  metric: "soldAllstateItems", amount: undefined,
   cadence: "MONTHLY_TOTAL", windowMonths: 1,
 });
 const format = (value: number, currency = false) => new Intl.NumberFormat("en-US", {
@@ -25,10 +27,12 @@ export function PrivateScenarioPanel({ scopeKey, officialMonthlyItems }: {
 }
 
 function PrivateScenarioContent({ officialMonthlyItems }: { officialMonthlyItems: number | null | undefined }) {
-  const baselineAtMount = useRef(officialMonthlyItems);
+  const agencyDay = getAgencyCalendarDate(useAgencyDateClock());
+  const agencyMonth = agencyDay.slice(0, 7);
+  const previousAgencyDay = useRef(agencyDay);
   const windowRequest = useRef(0);
   const [read, setRead] = useState<ScenarioRead | null>(null);
-  const [draft, setDraft] = useState<ScenarioDraft>(() => initial(officialMonthlyItems));
+  const [draft, setDraft] = useState<ScenarioDraft>(initial);
   const [status, setStatus] = useState<"loading" | "ready" | "saving" | "unavailable">("loading");
   const [message, setMessage] = useState("");
   const load = useCallback(async (windowMonths?: ScenarioWindow, signal?: AbortSignal) => {
@@ -43,40 +47,66 @@ function PrivateScenarioContent({ officialMonthlyItems }: { officialMonthlyItems
     const request = ++windowRequest.current;
     void load(undefined, controller.signal).then((data) => {
       if (controller.signal.aborted || request !== windowRequest.current) return;
-      setRead(data); setDraft(data.savedAssumption ?? initial(baselineAtMount.current)); setStatus("ready");
+      setRead(data); setDraft(data.savedAssumption ?? initial()); setStatus("ready");
     }).catch(() => { if (!controller.signal.aborted && request === windowRequest.current) setStatus("unavailable"); });
-    return () => { controller.abort(); windowRequest.current++; };
+    return () => { controller.abort(); windowRequest.current = request + 1; };
   }, [load]);
-  async function chooseWindow(value: ScenarioWindow) {
+  const chooseWindow = useCallback(async (value: ScenarioWindow) => {
     const request = ++windowRequest.current;
     setDraft((current) => ({ ...current, windowMonths: value }));
+    setRead(null);
     setStatus("loading"); setMessage("");
     try {
       const next = await load(value);
       if (request === windowRequest.current) { setRead(next); setStatus("ready"); }
     } catch { if (request === windowRequest.current) setStatus("unavailable"); }
-  }
+  }, [load, setDraft, setRead, setStatus, setMessage]);
+  useEffect(() => {
+    if (previousAgencyDay.current === agencyDay) return;
+    previousAgencyDay.current = agencyDay;
+    void chooseWindow(draft.windowMonths);
+  }, [agencyDay, chooseWindow, draft.windowMonths]);
   async function mutate(action: "SAVE" | "RESET") {
-    if (!read || status !== "ready") return;
+    if (!read || read.today !== agencyDay || status !== "ready") return;
     setStatus("saving"); setMessage("");
     try {
       const response = await fetch("/api/private-goals", { method: "POST", credentials: "same-origin", cache: "no-store",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ action, expectedVersion: read.version, ...(action === "SAVE" ? { assumption: draft } : {}) }) });
+        body: JSON.stringify({ action, expectedVersion: read.version, ...(action === "SAVE" ? { assumption: effectiveDraft } : {}) }) });
       const body = await response.json();
       if (!response.ok || body.ok !== true) throw new Error(body.reason ?? "DATA_UNAVAILABLE");
-      const latest = await load(action === "SAVE" ? draft.windowMonths : 1);
-      setRead(latest); if (action === "RESET") setDraft(initial(officialMonthlyItems));
-      setStatus("ready"); setMessage(action === "SAVE" ? "Private assumption saved." : "Private assumption reset.");
+      setRead(null);
+      setStatus("loading");
+      if (action === "RESET") setDraft(initial());
+      try {
+        const latest = await load(action === "SAVE" ? draft.windowMonths : 1);
+        setRead(latest);
+        setStatus("ready");
+        setMessage(action === "SAVE" ? "Private assumption saved." : "Private assumption reset.");
+      } catch {
+        setStatus("unavailable");
+        setMessage(action === "SAVE"
+          ? "Private assumption saved. Latest calculation unavailable; retry the window read."
+          : "Private assumption reset. Latest calculation unavailable; retry the window read.");
+      }
     } catch (error) {
-      setStatus("ready"); setMessage(error instanceof Error && error.message === "CONFLICT"
+      setRead(null); setStatus("unavailable"); setMessage(error instanceof Error && error.message === "CONFLICT"
         ? "Your saved assumption changed. Refresh and review before saving again."
         : "The private change could not be confirmed. Your entries remain for review.");
     }
   }
-  const eligible = read && read.enteredDates >= 10 && status === "ready";
-  const savedMatchesDraft = Boolean(read?.savedAssumption &&
-    JSON.stringify(read.savedAssumption) === JSON.stringify(draft) && read.selectedWindow === draft.windowMonths);
+  const exactWindow = scenarioWindow(agencyMonth, draft.windowMonths);
+  const currentRead = read?.today === agencyDay ? read : null;
+  const effectiveDraft = { ...draft, amount: draft.amount === undefined
+    ? currentRead?.savedAssumption?.amount ?? officialMonthlyItems ?? "" : draft.amount };
+  const readMatchesWindow = currentRead?.window.start === exactWindow.start && currentRead.window.end === exactWindow.end &&
+    currentRead.selectedWindow === draft.windowMonths;
+  const eligible = readMatchesWindow && currentRead.enteredDates >= 10 && status === "ready";
+  const savedMatchesDraft = Boolean(currentRead?.savedAssumption &&
+    JSON.stringify(currentRead.savedAssumption) === JSON.stringify(effectiveDraft) && readMatchesWindow);
+  const selectedMetric = SCENARIO_METRICS.find((metric) => metric.field === draft.metric);
+  const selectedCurrency = selectedMetric?.kind === "currency";
+  const computed = savedMatchesDraft && currentRead?.result.kind === "computed" ? currentRead.result : null;
   return <section className="august-section goals-panel" aria-labelledby="private-scenario-heading">
     <div className="section-heading"><h2 id="private-scenario-heading">Private what-if scenario</h2>
       <p className="section-heading__summary">Your own Rep only. This assumption does not change official goals or shared results.</p></div>
@@ -87,15 +117,22 @@ function PrivateScenarioContent({ officialMonthlyItems }: { officialMonthlyItems
           {SCENARIO_WINDOWS.map((window) => <option key={window} value={window}>{window} month{window === 1 ? "" : "s"}</option>)}
         </select>
       </label>
-      {read ? <p>Selected history: {read.window.start} through {read.window.end}. Entered dates: {read.enteredDates} of 10 required.</p> : null}
+      <p>Selected history: {exactWindow.start} through {exactWindow.end} ({exactWindow.monthCount} complete month{exactWindow.monthCount === 1 ? "" : "s"}).
+        {readMatchesWindow ? ` Entered dates: ${currentRead.enteredDates} of 10 required.` : " Coverage unavailable until this exact window loads."}</p>
       {status === "loading" ? <p role="status">Reading your Activity and working calendar.</p> : null}
-      {status === "unavailable" ? <p role="alert">Your private scenario is unavailable. No assumptions were changed.</p> : null}
-      {read?.result.kind === "locked" ? <p role="status">Add positive Activity on at least ten distinct dates in this exact history window to unlock planning.</p> : null}
-      {read?.result.kind === "protected" ? <p role="alert">Scenario protected: {read.result.reason}.</p> : null}
-      {read && "coverage" in read.result && typeof read.result.coverage === "object" ?
-        <p>History capacity: {format(read.result.coverage.historyFullWorkdays)} full workdays across {read.result.coverage.historyEligibleDates} eligible dates.
-          Future capacity from the beginning of today: {format(read.result.coverage.futureFullWorkdays)} full workdays across {read.result.coverage.futureEligibleDates} eligible dates.</p> : null}
-      {read && !read.savedAssumption ? <p>{officialMonthlyItems == null
+      {status === "unavailable" || status === "ready" && !readMatchesWindow ?
+        <p role="alert">This history window is unavailable.
+          <button onClick={() => void chooseWindow(draft.windowMonths)} type="button">Retry window read</button></p> : null}
+      {currentRead?.result.kind === "locked" ? <p role="status">Add positive Activity on at least ten distinct dates in this exact history window to unlock planning.</p> : null}
+      {currentRead?.result.kind === "protected" ? <p role="alert">Scenario protected: {currentRead.result.reason}.</p> : null}
+      {currentRead?.result.kind === "protected" && "goalGap" in currentRead.result &&
+        typeof currentRead.result.goalGap === "number" && typeof currentRead.result.startingActualThroughYesterday === "number" ?
+        <p>{selectedMetric?.label} actuals through yesterday: {format(currentRead.result.startingActualThroughYesterday, selectedCurrency)}. Goal gap: {format(currentRead.result.goalGap, selectedCurrency)}.
+          No eligible capacity remains from the beginning of today.</p> : null}
+      {currentRead && "coverage" in currentRead.result && currentRead.result.coverage && typeof currentRead.result.coverage === "object" ?
+        <p>History capacity: {format(currentRead.result.coverage.historyFullWorkdays)} full workdays across {currentRead.result.coverage.historyEligibleDates} eligible dates.
+          Future capacity from the beginning of today: {format(currentRead.result.coverage.futureFullWorkdays)} full workdays across {currentRead.result.coverage.futureEligibleDates} eligible dates.</p> : null}
+      {currentRead && !currentRead.savedAssumption ? <p>{officialMonthlyItems == null
         ? "Official goal baseline unavailable. Enter a private amount to plan."
         : `Official goal baseline: ${format(officialMonthlyItems)} SAI. Enter a private amount to plan.`}</p> : null}
       <fieldset disabled={!eligible}>
@@ -105,7 +142,7 @@ function PrivateScenarioContent({ officialMonthlyItems }: { officialMonthlyItems
           </select>
         </label>
         <label className="activity-form-field">Amount
-          <input type="number" min="0" max="1000000" step="any" value={draft.amount}
+          <input type="number" min="0" step="any" value={effectiveDraft.amount}
             onChange={(event) => setDraft({ ...draft, amount: event.target.value === "" ? "" : Number(event.target.value) })} />
         </label>
         <label className="activity-form-field">Cadence
@@ -113,22 +150,22 @@ function PrivateScenarioContent({ officialMonthlyItems }: { officialMonthlyItems
             <option value="MONTHLY_TOTAL">Monthly total</option><option value="PER_FULL_WORKDAY">Per full workday</option>
           </select>
         </label>
-        <button disabled={draft.amount === "" || !Number.isFinite(draft.amount)} type="button"
+        <button disabled={effectiveDraft.amount === "" || !Number.isFinite(effectiveDraft.amount)} type="button"
           onClick={() => void mutate("SAVE")}>Save private assumption</button>
-        <button disabled={!read?.savedAssumption} type="button" onClick={() => void mutate("RESET")}>Reset</button>
+        <button disabled={!currentRead?.savedAssumption} type="button" onClick={() => void mutate("RESET")}>Reset</button>
       </fieldset>
       {message ? <p role="status">{message}</p> : null}
-      {eligible && read?.savedAssumption && !savedMatchesDraft ?
+      {eligible && currentRead?.savedAssumption && !savedMatchesDraft ?
         <p role="status">Save this private assumption to recalculate its outputs.</p> : null}
     </div>
-    {savedMatchesDraft && read?.result.kind === "computed" ? <div className="august-card">
+    {computed ? <div className="august-card">
       <h3>What it takes</h3>
-      <p>Actuals through yesterday: {format(read.result.startingActualThroughYesterday)}. Planned work from the beginning of today: {format(read.result.plannedFromBeginningOfToday)}.</p>
-      <ul>{read.result.outputs.map((output) => {
+      <p>{selectedMetric?.label} actuals through yesterday: {format(computed.startingActualThroughYesterday, selectedCurrency)}. Planned work from the beginning of today: {format(computed.plannedFromBeginningOfToday, selectedCurrency)}.</p>
+      <ul>{computed.outputs.map((output) => {
         const metric = SCENARIO_METRICS.find((item) => item.field === output.metric)!;
         return <li key={output.metric}>{metric.label}: {output.kind === "computed"
-          ? `${format(output.monthEnd, metric.kind === "currency")} projected month end (through yesterday ${format(output.actualThroughYesterday, metric.kind === "currency")})`
-          : `Unavailable (${output.reason}; historical detail coverage ${output.historyDetailCoverage})`}</li>;
+          ? `${format(output.monthEnd, metric.kind === "currency")} projected month end (through yesterday ${format(output.actualThroughYesterday, metric.kind === "currency")}; historical detail coverage ${output.historyDetailCoverage} of ${computed.historyRows})`
+          : `Unavailable (${output.reason}; historical detail coverage ${output.historyDetailCoverage} of ${computed.historyRows})`}</li>;
       })}</ul>
       <p>Historical pairs are descriptive. Each output uses a direct pooled pair from the selected window.</p>
     </div> : null}

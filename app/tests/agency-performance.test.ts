@@ -1,5 +1,8 @@
 import assert from "node:assert/strict";
+import { createRequire } from "node:module";
+import { delimiter, resolve } from "node:path";
 import test from "node:test";
+import type { Firestore } from "firebase-admin/firestore";
 import {
   DEFAULT_POSITIONS, editableMonth, reconcileAgencyActuals, resolveRepGoals,
   selectDated, upsertDated, type AgencyReport, type QualifyingActivity,
@@ -7,6 +10,35 @@ import {
 } from "../src/server/agency-setup/performance-domain";
 import { LOCKED_ROLE_TEMPLATES, roleHasPermissions } from "../src/server/agency-setup/domain";
 import { canReadAgencyPerformance } from "../src/server/agency-setup/performance-read-access";
+
+const testRequire = createRequire(import.meta.url);
+const compiledModules = resolve(process.cwd(), "node_modules/next/dist/compiled");
+process.env.NODE_PATH = process.env.NODE_PATH ? `${compiledModules}${delimiter}${process.env.NODE_PATH}` : compiledModules;
+(testRequire("node:module") as { Module: { _initPaths(): void } }).Module._initPaths();
+
+test("retained Setup reads use bounded calendar context without retired scorecard data", async () => {
+  const { readAgencySetupPerformance } = await import("../src/server/agency-setup/performance-service");
+  const reads: string[] = [];
+  function collection(path: string): unknown {
+    return {
+      doc(id: string) { return { collection: (name: string) => collection(`${path}/${id}/${name}`) }; },
+      async get() {
+        reads.push(path);
+        if (/performanceTargets|performanceReports|activityRows/.test(path)) throw new Error("retired scorecard read");
+        return { docs: path.endsWith("performanceHolidays") ? [{ data: () => ({ date: "2026-12-25", name: "Christmas", active: true, version: 1 }) }] : [] };
+      },
+    };
+  }
+  const db = { collection } as unknown as Firestore;
+  const result = await readAgencySetupPerformance({ agencyId: "agency-a" }, db, new Date("2026-11-05T12:00:00Z"));
+  assert.deepEqual(result.calendar, { month: "2026-11", today: "2026-11-05" });
+  assert.equal(result.holidays[0]?.name, "Christmas");
+  assert.ok(result.positions.length >= 1);
+  assert.equal(reads.length, 4);
+  assert.equal(Object.hasOwn(result, "actuals"), false);
+  assert.equal(Object.hasOwn(result, "targets"), false);
+  assert.equal(Object.hasOwn(result, "reports"), false);
+});
 
 test("compatible legacy and current Admin templates expose the same standard agency capabilities", () => {
   const legacy = { role: "ADMIN", capabilities: LOCKED_ROLE_TEMPLATES.ADMIN.permissions
@@ -33,7 +65,8 @@ test("compatible legacy and current Admin templates expose the same standard age
       assert.equal(roleHasPermissions("ADMIN", [permission], invalidVersion), false, `${permission}: ${invalidVersion}`);
   }
   const missing = { ...legacy, capabilities: legacy.capabilities.filter((permission) => permission !== "VIEW_AGENCY_ITEM_TOTAL") };
-  for (const view of ["setup", "reporting", "report", "summary"] as const)
+  assert.equal(canReadAgencyPerformance(missing, "setup"), true);
+  for (const view of ["reporting", "report", "summary"] as const)
     assert.equal(canReadAgencyPerformance(missing, view), false, view);
   const rep = { role: "REP", capabilities: ["VIEW_HOME_REP_MODE", "VIEW_OWN_GOALS"] };
   assert.equal(canReadAgencyPerformance(rep, "summary"), true);

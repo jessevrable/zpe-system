@@ -20,7 +20,7 @@ export function validScenarioAssumption(value: unknown): value is ScenarioAssump
   const item = value as Record<string, unknown>;
   return Object.keys(item).every((key) => ["metric", "amount", "cadence", "windowMonths"].includes(key)) &&
     SCENARIO_METRICS.some((metric) => metric.field === item.metric) &&
-    typeof item.amount === "number" && Number.isFinite(item.amount) && item.amount >= 0 && item.amount <= 1_000_000 &&
+    typeof item.amount === "number" && Number.isFinite(item.amount) && item.amount >= 0 &&
     (item.cadence === "MONTHLY_TOTAL" || item.cadence === "PER_FULL_WORKDAY") &&
     SCENARIO_WINDOWS.includes(item.windowMonths as ScenarioWindow);
 }
@@ -42,9 +42,9 @@ const validRow = (row: ActivityOfficialRow, repId: string) =>
   });
 
 function missingDetail(row: ActivityOfficialRow, metric: ActivityNumericFieldKey) {
-  if (metric === "soldAllstatePremium" && row.values.soldAllstatePremium > 0)
+  if (metric === "soldAllstatePremium" && row.values.soldAllstateItems > 0)
     return !row.detailCompletion.soldAllstatePremiumProvided;
-  if (metric === "soldNonAllstatePremium" && row.values.soldNonAllstatePremium > 0)
+  if (metric === "soldNonAllstatePremium" && row.values.soldNonAllstateItems > 0)
     return !row.detailCompletion.soldNonAllstatePremiumProvided;
   if ((metric === "totalHouseholdsSold" || metric === "bundledHouseholds") &&
     row.values.totalHouseholdsSold >= 3) return !row.detailCompletion.householdDetailProvided;
@@ -102,6 +102,9 @@ export function calculatePrivateScenario(input: {
     ? Math.max(0, assumption.amount - actualDriver) : assumption.amount * futureCapacity.fullWorkdays;
   if (![historicalDriver, actualDriver, plannedDriver].every(Number.isFinite))
     return { kind: "protected" as const, reason: "OVERFLOW", window, coverage };
+  if (assumption.cadence === "MONTHLY_TOTAL" && plannedDriver > 0 && futureCapacity.fullWorkdays === 0)
+    return { kind: "protected" as const, reason: "ZERO_CAPACITY", window, coverage,
+      startingActualThroughYesterday: actualDriver, goalGap: plannedDriver };
   const outputs = SCENARIO_METRICS.map((metric) => {
     const actual = current.reduce((total, row) => total + row.values[metric.field], 0);
     if (!Number.isFinite(actual) || metric.field === driver && !Number.isFinite(actual + plannedDriver)) return {
@@ -125,6 +128,6 @@ export function calculatePrivateScenario(input: {
     return { metric: metric.field, kind: "computed" as const, actualThroughYesterday: actual,
       plannedFromToday: planned, monthEnd: actual + planned, historyDetailCoverage: detailCoverage };
   });
-  return { kind: "computed" as const, window, coverage, selectedMetric: driver,
+  return { kind: "computed" as const, window, coverage, historyRows: history.length, selectedMetric: driver,
     startingActualThroughYesterday: actualDriver, plannedFromBeginningOfToday: plannedDriver, outputs };
 }

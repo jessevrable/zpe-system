@@ -17,7 +17,7 @@ export function officialGoalRepChoices(users: readonly AgencySetupUser[]) {
   for (const user of users) if (user.repProfile?.id) counts.set(user.repProfile.id, (counts.get(user.repProfile.id) ?? 0) + 1);
   return users.filter((user) => {
     const rep = user.repProfile;
-    return (user.role === "REP" || user.role === "ADMIN" && user.repParticipation === true) &&
+    return (user.role === "REP" || (user.role === "ADMIN" || user.role === "MANAGER") && user.repParticipation === true) &&
       rep?.id && counts.get(rep.id) === 1 && !user.repSetupIssue && ["ACTIVE", "PENDING"].includes(rep.lifecycleStatus ?? "");
   }).map((user) => ({ id: user.repProfile!.id!, displayName: user.repProfile!.displayName || user.displayName }));
 }
@@ -68,7 +68,8 @@ export function GoalsAccessPanel() {
     setSelection({ personalKey, facet: next });
   }, [personalKey, refreshOwnGoal]);
   if (state.kind !== "authenticated") return <p role="status">Sign in to view Goals.</p>;
-  if (state.context.role !== "ADMIN") return state.context.role === "REP" ? <ProtectedPersonalAccess surfaceName="Goals"><GoalsPanel /></ProtectedPersonalAccess> :
+  if (state.context.role !== "ADMIN") return state.context.role === "REP" || state.context.role === "MANAGER" ?
+    <ProtectedPersonalAccess surfaceName="Goals"><GoalsPanel /></ProtectedPersonalAccess> :
     <p role="status">Your personal Goals context is unavailable.</p>;
   const showPersonal = selection.personalKey === personalKey && selection.facet === "personal" && personal.kind === "resolved";
   return <>

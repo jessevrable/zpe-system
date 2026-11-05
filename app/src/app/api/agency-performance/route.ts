@@ -66,8 +66,7 @@ export async function GET(request: NextRequest) {
         return response({ ok: false, reason: "ADMIN_ACCESS_REQUIRED" }, 403);
       const agencyId = access.context.user.agencyId;
       const setup = await readAgencySetupPerformance({ agencyId });
-      return response({ ok: true, ...setup, editorAccess: currentPerformanceEditorAccess(access.context),
-        actuals: setup.actuals });
+      return response({ ok: true, ...setup, editorAccess: currentPerformanceEditorAccess(access.context) });
     }
     if (view === "reporting") {
       if (access.context.role !== "ADMIN" || !canReadAgencyPerformance(access.context, view))

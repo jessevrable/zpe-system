@@ -67,7 +67,7 @@ export async function readPrivateScenario(scope: PrivateScenarioScope, selectedW
     { metric: "soldAllstateItems" as const, amount: 0, cadence: "MONTHLY_TOTAL" as const, windowMonths };
   const result = calculatePrivateScenario({ assumption: previewAssumption, today: scope.today,
     repId: scope.repId, rows, calendars });
-  return { version: data?.version ?? 0, savedAssumption: saved ?? null, selectedWindow: windowMonths,
+  return { version: data?.version ?? 0, today: scope.today, savedAssumption: saved ?? null, selectedWindow: windowMonths,
     window, enteredDates: count, result: saved && count >= 10 ? result :
       count >= 10 ? { kind: "ready" as const, window,
         coverage: "coverage" in result ? result.coverage : null } : result };

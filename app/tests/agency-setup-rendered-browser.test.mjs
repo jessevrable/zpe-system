@@ -123,7 +123,8 @@ window.__qa={requests:[],role:location.search.includes("role=rep")?"REP":"ADMIN"
   agencyNow:"2026-10-23T12:00:00Z",
   hasPersonalRep:location.search.includes("role=rep")||location.search.includes("personal=1"),fullHome:location.search.includes("fullHome=1"),
   legacyAdmin:location.search.includes("legacy=1"),serverEditRevoked:location.search.includes("denied=1"),postMode:"fail",
-  performance:{positions,assignments:{},repGoals:{},targets:{version:0,history:[]},holidays:[],reports:[],actuals}};
+  performance:{positions,assignments:{},repGoals:{},targets:{version:0,history:[]},holidays:[],reports:[],actuals,
+    calendar:{month,today:actuals.today}}};
 window.__qa.privateVersion=0;window.__qa.privateSaved=null;
 if(location.search.includes("read=1")){
   window.__qa.performance.assignments["rep-qa"]={version:1,history:[{effectiveMonth:"2026-09",value:"executive-account-manager"}]};
@@ -144,16 +145,22 @@ window.fetch=async(input,init={})=>{
       const command=JSON.parse(init.body);
       if(command.expectedVersion!==window.__qa.privateVersion) return json({ok:false,reason:"CONFLICT"},409);
       window.__qa.privateVersion++;window.__qa.privateSaved=command.action==="SAVE"?command.assumption:null;
+      if(window.__qa.privateFailAfterPost) window.__qa.privateReadFail=true;
       return json({ok:true,version:window.__qa.privateVersion,savedAssumption:window.__qa.privateSaved},200);
     }
+    if(window.__qa.privateReadFail) return json({ok:false,reason:"DATA_UNAVAILABLE"},503);
     const chosen=Number(new URL(String(input),location.origin).searchParams.get("window")||
       window.__qa.privateSaved?.windowMonths||1);
     const eligible=chosen===3;
     const coverage={historyFullWorkdays:65,historyEligibleDates:65,futureFullWorkdays:20,futureEligibleDates:20};
+    const today=String(window.__qa.agencyNow||"2026-10-23T12:00:00Z").slice(0,10);
+    const month=today.slice(0,7);
+    const monthStart=(count)=>new Date(Date.UTC(Number(month.slice(0,4)),Number(month.slice(5))-count-1,1)).toISOString().slice(0,10);
+    const windowEnd=new Date(Date.UTC(Number(month.slice(0,4)),Number(month.slice(5))-1,0)).toISOString().slice(0,10);
     return json({ok:true,version:window.__qa.privateVersion,savedAssumption:window.__qa.privateSaved,
-      selectedWindow:chosen,window:{start:chosen===3?"2026-07-01":"2026-09-01",end:"2026-09-30",monthCount:chosen},
+      today,selectedWindow:chosen,window:{start:monthStart(chosen),end:windowEnd,monthCount:chosen},
       enteredDates:eligible?12:4,result:eligible?(window.__qa.privateSaved?{
-        kind:"computed",startingActualThroughYesterday:3,plannedFromBeginningOfToday:37,
+        kind:"computed",startingActualThroughYesterday:3,plannedFromBeginningOfToday:37,historyRows:12,
         outputs:[{metric:"soldAllstateItems",kind:"computed",monthEnd:40,actualThroughYesterday:3}],coverage
       }:{kind:"ready",coverage}):{kind:"locked",coverage}},200);
   }
@@ -541,7 +548,7 @@ test("rendered Positions supports mobile Setup menu, persistent draft after fail
   await waitFor(evaluate, 'window.__qa.performance.positions[0].version===1', "position save");
   assert.equal(await evaluate('window.__qa.performance.positions[0].history.at(-1).effectiveMonth'), "2026-11");
   await setSelectorValue(evaluate, `${serviceForm} input[type=number]`, "61");
-  await evaluate('window.__qa.performance.actuals.today="2026-11-01";window.__qa.performance.actuals.month="2026-11";window.__qa.agencyNow="2026-11-01T12:00:00Z";window.dispatchEvent(new Event("qa:daychange"));true');
+  await evaluate('window.__qa.performance.actuals.today="2026-11-01";window.__qa.performance.actuals.month="2026-11";window.__qa.performance.calendar.today="2026-11-01";window.__qa.performance.calendar.month="2026-11";window.__qa.agencyNow="2026-11-01T12:00:00Z";window.dispatchEvent(new Event("qa:daychange"));true');
   await waitFor(evaluate, 'document.body.innerText.includes("agency date changed")', "stale position draft warning");
   assert.equal(await evaluate('document.querySelector("form[data-position-id=executive-service-manager] input[type=number]").value'), "61");
   assert.equal(await evaluate('document.querySelector("form[data-position-id=executive-service-manager] button[type=submit]").closest("fieldset").disabled'), true);
@@ -583,7 +590,7 @@ test.skip("prior-current-month position and target drafts require explicit rollo
   const positionForm = 'form[data-position-id=executive-service-manager]';
   await setSelectorValue(positions.evaluate, `${positionForm} select`, "2026-10");
   await setSelectorValue(positions.evaluate, `${positionForm} input[type=number]`, "55");
-  await positions.evaluate('window.__qa.performance.actuals.today="2026-11-01";window.__qa.performance.actuals.month="2026-11";window.__qa.agencyNow="2026-11-01T12:00:00Z";window.dispatchEvent(new Event("qa:daychange"));true');
+  await positions.evaluate('window.__qa.performance.actuals.today="2026-11-01";window.__qa.performance.actuals.month="2026-11";window.__qa.performance.calendar.today="2026-11-01";window.__qa.performance.calendar.month="2026-11";window.__qa.agencyNow="2026-11-01T12:00:00Z";window.dispatchEvent(new Event("qa:daychange"));true');
   await waitFor(positions.evaluate, 'document.body.innerText.includes("agency date changed")', "position rollover warning");
   await positions.evaluate('[...document.querySelectorAll("button")].find(x=>x.innerText==="Refresh saved Setup").click();true');
   await waitFor(positions.evaluate, 'document.body.innerText.includes("Saved information changed while this draft was open")', "position rollover review");
@@ -600,7 +607,7 @@ test.skip("prior-current-month position and target drafts require explicit rollo
     'document.body?.innerText.includes("Agency monthly targets")');
   await setSelectorValue(settings.evaluate, 'form select', "2026-10");
   await setSelectorValue(settings.evaluate, 'form input[type=number]', "490");
-  await settings.evaluate('window.__qa.performance.actuals.today="2026-11-01";window.__qa.performance.actuals.month="2026-11";window.__qa.agencyNow="2026-11-01T12:00:00Z";window.dispatchEvent(new Event("qa:daychange"));true');
+  await settings.evaluate('window.__qa.performance.actuals.today="2026-11-01";window.__qa.performance.actuals.month="2026-11";window.__qa.performance.calendar.today="2026-11-01";window.__qa.performance.calendar.month="2026-11";window.__qa.agencyNow="2026-11-01T12:00:00Z";window.dispatchEvent(new Event("qa:daychange"));true');
   await waitFor(settings.evaluate, 'document.body.innerText.includes("agency date changed")', "target rollover warning");
   await settings.evaluate('[...document.querySelectorAll("button")].find(x=>x.innerText==="Refresh saved Setup").click();true');
   await waitFor(settings.evaluate, 'document.body.innerText.includes("Saved information changed while this draft was open")', "target rollover review");
@@ -1094,7 +1101,7 @@ test("rendered People position and individual goal edits keep history and reset 
   assert.equal(await evaluate('window.__qa.performance.repGoals["rep-qa"].history[0].value.monthlyItems'), null);
   assert.equal(await evaluate('document.body.innerText.includes("Next month")&&document.body.innerText.includes("40")'), true);
   await waitFor(evaluate, '!document.querySelector("[data-performance-dirty=true]")', "confirmed reset clears this editor draft");
-  await evaluate('window.__qa.performance.actuals.today="2026-11-01";window.__qa.performance.actuals.month="2026-11";window.__qa.agencyNow="2026-11-01T12:00:00Z";window.dispatchEvent(new Event("qa:daychange"));true');
+  await evaluate('window.__qa.performance.actuals.today="2026-11-01";window.__qa.performance.actuals.month="2026-11";window.__qa.performance.calendar.today="2026-11-01";window.__qa.performance.calendar.month="2026-11";window.__qa.agencyNow="2026-11-01T12:00:00Z";window.dispatchEvent(new Event("qa:daychange"));true');
   await waitFor(evaluate, 'document.querySelector("section[aria-label=\\"Performance goals\\"] select")?.value==="2026-12"', "People goal editor advances month");
 });
 
@@ -1362,12 +1369,12 @@ test("People table and person dialog preserve saved eligibility, focus and unsav
   assert.equal(await evaluate('document.activeElement.id'), "selected-user-title");
   await evaluate('[...document.querySelectorAll("[role=tab]")].find(el=>el.textContent==="Goals").click();true');
   assert.equal(await evaluate('document.querySelector("[role=dialog]")?.innerText.includes("To set goals, please make this user a rep")'), true);
-  await evaluate('[...document.querySelectorAll("[role=tab]")].find(el=>el.textContent==="Access").click();true');
+  await evaluate('[...document.querySelectorAll("[role=tab]")].find(el=>el.textContent==="Profile").click();true');
   await evaluate('document.getElementById("setup-rep-participation").click();true');
   await evaluate('[...document.querySelectorAll("[role=tab]")].find(el=>el.textContent==="Goals").click();true');
   await waitFor(evaluate, 'document.getElementById("unsaved-user-title")!==null', "unsaved change guard");
   await evaluate('[...document.querySelectorAll("[aria-labelledby=unsaved-user-title] button")].find(el=>el.textContent==="Cancel").click();true');
-  assert.equal(await evaluate('document.querySelector("[role=tab][aria-selected=true]")?.textContent'), "Access");
+  assert.equal(await evaluate('document.querySelector("[role=tab][aria-selected=true]")?.textContent'), "Profile");
   await cdp("Emulation.setDeviceMetricsOverride", { width: 390, height: 740, deviceScaleFactor: 1, mobile: true });
   assert.equal(await evaluate('document.querySelector("[aria-labelledby=selected-user-title]").getBoundingClientRect().right<=document.documentElement.clientWidth'), true);
   await evaluate('[...document.querySelectorAll("[role=tab]")].find(el=>el.textContent==="Goals").click();true');
@@ -1428,4 +1435,52 @@ test("private Goals scenario stays locked for short history, saves one assumptio
   await evaluate('[...document.querySelectorAll(".private-planning-control button")].find(el=>el.textContent==="Reset").click();true');
   await waitFor(evaluate, 'window.__qa.privateSaved===null&&document.body.innerText.includes("Official goal baseline: 40 SAI")', "official baseline reset");
   assert.equal(await evaluate('document.body.innerText.includes("projected month end")'), false);
+});
+
+test("failed private history switch keeps the exact choice without showing stale coverage", browserTestOptions, async (t) => {
+  if (!browserPath || typeof WebSocket === "undefined") return t.skip("Requires local Edge/Chrome and Node WebSocket support.");
+  const { evaluate } = await launch(await getPerformanceFixture(), "/?view=private", t,
+    'document.body?.innerText.includes("Entered dates: 4 of 10 required")');
+  await evaluate('window.__qa.privateReadFail=true;true');
+  await setSelectorValue(evaluate, ".private-planning-control select", "3");
+  await waitFor(evaluate, 'document.body.innerText.includes("This history window is unavailable")', "failed exact history window");
+  assert.equal(await evaluate('document.querySelector(".private-planning-control select").value'), "3");
+  assert.equal(await evaluate('document.body.innerText.includes("2026-07-01 through 2026-09-30")'), true);
+  assert.equal(await evaluate('document.body.innerText.includes("Entered dates: 4 of 10 required")'), false);
+  assert.equal(await evaluate('document.querySelector(".private-planning-control fieldset")?.disabled'), true);
+  await evaluate('window.__qa.privateReadFail=false;[...document.querySelectorAll("button")].find(el=>el.textContent==="Retry window read").click();true');
+  await waitFor(evaluate, 'document.body.innerText.includes("Entered dates: 12 of 10 required")', "retried exact window");
+});
+
+test("private planner refreshes its authoritative date and results on agency-day rollover", browserTestOptions, async (t) => {
+  if (!browserPath || typeof WebSocket === "undefined") return t.skip("Requires local Edge/Chrome and Node WebSocket support.");
+  const { evaluate } = await launch(await getPerformanceFixture(), "/?view=private", t,
+    'document.body?.innerText.includes("Entered dates: 4 of 10 required")');
+  await setSelectorValue(evaluate, ".private-planning-control select", "3");
+  await waitFor(evaluate, 'document.body.innerText.includes("Entered dates: 12 of 10 required")', "eligible private window");
+  await evaluate('[...document.querySelectorAll(".private-planning-control button")].find(el=>el.textContent==="Save private assumption").click();true');
+  await waitFor(evaluate, 'document.body.innerText.includes("projected month end")', "initial private projection");
+  const before = await evaluate('window.__qa.requests.filter(item=>item.url?.startsWith("/api/private-goals")&&item.method==="GET").length');
+  await evaluate('window.__qa.privateReadFail=true;window.__qa.agencyNow="2026-10-24T12:00:00Z";window.dispatchEvent(new Event("qa:daychange"));true');
+  await waitFor(evaluate, 'document.body.innerText.includes("This history window is unavailable")', "rollover read failed closed");
+  assert.equal(await evaluate('document.body.innerText.includes("projected month end")'), false);
+  assert.equal(await evaluate('document.querySelector(".private-planning-control fieldset")?.disabled'), true);
+  assert.ok(await evaluate('window.__qa.requests.filter(item=>item.url?.startsWith("/api/private-goals")&&item.method==="GET").length') > before);
+  await evaluate('window.__qa.privateReadFail=false;[...document.querySelectorAll("button")].find(el=>el.textContent==="Retry window read").click();true');
+  await waitFor(evaluate, 'document.body.innerText.includes("projected month end")', "current-day projection restored");
+});
+
+test("confirmed private save with failed follow-up read stays saved and requires a fresh read", browserTestOptions, async (t) => {
+  if (!browserPath || typeof WebSocket === "undefined") return t.skip("Requires local Edge/Chrome and Node WebSocket support.");
+  const { evaluate } = await launch(await getPerformanceFixture(), "/?view=private", t,
+    'document.body?.innerText.includes("Entered dates: 4 of 10 required")');
+  await setSelectorValue(evaluate, ".private-planning-control select", "3");
+  await waitFor(evaluate, 'document.body.innerText.includes("Entered dates: 12 of 10 required")', "eligible private window");
+  await evaluate('window.__qa.privateFailAfterPost=true;[...document.querySelectorAll(".private-planning-control button")].find(el=>el.textContent==="Save private assumption").click();true');
+  await waitFor(evaluate, 'document.body.innerText.includes("Private assumption saved. Latest calculation unavailable")', "confirmed save and failed refresh");
+  assert.equal(await evaluate('window.__qa.privateVersion'), 1);
+  assert.equal(await evaluate('document.querySelector(".private-planning-control fieldset")?.disabled'), true);
+  assert.equal(await evaluate('document.body.innerText.includes("projected month end")'), false);
+  await evaluate('window.__qa.privateFailAfterPost=false;window.__qa.privateReadFail=false;[...document.querySelectorAll("button")].find(el=>el.textContent==="Retry window read").click();true');
+  await waitFor(evaluate, 'document.body.innerText.includes("projected month end")', "saved assumption refreshed");
 });

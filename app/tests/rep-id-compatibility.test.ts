@@ -26,7 +26,8 @@ const user: OperationalUser = {
   approvedEmail: "prepared-fixture@example.invalid", agencyId: "A3h7Ks1Vp5Zd9Qn2Bt6C", status: "ACTIVE",
   operationalStatus: "OPERATIONAL", role: "REP", accessSetting: "READY_FOR_FIRST_SIGN_IN", draft: false,
 };
-const rep: OperationalRep = { id: firstRepId, displayName: user.displayName, agencyId: user.agencyId, lifecycleStatus: "ACTIVE", operationalStatus: "OPERATIONAL" };
+const rep: OperationalRep = { id: firstRepId, displayName: user.displayName, agencyId: user.agencyId,
+  lifecycleStatus: "ACTIVE", operationalStatus: "OPERATIONAL", hireDate: "2026-01-01" };
 const mapping: OperationalUserRepMapping = { id: "M6c2Yv8Rq4Xs1Np5Da9K", userId: user.id, repId: rep.id, agencyId: user.agencyId, status: "ACTIVE", active: true, primary: true };
 function dependencies(currentUser = user, currentReps: OperationalRep[] = [rep], mappings: OperationalUserRepMapping[] = [mapping]) {
   const store: OperationalIdentityStore = {

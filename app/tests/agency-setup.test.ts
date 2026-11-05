@@ -492,7 +492,7 @@ test("fresh server-resolved capabilities fence performance draft restoration", (
     "MANAGE_PERFORMANCE_POSITIONS", "MANAGE_AGENCY_GOALS", "MANAGE_AGENCY_HOLIDAY_LIST",
     "SUBMIT_AGENCY_ALLSTATE_REPORT", "SUBMIT_AGENCY_VC_REPORT",
   ] });
-  assert.deepEqual(current, { positions: true, targets: true, holidays: true, reports: true });
+  assert.deepEqual(current, { positions: true, targets: false, holidays: true, reports: false });
   assert.equal(currentPerformanceEditorAccess({ role: "ADMIN", capabilities: [
     "SUBMIT_AGENCY_ALLSTATE_REPORT",
   ] }).reports, false);

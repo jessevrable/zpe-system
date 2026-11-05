@@ -174,22 +174,17 @@ export async function readAgencyReportingPerformance(scope: Scope, db = getFireb
     actuals,
   };
 }
-export async function readAgencySetupPerformance(scope: Scope, db = getFirebaseAdminFirestore()) {
+export async function readAgencySetupPerformance(scope: Scope, db = getFirebaseAdminFirestore(), now = new Date()) {
   const c = collections(db, scope.agencyId);
-  const month = agencyMonth();
-  const [positions, assignmentDocs, goalDocs, target, holidays, reportDocs, actuals] = await Promise.all([
-    readPositions(c), c.assignments.get(), c.repGoals.get(), readHistory<AgencyTargetValue>(c.targets, "baseline"),
-    c.holidays.get(), c.reports.where("periodMonth", "==", month).get(), readAgencyActuals(scope, db),
+  const [positions, assignmentDocs, goalDocs, holidays] = await Promise.all([
+    readPositions(c), c.assignments.get(), c.repGoals.get(), c.holidays.get(),
   ]);
   const assignments = Object.fromEntries(assignmentDocs.docs.map((doc) => [doc.id, doc.data()]));
   const repGoals = Object.fromEntries(goalDocs.docs.map((doc) => [doc.id, doc.data()]));
   return {
     positions, assignments, repGoals, launchMonth: goalsLaunchMonth(),
-    targets: target ?? { agencyId: scope.agencyId, version: 0, history: [] },
+    calendar: { month: agencyMonth(now), today: getAgencyCalendarDate(now) },
     holidays: holidays.docs.map((doc) => doc.data() as Holiday).filter((holiday) => holiday.active),
-    reports: reportDocs.docs.map((doc) => reportFromData(doc.id, doc.data(), scope.agencyId))
-      .sort((a, b) => b.coverageDate.localeCompare(a.coverageDate)),
-    actuals,
   };
 }
 export type PerformanceCommand =

@@ -21,13 +21,13 @@ import {GoalsAccessPanel} from "./src/august-mvp-shell/goals/goals-access-panel"
 import {PerformanceDraftProvider} from "./src/auth/performance-drafts";
 const caps=["VIEW_AGENCY_SETUP","VIEW_REP_PROFILE","VIEW_REP_OFFICIAL_GOALS","VIEW_AGENCY_GOALS","VIEW_AGENCY_ITEM_TOTAL","EDIT_OFFICIAL_REP_GOALS","ASSIGN_PERFORMANCE_POSITION_TO_REP"];
 const personal=location.search.includes("personal=1");
-const role=location.search.includes("role=rep")?"REP":"ADMIN";
+const role=location.search.includes("role=rep")?"REP":location.search.includes("role=manager")?"MANAGER":"ADMIN";
 const context={role,capabilities:caps,user:{agencyId:"agency-a",id:"admin-a"},...(role==="REP"?{rep:{id:"self-rep",displayName:"Self Rep"}}:personal?{personalRep:{rep:{id:"self-rep",displayName:"Self Rep"},capabilities:[],scope:"OWN_REP"},repParticipation:true}:{})};
 const user=(id,name,lifecycleStatus="ACTIVE",extra={})=>({id:"user-"+id,setupVersion:1,displayName:name,role:"REP",state:"ACTIVE",accessSetting:"READY_FOR_FIRST_SIGN_IN",approvedGoogleEmail:id+"@example.com",provider:{linked:true,status:"LINKED"},validationIssues:[],repProfile:{id,displayName:name,hireDate:"2026-01-01",lifecycleStatus},...extra});
 const daily=(calls)=>({calls,policyQuotes:5,soldPolicies:2,talkMinutes:180});
 window.__qa={state:{kind:"authenticated",context},requests:[],confirm:true,view:"goals",saveMode:"success",now:"2026-10-27T12:00:00Z",
- users:[user("rep-alpha","Alpha Rep"),user("rep-beta","Beta Rep"),user("rep-pending","Pending Rep","PENDING"),user("rep-inactive","Inactive Rep","INACTIVE"),user("rep-test","Test Rep","TEST"),user("rep-offline","Offline Rep","ACTIVE",{state:"INACTIVE",accessSetting:"INACTIVE"}),user("rep-duplicate","Duplicate One"),user("rep-duplicate","Duplicate Two"),user("rep-disabled-admin","Disabled participation","ACTIVE",{role:"ADMIN",repParticipation:false})],
- data:{positions:[{id:"account",name:"Account position",version:1,history:[{effectiveMonth:"2026-01",value:{monthlyItems:40,daily:daily(250)}}]}],assignments:{"rep-alpha":{version:1,history:[{effectiveMonth:"2026-01",value:"account"}]},"rep-beta":{version:1,history:[{effectiveMonth:"2026-01",value:"account"}]}},repGoals:{},targets:{version:0,history:[]},holidays:[],reports:[],editorAccess:{positions:true,targets:true,holidays:true,reports:true},actuals:{month:"2026-10",today:"2026-10-27",targets:{allstateItems:null,vcItems:null},allstate:{items:0},vc:{items:0}}}};
+ users:[user("rep-alpha","Alpha Rep"),user("rep-beta","Beta Rep"),user("rep-pending","Pending Rep","PENDING"),user("rep-inactive","Inactive Rep","INACTIVE"),user("rep-test","Test Rep","TEST"),user("rep-offline","Offline Rep","ACTIVE",{state:"INACTIVE",accessSetting:"INACTIVE"}),user("rep-duplicate","Duplicate One"),user("rep-duplicate","Duplicate Two"),user("rep-disabled-admin","Disabled participation","ACTIVE",{role:"ADMIN",repParticipation:false}),user("manager-rep","Participating Manager","ACTIVE",{role:"MANAGER",repParticipation:true})],
+ data:{positions:[{id:"account",name:"Account position",version:1,history:[{effectiveMonth:"2026-01",value:{monthlyItems:40,daily:daily(250)}}]}],assignments:{"rep-alpha":{version:1,history:[{effectiveMonth:"2026-01",value:"account"}]},"rep-beta":{version:1,history:[{effectiveMonth:"2026-01",value:"account"}]}},repGoals:{},targets:{version:0,history:[]},holidays:[],reports:[],editorAccess:{positions:true,targets:false,holidays:true,reports:false},calendar:{month:"2026-10",today:"2026-10-27"},actuals:{month:"2026-10",today:"2026-10-27",targets:{allstateItems:null,vcItems:null},allstate:{items:0},vc:{items:0}}}};
 window.confirm=()=>window.__qa.confirm;
 window.__qa.changeAuth=(change)=>{window.__qa.state={kind:"authenticated",context:{...window.__qa.state.context,...change}};window.dispatchEvent(new Event("qa:auth"));};
 window.__qa.navigate=(view)=>{window.__qa.view=view;window.dispatchEvent(new Event("qa:navigate"));};
@@ -129,7 +129,7 @@ const options = { timeout: 90000, skip: !browserPath || typeof WebSocket === "un
 test("non-Rep Admin sets current/next official monthly goals, zero, fallback and no daily override", options, async t => {
   const { evaluate } = await launch(t);
   const choices = await evaluate('[...document.querySelectorAll("section[aria-label=\\"Official goal management\\"] > label option")].map(x=>x.value)');
-  assert.deepEqual(choices, ["", "rep-alpha", "rep-beta", "rep-pending", "rep-offline"]);
+  assert.deepEqual(choices, ["", "rep-alpha", "rep-beta", "rep-pending", "rep-offline", "manager-rep"]);
   assert.equal(await evaluate('document.querySelector("[data-private-planner]")===null'), true);
   await selectRep(evaluate);
   assert.equal(await evaluate('document.querySelector("section[aria-label=\\"Performance goals\\"] > .actions select").value'), "2026-11");
@@ -205,11 +205,21 @@ test("tracked Admin management survives personal eligibility loss and Rep Goals 
   assert.deepEqual(await admin.evaluate('window.__errors'), []);
 });
 
+test("participating Manager opens only personal Goals and appears in Admin's official Rep choices", options, async t => {
+  const manager = await launch(t, "?role=manager&personal=1");
+  assert.equal(await manager.evaluate('document.querySelector("[data-private-planner]")!==null'), true);
+  assert.equal(await manager.evaluate('document.querySelector("section[aria-label^=Official]")===null'), true);
+  assert.deepEqual(await manager.evaluate('window.__qa.requests'), []);
+  const admin = await launch(t);
+  assert.equal(await admin.evaluate('[...document.querySelectorAll("section[aria-label^=Official] option")].some(x=>x.value==="manager-rep")'), true);
+  assert.deepEqual(await manager.evaluate('window.__errors'), []);
+});
+
 test("month rollover retains the effective-month draft and a failed refresh pauses writes", options, async t => {
   const { evaluate } = await launch(t);
   await selectRep(evaluate);
   await setInput(evaluate, '[data-person-goal] input[type="number"]', "77");
-  await evaluate('window.__qa.now="2026-11-02T12:00:00Z";window.__qa.data.actuals.month="2026-11";window.__qa.data.actuals.today="2026-11-02";window.dispatchEvent(new Event("qa:clock"));true');
+  await evaluate('window.__qa.now="2026-11-02T12:00:00Z";window.__qa.data.calendar.month="2026-11";window.__qa.data.calendar.today="2026-11-02";window.dispatchEvent(new Event("qa:clock"));true');
   await waitFor(evaluate, 'document.querySelector("section[aria-label=\\"Performance goals\\"] > .actions select")?.value==="2026-12"', "next-month default rolls forward");
   await setSelect(evaluate, 'section[aria-label="Performance goals"] > .actions select', "2026-11");
   assert.equal(await evaluate('document.querySelector("[data-person-goal] input[type=number]").value'), "77");

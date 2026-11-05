@@ -256,7 +256,7 @@ export function ReportEditor({ data, onSave, busy }: { data: ReportingPerformanc
 function HolidaysEditor({ data, onSave, busy }: { data: SetupPerformance; onSave: Save; busy: boolean }) {
   const initialForm = { date: "", name: "" };
   const fingerprint = data.holidays.map((item) => `${item.date}:${item.version}`).join("|");
-  const draft = usePerformanceDraft("settings", "holiday-entry", fingerprint, data.actuals.month, initialForm);
+  const draft = usePerformanceDraft("settings", "holiday-entry", fingerprint, data.calendar.month, initialForm);
   const { date, name } = draft.value;
   const existing = data.holidays.find((item) => item.date === date);
   return <section className={styles.card}>
@@ -289,7 +289,7 @@ function HolidaysEditor({ data, onSave, busy }: { data: SetupPerformance; onSave
   </section>;
 }
 function PositionReadOnly({ data }: { data: SetupPerformance }) {
-  const current = data.actuals.month;
+  const current = data.calendar.month;
   const following = nextMonth(current);
   return <div className={styles.stack}>
     {data.positions.map((position) => {
@@ -339,10 +339,10 @@ export function PerformanceSetupClient({ mode }: { mode: "positions" | "settings
   const lastAutomaticKeyRef = useRef<string | null>(null);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
-  const stale = data !== null && data.actuals.today !== agencyDay;
+  const stale = data !== null && data.calendar.today !== agencyDay;
   const acceptLoaded = useCallback((result: SetupPerformance) => {
     if (!result.editorAccess.positions) drafts.revoke("positions");
-    if (!result.editorAccess.targets || !result.editorAccess.holidays) drafts.revoke("settings");
+    if (!result.editorAccess.holidays) drafts.revoke("settings");
     if (!result.editorAccess.reports) drafts.revoke("reports");
     setSavedData(result); setLoadedIdentityKey(identityKey); setLoading(false); setRefreshRequired(false);
   }, [drafts, identityKey]);
@@ -364,7 +364,7 @@ export function PerformanceSetupClient({ mode }: { mode: "positions" | "settings
   useEffect(() => {
     if (state.kind !== "authenticated" || state.context.role !== "ADMIN") return;
     if (refreshRequired) return;
-    if (data && data.actuals.today === agencyDay) return;
+    if (data && data.calendar.today === agencyDay) return;
     if (data && document.querySelector('[data-performance-dirty="true"]')) return;
     const key = `${identityKey}:${agencyDay}`;
     if (lastAutomaticKeyRef.current === key) return;
@@ -445,10 +445,10 @@ export function PerformanceSetupClient({ mode }: { mode: "positions" | "settings
         </div> : mode === "positions" ? <div className={styles.stack}>
           <p>Initial positions: Executive Service Manager and Executive Account Manager. Both start at 40 monthly items.</p>
           <div className={styles.grid}>{data.positions.map((position) => <PositionEditor busy={busy || stale}
-            current={data.actuals.month} key={position.id + ":" + position.version + ":" + data.actuals.today} onSave={save} position={position} />)}</div>
-          <PositionEditor busy={busy || stale} current={data.actuals.month} key={"new:" + data.actuals.today} onSave={save} />
+            current={data.calendar.month} key={position.id + ":" + position.version + ":" + data.calendar.today} onSave={save} position={position} />)}</div>
+          <PositionEditor busy={busy || stale} current={data.calendar.month} key={"new:" + data.calendar.today} onSave={save} />
         </div> : <div className={styles.stack}>
-          <HolidaysEditor busy={busy || stale} data={data} key={"holidays:" + data.actuals.today + ":" + data.holidays.map((item) => `${item.date}:${item.version}`).join("|")} onSave={save} />
+          <HolidaysEditor busy={busy || stale} data={data} key={"holidays:" + data.calendar.today + ":" + data.holidays.map((item) => `${item.date}:${item.version}`).join("|")} onSave={save} />
         </div>}
     </div>
   </main>;

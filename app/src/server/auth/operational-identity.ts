@@ -206,8 +206,7 @@ export async function resolveOperationalIdentity({
   if (rep.lifecycleStatus !== "ACTIVE") {
     return fail("INACTIVE_REP");
   }
-  if ((user.role === "ADMIN" || user.role === "MANAGER") &&
-    (!rep.hireDate || !/^\d{4}-\d{2}-\d{2}$/.test(rep.hireDate))) return fail("MISSING_REP");
+  if (!rep.hireDate || !/^\d{4}-\d{2}-\d{2}$/.test(rep.hireDate)) return fail("MISSING_REP");
   if (user.hireDate && rep.hireDate && user.hireDate !== rep.hireDate) return fail("MISSING_REP");
 
   if (requiredCapabilities.some((capability) => !REP_CAPABILITIES.includes(capability))) {

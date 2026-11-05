@@ -29,7 +29,7 @@ function SavedGoalHistory({ data, repId }: { data: SetupPerformance; repId: stri
   </details>;
 }
 function ResolvedGoals({ data, repId }: { data: SetupPerformance; repId: string }) {
-  return <div className={styles.metricRow}>{[data.actuals.month, nextMonth(data.actuals.month)].map((month) => {
+  return <div className={styles.metricRow}>{[data.calendar.month, nextMonth(data.calendar.month)].map((month) => {
     const goal = resolveRepGoals(month, data.positions, data.assignments[repId], data.repGoals[repId], data.launchMonth);
     return <div className={styles.metric} key={month}><span>{formatAgencyMonth(month)}</span>
       <strong>{goal.monthlyItems == null ? "Not configured" : `${goal.monthlyItems} SAI`}</strong>
@@ -59,7 +59,7 @@ function PersonEditors({ repId, data, month, stale, onBusy, refresh }: {
   const [needsRefresh, setNeedsRefresh] = useState(false);
   const positionDirty = JSON.stringify(positionDraft.value) !== JSON.stringify(initialPosition);
   const goalDirty = JSON.stringify(goalDraft.value) !== JSON.stringify(initialGoal);
-  const expired = !editableMonth(month, data.actuals.month);
+  const expired = !editableMonth(month, data.calendar.month);
   const pending = positionDirty || goalDirty || Boolean(positionDraft.conflict || goalDraft.conflict);
   useEffect(() => {
     const discard = () => { positionDraft.discard(); goalDraft.discard(); };
@@ -156,7 +156,7 @@ export function PersonGoalsPanel({ repId }: { repId: string }) {
   const [reading, setReading] = useState(false);
   const [error, setError] = useState("");
   const data = loaded?.scope === scopeKey ? loaded.data : null;
-  const stale = data !== null && data.actuals.today !== agencyDay;
+  const stale = data !== null && data.calendar.today !== agencyDay;
   const refresh = useCallback(async (signal?: AbortSignal) => {
     const generation = ++requestGeneration.current;
     if (!signal?.aborted && currentScope.current === scopeKey) setReading(true);
@@ -185,17 +185,17 @@ export function PersonGoalsPanel({ repId }: { repId: string }) {
   const retry = () => { void refresh().catch(() => setError("Goals unavailable. Try again.")); };
   if (error && !data) return <section className={styles.card}><p className={styles.error} role="alert">{error}</p><button className={styles.button} onClick={retry} type="button">Try again</button></section>;
   if (!data) return <p role="status">Loading position and goal settings.</p>;
-  const month = selectedMonth || nextMonth(data.actuals.month);
+  const month = selectedMonth || nextMonth(data.calendar.month);
   return <section className={styles.card} aria-label="Performance goals">
     <h3>Position &amp; individual goals</h3><ResolvedGoals data={data} repId={repId} />
     {error ? <p className={styles.error} role="alert">{error}</p> : null}
     <div className={styles.actions}><label className={styles.field}>Apply change<select disabled={busy || reading} onChange={(event) => { if (requestPerformanceDeparture()) setSelectedMonth(event.target.value); }} value={month}>
-      {!editableMonth(month, data.actuals.month) ? <option disabled value={month}>Earlier draft ({formatAgencyMonth(month)})</option> : null}
-      <option value={nextMonth(data.actuals.month)}>Next month ({formatAgencyMonth(nextMonth(data.actuals.month))})</option><option value={data.actuals.month}>Current month ({formatAgencyMonth(data.actuals.month)})</option>
+      {!editableMonth(month, data.calendar.month) ? <option disabled value={month}>Earlier draft ({formatAgencyMonth(month)})</option> : null}
+      <option value={nextMonth(data.calendar.month)}>Next month ({formatAgencyMonth(nextMonth(data.calendar.month))})</option><option value={data.calendar.month}>Current month ({formatAgencyMonth(data.calendar.month)})</option>
     </select></label><button disabled={busy || reading} onClick={retry} type="button">Refresh goals</button></div>
     {stale ? <p className={styles.notice} role="status">The agency date changed. Your draft stays in this tab; refresh goals before saving.</p> : null}
     <p>Current-month changes apply to the whole month. No proration.</p>
-    {canEdit ? <PersonEditors data={data} key={`${scopeKey}:${month}:${data.actuals.month}:${data.assignments[repId]?.version ?? 0}:${data.repGoals[repId]?.version ?? 0}:${data.positions.map((position) => position.version).join(",")}`}
+    {canEdit ? <PersonEditors data={data} key={`${scopeKey}:${month}:${data.calendar.month}:${data.assignments[repId]?.version ?? 0}:${data.repGoals[repId]?.version ?? 0}:${data.positions.map((position) => position.version).join(",")}`}
       month={month} onBusy={setBusy} refresh={refresh} repId={repId} stale={stale || Boolean(error) || reading} /> : <p>This Admin account can view saved goals, but goal editing is unavailable.</p>}
     <SavedGoalHistory data={data} repId={repId} />
     <p><Link href="/agency-setup/positions" onClick={(event) => { if (!requestPerformanceDeparture()) event.preventDefault(); }}>Edit position defaults</Link></p>

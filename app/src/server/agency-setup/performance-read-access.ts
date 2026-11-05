@@ -6,8 +6,7 @@ type ReadContext = {
 };
 
 const ADMIN_READS: Readonly<Record<PerformanceReadView, readonly string[]>> = {
-  setup: ["VIEW_AGENCY_SETUP", "VIEW_REP_PROFILE", "VIEW_REP_OFFICIAL_GOALS",
-    "VIEW_AGENCY_GOALS", "VIEW_AGENCY_ITEM_TOTAL"],
+  setup: ["VIEW_AGENCY_SETUP", "VIEW_REP_PROFILE", "VIEW_REP_OFFICIAL_GOALS"],
   reporting: ["VIEW_AGENCY_SETUP", "VIEW_AGENCY_GOALS", "VIEW_AGENCY_ITEM_TOTAL"],
   report: ["VIEW_AGENCY_SETUP", "VIEW_AGENCY_ITEM_TOTAL"],
   summary: ["VIEW_AGENCY_GOALS", "VIEW_AGENCY_ITEM_TOTAL"],
@@ -28,8 +27,8 @@ export function currentPerformanceEditorAccess(context: ReadContext) {
     context.capabilities.includes(permission);
   return {
     positions: allowed("MANAGE_PERFORMANCE_POSITIONS"),
-    targets: allowed("MANAGE_AGENCY_GOALS"),
+    targets: false,
     holidays: allowed("MANAGE_AGENCY_HOLIDAY_LIST"),
-    reports: allowed("SUBMIT_AGENCY_ALLSTATE_REPORT") && allowed("SUBMIT_AGENCY_VC_REPORT"),
+    reports: false,
   };
 }

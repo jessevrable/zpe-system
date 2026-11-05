@@ -32,6 +32,8 @@ test("private scenario uses exact prior complete month and locks below ten disti
   assert.equal(result.kind, "locked");
   if (result.kind === "locked") assert.equal(result.coverage.enteredDates, 9);
   assert.equal(validScenarioAssumption({ ...assumption, metric: "PYRAMID_HIT_REFERENCE" }), false);
+  assert.equal(validScenarioAssumption({ ...assumption, amount: 1_000_001 }), true);
+  assert.equal(validScenarioAssumption({ ...assumption, amount: Number.POSITIVE_INFINITY }), false);
 });
 
 test("private scenario excludes today's saved Activity and uses today as future capacity", () => {
@@ -63,4 +65,43 @@ test("invalid historical pairs remain protected without blocking the selected me
   const other = result.outputs.find((item) => item.metric === "soldAllstateItems");
   assert.equal(other?.kind, "protected");
   if (other?.kind === "protected") assert.equal(other.reason, "ZERO_DENOMINATOR");
+});
+
+test("sold items with blank premium protect premium projections instead of treating missing detail as zero", () => {
+  const complete = tenDates.map((item) => row(item.date, { soldAllstateItems: 1, soldAllstatePremium: 100 }));
+  const missing = { ...row("2026-10-01", { soldAllstateItems: 1 }),
+    detailCompletion: { ...complete[0].detailCompletion, soldAllstatePremiumProvided: false } };
+  const historical = calculatePrivateScenario({ assumption, today: "2026-11-05", repId: "own-rep",
+    rows: [missing, ...complete.slice(1)], calendars: [calendar("2026-10"), calendar("2026-11")] });
+  assert.equal(historical.kind, "computed");
+  if (historical.kind !== "computed") return;
+  assert.equal(historical.outputs.find((item) => item.metric === "soldAllstateItems")?.kind, "computed");
+  const historicalPremium = historical.outputs.find((item) => item.metric === "soldAllstatePremium");
+  assert.equal(historicalPremium?.kind, "protected");
+  if (historicalPremium?.kind === "protected") assert.equal(historicalPremium.reason, "MISSING_DETAIL");
+  const current = calculatePrivateScenario({ assumption, today: "2026-11-05", repId: "own-rep",
+    rows: [...complete, { ...row("2026-11-04", { soldAllstateItems: 2 }),
+      detailCompletion: { ...complete[0].detailCompletion, soldAllstatePremiumProvided: false } }],
+    calendars: [calendar("2026-10"), calendar("2026-11")] });
+  assert.equal(current.kind, "computed");
+  if (current.kind === "computed") {
+    const currentPremium = current.outputs.find((item) => item.metric === "soldAllstatePremium");
+    assert.equal(currentPremium?.kind, "protected");
+    if (currentPremium?.kind === "protected") assert.equal(currentPremium.reason, "MISSING_CURRENT_DETAIL");
+  }
+});
+
+test("monthly goal gap stays protected when no eligible capacity remains", () => {
+  const november = calendar("2026-11");
+  november.availability.push({ dateKey: "2026-11-30", workingHours: 0, standardHours: 8, version: 1 });
+  const result = calculatePrivateScenario({ assumption, today: "2026-11-30", repId: "own-rep",
+    rows: tenDates, calendars: [calendar("2026-10"), november] });
+  assert.equal(result.kind, "protected");
+  if (result.kind === "protected") {
+    assert.equal(result.reason, "ZERO_CAPACITY");
+    if ("goalGap" in result) {
+      assert.equal(result.startingActualThroughYesterday, 0);
+      assert.equal(result.goalGap, 40);
+    }
+  }
 });
