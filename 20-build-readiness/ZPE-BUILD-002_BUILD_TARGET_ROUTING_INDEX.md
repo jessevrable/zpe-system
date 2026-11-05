@@ -1449,10 +1449,11 @@ REQUIRED_SOURCE_READS:
 - 10-domains/identity/ZPE-IDENTITY-001_USER_AND_REP_MAPPING_BOUNDARY_CONTRACT.md
 - 10-domains/goals/ZPE-GOALS-001_GOALS_AND_TARGETS_BOUNDARY_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-090_PEOPLE_PROFILE_AND_MANAGER_REP_SCOPED_SOURCE_CANDIDATE.md as scoped source after its approved merge
-- 20-build-readiness/ZPE-BUILD-091_PEOPLE_DIALOG_SAVE_AND_POSITION_TIMING_AMENDMENT.md as a DRAFT People popup Save and person Position timing review candidate only; existing owners remain controlling until separate source promotion and reviewed adoption merge.
+- 20-build-readiness/ZPE-BUILD-091_PEOPLE_DIALOG_SAVE_AND_POSITION_TIMING_AMENDMENT.md as the scoped ACTIVE People dialog Save and person Position timing amendment after its approved reviewed adoption merge; current main remains controlling before that merge.
 - 20-build-readiness/ZPE-BUILD-089_GOALS_WHAT_IF_AND_AGENCY_SCORECARD_RETIREMENT_SOURCE_CANDIDATE.md as scoped owner of the shared private-planning and fixed daily-goal cutoff handoff after its approved merge
 OUTPUT_LIMIT: The provisional adoption branch permits source review only. After separately approved source merge and refreshed bounded runtime authority, implementation may prepare the combined People and Goals app change with synthetic validation. This route does not approve production migration, live account/data writes, publication, runtime merge or deployment.
 IMPLEMENTATION_EXECUTION_BLOCKERS:
+- B091 must be reviewed and merged through its approved adoption before implementing the scoped popup-save and person Position-timing correction.
 - Human adoption and merge of the reviewed B090 source and required routes must precede any separately invoked People runtime slice.
 - Human adoption and merge of the coordinated B089 private-planning and frozen daily-goal cutoff handoff must precede the combined runtime slice; bind the same concrete current-at-launch agency month in People and Goals before runtime activation.
 - Recheck current main, exact role/identity source, hire-date compatibility design and synthetic validation before a runtime proposal.
@@ -1497,7 +1498,6 @@ IMPLEMENTATION_EXECUTION_BLOCKERS:
 - Coordinate shared Goals resolution with concurrent People source work; bind one concrete current-at-launch agency month for both before any separately authorized runtime activation.
 - Human-review and merge the exact coordinated B089/B090 source revisions through the normal source process before the combined bounded runtime slice.
 - Refresh current main and verify actual source and implementation contracts before any separately authorized runtime work.
-
 
 ---
 SECTION_ID: BUILD_TARGET_REQUIRED_READING_RULES

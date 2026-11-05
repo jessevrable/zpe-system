@@ -840,7 +840,7 @@ READ_CONTROLLING_SOURCE:
 - 20-build-readiness/ZPE-BUILD-090_PEOPLE_PROFILE_AND_MANAGER_REP_SCOPED_SOURCE_CANDIDATE.md as scoped People/Manager source after its adoption merge
 - 20-build-readiness/ZPE-BUILD-089_GOALS_WHAT_IF_AND_AGENCY_SCORECARD_RETIREMENT_SOURCE_CANDIDATE.md as scoped owner of per-user own-Rep planner privacy and persistence after its adoption merge, separate from B090's conditional Manager admission
 READ_VERIFY_WITH:
-- 20-build-readiness/ZPE-BUILD-091_PEOPLE_DIALOG_SAVE_AND_POSITION_TIMING_AMENDMENT.md as a DRAFT People popup Save and person Position timing review candidate only; existing owners remain controlling until separate source promotion and reviewed adoption merge.
+- 20-build-readiness/ZPE-BUILD-091_PEOPLE_DIALOG_SAVE_AND_POSITION_TIMING_AMENDMENT.md as the scoped ACTIVE People dialog Save and person Position timing amendment after its approved reviewed adoption merge; current main remains controlling before that merge.
 - 10-domains/identity/ZPE-IDENTITY-001_USER_AND_REP_MAPPING_BOUNDARY_CONTRACT.md
 ANSWER_LIMIT: After the separately approved adoption merge, B090 controls exactly seven conditional OWN_REP capabilities for a participating Manager and ADMIN-only protected People edits, with no team or agency authority. B089 controls private saved-planning scope; B083 still controls unrelated Admin participation and last-effective-Admin protections. This provisional branch changes no current permission check or Manager workspace. Runtime authority remains separate.
 
@@ -888,7 +888,6 @@ READ_VERIFY_WITH:
 - 10-domains/activity/ZPE-ACTIVITY-005_ACTIVITY_AUDIT_AND_TRACE_BOUNDARY_CONTRACT.md
 - 20-build-readiness/ZPE-BUILD-085_ACTIVITY_ENTRY_SEMANTICS_AND_AUTOSAVE_AMENDMENT.md
 ANSWER_LIMIT: Revised B086's same-agency ADMIN selected-rep read, existing-row amendment and expected-absent nonfuture day create are separate server-authorized boundaries once source is adopted and implementation is approved. An otherwise eligible ADMIN create has no extra historical cutoff; future dates remain blocked. B073's own-Rep personal path remains self-only. A role title, selector or visible row does not grant authority, and source status does not activate live permissions or authorize merge or deployment.
-
 
 ---
 SECTION_ID: AUTHORITY_VERIFICATION_RULES

@@ -1378,8 +1378,8 @@ READ_NEXT:
 - 20-build-readiness/ZPE-BUILD-090_PEOPLE_PROFILE_AND_MANAGER_REP_SCOPED_SOURCE_CANDIDATE.md as scoped People source after its adoption merge
 DESCRIPTION: B090 controls presentation, person-date and optional Manager own-Rep changes across its declared owner boundaries after separately approved adoption merge. It consumes B089's one frozen daily-goal cutoff and private-planning scope without creating duplicate goal resolution or persistence authority. This provisional branch grants no runtime or live-data authority.
 
-DRAFT_CANDIDATE_REFERENCE: 20-build-readiness/ZPE-BUILD-091_PEOPLE_DIALOG_SAVE_AND_POSITION_TIMING_AMENDMENT.md
-DRAFT_CANDIDATE_LIMIT: B091 proposes one atomic person-dialog Save, free draft-preserving tab switches and current-month person Position assignment. Read B077/B084/B087/B089/B090 and unchanged authorization, identity and Goals owners first. B091 remains DRAFT; it changes no current truth or runtime authority before separate promotion and reviewed adoption merge.
+SCOPED_AMENDMENT_REFERENCE: 20-build-readiness/ZPE-BUILD-091_PEOPLE_DIALOG_SAVE_AND_POSITION_TIMING_AMENDMENT.md
+SCOPED_AMENDMENT_LIMIT: After its approved reviewed adoption merge B091 controls only atomic person-dialog Save, free draft-preserving tab switches and current-month person Position assignment. Read B077/B084/B087/B089/B090 and unchanged authorization, identity and Goals owners first. This provisional branch changes no current main truth before merge and grants no runtime merge, deployment or live-data authority.
 
 ---
 SECTION_ID: PENDING_APP_ROUTING_MATRIX

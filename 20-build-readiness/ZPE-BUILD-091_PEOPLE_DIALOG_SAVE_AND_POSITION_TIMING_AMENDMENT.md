@@ -1,11 +1,11 @@
 DOC_ID: ZPE-BUILD-091
 DOC_TITLE: People Dialog Save and Position Timing Amendment
 DOC_TYPE: CHANGE
-STATUS: DRAFT
-VERSION: 0.1
+STATUS: ACTIVE
+VERSION: 1.0
 CREATED_DATE: 2026-11-05
 LAST_UPDATED: 2026-11-05
-LAST_APPROVED: NONE
+LAST_APPROVED: 2026-11-05
 OWNER: Zimmerman Performance Engine
 
 PRIMARY_SCOPE:
@@ -80,9 +80,12 @@ MIGRATION_REQUIRED: Preserve existing identities, dated histories, future entrie
 VALIDATION_REQUIRED: Source grammar, affected routing, vocabulary, complexity and governance evidence; independent exact-head source review; then authorized synthetic transaction, connected-page and rendered-browser validation described in B091_CONNECTED_VALIDATION.
 ACCEPTANCE_CRITERIA: B091_CONNECTED_VALIDATION.ACCEPTANCE_CHECK.
 INTEGRATION_TARGET: The exact AMENDS sections above. B089 and GOALS-001 remain the owners of daily cutoff, resolution and private planning. Existing authorization, identity, lifecycle, deletion proof and competition capture rules remain controlling.
-EXPIRATION_CONDITION: DRAFT candidate only until an explicit source-promotion decision and separately authorized reviewed adoption merge. After adoption, the scoped amendment applies until integrated or superseded; relevant owner-source drift requires renewed review.
+EXPIRATION_CONDITION: Provisional ACTIVE amendment on this approved adoption branch; current main remains controlling until the separately approved reviewed adoption merge. After that merge, this scoped amendment applies until integrated or superseded; relevant owner-source drift requires renewed review.
 
 PREPARATION_RECORD: Jesse's verified parent task on 2026-11-05 requested correction of the deployed People popup and connected behavior, including one popup-wide Save and current-month Position changes. It authorizes preparing this candidate, presentation corrections and validation, not source promotion, merge, deployment or live data writes. The skeleton was reviewed independently before full creation. Local validation and candidate status do not change main's current truth.
+
+SOURCE_ADOPTION_DECISION: On 2026-11-05 Jesse explicitly approved promoting and normally merging B091 as the controlling design in verified parent task 01a1a9ce-6623-737d-b35b-8bc9de1a1006. This approves the provisional ACTIVE metadata, necessary owner and discovery routes, reviewed PR update and normal adoption merge without bypass. Main remains current truth until that merge.
+IMPLEMENTATION_HANDOFF: After the approved source merge, refresh this exact source and continue the already authorized People and Goals correction, including atomic popup Save and current-month person Position assignment. Source adoption does not approve runtime publication, runtime merge, deployment or live customer data writes.
 
 ---
 
@@ -156,10 +159,10 @@ SECTION_SCOPE:
 - PEOPLE_DIALOG_AMENDMENT_BOUNDARY
 
 RULE_TYPE: INVARIANT
-RULE_ID: B091_DRAFT_REQUIRES_ADOPTION_BEFORE_CONFLICTING_RUNTIME
+RULE_ID: B091_ADOPTION_PRECEDES_CONFLICTING_RUNTIME
 APPLIES_TO:
 - PEOPLE_DIALOG_DRAFT_AND_SAVE
 - PERSON_POSITION_ASSIGNMENT_TIMING
-STATEMENT: This DRAFT is a review candidate and does not replace ACTIVE source. Separately approved source promotion and reviewed adoption merge must precede conflicting runtime implementation; refresh the already authorized implementation against the adopted source. Presentation fixes and independent validation that conform to current source may continue.
+STATEMENT: This branch's provisional ACTIVE status does not replace current main truth before its approved reviewed adoption merge. After that merge B091 controls only its declared amendment scope. Refresh the already authorized implementation against merged source before conflicting runtime work; presentation fixes and validation conforming to current source may continue.
 RATIONALE: Requested workflow corrections must remain traceable without silently changing current source or treating tests as approval.
 ENFORCEMENT: Keep source adoption, runtime review, merge and deployment decisions separate. No live account, access, customer data, IAM, unrelated feature or repository audit is authorized by this candidate.
