@@ -595,6 +595,9 @@ MINIMUM_REQUIRED_READING:
 RESPONSE_RULE:
 Vocabulary clarifies meaning; owning behavior docs control behavior.
 
+SCOPED_AMENDMENT_REFERENCE: 20-build-readiness/ZPE-BUILD-092_HOME_COMPLETED_WORKDAY_PROJECTION_AMENDMENT.md
+SCOPED_AMENDMENT_LIMIT: After its approved reviewed adoption merge, B092 controls only Home personal Projected Finish using matching Activity/capacity dates through yesterday before the owner-confirmed 17:00 America/Chicago cutoff and through today at or after it, with floor-only whole-item display. Read B053, B087, B060, TIME-001 and COMP-002 first. Stats and all unlisted consumers retain current semantics. Current main controls before merge; source adoption grants no runtime merge, deployment or live-data authority.
+
 ---
 SECTION_ID: ROUTING_ESCALATION_RULES
 SECTION_TYPE: CONTRACT

@@ -1381,6 +1381,9 @@ DESCRIPTION: B090 controls presentation, person-date and optional Manager own-Re
 SCOPED_AMENDMENT_REFERENCE: 20-build-readiness/ZPE-BUILD-091_PEOPLE_DIALOG_SAVE_AND_POSITION_TIMING_AMENDMENT.md
 SCOPED_AMENDMENT_LIMIT: After its approved reviewed adoption merge B091 controls only atomic person-dialog Save, free draft-preserving tab switches and current-month person Position assignment. Read B077/B084/B087/B089/B090 and unchanged authorization, identity and Goals owners first. This provisional branch changes no current main truth before merge and grants no runtime merge, deployment or live-data authority.
 
+SCOPED_AMENDMENT_REFERENCE: 20-build-readiness/ZPE-BUILD-092_HOME_COMPLETED_WORKDAY_PROJECTION_AMENDMENT.md
+SCOPED_AMENDMENT_LIMIT: After its approved reviewed adoption merge, B092 controls only Home personal Projected Finish using matching Activity/capacity dates through yesterday before the owner-confirmed 17:00 America/Chicago cutoff and through today at or after it, with floor-only whole-item display. Read B053, B087, B060, TIME-001 and COMP-002 first. Stats and all unlisted consumers retain current semantics. Current main controls before merge; source adoption grants no runtime merge, deployment or live-data authority.
+
 ---
 SECTION_ID: PENDING_APP_ROUTING_MATRIX
 SECTION_TYPE: REFERENCE
