@@ -1,4 +1,4 @@
-import { buildPersonalProgressModel } from "../../src/august-mvp-shell/stats/personal-progress";
+import { buildHomeProgressModel as buildPersonalProgressModel } from "../../src/august-mvp-shell/activity/home-projection";
 import { PRODUCTION_ACTIVITY_TRUTH_SLICE_BOUNDARY, type ActivityOfficialRow } from "../../src/august-mvp-shell/activity/types";
 import type { RepId, UserId } from "../../src/august-mvp-shell/mvp-setup/types";
 
