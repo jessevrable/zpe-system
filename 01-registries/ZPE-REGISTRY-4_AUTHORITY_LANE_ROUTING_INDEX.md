@@ -892,6 +892,9 @@ ANSWER_LIMIT: Revised B086's same-agency ADMIN selected-rep read, existing-row a
 SCOPED_AMENDMENT_REFERENCE: 20-build-readiness/ZPE-BUILD-092_HOME_COMPLETED_WORKDAY_PROJECTION_AMENDMENT.md
 SCOPED_AMENDMENT_LIMIT: After its approved reviewed adoption merge, B092 controls only Home personal Projected Finish using matching Activity/capacity dates through yesterday before the owner-confirmed 17:00 America/Chicago cutoff and through today at or after it, with floor-only whole-item display. Read B053, B087, B060, TIME-001 and COMP-002 first. Stats and all unlisted consumers retain current semantics. Current main controls before merge; source adoption grants no runtime merge, deployment or live-data authority.
 
+SCOPED_AMENDMENT_REFERENCE: 20-build-readiness/ZPE-BUILD-093_HOME_REDESIGN_AND_ADMIN_OPERATING_OVERVIEW_AMENDMENT.md
+SCOPED_AMENDMENT_LIMIT: After reviewed adoption merge, B093 controls Admin Home default and selected-Rep view only under existing same-agency authorization and private-planning exclusion. Read B053/B055/B063/B064, B089/B092, AUTH-004 and B086. It grants no new role, permission, write scope, runtime merge or deployment.
+
 ---
 SECTION_ID: AUTHORITY_VERIFICATION_RULES
 SECTION_TYPE: CONTRACT
