@@ -1,11 +1,11 @@
 DOC_ID: ZPE-BUILD-092
 DOC_TITLE: Home Completed Workday Projection Amendment
 DOC_TYPE: CHANGE
-STATUS: DRAFT
-VERSION: 0.1
+STATUS: ACTIVE
+VERSION: 1.0
 CREATED_DATE: 2026-11-06
 LAST_UPDATED: 2026-11-06
-LAST_APPROVED: NONE
+LAST_APPROVED: 2026-11-06
 OWNER: Zimmerman Performance Engine
 
 PRIMARY_SCOPE:
@@ -70,16 +70,18 @@ AMENDS:
 - ZPE-BUILD-087.B087_GOAL_AND_POSITION_AMENDMENT.PROPOSED_AVAILABILITY_CONSUMERS
 - ZPE-BUILD-087.B087_REVIEW_AND_IMPLEMENTATION_GATE.FOLLOWUP_SYNTHETIC_ACCEPTANCE
 SUPERSEDES: Only Home's requirement to share Stats' inclusive-through-today projection window and retain its existing projected-item output formatting. No whole-document supersession.
-CONFLICTS_WITH: ACTIVE B087 requires the same today-inclusive Home/Stats projection cutoff and existing output formatting. This DRAFT proposes a Home-only completed-day cutoff and whole-item display after separate adoption.
+CONFLICTS_WITH: Unamended B087 requires the same today-inclusive Home/Stats projection cutoff and existing output formatting. After its approved reviewed adoption merge, this amendment replaces only those Home requirements with the defined completed-day cutoff and whole-item display.
 OVERRIDE_TYPE: SCOPED_REPLACEMENT_AFTER_SEPARATELY_APPROVED_ADOPTION_MERGE.
 MIGRATION_REQUIRED: None. Preserve all saved Activity, dated goals, holidays, working-date selections, availability, histories and audits; no source adoption or deployment writes those records.
 VALIDATION_REQUIRED: Source validation, conflict/route review, independent exact-head review and the connected synthetic acceptance below.
 ACCEPTANCE_CRITERIA: Home produces the aligned cutoff and display in the named examples; Stats and all unlisted consumers retain current behavior; no failed read or zero capacity fabricates a forecast.
 INTEGRATION_TARGET: B087's named projection/availability and acceptance clauses, with B053 remaining the Home display consumer and TIME-001 retaining agency calendar ownership.
-EXPIRATION_CONDITION: Integrate this exact adopted scope into the accepting owning source under ZPE-002; until then this document controls only its adopted scope. DRAFT status grants no control.
+EXPIRATION_CONDITION: Provisional ACTIVE metadata on this approved adoption branch does not replace current main before reviewed merge. After that merge this exact scoped amendment controls until integrated or superseded under ZPE-002; unrelated source remains unchanged.
 
 OWNER_DIRECTION:
-The verified parent task 01a1a9ce-6623-737d-b35b-8bc9de1a1006 conveyed Jesse's direction on 2026-11-06: the current workday must not count as completed in the morning; include today toward the end of the day as a preview; display projected items rounded down and indicate that unobtrusively. The parent subsequently clarified that 5:00 p.m. Central was proposed, not conclusively confirmed; the affirmative response may have referred to rounding. The example is 5 items over 4 completed workdays in a 19-workday month: 23.75 displays as 23. The parent authorizes preparing the necessary source prerequisite and implementation/testing, but source adoption, runtime merge and deployment remain separate decisions.
+The verified parent task 01a1a9ce-6623-737d-b35b-8bc9de1a1006 conveyed Jesse's direction on 2026-11-06: the current workday must not count as completed in the morning; include today toward the end of the day as a preview; display projected items rounded down and indicate that unobtrusively. The parent initially clarified that 5:00 p.m. Central was only proposed. Jesse subsequently explicitly confirmed the time: "5p is good, perfect really. I approve the design change". The example is 5 items over 4 completed workdays in a 19-workday month: 23.75 displays as 23. The trusted parent now directs the required source adoption and already requested implementation/testing under repository rules. This approved source promotion and normal adoption path does not authorize runtime merge or deployment.
+
+SOURCE_ADOPTION_DECISION: Jesse confirmed 17:00 America/Chicago and approved adopting this design through verified parent task 01a1a9ce-6623-737d-b35b-8bc9de1a1006 on 2026-11-06. Prepare ACTIVE source and its owner/discovery pointers, validate and review the exact head, and use the normal source-adoption merge without bypass. Main remains controlling before that merge; afterward resume the already authorized runtime correction. No runtime merge, deployment or live-data mutation follows from source approval.
 
 ---
 SECTION_ID: B092_HOME_PROJECTION_WINDOW
@@ -89,7 +91,7 @@ SECTION_SCOPE:
 - HOME_COMPLETED_WORKDAY_CUTOFF
 
 HOME_CUTOFF:
-The proposed default cutoff is 17:00 America/Chicago; it is an assumption for review, not a confirmed owner decision. Confirm this time or substitute the chosen end-of-day time before source adoption. Keep the reviewed cutoff in one named Home-only policy parameter so changing it does not require changing shared Stats behavior or scattered literals; no settings UI or cloud configuration is introduced. Interpret the current instant in America/Chicago, including daylight-saving transitions. Before the reviewed cutoff (17:00 under this proposal), Home's personal current-month Projected Finish uses qualifying saved Activity dated through yesterday and elapsed scheduled capacity through that same date. At and after that cutoff, both include agency today. Never use the browser/server host timezone, a fixed UTC offset, elapsed time since midnight, an assumed attendance time or the presence of an Activity row to decide when a day counts.
+The owner-confirmed cutoff is 17:00 America/Chicago. Keep it in one named Home-only policy parameter so a later reviewed change does not require changing shared Stats behavior or scattered literals; no settings UI or cloud configuration is introduced. Interpret the current instant in America/Chicago, including daylight-saving transitions. Before 17:00 agency time, Home's personal current-month Projected Finish uses qualifying saved Activity dated through yesterday and elapsed scheduled capacity through that same date. At and after that cutoff, both include agency today. Never use the browser/server host timezone, a fixed UTC offset, elapsed time since midnight, an assumed attendance time or the presence of an Activity row to decide when a day counts.
 
 HOME_NUMERATOR:
 Retain the existing qualifying own-Rep saved-Activity population and current-month scope, narrowed only by the Home cutoff date. Include accepted work on non-working dates or zero-capacity dates within that window under existing actuals rules; do not require a date selection or positive capacity to retain saved sales. Exclude today's saved work before the cutoff and all future-dated work. Missing Activity on an elapsed scheduled date contributes zero output after a successful read and does not remove capacity. Unconfirmed drafts never count.
@@ -127,7 +129,7 @@ DISPLAY_RULE:
 Floor only Home's final projected item display to the nearest whole item. For nonnegative 23.75 show 23; do not round to 24 or change saved values, intermediate calculations or Stats. Preserve computed zero as 0 and protected labels as protected. Identify rounding with a compact note or an accessible tooltip next to Projected Finish, without an explanatory banner. Keep the workday context concise and expose the forecast's coverage date and whether today is included through accessible context.
 
 REFRESH_RULE:
-An open Home updates at the reviewed Home cutoff (proposed default 17:00 agency time) and at the agency date/month boundary without requiring reload; returning focus or visibility re-evaluates the current instant and scoped inputs. The first new-month morning must not reuse the previous month's numerator, goal or calendar. Refreshing time does not write data or change Stats' existing clock behavior. Preserve read-state and obsolete-response fencing.
+An open Home updates at the confirmed Home cutoff (17:00 agency time) and at the agency date/month boundary without requiring reload; returning focus or visibility re-evaluates the current instant and scoped inputs. The first new-month morning must not reuse the previous month's numerator, goal or calendar. Refreshing time does not write data or change Stats' existing clock behavior. Preserve read-state and obsolete-response fencing.
 
 ---
 SECTION_ID: B092_CONNECTED_VALIDATION
@@ -137,7 +139,7 @@ SECTION_SCOPE:
 - STATS_REGRESSION_BOUNDARY
 
 ACCEPTANCE_CRITERIA:
-- With 19 planned workdays, 4 completed days and 5 saved items in the completed window, Home computes 23.75 and displays 23 with unobtrusive rounding context. Today's additional saved items do not affect that forecast before the reviewed cutoff, while Current SAI still shows their current total. At that cutoff, today's eligible capacity and saved Activity join together. Confirm the proposed 17:00 default or record the substituted owner-reviewed time.
+- With 19 planned workdays, 4 completed days and 5 saved items in the completed window, Home computes 23.75 and displays 23 with unobtrusive rounding context. Today's additional saved items do not affect that forecast before the reviewed cutoff, while Current SAI still shows their current total. At that cutoff, today's eligible capacity and saved Activity join together. The confirmed cutoff is 17:00 America/Chicago, including daylight-saving transitions.
 - Cover immediately before, exactly at and immediately after the cutoff in standard/daylight time, host/device timezone differences, focus/visibility return, midnight and month rollover. Exercise the actual Home clock and rendered consumer rather than replacing both with test-only calculation logic.
 - Cover the first workday before/after cutoff, confirmed empty and zero Activity, no completed capacity, holiday/weekend exclusion, selected added dates, duplicate dates, zero/2/4/8-hour declarations, future plans and accepted saved work on non-working/OOO dates. Verify no future Activity or unconfirmed draft enters the forecast.
 - Cover unavailable/loading/stale/malformed calendar or Activity, missing and zero goals, context changes and late responses without fabricated forecasts, loss of actuals or a fallback to today-inclusive Home calculation.
@@ -151,10 +153,10 @@ SECTION_SCOPE:
 - HOME_PROJECTION_ADOPTION_GATE
 
 RULE_TYPE: INVARIANT
-RULE_ID: B092_DRAFT_REQUIRES_ADOPTION_BEFORE_CONFLICTING_RUNTIME
+RULE_ID: B092_ADOPTION_PRECEDES_CONFLICTING_RUNTIME
 APPLIES_TO:
 - HOME_PERSONAL_PROJECTED_FINISH
 - HOME_PROJECTION_CUTOFF_AND_ITEM_DISPLAY
-STATEMENT: This DRAFT is a review candidate and does not replace ACTIVE B087. Separately approved promotion and reviewed source adoption merge must precede the conflicting runtime correction. Resume the already requested implementation against that adopted source without treating validation, credentials or this candidate as approval.
+STATEMENT: This branch's provisional ACTIVE status does not replace current main before its approved reviewed adoption merge. After that merge B092 controls only its declared Home projection amendment. Refresh the already authorized implementation against merged source before conflicting runtime work; validation and credentials confer no approval.
 RATIONALE: The Home correction must remain traceable while Stats and all unlisted authority retain current source.
 ENFORCEMENT: Keep source adoption, runtime review, merge and deployment decisions separate. No live user data, account/access, IAM, unrelated feature or repository audit is authorized by this candidate.
