@@ -449,6 +449,17 @@ async function setField(evaluate, selector, value) {
 async function click(evaluate, selector) {
   await evaluate(`(()=>{const el=document.querySelector(${JSON.stringify(selector)});if(!el)throw new Error("Missing action "+${JSON.stringify(selector)});el.click();return true})()`);
 }
+async function homeAfterConfirmedActivity(evaluate, rowSelector) {
+  await waitFor(evaluate,`!document.querySelector(${JSON.stringify(rowSelector)})?.classList.contains("activity-month-row--changed")`,"Activity save reconciled in the actual row");
+  await click(evaluate,'a[data-nav-item="home"]');
+  await waitFor(evaluate,'location.pathname!=="/activity"||document.body.innerText.includes("Your Activity entries are resolved.")',"confirmed Activity departure");
+  if(await evaluate('location.pathname==="/activity"')){
+    // A navigation requested while the save was settling can retain its guard.
+    // Continue only after the real UI confirms every entry has resolved.
+    assert.equal(await evaluate('document.body.innerText.includes("Your Activity entries are resolved.")'),true);
+    await clickText(evaluate,"Continue");
+  }
+}
 async function clickPointer(cdp, evaluate, selector) {
   const point=await evaluate(`(()=>{const el=document.querySelector(${JSON.stringify(selector)});if(!el)throw new Error('Missing pointer action');el.scrollIntoView({block:'center'});const r=el.getBoundingClientRect();return{x:r.x+r.width/2,y:r.y+r.height/2}})()`);
   await cdp("Input.dispatchMouseEvent",{type:"mouseMoved",...point});
@@ -485,14 +496,14 @@ test("Home completed-day projection consumes actual Activity saves and confirmed
   await waitFor(evaluate,`document.querySelector(${JSON.stringify(today)})?.value==="7"`,"real today Activity editor");
   await setField(evaluate,today,"9");await evaluate('document.activeElement?.blur();true');
   await waitFor(evaluate,'window.__qa.activitySaves.length===1&&window.__qa.savedActivityRows["2026-11-06"]?.values.soldAllstateItems===9',"today's actual autosave confirmed");
-  await click(evaluate,'a[data-nav-item="home"]');
+  await homeAfterConfirmedActivity(evaluate,'.activity-month-row--today');
   await waitFor(evaluate,`${homeMetrics}["Current SAI"]==="14"&&${homeMetrics}["Projected Finish"]==="23"`,"today's save changes actuals without entering completed-day forecast");
   await click(evaluate,'a[data-nav-item="activity"]');
   const previous='tr[data-activity-date="2026-11-05"] input[aria-label^="Sold Allstate Items"]';
   await waitFor(evaluate,`document.querySelector(${JSON.stringify(previous)})?.value==="5"`,"completed-date editor");
   await setField(evaluate,previous,"6");await evaluate('document.activeElement?.blur();true');
   await waitFor(evaluate,'window.__qa.activitySaves.length===2&&window.__qa.savedActivityRows["2026-11-05"]?.values.soldAllstateItems===6',"completed-date autosave confirmed");
-  await click(evaluate,'a[data-nav-item="home"]');
+  await homeAfterConfirmedActivity(evaluate,'tr[data-activity-date="2026-11-05"]');
   await waitFor(evaluate,`${homeMetrics}["Current SAI"]==="15"&&${homeMetrics}["Projected Finish"]==="28"`,"completed-date save enters forecast: 6/4*19=28.5");
   await evaluate('window.__qa.calendarAvailability=[{dateKey:"2026-11-02",workingHours:4,standardHours:8,version:1}];window.dispatchEvent(new Event("focus"));true');
   await waitFor(evaluate,`${homeMetrics}["Projected Finish"]==="31"&&${homeMetrics}["Current SAI"]==="15"`,"confirmed half-day calendar refresh: 6/3.5*18.5, floored");
