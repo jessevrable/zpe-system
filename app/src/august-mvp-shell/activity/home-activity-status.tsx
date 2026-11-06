@@ -10,8 +10,8 @@ import {
 import { usePrivatePlanningSession } from "../goals/private-planning-session-state";
 import { guardOwnOfficialGoalResult, OwnOfficialGoalReadNotice, useOwnOfficialGoal } from "../../official-goals";
 import type { DailyActivityGoal } from "../mvp-setup/types";
-import { useAgencyDateClock } from "../stats/agency-date-clock";
-import { buildPersonalProgressModel } from "../stats/personal-progress";
+import { buildHomeProgressModel, HOME_PROJECTION_CUTOFF_LABEL, type HomeProgressModel } from "./home-projection";
+import { useHomeProjectionClock } from "./use-home-projection-clock";
 import { getPersonalValueLabel } from "../stats/activity-read-state";
 import { projectionCalendarInputFromRead } from "../stats/projection-calendar";
 import { getAgencyCalendarDate } from "./agency-calendar";
@@ -272,6 +272,7 @@ function MetricTile({
   icon,
   label,
   note,
+  noteTitle,
   tone = "neutral",
   value,
 }: {
@@ -279,6 +280,7 @@ function MetricTile({
   icon?: SnapshotMetricIconKind;
   label: string;
   note?: string;
+  noteTitle?: string;
   tone?: Tone;
   value: string;
 }) {
@@ -286,7 +288,7 @@ function MetricTile({
     <div className={`home-metric-tile home-metric-tile--${tone}${className ? ` ${className}` : ""}`}>
       <dt>{icon ? <SnapshotMetricIcon icon={icon} /> : null}{label}</dt>
       <dd>{value}</dd>
-      {note ? <span>{note}</span> : null}
+      {note ? <span role={noteTitle ? "note" : undefined} aria-label={noteTitle} title={noteTitle}>{note}</span> : null}
     </div>
   );
 }
@@ -330,22 +332,27 @@ function SnapshotMetricIcon({ icon }: { icon: SnapshotMetricIconKind }) {
 
 function MonthlySnapshotStrip({
   goalProgress,
+  homeProjection,
+  projectionWindow,
   monthRollup,
   officialTarget,
   storageKind,
 }: {
   goalProgress: GoalProgressResult;
+  homeProjection: HomeProgressModel["homeProjection"];
+  projectionWindow: HomeProgressModel["homeProjectionWindow"];
   monthRollup: PeriodMetricRollup | undefined;
   officialTarget?: number;
   storageKind: StorageKind;
 }) {
-  const projection = goalProgress.officialProjection;
-  const projectionValue = projection
-    ? projection.kind === "computed" ? formatDecimal(projection.value.projectedFinish) : projection.label
-    : goalProgress.kind === "computed" ? formatDecimal(goalProgress.value.projectedFinish) : goalProgress.label;
-  const projectionNote = projection?.kind === "computed"
-    ? `${projection.value.workdays.elapsedWorkdays}/${projection.value.workdays.totalWorkdays} workdays`
-    : projection?.kind === "protected" && projection.detail !== projection.label ? projection.detail : undefined;
+  const projection = homeProjection;
+  const projectionValue = projection.kind === "computed" ? formatWhole(projection.value.wholeItems) : projection.label;
+  const projectionNote = projection.kind === "computed"
+    ? `${projection.value.workdays.elapsedWorkdays}/${projection.value.workdays.totalWorkdays} workdays · Rounded down`
+    : projection.detail !== projection.label ? projection.detail : undefined;
+  const projectionCoverage = projection.kind === "computed" && projectionWindow
+    ? `Forecast through ${projectionWindow.throughDate}. ${projectionWindow.includesToday ? "Includes today's saved Activity." : `Today's saved Activity joins at ${HOME_PROJECTION_CUTOFF_LABEL}.`} Rounded down to whole items.`
+    : undefined;
   if (storageKind !== "available") {
     return (
       <section className="home-monthly-strip home-monthly-strip--protected" aria-label="Monthly snapshot">
@@ -385,7 +392,7 @@ function MonthlySnapshotStrip({
             value={monthTotals ? formatWhole(monthTotals.soldAllstateItems) : "Not entered"}
           />
           <MetricTile icon="target" label="Target" tone="neutral" value={officialTarget !== undefined ? formatWhole(officialTarget) : goalProgress.reason === "NO_GOAL_CONFIGURED" ? "Not configured" : goalProgress.label} />
-          {projection ? <MetricTile icon="flag" label="Projected Finish" value={projectionValue} note={projectionNote} /> : null}
+          <MetricTile icon="flag" label="Projected Finish" value={projectionValue} note={projectionNote} noteTitle={projectionCoverage} />
         </dl>
       </section>
     );
@@ -418,7 +425,7 @@ function MonthlySnapshotStrip({
         <MetricTile icon="shield" label="Current SAI" tone="healthy" value={formatWhole(progress.actual)} />
         <MetricTile icon="target" label="Target" value={formatWhole(progress.target)} />
         <MetricTile icon="calendar" label="Needed / Day" tone={progress.remaining > 0 ? "action" : "healthy"} value={progress.neededPerRemainingWorkday === undefined ? "No workdays remain" : formatDecimal(progress.neededPerRemainingWorkday)} />
-        <MetricTile icon="flag" label="Projected Finish" value={projectionValue} note={projectionNote} />
+        <MetricTile icon="flag" label="Projected Finish" value={projectionValue} note={projectionNote} noteTitle={projectionCoverage} />
       </dl>
     </section>
   );
@@ -717,7 +724,7 @@ function LeaderboardSnapshotCard() {
 }
 
 export function HomeActivityRepositoryStatus() {
-  const now = useAgencyDateClock();
+  const now = useHomeProjectionClock();
   const { state } = useAuthSession();
   const personalRep = resolveAuthenticatedPersonalRepContext(state);
   const { durableStorageStatus, listActivityRowsForRep } = useActivityRepository();
@@ -736,7 +743,7 @@ export function HomeActivityRepositoryStatus() {
   );
   const progressModel = useMemo(
     () => {
-      const model = buildPersonalProgressModel({
+      const model = buildHomeProgressModel({
         activityReadState: { kind: durableStorageStatus.kind },
         productionActivityTruthSlice: PRODUCTION_ACTIVITY_TRUTH_MODE && durableStorageStatus.kind === "available",
         dailyGoals: official.dailyGoals,
@@ -748,6 +755,7 @@ export function HomeActivityRepositoryStatus() {
         rows,
       });
       return { ...model, goalProgress: guardOwnOfficialGoalResult(official.state, model.goalProgress),
+        homeProjection: guardOwnOfficialGoalResult(official.state, model.homeProjection),
         pyramidProgress: guardOwnOfficialGoalResult(official.state, model.pyramidProgress) };
     },
     [currentRepId, durableStorageStatus.kind, now, official, periodKey, projectionCalendar, rows, targetValue],
@@ -773,7 +781,7 @@ export function HomeProgressOverview({ dailyGoals = noConfiguredDailyGoals, dail
   dailyGoalStatus?: string;
   officialTarget?: number;
   displayName: string;
-  progressModel: ReturnType<typeof buildPersonalProgressModel>;
+  progressModel: HomeProgressModel;
   storageKind: Parameters<typeof getFocus>[0]["storageKind"];
   targetValue: number | undefined;
 }) {
@@ -789,6 +797,8 @@ export function HomeProgressOverview({ dailyGoals = noConfiguredDailyGoals, dail
     >
       <MonthlySnapshotStrip
         goalProgress={progressModel.goalProgress}
+        homeProjection={progressModel.homeProjection}
+        projectionWindow={progressModel.homeProjectionWindow}
         monthRollup={progressModel.monthRollup}
         officialTarget={officialTarget}
         storageKind={storageKind}

@@ -313,7 +313,7 @@ createRoot(document.getElementById("root")).render(location.search.includes("str
 const personalHomeModule = String.raw`
 import React from "react";
 import { HomeProgressOverview } from "./src/august-mvp-shell/activity/home-activity-status.tsx";
-import { buildPersonalProgressModel } from "./src/august-mvp-shell/stats/personal-progress.ts";
+import { buildHomeProgressModel as buildPersonalProgressModel } from "./src/august-mvp-shell/activity/home-projection.ts";
 import { homeFixtureActivityRow } from "./tests/fixtures/login-home-fixtures.ts";
 export function HomeActivityRepositoryStatus(){
   if(!window.__qa.fullHome) return React.createElement("p",{"data-personal-home":"true"},"Personal widgets");

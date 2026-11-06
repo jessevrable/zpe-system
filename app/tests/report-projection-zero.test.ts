@@ -6,6 +6,7 @@ import { HomeProgressOverview } from "../src/august-mvp-shell/activity/home-acti
 import type { RepGoal } from "../src/august-mvp-shell/mvp-setup/types";
 import { resolveSaiGoalProgress } from "../src/august-mvp-shell/stats/goal-progress";
 import { buildPersonalProgressModel } from "../src/august-mvp-shell/stats/personal-progress";
+import { buildHomeProgressModel } from "../src/august-mvp-shell/activity/home-projection";
 import { getCurrentRepStatsPeriods } from "../src/august-mvp-shell/stats/periods";
 import type { RepProjectionCalendarInput } from "../src/august-mvp-shell/stats/projection-calendar";
 import { homeFixtureActivityRow } from "./fixtures/login-home-fixtures";
@@ -84,8 +85,8 @@ test("Home model forwards explicit successful context without changing pyramid, 
   }
 });
 
-test("Home renders the shared zero projection while retaining its legacy unentered actuals and pace", () => {
-  const progressModel = buildPersonalProgressModel({ dailyGoals: [], goal, now, repId, rows: [],
+test("Home renders its confirmed zero projection while retaining unentered actuals and pace", () => {
+  const progressModel = buildHomeProgressModel({ dailyGoals: [], goal, now, repId, rows: [],
     projectionCalendar: calendar, activityReadState: { kind: "available" }, productionActivityTruthSlice: true });
   const html = renderToStaticMarkup(createElement(HomeProgressOverview, {
     displayName: "Synthetic Rep", storageKind: "available", targetValue: undefined,

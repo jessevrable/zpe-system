@@ -7,6 +7,7 @@ import type { ActivityOfficialRow } from "../src/august-mvp-shell/activity/types
 import type { RepGoal } from "../src/august-mvp-shell/mvp-setup/types";
 import { resolveSaiGoalProgress } from "../src/august-mvp-shell/stats/goal-progress";
 import { buildPersonalProgressModel } from "../src/august-mvp-shell/stats/personal-progress";
+import { buildHomeProgressModel } from "../src/august-mvp-shell/activity/home-projection";
 import { getCurrentRepStatsPeriods } from "../src/august-mvp-shell/stats/periods";
 import {
   projectionCalendarInputFromRead,
@@ -180,7 +181,7 @@ test("official projection excludes future and foreign-month actuals while retain
 });
 
 test("Home official projection displays calendar unavailability instead of the legacy forecast", () => {
-  const progressModel = buildPersonalProgressModel({ dailyGoals: [], goal, now, repId, rows,
+  const progressModel = buildHomeProgressModel({ dailyGoals: [], goal, now, repId, rows,
     projectionCalendar: { kind: "unavailable" } });
   const html = renderToStaticMarkup(createElement(HomeProgressOverview, {
     displayName: "Projection fixture", storageKind: "available", targetValue: undefined,
