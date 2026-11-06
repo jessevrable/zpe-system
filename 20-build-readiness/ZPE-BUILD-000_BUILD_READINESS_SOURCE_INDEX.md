@@ -1120,6 +1120,17 @@ ENTRY_STATUS: ACTIVE
 OWNERSHIP_SUMMARY: Scoped correction to popup draft/save and person Position timing after its approved adoption merge; existing owners retain all unlisted scope.
 PRIMARY_ROUTING_USE: Read with B090/B087/B077/B084 after the approved adoption merge before the already invoked runtime correction.
 
+DRAFT_CANDIDATE_REFERENCE: 20-build-readiness/ZPE-BUILD-092_HOME_COMPLETED_WORKDAY_PROJECTION_AMENDMENT.md
+DRAFT_CANDIDATE_LIMIT: B092 proposes only Home personal Projected Finish using matching Activity/capacity dates through yesterday before 17:00 America/Chicago and through today at or after 17:00, with floor-only whole-item display. Read B053, B087, B060, TIME-001 and COMP-002 first. Stats and all unlisted consumers retain current semantics. B092 remains DRAFT; separately approved promotion and reviewed adoption merge precede conflicting runtime work. No merge, deployment or live-data authority.
+
+INDEX_ENTRY:
+ENTRY_DOC_ID: ZPE-BUILD-092
+ENTRY_DOC_TITLE: Home Completed Workday Projection Amendment
+CURRENT_PATH: 20-build-readiness/ZPE-BUILD-092_HOME_COMPLETED_WORKDAY_PROJECTION_AMENDMENT.md
+ENTRY_STATUS: DRAFT
+OWNERSHIP_SUMMARY: Pending Home-only completed-workday cutoff and whole-item forecast display; Stats and current ACTIVE B087 remain controlling until adoption.
+PRIMARY_ROUTING_USE: Read for the specific pending source-adoption decision before conflicting Home runtime work.
+
 ---
 SECTION_ID: BUILD_READINESS_NUMBERING_STATUS_ENTRIES
 SECTION_TYPE: REFERENCE
@@ -1585,7 +1596,7 @@ NUMBERING_STATUS:
 NUMBERING_DOC_ID: ZPE-BUILD-088
 NUMBERING_STATE: ASSIGNED_ACTIVE
 PATH: 20-build-readiness/ZPE-BUILD-088_COMPETITION_SETUP_SCORING_AND_RESULTS_IMPLEMENTATION_SCOPE_AMENDMENT.md
-NOTES: Owner-approved active scoped competition amendment after the normal activation merge; runtime work requires a separate bounded invocation. B089 and B090 are assigned to the coordinated source-adoption package; next unassigned build number is ZPE-BUILD-092.
+NOTES: Owner-approved active scoped competition amendment after the normal activation merge; runtime work requires a separate bounded invocation. B089 and B090 are assigned to the coordinated source-adoption package; next unassigned build number is ZPE-BUILD-093.
 
 NUMBERING_STATUS:
 NUMBERING_DOC_ID: ZPE-BUILD-089
@@ -1597,7 +1608,7 @@ NUMBERING_STATUS:
 NUMBERING_DOC_ID: ZPE-BUILD-090
 NUMBERING_STATE: ASSIGNED_ACTIVE
 PATH: 20-build-readiness/ZPE-BUILD-090_PEOPLE_PROFILE_AND_MANAGER_REP_SCOPED_SOURCE_CANDIDATE.md
-NOTES: Proposed ACTIVE People table/dialog and Manager own-Rep scoped amendment on this isolated branch. B090 depends on B089 for shared private-planning and daily-goal meaning. It controls current truth only after separately approved merge. Next unassigned build number is ZPE-BUILD-092; no runtime, live account/data, merge or deployment authority follows from status alone.
+NOTES: Proposed ACTIVE People table/dialog and Manager own-Rep scoped amendment on this isolated branch. B090 depends on B089 for shared private-planning and daily-goal meaning. It controls current truth only after separately approved merge. Next unassigned build number is ZPE-BUILD-093; no runtime, live account/data, merge or deployment authority follows from status alone.
 
 SCOPED_AMENDMENT_REFERENCE: 20-build-readiness/ZPE-BUILD-091_PEOPLE_DIALOG_SAVE_AND_POSITION_TIMING_AMENDMENT.md
 SCOPED_AMENDMENT_LIMIT: After its approved reviewed adoption merge B091 controls only atomic person-dialog Save, free draft-preserving tab switches and current-month person Position assignment. Read B077/B084/B087/B089/B090 and unchanged authorization, identity and Goals owners first. This provisional branch changes no current main truth before merge and grants no runtime merge, deployment or live-data authority.
@@ -1606,7 +1617,16 @@ NUMBERING_STATUS:
 NUMBERING_DOC_ID: ZPE-BUILD-091
 NUMBERING_STATE: ASSIGNED_ACTIVE
 PATH: 20-build-readiness/ZPE-BUILD-091_PEOPLE_DIALOG_SAVE_AND_POSITION_TIMING_AMENDMENT.md
-NOTES: Approved scoped People dialog Save and assignment-timing amendment, controlling only after its reviewed adoption merge; next unassigned build number is ZPE-BUILD-092. No runtime merge, deployment or live-data authority follows.
+NOTES: Approved scoped People dialog Save and assignment-timing amendment, controlling only after its reviewed adoption merge; next unassigned build number is ZPE-BUILD-093. No runtime merge, deployment or live-data authority follows.
+
+DRAFT_CANDIDATE_REFERENCE: 20-build-readiness/ZPE-BUILD-092_HOME_COMPLETED_WORKDAY_PROJECTION_AMENDMENT.md
+DRAFT_CANDIDATE_LIMIT: B092 proposes only Home personal Projected Finish using matching Activity/capacity dates through yesterday before 17:00 America/Chicago and through today at or after 17:00, with floor-only whole-item display. Read B053, B087, B060, TIME-001 and COMP-002 first. Stats and all unlisted consumers retain current semantics. B092 remains DRAFT; separately approved promotion and reviewed adoption merge precede conflicting runtime work. No merge, deployment or live-data authority.
+
+NUMBERING_STATUS:
+NUMBERING_DOC_ID: ZPE-BUILD-092
+NUMBERING_STATE: ASSIGNED_DRAFT
+PATH: 20-build-readiness/ZPE-BUILD-092_HOME_COMPLETED_WORKDAY_PROJECTION_AMENDMENT.md
+NOTES: DRAFT Home projection cutoff and item-display amendment; next unassigned build number is ZPE-BUILD-093. No source promotion, merge, deployment or live-data authority.
 
 ---
 SECTION_ID: BUILD_READINESS_INDEX_MAINTENANCE_RULES

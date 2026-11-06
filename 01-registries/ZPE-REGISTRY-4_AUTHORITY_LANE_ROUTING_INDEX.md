@@ -889,6 +889,9 @@ READ_VERIFY_WITH:
 - 20-build-readiness/ZPE-BUILD-085_ACTIVITY_ENTRY_SEMANTICS_AND_AUTOSAVE_AMENDMENT.md
 ANSWER_LIMIT: Revised B086's same-agency ADMIN selected-rep read, existing-row amendment and expected-absent nonfuture day create are separate server-authorized boundaries once source is adopted and implementation is approved. An otherwise eligible ADMIN create has no extra historical cutoff; future dates remain blocked. B073's own-Rep personal path remains self-only. A role title, selector or visible row does not grant authority, and source status does not activate live permissions or authorize merge or deployment.
 
+DRAFT_CANDIDATE_REFERENCE: 20-build-readiness/ZPE-BUILD-092_HOME_COMPLETED_WORKDAY_PROJECTION_AMENDMENT.md
+DRAFT_CANDIDATE_LIMIT: B092 proposes only Home personal Projected Finish using matching Activity/capacity dates through yesterday before 17:00 America/Chicago and through today at or after 17:00, with floor-only whole-item display. Read B053, B087, B060, TIME-001 and COMP-002 first. Stats and all unlisted consumers retain current semantics. B092 remains DRAFT; separately approved promotion and reviewed adoption merge precede conflicting runtime work. No merge, deployment or live-data authority.
+
 ---
 SECTION_ID: AUTHORITY_VERIFICATION_RULES
 SECTION_TYPE: CONTRACT
