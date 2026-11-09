@@ -265,18 +265,20 @@ export function AdminHome({ onOpenPersonalHome }: { onOpenPersonalHome?: () => v
   const overviewRead = overview.key === key ? overview.read : { kind: "loading" as const };
   const roster = overviewRead.kind === "ready" ? overviewRead.value.roster : [];
   const validSelectedId = selectedId && roster.some((rep) => rep.id === selectedId) ? selectedId : "";
+  // Keep selected-Rep chrome during roster refresh without trusting stale membership for reads.
+  const showingSelectedRep = Boolean(validSelectedId || (selectedId && overviewRead.kind !== "ready"));
   const selectedKey = `${key}:${validSelectedId}`;
   useEffect(() => {
     if (!actor || !today || !validSelectedId) return;
     const controller = new AbortController();
-    void fetch(`/api/august-mvp/home-overview?period=${period}&repId=${encodeURIComponent(validSelectedId)}`,
+    void fetch(`/api/august-mvp/home-overview?period=today&repId=${encodeURIComponent(validSelectedId)}`,
       { cache: "no-store", signal: controller.signal })
       .then(async (response) => ({ response, body: await response.json() as HomeSelectedResponse }))
       .then(({ response, body }) => {
         if (controller.signal.aborted) return;
         if (!response.ok || body.ok !== true || body.scope.userId !== actor.user.id ||
           body.scope.agencyId !== actor.user.agencyId || body.scope.today !== today ||
-          body.scope.period !== period || body.scope.repId !== validSelectedId || body.rep.id !== validSelectedId)
+          body.scope.period !== "today" || body.scope.repId !== validSelectedId || body.rep.id !== validSelectedId)
           throw new Error("Selected Home scope unavailable");
         setSelected({ key: selectedKey, read: { kind: "ready", value: body } });
       }).catch(() => { if (!controller.signal.aborted) setSelected({ key: selectedKey, read: { kind: "unavailable" } }); });
@@ -305,9 +307,9 @@ export function AdminHome({ onOpenPersonalHome }: { onOpenPersonalHome?: () => v
         <option value="">Team overview</option>{roster.map((rep) => <option key={rep.id} value={rep.id}>{rep.displayName}</option>)}
       </select></label><button onClick={() => setRevision((value) => value + 1)} type="button">Refresh</button></div>
     </header>
-    <div className={styles.periodRow}><h2>{validSelectedId ? "Rep activity" : "Team activity"}</h2><nav className={styles.periods} aria-label="Home reporting period">{periods.map((choice) => <button
+    <div className={styles.periodRow}><h2>{showingSelectedRep ? "Rep activity" : "Team activity"}</h2>{!showingSelectedRep ? <nav className={styles.periods} aria-label="Home reporting period">{periods.map((choice) => <button
       aria-current={period === choice.key ? "true" : undefined} className={period === choice.key ? styles.periodActive : ""}
-      key={choice.key} onClick={() => setPeriod(choice.key)} type="button">{choice.label}</button>)}</nav></div>
+      key={choice.key} onClick={() => setPeriod(choice.key)} type="button">{choice.label}</button>)}</nav> : null}</div>
     {overviewRead.kind !== "ready" ? <div className={styles.status} role="status">{overviewRead.kind === "loading" ? "Loading operating overview…" :
       <>Operating overview unavailable. <button onClick={() => setRevision((value) => value + 1)} type="button">Retry</button></>}</div>
       : validSelectedId ? selectedRead.kind === "ready" ? <SelectedRep value={selectedRead.value} /> :
