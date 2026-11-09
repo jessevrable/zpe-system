@@ -96,6 +96,11 @@ test("Admin Home switches scoped Rep and period, protects incomplete data and re
     response.setHeader("content-type", file.endsWith(".js") ? "application/javascript" : "text/html");
     response.end(readFileSync(path.join(fixture, file)));
   });
+  const sockets = new Set();
+  server.on("connection", (socket) => {
+    sockets.add(socket);
+    socket.on("close", () => sockets.delete(socket));
+  });
   await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
   const port = server.address().port;
   const profile = mkdtempSync(path.join(fixture, "profile-"));
@@ -104,7 +109,8 @@ test("Admin Home switches scoped Rep and period, protects incomplete data and re
   { windowsHide: true, stdio: "ignore" });
   let ws;
   t.after(async () => { try { ws?.close(); } catch { /* closed */ }
-    browser.kill(); server.closeAllConnections(); await new Promise((resolve) => server.close(resolve)); });
+    browser.kill(); for (const socket of sockets) socket.destroy();
+    server.closeAllConnections(); await new Promise((resolve) => server.close(resolve)); });
   let debugPort;
   for (let attempt = 0; attempt < 250 && !debugPort; attempt++) {
     try { debugPort = Number(readFileSync(path.join(profile, "DevToolsActivePort"), "utf8").split("\n")[0]); }
