@@ -2,10 +2,10 @@ DOC_ID: ZPE-BUILD-093
 DOC_TITLE: Home Redesign and Admin Operating Overview Amendment
 DOC_TYPE: CHANGE
 STATUS: ACTIVE
-VERSION: 1.0
+VERSION: 1.1
 CREATED_DATE: 2026-11-06
-LAST_UPDATED: 2026-11-06
-LAST_APPROVED: 2026-11-06
+LAST_UPDATED: 2026-11-09
+LAST_APPROVED: 2026-11-09
 OWNER: Zimmerman Performance Engine
 
 PRIMARY_SCOPE:
@@ -98,6 +98,8 @@ CHECKPOINT_DOC_ID_FAMILY: ZPE-BUILD; ZPE-BUILD-093 is unassigned on verified mai
 CHECKPOINT_OWNERS: B053/B055 own Rep Home presentation and focus-layer obligations; B063/B064 own canonical Home mode and operating overview responsibility; B089 controls agency scorecard retirement; AUTH-004, TIME-001, ACTIVITY-006, COMP-002 and OUTPUT-002 retain their authority and calculation boundaries.
 CHECKPOINT_NON_GOALS: This amendment does not authorize a new agency target/report/scorecard, private planning sharing, manager all-rep fallback, role or permission schema, Activity workflow, production data mutation, runtime merge or deployment.
 CHECKPOINT_ROUTING: B000, B002, REGISTRY-1/2/3/4 and GRAPH-002 must expose the scoped amendment after its reviewed adoption. Existing owning source remains in place with this exact bounded replacement.
+SOURCE_ADOPTION_UPDATE: On 2026-11-09 Jesse explicitly approved adopting the requested personal-Home default for rep-enabled users and reporting-period controls only on Team overview as part of this fix. This same-document update does not expand Manager permissions or authorize runtime merge or deployment.
+
 SOURCE_ADOPTION_DECISION: On 2026-11-06 Jesse explicitly approved adopting the described Home Admin design amendment, after approving implementation of both reviewed Home first drafts. This source-only branch is provisional until reviewed merge; runtime merge and deployment remain separate decisions.
 
 ---
@@ -145,7 +147,7 @@ SECTION_SCOPE:
 - PERSONAL_PYRAMID_AND_CONTEXT
 
 REP_DEFAULT:
-An operational REP opens their own Home. An ADMIN with a separately authorized own-Rep participation scope may reach their own personal Home, but the Admin default remains the operating overview. Do not infer Manager or custom-role participation. The greeting is warm and concise; no explanatory banner is required for ordinary complete state.
+An operational REP opens their own Home. An ADMIN with a separately authorized eligible own-Rep participation scope defaults to their own personal Home and may explicitly choose Team overview. Do not infer Manager or custom-role participation. The greeting is warm and concise; no explanatory banner is required for ordinary complete state.
 
 PERSONAL_SUMMARY:
 Lead with current-month saved qualifying Sold Allstate Items and current-month reported household count, clearly identifying the period. Current SAI actuals remain distinct from B092's Home projected finish window. Households are reported Activity counts, not a derived unique-customer claim. Preserve official dated goal context and protected missing-goal/read states. Do not place a monthly SAI target against a daily chart; the old chart is omitted from this first draft.
@@ -165,13 +167,13 @@ SECTION_SCOPE:
 - ADMIN_PERIOD_AND_POPULATION
 
 MODE:
-An authorized ADMIN lands on Home Operating Overview after login and opens that same overview through primary Home navigation, whether or not the ADMIN has optional own-Rep participation. This replaces only B063/B083/B087's non-Rep ADMIN Agency Setup default landing and narrow agency-only Home presentation; Agency Setup remains available through its existing authorized navigation. This exact owner-approved Home route/default, overview, subject selector and read-only data fetch/presentation are the bounded exceptions to B063's future-source and blocked-behavior lists; they do not authorize a role switcher, impersonation, new backend authority or unrelated navigation. A selected-Rep control may open that Rep's read-only operational Home within the same canonical Home route. It changes the display subject only, not actor identity, role, global Stats selection, write authority or private-planning owner. Ordinary REP Home stays own-Rep only. Manager-assigned team behavior and custom-role participation require later source and implementation work.
+An authorized ADMIN with eligible own-Rep participation lands on personal Home after login and opens personal Home through primary Home navigation. An authorized ADMIN without eligible own-Rep participation defaults to Home Operating Overview. An explicit Team overview choice remains available to an eligible participating ADMIN and is scoped to the current user, agency and own-Rep identity, not carried to another identity. This replaces only B063/B083/B087's non-Rep ADMIN Agency Setup default landing and narrow agency-only Home presentation; Agency Setup remains available through its existing authorized navigation. This exact owner-approved Home route/default, overview, subject selector and read-only data fetch/presentation are the bounded exceptions to B063's future-source and blocked-behavior lists; they do not authorize a role switcher, impersonation, new backend authority or unrelated navigation. A selected-Rep control may open that Rep's read-only operational Home within the same canonical Home route. It changes the display subject only, not actor identity, role, global Stats selection, write authority or private-planning owner. Ordinary REP Home stays own-Rep only. Manager-assigned team behavior and custom-role participation require later source and implementation work.
 
 POPULATION:
 Use currently active, operational, non-test Reps in the Admin's own agency for team summaries. A visible selector and server-side readers must both enforce same-agency eligibility. The actor's own Rep record participates only if it independently qualifies. Former, test, foreign-agency or unverified records are excluded or protected, never silently mixed into team totals.
 
 PERIODS:
-Provide Today, Yesterday, This Week and Month-to-Date in the agency's America/Chicago calendar, replacing B064's support-only Today/Current week/Current month selector for this Admin first draft. Label each selection and bind every team total, Rep row, ratio and recent-activity item, including Policies and SAI, to it. Today is an in-progress day; Yesterday and prior days are recorded history, not attendance assertions. Monthly individual goal pace is a separately labeled current-month view and consumes B092's Home forecast policy where a forecast is displayed. B064's monthly goal, agency scorecard and podium priorities are not required sections of this first-draft Admin overview; B089 independently prohibits retired scorecards. An active authorized competition may appear only as conditional context, with no fabricated podium. Do not reuse a selected operational period as an unlabeled monthly numerator or denominator.
+Provide Today, Yesterday, This Week and Month-to-Date on Team overview only in the agency's America/Chicago calendar, replacing B064's support-only Today/Current week/Current month selector for this Admin first draft. Label each selection and bind every team total, Rep row, ratio and recent-activity item, including Policies and SAI, to it. Today is an in-progress day; Yesterday and prior days are recorded history, not attendance assertions. Monthly individual goal pace is a separately labeled current-month view and consumes B092's Home forecast policy where a forecast is displayed. B064's monthly goal, agency scorecard and podium priorities are not required sections of this first-draft Admin overview; B089 independently prohibits retired scorecards. An active authorized competition may appear only as conditional context, with no fabricated podium. Do not reuse a selected operational period as an unlabeled monthly numerator or denominator.
 
 ---
 
@@ -202,6 +204,8 @@ SECTION_SCOPE:
 - CROSS_PAGE_CONTEXT_AND_PRIVACY
 
 SELECTED_REP:
+The selected-Rep Home uses Today for its operational Activity, calendar target and recent entries; it has no reporting-period controls. Its separately labeled current-month pace remains current-month. Returning to Team overview restores that overview's selected period.
+
 The selected subject must be an eligible same-agency active operational non-test Rep and each required read must use existing server-authorized Admin scope. The read-only operational Home may show that Rep's qualifying saved Activity, official dated goals, eligible calendar, Pyramid and competition context when separately authorized. It cannot show or fetch that Rep's private what-if plan, private notes or own-user-only goals, and cannot offer personal quick entry or a write based on selection. Missing or denied scope produces a protected state rather than falling back to actor data or guessed zeros.
 
 LINKS:
@@ -217,7 +221,7 @@ SECTION_SCOPE:
 ACCEPTANCE_CRITERIA:
 - Verify the real connected Rep Home with morning empty, populated, missing-goal and failed-read states; four independent Pyramid paths, monthly labels, conditional competition/recognition and B092 forecast remain truthful.
 - Save Activity through the Home popup, reopen Home, navigate to Activity, Goals, Stats and competition, and verify confirmed data and period/subject boundaries. Unsaved drafts must not become actuals.
-- Verify an authorized Admin defaults to overview, changes periods, sees complete and incomplete team coverage, selects a same-agency Rep and returns to overview. Verify denied, test, former and foreign-agency subject cases do not reveal data.
+- Verify an eligible participating Admin defaults to personal Home, can choose Team overview, and returns to personal Home through primary Home navigation. Verify an Admin without eligible own-Rep access defaults to overview. Verify Team overview changes periods, sees complete and incomplete team coverage, selects a same-agency Rep and returns to overview. Verify denied, test, former and foreign-agency subject cases do not reveal data.
 - Verify zero Quotes, ratios above 100 percent, no Activity, missing dated role/calendar inputs, recent-entry scope and neutral incomplete states. No agency scorecard, target or projection returns.
 - Verify selected-Rep view never fetches or renders private planning or grants write; ordinary Rep cannot select another Rep. Check desktop and narrow mobile rendering and actual navigation with synthetic transport or isolated local data only. Preserve commands/results and review limitations; do not mutate production records to test.
 
