@@ -16,7 +16,7 @@ export function safeReturnPath(value: unknown, fallback = "/"): string {
 }
 
 export function defaultAppPath(role: string): string | undefined {
-  return role === "ADMIN" ? "/agency-setup" : role === "REP" || role === "MANAGER" ? "/" : undefined;
+  return role === "ADMIN" || role === "REP" || role === "MANAGER" ? "/" : undefined;
 }
 
 export function loginPath(returnTo: unknown, reason?: string): string {

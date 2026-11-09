@@ -10,7 +10,9 @@ import { renderToStaticMarkup } from "react-dom/server";
 import ts from "typescript";
 import type { AuthSessionState, AuthenticatedOperationalContext } from "../src/auth/auth-session";
 import { resolveAuthenticatedPersonalRepContext } from "../src/auth/personal-rep-context";
+import { PERSONAL_REP_CAPABILITIES } from "../src/auth/rep-participation";
 import { visibleNavItems } from "../src/august-mvp-shell/content";
+import { homeDefaultViewEvent } from "../src/august-mvp-shell/home-view-navigation";
 import {
   createHomeAgencyReader, currentHomeAgencyReadState, homeAgencyReadKey, homeAgencyScope,
   matchesHomeAgencySummary, type HomeAgencyReadState, type HomeAgencySummary,
@@ -127,65 +129,108 @@ test("summary route returns only own-agency shared fields and server-resolved sc
 
 const nodeRequire = createRequire(import.meta.url);
 let renderSession: AuthSessionState = { kind: "authenticated", context: admin };
-function homeComponents() {
+function homeComponents(personalViewKey: string | null = null,
+  requestDeparture: (continueNavigation: () => void) => boolean = () => true) {
+  let currentViewKey = personalViewKey;
+  const viewWindow = new EventTarget();
+  let effectRegistered = false;
   const source = readFileSync(resolve("src/august-mvp-shell/home-agency-section.tsx"), "utf8");
   const compiled = ts.transpileModule(source, { compilerOptions: {
     module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX, esModuleInterop: true,
   } }).outputText;
   const modules: Record<string, unknown> = {
-    "react": nodeRequire("react"), "react/jsx-runtime": nodeRequire("react/jsx-runtime"),
+    "react": { useState: () => [currentViewKey, (value: string | null) => { currentViewKey = value; }],
+      useEffect: (effect: () => void) => { if (!effectRegistered) { effectRegistered = true; effect(); } } },
+    "react/jsx-runtime": nodeRequire("react/jsx-runtime"),
     "next/navigation": { usePathname: () => "/" },
     "../auth": { resolveAuthenticatedPersonalRepContext, useAuthSession: () => ({ state: renderSession, verificationUnavailable: false }) },
+    "../auth/activity-leave-request": { requestActivityDeparture: requestDeparture },
     "../agency-setup/performance-api": { AGENCY_PERFORMANCE_CHANGED },
     "../official-goals/own-goal-state": {},
     "./activity/home-activity-status": { HomeActivityRepositoryStatus: () => createElement("p", { "data-personal-home": "true" }, "Personal widgets") },
+    "../home-admin/admin-home": { AdminHome: ({ onOpenPersonalHome }: { onOpenPersonalHome?: () => void }) =>
+      createElement("div", { "data-admin-home": "true" }, "Admin operating overview",
+        onOpenPersonalHome ? createElement("button", { "data-my-home-action": "true" }, "My Home") : null) },
+    "../home-admin/admin-home.module.css": { __esModule: true, default: { viewReturn: "view-return" } },
+    "./home-view-navigation": { homeDefaultViewEvent },
     "./activity/agency-calendar": { getAgencyCalendarDate: () => scope.date },
     "./stats/agency-date-clock": { useAgencyDateClock: () => new Date("2026-10-27T17:00:00Z") },
     "./home-agency-state": { createHomeAgencyReader, currentHomeAgencyReadState, homeAgencyReadKey, homeAgencyScope },
     "./home-agency-section.module.css": { __esModule: true, default: new Proxy({}, { get: (_target, key) => String(key) }) },
   };
   const exports: Record<string, unknown> = {};
-  vm.runInNewContext(compiled, { exports, require: (name: string) => {
+  vm.runInNewContext(compiled, { exports, window: viewWindow, require: (name: string) => {
     if (!(name in modules)) throw new Error(`Unexpected component dependency ${name}`);
     return modules[name];
   } });
+  exports.viewWindow = viewWindow;
   return exports as {
     HomeAgencySection: () => ReturnType<typeof createElement>;
-    HomeAgencyResults: (props: { state: HomeAgencyReadState; month: string; onRetry: () => void }) => ReturnType<typeof createElement>;
+    viewWindow: EventTarget;
   };
 }
 
-test("compact read-only four-cell results distinguish unreported VC, saved zero and unavailable projections", () => {
-  const { HomeAgencyResults } = homeComponents();
-  const show = (state: HomeAgencyReadState) => renderToStaticMarkup(createElement(HomeAgencyResults, { state, month: scope.month, onRetry() {} }));
-  const missing = show({ kind: "available", key: "current", actuals });
-  assert.equal((missing.match(/<dd>/g) ?? []).length, 4);
-  assert.match(missing, /SAI actual|SAI month projection|VC actual|VC month projection/);
-  assert.match(missing, /Not reported/);
-  assert.equal((missing.match(/aria-label="Unavailable"/g) ?? []).length, 2);
-  assert.match(missing, /Official through 2026-10-26, plus 2 saved since/);
-  assert.match(missing, /Newer Allstate sales/);
-  assert.doesNotMatch(missing, /<input|<form|Monthly targets|Update reported actuals|Official goals for/);
-  const zero = show({ kind: "available", key: "current", actuals: { ...actuals,
-    vc: { items: 0, coverageDate: "2026-10-26", officialReport: true, mayLagAllstate: false } } });
-  assert.match(zero, /Reported through 2026-10-26/);
-  assert.match(zero, /<dd>0<\/dd>/);
-  assert.doesNotMatch(zero, /Not reported/);
-  assert.match(show({ kind: "loading", key: "current" }), /Loading agency actuals/);
-  const unavailable = show({ kind: "unavailable", key: "current" });
-  assert.match(unavailable, /Agency actuals unavailable|Try again/);
-  assert.doesNotMatch(unavailable, /<dd>/);
-});
-
-test("Home mounts shared summary before personal widgets and never mounts personal content for non-Rep Admin", () => {
+test("Home resolves Admin overview without personal widgets and keeps Rep Home personal", () => {
   const { HomeAgencySection } = homeComponents();
   renderSession = { kind: "authenticated", context: admin };
   const adminHtml = renderToStaticMarkup(createElement(HomeAgencySection));
-  assert.match(adminHtml, /data-home-agency-summary/);
+  assert.match(adminHtml, /data-admin-home/);
   assert.doesNotMatch(adminHtml, /data-personal-home|<input|report-editor/);
   renderSession = { kind: "authenticated", context: rep };
   const repHtml = renderToStaticMarkup(createElement(HomeAgencySection));
-  assert.ok(repHtml.indexOf("data-home-agency-summary") < repHtml.indexOf("data-personal-home"));
+  assert.match(repHtml, /data-personal-home/);
+  assert.doesNotMatch(repHtml, /data-admin-home/);
+});
+
+test("participating Admin can reach only their own personal Home and revocation closes it", () => {
+  const participatingAdmin: AuthenticatedOperationalContext = { role: "ADMIN", scope: "AGENCY", user,
+    capabilities: admin.capabilities, repParticipation: true,
+    personalRep: { scope: "OWN_REP", rep: { id: "synthetic-rep", displayName: "Synthetic Rep" },
+      capabilities: PERSONAL_REP_CAPABILITIES } };
+  renderSession = { kind: "authenticated", context: participatingAdmin };
+  let canLeave = false;
+  let continueNavigation: (() => void) | undefined;
+  const { HomeAgencySection, viewWindow } = homeComponents(null, (continueHome) => {
+    continueNavigation = continueHome;
+    return canLeave;
+  });
+  function clickTeamOverview() {
+    const ownTree = HomeAgencySection() as unknown as { props: { children: [
+      { props: { children: { props: { onClick: () => void } } } }, unknown] } };
+    ownTree.props.children[0].props.children.props.onClick();
+  }
+  const defaultHtml = renderToStaticMarkup(createElement(HomeAgencySection));
+  assert.match(defaultHtml, /data-admin-home/);
+  assert.match(defaultHtml, /data-my-home-action/);
+  assert.doesNotMatch(defaultHtml, /data-personal-home/);
+  const openPersonal = (HomeAgencySection().props as { onOpenPersonalHome?: () => void }).onOpenPersonalHome;
+  assert.equal(typeof openPersonal, "function");
+  openPersonal!();
+  const ownHtml = renderToStaticMarkup(createElement(HomeAgencySection));
+  assert.match(ownHtml, /data-personal-home/);
+  assert.match(ownHtml, /Team overview/);
+  assert.doesNotMatch(ownHtml, /data-admin-home/);
+  clickTeamOverview();
+  assert.match(renderToStaticMarkup(createElement(HomeAgencySection)), /data-personal-home/);
+  assert.equal(typeof continueNavigation, "function");
+  continueNavigation!();
+  assert.match(renderToStaticMarkup(createElement(HomeAgencySection)), /data-admin-home/);
+  (HomeAgencySection().props as { onOpenPersonalHome?: () => void }).onOpenPersonalHome?.();
+  canLeave = true;
+  clickTeamOverview();
+  assert.match(renderToStaticMarkup(createElement(HomeAgencySection)), /data-admin-home/);
+  (HomeAgencySection().props as { onOpenPersonalHome?: () => void }).onOpenPersonalHome?.();
+  viewWindow.dispatchEvent(new Event(homeDefaultViewEvent));
+  assert.match(renderToStaticMarkup(createElement(HomeAgencySection)), /data-admin-home/);
+  (HomeAgencySection().props as { onOpenPersonalHome?: () => void }).onOpenPersonalHome?.();
+  renderSession = { kind: "authenticated", context: admin };
+  const revokedHtml = renderToStaticMarkup(createElement(HomeAgencySection));
+  assert.match(revokedHtml, /data-admin-home/);
+  assert.doesNotMatch(revokedHtml, /data-personal-home|data-my-home-action/);
+  renderSession = { kind: "authenticated", context: { ...participatingAdmin,
+    personalRep: { ...participatingAdmin.personalRep!, capabilities: [] } } };
+  const incompleteHtml = renderToStaticMarkup(createElement(HomeAgencySection));
+  assert.doesNotMatch(incompleteHtml, /data-personal-home|data-my-home-action/);
 });
 
 test("only confirmed performance writes publish the shared refresh event", async () => {

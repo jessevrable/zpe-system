@@ -8,6 +8,7 @@ import { requestPerformanceDeparture } from "../auth/performance-leave-request";
 import { resolveAuthenticatedPersonalRepContext, useAuthSession } from "../auth";
 import { activityFocusTodayEvent } from "./activity/activity-editing";
 import { surfaces, visibleNavItems, type SurfaceId } from "./content";
+import { homeDefaultViewEvent } from "./home-view-navigation";
 
 type NavigationHandler = (event: MouseEvent<HTMLAnchorElement>, href: string) => void;
 
@@ -32,17 +33,24 @@ function GuardedLink({ children, className, href, onNavigate, ...props }: {
       window.dispatchEvent(new Event(activityFocusTodayEvent));
       return;
     }
+    if (href === "/") {
+      if (!requestPerformanceDeparture()) { event.preventDefault(); return; }
+      const continueHome = () => {
+        window.dispatchEvent(new Event(homeDefaultViewEvent));
+        router.push(href);
+      };
+      if (!requestActivityDeparture(continueHome)) { event.preventDefault(); return; }
+      window.dispatchEvent(new Event(homeDefaultViewEvent));
+      return;
+    }
     if (!requestPerformanceDeparture() || !requestActivityDeparture(() => router.push(href))) event.preventDefault();
   }
   return <Link className={className} href={href} onClick={onClick} {...props}>{children}</Link>;
 }
 
 export function SurfaceBrand({ onNavigate }: { onNavigate?: NavigationHandler } = {}) {
-  const { state } = useAuthSession();
-  const href = state.kind === "authenticated" && state.context.role === "ADMIN" &&
-    resolveAuthenticatedPersonalRepContext(state).kind !== "resolved" ? "/agency-setup" : "/";
   return (
-    <GuardedLink className="august-brand" href={href} onNavigate={onNavigate}>
+    <GuardedLink className="august-brand" href="/" onNavigate={onNavigate}>
       <span className="august-brand__mark" aria-hidden="true">Z</span>
       <strong>Zimmerman Performance Engine</strong>
     </GuardedLink>

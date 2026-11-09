@@ -16,7 +16,7 @@ test("external, malformed, login, API and unknown return paths cannot redirect o
 });
 
 test("default workspace preserves role boundaries and login encodes a safe return", () => {
-  assert.equal(defaultAppPath("ADMIN"), "/agency-setup");
+  assert.equal(defaultAppPath("ADMIN"), "/");
   assert.equal(defaultAppPath("REP"), "/");
   assert.equal(defaultAppPath("MANAGER"), "/");
   for (const role of ["VIEWER", "UNKNOWN"]) assert.equal(defaultAppPath(role), undefined);

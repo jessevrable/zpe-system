@@ -78,7 +78,8 @@ export function visibleNavItems(hasPersonalRep: boolean, isAdmin: boolean, hasAd
     if (item.id === "goals") return hasPersonalRep || isAdmin;
     if (item.id === "home") return hasPersonalRep || isAdmin;
     if (item.id === "repStats") return hasPersonalRep || hasAdminStats;
-    if (item.id === "agencySetup" || item.id === "operatingOverview") return isAdmin;
+    if (item.id === "agencySetup") return isAdmin;
+    if (item.id === "operatingOverview") return false;
     return true;
   });
 }
