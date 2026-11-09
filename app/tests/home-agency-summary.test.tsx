@@ -129,9 +129,9 @@ test("summary route returns only own-agency shared fields and server-resolved sc
 
 const nodeRequire = createRequire(import.meta.url);
 let renderSession: AuthSessionState = { kind: "authenticated", context: admin };
-function homeComponents(personalViewKey: string | null = null,
+function homeComponents(overviewViewKey: string | null = null,
   requestDeparture: (continueNavigation: () => void) => boolean = () => true) {
-  let currentViewKey = personalViewKey;
+  let currentViewKey = overviewViewKey;
   const viewWindow = new EventTarget();
   let effectRegistered = false;
   const source = readFileSync(resolve("src/august-mvp-shell/home-agency-section.tsx"), "utf8");
@@ -200,12 +200,8 @@ test("participating Admin can reach only their own personal Home and revocation 
     ownTree.props.children[0].props.children.props.onClick();
   }
   const defaultHtml = renderToStaticMarkup(createElement(HomeAgencySection));
-  assert.match(defaultHtml, /data-admin-home/);
-  assert.match(defaultHtml, /data-my-home-action/);
-  assert.doesNotMatch(defaultHtml, /data-personal-home/);
-  const openPersonal = (HomeAgencySection().props as { onOpenPersonalHome?: () => void }).onOpenPersonalHome;
-  assert.equal(typeof openPersonal, "function");
-  openPersonal!();
+  assert.match(defaultHtml, /data-personal-home/);
+  assert.doesNotMatch(defaultHtml, /data-admin-home/);
   const ownHtml = renderToStaticMarkup(createElement(HomeAgencySection));
   assert.match(ownHtml, /data-personal-home/);
   assert.match(ownHtml, /Team overview/);
@@ -220,8 +216,9 @@ test("participating Admin can reach only their own personal Home and revocation 
   clickTeamOverview();
   assert.match(renderToStaticMarkup(createElement(HomeAgencySection)), /data-admin-home/);
   (HomeAgencySection().props as { onOpenPersonalHome?: () => void }).onOpenPersonalHome?.();
+  clickTeamOverview();
   viewWindow.dispatchEvent(new Event(homeDefaultViewEvent));
-  assert.match(renderToStaticMarkup(createElement(HomeAgencySection)), /data-admin-home/);
+  assert.match(renderToStaticMarkup(createElement(HomeAgencySection)), /data-personal-home/);
   (HomeAgencySection().props as { onOpenPersonalHome?: () => void }).onOpenPersonalHome?.();
   renderSession = { kind: "authenticated", context: admin };
   const revokedHtml = renderToStaticMarkup(createElement(HomeAgencySection));
@@ -231,6 +228,12 @@ test("participating Admin can reach only their own personal Home and revocation 
     personalRep: { ...participatingAdmin.personalRep!, capabilities: [] } } };
   const incompleteHtml = renderToStaticMarkup(createElement(HomeAgencySection));
   assert.doesNotMatch(incompleteHtml, /data-personal-home|data-my-home-action/);
+  renderSession = { kind: "authenticated", context: participatingAdmin };
+  clickTeamOverview();
+  assert.match(renderToStaticMarkup(createElement(HomeAgencySection)), /data-admin-home/);
+  renderSession = { kind: "authenticated", context: { ...participatingAdmin,
+    user: { ...user, id: "other-user" } } };
+  assert.match(renderToStaticMarkup(createElement(HomeAgencySection)), /data-personal-home/);
 });
 
 test("only confirmed performance writes publish the shared refresh event", async () => {

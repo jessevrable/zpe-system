@@ -9,7 +9,7 @@ import { homeDefaultViewEvent } from "../src/august-mvp-shell/home-view-navigati
 
 const nodeRequire = createRequire(import.meta.url);
 
-test("primary Home waits for Activity draft resolution before restoring the overview", () => {
+test("primary Home waits for Activity draft resolution before restoring the default Home", () => {
   const source = readFileSync("src/august-mvp-shell/shell-navigation.tsx", "utf8");
   const compiled = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS,
     target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX, esModuleInterop: true } }).outputText;
