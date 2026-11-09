@@ -221,7 +221,7 @@ export function SelectedRep({ value }: { value: HomeSelectedResponse }) {
   </div>;
 }
 
-export function AdminHome() {
+export function AdminHome({ onOpenPersonalHome }: { onOpenPersonalHome?: () => void } = {}) {
   const { state } = useAuthSession();
   const now = useHomeProjectionClock();
   const projectionWindow = getHomeProjectionWindow(now);
@@ -294,7 +294,7 @@ export function AdminHome() {
   return <section className={styles.home} aria-label="Admin Home">
     <header className={styles.header}><div><span className={styles.kicker}>{dateHeading}</span>
       <h1>Your team, in focus.</h1><p>Activity, production and the context behind both.</p></div>
-      <div className={styles.controls}><label>View<select aria-label="Home view" value={validSelectedId}
+      <div className={styles.controls}>{onOpenPersonalHome ? <button onClick={onOpenPersonalHome} type="button">My Home</button> : null}<label>View<select aria-label="Home view" value={validSelectedId}
         disabled={overviewRead.kind !== "ready"} onChange={(event) => setSelectedId(event.target.value)}>
         <option value="">Team overview</option>{roster.map((rep) => <option key={rep.id} value={rep.id}>{rep.displayName}</option>)}
       </select></label><button onClick={() => setRevision((value) => value + 1)} type="button">Refresh</button></div>
