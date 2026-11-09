@@ -5,6 +5,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { LoginScreen } from "../src/auth/login-screen";
 import { AccountMenu } from "../src/auth/account-menu";
 import { HomeProgressOverview } from "../src/august-mvp-shell/activity/home-activity-status";
+import { computedRepStatsValue } from "../src/august-mvp-shell/stats/metrics";
 import { homeFixture, homeFixtureActivityRow } from "./fixtures/login-home-fixtures";
 import type { AuthSessionState } from "../src/auth/auth-session";
 
@@ -49,19 +50,32 @@ test("full clean Home preserves loading, failed, missing, zero-only, and recorde
   assert.match(loading, /Loading saved Activity/);
   assert.match(failed, /Activity unavailable/);
   assert.match(missing, /Not entered/);
-  assert.match(zeroOnly, /home-execution-metric--not-entered/);
-  assert.doesNotMatch(zeroOnly, /home-execution-metric--recorded/);
-  assert.match(recorded, /home-execution-metric--recorded/);
-  assert.match(recorded, /<span>Quotes<\/span><\/dt><dd><strong>1<\/strong>/);
-  assert.match(recorded, /<span>Calls<\/span><\/dt><dd><strong>Not entered<\/strong>/);
-  assert.match(recorded, /<span>Talk Time<\/span><\/dt><dd><strong>Not entered<\/strong>/);
-  assert.match(recorded, /Daily goals not configured/);
+  assert.match(zeroOnly, /<strong>Not entered<\/strong>/);
+  assert.match(zeroOnly, /Official monthly goal not set/);
+  assert.match(zeroOnly, /<span>Calls<\/span><\/div><strong>—/);
+  assert.match(recorded, /<span>Quotes<\/span><\/div><strong>1/);
+  assert.match(recorded, /<span>Calls<\/span><\/div><strong>0/);
+  assert.match(recorded, /<span>Talk Time<\/span><\/div><strong>0/);
+  assert.match(recorded, /<span>Policies<\/span>/);
+  for (const html of [missing, zeroOnly, recorded]) assert.match(html, /Official monthly goal not set/);
   for (const html of [loading, failed, missing, zeroOnly, recorded]) {
-    assert.match(html, /No official target/);
-    assert.match(html, /Daily target not configured/);
-    assert.match(html, /Standings unavailable/);
-    assert.match(html, /Competition standings are not available yet/);
+    assert.doesNotMatch(html, /Daily goal not configured/);
+    assert.match(html, /Checking the current competition/);
     assert.doesNotMatch(html, /Sample standings only|Current operational week/);
     assert.doesNotMatch(html, /hero-mountain|<img/);
   }
+});
+
+test("recognition stays hidden on a weekend even if a stale progress result says earned", () => {
+  const fixture = homeFixture("available", true);
+  const progressModel = { ...fixture.progressModel, pyramidProgress: computedRepStatsValue({
+    hit: true, matchedGoals: ["CALLS 70"], evaluatedGoals: ["CALLS 70"],
+  }, "synthetic stale result", true) };
+  const html = renderToStaticMarkup(createElement(HomeProgressOverview, { ...fixture, progressModel,
+    todayKey: "2026-11-07", calendarStatus: "ready", calendarSnapshot: {
+      userId: "user-login-home-fixture", agencyId: "agency", repId: "rep-login-home-fixture",
+      monthKey: "2026-11", today: "2026-11-07", holidays: [], selections: [], availability: [],
+    } }));
+  assert.match(html, /No Pyramid day today/);
+  assert.doesNotMatch(html, /Your momentum|Pyramid earned today/);
 });

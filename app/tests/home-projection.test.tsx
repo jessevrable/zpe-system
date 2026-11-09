@@ -39,12 +39,11 @@ test("morning forecast is 5/4*19=23.75 -> 23; today's saved items remain in Curr
   assert.equal(JSON.stringify(args), before, "No input or saved row mutation");
   const html = renderToStaticMarkup(createElement(HomeProgressOverview, { displayName: "Synthetic Rep",
     storageKind: "available", targetValue: undefined, officialTarget: 40, progressModel: model }));
-  const monthly = html.split('aria-label="Monthly snapshot"')[1].split("</section>")[0];
-  assert.match(monthly, /Projected Finish<\/dt><dd>23<\/dd>/);
-  assert.match(monthly, /Current SAI<\/dt><dd>12<\/dd>/);
-  assert.match(monthly, /4\/19 workdays · Rounded down/);
-  assert.match(monthly, /Forecast through 2026-11-05/);
-  assert.match(monthly, /Today&#x27;s saved Activity joins at 5 p.m. Central/);
+  const monthly = html.split('aria-label="This month&#x27;s progress"')[1].split("</section>")[0];
+  assert.match(monthly, /Projected finish<\/span><strong>23<small> items<\/small><\/strong>/);
+  assert.match(monthly, /<strong>12<\/strong><span>of 40 items/);
+  assert.match(monthly, /Through 11\/5 · 4 completed weighted workdays · rounded down/);
+  assert.match(monthly, /Through 2026-11-05/);
 });
 
 test("at exactly 5 p.m. Central both today's saved numerator and scheduled denominator join", () => {

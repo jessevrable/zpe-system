@@ -1138,13 +1138,15 @@ function WorkingDateControl({ day, disabled, pending, onSetWorkingDate }: {
   </span>;
 }
 
-export function ActivityCalendarDayDialog({ day, onChange, onClose, onNormalizePremium, onReviewSave, saveNeedsReview, saveStatusLabel, competitionCounts,
+export function ActivityCalendarDayDialog({ day, onChange, onClose, onNormalizePremium, onReviewSave, onSave, saveDisabled, saveNeedsReview, saveStatusLabel, competitionCounts,
   onSetWorkingDate, onChangeAvailability, workingDateDisabled = true, workingDatePending = false }: {
   day: ActivityDay;
   onChange: (dateKey: string, field: ActivityFieldKey, value: string) => void;
   onClose: () => void;
   onNormalizePremium: (dateKey: string, field: Extract<ActivityDetailFieldKey, "soldAllstatePremium" | "soldNonAllstatePremium">, value: string) => void;
   onReviewSave: () => void;
+  onSave?: () => void;
+  saveDisabled?: boolean;
   saveNeedsReview: boolean;
   saveStatusLabel: string;
   onSetWorkingDate?: (dateKey: string, selected: boolean) => void;
@@ -1215,6 +1217,8 @@ export function ActivityCalendarDayDialog({ day, onChange, onClose, onNormalizeP
         {competitionCounts ? <CompetitionCountDayFields model={competitionCounts} dateKey={day.dateKey} editable={day.isEditable} /> : null}
         <div className="activity-calendar-dialog__footer">
           <span role="status">{saveStatusLabel}</span>
+          {onSave ? <button className="august-button august-button--primary" disabled={saveDisabled}
+            onClick={onSave} type="button">Save Activity</button> : null}
           {onSetWorkingDate ? <WorkingDateControl day={day} disabled={workingDateDisabled}
             pending={workingDatePending} onSetWorkingDate={onSetWorkingDate} /> : null}
           {saveNeedsReview ? <button className="activity-secondary-button" onClick={onReviewSave} type="button">Review save issue</button> : null}
@@ -1579,7 +1583,9 @@ export function ActivityChangeReview({
   );
 }
 
-export function ActivityEntryClient() {
+export function ActivityEntryClient({ embeddedToday = false, embeddedOpen = false, onEmbeddedClose }: {
+  embeddedToday?: boolean; embeddedOpen?: boolean; onEmbeddedClose?: () => void;
+} = {}) {
   const contextIntent = useActivityContextIntent();
   const contextIntentRef = useRef(contextIntent);
   useLayoutEffect(() => { contextIntentRef.current = contextIntent; }, [contextIntent]);
@@ -1646,7 +1652,12 @@ export function ActivityEntryClient() {
   const [selectedDayKey, setSelectedDayKey] = useState(todayDate);
   const [revealedWeekendDateKeys, setRevealedWeekendDateKeys] = useState<readonly string[]>([]);
   const [planningDialog, setPlanningDialog] = useState<{ mode: CalendarPlanningMode; scope: string; dates?: string[] } | null>(null);
-  const [calendarDialogDayKey, setCalendarDialogDayKey] = useState<string | undefined>();
+  const [calendarDialogDayKey, setCalendarDialogDayKey] = useState<string | undefined>(embeddedToday ? todayDate : undefined);
+  const previousEmbeddedOpen = useRef(embeddedOpen);
+  useEffect(() => {
+    if (embeddedToday && embeddedOpen && !previousEmbeddedOpen.current) setCalendarDialogDayKey(todayDate);
+    previousEmbeddedOpen.current = embeddedOpen;
+  }, [embeddedToday, embeddedOpen, todayDate]);
   const [actionsOpen, setActionsOpen] = useState(false);
   const actionsAnchor = useRef<HTMLDivElement>(null);
   const actionsTrigger = useRef<HTMLButtonElement>(null);
@@ -2284,6 +2295,11 @@ export function ActivityEntryClient() {
     });
   }
 
+  function closeCalendarDayDialog() {
+    if (embeddedToday && onEmbeddedClose) onEmbeddedClose();
+    else closeActivityDialog(() => setCalendarDialogDayKey(undefined));
+  }
+
   function openPlanningDialog(mode: CalendarPlanningMode, dates?: string[]) {
     dialogReturnFocus.current = dates && document.activeElement instanceof HTMLElement ? document.activeElement : actionsTrigger.current;
     setActionsOpen(false);
@@ -2861,11 +2877,15 @@ export function ActivityEntryClient() {
       {calendarDialogDayKey ? (() => {
         const day = days.find((candidate) => candidate.dateKey === calendarDialogDayKey);
         return day ? <ActivityCalendarDayDialog day={day} key={day.dateKey} onChange={updateDayField}
-          onClose={() => closeActivityDialog(() => setCalendarDialogDayKey(undefined))}
+          onClose={closeCalendarDayDialog}
           onNormalizePremium={normalizePremiumField} onReviewSave={() => {
             setCalendarDialogDayKey(undefined);
             window.requestAnimationFrame(openSaveReview);
           }} saveNeedsReview={Boolean(saveNeedsReview) || competitionCounts.hasPending} saveStatusLabel={competitionCounts.hasPending ? "Competition counts pending" : saveStatusLabel}
+          onSave={embeddedToday ? () => { void saveChangedDays(); } : undefined}
+          saveDisabled={changedDays.length === 0 || saving || refreshing || saveOutcomeUnconfirmed ||
+            conflictedDateKeys.length > 0 || competitionCounts.hasPending ||
+            (PRODUCTION_ACTIVITY_TRUTH_MODE && durableStorageStatus.kind !== "available")}
           competitionCounts={competitionCounts}
           onChangeAvailability={(date) => openPlanningDialog("availability", [date])}
           onSetWorkingDate={PRODUCTION_ACTIVITY_TRUTH_MODE ?

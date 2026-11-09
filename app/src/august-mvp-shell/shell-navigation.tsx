@@ -38,11 +38,8 @@ function GuardedLink({ children, className, href, onNavigate, ...props }: {
 }
 
 export function SurfaceBrand({ onNavigate }: { onNavigate?: NavigationHandler } = {}) {
-  const { state } = useAuthSession();
-  const href = state.kind === "authenticated" && state.context.role === "ADMIN" &&
-    resolveAuthenticatedPersonalRepContext(state).kind !== "resolved" ? "/agency-setup" : "/";
   return (
-    <GuardedLink className="august-brand" href={href} onNavigate={onNavigate}>
+    <GuardedLink className="august-brand" href="/" onNavigate={onNavigate}>
       <span className="august-brand__mark" aria-hidden="true">Z</span>
       <strong>Zimmerman Performance Engine</strong>
     </GuardedLink>

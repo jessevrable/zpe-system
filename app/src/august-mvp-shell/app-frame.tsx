@@ -188,12 +188,12 @@ export function AugustMvpSurfacePage({ surfaceId }: AugustMvpSurfacePageProps) {
           <AuthControls />
         </header>
 
-        <section className="august-hero" aria-labelledby={`${surface.id}-title`}>
+        {surfaceId === "home" ? null : <section className="august-hero" aria-labelledby={`${surface.id}-title`}>
           <div className="august-hero__copy">
             <h1 id={`${surface.id}-title`}>{surface.title}</h1>
             {["activity", "home", "goals", "leaderboard", "operatingOverview"].includes(surfaceId) ? null : <p className="shell__summary">{surface.summary}</p>}
           </div>
-        </section>
+        </section>}
 
         {surfaceId === "activity" ? (
           <ActivityAccessPanel />

@@ -139,6 +139,7 @@ function homeComponents() {
     "../agency-setup/performance-api": { AGENCY_PERFORMANCE_CHANGED },
     "../official-goals/own-goal-state": {},
     "./activity/home-activity-status": { HomeActivityRepositoryStatus: () => createElement("p", { "data-personal-home": "true" }, "Personal widgets") },
+    "../home-admin/admin-home": { AdminHome: () => createElement("p", { "data-admin-home": "true" }, "Admin operating overview") },
     "./activity/agency-calendar": { getAgencyCalendarDate: () => scope.date },
     "./stats/agency-date-clock": { useAgencyDateClock: () => new Date("2026-10-27T17:00:00Z") },
     "./home-agency-state": { createHomeAgencyReader, currentHomeAgencyReadState, homeAgencyReadKey, homeAgencyScope },
@@ -151,41 +152,19 @@ function homeComponents() {
   } });
   return exports as {
     HomeAgencySection: () => ReturnType<typeof createElement>;
-    HomeAgencyResults: (props: { state: HomeAgencyReadState; month: string; onRetry: () => void }) => ReturnType<typeof createElement>;
   };
 }
 
-test("compact read-only four-cell results distinguish unreported VC, saved zero and unavailable projections", () => {
-  const { HomeAgencyResults } = homeComponents();
-  const show = (state: HomeAgencyReadState) => renderToStaticMarkup(createElement(HomeAgencyResults, { state, month: scope.month, onRetry() {} }));
-  const missing = show({ kind: "available", key: "current", actuals });
-  assert.equal((missing.match(/<dd>/g) ?? []).length, 4);
-  assert.match(missing, /SAI actual|SAI month projection|VC actual|VC month projection/);
-  assert.match(missing, /Not reported/);
-  assert.equal((missing.match(/aria-label="Unavailable"/g) ?? []).length, 2);
-  assert.match(missing, /Official through 2026-10-26, plus 2 saved since/);
-  assert.match(missing, /Newer Allstate sales/);
-  assert.doesNotMatch(missing, /<input|<form|Monthly targets|Update reported actuals|Official goals for/);
-  const zero = show({ kind: "available", key: "current", actuals: { ...actuals,
-    vc: { items: 0, coverageDate: "2026-10-26", officialReport: true, mayLagAllstate: false } } });
-  assert.match(zero, /Reported through 2026-10-26/);
-  assert.match(zero, /<dd>0<\/dd>/);
-  assert.doesNotMatch(zero, /Not reported/);
-  assert.match(show({ kind: "loading", key: "current" }), /Loading agency actuals/);
-  const unavailable = show({ kind: "unavailable", key: "current" });
-  assert.match(unavailable, /Agency actuals unavailable|Try again/);
-  assert.doesNotMatch(unavailable, /<dd>/);
-});
-
-test("Home mounts shared summary before personal widgets and never mounts personal content for non-Rep Admin", () => {
+test("Home resolves Admin overview without personal widgets and keeps Rep Home personal", () => {
   const { HomeAgencySection } = homeComponents();
   renderSession = { kind: "authenticated", context: admin };
   const adminHtml = renderToStaticMarkup(createElement(HomeAgencySection));
-  assert.match(adminHtml, /data-home-agency-summary/);
+  assert.match(adminHtml, /data-admin-home/);
   assert.doesNotMatch(adminHtml, /data-personal-home|<input|report-editor/);
   renderSession = { kind: "authenticated", context: rep };
   const repHtml = renderToStaticMarkup(createElement(HomeAgencySection));
-  assert.ok(repHtml.indexOf("data-home-agency-summary") < repHtml.indexOf("data-personal-home"));
+  assert.match(repHtml, /data-personal-home/);
+  assert.doesNotMatch(repHtml, /data-admin-home/);
 });
 
 test("only confirmed performance writes publish the shared refresh event", async () => {

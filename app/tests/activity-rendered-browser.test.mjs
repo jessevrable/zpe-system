@@ -1422,9 +1422,9 @@ test("Calendar draft yields keyboard focus to Back departure review and returns 
 
 test("mounted personal and shared pages keep their source states and fit desktop/mobile shells", browserTestOptions, async (t) => {
   if (!browserPath || typeof WebSocket === "undefined") return t.skip("Requires local Edge/Chrome and Node WebSocket support.");
-  const { cdp, evaluate } = await launch(await getSurfaceFixture(), "/", t, 'document.querySelector("h1")?.textContent === "Home"');
+  const { cdp, evaluate } = await launch(await getSurfaceFixture(), "/", t, 'document.querySelector("h1")?.textContent === "Make today count, Synthetic."');
   const pages = [
-    ["home", "Home"], ["goals", "Goals"], ["repStats", "Stats"],
+    ["home", "Make today count, Synthetic."], ["goals", "Goals"], ["repStats", "Stats"],
     ["leaderboard", "Leaderboard"], ["operatingOverview", "Operating Overview"],
   ];
   for (const [surfaceId, title] of pages) {
@@ -1435,6 +1435,11 @@ test("mounted personal and shared pages keep their source states and fit desktop
     if (surfaceId === "leaderboard") {
       await waitFor(evaluate, 'document.body.innerText.includes("No active competition")', "honest empty competition read");
       assert.match(await evaluate('document.body.innerText'), /No active competition/);
+    }
+    if (surfaceId === "home") {
+      await waitFor(evaluate, 'document.querySelector(".home-v2-card")?.textContent.includes("Your week so far")',
+        "Home weekly fallback without a competition");
+      assert.equal(await evaluate('window.__qaCalendar.competitionReads.some(read => read.view === "current")'), true);
     }
     if (surfaceId === "operatingOverview") assert.match(content, /Operating figures unavailable/);
     for (const width of [1440, 390]) {
@@ -2425,6 +2430,94 @@ window.__qa.renderSurface = (surfaceId) => root.render(React.createElement(Perfo
 window.__qa.renderSurface("home");
 `;
 
+test("Rep Home opens its connected Activity editor without leaving Home", browserTestOptions, async (t) => {
+  if (!browserPath || typeof WebSocket === "undefined") return t.skip("Requires local Edge/Chrome and Node WebSocket support.");
+  const { cdp, evaluate } = await launch(await getSurfaceFixture(), "/", t,
+    'document.querySelector("h1")?.textContent === "Make today count, Synthetic."');
+  await evaluate('document.querySelector(".home-v2-hero__action button").click();true');
+  await waitFor(evaluate, 'Boolean(document.querySelector(".home-v2-popup:not([hidden]) .activity-engine"))',
+    "Home Activity popup");
+  await waitFor(evaluate, 'Boolean(document.querySelector(".home-v2-popup .activity-calendar-dialog"))',
+    "today's Activity editor");
+  assert.equal(await evaluate('location.pathname'), "/");
+  assert.equal(await evaluate('document.querySelector(".home-v2-popup .activity-calendar-dialog__footer button")?.textContent'), "Save Activity");
+  assert.equal(await evaluate('document.querySelector(".home-v2-popup .activity-calendar-dialog__footer button")?.disabled'), true);
+  for (const { width, mobile } of [{ width: 1440, mobile: false }, { width: 390, mobile: true }]) {
+    await cdp("Emulation.setDeviceMetricsOverride", { width, height: 900, deviceScaleFactor: 1, mobile });
+    const size = await evaluate('({page:document.documentElement.scrollWidth,viewport:document.documentElement.clientWidth,popup:document.querySelector(".home-v2-popup__panel").getBoundingClientRect().width})');
+    assert.ok(size.page <= size.viewport && size.popup <= size.viewport,
+      `Home Activity popup overflows at ${width}: ${JSON.stringify(size)}`);
+    if (process.env.ZPE_ACTIVITY_SCREENSHOT_DIR) {
+      mkdirSync(process.env.ZPE_ACTIVITY_SCREENSHOT_DIR, { recursive: true });
+      const shot = await cdp("Page.captureScreenshot", { format: "png", captureBeyondViewport: false });
+      writeFileSync(path.join(process.env.ZPE_ACTIVITY_SCREENSHOT_DIR, `home-activity-popup-${width}.png`), Buffer.from(shot.data, "base64"));
+    }
+  }
+  await cdp("Emulation.clearDeviceMetricsOverride");
+  await evaluate(`(() => { const input=document.querySelector('.home-v2-popup .activity-calendar-dialog__field input');
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(input,'10');
+    input.dispatchEvent(new Event('input',{bubbles:true})); return true; })()`);
+  await waitFor(evaluate, 'document.querySelector(".home-v2-popup .activity-calendar-dialog__footer button")?.disabled === false',
+    "Home quick entry can save an edited day");
+  await evaluate('document.querySelector(".home-v2-popup .activity-calendar-dialog__footer button").click();true');
+  await waitFor(evaluate, 'document.querySelector(".home-v2-popup .activity-calendar-dialog__footer [role=status]")?.textContent === "Saved"',
+    "Home quick entry confirmed save");
+  // The synthetic repository stores rows in a mutable array. Production's
+  // provider publishes its own state update after a confirmed write.
+  await evaluate('window.__qa.repositoryVersion=(window.__qa.repositoryVersion||0)+1;window.dispatchEvent(new Event("qa-own-repository"));true');
+  await evaluate('document.querySelector(".home-v2-popup .activity-calendar-dialog .activity-detail-modal__heading button").click();true');
+  assert.equal(await evaluate('document.querySelector(".home-v2-popup").hidden'), true);
+  await waitFor(evaluate, 'document.querySelector(".home-v2-goal strong")?.textContent.includes("10")',
+    "Home Pyramid reads the newly saved Activity");
+  await waitFor(evaluate, 'document.activeElement === document.querySelector(".home-v2-hero__action button")',
+    "Home Activity focus return");
+  await evaluate('document.querySelector(".home-v2-hero__action button").click();true');
+  assert.equal(await evaluate('Boolean(document.querySelector(".home-v2-popup .activity-calendar-dialog"))'), true);
+  await evaluate(`(() => { const input=document.querySelector('.home-v2-popup .activity-calendar-dialog__field input');
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(input,'11');
+    input.dispatchEvent(new Event('input',{bubbles:true})); return true; })()`);
+  await waitFor(evaluate, 'document.querySelector(".home-v2-popup .activity-calendar-dialog__footer [role=status]")?.textContent === "Pending save"',
+    "Home quick entry keeps an unsaved draft");
+  await evaluate('document.querySelector(".home-v2-popup .activity-calendar-dialog .activity-detail-modal__heading button").click();true');
+  await waitFor(evaluate, 'Boolean(document.querySelector("#activity-leave-title"))',
+    "Home quick entry confirms departure with unsaved work");
+  await clickDialog(evaluate, "Stay on Activity");
+  await waitFor(evaluate, 'document.querySelector(".home-v2-popup .activity-calendar-dialog__field input")?.value === "11"',
+    "Home quick entry restores the draft after staying");
+  await evaluate('document.querySelector(".home-v2-popup .activity-calendar-dialog .activity-detail-modal__heading button").click();true');
+  await waitFor(evaluate, 'Boolean(document.querySelector("#activity-leave-title"))',
+    "second Home quick entry departure review");
+  await clickDialog(evaluate, "Discard and leave");
+  await waitFor(evaluate, 'document.querySelector(".home-v2-popup")?.hidden === true',
+    "discarded Home quick entry closes");
+  assert.deepEqual(await evaluate('window.__qaRuntimeErrors'), []);
+});
+
+test("Rep Home renders a scoped active competition with accepted standings", browserTestOptions, async (t) => {
+  if (!browserPath || typeof WebSocket === "undefined") return t.skip("Requires local Edge/Chrome and Node WebSocket support.");
+  const { cdp, evaluate } = await launch(await getSurfaceFixture(), "/?qaActiveContest=1", t,
+    'document.querySelector("h1")?.textContent === "Make today count, Synthetic."');
+  await waitFor(evaluate, 'document.querySelector(".home-v2-card--contest h2")?.textContent === "Stack days. Climb together."',
+    "active competition on Home");
+  assert.equal(await evaluate('document.querySelector(".home-v2-card--contest .home-v2-kicker")?.textContent'), "Current competition");
+  assert.equal(await evaluate('document.querySelector(".home-v2-contest-score")?.textContent.includes("#2")'), true);
+  assert.equal(await evaluate('document.querySelectorAll(".home-v2-card--contest ol li").length'), 2);
+  assert.equal(await evaluate('document.querySelector(".home-v2-card--contest a")?.getAttribute("href")'), "/leaderboard");
+  for (const width of [1440, 390]) {
+    await cdp("Emulation.setDeviceMetricsOverride", { width, height: width === 390 ? 844 : 1100,
+      deviceScaleFactor: 1, mobile: width === 390 });
+    const size = await evaluate('({page:document.documentElement.scrollWidth,viewport:document.documentElement.clientWidth})');
+    assert.ok(size.page <= size.viewport, `Home competition overflows at ${width}: ${JSON.stringify(size)}`);
+    if (process.env.ZPE_HOME_SCREENSHOT_DIR) {
+      mkdirSync(process.env.ZPE_HOME_SCREENSHOT_DIR, { recursive: true });
+      const shot = await cdp("Page.captureScreenshot", { format: "png", captureBeyondViewport: true });
+      writeFileSync(path.join(process.env.ZPE_HOME_SCREENSHOT_DIR, `rep-connected-active-${width}.png`),
+        Buffer.from(shot.data, "base64"));
+    }
+  }
+  assert.deepEqual(await evaluate('window.__qaRuntimeErrors'), []);
+});
+
 const personalFixtureModule = String.raw`
 export function resolveAuthenticatedPersonalRepContext(){
   const qa=window.__qa;
@@ -2568,7 +2661,22 @@ const calendarBoundary = String.raw`
       const qa=window.__qa||{},repId=qa.repId||'qa-rep';
       const agencyId=qa.adminMode?'agency-one':'qa-agency',userId=qa.adminMode?(qa.userId||'admin-one'):'qa-user';
       calendar.competitionReads.push({view:'current',repId});
-      return json({ok:true,snapshot:{agencyId,userId,ownRepId:qa.adminMode&&!qa.adminPersonal?null:repId,isAdmin:!!qa.adminMode,today:today(),eligibleReps:[],view:'current',window:null,current:null,results:[],pending:[]}});
+      let current=null;
+      if(location.search.includes('qaActiveContest=1')){
+        const day=today(),name='Stack days. Climb together.';
+        const summary={id:'qa-active',name,startDate:day,endDate:day,state:'ACTIVE',version:2,definitionVersion:1,
+          cutoffAt:new Date(Date.parse(day+'T00:00:00Z')+2*86400000).toISOString(),hasResult:false};
+        const definition={name,startDate:day,endDate:day,participantRepIds:[repId,'qa-rival'],
+          metrics:[{id:'calls',kind:'STANDARD',metricId:'CALLS',name:'Calls',definition:'',mode:'UNIT',
+            points:'1',multiplier:'1',factor:'1',enabled:true,showOnBoard:true}],pyramidBonusEnabled:false};
+        const standing=(id,displayName,rank,points)=>({repId:id,displayName,rank,
+          total:{numerator:String(points),denominator:'1'},metricTotals:{calls:points}});
+        current={summary,definition,board:{status:'COMPUTABLE',hasAcceptedInputs:true,
+          asOf:new Date().toISOString(),issues:[],rows:[standing('qa-rival','Rival Rep',1,920),standing(repId,'Synthetic Rep',2,860)]},
+          breakdown:null,goals:[],result:null,excludedParticipantRepIds:[],
+          participants:[{repId,displayName:'Synthetic Rep'},{repId:'qa-rival',displayName:'Rival Rep'}]};
+      }
+      return json({ok:true,snapshot:{agencyId,userId,ownRepId:qa.adminMode&&!qa.adminPersonal?null:repId,isAdmin:!!qa.adminMode,today:today(),eligibleReps:[],view:'current',window:null,current,results:[],pending:[]}});
     }
     if(url.pathname==='/api/competitions'||url.pathname==='/api/competitions/activity'){
       const qa=window.__qa||{},monthKey=url.searchParams.get('monthKey'),repId=url.searchParams.get('repId')||qa.repId||'qa-rep';

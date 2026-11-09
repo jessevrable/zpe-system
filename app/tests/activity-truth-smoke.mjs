@@ -404,6 +404,9 @@ const leaderboardSeed = read("src/august-mvp-shell/leaderboard/seed.ts");
 const homeActivityStatus = read(
   "src/august-mvp-shell/activity/home-activity-status.tsx",
 );
+const homeProjection = read("src/august-mvp-shell/activity/home-projection.ts");
+const privateScenarioPanel = read("src/august-mvp-shell/goals/private-scenario-panel.tsx");
+const goalBenchmark = read("src/august-mvp-shell/stats/goal-benchmark.ts");
 const goalsPanel = read("src/august-mvp-shell/goals/goals-panel.tsx");
 const privatePlanningSession = read(
   "src/august-mvp-shell/goals/private-planning-session-state.tsx",
@@ -573,7 +576,7 @@ check(
   "authenticated personal surface identity",
   hasAll(personalRepContext, [
     "resolveAuthenticatedPersonalRepContext",
-    'state.context.role !== "REP" && state.context.role !== "ADMIN"',
+    'state.context.role !== "REP" && state.context.role !== "ADMIN" && state.context.role !== "MANAGER"',
     'own.scope !== "OWN_REP"',
     'typeof repId !== "string"',
     'repId.trim().length === 0',
@@ -581,18 +584,20 @@ check(
   ]) &&
     hasAll(appFrame, [
       '<GoalsAccessPanel />',
-      '<ProtectedPersonalAccess surfaceName="Rep Stats">',
+      '<RepStatsPanel />',
     ]) &&
+    repStatsPanel.includes('<ProtectedPersonalAccess surfaceName="Rep Stats">') &&
     goalsAccessPanel.includes('<ProtectedPersonalAccess surfaceName="Goals">') &&
     !goalsPersonalBranch.includes("MvpSetupFoundationSections") &&
     [homeActivityStatus, goalsPanel, repStatsPanel].every((source) =>
       hasAll(source, [
         "resolveAuthenticatedPersonalRepContext(state)",
         "listActivityRowsForRep(currentRepId)",
-        "useOwnOfficialGoal()",
-        "guardOwnOfficialGoalResult",
       ]),
     ) &&
+    hasAll(homeActivityStatus, ["useOwnOfficialGoal()", "guardOwnOfficialGoalResult"]) &&
+    hasAll(goalsPanel, ["useOwnOfficialGoal()", "guardOwnOfficialGoalResult"]) &&
+    hasAll(repStatsPanel, ["useOwnOfficialGoalForMonth(selectedMonth)", "buildReportBenchmark({"]) &&
     hasNone(authenticatedPersonalConsumers, [
       "currentRepOfficialGoal",
       "currentRepMapping",
@@ -628,19 +633,19 @@ check(
   hasAll(goalsPanel, [
     "Official goal not configured",
     "Official rep goal",
-    "Not configured",
-    "Private target not entered",
+    "No monthly target",
     "Daily goals not configured",
-    "Reloading the page clears this target; it does not change an official goal.",
+    "<PrivateScenarioPanel",
   ]) &&
+    hasAll(privateScenarioPanel, ["Only you can see this plan.", '"/api/private-goals"']) &&
     hasAll(homeActivityStatus, [
-      "Official goal not configured.",
-      "Daily goals not configured",
+      'progress.reason === "NO_GOAL_CONFIGURED"',
+      "Daily goals pending",
+      "Your four paths will appear when official goals are set.",
+      'storageKind !== "available"',
     ]) &&
-    hasAll(repStatsPanel, [
-      "Official goals are not configured",
-      "Daily goals not configured",
-    ]) && hasAll(ownGoalState, ['state.kind === "available"', "PROTECTED_UNAVAILABLE", "Official goals unavailable."]),
+    hasAll(goalBenchmark, ["NO_GOAL_CONFIGURED", "Not configured", "Official goals unavailable."]) &&
+    hasAll(ownGoalState, ['state.kind === "available"', "PROTECTED_UNAVAILABLE", "Official goals unavailable."]),
   "a confirmed missing goal stays not configured while failed reads remain protected",
 );
 
@@ -672,7 +677,7 @@ check(
     "\"PROTECTED_UNAVAILABLE\"",
     "buildPersonalActivityPeriodRollup",
     "getActivityReadProtection<ActivityRowValues>(activityReadState)",
-    "rows: [], totals: protectedTotals",
+    "period, rows: [], totals: protectedTotals",
     "privatePlanningProgress",
   ]) &&
     hasAll(goalProgress, ["activityRowsProtected", "\"PROTECTED_UNAVAILABLE\""]) &&
@@ -682,10 +687,11 @@ check(
     ]) &&
     hasAll(goalsPanel, [
       "activityReadState: { kind: durableStorageStatus.kind }",
-      "privatePlanningTarget: { periodKey, targetValue }",
+      "<PrivateScenarioPanel",
     ]) &&
     hasAll(repStatsPanel, [
-      "activityReadState: { kind: durableStorageStatus.kind }",
+      "const readState = { kind: durableStorageStatus.kind }",
+      "buildReportStats({ rows, repId: currentRepId, readState",
     ]),
   "protected/unavailable Firestore reads must not become valid empty-row personal truth",
 );
@@ -701,15 +707,18 @@ check(
     "privatePlanningProgress",
   ]) &&
     hasAll(homeActivityStatus, [
-      "buildPersonalProgressModel({",
+      "buildHomeProgressModel({",
       "const todayRow = progressModel.todayRow",
-      "const monthRows = progressModel.monthRows",
       "const privatePlanningProgress = progressModel.privatePlanningProgress",
+    ]) &&
+    hasAll(homeProjection, [
+      "buildPersonalProgressModel(input)",
+      "model.monthRows.filter((row) => row.date <= window.throughDate)",
     ]) &&
     hasAll(goalsPanel, [
       "buildPersonalProgressModel({",
-      "const privatePlanningProgress = progressModel.privatePlanningProgress",
-      "monthRollup={progressModel.monthRollup}",
+      "activityReadState: { kind: durableStorageStatus.kind }",
+      "<PrivateScenarioPanel",
     ]) &&
     hasAll(repStatsPanel, ["buildPersonalProgressModel({"]) &&
     hasNone(`${homeActivityStatus}\n${goalsPanel}`, [
