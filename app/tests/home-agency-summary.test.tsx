@@ -12,6 +12,7 @@ import type { AuthSessionState, AuthenticatedOperationalContext } from "../src/a
 import { resolveAuthenticatedPersonalRepContext } from "../src/auth/personal-rep-context";
 import { PERSONAL_REP_CAPABILITIES } from "../src/auth/rep-participation";
 import { visibleNavItems } from "../src/august-mvp-shell/content";
+import { homeDefaultViewEvent } from "../src/august-mvp-shell/home-view-navigation";
 import {
   createHomeAgencyReader, currentHomeAgencyReadState, homeAgencyReadKey, homeAgencyScope,
   matchesHomeAgencySummary, type HomeAgencyReadState, type HomeAgencySummary,
@@ -131,12 +132,15 @@ let renderSession: AuthSessionState = { kind: "authenticated", context: admin };
 function homeComponents(personalViewKey: string | null = null,
   requestDeparture: (continueNavigation: () => void) => boolean = () => true) {
   let currentViewKey = personalViewKey;
+  const viewWindow = new EventTarget();
+  let effectRegistered = false;
   const source = readFileSync(resolve("src/august-mvp-shell/home-agency-section.tsx"), "utf8");
   const compiled = ts.transpileModule(source, { compilerOptions: {
     module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX, esModuleInterop: true,
   } }).outputText;
   const modules: Record<string, unknown> = {
-    "react": { useState: () => [currentViewKey, (value: string | null) => { currentViewKey = value; }] },
+    "react": { useState: () => [currentViewKey, (value: string | null) => { currentViewKey = value; }],
+      useEffect: (effect: () => void) => { if (!effectRegistered) { effectRegistered = true; effect(); } } },
     "react/jsx-runtime": nodeRequire("react/jsx-runtime"),
     "next/navigation": { usePathname: () => "/" },
     "../auth": { resolveAuthenticatedPersonalRepContext, useAuthSession: () => ({ state: renderSession, verificationUnavailable: false }) },
@@ -148,18 +152,21 @@ function homeComponents(personalViewKey: string | null = null,
       createElement("div", { "data-admin-home": "true" }, "Admin operating overview",
         onOpenPersonalHome ? createElement("button", { "data-my-home-action": "true" }, "My Home") : null) },
     "../home-admin/admin-home.module.css": { __esModule: true, default: { viewReturn: "view-return" } },
+    "./home-view-navigation": { homeDefaultViewEvent },
     "./activity/agency-calendar": { getAgencyCalendarDate: () => scope.date },
     "./stats/agency-date-clock": { useAgencyDateClock: () => new Date("2026-10-27T17:00:00Z") },
     "./home-agency-state": { createHomeAgencyReader, currentHomeAgencyReadState, homeAgencyReadKey, homeAgencyScope },
     "./home-agency-section.module.css": { __esModule: true, default: new Proxy({}, { get: (_target, key) => String(key) }) },
   };
   const exports: Record<string, unknown> = {};
-  vm.runInNewContext(compiled, { exports, require: (name: string) => {
+  vm.runInNewContext(compiled, { exports, window: viewWindow, require: (name: string) => {
     if (!(name in modules)) throw new Error(`Unexpected component dependency ${name}`);
     return modules[name];
   } });
+  exports.viewWindow = viewWindow;
   return exports as {
     HomeAgencySection: () => ReturnType<typeof createElement>;
+    viewWindow: EventTarget;
   };
 }
 
@@ -183,7 +190,7 @@ test("participating Admin can reach only their own personal Home and revocation 
   renderSession = { kind: "authenticated", context: participatingAdmin };
   let canLeave = false;
   let continueNavigation: (() => void) | undefined;
-  const { HomeAgencySection } = homeComponents(null, (continueHome) => {
+  const { HomeAgencySection, viewWindow } = homeComponents(null, (continueHome) => {
     continueNavigation = continueHome;
     return canLeave;
   });
@@ -211,6 +218,9 @@ test("participating Admin can reach only their own personal Home and revocation 
   (HomeAgencySection().props as { onOpenPersonalHome?: () => void }).onOpenPersonalHome?.();
   canLeave = true;
   clickTeamOverview();
+  assert.match(renderToStaticMarkup(createElement(HomeAgencySection)), /data-admin-home/);
+  (HomeAgencySection().props as { onOpenPersonalHome?: () => void }).onOpenPersonalHome?.();
+  viewWindow.dispatchEvent(new Event(homeDefaultViewEvent));
   assert.match(renderToStaticMarkup(createElement(HomeAgencySection)), /data-admin-home/);
   (HomeAgencySection().props as { onOpenPersonalHome?: () => void }).onOpenPersonalHome?.();
   renderSession = { kind: "authenticated", context: admin };

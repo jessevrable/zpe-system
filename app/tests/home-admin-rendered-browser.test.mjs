@@ -152,8 +152,9 @@ test("Admin Home switches scoped Rep and period, protects incomplete data and re
   assert.equal(await evaluate('window.__qa.requests.some(x=>x.selected==="rep-one")'), true);
   await evaluate('document.querySelectorAll(".periods button")[1].click();true');
   await waitFor(evaluate, 'window.__qa.requests.some(x=>x.period==="yesterday"&&x.selected==="rep-one")', "selected period read");
-  await evaluate('(()=>{const x=document.querySelector("select[aria-label=\\"Home view\\"]");x.value="";x.dispatchEvent(new Event("change",{bubbles:true}));return true;})()');
-  await waitFor(evaluate, 'document.body.innerText.includes("Team activity")', "team return");
+  await evaluate('window.dispatchEvent(new Event("zpe:home-default-view"));true');
+  await waitFor(evaluate, 'document.body.innerText.includes("Team activity")', "primary Home return");
+  assert.equal(await evaluate('document.querySelector("select[aria-label=\\"Home view\\"]").value'), "");
   await evaluate('window.__qa.competition="foreign";[...document.querySelectorAll("button")].find(x=>x.textContent==="Refresh").click();true');
   await waitFor(evaluate, '!document.body.innerText.includes("The weekly race.")', "foreign competition excluded");
   await evaluate('window.__qa.mode="zero";[...document.querySelectorAll("button")].find(x=>x.textContent==="Refresh").click();true');

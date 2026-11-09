@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { useAuthSession } from "../auth";
 import { getHomeProjectionWindow } from "../august-mvp-shell/activity/home-projection";
+import { homeDefaultViewEvent } from "../august-mvp-shell/home-view-navigation";
 import { useHomeProjectionClock } from "../august-mvp-shell/activity/use-home-projection-clock";
 import { activityContextHref } from "../august-mvp-shell/activity/activity-context-navigation";
 import { PyramidArtwork } from "../august-mvp-shell/activity/pyramid-artwork";
@@ -286,6 +287,11 @@ export function AdminHome({ onOpenPersonalHome }: { onOpenPersonalHome?: () => v
     const onReturn = () => { if (document.visibilityState === "visible") setRevision((value) => value + 1); };
     window.addEventListener("focus", onReturn); document.addEventListener("visibilitychange", onReturn);
     return () => { window.removeEventListener("focus", onReturn); document.removeEventListener("visibilitychange", onReturn); };
+  }, []);
+  useEffect(() => {
+    const showOverview = () => setSelectedId("");
+    window.addEventListener(homeDefaultViewEvent, showOverview);
+    return () => window.removeEventListener(homeDefaultViewEvent, showOverview);
   }, []);
   const dateHeading = useMemo(() => today ? new Intl.DateTimeFormat("en-US", {
     weekday: "long", month: "long", day: "numeric", timeZone: "UTC",
