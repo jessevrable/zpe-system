@@ -286,6 +286,12 @@ def adjudicate(
 
 def build_entry(entry: Dict[str, object]) -> Dict[str, object]:
     doc_id = str(entry.get("DOC_ID") or "UNKNOWN")
+    declared_status = entry.get("STATUS")
+    source_status = (
+        declared_status.strip().upper()
+        if isinstance(declared_status, str) and declared_status.strip()
+        else "UNKNOWN"
+    )
     routing_surface = is_routing_surface(entry)
 
     metrics = {
@@ -314,6 +320,7 @@ def build_entry(entry: Dict[str, object]) -> Dict[str, object]:
         "DOC_ID": doc_id,
         "DOC_TITLE": entry.get("DOC_TITLE"),
         "DOC_TYPE": entry.get("DOC_TYPE"),
+        "STATUS": source_status,
         "path": entry.get("path"),
         "routing_surface": routing_surface,
         "complexity_score": score,
@@ -385,6 +392,8 @@ def build_report(inventory_path: Path) -> Dict[str, object]:
         "raw_severity_counts": count_by(complexity_entries, "raw_severity"),
         "effective_severity_counts": count_by(complexity_entries, "effective_severity"),
         "policy_status_counts": count_by(complexity_entries, "policy_status"),
+        "source_status_counts": count_by(complexity_entries, "STATUS"),
+        "actionable_source_status_counts": count_by(actionable_entries, "STATUS"),
         "top_complexity_surfaces": complexity_entries[:15],
         "actionable_review_surfaces": actionable_entries,
         "watch_surfaces": watch_entries,
@@ -396,6 +405,9 @@ def build_report(inventory_path: Path) -> Dict[str, object]:
             "Policy status distinguishes expected source centrality from unexpected complexity pressure.",
             "Actionable review surfaces identify complexity pressure not covered by approved centrality or expected-breadth policy.",
             "Use owning source doctrine before changing source boundaries.",
+            "Source STATUS distinguishes active, historical, draft, and other context; it is not approval or an authority grant.",
+            "Lifecycle context does not remove rows or change raw scores, policy classifications, or actionable counts.",
+            "Historical and draft sources are not current controlling authority merely because they appear in this report; unknown status requires source review.",
         ],
     }
 

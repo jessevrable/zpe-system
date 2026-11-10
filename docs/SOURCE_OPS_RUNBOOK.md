@@ -165,6 +165,24 @@ DOC_ID lookup prefers a unique ACTIVE metadata record to a superseded copy. Expl
 
 Scoped `*_ACCEPTANCE_CHECK` sections count as acceptance evidence only with an approved VALIDATION/CHECKLIST type, meaningful scope, and criteria in the same section. Fenced examples, comments, duplicate fields/IDs, and placeholder or name-only blocks do not qualify. Legacy literal `FINAL_RULE`/`ACCEPTANCE_CHECK` handling remains compatible. These checks do not approve source or replace full structural validation.
 
+## Bounded source validation
+
+The default source validator retains its four-field metadata and duplicate-section checks. For selected changed formal sources, use:
+
+```bash
+python tools/zpe_validate_source.py <source-path> --strict --repo-root .
+```
+
+Strict mode checks the 18 SPEC-1 metadata fields in the header and resolves exact `DOC_ID.SECTION_ID` or `DOC_ID.RULE_ID` targets in `AMENDS` and `CHANGE_TARGET`. It does not prove semantic authority or full grammar compliance. Whole-document references, named scopes, and explicitly future references are outside that target check; extended qualified syntax fails as unsupported rather than being silently accepted.
+
+The repaired B060 and B069 sources have focused regression coverage. This does not enable a global strict gate: inherited lifecycle metadata omissions and extended target syntax elsewhere require separate review before broad adoption. Do not populate unknown metadata, remove dependencies, or change source meaning merely to make a validator pass.
+
+## Interpreting overlap and complexity context
+
+Overlap reports include each owner's declared status, lifecycle context, and unchanged base severity. Complexity reports include source status and status counts alongside unchanged scores and policy classifications. Historical and draft rows remain visible; their presence does not make them current controlling authority. Unknown status needs source review. These additions do not authorize source changes or promise lower warning counts.
+
+An overlap approval now requires an exact version-1 owner binding containing `DOC_ID`, repository-relative `path`, and `STATUS` for every owner. Missing, malformed, or mismatched bindings return the finding to review. A review exception cannot downgrade a HIGH base severity. The eight legacy exception reasons remain preserved but are unbound review evidence, not newly granted approvals. New bindings require reviewed approval evidence; copying today's inventory is not approval. Binding consistency cannot authenticate a reviewer or detect every semantic change when the owner identities stay the same.
+
 ---
 
 # Separate Future Work
