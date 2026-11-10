@@ -47,6 +47,11 @@ This runbook does not define canonical governance adjudication authority.
 | `zpe_doc_graph.py` | Generate relationship graph |
 | `zpe_vocab_check.py` | Detect vocabulary drift and forbidden phrasing |
 | `zpe_source_ops.py` | Recommend workflow/tool execution order |
+| `zpe_governance_pipeline.py` | Run ordered governance checks and retain raw aggregate status |
+| `zpe_source_discovery.py` | Shared pruned Markdown discovery and metadata-based, unambiguous DOC_ID lookup |
+| `zpe_required_reading_packet.py` | Build source reading context and flag stale generated context |
+| `zpe_source_complexity_review.py` | Report source complexity diagnostics for review |
+| `zpe_section_checksum.py` | Generate section-level checksums |
 
 ## Patch Tool Boundary
 
@@ -88,7 +93,7 @@ python tools/zpe_source_ops.py workflow phone-workflow
 
 # GitHub Actions
 
-The repo contains GitHub Actions workflows intended to become the preferred phone-first execution layer.
+The repo contains these GitHub Actions validation and review workflows. Workflow success is evidence, not approval.
 
 Current workflows:
 
@@ -97,6 +102,13 @@ Current workflows:
 | `Validate Source Repo` | Validation + inventory + overlap + graph + vocab |
 | `Run ZPE Patch Tool` | Legacy patch preview; intentionally dry-run only |
 | `ZPE Source Ops` | Multi-operation Source Ops runner |
+| `Governance Pipeline` | PR governance reports, pinned technical comparison, and raw findings |
+| `PR Review Packet` | Review packet and source-read evidence checks |
+| `Run PR_AUTO Governance` | One-input manual governance validation for a PR |
+| `ZPE Command Runner` | Fixed validation commands and PR_AUTO routing |
+| `App CI` | Aggregate isolated app unit tests, lint, typecheck, and production build |
+
+See [app CI checks](../app/docs/ci-checks.md) for the exact aggregate and the explicit integration-test exclusions. No browser, emulator, live-data smoke, deployment, or production-write check is implied by the unit gate.
 
 Recommended phone workflow:
 
@@ -128,18 +140,40 @@ These outputs are:
 
 They are NOT authoritative doctrine.
 
+The checked-in `latest_*` reports are retained historical evidence, not a live status board. In particular, the saved snapshot dated 2026-05-22 describes its recorded `git_sha`, not today's checkout. Do not quote its `SAFE` status as current approval. History and archives must not be deleted to make governance look clean.
+
+For current review evidence, run the pipeline on the exact review tree:
+
+```bash
+python -m unittest discover -s tests -p 'test_*.py' -v
+python tools/zpe_reporting_fixture_check.py
+python tools/zpe_pr_auto_workflow_contract_check.py
+python tools/zpe_governance_pipeline.py --target README.md --change-summary "Repository tooling review" --change-type PR_GOVERNANCE_VALIDATION --fail-on-warning
+```
+
+Replace `README.md` with the source-routed target when appropriate. Preserve logs, exact commit and worktree changes, options, input history, all findings, and nonzero exit codes. A `BLOCKED` warning aggregate is not a clean pass. An overlap count is a review queue, not a count of documents to delete. Separate actual defects from inherited diagnostics using the same tooling and history on both trees.
+
+`zpe_required_reading_packet.py` omits generated context when the saved snapshot commit is missing or different from the checkout. Matching commits alone do not prove an artifact's freshness, especially in a dirty tree. Regenerate the pipeline and inspect report provenance before relying on it.
+
+Generated files are not committed as part of routine cleanup without explicit artifact-scope approval. Before commit, inspect `git status` and preserve newly generated evidence outside the source tree before restoring only the generated files produced by that validation run. Do not use broad cleanup commands on an existing worktree containing someone else's work.
+
+## Source discovery and acceptance evidence
+
+Shared discovery prunes dependency, build output, generated-report, test, and fixture trees before descent. Archived source stays in inventory for traceability; stale-route cleanup continues to exclude the archive. Existing source documents and archived copies are not deleted or reclassified.
+
+DOC_ID lookup prefers a unique ACTIVE metadata record to a superseded copy. Explicit file paths still permit inspecting a historical record. Multiple equally eligible records fail with an ambiguity instead of selecting by directory order, version, or recency. Full reading, neighborhood, and mutation packets stop if their global DOC_ID index is ambiguous, even when the primary target is an exact path; direct-path inspection alone does not resolve competing references. This is retrieval guidance only: scope, supersession, amendments, and owning source remain controlling under ZPE-002.
+
+Scoped `*_ACCEPTANCE_CHECK` sections count as acceptance evidence only with an approved VALIDATION/CHECKLIST type, meaningful scope, and criteria in the same section. Fenced examples, comments, duplicate fields/IDs, and placeholder or name-only blocks do not qualify. Legacy literal `FINAL_RULE`/`ACCEPTANCE_CHECK` handling remains compatible. These checks do not approve source or replace full structural validation.
+
 ---
 
-# Future Expansion Areas
+# Separate Future Work
 
-Potential future tooling:
+Possible future work requiring its own scope:
 
 - semantic overlap detection
-- doctrine conflict detection
-- source maturity tracking
-- section-level checksums
-- PR auto-review comments
-- AI retrieval bundles
-- branch/PR automation
 - graph visualization UI
-- agent-assisted routing review
+- reviewed correction of genuine source-structure or ownership findings
+- provisioned emulator and browser integration CI
+
+Conflict heuristics, maturity reports, checksums, PR reporting, and retrieval packets already exist. Their output remains evidence, not autonomous source-change authority.

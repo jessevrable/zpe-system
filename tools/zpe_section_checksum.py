@@ -9,17 +9,15 @@ import json
 import re
 import sys
 from pathlib import Path
+
+from zpe_source_discovery import iter_markdown_files
 from typing import Dict, Iterable, List
 
 SECTION_RE = re.compile(r"(^SECTION_ID:\s*(\S+)\s*$)", re.MULTILINE)
-SKIP_DIRS = {".git", "node_modules", "__pycache__", "80-generated-inventory"}
 
 
-def iter_markdown(repo_root: Path):
-    for path in sorted(repo_root.rglob("*.md")):
-        if any(part in SKIP_DIRS for part in path.parts):
-            continue
-        yield path
+def iter_markdown(repo_root: Path) -> Iterable[Path]:
+    yield from iter_markdown_files(repo_root, include_archive=True)
 
 
 def normalize(text: str) -> str:

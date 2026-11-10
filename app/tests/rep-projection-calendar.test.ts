@@ -187,8 +187,19 @@ test("Home official projection displays calendar unavailability instead of the l
     displayName: "Projection fixture", storageKind: "available", targetValue: undefined,
     officialTarget: 40, progressModel,
   }));
-  const monthly = html.split('aria-label="Monthly snapshot"')[1].split("</section>")[0];
-  assert.match(monthly, /Projected Finish<\/dt><dd>Unavailable<\/dd>/);
-  assert.match(monthly, /Workdays unavailable/);
-  assert.doesNotMatch(monthly, /Projected Finish<\/dt><dd>26\.4<\/dd>/);
+  // B093 renamed/restructured the monthly card; preserve the projection boundary.
+  const marker = 'aria-label="This month&#x27;s progress"';
+  assert.ok(html.includes(marker), "The current monthly progress section must render");
+  const monthly = html.split(marker)[1].split("</section>")[0];
+  assert.equal(progressModel.homeProjection.kind, "protected");
+  assert.match(monthly, /home-v2-month__metric--protected/);
+  assert.match(monthly, /Projected finish<\/span><strong>\u2014<\/strong>/);
+  assert.match(monthly, /Monthly pace is unavailable/);
+  assert.match(monthly, /title="Workdays unavailable"/);
+  assert.match(monthly, /<strong>12<\/strong><span>of 40 items/);
+  if (progressModel.homeProjection.kind === "protected") {
+    assert.ok(monthly.includes(`title="${progressModel.homeProjection.detail}"`),
+      "The unavailable calendar explanation remains accessible on the forecast");
+  }
+  assert.doesNotMatch(monthly, /Projected finish<\/span><strong>26\.4/);
 });

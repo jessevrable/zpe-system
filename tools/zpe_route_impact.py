@@ -7,6 +7,8 @@ import argparse
 import json
 import sys
 from pathlib import Path
+
+from zpe_source_discovery import find_source
 from typing import Dict, Iterable, List, Set
 
 DEFAULT_INVENTORY = "80-generated-inventory/zpe_source_inventory.json"
@@ -25,12 +27,7 @@ def as_list(value: object) -> List[str]:
 
 
 def find_target(entries: List[Dict[str, object]], target: str) -> Dict[str, object]:
-    matches = [entry for entry in entries if entry.get("DOC_ID") == target or entry.get("path") == target]
-    if not matches:
-        raise RuntimeError(f"target not found in inventory: {target}")
-    if len(matches) > 1:
-        raise RuntimeError(f"target is ambiguous in inventory: {target}")
-    return matches[0]
+    return find_source(entries, target)
 
 
 def token_set(entry: Dict[str, object]) -> Set[str]:

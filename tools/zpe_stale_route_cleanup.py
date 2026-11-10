@@ -17,16 +17,10 @@ from __future__ import annotations
 import argparse
 import difflib
 from pathlib import Path
+
+from zpe_source_discovery import iter_markdown_files
 from typing import Iterable, List, Tuple
 
-SKIP_DIRS = {
-    ".git",
-    ".github",
-    "__pycache__",
-    "80-generated-inventory",
-    "90-archive",
-    "node_modules",
-}
 
 OLD_TO_CURRENT_PATH = {
     "system-graph/ZPE-GRAPH-1_RELATIONSHIP_WORKFLOW_GRAMMAR.md": "03-system-graph/ZPE-GRAPH-1_RELATIONSHIP_WORKFLOW_GRAMMAR.md",
@@ -51,10 +45,7 @@ OLD_TO_CURRENT_PATH = {
 
 
 def iter_markdown(repo_root: Path) -> Iterable[Path]:
-    for path in sorted(repo_root.rglob("*.md")):
-        if any(part in SKIP_DIRS for part in path.parts):
-            continue
-        yield path
+    yield from iter_markdown_files(repo_root, include_archive=False)
 
 
 def is_block_header(line: str) -> bool:

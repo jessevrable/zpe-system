@@ -26,10 +26,12 @@ jobs:
           pip install pyyaml
 
       - name: Run legacy patch tool in dry-run mode only
+        env:
+          PATCH_FILE: ${{ github.event.inputs.patch_file }}
         run: |
           echo "zpe_patch.py is legacy/non-canonical for governed source mutation."
           echo "This workflow is intentionally dry-run only."
-          python tools/zpe_patch.py "${{ github.event.inputs.patch_file }}" --dry-run
+          python tools/zpe_patch.py "$PATCH_FILE" --dry-run
 
       - name: Upload git diff
         run: |

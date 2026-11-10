@@ -46,7 +46,9 @@ jobs:
 
       - name: Route Impact
         if: github.event.inputs.operation == 'route-impact' || github.event.inputs.operation == 'full-audit'
-        run: python tools/zpe_route_impact.py "${{ github.event.inputs.target_doc }}"
+        env:
+          TARGET_DOC: ${{ github.event.inputs.target_doc }}
+        run: python tools/zpe_route_impact.py "$TARGET_DOC"
 
       - name: Graph
         if: github.event.inputs.operation == 'graph' || github.event.inputs.operation == 'full-audit'
@@ -58,7 +60,9 @@ jobs:
 
       - name: Patch Dry Run
         if: github.event.inputs.operation == 'patch-dry-run'
-        run: python tools/zpe_patch.py "${{ github.event.inputs.patch_file }}" --dry-run
+        env:
+          PATCH_FILE: ${{ github.event.inputs.patch_file }}
+        run: python tools/zpe_patch.py "$PATCH_FILE" --dry-run
 
       - name: Upload artifacts
         uses: actions/upload-artifact@v4
