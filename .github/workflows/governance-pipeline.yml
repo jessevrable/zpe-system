@@ -225,23 +225,29 @@ jobs:
             --context-root "$GITHUB_WORKSPACE"
 
       - name: Run governance pipeline dry run
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          GOVERNANCE_TARGET: ${{ steps.target_selection.outputs.target }}
         run: |
           python tools/zpe_governance_pipeline.py \
-            --target "${{ steps.target_selection.outputs.target }}" \
-            --change-summary "PR governance validation for ${{ github.event.pull_request.title }}" \
+            --target "$GOVERNANCE_TARGET" \
+            --change-summary "PR governance validation for $PR_TITLE" \
             --change-type PR_GOVERNANCE_VALIDATION \
             --report-first
 
       - name: Run governance pipeline
         id: raw_governance
         continue-on-error: true
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          GOVERNANCE_TARGET: ${{ steps.target_selection.outputs.target }}
         run: |
           TOOL_ROOT="${B081_MAIN_ROOT:-$GITHUB_WORKSPACE}"
           python "$TOOL_ROOT/tools/zpe_governance_pipeline.py" \
             --repo-root "$GITHUB_WORKSPACE" \
             --tooling-root "$TOOL_ROOT" \
-            --target "${{ steps.target_selection.outputs.target }}" \
-            --change-summary "PR governance validation for ${{ github.event.pull_request.title }}" \
+            --target "$GOVERNANCE_TARGET" \
+            --change-summary "PR governance validation for $PR_TITLE" \
             --change-type PR_GOVERNANCE_VALIDATION \
             --history \
             --fail-on-warning
@@ -264,19 +270,22 @@ jobs:
 
       - name: Generate PR governance summary
         if: always()
+        env:
+          GOVERNANCE_TARGET: ${{ steps.target_selection.outputs.target }}
         run: |
           TOOL_ROOT="${B081_MAIN_ROOT:-$GITHUB_WORKSPACE}"
           python "$TOOL_ROOT/tools/zpe_pr_governance_summary.py" \
-            --target "${{ steps.target_selection.outputs.target }}"
+            --target "$GOVERNANCE_TARGET"
 
       - name: Post PR governance summary comment
         if: always()
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GOVERNANCE_TARGET: ${{ steps.target_selection.outputs.target }}
         run: |
           TOOL_ROOT="${B081_MAIN_ROOT:-$GITHUB_WORKSPACE}"
           python "$TOOL_ROOT/tools/zpe_pr_governance_summary.py" \
-            --target "${{ steps.target_selection.outputs.target }}" \
+            --target "$GOVERNANCE_TARGET" \
             --post-comment
 
       - name: Upload governance artifacts

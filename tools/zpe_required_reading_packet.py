@@ -16,10 +16,14 @@ from __future__ import annotations
 import argparse
 import json
 import re
+import subprocess
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Dict, Iterable, List, Set
+
+from zpe_inventory import parse_source
+from zpe_source_discovery import index_by_doc_id, iter_markdown_files
 
 BASE_DIR = Path("80-generated-inventory")
 OUTPUT_JSON = BASE_DIR / "latest_required_reading_packet.json"
@@ -39,30 +43,20 @@ def normalize(path: str) -> str:
 
 def discover_markdown(repo_root: Path) -> Dict[str, Path]:
     docs: Dict[str, Path] = {}
-    for path in repo_root.rglob("*.md"):
+    for path in iter_markdown_files(repo_root):
         relative = normalize(str(path.relative_to(repo_root)))
         docs[relative] = path
     return docs
 
 
 def build_doc_index(repo_root: Path) -> Dict[str, str]:
-    index: Dict[str, str] = {}
-    for relative, path in discover_markdown(repo_root).items():
+    entries = []
+    for path in discover_markdown(repo_root).values():
         try:
-            text = path.read_text(encoding="utf-8-sig")
-        except Exception:
+            entries.append(parse_source(path, repo_root))
+        except (OSError, UnicodeError):
             continue
-
-        doc_id = None
-        for line in text.splitlines()[:40]:
-            if line.startswith("DOC_ID:"):
-                doc_id = line.split(":", 1)[1].strip()
-                break
-
-        if doc_id:
-            index[doc_id] = relative
-
-    return index
+    return {doc_id: str(entry["path"]) for doc_id, entry in index_by_doc_id(entries).items()}
 
 
 def safe_read(path: Path) -> str:
@@ -74,6 +68,26 @@ def safe_read(path: Path) -> str:
 
 def referenced_doc_ids(text: str) -> Set[str]:
     return set(REFERENCE_RE.findall(text))
+
+
+def governance_context_provenance(repo_root: Path) -> Dict[str, object]:
+    """Do not present a checked-in historical snapshot as latest evidence."""
+    snapshot = repo_root / "80-generated-inventory/latest_governance_snapshot.json"
+    try:
+        data = json.loads(snapshot.read_text(encoding="utf-8-sig"))
+        snapshot_sha = str(data.get("git_sha") or "") if isinstance(data, dict) else ""
+    except (OSError, ValueError):
+        snapshot_sha = ""
+    try:
+        current_sha = subprocess.check_output(
+            ["git", "rev-parse", "HEAD"], cwd=repo_root, text=True, stderr=subprocess.DEVNULL,
+        ).strip()
+    except (OSError, subprocess.CalledProcessError):
+        current_sha = ""
+    known = re.fullmatch(r"[0-9a-f]{40}", snapshot_sha) and re.fullmatch(r"[0-9a-f]{40}", current_sha)
+    status = "MATCHING_COMMIT_REVIEW_REQUIRED" if known and snapshot_sha == current_sha else "STALE_OR_UNVERIFIED"
+    return {"status": status, "snapshot_git_sha": snapshot_sha, "current_git_sha": current_sha,
+            "authority_limit": "COMMIT_MATCH_ONLY_NOT_WORKTREE_OR_ARTIFACT_FRESHNESS_PROOF"}
 
 
 def build_packet(repo_root: Path, target: str) -> Dict[str, object]:
@@ -127,9 +141,12 @@ def build_packet(repo_root: Path, target: str) -> Dict[str, object]:
         "80-generated-inventory/latest_governance_history_report.md",
     ]
 
+    provenance = governance_context_provenance(repo_root)
     for artifact in governance_artifacts:
-        if normalize(artifact) in docs:
-            add(artifact, "LATEST_GOVERNANCE_CONTEXT")
+        if provenance["status"] == "MATCHING_COMMIT_REVIEW_REQUIRED" and (repo_root / artifact).is_file():
+            # Generated context is explicit and never enters the DOC_ID index.
+            docs[artifact] = repo_root / artifact
+            add(artifact, "GENERATED_GOVERNANCE_CONTEXT_VERIFY_FRESHNESS")
 
     return {
         "report_id": "ZPE_REQUIRED_READING_PACKET",
@@ -139,6 +156,7 @@ def build_packet(repo_root: Path, target: str) -> Dict[str, object]:
         "required_reading_count": len(required),
         "referenced_doc_ids": references,
         "required_reading": required,
+        "governance_context_provenance": provenance,
     }
 
 
@@ -167,6 +185,15 @@ def markdown(packet: Dict[str, object]) -> str:
             if isinstance(item, dict):
                 lines.append(f"- `{item.get('path')}`")
                 lines.append(f"  - Reason: `{item.get('reason')}`")
+
+    provenance = packet.get("governance_context_provenance", {})
+    lines.append("")
+    lines.append("## Generated Context Freshness")
+    lines.append("")
+    lines.append(f"- {provenance.get('status', 'STALE_OR_UNVERIFIED')}")
+    lines.append("- Snapshot commit matching is only a first check. Rerun governance for the exact review tree; inspect report provenance and raw results.")
+    if provenance.get("status") == "STALE_OR_UNVERIFIED":
+        lines.append("- Historical or unverified generated context was omitted; no saved SAFE status is current approval.")
 
     lines.append("")
     lines.append("## Final Boundary")

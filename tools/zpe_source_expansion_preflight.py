@@ -16,6 +16,8 @@ import sys
 from pathlib import Path
 from typing import Dict, Iterable, List, Optional, Sequence, Tuple
 
+from zpe_source_sections import has_final_or_acceptance
+
 DEFAULT_INVENTORY = Path("80-generated-inventory/zpe_source_inventory.json")
 DEFAULT_OUTPUT = Path("80-generated-inventory/zpe_source_expansion_preflight_report.json")
 
@@ -185,13 +187,12 @@ def verify_existing_source(entry: Dict[str, object], findings: List[Dict[str, ob
         )
         return
 
-    has_final_or_acceptance = "FINAL_RULE" in section_ids or "ACCEPTANCE_CHECK" in section_ids
-    if not has_final_or_acceptance:
+    if not has_final_or_acceptance(entry):
         add_finding(
             findings,
             "REVIEW",
             "NO_FINAL_RULE_OR_ACCEPTANCE_SECTION",
-            "Source document lacks a FINAL_RULE or ACCEPTANCE_CHECK section in inventory.",
+            "Source document lacks a FINAL_RULE, ACCEPTANCE_CHECK, or structurally supported scoped acceptance section in inventory.",
             path=path,
             doc_id=doc_id,
         )

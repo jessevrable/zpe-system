@@ -92,9 +92,13 @@ test("Home renders its confirmed zero projection while retaining unentered actua
     displayName: "Synthetic Rep", storageKind: "available", targetValue: undefined,
     officialTarget: 40, progressModel,
   }));
-  const monthly = html.split('aria-label="Monthly snapshot"')[1].split("</section>")[0];
-  assert.match(monthly, /Projected Finish<\/dt><dd>0<\/dd>/);
-  assert.match(monthly, /Current SAI<\/dt><dd>Not entered<\/dd>/);
+  // B093 renamed/restructured the monthly card; preserve the projection boundary.
+  const marker = 'aria-label="This month&#x27;s progress"';
+  assert.ok(html.includes(marker), "The current monthly progress section must render");
+  const monthly = html.split(marker)[1].split("</section>")[0];
+  assert.match(monthly, /Projected finish<\/span><strong>0<small> items<\/small><\/strong>/);
+  assert.match(monthly, /<strong>Not entered<\/strong><span>of 40 items/);
+  assert.match(monthly, /Needed per workday<\/span><strong>\u2014<\/strong>/);
   assert.equal(progressModel.privatePlanningProgress.kind, "protected");
   assert.equal(progressModel.pyramidProgress.kind, "protected");
 });

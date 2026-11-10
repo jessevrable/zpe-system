@@ -11,7 +11,6 @@ ACTIVE source document that declares the changed path in RELATED_DOCS.
 from __future__ import annotations
 
 import argparse
-import fnmatch
 import json
 import os
 import re
@@ -20,6 +19,8 @@ import sys
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Dict, Iterable, List, Sequence
+
+from zpe_source_discovery import SKIP_DIRS, iter_markdown_files
 
 BASE_DIR = Path("80-generated-inventory")
 LATEST = BASE_DIR / "latest_changed_file_targets.json"
@@ -37,7 +38,6 @@ PLACEHOLDER_TARGETING_ACCEPTANCE_SUMMARY = "Harden placeholder scaffold governan
 PLACEHOLDER_TARGETING_CI_SUMMARY = "PR governance validation for Harden placeholder scaffold governance target selection"
 ACTIVE_STATUSES = {"ACTIVE", "CURRENT_ACTIVE", "CURRENT_ACTIVE_HELPER", "ASSIGNED_ACTIVE_CURRENT", "ASSIGNED_ACTIVE_INDEX", "ASSIGNED_ACTIVE_HELPER"}
 INACTIVE_STATUSES = {"HISTORICAL", "SUPERSEDED", "REJECTED", "FUTURE", "RETIRED"}
-SKIP_DIRS = {".git", "node_modules", "__pycache__"}
 LIST_METADATA_KEYS = {"PRIMARY_SCOPE", "OWNS", "DOES_NOT_OWN", "DEPENDS_ON", "RELATED_DOCS"}
 
 METADATA_RE = re.compile(r"^(DOC_ID|DOC_TITLE|DOC_TYPE|STATUS):\s*(.+)$", re.MULTILINE)
@@ -132,15 +132,6 @@ def parse_source_metadata(path: Path, repo_root: Path) -> Dict[str, object]:
         metadata[key] = value.strip()
     metadata.update(parse_list_metadata(text))
     return metadata if metadata.get("DOC_ID") else {}
-
-
-def iter_markdown_files(repo_root: Path) -> Iterable[Path]:
-    paths: List[Path] = []
-    for current_root, directories, filenames in os.walk(repo_root, topdown=True, followlinks=False):
-        # Prune before descent: filtering rglob results still visits every ignored tree.
-        directories[:] = [name for name in directories if name not in SKIP_DIRS]
-        paths.extend(Path(current_root) / name for name in filenames if fnmatch.fnmatch(name, "*.md"))
-    yield from sorted(paths)
 
 
 def source_metadata_by_path(repo_root: Path) -> Dict[str, Dict[str, object]]:

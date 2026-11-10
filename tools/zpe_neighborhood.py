@@ -11,6 +11,8 @@ import argparse
 import json
 import sys
 from pathlib import Path
+
+from zpe_source_discovery import find_source, index_by_doc_id
 from typing import Dict, Iterable, List, Set, Tuple
 
 BASE_DIR = Path("80-generated-inventory")
@@ -31,12 +33,7 @@ def as_list(value: object) -> List[str]:
 
 
 def find_target(entries: List[Dict[str, object]], target: str) -> Dict[str, object]:
-    matches = [entry for entry in entries if entry.get("DOC_ID") == target or entry.get("path") == target]
-    if not matches:
-        raise RuntimeError(f"target not found in inventory: {target}")
-    if len(matches) > 1:
-        raise RuntimeError(f"target ambiguous in inventory: {target}")
-    return matches[0]
+    return find_source(entries, target)
 
 
 def token_set(entry: Dict[str, object]) -> Set[str]:
@@ -125,11 +122,12 @@ def build_neighborhood(target: str, inventory: Dict[str, object], overlap: Dict[
     typed_entries = [entry for entry in entries if isinstance(entry, dict)]
     target_entry = find_target(typed_entries, target)
     target_doc_id = str(target_entry.get("DOC_ID"))
-    entries_by_doc = {str(entry.get("DOC_ID")): entry for entry in typed_entries if entry.get("DOC_ID")}
+    entries_by_doc = index_by_doc_id(typed_entries)
 
     deps = direct_dependencies(target_entry, entries_by_doc)
-    rev_deps = reverse_dependencies(target_doc_id, typed_entries)
-    shared = shared_token_neighbors(target_entry, typed_entries)
+    resolved_entries = list(entries_by_doc.values())
+    rev_deps = reverse_dependencies(target_doc_id, resolved_entries)
+    shared = shared_token_neighbors(target_entry, resolved_entries)
     overlaps = overlap_neighbors(target_doc_id, overlap)
     route_surface = route_neighbors(target_doc_id, route)
 
@@ -139,7 +137,8 @@ def build_neighborhood(target: str, inventory: Dict[str, object], overlap: Dict[
             doc_id = str(item.get("DOC_ID"))
             if not doc_id or doc_id == "None":
                 continue
-            recommended_docs.setdefault(doc_id, {"DOC_ID": doc_id, "path": item.get("path"), "reasons": []})
+            resolved_path = entries_by_doc.get(doc_id, {}).get("path", item.get("path"))
+            recommended_docs.setdefault(doc_id, {"DOC_ID": doc_id, "path": resolved_path, "reasons": []})
             recommended_docs[doc_id]["reasons"].append(item.get("reason", "RELATED"))
 
     for item in overlaps:

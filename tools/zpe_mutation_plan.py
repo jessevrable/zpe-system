@@ -16,6 +16,8 @@ import json
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
+
+from zpe_source_discovery import index_by_doc_id
 from typing import Dict, Iterable, List, Optional, Tuple
 
 BASE_DIR = Path("80-generated-inventory")
@@ -53,13 +55,12 @@ def normalize_doc_ref(doc_id: object = None, path: object = None) -> Tuple[str, 
 
 
 def find_entry(entries: List[Dict[str, object]], doc_id: str = "", path: str = "") -> Optional[Dict[str, object]]:
-    for entry in entries:
-        entry_doc_id, entry_path = normalize_doc_ref(entry.get("DOC_ID"), entry.get("path"))
-        if doc_id and entry_doc_id == doc_id:
-            return entry
-        if path and entry_path == path:
-            return entry
-    return None
+    if path:
+        for entry in entries:
+            if str(entry.get("path") or "") == path.replace("\\", "/"):
+                return entry
+    matches = [entry for entry in entries if entry.get("DOC_ID") == doc_id] if doc_id else []
+    return index_by_doc_id(matches).get(doc_id)
 
 
 def load_entries(inventory: Dict[str, object]) -> List[Dict[str, object]]:
@@ -143,13 +144,13 @@ def add_risk_flag(item: Dict[str, object], flag: str) -> None:
 
 
 def enrich_docs_from_inventory(docs: Dict[str, Dict[str, object]], entries: List[Dict[str, object]]) -> None:
-    entries_by_doc = {str(entry.get("DOC_ID")): entry for entry in entries if entry.get("DOC_ID")}
+    entries_by_doc = index_by_doc_id(entries)
     entries_by_path = {str(entry.get("path")): entry for entry in entries if entry.get("path")}
 
     for item in docs.values():
         doc_id = str(item.get("DOC_ID") or "")
         path = str(item.get("path") or "")
-        entry = entries_by_doc.get(doc_id) or entries_by_path.get(path)
+        entry = entries_by_path.get(path) or entries_by_doc.get(doc_id)
         if not entry:
             continue
         if item.get("DOC_ID") == "UNKNOWN" and entry.get("DOC_ID"):
@@ -192,7 +193,7 @@ def build_likely_affected_docs(
 
     overlaps = neighborhood.get("overlap_surfaces", [])
     if isinstance(overlaps, list):
-        entries_by_doc = {str(entry.get("DOC_ID")): entry for entry in entries if entry.get("DOC_ID")}
+        entries_by_doc = index_by_doc_id(entries)
         for overlap in overlaps:
             if not isinstance(overlap, dict):
                 continue

@@ -14,10 +14,11 @@ import json
 import re
 import sys
 from pathlib import Path
+
+from zpe_source_discovery import iter_markdown_files
 from typing import Dict, Iterable, List
 
 POLICY_PATH = Path("tools/zpe_vocab_policy_overrides.json")
-SKIP_DIRS = {".git", "node_modules", "__pycache__", "80-generated-inventory"}
 
 DEFAULT_POLICY = {
     "approved_aliases": {},
@@ -33,11 +34,8 @@ def load_policy(path: Path) -> Dict[str, object]:
     return data if isinstance(data, dict) else DEFAULT_POLICY
 
 
-def iter_markdown(repo_root: Path):
-    for path in sorted(repo_root.rglob("*.md")):
-        if any(part in SKIP_DIRS for part in path.parts):
-            continue
-        yield path
+def iter_markdown(repo_root: Path) -> Iterable[Path]:
+    yield from iter_markdown_files(repo_root, include_archive=True)
 
 
 def term_count(text: str, term: str) -> int:

@@ -257,8 +257,10 @@ jobs:
       - name: Stop after input validation failure
         if: steps.context.outputs.validation_status != 'OK'
         shell: bash
+        env:
+          FAILURE_REASON: ${{ steps.context.outputs.failure_reason }}
         run: |
-          echo "Command-runner input validation failed: ${{ steps.context.outputs.failure_reason }}"
+          echo "Command-runner input validation failed: $FAILURE_REASON"
           exit 1
 
       - name: Checkout selected repository state

@@ -23,7 +23,12 @@
     "test:agency-setup-browser": "node --experimental-websocket --test tests/agency-setup-rendered-browser.test.mjs",
     "test:cloud-run-packaging": "node --test tests/cloud-run-packaging.test.mjs",
     "smoke:activity-truth": "node tests/activity-truth-smoke.mjs",
-    "lint": "eslint ."
+    "lint": "eslint .",
+    "test:unit": "node scripts/run-unit-tests.mjs",
+    "test:unit:list": "node scripts/run-unit-tests.mjs --list",
+    "test:emulator": "node --conditions=react-server --import tsx --test tests/agency-setup-deletion-emulator.test.ts",
+    "typecheck": "next typegen && tsc --noEmit",
+    "check": "pnpm run test:unit && pnpm run lint && pnpm run typecheck && pnpm run build"
   },
   "dependencies": {
     "firebase": "^12.16.0",

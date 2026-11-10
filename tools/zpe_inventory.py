@@ -10,6 +10,9 @@ import sys
 from pathlib import Path
 from typing import Dict, Iterable, List
 
+from zpe_source_discovery import iter_markdown_files
+from zpe_source_sections import scoped_acceptance_sections
+
 METADATA_KEYS = [
     "DOC_ID",
     "DOC_TITLE",
@@ -21,8 +24,6 @@ METADATA_KEYS = [
 LIST_KEYS = ["PRIMARY_SCOPE", "OWNS", "DOES_NOT_OWN", "DEPENDS_ON", "RELATED_DOCS"]
 SECTION_RE = re.compile(r"^SECTION_ID:\s*(\S+)\s*$", re.MULTILINE)
 RULE_RE = re.compile(r"^RULE_ID:\s*(\S+)\s*$", re.MULTILINE)
-
-SKIP_DIRS = {".git", ".github", "node_modules", "__pycache__"}
 
 
 def parse_list_block(lines: List[str], start_index: int) -> List[str]:
@@ -52,14 +53,8 @@ def parse_source(path: Path, repo_root: Path) -> Dict[str, object]:
 
     item["SECTION_ID"] = SECTION_RE.findall(text)
     item["RULE_ID"] = RULE_RE.findall(text)
+    item["SCOPED_ACCEPTANCE_SECTIONS"] = scoped_acceptance_sections(text)
     return item
-
-
-def iter_markdown_files(repo_root: Path) -> Iterable[Path]:
-    for path in sorted(repo_root.rglob("*.md")):
-        if any(part in SKIP_DIRS for part in path.parts):
-            continue
-        yield path
 
 
 def build_inventory(repo_root: Path) -> List[Dict[str, object]]:

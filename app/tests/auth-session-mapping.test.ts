@@ -437,7 +437,8 @@ test("personal surfaces fail closed for missing, invalid, and non-REP session co
 });
 
 test("Activity create and update values retain the current plus prior-two-month window", () => {
-  const today = new Date(2026, 6, 13);
+  // Use the agency calendar date, not host-local midnight (the prior day in Central on UTC hosts).
+  const today = "2026-07-13";
   const current = createInitialActivityFormValues("2026-07-13");
   const priorTwo = createInitialActivityFormValues("2026-05-01");
   const tooOld = createInitialActivityFormValues("2026-04-30");

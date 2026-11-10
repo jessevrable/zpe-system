@@ -15,6 +15,8 @@ import sys
 from pathlib import Path
 from typing import Dict, Iterable, List, Mapping, Sequence, Set
 
+from zpe_source_sections import has_final_or_acceptance
+
 BASE_DIR = Path("80-generated-inventory")
 DEFAULT_CHANGED_TARGETS = BASE_DIR / "latest_changed_file_targets.json"
 DEFAULT_INVENTORY = BASE_DIR / "zpe_source_inventory.json"
@@ -233,12 +235,12 @@ def validate_source_entry(path: str, entry: Mapping[str, object], changed: Set[s
             "Changed source has no SECTION_ID evidence in inventory.",
             path=path,
         )
-    elif "FINAL_RULE" not in ids and "ACCEPTANCE_CHECK" not in ids:
+    elif not has_final_or_acceptance(entry):
         add_finding(
             findings,
             "REVIEW",
             "CHANGED_SOURCE_LACKS_FINAL_OR_ACCEPTANCE_SECTION",
-            "Changed source lacks FINAL_RULE or ACCEPTANCE_CHECK inventory evidence.",
+            "Changed source lacks FINAL_RULE, ACCEPTANCE_CHECK, or structurally supported scoped acceptance inventory evidence.",
             path=path,
         )
 
