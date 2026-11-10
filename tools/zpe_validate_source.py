@@ -37,6 +37,34 @@ LIST_METADATA = set(STRICT_METADATA[9:])
 QUALIFIED_TARGET_RE = re.compile(r"(ZPE-[A-Z0-9-]+)\.([A-Z0-9_]+)")
 
 
+def amendment_source_text(text: str) -> str:
+    """Exclude comments and fenced examples from amendment evidence.
+
+    Use the same fence markers/closing rules as zpe_source_sections. Mask
+    comments rather than joining adjacent text into synthetic declarations.
+    Separators prevent a list from borrowing bullets across a fenced example.
+    """
+    text = re.sub(
+        r"<!--.*?(?:-->|\Z)",
+        lambda match: "".join("\n" if char == "\n" else " " for char in match.group()),
+        text, flags=re.DOTALL,
+    )
+    lines: List[str] = []
+    fence = None
+    for line in text.splitlines():
+        marker = re.match(r"^ {0,3}(`{3,}|~{3,})", line)
+        if fence is not None:
+            if re.fullmatch(r" {0,3}" + re.escape(fence[0]) + "{" + str(len(fence)) + r",}[ \t]*", line):
+                fence = None
+            lines.append("---")
+        elif marker:
+            fence = marker.group(1)
+            lines.append("---")
+        else:
+            lines.append(line)
+    return "\n".join(lines)
+
+
 def declaration_values(text: str, key: str) -> List[str]:
     """Read inline or bullet values without consuming the next declaration."""
     values: List[str] = []
@@ -59,6 +87,7 @@ def declaration_values(text: str, key: str) -> List[str]:
 
 def validate_metadata(text: str) -> List[str]:
     """Metadata is header-only; repeated body fields are not metadata."""
+    text = amendment_source_text(text)
     header = re.split(r"^SECTION_ID:", text, maxsplit=1, flags=re.MULTILINE)[0]
     errors: List[str] = []
     for key in STRICT_METADATA:
@@ -84,6 +113,7 @@ def validate_qualified_targets(text: str, repo_root: Path) -> List[str]:
     """
     errors: List[str] = []
     entries = None
+    text = amendment_source_text(text)
     for key in ("AMENDS", "CHANGE_TARGET"):
         for value in declaration_values(text, key):
             if not re.match(r"^ZPE-[A-Z0-9-]+\.", value):
@@ -100,7 +130,12 @@ def validate_qualified_targets(text: str, repo_root: Path) -> List[str]:
             except RuntimeError as exc:
                 errors.append(f"invalid {key} target {value}: {exc}")
                 continue
-            identifiers = list(entry.get("SECTION_ID", [])) + list(entry.get("RULE_ID", []))
+            owner_text = amendment_source_text(
+                (repo_root / str(entry["path"])).read_text(encoding="utf-8-sig")
+            )
+            identifiers = re.findall(
+                r"^(?:SECTION_ID|RULE_ID):[ \t]*(\S+)[ \t]*$", owner_text, re.MULTILINE
+            )
             count = identifiers.count(identifier)
             if count != 1:
                 reason = "missing" if count == 0 else "ambiguous"
@@ -124,7 +159,7 @@ def validate_file(path: Path, *, strict: bool = False, repo_root: Path | None = 
         elif len(matches) > 1:
             errors.append(f"duplicate metadata field: {key}")
 
-    section_ids = SECTION_RE.findall(text)
+    section_ids = SECTION_RE.findall(amendment_source_text(text) if strict else text)
     duplicates = sorted({sid for sid in section_ids if section_ids.count(sid) > 1})
     for duplicate in duplicates:
         errors.append(f"duplicate SECTION_ID: {duplicate}")

@@ -50,6 +50,25 @@ class SourceValidationTests(unittest.TestCase):
         text = path.read_text().replace("TAGS:\n- NONE\n", "", 1)
         self.assertEqual(["missing required metadata: TAGS"], validate_metadata(text))
 
+    def test_hidden_header_metadata_cannot_satisfy_required_fields(self):
+        for key in ("TAGS", "ACTIVE_AMENDMENTS"):
+            for start, end in (("<!--\n", "-->\n"), ("```text\n", "```\n"), ("~~~\n", "~~~\n")):
+                with self.subTest(key=key, start=start):
+                    path = self.source()
+                    text = path.read_text().replace(f"{key}:\n- NONE\n", f"{start}{key}:\n- NONE\n{end}")
+                    path.write_text(text)
+                    self.assertEqual([f"missing required metadata: {key}"],
+                                     validate_file(path, strict=True, repo_root=self.root))
+
+    def test_hidden_header_section_does_not_truncate_metadata_or_duplicate_section(self):
+        for start, end in (("<!--\n", "-->\n"), ("```text\n", "```\n"), ("~~~\n", "~~~\n")):
+            with self.subTest(start=start):
+                path = self.source()
+                text = path.read_text().replace("OWNER: PENDING\n", f"OWNER: PENDING\n{start}SECTION_ID: PURPOSE\n{end}")
+                path.write_text(text)
+                self.assertEqual([], validate_file(path, strict=True, repo_root=self.root))
+                self.assertIn("duplicate SECTION_ID: PURPOSE", validate_file(path))
+
     def test_empty_scalar_cannot_consume_next_line_and_empty_list_fails(self):
         path = self.source()
         text = path.read_text().replace("OWNER: PENDING", "OWNER: ").replace("TAGS:\n- NONE\n", "TAGS:\n")
@@ -72,6 +91,41 @@ class SourceValidationTests(unittest.TestCase):
         text = "AMENDS:\n- ZPE-TEST-001.OLD_SECTION\n- ZPE-TEST-001.NEW_SECTION\n"
         self.assertEqual(["missing qualified AMENDS target: ZPE-TEST-001.OLD_SECTION"],
                          validate_qualified_targets(text, self.root))
+
+    def test_fenced_and_commented_owner_identifiers_do_not_satisfy_targets(self):
+        for field in ("SECTION_ID", "RULE_ID"):
+            for example in (
+                f"```text\n{field}: REMOVED\n```\n",
+                f"   ~~~~text\n{field}: REMOVED\n   ~~~~~\n",
+                f"<!--\n{field}: REMOVED\n-->\n",
+                f"```text\n{field}: REMOVED\n",
+                f"<!--\n{field}: REMOVED\n",
+            ):
+                with self.subTest(field=field, example=example):
+                    self.source(body=example)
+                    self.assertEqual(
+                        ["missing qualified AMENDS target: ZPE-TEST-001.REMOVED"],
+                        validate_qualified_targets("AMENDS: ZPE-TEST-001.REMOVED", self.root),
+                    )
+
+    def test_commented_and_fenced_requester_declarations_are_not_targets(self):
+        for key in ("AMENDS", "CHANGE_TARGET"):
+            for example in (
+                f"```\n{key}: ZPE-MISSING.REMOVED\n```\n",
+                f"~~~text\n{key}:\n- ZPE-MISSING.REMOVED\n~~~\n",
+                f"<!--\n{key}: ZPE-MISSING.REMOVED\n-->\n",
+            ):
+                with self.subTest(key=key, example=example):
+                    self.assertEqual([], validate_qualified_targets(example, self.root))
+
+    def test_real_owner_identifier_survives_excluded_duplicate_examples(self):
+        self.source(body="```\nSECTION_ID: PURPOSE\n```\n<!--\nRULE_ID: PURPOSE\n-->\n")
+        self.assertEqual([], validate_qualified_targets("AMENDS: ZPE-TEST-001.PURPOSE", self.root))
+
+    def test_mismatched_or_short_fence_does_not_expose_owner_identifiers(self):
+        self.source(body="````text\n```\n~~~\nSECTION_ID: REMOVED\n````\nRULE_ID: REAL\n")
+        self.assertEqual(["missing qualified AMENDS target: ZPE-TEST-001.REMOVED"],
+                         validate_qualified_targets("AMENDS: ZPE-TEST-001.REMOVED\nCHANGE_TARGET: ZPE-TEST-001.REAL", self.root))
 
     def test_current_owner_wins_over_archived_same_id(self):
         self.source()
