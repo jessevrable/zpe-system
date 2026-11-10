@@ -34,5 +34,15 @@
       "reason": "Truth-domain migration trace overlap is expected while APP historical trace docs remain present."
     }
   },
-  "requires_refactor_overlaps": {}
+  "requires_refactor_overlaps": {},
+  "binding_contract": {
+    "schema_version": 1,
+    "identity_fields": [
+      "DOC_ID",
+      "path",
+      "STATUS"
+    ],
+    "migration_status": "LEGACY_RECEIPTS_REQUIRE_OWNER_BINDING_REVIEW",
+    "note": "Existing status and reason records preserve prior disposition intent only. Missing, malformed, or stale binding requires review. Exact owner bindings must come from reviewed approval evidence; current inventory alone does not supply approval."
+  }
 }
