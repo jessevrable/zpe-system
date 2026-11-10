@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import contextlib
 import io
+import re
 import sys
 import tempfile
 import unittest
@@ -15,6 +16,7 @@ from zpe_validate_source import (
     LIST_METADATA, STRICT_METADATA, ValidationError, main, validate_file,
     validate_metadata, validate_qualified_targets,
 )
+from zpe_mission_eligibility import validate_changed_sources
 
 
 class SourceValidationTests(unittest.TestCase):
@@ -170,6 +172,32 @@ class SourceValidationTests(unittest.TestCase):
 
 
 class RepairedRepositorySourceTests(unittest.TestCase):
+    def test_b069_contract_and_final_rule_grammar(self):
+        """Guard this repair without changing global legacy grammar policy."""
+        root = Path(__file__).resolve().parents[1]
+        relative_path = "20-build-readiness/ZPE-BUILD-069_OFFICIAL_ACTIVITY_PERSISTENCE_IMPLEMENTATION_AUTHORIZATION_CONTRACT.md"
+        text = (root / relative_path).read_text(encoding="utf-8-sig")
+        header = text.split("SECTION_ID:", 1)[0]
+        self.assertEqual(["CONTRACT"], re.findall(r"(?m)^DOC_TYPE: (.*)$", header), relative_path)
+        final = text.split("SECTION_ID: OFFICIAL_ACTIVITY_PERSISTENCE_FINAL_RULE\n", 1)[1]
+        for field in ("RULE_TYPE", "RULE_ID", "APPLIES_TO", "STATEMENT", "RATIONALE", "ENFORCEMENT"):
+            with self.subTest(source=relative_path, field=field):
+                values = re.findall(rf"(?m)^{field}:[ \t]*(.*)$", final)
+                self.assertEqual(1, len(values), f"B069 final rule needs one {field}")
+                if field != "APPLIES_TO":
+                    self.assertTrue(values[0].strip(), f"B069 final rule needs nonempty {field}")
+        self.assertIn("RULE_TYPE: INVARIANT\n", final)
+        self.assertIn("APPLIES_TO:\n- OFFICIAL_ACTIVITY_PERSISTENCE_IMPLEMENTATION_AUTHORIZATION_CONTRACT\n", final)
+
+    def test_repaired_sources_pass_mission_structure_validation(self):
+        root = Path(__file__).resolve().parents[1]
+        for relative_path in (
+            "20-build-readiness/ZPE-BUILD-060_REP_STATS_ANALYTICS_CLARIFICATION_AMENDMENT.md",
+            "20-build-readiness/ZPE-BUILD-069_OFFICIAL_ACTIVITY_PERSISTENCE_IMPLEMENTATION_AUTHORIZATION_CONTRACT.md",
+        ):
+            with self.subTest(source=relative_path):
+                self.assertEqual({}, validate_changed_sources(root, [relative_path]))
+
     def test_repaired_sources_pass_strict_validation(self):
         """Gate only the two repaired sources, not inherited repository debt."""
         root = Path(__file__).resolve().parents[1]
